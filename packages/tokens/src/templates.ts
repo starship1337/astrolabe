@@ -64,12 +64,14 @@ export const PART_PROPERTIES: ReadonlySet<string> = new Set([
 ]);
 
 /** Token names (without `--astl-`): what templates may override. */
-const TOKEN_NAMES: ReadonlySet<string> = new Set<TokenName>([
-  ...(Object.keys(tokens.scale) as TokenName[]),
-  ...(Object.keys(tokens.themes.light) as TokenName[]),
-  ...(Object.keys(tokens.themeScale.light) as TokenName[]),
-]);
-const COLOR_NAMES: ReadonlySet<string> = new Set(Object.keys(tokens.themes.light));
+// Pure, so a bundle that only takes isSafeStyleValue and PART_PROPERTIES from here (the player) drops them.
+const TOKEN_NAMES: ReadonlySet<string> = /* @__PURE__ */ (() =>
+  new Set<TokenName>([
+    ...(Object.keys(tokens.scale) as TokenName[]),
+    ...(Object.keys(tokens.themes.light) as TokenName[]),
+    ...(Object.keys(tokens.themeScale.light) as TokenName[]),
+  ]))();
+const COLOR_NAMES: ReadonlySet<string> = /* @__PURE__ */ (() => new Set(Object.keys(tokens.themes.light)))();
 
 /** Tokens with an accessible floor, in px (1rem = 16px): 44px targets, 2px focus rings, 14px readable text. */
 const MINIMUM_PX: Readonly<Record<string, number>> = {

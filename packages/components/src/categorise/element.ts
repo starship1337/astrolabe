@@ -7,6 +7,7 @@ import {
   verdictStyles,
   visuallyHidden,
 } from '@astrolabe/player';
+import { PickAndPlace, type PickMoment } from '@astrolabe/player/interaction';
 import {
   type CSSResultGroup,
   css,
@@ -24,22 +25,11 @@ import { categoriseMessages } from './messages.js';
 /** Zone key of the unsorted area; categories use their ids. */
 const UNSORTED = '';
 
-/** Pointer travel (px) that turns a press on a card into a drag; a shorter press is a tap. */
-const DRAG_THRESHOLD = 6;
-
 /**
  * A touch held this long (ms) without moving starts a drag. A touch that moves sooner scrolls the page, as touches
  * do everywhere else, and a short one is a tap.
  */
 const LONG_PRESS = 250;
-
-/** Arrow keys to steps through the zones (unsorted area, then the categories); left and right follow `dir`. */
-const STEPS: Readonly<Record<string, readonly [ltr: number, rtl: number]>> = {
-  ArrowDown: [1, 1],
-  ArrowUp: [-1, -1],
-  ArrowRight: [1, -1],
-  ArrowLeft: [-1, 1],
-};
 
 /** Marks the picked card next to its other cues (bar, lift, `aria-pressed`): four arrows, "this card moves". */
 const MOVE_ICON = html`<svg class="move" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
@@ -54,19 +44,6 @@ const MOVE_ICON = html`<svg class="move" viewBox="0 0 20 20" aria-hidden="true" 
 </svg>`;
 
 const textOf = (el: Element | undefined): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
-
-interface Press {
-  readonly id: string;
-  readonly pointerId: number;
-  readonly x: number;
-  readonly y: number;
-  /** The `.card` box that follows the pointer. */
-  readonly card: HTMLElement;
-  /** Mouse and pen presses may drag at once; a touch press after the long press. */
-  armed: boolean;
-  dragging: boolean;
-  timer: ReturnType<typeof setTimeout> | undefined;
-}
 
 /**
  * `<astl-categorise>`: the cards of the view, unsorted at first, and one drop zone per category. Each card is a
@@ -89,12 +66,9 @@ export class CategoriseElement extends AstlElement {
 
   static override properties: PropertyDeclarations = {
     placed: { state: true },
-    picked: { state: true },
-    target: { state: true },
-    dragging: { state: true },
-    over: { state: true },
   };
 
+  // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
   static override styles: CSSResultGroup = [
     visuallyHidden,
     verdictStyles,
@@ -120,7 +94,9 @@ export class CategoriseElement extends AstlElement {
         padding: 0;
         font-weight: 600;
       }
-      /* Read by young students: UI size, never smaller. */
+    `,
+    // Read by young students: UI size, never smaller.
+    css`
       .hint {
         display: block;
         margin-block-start: var(--astl-space-1);
@@ -128,7 +104,10 @@ export class CategoriseElement extends AstlElement {
         font-size: var(--astl-size-ui);
         font-weight: 400;
       }
-      /* Trays: tinted, solid edges (dashed, dotted and double borders are the verdict language). */
+    `,
+    // Trays: tinted, solid edges (dashed, dotted and double borders are the verdict language). A tap target while a
+    // card is picked: no double-tap zoom (touch-action), so the tap is not delayed.
+    css`
       .zone {
         box-sizing: border-box;
         display: flex;
@@ -139,13 +118,12 @@ export class CategoriseElement extends AstlElement {
         border: var(--astl-outline-width) solid var(--astl-line);
         border-radius: var(--astl-radius-l);
         background: var(--astl-canvas);
-        /* A tap target while a card is picked: no double-tap zoom, so the tap is not delayed. */
         touch-action: manipulation;
       }
-      /*
-       * The zone Enter puts the picked card in, or the one under a dragged card: a doubled edge (an inner outline,
-       * which forced colours keep) and a tint.
-       */
+    `,
+    // The zone Enter puts the picked card in, or the one under a dragged card: a doubled edge (an inner outline, which
+    // forced colours keep) and a tint.
+    css`
       .zone[data-target],
       .zone[data-over] {
         border-color: var(--astl-accent);
@@ -153,11 +131,15 @@ export class CategoriseElement extends AstlElement {
         outline-offset: calc(-2 * var(--astl-outline-width));
         background: var(--astl-accent-soft);
       }
-      /* While a card is picked, a tap anywhere in a zone puts it there. */
+    `,
+    // While a card is picked, a tap anywhere in a zone puts it there.
+    css`
       fieldset[data-picking] .zone {
         cursor: pointer;
       }
-      /* One column on phones, up to three in the player's column. */
+    `,
+    // One column on phones, up to three in the player's column.
+    css`
       .groups {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
@@ -179,10 +161,10 @@ export class CategoriseElement extends AstlElement {
         flex-wrap: wrap;
         gap: var(--astl-space-2);
       }
-      /*
-       * Row 1: the card button and its verdict icon. Row 2: the solution mark. The box carries the border, the
-       * verdict style and the focus ring; the button inside is the target.
-       */
+    `,
+    // Row 1: the card button and its verdict icon. Row 2: the solution mark. The box carries the border, the verdict
+    // style and the focus ring; the button inside is the target.
+    css`
       .card {
         position: relative;
         box-sizing: border-box;
@@ -206,10 +188,10 @@ export class CategoriseElement extends AstlElement {
         outline: var(--astl-focus-width) solid var(--astl-focus);
         outline-offset: var(--astl-focus-offset);
       }
-      /*
-       * Picked: lifted with a solid shadow edge, the move icon and the theme's selection fill; in hc also a bar at
-       * the inline start and bold text (selected-* tokens). Never by colour alone, never like a verdict border.
-       */
+    `,
+    // Picked: lifted with a solid shadow edge, the move icon and the theme's selection fill; in hc also a bar at the
+    // inline start and bold text (selected-* tokens). Never by colour alone, never like a verdict border.
+    css`
       .card[data-picked] {
         border-color: var(--astl-selected);
         background: var(--astl-selected-soft);
@@ -232,7 +214,9 @@ export class CategoriseElement extends AstlElement {
         box-shadow: 0 var(--astl-space-1) 0 0 var(--astl-outline);
         transition: none;
       }
-      /* Locked (review, handed in): a quieter edge, the text at full contrast. A verdict keeps its colour. */
+    `,
+    // Locked (review, handed in): a quieter edge, the text at full contrast. A verdict keeps its colour.
+    css`
       .card:not([data-verdict]):has(.card-button:disabled) {
         border-color: var(--astl-line);
       }
@@ -240,6 +224,9 @@ export class CategoriseElement extends AstlElement {
         border-color: var(--astl-verdict-color);
         border-style: var(--astl-verdict-border);
       }
+    `,
+    // Touches on a card scroll and zoom as usual (touch-action); a long press starts a drag (see LONG_PRESS).
+    css`
       .card-button {
         grid-area: button;
         box-sizing: border-box;
@@ -259,7 +246,6 @@ export class CategoriseElement extends AstlElement {
         line-height: 1.4;
         text-align: start;
         cursor: grab;
-        /* Touches scroll and zoom as usual; a long press starts a drag (see LONG_PRESS). */
         touch-action: manipulation;
         user-select: none;
         -webkit-user-select: none;
@@ -268,7 +254,9 @@ export class CategoriseElement extends AstlElement {
       .card[data-dragging] .card-button {
         cursor: grabbing;
       }
-      /* Locked cards stay at full contrast (review and handed-in tests are read, not faded). */
+    `,
+    // Locked cards stay at full contrast (review and handed-in tests are read, not faded).
+    css`
       .card-button:disabled {
         cursor: default;
       }
@@ -343,7 +331,9 @@ export class CategoriseElement extends AstlElement {
           transition: none;
         }
       }
-      /* System colours draw a backplate behind text: a filled button would hide its label. */
+    `,
+    // System colours draw a backplate behind text: a filled button would hide its label.
+    css`
       @media (forced-colors: active) {
         .zone[data-target] .drop {
           background: var(--astl-surface);
@@ -355,48 +345,27 @@ export class CategoriseElement extends AstlElement {
 
   /** Card id to category id, in placement order: a zone shows its cards in the order they were put there. */
   declare protected placed: ReadonlyMap<string, string>;
-  /** The card picked with the keyboard or a tap, waiting for a zone. */
-  declare protected picked: string | null;
-  /** The zone Enter puts the picked card in, once an arrow key chose one (null = where it is). */
-  declare protected target: string | null;
-  /** The card being dragged with a pointer. */
-  declare protected dragging: string | null;
-  /** The zone under the dragged card. */
-  declare protected over: string | null;
-  #press: Press | null = null;
-  /** A drag ended on this card: the click that follows the pointer release is not a tap. */
-  #dragged = false;
   /** Card to focus after the next render (a card that changes zone is a new button). */
   #focusAfter: string | null = null;
-  /** Whether the document listeners are on (only while a card is picked or dragged). */
-  #listening = false;
-  /** A press outside the task puts the picked card down where it was (a tap elsewhere cancels). */
-  readonly #outside = (event: PointerEvent): void => {
-    if (this.picked !== null && !event.composedPath().includes(this)) this.#cancel(false);
-  };
-  /** Escape cancels a pick or a drag wherever the focus is (a "Put here" button, or nowhere after a tap). */
-  readonly #escape = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || (this.picked === null && this.dragging === null)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    this.#endDrag();
-    this.#cancel(true);
-  };
-  /** While a touch drags a card, the page must not scroll (touch-action let the touch start as a scroll). */
-  readonly #touchMove = {
-    handleEvent: (event: TouchEvent): void => {
-      if (this.#press?.dragging && event.cancelable) event.preventDefault();
-    },
-    passive: false,
-  };
+  /**
+   * Picking and moving cards: destinations are the zones (the unsorted area, then the categories, in arrow key
+   * order with wrap-around), a dragged card follows the pointer, a touch drags after a long press. Focus leaving the
+   * task, or a press outside it, puts a picked card down where it was.
+   */
+  readonly #pick: PickAndPlace<string> = new PickAndPlace<string>(this, {
+    destinations: () => [UNSORTED, ...this.categories.map((category) => category.id)],
+    current: (id) => this.#zoneOf(id),
+    at: (x, y) => this.#zoneAt(x, y),
+    commit: (id, zone) => this.#move(id, zone),
+    say: (moment, id, zone) => this.#message(moment, id, zone),
+    wrap: true,
+    box: '.card',
+    hold: LONG_PRESS,
+  });
 
   constructor() {
     super();
     this.placed = new Map();
-    this.picked = null;
-    this.target = null;
-    this.dragging = null;
-    this.over = null;
   }
 
   /** `<astl-category>` children, in view order. */
@@ -434,7 +403,7 @@ export class CategoriseElement extends AstlElement {
       if (categories.has(value)) next.set(id, value);
     }
     this.placed = next;
-    this.#cancel(false);
+    this.#pick.reset();
   }
 
   units(): Units {
@@ -457,25 +426,13 @@ export class CategoriseElement extends AstlElement {
     this.placed = next;
   }
 
-  protected override willUpdate(): void {
-    if (this.disabled && (this.picked !== null || this.dragging !== null)) {
-      this.#cancel(false);
-      this.#endDrag();
-    }
-  }
-
   protected override render(): TemplateResult {
     const ui = this.uiLanguage;
     const cards = this.cards;
     const index = new Map(cards.map((card, i) => [card.id, i]));
     const unsorted = cards.filter((card) => !this.placed.has(card.id)).map((card) => card.id);
     const group = this.groupVerdict;
-    return html`<fieldset
-      part="categorise"
-      ?data-picking=${this.picked !== null}
-      @focusout=${this.#onFocusOut}
-      @click=${this.#onZoneClick}
-    >
+    return html`<fieldset part="categorise" ?data-picking=${this.#pick.picked !== null} @click=${this.#onZoneClick}>
       <legend part="prompt">
         <slot class="prompt-slot"></slot>
         <span class="hint" lang=${ui.lang}><bdi>${this.t('ui.hint')}</bdi></span>
@@ -510,7 +467,8 @@ export class CategoriseElement extends AstlElement {
   ): TemplateResult {
     const ui = this.uiLanguage;
     const unsorted = zone === UNSORTED;
-    const picked = this.picked;
+    const pick = this.#pick;
+    const picked = pick.picked;
     const name = this.#zoneName(zone);
     const note = unsorted ? 'ui.allSorted' : 'ui.emptyGroup';
     return html`<div
@@ -519,8 +477,8 @@ export class CategoriseElement extends AstlElement {
       role="group"
       aria-labelledby="zone-${n}"
       data-zone=${zone}
-      ?data-target=${picked !== null && this.target === zone}
-      ?data-over=${this.dragging !== null && this.over === zone}
+      ?data-target=${picked !== null && pick.target === zone}
+      ?data-over=${pick.dragging !== null && pick.over === zone}
     >
       <div class="label" part="label" id="zone-${n}">
         ${
@@ -550,7 +508,7 @@ export class CategoriseElement extends AstlElement {
               lang=${ui.lang}
               dir=${ui.dir}
               aria-label=${this.t('ui.dropLabel', { group: name })}
-              @click=${() => this.#put(zone)}
+              @click=${() => pick.put(zone)}
             >
               ${this.t('ui.drop')}
             </button>`
@@ -566,7 +524,8 @@ export class CategoriseElement extends AstlElement {
     const correct = this.solution?.[id];
     // One clear indicator: a card in its own category needs no solution mark (its place, or its verdict, says it).
     const mark = correct !== undefined && correct !== answer ? correct : null;
-    const picked = this.picked === id;
+    const pick = this.#pick;
+    const picked = pick.picked === id;
     const describedBy = [
       this.disabled ? '' : 'instructions',
       verdict === null ? '' : `verdict-${i}`,
@@ -581,7 +540,7 @@ export class CategoriseElement extends AstlElement {
       data-card=${id}
       data-verdict=${ifDefined(verdict ?? undefined)}
       ?data-picked=${picked}
-      ?data-dragging=${this.dragging === id}
+      ?data-dragging=${pick.dragging === id}
     >
       <button
         type="button"
@@ -590,15 +549,10 @@ export class CategoriseElement extends AstlElement {
         aria-pressed=${picked ? 'true' : 'false'}
         aria-describedby=${describedBy === '' ? nothing : describedBy}
         ?disabled=${this.disabled}
-        @click=${(event: MouseEvent) => this.#onCardClick(event, id)}
-        @keydown=${(event: KeyboardEvent) => this.#onCardKey(event, id)}
-        @pointerdown=${(event: PointerEvent) => this.#onPointerDown(event, id)}
-        @pointermove=${this.#onPointerMove}
-        @pointerup=${this.#onPointerUp}
-        @pointercancel=${this.#onPointerCancel}
-        @lostpointercapture=${this.#onPointerCancel}
-        @touchmove=${this.#touchMove}
-        @contextmenu=${this.#onContextMenu}
+        @click=${(event: MouseEvent) => pick.click(event, id)}
+        @keydown=${(event: KeyboardEvent) => pick.keydown(event, id)}
+        @pointerdown=${(event: PointerEvent) => pick.pointerdown(event, id)}
+        @touchmove=${pick.touchmove}
       >
         ${picked ? MOVE_ICON : nothing}<span class="text"><slot data-card=${id}></slot></span>
       </button>
@@ -626,25 +580,7 @@ export class CategoriseElement extends AstlElement {
     </div>`;
   }
 
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.#listen(false);
-  }
-
-  #listen(on: boolean): void {
-    if (on === this.#listening) return;
-    this.#listening = on;
-    if (on) {
-      document.addEventListener('pointerdown', this.#outside, true);
-      document.addEventListener('keydown', this.#escape, true);
-    } else {
-      document.removeEventListener('pointerdown', this.#outside, true);
-      document.removeEventListener('keydown', this.#escape, true);
-    }
-  }
-
   protected override updated(): void {
-    this.#listen((this.picked !== null || this.dragging !== null) && this.isConnected);
     // Manual slot assignment: the view's light DOM is projected as is, never moved or rewritten.
     const root = this.renderRoot as ShadowRoot;
     const prompt = Array.from(this.children).find((child) => child.localName === 'astl-prompt');
@@ -677,38 +613,8 @@ export class CategoriseElement extends AstlElement {
     return textOf(this.categories.find((category) => category.id === zone));
   }
 
-  #cardName(id: string): string {
-    return textOf(this.cards.find((card) => card.id === id));
-  }
-
-  #pick(id: string): void {
-    this.picked = id;
-    this.target = null;
-    this.announce(this.t('ui.announce.pick', { card: this.#cardName(id) }));
-  }
-
-  #step(delta: number): void {
-    const zones = [UNSORTED, ...this.categories.map((category) => category.id)];
-    const at = Math.max(0, zones.indexOf(this.target ?? this.#zoneOf(this.picked ?? '')));
-    const next = zones[(at + delta + zones.length) % zones.length] ?? UNSORTED;
-    this.target = next;
-    const count =
-      next === UNSORTED
-        ? this.cards.length - this.placed.size
-        : [...this.placed.values()].filter((c) => c === next).length;
-    this.announce(this.t('ui.announce.target', { group: this.#zoneName(next), count }));
-  }
-
-  /** Puts the picked card into `zone` (a drop button, a tap on a zone). */
-  #put(zone: string): void {
-    const id = this.picked;
-    if (id === null || this.disabled) return;
-    if (zone === this.#zoneOf(id)) this.#cancel(true);
-    else this.#move(id, zone);
-  }
-
+  /** Puts card `id` into `zone`: a keyboard put, a "Put here" button, a tap on a zone or a drop. */
   #move(id: string, zone: string): void {
-    if (zone !== UNSORTED && !this.categories.some((category) => category.id === zone)) return;
     const from = this.#zoneOf(id);
     const pile = this.cards.filter((card) => !this.placed.has(card.id)).map((card) => card.id);
     const focused = (this.renderRoot as ShadowRoot).activeElement !== null;
@@ -716,60 +622,32 @@ export class CategoriseElement extends AstlElement {
     next.delete(id);
     if (zone !== UNSORTED) next.set(id, zone);
     this.placed = next;
-    this.picked = null;
-    this.target = null;
     this.emitChange({ [id]: zone });
-    const card = this.#cardName(id);
-    const progress = { placed: next.size, total: this.cards.length };
-    this.announce(
-      zone === UNSORTED
-        ? this.t('ui.announce.unsort', { card, ...progress })
-        : this.t('ui.announce.drop', { card, group: this.#zoneName(zone), ...progress }),
-    );
     // Sorting works through the pile: from the unsorted area, focus goes on to the card that takes this one's place.
     if (focused) this.#focusAfter = (from === UNSORTED ? pile[pile.indexOf(id) + 1] : undefined) ?? id;
   }
 
-  #cancel(announce: boolean): void {
-    const id = this.picked;
-    if (id === null) return;
-    this.picked = null;
-    this.target = null;
-    if (announce) this.announce(this.t('ui.announce.cancel', { card: this.#cardName(id) }));
-  }
-
-  // Events
-
-  #onCardClick(event: MouseEvent, id: string): void {
-    if (this.disabled) return;
-    // A drag ends with a click on the card: it was a move, not a tap (keyboard clicks have detail 0).
-    if (this.#dragged && event.detail !== 0) {
-      this.#dragged = false;
-      return;
-    }
-    if (this.picked !== id) this.#pick(id);
-    else if (this.target !== null && this.target !== this.#zoneOf(id)) this.#move(id, this.target);
-    else this.#cancel(true);
-  }
-
-  #onCardKey(event: KeyboardEvent, id: string): void {
-    if (this.disabled) return;
-    // A held Enter repeats clicks, which would pick and put down the next cards of the pile one after another.
-    if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
-      event.preventDefault();
-      return;
-    }
-    // Alt+Left (back) and other shortcuts stay with the browser.
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const step = STEPS[event.key];
-    if (this.picked !== id || step === undefined) return;
-    event.preventDefault();
-    this.#step(getComputedStyle(this).direction === 'rtl' ? step[1] : step[0]);
+  /** `ui.announce.pick`, `target`, `cancel`, and for a put `drop` (or `unsort`, back to the cards to sort). */
+  #message(moment: PickMoment, id: string, zone: string): string {
+    const cards = this.cards;
+    const placed = this.placed;
+    const key = moment !== 'put' ? moment : zone === UNSORTED ? 'unsort' : 'drop';
+    return this.t(`ui.announce.${key}`, {
+      card: textOf(cards.find((card) => card.id === id)),
+      group: this.#zoneName(zone),
+      // Cards in the zone (a target); cards placed so far (a put).
+      count:
+        zone === UNSORTED
+          ? cards.length - placed.size
+          : [...placed.values()].filter((c) => c === zone).length,
+      placed: placed.size,
+      total: cards.length,
+    });
   }
 
   /** Taps on a zone (not on a card, a button or a link) put the picked card there. */
   #onZoneClick(event: MouseEvent): void {
-    if (this.picked === null || this.disabled) return;
+    if (this.#pick.picked === null || this.disabled) return;
     // Only what is inside the task: an element of the host page may carry `data-zone` too.
     const path = event.composedPath();
     const inside = path.slice(0, path.indexOf(event.currentTarget as EventTarget));
@@ -777,105 +655,7 @@ export class CategoriseElement extends AstlElement {
     const zone = inside.find(
       (node): node is HTMLElement => node instanceof HTMLElement && node.dataset.zone !== undefined,
     );
-    if (zone !== undefined) this.#put(zone.dataset.zone ?? UNSORTED);
-  }
-
-  /**
-   * Tab past the task (or any focus move to a control outside it) puts the picked card down where it was. A focus
-   * move to nothing (a tap on a zone, which is not focusable) does not: presses outside are handled by `#outside`.
-   */
-  #onFocusOut(event: FocusEvent): void {
-    const next = event.relatedTarget;
-    if (this.picked === null || !(next instanceof Node)) return;
-    if (this.renderRoot.contains(next) || this.contains(next)) return;
-    this.#cancel(false);
-  }
-
-  #onPointerDown(event: PointerEvent, id: string): void {
-    this.#dragged = false;
-    // A press whose release never came (a lost pointer) must not leave a card hanging.
-    if (this.#press !== null) this.#endDrag();
-    if (this.disabled || !event.isPrimary || event.button !== 0) return;
-    const button = event.currentTarget as HTMLElement;
-    const card = button.closest<HTMLElement>('.card');
-    if (card === null) return;
-    const touch = event.pointerType === 'touch';
-    const press: Press = {
-      id,
-      pointerId: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-      card,
-      armed: !touch,
-      dragging: false,
-      timer: undefined,
-    };
-    this.#press = press;
-    if (touch) press.timer = setTimeout(() => this.#arm(press), LONG_PRESS);
-    // The card keeps the pointer while it is dragged, also over other elements (touches are captured anyway).
-    else button.setPointerCapture?.(event.pointerId);
-  }
-
-  /** The long press of a touch: the card lifts and follows the finger from here on. */
-  #arm(press: Press): void {
-    if (this.#press !== press || this.disabled) return;
-    press.armed = true;
-    press.dragging = true;
-    this.dragging = press.id;
-  }
-
-  #onPointerMove(event: PointerEvent): void {
-    const press = this.#press;
-    if (press === null || press.pointerId !== event.pointerId) return;
-    const dx = event.clientX - press.x;
-    const dy = event.clientY - press.y;
-    const moved = Math.hypot(dx, dy) >= DRAG_THRESHOLD;
-    if (!press.armed) {
-      // A touch that moves before the long press scrolls the page: let it go.
-      if (moved) this.#endDrag(press);
-      return;
-    }
-    if (!press.dragging) {
-      if (!moved) return;
-      press.dragging = true;
-      this.dragging = press.id;
-    }
-    press.card.style.translate = `${dx}px ${dy}px`;
-    this.over = this.#zoneAt(event.clientX, event.clientY);
-  }
-
-  #onPointerUp(event: PointerEvent): void {
-    const press = this.#press;
-    if (press === null || press.pointerId !== event.pointerId) return;
-    const dragged = press.dragging;
-    const zone = this.over;
-    this.#endDrag(press);
-    // Not dragged: a tap, and the click that follows picks the card.
-    if (!dragged) return;
-    if (zone !== null && zone !== this.#zoneOf(press.id)) this.#move(press.id, zone);
-    // A drag is a move of its own: a card picked before it is put down where it was.
-    else this.#cancel(false);
-  }
-
-  #onPointerCancel(event: PointerEvent): void {
-    const press = this.#press;
-    if (press !== null && press.pointerId === event.pointerId) this.#endDrag(press);
-  }
-
-  /** A long press must not open a menu over the card it is about to drag. */
-  #onContextMenu(event: Event): void {
-    if (this.#press !== null) event.preventDefault();
-  }
-
-  #endDrag(press: Press | null = this.#press): void {
-    if (press === null) return;
-    clearTimeout(press.timer);
-    press.card.style.removeProperty('translate');
-    // The click that follows the release of a drag is the end of the drag, not a tap.
-    if (press.dragging) this.#dragged = true;
-    if (press === this.#press) this.#press = null;
-    this.dragging = null;
-    this.over = null;
+    if (zone !== undefined) this.#pick.put(zone.dataset.zone ?? UNSORTED);
   }
 
   #zoneAt(x: number, y: number): string | null {

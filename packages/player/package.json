@@ -11,6 +11,11 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./interaction": {
+      "@astrolabe/source": "./src/interaction/index.ts",
+      "types": "./dist/interaction/index.d.ts",
+      "default": "./dist/interaction/index.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

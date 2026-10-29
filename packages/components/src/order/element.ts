@@ -7,6 +7,7 @@ import {
   verdictStyles,
   visuallyHidden,
 } from '@astrolabe/player';
+import { PickAndPlace, RovingFocus } from '@astrolabe/player/interaction';
 import {
   type CSSResultGroup,
   css,
@@ -14,16 +15,12 @@ import {
   LitElement,
   nothing,
   type PropertyDeclarations,
-  type PropertyValues,
   svg,
   type TemplateResult,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { orderManifest } from './manifest.js';
 import { orderMessages } from './messages.js';
-
-/** Pointer travel in px before a press becomes a drag; anything shorter is a tap. */
-const DRAG_START = 6;
 
 /** px around an item's middle that already count as its middle while dragging. */
 const MIDDLE_SLACK = 2;
@@ -32,22 +29,11 @@ const GRIP = svg`<g fill="currentColor"><circle cx="7" cy="5" r="1.6"/><circle c
 const MOVE_BLOCK = svg`<path d="M10 2.5v15M6 6.5l4-4 4 4M6 13.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
 const MOVE_INLINE = svg`<path d="M2.5 10h15M6.5 6l-4 4 4 4M13.5 6l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
-/** An item picked up and being moved. */
-interface Lift {
-  readonly item: string;
-  /** Where it was picked up: Escape puts it back there. */
-  readonly from: number;
-  /** The arrangement shown while it moves, item ids by position. */
-  readonly order: readonly string[];
-}
-
-/** A pointer pressed on an item: a tap, or a drag once it travels DRAG_START px. */
-interface Press {
-  readonly pointerId: number;
-  readonly x: number;
-  readonly y: number;
-  readonly position: number;
-  dragging: boolean;
+/** `order` with `item` moved to `position`. */
+function moved(order: readonly string[], item: string, position: number): string[] {
+  const out = order.filter((id) => id !== item);
+  out.splice(position, 0, item);
+  return out;
 }
 
 /**
@@ -83,8 +69,6 @@ export class OrderElement extends AstlElement {
 
   static override properties: PropertyDeclarations = {
     placed: { state: true },
-    lift: { state: true },
-    active: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -320,19 +304,62 @@ export class OrderElement extends AstlElement {
 
   /** The student's arrangement, item ids by position; null until they first put an item down (unanswered). */
   declare protected placed: readonly string[] | null;
-  declare protected lift: Lift | null;
-  /** Position of the item that holds the list's one tab stop. */
-  declare protected active: number;
-  #press: Press | null = null;
-  /** The click that follows a drag must not pick the item up again. */
-  #ignoreClick = false;
-  #focusPending = false;
+
+  /** One tab stop for the list: the item that has it, by position (it moves with a picked-up item). */
+  readonly #roving: RovingFocus;
+  /**
+   * Picking up and moving: destinations are positions, and the list shows the picked-up item where it would go.
+   * Putting it down is an answer, also where it was picked up (a deliberate choice); focus leaving the list puts a
+   * moved item down where it is, an item that did not move just goes back.
+   */
+  readonly #pick: PickAndPlace<number>;
 
   constructor() {
     super();
     this.placed = null;
-    this.lift = null;
-    this.active = 0;
+    const element = this;
+    this.#roving = new RovingFocus(this, {
+      count: () => this.slotIds.length,
+      item: (position) =>
+        (this.renderRoot as ShadowRoot).querySelector<HTMLButtonElement>(
+          `button[data-position="${position}"]`,
+        ),
+      // Reading direction: in a row, the next position is to the right in LTR and to the left in RTL.
+      get axis() {
+        return element.horizontal ? 'inline' : 'block';
+      },
+    });
+    this.#pick = new PickAndPlace<number>(this, {
+      destinations: () => this.slotIds.map((_, k) => k),
+      current: (item) => (this.placed ?? this.slotIds).indexOf(item),
+      at: (x, y, item) => this.#positionAt(x, y, item),
+      commit: (item, position) => this.#putDown(item, position),
+      // A put where the student last heard the item is "put down"; a jump there (a tap on another item, a drag) is
+      // "moved".
+      say: (moment, item, position, from) =>
+        this.#message(
+          moment === 'pick'
+            ? 'ui.pickedUp'
+            : moment === 'cancel'
+              ? 'ui.cancelled'
+              : moment === 'target' || position !== from
+                ? 'ui.moved'
+                : 'ui.dropped',
+          item,
+          position,
+        ),
+      // Focus follows the item, but only while it is in the list (never pulled back from elsewhere).
+      changed: (item) => this.#roving.focus(this.shown.indexOf(item)),
+      preview: 'live',
+      leave: 'drop',
+      get axis() {
+        return element.horizontal ? 'inline' : 'block';
+      },
+      // Touch drags start on the grip of a list item (the rest scrolls the page) or anywhere on a short chip.
+      get handle() {
+        return element.horizontal ? null : '.grip';
+      },
+    });
   }
 
   get horizontal(): boolean {
@@ -351,9 +378,12 @@ export class OrderElement extends AstlElement {
     return this.id === '' ? [] : this.items.map((item) => item.id);
   }
 
-  /** Item ids by position, as shown now: the item being moved, else the answer, else the view order. */
+  /** Item ids by position, as shown now: with the item being moved where it would go; the answer, or the view order. */
   protected get shown(): readonly string[] {
-    return this.lift?.order ?? this.placed ?? this.slotIds;
+    const order = this.placed ?? this.slotIds;
+    const item = this.#pick.picked;
+    const target = this.#pick.target;
+    return item === null || target === null ? order : moved(order, item, target);
   }
 
   getAnswers(): Answers {
@@ -370,7 +400,7 @@ export class OrderElement extends AstlElement {
     const slots = this.slotIds;
     const given = slots.filter((slot) => Object.hasOwn(answers, slot));
     if (given.length === 0) return;
-    this.lift = null;
+    this.#pick.reset();
     if (given.length === slots.length && given.every((slot) => answers[slot] === '')) {
       this.placed = null;
       return;
@@ -385,39 +415,23 @@ export class OrderElement extends AstlElement {
     return { answered: this.placed === null ? 0 : 1, total: 1 };
   }
 
-  protected override willUpdate(changed: PropertyValues<this>): void {
-    if (changed.has('disabled') && this.disabled) {
-      this.lift = null;
-      this.#press = null;
-    }
-    this.active = Math.max(0, Math.min(this.active, this.slotIds.length - 1));
-  }
-
   protected override render(): TemplateResult {
     const ui = this.uiLanguage;
     const shown = this.shown;
     const vertical = !this.horizontal;
     const group = this.groupVerdict;
     const solution = this.#solutionOrder();
-    const classes = `${vertical ? 'vertical' : 'horizontal'}${this.lift === null ? '' : ' lifting'}`;
+    const lifting = this.#pick.picked !== null;
+    const classes = `${vertical ? 'vertical' : 'horizontal'}${lifting ? ' lifting' : ''}`;
     return html`<fieldset part="order" class=${classes}>
       <legend part="prompt">
         <slot class="prompt-slot"></slot>
         <span class="hints" lang=${ui.lang}
-          ><span class="hint" ?data-off=${this.lift !== null}><bdi>${this.t('ui.hint', { count: shown.length })}</bdi></span
-          ><span class="moving" ?data-off=${this.lift === null}><bdi>${this.t('ui.moving')}</bdi></span></span
+          ><span class="hint" ?data-off=${lifting}><bdi>${this.t('ui.hint', { count: shown.length })}</bdi></span
+          ><span class="moving" ?data-off=${!lifting}><bdi>${this.t('ui.moving')}</bdi></span></span
         >
       </legend>
-      <ol
-        class="items"
-        part="list"
-        role="list"
-        @keydown=${this.#keydown}
-        @focusout=${this.#focusout}
-        @pointermove=${this.#pointermove}
-        @pointerup=${this.#pointerup}
-        @pointercancel=${this.#pointercancel}
-      >
+      <ol class="items" part="list" role="list" @keydown=${this.#keydown}>
         ${shown.map((id, k) => this.#renderItem(id, k, shown.length, vertical))}
       </ol>
       ${
@@ -433,7 +447,7 @@ export class OrderElement extends AstlElement {
   }
 
   #renderItem(id: string, k: number, count: number, vertical: boolean): TemplateResult {
-    const lifted = this.lift?.item === id;
+    const lifted = this.#pick.picked === id;
     const verdict = this.#verdictAt(k, id);
     const ui = this.uiLanguage;
     const describedBy = [`position-${k}`, verdict === null ? '' : `verdict-${k}`, 'instructions']
@@ -445,11 +459,11 @@ export class OrderElement extends AstlElement {
         class="item"
         data-item=${id}
         data-position=${k}
-        tabindex=${k === this.active && !this.disabled ? 0 : -1}
+        tabindex=${this.disabled ? -1 : this.#roving.tabIndex(k)}
         ?disabled=${this.disabled}
         aria-describedby=${describedBy}
-        @click=${() => this.#activate(k)}
-        @pointerdown=${(event: PointerEvent) => this.#pointerdown(event, k)}
+        @click=${(event: MouseEvent) => this.#pick.click(event, id, k)}
+        @pointerdown=${(event: PointerEvent) => this.#pick.pointerdown(event, id)}
       >
         ${vertical ? html`<span class="number" aria-hidden="true">${k + 1}</span>` : nothing}
         <span class="grip" aria-hidden="true"
@@ -521,208 +535,39 @@ export class OrderElement extends AstlElement {
       const item = items.get(slot.dataset.item ?? '');
       slot.assign(...(item ? [item] : []));
     }
-    // Focus follows the moved item, but only while it is in the list (never pulled back from elsewhere).
-    if (this.#focusPending) {
-      this.#focusPending = false;
-      const button = root.querySelector<HTMLButtonElement>(`button[data-position="${this.active}"]`);
-      if (button !== null && root.activeElement !== null && root.activeElement !== button) button.focus();
-    }
   }
 
   // Moving
 
-  #focus(position: number): void {
-    this.active = position;
-    this.#focusPending = true;
-    this.requestUpdate();
-  }
-
-  #pickUp(position: number, announce: boolean): void {
-    const order = [...this.shown];
-    const item = order[position];
-    if (item === undefined) return;
-    this.lift = { item, from: position, order };
-    this.#focus(position);
-    if (announce) this.#say('ui.pickedUp', item, position);
-  }
-
-  /** Moves the picked-up item to `position` (clamped); returns whether it moved. */
-  #moveTo(position: number): boolean {
-    const lift = this.lift;
-    if (lift === null) return false;
-    const from = lift.order.indexOf(lift.item);
-    const to = Math.max(0, Math.min(position, lift.order.length - 1));
-    if (from < 0 || to === from) return false;
-    const order = [...lift.order];
-    order.splice(from, 1);
-    order.splice(to, 0, lift.item);
-    this.lift = { ...lift, order };
-    this.#focus(to);
-    return true;
-  }
-
-  /** Puts the item down: the arrangement shown becomes the answer (also when nothing moved: a deliberate choice). */
-  #putDown(message: 'ui.moved' | 'ui.dropped'): void {
-    const lift = this.lift;
-    if (lift === null) return;
+  /** Puts the item down at `position`: the arrangement shown becomes the answer, reported where it changed. */
+  #putDown(item: string, position: number): void {
     const before = this.getAnswers();
-    this.lift = null;
-    this.placed = lift.order;
+    this.placed = moved(this.placed ?? this.slotIds, item, position);
     const changed = Object.fromEntries(
       Object.entries(this.getAnswers()).filter(([slot, value]) => before[slot] !== value),
     );
-    const position = lift.order.indexOf(lift.item);
-    this.#focus(position);
-    this.#say(message, lift.item, position);
     if (Object.keys(changed).length > 0) this.emitChange(changed);
   }
 
-  #cancel(announce: boolean): void {
-    const lift = this.lift;
-    if (lift === null) return;
-    this.lift = null;
-    this.#focus(lift.from);
-    if (announce) this.#say('ui.cancelled', lift.item, lift.from);
-  }
-
-  #say(key: string, item: string, position: number): void {
+  #message(key: string, item: string, position: number): string {
     const text = (this.items.find((el) => el.id === item)?.textContent ?? '').replace(/\s+/g, ' ').trim();
-    this.announce(this.t(key, { item: text, position: position + 1, count: this.shown.length }));
+    return this.t(key, { item: text, position: position + 1, count: this.slotIds.length });
   }
 
-  // Input
-
-  /** Click, tap, Enter or Space: pick up; on the picked-up item, put it down; on another item, move it there. */
-  #activate(position: number): void {
-    if (this.#ignoreClick) {
-      this.#ignoreClick = false;
-      return;
-    }
-    const id = this.shown[position];
-    if (this.disabled || id === undefined) return;
-    const lift = this.lift;
-    if (lift === null) this.#pickUp(position, true);
-    else if (lift.item === id) this.#putDown('ui.dropped');
-    else {
-      this.#moveTo(position);
-      this.#putDown('ui.moved');
-    }
-  }
-
+  /** On the picked-up item the arrow keys move it, else they move the list's tab stop. */
   #keydown = (event: KeyboardEvent): void => {
     const button = event.target instanceof HTMLElement ? event.target.closest('button') : null;
-    if (button === null || this.disabled || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (button === null || this.disabled) return;
     const position = Number(button.dataset.position);
-    const rtl = getComputedStyle(this).direction === 'rtl';
-    // Reading direction: in a row, the next position is to the right in LTR and to the left in RTL.
-    const [back, forward] = !this.horizontal
-      ? ['ArrowUp', 'ArrowDown']
-      : rtl
-        ? ['ArrowRight', 'ArrowLeft']
-        : ['ArrowLeft', 'ArrowRight'];
-    const last = this.shown.length - 1;
-    let target: number;
-    if (event.key === back) target = position - 1;
-    else if (event.key === forward) target = position + 1;
-    else if (event.key === 'Home') target = 0;
-    else if (event.key === 'End') target = last;
-    else {
-      if (event.key === 'Escape' && this.lift !== null) {
-        event.preventDefault();
-        this.#press = null;
-        this.#cancel(true);
-      }
-      return;
-    }
-    event.preventDefault();
-    const lift = this.lift;
-    if (lift !== null && lift.item === this.shown[position]) {
-      if (this.#moveTo(target)) this.#say('ui.moved', lift.item, this.shown.indexOf(lift.item));
-    } else {
-      this.#focus(Math.max(0, Math.min(target, last)));
-    }
-  };
-
-  /** Leaving the list puts a moved item down where it is; an item that did not move just goes back. */
-  #focusout = (event: FocusEvent): void => {
-    const next = event.relatedTarget;
-    const lift = this.lift;
-    if (lift === null || this.#press?.dragging || (next instanceof Node && this.renderRoot.contains(next)))
-      return;
-    const placed = this.placed ?? this.slotIds;
-    if (lift.order.some((id, k) => id !== placed[k])) this.#putDown('ui.dropped');
-    else this.#cancel(false);
-  };
-
-  #pointerdown(event: PointerEvent, position: number): void {
-    if (this.disabled || !event.isPrimary || event.button !== 0) return;
-    const onGrip = event
-      .composedPath()
-      .some((node) => node instanceof Element && node.classList.contains('grip'));
-    if (event.pointerType === 'touch' && !this.horizontal && !onGrip) return;
-    this.#press = {
-      pointerId: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-      position,
-      dragging: false,
-    };
-  }
-
-  #pointermove = (event: PointerEvent): void => {
-    const press = this.#press;
-    if (press === null || event.pointerId !== press.pointerId) return;
-    if ((event.buttons & 1) === 0) {
-      this.#press = null;
-      return;
-    }
-    if (!press.dragging) {
-      if (Math.hypot(event.clientX - press.x, event.clientY - press.y) < DRAG_START) return;
-      press.dragging = true;
-      const root = this.renderRoot as ShadowRoot;
-      try {
-        // Moves and the release outside the list still reach it.
-        root.querySelector(`button[data-position="${press.position}"]`)?.setPointerCapture(event.pointerId);
-      } catch {
-        // A synthetic pointer (not active in the browser) cannot be captured; the drag still works inside the list.
-      }
-      if (this.lift !== null && this.lift.item !== this.shown[press.position]) this.#cancel(false);
-      if (this.lift === null) this.#pickUp(press.position, false);
-    }
-    event.preventDefault();
-    const target = this.#positionAt(event.clientX, event.clientY);
-    if (target !== null) this.#moveTo(target);
-  };
-
-  #pointerup = (event: PointerEvent): void => {
-    const press = this.#press;
-    if (press === null || event.pointerId !== press.pointerId) return;
-    this.#press = null;
-    if (!press.dragging) return;
-    // The click after a drag lands on the pressed button; the timeout clears the flag if no click comes.
-    this.#ignoreClick = true;
-    setTimeout(() => {
-      this.#ignoreClick = false;
-    });
-    const lift = this.lift;
-    this.#putDown(lift !== null && lift.order.indexOf(lift.item) !== lift.from ? 'ui.moved' : 'ui.dropped');
-  };
-
-  #pointercancel = (event: PointerEvent): void => {
-    const press = this.#press;
-    if (press === null || event.pointerId !== press.pointerId) return;
-    this.#press = null;
-    if (press.dragging) this.#cancel(true);
+    if (!this.#pick.keydown(event, this.shown[position] ?? '')) this.#roving.keydown(event, position);
   };
 
   /**
    * The position a dragged item goes to: the item under the pointer, once the pointer has reached its middle (in
    * reading order) on the way there. The halfway rule keeps items of different sizes from swapping back and forth.
    */
-  #positionAt(x: number, y: number): number | null {
-    const lift = this.lift;
-    if (lift === null) return null;
-    const from = lift.order.indexOf(lift.item);
+  #positionAt(x: number, y: number, item: string): number | null {
+    const from = this.shown.indexOf(item);
     const rtl = getComputedStyle(this).direction === 'rtl';
     const rows = [...(this.renderRoot as ShadowRoot).querySelectorAll<HTMLElement>('.items > .row')];
     for (const [k, row] of rows.entries()) {

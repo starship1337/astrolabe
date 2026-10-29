@@ -5,7 +5,22 @@
  */
 import en from './messages/en.json' with { type: 'json' };
 import pl from './messages/pl.json' with { type: 'json' };
-import type { StyleTemplateShape, TemplateCatalog } from './templates.js';
+import type { StyleTemplateShape, TemplateCatalog, TemplateTheme } from './templates.js';
+import { PALETTE, tokens } from './tokens.js';
+
+/**
+ * The group palette of a theme. The built-in looks keep it as it is: it passes on their backgrounds too, and groups
+ * keep their colours from one look to another.
+ */
+function palette(theme: TemplateTheme): Readonly<Record<string, string>> {
+  const colors = tokens.themes[theme];
+  return Object.fromEntries(
+    PALETTE.flatMap((color) => [
+      [color, colors[color]],
+      [`${color}-soft`, colors[`${color}-soft`]],
+    ]),
+  );
+}
 
 /** Label and description of one template from the flat catalogs (`<name>.label`, `<name>.description`). */
 function catalogs(name: string): readonly TemplateCatalog[] {
@@ -59,6 +74,7 @@ const playful: StyleTemplateShape = {
     'warning-soft': '#fff0db',
     selected: '#0b6b70',
     'selected-soft': '#e2f5f5',
+    ...palette('light'),
   },
   dark: {
     canvas: '#150f1f',
@@ -81,6 +97,7 @@ const playful: StyleTemplateShape = {
     'warning-soft': '#3a290d',
     selected: '#72d7da',
     'selected-soft': '#11333a',
+    ...palette('dark'),
   },
   parts: {
     'astl-choice': {
@@ -123,6 +140,7 @@ const notebook: StyleTemplateShape = {
     'warning-soft': '#fbeed6',
     selected: '#6c3796',
     'selected-soft': '#f2e9f8',
+    ...palette('light'),
   },
   dark: {
     canvas: '#12151b',
@@ -145,6 +163,7 @@ const notebook: StyleTemplateShape = {
     'warning-soft': '#382a10',
     selected: '#d4abf2',
     'selected-soft': '#2d2340',
+    ...palette('dark'),
   },
   parts: {
     'astl-choice': {

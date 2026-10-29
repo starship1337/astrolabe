@@ -47,6 +47,11 @@ for (const pkg of readdirSync(join(root, 'packages'))) {
       if (pkg === 'player' && (spec.startsWith('@astrolabe/engine') || /definition(\.js)?$/.test(spec))) {
         report(file, `player must not import answer logic (${spec})`);
       }
+      // `@astrolabe/player/interaction` is a subpath of its own: it loads with the element chunks that use it, never
+      // with the player, so nothing else in the player may import it.
+      if (pkg === 'player' && !rel.startsWith('interaction/') && /(^|\/)interaction(\/|\.js$|$)/.test(spec)) {
+        report(file, `the player must not import its interaction controllers (${spec})`);
+      }
       if (pkg === 'astrolabe') {
         if (spec.startsWith('@astrolabe/devkit'))
           report(file, `the umbrella must not import the devkit (${spec})`);
