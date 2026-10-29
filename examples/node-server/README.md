@@ -1,7 +1,9 @@
 # HTML + backend with plain Node
 
 The answers never reach the browser. `server.mjs` (Node's `http` module, no framework) compiles `exercise.html` once
-at startup, keeps the answer key in memory, serves only the public view and grades through `@astrolabe/server`. See
+at startup, keeps the answer key in memory, serves only the public view and grades through `astrolabe/server`: its
+`createEngine({ secret })` knows every built-in component and look, and the secret comes from the environment. The
+example depends on the `astrolabe` package only. See
 [HTML + backend](../../apps/docs/src/content/docs/guides/html-with-backend.md).
 
 | Route | What it does |

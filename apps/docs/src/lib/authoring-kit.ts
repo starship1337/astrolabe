@@ -1,44 +1,28 @@
 /**
- * The authoring kit demo: the same wiring as examples/editor-textarea/src/main.ts, with every component of
- * `packages/components` and the docs site's theme.
+ * The authoring kit demo: the same wiring as examples/editor-textarea/src/main.ts (`<astl-editor>` with a textarea
+ * in its surface slot), with every component of `packages/components` and the docs site's theme.
  */
-import { createAuthoring, createTextareaAdapter, defineAuthoringElements } from '@astrolabe/editor';
-import { createEngine } from '@astrolabe/engine';
-import { builtInStyleTemplates as styleTemplates } from '@astrolabe/tokens';
+import { createTextareaAdapter } from '@astrolabe/editor';
+import { defineEditor } from '@astrolabe/editor-tiptap';
+import { builtInStyleTemplates } from '@astrolabe/tokens';
 import { componentDefinitions, componentEditors, componentElements } from './components.js';
 import { followSiteTheme } from './theme.js';
 
-// The preview compiles in the browser, so this is not a secret: it only keeps preview ids apart from published ones.
-const engine = createEngine({
+defineEditor({
   components: componentDefinitions,
-  secret: 'editor-preview-only-key',
-  styleTemplates,
-});
-const authoring = createAuthoring({
-  engine,
-  descriptors: componentEditors,
+  editors: componentEditors,
   elements: componentElements,
-  locale: 'en',
-  styleTemplates,
+  styleTemplates: builtInStyleTemplates,
 });
-
-defineAuthoringElements();
 
 for (const root of document.querySelectorAll<HTMLElement>('[data-docs-kit]')) {
-  const textarea = root.querySelector('textarea');
-  if (textarea === null) continue;
+  const editor = root.querySelector('astl-editor');
+  const textarea = editor?.querySelector('textarea');
+  if (!editor || !textarea) continue;
   const caret = Number(textarea.dataset.caret ?? 0);
   textarea.setSelectionRange(caret, caret);
-  const adapter = createTextareaAdapter(textarea);
-  const elements = [
-    ...root.querySelectorAll<HTMLElement>('astl-insert-menu, astl-inspector, astl-issues, astl-preview'),
-  ];
-  for (const el of elements) Object.assign(el, { authoring, adapter });
+  editor.adapter = createTextareaAdapter(textarea);
   followSiteTheme((theme) => {
-    for (const el of elements) {
-      el.dataset.theme = theme;
-      // The preview passes its theme to its player when it renders.
-      (el as HTMLElement & { requestUpdate?: () => void }).requestUpdate?.();
-    }
+    editor.theme = theme;
   });
 }

@@ -1,4 +1,4 @@
-/* Layout only, tokens only, logical properties only. */
+/* The page around the editor (the editor styles itself). Tokens only, logical properties only. */
 body {
   margin: 0;
   background: var(--astl-canvas);
@@ -9,7 +9,7 @@ body {
 }
 
 .page-header,
-.layout {
+.page {
   box-sizing: border-box;
   max-inline-size: 80rem;
   margin-inline: auto;
@@ -33,38 +33,17 @@ body {
   color: var(--astl-ink-muted);
 }
 
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--astl-space-4);
+.page {
   padding-block: var(--astl-space-4) var(--astl-space-6);
 }
 
-@media (min-width: 60rem) {
-  .layout {
-    grid-template-columns: minmax(0, 3fr) minmax(20rem, 2fr);
-    align-items: start;
-  }
-
-  .preview {
-    grid-column: 1 / -1;
-  }
-}
-
-.editor {
-  display: flex;
-  flex-direction: column;
-  gap: var(--astl-space-2);
-  min-inline-size: 0;
-}
-
-.editor-label {
+/* The textarea and its label sit in the editor's surface slot, in the column beside the kit. */
+.source-label {
   font-weight: 600;
 }
 
 #source {
   box-sizing: border-box;
-  inline-size: 100%;
   min-block-size: 30rem;
   padding: var(--astl-space-3);
   border: var(--astl-outline-width) solid var(--astl-outline);
@@ -81,11 +60,4 @@ body {
 #source:focus-visible {
   outline: var(--astl-focus-width) solid var(--astl-focus);
   outline-offset: var(--astl-focus-offset);
-}
-
-.sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--astl-space-4);
-  min-inline-size: 0;
 }

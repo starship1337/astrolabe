@@ -146,12 +146,7 @@ astl-player:not(:defined) {
   gap: 1rem;
   margin-block: 1.5rem;
 }
-.docs-kit-source {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-.docs-kit-source label,
+.docs-kit label,
 .docs-pg-label {
   font-weight: 600;
 }
@@ -179,20 +174,6 @@ astl-player:not(:defined) {
   outline: 3px solid var(--sl-color-accent);
   outline-offset: 2px;
 }
-.docs-kit-tools {
-  display: grid;
-  gap: 1rem;
-  align-items: start;
-}
-@media (min-width: 40rem) {
-  .docs-kit-tools {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .docs-kit-tools astl-inspector {
-    grid-row: span 2;
-  }
-}
-
 /* Playground. */
 .docs-pg {
   display: flex;
