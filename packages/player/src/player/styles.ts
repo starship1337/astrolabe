@@ -45,7 +45,9 @@ export const playerStyles: CSSResultGroup = [
       background: var(--astl-danger-soft);
       color: var(--astl-ink);
     }
-    /* The compiler's issues for the author: plain text, one per line, wrapped inside the column. */
+  `,
+  // The compiler's issues for the author: plain text, one per line, wrapped inside the column.
+  css`
     .problem-details {
       margin-block: 0;
       padding-block: var(--astl-space-3);
@@ -96,13 +98,17 @@ export const playerStyles: CSSResultGroup = [
     button.segment {
       cursor: pointer;
     }
-    /* Answered state by shape: a check for a fully answered page, a half circle for a partly answered one. */
+  `,
+  // Answered state by shape: a check for a fully answered page, a half circle for a partly answered one.
+  css`
     .segment-icon {
       flex: none;
       inline-size: 0.875em;
       block-size: 0.875em;
     }
-    /* The one current-page cue: a filled button (plus aria-current). */
+  `,
+  // The one current-page cue: a filled button (plus aria-current).
+  css`
     .segment[aria-current='step'] {
       border-color: var(--astl-accent);
       background: var(--astl-accent);
@@ -118,9 +124,10 @@ export const playerStyles: CSSResultGroup = [
       color: var(--astl-ink-muted);
       font-weight: 400;
     }
-
+  `,
+  // The card's edge keeps it visible where surface and canvas are the same colour (hc).
+  css`
     .canvas {
-      /* The edge keeps the card visible where surface and canvas are the same colour (hc). */
       border: var(--astl-outline-width) solid var(--astl-line);
       padding: var(--astl-space-5);
       border-radius: var(--astl-radius-l);
@@ -146,14 +153,18 @@ export const playerStyles: CSSResultGroup = [
       font-family: var(--astl-font-display);
       line-height: 1.25;
     }
-    /* The card's padding is the space at its edges: no extra margin above a page's first block or below its last. */
+  `,
+  // The card's padding is the space at its edges: no extra margin above a page's first block or below its last.
+  css`
     .canvas astl-page > :first-child {
       margin-block-start: 0;
     }
     .canvas astl-page > :last-child {
       margin-block-end: 0;
     }
-    /* After the content headings and more specific than them: the page heading opens the card, no space above. */
+  `,
+  // After the content headings and more specific than them: the page heading opens the card, no space above.
+  css`
     .canvas .astl-page-heading {
       margin-block: 0 var(--astl-space-4);
       font-size: 1.3em;
@@ -161,7 +172,9 @@ export const playerStyles: CSSResultGroup = [
     .canvas :where(ul, ol) {
       padding-inline-start: var(--astl-space-5);
     }
-    /* Only real links look like links (a sanitised link without a safe href is plain text). */
+  `,
+  // Only real links look like links (a sanitised link without a safe href is plain text).
+  css`
     .canvas a[href] {
       color: var(--astl-accent);
     }
@@ -266,7 +279,9 @@ export const playerStyles: CSSResultGroup = [
     .button.primary:hover {
       text-decoration: underline;
     }
-    /* Unavailable: a quiet solid edge and muted text. Never dashed: dashed means "not yet" in verdicts. */
+  `,
+  // Unavailable: a quiet solid edge and muted text. Never dashed: dashed means "not yet" in verdicts.
+  css`
     .button:disabled,
     .button[aria-disabled='true'] {
       border-color: var(--astl-line);
@@ -295,10 +310,10 @@ export const playerStyles: CSSResultGroup = [
       outline: var(--astl-focus-width) solid var(--astl-focus);
       outline-offset: var(--astl-focus-offset);
     }
-    /*
-     * Forced colours draw a Canvas backplate behind text, which hides a HighlightText label on a Highlight fill. The
-     * filled controls use only system colours there (the forced tokens), so they keep their own.
-     */
+  `,
+  // Forced colours draw a Canvas backplate behind text, which hides a HighlightText label on a Highlight fill. The
+  // filled controls use only system colours there (the forced tokens), so they keep their own.
+  css`
     @media (forced-colors: active) {
       .button.primary,
       .segment[aria-current='step'] {

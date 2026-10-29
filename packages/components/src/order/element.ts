@@ -1,12 +1,5 @@
 import type { Answers, ComponentManifest, MessageCatalog, SlotVerdict, Units } from '@astrolabe/core';
-import {
-  AstlElement,
-  type ElementRegistration,
-  renderVerdict,
-  verdictIcon,
-  verdictStyles,
-  visuallyHidden,
-} from '@astrolabe/player';
+import { AstlElement, type ElementRegistration, renderVerdict, verdictIcon } from '@astrolabe/player';
 import { PickAndPlace, RovingFocus } from '@astrolabe/player/interaction';
 import {
   type CSSResultGroup,
@@ -19,6 +12,7 @@ import {
   type TemplateResult,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { blockStyles } from '../block-styles.js';
 import { orderManifest } from './manifest.js';
 import { orderMessages } from './messages.js';
 
@@ -71,32 +65,11 @@ export class OrderElement extends AstlElement {
     placed: { state: true },
   };
 
+  // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
   static override styles: CSSResultGroup = [
-    visuallyHidden,
-    verdictStyles,
+    // Read by young students: UI size, never smaller. The task hint and the "choose its new place" hint share one
+    // cell, so picking an item up never moves the list (under a finger or a pointer).
     css`
-      :host {
-        display: block;
-        margin-block: 0 var(--astl-space-5);
-      }
-      :host([hidden]) {
-        display: none;
-      }
-      fieldset {
-        min-inline-size: 0;
-        margin: 0;
-        padding: 0;
-        border: 0;
-      }
-      legend {
-        margin-block-end: var(--astl-space-3);
-        padding: 0;
-        font-weight: 600;
-      }
-      /*
-       * Read by young students: UI size, never smaller. The task hint and the "choose its new place" hint share one
-       * cell, so picking an item up never moves the list (under a finger or a pointer).
-       */
       .hints {
         display: grid;
         margin-block-start: var(--astl-space-1);
@@ -141,7 +114,9 @@ export class OrderElement extends AstlElement {
         flex: 0 1 auto;
         max-inline-size: 100%;
       }
-      /* Word chips: snug, so a short sentence fits a phone line or two (the target stays 44px). */
+    `,
+    // Word chips: snug, so a short sentence fits a phone line or two (the target stays 44px).
+    css`
       .horizontal .item {
         padding-inline: var(--astl-space-2);
       }
@@ -151,11 +126,11 @@ export class OrderElement extends AstlElement {
       .row:not([data-verdict]):not([data-lifted]):has(.item:enabled:hover) {
         border-color: var(--astl-outline);
       }
-      /*
-       * Picked up: the theme's selection fill, a lifted shadow and a move icon instead of the grip; in hc also a bar
-       * at the inline start and bold text (selected-* tokens), so it never depends on colour and never looks like a
-       * verdict border.
-       */
+    `,
+    // Picked up: the theme's selection fill, a lifted shadow and a move icon instead of the grip; in hc also a bar at
+    // the inline start and bold text (selected-* tokens), so it never depends on colour and never looks like a verdict
+    // border.
+    css`
       .row[data-lifted] {
         z-index: 1;
         border-color: var(--astl-selected);
@@ -173,17 +148,11 @@ export class OrderElement extends AstlElement {
       .row[data-lifted] .text {
         font-weight: var(--astl-selected-weight);
       }
-      /* While an item is picked up, the place a click or tap would send it to. */
+    `,
+    // While an item is picked up, the place a click or tap would send it to.
+    css`
       .lifting .row:not([data-lifted]):has(.item:hover) {
         border-color: var(--astl-selected);
-      }
-      .row[data-verdict] {
-        border-color: var(--astl-verdict-color);
-        border-style: var(--astl-verdict-border);
-      }
-      .row:has(.item:focus-visible) {
-        outline: var(--astl-focus-width) solid var(--astl-focus);
-        outline-offset: var(--astl-focus-offset);
       }
       .item {
         flex: 1 1 auto;
@@ -201,12 +170,8 @@ export class OrderElement extends AstlElement {
         background: none;
         color: inherit;
         font: inherit;
-        line-height: inherit;
         text-align: start;
         cursor: grab;
-      }
-      .item:focus-visible {
-        outline: none;
       }
       .item:disabled {
         cursor: default;
@@ -214,7 +179,9 @@ export class OrderElement extends AstlElement {
       .row[data-lifted] .item {
         cursor: grabbing;
       }
-      /* Touch drags start on the grip of a list item (the rest scrolls the page) or anywhere on a short chip. */
+    `,
+    // Touch drags start on the grip of a list item (the rest scrolls the page) or anywhere on a short chip.
+    css`
       .grip,
       .horizontal .item {
         touch-action: none;
@@ -237,7 +204,9 @@ export class OrderElement extends AstlElement {
       .row[data-lifted] .grip {
         color: var(--astl-selected);
       }
-      /* Locked (review): the grip says nothing can move. */
+    `,
+    // Locked (review): the grip says nothing can move.
+    css`
       .item:disabled .grip {
         color: var(--astl-line);
       }
@@ -257,9 +226,6 @@ export class OrderElement extends AstlElement {
       }
       .group-verdict {
         margin-block: var(--astl-space-3) 0;
-        padding-block: var(--astl-space-1);
-        padding-inline: var(--astl-space-3);
-        border-inline-start: var(--astl-focus-width) var(--astl-verdict-border) var(--astl-verdict-color);
       }
       .solution {
         margin-block-start: var(--astl-space-3);
@@ -285,7 +251,9 @@ export class OrderElement extends AstlElement {
         padding: 0;
         list-style: none;
       }
-      /* Words of a sentence read as one: a little more than a space between them. */
+    `,
+    // Words of a sentence read as one: a little more than a space between them.
+    css`
       .horizontal .solution-list {
         flex-flow: row wrap;
         column-gap: var(--astl-space-2);
@@ -300,6 +268,7 @@ export class OrderElement extends AstlElement {
         }
       }
     `,
+    blockStyles,
   ];
 
   /** The student's arrangement, item ids by position; null until they first put an item down (unanswered). */
@@ -453,7 +422,7 @@ export class OrderElement extends AstlElement {
     const describedBy = [`position-${k}`, verdict === null ? '' : `verdict-${k}`, 'instructions']
       .filter((ref) => ref !== '')
       .join(' ');
-    return html`<li class="row" part="item" data-verdict=${ifDefined(verdict ?? undefined)} ?data-lifted=${lifted}>
+    return html`<li class="row astl-box astl-ring" part="item" data-verdict=${ifDefined(verdict ?? undefined)} ?data-lifted=${lifted}>
       <button
         type="button"
         class="item"
