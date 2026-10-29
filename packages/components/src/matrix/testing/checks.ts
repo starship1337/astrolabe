@@ -296,42 +296,43 @@ export function expectNoOverlap(shadow: ShadowRoot, component: ComponentModel, w
     name,
     visible(el) && !hidden(el) ? [...el.getClientRects()] : [],
   ];
-  const cards = [...shadow.querySelectorAll('[part~="card"]')];
-  const sets: [string, DOMRect[]][][] =
-    component.kind === 'categorise'
+  let sets: [string, DOMRect[]][][] =
+    component.kind === 'gap'
       ? [
           [
-            part('task', shadow.querySelector('legend')),
-            ...[...shadow.querySelectorAll('.zone')].map((zone, i) => part(`zone ${i + 1}`, zone)),
+            part('input', shadow.querySelector('[part~="input"]')),
+            part('verdict icon', shadow.querySelector('.astl-verdict .astl-verdict-icon')),
+            part('solution', shadow.querySelector('[part~="solution"]')),
+          ],
+        ]
+      : [
+          [
+            part('question', shadow.querySelector('legend')),
+            part('options', shadow.querySelector('.options')),
             part('group verdict', shadow.querySelector('.group-verdict')),
           ],
-          ...cards.map((card, index) => [
-            part(`card ${index + 1} text`, card.querySelector('.text')),
-            part(`card ${index + 1} verdict icon`, card.querySelector('.astl-verdict .astl-verdict-icon')),
-            part(`card ${index + 1} mark`, card.querySelector('.mark')),
+          ...[...shadow.querySelectorAll('[part~="option"]')].map((row, index) => [
+            part(`option ${index + 1} control`, row.querySelector('input')),
+            part(`option ${index + 1} text`, row.querySelector('.text')),
+            part(`option ${index + 1} mark`, row.querySelector('.mark')),
+            part(`option ${index + 1} verdict icon`, row.querySelector('.astl-verdict .astl-verdict-icon')),
           ]),
-        ]
-      : component.kind === 'gap'
-        ? [
-            [
-              part('input', shadow.querySelector('[part~="input"]')),
-              part('verdict icon', shadow.querySelector('.astl-verdict .astl-verdict-icon')),
-              part('solution', shadow.querySelector('[part~="solution"]')),
-            ],
-          ]
-        : [
-            [
-              part('question', shadow.querySelector('legend')),
-              part('options', shadow.querySelector('.options')),
-              part('group verdict', shadow.querySelector('.group-verdict')),
-            ],
-            ...[...shadow.querySelectorAll('[part~="option"]')].map((row, index) => [
-              part(`option ${index + 1} control`, row.querySelector('input')),
-              part(`option ${index + 1} text`, row.querySelector('.text')),
-              part(`option ${index + 1} mark`, row.querySelector('.mark')),
-              part(`option ${index + 1} verdict icon`, row.querySelector('.astl-verdict .astl-verdict-icon')),
-            ]),
-          ];
+        ];
+  if (component.kind === 'categorise') {
+    const cards = [...shadow.querySelectorAll('[part~="card"]')];
+    sets = [
+      [
+        part('task', shadow.querySelector('legend')),
+        ...[...shadow.querySelectorAll('.zone')].map((zone, i) => part(`zone ${i + 1}`, zone)),
+        part('group verdict', shadow.querySelector('.group-verdict')),
+      ],
+      ...cards.map((card, index) => [
+        part(`card ${index + 1} text`, card.querySelector('.text')),
+        part(`card ${index + 1} verdict icon`, card.querySelector('.astl-verdict .astl-verdict-icon')),
+        part(`card ${index + 1} mark`, card.querySelector('.mark')),
+      ]),
+    ];
+  }
   for (const set of sets) {
     for (const [i, [nameA, rectsA]] of set.entries()) {
       for (const [nameB, rectsB] of set.slice(i + 1)) {
