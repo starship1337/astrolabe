@@ -423,6 +423,12 @@ importers:
       '@astrolabe/core':
         specifier: workspace:*
         version: link:../core
+      '@astrolabe/editor':
+        specifier: workspace:*
+        version: link:../editor
+      '@astrolabe/editor-tiptap':
+        specifier: workspace:*
+        version: link:../editor-tiptap
       '@astrolabe/engine':
         specifier: workspace:*
         version: link:../engine

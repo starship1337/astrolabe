@@ -26,6 +26,12 @@
     },
     {
       "path": "../tokens"
+    },
+    {
+      "path": "../editor"
+    },
+    {
+      "path": "../editor-tiptap"
     }
   ]
 }
