@@ -11,7 +11,7 @@ function files(dir) {
   const out = [];
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
-    if (name === 'node_modules' || name === 'dist' || name === 'fixtures') continue;
+    if (name === 'node_modules' || name === 'dist' || name === 'fixtures' || name === 'testing') continue;
     if (statSync(p).isDirectory()) out.push(...files(p));
     else if (/\.ts$/.test(name) && !/\.test\.ts$/.test(name)) out.push(p);
   }

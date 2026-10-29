@@ -23,6 +23,7 @@
     "@types/node": "catalog:",
     "@vitest/browser-playwright": "catalog:",
     "axe-core": "catalog:",
+    "fast-check": "catalog:",
     "playwright": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

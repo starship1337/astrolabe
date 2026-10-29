@@ -68,6 +68,18 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
    with axe), e2e (examples), conformance (fixtures).
 3. Docs and examples updated when a public API changes.
 
+## Testing: datasets first
+
+- Fixtures (`packages/interactions/src/<type>/fixtures/<type>-<variant>/`) are the shared datasets for every level:
+  engine goldens and grading cases, element and player rendering, the authoring kit, e2e. Add a dataset before you
+  add a test, and make datasets varied (content length, formatting, languages, RTL, option counts, scoring modes).
+- Component tests are table-driven: every dataset x state (pristine, answered, feedback, solution, disabled, edited)
+  x theme (light, dark, high contrast) x locale (pl, en), with invariant checks (answers round trip, verdict word +
+  icon + border style, no overflow at 320px, target sizes, visible focus, axe 0 serious/critical).
+- Property-based tests (fast-check) for the engine: sanitiser, parser, normaliser, number parsing, grading bounds,
+  determinism.
+- Shared test helpers live in `src/testing/` (excluded from builds and boundary checks).
+
 ## Original work
 
 Do not copy code, tests or fixtures from other projects. Work from this repository's specs
