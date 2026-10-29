@@ -5,7 +5,7 @@ import {
   type MessageCatalog,
   type Units,
 } from '@astrolabe/core';
-import { AstlElement, type ElementRegistration, renderVerdict, verdictIcon } from '@astrolabe/player';
+import { AstlElement, type ElementRegistration, verdictIcon } from '@astrolabe/player';
 import {
   type CSSResultGroup,
   css,
@@ -223,9 +223,7 @@ export class ChoiceElement extends AstlElement {
 
   /** `<astl-option>` children in rendered order: view order, or per attempt with `shuffle` and a seed. */
   get options(): readonly HTMLElement[] {
-    const options = Array.from(this.children).filter(
-      (child): child is HTMLElement => child.localName === 'astl-option' && child.id !== '',
-    );
+    const options = this.childElements('astl-option');
     return this.booleanAttribute('shuffle') ? this.shuffled(options) : options;
   }
 
@@ -265,11 +263,10 @@ export class ChoiceElement extends AstlElement {
 
   protected override render(): TemplateResult {
     const multiple = this.multiple;
-    const group = this.groupVerdict;
     const ui = this.uiLanguage;
     return html`<fieldset part="choice">
       <legend part="prompt">
-        <slot class="prompt-slot"></slot>
+        <slot data-tag="astl-prompt"></slot>
         <span class="hint" lang=${ui.lang}><bdi>${this.t(multiple ? 'ui.multiple' : 'ui.single')}</bdi></span>
       </legend>
       <div class="options">
@@ -279,13 +276,7 @@ export class ChoiceElement extends AstlElement {
           (option, index) => this.#renderOption(option.id, index, multiple),
         )}
       </div>
-      ${
-        group === null
-          ? nothing
-          : html`<p class="group-verdict" part="verdict" data-verdict=${group}>
-              ${renderVerdict(group, (key, params) => this.t(key, params), ui)}
-            </p>`
-      }
+      ${this.renderGroupVerdict()}
     </fieldset>`;
   }
 
@@ -321,16 +312,7 @@ export class ChoiceElement extends AstlElement {
         />
         <span class="text"><slot data-option=${id}></slot></span>
       </label>
-      ${
-        verdict === null
-          ? nothing
-          : renderVerdict(verdict, (key, params) => this.t(key, params), {
-              hiddenWord: true,
-              id: `verdict-${index}`,
-              part: 'verdict',
-              ...ui,
-            })
-      }
+      ${this.renderVerdict(verdict, { hiddenWord: true, id: `verdict-${index}` })}
       ${
         mark
           ? html`<div class="mark-row">
@@ -341,18 +323,6 @@ export class ChoiceElement extends AstlElement {
           : nothing
       }
     </div>`;
-  }
-
-  protected override updated(): void {
-    // Manual slot assignment: the view's light DOM is projected as is, never moved or rewritten.
-    const root = this.renderRoot;
-    const prompt = Array.from(this.children).find((child) => child.localName === 'astl-prompt');
-    root.querySelector<HTMLSlotElement>('slot.prompt-slot')?.assign(...(prompt ? [prompt] : []));
-    const options = new Map(this.options.map((option) => [option.id, option]));
-    for (const slot of root.querySelectorAll<HTMLSlotElement>('slot[data-option]')) {
-      const option = options.get(slot.dataset.option ?? '');
-      slot.assign(...(option ? [option] : []));
-    }
   }
 
   #pick(id: string, checked: boolean): void {

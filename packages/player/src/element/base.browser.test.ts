@@ -1,7 +1,8 @@
-import { type ChangeDetail, type ComponentManifest, PlayerEvent } from '@astrolabe/core';
-import { html, type TemplateResult } from 'lit';
+import { type ChangeDetail, type ComponentManifest, createI18n, PlayerEvent } from '@astrolabe/core';
+import { html, LitElement, type TemplateResult } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
-import { SingleSlotElement, seededShuffle } from './base.js';
+import { elementTranslator, PLAYER_NAMESPACE, playerMessages } from '../messages.js';
+import { AstlElement, SingleSlotElement, seededShuffle } from './base.js';
 
 const manifest: ComponentManifest = {
   tag: 'x-probe',
@@ -62,6 +63,65 @@ class Probe extends SingleSlotElement {
   }
 }
 customElements.define('x-probe', Probe);
+
+/** A block with manually assigned slots: a prompt, one slot per option, a slot for no child, the verdict lines. */
+class BlockProbe extends AstlElement {
+  static override shadowRootOptions: ShadowRootInit = {
+    ...LitElement.shadowRootOptions,
+    slotAssignment: 'manual',
+  };
+
+  renders = 0;
+
+  get slotIds(): readonly string[] {
+    return this.childElements('x-option').map((option) => option.id);
+  }
+  getAnswers() {
+    return {};
+  }
+  setAnswers(): void {}
+  units() {
+    return { answered: 0, total: 0 };
+  }
+
+  protected override render(): TemplateResult {
+    return html`<div class="prompt"><slot data-tag="x-prompt"></slot></div>
+      ${this.childElements('x-option').map(
+        (option) =>
+          html`<div class="option"><slot data-option=${option.id}></slot>${this.renderVerdict(
+            this.slotVerdict(option.id),
+            { hiddenWord: true, id: `verdict-${option.id}` },
+          )}</div>`,
+      )}
+      <div class="none"><slot data-option="missing"></slot><slot data-option=""></slot></div>
+      ${this.renderGroupVerdict()}`;
+  }
+
+  /** Its own `updated()` does not call super: the slots are assigned anyway. */
+  protected override updated(): void {
+    this.renders++;
+  }
+
+  options(): readonly HTMLElement[] {
+    return this.childElements('x-option');
+  }
+}
+customElements.define('x-block-probe', BlockProbe);
+
+async function block(): Promise<BlockProbe> {
+  document.body.innerHTML = `<x-block-probe id="kblock"
+    ><x-prompt>Pick one</x-prompt><x-option id="a">Alpha</x-option><x-option>no id</x-option
+    ><x-option id="b">Beta</x-option><span id="c">not an option</span></x-block-probe
+  >`;
+  const element = document.querySelector('x-block-probe') as BlockProbe;
+  await element.updateComplete;
+  return element;
+}
+
+const assigned = (root: ShadowRoot, selector: string) =>
+  [...root.querySelectorAll<HTMLSlotElement>(selector)].map((slot) =>
+    slot.assignedElements().map((el) => el.id || el.localName),
+  );
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -124,5 +184,58 @@ describe('AstlElement', () => {
     expect(element.order(items)).toEqual(seededShuffle(items, 's1:kprobeaaaaaaaaaaa'));
     expect(element.order(items)).toEqual(element.order(items));
     expect([...element.order(items)].sort()).toEqual(items);
+  });
+});
+
+describe('AstlElement helpers for blocks', () => {
+  it('lists the children with a tag and an id, in view order', async () => {
+    const element = await block();
+    expect(element.options().map((option) => option.id)).toEqual(['a', 'b']);
+  });
+
+  it('assigns manual slots by tag and by id after every render, without moving the light DOM', async () => {
+    const element = await block();
+    const root = element.shadowRoot as ShadowRoot;
+    expect(assigned(root, '.prompt slot')).toEqual([['x-prompt']]);
+    expect(assigned(root, '.option slot')).toEqual([['a'], ['b']]);
+    expect(assigned(root, '.none slot')).toEqual([[], []]);
+    expect(element.renders).toBe(1);
+
+    element.querySelector('#a')?.remove();
+    element.requestUpdate();
+    await element.updateComplete;
+    expect(assigned(root, '.option slot')).toEqual([['b']]);
+    expect([...element.children].map((child) => child.id || child.localName)).toEqual([
+      'x-prompt',
+      'x-option',
+      'b',
+      'c',
+    ]);
+  });
+
+  it('renders verdicts in the UI language: a slot verdict as part verdict, the group line, nothing without one', async () => {
+    const element = await block();
+    const root = element.shadowRoot as ShadowRoot;
+    expect(root.querySelector('.astl-verdict')).toBeNull();
+    expect(root.querySelector('.group-verdict')).toBeNull();
+
+    const i18n = createI18n({ catalogs: playerMessages });
+    element.attach({ ...element.context, locale: 'pl', t: elementTranslator(i18n, 'pl', PLAYER_NAMESPACE) });
+    element.feedback = { slots: { a: 'correct' }, group: 'partial' };
+    await element.updateComplete;
+    const slot = root.querySelector('.option .astl-verdict') as HTMLElement;
+    expect(slot.getAttribute('part')).toBe('verdict');
+    expect(slot.dataset.verdict).toBe('correct');
+    const word = slot.querySelector('#verdict-a') as HTMLElement;
+    expect([word.className, word.lang, word.dir, word.textContent]).toEqual([
+      'astl-vh',
+      'pl',
+      'ltr',
+      'Dobrze',
+    ]);
+    const line = root.querySelector('p.group-verdict') as HTMLElement;
+    expect([line.getAttribute('part'), line.dataset.verdict]).toEqual(['verdict', 'partial']);
+    expect(line.querySelector('.astl-verdict')?.hasAttribute('part')).toBe(false);
+    expect(line.querySelector('.astl-verdict-word')?.textContent).toBe('Częściowo dobrze');
   });
 });

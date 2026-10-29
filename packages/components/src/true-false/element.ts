@@ -1,5 +1,5 @@
 import type { Answers, ComponentManifest, MessageCatalog, Units } from '@astrolabe/core';
-import { AstlElement, type ElementRegistration, renderVerdict, verdictIcon } from '@astrolabe/player';
+import { AstlElement, type ElementRegistration, verdictIcon } from '@astrolabe/player';
 import {
   type CSSResultGroup,
   css,
@@ -200,9 +200,7 @@ export class TrueFalseElement extends AstlElement {
 
   /** `<astl-statement>` children in view order. */
   get statements(): readonly HTMLElement[] {
-    return Array.from(this.children).filter(
-      (child): child is HTMLElement => child.localName === 'astl-statement' && child.id !== '',
-    );
+    return this.childElements('astl-statement');
   }
 
   get slotIds(): readonly string[] {
@@ -241,11 +239,10 @@ export class TrueFalseElement extends AstlElement {
     const [only] = statements.length === 1 ? statements : [];
     // A single statement that shows its verdict already says what the block line would repeat.
     const repeated = only !== undefined && this.picked.has(only.id) && this.slotVerdict(only.id) !== null;
-    const group = repeated ? null : this.groupVerdict;
     const ui = this.uiLanguage;
     return html`<fieldset part="true-false">
       <legend part="prompt">
-        <slot class="prompt-slot"></slot>
+        <slot data-tag="astl-prompt"></slot>
         <span class="hint" lang=${ui.lang}><bdi>${this.t('ui.hint', { count: statements.length })}</bdi></span>
       </legend>
       <div class="statements">
@@ -255,13 +252,7 @@ export class TrueFalseElement extends AstlElement {
           (statement, index) => this.#renderStatement(statement.id, index),
         )}
       </div>
-      ${
-        group === null
-          ? nothing
-          : html`<p class="group-verdict" part="verdict" data-verdict=${group}>
-              ${renderVerdict(group, (key, params) => this.t(key, params), ui)}
-            </p>`
-      }
+      ${this.renderGroupVerdict(repeated ? null : this.groupVerdict)}
     </fieldset>`;
   }
 
@@ -304,15 +295,7 @@ export class TrueFalseElement extends AstlElement {
         verdict === null && answer === null
           ? nothing
           : html`<div class="note">
-              ${
-                verdict === null
-                  ? nothing
-                  : renderVerdict(verdict, (key, params) => this.t(key, params), {
-                      id: `verdict-${index}`,
-                      part: 'verdict',
-                      ...ui,
-                    })
-              }
+              ${this.renderVerdict(verdict, { id: `verdict-${index}` })}
               ${
                 answer === null
                   ? nothing
@@ -323,18 +306,6 @@ export class TrueFalseElement extends AstlElement {
             </div>`
       }
     </div>`;
-  }
-
-  protected override updated(): void {
-    // Manual slot assignment: the view's light DOM is projected as is, never moved or rewritten.
-    const root = this.renderRoot;
-    const prompt = Array.from(this.children).find((child) => child.localName === 'astl-prompt');
-    root.querySelector<HTMLSlotElement>('slot.prompt-slot')?.assign(...(prompt ? [prompt] : []));
-    const statements = new Map(this.statements.map((statement) => [statement.id, statement]));
-    for (const slot of root.querySelectorAll<HTMLSlotElement>('slot[data-statement]')) {
-      const statement = statements.get(slot.dataset.statement ?? '');
-      slot.assign(...(statement ? [statement] : []));
-    }
   }
 
   #pick(id: string, value: Value): void {

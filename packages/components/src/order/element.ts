@@ -1,5 +1,5 @@
 import type { Answers, ComponentManifest, MessageCatalog, SlotVerdict, Units } from '@astrolabe/core';
-import { AstlElement, type ElementRegistration, renderVerdict, verdictIcon } from '@astrolabe/player';
+import { AstlElement, type ElementRegistration, verdictIcon } from '@astrolabe/player';
 import { PickAndPlace, RovingFocus } from '@astrolabe/player/interaction';
 import {
   type CSSResultGroup,
@@ -337,9 +337,7 @@ export class OrderElement extends AstlElement {
 
   /** `<astl-item>` children in view order (never the source order). */
   get items(): readonly HTMLElement[] {
-    return Array.from(this.children).filter(
-      (child): child is HTMLElement => child.localName === 'astl-item' && child.id !== '',
-    );
+    return this.childElements('astl-item');
   }
 
   /** One slot per item, in reading order (the view order): the item ids. */
@@ -388,13 +386,12 @@ export class OrderElement extends AstlElement {
     const ui = this.uiLanguage;
     const shown = this.shown;
     const vertical = !this.horizontal;
-    const group = this.groupVerdict;
     const solution = this.#solutionOrder();
     const lifting = this.#pick.picked !== null;
     const classes = `${vertical ? 'vertical' : 'horizontal'}${lifting ? ' lifting' : ''}`;
     return html`<fieldset part="order" class=${classes}>
       <legend part="prompt">
-        <slot class="prompt-slot"></slot>
+        <slot data-tag="astl-prompt"></slot>
         <span class="hints" lang=${ui.lang}
           ><span class="hint" ?data-off=${lifting}><bdi>${this.t('ui.hint', { count: shown.length })}</bdi></span
           ><span class="moving" ?data-off=${!lifting}><bdi>${this.t('ui.moving')}</bdi></span></span
@@ -403,13 +400,7 @@ export class OrderElement extends AstlElement {
       <ol class="items" part="list" role="list" @keydown=${this.#keydown}>
         ${shown.map((id, k) => this.#renderItem(id, k, shown.length, vertical))}
       </ol>
-      ${
-        group === null
-          ? nothing
-          : html`<p class="group-verdict" part="verdict" data-verdict=${group}>
-              ${renderVerdict(group, (key, params) => this.t(key, params), ui)}
-            </p>`
-      }
+      ${this.renderGroupVerdict()}
       ${solution === null ? nothing : this.#renderSolution(solution, vertical)}
       <span id="instructions" hidden lang=${ui.lang} dir=${ui.dir}>${this.t('ui.instructions')}</span>
     </fieldset>`;
@@ -443,16 +434,7 @@ export class OrderElement extends AstlElement {
       <span id="position-${k}" hidden lang=${ui.lang} dir=${ui.dir}
         >${this.t('ui.position', { position: k + 1, count })}</span
       >
-      ${
-        verdict === null
-          ? nothing
-          : renderVerdict(verdict, (key, params) => this.t(key, params), {
-              hiddenWord: true,
-              id: `verdict-${k}`,
-              part: 'verdict',
-              ...ui,
-            })
-      }
+      ${this.renderVerdict(verdict, { hiddenWord: true, id: `verdict-${k}` })}
     </li>`;
   }
 
@@ -492,18 +474,6 @@ export class OrderElement extends AstlElement {
     if (solution === null || this.groupVerdict === 'correct') return null;
     const slots = this.slotIds;
     return arrangementOf(new Map(slots.map((slot) => [slot, solution[slot] ?? ''])), slots);
-  }
-
-  protected override updated(): void {
-    // Manual slot assignment: the view's light DOM is projected as is, never moved or rewritten.
-    const root = this.renderRoot as ShadowRoot;
-    const prompt = Array.from(this.children).find((child) => child.localName === 'astl-prompt');
-    root.querySelector<HTMLSlotElement>('slot.prompt-slot')?.assign(...(prompt ? [prompt] : []));
-    const items = new Map(this.items.map((item) => [item.id, item]));
-    for (const slot of root.querySelectorAll<HTMLSlotElement>('slot[data-item]')) {
-      const item = items.get(slot.dataset.item ?? '');
-      slot.assign(...(item ? [item] : []));
-    }
   }
 
   // Moving

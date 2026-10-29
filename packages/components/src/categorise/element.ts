@@ -1,5 +1,5 @@
 import type { Answers, ComponentManifest, JsonValue, MessageCatalog, Units } from '@astrolabe/core';
-import { AstlElement, type ElementRegistration, renderVerdict, verdictIcon } from '@astrolabe/player';
+import { AstlElement, type ElementRegistration, verdictIcon } from '@astrolabe/player';
 import { PickAndPlace, type PickMoment } from '@astrolabe/player/interaction';
 import {
   type CSSResultGroup,
@@ -320,18 +320,12 @@ export class CategoriseElement extends AstlElement {
 
   /** `<astl-category>` children, in view order. */
   get categories(): readonly HTMLElement[] {
-    return Array.from(this.children).filter(
-      (child): child is HTMLElement => child.localName === 'astl-category' && child.id !== '',
-    );
+    return this.childElements('astl-category');
   }
 
   /** `<astl-card>` children in rendered order: view order, or shuffled per attempt with a seed. */
   get cards(): readonly HTMLElement[] {
-    return this.shuffled(
-      Array.from(this.children).filter(
-        (child): child is HTMLElement => child.localName === 'astl-card' && child.id !== '',
-      ),
-    );
+    return this.shuffled(this.childElements('astl-card'));
   }
 
   get slotIds(): readonly string[] {
@@ -381,10 +375,9 @@ export class CategoriseElement extends AstlElement {
     const cards = this.cards;
     const index = new Map(cards.map((card, i) => [card.id, i]));
     const unsorted = cards.filter((card) => !this.placed.has(card.id)).map((card) => card.id);
-    const group = this.groupVerdict;
     return html`<fieldset part="categorise" ?data-picking=${this.#pick.picked !== null} @click=${this.#onZoneClick}>
       <legend part="prompt">
-        <slot class="prompt-slot"></slot>
+        <slot data-tag="astl-prompt"></slot>
         <span class="hint" lang=${ui.lang}><bdi>${this.t('ui.hint')}</bdi></span>
       </legend>
       <span class="astl-vh" id="instructions" lang=${ui.lang} dir=${ui.dir}>${this.t('ui.instructions')}</span>
@@ -399,13 +392,7 @@ export class CategoriseElement extends AstlElement {
           ),
         )}
       </div>
-      ${
-        group === null
-          ? nothing
-          : html`<p class="group-verdict" part="verdict" data-verdict=${group}>
-              ${renderVerdict(group, (key, params) => this.t(key, params), ui)}
-            </p>`
-      }
+      ${this.renderGroupVerdict()}
     </fieldset>`;
   }
 
@@ -506,16 +493,7 @@ export class CategoriseElement extends AstlElement {
       >
         ${picked ? MOVE_ICON : nothing}<span class="text"><slot data-card=${id}></slot></span>
       </button>
-      ${
-        verdict === null
-          ? nothing
-          : renderVerdict(verdict, (key, params) => this.t(key, params), {
-              hiddenWord: true,
-              id: `verdict-${i}`,
-              part: 'verdict',
-              ...ui,
-            })
-      }
+      ${this.renderVerdict(verdict, { hiddenWord: true, id: `verdict-${i}` })}
       ${
         mark === null
           ? nothing
@@ -531,24 +509,12 @@ export class CategoriseElement extends AstlElement {
   }
 
   protected override updated(): void {
-    // Manual slot assignment: the view's light DOM is projected as is, never moved or rewritten.
-    const root = this.renderRoot as ShadowRoot;
-    const prompt = Array.from(this.children).find((child) => child.localName === 'astl-prompt');
-    root.querySelector<HTMLSlotElement>('slot.prompt-slot')?.assign(...(prompt ? [prompt] : []));
-    const cards = new Map(this.cards.map((card) => [card.id, card]));
-    for (const slot of root.querySelectorAll<HTMLSlotElement>('slot[data-card]')) {
-      const card = cards.get(slot.dataset.card ?? '');
-      slot.assign(...(card ? [card] : []));
-    }
-    const categories = new Map(this.categories.map((category) => [category.id, category]));
-    for (const slot of root.querySelectorAll<HTMLSlotElement>('slot[data-category]')) {
-      const category = categories.get(slot.dataset.category ?? '');
-      slot.assign(...(category ? [category] : []));
-    }
     const focus = this.#focusAfter;
     if (focus !== null) {
       this.#focusAfter = null;
-      root.querySelector<HTMLElement>(`button.card-button[data-card="${CSS.escape(focus)}"]`)?.focus();
+      this.renderRoot
+        .querySelector<HTMLElement>(`button.card-button[data-card="${CSS.escape(focus)}"]`)
+        ?.focus();
     }
   }
 

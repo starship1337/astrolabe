@@ -1,5 +1,5 @@
 import type { Answers, ComponentManifest, GroupVerdict, MessageCatalog } from '@astrolabe/core';
-import { type ElementRegistration, renderVerdict, SingleSlotElement } from '@astrolabe/player';
+import { type ElementRegistration, SingleSlotElement } from '@astrolabe/player';
 import {
   type CSSResultGroup,
   css,
@@ -253,16 +253,14 @@ export class SelectElement extends SingleSlotElement {
 
   /** `<astl-option>` children in rendered order: view order, or per attempt with `shuffle` and a seed. */
   get options(): readonly Item[] {
-    const items = Array.from(this.children)
-      .filter((child) => child.localName === 'astl-option' && child.id !== '')
-      .map(
-        (child): Item => ({
-          id: child.id,
-          label: (child.textContent ?? '').replace(/\s+/gu, ' ').trim(),
-          lang: child.getAttribute('lang') ?? undefined,
-          dir: child.getAttribute('dir') ?? undefined,
-        }),
-      );
+    const items = this.childElements('astl-option').map(
+      (child): Item => ({
+        id: child.id,
+        label: (child.textContent ?? '').replace(/\s+/gu, ' ').trim(),
+        lang: child.getAttribute('lang') ?? undefined,
+        dir: child.getAttribute('dir') ?? undefined,
+      }),
+    );
     return this.booleanAttribute('shuffle') ? this.shuffled(items) : items;
   }
 
@@ -314,17 +312,7 @@ export class SelectElement extends SingleSlotElement {
             >${control}<span class="sizer" aria-hidden="true"
               >${sizes.map((text, i) => html`${i > 0 ? html`<br />` : nothing}<span>${text}</span>`)}</span
             ></span
-          >${
-            verdict === null
-              ? nothing
-              : renderVerdict(verdict, (key, params) => this.t(key, params), {
-                  hiddenWord: true,
-                  id: 'verdict',
-                  part: 'verdict',
-                  lang: ui.lang,
-                  dir: ui.dir,
-                })
-          }</span
+          >${this.renderVerdict(verdict, { hiddenWord: true, id: 'verdict' })}</span
         >${
           solution === null
             ? nothing
