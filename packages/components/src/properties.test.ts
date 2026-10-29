@@ -19,7 +19,9 @@ import { compileFixture, conformanceEngine, fixtures } from './testing/fixtures.
 const SEED = Number(process.env.FC_SEED ?? 20261029);
 const runs = (numRuns: number) => ({ seed: SEED, numRuns });
 const engine = conformanceEngine();
-const graded = fixtures.filter((f) => f.valid && f.key !== null);
+const compiled = fixtures.filter((f) => f.valid && f.key !== null);
+/** Fixtures with graded components (fixtures of `graded: false` types alone have no points to keep in bounds). */
+const graded = compiled.filter((f) => (f.key?.groups.length ?? 0) > 0);
 
 function elements(nodes: readonly Node[], out: ElementNode[] = []): ElementNode[] {
   for (const n of nodes) {
@@ -101,7 +103,7 @@ describe('compile', () => {
   it('is deterministic for any salt, salt-sensitive, and writes unique opaque ids', async () => {
     await fc.assert(
       fc.asyncProperty(
-        fc.constantFrom(...graded),
+        fc.constantFrom(...compiled),
         fc.string({ unit: 'binary', maxLength: 12 }),
         async (fixture, salt) => {
           const [a, b, other] = await Promise.all([

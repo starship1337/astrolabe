@@ -134,11 +134,15 @@ export async function checkFixture(
   }
   if (!opaqueIdsOnly(parseHtml(result.view))) failures.push('the view contains ids that are not opaque');
 
+  // Only components of `graded: false` types: no points, so grading cases are optional and need no coverage.
+  const scored = result.key.groups.length > 0;
   const text = files.get('grading.json');
   if (text === undefined) {
-    failures.push(
-      'grading.json is missing: add cases for empty, all correct, all wrong and malformed answers',
-    );
+    if (scored) {
+      failures.push(
+        'grading.json is missing: add cases for empty, all correct, all wrong and malformed answers',
+      );
+    }
     return { failures, goldens };
   }
   let cases: GradingCase[];
@@ -166,6 +170,7 @@ export async function checkFixture(
     }
     seen.push({ result: graded, wellFormed, answered: Object.keys(c.answers).length > 0 });
   }
+  if (!scored) return { failures, goldens };
   const every = (r: GradeResult, verdict: 'empty' | 'incorrect') =>
     r.counts.total > 0 && r.counts[verdict] === r.counts.total;
   const coverage: [string, boolean][] = [

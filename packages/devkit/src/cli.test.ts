@@ -346,6 +346,25 @@ describe('astl conformance', () => {
     expect(existsSync(join(dir, 'gap/fixtures/gap-new/key.json'))).toBe(true);
   });
 
+  it('a fixture without graded components needs no grading.json: there are no points to cover', () => {
+    const dir = temp({
+      'gap/fixtures/gap-text-only/source.html':
+        '<astl-doc lang="en"><p>Only text, nothing to grade.</p></astl-doc>',
+    });
+    const run = astl(['conformance', dir]);
+    expect(run.stdout).toContain('1 fixtures, 0 failed');
+    expect(run.stdout).not.toContain('grading.json');
+    expect(run.code).toBe(0);
+    // A graded one still needs it.
+    writeFileSync(
+      join(dir, 'gap/fixtures/gap-text-only/source.html'),
+      '<astl-doc lang="en"><p>Two and two: <astl-gap id="g1" type="number" answer="4"></astl-gap>.</p></astl-doc>',
+    );
+    const graded = astl(['conformance', dir, '--update']);
+    expect(graded.stdout).toContain('grading.json is missing');
+    expect(graded.code).toBe(1);
+  });
+
   it('a folder named against the convention fails', () => {
     const dir = temp();
     cpSync(join(fixtures, 'gap/fixtures/gap-basic'), join(dir, 'gap/fixtures/basic'), { recursive: true });

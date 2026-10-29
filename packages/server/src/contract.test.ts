@@ -128,7 +128,8 @@ describe.each(fixtures.filter((f) => f.valid).map((f) => [f.id, f] as const))('%
     const key = await keyOf(fixture);
     const { checker, exchanges } = await connect(key, PRACTICE_POLICY);
     const cases = (await Promise.all(fixture.grading.map(resolveCase))).filter((c) => c.wellFormed);
-    expect(cases.length).toBeGreaterThan(0);
+    // Only components of `graded: false` types: no points, so no grading cases are needed.
+    if (key.groups.length > 0) expect(cases.length).toBeGreaterThan(0);
     for (const c of cases) {
       const page = c.options.page;
       if (page !== undefined && !key.pages.includes(page)) {
