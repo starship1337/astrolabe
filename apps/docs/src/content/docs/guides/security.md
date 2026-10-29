@@ -57,8 +57,10 @@ each item says why it matters.
   every view from an inert template, keeping only the content format's allow-list and the registered manifests'
   attributes and children. A strict policy is defence in depth.
 - **A strict Content Security Policy.** The bundles need no `eval`, no inline scripts and no inline styles (the
-  elements use constructable stylesheets). The end-to-end tests play an exercise with `astrolabe.js` under this
-  policy; add your API origin to `connect-src` when the endpoint or the views live elsewhere:
+  elements use constructable stylesheets, and the TipTap surface of `<astl-editor>` an adopted stylesheet). The
+  end-to-end tests play an exercise with `astrolabe.js` and with `astrolabe-player.js`, and author one with
+  `astrolabe-editor.js`, under this policy; add your API origin to `connect-src` when the endpoint or the views live
+  elsewhere:
 
   ```http
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'self'

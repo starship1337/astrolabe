@@ -284,6 +284,9 @@ importers:
       '@astrolabe/editor':
         specifier: workspace:*
         version: link:../../packages/editor
+      '@astrolabe/editor-tiptap':
+        specifier: workspace:*
+        version: link:../../packages/editor-tiptap
       '@astrolabe/engine':
         specifier: workspace:*
         version: link:../../packages/engine
@@ -333,21 +336,9 @@ importers:
 
   examples/editor-textarea:
     dependencies:
-      '@astrolabe/components':
+      astrolabe:
         specifier: workspace:*
-        version: link:../../packages/components
-      '@astrolabe/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@astrolabe/editor':
-        specifier: workspace:*
-        version: link:../../packages/editor
-      '@astrolabe/engine':
-        specifier: workspace:*
-        version: link:../../packages/engine
-      '@astrolabe/tokens':
-        specifier: workspace:*
-        version: link:../../packages/tokens
+        version: link:../../packages/astrolabe
     devDependencies:
       vite:
         specifier: 'catalog:'
@@ -383,33 +374,15 @@ importers:
 
   examples/node-server:
     dependencies:
-      '@astrolabe/components':
-        specifier: workspace:*
-        version: link:../../packages/components
-      '@astrolabe/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@astrolabe/engine':
-        specifier: workspace:*
-        version: link:../../packages/engine
-      '@astrolabe/server':
-        specifier: workspace:*
-        version: link:../../packages/server
       astrolabe:
         specifier: workspace:*
         version: link:../../packages/astrolabe
 
   examples/tiptap-editor:
     dependencies:
-      '@astrolabe/components':
+      astrolabe:
         specifier: workspace:*
-        version: link:../../packages/components
-      '@astrolabe/editor-tiptap':
-        specifier: workspace:*
-        version: link:../../packages/editor-tiptap
-      '@astrolabe/tokens':
-        specifier: workspace:*
-        version: link:../../packages/tokens
+        version: link:../../packages/astrolabe
     devDependencies:
       vite:
         specifier: 'catalog:'
@@ -423,6 +396,12 @@ importers:
       '@astrolabe/core':
         specifier: workspace:*
         version: link:../core
+      '@astrolabe/editor':
+        specifier: workspace:*
+        version: link:../editor
+      '@astrolabe/editor-tiptap':
+        specifier: workspace:*
+        version: link:../editor-tiptap
       '@astrolabe/engine':
         specifier: workspace:*
         version: link:../engine

@@ -1,7 +1,7 @@
 ---
 /**
- * The authoring kit on a textarea, as in examples/editor-textarea: insert menu, inspector, live issues and a preview
- * that grades. English UI.
+ * `<astl-editor>` on a textarea, as in examples/editor-textarea: the textarea in `slot="surface"` (so TipTap is never
+ * loaded), with the insert menu, inspector, live issues and a preview that grades. English UI.
  */
 const START = `<astl-doc lang="en">
   <astl-page id="animals" label="Animals">
@@ -16,18 +16,18 @@ const t = (key: string) => Astro.locals.t(key as Parameters<typeof Astro.locals.
 ---
 
 <div class="docs-kit not-content" data-docs-kit data-pagefind-ignore>
-  <div class="docs-kit-source">
-    <label for="docs-kit-source">{t('docs.kit.source')}</label>
-    <textarea id="docs-kit-source" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" data-caret={caret}
-      >{START}</textarea
+  <astl-editor locale="en">
+    <label slot="surface" for="docs-kit-source">{t('docs.kit.source')}</label>
+    <textarea
+      slot="surface"
+      id="docs-kit-source"
+      rows="12"
+      spellcheck="false"
+      autocapitalize="off"
+      autocomplete="off"
+      data-caret={caret}>{START}</textarea
     >
-  </div>
-  <div class="docs-kit-tools">
-    <astl-insert-menu></astl-insert-menu>
-    <astl-inspector></astl-inspector>
-    <astl-issues></astl-issues>
-  </div>
-  <astl-preview></astl-preview>
+  </astl-editor>
 </div>
 
 <script>

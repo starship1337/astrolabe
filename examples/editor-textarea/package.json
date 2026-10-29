@@ -1,7 +1,7 @@
 {
   "name": "@astrolabe/example-editor-textarea",
   "private": true,
-  "description": "The authoring kit over a plain textarea: insert menu, inspector, issues and preview.",
+  "description": "<astl-editor> on a plain textarea (slot=\"surface\" and createTextareaAdapter): insert menu, inspector, issues and preview, without TipTap.",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
@@ -10,11 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@astrolabe/core": "workspace:*",
-    "@astrolabe/editor": "workspace:*",
-    "@astrolabe/engine": "workspace:*",
-    "@astrolabe/components": "workspace:*",
-    "@astrolabe/tokens": "workspace:*"
+    "astrolabe": "workspace:*"
   },
   "devDependencies": {
     "vite": "catalog:"

@@ -5,9 +5,10 @@ Rules for anyone (human or AI agent) changing this repository. Read before writi
 ## What this is
 
 Astrolabe is an open-source (Apache-2.0) TypeScript library for interactive exercises: an isomorphic engine
-(validate, compile, grade), a player (`<astl-player>`), an editor-agnostic authoring kit, a grading endpoint, built-in
-components and a CLI. It must stay generic: anyone can build a product around it, with or without a backend and
-with any WYSIWYG editor.
+(validate, compile, grade), a player (`<astl-player>`), an editor-agnostic authoring kit with a ready editor on
+TipTap (`<astl-editor>`), a grading endpoint, built-in components, a CLI and one umbrella package with everything on
+by default. It must stay generic: anyone can build a product around it, with or without a backend and with any
+WYSIWYG editor.
 
 ## Packages and the dependency rule
 
@@ -16,20 +17,27 @@ with any WYSIWYG editor.
 | `core` | contracts (types), id grammar, i18n runtime | nothing |
 | `engine` | parse, sanitise, validate, compile, grade, slot kinds, profiles, `kit` for definitions, `localChecker` | core, parse5 |
 | `server` | Fetch-API grading endpoint (protocol 1) | core, engine |
-| `tokens` | `--astl-*` CSS tokens and themes | nothing |
-| `player` | `<astl-player>`, element base classes, attempt controller, `httpChecker`, a11y helpers | core, tokens, lit |
-| `editor` | authoring kit over `EditorAdapter`: ids, templates, inspector, issues, insert menu, preview, source adapter | core, engine, player, tokens, lit |
+| `tokens` | `--astl-*` CSS tokens and themes, the built-in looks `playful` and `notebook` | nothing |
+| `player` | `<astl-player>`, element base classes, eager and lazy element registration, attempt controller, `httpChecker`, a11y helpers | core, tokens, lit |
+| `editor` | authoring kit over `EditorAdapter`: ids, templates, inspector, issues, insert menu, preview, the textarea adapter; no WYSIWYG engine | core, engine, player, tokens, lit |
+| `editor-tiptap` | `<astl-editor>` and `defineEditor`: the kit around a TipTap surface imported on demand; `/tiptap` for hosts with their own TipTap editor | core, engine, editor, player, tokens, lit, `@tiptap/*` |
 | `components` | built-ins, one folder per type | core, engine (definitions), player (elements) |
 | `devkit` | `astl` CLI | core, engine, components, tokens |
-| `cdn` | browser bundles for `<script>` use | everything above except server, devkit |
+| `astrolabe` | the umbrella: default-wired entries (`astrolabe/engine`, `/player`, `/editor`, `/server`) and the script-tag bundles in `dist/cdn/` | everything above except devkit |
 
 Hard rules (checked by `scripts/check-boundaries.mjs`):
 
 - `core` imports nothing. Every contract lives in `core`.
 - Nothing in `player` or in any `<type>/element.ts` imports `engine` or a `definition.ts`: the student bundle has no
-  answer logic.
+  answer logic. The same holds for `components/src/elements.ts` and the umbrella's `src/player.ts` and
+  `src/bundles/astrolabe-player.ts`: no engine, server, definitions, editor or editor-tiptap.
+- No student-path file (`components/src/elements.ts`, the umbrella's `src/player.ts` and `src/bundles/*`) imports an
+  `element.ts` statically: elements are lazy, one `import()` each.
+- The umbrella's `engine` and `server` entries import no DOM code (no player, editor, Lit or elements).
 - `<type>/definition.ts` never imports `player` or `editor`; `<type>/editor.ts` imports only `core` and its manifest.
-- No package ships a WYSIWYG engine (no TipTap, ProseMirror, CKEditor, Lexical). Integrations live in `examples/`.
+- Only `editor-tiptap` imports TipTap, and its main entry only through the dynamic import of its surface;
+  `@astrolabe/editor` stays free of any WYSIWYG engine, and no package ships another (no ProseMirror, CKEditor,
+  Lexical). Other integrations live in `examples/` or with the host.
 - Core code never names a component type. Adding a component changes zero files outside its folder, plus one line
   in each built-in list (`packages/components/src/{definitions,elements,editors,manifests}.ts`); hosts and tests take
   the lists from there.
@@ -37,6 +45,14 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
   source grades the same. Style templates are host-registered token and `::part()` overrides, off in `hc` and forced
   colours.
 - No Node built-ins (`node:*`) outside `devkit` and tests: engine and server run on Workers, Deno and Bun too.
+
+Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-defaults-umbrella-lazy-elements.md)):
+
+- Defaults that need the built-ins live only in the umbrella (`packages/astrolabe`); the `@astrolabe/*` packages take
+  explicit lists.
+- Options replace defaults: an option is never merged with its default. Export the built-in lists so hosts extend
+  (`[...builtIns, mine]`) or restrict (`.filter(...)`).
+- Nothing is defined on import: `definePlayer()` and `defineEditor()` register, and the script-tag bundles call them.
 
 ## Component folder (`packages/components/src/<type>/`)
 

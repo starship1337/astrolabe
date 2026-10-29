@@ -1,7 +1,8 @@
-// The script-tag bundles, in one build into dist/cdn/: astrolabe.js and astrolabe-player.js, their shared code in
-// chunks/runtime-[hash].js, each lazy element in its own chunk named after its folder (chunks/gap-[hash].js), and
-// astrolabe.css. No chunk imports an entry: a page loading astrolabe.js?v=2 would otherwise get a second copy of it.
-// scripts/check-bundles.mjs checks the result through .vite/manifest.json.
+// The script-tag bundles, in one build into dist/cdn/: astrolabe.js, astrolabe-player.js and astrolabe-editor.js (its
+// TipTap surface in chunks/surface-[hash].js), their shared code in chunks/runtime-[hash].js, each lazy element in its
+// own chunk named after its folder (chunks/gap-[hash].js), and astrolabe.css. No chunk imports an entry: a page
+// loading astrolabe.js?v=2 would otherwise get a second copy of it. scripts/check-bundles.mjs checks the result through
+// .vite/manifest.json.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { defaultClientConditions, defineConfig, type Plugin } from 'vite';
@@ -61,6 +62,7 @@ export default defineConfig({
       entry: {
         astrolabe: 'src/bundles/astrolabe.ts',
         'astrolabe-player': 'src/bundles/astrolabe-player.ts',
+        'astrolabe-editor': 'src/bundles/astrolabe-editor.ts',
       },
       formats: ['es'],
       fileName: (_format, name) => `${name}.js`,

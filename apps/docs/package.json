@@ -13,6 +13,7 @@
   "dependencies": {
     "@astrolabe/core": "workspace:*",
     "@astrolabe/editor": "workspace:*",
+    "@astrolabe/editor-tiptap": "workspace:*",
     "@astrolabe/engine": "workspace:*",
     "@astrolabe/components": "workspace:*",
     "@astrolabe/player": "workspace:*",

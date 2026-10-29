@@ -3,10 +3,13 @@
 // minification.
 // - Nothing reachable from astrolabe-player.js (HTML + backend) is answer logic: no engine, parse5 or component
 //   definition. astrolabe.js must reach every marker, otherwise the markers are stale and the check proves nothing.
-// - No bundle reaches editor code (TipTap, ProseMirror, an editor package).
+// - Neither player bundle reaches editor code (TipTap, ProseMirror, an editor package). astrolabe-editor.js reaches all
+//   of it, so the markers are not stale, and TipTap and ProseMirror only through a dynamic import: they are fetched
+//   when an <astl-editor> creates its own surface, never for one with another editor.
 // - No chunk imports an entry: a page that loads astrolabe.js?v=2 would get a second instance of it.
 // - Elements are lazy: no entry loads an element.ts up front, each built-in has its own chunk.
-// - Budgets: astrolabe-player.js's first load, and what each element adds to it.
+// - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), and what each element
+//   adds to the player's.
 // Prints raw and gzip sizes. Exits 1 on a problem.
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -36,12 +39,15 @@ const KIB = 1024;
 const BUDGETS = {
   firstLoad: { raw: 90 * KIB, gzip: 30 * KIB },
   element: { raw: 32 * KIB, gzip: 10 * KIB },
+  // The measured first load (with the engine for live issues and the preview) rounded up to the next 10 KiB.
+  editorFirstLoad: { raw: 380 * KIB, gzip: 120 * KIB },
 };
-const EDITOR_SOURCES = [
+/** The WYSIWYG engine of `<astl-editor>`'s own surface. */
+const WYSIWYG_SOURCES = [
   ['TipTap', /\/@tiptap\//],
   ['ProseMirror', /\/prosemirror-/],
-  ['an editor package', /\/editor[^/]*\/src\//],
 ];
+const EDITOR_SOURCES = [...WYSIWYG_SOURCES, ['an editor package', /\/editor[^/]*\/src\//]];
 
 /** Manifest keys reachable from `key` through static imports, and dynamic ones too when `dynamic`. */
 function closure(key, dynamic) {
@@ -98,6 +104,7 @@ const entry = (file) => {
 };
 const player = entry('astrolabe-player.js');
 const full = entry('astrolabe.js');
+const editor = entry('astrolabe-editor.js');
 
 const leaked = markers(closure(player, true), ANSWER_SOURCES, ANSWER_TEXTS);
 if (leaked.length > 0) problems.push(`astrolabe-player.js reaches answer logic: ${leaked.join(', ')}`);
@@ -106,9 +113,19 @@ const found = markers(closure(full, true), ANSWER_SOURCES, ANSWER_TEXTS);
 if (found.length !== expected) {
   problems.push(`astrolabe.js reaches ${found.length} of ${expected} answer-logic markers: update the check`);
 }
-for (const [file, key] of entries) {
-  const editor = markers(closure(key, true), EDITOR_SOURCES);
-  if (editor.length > 0) problems.push(`${file} reaches editor code: ${editor.join(', ')}`);
+for (const key of [player, full]) {
+  const reached = markers(closure(key, true), EDITOR_SOURCES);
+  if (reached.length > 0) problems.push(`${manifest[key].file} reaches editor code: ${reached.join(', ')}`);
+}
+const editing = markers(closure(editor, true), EDITOR_SOURCES);
+if (editing.length !== EDITOR_SOURCES.length) {
+  problems.push(
+    `astrolabe-editor.js reaches ${editing.length} of ${EDITOR_SOURCES.length} editor markers: update the check`,
+  );
+}
+const eagerWysiwyg = markers(closure(editor, false), WYSIWYG_SOURCES);
+if (eagerWysiwyg.length > 0) {
+  problems.push(`astrolabe-editor.js loads ${eagerWysiwyg.join(', ')} up front, not behind a dynamic import`);
 }
 for (const chunk of Object.values(manifest)) {
   for (const imported of [...(chunk.imports ?? []), ...(chunk.dynamicImports ?? [])]) {
@@ -135,19 +152,30 @@ const over = (what, { raw, gzip }, budget) => {
     );
   }
 };
+/** What a dynamic import adds once `first` is loaded: its chunk and the chunks only it needs. */
+const adds = (key, first) => {
+  const loaded = new Set(files(closure(first, false)));
+  return size(files(closure(key, false)).filter((file) => !loaded.has(file)));
+};
+const line = (what, text) => console.log(`${what.padEnd(24)}            ${text}`);
 for (const [file, key] of entries) {
   const first = size(files(closure(key, false)));
   console.log(`${file.padEnd(24)} first load ${first.text}`);
   if (key === player) over(`${file} first load`, first, BUDGETS.firstLoad);
+  if (key === editor) over(`${file} first load`, first, BUDGETS.editorFirstLoad);
 }
-const loaded = new Set(files(closure(player, false)));
 for (const [key, chunk] of elements) {
-  // What the element adds once the player is loaded: its chunk and the chunks only it needs.
-  const own = size(files(closure(key, false)).filter((file) => !loaded.has(file)));
+  const own = adds(key, player);
   const type = ELEMENT.exec(`/${chunk.src}`)?.[1];
-  console.log(`${`  + ${type}`.padEnd(24)}            ${own.text}`);
+  line(`  + ${type}`, own.text);
   over(`the ${type} element`, own, BUDGETS.element);
 }
+// The editor's own surface: the dynamic imports of astrolabe-editor.js that bring TipTap.
+const surfaces = [...closure(editor, true)].filter(
+  (key) => manifest[key].isDynamicEntry && markers(closure(key, false), WYSIWYG_SOURCES).length > 0,
+);
+if (surfaces.length === 0) problems.push('astrolabe-editor.js has no TipTap chunk');
+for (const key of surfaces) line('  + TipTap surface', adds(key, editor).text);
 console.log(`${'astrolabe.css'.padEnd(24)}            ${size(['astrolabe.css']).text}`);
 
 if (problems.length > 0) {
@@ -155,5 +183,5 @@ if (problems.length > 0) {
   process.exit(1);
 }
 console.log(
-  'bundles ok: no answer logic in astrolabe-player.js, no editor code, no chunk imports an entry, lazy elements within budget',
+  'bundles ok: no answer logic in astrolabe-player.js, no editor code in either player bundle, TipTap behind a dynamic import, no chunk imports an entry, lazy elements, first loads within budget',
 );

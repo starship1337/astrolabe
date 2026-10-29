@@ -4,7 +4,14 @@ Open-source TypeScript building blocks for interactive exercises: gaps, closed q
 practice and test modes, accessible web components, Polish and English out of the box.
 
 Astrolabe is deliberately generic. Use it as a script tag on a static page, behind your own backend, or inside your
-own product with the WYSIWYG editor you already have.
+own product, with its exercise editor on TipTap or with the WYSIWYG editor you already have.
+
+One package has everything on by default: every built-in component, three looks, English and Polish, and the editor.
+Every default is one option away ([quick start](apps/docs/src/content/docs/start/quick-start.mdx)).
+
+```bash
+npm install astrolabe   # not on npm yet: a working name, see the quick start
+```
 
 ## Two ways to use it
 
@@ -12,7 +19,7 @@ own product with the WYSIWYG editor you already have.
 the browser. Good for homework pages, blogs and quick practice; the answers are visible in the page source.
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/@astrolabe/cdn@0.1/dist/astrolabe.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/astrolabe@0.1/dist/cdn/astrolabe.js"></script>
 
 <astl-player locale="en">
   <astl-doc lang="en">
@@ -27,21 +34,36 @@ the browser. Good for homework pages, blogs and quick practice; the answers are 
 ```
 
 **2. HTML + backend (answers stay on the server).** Compile the same source on your server, send only the view to
-the browser and grade through a two-endpoint JSON protocol. Any language can implement it; `@astrolabe/server` does
+the browser and grade through a two-endpoint JSON protocol. Any language can implement it; `astrolabe/server` does
 it for Node, Deno, Bun and Workers.
 
 ```ts
-import { createEngine } from '@astrolabe/engine';
-import { builtInDefinitions } from '@astrolabe/components/definitions';
+import { createEngine } from 'astrolabe/server';
 
-const engine = createEngine({ components: builtInDefinitions, secret: process.env.ASTL_SECRET! });
+const engine = createEngine({ secret: process.env.ASTL_SECRET }); // every built-in; only compile needs the secret
 const compiled = await engine.compile(source, { salt: 'exercise-42' });
 // compiled.view -> public HTML for <astl-player>, compiled.key -> keep private, grade with engine.grade(key, answers)
 ```
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/@astrolabe/cdn@0.1/dist/astrolabe-player.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/astrolabe@0.1/dist/cdn/astrolabe-player.js"></script>
 <astl-player endpoint="/api/attempts/123" src="/v/3b1f....html"></astl-player>
+```
+
+## Author exercises
+
+`<astl-editor>` is the exercise editor: TipTap with an insert menu, an inspector, a live issues list and a preview
+that grades. With your own editor in its `slot="surface"`, TipTap is never loaded.
+
+```html
+<astl-editor components="astl-gap astl-choice"></astl-editor>
+<script type="module">
+  import { defineEditor } from 'astrolabe/editor'; // or the script tag astrolabe-editor.js
+
+  defineEditor();
+  const editor = document.querySelector('astl-editor');
+  editor.addEventListener('astl-editor-change', () => save(editor.value));
+</script>
 ```
 
 ## Documentation
@@ -49,24 +71,28 @@ const compiled = await engine.compile(source, { salt: 'exercise-42' });
 The docs site (Astro Starlight) lives in `apps/docs`: guides, the reference (with pages generated from the manifests,
 catalogs and tokens), the TypeScript API, live examples and a playground. `pnpm dev:docs` serves it at
 <http://localhost:4321>. Start with the guides:
+[Quick start](apps/docs/src/content/docs/start/quick-start.mdx) ·
 [HTML with answers](apps/docs/src/content/docs/guides/html-with-answers.md) ·
 [HTML + backend](apps/docs/src/content/docs/guides/html-with-backend.md) ·
+[Editor](apps/docs/src/content/docs/reference/editor.md) ·
 [Any WYSIWYG editor](apps/docs/src/content/docs/guides/any-editor.md) ·
+[Looks](apps/docs/src/content/docs/guides/looks.mdx) ·
 [Write a component](apps/docs/src/content/docs/guides/custom-component.mdx)
 
 ## Packages
 
 | Package | What it does |
 |---|---|
+| `astrolabe` | Everything on by default: `astrolabe/engine`, `/player`, `/editor` and `/server` with every built-in, and the script-tag bundles in `dist/cdn/`: `astrolabe.js` (grades in the browser), `astrolabe-player.js` (server grading) and `astrolabe-editor.js` (the editor). |
 | `@astrolabe/core` | Contracts (TypeScript interfaces) and the i18n runtime. No dependencies. |
 | `@astrolabe/engine` | Parse, sanitise, validate, compile (view + answer key + metadata) and grade. Runs anywhere: browser, Node, Deno, Bun, Workers. |
 | `@astrolabe/server` | Grading endpoint (check / submit) on the standard Fetch API. |
 | `@astrolabe/player` | `<astl-player>`: pages, practice and test modes, snapshots, accessible chrome. No answer logic. |
-| `@astrolabe/editor` | Authoring kit for any WYSIWYG editor: insert menu, inspector, issues, preview, a textarea adapter. |
+| `@astrolabe/editor` | Authoring kit for any WYSIWYG editor: insert menu, inspector, issues, preview, a textarea adapter. No WYSIWYG engine. |
+| `@astrolabe/editor-tiptap` | `<astl-editor>`: the authoring kit around a TipTap surface, loaded only when no other editor is plugged in. |
 | `@astrolabe/components` | The built-in components (below), one folder per type. |
-| `@astrolabe/tokens` | Neutral `--astl-*` design tokens with light, dark and high-contrast themes. |
+| `@astrolabe/tokens` | Neutral `--astl-*` design tokens with light, dark and high-contrast themes, and the built-in looks. |
 | `@astrolabe/devkit` | `astl` CLI: validate, compile, conformance. |
-| `@astrolabe/cdn` | Script-tag bundles: `astrolabe.js` (grades in the browser) and `astrolabe-player.js` (server grading). |
 
 ## Components
 
@@ -79,9 +105,9 @@ catalogs and tokens), the TypeScript API, live examples and a playground. `pnpm 
 | `astl-order` | Puts items in the right order. | `vertical` (default), `horizontal` |
 | `astl-categorise` | Sorts cards into groups. | none |
 
-Variants change the presentation only, never the grading. Style templates (`playful`, `notebook`, `calm` or your own)
-give a whole exercise or one component a named look:
-[Style templates](apps/docs/src/content/docs/guides/style-templates.md).
+Variants change the presentation only, never the grading. Three looks ship: the default look, `playful` and
+`notebook`; a look (or one of your own) styles a whole exercise or one component:
+[Looks](apps/docs/src/content/docs/guides/looks.mdx).
 
 ## Principles
 
@@ -90,7 +116,7 @@ give a whole exercise or one component a named look:
 - **Answers never leak by accident.** Views carry no answers, ids are opaque, results carry no key data.
 - **Accessible and multilingual from day one.** WCAG 2.2 AA, keyboard alternatives, ICU plurals; the UI language and
   the content language are separate.
-- **No lock-in.** No WYSIWYG engine, no framework, no backend is required.
+- **No lock-in.** No framework and no backend is required, and TipTap only loads when no other editor is plugged in.
 
 ## Develop
 

@@ -27,3 +27,7 @@ title: "0010 Components, versions, variants and style templates"
 A new built-in touches its folder and four list lines. Looks are chosen per exercise or per component without
 forking components, and accessibility themes always win. Templates cannot restyle internals that a component does
 not expose as a part.
+
+- Amended 2026-10-29: the built-in looks are `playful` and `notebook` next to the default look (no template); `calm` is
+  dropped, and `elements.ts` lists lazy elements ([0011](/decisions/0011-defaults-umbrella-lazy-elements/),
+  [Looks](/guides/looks/)).

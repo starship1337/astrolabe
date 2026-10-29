@@ -88,7 +88,7 @@ Common attributes:
 
 Types with variants also take `variant` (presentation only, never grading:
 [Variants and versions](/guides/variants-and-versions/#variants)); components and `<astl-doc>` take `style-template`,
-a named look ([Style templates](/guides/style-templates/)).
+a named look ([Looks](/guides/looks/)).
 
 Placement:
 

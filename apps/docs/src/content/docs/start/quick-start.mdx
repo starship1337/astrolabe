@@ -1,108 +1,126 @@
 ---
 title: Quick start
-description: Play your first exercise in two ways - a single HTML page that grades itself, and a server that keeps the answers.
+description: One install with everything on - play an exercise from one script tag, grade it on your server, or author it in <astl-editor>, then change any default.
 ---
 
-import { Aside, Code, Steps } from '@astrojs/starlight/components';
+import { Aside, Code } from '@astrojs/starlight/components';
 import LivePlayer from '../../../components/LivePlayer.astro';
 import { pageWith, staticExercise } from '../../../lib/examples.ts';
 
-Astrolabe has two usage modes. Both play the same exercise source; only where grading happens differs.
-
-| | HTML with answers | HTML + backend |
-|---|---|---|
-| Grading | in the browser (`localChecker`) | on your server (grading protocol 1) |
-| Answers | in the page source | only on the server |
-| You need | one script tag | a server that compiles and grades |
-| Good for | homework pages, blogs, quick practice | tests, anything with stakes |
+Astrolabe is one package, `astrolabe`, with everything on by default: every built-in component, the default look plus
+`playful` and `notebook`, English and Polish, and TipTap as the editor. Each way to use it is one snippet; every
+default is one option away.
 
 <Aside title="Before the first release">
-The packages are not on npm yet. Run `pnpm build` in the repository: it writes the bundles to `packages/astrolabe/dist/cdn/`,
-and the examples load them from there. The CDN URLs below are where they will be published.
+The packages are not on npm yet, and `astrolabe` is a working name. In the repository, `pnpm build` writes the
+script-tag bundles to `packages/astrolabe/dist/cdn/` and the examples load them from there. The CDN URLs below are
+where they will be published.
 </Aside>
+
+## Install
+
+```sh
+npm install astrolabe
+```
+
+The script-tag bundles need no install: they are the files of `dist/cdn/` in the package, on any CDN.
 
 ## HTML with answers
 
-<Steps>
+One script tag, `astrolabe.js`: the page compiles the exercise and grades it in the browser, so the answers are in
+the page source. This is `examples/static-html`:
 
-1. Create a page with the bundle and an exercise. This is the exercise of `examples/static-html`:
+<Code code={pageWith(staticExercise, 'locale="en" persist')} lang="html" title="index.html" />
 
-   <Code code={pageWith(staticExercise, 'locale="en" persist')} lang="html" title="index.html" />
+`locale` is the language of the buttons and messages, `lang` the language of the exercise (it decides how answers are
+compared), and `persist` keeps progress in the browser. Serve the folder over `http:` (browsers load module scripts
+and WebCrypto only from real origins, not `file:`); `pnpm dev:static` serves this example. Answer and press "Check":
 
-   `locale` is the language of the buttons and messages, `lang` the language of the exercise (it decides how
-   answers are compared). `persist` keeps progress in the browser.
+<LivePlayer source={staticExercise} />
 
-2. Serve the folder over `http:` and open the page. Any static server works; browsers load module scripts and
-   WebCrypto only from real origins, so `file:` does not. In the repository, `pnpm dev:static` serves this example.
-
-3. Answer and press "Check". This is the same exercise, running in this page:
-
-   <LivePlayer source={staticExercise} />
-
-4. Check the source in the terminal. `astl validate` prints every issue in the language you pick and exits with
-   code 1 when there are errors:
-
-   ```sh
-   pnpm astl validate examples/static-html/index.html --locale en
-   ```
-
-</Steps>
-
+`pnpm astl validate examples/static-html/index.html --locale en` prints every issue of the source in the terminal.
 More: [HTML with answers](/guides/html-with-answers/).
 
 ## HTML + backend
 
-The server compiles the same source into a public view and a private answer key, serves the view, and grades checks
-and submits. This is how `examples/node-server` does it.
+Your server compiles the source into a public view and a private answer key, serves the view and grades checks and
+submits. `astrolabe/server` has the engine with every built-in and the grading endpoint:
 
-<Steps>
+```ts title="server.ts"
+import { createEngine, createGradingHandler, createMemoryAttemptStore, PRACTICE_POLICY } from 'astrolabe/server';
 
-1. Compile once, with a secret from the environment and the exercise id as salt:
+// At least 16 bytes and stable: it decides every view. Only compile needs it; there is no default.
+const engine = createEngine({ secret: process.env.ASTL_SECRET });
+const result = await engine.compile(source, { salt: 'exercise-42' });
+if (!result.ok) throw new Error(result.issues.map((i) => engine.describe(i, 'en')).join('\n'));
+// result.view: public HTML, result.viewHash: its SHA-256, result.key: private, result.metadata: public facts
 
-   ```ts title="server.ts"
-   import { createEngine } from '@astrolabe/engine';
-   import { builtInDefinitions } from '@astrolabe/components/definitions';
+const attempts = createMemoryAttemptStore(); // your database in production (AttemptStore)
+const grading = createGradingHandler({ engine, attempts });
+const attempt = await attempts.create({ key: result.key, policy: PRACTICE_POLICY });
+// In your router, after checking that the signed-in student owns the attempt:
+//   POST /api/attempts/:id/:action  ->  grading(request, { attemptId: id })
+```
 
-   const engine = createEngine({
-     components: builtInDefinitions,
-     secret: process.env.ASTL_SECRET!, // at least 16 bytes, stable: it decides every view
-   });
+The page loads `astrolabe-player.js`, which contains no engine and no answers; `integrity` is the `viewHash`, so the
+player refuses a view that changed on the way:
 
-   const result = await engine.compile(source, { salt: 'exercise-42' });
-   if (!result.ok) throw new Error(result.issues.map((i) => engine.describe(i, 'en')).join('\n'));
-   // result.view: public HTML, result.viewHash: its SHA-256, result.key: private, result.metadata: public facts
-   ```
+```html title="exercise page"
+<script type="module" src="https://cdn.jsdelivr.net/npm/astrolabe@0.1/dist/cdn/astrolabe-player.js"></script>
+<astl-player locale="en" src="/v/3b1f....html" integrity="3b1f..." endpoint="/api/attempts/123"></astl-player>
+```
 
-2. Start an attempt and grade it. `createGradingHandler` answers `POST {endpoint}/check` and
-   `POST {endpoint}/submit` on the standard Fetch API; your route passes the attempt it authorised:
+With a bundler, call `definePlayer()` from `astrolabe/player` instead of the script tag. `pnpm dev:server` starts
+`examples/node-server` (set `ASTL_SECRET` first: `export ASTL_SECRET="$(openssl rand -base64 32)"`). More:
+[HTML + backend](/guides/html-with-backend/), with Node, Hono and Cloudflare Workers snippets.
 
-   ```ts title="server.ts"
-   import { PRACTICE_POLICY } from '@astrolabe/core';
-   import { createGradingHandler, createMemoryAttemptStore } from '@astrolabe/server';
+## Authoring
 
-   const attempts = createMemoryAttemptStore(); // use your database in production (AttemptStore)
-   const grading = createGradingHandler({ engine, attempts });
-   const attempt = await attempts.create({ key: result.key, policy: PRACTICE_POLICY });
+`<astl-editor>` is the exercise editor: TipTap with an insert menu, an inspector for answers and settings, a live
+issues list and a preview that grades. `value` is the source, `astl-editor-change` says it changed, and `components`
+picks the types authors can insert:
 
-   // In your router, after checking that the signed-in student owns the attempt:
-   //   POST /api/attempts/:id/:action  ->  grading(request, { attemptId: id })
-   ```
+```html title="editor page"
+<astl-editor locale="en" components="astl-gap astl-choice"></astl-editor>
+<script type="module">
+  import { defineEditor } from 'astrolabe/editor';
 
-3. Serve the view (cache it forever under its hash) and a page with the player bundle, which contains no engine:
+  defineEditor();
+  const editor = document.querySelector('astl-editor');
+  editor.value = '<astl-doc lang="en"><p>An elephant is <astl-gap id="g1" answer="grey"></astl-gap>.</p></astl-doc>';
+  editor.addEventListener('astl-editor-change', () => save(editor.value)); // save: your own code
+</script>
+```
 
-   ```html title="exercise page"
-   <script type="module" src="https://cdn.jsdelivr.net/npm/astrolabe@0.1/dist/cdn/astrolabe-player.js"></script>
-   <astl-player locale="en" src="/v/3b1f....html" integrity="3b1f..." endpoint="/api/attempts/123"></astl-player>
-   ```
+A bundler resolves `astrolabe/editor`; without one, load `astrolabe-editor.js` from the CDN instead, which defines the
+editor on load and exports `defineEditor` and the rest. TipTap is a chunk of its own, loaded only when the editor
+creates its own surface: with your editor in `slot="surface"` and its `adapter`, it is never loaded. The kit never
+publishes: validate the source (`editor.authoring.validate(editor.value)`) and store it. More:
+[Editor](/reference/editor/) and the [TipTap example](/examples/tiptap/).
 
-   `integrity` is the `viewHash`: the player refuses a view that changed on the way.
+## Change a default
 
-4. Run the example: `pnpm dev:server` builds the packages and starts it. Set `ASTL_SECRET` first
-   (`export ASTL_SECRET="$(openssl rand -base64 32)"`); without it the server uses a random secret per process.
+Every option replaces its default and is never merged with it. The built-in lists are exported from the entries
+(`builtInDefinitions`, `builtInElements`, `builtInEditors`, `builtInStyleTemplates`, `builtInManifests`): extend one
+with `[...builtInElements, mine]`, restrict it with `.filter(...)`. English and Polish messages, the built-in slot
+kinds and `DEFAULT_PROFILE` are always on; `catalogs`, `slotKinds` and `profile` add to them.
 
-</Steps>
+| Option (where) | Default | Override |
+|---|---|---|
+| `components` (`createEngine`, `defineEditor`) | `builtInDefinitions` | `[...builtInDefinitions, mine]` or `.filter()` |
+| `elements` (`definePlayer`, `defineEditor`) | `builtInElements` (lazy) | `[...builtInElements, mine]` |
+| `editors` (`defineEditor`) | `builtInEditors` | `[...builtInEditors, mine]` |
+| `styleTemplates` (all three) | `builtInStyleTemplates`: `playful`, `notebook` | `[...builtInStyleTemplates, mine]`; `[]`: only the default look |
+| `catalogs` (all three) | none: English and Polish are always on | `[myWording]`, whose keys win |
+| `slotKinds`, `profile`, `urlPolicy` (`createEngine`, `defineEditor`) | none, `DEFAULT_PROFILE`, `isSafeUrl` | slot kinds add, profile fields override, `urlPolicy` replaces |
+| `secret` (`createEngine`) | none: `compile` throws | `{ secret: process.env.ASTL_SECRET }` |
+| `compileSource` (`definePlayer`) | none: views only | `createSourceCompiler()` from `astrolabe/engine` |
+| `locale`, `theme` (`<astl-player>`, `<astl-editor>`) | own `lang`, else the browser, else `en`; `auto` | the attribute |
+| `style-template` (`<astl-player>`) | none: the default look | `playful`, `notebook` or your own |
+| `components`, `adapter` (`<astl-editor>`) | every registered type; TipTap | a tag list; any adapter with a `slot="surface"` child |
 
-More: [HTML + backend](/guides/html-with-backend/), with Node, Hono and Cloudflare Workers snippets.
+`createEngine` is in `astrolabe/engine` and `astrolabe/server`, `definePlayer` in `astrolabe/player`, `defineEditor`
+in `astrolabe/editor`. The [Looks](/guides/looks/) guide shows the three looks and how to write your own.
 
 ## Next steps
 

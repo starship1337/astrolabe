@@ -103,7 +103,7 @@ export function styleTemplatesCss(templates: readonly StyleTemplate[], tags: rea
   const components = component.flatMap((t) => {
     const allowed = (t.components ?? tags).filter((tag) => TAG.test(tag));
     const element = (tag: string) => `.canvas ${tag}[style-template="${t.name}"]`;
-    // One rule list per tag keeps every selector simple: `.canvas astl-gap[style-template="calm"]`.
+    // One rule list per tag keeps every selector simple: `.canvas astl-gap[style-template="notebook"]`.
     return allowed.map((tag) =>
       templateRules(t, '', element(tag), (owner) => (owner === tag ? element(tag) : null)),
     );

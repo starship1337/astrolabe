@@ -19,7 +19,7 @@ definePlayer({ elements: builtInElements }); // or only some, e.g. [gapElement]
 |---|---|---|
 | `elements` | `ElementEntry[]` | component elements: a registration (`{ manifest, element, messages }`) is defined under its manifest tag right away; a `LazyElement` (`{ tag, load }`) is imported the first time a view contains its tag, and a load that fails shows `load_failed` (the next view tries again). The built-ins are lazy. |
 | `catalogs` | `MessageCatalog[]` | more or overriding messages, for example another UI locale |
-| `styleTemplates` | `StyleTemplate[]` | named looks that `style-template` picks on `<astl-doc>`, a component or the player: [Style templates](/guides/style-templates/) |
+| `styleTemplates` | `StyleTemplate[]` | named looks that `style-template` picks on `<astl-doc>`, a component or the player: [Looks](/guides/looks/) |
 | `compileSource` | `SourceCompiler` | turns a light-DOM source into a view and a checker (HTML with answers); `astrolabe.js` registers one |
 | `registry` | `CustomElementRegistry` | default: the global `customElements` |
 
@@ -44,7 +44,7 @@ The player loads the first of these that it finds:
 | `integrity` | lowercase hex SHA-256 | The `viewHash` the fetched `src` must match; a mismatch (or an empty value) shows `integrity_mismatch`. |
 | `endpoint` | URL | Grading endpoint of this attempt (protocol 1). Creates an `httpChecker` when no `checker` is set. |
 | `persist` | boolean | Keep snapshots in `localStorage` (key `astl:snapshot:<viewHash>`) and restore them on load. Off by default. |
-| `style-template` | a registered template name | The default look where neither the view's `<astl-doc>` nor a component names one (property `styleTemplate`): [Style templates](/guides/style-templates/). |
+| `style-template` | a registered template name | The default look where neither the view's `<astl-doc>` nor a component names one (property `styleTemplate`): [Looks](/guides/looks/#pick-a-look). |
 
 ## Properties
 
@@ -126,7 +126,7 @@ zero (the server stays authoritative).
 
 ## Parts
 
-`player`, `header`, `canvas`, `result`, `footer`, `problem-details`. See [Theming](/guides/theming/#parts).
+`player`, `header`, `canvas`, `result`, `footer`, `problem-details`. See [Looks](/guides/looks/#parts).
 
 ## Element contract
 

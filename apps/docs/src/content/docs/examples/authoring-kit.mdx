@@ -1,6 +1,6 @@
 ---
 title: Authoring kit on a textarea
-description: The authoring kit on a plain textarea - insert menu, inspector, live issues and a preview that grades.
+description: <astl-editor> on a plain textarea - insert menu, inspector, live issues and a preview that grades, without TipTap.
 sidebar:
   label: Authoring kit
 tableOfContents: false
@@ -10,9 +10,10 @@ import { Code } from '@astrojs/starlight/components';
 import AuthoringKit from '../../../components/AuthoringKit.astro';
 import main from '../../../../../../examples/editor-textarea/src/main.ts?raw';
 
-The smallest editor: a `<textarea>` with the source, wired to `@astrolabe/editor` through `createTextareaAdapter`.
-Put the cursor in the text and insert a gap or a question, change its answers under Properties, then press
-"Preview" to try it the way a student will.
+The smallest editor: [`<astl-editor>`](/reference/editor/) with a `<textarea slot="surface">` holding the source,
+plugged in with `createTextareaAdapter`. The kit around it is the same as with TipTap; with a `slot="surface"` child,
+`<astl-editor>` never loads TipTap. Put the cursor in the text and insert a gap or a question, change its answers under
+Properties, then press "Preview" to try it the way a student will.
 
 <AuthoringKit />
 
@@ -23,14 +24,14 @@ way, with the docs site's theme.
 
 <Code code={main} lang="ts" title="examples/editor-textarea/src/main.ts" />
 
-The page around it is a `<textarea id="source">` and the four elements:
+The page around it is `<astl-editor>` with the textarea and its label in the surface slot:
 
 ```html
-<textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
-<astl-insert-menu></astl-insert-menu>
-<astl-inspector></astl-inspector>
-<astl-issues></astl-issues>
-<astl-preview></astl-preview>
+<astl-editor>
+  <label slot="surface" class="source-label" for="source">Source (HTML)</label>
+  <textarea slot="surface" id="source" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+</astl-editor>
 ```
 
-More: [Any WYSIWYG editor](/guides/any-editor/) and the [authoring kit reference](/reference/authoring-kit/).
+More: the [editor reference](/reference/editor/), [Any WYSIWYG editor](/guides/any-editor/) and the
+[authoring kit reference](/reference/authoring-kit/).

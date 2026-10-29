@@ -1,14 +1,9 @@
 /**
- * The authoring kit over a plain <textarea>: the source is edited as text, the kit adds the insert menu, the
- * inspector, the live issues list and a preview that grades. English UI (`locale: 'pl'` switches it to Polish).
+ * `<astl-editor>` on a plain <textarea>: the source is edited as text, and the kit adds the insert menu, the
+ * inspector, the live issues list and a preview that grades. The textarea is in `slot="surface"`, so TipTap is never
+ * loaded. English UI (`<astl-editor locale="pl">` switches it to Polish).
  */
-
-import { builtInDefinitions } from '@astrolabe/components/definitions';
-import { builtInEditors } from '@astrolabe/components/editors';
-import { builtInElements } from '@astrolabe/components/elements';
-import { createAuthoring, createTextareaAdapter, defineAuthoringElements } from '@astrolabe/editor';
-import { createEngine } from '@astrolabe/engine';
-import { builtInStyleTemplates, tokensCss } from '@astrolabe/tokens';
+import { createTextareaAdapter, defineEditor, tokensCss } from 'astrolabe/editor';
 import './style.css';
 
 const START = `<astl-doc lang="en">
@@ -19,36 +14,18 @@ const START = `<astl-doc lang="en">
 </astl-doc>
 `;
 
-// The page's own layout uses the same tokens as the kit (the kit elements carry theirs inside).
-const tokens = document.createElement('style');
-tokens.textContent = tokensCss(':root');
-document.head.prepend(tokens);
+defineEditor();
 
-// The preview compiles in the browser, so this is not a secret: it only keeps preview ids apart from published ones.
-// The built-in style templates: the inspector offers them per element and for the whole exercise, the preview shows them.
-const styleTemplates = builtInStyleTemplates;
-const engine = createEngine({
-  components: builtInDefinitions,
-  secret: 'editor-preview-only-key',
-  styleTemplates,
-});
-const authoring = createAuthoring({
-  engine,
-  descriptors: builtInEditors,
-  elements: builtInElements,
-  locale: 'en',
-  styleTemplates,
-});
+// The page around the editor uses the same tokens: an adopted sheet, which a strict CSP allows.
+const page = new CSSStyleSheet();
+page.replaceSync(tokensCss(':root'));
+document.adoptedStyleSheets = [...document.adoptedStyleSheets, page];
 
-defineAuthoringElements();
-const textarea = document.querySelector<HTMLTextAreaElement>('#source');
-if (textarea === null) throw new Error('#source is missing');
+const editor = document.querySelector('astl-editor');
+const textarea = editor?.querySelector('textarea');
+if (!editor || !textarea) throw new Error('astl-editor or its textarea is missing');
 textarea.value = START;
 // Start with the caret before the last full stop, where a gap fits.
 const caret = START.indexOf('by the .') + 'by the '.length;
 textarea.setSelectionRange(caret, caret);
-
-const adapter = createTextareaAdapter(textarea);
-for (const el of document.querySelectorAll('astl-insert-menu, astl-inspector, astl-issues, astl-preview')) {
-  Object.assign(el, { authoring, adapter });
-}
+editor.adapter = createTextareaAdapter(textarea);

@@ -1,7 +1,7 @@
 /**
- * The Content Security Policy recommended in the docs' security checklist: both bundles work under it, with no inline
- * script, no inline style and no eval. Their element chunks load with dynamic import(), which `script-src 'self'`
- * covers: same origin, from the bundle folder.
+ * The Content Security Policy recommended in the docs' security checklist: the three bundles work under it, with no
+ * inline script, no inline style and no eval. Their element chunks, and the editor's TipTap chunk, load with dynamic
+ * import(), which `script-src 'self'` covers: same origin, from the bundle folder.
  */
 import { expect, type Page, test } from '@playwright/test';
 import { FIXTURES_ORIGIN, STATIC_ORIGIN } from './support/env.js';
@@ -60,6 +60,24 @@ async function strict(page: Page, url: string, body: string): Promise<{ readonly
 const violations = (page: Page) =>
   page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations);
 
+/** The bundle folder, as the static server serves the repository. */
+const CDN = `${STATIC_ORIGIN}/packages/astrolabe/dist/cdn/`;
+/** The editor's TipTap chunk: the built-in surface, with TipTap and ProseMirror. */
+const TIPTAP_CHUNK = `${CDN}chunks/surface-`;
+
+/** An authoring page: the editor bundle and `body`, which may load more same-origin scripts. */
+const editorPage = (body: string) => `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Strict CSP, editor</title>
+    <script type="module" src="/packages/astrolabe/dist/cdn/astrolabe-editor.js"></script>
+  </head>
+  <body>
+    ${body}
+  </body>
+</html>`;
+
 test('Given the strict CSP of the security checklist, When a student answers and presses "Check", Then astrolabe.js loads its element chunks and grades with no policy violation', async ({
   page,
 }) => {
@@ -105,5 +123,79 @@ test('Given the strict CSP and a backend, When a student checks an answer, Then 
   await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 4 }));
   expect(scripts.every((script) => script.startsWith(`${FIXTURES_ORIGIN}/`))).toBe(true);
   expect(scripts.some((script) => script.startsWith(`${FIXTURES_ORIGIN}/chunks/gap-`))).toBe(true);
+  expect(await violations(page)).toEqual([]);
+});
+
+test('Given the strict CSP, When an author types, inserts a gap, sets its answer and previews in astrolabe-editor.js, Then TipTap loads as its own chunk with no policy violation and no <style> element', async ({
+  page,
+}) => {
+  const { scripts } = await strict(
+    page,
+    `${STATIC_ORIGIN}/strict-csp-editor.html`,
+    editorPage('<astl-editor locale="en"></astl-editor>'),
+  );
+  await page.goto(`${STATIC_ORIGIN}/strict-csp-editor.html`);
+  const editor = page.locator('astl-editor');
+  const surface = editor.getByRole('textbox', { name: 'Exercise content' });
+  await surface.click();
+  await page.keyboard.type('A young cat is a ');
+  await editor.getByRole('button', { name: /^Gap\b/ }).click();
+  await expect(editor.locator('astl-inspector h2')).toHaveText('Gap gap-1');
+  await editor.getByRole('textbox', { name: 'Answer', exact: true }).fill('kitten');
+  await expect(surface.locator('.astl-chip')).toHaveText('[kitten]');
+  await expect(editor.locator('astl-issues .summary')).toHaveText('No errors or warnings.');
+
+  await editor.getByRole('button', { name: 'Preview', exact: true }).click();
+  const preview = editor.locator('astl-preview astl-player');
+  await preview.locator('astl-gap input').fill('kitten');
+  await preview.getByRole('button', { name: LABELS.check }).click();
+  await expect(preview.locator('.result .score')).toHaveText(scoreText({ score: 1, max: 1 }));
+
+  expect(scripts.every((script) => script.startsWith(CDN))).toBe(true);
+  expect(scripts.filter((script) => script.startsWith(TIPTAP_CHUNK))).toHaveLength(1);
+  expect(scripts.some((script) => script.startsWith(`${CDN}chunks/gap-`))).toBe(true);
+  expect(await page.locator('style').count()).toBe(0);
+  expect(await violations(page)).toEqual([]);
+});
+
+test('Given astrolabe-editor.js with a <textarea slot="surface"> and its adapter, When an author inserts a gap and previews, Then no TipTap chunk is requested', async ({
+  page,
+}) => {
+  // The page's own script, a same-origin file as the policy wants: it plugs the textarea in.
+  await page.route(`${STATIC_ORIGIN}/editor-textarea.js`, (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'content-type': 'text/javascript; charset=utf-8' },
+      body: `import { createTextareaAdapter } from '/packages/astrolabe/dist/cdn/astrolabe-editor.js';
+const editor = document.querySelector('astl-editor');
+editor.adapter = createTextareaAdapter(editor.querySelector('textarea'));`,
+    }),
+  );
+  const body = `<astl-editor locale="en"><textarea slot="surface" aria-label="Source">&lt;astl-doc lang="en"&gt;&lt;p&gt;A young cat is a .&lt;/p&gt;&lt;/astl-doc&gt;</textarea></astl-editor>
+    <script type="module" src="/editor-textarea.js"></script>`;
+  const { scripts } = await strict(page, `${STATIC_ORIGIN}/strict-csp-textarea.html`, editorPage(body));
+  await page.goto(`${STATIC_ORIGIN}/strict-csp-textarea.html`);
+  const editor = page.locator('astl-editor');
+  const textarea = editor.locator('textarea');
+  await textarea.evaluate((el: HTMLTextAreaElement) => {
+    const at = el.value.indexOf('.</p>');
+    el.focus();
+    el.setSelectionRange(at, at);
+    el.dispatchEvent(new Event('select'));
+  });
+  await editor.getByRole('button', { name: /^Gap\b/ }).click();
+  await expect(editor.locator('astl-inspector h2')).toHaveText('Gap gap-1');
+  await editor.getByRole('textbox', { name: 'Answer', exact: true }).fill('kitten');
+  await expect(textarea).toHaveValue(
+    '<astl-doc lang="en"><p>A young cat is a <astl-gap id="gap-1" answer="kitten"></astl-gap>.</p></astl-doc>',
+  );
+  await editor.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(editor.locator('astl-preview astl-player astl-gap')).toHaveCount(1);
+  await page.waitForLoadState('networkidle');
+
+  expect(scripts.every((script) => script.startsWith(`${STATIC_ORIGIN}/`))).toBe(true);
+  expect(scripts.filter((script) => script.startsWith(TIPTAP_CHUNK))).toEqual([]);
+  expect(scripts.some((script) => script.startsWith(`${CDN}chunks/gap-`))).toBe(true);
+  await expect(editor.locator('.astl-surface')).toHaveCount(0);
   expect(await violations(page)).toEqual([]);
 });

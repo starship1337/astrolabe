@@ -19,3 +19,7 @@ everyone and pull a large dependency into every install.
 ## Consequences
 Any editor works; the kit stays small. Integrations own their node mapping, guided by the manifest (`display`,
 `children[].content`, visibility).
+
+- Amended 2026-10-29: `@astrolabe/editor-tiptap` ships `<astl-editor>` with TipTap as the default surface and is the
+  only package that imports TipTap; `@astrolabe/editor` stays free of any WYSIWYG engine
+  ([0011](/decisions/0011-defaults-umbrella-lazy-elements/)).

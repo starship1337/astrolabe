@@ -1,5 +1,5 @@
 // HTML + backend with plain Node (no framework). The exercise is compiled once at startup and its answer key stays
-// in this process; the browser gets the public view, and checks and submits go through @astrolabe/server.
+// in this process; the browser gets the public view, and checks and submits go through astrolabe/server.
 //
 //   GET  /?mode=practice|test              a new attempt and a page with <astl-player> (mode: a demo switch)
 //   GET  /v/<viewHash>.html                the view (immutable: its name is its hash)
@@ -13,10 +13,13 @@ import { createServer } from 'node:http';
 import { extname } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { builtInDefinitions } from '@astrolabe/components/definitions';
-import { PRACTICE_POLICY, TEST_POLICY } from '@astrolabe/core';
-import { createEngine } from '@astrolabe/engine';
-import { createGradingHandler, createMemoryAttemptStore } from '@astrolabe/server';
+import {
+  createEngine,
+  createGradingHandler,
+  createMemoryAttemptStore,
+  PRACTICE_POLICY,
+  TEST_POLICY,
+} from 'astrolabe/server';
 
 const POLICIES = { practice: PRACTICE_POLICY, test: TEST_POLICY };
 const MODES = { practice: 'Practice', test: 'Test' };
@@ -113,7 +116,8 @@ function page({ title, name, names, mode, viewHash, attemptId }) {
  * The first exercise is the one at `/`; others are at `/?exercise=<name>`.
  */
 export async function createApp({ exercises, secret, title = 'Animals and numbers' }) {
-  const engine = createEngine({ components: builtInDefinitions, secret });
+  // Every built-in component and look; the secret from the environment, never a default.
+  const engine = createEngine({ secret });
   const compiled = new Map();
   const views = new Map();
   for (const [name, source] of Object.entries(exercises)) {

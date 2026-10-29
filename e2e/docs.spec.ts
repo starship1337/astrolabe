@@ -56,9 +56,8 @@ test('Given the quick start, Then its snippet is the static-html example, and it
   const example = readFileSync(join(repoRoot, 'examples/static-html/index.html'), 'utf8');
   const exercise = /<astl-doc[\s\S]*?<\/astl-doc>/.exec(example)?.[0] ?? '';
   await page.goto(docs('/start/quick-start/'));
-  expect(whitespace(await page.locator('.expressive-code pre').first().innerText())).toContain(
-    whitespace(exercise),
-  );
+  const snippet = page.locator('.expressive-code pre', { hasText: '<astl-doc' }).first();
+  expect(whitespace(await snippet.innerText())).toContain(whitespace(exercise));
 
   const live = page.locator('astl-player[data-docs-live]');
   const gaps = live.locator('astl-gap input');
