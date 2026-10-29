@@ -1,0 +1,125 @@
+import { visuallyHidden } from '@astrolabe/player';
+import { tokensCss } from '@astrolabe/tokens';
+import { type CSSResultGroup, css, unsafeCSS } from 'lit';
+
+/** Shared look of the kit elements: a card, native controls with 44px targets, visible focus. Tokens only. */
+export const kitStyles: CSSResultGroup = [
+  // Tokens sit on :host so host pages can override any --astl-* property on the element itself.
+  unsafeCSS(tokensCss(':host')),
+  visuallyHidden,
+  css`
+    :host {
+      display: block;
+      color: var(--astl-ink);
+      font-family: var(--astl-font-body);
+      font-size: var(--astl-size-ui);
+      line-height: 1.4;
+    }
+    :host([hidden]) {
+      display: none;
+    }
+    .kit {
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: var(--astl-space-3);
+      min-inline-size: 0;
+      padding: var(--astl-space-4);
+      border: var(--astl-outline-width) solid var(--astl-line);
+      border-radius: var(--astl-radius-l);
+      background: var(--astl-surface);
+      color: var(--astl-ink);
+      overflow-wrap: anywhere;
+    }
+    .title {
+      margin: 0;
+      font-family: var(--astl-font-display);
+      font-size: 1.125rem;
+      line-height: 1.3;
+    }
+    .note {
+      margin: 0;
+      color: var(--astl-ink-muted);
+    }
+    ul {
+      display: flex;
+      flex-direction: column;
+      gap: var(--astl-space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    button {
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--astl-space-2);
+      min-block-size: var(--astl-target-min);
+      min-inline-size: var(--astl-target-min);
+      margin: 0;
+      padding-block: var(--astl-space-2);
+      padding-inline: var(--astl-space-3);
+      border: var(--astl-outline-width) solid var(--astl-outline);
+      border-radius: var(--astl-radius-m);
+      background: var(--astl-surface);
+      color: var(--astl-ink);
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) {
+      background: var(--astl-accent-soft);
+    }
+    button:disabled {
+      border-color: var(--astl-line);
+      color: var(--astl-ink-muted);
+      cursor: not-allowed;
+    }
+    button.primary {
+      border-color: var(--astl-accent);
+      background: var(--astl-accent);
+      color: var(--astl-on-accent);
+      font-weight: 600;
+    }
+    button.primary:hover:not(:disabled) {
+      background: var(--astl-accent);
+      text-decoration: underline;
+    }
+    input:not([type='checkbox']),
+    select {
+      box-sizing: border-box;
+      inline-size: 100%;
+      min-inline-size: 0;
+      min-block-size: var(--astl-target-min);
+      margin: 0;
+      padding-block: var(--astl-space-1);
+      padding-inline: var(--astl-space-2);
+      border: var(--astl-outline-width) solid var(--astl-outline);
+      border-radius: var(--astl-radius-s);
+      background: var(--astl-surface);
+      color: var(--astl-ink);
+      font: inherit;
+    }
+    input[type='checkbox'] {
+      flex: none;
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+      margin: 0;
+      accent-color: var(--astl-accent);
+    }
+    :focus-visible {
+      outline: var(--astl-focus-width) solid var(--astl-focus);
+      outline-offset: var(--astl-focus-offset);
+    }
+    .icon {
+      flex: none;
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+    }
+    @media (forced-colors: active) {
+      button.primary {
+        border-color: ButtonText;
+      }
+    }
+  `,
+];

@@ -1,0 +1,141 @@
+/** Browser test helpers for the authoring kit (test-only, excluded from the build). */
+import type { Engine } from '@astrolabe/core';
+import { createEngine } from '@astrolabe/engine';
+import type { Theme } from '@astrolabe/tokens';
+import { expect } from 'vitest';
+import { choiceDefinition } from '../../../interactions/src/choice/definition.js';
+import { choiceEditor } from '../../../interactions/src/choice/editor.js';
+import { choiceElement } from '../../../interactions/src/choice/element.js';
+import { gapDefinition } from '../../../interactions/src/gap/definition.js';
+import { gapEditor } from '../../../interactions/src/gap/editor.js';
+import { gapElement } from '../../../interactions/src/gap/element.js';
+import { installTokens } from '../../../player/src/testing/dom.js';
+import { type Authoring, createAuthoring } from '../authoring.js';
+import { defineAuthoringElements } from '../define.js';
+import type { AstlInsertMenu } from '../elements/insert-menu.js';
+import type { AstlInspector } from '../elements/inspector.js';
+import type { AstlIssues } from '../elements/issues.js';
+import type { AstlPreview } from '../elements/preview.js';
+import { createTextareaAdapter, type TextareaAdapter } from '../textarea.js';
+
+export const SECRET = 'editor-preview-only-key';
+export const engine: Engine = createEngine({
+  interactions: [gapDefinition, choiceDefinition],
+  secret: SECRET,
+});
+
+export function authoringFor(locale: string, withEngine: Engine = engine): Authoring {
+  return createAuthoring({
+    engine: withEngine,
+    descriptors: [gapEditor, choiceEditor],
+    elements: [gapElement, choiceElement],
+    locale,
+  });
+}
+
+export interface Kit {
+  readonly container: HTMLElement;
+  readonly textarea: HTMLTextAreaElement;
+  readonly adapter: TextareaAdapter;
+  readonly menu: AstlInsertMenu;
+  readonly inspector: AstlInspector;
+  readonly issues: AstlIssues;
+  readonly preview: AstlPreview;
+  readonly elements: readonly (AstlInsertMenu | AstlInspector | AstlIssues | AstlPreview)[];
+}
+
+/** A textarea and the four kit elements in a column of `width` px, wired to one adapter, in one theme. */
+export async function mountKit(
+  source: string,
+  options: { readonly authoring: Authoring; readonly width?: number; readonly theme?: Theme },
+): Promise<Kit> {
+  installTokens();
+  defineAuthoringElements();
+  const theme = options.theme ?? 'light';
+  const container = document.createElement('div');
+  container.className = 'astl-theme';
+  container.dataset.theme = theme;
+  container.style.cssText = `inline-size: ${options.width ?? 320}px; display: flex; flex-direction: column; gap: 8px; overflow: auto; background: var(--astl-canvas)`;
+  const textarea = document.createElement('textarea');
+  textarea.setAttribute('aria-label', 'Source');
+  textarea.rows = 12;
+  textarea.style.cssText = 'box-sizing: border-box; inline-size: 100%; font: 14px/20px monospace';
+  textarea.value = source;
+  const adapter = createTextareaAdapter(textarea);
+  const make = <T extends HTMLElement>(tag: string) => {
+    const el = document.createElement(tag) as T & { authoring: Authoring; adapter: TextareaAdapter };
+    el.dataset.theme = theme;
+    el.authoring = options.authoring;
+    el.adapter = adapter;
+    return el as T;
+  };
+  const menu = make<AstlInsertMenu>('astl-insert-menu');
+  const inspector = make<AstlInspector>('astl-inspector');
+  const issues = make<AstlIssues>('astl-issues');
+  const preview = make<AstlPreview>('astl-preview');
+  container.append(textarea, menu, inspector, issues, preview);
+  document.body.append(container);
+  const kit = {
+    container,
+    textarea,
+    adapter,
+    menu,
+    inspector,
+    issues,
+    preview,
+    elements: [menu, inspector, issues, preview],
+  };
+  await settle(kit);
+  return kit;
+}
+
+export async function settle(kit: Pick<Kit, 'elements'>): Promise<void> {
+  await Promise.all(kit.elements.map((el) => el.updateComplete));
+}
+
+export function root(el: HTMLElement): ShadowRoot {
+  const shadow = el.shadowRoot;
+  if (shadow === null) throw new Error(`<${el.localName}> has no shadow root`);
+  return shadow;
+}
+
+export async function waitFor<T>(probe: () => T | null | undefined | false, timeout = 3000): Promise<T> {
+  const until = Date.now() + timeout;
+  for (;;) {
+    const value = probe();
+    if (value !== null && value !== undefined && value !== false) return value;
+    if (Date.now() > until) throw new Error('waitFor: timed out');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
+const visible = (el: Element) => el.getClientRects().length > 0;
+
+/** Buttons at least 44x44, text entries, selects and checkbox rows at least 44px tall. */
+export function expectTargets(shadow: ParentNode, at: string): void {
+  for (const button of shadow.querySelectorAll('button')) {
+    if (!visible(button)) continue;
+    const box = button.getBoundingClientRect();
+    expect(box.height, `${at} button height`).toBeGreaterThanOrEqual(44);
+    expect(box.width, `${at} button width`).toBeGreaterThanOrEqual(44);
+  }
+  for (const control of shadow.querySelectorAll('input:not([type="checkbox"]), select, label.check')) {
+    if (visible(control))
+      expect(control.getBoundingClientRect().height, `${at} ${control.localName}`).toBeGreaterThanOrEqual(44);
+  }
+}
+
+/** No horizontal scrolling in the column or inside any kit element. */
+export function expectNoOverflow(kit: Kit): void {
+  expect(kit.container.scrollWidth, 'column overflow').toBeLessThanOrEqual(kit.container.clientWidth);
+  for (const el of kit.elements) {
+    const section = root(el).querySelector('.kit');
+    if (section === null) continue;
+    expect(section.scrollWidth, `<${el.localName}> overflow`).toBeLessThanOrEqual(section.clientWidth);
+  }
+}
+
+/** Visible text of a node, whitespace collapsed (visually hidden parts included: they are read aloud). */
+export function text(node: Element | null | undefined): string {
+  return (node?.textContent ?? '').replace(/\s+/g, ' ').trim();
+}

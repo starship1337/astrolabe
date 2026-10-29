@@ -1,0 +1,136 @@
+import { type Issue, PRACTICE_POLICY } from '@astrolabe/core';
+import { type AstlPlayer, definePlayer } from '@astrolabe/player';
+import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'lit';
+import type { Authoring } from '../authoring.js';
+import { AuthoringElement } from './base.js';
+import { issueStyles, renderIssues } from './issue-list.js';
+import { kitStyles } from './styles.js';
+
+type PreviewState = 'idle' | 'loading' | 'ready' | 'invalid' | 'failed';
+
+/** Authorings whose elements are already registered with the player. */
+const registered = new WeakSet<Authoring>();
+
+/**
+ * `<astl-preview>`: a button that compiles the current source with a throw-away salt and plays it in `<astl-player>`
+ * with local grading, the way a student sees it. Invalid sources show their errors instead.
+ */
+export class AstlPreview extends AuthoringElement {
+  static override styles: CSSResultGroup = [
+    kitStyles,
+    issueStyles,
+    css`
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--astl-space-2) var(--astl-space-3);
+      }
+      astl-player {
+        border-radius: var(--astl-radius-m);
+        overflow: hidden;
+      }
+      astl-player[hidden] {
+        display: none;
+      }
+    `,
+  ];
+
+  #state: PreviewState = 'idle';
+  #issues: readonly Issue[] = [];
+  #stale = false;
+  #generation = 0;
+
+  /** `idle`, `loading`, `ready`, `invalid` (errors shown) or `failed`. */
+  get state(): PreviewState {
+    return this.#state;
+  }
+
+  /** The player, once the first preview started. */
+  get player(): AstlPlayer | null {
+    return this.renderRoot?.querySelector<AstlPlayer>('astl-player') ?? null;
+  }
+
+  /** Compiles the current source and plays it. Resolves when the player is ready or the errors are shown. */
+  async refresh(): Promise<void> {
+    const { authoring, adapter } = this;
+    if (authoring === null || adapter === null) return;
+    const generation = ++this.#generation;
+    this.#stale = false;
+    try {
+      if (!registered.has(authoring)) {
+        definePlayer({ elements: authoring.elements });
+        registered.add(authoring);
+      }
+      this.#set('loading');
+      const result = await authoring.preview(adapter.getSource());
+      if (generation !== this.#generation) return;
+      if (!result.ok) {
+        this.#issues = result.issues.filter((i) => i.severity === 'error');
+        this.#set('invalid');
+        await this.updateComplete;
+        return;
+      }
+      await this.updateComplete;
+      const player = this.player;
+      if (player === null) throw new Error('astl-player is not rendered');
+      await player.load({
+        view: result.view,
+        checker: result.checker,
+        policy: PRACTICE_POLICY,
+        snapshot: null,
+      });
+      if (generation === this.#generation) this.#set('ready');
+    } catch {
+      if (generation === this.#generation) this.#set('failed');
+    }
+    await this.updateComplete;
+  }
+
+  #set(state: PreviewState): void {
+    this.#state = state;
+    this.requestUpdate();
+  }
+
+  protected override sourceChanged(): void {
+    if (this.#state === 'idle' || this.#stale) return;
+    this.#stale = true;
+    this.requestUpdate();
+  }
+
+  protected override selectionChanged(): void {
+    // The preview does not depend on the cursor.
+  }
+
+  protected override render(): TemplateResult | typeof nothing {
+    const { authoring, adapter } = this;
+    if (authoring === null) return nothing;
+    const state = this.#state;
+    const { lang, dir } = this.ui;
+    let message: TemplateResult | typeof nothing = nothing;
+    if (state === 'idle') message = html`<p class="note">${this.t('preview.hint')}</p>`;
+    else if (state === 'loading') message = html`<p class="note">${this.t('preview.loading')}</p>`;
+    else if (state === 'failed') message = html`<p class="note">${this.t('preview.failed')}</p>`;
+    else if (state === 'invalid') {
+      message = html`<p class="note">${this.t('preview.invalid', { count: this.#issues.length })}</p>
+        ${renderIssues(this.#issues, authoring, adapter)}`;
+    }
+    const theme = this.getAttribute('data-theme') ?? 'light';
+    return html`<section class="kit" part="root" lang=${lang} dir=${dir} aria-labelledby="title">
+      <div class="bar">
+        <h2 class="title" id="title" part="title">${this.t('preview.title')}</h2>
+        <button type="button" class="primary" part="button" ?disabled=${adapter === null} @click=${() => this.refresh()}>
+          ${this.t(state === 'idle' ? 'preview.show' : 'preview.refresh')}
+        </button>
+      </div>
+      <div role="status">${this.#stale ? html`<p class="note">${this.t('preview.stale')}</p>` : nothing}</div>
+      ${message}
+      ${
+        state === 'idle'
+          ? nothing
+          : html`<astl-player part="player" locale=${authoring.locale} theme=${theme} ?hidden=${state !== 'ready'}></astl-player>`
+      }
+    </section>`;
+  }
+}

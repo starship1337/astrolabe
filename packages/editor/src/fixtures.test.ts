@@ -1,0 +1,294 @@
+/**
+ * Every conformance fixture through the authoring logic: templates, inspector models, updates, ids, outline,
+ * descriptions and the preview's local grading.
+ */
+import { type ElementNode, type Engine, isElement, type Node, PAGE_TAG, textContent } from '@astrolabe/core';
+import { parseHtml } from '@astrolabe/engine';
+import { describe, expect, it } from 'vitest';
+import { choiceEditor } from '../../interactions/src/choice/editor.js';
+import { gapEditor } from '../../interactions/src/gap/editor.js';
+import {
+  CONFORMANCE_SALT,
+  conformanceEngine,
+  type Fixture,
+  fixtures,
+  resolveCase,
+} from '../../interactions/src/testing/fixtures.js';
+import { createAuthoring } from './authoring.js';
+import type { InspectorChange } from './edit.js';
+import type { InspectorFieldModel } from './inspect.js';
+import { applyEdits, scanElements, scanRanges, usedIds } from './scan.js';
+
+const engine = conformanceEngine();
+// Pinned to the fixture salt, so previews equal the goldens and grading refs resolve (the kit's own salt is random).
+const pinned: Engine = { ...engine, compile: (source) => engine.compile(source, { salt: CONFORMANCE_SALT }) };
+const descriptors = [gapEditor, choiceEditor];
+const pl = createAuthoring({ engine: pinned, descriptors, locale: 'pl' });
+const en = createAuthoring({ engine: pinned, descriptors, locale: 'en' });
+const registered = new Set(engine.manifests.map((m) => m.tag));
+
+function parsedInteractions(nodes: readonly Node[], out: ElementNode[] = []): ElementNode[] {
+  for (const node of nodes) {
+    if (!isElement(node)) continue;
+    if (registered.has(node.tag)) out.push(node);
+    else parsedInteractions(node.children, out);
+  }
+  return out;
+}
+
+const interactionsOf = (fixture: Fixture) =>
+  scanElements(fixture.source).filter((e) => registered.has(e.tag) && e.id !== null);
+
+/** The parsed tree with sorted attributes: equal for sources that mean the same. */
+const parse = (html: string) =>
+  JSON.stringify(parseHtml(html), (_, value: unknown) =>
+    value !== null && typeof value === 'object' && !Array.isArray(value) && !('type' in value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : value,
+  );
+
+/** The change that writes back what the field already shows (absent stays absent). */
+function sameChange(field: InspectorFieldModel, el: ElementNode): InspectorChange[] {
+  const written = (name: string) => (Object.hasOwn(el.attrs, name) ? (el.attrs[name] ?? '') : null);
+  switch (field.kind) {
+    case 'text-list':
+      return [{ kind: 'text-list', tag: field.tag, values: field.values }];
+    case 'child-flag':
+      return field.children.map((c) => ({
+        kind: 'child-flag',
+        tag: field.tag,
+        attribute: field.attribute,
+        index: c.index,
+        value: c.checked,
+      }));
+    case 'attribute':
+      return [
+        {
+          kind: 'attribute',
+          name: field.name,
+          value: field.control === 'checkbox' ? field.checked : written(field.name),
+        },
+      ];
+  }
+}
+
+it('covers every fixture', () => {
+  expect(fixtures.length).toBeGreaterThanOrEqual(32);
+});
+
+describe.each(fixtures)('$id', (fixture) => {
+  const source = fixture.source;
+
+  it('scans the interactions the HTML parser sees, in order', () => {
+    const scanned = scanElements(source)
+      .filter((e) => registered.has(e.tag))
+      .map((e) => `${e.tag}#${e.id}`);
+    expect(scanned).toEqual(parsedInteractions(parseHtml(source)).map((e) => `${e.tag}#${e.attrs.id}`));
+  });
+
+  it('instantiates every template with an id the source does not use', () => {
+    const before = engine.validate(source).issues.filter((i) => i.code.startsWith('ID_'));
+    for (const descriptor of descriptors) {
+      const html = pl.instantiate(descriptor.manifest.tag, source);
+      const [created] = scanElements(html);
+      expect(created?.id, descriptor.manifest.tag).toMatch(new RegExp(`^${descriptor.idPrefix}-\\d+$`));
+      expect(usedIds(source).has(created?.id ?? '')).toBe(false);
+      // Placed where it is allowed, it brings no id problems.
+      const at =
+        descriptor.manifest.display === 'inline'
+          ? source.indexOf('</p>')
+          : source.lastIndexOf(source.includes('</astl-page>') ? '</astl-page>' : '</astl-doc>');
+      if (at < 0) continue;
+      const next = applyEdits(source, [{ start: at, end: at, text: html }]);
+      expect(engine.validate(next).issues.filter((i) => i.code.startsWith('ID_'))).toEqual(before);
+    }
+  });
+
+  it('inspects every interaction with the values written in the source', () => {
+    const parsed = parsedInteractions(parseHtml(source));
+    for (const [i, scanned] of interactionsOf(fixture).entries()) {
+      const html = source.slice(scanned.start, scanned.end);
+      const el = parsed[i] as ElementNode;
+      const model = pl.inspect(html);
+      const descriptor = pl.descriptor(scanned.tag);
+      expect(model?.id).toBe(scanned.id);
+      expect(model?.fields.length).toBe(descriptor?.fields?.length);
+      for (const field of model?.fields ?? []) {
+        const at = `${fixture.id} ${scanned.id} ${field.kind === 'attribute' ? field.name : field.tag}`;
+        const kids = (tag: string) => el.children.filter((c): c is ElementNode => isElement(c, tag));
+        if (field.kind === 'text-list') {
+          expect(field.values, at).toEqual(kids(field.tag).map(textContent));
+        } else if (field.kind === 'child-flag') {
+          expect(
+            field.children.map((c) => c.checked),
+            at,
+          ).toEqual(kids(field.tag).map((c) => Object.hasOwn(c.attrs, field.attribute)));
+        } else if (field.control === 'checkbox') {
+          expect(field.checked, at).toBe(Object.hasOwn(el.attrs, field.name));
+        } else if (Object.hasOwn(el.attrs, field.name)) {
+          expect(field.value, at).toBe(el.attrs[field.name]);
+        }
+      }
+    }
+  });
+
+  it('writes nothing when a field is set to what it shows', () => {
+    const parsed = parsedInteractions(parseHtml(source));
+    for (const [i, scanned] of interactionsOf(fixture).entries()) {
+      const html = source.slice(scanned.start, scanned.end);
+      for (const field of pl.inspect(html)?.fields ?? []) {
+        for (const change of sameChange(field, parsed[i] as ElementNode)) {
+          expect(pl.update(html, change), `${fixture.id} ${scanned.id} ${JSON.stringify(change)}`).toBe(html);
+        }
+      }
+    }
+  });
+
+  it('round-trips edits: the change shows in the inspector, undoing it restores the element', () => {
+    for (const scanned of interactionsOf(fixture)) {
+      const html = source.slice(scanned.start, scanned.end);
+      const model = pl.inspect(html);
+      for (const field of model?.fields ?? []) {
+        const at = `${fixture.id} ${scanned.id} ${field.kind === 'attribute' ? field.name : field.tag}`;
+        if (field.kind === 'text-list') {
+          const added = pl.update(html, {
+            kind: 'text-list',
+            tag: field.tag,
+            values: [...field.values, 'nowa'],
+          });
+          const shown = pl.inspect(added)?.fields.find((f) => f.kind === 'text-list' && f.tag === field.tag);
+          expect(shown, at).toMatchObject({ values: [...field.values, 'nowa'] });
+          expect(pl.update(added, { kind: 'text-list', tag: field.tag, values: field.values }), at).toBe(
+            html,
+          );
+        } else if (field.kind === 'child-flag') {
+          for (const child of field.children) {
+            const flag = (h: string, value: boolean) =>
+              pl.update(h, {
+                kind: 'child-flag',
+                tag: field.tag,
+                attribute: field.attribute,
+                index: child.index,
+                value,
+              });
+            const flipped = flag(html, !child.checked);
+            const shown = pl.inspect(flipped)?.fields.find((f) => f.kind === 'child-flag');
+            expect(shown?.kind === 'child-flag' && shown.children[child.index]?.checked, at).toBe(
+              !child.checked,
+            );
+            expect(parse(flag(flipped, child.checked)), at).toBe(parse(html));
+          }
+        } else if (field.control === 'checkbox') {
+          const set = (h: string, value: boolean) =>
+            pl.update(h, { kind: 'attribute', name: field.name, value });
+          expect(parse(set(set(html, !field.checked), field.checked)), at).toBe(parse(html));
+        } else {
+          const value =
+            field.control === 'select'
+              ? (field.options.at(-1)?.value ?? 'x')
+              : field.control === 'number'
+                ? '7'
+                : 'zmiana';
+          const changed = pl.update(html, { kind: 'attribute', name: field.name, value });
+          const shown = pl
+            .inspect(changed)
+            ?.fields.find((f) => f.kind === 'attribute' && f.name === field.name);
+          expect(shown, at).toMatchObject({ value });
+          // Only the start tag changes.
+          const end = (h: string) => h.slice(h.indexOf('>') + 1);
+          expect(end(changed), at).toBe(end(html));
+          const attrs = parseHtml(html).find((n) => isElement(n))?.attrs ?? {};
+          const restore = Object.hasOwn(attrs, field.name) ? (attrs[field.name] ?? '') : null;
+          expect(pl.update(changed, { kind: 'attribute', name: field.name, value: restore }), at).toBe(html);
+        }
+      }
+    }
+  });
+
+  it('assigns ids only where they are missing', () => {
+    expect(pl.assignIds(source)).toBe(source);
+    const stripped = applyEdits(
+      source,
+      scanRanges(source).flatMap(({ tag, range }) =>
+        tag === PAGE_TAG || registered.has(tag)
+          ? range.startTag.attributes
+              .filter((a) => a.name === 'id')
+              .map((a) => ({ start: a.start - 1, end: a.end, text: '' }))
+          : [],
+      ),
+    );
+    const filled = pl.assignIds(stripped);
+    const missing = (s: string) => engine.validate(s).issues.filter((i) => i.code === 'ID_MISSING');
+    expect(missing(filled)).toEqual([]);
+    expect(
+      scanElements(filled)
+        .filter((e) => e.tag === PAGE_TAG || registered.has(e.tag))
+        .every((e) => e.id),
+    ).toBe(true);
+    // Only ids were added: removing them again gives the stripped source.
+    expect(filled.replace(/ id="(page|gap|choice)-\d+"/g, '')).toBe(stripped);
+  });
+
+  it('outlines pages and interactions with the issue totals of validation', () => {
+    const outline = pl.outline(source);
+    const report = engine.validate(source);
+    expect(outline.errors).toBe(report.issues.filter((i) => i.severity === 'error').length);
+    expect(outline.warnings).toBe(report.issues.filter((i) => i.severity === 'warning').length);
+    expect(outline.pages.flatMap((p) => p.interactions.map((i) => i.id))).toEqual(
+      parsedInteractions(parseHtml(source)).map((e) => e.attrs.id ?? null),
+    );
+    if (fixture.metadata !== null) {
+      expect(outline.pages.map((p) => p.label)).toEqual(fixture.metadata.pages.map((p) => p.label));
+    }
+  });
+
+  it('describes every issue in Polish and English', () => {
+    for (const issue of engine.validate(source).issues) {
+      for (const authoring of [pl, en]) {
+        const text = authoring.describe(issue);
+        expect(text, `${issue.code} ${authoring.locale}`).not.toBe(issue.code);
+        expect(text).not.toMatch(/[{}]/);
+      }
+    }
+  });
+
+  if (!fixture.valid) {
+    it('shows the blocking issues instead of a preview', async () => {
+      const result = await pl.preview(source);
+      expect(result.ok).toBe(false);
+      expect(result.issues.map((i) => i.code)).toEqual(
+        fixture.issues.filter((i) => i.severity === 'error').map((i) => i.code),
+      );
+    });
+    return;
+  }
+
+  it('previews the golden view and grades every grading case locally', async () => {
+    const result = await pl.preview(source);
+    if (!result.ok) throw new Error(`${fixture.id} does not preview`);
+    expect(result.view).toBe(fixture.view);
+    for (const c of fixture.grading) {
+      const resolved = await resolveCase(c);
+      const request = { answers: resolved.answers, ...resolved.options };
+      if (
+        resolved.options.page !== undefined &&
+        !(fixture.key?.pages ?? []).includes(resolved.options.page)
+      ) {
+        await expect(result.checker.check(request), c.name).rejects.toMatchObject({
+          problem: { code: 'not_found' },
+        });
+        expect(c.expect.max).toBe(0);
+        continue;
+      }
+      const { result: graded } = await result.checker.check(request);
+      expect({ score: graded.score, max: graded.max, correct: graded.correct }, c.name).toEqual({
+        score: c.expect.score,
+        max: c.expect.max,
+        correct: c.expect.correct,
+      });
+      for (const [group, verdict] of Object.entries(resolved.verdicts)) {
+        expect(graded.groups.find((g) => g.id === group)?.verdict, `${c.name} ${group}`).toBe(verdict);
+      }
+    }
+  });
+});

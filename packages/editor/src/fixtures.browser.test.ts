@@ -1,0 +1,172 @@
+/**
+ * Every conformance fixture rendered by every kit element in a 320px column: each theme (axe, focus rings), the issues
+ * list (pl and en), the inspector for each interaction, the preview grading each grading case; axe and overflow
+ * checks on each.
+ */
+import type { Engine } from '@astrolabe/core';
+import type { AstlPlayer } from '@astrolabe/player';
+import { THEMES, tokens } from '@astrolabe/tokens';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  CONFORMANCE_SALT,
+  conformanceEngine,
+  fixtures,
+  resolveCase,
+} from '../../interactions/src/testing/fixtures.js';
+import { expectKeyboardFocusRings, expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
+import { sortIssues } from './elements/issue-list.js';
+import { scanElements } from './scan.js';
+import {
+  authoringFor,
+  expectNoOverflow,
+  expectTargets,
+  mountKit,
+  root,
+  settle,
+  text,
+  waitFor,
+} from './testing/kit.js';
+
+const engine = conformanceEngine();
+const pinned: Engine = { ...engine, compile: (source) => engine.compile(source, { salt: CONFORMANCE_SALT }) };
+const authorings = { pl: authoringFor('pl', pinned), en: authoringFor('en', pinned) };
+const registered = new Set(engine.manifests.map((m) => m.tag));
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+describe.each(fixtures)('$id', (fixture) => {
+  it.each(THEMES)('passes axe and shows a focus ring on every stop in the %s theme', async (theme) => {
+    const kit = await mountKit(fixture.source, { authoring: authorings.pl, theme });
+    const first = scanElements(fixture.source).find((e) => registered.has(e.tag) && e.id !== null);
+    kit.adapter.select(first?.id ?? '');
+    await kit.preview.refresh();
+    await settle(kit);
+    expect(root(kit.inspector).querySelector('.fields')).not.toBeNull();
+    for (const el of kit.elements) {
+      const section = root(el).querySelector('.kit') as HTMLElement;
+      expect(getComputedStyle(section).getPropertyValue('--astl-surface').trim(), el.localName).toBe(
+        tokens.themes[theme].surface,
+      );
+      await expectNoSeriousViolations(el);
+    }
+    await expectKeyboardFocusRings(kit.textarea, kit.elements);
+  });
+
+  it.each(['pl', 'en'] as const)('lists its issues in %s, errors first', async (locale) => {
+    const authoring = authorings[locale];
+    const kit = await mountKit(fixture.source, { authoring });
+    const expected = sortIssues(engine.validate(fixture.source).issues);
+    expect(expected.map((i) => i.code)).toEqual(
+      [...fixture.issues]
+        .sort((a, b) => Number(a.severity !== 'error') - Number(b.severity !== 'error'))
+        .map((i) => i.code),
+    );
+    const items = [...root(kit.issues).querySelectorAll<HTMLElement>('.issue')];
+    expect(items.map((i) => [i.dataset.code, i.dataset.severity])).toEqual(
+      expected.map((i) => [i.code, i.severity]),
+    );
+    const word = {
+      error: authoring.t('astl.editor', 'severity.error'),
+      warning: authoring.t('astl.editor', 'severity.warning'),
+    };
+    expect(items.map(text)).toEqual(expected.map((i) => `${word[i.severity]}: ${authoring.describe(i)}`));
+    if (expected.length === 0) {
+      expect(text(root(kit.issues).querySelector('.summary'))).toBe(
+        authoring.t('astl.editor', 'issues.none'),
+      );
+    }
+    expectTargets(root(kit.issues), 'issues');
+    expectNoOverflow(kit);
+    await expectNoSeriousViolations(kit.issues);
+  });
+
+  it('inspects every interaction with the values of its source', async () => {
+    const authoring = authorings.pl;
+    const kit = await mountKit(fixture.source, { authoring });
+    const interactions = scanElements(fixture.source).filter((e) => registered.has(e.tag) && e.id !== null);
+    expect(interactions.length).toBeGreaterThan(0);
+    for (const el of interactions) {
+      const id = el.id ?? '';
+      kit.adapter.select(id);
+      await kit.inspector.updateComplete;
+      const model = authoring.inspect(fixture.source.slice(el.start, el.end));
+      const shadow = root(kit.inspector);
+      expect(text(shadow.querySelector('h2')), id).toBe(`${model?.label} ${id}`);
+      for (const field of model?.fields ?? []) {
+        const at = `${id} ${field.kind === 'attribute' ? field.name : field.tag}`;
+        if (field.kind === 'text-list') {
+          const inputs = [
+            ...shadow.querySelectorAll<HTMLInputElement>(`fieldset[data-tag="${field.tag}"] input`),
+          ];
+          expect(
+            inputs.map((i) => i.value),
+            at,
+          ).toEqual(field.values);
+        } else if (field.kind === 'child-flag') {
+          const boxes = [
+            ...shadow.querySelectorAll<HTMLInputElement>(`fieldset[data-tag="${field.tag}"] input`),
+          ];
+          expect(
+            boxes.map((b) => [text(b.closest('label')), b.checked]),
+            at,
+          ).toEqual(field.children.map((c) => [c.label, c.checked]));
+        } else {
+          const control = shadow.querySelector<HTMLInputElement & HTMLSelectElement>(
+            `[data-name="${field.name}"]`,
+          );
+          if (field.control === 'checkbox') expect(control?.checked, at).toBe(field.checked);
+          else expect(control?.value, at).toBe(field.value);
+        }
+      }
+      expectTargets(shadow, id);
+      expectNoOverflow(kit);
+    }
+    await expectNoSeriousViolations(kit.inspector);
+  });
+
+  it(
+    fixture.valid
+      ? 'previews and grades every grading case'
+      : 'shows the blocking errors instead of a preview',
+    async () => {
+      const kit = await mountKit(fixture.source, { authoring: authorings.pl });
+      await kit.preview.refresh();
+      if (!fixture.valid) {
+        expect(kit.preview.state).toBe('invalid');
+        expect(
+          [...root(kit.preview).querySelectorAll<HTMLElement>('.issue')].map((i) => i.dataset.code),
+        ).toEqual(fixture.issues.filter((i) => i.severity === 'error').map((i) => i.code));
+      } else {
+        expect(kit.preview.state).toBe('ready');
+        const player = kit.preview.player as AstlPlayer;
+        expect(player.state).toBe('ready');
+        let graded = 0;
+        for (const c of fixture.grading) {
+          const resolved = await resolveCase(c);
+          // Per-page and malformed cases are graded by the node suite; the player sends whole, well-formed attempts.
+          if (c.page !== undefined || !resolved.wellFormed) continue;
+          player.reset();
+          player.setAnswers(resolved.answers);
+          const response = await player.check();
+          expect(response?.result, c.name).toMatchObject({
+            score: c.expect.score,
+            max: c.expect.max,
+            correct: c.expect.correct,
+          });
+          for (const [group, verdict] of Object.entries(resolved.verdicts)) {
+            expect(response?.result.groups.find((g) => g.id === group)?.verdict, `${c.name} ${group}`).toBe(
+              verdict,
+            );
+          }
+          graded++;
+        }
+        expect(graded).toBeGreaterThanOrEqual(3);
+      }
+      expectNoOverflow(kit);
+      await waitFor(() => kit.preview.state !== 'loading');
+      await expectNoSeriousViolations(kit.preview);
+    },
+  );
+});

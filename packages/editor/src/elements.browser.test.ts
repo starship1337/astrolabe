@@ -1,0 +1,404 @@
+import type { EditorAdapter, EditorSelection } from '@astrolabe/core';
+import type { AstlPlayer } from '@astrolabe/player';
+import { afterEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { deepActiveElement, tabInto } from '../../player/src/testing/dom.js';
+import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
+import { defineAuthoringElements } from './define.js';
+import { AstlInspector } from './elements/inspector.js';
+import { VALIDATION_DELAY_MS } from './elements/issues.js';
+import {
+  authoringFor,
+  expectNoOverflow,
+  expectTargets,
+  type Kit,
+  mountKit,
+  root,
+  settle,
+  text,
+  waitFor,
+} from './testing/kit.js';
+
+const pl = authoringFor('pl');
+const en = authoringFor('en');
+
+const START = `<astl-doc lang="pl">
+  <astl-page id="p1" label="Zwierzęta">
+    <p>Lis to .</p>
+    <p>Kot to <astl-gap id="g2" answer=""></astl-gap>.</p>
+  </astl-page>
+</astl-doc>`;
+
+const CHOICE = `<astl-doc lang="pl">
+  <astl-choice id="q1">
+    <astl-prompt>Kto pływa?</astl-prompt>
+    <astl-option id="a" correct>Wydra</astl-option>
+    <astl-option id="b">Kret</astl-option>
+  </astl-choice>
+</astl-doc>`;
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+const caretAt = async (kit: Kit, needle: string, delta = 0) => {
+  const at = kit.textarea.value.indexOf(needle) + delta;
+  kit.textarea.focus();
+  kit.textarea.setSelectionRange(at, at);
+  kit.textarea.dispatchEvent(new Event('select'));
+  await settle(kit);
+};
+
+const control = (kit: Kit, name: string) =>
+  root(kit.inspector).querySelector<HTMLInputElement & HTMLSelectElement>(`[data-name="${name}"]`);
+const issueItems = (kit: Kit) => [...root(kit.issues).querySelectorAll<HTMLElement>('.issue')];
+const summary = (kit: Kit) => text(root(kit.issues).querySelector('.summary'));
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+describe('defineAuthoringElements', () => {
+  it('defines nothing on import, then all four elements, idempotently', () => {
+    expect(customElements.get('astl-inspector')).toBeUndefined();
+    defineAuthoringElements();
+    defineAuthoringElements();
+    for (const tag of ['astl-insert-menu', 'astl-inspector', 'astl-issues', 'astl-preview']) {
+      expect(customElements.get(tag), tag).toBeDefined();
+    }
+    expect(customElements.get('astl-inspector')).toBe(AstlInspector);
+  });
+
+  it('refuses a tag defined by another class', () => {
+    const registry = {
+      get: (tag: string) => (tag === 'astl-issues' ? class extends HTMLElement {} : undefined),
+      define: () => undefined,
+    } as unknown as CustomElementRegistry;
+    expect(() => defineAuthoringElements(registry)).toThrow(/<astl-issues> is already defined/);
+  });
+});
+
+describe('subscriptions', () => {
+  function countingAdapter(): EditorAdapter & { readonly listeners: () => number } {
+    const changes = new Set<() => void>();
+    const selections = new Set<(s: EditorSelection | null) => void>();
+    return {
+      listeners: () => changes.size + selections.size,
+      getSource: () => START,
+      setSource: () => undefined,
+      insert: () => undefined,
+      getElement: () => null,
+      replaceElement: () => undefined,
+      getSelection: () => null,
+      select: () => undefined,
+      onChange: (l) => {
+        changes.add(l);
+        return () => changes.delete(l);
+      },
+      onSelectionChange: (l) => {
+        selections.add(l);
+        return () => selections.delete(l);
+      },
+    };
+  }
+
+  it.each(['astl-insert-menu', 'astl-inspector', 'astl-issues', 'astl-preview'])(
+    '<%s> listens while connected and switches adapters cleanly',
+    async (tag) => {
+      defineAuthoringElements();
+      const [first, second] = [countingAdapter(), countingAdapter()];
+      const el = Object.assign(document.createElement(tag), {
+        authoring: pl,
+        adapter: first,
+      }) as unknown as HTMLElement & {
+        adapter: EditorAdapter;
+        updateComplete: Promise<unknown>;
+      };
+      document.body.append(el);
+      await el.updateComplete;
+      expect(first.listeners()).toBe(2);
+      el.adapter = second;
+      await el.updateComplete;
+      expect([first.listeners(), second.listeners()]).toEqual([0, 2]);
+      el.remove();
+      expect(second.listeners()).toBe(0);
+      document.body.append(el);
+      expect(second.listeners()).toBe(2);
+    },
+  );
+});
+
+describe('<astl-insert-menu>', () => {
+  it('shows one button per descriptor with its label and description', async () => {
+    const kit = await mountKit(START, { authoring: pl });
+    const buttons = [...root(kit.menu).querySelectorAll('button')];
+    expect(text(root(kit.menu).querySelector('h2'))).toBe('Wstaw');
+    expect(buttons.map((b) => b.dataset.tag)).toEqual(['astl-gap', 'astl-choice']);
+    expect(buttons.map((b) => text(b.querySelector('.label')))).toEqual(['Luka:', 'Pytanie zamknięte:']);
+    expect(text(buttons[0])).toBe('Luka: Uczeń wpisuje słowo lub liczbę.');
+    expect(text(buttons[0]?.querySelector('.description'))).toBe('Uczeń wpisuje słowo lub liczbę.');
+    expect(buttons[1]?.querySelector('[part="icon"]')?.getAttribute('data-icon')).toBe('list-checks');
+    const english = await mountKit(START, { authoring: en });
+    expect([...root(english.menu).querySelectorAll('.label')].map(text)).toEqual([
+      'Gap:',
+      'Closed question:',
+    ]);
+    expectTargets(root(kit.menu), 'menu');
+    await expectNoSeriousViolations(kit.menu);
+  });
+
+  it('inserts a fresh element at the cursor on click', async () => {
+    const kit = await mountKit(START, { authoring: pl });
+    await caretAt(kit, 'Lis to ', 7);
+    await userEvent.click(root(kit.menu).querySelector('[data-tag="astl-gap"]') as HTMLElement);
+    expect(kit.textarea.value).toContain('<p>Lis to <astl-gap id="gap-1" answer=""></astl-gap>.</p>');
+    await caretAt(kit, '</astl-page>');
+    await userEvent.click(root(kit.menu).querySelector('[data-tag="astl-choice"]') as HTMLElement);
+    expect(kit.textarea.value).toContain(
+      '<astl-choice id="choice-1"><astl-prompt>Wpisz pytanie</astl-prompt>',
+    );
+  });
+
+  it('is disabled without an adapter', async () => {
+    defineAuthoringElements();
+    const menu = Object.assign(document.createElement('astl-insert-menu'), { authoring: pl });
+    document.body.append(menu);
+    await (menu as unknown as { updateComplete: Promise<unknown> }).updateComplete;
+    expect([...root(menu).querySelectorAll('button')].every((b) => b.disabled)).toBe(true);
+  });
+});
+
+describe('<astl-inspector>', () => {
+  it('explains what to do when the cursor is not in an exercise element', async () => {
+    const kit = await mountKit(START, { authoring: pl });
+    await caretAt(kit, 'Lis to');
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Właściwości');
+    expect(text(root(kit.inspector).querySelector('.note'))).toBe(
+      'Umieść kursor w elemencie ćwiczenia, aby edytować jego odpowiedzi i ustawienia.',
+    );
+    await expectNoSeriousViolations(kit.inspector);
+  });
+
+  it('edits a gap: answer as you type, selects, numbers on commit, alternatives', async () => {
+    const kit = await mountKit(START, { authoring: pl });
+    await caretAt(kit, '<astl-gap id="g2"');
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Luka g2');
+    const answer = control(kit, 'answer') as HTMLInputElement;
+    expect(root(kit.inspector).querySelector(`label[for="${answer.id}"]`)?.textContent).toBe('Odpowiedź');
+    await userEvent.click(answer);
+    await userEvent.keyboard('kot');
+    expect(kit.adapter.getElement('g2')).toBe('<astl-gap id="g2" answer="kot"></astl-gap>');
+    await settle(kit);
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Luka g2');
+    expect(deepActiveElement()).toBe(answer);
+
+    const caseSelect = control(kit, 'case') as HTMLSelectElement;
+    expect([...caseSelect.options].map((o) => o.text)).toEqual(['Nie mają znaczenia', 'Muszą się zgadzać']);
+    await userEvent.selectOptions(caseSelect, 'sensitive');
+    expect(kit.adapter.getElement('g2')).toBe('<astl-gap id="g2" answer="kot" case="sensitive"></astl-gap>');
+
+    const points = control(kit, 'points') as HTMLInputElement;
+    expect(points.value).toBe('1');
+    points.focus();
+    points.select();
+    await userEvent.keyboard('2');
+    expect(kit.adapter.getElement('g2')).not.toContain('points');
+    await userEvent.keyboard('{Tab}');
+    expect(kit.adapter.getElement('g2')).toContain(' points="2"');
+
+    const add = root(kit.inspector).querySelector<HTMLButtonElement>('[data-add]') as HTMLButtonElement;
+    await userEvent.click(add);
+    await settle(kit);
+    const alt = root(kit.inspector).querySelector<HTMLInputElement>('[data-item="0"]');
+    expect(deepActiveElement()).toBe(alt);
+    expect(alt?.getAttribute('aria-label')).toBe('Akceptuj też 1');
+    await userEvent.keyboard('kotek');
+    expect(kit.adapter.getElement('g2')).toContain('<astl-alt>kotek</astl-alt></astl-gap>');
+    await userEvent.click(root(kit.inspector).querySelector('.item button') as HTMLElement);
+    await settle(kit);
+    expect(kit.adapter.getElement('g2')).not.toContain('astl-alt');
+    expect(deepActiveElement()).toBe(root(kit.inspector).querySelector('[data-add]'));
+
+    expectTargets(root(kit.inspector), 'gap inspector');
+    expectNoOverflow(kit);
+    await expectNoSeriousViolations(kit.inspector);
+  });
+
+  it('edits a choice: correct options by their text, booleans, scoring', async () => {
+    const kit = await mountKit(CHOICE, { authoring: pl });
+    await caretAt(kit, 'Wydra');
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Pytanie zamknięte q1');
+    const flags = [
+      ...root(kit.inspector).querySelectorAll<HTMLInputElement>('fieldset[data-tag="astl-option"] input'),
+    ];
+    expect(flags.map((f) => [text(f.closest('label')), f.checked])).toEqual([
+      ['Wydra', true],
+      ['Kret', false],
+    ]);
+    await userEvent.click(flags[1] as HTMLInputElement);
+    expect(kit.adapter.getElement('q1')).toContain('<astl-option id="b" correct>Kret</astl-option>');
+    await userEvent.click(control(kit, 'multiple') as HTMLInputElement);
+    expect(kit.adapter.getElement('q1')).toMatch(/^<astl-choice id="q1" multiple>/);
+    await userEvent.selectOptions(control(kit, 'scoring') as HTMLSelectElement, 'per-option');
+    expect(kit.adapter.getElement('q1')).toMatch(/^<astl-choice id="q1" multiple scoring="per-option">/);
+    await settle(kit);
+    expect((control(kit, 'scoring') as HTMLSelectElement).value).toBe('per-option');
+    expectTargets(root(kit.inspector), 'choice inspector');
+    await expectNoSeriousViolations(kit.inspector);
+  });
+
+  it('says when an element cannot be edited', async () => {
+    const kit = await mountKit('<astl-doc lang="pl"><p><astl-gapp id="x"></astl-gapp></p></astl-doc>', {
+      authoring: pl,
+    });
+    await caretAt(kit, '<astl-gapp');
+    expect(text(root(kit.inspector).querySelector('.note'))).toBe(
+      'Elementu astl-gapp nie można tu edytować.',
+    );
+  });
+});
+
+describe('<astl-issues>', () => {
+  it('lists errors first with an icon and a word, and counts them with Polish plurals', async () => {
+    const two = START.replace('Lis to .', 'Lis to <astl-gap id="g1" answer="" bogus="1"></astl-gap>.');
+    const kit = await mountKit(two, { authoring: pl });
+    expect(summary(kit)).toBe('2 błędy, 1 ostrzeżenie');
+    const items = issueItems(kit);
+    expect(items.map((i) => [i.dataset.severity, i.dataset.code])).toEqual([
+      ['error', 'GAP_ANSWER_MISSING'],
+      ['error', 'GAP_ANSWER_MISSING'],
+      ['warning', 'ATTRIBUTE_REMOVED'],
+    ]);
+    expect(text(items[0])).toBe('Błąd: Luka g1 nie ma odpowiedzi.');
+    expect(items[0]?.querySelector('svg')).not.toBeNull();
+    expect(text(items[2])).toBe(
+      'Ostrzeżenie: Atrybut bogus jest niedozwolony w elemencie astl-gap i został usunięty.',
+    );
+    const five = await mountKit(
+      `<astl-doc lang="pl"><p>${[1, 2, 3, 4, 5].map((n) => `<astl-gap id="x${n}" answer=""></astl-gap>`).join(' ')}</p></astl-doc>`,
+      { authoring: pl },
+    );
+    expect(summary(five)).toBe('5 błędów, 0 ostrzeżeń');
+    expectTargets(root(kit.issues), 'issues');
+    await expectNoSeriousViolations(kit.issues);
+  });
+
+  it('waits for a pause in typing before validating again', async () => {
+    const kit = await mountKit(START, { authoring: pl });
+    expect(summary(kit)).toBe('1 błąd, 0 ostrzeżeń');
+    kit.adapter.replaceElement('g2', '<astl-gap id="g2" answer="kot"></astl-gap>');
+    await delay(VALIDATION_DELAY_MS / 3);
+    await settle(kit);
+    expect(summary(kit)).toBe('1 błąd, 0 ostrzeżeń');
+    await waitFor(() => summary(kit) === 'Brak błędów i ostrzeżeń.');
+    expect(issueItems(kit)).toEqual([]);
+  });
+
+  it('moves the cursor to the element of an issue on click and on Enter', async () => {
+    const kit = await mountKit(START, { authoring: pl });
+    const button = root(kit.issues).querySelector<HTMLButtonElement>('.issue button') as HTMLButtonElement;
+    expect(button.dataset.target).toBe('g2');
+    await userEvent.click(button);
+    expect(document.activeElement).toBe(kit.textarea);
+    expect(kit.textarea.selectionStart).toBe(START.indexOf('<astl-gap id="g2"'));
+    kit.textarea.setSelectionRange(0, 0);
+    button.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(document.activeElement).toBe(kit.textarea);
+    expect(kit.textarea.selectionStart).toBe(START.indexOf('<astl-gap id="g2"'));
+    await settle(kit);
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Luka g2');
+  });
+
+  it('shows document issues without a button and speaks English too', async () => {
+    const kit = await mountKit('<astl-doc><p>x</p></astl-doc>', { authoring: en });
+    expect(summary(kit)).toBe('1 error, 1 warning');
+    const [missing, none] = issueItems(kit);
+    expect(missing?.querySelector('button')).toBeNull();
+    expect(text(missing)).toBe('Error: Add the content language to <astl-doc>, for example lang="en".');
+    expect(none?.dataset.code).toBe('NO_INTERACTIONS');
+    await expectNoSeriousViolations(kit.issues);
+  });
+});
+
+describe('<astl-preview>', () => {
+  const playerRoot = (kit: Kit) => root(kit.preview.player as AstlPlayer);
+
+  it('plays the source and grades it locally', async () => {
+    const kit = await mountKit(START.replace('answer=""', 'answer="pies"'), { authoring: pl });
+    const button = root(kit.preview).querySelector('button') as HTMLButtonElement;
+    expect(text(button)).toBe('Podgląd');
+    expect(text(root(kit.preview).querySelector('.note'))).toBe(
+      'Naciśnij „Podgląd”, aby wypróbować ćwiczenie tak, jak zobaczy je uczeń.',
+    );
+    await userEvent.click(button);
+    await waitFor(() => kit.preview.state === 'ready');
+    expect(text(root(kit.preview).querySelector('button'))).toBe('Odśwież podgląd');
+    const gap = playerRoot(kit).querySelector('astl-gap') as HTMLElement;
+    await userEvent.click(root(gap).querySelector('input') as HTMLInputElement);
+    await userEvent.keyboard('Pies');
+    const check = [...playerRoot(kit).querySelectorAll('button')].find(
+      (b) => text(b) === 'Sprawdź',
+    ) as HTMLElement;
+    await userEvent.click(check);
+    await waitFor(() => root(gap).querySelector('.astl-verdict[data-verdict="correct"]'));
+    expect(text(root(gap).querySelector('.astl-verdict'))).toBe('Dobrze');
+    await expectNoSeriousViolations(kit.preview);
+  });
+
+  it('shows the errors instead of an invalid preview, and notes a stale one', async () => {
+    const kit = await mountKit(START, { authoring: pl });
+    await kit.preview.refresh();
+    expect(kit.preview.state).toBe('invalid');
+    expect(text(root(kit.preview).querySelector('.note'))).toBe('Popraw ten błąd, aby zobaczyć podgląd:');
+    expect([...root(kit.preview).querySelectorAll<HTMLElement>('.issue')].map((i) => i.dataset.code)).toEqual(
+      ['GAP_ANSWER_MISSING'],
+    );
+    expect((kit.preview.player as AstlPlayer).hidden).toBe(true);
+    await expectNoSeriousViolations(kit.preview);
+
+    kit.adapter.replaceElement('g2', '<astl-gap id="g2" answer="pies"></astl-gap>');
+    await settle(kit);
+    expect(text(root(kit.preview).querySelector('[role="status"]'))).toBe(
+      'Dokument zmienił się po tym podglądzie. Odśwież go, aby zobaczyć zmiany.',
+    );
+    await kit.preview.refresh();
+    expect(kit.preview.state).toBe('ready');
+    expect(text(root(kit.preview).querySelector('[role="status"]'))).toBe('');
+    expect((kit.preview.player as AstlPlayer).hidden).toBe(false);
+  });
+});
+
+describe('keyboard only', () => {
+  it('inserts a gap, types its answer, follows the issues and previews', async () => {
+    const kit = await mountKit(START, { authoring: pl });
+    await caretAt(kit, 'Lis to ', 7);
+    await tabInto(kit.menu);
+    expect(deepActiveElement()?.getAttribute('data-tag')).toBe('astl-gap');
+    await userEvent.keyboard('{Enter}');
+    await settle(kit);
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Luka gap-1');
+    await tabInto(kit.inspector);
+    expect(deepActiveElement()).toBe(control(kit, 'answer'));
+    await userEvent.keyboard('ssak');
+    expect(kit.textarea.value).toContain('<p>Lis to <astl-gap id="gap-1" answer="ssak"></astl-gap>.</p>');
+
+    // The issues list catches up after the pause: only g2 is still missing its answer.
+    await waitFor(() => issueItems(kit).length === 1);
+    expect(issueItems(kit)[0]?.querySelector('button')?.dataset.target).toBe('g2');
+    await tabInto(kit.issues);
+    await userEvent.keyboard('{Enter}');
+    expect(document.activeElement).toBe(kit.textarea);
+    expect(kit.textarea.selectionStart).toBe(kit.textarea.value.indexOf('<astl-gap id="g2"'));
+    await settle(kit);
+    await tabInto(kit.inspector);
+    await userEvent.keyboard('kot');
+    await waitFor(() => summary(kit) === 'Brak błędów i ostrzeżeń.');
+
+    await tabInto(kit.preview);
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => kit.preview.state === 'ready');
+    const player = kit.preview.player as AstlPlayer;
+    await tabInto(player);
+    await userEvent.keyboard('ssak');
+    const response = await player.check();
+    expect(response?.result).toMatchObject({ score: 1, max: 2 });
+  });
+});

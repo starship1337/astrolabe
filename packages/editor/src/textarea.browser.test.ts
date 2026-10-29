@@ -1,0 +1,221 @@
+import type { EditorSelection } from '@astrolabe/core';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { fixtures } from '../../interactions/src/testing/fixtures.js';
+import { scanElements } from './scan.js';
+import { authoringFor, engine } from './testing/kit.js';
+import { createTextareaAdapter, type TextareaAdapter } from './textarea.js';
+
+const authoring = authoringFor('pl');
+const registered = new Set(engine.manifests.map((m) => m.tag));
+
+const SOURCE = `<astl-doc lang="pl">
+  <astl-page id="p1" label="Rozgrzewka">
+    <p>Lis to <astl-gap id="g1" answer="ssak"><astl-alt>ssaki</astl-alt></astl-gap>.</p>
+    <astl-choice id="q1">
+      <astl-prompt>Kto pływa?</astl-prompt>
+      <astl-option id="a" correct>Wydra</astl-option>
+      <astl-option id="b">Kret</astl-option>
+    </astl-choice>
+  </astl-page>
+</astl-doc>`;
+
+const offset = (needle: string, delta = 0) => {
+  const at = SOURCE.indexOf(needle);
+  if (at < 0) throw new Error(`no ${needle}`);
+  return at + delta;
+};
+
+let textarea: HTMLTextAreaElement;
+let adapter: TextareaAdapter;
+
+beforeEach(() => {
+  textarea = document.createElement('textarea');
+  textarea.setAttribute('aria-label', 'Source');
+  textarea.rows = 6;
+  textarea.style.cssText = 'inline-size: 600px; font: 14px/20px monospace';
+  textarea.value = SOURCE;
+  document.body.append(textarea);
+  adapter = createTextareaAdapter(textarea);
+});
+
+afterEach(() => {
+  adapter.destroy();
+  document.body.replaceChildren();
+});
+
+function record(): { changes: number; selections: (EditorSelection | null)[] } {
+  const seen = { changes: 0, selections: [] as (EditorSelection | null)[] };
+  adapter.onChange(() => seen.changes++);
+  adapter.onSelectionChange((s) => seen.selections.push(s));
+  return seen;
+}
+
+describe('createTextareaAdapter', () => {
+  it('reads and replaces the whole source', () => {
+    const seen = record();
+    expect(adapter.getSource()).toBe(SOURCE);
+    adapter.setSource('<astl-doc lang="pl"></astl-doc>');
+    expect(textarea.value).toBe('<astl-doc lang="pl"></astl-doc>');
+    expect(seen.changes).toBe(1);
+  });
+
+  it('gets interactions by id, not pages or unknown ids', () => {
+    expect(adapter.getElement('g1')).toBe(
+      '<astl-gap id="g1" answer="ssak"><astl-alt>ssaki</astl-alt></astl-gap>',
+    );
+    expect(adapter.getElement('q1')).toMatch(/^<astl-choice id="q1">[\s\S]*<\/astl-choice>$/);
+    expect(adapter.getElement('p1')).toBeNull();
+    expect(adapter.getElement('a')).toBeNull();
+    expect(adapter.getElement('nope')).toBeNull();
+  });
+
+  it('replaces one element and leaves every other character as it was', () => {
+    const seen = record();
+    const gap = adapter.getElement('g1') ?? '';
+    const next = authoring.update(gap, { kind: 'attribute', name: 'answer', value: 'lis' });
+    adapter.replaceElement('g1', next);
+    expect(textarea.value).toBe(SOURCE.replace(gap, next));
+    expect(seen.changes).toBe(1);
+    adapter.replaceElement('nope', 'x');
+    expect(seen.changes).toBe(1);
+  });
+
+  it('keeps a caret inside the replaced element inside it, and shifts later ones', () => {
+    textarea.setSelectionRange(offset('answer="ssak"', 9), offset('answer="ssak"', 9));
+    adapter.replaceElement('g1', '<astl-gap id="g1" answer="kot"></astl-gap>');
+    expect(adapter.getSelection()).toEqual({ id: 'g1', tag: 'astl-gap' });
+    expect(textarea.selectionStart).toBe(textarea.selectionEnd);
+    const later = textarea.value.indexOf('Kto pływa');
+    textarea.setSelectionRange(later, later);
+    adapter.replaceElement('g1', '<astl-gap id="g1" answer="kotek"></astl-gap>');
+    expect(textarea.value.slice(textarea.selectionStart, textarea.selectionStart + 9)).toBe('Kto pływa');
+  });
+
+  it('reports the interaction at the caret (its start counts, its end does not)', () => {
+    const at = (position: number) => {
+      textarea.setSelectionRange(position, position);
+      return adapter.getSelection();
+    };
+    expect(at(offset('<astl-gap'))).toEqual({ id: 'g1', tag: 'astl-gap' });
+    expect(at(offset('ssaki'))).toEqual({ id: 'g1', tag: 'astl-gap' });
+    expect(at(offset('</astl-gap>', 11))).toBeNull();
+    expect(at(offset('Wydra'))).toEqual({ id: 'q1', tag: 'astl-choice' });
+    expect(at(offset('Lis to'))).toBeNull();
+    expect(at(0)).toBeNull();
+  });
+
+  it('announces selection changes from keys and clicks, once per element', async () => {
+    const seen = record();
+    textarea.focus();
+    textarea.setSelectionRange(offset('<astl-gap', -1), offset('<astl-gap', -1));
+    await userEvent.keyboard('{ArrowRight}');
+    await userEvent.keyboard('{ArrowRight}');
+    expect(seen.selections).toEqual([{ id: 'g1', tag: 'astl-gap' }]);
+    textarea.setSelectionRange(offset('Lis'), offset('Lis'));
+    await userEvent.keyboard('{ArrowRight}');
+    expect(seen.selections).toEqual([{ id: 'g1', tag: 'astl-gap' }, null]);
+    await userEvent.click(textarea);
+    expect(seen.selections.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('fires change while the author types', async () => {
+    const seen = record();
+    textarea.focus();
+    textarea.setSelectionRange(offset('Lis to', 3), offset('Lis to', 3));
+    await userEvent.keyboard('ek');
+    expect(textarea.value).toContain('Lisek to');
+    expect(seen.changes).toBe(2);
+  });
+
+  it('selects an element: focus, caret at its start, scrolled into view', () => {
+    const long = SOURCE.replace('<astl-choice', `${'<p>.</p>\n'.repeat(80)}    <astl-choice`);
+    adapter.setSource(long);
+    const seen = record();
+    adapter.select('q1');
+    expect(document.activeElement).toBe(textarea);
+    expect(textarea.selectionStart).toBe(long.indexOf('<astl-choice'));
+    expect(textarea.selectionEnd).toBe(textarea.selectionStart);
+    const line = long.slice(0, textarea.selectionStart).split('\n').length - 1;
+    const top = line * 20;
+    expect(top).toBeGreaterThanOrEqual(textarea.scrollTop);
+    expect(top).toBeLessThan(textarea.scrollTop + textarea.clientHeight);
+    expect(seen.selections).toEqual([{ id: 'q1', tag: 'astl-choice' }]);
+    adapter.select('p1');
+    expect(textarea.selectionStart).toBe(long.indexOf('<astl-page'));
+  });
+
+  it('inserts at the caret and selects what it inserted', () => {
+    const seen = record();
+    const caret = offset('Lis to ', 7);
+    textarea.setSelectionRange(caret, caret);
+    const gap = authoring.instantiate('astl-gap', adapter.getSource());
+    adapter.insert(gap);
+    expect(textarea.value).toBe(`${SOURCE.slice(0, caret)}${gap}${SOURCE.slice(caret)}`);
+    expect(textarea.value.slice(textarea.selectionStart, textarea.selectionEnd)).toBe(gap);
+    expect(adapter.getSelection()).toEqual({ id: 'gap-1', tag: 'astl-gap' });
+    expect(seen).toEqual({ changes: 1, selections: [{ id: 'gap-1', tag: 'astl-gap' }] });
+    // A second insert goes after the selected element instead of replacing it.
+    adapter.insert('<astl-gap id="gap-2" answer=""></astl-gap>');
+    expect(scanElements(textarea.value).map((e) => e.id)).toEqual(['p1', 'gap-1', 'gap-2', 'g1', 'q1']);
+  });
+
+  it('replaces selected text', () => {
+    textarea.setSelectionRange(offset('Lis'), offset('Lis', 3));
+    adapter.insert('<astl-gap id="x" answer="Lis"></astl-gap>');
+    expect(textarea.value).toBe(SOURCE.replace('Lis to', '<astl-gap id="x" answer="Lis"></astl-gap> to'));
+  });
+
+  it('never inserts inside a tag, inside an interaction or outside the document', () => {
+    const insertAt = (start: number, end = start) => {
+      adapter.setSource(SOURCE);
+      textarea.setSelectionRange(start, end);
+      adapter.insert('<X>');
+      return textarea.value.indexOf('<X>');
+    };
+    expect(insertAt(offset('label="', 2))).toBe(offset('label="Rozgrzewka">', 19));
+    expect(insertAt(offset('<astl-gap'))).toBe(offset('<astl-gap'));
+    expect(insertAt(offset('ssaki'))).toBe(offset('</astl-gap>', 11));
+    expect(insertAt(offset('Wydra'))).toBe(offset('</astl-choice>', 14));
+    expect(insertAt(offset('Lis'), offset('ssaki'))).toBe(offset('</astl-gap>', 11));
+    expect(insertAt(offset('Lis'), offset('<astl-alt>', 3))).toBe(offset('</astl-gap>', 11));
+    expect(insertAt(0)).toBe(offset('</astl-page>'));
+    expect(insertAt(SOURCE.length)).toBe(offset('</astl-page>'));
+  });
+
+  it('stops listening after destroy', async () => {
+    const seen = record();
+    adapter.destroy();
+    textarea.focus();
+    await userEvent.keyboard('x');
+    expect(seen).toEqual({ changes: 0, selections: [] });
+  });
+});
+
+describe.each(fixtures)('$id through the textarea adapter', (fixture) => {
+  it('gets and replaces every interaction without touching the rest of the source', () => {
+    adapter.setSource(fixture.source);
+    for (const el of scanElements(fixture.source).filter((e) => registered.has(e.tag) && e.id !== null)) {
+      const id = el.id ?? '';
+      const html = fixture.source.slice(el.start, el.end);
+      expect(adapter.getElement(id), id).toBe(html);
+      const next = authoring.update(html, { kind: 'attribute', name: 'points', value: '5' });
+      adapter.replaceElement(id, next);
+      expect(textarea.value, id).toBe(
+        fixture.source.slice(0, el.start) + next + fixture.source.slice(el.end),
+      );
+      adapter.replaceElement(id, html);
+      expect(textarea.value, id).toBe(fixture.source);
+    }
+  });
+
+  it('finds the element at every caret position inside it', () => {
+    adapter.setSource(fixture.source);
+    for (const el of scanElements(fixture.source).filter((e) => registered.has(e.tag) && e.id !== null)) {
+      for (const position of [el.start, Math.floor((el.start + el.end) / 2), el.end - 1]) {
+        textarea.setSelectionRange(position, position);
+        expect(adapter.getSelection(), `${el.id} at ${position}`).toEqual({ id: el.id, tag: el.tag });
+      }
+    }
+  });
+});

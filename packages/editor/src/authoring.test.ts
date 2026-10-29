@@ -1,0 +1,532 @@
+import { type Issue, isOpaqueId } from '@astrolabe/core';
+import { createEngine, leakProbe, refResolver } from '@astrolabe/engine';
+import { describe, expect, it } from 'vitest';
+import { choiceDefinition } from '../../interactions/src/choice/definition.js';
+import { choiceEditor } from '../../interactions/src/choice/editor.js';
+import { gapDefinition } from '../../interactions/src/gap/definition.js';
+import { gapEditor } from '../../interactions/src/gap/editor.js';
+import { type Authoring, createAuthoring } from './authoring.js';
+import type { InspectorChange } from './edit.js';
+import type { InspectorFieldModel, InspectorModel } from './inspect.js';
+import { scanElements } from './scan.js';
+
+const SECRET = 'editor-preview-only-key';
+const engine = createEngine({ interactions: [gapDefinition, choiceDefinition], secret: SECRET });
+const authoring = (locale = 'pl', extra: Partial<Parameters<typeof createAuthoring>[0]> = {}): Authoring =>
+  createAuthoring({ engine, descriptors: [gapEditor, choiceEditor], locale, ...extra });
+const pl = authoring('pl');
+const en = authoring('en');
+
+const field = (model: InspectorModel | null, key: string): InspectorFieldModel => {
+  const found = model?.fields.find((f) => (f.kind === 'attribute' ? f.name : f.tag) === key);
+  if (found === undefined) throw new Error(`no field ${key}`);
+  return found;
+};
+
+const GAP = '<astl-gap id="g1" answer="ssak"><astl-alt>ssaki</astl-alt></astl-gap>';
+const CHOICE = [
+  '<astl-choice id="q1" multiple>',
+  '      <astl-prompt>Które zwierzęta są ssakami?</astl-prompt>',
+  '      <astl-option id="a" correct>Wydra</astl-option>',
+  '      <astl-option id="b">Pstrąg</astl-option>',
+  '      <astl-option id="c" correct>Kret</astl-option>',
+  '    </astl-choice>',
+].join('\n');
+const DOC = `<astl-doc lang="pl">
+  <astl-page id="warm-up" label="Rozgrzewka">
+    <p>Lis to ${GAP}.</p>
+    ${CHOICE}
+  </astl-page>
+  <astl-page id="numbers" label="Liczby">
+    <p>Połowa to <astl-gap id="g2" type="number" answer="0.5"></astl-gap>.</p>
+  </astl-page>
+</astl-doc>`;
+
+describe('createAuthoring', () => {
+  it('refuses duplicate descriptors, unregistered tags and prefixes that make invalid ids', () => {
+    expect(() => authoring('pl', { descriptors: [gapEditor, gapEditor] })).toThrow(/twice/);
+    const gapOnly = createEngine({ interactions: [gapDefinition], secret: SECRET });
+    expect(() => createAuthoring({ engine: gapOnly, descriptors: [choiceEditor], locale: 'pl' })).toThrow(
+      /no interaction/,
+    );
+    expect(() => authoring('pl', { descriptors: [{ ...gapEditor, idPrefix: '1gap' }] })).toThrow(/idPrefix/);
+  });
+
+  it('translates kit, descriptor and engine messages, falling back to English, then to the key', () => {
+    expect(pl.t('astl.editor', 'preview.show')).toBe('Podgląd');
+    expect(en.t('astl.editor', 'preview.show')).toBe('Preview');
+    expect(authoring('pl-PL').t('astl.gap', 'editor.label')).toBe('Luka');
+    expect(authoring('de').t('astl.gap', 'editor.label')).toBe('Gap');
+    expect(pl.t('astl.engine', 'ID_MISSING', { tag: 'astl-gap' })).toBe(
+      'Element astl-gap nie ma identyfikatora. Dodaj atrybut id.',
+    );
+    expect(pl.t('astl.editor', 'no.such.key')).toBe('no.such.key');
+    expect(pl.descriptor('astl-gap')).toBe(gapEditor);
+    expect(pl.descriptor('astl-nope')).toBeNull();
+  });
+
+  it('uses extra catalogs over the built-in ones', () => {
+    const custom = authoring('pl', {
+      catalogs: [{ namespace: 'astl.editor', locale: 'pl', messages: { 'preview.show': 'Pokaż' } }],
+    });
+    expect(custom.t('astl.editor', 'preview.show')).toBe('Pokaż');
+  });
+
+  it('formats Polish plurals for issue counts', () => {
+    const errors = (count: number) => pl.t('astl.editor', 'issues.errors', { count });
+    expect([1, 2, 5, 22, 25].map(errors)).toEqual(['1 błąd', '2 błędy', '5 błędów', '22 błędy', '25 błędów']);
+    const warnings = (count: number) => pl.t('astl.editor', 'issues.warnings', { count });
+    expect([1, 3, 12].map(warnings)).toEqual(['1 ostrzeżenie', '3 ostrzeżenia', '12 ostrzeżeń']);
+  });
+});
+
+describe('instantiate', () => {
+  it('gives the smallest unused id', () => {
+    expect(pl.instantiate('astl-gap', '<astl-doc lang="pl"></astl-doc>')).toBe(
+      '<astl-gap id="gap-1" answer=""></astl-gap>',
+    );
+    const used =
+      '<astl-doc lang="pl"><p><astl-gap id="gap-1" answer="a"></astl-gap><astl-gap id="gap-3" answer="b"></astl-gap></p></astl-doc>';
+    expect(pl.instantiate('astl-gap', used)).toContain('id="gap-2"');
+  });
+
+  it('counts page ids and local option ids as used', () => {
+    const source =
+      '<astl-doc lang="pl"><astl-page id="choice-1"><astl-choice id="q"><astl-option id="choice-2"></astl-option></astl-choice></astl-page></astl-doc>';
+    expect(pl.instantiate('astl-choice', source)).toContain('id="choice-3"');
+  });
+
+  it('fills template texts in the UI locale', () => {
+    expect(pl.instantiate('astl-choice', '')).toBe(
+      '<astl-choice id="choice-1"><astl-prompt>Wpisz pytanie</astl-prompt>' +
+        '<astl-option id="a" correct>Poprawna odpowiedź</astl-option>' +
+        '<astl-option id="b">Błędna odpowiedź</astl-option>' +
+        '<astl-option id="c">Inna błędna odpowiedź</astl-option></astl-choice>',
+    );
+    expect(en.instantiate('astl-choice', '')).toContain('<astl-prompt>Type the question</astl-prompt>');
+  });
+
+  it('escapes template texts', () => {
+    const custom = authoring('pl', {
+      catalogs: [{ namespace: 'astl.choice', locale: 'pl', messages: { 'template.prompt': 'A <b> & "c"' } }],
+    });
+    expect(custom.instantiate('astl-choice', '')).toContain(
+      '<astl-prompt>A &lt;b&gt; &amp; &quot;c&quot;</astl-prompt>',
+    );
+  });
+
+  it('gives ids that never repeat when inserted one after another', () => {
+    let source = '<astl-doc lang="pl"><p>x</p></astl-doc>';
+    for (let i = 0; i < 5; i++) {
+      const gap = pl.instantiate('astl-gap', source);
+      source = source.replace('</p>', `${gap}</p>`);
+    }
+    expect(scanElements(source).map((e) => e.id)).toEqual(['gap-1', 'gap-2', 'gap-3', 'gap-4', 'gap-5']);
+  });
+
+  it('throws for a tag without a descriptor', () => {
+    expect(() => pl.instantiate('astl-nope', '')).toThrow(/No editor descriptor/);
+  });
+});
+
+describe('inspect', () => {
+  it('builds the gap form from its descriptor', () => {
+    const model = pl.inspect(
+      '<astl-gap id="g1" answer="ssak" case="sensitive" width="12"><astl-alt>ssaki</astl-alt><astl-alt>ssakiem</astl-alt></astl-gap>',
+    );
+    expect(model).toMatchObject({ tag: 'astl-gap', id: 'g1', label: 'Luka', icon: 'text-t' });
+    expect(model?.fields.map((f) => f.label)).toEqual([
+      'Odpowiedź',
+      'Akceptuj też',
+      'Typ odpowiedzi',
+      'Wielkie litery',
+      'Znaki diakrytyczne',
+      'Tolerancja (±)',
+      'Szerokość w znakach',
+      'Punkty',
+    ]);
+    expect(field(model, 'answer')).toMatchObject({
+      control: 'text',
+      value: 'ssak',
+      required: true,
+      help: null,
+    });
+    expect(field(model, 'astl-alt')).toMatchObject({
+      kind: 'text-list',
+      values: ['ssaki', 'ssakiem'],
+      max: 20,
+    });
+    expect(field(model, 'type')).toMatchObject({
+      control: 'select',
+      value: 'text',
+      options: [
+        { value: 'text', label: 'Tekst' },
+        { value: 'number', label: 'Liczba' },
+      ],
+    });
+    expect(field(model, 'case')).toMatchObject({ control: 'select', value: 'sensitive' });
+    expect(field(model, 'marks')).toMatchObject({ value: 'strict', help: 'Na przykład ą, ę, ł, ż.' });
+    expect(field(model, 'tolerance')).toMatchObject({
+      control: 'number',
+      value: '',
+      min: 0,
+      max: null,
+      step: 'any',
+    });
+    expect(field(model, 'width')).toMatchObject({
+      control: 'number',
+      value: '12',
+      min: 1,
+      max: 40,
+      step: '1',
+    });
+    expect(field(model, 'points')).toMatchObject({ control: 'number', value: '1', min: 0.01, max: 1000 });
+  });
+
+  it('builds the choice form: correct options by their text, booleans, scoring modes', () => {
+    const model = en.inspect(CHOICE);
+    expect(field(model, 'astl-option')).toMatchObject({
+      kind: 'child-flag',
+      attribute: 'correct',
+      label: 'Correct answers',
+      children: [
+        { index: 0, id: 'a', label: 'Wydra', checked: true },
+        { index: 1, id: 'b', label: 'Pstrąg', checked: false },
+        { index: 2, id: 'c', label: 'Kret', checked: true },
+      ],
+    });
+    expect(field(model, 'multiple')).toMatchObject({ control: 'checkbox', checked: true });
+    expect(field(model, 'shuffle')).toMatchObject({ control: 'checkbox', checked: false });
+    expect(field(model, 'scoring')).toMatchObject({
+      control: 'select',
+      value: 'all',
+      help: 'Partial points only count with several correct answers.',
+      options: [
+        { value: 'all', label: 'All or nothing' },
+        { value: 'per-option', label: 'Points for each answer' },
+      ],
+    });
+  });
+
+  it('keeps unknown values visible and labels empty options', () => {
+    const model = pl.inspect(
+      '<astl-choice id="q" scoring="bogus"><astl-option id="a"> </astl-option><astl-option id="b"><b>B</b> b</astl-option></astl-choice>',
+    );
+    expect(field(model, 'scoring')).toMatchObject({ value: 'bogus' });
+    const scoring = field(model, 'scoring');
+    expect(
+      scoring.kind === 'attribute' && scoring.control === 'select' ? scoring.options : [],
+    ).toContainEqual({
+      value: 'bogus',
+      label: 'bogus',
+    });
+    expect(field(model, 'astl-option')).toMatchObject({
+      children: [{ label: 'Element 1 (pusty)' }, { label: 'B b' }],
+    });
+  });
+
+  it('derives fields from the manifest when the descriptor has none', () => {
+    const derived = createAuthoring({
+      engine,
+      descriptors: [{ ...gapEditor, fields: undefined } as unknown as typeof gapEditor, choiceEditor],
+      locale: 'pl',
+    });
+    const gap = derived.inspect('<astl-gap id="g" answer="x"></astl-gap>');
+    expect(gap?.fields.map((f) => (f.kind === 'attribute' ? f.name : f.tag))).toEqual([
+      'answer',
+      'type',
+      'case',
+      'marks',
+      'tolerance',
+      'width',
+      'astl-alt',
+      'scoring',
+      'points',
+    ]);
+    // Labels come from `editor.<name>` keys, else the raw name.
+    expect(gap?.fields.map((f) => f.label)).toContain('Odpowiedź');
+    expect(field(gap, 'astl-alt').label).toBe('astl-alt');
+    expect(field(gap, 'scoring')).toMatchObject({
+      control: 'select',
+      options: [{ value: 'all', label: 'all' }],
+    });
+  });
+
+  it('returns null for unknown elements and non-elements', () => {
+    expect(pl.inspect('<astl-gapp id="g"></astl-gapp>')).toBeNull();
+    expect(pl.inspect('just text')).toBeNull();
+    expect(pl.inspect('<!-- c --> <astl-gap id="g" answer="a"></astl-gap>')?.id).toBe('g');
+  });
+});
+
+describe('update', () => {
+  const set = (html: string, name: string, value: string | boolean | null) =>
+    pl.update(html, { kind: 'attribute', name, value });
+
+  it('sets, adds and removes attributes in place', () => {
+    expect(set(GAP, 'answer', 'kot')).toBe(GAP.replace('answer="ssak"', 'answer="kot"'));
+    expect(set(GAP, 'case', 'sensitive')).toBe(
+      GAP.replace('answer="ssak"', 'answer="ssak" case="sensitive"'),
+    );
+    expect(set(set(GAP, 'case', 'sensitive'), 'case', null)).toBe(GAP);
+    expect(set(GAP, 'answer', 'ssak')).toBe(GAP);
+    expect(set(GAP, 'width', null)).toBe(GAP);
+  });
+
+  it('writes booleans bare and keeps equivalent spellings', () => {
+    const plain = '<astl-choice id="q"><astl-option id="a">A</astl-option></astl-choice>';
+    expect(set(plain, 'multiple', true)).toBe(plain.replace('id="q"', 'id="q" multiple'));
+    expect(set(set(plain, 'multiple', true), 'multiple', false)).toBe(plain);
+    const spelled = '<astl-choice id="q" multiple="multiple"></astl-choice>';
+    expect(set(spelled, 'multiple', true)).toBe(spelled);
+    expect(set('<astl-choice id="q" multiple="false"></astl-choice>', 'multiple', true)).toBe(
+      '<astl-choice id="q" multiple></astl-choice>',
+    );
+  });
+
+  it('escapes values and keeps the formatting of multi-line tags', () => {
+    const tag = '<astl-gap\n  id="g1"\n  answer=\'x\'\n></astl-gap>';
+    expect(set(tag, 'answer', 'a "b" & c')).toBe(
+      '<astl-gap\n  id="g1"\n  answer="a &quot;b&quot; &amp; c"\n></astl-gap>',
+    );
+    expect(set(tag, 'case', 'sensitive')).toBe(
+      '<astl-gap\n  id="g1"\n  answer=\'x\' case="sensitive"\n></astl-gap>',
+    );
+    expect(set('<astl-gap id="g" answer="a &amp; b"></astl-gap>', 'answer', 'a & b')).toBe(
+      '<astl-gap id="g" answer="a &amp; b"></astl-gap>',
+    );
+  });
+
+  it('removes every copy of a duplicated attribute and refuses bad names', () => {
+    expect(set('<astl-gap id="g" case="a" case="b"></astl-gap>', 'case', null)).toBe(
+      '<astl-gap id="g"></astl-gap>',
+    );
+    expect(() => set(GAP, 'on click', 'x')).toThrow(/Invalid attribute name/);
+  });
+
+  it('replaces text-list children with minimal edits', () => {
+    const list = (html: string, values: string[]) =>
+      pl.update(html, { kind: 'text-list', tag: 'astl-alt', values });
+    const bare = '<astl-gap id="g" answer="a"></astl-gap>';
+    expect(list(bare, ['b'])).toBe('<astl-gap id="g" answer="a"><astl-alt>b</astl-alt></astl-gap>');
+    expect(list(bare, [])).toBe(bare);
+    expect(list(GAP, ['ssaki', 'ssakiem'])).toBe(
+      GAP.replace('</astl-alt>', '</astl-alt><astl-alt>ssakiem</astl-alt>'),
+    );
+    expect(list(GAP, ['ssacy'])).toBe(GAP.replace('>ssaki<', '>ssacy<'));
+    expect(list(GAP, [])).toBe('<astl-gap id="g1" answer="ssak"></astl-gap>');
+    expect(list(GAP, ['a < b & c'])).toContain('<astl-alt>a &lt; b &amp; c</astl-alt>');
+    expect(list('<astl-gap id="g" answer="a"/>', ['b'])).toBe(
+      '<astl-gap id="g" answer="a"><astl-alt>b</astl-alt></astl-gap>',
+    );
+  });
+
+  it('reuses the whitespace between children for new ones and removes it with them', () => {
+    const spaced = '<astl-gap id="g" answer="a">\n  <astl-alt>b</astl-alt>\n</astl-gap>';
+    const two = pl.update(spaced, { kind: 'text-list', tag: 'astl-alt', values: ['b', 'c'] });
+    expect(two).toBe(
+      '<astl-gap id="g" answer="a">\n  <astl-alt>b</astl-alt>\n  <astl-alt>c</astl-alt>\n</astl-gap>',
+    );
+    expect(pl.update(two, { kind: 'text-list', tag: 'astl-alt', values: ['b'] })).toBe(spaced);
+    expect(pl.update(two, { kind: 'text-list', tag: 'astl-alt', values: ['c'] })).toBe(
+      spaced.replace('>b<', '>c<'),
+    );
+  });
+
+  it('toggles child flags by index', () => {
+    const flag = (html: string, index: number, value: boolean): string =>
+      pl.update(html, { kind: 'child-flag', tag: 'astl-option', attribute: 'correct', index, value });
+    expect(flag(CHOICE, 1, true)).toBe(
+      CHOICE.replace('<astl-option id="b">', '<astl-option id="b" correct>'),
+    );
+    expect(flag(CHOICE, 0, false)).toBe(
+      CHOICE.replace('<astl-option id="a" correct>', '<astl-option id="a">'),
+    );
+    expect(flag(flag(CHOICE, 0, false), 0, true)).toBe(CHOICE);
+    expect(flag(CHOICE, 0, true)).toBe(CHOICE);
+    expect(flag(CHOICE, 9, true)).toBe(CHOICE);
+  });
+
+  it('round-trips through inspect', () => {
+    const changes: InspectorChange[] = [
+      { kind: 'attribute', name: 'answer', value: 'kot' },
+      { kind: 'attribute', name: 'type', value: 'number' },
+      { kind: 'attribute', name: 'points', value: '2.5' },
+      { kind: 'text-list', tag: 'astl-alt', values: ['koty', 'kotek'] },
+    ];
+    const html = changes.reduce((h, c) => pl.update(h, c), GAP);
+    const model = pl.inspect(html);
+    expect(field(model, 'answer')).toMatchObject({ value: 'kot' });
+    expect(field(model, 'type')).toMatchObject({ value: 'number' });
+    expect(field(model, 'points')).toMatchObject({ value: '2.5' });
+    expect(field(model, 'astl-alt')).toMatchObject({ values: ['koty', 'kotek'] });
+  });
+});
+
+describe('validate and describe', () => {
+  it('describes interaction and engine issues in the UI locale', () => {
+    const report = pl.validate(
+      '<astl-doc lang="pl"><p><astl-gap id="g1" answer=""></astl-gap><astl-gap answer="x"></astl-gap></p></astl-doc>',
+    );
+    expect(report.ok).toBe(false);
+    expect(report.issues.map((i) => pl.describe(i))).toEqual([
+      'Luka g1 nie ma odpowiedzi.',
+      'Element astl-gap nie ma identyfikatora. Dodaj atrybut id.',
+    ]);
+    expect(report.issues.map((i) => en.describe(i))).toEqual([
+      'Gap g1 has no answer.',
+      'Element astl-gap has no id. Add an id attribute.',
+    ]);
+  });
+
+  it('falls back to the engine for namespaces it has no catalogs for', () => {
+    const issue: Issue = {
+      code: 'X_UNKNOWN',
+      severity: 'error',
+      namespace: 'acme.thing',
+      params: {},
+      at: { page: null, element: null, tag: null, path: '' },
+    };
+    expect(pl.describe(issue)).toBe('X_UNKNOWN');
+  });
+});
+
+describe('assignIds', () => {
+  it('gives pages and interactions without ids fresh ones and leaves the rest byte-identical', () => {
+    const source = `<astl-doc lang="pl">
+  <astl-page label="A">
+    <p>Lis to <astl-gap answer="ssak"></astl-gap> i <astl-gap id="" answer="kot"></astl-gap>.</p>
+    <astl-choice><astl-option id="a" correct>T</astl-option><astl-option id="b">N</astl-option></astl-choice>
+    <p><astl-gapp></astl-gapp> <astl-gap id="gap-1" answer="x"></astl-gap></p>
+  </astl-page>
+  <astl-page id="page-1"><p>.</p></astl-page>
+</astl-doc>`;
+    const out = pl.assignIds(source);
+    expect(out).toBe(
+      source
+        .replace('<astl-page label', '<astl-page id="page-2" label')
+        .replace('<astl-gap answer="ssak">', '<astl-gap id="gap-2" answer="ssak">')
+        .replace('<astl-gap id="" answer="kot">', '<astl-gap id="gap-3" answer="kot">')
+        .replace('<astl-choice>', '<astl-choice id="choice-1">'),
+    );
+    expect(pl.validate(out).issues.filter((i) => i.code === 'ID_MISSING' || i.code === 'ID_INVALID')).toEqual(
+      [],
+    );
+    expect(pl.assignIds(out)).toBe(out);
+  });
+});
+
+describe('outline', () => {
+  it('lists pages, labels, interactions and issue counts', () => {
+    const broken = DOC.replace('answer="0.5"', 'answer=""').replace(
+      '<astl-option id="c" correct>',
+      '<astl-option id="c">',
+    );
+    expect(pl.outline(broken)).toEqual({
+      pages: [
+        {
+          id: 'warm-up',
+          label: 'Rozgrzewka',
+          errors: 0,
+          warnings: 0,
+          interactions: [
+            { id: 'g1', tag: 'astl-gap', label: 'Luka', errors: 0, warnings: 0 },
+            { id: 'q1', tag: 'astl-choice', label: 'Pytanie zamknięte', errors: 0, warnings: 0 },
+          ],
+        },
+        {
+          id: 'numbers',
+          label: 'Liczby',
+          errors: 1,
+          warnings: 0,
+          interactions: [{ id: 'g2', tag: 'astl-gap', label: 'Luka', errors: 1, warnings: 0 }],
+        },
+      ],
+      errors: 1,
+      warnings: 0,
+    });
+  });
+
+  it('uses one implicit page without pages and counts document issues in the total only', () => {
+    const outline = en.outline('<astl-doc><p><astl-gap id="g" answer="a"></astl-gap></p></astl-doc>');
+    expect(outline).toEqual({
+      pages: [
+        {
+          id: null,
+          label: null,
+          errors: 0,
+          warnings: 0,
+          interactions: [{ id: 'g', tag: 'astl-gap', label: 'Gap', errors: 0, warnings: 0 }],
+        },
+      ],
+      errors: 1,
+      warnings: 0,
+    });
+  });
+
+  it('lists loose interactions between pages as an implicit page', () => {
+    const outline = en.outline(
+      '<astl-doc lang="en"><p><astl-gap id="g" answer="a"></astl-gap></p><astl-page id="p"><p>x</p></astl-page></astl-doc>',
+    );
+    expect(outline.pages.map((p) => [p.id, p.interactions.map((i) => i.id)])).toEqual([
+      [null, ['g']],
+      ['p', []],
+    ]);
+  });
+});
+
+describe('preview', () => {
+  it('compiles to a view without source ids and grades locally', async () => {
+    const result = await pl.preview(DOC);
+    if (!result.ok) throw new Error('preview failed');
+    const ids = [...result.view.matchAll(/ id="([^"]+)"/g)].map((m) => m[1] ?? '');
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids.every(isOpaqueId)).toBe(true);
+    expect(leakProbe(DOC, result.view, engine.manifests)).toEqual([]);
+    const empty = await result.checker.check({ answers: {} });
+    expect(empty.result).toMatchObject({ score: 0, max: 3, correct: false });
+  });
+
+  it('uses one random salt per session: the same authoring repeats its view, another one differs', async () => {
+    const [a, b, c] = await Promise.all([pl.preview(DOC), pl.preview(DOC), authoring('pl').preview(DOC)]);
+    if (!a.ok || !b.ok || !c.ok) throw new Error('preview failed');
+    expect(b.view).toBe(a.view);
+    expect(c.view).not.toBe(a.view);
+    const published = await engine.compile(DOC);
+    if (!published.ok) throw new Error('compile failed');
+    expect(a.view).not.toBe(published.view);
+  });
+
+  it('grades with the ids of its own view', async () => {
+    let salt = '';
+    const spy = createAuthoring({
+      engine: {
+        ...engine,
+        compile: (source, options) => {
+          salt = options?.salt ?? '';
+          return engine.compile(source, options);
+        },
+      },
+      descriptors: [gapEditor, choiceEditor],
+      locale: 'pl',
+    });
+    const result = await spy.preview(DOC);
+    if (!result.ok) throw new Error('preview failed');
+    expect(salt).toMatch(/^preview-[0-9a-f]{32}$/);
+    const ref = refResolver(SECRET, salt);
+    const answers = {
+      [await ref('g1')]: 'Ssaki',
+      [await ref('q1/a')]: 'true',
+      [await ref('q1/c')]: 'true',
+      [await ref('g2')]: '0,5',
+    };
+    const { result: graded } = await result.checker.check({ answers });
+    expect(graded).toMatchObject({ score: 3, max: 3, correct: true });
+  });
+
+  it('returns the blocking issues of an invalid source', async () => {
+    const result = await pl.preview(DOC.replace('answer="ssak"', 'answer=""'));
+    expect(result.ok).toBe(false);
+    expect(result.issues.map((i) => i.code)).toEqual(['GAP_ANSWER_MISSING']);
+  });
+});

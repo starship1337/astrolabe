@@ -1,0 +1,22 @@
+{
+  "name": "@astrolabe/example-editor-textarea",
+  "private": true,
+  "description": "The authoring kit over a plain textarea: insert menu, inspector, issues and preview in Polish.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@astrolabe/core": "workspace:*",
+    "@astrolabe/editor": "workspace:*",
+    "@astrolabe/engine": "workspace:*",
+    "@astrolabe/interactions": "workspace:*",
+    "@astrolabe/tokens": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "catalog:"
+  }
+}

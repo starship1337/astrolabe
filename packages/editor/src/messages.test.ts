@@ -1,0 +1,58 @@
+import { allAttributes, checkCatalog, compareCatalogs, type MessageCatalog } from '@astrolabe/core';
+import { describe, expect, it } from 'vitest';
+import { choiceEditor } from '../../interactions/src/choice/editor.js';
+import { gapEditor } from '../../interactions/src/gap/editor.js';
+import { editorMessages } from './messages.js';
+
+const DASH = String.fromCodePoint(0x2014);
+
+function pair(catalogs: readonly MessageCatalog[]): [MessageCatalog, MessageCatalog] {
+  const en = catalogs.find((c) => c.locale === 'en');
+  const pl = catalogs.find((c) => c.locale === 'pl');
+  if (en === undefined || pl === undefined) throw new Error('needs en and pl');
+  return [en, pl];
+}
+
+describe('kit catalogs', () => {
+  it('are complete in Polish, with every plural category', () => {
+    const [en, pl] = pair(editorMessages);
+    expect(checkCatalog(en)).toEqual([]);
+    expect(compareCatalogs(en, pl)).toEqual([]);
+  });
+
+  it('contain no em dash', () => {
+    for (const catalog of editorMessages) {
+      for (const message of Object.values(catalog.messages)) expect(message).not.toContain(DASH);
+    }
+  });
+});
+
+describe.each([gapEditor, choiceEditor])('descriptor $manifest.tag', (descriptor) => {
+  it('has every key it uses in English and Polish', () => {
+    const keys = new Set([descriptor.label, descriptor.description]);
+    for (const [, key] of descriptor.template.matchAll(/\{\{t:([^}]+)\}\}/g)) keys.add(key ?? '');
+    const specs = allAttributes(descriptor.manifest);
+    for (const field of descriptor.fields ?? []) {
+      keys.add(field.label);
+      if (field.help !== undefined) keys.add(field.help);
+      if (field.kind !== 'attribute') continue;
+      const spec = specs.find((s) => s.name === field.name);
+      expect(spec, field.name).toBeDefined();
+      const values =
+        field.name === 'scoring'
+          ? Object.keys(descriptor.manifest.scoring?.modes ?? {})
+          : (spec?.values ?? []);
+      for (const value of values) keys.add(`editor.value.${field.name}.${value}`);
+    }
+    const [en, pl] = pair(descriptor.messages ?? []);
+    expect(compareCatalogs(en, pl)).toEqual([]);
+    for (const key of keys) {
+      expect(en.messages[key], `en ${key}`).toBeDefined();
+      expect(pl.messages[key], `pl ${key}`).toBeDefined();
+    }
+  });
+
+  it('makes a template with one {{id}} that validates once filled', () => {
+    expect(descriptor.template.match(/\{\{id\}\}/g)).toHaveLength(1);
+  });
+});

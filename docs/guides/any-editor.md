@@ -62,8 +62,8 @@ const authoring = createAuthoring({
   locale: 'pl',
 });
 
-defineAuthoringElements();
-const adapter = createTextareaAdapter(document.querySelector('#source')!);
+defineAuthoringElements(); // nothing is defined on import
+const adapter = createTextareaAdapter(document.querySelector<HTMLTextAreaElement>('#source')!);
 for (const el of document.querySelectorAll('astl-insert-menu, astl-inspector, astl-issues, astl-preview')) {
   Object.assign(el, { authoring, adapter });
 }
@@ -73,14 +73,38 @@ for (const el of document.querySelectorAll('astl-insert-menu, astl-inspector, as
 
 | Piece | What it does |
 |---|---|
-| `createAuthoring(options)` | Pure helpers: `instantiate(tag, source)` (template with fresh unique ids), `inspect(html)` (inspector model from the manifest), `update(html, change)`, `validate(source)`, `describe(issue)`, `assignIds(source)`, `outline(source)`, `preview(source)` |
-| `<astl-insert-menu>` | One button per interaction type (label, icon name, description from its descriptor) |
-| `<astl-inspector>` | Form for the selected interaction: answers, alternatives, which options are correct, scoring, points. Fields come from the `EditorDescriptor`, controls from the manifest's attribute types |
-| `<astl-issues>` | Live validation in the UI language; selecting an issue calls `adapter.select(id)` |
-| `<astl-preview>` | Compiles with a throw-away secret and plays the result in `<astl-player>` with local grading |
+| `createAuthoring(options)` | Pure helpers (no DOM): `instantiate(tag, source)` (template with a fresh id: `<idPrefix>-<n>`, the smallest n the source does not use), `inspect(html)` (inspector model), `update(html, change)`, `validate(source)`, `describe(issue)`, `assignIds(source)`, `outline(source)`, `preview(source)`, `t(namespace, key)` |
+| `<astl-insert-menu>` | One button per interaction type (label, icon name, description from its descriptor); a press inserts a fresh instance at the cursor |
+| `<astl-inspector>` | Form for the interaction at the cursor: answers, alternatives, which options are correct, scoring, points. Fields come from the `EditorDescriptor` (or the manifest), controls from the attribute types |
+| `<astl-issues>` | Live validation in the UI language (300 ms after the last change), errors first; selecting an issue calls `adapter.select(id)` |
+| `<astl-preview>` | Compiles with the engine you gave `createAuthoring` plus a random per-session salt (preview ids never match published views) and plays the result in `<astl-player>` with local grading; an invalid source shows its errors instead |
 | `createTextareaAdapter(textarea)` | Reference adapter: edits the source as text, keeps your formatting, finds elements by id |
+| `scanElements(source)` | Pages and interactions with their offsets in the text, for text-based adapters; tolerant of comments, quoting, case and unclosed tags |
 
-Use as many pieces as you like; each one only needs `authoring` and `adapter`.
+Use as many pieces as you like; each element only needs its `authoring` and `adapter` properties. The elements use
+native controls, the `--astl-*` tokens (override them on the elements) and `::part(root)`, `::part(title)`.
+
+### Inspector models and changes
+
+`inspect(html)` returns `{ tag, id, label, icon, fields }`. Each field is plain data: an attribute control (`text`,
+`number` with min, max and step, `checkbox`, `select` with translated options from `editor.value.<attribute>.<value>`),
+a `text-list` (accepted alternatives) or `child-flag`s (which options are correct, each labelled by its text).
+`update(html, change)` applies one change and leaves everything else byte-identical:
+
+```ts
+type InspectorChange =
+  | { kind: 'attribute'; name: string; value: string | boolean | null } // true = bare attribute, false/null = remove
+  | { kind: 'text-list'; tag: string; values: readonly string[] }
+  | { kind: 'child-flag'; tag: string; attribute: string; index: number; value: boolean };
+```
+
+### The textarea adapter
+
+`insert(html)` replaces the selection, except where that would break the source: inside a tag it inserts after the
+tag, inside or on an interaction after that interaction (interactions do not nest), outside `<astl-doc>` at the end of
+the last page. The inserted element is selected, so the inspector shows it. `replaceElement` keeps the caret inside
+the element it replaces. Change events fire on `input` and after the adapter's own edits; selection events on
+`select`, `keyup`, `click` and `focus`, only when the interaction at the caret changes.
 
 ## Writing an adapter for your editor
 
@@ -93,9 +117,15 @@ Use as many pieces as you like; each one only needs `authoring` and `adapter`.
 4. Fire `onChange` after every document change and `onSelectionChange` when the cursor enters or leaves an
    interaction.
 
-A complete TipTap integration (about 300 lines, not shipped as a package) is in
+A complete TipTap integration (about 400 lines with comments, not shipped as a package) is in
 [`examples/tiptap-editor`](../../examples/tiptap-editor); the textarea version is in
 [`examples/editor-textarea`](../../examples/editor-textarea).
+
+## Secrets
+
+The authoring kit runs the engine in the author's browser (live validation, preview), so give that engine a
+throw-away secret such as `'editor-preview-only-key'`, never your production secret. Publishing compiles on your
+server with the real secret; preview views and keys never need to match published ones.
 
 ## Publishing
 

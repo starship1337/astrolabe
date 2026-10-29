@@ -1,0 +1,25 @@
+import { AstlInsertMenu } from './elements/insert-menu.js';
+import { AstlInspector } from './elements/inspector.js';
+import { AstlIssues } from './elements/issues.js';
+import { AstlPreview } from './elements/preview.js';
+
+const ELEMENTS: readonly (readonly [string, CustomElementConstructor])[] = [
+  ['astl-insert-menu', AstlInsertMenu],
+  ['astl-inspector', AstlInspector],
+  ['astl-issues', AstlIssues],
+  ['astl-preview', AstlPreview],
+];
+
+/**
+ * Defines `<astl-insert-menu>`, `<astl-inspector>`, `<astl-issues>` and `<astl-preview>` (nothing is defined on
+ * import). Safe to call again; a tag already defined by another class throws, as two copies of the kit would
+ * otherwise mix silently.
+ */
+export function defineAuthoringElements(registry: CustomElementRegistry = customElements): void {
+  for (const [tag, element] of ELEMENTS) {
+    const existing = registry.get(tag);
+    if (existing === element) continue;
+    if (existing !== undefined) throw new Error(`<${tag}> is already defined by another class`);
+    registry.define(tag, element);
+  }
+}

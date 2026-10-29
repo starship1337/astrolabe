@@ -1,0 +1,144 @@
+/**
+ * The reference EditorAdapter: the source edited as text in a `<textarea>`. Elements are found with `scanElements`,
+ * edits are string splices, so the author's formatting outside the edited element is never touched.
+ */
+import { DOC_TAG, type EditorAdapter, type EditorSelection, PAGE_TAG } from '@astrolabe/core';
+import { type ScannedElement, scanElements, tokenize } from './scan.js';
+
+export interface TextareaAdapter extends EditorAdapter {
+  /** Removes the textarea listeners and every subscription. */
+  destroy(): void;
+}
+
+const SELECTION_EVENTS = ['select', 'keyup', 'click', 'focus'] as const;
+
+function same(a: EditorSelection | null, b: EditorSelection | null): boolean {
+  return a?.id === b?.id && a?.tag === b?.tag;
+}
+
+const isInteraction = (el: ScannedElement) => el.tag !== PAGE_TAG;
+
+/**
+ * Where an insertion may go without breaking the source: never inside a tag or comment, never inside an interaction
+ * (it goes after it: interactions do not nest), never outside `<astl-doc>` (it goes to the end of the last page).
+ */
+function insertionRange(source: string, start: number, end: number): [number, number] {
+  const elements = scanElements(source);
+  // A caret right before an element is not in it; a selection that touches an element is.
+  const hit = elements.filter(
+    (el) => isInteraction(el) && (start === end ? el.start < start : el.start < end) && start < el.end,
+  );
+  const last = hit[hit.length - 1];
+  if (last !== undefined) return [last.end, last.end];
+  const tags = tokenize(source);
+  const inside = (offset: number) => tags.find((tag) => tag.start < offset && offset < tag.end);
+  const cut = inside(start);
+  if (cut !== undefined) return [cut.end, cut.end];
+  if (inside(end) !== undefined) return [start, start];
+  const open = tags.find((tag) => tag.type === 'start' && tag.name === DOC_TAG);
+  const close = tags.findLast((tag) => tag.type === 'end' && tag.name === DOC_TAG);
+  if (open === undefined) return [start, end];
+  if (start >= open.end && (close === undefined || end <= close.start)) return [start, end];
+  const pages = elements.filter((el) => el.tag === PAGE_TAG);
+  const page = pages[pages.length - 1];
+  const pageClose =
+    page && tags.find((tag) => tag.type === 'end' && tag.name === PAGE_TAG && tag.end === page.end);
+  const at = pageClose?.start ?? close?.start ?? source.length;
+  return [at, at];
+}
+
+/** Puts the caret of a textarea at `offset` and scrolls the line into view (the caret line, approximately). */
+function reveal(textarea: HTMLTextAreaElement, offset: number): void {
+  const line = textarea.value.slice(0, offset).split('\n').length - 1;
+  const height = Number.parseFloat(getComputedStyle(textarea).lineHeight) || 20;
+  textarea.scrollTop = Math.max(0, line * height - textarea.clientHeight / 3);
+  textarea.setSelectionRange(offset, offset);
+}
+
+export function createTextareaAdapter(textarea: HTMLTextAreaElement): TextareaAdapter {
+  const changes = new Set<() => void>();
+  const selections = new Set<(selection: EditorSelection | null) => void>();
+  let cache: { readonly value: string; readonly elements: ScannedElement[] } | null = null;
+  const elements = (): ScannedElement[] => {
+    const value = textarea.value;
+    if (cache?.value !== value) cache = { value, elements: scanElements(value) };
+    return cache.elements;
+  };
+  const interaction = (id: string) => elements().find((el) => isInteraction(el) && el.id === id) ?? null;
+
+  const current = (): EditorSelection | null => {
+    const caret = textarea.selectionStart;
+    const el = elements().find((e) => isInteraction(e) && e.start <= caret && caret < e.end);
+    return el?.id ? { id: el.id, tag: el.tag } : null;
+  };
+  let last = current();
+  const emitSelection = () => {
+    const now = current();
+    if (same(now, last)) return;
+    last = now;
+    for (const listener of [...selections]) listener(now);
+  };
+  const emitChange = () => {
+    for (const listener of [...changes]) listener();
+    emitSelection();
+  };
+
+  textarea.addEventListener('input', emitChange);
+  for (const type of SELECTION_EVENTS) textarea.addEventListener(type, emitSelection);
+
+  return {
+    getSource: () => textarea.value,
+    setSource(source) {
+      textarea.value = source;
+      emitChange();
+    },
+    insert(html) {
+      const [start, end] = insertionRange(textarea.value, textarea.selectionStart, textarea.selectionEnd);
+      // The inserted element ends up selected: the inspector shows it and the next insert goes after it.
+      textarea.setRangeText(html, start, end, 'select');
+      emitChange();
+    },
+    getElement(id) {
+      const el = interaction(id);
+      return el === null ? null : textarea.value.slice(el.start, el.end);
+    },
+    replaceElement(id, html) {
+      const el = interaction(id);
+      if (el === null) return;
+      const { selectionStart, selectionEnd, selectionDirection } = textarea;
+      const delta = html.length - (el.end - el.start);
+      // A caret inside the element stays inside it (at most on its last character); later offsets shift.
+      const map = (offset: number) =>
+        offset < el.start
+          ? offset
+          : offset >= el.end
+            ? offset + delta
+            : Math.min(offset, el.start + Math.max(0, html.length - 1));
+      textarea.setRangeText(html, el.start, el.end, 'preserve');
+      textarea.setSelectionRange(map(selectionStart), map(selectionEnd), selectionDirection);
+      emitChange();
+    },
+    getSelection: current,
+    select(id) {
+      const el = elements().find((e) => e.id === id);
+      if (el === undefined) return;
+      reveal(textarea, el.start);
+      textarea.focus();
+      emitSelection();
+    },
+    onChange(listener) {
+      changes.add(listener);
+      return () => changes.delete(listener);
+    },
+    onSelectionChange(listener) {
+      selections.add(listener);
+      return () => selections.delete(listener);
+    },
+    destroy() {
+      textarea.removeEventListener('input', emitChange);
+      for (const type of SELECTION_EVENTS) textarea.removeEventListener(type, emitSelection);
+      changes.clear();
+      selections.clear();
+    },
+  };
+}

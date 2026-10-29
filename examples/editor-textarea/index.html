@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Astrolabe: edytor ćwiczenia w polu tekstowym</title>
+  </head>
+  <body>
+    <header class="page-header">
+      <h1>Edytor ćwiczenia</h1>
+      <p>
+        Źródło ćwiczenia w formacie Astrolabe. Ustaw kursor w tekście i wstaw lukę albo pytanie, a odpowiedzi
+        i ustawienia zmieniaj w panelu właściwości.
+      </p>
+    </header>
+    <main class="layout">
+      <section class="editor" aria-labelledby="source-label">
+        <label class="editor-label" id="source-label" for="source">Źródło (HTML)</label>
+        <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      </section>
+      <aside class="sidebar" aria-label="Narzędzia autora">
+        <astl-insert-menu></astl-insert-menu>
+        <astl-inspector></astl-inspector>
+        <astl-issues></astl-issues>
+      </aside>
+      <astl-preview class="preview"></astl-preview>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

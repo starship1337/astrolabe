@@ -1,0 +1,137 @@
+/**
+ * Minimal text edits on one element's source HTML: set or remove an attribute, replace repeated text children, toggle
+ * a flag on a child. Everything the change does not touch stays byte-identical (formatting, quotes, other children).
+ */
+import { isElement, textContent } from '@astrolabe/core';
+import { parseHtml } from '@astrolabe/engine';
+import {
+  applyEdits,
+  attributeValue,
+  type Edit,
+  type ElementRange,
+  elementTree,
+  escapeAttribute,
+  escapeText,
+  spaceBefore,
+  type TagToken,
+} from './scan.js';
+
+/** What an inspector control changes. Indexes count children with the same tag, from 0. */
+export type InspectorChange =
+  | {
+      readonly kind: 'attribute';
+      readonly name: string;
+      /** A string sets the value, `true` writes a bare boolean attribute, `false` or null removes it. */
+      readonly value: string | boolean | null;
+    }
+  | { readonly kind: 'text-list'; readonly tag: string; readonly values: readonly string[] }
+  | {
+      readonly kind: 'child-flag';
+      readonly tag: string;
+      readonly attribute: string;
+      readonly index: number;
+      readonly value: boolean;
+    };
+
+const NAME = /^[a-z][a-z0-9-]*$/;
+
+function attributeEdits(source: string, tag: TagToken, name: string, value: string | boolean | null): Edit[] {
+  if (!NAME.test(name)) throw new TypeError(`Invalid attribute name "${name}"`);
+  const written = tag.attributes.filter((a) => a.name === name);
+  const first = written[0];
+  if (value === null || value === false) {
+    return written.map((a) => ({ start: spaceBefore(source, a.start), end: a.end, text: '' }));
+  }
+  if (first !== undefined) {
+    const current = attributeValue(tag, name) ?? '';
+    const same = value === true ? current === '' || current.toLowerCase() === name : current === value;
+    if (same) return [];
+  }
+  const text = value === true ? name : `${name}="${escapeAttribute(value)}"`;
+  if (first !== undefined) return [{ start: first.start, end: first.end, text }];
+  const last = tag.attributes[tag.attributes.length - 1];
+  const at = last?.end ?? tag.start + 1 + tag.name.length;
+  return [{ start: at, end: at, text: ` ${text}` }];
+}
+
+function childrenOf(root: ElementRange, tag: string): ElementRange[] {
+  return root.children.filter((c) => c.name === tag);
+}
+
+/** Text of an element as the HTML parser reads it. */
+function textOf(source: string, range: ElementRange): string {
+  const [node] = parseHtml(source.slice(range.start, range.end));
+  return isElement(node) ? textContent(node) : '';
+}
+
+/** Where content ends: before the end tag, or where the element was implicitly closed. */
+function contentEnd(range: ElementRange): number {
+  return range.endTag?.start ?? range.end;
+}
+
+/** Replaces the content of an element, turning `<x-y/>` into `<x-y>...</x-y>`. */
+function contentEdit(source: string, range: ElementRange, html: string): Edit {
+  const tag = range.startTag;
+  if (tag.selfClosing && range.endTag === null) {
+    const open = source.slice(tag.start, spaceBefore(source, tag.end - 2));
+    return { start: range.start, end: range.end, text: `${open}>${html}</${range.name}>` };
+  }
+  return { start: tag.end, end: contentEnd(range), text: html };
+}
+
+/** Appends HTML at the end of an element's content. */
+function appendEdit(source: string, range: ElementRange, html: string): Edit {
+  const tag = range.startTag;
+  if (tag.selfClosing && range.endTag === null) return contentEdit(source, range, html);
+  if (range.endTag === null) return { start: range.end, end: range.end, text: `${html}</${range.name}>` };
+  return { start: range.endTag.start, end: range.endTag.start, text: html };
+}
+
+/** Whitespace written between children, reused for new ones. */
+function separator(source: string, root: ElementRange, children: readonly ElementRange[]): string {
+  const [a, b] = children;
+  if (a === undefined) return '';
+  const gap =
+    b === undefined
+      ? source.slice(Math.max(root.startTag.end, spaceBefore(source, a.start)), a.start)
+      : source.slice(a.end, b.start);
+  return /^\s*$/.test(gap) ? gap : '';
+}
+
+function textListEdits(source: string, root: ElementRange, tag: string, values: readonly string[]): Edit[] {
+  const children = childrenOf(root, tag);
+  const edits: Edit[] = [];
+  children.forEach((child, i) => {
+    const value = values[i];
+    if (value === undefined) {
+      edits.push({ start: spaceBefore(source, child.start), end: child.end, text: '' });
+    } else if (textOf(source, child) !== value) {
+      edits.push(contentEdit(source, child, escapeText(value)));
+    }
+  });
+  if (values.length > children.length) {
+    const sep = separator(source, root, children);
+    const added = values.slice(children.length).map((v) => `<${tag}>${escapeText(v)}</${tag}>`);
+    const last = children[children.length - 1];
+    if (last === undefined) edits.push(appendEdit(source, root, added.join(sep)));
+    else edits.push({ start: last.end, end: last.end, text: added.map((a) => sep + a).join('') });
+  }
+  return edits;
+}
+
+/** Applies one inspector change to the source HTML of one element (the first element in `html`). */
+export function updateElement(html: string, change: InspectorChange): string {
+  const root = elementTree(html)[0];
+  if (root === undefined) return html;
+  switch (change.kind) {
+    case 'attribute':
+      return applyEdits(html, attributeEdits(html, root.startTag, change.name, change.value));
+    case 'child-flag': {
+      const child = childrenOf(root, change.tag)[change.index];
+      if (child === undefined) return html;
+      return applyEdits(html, attributeEdits(html, child.startTag, change.attribute, change.value));
+    }
+    case 'text-list':
+      return applyEdits(html, textListEdits(html, root, change.tag, change.values));
+  }
+}

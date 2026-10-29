@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Astrolabe: ćwiczenie w edytorze TipTap</title>
+  </head>
+  <body>
+    <header class="page-header">
+      <h1>Edytor ćwiczenia (TipTap)</h1>
+      <p>
+        Pisz jak w zwykłym edytorze. Luki i pytania wstawiasz z menu, a odpowiedzi ustawiasz w panelu właściwości.
+        Luka pokazuje swoją odpowiedź w nawiasach, na przykład [ssak].
+      </p>
+    </header>
+    <main class="layout">
+      <section class="editor" aria-label="Edytor">
+        <div id="editor"></div>
+        <details class="source">
+          <summary>Źródło HTML</summary>
+          <pre id="source-out"></pre>
+        </details>
+      </section>
+      <aside class="sidebar" aria-label="Narzędzia autora">
+        <astl-insert-menu></astl-insert-menu>
+        <astl-inspector></astl-inspector>
+        <astl-issues></astl-issues>
+      </aside>
+      <astl-preview class="preview"></astl-preview>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
