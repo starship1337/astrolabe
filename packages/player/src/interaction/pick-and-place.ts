@@ -57,6 +57,12 @@ export interface PickAndPlaceOptions<D> {
   readonly hold?: number;
   /** Touches drag only from this part of an item (CSS selector); elsewhere they scroll. Mouse and pen drag anywhere. */
   readonly handle?: string | null;
+  /**
+   * Elements outside the host that take part, such as destinations elsewhere in the page (the gaps of a word bank):
+   * focus moving to them and presses on them keep a pick. Items may sit outside the host too: a press on one is heard
+   * on the pressed element.
+   */
+  parts?(): Iterable<Element>;
 }
 
 /** A pointer pressed on an item: a tap, or a drag once it travels DRAG_THRESHOLD px (a touch: once it is armed). */
@@ -66,6 +72,8 @@ interface Press {
   readonly x: number;
   readonly y: number;
   readonly box: HTMLElement | null;
+  /** The pressed element when it is outside the host: its moves and release are heard there. */
+  readonly away: HTMLElement | null;
   armed: boolean;
   dragging: boolean;
   timer?: ReturnType<typeof setTimeout>;
@@ -84,7 +92,7 @@ interface Press {
  *
  * Wire each item: `@click=${(e) => pick.click(e, id)}`, `@keydown=${(e) => pick.keydown(e, id)}`,
  * `@pointerdown=${(e) => pick.pointerdown(e, id)}` and, for touches that may scroll first (`hold`),
- * `@touchmove=${pick.touchmove}`. Moves, releases, menus and focus are heard on the host.
+ * `@touchmove=${pick.touchmove}`. Moves, releases, menus and focus are heard on the host (and its `parts`).
  */
 export class PickAndPlace<D> implements ReactiveController {
   readonly #host: PickAndPlaceHost;
@@ -103,11 +111,7 @@ export class PickAndPlace<D> implements ReactiveController {
     this.#host = host;
     this.#options = options;
     host.addController(this);
-    host.addEventListener('pointermove', this.#move);
-    host.addEventListener('pointerup', this.#up);
-    host.addEventListener('pointercancel', this.#lost);
-    host.addEventListener('lostpointercapture', this.#lost);
-    host.addEventListener('contextmenu', this.#menu);
+    this.#hear(host, 'addEventListener');
     host.addEventListener('focusout', this.#focusout);
   }
 
@@ -187,16 +191,22 @@ export class PickAndPlace<D> implements ReactiveController {
    * on the picked item puts it at its target (or back), and a click on another item picks that one instead.
    */
   click(event: MouseEvent, item: string, place?: D): void {
-    if (this.#dragged && event.detail !== 0) {
-      this.#dragged = false;
-      return;
-    }
-    if (this.#host.disabled) return;
+    if (!this.tap(event) || this.#host.disabled) return;
     const picked = this.#picked;
     if (picked === null) this.pick(item);
     else if (place !== undefined) this.put(place);
     else if (picked !== item) this.pick(item);
     else this.put(this.#target ?? this.#options.current(item));
+  }
+
+  /**
+   * Whether a click is a tap (or Space or Enter on a button), not the click a drag's release brings, which it uses up:
+   * for clicks that do more than `click`.
+   */
+  tap(event: MouseEvent): boolean {
+    if (!this.#dragged || event.detail === 0) return true;
+    this.#dragged = false;
+    return false;
   }
 
   /** Arrow keys (and Home, End) on the picked `item` choose its target; returns true when the key was used. */
@@ -252,10 +262,12 @@ export class PickAndPlace<D> implements ReactiveController {
       x: event.clientX,
       y: event.clientY,
       box: options.box ? target.closest<HTMLElement>(options.box) : null,
+      away: event.composedPath().includes(this.#host) ? null : target,
       armed: !touch || !options.hold,
       dragging: false,
     };
     this.#press = press;
+    if (press.away !== null) this.#hear(press.away, 'addEventListener');
     if (!press.armed) {
       press.timer = setTimeout(() => {
         if (this.#press === press && !this.#host.disabled) this.#start(press);
@@ -334,11 +346,22 @@ export class PickAndPlace<D> implements ReactiveController {
     // Heard on the host: moves inside its shadow root never get here. A move to nothing (a tap on something that
     // takes no focus, like a zone) is not leaving: presses outside are handled on their own.
     const next = event.relatedTarget;
-    if (!this.#press?.dragging && next instanceof Node && !this.#host.contains(next)) this.#leave();
+    if (
+      !this.#press?.dragging &&
+      next instanceof Node &&
+      !this.#host.contains(next) &&
+      !this.#parts().some((part) => part.contains(next))
+    )
+      this.#leave();
+  };
+
+  /** With parts: focus moving from a part to anything else (moves from the host are heard on the host). */
+  readonly #focusin = (event: FocusEvent): void => {
+    if (!this.#press?.dragging && !this.#owns(event.composedPath())) this.#leave();
   };
 
   readonly #outside = (event: PointerEvent): void => {
-    if (!event.composedPath().includes(this.#host)) this.#leave();
+    if (!this.#owns(event.composedPath())) this.#leave();
   };
 
   /** Escape cancels a pick or a drag wherever the focus is (a destination button, or nowhere after a tap). */
@@ -397,6 +420,7 @@ export class PickAndPlace<D> implements ReactiveController {
     if (press === null) return;
     clearTimeout(press.timer);
     press.box?.style.removeProperty('translate');
+    if (press.away !== null) this.#hear(press.away, 'removeEventListener');
     if (press.dragging) this.#dragged = true;
     this.#press = null;
     this.#dragging = null;
@@ -426,5 +450,24 @@ export class PickAndPlace<D> implements ReactiveController {
     const method = on ? 'addEventListener' : 'removeEventListener';
     document[method]('pointerdown', this.#outside as EventListener, true);
     document[method]('keydown', this.#escape as EventListener, true);
+    if (this.#options.parts) document[method]('focusin', this.#focusin as EventListener, true);
+  }
+
+  /** Moves, releases and menus of a press, heard on the host, or on the pressed element outside it. */
+  #hear(target: EventTarget, method: 'addEventListener' | 'removeEventListener'): void {
+    target[method]('pointermove', this.#move as EventListener);
+    target[method]('pointerup', this.#up as EventListener);
+    target[method]('pointercancel', this.#lost as EventListener);
+    target[method]('lostpointercapture', this.#lost as EventListener);
+    target[method]('contextmenu', this.#menu);
+  }
+
+  #parts(): Element[] {
+    return [...(this.#options.parts?.() ?? [])];
+  }
+
+  /** Whether an event's composed path runs through the host or one of its parts. */
+  #owns(path: readonly EventTarget[]): boolean {
+    return path.includes(this.#host) || this.#parts().some((part) => path.includes(part));
   }
 }
