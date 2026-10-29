@@ -29,10 +29,33 @@ async function strictPolicy(page: Page): Promise<void> {
   });
 }
 
+/**
+ * Clicks a paragraph of the surface and moves the caret to the end of its line from the keyboard: End, which on
+ * macOS scrolls instead, so there Cmd+Right. Then checks that the caret is in the paragraph, after its last character.
+ */
+async function caretAtEnd(page: Page, paragraph: string): Promise<void> {
+  const target = surface(page).locator('p', { hasText: paragraph });
+  await target.click();
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End');
+  await expect
+    .poll(() =>
+      target.evaluate((p) => {
+        const selection = document.getSelection();
+        const caret = selection?.focusNode ?? null;
+        if (selection === null || !selection.isCollapsed || caret === null || !p.contains(caret))
+          return 'no caret in the paragraph';
+        const after = document.createRange();
+        after.selectNodeContents(p);
+        after.setStart(caret, selection.focusOffset);
+        return `text after the caret: "${after.toString()}"`;
+      }),
+    )
+    .toBe('text after the caret: ""');
+}
+
 /** Puts the cursor at the end of a paragraph of the surface, inserts a gap there and gives it `answer`. */
 async function insertGap(page: Page, paragraph: string, answer: string): Promise<void> {
-  await surface(page).getByText(paragraph).click();
-  await page.keyboard.press('End');
+  await caretAtEnd(page, paragraph);
   await editor(page)
     .getByRole('button', { name: /^Gap\b/ })
     .click();
@@ -52,7 +75,10 @@ test('Given the TipTap example, When an author inserts a gap, answers it and pre
   expect(requests.filter((path) => /\/assets\/surface-[\w-]+\.js$/.test(path))).toHaveLength(1);
   await expect(editor(page).locator('.astl-page-label')).toHaveValue('Animals');
   await insertGap(page, 'A mole lives underground', 'lake');
-  await expect(page.locator('#source-out')).toContainText('<astl-gap id="gap-2" answer="lake"></astl-gap>');
+  // At the end of the line, where the caret was.
+  await expect(page.locator('#source-out')).toContainText(
+    'by the river.<astl-gap id="gap-2" answer="lake"></astl-gap></p>',
+  );
   await expect(editor(page).locator('astl-issues .summary')).toHaveText('No errors or warnings.');
 
   await editor(page).getByRole('button', { name: 'Preview', exact: true }).click();
