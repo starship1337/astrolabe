@@ -252,6 +252,58 @@ describe('inspect', () => {
     });
   });
 
+  it('adds the variant picker first for a manifest with variants, once', () => {
+    const manifest = { ...gapDefinition.manifest, variants: { default: 'box', values: ['box', 'line'] } };
+    const catalog = {
+      namespace: manifest.messages,
+      locale: 'en',
+      messages: {
+        'editor.variant': 'Look',
+        'editor.value.variant.box': 'Box',
+        'editor.value.variant.line': 'Line',
+      },
+    };
+    const kit = (fields: typeof gapEditor.fields) =>
+      createAuthoring({
+        engine: createEngine({ components: [{ ...gapDefinition, manifest }], secret: SECRET }),
+        descriptors: [
+          {
+            ...gapEditor,
+            manifest,
+            fields,
+            messages: [...(gapEditor.messages ?? []), catalog],
+          } as typeof gapEditor,
+        ],
+        locale: 'en',
+      });
+    const names = (model: InspectorModel | null) =>
+      model?.fields.map((f) => (f.kind === 'attribute' ? f.name : f.tag));
+    const listed = kit(gapEditor.fields);
+    expect(names(listed.inspect('<astl-gap id="g" answer="x"></astl-gap>'))).toEqual([
+      'variant',
+      ...(gapEditor.fields ?? []).map((f) => (f.kind === 'attribute' ? f.name : f.tag)),
+    ]);
+    expect(field(listed.inspect('<astl-gap id="g" answer="x"></astl-gap>'), 'variant')).toMatchObject({
+      control: 'select',
+      label: 'Look',
+      value: 'box',
+      options: [
+        { value: 'box', label: 'Box' },
+        { value: 'line', label: 'Line' },
+      ],
+    });
+    expect(
+      field(listed.inspect('<astl-gap id="g" answer="x" variant="line"></astl-gap>'), 'variant'),
+    ).toMatchObject({ value: 'line' });
+    // Derived fields get it too; a descriptor that lists it keeps its own place and label.
+    expect(names(kit(undefined).inspect('<astl-gap id="g" answer="x"></astl-gap>'))?.[0]).toBe('variant');
+    const own = kit([
+      { kind: 'attribute', name: 'answer', label: 'editor.answer' },
+      { kind: 'attribute', name: 'variant', label: 'editor.variant' },
+    ]);
+    expect(names(own.inspect('<astl-gap id="g" answer="x"></astl-gap>'))).toEqual(['answer', 'variant']);
+  });
+
   it('returns null for unknown elements and non-elements', () => {
     expect(pl.inspect('<astl-gapp id="g"></astl-gapp>')).toBeNull();
     expect(pl.inspect('just text')).toBeNull();
