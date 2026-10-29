@@ -24,6 +24,7 @@ import {
   isElement,
   isSourceId,
   LANGUAGE_TAG_PATTERN,
+  MAX_ATTRIBUTES_PER_ELEMENT,
   MAX_NESTING_DEPTH,
   MAX_SOURCE_LENGTH,
   type Node,
@@ -38,6 +39,7 @@ import {
 } from '@astrolabe/core';
 import { appendText, isHtmlWhitespace, parseSource } from './html.js';
 import { isBooleanValue, parseDecimalValue, parseIntegerValue } from './kit/attributes.js';
+import { mostAttributes } from './limits.js';
 
 /**
  * Where inline interactions may sit: text-holding blocks and inline formatting, never inside a link (and a line
@@ -192,6 +194,10 @@ class Analyser {
     const outside: Where = { order: 0, page: null, element: null, tag: null, path: '' };
     if (source.length > MAX_SOURCE_LENGTH) {
       this.add(EngineIssue.SOURCE_TOO_LARGE, { max: MAX_SOURCE_LENGTH }, outside);
+      return this.result(null);
+    }
+    if (mostAttributes(source, MAX_ATTRIBUTES_PER_ELEMENT) > MAX_ATTRIBUTES_PER_ELEMENT) {
+      this.add(EngineIssue.SOURCE_TOO_COMPLEX, { max: MAX_ATTRIBUTES_PER_ELEMENT }, outside);
       return this.result(null);
     }
     const parsed = parseSource(source);

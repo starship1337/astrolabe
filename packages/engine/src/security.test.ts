@@ -9,6 +9,7 @@ import {
   INLINE_TAGS,
   type InteractionDefinition,
   type InteractionManifest,
+  MAX_ATTRIBUTES_PER_ELEMENT,
   MAX_NESTING_DEPTH,
   REMOVED_WITH_CONTENT,
   TAG_ATTRIBUTES,
@@ -19,6 +20,7 @@ import { createEngine } from './engine.js';
 import { containsToken } from './guard.js';
 import { parseHtml } from './html.js';
 import * as kit from './kit/index.js';
+import { mostAttributes } from './limits.js';
 
 const SECRET = 'a-test-secret-of-32-characters!!';
 
@@ -316,6 +318,76 @@ describe('nesting depth', () => {
   it('parseHtml refuses too deep input with a RangeError', () => {
     expect(() => parseHtml('<span>'.repeat(MAX_NESTING_DEPTH + 1))).toThrow(RangeError);
     expect(parseHtml('<span>'.repeat(MAX_NESTING_DEPTH))).toHaveLength(1);
+  });
+});
+
+describe('attribute flood', () => {
+  const attributes = (n: number, prefix = 'a') =>
+    Array.from({ length: n }, (_, i) => ` ${prefix}${i}`).join('');
+  const most = (html: string) => mostAttributes(html, 1000);
+  const many = `<i${attributes(10)}>`;
+
+  it('reports SOURCE_TOO_COMPLEX for 100 000 attributes on one tag, quickly, from validate and compile', async () => {
+    const source = doc(`<p${attributes(100_000)}>x</p>${CLOZE}`);
+    const expected = [
+      { code: 'SOURCE_TOO_COMPLEX', severity: 'error', params: { max: MAX_ATTRIBUTES_PER_ELEMENT } },
+    ];
+    let started = performance.now();
+    const report = engine.validate(source);
+    expect(performance.now() - started).toBeLessThan(200);
+    expect(report.issues).toMatchObject(expected);
+    expect(report.issues[0]?.at).toEqual({ page: null, element: null, tag: null, path: '' });
+    started = performance.now();
+    const result = await engine.compile(source);
+    expect(performance.now() - started).toBeLessThan(200);
+    expect(result).toMatchObject({ ok: false, issues: expected });
+  });
+
+  it('still parses a legitimate tag with about 50 attributes, and the limit itself', () => {
+    const report = engine.validate(doc(`<p${attributes(50, 'data-x')}>x</p>${CLOZE}`));
+    expect(report.ok).toBe(true);
+    expect(new Set(report.issues.map((i) => i.code))).toEqual(new Set(['ATTRIBUTE_REMOVED']));
+    const first = (n: number) => engine.validate(doc(`<p${attributes(n)}>x</p>${CLOZE}`)).issues[0]?.code;
+    expect(first(MAX_ATTRIBUTES_PER_ELEMENT)).toBe('ATTRIBUTE_REMOVED');
+    expect(first(MAX_ATTRIBUTES_PER_ELEMENT + 1)).toBe('SOURCE_TOO_COMPLEX');
+    expect(() => parseHtml(`<p${attributes(MAX_ATTRIBUTES_PER_ELEMENT + 1)}>`)).toThrow(RangeError);
+  });
+
+  it('counts attributes like the HTML tokenizer', () => {
+    expect(most(`<p a=">" b='>' c d=e f/>x`)).toBe(5);
+    expect(most(`<p a="1"b="2"c='3'd>`)).toBe(4);
+    expect(most('<p =a "b <c / / d>')).toBe(4);
+    expect(most('</p a b c>')).toBe(3);
+    expect(most('<p a b c')).toBe(3);
+    expect(most('<p title="> x y z" b>')).toBe(2);
+    expect(most('a < b <3 <!> c <?php x y ?> </ y z > <<p a>')).toBe(1);
+  });
+
+  it('never lets comments, raw text or quotes hide a real tag', () => {
+    // Tag-shaped text is counted wherever it is (an over-count is harmless, a missed tag is not).
+    expect(most(`<!-- ${many} -->`)).toBe(10);
+    // The cases a skipping scan gets wrong: text that is raw or not depending on context.
+    expect(most('<textarea><ScRiPt/></textarea><p a b>')).toBe(2);
+    expect(most(`<script><!--<script></script><i a="</script><p${attributes(10)}>"`)).toBe(10);
+    expect(most(`<!-- <i a=" --> <p${attributes(10)}> "`)).toBe(10);
+    expect(most(`<svg><![CDATA[ <i a=" ]]> <p${attributes(10)}> "</svg>`)).toBe(10);
+    expect(most(`<select><style><i a="</style><p${attributes(10)}>"`)).toBe(10);
+  });
+
+  it('scans in linear time, also with many comments and raw text blocks', () => {
+    const inputs = [
+      `<p${attributes(150_000)}>`,
+      '<!--x-->'.repeat(100_000),
+      '<script>x</script>'.repeat(50_000),
+      `<p title="${'>'.repeat(500_000)}">`,
+      `<!--${'-'.repeat(500_000)}`,
+      `<script>${'</'.repeat(300_000)}`,
+    ];
+    for (const html of inputs) {
+      const started = performance.now();
+      mostAttributes(html, MAX_ATTRIBUTES_PER_ELEMENT);
+      expect(performance.now() - started, html.slice(0, 20)).toBeLessThan(100);
+    }
   });
 });
 

@@ -21,6 +21,7 @@ import { analyse } from './analyse.js';
 import { createEngine } from './engine.js';
 import { parseHtml, serializeHtml } from './html.js';
 import * as kit from './kit/index.js';
+import { mostAttributes } from './limits.js';
 import { formatNumber, normalise, parseNumber } from './text.js';
 
 const SEED = Number(process.env.FC_SEED ?? 20261029);
@@ -376,6 +377,84 @@ describe('parser and serializer', () => {
         expect(serializeHtml(parseHtml(once))).toBe(once);
       }),
       runs(1000),
+    );
+  });
+});
+
+// Markup around attributes that the pre-parse scan must read like the tokenizer: comments, raw text, foreign
+// content, quotes holding `>`, broken tags. `@` becomes an attribute with a unique name, so the parser cannot
+// merge duplicates and every attribute it keeps was in the source.
+const scanPiece = fc.constantFrom(
+  '@',
+  '@',
+  '@',
+  '<p',
+  '<i',
+  '</p',
+  '>',
+  '/>',
+  '/',
+  '=',
+  '="x>y"',
+  "='>'",
+  '="',
+  "='",
+  '=v',
+  ' ',
+  'text',
+  '<',
+  '</',
+  '<!--',
+  '-->',
+  '--!>',
+  '<!-->',
+  '<!x>',
+  '<?q>',
+  '<script>',
+  '</script>',
+  '<style>',
+  '</style>',
+  '<svg>',
+  '<math>',
+  '<select>',
+  '<textarea>',
+  '<template>',
+  '</template>',
+);
+const scanInput = fc
+  .array(scanPiece, { maxLength: 40 })
+  .map((pieces) => pieces.map((piece, i) => (piece === '@' ? ` a${i}` : piece)).join(''));
+
+function mostBuilt(nodes: readonly Node[]): number {
+  let most = 0;
+  const stack = [...nodes];
+  for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
+    if (node.type !== 'element') continue;
+    most = Math.max(most, Object.keys(node.attrs).length);
+    stack.push(...node.children);
+  }
+  return most;
+}
+
+describe('pre-parse attribute scan', () => {
+  it('never throws and never counts fewer attributes than the parser builds', () => {
+    fc.assert(
+      fc.property(
+        fc.oneof(scanInput, htmlLike, sourceDoc, fc.string({ unit: 'binary', maxLength: 60 })),
+        (html) => {
+          const counted = mostAttributes(html, Number.POSITIVE_INFINITY);
+          expect(counted).toBeGreaterThanOrEqual(0);
+          let nodes: Node[];
+          try {
+            nodes = parseHtml(html);
+          } catch (e) {
+            if (e instanceof RangeError) return;
+            throw e;
+          }
+          expect(counted).toBeGreaterThanOrEqual(mostBuilt(nodes));
+        },
+      ),
+      runs(3000),
     );
   });
 });

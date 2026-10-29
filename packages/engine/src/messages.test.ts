@@ -16,6 +16,7 @@ const [en, pl] = engineMessages;
 const PARAMS: Record<string, string[]> = {
   SOURCE_TOO_LARGE: ['max'],
   SOURCE_TOO_DEEP: ['max'],
+  SOURCE_TOO_COMPLEX: ['max'],
   DOC_ROOT_INVALID: [],
   DOC_FORMAT_UNSUPPORTED: ['format'],
   DOC_LANG_MISSING: [],

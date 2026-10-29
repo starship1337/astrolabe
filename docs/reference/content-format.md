@@ -34,9 +34,11 @@ The same file works in both usage modes: paste it into a page with `astrolabe.js
 - Exactly one `<astl-doc>`; whitespace and comments around it are ignored.
 - Do not mix pages and loose content at the top level (`DOC_MIXED_PAGES`).
 - `lang` is required (`DOC_LANG_MISSING`). Text in another language goes in `<span lang="en">`.
-- Limits: at most 1,000,000 characters (UTF-16 code units, `SOURCE_TOO_LARGE`) and at most 100 levels of nested
-  elements, counting `<astl-doc>` as level 1 (`SOURCE_TOO_DEEP`). Both stop validation before anything else is
-  checked; the depth limit is enforced while parsing, so deeply nested input cannot make the parser slow.
+- Limits: at most 1,000,000 characters (UTF-16 code units, `SOURCE_TOO_LARGE`), at most 256 attributes on one
+  element (`SOURCE_TOO_COMPLEX`) and at most 100 levels of nested elements, counting `<astl-doc>` as level 1
+  (`SOURCE_TOO_DEEP`). They stop validation before anything else is checked, and they are enforced before or while
+  parsing, so no input can make the HTML parser slow. The attribute check reads tag-shaped text anywhere, also inside
+  comments and scripts, so it never misses a real tag.
 
 ## Ids
 

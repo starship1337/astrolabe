@@ -61,6 +61,9 @@ export const TAG_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = { a: 
 export const DOC_ATTRIBUTES: readonly string[] = ['format', 'lang', 'dir'];
 export const PAGE_ATTRIBUTES: readonly string[] = ['id', 'label', 'lang', 'dir'];
 
+/** Most attributes one element may carry in a source (beyond it: SOURCE_TOO_COMPLEX, checked before parsing). */
+export const MAX_ATTRIBUTES_PER_ELEMENT = 256;
+
 /** Deepest element nesting a source may have (beyond it: SOURCE_TOO_DEEP). */
 export const MAX_NESTING_DEPTH = 100;
 

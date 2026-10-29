@@ -8,6 +8,7 @@ import {
   type Issue,
   isOpaqueId,
   type JsonObject,
+  MAX_ATTRIBUTES_PER_ELEMENT,
   MAX_NESTING_DEPTH,
   MAX_SOURCE_LENGTH,
   type SlotKind,
@@ -163,6 +164,11 @@ describe('generic issues', () => {
       doc(`<p>${'<span>'.repeat(MAX_NESTING_DEPTH)}x</p>`),
       { path: '', tag: null },
     ],
+    [
+      EngineIssue.SOURCE_TOO_COMPLEX,
+      doc(`<p${Array.from({ length: MAX_ATTRIBUTES_PER_ELEMENT + 1 }, (_, i) => ` a${i}`).join('')}>x</p>`),
+      { path: '', tag: null },
+    ],
     [EngineIssue.DOC_ROOT_INVALID, '<p>no document</p>', { path: '', tag: null }],
     [EngineIssue.DOC_ROOT_INVALID, `${doc('')}${doc('')}`, {}],
     [EngineIssue.DOC_ROOT_INVALID, `text ${doc(`<p>${GAP}</p>`)}`, {}],
@@ -290,9 +296,11 @@ describe('generic issues', () => {
 
   it('stops early for size, depth, root and format problems', () => {
     const deep = doc(`<p>${'<b class="x">'.repeat(MAX_NESTING_DEPTH)}</p>`);
+    const complex = doc(`<p${Array.from({ length: 300 }, (_, i) => ` b${i}`).join('')}></p>`);
     for (const source of [
       'x'.repeat(MAX_SOURCE_LENGTH + 1),
       deep,
+      complex,
       '<p></p>',
       doc('<script>', 'format="9"'),
     ]) {

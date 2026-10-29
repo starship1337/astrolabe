@@ -2,7 +2,14 @@
  * HTML <-> core AST. Parsing follows the HTML standard (parse5, fragment mode), so the engine sees the same tree a
  * browser would build. Serialisation is deterministic: the same tree always gives the same bytes.
  */
-import { type ElementNode, element, MAX_NESTING_DEPTH, type Node, text } from '@astrolabe/core';
+import {
+  type ElementNode,
+  element,
+  MAX_ATTRIBUTES_PER_ELEMENT,
+  MAX_NESTING_DEPTH,
+  type Node,
+  text,
+} from '@astrolabe/core';
 import {
   type DefaultTreeAdapterMap,
   type DefaultTreeAdapterTypes,
@@ -10,6 +17,7 @@ import {
   parseFragment,
   type TreeAdapter,
 } from 'parse5';
+import { mostAttributes } from './limits.js';
 
 type ParsedNode = DefaultTreeAdapterTypes.ChildNode;
 type ParsedParent = DefaultTreeAdapterTypes.ParentNode;
@@ -22,9 +30,13 @@ type ParsedParent = DefaultTreeAdapterTypes.ParentNode;
  * that (`<h3><table><h6>` puts the h6 inside the h3, and re-parsing `<h3><h6>` closes the h3), so the serialisation
  * is re-parsed until it stops changing; well-formed input settles after one check.
  *
- * Throws a RangeError for input nested deeper than MAX_NESTING_DEPTH elements (`validate` reports SOURCE_TOO_DEEP).
+ * Throws a RangeError for input nested deeper than MAX_NESTING_DEPTH elements or with an element carrying more than
+ * MAX_ATTRIBUTES_PER_ELEMENT attributes (`validate` reports SOURCE_TOO_DEEP and SOURCE_TOO_COMPLEX instead).
  */
 export function parseHtml(html: string): Node[] {
+  if (mostAttributes(html, MAX_ATTRIBUTES_PER_ELEMENT) > MAX_ATTRIBUTES_PER_ELEMENT) {
+    throw new RangeError(`HTML has an element with more than ${MAX_ATTRIBUTES_PER_ELEMENT} attributes`);
+  }
   const nodes = parseSource(html);
   if (nodes === null) throw new RangeError(`HTML is nested deeper than ${MAX_NESTING_DEPTH} elements`);
   return nodes;
