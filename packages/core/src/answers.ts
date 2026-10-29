@@ -2,7 +2,7 @@
  * Answers on the wire. Strings only, so any backend in any language can store and grade them.
  * - A missing key or `''` means unanswered.
  * - Text and number slots: what the student typed.
- * - Choice slots: the opaque id of the picked option.
+ * - Choice slots: the picked value, an opaque option id or a fixed public value (`true` / `false` of a statement).
  * - Flag slots (selection): `'true'` when selected.
  */
 export type SlotId = string;

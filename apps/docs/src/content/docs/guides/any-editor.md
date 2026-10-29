@@ -90,14 +90,16 @@ native controls, the `--astl-*` tokens (override them on the elements) and `::pa
 
 `inspect(html)` returns `{ tag, id, label, icon, fields }`. Each field is plain data: an attribute control (`text`,
 `number` with min, max and step, `checkbox`, `select` with translated options from `editor.value.<attribute>.<value>`),
-a `text-list` (accepted alternatives) or `child-flag`s (which options are correct, each labelled by its text).
+a `text-list` (accepted alternatives), `child-flag`s (which options are correct, each labelled by its text) or
+`child-choice`s (one value of an enum attribute per child, e.g. whether each statement is true or false).
 `update(html, change)` applies one change and leaves everything else byte-identical:
 
 ```ts
 type InspectorChange =
   | { kind: 'attribute'; name: string; value: string | boolean | null } // true = bare attribute, false/null = remove
   | { kind: 'text-list'; tag: string; values: readonly string[] }
-  | { kind: 'child-flag'; tag: string; attribute: string; index: number; value: boolean };
+  | { kind: 'child-flag'; tag: string; attribute: string; index: number; value: boolean }
+  | { kind: 'child-choice'; tag: string; attribute: string; index: number; value: string | null }; // null = remove
 ```
 
 ### The textarea adapter

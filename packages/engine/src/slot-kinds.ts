@@ -23,7 +23,7 @@ export type NumberKey = {
 };
 
 export type ChoiceKey = {
-  /** Opaque id of the correct option. */
+  /** The correct value: an opaque option id, or a fixed public value such as `true` / `false`. */
   readonly correct: string;
 };
 
@@ -110,7 +110,7 @@ export const numberSlot: SlotKind<NumberKey> = {
   },
 };
 
-/** One picked option, answered with its opaque id. */
+/** One picked value: an option's opaque id, or one of a fixed set of public values. */
 export const choiceSlot: SlotKind<ChoiceKey> = {
   kind: 'choice',
   selection: false,

@@ -41,12 +41,13 @@ agent tools).
 type InspectorChange =
   | { kind: 'attribute'; name: string; value: string | boolean | null } // true = bare attribute, false/null = remove
   | { kind: 'text-list'; tag: string; values: readonly string[] } // e.g. the <astl-alt> alternatives
-  | { kind: 'child-flag'; tag: string; attribute: string; index: number; value: boolean }; // e.g. `correct` on option 2
+  | { kind: 'child-flag'; tag: string; attribute: string; index: number; value: boolean } // e.g. `correct` on option 2
+  | { kind: 'child-choice'; tag: string; attribute: string; index: number; value: string | null }; // e.g. `answer` on statement 1
 ```
 
 Inspector fields come from the `EditorDescriptor` (or from the manifest when it has no `fields`); controls follow
 the attribute types: `text`, `number` with `min`, `max` and `step`, `checkbox`, `select` with translated options from
-`editor.value.<attribute>.<value>`, `text-list` and `child-flag`. Each component's
+`editor.value.<attribute>.<value>`, `text-list`, `child-flag` and `child-choice`. Each component's
 [reference page](/reference/components/) lists its fields.
 
 ## Elements
