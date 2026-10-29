@@ -86,6 +86,10 @@ Common attributes:
 | `scoring` | private | scoring mode, one of the manifest's modes; default = the manifest's default |
 | `points` | private | number from 0.01 to 1000, default 1 |
 
+Types with variants also take `variant` (presentation only, never grading:
+[Variants and versions](/guides/variants-and-versions/#variants)); components and `<astl-doc>` take `style-template`,
+a named look ([Style templates](/guides/style-templates/)).
+
 Placement:
 
 - Inline components (`display: inline`, e.g. `astl-gap`) sit inside text: `p`, `h2`-`h4`, `li`, `blockquote` or an

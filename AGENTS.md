@@ -20,7 +20,7 @@ with any WYSIWYG editor.
 | `player` | `<astl-player>`, element base classes, attempt controller, `httpChecker`, a11y helpers | core, tokens, lit |
 | `editor` | authoring kit over `EditorAdapter`: ids, templates, inspector, issues, insert menu, preview, source adapter | core, engine, player, tokens, lit |
 | `components` | built-ins, one folder per type | core, engine (definitions), player (elements) |
-| `devkit` | `astl` CLI | core, engine, components |
+| `devkit` | `astl` CLI | core, engine, components, tokens |
 | `cdn` | browser bundles for `<script>` use | everything above except server, devkit |
 
 Hard rules (checked by `scripts/check-boundaries.mjs`):

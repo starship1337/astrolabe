@@ -20,6 +20,7 @@ agent tools).
 | `elements` | `ElementRegistration[]` | player elements for `<astl-preview>` |
 | `locale` | `string` | the author's UI locale: labels, issues, template texts |
 | `catalogs` | `MessageCatalog[]` | more or overriding messages (any namespace), for example another locale |
+| `styleTemplates` | `StyleTemplate[]` | looks the inspector offers per component and for the document, rendered by `<astl-preview>` ([Style templates](/guides/style-templates/)); the inspector also offers each type's [variants](/guides/variants-and-versions/#variants) |
 
 | Member | Returns | Meaning |
 |---|---|---|
