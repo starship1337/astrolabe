@@ -65,6 +65,7 @@ export const EngineIssue = {
   SCORING_MODE_INVALID: 'SCORING_MODE_INVALID',
   POINTS_INVALID: 'POINTS_INVALID',
   VERSION_UNSUPPORTED: 'VERSION_UNSUPPORTED',
+  STYLE_TEMPLATE_UNKNOWN: 'STYLE_TEMPLATE_UNKNOWN',
 } as const;
 
 export type EngineIssueCode = (typeof EngineIssue)[keyof typeof EngineIssue];

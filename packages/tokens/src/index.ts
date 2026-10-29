@@ -1,4 +1,21 @@
+export { builtInStyleTemplates } from './built-in-templates.js';
 export { tokensCss } from './css.js';
+export type {
+  CheckStyleTemplateOptions,
+  StyleTemplateProblem,
+  StyleTemplateShape,
+  TemplateCatalog,
+  TemplateScope,
+  TemplateTheme,
+} from './templates.js';
+export {
+  checkStyleTemplate,
+  contrastRatio,
+  isSafeStyleValue,
+  PART_PROPERTIES,
+  TEMPLATE_NAME,
+  templateColors,
+} from './templates.js';
 export type {
   ColorScheme,
   ColorToken,

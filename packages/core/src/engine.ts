@@ -10,6 +10,7 @@ import type { Issue } from './issues.js';
 import type { ComponentManifest } from './manifest.js';
 import type { GradeResult, Solution } from './result.js';
 import type { NormalisationProfile, SlotKind } from './slots.js';
+import type { StyleTemplate } from './style.js';
 
 /** Decides whether a URL in content may stay. Default: `http:`, `https:` and `mailto:` links only. */
 export type UrlPolicy = (
@@ -28,6 +29,12 @@ export interface EngineOptions {
   readonly profile?: Partial<NormalisationProfile>;
   /** Extra or replacement message catalogs (e.g. more locales) for `describe`. */
   readonly catalogs?: readonly MessageCatalog[];
+  /**
+   * Style templates the hosts' players register, so `style-template` values can be checked: a name that is not
+   * registered, or not allowed at its scope or for its tag, gives the warning STYLE_TEMPLATE_UNKNOWN (the attribute
+   * stays in the view). Same name twice = error.
+   */
+  readonly styleTemplates?: readonly StyleTemplate[];
 }
 
 export interface CompileOptions {
