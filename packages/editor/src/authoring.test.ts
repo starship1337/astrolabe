@@ -1,6 +1,8 @@
 import { type Issue, isOpaqueId } from '@astrolabe/core';
 import { createEngine, leakProbe, refResolver } from '@astrolabe/engine';
 import { describe, expect, it } from 'vitest';
+import { categoriseDefinition } from '../../components/src/categorise/definition.js';
+import { categoriseEditor } from '../../components/src/categorise/editor.js';
 import { choiceDefinition } from '../../components/src/choice/definition.js';
 import { choiceEditor } from '../../components/src/choice/editor.js';
 import { gapDefinition } from '../../components/src/gap/definition.js';
@@ -11,9 +13,12 @@ import type { InspectorFieldModel, InspectorModel } from './inspect.js';
 import { scanElements } from './scan.js';
 
 const SECRET = 'editor-preview-only-key';
-const engine = createEngine({ components: [gapDefinition, choiceDefinition], secret: SECRET });
+const engine = createEngine({
+  components: [gapDefinition, choiceDefinition, categoriseDefinition],
+  secret: SECRET,
+});
 const authoring = (locale = 'pl', extra: Partial<Parameters<typeof createAuthoring>[0]> = {}): Authoring =>
-  createAuthoring({ engine, descriptors: [gapEditor, choiceEditor], locale, ...extra });
+  createAuthoring({ engine, descriptors: [gapEditor, choiceEditor, categoriseEditor], locale, ...extra });
 const pl = authoring('pl');
 const en = authoring('en');
 
@@ -345,6 +350,40 @@ describe('update', () => {
     expect(flag(flag(CHOICE, 0, false), 0, true)).toBe(CHOICE);
     expect(flag(CHOICE, 0, true)).toBe(CHOICE);
     expect(flag(CHOICE, 9, true)).toBe(CHOICE);
+  });
+
+  it('builds the categorise form and sets the category of each card by index', () => {
+    const html =
+      '<astl-categorise id="c"><astl-category id="b">Birds</astl-category><astl-category id="f"> </astl-category>' +
+      '<astl-card id="s" category="b">Sparrow</astl-card><astl-card id="t">Trout</astl-card>' +
+      '<astl-card id="x" category="gone"><em>Eel</em></astl-card></astl-categorise>';
+    expect(field(en.inspect(html), 'astl-card')).toMatchObject({
+      kind: 'child-choice',
+      attribute: 'category',
+      label: 'Group of each card',
+      help: 'Each card belongs to exactly one group.',
+      children: [
+        {
+          index: 0,
+          id: 's',
+          label: 'Sparrow',
+          value: 'b',
+          options: [
+            { value: 'b', label: 'Birds' },
+            { value: 'f', label: 'Item 2 (empty)' },
+          ],
+        },
+        { index: 1, label: 'Trout', value: '', options: [{ value: '', label: '(not set)' }, {}, {}] },
+        { index: 2, label: 'Eel', value: 'gone', options: [{}, {}, { value: 'gone', label: 'gone' }] },
+      ],
+    });
+    const choose = (h: string, index: number, value: string | null): string =>
+      pl.update(h, { kind: 'child-choice', tag: 'astl-card', attribute: 'category', index, value });
+    expect(choose(html, 1, 'f')).toBe(html.replace('<astl-card id="t">', '<astl-card id="t" category="f">'));
+    expect(choose(html, 0, 'f')).toBe(html.replace('id="s" category="b"', 'id="s" category="f"'));
+    expect(choose(html, 0, null)).toBe(html.replace('id="s" category="b"', 'id="s"'));
+    expect(choose(html, 0, 'b')).toBe(html);
+    expect(choose(html, 7, 'b')).toBe(html);
   });
 
   it('round-trips through inspect', () => {

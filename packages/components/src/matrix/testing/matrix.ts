@@ -141,13 +141,15 @@ function expectCaseGrade(model: FixtureModel, plan: AnswerPlan, result: GradeRes
   }
 }
 
-/** Components that show no answer for a plan (what the player counts as empty before a submit). */
-function emptyComponents(model: FixtureModel, plan: AnswerPlan): number {
-  return model.components.filter((i) => {
-    if (i.kind === 'gap') return (plan.sent[i.id] ?? '').trim() === '';
-    if (i.kind === 'single') return plan.picked[i.id] === undefined;
-    return !i.slots.some((s) => plan.ticked.includes(s));
-  }).length;
+/** Progress units without an answer for a plan (what the player counts as empty before a submit). */
+function emptyUnits(model: FixtureModel, plan: AnswerPlan): number {
+  return model.components.reduce((empty, i) => {
+    if (i.kind === 'gap') return empty + ((plan.sent[i.id] ?? '').trim() === '' ? 1 : 0);
+    if (i.kind === 'single') return empty + (plan.picked[i.id] === undefined ? 1 : 0);
+    // One unit per card.
+    if (i.kind === 'categorise') return empty + i.slots.filter((s) => plan.placed[s] === undefined).length;
+    return empty + (i.slots.some((s) => plan.ticked.includes(s)) ? 0 : 1);
+  }, 0);
 }
 
 /** Answers the plan and presses Check with the keyboard; returns the response and the announcement. */
@@ -185,6 +187,17 @@ async function editFirst(
 ): Promise<{ readonly component: ComponentModel; readonly slot: string }> {
   const component = mounted.model.pages[mounted.player.page]?.components[0];
   if (component === undefined) throw new Error('nothing to edit on this page');
+  if (component.kind === 'categorise') {
+    // Pick the first card, choose the next zone, put it there.
+    const card = elementOf(mounted, component).shadowRoot?.querySelector<HTMLButtonElement>(
+      'button.card-button',
+    );
+    if (!card) throw new Error(`${component.id} has no card`);
+    card.focus();
+    await press(['Space', 'ArrowDown', 'Enter']);
+    await settle(mounted);
+    return { component, slot: card.dataset.card ?? '' };
+  }
   const [first] = inputsOf(elementOf(mounted, component));
   if (first === undefined) throw new Error(`${component.id} has no input`);
   first.focus();
@@ -355,7 +368,7 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
         const policy: AttemptPolicy = { ...TEST_POLICY, reveal: 'answers' };
         const mounted = await mountPlayer(model, { ...options, policy });
         expectTexts(mounted, t, locale);
-        const empty = emptyComponents(model, plan);
+        const empty = emptyUnits(model, plan);
         const result = nextResult(mounted);
         let response: SubmitResponse | undefined;
         const announcement = await announced(mounted, async () => {

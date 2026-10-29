@@ -37,6 +37,15 @@ const CHOICE = `<astl-doc lang="pl">
   </astl-choice>
 </astl-doc>`;
 
+const CATEGORISE = `<astl-doc lang="pl">
+  <astl-categorise id="c1">
+    <astl-category id="ptaki">Ptaki</astl-category>
+    <astl-category id="ryby">Ryby</astl-category>
+    <astl-card id="a" category="ptaki">Wróbel</astl-card>
+    <astl-card id="b">Pstrąg</astl-card>
+  </astl-categorise>
+</astl-doc>`;
+
 afterEach(() => {
   document.body.replaceChildren();
 });
@@ -130,8 +139,12 @@ describe('<astl-insert-menu>', () => {
     const kit = await mountKit(START, { authoring: pl });
     const buttons = [...root(kit.menu).querySelectorAll('button')];
     expect(text(root(kit.menu).querySelector('h2'))).toBe('Wstaw');
-    expect(buttons.map((b) => b.dataset.tag)).toEqual(['astl-gap', 'astl-choice']);
-    expect(buttons.map((b) => text(b.querySelector('.label')))).toEqual(['Luka:', 'Pytanie zamknięte:']);
+    expect(buttons.map((b) => b.dataset.tag)).toEqual(['astl-gap', 'astl-choice', 'astl-categorise']);
+    expect(buttons.map((b) => text(b.querySelector('.label')))).toEqual([
+      'Luka:',
+      'Pytanie zamknięte:',
+      'Sortowanie do grup:',
+    ]);
     expect(text(buttons[0])).toBe('Luka: Uczeń wpisuje słowo lub liczbę.');
     expect(text(buttons[0]?.querySelector('.description'))).toBe('Uczeń wpisuje słowo lub liczbę.');
     expect(buttons[1]?.querySelector('[part="icon"]')?.getAttribute('data-icon')).toBe('list-checks');
@@ -139,6 +152,7 @@ describe('<astl-insert-menu>', () => {
     expect([...root(english.menu).querySelectorAll('.label')].map(text)).toEqual([
       'Gap:',
       'Closed question:',
+      'Sort into groups:',
     ]);
     expectTargets(root(kit.menu), 'menu');
     await expectNoSeriousViolations(kit.menu);
@@ -241,6 +255,41 @@ describe('<astl-inspector>', () => {
     await settle(kit);
     expect((control(kit, 'scoring') as HTMLSelectElement).value).toBe('per-option');
     expectTargets(root(kit.inspector), 'choice inspector');
+    await expectNoSeriousViolations(kit.inspector);
+  });
+
+  it('edits a categorise: the group of each card, picked by the names of the groups', async () => {
+    const kit = await mountKit(CATEGORISE, { authoring: pl });
+    await caretAt(kit, 'Wróbel');
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Sortowanie do grup c1');
+    const fieldset = root(kit.inspector).querySelector('fieldset[data-tag="astl-card"]') as HTMLElement;
+    expect(text(fieldset.querySelector('legend'))).toBe('Grupa każdej karty');
+    const selects = [...fieldset.querySelectorAll<HTMLSelectElement>('select')];
+    const label = (s: HTMLSelectElement) => text(fieldset.querySelector(`label[for="${s.id}"]`));
+    expect(selects.map((s) => [label(s), s.value])).toEqual([
+      ['Wróbel', 'ptaki'],
+      ['Pstrąg', ''],
+    ]);
+    expect([...(selects[0] as HTMLSelectElement).options].map((o) => [o.value, o.text])).toEqual([
+      ['ptaki', 'Ptaki'],
+      ['ryby', 'Ryby'],
+    ]);
+    // An unset group offers "not set" until one is picked.
+    expect([...(selects[1] as HTMLSelectElement).options].map((o) => o.value)).toEqual(['', 'ptaki', 'ryby']);
+    await userEvent.selectOptions(selects[1] as HTMLSelectElement, 'ryby');
+    expect(kit.adapter.getElement('c1')).toContain('<astl-card id="b" category="ryby">Pstrąg</astl-card>');
+    await settle(kit);
+    await userEvent.selectOptions(
+      root(kit.inspector).querySelectorAll<HTMLSelectElement>(
+        'fieldset[data-tag="astl-card"] select',
+      )[0] as HTMLSelectElement,
+      'ryby',
+    );
+    expect(kit.adapter.getElement('c1')).toContain('<astl-card id="a" category="ryby">Wróbel</astl-card>');
+    await userEvent.selectOptions(control(kit, 'scoring') as HTMLSelectElement, 'all');
+    expect(kit.adapter.getElement('c1')).toMatch(/^<astl-categorise id="c1" scoring="all">/);
+    expectTargets(root(kit.inspector), 'categorise inspector');
+    expectNoOverflow(kit);
     await expectNoSeriousViolations(kit.inspector);
   });
 

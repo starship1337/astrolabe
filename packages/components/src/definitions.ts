@@ -4,7 +4,12 @@
  * (`definitions.ts`, `elements.ts`, `editors.ts`, `manifests.ts`); hosts and tests take the lists from here.
  */
 import type { ComponentDefinition } from '@astrolabe/core';
+import { categoriseDefinition } from './categorise/definition.js';
 import { choiceDefinition } from './choice/definition.js';
 import { gapDefinition } from './gap/definition.js';
 
-export const builtInDefinitions: readonly ComponentDefinition[] = [gapDefinition, choiceDefinition];
+export const builtInDefinitions: readonly ComponentDefinition[] = [
+  gapDefinition,
+  choiceDefinition,
+  categoriseDefinition,
+];

@@ -112,6 +112,14 @@ describe.each(fixtures)('$id', (fixture) => {
             boxes.map((b) => [text(b.closest('label')), b.checked]),
             at,
           ).toEqual(field.children.map((c) => [c.label, c.checked]));
+        } else if (field.kind === 'child-choice') {
+          const selects = [
+            ...shadow.querySelectorAll<HTMLSelectElement>(`fieldset[data-tag="${field.tag}"] select`),
+          ];
+          expect(
+            selects.map((s) => [text(shadow.querySelector(`label[for="${s.id}"]`)), s.value]),
+            at,
+          ).toEqual(field.children.map((c) => [c.label, c.value]));
         } else {
           const control = shadow.querySelector<HTMLInputElement & HTMLSelectElement>(
             `[data-name="${field.name}"]`,

@@ -1,6 +1,11 @@
 /** The built-in manifests (plain data), for tools that only need the schemas: docs, agent tools, scanners. */
 import type { ComponentManifest } from '@astrolabe/core';
+import { categoriseManifest } from './categorise/manifest.js';
 import { choiceManifest } from './choice/manifest.js';
 import { gapManifest } from './gap/manifest.js';
 
-export const builtInManifests: readonly ComponentManifest[] = [gapManifest, choiceManifest];
+export const builtInManifests: readonly ComponentManifest[] = [
+  gapManifest,
+  choiceManifest,
+  categoriseManifest,
+];

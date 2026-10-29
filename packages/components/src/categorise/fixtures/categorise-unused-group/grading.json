@@ -1,0 +1,94 @@
+[
+  {
+    "name": "nothing sorted",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "planets": "empty"
+      }
+    }
+  },
+  {
+    "name": "every card in its group",
+    "answers": {
+      "planets/mercury": "@planets/rocky",
+      "planets/mars": "@planets/rocky",
+      "planets/jupiter": "@planets/giant",
+      "planets/neptune": "@planets/giant"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "planets": "correct"
+      }
+    }
+  },
+  {
+    "name": "every card in a wrong group",
+    "answers": {
+      "planets/mercury": "@planets/giant",
+      "planets/mars": "@planets/giant",
+      "planets/jupiter": "@planets/dwarf",
+      "planets/neptune": "@planets/dwarf"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "planets": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "a planet in the distractor group",
+    "answers": {
+      "planets/mercury": "@planets/rocky",
+      "planets/mars": "@planets/dwarf",
+      "planets/jupiter": "@planets/giant",
+      "planets/neptune": "@planets/giant"
+    },
+    "expect": {
+      "score": 0.75,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "planets": "partial"
+      }
+    }
+  },
+  {
+    "name": "a group id the view does not have counts as wrong",
+    "answers": {
+      "planets/mercury": "kaaaaaaaaaaaaaaaa"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "planets": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "planets/mercury": 7,
+      "planets/mars": null
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "planets": "empty"
+      }
+    }
+  }
+]

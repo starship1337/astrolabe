@@ -23,7 +23,7 @@ import {
   resolveCase,
 } from './fixtures.js';
 
-export type ComponentKind = 'gap' | 'single' | 'multiple';
+export type ComponentKind = 'gap' | 'single' | 'multiple' | 'categorise';
 
 export interface ComponentModel {
   /** Opaque element id, also the id of its scoring group. */
@@ -36,6 +36,8 @@ export interface ComponentModel {
   readonly slots: readonly string[];
   /** Option ids in view order (choices only). */
   readonly options: readonly string[];
+  /** Category ids in view order (categorise only); its slots are its cards, in view order. */
+  readonly categories: readonly string[];
   /** Position among inline components of the document (1-based), as the player numbers them; 0 = block. */
   readonly number: number;
 }
@@ -48,8 +50,9 @@ export interface PageModel {
 }
 
 /**
- * How a grading case reaches the player. Gaps are typed, options are picked or ticked; strings the UI cannot
- * produce (longer than MAX_ANSWER_LENGTH, unknown option ids, flags other than `"true"`) go through `setAnswers`;
+ * How a grading case reaches the player. Gaps are typed, options are picked or ticked, cards are put into
+ * categories; strings the UI cannot produce (longer than MAX_ANSWER_LENGTH, unknown option or category ids, flags
+ * other than `"true"`) go through `setAnswers`;
  * values that are not strings cannot leave a player at all and count as unanswered, so they are dropped.
  */
 export interface AnswerPlan {
@@ -62,6 +65,8 @@ export interface AnswerPlan {
   readonly picked: Readonly<Record<string, string>>;
   /** Option ids ticked in multiple choices. */
   readonly ticked: readonly string[];
+  /** Card id to the category id it is put in (categorise). */
+  readonly placed: Readonly<Record<string, string>>;
   readonly programmatic: Answers;
   /** Slots whose malformed value was dropped. */
   readonly dropped: readonly string[];
@@ -114,18 +119,26 @@ function componentsOf(compilation: Compilation): { pages: PageModel[]; component
   const pages = pageNodes.map((page, index): PageModel => {
     const found = elementsIn(page.children, (el) => displays.has(el.tag)).map((el): ComponentModel => {
       const id = el.attrs.id ?? '';
-      const options = el.children
-        .filter((n): n is ElementNode => n.type === 'element' && n.tag === 'astl-option')
-        .map((o) => o.attrs.id ?? '');
+      const ids = (tag: string) =>
+        el.children
+          .filter((n): n is ElementNode => n.type === 'element' && n.tag === tag)
+          .map((o) => o.attrs.id ?? '');
       const kind: ComponentKind =
-        el.tag === 'astl-gap' ? 'gap' : Object.hasOwn(el.attrs, 'multiple') ? 'multiple' : 'single';
+        el.tag === 'astl-gap'
+          ? 'gap'
+          : el.tag === 'astl-categorise'
+            ? 'categorise'
+            : Object.hasOwn(el.attrs, 'multiple')
+              ? 'multiple'
+              : 'single';
       return {
         id,
         tag: el.tag,
         kind,
         page: index,
         slots: groups.get(id) ?? [],
-        options,
+        options: ids('astl-option'),
+        categories: ids('astl-category'),
         number: displays.get(el.tag) === 'inline' ? ++inline : 0,
       };
     });
@@ -145,6 +158,7 @@ function planOf(
   const typed: Record<string, string> = {};
   const picked: Record<string, string> = {};
   const ticked: string[] = [];
+  const placed: Record<string, string> = {};
   const programmatic: Record<string, string> = {};
   const dropped: string[] = [];
   const owner = (slot: string) => components.find((i) => i.slots.includes(slot));
@@ -158,14 +172,16 @@ function planOf(
     if (component.kind === 'gap' && value.length <= MAX_ANSWER_LENGTH) typed[slot] = value;
     else if (component.kind === 'single' && component.options.includes(value)) picked[slot] = value;
     else if (component.kind === 'multiple' && value === FLAG_SELECTED) ticked.push(slot);
+    else if (component.kind === 'categorise' && component.categories.includes(value)) placed[slot] = value;
     else programmatic[slot] = value;
   }
-  // Gaps show any string (an overlong one too); choices show only option ids and "true" flags.
+  // Gaps show any string (an overlong one too); choices show only option ids and "true" flags, cards only
+  // category ids.
   const rejected = Object.keys(programmatic).filter((slot) => owner(slot)?.kind !== 'gap');
   const accepted = Object.fromEntries(
     Object.entries(programmatic).filter(([slot]) => !rejected.includes(slot)),
   );
-  const sent: Record<string, string> = { ...typed, ...picked, ...accepted };
+  const sent: Record<string, string> = { ...typed, ...picked, ...placed, ...accepted };
   for (const option of ticked) sent[option] = FLAG_SELECTED;
   const result = conformanceEngine().grade(compilation.key, sent);
   return {
@@ -175,6 +191,7 @@ function planOf(
     typed,
     picked,
     ticked,
+    placed,
     programmatic,
     dropped,
     rejected,

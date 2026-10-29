@@ -154,6 +154,21 @@ export function expectTexts(mounted: Mounted, t: Translators, locale: string): v
       );
       continue;
     }
+    if (component.kind === 'categorise') {
+      const hint = shadow.querySelector('.hint');
+      expect(visible(hint) && text(hint), `${at} hint`).toBe(it('ui.hint'));
+      expect(text(shadow.querySelector('[part~="unsorted"] > .label')), `${at} unsorted area`).toBe(
+        it('ui.unsorted'),
+      );
+      const prompt = element.querySelector(':scope > astl-prompt');
+      if (prompt !== null && text(prompt) !== '') expect(visible(prompt), `${at} prompt visible`).toBe(true);
+      for (const child of element.querySelectorAll(':scope > astl-category, :scope > astl-card')) {
+        expect(visible(child) && text(child) !== '', `${at} ${child.localName} ${child.id} visible`).toBe(
+          true,
+        );
+      }
+      continue;
+    }
     const hint = shadow.querySelector('.hint');
     expect(visible(hint) && text(hint), `${at} hint`).toBe(
       it(component.kind === 'multiple' ? 'ui.multiple' : 'ui.single'),
@@ -273,35 +288,50 @@ const overlap = (a: DOMRect, b: DOMRect) =>
 
 /**
  * The parts of one component never cover each other: a gap's input, verdict icon and solution; an option's control,
- * text, solution mark and verdict icon; a choice's question, options and group verdict.
+ * text, solution mark and verdict icon; a choice's question, options and group verdict; a categorise's task, zones
+ * and group verdict, and each card's text, verdict icon and solution mark.
  */
 export function expectNoOverlap(shadow: ShadowRoot, component: ComponentModel, where: string): void {
   const part = (name: string, el: Element | null): [string, DOMRect[]] => [
     name,
     visible(el) && !hidden(el) ? [...el.getClientRects()] : [],
   ];
+  const cards = [...shadow.querySelectorAll('[part~="card"]')];
   const sets: [string, DOMRect[]][][] =
-    component.kind === 'gap'
+    component.kind === 'categorise'
       ? [
           [
-            part('input', shadow.querySelector('[part~="input"]')),
-            part('verdict icon', shadow.querySelector('.astl-verdict .astl-verdict-icon')),
-            part('solution', shadow.querySelector('[part~="solution"]')),
-          ],
-        ]
-      : [
-          [
-            part('question', shadow.querySelector('legend')),
-            part('options', shadow.querySelector('.options')),
+            part('task', shadow.querySelector('legend')),
+            ...[...shadow.querySelectorAll('.zone')].map((zone, i) => part(`zone ${i + 1}`, zone)),
             part('group verdict', shadow.querySelector('.group-verdict')),
           ],
-          ...[...shadow.querySelectorAll('[part~="option"]')].map((row, index) => [
-            part(`option ${index + 1} control`, row.querySelector('input')),
-            part(`option ${index + 1} text`, row.querySelector('.text')),
-            part(`option ${index + 1} mark`, row.querySelector('.mark')),
-            part(`option ${index + 1} verdict icon`, row.querySelector('.astl-verdict .astl-verdict-icon')),
+          ...cards.map((card, index) => [
+            part(`card ${index + 1} text`, card.querySelector('.text')),
+            part(`card ${index + 1} verdict icon`, card.querySelector('.astl-verdict .astl-verdict-icon')),
+            part(`card ${index + 1} mark`, card.querySelector('.mark')),
           ]),
-        ];
+        ]
+      : component.kind === 'gap'
+        ? [
+            [
+              part('input', shadow.querySelector('[part~="input"]')),
+              part('verdict icon', shadow.querySelector('.astl-verdict .astl-verdict-icon')),
+              part('solution', shadow.querySelector('[part~="solution"]')),
+            ],
+          ]
+        : [
+            [
+              part('question', shadow.querySelector('legend')),
+              part('options', shadow.querySelector('.options')),
+              part('group verdict', shadow.querySelector('.group-verdict')),
+            ],
+            ...[...shadow.querySelectorAll('[part~="option"]')].map((row, index) => [
+              part(`option ${index + 1} control`, row.querySelector('input')),
+              part(`option ${index + 1} text`, row.querySelector('.text')),
+              part(`option ${index + 1} mark`, row.querySelector('.mark')),
+              part(`option ${index + 1} verdict icon`, row.querySelector('.astl-verdict .astl-verdict-icon')),
+            ]),
+          ];
   for (const set of sets) {
     for (const [i, [nameA, rectsA]] of set.entries()) {
       for (const [nameB, rectsB] of set.slice(i + 1)) {

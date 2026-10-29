@@ -1,0 +1,94 @@
+[
+  {
+    "name": "nothing sorted",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "litery": "empty"
+      }
+    }
+  },
+  {
+    "name": "every card in its group",
+    "answers": {
+      "litery/a1": "@litery/samogloski",
+      "litery/a2": "@litery/samogloski",
+      "litery/k": "@litery/spolgloski",
+      "litery/o": "@litery/samogloski",
+      "litery/t": "@litery/spolgloski"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "litery": "correct"
+      }
+    }
+  },
+  {
+    "name": "every card in a wrong group",
+    "answers": {
+      "litery/a1": "@litery/spolgloski",
+      "litery/a2": "@litery/spolgloski",
+      "litery/k": "@litery/samogloski",
+      "litery/o": "@litery/spolgloski",
+      "litery/t": "@litery/samogloski"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "litery": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "spółgłoski na swoich miejscach",
+    "answers": {
+      "litery/k": "@litery/spolgloski",
+      "litery/t": "@litery/spolgloski"
+    },
+    "expect": {
+      "score": 0.4,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "litery": "partial"
+      }
+    }
+  },
+  {
+    "name": "a group id the view does not have counts as wrong",
+    "answers": {
+      "litery/a1": "kaaaaaaaaaaaaaaaa"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "litery": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "litery/a1": 7,
+      "litery/a2": null
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "litery": "empty"
+      }
+    }
+  }
+]
