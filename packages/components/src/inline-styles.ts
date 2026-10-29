@@ -23,7 +23,8 @@ export const inlineStyles: CSSResultGroup = [
     }
   `,
   // The field and its verdict icon never part. The control looks like a text field. A read-only textarea wraps its
-  // answer (the field's nowrap would otherwise reach it) and is as tall as its lines (no input minimum).
+  // answer (the field's nowrap would otherwise reach it) and is as tall as its lines (no input minimum). Without
+  // field-sizing (Safari before 26.2, Firefox before 152) it keeps its rows and scrolls, so no answer is cut off.
   css`
     .field {
       white-space: nowrap;
@@ -46,6 +47,11 @@ export const inlineStyles: CSSResultGroup = [
       resize: none;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
+    }
+    @supports not (field-sizing: content) {
+      textarea.control {
+        overflow-y: auto;
+      }
     }
   `,
   // Read-only without verdicts (review): an answer written on a line, plainly not a box to type in or pick from.

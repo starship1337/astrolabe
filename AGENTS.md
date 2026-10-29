@@ -87,7 +87,12 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
   `RovingFocus`, `arrowDelta`), not handlers of their own.
 - Groups take `--astl-palette-<n>` and `--astl-palette-<n>-soft` in slot order (`PALETTE`): never red or green, and
   never colour alone (a label or pattern too).
-- Notes on CSS rules go in JS comments between `css` parts: inside a `css` literal they ship to every student.
+- Notes on CSS rules go in JS comments between `css` parts: inside a `css` literal they ship to every student
+  (`scripts/check-logical-css.mjs` fails on them).
+- Built-in elements list the shared CSS of their kind last in `static styles`: `blockStyles`
+  (`components/src/block-styles.ts`) or `inlineStyles` (`components/src/inline-styles.ts`). A box takes `astl-box`
+  (its border shows `data-verdict`) and `astl-ring` (it draws the focus ring of its control). Own rules never restate
+  shared ones; refine one only with a more specific selector.
 - Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 96 KiB raw /
   32 KiB gzip, each element chunk at most 32 / 10 KiB.
 - Issues are codes + params; never English sentences in code.
