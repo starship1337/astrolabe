@@ -38,6 +38,8 @@ if (!result.ok) {
 }
 ```
 
+- With the `astrolabe` package, `createEngine({ secret })` from `astrolabe/server` knows every built-in component and
+  look, and `astrolabe/server` also has the grading handler below ([quick start](/start/quick-start/#html--backend)).
 - `salt` (e.g. the exercise id) makes opaque ids unique per exercise.
 - Compiling the same source with the same secret and salt gives the same view and `viewHash`.
 - `result.metadata` has page counts, maximum score and element counts for your catalogue.

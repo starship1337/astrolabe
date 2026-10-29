@@ -5,7 +5,8 @@ description: "@astrolabe/editor - createAuthoring, the four kit elements, the te
 
 `@astrolabe/editor` adds the Astrolabe parts of an editor to the WYSIWYG editor you already have: an insert menu, an
 inspector for answers and settings, a live issues list and a preview that grades. Your editor connects through one
-interface, `EditorAdapter`. How to use it: [Any WYSIWYG editor](/guides/any-editor/). A running example:
+interface, `EditorAdapter`. How to use it: [Any WYSIWYG editor](/guides/any-editor/). The kit assembled around a
+surface, ready to use, is [`<astl-editor>`](/reference/editor/); a running example on a textarea:
 [Authoring kit](/examples/authoring-kit/).
 
 ## createAuthoring
