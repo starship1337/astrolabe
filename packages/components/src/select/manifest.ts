@@ -3,7 +3,8 @@ import type { ComponentManifest } from '@astrolabe/core';
 /**
  * A drop-down choice inside running text: the student picks one of the options ("The otter is a [mammal|fish|bird].").
  * One `choice` slot, answered with the opaque id of the picked option. Variants: `dropdown` (a native select) and
- * `search` (a combobox that filters the options while the student types); both grade the same.
+ * `search` (a combobox that keeps the options containing what the student types, ignoring case and diacritics in the
+ * content language, so "zolw" finds "żółw"; typing an option in full picks it); both grade the same.
  */
 export const selectManifest: ComponentManifest = {
   tag: 'astl-select',
