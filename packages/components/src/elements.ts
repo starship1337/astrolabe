@@ -5,6 +5,12 @@
 import type { ElementRegistration } from '@astrolabe/player';
 import { choiceElement } from './choice/element.js';
 import { gapElement } from './gap/element.js';
+import { selectElement } from './select/element.js';
 import { trueFalseElement } from './true-false/element.js';
 
-export const builtInElements: readonly ElementRegistration[] = [gapElement, choiceElement, trueFalseElement];
+export const builtInElements: readonly ElementRegistration[] = [
+  gapElement,
+  choiceElement,
+  selectElement,
+  trueFalseElement,
+];

@@ -143,6 +143,13 @@ for (const fixture of fixtures.filter((f) => f.valid && f.name.includes('-rtl-')
         );
       }
     }
+    const selects = player(page).locator('.canvas astl-select [part~="control"]');
+    for (let i = 0; i < (await selects.count()); i++) {
+      await expect(selects.nth(i)).toHaveAttribute(
+        'aria-label',
+        ui('ui.label', { n: i + 1 }, 'astl.select', 'pl'),
+      );
+    }
     if (play === undefined) throw new Error('no partly correct case');
     await solveByKeyboard(page, play.answers, pl.check, pl.next);
     await expectResult(page, play, 'pl');

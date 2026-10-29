@@ -154,6 +154,21 @@ export function expectTexts(mounted: Mounted, t: Translators, locale: string): v
       );
       continue;
     }
+    if (component.kind === 'select') {
+      const control = shadow.querySelector('[part~="control"]');
+      expect(control?.getAttribute('aria-label'), `${at} label`).toBe(
+        it('ui.label', { n: component.number }),
+      );
+      // A dropdown's placeholder is UI text inside the content: in the UI locale, and saying so.
+      const placeholder = control?.querySelector('option[value=""]');
+      if (placeholder) {
+        expect([text(placeholder), placeholder.getAttribute('lang')], `${at} placeholder`).toEqual([
+          it('ui.choose'),
+          locale,
+        ]);
+      }
+      continue;
+    }
     const hint = shadow.querySelector('.hint');
     expect(visible(hint) && text(hint), `${at} hint`).toBe(
       component.kind === 'true-false'
@@ -181,7 +196,7 @@ export function expectTexts(mounted: Mounted, t: Translators, locale: string): v
   }
 }
 
-/** The content keeps its language and direction: the document, inline `lang` spans and the gap inputs. */
+/** The content keeps its language and direction: the document, inline `lang` spans, gap inputs, select controls. */
 export function expectContentLanguage(mounted: Mounted): void {
   const { model, root } = mounted;
   const doc = root.querySelector('.canvas > astl-doc') as HTMLElement;
@@ -200,6 +215,13 @@ export function expectContentLanguage(mounted: Mounted): void {
       element.shadowRoot?.querySelector<HTMLElement>('[part~="input"]')?.lang,
       `gap ${component.id} input lang`,
     ).toBe(lang);
+  }
+  for (const component of model.components.filter((i) => i.kind === 'select')) {
+    const element = mounted.elements.get(component.id) as HTMLElement;
+    expect(
+      element.shadowRoot?.querySelector<HTMLElement>('[part~="control"]')?.lang,
+      `select ${component.id} control lang`,
+    ).toBe(element.closest('[lang]')?.getAttribute('lang'));
   }
 }
 
@@ -287,9 +309,9 @@ const overlap = (a: DOMRect, b: DOMRect) =>
   Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 
 /**
- * The parts of one component never cover each other: a gap's input, verdict icon and solution; an option's control,
- * text, solution mark and verdict icon; a choice's question, options and group verdict; a statement's text, its two
- * options and its verdict and solution line.
+ * The parts of one component never cover each other: a gap's input (a select's control), verdict icon and solution;
+ * an option's control, text, solution mark and verdict icon; a choice's question, options and group verdict; a
+ * statement's text, its two options and its verdict and solution line.
  */
 export function expectNoOverlap(shadow: ShadowRoot, component: ComponentModel, where: string): void {
   const part = (name: string, el: Element | null): [string, DOMRect[]] => [
@@ -318,10 +340,10 @@ export function expectNoOverlap(shadow: ShadowRoot, component: ComponentModel, w
     return;
   }
   const sets: [string, DOMRect[]][][] =
-    component.kind === 'gap'
+    component.kind === 'gap' || component.kind === 'select'
       ? [
           [
-            part('input', shadow.querySelector('[part~="input"]')),
+            part('input', shadow.querySelector('[part~="input"], [part~="control"]')),
             part('verdict icon', shadow.querySelector('.astl-verdict .astl-verdict-icon')),
             part('solution', shadow.querySelector('[part~="solution"]')),
           ],

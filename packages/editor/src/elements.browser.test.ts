@@ -138,7 +138,7 @@ describe('<astl-insert-menu>', () => {
     const kit = await mountKit(START, { authoring: pl });
     const buttons = [...root(kit.menu).querySelectorAll('button')];
     expect(text(root(kit.menu).querySelector('h2'))).toBe('Wstaw');
-    // One button per built-in descriptor, in list order; the first two checked by name.
+    // One button per built-in, in list order, each labelled from its own catalog; the first two checked by name.
     expect(buttons.map((b) => b.dataset.tag)).toEqual(pl.descriptors.map((d) => d.manifest.tag));
     expect(buttons.map((b) => text(b.querySelector('.label')))).toEqual(
       pl.descriptors.map((d) => `${pl.t(d.manifest.messages, d.label)}:`),

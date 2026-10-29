@@ -2,8 +2,8 @@
  * TipTap nodes derived from component manifests: the editor learns every registered component without any
  * type-specific code. The manifest says how to map an element:
  *
- * - `display: 'inline'` without rich children (a gap): an inline atom. Its attributes and its private text children
- *   (accepted alternatives) are kept as data; the inspector edits them.
+ * - `display: 'inline'` without rich children (a gap, a select): an inline atom. Its attributes and its text children
+ *   (accepted alternatives, options, with their own attributes) are kept as data; the inspector edits them.
  * - `display: 'block'` with `content: 'inline'` children (a closed question): a block whose children (prompt,
  *   options) are editable rich text. Child attributes (an option's `correct`) are kept on the child nodes.
  * - `<astl-page>`: a top-level node with an editable label; `<astl-doc lang>` is a document attribute.
@@ -35,12 +35,19 @@ const updater =
     return true;
   };
 
-/** An inline atom shown as a chip with its main answer, e.g. "[grey]". */
+/** A text child of an atom (an accepted alternative, a select's option), with its own attributes (`id`, `correct`). */
+interface TextChild {
+  readonly tag: string;
+  readonly attributes: Attributes;
+  readonly text: string;
+}
+
+/** An inline atom shown as a chip with its main answer, e.g. "[grey]", or its options, e.g. "[mammal | fish]". */
 function atomNode(manifest: ComponentManifest, label: string): Node {
   const name = nodeName(manifest.tag);
   const data = manifest.children.filter((c) => c.content === 'text').map((c) => c.tag);
-  // The chip shows the first string attribute of the manifest (a gap's `answer`).
-  const main = manifest.attributes.find((a) => a.type === 'string')?.name ?? 'id';
+  // The chip shows the first string attribute of the manifest (a gap's `answer`), else the text children.
+  const main = manifest.attributes.find((a) => a.type === 'string')?.name;
   return Node.create({
     name,
     group: 'inline',
@@ -55,26 +62,43 @@ function atomNode(manifest: ComponentManifest, label: string): Node {
         parseHTML: (el: HTMLElement) =>
           [...el.children]
             .filter((c) => data.includes(c.localName))
-            .map((c) => ({ tag: c.localName, text: c.textContent ?? '' })),
+            .map(
+              (c): TextChild => ({
+                tag: c.localName,
+                attributes: attributesOf(c as HTMLElement),
+                text: c.textContent ?? '',
+              }),
+            ),
       },
     }),
     parseHTML: () => [{ tag: manifest.tag }],
     renderHTML: ({ node }) => [
       manifest.tag,
       node.attrs.attributes,
-      ...node.attrs.children.map((c: { tag: string; text: string }) => [c.tag, c.text]),
+      ...node.attrs.children.map((c: TextChild) => [c.tag, c.attributes, c.text]),
     ],
     addNodeView:
       () =>
       ({ node }) => {
         const dom = document.createElement('span');
         dom.className = 'chip';
-        const render = (attributes: Attributes) => {
-          dom.textContent = `[${attributes[main] || '?'}]`;
+        const render = (attrs: Record<string, unknown>) => {
+          const attributes = attrs.attributes as Attributes;
+          const children = attrs.children as readonly TextChild[];
+          const shown =
+            main === undefined ? children.map((c) => c.text.trim()).join(' | ') : attributes[main];
+          dom.textContent = `[${shown || '?'}]`;
           dom.title = `${label} ${attributes.id ?? ''}`;
         };
-        render(node.attrs.attributes);
-        return { dom, update: updater(name, render) };
+        render(node.attrs);
+        return {
+          dom,
+          update: (next: { type: { name: string }; attrs: Record<string, unknown> }) => {
+            if (next.type.name !== name) return false;
+            render(next.attrs);
+            return true;
+          },
+        };
       },
   });
 }

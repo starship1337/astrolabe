@@ -25,8 +25,11 @@ const KEYS = {
 
 export type Key = keyof typeof KEYS;
 
-/** A key press, or text typed at the caret (like a keyboard layout or an IME commits it). */
-export type Step = Key | { readonly text: string };
+/**
+ * A key press; text typed at the caret (like a keyboard layout or an IME commits it); or `keys` typed character by
+ * character as key presses, which is what a native select's type-ahead reads (committed text never reaches it).
+ */
+export type Step = Key | { readonly text: string } | { readonly keys: string };
 
 export const tabs = (count: number): Key[] => Array.from({ length: count }, () => 'Tab' as const);
 
@@ -35,6 +38,15 @@ export async function press(steps: readonly Step[]): Promise<void> {
   const session = cdp();
   const sent: Promise<unknown>[] = [];
   for (const step of steps) {
+    if (typeof step === 'object' && 'keys' in step) {
+      for (const ch of step.keys) {
+        sent.push(
+          session.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ch, text: ch, unmodifiedText: ch }),
+        );
+        sent.push(session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ch }));
+      }
+      continue;
+    }
     if (typeof step === 'object') {
       sent.push(session.send('Input.insertText', { text: step.text }));
       continue;

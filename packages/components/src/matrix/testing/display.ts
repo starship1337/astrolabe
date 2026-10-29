@@ -80,7 +80,18 @@ export interface TrueFalseShown {
   readonly statements: readonly StatementShown[];
 }
 
-export type Shown = GapShown | ChoiceShown | TrueFalseShown;
+export interface SelectShown {
+  readonly kind: 'select';
+  /** The picked option's text ('' when nothing is picked; a dropdown's placeholder does not count). */
+  readonly text: string;
+  readonly locked: boolean;
+  readonly verdict: VerdictShown | null;
+  readonly ariaInvalid: string | null;
+  /** The correct option's text and its screen reader sentence. */
+  readonly solution: { readonly text: string; readonly label: string } | null;
+}
+
+export type Shown = GapShown | ChoiceShown | SelectShown | TrueFalseShown;
 
 /** What one element should show. */
 export interface ElementState {
@@ -133,6 +144,33 @@ export function readShown(element: PlayerElement, component: ComponentModel): Sh
       locked: input.readOnly,
       verdict: verdictShown(root.querySelector<HTMLElement>('.astl-verdict'), input, borderOf),
       ariaInvalid: input.getAttribute('aria-invalid'),
+      solution: isVisible(solution)
+        ? {
+            text: text(solution?.querySelector('[aria-hidden="true"]')),
+            label: text(solution?.querySelector('.astl-vh')),
+          }
+        : null,
+    };
+  }
+  if (component.kind === 'select') {
+    // Editable a native select (dropdown) or a combobox input (search), locked a <textarea readonly>: part "control".
+    const control = root.querySelector('[part~="control"]') as
+      | HTMLSelectElement
+      | HTMLInputElement
+      | HTMLTextAreaElement;
+    const solution = root.querySelector('[part~="solution"]');
+    const picked =
+      control instanceof HTMLSelectElement
+        ? control.value === ''
+          ? ''
+          : text(control.selectedOptions[0])
+        : control.value;
+    return {
+      kind: 'select',
+      text: picked,
+      locked: control instanceof HTMLTextAreaElement && control.readOnly,
+      verdict: verdictShown(root.querySelector<HTMLElement>('.astl-verdict'), control, borderOf),
+      ariaInvalid: control.getAttribute('aria-invalid'),
       solution: isVisible(solution)
         ? {
             text: text(solution?.querySelector('[aria-hidden="true"]')),
@@ -215,6 +253,23 @@ export function expectedShown(
       verdict: verdictExpected(verdict, t),
       ariaInvalid: verdict === 'incorrect' ? 'true' : null,
       solution: answer === undefined ? null : { text: answer, label: t('ui.solution', { answer }) },
+    };
+  }
+  if (component.kind === 'select') {
+    const verdict = feedback?.slots[component.id] ?? feedback?.group ?? null;
+    const label = (id: string | undefined) => component.labels[component.options.indexOf(id ?? '')] ?? '';
+    // As for a gap: the correct option shows next to wrong and empty answers only.
+    const answer = verdict === 'correct' ? undefined : solution?.[component.id];
+    return {
+      kind: 'select',
+      text: label(answers[component.id]),
+      locked: state.disabled,
+      verdict: verdictExpected(verdict, t),
+      ariaInvalid: verdict === 'incorrect' ? 'true' : null,
+      solution:
+        answer === undefined
+          ? null
+          : { text: label(answer), label: t('ui.solution', { answer: label(answer) }) },
     };
   }
   if (component.kind === 'true-false') {

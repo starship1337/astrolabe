@@ -197,12 +197,22 @@ export type CanvasStop =
       readonly option: string;
       readonly control: HTMLInputElement;
     }
+  | {
+      readonly kind: 'select';
+      readonly component: ComponentModel;
+      /** A native select (dropdown) or a combobox input (search). */
+      readonly control: HTMLSelectElement | HTMLInputElement;
+    }
   | { readonly kind: 'link'; readonly control: HTMLElement };
+
+/** The editable control of a select element: its native select or its combobox input; null while locked. */
+export const selectControlOf = (element: Element): HTMLSelectElement | HTMLInputElement | null =>
+  element.shadowRoot?.querySelector<HTMLSelectElement | HTMLInputElement>('select, input') ?? null;
 
 /**
  * Tab stops of one page in DOM order, from the structure (also for hidden pages): a gap's input, one stop per
  * radio group (the checked radio, else the first; a true/false block has one group per statement), every checkbox,
- * links with an href.
+ * a select's control, links with an href.
  */
 export function canvasStops(mounted: Mounted, page: number): CanvasStop[] {
   const pageElement = pageElements(mounted)[page];
@@ -226,6 +236,9 @@ export function canvasStops(mounted: Mounted, page: number): CanvasStop[] {
             const control = radios.find((r) => r.checked) ?? radios[0];
             if (control) stops.push({ kind: 'radios', component, slot, control, radios });
           }
+        } else if (component.kind === 'select') {
+          const control = selectControlOf(child);
+          if (control) stops.push({ kind: 'select', component, control });
         } else {
           for (const input of inputs)
             stops.push({ kind: 'checkbox', component, option: input.value, control: input });
@@ -329,6 +342,14 @@ function actions(stop: CanvasStop, plan: AnswerPlan): Step[] {
     }
     case 'checkbox':
       return plan.ticked.includes(stop.option) ? ['Space'] : [];
+    case 'select': {
+      const option = plan.picked[stop.component.id];
+      if (option === undefined) return [];
+      const label = stop.component.labels[stop.component.options.indexOf(option)];
+      if (label === undefined) throw new Error(`option ${option} is not in the view`);
+      // Dropdown: type-ahead with the whole text. Search: typing an option's text answers with that option.
+      return stop.control.localName === 'select' ? [{ keys: label }] : [{ text: label }];
+    }
     case 'link':
       return [];
   }

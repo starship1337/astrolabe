@@ -173,6 +173,21 @@ export function deriveFields(manifest: ComponentManifest): InspectorField[] {
   ];
 }
 
+/**
+ * The fields an inspector shows: the descriptor's, else the derived ones. A manifest with variants also gets the
+ * variant picker first (label `editor.variant`, values `editor.value.variant.<value>`), unless the fields have one.
+ */
+export function inspectorFields(
+  manifest: ComponentManifest,
+  descriptor: EditorDescriptor | null,
+): readonly InspectorField[] {
+  const fields = descriptor?.fields ?? deriveFields(manifest);
+  if (manifest.variants === null || fields.some((f) => f.kind === 'attribute' && f.name === 'variant')) {
+    return fields;
+  }
+  return [{ kind: 'attribute', name: 'variant', label: 'editor.variant' }, ...fields];
+}
+
 function selectOptions(
   manifest: ComponentManifest,
   spec: AttributeSpec,
@@ -302,7 +317,7 @@ export function inspectorModel(
   descriptor: EditorDescriptor | null,
   texts: InspectTexts,
 ): InspectorModel {
-  const fields = descriptor?.fields ?? deriveFields(manifest);
+  const fields = inspectorFields(manifest, descriptor);
   return {
     tag: el.tag,
     id: own(el, 'id'),

@@ -1,0 +1,7 @@
+[
+  {
+    "code": "SELECT_OPTION_DUPLICATE",
+    "severity": "error",
+    "path": "astl-doc > p[1] > astl-select#otter > astl-option#again"
+  }
+]
