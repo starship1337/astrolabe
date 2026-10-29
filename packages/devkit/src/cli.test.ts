@@ -2,6 +2,7 @@
  * The built `astl` binary, spawned against temp files as a user would run it. dist/ is rebuilt first when it is older
  * than the sources (`pnpm check` builds before testing anyway).
  */
+
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   chmodSync,
@@ -18,8 +19,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { choiceDefinition } from '@astrolabe/components/choice/definition';
-import { gapDefinition } from '@astrolabe/components/gap/definition';
+import { builtInDefinitions } from '@astrolabe/components/definitions';
 import { createEngine } from '@astrolabe/engine';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -198,7 +198,7 @@ describe('astl compile', () => {
     const dir = temp({ 'lesson.html': VALID });
     const run = compile(join(dir, 'lesson.html'), dir);
     expect(run.code).toBe(0);
-    const engine = createEngine({ components: [gapDefinition, choiceDefinition], secret: SECRET });
+    const engine = createEngine({ components: builtInDefinitions, secret: SECRET });
     const expected = await engine.compile(VALID, { salt: 'lesson-7' });
     if (!expected.ok) throw new Error('VALID does not compile');
     expect(readdirSync(join(dir, 'public')).sort()).toEqual(['meta.json', 'view.html']);

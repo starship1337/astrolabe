@@ -49,6 +49,7 @@ const clozeManifest: ComponentManifest = {
     { tag: 'x-alt', visibility: 'private', content: 'text', min: 0, max: 3, attributes: [] },
   ],
   scoring: { default: 'all', modes: { all: 'all-correct' } },
+  variants: null,
   slotKinds: ['text'],
   issues: [],
   messages: 'x.cloze',

@@ -17,6 +17,7 @@ const manifest: ComponentManifest = {
   ],
   children: [],
   scoring: { default: 'all', modes: { all: 'all-correct' } },
+  variants: null,
   slotKinds: ['text'],
   issues: [],
   messages: 'x.probe',

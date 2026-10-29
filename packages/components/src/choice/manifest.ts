@@ -32,6 +32,7 @@ export const choiceManifest: ComponentManifest = {
     },
   ],
   scoring: { default: 'all', modes: { all: 'all-correct', 'per-option': 'proportional' } },
+  variants: null,
   slotKinds: ['choice', 'flag'],
   issues: [
     'CHOICE_CORRECT_MISSING',

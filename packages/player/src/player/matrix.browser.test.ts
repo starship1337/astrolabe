@@ -2,8 +2,7 @@ import { PRACTICE_POLICY, roundScore, type Translate } from '@astrolabe/core';
 import { type AstlPlayer, definePlayer } from '@astrolabe/player';
 import { tokens } from '@astrolabe/tokens';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { choiceElement } from '../../../components/src/choice/element.js';
-import { gapElement } from '../../../components/src/gap/element.js';
+import { builtInElements } from '../../../components/src/elements.js';
 import {
   CHOICE_DATASETS,
   type CombinedView,
@@ -26,7 +25,7 @@ import {
   VERDICT_STATES,
 } from '../testing/index.js';
 
-const registrations = [gapElement, choiceElement];
+const registrations = builtInElements;
 const tags = new Set(registrations.map((r) => r.manifest.tag));
 const datasets = [...GAP_DATASETS, ...CHOICE_DATASETS];
 const views = (['pl', 'uk', 'ar'] as const).map((lang) =>

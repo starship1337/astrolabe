@@ -7,6 +7,7 @@
  * have the goldens `view.html`, `key.json`, `meta.json` and the hand-written `grading.json`. Names containing
  * `-invalid-` are issue-only fixtures.
  */
+
 import {
   type AnswerKey,
   type Answers,
@@ -19,8 +20,7 @@ import {
   type Severity,
 } from '@astrolabe/core';
 import { createEngine, type RefResolver, refResolver } from '@astrolabe/engine';
-import { choiceDefinition } from '../choice/definition.js';
-import { gapDefinition } from '../gap/definition.js';
+import { builtInDefinitions } from '../definitions.js';
 
 /** Secret and salt the goldens are compiled with. */
 export const CONFORMANCE_SECRET = 'astrolabe-conformance-secret';
@@ -139,7 +139,7 @@ let engine: Engine | undefined;
 
 /** An engine with the built-in components and the conformance secret. */
 export function conformanceEngine(): Engine {
-  engine ??= createEngine({ components: [gapDefinition, choiceDefinition], secret: CONFORMANCE_SECRET });
+  engine ??= createEngine({ components: builtInDefinitions, secret: CONFORMANCE_SECRET });
   return engine;
 }
 

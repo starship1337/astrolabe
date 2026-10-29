@@ -3,8 +3,7 @@
  * inside `<astl-player>` is compiled in the browser and graded with `localChecker`, so the page needs no backend.
  */
 
-import { choiceDefinition } from '@astrolabe/components/choice/definition';
-import { gapDefinition } from '@astrolabe/components/gap/definition';
+import { builtInDefinitions } from '@astrolabe/components/definitions';
 import type { Engine } from '@astrolabe/core';
 import { createEngine, localChecker } from '@astrolabe/engine';
 import { definePlayer, type SourceCompiler } from '@astrolabe/player';
@@ -18,7 +17,7 @@ export const IN_BROWSER_SECRET = 'astrolabe-in-browser-key';
 
 /** The engine behind `compileSource`: the built-in components and the public secret. */
 export const engine: Engine = createEngine({
-  components: [gapDefinition, choiceDefinition],
+  components: builtInDefinitions,
   secret: IN_BROWSER_SECRET,
 });
 
@@ -42,4 +41,4 @@ definePlayer({ elements: builtInElements, compileSource });
 
 export { createEngine, localChecker } from '@astrolabe/engine';
 export * from './api.js';
-export { choiceDefinition, gapDefinition };
+export { builtInDefinitions };

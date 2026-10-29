@@ -3,12 +3,9 @@
  * inspector, the live issues list and a preview that grades. English UI (`locale: 'pl'` switches it to Polish).
  */
 
-import { choiceDefinition } from '@astrolabe/components/choice/definition';
-import { choiceEditor } from '@astrolabe/components/choice/editor';
-import { choiceElement } from '@astrolabe/components/choice/element';
-import { gapDefinition } from '@astrolabe/components/gap/definition';
-import { gapEditor } from '@astrolabe/components/gap/editor';
-import { gapElement } from '@astrolabe/components/gap/element';
+import { builtInDefinitions } from '@astrolabe/components/definitions';
+import { builtInEditors } from '@astrolabe/components/editors';
+import { builtInElements } from '@astrolabe/components/elements';
 import { createAuthoring, createTextareaAdapter, defineAuthoringElements } from '@astrolabe/editor';
 import { createEngine } from '@astrolabe/engine';
 import { tokensCss } from '@astrolabe/tokens';
@@ -29,13 +26,13 @@ document.head.prepend(tokens);
 
 // The preview compiles in the browser, so this is not a secret: it only keeps preview ids apart from published ones.
 const engine = createEngine({
-  components: [gapDefinition, choiceDefinition],
+  components: builtInDefinitions,
   secret: 'editor-preview-only-key',
 });
 const authoring = createAuthoring({
   engine,
-  descriptors: [gapEditor, choiceEditor],
-  elements: [gapElement, choiceElement],
+  descriptors: builtInEditors,
+  elements: builtInElements,
   locale: 'en',
 });
 

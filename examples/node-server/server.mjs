@@ -5,14 +5,14 @@
 //   GET  /v/<viewHash>.html                the view (immutable: its name is its hash)
 //   GET  /astrolabe-player.js, /astrolabe.css   from @astrolabe/cdn
 //   POST /api/attempts/<id>/check|submit   grading protocol 1
+
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { choiceDefinition } from '@astrolabe/components/choice/definition';
-import { gapDefinition } from '@astrolabe/components/gap/definition';
+import { builtInDefinitions } from '@astrolabe/components/definitions';
 import { PRACTICE_POLICY, TEST_POLICY } from '@astrolabe/core';
 import { createEngine } from '@astrolabe/engine';
 import { createGradingHandler, createMemoryAttemptStore } from '@astrolabe/server';
@@ -103,7 +103,7 @@ function page({ title, name, names, mode, viewHash, attemptId }) {
  * The first exercise is the one at `/`; others are at `/?exercise=<name>`.
  */
 export async function createApp({ exercises, secret, title = 'Animals and numbers' }) {
-  const engine = createEngine({ components: [gapDefinition, choiceDefinition], secret });
+  const engine = createEngine({ components: builtInDefinitions, secret });
   const compiled = new Map();
   const views = new Map();
   for (const [name, source] of Object.entries(exercises)) {

@@ -58,7 +58,7 @@ export const CONTENT_ATTRIBUTES: ReadonlySet<string> = new Set(['lang', 'dir']);
 export const TAG_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = { a: ['href'], ol: ['start'] };
 
 /** Attributes the document and page elements may carry in a view. */
-export const DOC_ATTRIBUTES: readonly string[] = ['format', 'lang', 'dir'];
+export const DOC_ATTRIBUTES: readonly string[] = ['format', 'lang', 'dir', 'style-template'];
 export const PAGE_ATTRIBUTES: readonly string[] = ['id', 'label', 'lang', 'dir'];
 
 /** Most attributes one element may carry in a source (beyond it: SOURCE_TOO_COMPLEX, checked before parsing). */

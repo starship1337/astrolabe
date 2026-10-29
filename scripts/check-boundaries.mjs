@@ -44,13 +44,17 @@ for (const pkg of readdirSync(join(root, 'packages'))) {
       }
       if (pkg === 'components') {
         const base = rel.split('/').pop();
+        // The list files (`elements.ts`, `definitions.ts`) follow the rules of what they list.
         if (
-          base === 'element.ts' &&
-          (spec.startsWith('@astrolabe/engine') || /definition(\.js)?$/.test(spec))
+          (base === 'element.ts' || base === 'elements.ts') &&
+          (spec.startsWith('@astrolabe/engine') || /definitions?(\.js)?$/.test(spec))
         ) {
           report(file, `element must not import answer logic (${spec})`);
         }
-        if (base === 'definition.ts' && /^@astrolabe\/(player|editor)/.test(spec)) {
+        if (
+          (base === 'definition.ts' || base === 'definitions.ts') &&
+          (/^@astrolabe\/(player|editor)/.test(spec) || /(element|editor)s?(\.js)?$/.test(spec))
+        ) {
           report(file, `definition must not import player or editor (${spec})`);
         }
         if (base === 'editor.ts' && bare && spec !== '@astrolabe/core') {

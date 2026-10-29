@@ -67,9 +67,10 @@ export type {
   ChildSpec,
   ComponentManifest,
   ScoringSpec,
+  VariantSpec,
   Visibility,
 } from './manifest.js';
-export { allAttributes, COMMON_ATTRIBUTES, SCORING_ATTRIBUTES } from './manifest.js';
+export { allAttributes, COMMON_ATTRIBUTES, SCORING_ATTRIBUTES, variantAttribute } from './manifest.js';
 export type {
   AttemptState,
   ChangeDetail,
@@ -111,3 +112,5 @@ export type { GradeContext, NormalisationProfile, SlotKind } from './slots.js';
 export { DEFAULT_PROFILE } from './slots.js';
 export type { Snapshot } from './snapshot.js';
 export { isSnapshot, SNAPSHOT_FORMAT } from './snapshot.js';
+export type { Declarations, StyleScope, StyleTemplate, TokenOverrides } from './style.js';
+export { STYLE_TEMPLATE_ATTRIBUTE, STYLE_TEMPLATE_NAME } from './style.js';

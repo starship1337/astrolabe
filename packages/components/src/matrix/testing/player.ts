@@ -2,6 +2,7 @@
  * Mounting fixtures in `<astl-player>` and driving them like a keyboard user: tab stops in DOM order, keyboard
  * scripts that answer a grading case, focus recording. Test-only (excluded from the build).
  */
+
 import {
   type AttemptPolicy,
   type Checker,
@@ -17,13 +18,12 @@ import { localChecker } from '@astrolabe/engine';
 import { type AstlPlayer, definePlayer, type ElementRegistration } from '@astrolabe/player';
 import { vi } from 'vitest';
 import { focusRingWidth, type TEST_THEMES } from '../../../../player/src/testing/index.js';
-import { choiceElement } from '../../choice/element.js';
-import { gapElement } from '../../gap/element.js';
+import { builtInElements } from '../../elements.js';
 import { conformanceEngine } from '../../testing/fixtures.js';
 import type { AnswerPlan, ComponentModel, FixtureModel } from '../../testing/models.js';
 import { press, type Step, tabs } from './keyboard.js';
 
-export const registrations: readonly ElementRegistration[] = [gapElement, choiceElement];
+export const registrations: readonly ElementRegistration[] = builtInElements;
 
 export type PlayerElement = HTMLElement & PlayerElementApi;
 

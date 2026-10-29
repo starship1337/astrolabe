@@ -1,14 +1,12 @@
 /** Browser test helpers for the authoring kit (test-only, excluded from the build). */
+
 import type { Engine } from '@astrolabe/core';
 import { createEngine } from '@astrolabe/engine';
 import type { Theme } from '@astrolabe/tokens';
 import { expect } from 'vitest';
-import { choiceDefinition } from '../../../components/src/choice/definition.js';
-import { choiceEditor } from '../../../components/src/choice/editor.js';
-import { choiceElement } from '../../../components/src/choice/element.js';
-import { gapDefinition } from '../../../components/src/gap/definition.js';
-import { gapEditor } from '../../../components/src/gap/editor.js';
-import { gapElement } from '../../../components/src/gap/element.js';
+import { builtInDefinitions } from '../../../components/src/definitions.js';
+import { builtInEditors } from '../../../components/src/editors.js';
+import { builtInElements } from '../../../components/src/elements.js';
 import { installTokens } from '../../../player/src/testing/dom.js';
 import { type Authoring, createAuthoring } from '../authoring.js';
 import { defineAuthoringElements } from '../define.js';
@@ -20,15 +18,15 @@ import { createTextareaAdapter, type TextareaAdapter } from '../textarea.js';
 
 export const SECRET = 'editor-preview-only-key';
 export const engine: Engine = createEngine({
-  components: [gapDefinition, choiceDefinition],
+  components: builtInDefinitions,
   secret: SECRET,
 });
 
 export function authoringFor(locale: string, withEngine: Engine = engine): Authoring {
   return createAuthoring({
     engine: withEngine,
-    descriptors: [gapEditor, choiceEditor],
-    elements: [gapElement, choiceElement],
+    descriptors: builtInEditors,
+    elements: builtInElements,
     locale,
   });
 }

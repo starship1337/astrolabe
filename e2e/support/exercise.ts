@@ -2,10 +2,10 @@
  * What the tests know about an exercise, computed in Node: it is compiled exactly as the page (astrolabe.js) or the
  * server does it, with the same secret and salt, so opaque ids, keys and grades match the browser's.
  */
+
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { choiceDefinition } from '../../packages/components/dist/choice/definition.js';
-import { gapDefinition } from '../../packages/components/dist/gap/definition.js';
+import { builtInDefinitions } from '../../packages/components/dist/definitions.js';
 import {
   type AnswerKey,
   type Answers,
@@ -27,7 +27,7 @@ const engines = new Map<string, Engine>();
 export function engineFor(secret: string): Engine {
   let engine = engines.get(secret);
   if (engine === undefined) {
-    engine = createEngine({ components: [gapDefinition, choiceDefinition], secret });
+    engine = createEngine({ components: builtInDefinitions, secret });
     engines.set(secret, engine);
   }
   return engine;

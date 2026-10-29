@@ -17,3 +17,4 @@ sidebar:
 | [0007](/decisions/0007-player-dom/) | Lit custom elements, shadow DOM per element, no answer logic in the player | accepted |
 | [0008](/decisions/0008-i18n/) | Own ICU MessageFormat 1 subset; UI locale and content language kept apart | accepted |
 | [0009](/decisions/0009-toolchain/) | TypeScript 7, pnpm 12 with a release-age guard, Vitest browser mode, Biome | accepted |
+| [0010](/decisions/0010-components-variants-style-templates/) | Components, element versions, presentation variants, host-registered style templates | accepted |

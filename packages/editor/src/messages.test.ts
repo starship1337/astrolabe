@@ -1,7 +1,6 @@
 import { allAttributes, checkCatalog, compareCatalogs, type MessageCatalog } from '@astrolabe/core';
 import { describe, expect, it } from 'vitest';
-import { choiceEditor } from '../../components/src/choice/editor.js';
-import { gapEditor } from '../../components/src/gap/editor.js';
+import { builtInEditors } from '../../components/src/editors.js';
 import { editorMessages } from './messages.js';
 
 const DASH = String.fromCodePoint(0x2014);
@@ -27,7 +26,7 @@ describe('kit catalogs', () => {
   });
 });
 
-describe.each([gapEditor, choiceEditor])('descriptor $manifest.tag', (descriptor) => {
+describe.each(builtInEditors)('descriptor $manifest.tag', (descriptor) => {
   it('has every key it uses in English and Polish', () => {
     const keys = new Set([descriptor.label, descriptor.description]);
     for (const [, key] of descriptor.template.matchAll(/\{\{t:([^}]+)\}\}/g)) keys.add(key ?? '');

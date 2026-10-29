@@ -4,6 +4,7 @@
  * and agent tool schemas. Nothing else may restate a component's attributes.
  */
 import type { ScoringRule } from './scoring.js';
+import { STYLE_TEMPLATE_ATTRIBUTE } from './style.js';
 
 /**
  * - `public`: kept in the view as written.
@@ -57,6 +58,20 @@ export interface ScoringSpec {
   readonly modes: Readonly<Record<string, ScoringRule>>;
 }
 
+/**
+ * Presentation variants, picked by authors with the public `variant` attribute: how the element looks and behaves for
+ * the student (a gap that grows while typing, a select with a search box), never what it grades or which answers
+ * exist, so every variant of a source grades the same. The engine validates the value (an enum of `values`), elements
+ * render it, the authoring kit offers it (labels: `editor.value.variant.<value>` in the manifest's namespace).
+ * Adding a variant is not a breaking change; removing one or changing the default is (bump `version`).
+ */
+export interface VariantSpec {
+  /** Used when the attribute is absent or unknown to an older player. */
+  readonly default: string;
+  /** Kebab-case names, `default` included. */
+  readonly values: readonly string[];
+}
+
 export interface ComponentManifest {
   /** Custom element name. Built-ins use the `astl-` prefix; third parties use their own. */
   readonly tag: string;
@@ -71,6 +86,8 @@ export interface ComponentManifest {
   readonly children: readonly ChildSpec[];
   /** null for ungraded types. */
   readonly scoring: ScoringSpec | null;
+  /** null for types with a single presentation. */
+  readonly variants: VariantSpec | null;
   /** Slot kinds the definition produces; each must be registered with the engine. */
   readonly slotKinds: readonly string[];
   /** Issue codes the definition may report (namespace = `messages`). */
@@ -89,6 +106,8 @@ export const COMMON_ATTRIBUTES: readonly AttributeSpec[] = [
   { name: 'id', type: 'id', visibility: 'public', required: true },
   /** Element format version. Optional in sources (absent = 1); the compiler always writes the current one. */
   { name: 'v', type: 'integer', visibility: 'public', min: 1 },
+  /** A registered StyleTemplate with the `component` scope (see style.ts); checked by the engine's registry. */
+  { name: STYLE_TEMPLATE_ATTRIBUTE, type: 'string', visibility: 'public' },
 ];
 
 export const SCORING_ATTRIBUTES: readonly AttributeSpec[] = [
@@ -98,8 +117,20 @@ export const SCORING_ATTRIBUTES: readonly AttributeSpec[] = [
   { name: 'points', type: 'number', visibility: 'private', min: 0.01, max: 1000, default: 1 },
 ];
 
+/** The `variant` attribute of a type with variants: an enum of the manifest's variant names. */
+export function variantAttribute(variants: VariantSpec): AttributeSpec {
+  return {
+    name: 'variant',
+    type: 'enum',
+    visibility: 'public',
+    values: variants.values,
+    default: variants.default,
+  };
+}
+
 /** Every attribute an element of this type may carry, common ones first. */
 export function allAttributes(manifest: ComponentManifest): readonly AttributeSpec[] {
   const scoring = manifest.scoring === null ? [] : SCORING_ATTRIBUTES;
-  return [...COMMON_ATTRIBUTES, ...scoring, ...manifest.attributes];
+  const variant = manifest.variants === null ? [] : [variantAttribute(manifest.variants)];
+  return [...COMMON_ATTRIBUTES, ...scoring, ...variant, ...manifest.attributes];
 }

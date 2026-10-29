@@ -33,6 +33,7 @@ export const gapManifest: ComponentManifest = {
     { tag: 'astl-alt', visibility: 'private', content: 'text', min: 0, max: 20, attributes: [] },
   ],
   scoring: { default: 'all', modes: { all: 'all-correct' } },
+  variants: null,
   slotKinds: ['text', 'number'],
   issues: [
     'GAP_ANSWER_MISSING',

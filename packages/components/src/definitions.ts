@@ -1,0 +1,10 @@
+/**
+ * The built-in definitions (grading side), for `createEngine({ components: builtInDefinitions })`. Engine side only:
+ * nothing here may import a player element or the editor. A new built-in adds one line to each list file
+ * (`definitions.ts`, `elements.ts`, `editors.ts`, `manifests.ts`); hosts and tests take the lists from here.
+ */
+import type { ComponentDefinition } from '@astrolabe/core';
+import { choiceDefinition } from './choice/definition.js';
+import { gapDefinition } from './gap/definition.js';
+
+export const builtInDefinitions: readonly ComponentDefinition[] = [gapDefinition, choiceDefinition];

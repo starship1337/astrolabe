@@ -2,12 +2,12 @@
  * The `astl` commands. Issue messages come from the catalogs (`engine.describe` in the chosen UI locale); the rest of
  * the output is for developers and stays English, like the problem titles of the grading protocol.
  */
+
 import { mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type ParseArgsConfig, parseArgs } from 'node:util';
-import { choiceDefinition } from '@astrolabe/components/choice/definition';
-import { gapDefinition } from '@astrolabe/components/gap/definition';
+import { builtInDefinitions } from '@astrolabe/components/definitions';
 import type { Engine, Issue } from '@astrolabe/core';
 import { createEngine } from '@astrolabe/engine';
 import { CONFORMANCE_SECRET, runConformance } from './conformance.js';
@@ -44,7 +44,7 @@ Commands:
 
 /** The built-in components, as the CLI registers them. */
 export function builtInEngine(secret: string): Engine {
-  return createEngine({ components: [gapDefinition, choiceDefinition], secret });
+  return createEngine({ components: builtInDefinitions, secret });
 }
 
 /** POSIX message locale (`pl_PL.UTF-8` -> `pl-PL`); English for `C`, `POSIX` or nothing. */

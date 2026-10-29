@@ -8,8 +8,7 @@
  * `fixture` (one fixture name; default: all). `document.body.dataset.ready` becomes "true" when every player is set.
  */
 
-import { choiceElement } from '@astrolabe/components/choice/element';
-import { gapElement } from '@astrolabe/components/gap/element';
+import { builtInElements } from '@astrolabe/components/elements';
 import { conformanceEngine } from '@astrolabe/components/testing/fixtures';
 import { type FixtureModel, fixtureModels } from '@astrolabe/components/testing/models';
 import {
@@ -43,7 +42,7 @@ const settings = {
   fixture: params.get('fixture') ?? '',
 };
 
-definePlayer({ elements: [gapElement, choiceElement] });
+definePlayer({ elements: builtInElements });
 
 const style = document.createElement('style');
 style.textContent = tokensCss(':root');

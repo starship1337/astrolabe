@@ -2,11 +2,11 @@
  * Every conformance fixture through the authoring logic: templates, inspector models, updates, ids, outline,
  * descriptions and the preview's local grading.
  */
+
 import { type ElementNode, type Engine, isElement, type Node, PAGE_TAG, textContent } from '@astrolabe/core';
 import { parseHtml } from '@astrolabe/engine';
 import { describe, expect, it } from 'vitest';
-import { choiceEditor } from '../../components/src/choice/editor.js';
-import { gapEditor } from '../../components/src/gap/editor.js';
+import { builtInEditors } from '../../components/src/editors.js';
 import {
   CONFORMANCE_SALT,
   conformanceEngine,
@@ -22,7 +22,7 @@ import { applyEdits, scanElements, scanRanges, usedIds } from './scan.js';
 const engine = conformanceEngine();
 // Pinned to the fixture salt, so previews equal the goldens and grading refs resolve (the kit's own salt is random).
 const pinned: Engine = { ...engine, compile: (source) => engine.compile(source, { salt: CONFORMANCE_SALT }) };
-const descriptors = [gapEditor, choiceEditor];
+const descriptors = builtInEditors;
 const pl = createAuthoring({ engine: pinned, descriptors, locale: 'pl' });
 const en = createAuthoring({ engine: pinned, descriptors, locale: 'en' });
 const registered = new Set(engine.manifests.map((m) => m.tag));

@@ -5,6 +5,7 @@ import { allAttributes, type ComponentManifest } from './manifest.js';
 import { isAttemptPolicy, PRACTICE_POLICY, TEST_POLICY } from './policy.js';
 import { groupMax } from './scoring.js';
 import { isSnapshot } from './snapshot.js';
+import { STYLE_TEMPLATE_NAME } from './style.js';
 
 describe('id grammar', () => {
   it('accepts author ids and rejects the rest', () => {
@@ -78,6 +79,7 @@ describe('manifest helpers', () => {
       messages: 'x.demo',
       a11y: { pattern: 'group', keys: [] },
       cssParts: [],
+      variants: null,
       attributes: [{ name: 'size', type: 'integer', visibility: 'public' }],
     } as const;
     const graded: ComponentManifest = {
@@ -86,8 +88,43 @@ describe('manifest helpers', () => {
       scoring: { default: 'all', modes: { all: 'all-correct' } },
     };
     const ungraded: ComponentManifest = { ...base, graded: false, scoring: null };
-    expect(allAttributes(graded).map((a) => a.name)).toEqual(['id', 'v', 'scoring', 'points', 'size']);
-    expect(allAttributes(ungraded).map((a) => a.name)).toEqual(['id', 'v', 'size']);
+    expect(allAttributes(graded).map((a) => a.name)).toEqual([
+      'id',
+      'v',
+      'style-template',
+      'scoring',
+      'points',
+      'size',
+    ]);
+    expect(allAttributes(ungraded).map((a) => a.name)).toEqual(['id', 'v', 'style-template', 'size']);
+
+    const varied: ComponentManifest = {
+      ...ungraded,
+      variants: { default: 'list', values: ['list', 'cards'] },
+    };
+    expect(allAttributes(varied).map((a) => a.name)).toEqual([
+      'id',
+      'v',
+      'style-template',
+      'variant',
+      'size',
+    ]);
+    expect(allAttributes(varied).find((a) => a.name === 'variant')).toEqual({
+      name: 'variant',
+      type: 'enum',
+      visibility: 'public',
+      values: ['list', 'cards'],
+      default: 'list',
+    });
+  });
+
+  it('accepts kebab-case style template names of 1 to 40 characters', () => {
+    for (const name of ['a', 'notebook', 'night-sky', 'x2', 'a'.repeat(40)]) {
+      expect(STYLE_TEMPLATE_NAME.test(name), name).toBe(true);
+    }
+    for (const name of ['', 'Notebook', '2x', '-a', 'a-', 'a--b', 'a_b', 'a b', 'a'.repeat(41)]) {
+      expect(STYLE_TEMPLATE_NAME.test(name), name).toBe(false);
+    }
   });
 
   it('computes group maxima per rule', () => {

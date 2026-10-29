@@ -13,6 +13,7 @@ export const yesNoManifest: ComponentManifest = {
     { tag: 'acme-statement', visibility: 'public', content: 'inline', min: 1, max: 1, attributes: [] },
   ],
   scoring: { default: 'all', modes: { all: 'all-correct' } },
+  variants: null,
   slotKinds: ['choice'],
   issues: [],
   messages: 'acme.yes-no',

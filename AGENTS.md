@@ -30,8 +30,12 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
   answer logic.
 - `<type>/definition.ts` never imports `player` or `editor`; `<type>/editor.ts` imports only `core` and its manifest.
 - No package ships a WYSIWYG engine (no TipTap, ProseMirror, CKEditor, Lexical). Integrations live in `examples/`.
-- Core code never names a component type. Adding a component changes zero files outside its folder (plus the
-  host's registration list).
+- Core code never names a component type. Adding a component changes zero files outside its folder, plus one line
+  in each built-in list (`packages/components/src/{definitions,elements,editors,manifests}.ts`); hosts and tests take
+  the lists from there.
+- Variants (`manifest.variants`, the `variant` attribute) change presentation only, never grading: every variant of a
+  source grades the same. Style templates are host-registered token and `::part()` overrides, off in `hc` and forced
+  colours.
 - No Node built-ins (`node:*`) outside `devkit` and tests: engine and server run on Workers, Deno and Bun too.
 
 ## Component folder (`packages/components/src/<type>/`)
