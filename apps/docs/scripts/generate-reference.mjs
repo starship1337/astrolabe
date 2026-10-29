@@ -3,7 +3,8 @@
 //   - one page per component in packages/components/src/<type>/ (manifest, catalogs, editor descriptor, a live
 //     example from a fixture), found by folder, so a new component gets its page without editing the docs;
 //   - every engine and component issue code with severity, params and each locale's message;
-//   - every design token per theme, with swatches and the contrast ratios the themes guarantee.
+//   - every design token per theme, with swatches and the contrast ratios the themes guarantee;
+//   - every built-in style template: labels, scopes, tokens and colours with swatches, parts, contrast, a live example.
 // The packages are loaded from their TypeScript sources ("@astrolabe/source" condition) through Vite's module runner.
 // Severities are not data in the manifests, so they are read from the code that reports each issue.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -134,9 +135,12 @@ function docComment(node, file) {
  */
 function manifestComments(path) {
   const file = sourceFile(path);
-  const out = { manifest: null, attributes: new Map(), children: new Map() };
+  const out = { manifest: null, variants: null, attributes: new Map(), children: new Map() };
   walk(file, (node) => {
     if (ts.isVariableStatement(node)) out.manifest ??= docComment(node, file);
+    if (ts.isPropertyAssignment(node) && node.name.getText(file) === 'variants') {
+      out.variants = docComment(node, file);
+    }
     if (!ts.isObjectLiteralExpression(node) || !ts.isArrayLiteralExpression(node.parent)) return;
     const comment = docComment(node, file);
     if (comment === null) return;
@@ -297,6 +301,14 @@ function issueRows(codesList, messages, severity, mdx) {
 
 // Component pages.
 
+/** Attributes the manifests do not explain themselves: where to read about them. */
+const GUIDES = {
+  variant:
+    'The presentation variant (see Variants below): it changes how the element looks and behaves for the student, never how it grades. More: [Variants and versions](/guides/variants-and-versions/).',
+  'style-template':
+    "A look by name, from the style templates the host registers (the `component` scope); it wins over the document's. More: [Style templates](/guides/style-templates/).",
+};
+
 function attributeRows(item) {
   const { manifest, editor, catalogs, comments } = item;
   const en = byLocale(catalogs, manifest.messages).get('en') ?? {};
@@ -328,6 +340,7 @@ function attributeRows(item) {
         : '';
     const meaning = [
       comments.attributes.get(spec.name) ?? commonComments.attributes.get(spec.name) ?? '',
+      GUIDES[spec.name] ?? '',
       fieldLabel.has(spec.name) ? `Inspector: "${fieldLabel.get(spec.name)}".` : '',
       origin ? `Common to ${origin}.` : '',
     ]
@@ -452,7 +465,50 @@ function componentPage(item, slugOf) {
       ),
     );
   }
-  out.push('', `Slot kinds it produces: ${codes(manifest.slotKinds)}.`, '', '## Issue codes', '');
+  out.push('', `Slot kinds it produces: ${codes(manifest.slotKinds)}.`, '', '## Variants', '');
+  if (manifest.variants === null) out.push('One presentation: this component has no variants.');
+  else {
+    const { default: fallback, values } = manifest.variants;
+    out.push(
+      [
+        comments.variants ? escapeText(comments.variants, true) : '',
+        `Pick one with the \`variant\` attribute; without it (or with a value an older player does not know) the default ${code(fallback)} applies. Every variant of a source grades the same. More: [Variants and versions](/guides/variants-and-versions/).`,
+      ]
+        .filter(Boolean)
+        .join(' '),
+      '',
+      table(
+        ['Variant', 'Inspector label'],
+        values.map((v) => [
+          code(v) + (v === fallback ? ' (default)' : ''),
+          inLocales(messages, `editor.value.variant.${v}`, true),
+        ]),
+      ),
+    );
+  }
+  const usable = templatesFor(manifest.tag);
+  const parted = usable.filter((t) => t.parts?.[manifest.tag] !== undefined);
+  out.push(
+    '',
+    '## Style templates',
+    '',
+    `Authors pick a look for one element with \`style-template\`; it wins over the document's. Built-in templates for ${tagOf(manifest.tag)}: ${usable.length === 0 ? 'none' : usable.map((t) => `[${code(t.name)}](/reference/style-templates/#${t.name})`).join(', ')}. More: [Style templates](/guides/style-templates/).`,
+  );
+  if (parted.length > 0) {
+    out.push(
+      '',
+      table(
+        ['Template', 'Parts it restyles'],
+        parted.map((t) => [
+          code(t.name),
+          Object.entries(t.parts[manifest.tag])
+            .map(([part, declarations]) => `${code(part)}: ${codes(Object.keys(declarations))}`)
+            .join('<br />'),
+        ]),
+      ),
+    );
+  }
+  out.push('', '## Issue codes', '');
   if (manifest.issues.length === 0) out.push('This component reports no issues of its own.');
   else {
     const { head, rows } = issueRows(
@@ -573,6 +629,7 @@ function componentsIndex(slugOf) {
       manifest.graded ? 'yes' : 'no',
       codes(manifest.slotKinds),
       manifest.scoring ? codes(Object.keys(manifest.scoring.modes)) : 'none',
+      manifest.variants ? codes(manifest.variants.values) : 'none',
       cell(editor ? (en[editor.description] ?? '') : (comments.manifest ?? ''), true),
     ];
   });
@@ -591,7 +648,10 @@ function componentsIndex(slugOf) {
       ),
       'One page per component folder in `packages/components/src/`, generated from its manifest, message catalogs, editor descriptor and fixtures. A new component gets its page on the next build.',
       '',
-      table(['Element', 'Display', 'Graded', 'Slot kinds', 'Scoring modes', 'What the student does'], rows),
+      table(
+        ['Element', 'Display', 'Graded', 'Slot kinds', 'Scoring modes', 'Variants', 'What the student does'],
+        rows,
+      ),
       '',
       'To add one: [Write your own component](/guides/custom-component/).',
     ].join('\n'),
@@ -749,12 +809,183 @@ function tokensPage() {
   write(join(outDir, 'tokens.md'), out.join('\n'));
 }
 
+// Style templates.
+
+/** Built-in templates usable on one component (the `component` scope, and the tag allowed). */
+function templatesFor(tag) {
+  return tokensModule.builtInStyleTemplates.filter(
+    (t) => t.scopes.includes('component') && (t.components === undefined || t.components.includes(tag)),
+  );
+}
+
+/** A template's message in a locale, else English, else its name. */
+function templateText(template, key, locale = 'en') {
+  const of = (l) => template.catalogs?.find((c) => c.locale === l)?.messages[key];
+  return of(locale) ?? of('en') ?? template.name;
+}
+
+/** A short exercise for each live example: a gap and a choice as cards, with the template on the document. */
+function templateExample(name) {
+  return [
+    `<astl-doc lang="en" style-template="${name}">`,
+    `  <p>A young cat is called a <astl-gap id="cat-${name}" answer="kitten"></astl-gap>.</p>`,
+    `  <astl-choice id="sky-${name}" variant="cards">`,
+    '    <astl-prompt>What colour is a clear sky at noon?</astl-prompt>',
+    `    <astl-option id="blue" correct>Blue</astl-option>`,
+    `    <astl-option id="green">Green</astl-option>`,
+    `    <astl-option id="red">Red</astl-option>`,
+    '  </astl-choice>',
+    '</astl-doc>',
+  ].join('\n');
+}
+
+function styleTemplatesPage() {
+  const {
+    builtInStyleTemplates,
+    checkStyleTemplate,
+    contrastRatio,
+    templateColors,
+    tokens,
+    TEXT_PAIRS,
+    UI_PAIRS,
+  } = tokensModule;
+  const pagePath = join(outDir, 'style-templates.mdx');
+  const live = relative(dirname(pagePath), join(componentsDir, 'LivePlayer.astro')).split('\\').join('/');
+  const themes = ['light', 'dark'];
+  const colorNames = Object.keys(tokens.themes.light);
+  const ratio = (value, min) =>
+    value >= min ? `${value.toFixed(2)}:1` : `${value.toFixed(2)}:1 (below ${min}:1)`;
+  const out = [
+    frontmatter(
+      {
+        title: 'Built-in style templates',
+        description:
+          'The looks that ship with Astrolabe: playful, notebook and calm, with their tokens, colours, parts and contrast.',
+        slug: 'reference/style-templates',
+      },
+      'packages/tokens/src/built-in-templates.ts',
+    ),
+    `import LivePlayer from '${live}';`,
+    '',
+    'The looks in `builtInStyleTemplates` from `@astrolabe/tokens`. Both CDN bundles register them; with a bundler, pass them to `definePlayer`, `createEngine` and `createAuthoring`. Authors pick one with `style-template` on `<astl-doc>` or on a component. How templates work and how to write your own: [Style templates](/guides/style-templates/).',
+    '',
+    'Generated from `packages/tokens/src/built-in-templates.ts`. Every template passes `checkStyleTemplate` (computed again below with the WCAG 2 formula): text pairs at least 4.5:1 and borders, focus rings and verdict colours at least 3:1, in light and in dark, also when any template is used on a component inside a document with any other. None of them applies in the high contrast theme or under forced colours.',
+    '',
+    table(
+      ['Template', 'Label', 'Scopes', 'Version', 'What it looks like'],
+      builtInStyleTemplates.map((t) => [
+        `[${code(t.name)}](#${t.name})`,
+        ['en', 'pl']
+          .map((l) => `${localeName(l)}: <span lang="${l}">${cell(templateText(t, 'label', l), true)}</span>`)
+          .join('<br />'),
+        codes(t.scopes),
+        String(t.version),
+        cell(templateText(t, 'description'), true),
+      ]),
+    ),
+  ];
+  for (const template of builtInStyleTemplates) {
+    const problems = checkStyleTemplate(template);
+    if (problems.length > 0)
+      throw new Error(`${SCRIPT}: ${template.name} fails its check: ${JSON.stringify(problems)}`);
+    const scale = Object.entries(template.tokens ?? {}).filter(([name]) => !colorNames.includes(name));
+    out.push(
+      '',
+      `## ${template.name}`,
+      '',
+      `${cell(templateText(template, 'description'), true)} Polish: <span lang="pl">${cell(templateText(template, 'description', 'pl'), true)}</span>`,
+      '',
+      table(
+        ['Property', 'Value'],
+        [
+          ['Name', code(template.name)],
+          ['Message namespace', code(template.messages)],
+          ['Scopes', codes(template.scopes)],
+          [
+            'Components',
+            template.components === undefined ? 'every registered component' : codes(template.components),
+          ],
+        ],
+      ),
+      '',
+      '### Tokens in light and dark',
+      '',
+      scale.length === 0
+        ? 'Colours only.'
+        : table(
+            ['Token', 'Value', 'Default'],
+            scale.map(([name, value]) => [
+              code(`--astl-${name}`),
+              code(value),
+              code(tokens.scale[name] ?? ''),
+            ]),
+          ),
+      '',
+      '### Colours',
+      '',
+      table(
+        ['Token', 'Light', 'Dark'],
+        colorNames.map((name) => [
+          code(`--astl-${name}`),
+          ...themes.map((t) => swatch(templateColors(t, [template])[name])),
+        ]),
+      ),
+      '',
+      '### Parts',
+      '',
+    );
+    const parts = Object.entries(template.parts ?? {}).flatMap(([tag, byPart]) =>
+      Object.entries(byPart).map(([part, declarations]) => [
+        tagOf(tag),
+        code(part),
+        Object.entries(declarations)
+          .map(([property, value]) => code(`${property}: ${value}`))
+          .join('<br />'),
+      ]),
+    );
+    out.push(parts.length === 0 ? 'None: tokens only.' : table(['Element', 'Part', 'Declarations'], parts));
+    const pairRows = (pairs, min) =>
+      pairs.map(([fg, bg]) => [
+        `${code(fg)} on ${code(bg)}`,
+        ...themes.map((t) => {
+          const colors = templateColors(t, [template]);
+          return ratio(contrastRatio(colors[fg], colors[bg]), min);
+        }),
+      ]);
+    out.push(
+      '',
+      '### Contrast',
+      '',
+      '<details>',
+      `<summary>Text pairs (at least 4.5:1) and borders, focus rings and verdict colours (at least 3:1) of ${template.name}</summary>`,
+      '',
+      table(['Text on background', 'Light', 'Dark'], pairRows(TEXT_PAIRS, 4.5)),
+      '',
+      table(['Colour on background', 'Light', 'Dark'], pairRows(UI_PAIRS, 3)),
+      '',
+      '</details>',
+      '',
+      '### Live example',
+      '',
+      `A gap and a closed question as cards, with \`style-template="${template.name}"\` on the document. It follows the site's light or dark theme.`,
+      '',
+      '```html',
+      templateExample(template.name),
+      '```',
+      '',
+      `<LivePlayer source={${JSON.stringify(templateExample(template.name))}} />`,
+    );
+  }
+  write(pagePath, out.join('\n'));
+}
+
 rmSync(outDir, { recursive: true, force: true });
 const slugOf = (tag) => `reference/components/${tag}`;
 for (const item of components) componentPage(item, slugOf);
 componentsIndex(slugOf);
 issueCodesPage();
 tokensPage();
+styleTemplatesPage();
 console.log(
-  `generate-reference: ${components.length} components (${components.map((i) => i.manifest.tag).join(', ')}), issue codes, tokens -> ${relative(repoRoot, outDir)}`,
+  `generate-reference: ${components.length} components (${components.map((i) => i.manifest.tag).join(', ')}), issue codes, tokens, ${tokensModule.builtInStyleTemplates.length} style templates -> ${relative(repoRoot, outDir)}`,
 );

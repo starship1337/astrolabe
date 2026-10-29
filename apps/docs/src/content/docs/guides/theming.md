@@ -5,6 +5,8 @@ description: Brand the player and the authoring kit with --astl-* tokens, pick a
 
 The player and the authoring kit render in their own shadow roots, so your page CSS cannot break them. You style
 them through three documented surfaces: **design tokens** (`--astl-*` custom properties), **themes** and **parts**.
+For named looks that authors pick per exercise or per component (playful, notebook, calm or your own), register
+[style templates](/guides/style-templates/): they use the same tokens and parts.
 
 ## Tokens
 
@@ -115,7 +117,8 @@ astl-preview::part(root) {
 Each component also declares part names in its manifest (`cssParts`), for example `input` and `verdict` on
 `<astl-gap>`; the [component reference](/reference/components/) lists them. The player mounts components inside
 its own shadow root, so these parts are reachable only where you place a component element in a scope of your
-own. Inside `<astl-player>`, style components through the tokens.
+own. Inside `<astl-player>`, style components through the tokens, or through the `parts` of a
+[style template](/guides/style-templates/#write-a-template).
 
 ## What to avoid
 

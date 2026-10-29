@@ -567,8 +567,8 @@ describe('variant and style templates', () => {
       value: 'resizable',
     });
     expect(options(field(model, 'variant'))).toEqual([
-      ['inline', 'Na słowo (rośnie do 40 znaków)'],
-      ['resizable', 'Rośnie z odpowiedzią (do całej linii)'],
+      ['inline', 'Na słowo, rośnie do 40 znaków'],
+      ['resizable', 'Rośnie z odpowiedzią do całej linii'],
     ]);
     expect(field(en.inspect(CHOICE), 'variant')).toMatchObject({ label: 'Layout', value: 'list' });
     // An unknown value stays visible; the kit labels the field of a type without its own label.
