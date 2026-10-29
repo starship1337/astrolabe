@@ -28,6 +28,7 @@ import {
   roundScore,
   type SlotVerdict,
   type Snapshot,
+  STYLE_TEMPLATE_ATTRIBUTE,
   type StateDetail,
   type SubmitResponse,
   type Translate,
@@ -40,6 +41,7 @@ import {
   nothing,
   type PropertyDeclarations,
   type PropertyValues,
+  supportsAdoptingStyleSheets,
   type TemplateResult,
 } from 'lit';
 import { announce, verdictIcon } from '../a11y.js';
@@ -48,6 +50,7 @@ import { httpChecker } from '../checker/http.js';
 import { elementTranslator, PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 import { runtime } from '../runtime.js';
 import { playerStyles } from './styles.js';
+import { styleTemplateSheet } from './templates.js';
 import { isView, LoadError, parseView, sha256Hex } from './view.js';
 
 type PlayerElement = HTMLElement & PlayerElementApi;
@@ -121,6 +124,7 @@ export class AstlPlayer extends LitElement {
     integrity: {},
     endpoint: {},
     theme: {},
+    styleTemplate: { attribute: STYLE_TEMPLATE_ATTRIBUTE, reflect: true },
     persist: { type: Boolean },
   };
 
@@ -142,6 +146,11 @@ export class AstlPlayer extends LitElement {
   /** Grading endpoint (protocol 1) of this attempt. */
   declare endpoint: string | null;
   declare theme: ThemeSetting | null;
+  /**
+   * The host's default style template (a registered template with the `document` scope), used when the view's
+   * `<astl-doc>` names none that this player knows.
+   */
+  declare styleTemplate: string | null;
   /** Keep snapshots in localStorage (per view hash) and restore them on load. */
   declare persist: boolean;
 
@@ -150,6 +159,8 @@ export class AstlPlayer extends LitElement {
   /** The view string being mounted or mounted. */
   #source: string | null = null;
   #viewHash: string | null = null;
+  /** `style-template` of the mounted view's `<astl-doc>`. */
+  #documentTemplate: string | null = null;
   #mountedLocale: string | null = null;
   #controller: AttemptController | null = null;
   #unsubscribe: (() => void) | null = null;
@@ -188,6 +199,7 @@ export class AstlPlayer extends LitElement {
     this.integrity = null;
     this.endpoint = null;
     this.theme = 'auto';
+    this.styleTemplate = null;
     this.persist = false;
   }
 
@@ -309,6 +321,15 @@ export class AstlPlayer extends LitElement {
     void this.#autoload();
   }
 
+  /** The shadow root also adopts the style template stylesheet, shared by every player and kept up to date. */
+  protected override createRenderRoot(): HTMLElement | DocumentFragment {
+    const root = super.createRenderRoot();
+    if (supportsAdoptingStyleSheets && root instanceof ShadowRoot) {
+      root.adoptedStyleSheets = [...root.adoptedStyleSheets, styleTemplateSheet()];
+    }
+    return root;
+  }
+
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.#flushSnapshot();
@@ -351,6 +372,7 @@ export class AstlPlayer extends LitElement {
       part="player"
       lang=${locale}
       dir=${directionOf(locale)}
+      data-style-template=${this.#documentTemplate ?? nothing}
       aria-busy=${this.#state === 'loading' ? 'true' : 'false'}
     >
       ${this.#state === 'loading' ? html`<p class="status">${t('loading')}</p>` : nothing}
@@ -660,6 +682,7 @@ export class AstlPlayer extends LitElement {
     this.#headings = [];
     this.#source = null;
     this.#viewHash = null;
+    this.#documentTemplate = null;
     this.#loadError = null;
     this.#loadDetails = null;
     this.#problem = null;
@@ -773,6 +796,7 @@ export class AstlPlayer extends LitElement {
     this.#pages = pages;
     this.#headings = headings;
     this.#viewHash = viewHash;
+    this.#documentTemplate = doc.getAttribute(STYLE_TEMPLATE_ATTRIBUTE);
     this.#mountedLocale = locale;
 
     for (const { element } of mounted) {
