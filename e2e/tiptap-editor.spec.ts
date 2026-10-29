@@ -1,7 +1,7 @@
 /**
  * examples/tiptap-editor, built for production: `<astl-editor>` with its TipTap surface. An author inserts a gap,
  * answers it and tries the exercise in the preview; under the strict CSP of the security checklist the editor works
- * with no violation, and TipTap adds no `<style>` element.
+ * with no violation, and TipTap adds no `<style>` element; a TipTap chunk that fails to load is reported in place.
  */
 import { expect, type Page, test } from '@playwright/test';
 import { TIPTAP_ORIGIN } from './support/env.js';
@@ -81,4 +81,25 @@ test('Given the strict CSP of the security checklist, When an author edits and p
   expect(await page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)).toEqual(
     [],
   );
+});
+
+test('Given a slow and then failing TipTap chunk (a deploy replaced it), Then the editor says it is loading, then that it could not load, and the kit waits', async ({
+  page,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/assets/surface-*.js', async (route) => {
+    await held;
+    await route.abort();
+  });
+  await page.goto(`${TIPTAP_ORIGIN}/`);
+  const status = editor(page).locator('.status');
+  await expect(status).toHaveText('Loading the editor…');
+  await expect(status).toHaveAttribute('role', 'status');
+  release();
+  await expect(status).toHaveText('The editor could not be loaded. Reload the page to try again.');
+  await expect(editor(page).getByRole('button', { name: /^Gap\b/ })).toBeDisabled();
+  await expect(surface(page)).toHaveCount(0);
 });
