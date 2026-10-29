@@ -147,10 +147,10 @@ for (const fixture of fixtures.filter((f) => !f.valid)) {
       if (message.type() === 'error') logged.push(message.text());
     });
     await page.goto(STATIC_ORIGIN + staticPath(fixture));
+    const described = errors.map((issue) => engine.describe(issue, 'pl')).join('\n');
     await expect(player(page).locator('.problem')).toHaveText(ui('error.source_invalid'));
+    await expect(player(page).locator('.problem-details[role="alert"]')).toHaveText(described);
     expect(await player(page).evaluate((p) => (p as unknown as { state: string }).state)).toBe('error');
-    await expect
-      .poll(() => logged.join('\n'))
-      .toContain(errors.map((issue) => engine.describe(issue, 'pl')).join('\n'));
+    await expect.poll(() => logged.join('\n')).toContain(described);
   });
 }

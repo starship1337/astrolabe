@@ -52,9 +52,9 @@ and offline use. For tests and anything with stakes, use [HTML + backend](html-w
 - `astrolabe.js` registers a `compileSource` hook: the engine compiles your source into a view and an answer key in
   memory and grades with `localChecker`. It uses a fixed public secret and the page path as salt, so ids stay stable
   across reloads (the answers are in the page anyway, so the secret protects nothing here).
-- If the source has errors (a gap without an answer, a choice without a correct option), the player shows a short
-  notice instead of the exercise, and `astrolabe.js` logs the errors, in the player's `locale`, to the browser
-  console. Run `astl validate page.html` to see them in the terminal (it checks every `<astl-doc>` of the page).
+- If the source has errors (a gap without an answer, a choice without a correct option), the player shows them
+  instead of the exercise: a short notice, then each error in the player's `locale` (also logged to the browser
+  console). Run `astl validate page.html` to see them in the terminal (it checks every `<astl-doc>` of the page).
 - `locale` sets the UI language (buttons, messages); `lang` on `<astl-doc>` is the content language used for grading
   (Polish decimal comma, diacritics).
 

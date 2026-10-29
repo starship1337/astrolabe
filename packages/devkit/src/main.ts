@@ -2,8 +2,8 @@
  * The `astl` commands. Issue messages come from the catalogs (`engine.describe` in the chosen UI locale); the rest of
  * the output is for developers and stays English, like the problem titles of the grading protocol.
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type ParseArgsConfig, parseArgs } from 'node:util';
 import type { Engine, Issue } from '@astrolabe/core';
@@ -27,14 +27,16 @@ const processIo: Io = {
 
 export const USAGE = `Usage:
   astl validate <files...> [--json] [--locale <tag>]
-  astl compile <file> --out <dir> [--secret-env <NAME>] [--salt <salt>]
+  astl compile <file> --out <dir> --key-out <file> --salt <salt> [--secret-env <NAME>]
   astl conformance [dir] [--update]
 
 Commands:
   validate     Check exercise sources, or HTML pages with <astl-doc> inside, and print their issues in the
                --locale UI language (default: from LC_ALL / LANG). Exits 1 when a document has errors.
-  compile      Compile one source into <dir>/view.html, key.json and meta.json. The secret comes from the
-               environment variable named by --secret-env (default ASTL_SECRET), at least 16 bytes.
+  compile      Compile one source. Public: <dir>/view.html and meta.json. Private: the answer key at --key-out,
+               written with mode 0600 and refused inside <dir>. --salt (required, not empty, e.g. the exercise
+               id) keeps ids unique per exercise. The secret comes from the environment variable named by
+               --secret-env (default ASTL_SECRET), at least 16 bytes.
   conformance  Check the fixture folders under [dir] (default: the built-in interactions' fixtures): goldens,
                determinism, the leak probe and grading cases. Missing goldens are written; --update rewrites
                the ones that differ.
@@ -95,11 +97,49 @@ async function validate(files: readonly string[], options: { json: boolean; loca
   return failed ? 1 : 0;
 }
 
+/** Absolute path with symlinks resolved as far as the path exists (the rest may not be created yet). */
+async function resolveReal(path: string): Promise<string> {
+  const tail: string[] = [];
+  let dir = resolve(path);
+  for (;;) {
+    try {
+      return join(await realpath(dir), ...tail);
+    } catch {
+      const parent = dirname(dir);
+      if (parent === dir) return resolve(path);
+      tail.unshift(basename(dir));
+      dir = parent;
+    }
+  }
+}
+
+/** Through a fresh 0600 file and a rename: the key is never readable by others, not even an older key file's mode. */
+async function writePrivate(file: string, content: string): Promise<void> {
+  const temp = `${file}.${process.pid}.${Date.now()}.tmp`;
+  await writeFile(temp, content, { mode: 0o600, flag: 'wx' });
+  try {
+    await rename(temp, file);
+  } catch (error) {
+    await rm(temp, { force: true });
+    throw error;
+  }
+}
+
 async function compile(
   file: string,
-  options: { out: string; secretEnv: string; salt: string; locale: string },
+  options: { out: string; keyOut: string; secretEnv: string; salt: string; locale: string },
   io: Io,
 ): Promise<number> {
+  if (options.salt === '') {
+    io.stderr('astl compile: --salt must not be empty: without a salt, every exercise gets the same ids\n');
+    return 2;
+  }
+  const out = await resolveReal(options.out);
+  const keyFile = await resolveReal(options.keyOut);
+  if (keyFile === out || keyFile.startsWith(`${out}${sep}`)) {
+    io.stderr('astl compile: --key-out must be outside --out: the answer key is private, --out is public\n');
+    return 2;
+  }
   const secret = io.env[options.secretEnv];
   if (!secret) {
     io.stderr(`astl compile: set ${options.secretEnv} to the compile secret (at least 16 bytes)\n`);
@@ -127,11 +167,20 @@ async function compile(
   const result = await engine.compile(docs[0] as string, { salt: options.salt });
   for (const issue of result.issues) io.stdout(`${file}: ${describeIssue(engine, issue, options.locale)}`);
   if (!result.ok) return 1;
-  await mkdir(options.out, { recursive: true });
-  await writeFile(join(options.out, 'view.html'), result.view);
-  await writeFile(join(options.out, 'key.json'), `${JSON.stringify(result.key, null, 2)}\n`);
-  await writeFile(join(options.out, 'meta.json'), `${JSON.stringify(result.metadata, null, 2)}\n`);
-  io.stdout(`${file}: wrote view.html, key.json and meta.json to ${options.out} (view ${result.viewHash})\n`);
+  try {
+    await mkdir(dirname(keyFile), { recursive: true });
+    await writePrivate(keyFile, `${JSON.stringify(result.key, null, 2)}\n`);
+    await mkdir(out, { recursive: true });
+    await writeFile(join(out, 'view.html'), result.view);
+    await writeFile(join(out, 'meta.json'), `${JSON.stringify(result.metadata, null, 2)}\n`);
+  } catch (error) {
+    io.stderr(`astl compile: ${(error as Error).message}\n`);
+    return 1;
+  }
+  io.stdout(`${file}: wrote view.html and meta.json to ${options.out} (view ${result.viewHash})\n`);
+  io.stderr(
+    `astl compile: ${options.keyOut} is the answer key: keep it private, never serve it with the view\n`,
+  );
   return 0;
 }
 
@@ -155,6 +204,7 @@ const OPTIONS: Readonly<Record<Command, NonNullable<ParseArgsConfig['options']>>
   validate: { json: { type: 'boolean' }, locale: { type: 'string' } },
   compile: {
     out: { type: 'string' },
+    'key-out': { type: 'string' },
     'secret-env': { type: 'string' },
     salt: { type: 'string' },
     locale: { type: 'string' },
@@ -192,18 +242,17 @@ export async function main(argv: readonly string[], io: Io = processIo): Promise
     case 'validate':
       if (positionals.length === 0) break;
       return validate(positionals, { json: values.json === true, locale }, io);
-    case 'compile':
-      if (positionals.length !== 1 || typeof values.out !== 'string') break;
-      return compile(
-        positionals[0] as string,
-        {
-          out: values.out,
-          secretEnv: typeof values['secret-env'] === 'string' ? values['secret-env'] : 'ASTL_SECRET',
-          salt: typeof values.salt === 'string' ? values.salt : '',
-          locale,
-        },
-        io,
-      );
+    case 'compile': {
+      if (positionals.length !== 1) break;
+      const { out, salt, 'key-out': keyOut, 'secret-env': secretEnv } = values;
+      if (typeof out !== 'string' || typeof keyOut !== 'string' || typeof salt !== 'string') {
+        const missing = ['out', 'key-out', 'salt'].filter((flag) => typeof values[flag] !== 'string');
+        io.stderr(`astl compile: missing ${missing.map((flag) => `--${flag}`).join(', ')}\n\n${USAGE}`);
+        return 2;
+      }
+      const env = typeof secretEnv === 'string' ? secretEnv : 'ASTL_SECRET';
+      return compile(positionals[0] as string, { out, keyOut, secretEnv: env, salt, locale }, io);
+    }
     case 'conformance':
       if (positionals.length > 1) break;
       return conformance(positionals[0], values.update === true, io);

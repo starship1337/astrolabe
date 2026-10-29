@@ -4,6 +4,7 @@
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
+  chmodSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -11,6 +12,7 @@ import {
   readdirSync,
   readFileSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -26,17 +28,19 @@ const root = join(pkg, '../..');
 const cli = join(pkg, 'dist/cli.js');
 const fixtures = join(root, 'packages/interactions/src');
 
+/** Newest change to the shipped sources (tests are not part of the binary). */
 function newest(dir: string): number {
   return Math.max(
     ...readdirSync(dir, { recursive: true, withFileTypes: true })
-      .filter((e) => e.isFile())
+      .filter((e) => e.isFile() && !e.name.endsWith('.test.ts'))
       .map((e) => statSync(join(e.parentPath, e.name)).mtimeMs),
   );
 }
 
 beforeAll(() => {
+  // This package only (against the dependencies' built declarations), so work in progress elsewhere cannot block it.
   if (!existsSync(cli) || newest(join(pkg, 'src')) > statSync(cli).mtimeMs) {
-    execFileSync(join(root, 'node_modules/.bin/tsc'), ['-b', pkg], { stdio: 'inherit' });
+    execFileSync(join(root, 'node_modules/.bin/tsc'), ['-p', pkg], { stdio: 'inherit' });
   }
 }, 120_000);
 
@@ -167,35 +171,97 @@ describe('astl validate', () => {
 
 describe('astl compile', () => {
   const SECRET = 'a-compile-secret-for-tests';
+  /** compile with the required flags; `extra` adds or overrides flags. */
+  const compile = (
+    source: string,
+    dir: string,
+    extra: readonly string[] = [],
+    env = { ASTL_SECRET: SECRET },
+  ) =>
+    astl(
+      [
+        'compile',
+        source,
+        '--out',
+        join(dir, 'public'),
+        '--key-out',
+        join(dir, 'private/lesson-7.key.json'),
+        '--salt',
+        'lesson-7',
+        ...extra,
+      ],
+      env,
+    );
+  const mode = (file: string) => statSync(file).mode & 0o777;
 
-  it('writes view.html, key.json and meta.json exactly as the engine compiles them', async () => {
+  it('Given --out and --key-out, Then the view and metadata go to --out and the key (mode 0600) only to --key-out', async () => {
     const dir = temp({ 'lesson.html': VALID });
-    const out = join(dir, 'out');
-    const run = astl(['compile', join(dir, 'lesson.html'), '--out', out, '--salt', 'lesson-7'], {
-      ASTL_SECRET: SECRET,
-    });
+    const run = compile(join(dir, 'lesson.html'), dir);
     expect(run.code).toBe(0);
     const engine = createEngine({ interactions: [gapDefinition, choiceDefinition], secret: SECRET });
     const expected = await engine.compile(VALID, { salt: 'lesson-7' });
     if (!expected.ok) throw new Error('VALID does not compile');
-    expect(readFileSync(join(out, 'view.html'), 'utf8')).toBe(expected.view);
-    expect(JSON.parse(readFileSync(join(out, 'key.json'), 'utf8'))).toEqual(expected.key);
-    expect(JSON.parse(readFileSync(join(out, 'meta.json'), 'utf8'))).toEqual(expected.metadata);
+    expect(readdirSync(join(dir, 'public')).sort()).toEqual(['meta.json', 'view.html']);
+    expect(readFileSync(join(dir, 'public/view.html'), 'utf8')).toBe(expected.view);
+    expect(JSON.parse(readFileSync(join(dir, 'public/meta.json'), 'utf8'))).toEqual(expected.metadata);
+    const key = join(dir, 'private/lesson-7.key.json');
+    expect(JSON.parse(readFileSync(key, 'utf8'))).toEqual(expected.key);
+    expect(mode(key)).toBe(0o600);
+    expect(readdirSync(join(dir, 'private'))).toEqual(['lesson-7.key.json']);
     expect(run.stdout).toContain(expected.viewHash);
-    const view = readFileSync(join(out, 'view.html'), 'utf8');
-    expect(view).not.toMatch(/ssak|correct|answer=/);
+    expect(run.stderr).toBe(
+      `astl compile: ${key} is the answer key: keep it private, never serve it with the view\n`,
+    );
+    expect(readFileSync(join(dir, 'public/view.html'), 'utf8')).not.toMatch(/ssak|correct|answer=/);
+  });
+
+  it('an existing key file readable by others is replaced by a 0600 one', () => {
+    const dir = temp({ 'lesson.html': VALID, 'private/lesson-7.key.json': '{}' });
+    chmodSync(join(dir, 'private/lesson-7.key.json'), 0o644);
+    expect(compile(join(dir, 'lesson.html'), dir).code).toBe(0);
+    expect(mode(join(dir, 'private/lesson-7.key.json'))).toBe(0o600);
+  });
+
+  it.each([
+    ['inside --out', (dir: string) => join(dir, 'public/key.json')],
+    ['deeper inside --out', (dir: string) => join(dir, 'public/keys/key.json')],
+    ['equal to --out', (dir: string) => join(dir, 'public')],
+    ['inside --out through a symlink', (dir: string) => join(dir, 'link/key.json')],
+  ])('a --key-out %s is refused before anything is written (exit 2)', (_, keyOut) => {
+    const dir = temp({ 'lesson.html': VALID });
+    mkdirSync(join(dir, 'public'));
+    symlinkSync(join(dir, 'public'), join(dir, 'link'));
+    const run = compile(join(dir, 'lesson.html'), dir, ['--key-out', keyOut(dir)]);
+    expect(run.stderr).toContain('--key-out must be outside --out');
+    expect(run.code).toBe(2);
+    expect(readdirSync(join(dir, 'public'))).toEqual([]);
+  });
+
+  it.each([
+    ['--key-out', ['--out', 'public', '--salt', 'x']],
+    ['--salt', ['--out', 'public', '--key-out', 'key.json']],
+    ['--out, --key-out, --salt', []],
+  ])('missing %s: exit 2 and nothing written', (missing, flags) => {
+    const dir = temp({ 'lesson.html': VALID });
+    const run = astl(['compile', join(dir, 'lesson.html'), ...flags], { ASTL_SECRET: SECRET });
+    expect(run.stderr).toContain(`astl compile: missing ${missing}`);
+    expect(run.code).toBe(2);
+    expect(existsSync(join(dir, 'public'))).toBe(false);
+  });
+
+  it('an empty --salt is refused: every exercise would get the same ids', () => {
+    const dir = temp({ 'lesson.html': VALID });
+    const run = compile(join(dir, 'lesson.html'), dir, ['--salt', '']);
+    expect(run.stderr).toContain('--salt must not be empty');
+    expect(run.code).toBe(2);
+    expect(existsSync(join(dir, 'public'))).toBe(false);
   });
 
   it('compiles the one document of an HTML page; --secret-env names the variable', () => {
     const dir = temp({ 'page.html': page(VALID) });
-    const run = astl(
-      ['compile', join(dir, 'page.html'), '--out', join(dir, 'out'), '--secret-env', 'MY_KEY'],
-      {
-        MY_KEY: SECRET,
-      },
-    );
+    const run = compile(join(dir, 'page.html'), dir, ['--secret-env', 'MY_KEY'], { MY_KEY: SECRET } as never);
     expect(run.code).toBe(0);
-    expect(existsSync(join(dir, 'out/view.html'))).toBe(true);
+    expect(existsSync(join(dir, 'public/view.html'))).toBe(true);
   });
 
   it.each([
@@ -203,25 +269,25 @@ describe('astl compile', () => {
     ['a short secret', { ASTL_SECRET: 'short' }, 'at least 16 bytes'],
   ])('%s: exit 2 with a message', (_, env, message) => {
     const dir = temp({ 'lesson.html': VALID });
-    const run = astl(['compile', join(dir, 'lesson.html'), '--out', join(dir, 'out')], env);
+    const run = compile(join(dir, 'lesson.html'), dir, [], env as never);
     expect(run.stderr).toContain(message);
     expect(run.code).toBe(2);
-    expect(existsSync(join(dir, 'out'))).toBe(false);
+    expect(existsSync(join(dir, 'public'))).toBe(false);
+    expect(existsSync(join(dir, 'private'))).toBe(false);
   });
 
   it('an invalid source: prints the issues, writes nothing, exit 1', () => {
     const dir = temp({ 'lesson.html': NO_CORRECT });
-    const run = astl(['compile', join(dir, 'lesson.html'), '--out', join(dir, 'out'), '--locale', 'pl'], {
-      ASTL_SECRET: SECRET,
-    });
+    const run = compile(join(dir, 'lesson.html'), dir, ['--locale', 'pl']);
     expect(run.stdout).toContain('Pytanie q1 nie ma poprawnej odpowiedzi.');
     expect(run.code).toBe(1);
-    expect(existsSync(join(dir, 'out'))).toBe(false);
+    expect(existsSync(join(dir, 'public'))).toBe(false);
+    expect(existsSync(join(dir, 'private'))).toBe(false);
   });
 
   it('a page with two documents: exit 1', () => {
     const dir = temp({ 'page.html': page(VALID, VALID) });
-    const run = astl(['compile', join(dir, 'page.html'), '--out', join(dir, 'out')], { ASTL_SECRET: SECRET });
+    const run = compile(join(dir, 'page.html'), dir);
     expect(run.stderr).toContain('2 <astl-doc> elements');
     expect(run.code).toBe(1);
   });
@@ -296,7 +362,8 @@ describe('usage', () => {
     [['lint'], 2, 'unknown command "lint"'],
     [['validate'], 2, 'missing or extra arguments'],
     [['validate', 'a.html', '--fix'], 2, "Unknown option '--fix'"],
-    [['compile', 'a.html'], 2, 'missing or extra arguments'],
+    [['compile', 'a.html'], 2, 'missing --out, --key-out, --salt'],
+    [['compile', '--out', 'x', '--key-out', 'k', '--salt', 's'], 2, 'missing or extra arguments'],
   ])('astl %j: exit %i', (args, code, text) => {
     const run = astl(args);
     expect(run.stdout + run.stderr).toContain(text);

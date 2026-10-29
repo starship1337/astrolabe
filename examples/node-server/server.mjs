@@ -1,10 +1,11 @@
 // HTML + backend with plain Node (no framework). The exercise is compiled once at startup and its answer key stays
 // in this process; the browser gets the public view, and checks and submits go through @astrolabe/server.
 //
-//   GET  /?mode=practice|test              a new attempt and a page with <astl-player>
+//   GET  /?mode=practice|test              a new attempt and a page with <astl-player> (mode: a demo switch)
 //   GET  /v/<viewHash>.html                the view (immutable: its name is its hash)
 //   GET  /astrolabe-player.js, /astrolabe.css   from @astrolabe/cdn
 //   POST /api/attempts/<id>/check|submit   grading protocol 1
+import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -16,8 +17,6 @@ import { choiceDefinition } from '@astrolabe/interactions/choice/definition';
 import { gapDefinition } from '@astrolabe/interactions/gap/definition';
 import { createGradingHandler, createMemoryAttemptStore } from '@astrolabe/server';
 
-/** For trying the example only. Real servers set ASTL_SECRET (16+ bytes) and keep it: it decides every view. */
-const DEV_SECRET = 'astrolabe-example-dev-secret';
 const POLICIES = { practice: PRACTICE_POLICY, test: TEST_POLICY };
 const MODES = { practice: 'Ćwiczenie', test: 'Sprawdzian' };
 const cdn = new URL('./dist/', import.meta.resolve('@astrolabe/cdn/package.json'));
@@ -121,13 +120,22 @@ export async function createApp({ exercises, secret, title = 'Zwierzęta i liczb
   return async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     try {
-      if (url.pathname.startsWith('/api/attempts/')) return await send(res, await grading(toRequest(req)));
+      // This route is the only place the attempt id comes from, and the handler gets it from here, never from the
+      // URL: /api/attempts/5/x/7/submit does not match, so it cannot reach attempt 7.
+      const api = /^\/api\/attempts\/([^/]+)\/([^/]+)$/.exec(url.pathname);
+      if (api !== null) {
+        // A real host authorises here: is the signed-in student the owner of attempt api[1]?
+        return await send(res, await grading(toRequest(req), { attemptId: api[1] }));
+      }
+      if (url.pathname.startsWith('/api/')) return reply(res, 404, 'Not found');
       if (req.method !== 'GET' && req.method !== 'HEAD')
         return reply(res, 405, 'Method not allowed', { allow: 'GET' });
       if (url.pathname === '/') {
         const name = url.searchParams.get('exercise') ?? names[0];
         const version = compiled.get(name);
         if (version === undefined) return reply(res, 404, 'Unknown exercise');
+        // Demo switch, so the example shows both modes. In production the policy comes from the server-side
+        // assignment (the teacher set this attempt up as a test), never from the URL: a student could pick practice.
         const mode = url.searchParams.get('mode') === 'test' ? 'test' : 'practice';
         // One attempt per page load; a real host would tie it to the signed-in student.
         const attempt = await attempts.create({ key: version.key, policy: POLICIES[mode] });
@@ -161,11 +169,20 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error('Build the bundles first: corepack pnpm build:examples (in the repository root).');
     process.exit(1);
   }
+  let secret = process.env.ASTL_SECRET;
+  if (!secret) {
+    // Never a fixed fallback: with a known secret anyone can undo the keyed option shuffle and map opaque ids back
+    // to source ids.
+    secret = randomBytes(32);
+    console.warn(
+      'ASTL_SECRET is not set: using a random secret for this process, so views and ids change on every restart. ' +
+        'Create one with `openssl rand -base64 32` and keep it.',
+    );
+  }
   const source = await readFile(new URL('./exercise.html', import.meta.url), 'utf8');
-  const app = await createApp({
-    exercises: { exercise: source },
-    secret: process.env.ASTL_SECRET ?? DEV_SECRET,
+  const app = await createApp({ exercises: { exercise: source }, secret });
+  const server = createServer(app);
+  server.listen(Number(process.env.PORT ?? 8787), () => {
+    console.log(`Astrolabe example: http://localhost:${server.address().port}/`);
   });
-  const port = Number(process.env.PORT ?? 8787);
-  createServer(app).listen(port, () => console.log(`Astrolabe example: http://localhost:${port}/`));
 }

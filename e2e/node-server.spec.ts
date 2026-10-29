@@ -2,6 +2,7 @@
  * examples/node-server: HTML + backend. Scenarios 3 (practice, every response scanned for key data), 4 (test mode)
  * and 6 (axe), the integrity check, plus the screenshots.
  */
+import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
@@ -139,4 +140,61 @@ test('a view changed on the way is refused: the integrity hash does not match', 
   await page.goto(`${EXAMPLE_ORIGIN}/`);
   await expect(player(page).locator('.problem')).toHaveText(ui('error.integrity_mismatch'));
   await expect(player(page).getByRole('button', { name: LABELS.check })).toHaveCount(0);
+});
+
+test('extra path segments cannot reach another attempt: only /api/attempts/<id>/<action> is routed', async ({
+  request,
+}) => {
+  const endpointOf = async () => {
+    const html = await (await request.get(`${EXAMPLE_ORIGIN}/?mode=test`)).text();
+    return /endpoint="([^"]+)"/.exec(html)?.[1] ?? '';
+  };
+  const mine = await endpointOf();
+  const victim = await endpointOf();
+  const victimId = victim.split('/').at(-1) ?? '';
+  expect(victimId).toMatch(/^[0-9a-f-]{36}$/);
+  const sneaky = await request.post(`${EXAMPLE_ORIGIN}${mine}/x/${victimId}/submit`, {
+    data: { answers: {} },
+  });
+  expect(sneaky.status()).toBe(404);
+  // Both attempts are untouched: each still takes its one submit.
+  for (const endpoint of [victim, mine]) {
+    const submitted = await request.post(`${EXAMPLE_ORIGIN}${endpoint}/submit`, { data: { answers: {} } });
+    expect(submitted.status(), endpoint).toBe(200);
+  }
+});
+
+test('without ASTL_SECRET the example warns and uses a random secret per process, never a fixed one', async () => {
+  const start = () =>
+    new Promise<{ url: string; stderr: () => string; stop: () => void }>((resolve, reject) => {
+      const child = spawn(process.execPath, ['examples/node-server/server.mjs'], {
+        cwd: repoRoot,
+        env: { PORT: '0' },
+      });
+      let out = '';
+      let err = '';
+      child.stderr.on('data', (chunk) => {
+        err += chunk;
+      });
+      child.stdout.on('data', (chunk) => {
+        out += chunk;
+        const url = /http:\/\/localhost:\d+\//.exec(out)?.[0];
+        if (url) resolve({ url, stderr: () => err, stop: () => child.kill() });
+      });
+      child.on('exit', (code) => reject(new Error(`the example exited (${code}): ${err}`)));
+    });
+  const viewHash = async (url: string) =>
+    /integrity="([0-9a-f]{64})"/.exec(await (await fetch(url)).text())?.[1];
+  const first = await start();
+  const second = await start();
+  try {
+    const hashes = [await viewHash(first.url), await viewHash(second.url)];
+    expect(hashes[0]).toMatch(/^[0-9a-f]{64}$/);
+    expect(hashes[1], 'another process, another secret, another view').not.toBe(hashes[0]);
+    await expect.poll(() => first.stderr()).toContain('ASTL_SECRET is not set');
+    expect(second.stderr()).toContain('openssl rand -base64 32');
+  } finally {
+    first.stop();
+    second.stop();
+  }
 });

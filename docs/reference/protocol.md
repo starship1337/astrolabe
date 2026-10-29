@@ -6,7 +6,10 @@ is the reference implementation for Fetch-API runtimes (Node 22+, Deno, Bun, Clo
 ## Endpoints
 
 `{endpoint}` identifies one attempt, for example `https://api.example.com/attempts/123`. How the request is
-authorised (cookie, bearer token, signed URL) is the host's business.
+authorised (cookie, bearer token, signed URL) is the host's business, and so is identifying the attempt: the host maps
+`{endpoint}` to the attempt it authorised and hands that attempt to the grader. A grader never derives the attempt
+from anything else in the request (extra path segments, the query, the body); from the path it reads only the final
+segment, the action.
 
 | Method and path | Request body | Success |
 |---|---|---|

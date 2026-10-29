@@ -23,8 +23,8 @@ import {
   resolveCase,
   resolveRef,
 } from '../../interactions/src/testing/fixtures.js';
-import { createGradingHandler, DEADLINE_GRACE_MS } from './handler.js';
-import { type AttemptStore, createMemoryAttemptStore } from './store.js';
+import { createGradingHandler, DEADLINE_GRACE_MS, type GradingContext } from './handler.js';
+import { type AttemptRecord, type AttemptStore, createMemoryAttemptStore } from './store.js';
 
 const engine = conformanceEngine();
 const BASE = 'https://grading.test/api/attempts';
@@ -39,23 +39,40 @@ async function keyOf(fixture: Fixture): Promise<AnswerKey> {
 /** gap-pages-two: two pages, gaps and a single choice. */
 const pagesFixture = getFixture('gap/gap-pages-two');
 
-async function setup(policy: AttemptPolicy = PRACTICE_POLICY, store?: AttemptStore) {
+const JSON_POST = { method: 'POST', headers: { 'content-type': 'application/json' } } as const;
+
+interface Setup {
+  /** Replaces the memory store (it still holds the attempt). */
+  readonly store?: (memory: AttemptStore) => AttemptStore;
+  readonly onError?: (error: unknown, request: Request) => void;
+  readonly now?: () => number;
+}
+
+async function setup(policy: AttemptPolicy = PRACTICE_POLICY, options: Setup = {}) {
   const key = await keyOf(pagesFixture);
   const memory = createMemoryAttemptStore();
   const attempt = await memory.create({ key, policy });
   let clock = NOW;
-  const handler = createGradingHandler({ engine, attempts: store ?? memory, now: () => clock });
-  const send = (path: string, init: RequestInit = {}) => handler(new Request(`${BASE}/${path}`, init));
+  const handler = createGradingHandler({
+    engine,
+    attempts: options.store?.(memory) ?? memory,
+    now: options.now ?? (() => clock),
+    ...(options.onError ? { onError: options.onError } : {}),
+  });
+  /** A request to `{BASE}/{path}` for the attempt the host resolved (by default the one set up). */
+  const send = (path: string, init: RequestInit = {}, attemptId: string = attempt.id) =>
+    handler(new Request(`${BASE}/${path}`, init), { attemptId });
   const post = (action: string, body: unknown, id: string = attempt.id) =>
-    send(`${id}/${action}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: typeof body === 'string' ? body : JSON.stringify(body),
-    });
+    send(
+      `${id}/${action}`,
+      { ...JSON_POST, body: typeof body === 'string' ? body : JSON.stringify(body) },
+      id,
+    );
   return {
     key,
     attempt,
     memory,
+    handler,
     send,
     post,
     tick(ms: number) {
@@ -98,26 +115,57 @@ describe('requests', () => {
 
   it.each([
     ['another final segment', (id: string) => `${BASE}/${id}/grade`],
-    ['no attempt segment', () => 'https://grading.test/check'],
-    ['a malformed escape', () => `${BASE}/%E0%A4%A/check`],
+    ['a trailing slash after the action', (id: string) => `${BASE}/${id}/check/`],
+    ['the action only in the query', (id: string) => `${BASE}/${id}?action=check`],
   ])('%s: 404 not_found', async (_, url) => {
-    const { attempt, memory } = await setup();
-    const handler = createGradingHandler({ engine, attempts: memory });
-    const response = await handler(
-      new Request(url(attempt.id), {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: '{"answers":{}}',
-      }),
-    );
+    const { attempt, handler } = await setup();
+    const response = await handler(new Request(url(attempt.id), { ...JSON_POST, body: '{"answers":{}}' }), {
+      attemptId: attempt.id,
+    });
     await expectProblem(response, 'not_found', 404);
   });
 
-  it('reads the attempt id before a trailing slash and ignores the query', async () => {
+  it.each([
+    ['empty', ''],
+    ['a slash', 'a/b'],
+    ['a dot segment', '..'],
+    ['a space', 'a b'],
+    ['a non-ASCII letter', 'ä1'],
+    ['129 characters', 'a'.repeat(129)],
+  ])('an attempt id with %s: 404 not_found, before the store is asked', async (_, attemptId) => {
+    // A store that would answer for any id: only the id rule can refuse.
+    const asked: string[] = [];
+    const { send, attempt } = await setup(PRACTICE_POLICY, {
+      store: (memory) => ({
+        get: async (id) => {
+          asked.push(id);
+          const record = await memory.get(attempt.id);
+          return record === null ? null : { ...record, id };
+        },
+        recordCheck: async (id) => {
+          const record = await memory.recordCheck(attempt.id);
+          return record === null ? null : { ...record, id };
+        },
+        recordSubmit: (_, submission) => memory.recordSubmit(attempt.id, submission),
+      }),
+    });
+    const response = await send('any/check', { ...JSON_POST, body: '{"answers":{}}' }, attemptId);
+    await expectProblem(response, 'not_found', 404);
+    expect(asked).toEqual([]);
+  });
+
+  it('no context (a JavaScript caller that left it out): 404 not_found', async () => {
+    const { handler, attempt } = await setup();
+    const request = new Request(`${BASE}/${attempt.id}/check`, { ...JSON_POST, body: '{"answers":{}}' });
+    const untyped = handler as unknown as (request: Request, context?: GradingContext) => Promise<Response>;
+    await expectProblem(await untyped(request), 'not_found', 404);
+  });
+
+  it('ignores the query string and media type parameters', async () => {
     const { send, attempt } = await setup();
-    const response = await send(`${attempt.id}/check/?x=1`, {
+    const response = await send(`${attempt.id}/check?x=1`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json; charset=utf-8' },
+      headers: { 'content-type': 'Application/JSON; charset=utf-8' },
       body: '{"answers":{}}',
     });
     await expectJson(response);
@@ -216,15 +264,121 @@ describe('requests', () => {
     await expectJson(await post('check', body));
   });
 
-  it('a store failure: 500 internal_error without details', async () => {
+  it('a store failure: 500 internal_error without details; onError gets the error and the request', async () => {
+    const seen: [unknown, string][] = [];
     const broken: AttemptStore = {
       get: () => Promise.reject(new Error('database password is hunter2')),
       recordCheck: () => Promise.reject(new Error('nope')),
       recordSubmit: () => Promise.reject(new Error('nope')),
     };
-    const { post } = await setup(PRACTICE_POLICY, broken);
+    const { post, attempt } = await setup(PRACTICE_POLICY, {
+      store: () => broken,
+      onError: (error, request) => seen.push([error, request.url]),
+    });
     const response = await post('check', { answers: {} });
+    expect(await response.clone().text()).not.toContain('hunter2');
     await expectProblem(response, 'internal_error', 500);
+    expect(seen).toHaveLength(1);
+    const [error, url] = seen[0] ?? [];
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe('database password is hunter2');
+    expect(url).toBe(`${BASE}/${attempt.id}/check`);
+  });
+
+  it('a throwing onError does not change the answer', async () => {
+    const { post } = await setup(PRACTICE_POLICY, {
+      store: () => ({
+        get: () => Promise.reject(new Error('down')),
+        recordCheck: () => Promise.reject(new Error('down')),
+        recordSubmit: () => Promise.reject(new Error('down')),
+      }),
+      onError: () => {
+        throw new Error('the logger is down too');
+      },
+    });
+    await expectProblem(await post('submit', { answers: {} }), 'internal_error', 500);
+  });
+});
+
+describe('the attempt comes from the host, never from the URL', () => {
+  it('Given a student authorised for attempt A, When they POST A/x/B/submit, Then A is submitted and B is untouched', async () => {
+    const { attempt: mine, memory, handler } = await setup(TEST_POLICY);
+    const victim = await memory.create({ key: mine.key, policy: TEST_POLICY });
+    const url = `${BASE}/${mine.id}/x/${victim.id}/submit`;
+    const response = await handler(new Request(url, { ...JSON_POST, body: '{"answers":{}}' }), {
+      attemptId: mine.id,
+    });
+    await expectJson(response);
+    expect((await memory.get(mine.id))?.submitted).toBe(true);
+    expect((await memory.get(victim.id))?.submitted).toBe(false);
+  });
+
+  it('a URL naming another attempt still grades the one in the context', async () => {
+    const { attempt: mine, memory, send } = await setup({ ...PRACTICE_POLICY, maxChecks: 1 });
+    const other = await memory.create({ key: mine.key, policy: { ...PRACTICE_POLICY, maxChecks: 1 } });
+    await expectJson(await send(`${other.id}/check`, { ...JSON_POST, body: '{"answers":{}}' }, mine.id));
+    expect((await memory.get(mine.id))?.checksUsed).toBe(1);
+    expect((await memory.get(other.id))?.checksUsed).toBe(0);
+  });
+});
+
+describe('store records are checked and failures fail closed', () => {
+  const corrupt = (override: Record<string, unknown>) => (memory: AttemptStore) => ({
+    ...memory,
+    get: async (id: string) => {
+      const record = await memory.get(id);
+      return record === null ? null : ({ ...record, ...override } as AttemptRecord);
+    },
+  });
+
+  it.each([
+    ['a policy that is not a policy', { policy: { mode: 'practice', maxChecks: 'lots' } }],
+    ['a deadline that does not parse', { policy: { ...PRACTICE_POLICY, deadline: 'next Friday' } }],
+    ['no answer key', { key: {} }],
+    ['checksUsed that is not a count', { checksUsed: Number.NaN }],
+    ['a negative checksUsed', { checksUsed: -1 }],
+    ['submitted that is not a boolean', { submitted: 'no' }],
+    ['the record of another attempt', { id: 'someone-else' }],
+  ])('get returns %s: 500 internal_error, reported, nothing graded', async (_, override) => {
+    const errors: unknown[] = [];
+    const { post, memory, attempt } = await setup(
+      { ...PRACTICE_POLICY, maxChecks: 1 },
+      { store: corrupt(override), onError: (error) => errors.push(error) },
+    );
+    await expectProblem(await post('check', { answers: {} }), 'internal_error', 500);
+    await expectProblem(await post('submit', { answers: {} }), 'internal_error', 500);
+    expect(errors).toHaveLength(2);
+    expect(await memory.get(attempt.id)).toMatchObject({ checksUsed: 0, submitted: false });
+  });
+
+  it('recordCheck returns an inconsistent count: 500, no verdicts', async () => {
+    const { post } = await setup(
+      { ...PRACTICE_POLICY, maxChecks: 1 },
+      {
+        store: (memory) => ({
+          ...memory,
+          recordCheck: async (id: string) => {
+            const record = await memory.recordCheck(id);
+            return record === null ? null : { ...record, checksUsed: Number.NaN };
+          },
+        }),
+      },
+    );
+    await expectProblem(await post('check', { answers: {} }), 'internal_error', 500);
+  });
+
+  it('recordSubmit answers anything but true: the submit is refused (409)', async () => {
+    const { post } = await setup(TEST_POLICY, {
+      store: (memory) => ({ ...memory, recordSubmit: async () => 'yes' as unknown as boolean }),
+    });
+    await expectProblem(await post('submit', { answers: {} }), 'attempt_closed', 409);
+  });
+
+  it('a clock that is not a number closes an attempt with a deadline', async () => {
+    const policy = { ...PRACTICE_POLICY, deadline: new Date(NOW + 3_600_000).toISOString() };
+    const { post } = await setup(policy, { now: () => Number.NaN });
+    await expectProblem(await post('check', { answers: {} }), 'attempt_closed', 409);
+    await expectProblem(await post('submit', { answers: {} }), 'attempt_closed', 409);
   });
 });
 
@@ -393,11 +547,10 @@ describe('the same answers as localChecker, for every fixture, policy and gradin
       const handler = createGradingHandler({ engine, attempts, now: () => NOW });
       const post = (action: string, body: unknown) =>
         handler(
-          new Request(`${BASE}/${attempt.id}/${action}`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify(body),
-          }),
+          new Request(`${BASE}/${attempt.id}/${action}`, { ...JSON_POST, body: JSON.stringify(body) }),
+          {
+            attemptId: attempt.id,
+          },
         );
       const local: Checker = localChecker(engine, key, policy);
       const cases = await Promise.all(fixture.grading.map(resolveCase));

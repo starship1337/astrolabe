@@ -52,15 +52,22 @@ const grading = createGradingHandler({ engine, attempts });
 // Start an attempt for a student: practice or test policy, from @astrolabe/core.
 const attempt = await attempts.create({ key: version.key, policy: TEST_POLICY });
 
-// Hono / Workers / Deno / Bun: anything that speaks Request -> Response.
-app.post('/api/attempts/:id/*', (c) => grading(c.req.raw));
+// Hono / Workers / Deno / Bun: anything that speaks Request -> Response. Authorise first (does this student own
+// attempt :id?), then pass the attempt you authorised.
+app.post('/api/attempts/:id/:action', (c) => grading(c.req.raw, { attemptId: c.req.param('id') }));
 ```
 
-The handler reads the attempt id from the path segment before `/check` or `/submit`, refuses `check` under a test
-policy (`403 check_not_allowed`), counts practice checks against `maxChecks` (`403 checks_exhausted`), closes checks
-at the policy's deadline, accepts one submit (`409 attempt_closed` after it; a submit up to 30 seconds after the
-deadline still counts, because the player hands in when its countdown ends) and returns only what the policy reveals.
-It accepts `Content-Type: application/json` bodies of at most 256 KiB only, and every response is `no-store`.
+The host says which attempt a request is for: the handler takes the attempt id only from its second argument (ids
+match `[A-Za-z0-9_-]{1,128}`, others get `404`) and reads nothing but the action, the final path segment (`check` or
+`submit`; anything else is `404`), from the URL. So extra path segments cannot point it at another attempt than the
+one your middleware authorised.
+
+The handler refuses `check` under a test policy (`403 check_not_allowed`), counts practice checks against `maxChecks`
+(`403 checks_exhausted`), closes checks at the policy's deadline, accepts one submit (`409 attempt_closed` after it; a
+submit up to 30 seconds after the deadline still counts, because the player hands in when its countdown ends) and
+returns only what the policy reveals. It accepts `Content-Type: application/json` bodies of at most 256 KiB only, and
+every response is `no-store`. Store records that do not validate (policy, key, counters, the requested id) and store
+or grading failures end in a generic `500 internal_error`; pass `onError(error, request)` to log them.
 
 Plug your own storage in by implementing `AttemptStore` (an `AttemptRecord` is `{ id, key, policy, checksUsed,
 submitted, createdAt }`):

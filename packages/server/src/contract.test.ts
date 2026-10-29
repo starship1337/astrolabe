@@ -48,7 +48,8 @@ async function connect(key: AnswerKey, policy: AttemptPolicy) {
   const checker = httpChecker({
     endpoint: `https://school.test/api/attempts/${attempt.id}/`,
     async fetch(input, init) {
-      const response = await handler(new Request(input, init));
+      // The host resolves the endpoint to its attempt (after authorising the student) and passes it on.
+      const response = await handler(new Request(input, init), { attemptId: attempt.id });
       const sent = JSON.parse(String(init.body)) as { answers: Answers };
       const body = await response.clone().text();
       exchanges.push({ path: new URL(input).pathname, answers: sent.answers, status: response.status, body });

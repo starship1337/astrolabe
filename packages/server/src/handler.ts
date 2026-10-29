@@ -9,7 +9,9 @@ import {
   type CheckRequest,
   type Engine,
   type GradeResult,
+  isAnswerKey,
   isAnswers,
+  isAttemptPolicy,
   JSON_MEDIA_TYPE,
   MAX_REQUEST_BYTES,
   PROBLEM_MEDIA_TYPE,
@@ -19,17 +21,33 @@ import {
   ProtocolPath,
   type SubmitResponse,
 } from '@astrolabe/core';
-import type { AttemptStore } from './store.js';
+import type { AttemptRecord, AttemptStore } from './store.js';
 
 export interface GradingHandlerOptions {
   readonly engine: Engine;
   readonly attempts: AttemptStore;
   /** Clock in milliseconds, for deadlines and `submittedAt`. Default `Date.now`. */
   readonly now?: () => number;
+  /**
+   * Called with every internal failure (a store that throws or returns an inconsistent record, a grading error), for
+   * logging. The response stays a generic `500 internal_error` either way. Default: nothing.
+   */
+  readonly onError?: (error: unknown, request: Request) => void;
 }
 
-/** Handles `POST {endpoint}/check` and `POST {endpoint}/submit`; the attempt id is the path segment before them. */
-export type GradingHandler = (request: Request) => Promise<Response>;
+/** Which attempt a request is for, as the host resolved it after authorising the request. */
+export interface GradingContext {
+  readonly attemptId: string;
+}
+
+/**
+ * Handles `POST {endpoint}/check` and `POST {endpoint}/submit`. The host passes the attempt: the handler reads only the
+ * action (the final path segment) from the URL, so no part of the URL can point it at another attempt.
+ */
+export type GradingHandler = (request: Request, context: GradingContext) => Promise<Response>;
+
+/** Attempt ids the handler accepts; anything else is answered `404 not_found`. */
+export const ATTEMPT_ID_PATTERN: RegExp = /^[A-Za-z0-9_-]{1,128}$/;
 
 /**
  * A submit this late after the deadline still counts: the player hands in when its countdown ends, and that request
@@ -70,18 +88,24 @@ function problem(code: ProblemCodeValue, headers: Readonly<Record<string, string
 
 type Action = typeof ProtocolPath.check | typeof ProtocolPath.submit;
 
-/** `.../{attemptId}/check` or `.../{attemptId}/submit`; null for any other path. */
-function route(url: string): { readonly id: string; readonly action: Action } | null {
-  const segments = new URL(url).pathname.split('/').filter((s) => s !== '');
-  const action = segments.at(-1);
-  const raw = segments.at(-2);
-  if ((action !== ProtocolPath.check && action !== ProtocolPath.submit) || raw === undefined) return null;
-  try {
-    const id = decodeURIComponent(raw);
-    return id === '' ? null : { id, action };
-  } catch {
-    return null;
-  }
+/** The final path segment when it is an action; null otherwise (a trailing slash included). */
+function actionOf(url: string): Action | null {
+  const last = new URL(url).pathname.split('/').at(-1);
+  return last === ProtocolPath.check || last === ProtocolPath.submit ? last : null;
+}
+
+/** A store record the handler can trust: it is the requested attempt, with a valid key, policy and counters. */
+function isRecord(value: unknown, id: string): value is AttemptRecord {
+  if (typeof value !== 'object' || value === null) return false;
+  const r = value as Partial<AttemptRecord>;
+  return (
+    r.id === id &&
+    isAnswerKey(r.key) &&
+    isAttemptPolicy(r.policy) &&
+    Number.isInteger(r.checksUsed) &&
+    (r.checksUsed as number) >= 0 &&
+    typeof r.submitted === 'boolean'
+  );
 }
 
 class TooLarge extends Error {}
@@ -128,8 +152,9 @@ function passes(result: GradeResult, passMark: number): boolean {
   return result.max === 0 || Math.round((result.score / result.max) * 1e6) / 1e6 >= passMark;
 }
 
+/** From the deadline (plus `grace`) on. Fails closed: a deadline or clock that is not a number closes the attempt. */
 function pastDeadline(policy: AttemptPolicy, now: number, grace = 0): boolean {
-  return policy.deadline !== null && now > Date.parse(policy.deadline) + grace;
+  return policy.deadline !== null && !(now <= Date.parse(policy.deadline) + grace);
 }
 
 /**
@@ -140,8 +165,14 @@ export function createGradingHandler(options: GradingHandlerOptions): GradingHan
   const { engine, attempts } = options;
   const now = options.now ?? Date.now;
 
+  /** A store answer the handler can act on; anything inconsistent throws, which fails the request closed (500). */
+  function trusted(record: AttemptRecord | null, id: string, from: string): AttemptRecord | null {
+    if (record === null || isRecord(record, id)) return record;
+    throw new TypeError(`AttemptStore.${from} returned an invalid record for attempt ${id}`);
+  }
+
   async function check(id: string, request: CheckRequest): Promise<Response> {
-    const record = await attempts.get(id);
+    const record = trusted(await attempts.get(id), id, 'get');
     if (record === null) return problem(ProblemCode.notFound);
     const { policy, key } = record;
     if (policy.mode !== 'practice') return problem(ProblemCode.checkNotAllowed);
@@ -150,7 +181,7 @@ export function createGradingHandler(options: GradingHandlerOptions): GradingHan
     const max = policy.maxChecks;
     if (max !== null && record.checksUsed >= max) return problem(ProblemCode.checksExhausted);
     // Count first, then decide on the counted record: a parallel check cannot slip past maxChecks.
-    const counted = await attempts.recordCheck(id);
+    const counted = trusted(await attempts.recordCheck(id), id, 'recordCheck');
     if (counted === null) return problem(ProblemCode.notFound);
     if (counted.submitted) return problem(ProblemCode.attemptClosed);
     if (max !== null && counted.checksUsed > max) return problem(ProblemCode.checksExhausted);
@@ -163,7 +194,7 @@ export function createGradingHandler(options: GradingHandlerOptions): GradingHan
   }
 
   async function submit(id: string, answers: Answers): Promise<Response> {
-    const record = await attempts.get(id);
+    const record = trusted(await attempts.get(id), id, 'get');
     if (record === null) return problem(ProblemCode.notFound);
     const { policy, key } = record;
     if (record.submitted || policy.mode === 'review' || pastDeadline(policy, now(), DEADLINE_GRACE_MS)) {
@@ -177,14 +208,20 @@ export function createGradingHandler(options: GradingHandlerOptions): GradingHan
       passed: revealed && policy.passMark !== null ? passes(result, policy.passMark) : null,
       submittedAt: new Date(now()).toISOString(),
     };
-    if (!(await attempts.recordSubmit(id, { answers, response }))) return problem(ProblemCode.attemptClosed);
+    // Only an explicit `true` closes the attempt for this request: anything else is treated as "already submitted".
+    if ((await attempts.recordSubmit(id, { answers, response })) !== true)
+      return problem(ProblemCode.attemptClosed);
     return json(response);
   }
 
-  async function handle(request: Request): Promise<Response> {
+  async function handle(request: Request, context: GradingContext | undefined): Promise<Response> {
     if (request.method !== 'POST') return problem(ProblemCode.methodNotAllowed, { allow: 'POST' });
-    const target = route(request.url);
-    if (target === null) return problem(ProblemCode.notFound);
+    const action = actionOf(request.url);
+    // JavaScript callers may leave the context out: no attempt, nothing to grade.
+    const id = context?.attemptId;
+    if (action === null || typeof id !== 'string' || !ATTEMPT_ID_PATTERN.test(id)) {
+      return problem(ProblemCode.notFound);
+    }
     // JSON only: other media types are not protocol requests, and requiring this one makes cross-site form posts
     // (which cannot set it without a CORS preflight) fail before they touch an attempt.
     const type = (request.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase();
@@ -195,17 +232,20 @@ export function createGradingHandler(options: GradingHandlerOptions): GradingHan
     } catch (error) {
       return problem(error instanceof TooLarge ? ProblemCode.payloadTooLarge : ProblemCode.invalidRequest);
     }
-    const parsed = parseRequest(target.action, body);
+    const parsed = parseRequest(action, body);
     if (parsed === null) return problem(ProblemCode.invalidRequest);
-    return target.action === ProtocolPath.check
-      ? check(target.id, parsed)
-      : submit(target.id, parsed.answers);
+    return action === ProtocolPath.check ? check(id, parsed) : submit(id, parsed.answers);
   }
 
-  return async (request) => {
+  return async (request, context) => {
     try {
-      return await handle(request);
-    } catch {
+      return await handle(request, context);
+    } catch (error) {
+      try {
+        options.onError?.(error, request);
+      } catch {
+        // A failing logger must not change the answer.
+      }
       // Storage or grading failed: say so without details (they may describe the key or the database).
       return problem(ProblemCode.internal);
     }
