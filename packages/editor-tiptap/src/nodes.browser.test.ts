@@ -334,6 +334,25 @@ describe('copying, cutting and pasting components', () => {
     expect(issuesOf(source)).toEqual([]);
   });
 
+  it('gives a pasted page and its components fresh ids, and the second half of the page it splits too', async () => {
+    const { editor, adapter } = open();
+    adapter.setSource(
+      '<astl-doc lang="en"><astl-page id="p1" label="One"><p>A <astl-gap id="g1" answer="cat"></astl-gap>.</p></astl-page>' +
+        '<astl-page id="p2" label="Two"><p>Two.</p></astl-page></astl-doc>',
+    );
+    select(editor, 'p1');
+    await userEvent.copy();
+    cursorAfter(editor, 'Two');
+    await userEvent.paste();
+    const source = adapter.getSource();
+    expect(source).toContain(
+      '<astl-page id="p2" label="Two"><p>Two</p></astl-page>' +
+        '<astl-page id="page-1" label="One"><p>A <astl-gap id="gap-1" answer="cat"></astl-gap>.</p></astl-page>' +
+        '<astl-page id="page-2" label="Two"><p>.</p></astl-page>',
+    );
+    expect(issuesOf(source)).toEqual([]);
+  });
+
   it('gives a dropped copy (HTML from another page) a fresh id too', () => {
     const { editor, adapter } = open();
     adapter.setSource(DOC);

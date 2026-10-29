@@ -428,7 +428,8 @@ function idsIn(doc: PMNode): Set<string> {
  * A pasted or dropped page or component whose id another page or component has gets a fresh one, made as the insert
  * menu makes them: `<idPrefix>-<n>` with the smallest n no id of the document uses. Pages and components share one id
  * namespace; the ids inside a component (option ids) are local to it, so a copy keeps them. A move (cut and paste, a
- * drag) keeps its id: the original is gone when it lands.
+ * drag) keeps its id: the original is gone when it lands. A page that a pasted page splits keeps its id in its first
+ * half.
  */
 function pastedIdsExtension(authoring: Authoring, manifests: readonly ComponentManifest[]): Extension {
   const tags = new Map(manifests.map((m) => [nodeName(m.tag), m.tag]));
@@ -443,7 +444,8 @@ function pastedIdsExtension(authoring: Authoring, manifests: readonly ComponentM
     state.doc.descendants((node, pos) => {
       const page = node.type.name === 'astlPage';
       if (!page && !tags.has(node.type.name)) return true;
-      const pasted = ranges.some(([from, to]) => pos >= from && pos + node.nodeSize <= to);
+      // Starting in a pasted range: pasted, or the second half of a page the paste split (it has the page's id).
+      const pasted = ranges.some(([from, to]) => pos >= from && pos < to);
       owners.push({ node, pos, pasted });
       // Components do not nest: only a page holds more of them.
       return page;
