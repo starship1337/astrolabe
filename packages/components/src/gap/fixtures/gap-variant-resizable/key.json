@@ -1,0 +1,106 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "9fd04acf965300406da41236b244b067c67a75bc674154ca2d208939c7652cc1",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kjsn6glgfnc44vrvf": {
+      "kind": "text",
+      "group": "kjsn6glgfnc44vrvf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["keeps the doctor away"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kvvtyaflrco5elczj": {
+      "kind": "text",
+      "group": "kvvtyaflrco5elczj",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["before they hatch", "before they are hatched"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kqqgkp2tjero47hmm": {
+      "kind": "text",
+      "group": "kqqgkp2tjero47hmm",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["late"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "klkkn5e44frh7i2nk": {
+      "kind": "text",
+      "group": "klkkn5e44frh7i2nk",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["The quick brown fox jumps over the lazy dog"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "sensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kjsn6glgfnc44vrvf",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kjsn6glgfnc44vrvf"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kvvtyaflrco5elczj",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kvvtyaflrco5elczj"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kqqgkp2tjero47hmm",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kqqgkp2tjero47hmm"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "klkkn5e44frh7i2nk",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["klkkn5e44frh7i2nk"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

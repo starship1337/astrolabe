@@ -20,6 +20,7 @@ import {
   type Severity,
 } from '@astrolabe/core';
 import { createEngine, type RefResolver, refResolver } from '@astrolabe/engine';
+import { builtInStyleTemplates } from '../../../tokens/src/index.js';
 import { builtInDefinitions } from '../definitions.js';
 
 /** Secret and salt the goldens are compiled with. */
@@ -137,9 +138,13 @@ export function fixtureUrl(fixture: Fixture): URL {
 
 let engine: Engine | undefined;
 
-/** An engine with the built-in components and the conformance secret. */
+/** An engine with the built-in components and style templates and the conformance secret. */
 export function conformanceEngine(): Engine {
-  engine ??= createEngine({ components: builtInDefinitions, secret: CONFORMANCE_SECRET });
+  engine ??= createEngine({
+    components: builtInDefinitions,
+    secret: CONFORMANCE_SECRET,
+    styleTemplates: builtInStyleTemplates,
+  });
   return engine;
 }
 

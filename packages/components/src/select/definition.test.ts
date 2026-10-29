@@ -239,7 +239,7 @@ describe('one child tag, two parents: <astl-option> in <astl-choice> and <astl-s
 });
 
 describe('select editor descriptor', () => {
-  it('inserts a valid select with three options, the first correct, and offers the variant first', async () => {
+  it('inserts a valid select with three options, the first correct, and offers the variant after its fields', async () => {
     const kit = createAuthoring({ engine, descriptors: builtInEditors, locale: 'pl' });
     const html = kit.instantiate('astl-select', '<astl-doc lang="pl"><p>x</p></astl-doc>');
     expect(html).toBe(
@@ -248,10 +248,10 @@ describe('select editor descriptor', () => {
     );
     expect(engine.validate(`<astl-doc lang="pl"><p>Wydra to ${html}.</p></astl-doc>`).issues).toEqual([]);
     expect(kit.inspect(html)?.fields.map((f) => [f.kind === 'attribute' ? f.name : f.tag, f.label])).toEqual([
-      ['variant', 'Wariant'],
       ['astl-option', 'Poprawna odpowiedź'],
       ['shuffle', 'Mieszaj kolejność odpowiedzi'],
       ['points', 'Punkty'],
+      ['variant', 'Wariant'],
     ]);
   });
 });

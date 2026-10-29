@@ -4,16 +4,22 @@
  */
 import { createAuthoring, createTextareaAdapter, defineAuthoringElements } from '@astrolabe/editor';
 import { createEngine } from '@astrolabe/engine';
+import { builtInStyleTemplates as styleTemplates } from '@astrolabe/tokens';
 import { componentDefinitions, componentEditors, componentElements } from './components.js';
 import { followSiteTheme } from './theme.js';
 
 // The preview compiles in the browser, so this is not a secret: it only keeps preview ids apart from published ones.
-const engine = createEngine({ components: componentDefinitions, secret: 'editor-preview-only-key' });
+const engine = createEngine({
+  components: componentDefinitions,
+  secret: 'editor-preview-only-key',
+  styleTemplates,
+});
 const authoring = createAuthoring({
   engine,
   descriptors: componentEditors,
   elements: componentElements,
   locale: 'en',
+  styleTemplates,
 });
 
 defineAuthoringElements();

@@ -14,17 +14,19 @@ import {
   fixtures,
   resolveCase,
 } from '../../components/src/testing/fixtures.js';
+import { builtInStyleTemplates } from '../../tokens/src/index.js';
 import { createAuthoring } from './authoring.js';
 import type { InspectorChange } from './edit.js';
-import { type InspectorFieldModel, inspectorFields } from './inspect.js';
+import { deriveFields, type InspectorFieldModel } from './inspect.js';
 import { applyEdits, scanElements, scanRanges, usedIds } from './scan.js';
 
 const engine = conformanceEngine();
 // Pinned to the fixture salt, so previews equal the goldens and grading refs resolve (the kit's own salt is random).
 const pinned: Engine = { ...engine, compile: (source) => engine.compile(source, { salt: CONFORMANCE_SALT }) };
 const descriptors = builtInEditors;
-const pl = createAuthoring({ engine: pinned, descriptors, locale: 'pl' });
-const en = createAuthoring({ engine: pinned, descriptors, locale: 'en' });
+const styleTemplates = builtInStyleTemplates;
+const pl = createAuthoring({ engine: pinned, descriptors, locale: 'pl', styleTemplates });
+const en = createAuthoring({ engine: pinned, descriptors, locale: 'en', styleTemplates });
 const registered = new Set(engine.manifests.map((m) => m.tag));
 
 function parsedComponents(nodes: readonly Node[], out: ElementNode[] = []): ElementNode[] {
@@ -128,7 +130,16 @@ describe.each(fixtures)('$id', (fixture) => {
       expect(model?.id).toBe(scanned.id);
       const manifest = descriptor?.manifest;
       if (manifest === undefined) throw new Error(`${scanned.tag} has no descriptor`);
-      expect(model?.fields.length).toBe(inspectorFields(manifest, descriptor).length);
+      // The descriptor's fields, then the variant (types with variants, unless the descriptor lists it: one variant
+      // field either way) and the look (templates are offered).
+      const key = (f: { kind: string; name?: string; tag?: string }) =>
+        f.kind === 'attribute' ? f.name : f.tag;
+      const listed = (descriptor?.fields ?? []).map(key);
+      expect(model?.fields.map(key)).toEqual([
+        ...listed,
+        ...(manifest.variants !== null && !listed.includes('variant') ? ['variant'] : []),
+        'style-template',
+      ]);
       for (const field of model?.fields ?? []) {
         const at = `${fixture.id} ${scanned.id} ${field.kind === 'attribute' ? field.name : field.tag}`;
         const kids = (tag: string) => el.children.filter((c): c is ElementNode => isElement(c, tag));
@@ -146,7 +157,7 @@ describe.each(fixtures)('$id', (fixture) => {
           ).toEqual(kids(field.tag).map((c) => c.attrs[field.attribute] ?? ''));
           // Enum source: every child offers the attribute's values, as radios. Child source: every child can pick any
           // option child by its id in a select, and shows what its source says.
-          const spec = inspectorFields(manifest, descriptor).find(
+          const spec = (descriptor?.fields ?? deriveFields(manifest)).find(
             (f) => f.kind === 'child-choice' && f.tag === field.tag && f.attribute === field.attribute,
           );
           const source = spec?.kind === 'child-choice' ? spec.options : undefined;

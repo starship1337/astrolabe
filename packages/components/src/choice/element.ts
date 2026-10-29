@@ -31,7 +31,7 @@ import { choiceMessages } from './messages.js';
 /**
  * `<astl-choice>`: native radios (single) or checkboxes (`multiple`) in one shadow root, so the browser provides
  * the keyboard behaviour. The light-DOM `<astl-prompt>` and `<astl-option>` children are slotted manually and
- * never moved or changed.
+ * never moved or changed. Variants (`list`, `cards`) change the layout only, in CSS.
  * Slots: single = the element id (answer: the picked option id); multiple = one flag per option id (`'true'`).
  */
 export class ChoiceElement extends AstlElement {
@@ -103,6 +103,33 @@ export class ChoiceElement extends AstlElement {
         overflow: clip;
       }
       /*
+       * Cards: the same options as a grid of cards, as many columns as fit, equal heights per row. Same controls,
+       * keyboard and verdict cues as the list. Tall tiles only where two or more fit side by side: in one column
+       * (a phone) they keep the list's height, so a question does not grow to several screens.
+       */
+      :host([variant='cards']) .options {
+        container-type: inline-size;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+        gap: var(--astl-space-3);
+      }
+      :host([variant='cards']) .option {
+        grid-template-rows: 1fr auto;
+        border-radius: var(--astl-radius-l);
+      }
+      :host([variant='cards']) label {
+        align-self: stretch;
+        padding-block: var(--astl-space-3);
+      }
+      :host([variant='cards']) .option > .astl-verdict {
+        margin-block-start: var(--astl-space-3);
+      }
+      @container (inline-size >= 26.75rem) {
+        :host([variant='cards']) label {
+          min-block-size: calc(2 * var(--astl-target-min));
+        }
+      }
+      /*
        * Selected: the theme's fill; in hc also a bar at the inline start and bold text (selected-* tokens), so
        * selection shows without the control mark and without colour, and never looks like a verdict border.
        */
@@ -155,7 +182,8 @@ export class ChoiceElement extends AstlElement {
         margin: 0;
         margin-block-start: calc((1lh - 1.25rem) / 2);
         border: var(--astl-outline-width) solid var(--astl-outline);
-        border-radius: var(--astl-radius-s);
+        /* Capped: however round a theme or template makes corners, a checkbox never turns into a radio's circle. */
+        border-radius: min(var(--astl-radius-s), 0.375rem);
         background: var(--astl-surface);
         color: var(--astl-on-accent);
         font: inherit;

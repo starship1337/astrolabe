@@ -1,7 +1,12 @@
-import { allAttributes, checkCatalog, compareCatalogs, type MessageCatalog } from '@astrolabe/core';
+import {
+  allAttributes,
+  checkCatalog,
+  compareCatalogs,
+  type InspectorField,
+  type MessageCatalog,
+} from '@astrolabe/core';
 import { describe, expect, it } from 'vitest';
 import { builtInEditors } from '../../components/src/editors.js';
-import { inspectorFields } from './inspect.js';
 import { editorMessages } from './messages.js';
 
 const DASH = String.fromCodePoint(0x2014);
@@ -32,11 +37,14 @@ describe.each(builtInEditors)('descriptor $manifest.tag', (descriptor) => {
     const keys = new Set([descriptor.label, descriptor.description]);
     for (const [, key] of descriptor.template.matchAll(/\{\{t:([^}]+)\}\}/g)) keys.add(key ?? '');
     const specs = allAttributes(descriptor.manifest);
-    // The descriptor's own fields plus what the kit adds (the variant picker).
-    for (const field of inspectorFields(descriptor.manifest, {
-      ...descriptor,
-      fields: descriptor.fields ?? [],
-    })) {
+    // The descriptor's own fields plus the variant the kit adds after them (types with variants): its values must be
+    // labelled too, so the label and every `editor.value.variant.<value>` count as used.
+    const fields: InspectorField[] = [...(descriptor.fields ?? [])];
+    const listed = fields.some((f) => f.kind === 'attribute' && f.name === 'variant');
+    if (descriptor.manifest.variants !== null && !listed) {
+      fields.push({ kind: 'attribute', name: 'variant', label: 'editor.variant' });
+    }
+    for (const field of fields) {
       keys.add(field.label);
       if (field.help !== undefined) keys.add(field.help);
       if (field.kind === 'child-choice') {

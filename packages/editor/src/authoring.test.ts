@@ -1,4 +1,4 @@
-import { type Issue, isOpaqueId } from '@astrolabe/core';
+import { type Issue, isOpaqueId, type StyleTemplate } from '@astrolabe/core';
 import { createEngine, leakProbe, refResolver } from '@astrolabe/engine';
 import { describe, expect, it } from 'vitest';
 import { categoriseDefinition } from '../../components/src/categorise/definition.js';
@@ -151,6 +151,7 @@ describe('inspect', () => {
       'Tolerancja (±)',
       'Szerokość w znakach',
       'Punkty',
+      'Pole',
     ]);
     expect(field(model, 'answer')).toMatchObject({
       control: 'text',
@@ -249,6 +250,7 @@ describe('inspect', () => {
       'astl-alt',
       'scoring',
       'points',
+      'variant',
     ]);
     // Labels come from `editor.<name>` keys, else the raw name.
     expect(gap?.fields.map((f) => f.label)).toContain('Odpowiedź');
@@ -259,7 +261,7 @@ describe('inspect', () => {
     });
   });
 
-  it('adds the variant picker first for a manifest with variants, once', () => {
+  it('adds the variant picker after the fields for a manifest with variants, once', () => {
     const manifest = { ...gapDefinition.manifest, variants: { default: 'box', values: ['box', 'line'] } };
     const catalog = {
       namespace: manifest.messages,
@@ -287,8 +289,8 @@ describe('inspect', () => {
       model?.fields.map((f) => (f.kind === 'attribute' ? f.name : f.tag));
     const listed = kit(gapEditor.fields);
     expect(names(listed.inspect('<astl-gap id="g" answer="x"></astl-gap>'))).toEqual([
-      'variant',
       ...(gapEditor.fields ?? []).map((f) => (f.kind === 'attribute' ? f.name : f.tag)),
+      'variant',
     ]);
     expect(field(listed.inspect('<astl-gap id="g" answer="x"></astl-gap>'), 'variant')).toMatchObject({
       control: 'select',
@@ -302,13 +304,13 @@ describe('inspect', () => {
     expect(
       field(listed.inspect('<astl-gap id="g" answer="x" variant="line"></astl-gap>'), 'variant'),
     ).toMatchObject({ value: 'line' });
-    // Derived fields get it too; a descriptor that lists it keeps its own place and label.
-    expect(names(kit(undefined).inspect('<astl-gap id="g" answer="x"></astl-gap>'))?.[0]).toBe('variant');
+    // Derived fields get it too; a descriptor that lists it keeps its own place, and there is only that one.
+    expect(names(kit(undefined).inspect('<astl-gap id="g" answer="x"></astl-gap>'))?.at(-1)).toBe('variant');
     const own = kit([
-      { kind: 'attribute', name: 'answer', label: 'editor.answer' },
       { kind: 'attribute', name: 'variant', label: 'editor.variant' },
+      { kind: 'attribute', name: 'answer', label: 'editor.answer' },
     ]);
-    expect(names(own.inspect('<astl-gap id="g" answer="x"></astl-gap>'))).toEqual(['answer', 'variant']);
+    expect(names(own.inspect('<astl-gap id="g" answer="x"></astl-gap>'))).toEqual(['variant', 'answer']);
   });
 
   it('returns null for unknown elements and non-elements', () => {
@@ -680,5 +682,111 @@ describe('preview', () => {
     const result = await pl.preview(DOC.replace('answer="ssak"', 'answer=""'));
     expect(result.ok).toBe(false);
     expect(result.issues.map((i) => i.code)).toEqual(['GAP_ANSWER_MISSING']);
+  });
+});
+
+describe('variant and style templates', () => {
+  const template = (name: string, extra: Partial<StyleTemplate> = {}): StyleTemplate => ({
+    name,
+    version: 1,
+    scopes: ['document', 'component'],
+    messages: `x.style.${name}`,
+    catalogs: [
+      {
+        namespace: `x.style.${name}`,
+        locale: 'pl',
+        messages: { label: `${name} po polsku`, description: '.' },
+      },
+    ],
+    ...extra,
+  });
+  const styleTemplates = [
+    template('paper'),
+    template('page-only', { scopes: ['document'] }),
+    template('choices-only', { scopes: ['component'], components: ['astl-choice'] }),
+    template('unlabelled', { catalogs: [] }),
+  ];
+  const styled = authoring('pl', { styleTemplates });
+  const options = (f: InspectorFieldModel) =>
+    f.kind === 'attribute' && f.control === 'select' ? f.options.map((o) => [o.value, o.label]) : [];
+
+  it('offers the variant after the descriptor fields, labelled from the manifest', () => {
+    const model = pl.inspect('<astl-gap id="g" answer="kot" variant="resizable"></astl-gap>');
+    expect(model?.fields.at(-1)).toMatchObject({
+      kind: 'attribute',
+      name: 'variant',
+      label: 'Pole',
+      value: 'resizable',
+    });
+    expect(options(field(model, 'variant'))).toEqual([
+      ['inline', 'Na słowo, rośnie do 40 znaków'],
+      ['resizable', 'Rośnie z odpowiedzią do całej linii'],
+    ]);
+    expect(field(en.inspect(CHOICE), 'variant')).toMatchObject({ label: 'Layout', value: 'list' });
+    // An unknown value stays visible; the kit labels the field of a type without its own label.
+    const unknown = pl.inspect('<astl-choice id="q" variant="grid"></astl-choice>');
+    expect(options(field(unknown, 'variant'))).toContainEqual(['grid', 'grid']);
+    const bare = authoring('pl', { descriptors: [{ ...gapEditor, messages: [] }, choiceEditor] });
+    expect(field(bare.inspect(GAP), 'variant').label).toBe('Wariant');
+  });
+
+  it('offers the look with the templates allowed for the tag, labelled from their catalogs', () => {
+    expect(options(field(styled.inspect(GAP), 'style-template'))).toEqual([
+      ['', 'Jak całe ćwiczenie'],
+      ['paper', 'paper po polsku'],
+      ['unlabelled', 'unlabelled'],
+    ]);
+    expect(options(field(styled.inspect(CHOICE), 'style-template')).map(([value]) => value)).toEqual([
+      '',
+      'paper',
+      'choices-only',
+      'unlabelled',
+    ]);
+    const written = styled.inspect('<astl-gap id="g" answer="a" style-template="sparkly"></astl-gap>');
+    expect(field(written, 'style-template')).toMatchObject({ value: 'sparkly', label: 'Wygląd' });
+    expect(options(field(written, 'style-template'))).toContainEqual(['sparkly', 'sparkly']);
+    // Without templates there is nothing to offer, unless one is written (so it can be removed).
+    expect(pl.inspect(GAP)?.fields.some((f) => f.kind === 'attribute' && f.name === 'style-template')).toBe(
+      false,
+    );
+    const kept = pl.inspect('<astl-gap id="g" answer="a" style-template="paper"></astl-gap>');
+    expect(field(kept, 'style-template')).toMatchObject({ value: 'paper' });
+  });
+
+  it("writes and removes a component's variant and look in its start tag only", () => {
+    const set = (html: string, name: string, value: string | null) =>
+      styled.update(html, { kind: 'attribute', name, value });
+    const carded = set(set(CHOICE, 'variant', 'cards'), 'style-template', 'paper');
+    expect(carded).toBe(CHOICE.replace('multiple>', 'multiple variant="cards" style-template="paper">'));
+    expect(field(styled.inspect(carded), 'style-template')).toMatchObject({ value: 'paper' });
+    expect(set(set(carded, 'variant', null), 'style-template', null)).toBe(CHOICE);
+  });
+
+  it("offers the document's look when templates exist, and edits only the <astl-doc> start tag", () => {
+    expect(pl.inspectDocument(DOC)).toBeNull();
+    expect(styled.inspectDocument('<p>no document</p>')).toBeNull();
+    const model = styled.inspectDocument(DOC);
+    expect(model).toMatchObject({ tag: 'astl-doc', id: null, label: 'Ćwiczenie' });
+    expect(field(model, 'style-template')).toMatchObject({ label: 'Wygląd całego ćwiczenia', value: '' });
+    expect(options(field(model, 'style-template'))).toEqual([
+      ['', 'Domyślny wygląd'],
+      ['paper', 'paper po polsku'],
+      ['page-only', 'page-only po polsku'],
+      ['unlabelled', 'unlabelled'],
+    ]);
+    const changed = styled.update(DOC, { kind: 'attribute', name: 'style-template', value: 'page-only' });
+    expect(changed).toBe(
+      DOC.replace('<astl-doc lang="pl">', '<astl-doc lang="pl" style-template="page-only">'),
+    );
+    expect(field(styled.inspectDocument(changed), 'style-template')).toMatchObject({ value: 'page-only' });
+    expect(styled.update(changed, { kind: 'attribute', name: 'style-template', value: null })).toBe(DOC);
+    // A written value without templates still shows, so it can be removed.
+    expect(field(pl.inspectDocument(changed), 'style-template')).toMatchObject({ value: 'page-only' });
+  });
+
+  it('keeps the templates for the preview and translates their labels', () => {
+    expect(styled.styleTemplates).toBe(styleTemplates);
+    expect(styled.t('x.style.paper', 'label')).toBe('paper po polsku');
+    expect(pl.styleTemplates).toEqual([]);
   });
 });

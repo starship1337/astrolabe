@@ -1,0 +1,56 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "capital": "empty"
+      }
+    }
+  },
+  {
+    "name": "correct",
+    "answers": {
+      "capital": "@capital/rome"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "capital": "correct"
+      }
+    }
+  },
+  {
+    "name": "wrong",
+    "answers": {
+      "capital": "@capital/milan"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "capital": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "capital": ["@capital/rome"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "capital": "empty"
+      }
+    }
+  }
+]

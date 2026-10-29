@@ -2,6 +2,7 @@
 // widths, one PNG per figure, plus one contact sheet per fixture and width (themes as rows, states as columns).
 //
 //   node shoot.mjs [--out <dir>] [--widths 1280,390] [--themes light,dark,hc] [--locale pl] [--fixture <name>]
+//                  [--template <name>]   (a built-in style template as every player's default)
 //
 // Starts its own Vite server on a free port. Output: <out>/<width>/<theme>/<fixture>--<state>[--page-<n>].png and
 // <out>/sheets/<width>--<fixture>.png.
@@ -20,6 +21,7 @@ const { values } = parseArgs({
     themes: { type: 'string', default: 'light,dark,hc' },
     locale: { type: 'string', default: 'en' },
     fixture: { type: 'string', default: '' },
+    template: { type: 'string', default: '' },
   },
 });
 const out = resolve(values.out);
@@ -53,6 +55,7 @@ try {
       });
       const query = new URLSearchParams({ theme, width: String(width), locale: values.locale });
       if (values.fixture) query.set('fixture', values.fixture);
+      if (values.template) query.set('template', values.template);
       await page.goto(`${base}?${query}`);
       await page.waitForFunction(() => document.body.dataset.ready === 'true', null, { timeout: 120_000 });
       if (errors.length > 0) throw new Error(`gallery errors (${width}px, ${theme}):\n${errors.join('\n')}`);

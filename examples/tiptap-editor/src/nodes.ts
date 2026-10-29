@@ -221,10 +221,16 @@ export function pageNode(placeholder: string): Node {
   });
 }
 
-/** The document: pages, or loose blocks (one implicit page). `lang` is the content language of `<astl-doc>`. */
+/**
+ * The document: pages, or loose blocks (one implicit page). `lang` is the content language of `<astl-doc>`,
+ * `styleTemplate` its `style-template` (the look of the whole exercise, set in the inspector), or null.
+ */
 export const docNode: Node = Node.create({
   name: 'doc',
   topNode: true,
   content: '(astlPage+ | block+)',
-  addAttributes: () => ({ lang: { default: 'en', rendered: false } }),
+  addAttributes: () => ({
+    lang: { default: 'en', rendered: false },
+    styleTemplate: { default: null, rendered: false },
+  }),
 });

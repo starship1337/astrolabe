@@ -5,7 +5,7 @@ import { allAttributes, type ComponentManifest } from './manifest.js';
 import { isAttemptPolicy, PRACTICE_POLICY, TEST_POLICY } from './policy.js';
 import { groupMax } from './scoring.js';
 import { isSnapshot } from './snapshot.js';
-import { STYLE_TEMPLATE_NAME } from './style.js';
+import { isStyleTemplate, STYLE_TEMPLATE_NAME } from './style.js';
 
 describe('id grammar', () => {
   it('accepts author ids and rejects the rest', () => {
@@ -124,6 +124,37 @@ describe('manifest helpers', () => {
     }
     for (const name of ['', 'Notebook', '2x', '-a', 'a-', 'a--b', 'a_b', 'a b', 'a'.repeat(41)]) {
       expect(STYLE_TEMPLATE_NAME.test(name), name).toBe(false);
+    }
+  });
+
+  it('recognises the shape of a style template, for hosts without type checking', () => {
+    const template = {
+      name: 'paper',
+      version: 1,
+      scopes: ['document', 'component'],
+      components: ['x-pick'],
+      messages: 'x.style.paper',
+      tokens: { 'radius-m': '3px' },
+      light: { accent: '#123456' },
+      parts: { 'x-pick': { item: { 'box-shadow': 'none' } } },
+    };
+    expect(isStyleTemplate(template)).toBe(true);
+    expect(isStyleTemplate({ ...template, components: undefined, parts: undefined })).toBe(true);
+    for (const broken of [
+      null,
+      { ...template, name: 'Paper' },
+      { ...template, version: 0 },
+      { ...template, scopes: undefined },
+      { ...template, scopes: [] },
+      { ...template, scopes: ['page'] },
+      { ...template, scopes: ['document', 'document'] },
+      { ...template, components: 'x-pick' },
+      { ...template, messages: undefined },
+      { ...template, tokens: { accent: 7 } },
+      { ...template, dark: ['#000000'] },
+      { ...template, parts: { 'x-pick': { item: { gap: 1 } } } },
+    ]) {
+      expect(isStyleTemplate(broken), JSON.stringify(broken)).toBe(false);
     }
   });
 

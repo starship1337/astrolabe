@@ -89,7 +89,15 @@ export function createTextareaAdapter(textarea: HTMLTextAreaElement): TextareaAd
   return {
     getSource: () => textarea.value,
     setSource(source) {
-      textarea.value = source;
+      // Only the span that differs is replaced, so a change at one place (the document's start tag, from the
+      // inspector) leaves the caret where it was in the text around it.
+      const old = textarea.value;
+      const shorter = Math.min(old.length, source.length);
+      let start = 0;
+      while (start < shorter && old[start] === source[start]) start++;
+      let end = 0;
+      while (end < shorter - start && old[old.length - 1 - end] === source[source.length - 1 - end]) end++;
+      textarea.setRangeText(source.slice(start, source.length - end), start, old.length - end, 'preserve');
       emitChange();
     },
     insert(html) {

@@ -60,6 +60,17 @@ describe('createTextareaAdapter', () => {
     expect(seen.changes).toBe(1);
   });
 
+  it('keeps the caret in place when a new source changes one spot, such as the document start tag', () => {
+    const caret = SOURCE.indexOf('ssaki');
+    textarea.setSelectionRange(caret, caret);
+    const looked = SOURCE.replace('<astl-doc lang="pl">', '<astl-doc lang="pl" style-template="calm">');
+    adapter.setSource(looked);
+    expect(textarea.value).toBe(looked);
+    expect(textarea.selectionStart).toBe(looked.indexOf('ssaki'));
+    adapter.setSource(SOURCE);
+    expect(textarea.selectionStart).toBe(caret);
+  });
+
   it('gets components by id, not pages or unknown ids', () => {
     expect(adapter.getElement('g1')).toBe(
       '<astl-gap id="g1" answer="ssak"><astl-alt>ssaki</astl-alt></astl-gap>',

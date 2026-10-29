@@ -1,0 +1,7 @@
+[
+  {
+    "code": "STYLE_TEMPLATE_UNKNOWN",
+    "severity": "warning",
+    "path": "astl-doc > p[2] > astl-gap#green"
+  }
+]

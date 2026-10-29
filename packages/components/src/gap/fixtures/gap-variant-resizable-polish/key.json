@@ -1,0 +1,75 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "177c5f64465d8cc39b5c32c6dc78d4aeee0a7731b20a7fbc0865a675dcd331a4",
+  "pages": ["klegy63237m3wdlqj", "kt4subsr2tn2izlh3"],
+  "slots": {
+    "kfwu7gftjrvkuswan": {
+      "kind": "text",
+      "group": "kfwu7gftjrvkuswan",
+      "page": "klegy63237m3wdlqj",
+      "key": {
+        "accept": ["temu Pan Bóg daje"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "fold",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kissmd4cinizent2j": {
+      "kind": "text",
+      "group": "kissmd4cinizent2j",
+      "page": "klegy63237m3wdlqj",
+      "key": {
+        "accept": ["tam nie ma co jeść"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kn5tnsl43fmjkchzm": {
+      "kind": "number",
+      "group": "kn5tnsl43fmjkchzm",
+      "page": "kt4subsr2tn2izlh3",
+      "key": {
+        "values": [3.14],
+        "tolerance": 0,
+        "lang": "pl"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kfwu7gftjrvkuswan",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kfwu7gftjrvkuswan"],
+      "page": "klegy63237m3wdlqj"
+    },
+    {
+      "id": "kissmd4cinizent2j",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kissmd4cinizent2j"],
+      "page": "klegy63237m3wdlqj"
+    },
+    {
+      "id": "kn5tnsl43fmjkchzm",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kn5tnsl43fmjkchzm"],
+      "page": "kt4subsr2tn2izlh3"
+    }
+  ]
+}

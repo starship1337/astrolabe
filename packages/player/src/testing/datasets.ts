@@ -106,6 +106,8 @@ export interface GapSpec {
   readonly solution?: string;
   readonly type?: 'text' | 'number';
   readonly size?: number;
+  /** A presentation variant (`resizable`); default none. */
+  readonly variant?: string;
 }
 
 /** A dataset of gaps: each `{{gap}}` in `markup` becomes the next gap of `gaps`. */
@@ -144,8 +146,9 @@ export function gapDataset(
       editKeys: 'x',
     });
     const type = spec.type === 'number' ? ' type="number"' : '';
+    const variant = spec.variant === undefined ? '' : ` variant="${spec.variant}"`;
     const size = spec.size === undefined ? '' : ` size="${spec.size}"`;
-    return `<astl-gap id="${id}" v="1"${type}${size}></astl-gap>`;
+    return `<astl-gap id="${id}" v="1"${type}${variant}${size}></astl-gap>`;
   });
   if (index !== options.gaps.length)
     throw new Error(`${name}: ${options.gaps.length - index} gaps without a placeholder`);
@@ -162,6 +165,8 @@ export interface ChoiceSpec {
   readonly shuffle?: boolean;
   /** `proportional` (the `per-option` mode) gives per-option verdicts and `partial`; default `all-correct`. */
   readonly rule?: 'all-correct' | 'proportional';
+  /** A presentation variant (`cards`); default none. */
+  readonly variant?: string;
 }
 
 export function choiceDataset(
@@ -241,7 +246,8 @@ export function choiceDataset(
         editKeys: '{ArrowDown}',
       });
     }
-    const attributes = `${spec.multiple ? ' multiple' : ''}${spec.shuffle ? ' shuffle' : ''}`;
+    const variant = spec.variant === undefined ? '' : ` variant="${spec.variant}"`;
+    const attributes = `${spec.multiple ? ' multiple' : ''}${variant}${spec.shuffle ? ' shuffle' : ''}`;
     const prompt = spec.prompt === null ? '' : `<astl-prompt>${spec.prompt}</astl-prompt>`;
     const items = spec.options.map(
       (option, o) => `<astl-option id="${optionIds[o]}">${option.html}</astl-option>`,
@@ -327,6 +333,16 @@ export const GAP_DATASETS: readonly Dataset[] = [
     dir: 'rtl',
     markup: '<p>عاصمة مصر هي {{gap}}.</p>',
     gaps: [{ answer: 'القاهرة', wrong: 'الإسكندرية', size: 12 }],
+  }),
+  gapDataset('resizable', {
+    markup: '<p>Kto rano wstaje, {{gap}}.</p>',
+    gaps: [{ answer: 'temu Pan Bóg daje', wrong: 'ten się nie wyśpi', size: 8, variant: 'resizable' }],
+  }),
+  gapDataset('resizable, Arabic RTL', {
+    lang: 'ar',
+    dir: 'rtl',
+    markup: '<p>{{gap}} هي عاصمة مصر.</p>',
+    gaps: [{ answer: 'القاهرة', wrong: 'الإسكندرية', size: 4, variant: 'resizable' }],
   }),
 ];
 
@@ -427,6 +443,34 @@ export const CHOICE_DATASETS: readonly Dataset[] = [
         prompt: 'اختر الثدييات.',
         multiple: true,
         options: [{ html: 'القط', correct: true }, { html: 'السمكة' }, { html: 'الحصان', correct: true }],
+      },
+    ],
+  }),
+  choiceDataset('cards', {
+    choices: [{ prompt: 'Które zwierzę jest ssakiem?', variant: 'cards', options: ANIMALS.slice(1, 4) }],
+  }),
+  choiceDataset('cards, multiple, long option texts', {
+    choices: [
+      {
+        prompt: 'Które zdania opisują ssaki?',
+        multiple: true,
+        variant: 'cards',
+        options: [
+          { html: LONG[0] ?? '', correct: true },
+          { html: LONG[1] ?? '' },
+          { html: LONG[2] ?? '', correct: true },
+        ],
+      },
+    ],
+  }),
+  choiceDataset('cards, Arabic RTL', {
+    lang: 'ar',
+    dir: 'rtl',
+    choices: [
+      {
+        prompt: 'أي حيوان من الثدييات؟',
+        variant: 'cards',
+        options: [{ html: 'سمك السلمون' }, { html: 'الخلد', correct: true }, { html: 'الحمامة' }],
       },
     ],
   }),
