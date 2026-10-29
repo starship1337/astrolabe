@@ -25,5 +25,8 @@
   "editor.value.marks.fold": "Nie mają znaczenia",
   "editor.tolerance": "Tolerancja (±)",
   "editor.width": "Szerokość w znakach",
+  "editor.variant": "Pole",
+  "editor.value.variant.inline": "Na słowo (rośnie do 40 znaków)",
+  "editor.value.variant.resizable": "Rośnie z odpowiedzią (do całej linii)",
   "editor.points": "Punkty"
 }

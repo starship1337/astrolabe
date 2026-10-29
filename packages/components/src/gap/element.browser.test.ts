@@ -255,6 +255,60 @@ describe('astl-gap width', () => {
   });
 });
 
+describe('astl-gap variants', () => {
+  const width = (el: Element) => el.getBoundingClientRect().width;
+
+  it('resizable grows past 40 characters up to the line, and never gets narrower than its size', async () => {
+    installTokens();
+    const forty = await mount(`<astl-gap id="${ID}" v="1" size="40"></astl-gap>`, polish());
+    (forty.parentElement as HTMLElement).style.inlineSize = '900px';
+    const cap = width(inputOf(forty));
+    document.body.replaceChildren();
+    const gap = await mount(`<astl-gap id="${ID}" v="1" size="8" variant="resizable"></astl-gap>`, polish());
+    const line = gap.parentElement as HTMLElement;
+    line.style.inlineSize = '900px';
+    const rest = width(inputOf(gap));
+    gap.setAnswers({ [ID]: 'the quick brown fox jumps over the lazy dog and runs away' });
+    await gap.updateComplete;
+    expect(width(inputOf(gap))).toBeGreaterThan(cap + 1);
+    expect(inputOf(gap).scrollWidth).toBeLessThanOrEqual(inputOf(gap).clientWidth);
+    gap.setAnswers({ [ID]: 'x'.repeat(200) });
+    await gap.updateComplete;
+    expect(width(gap)).toBeLessThanOrEqual(900);
+    line.style.inlineSize = '200px';
+    expect(width(gap)).toBeLessThanOrEqual(200);
+    expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+    gap.setAnswers({ [ID]: 'a' });
+    line.style.inlineSize = '900px';
+    await gap.updateComplete;
+    expect(width(inputOf(gap))).toBe(rest);
+  });
+
+  it('inline (the default, also when unknown) stops at 40 characters', async () => {
+    installTokens();
+    const widths: number[] = [];
+    for (const variant of ['', ' variant="inline"', ' variant="fancy"']) {
+      document.body.replaceChildren();
+      const gap = await mount(`<astl-gap id="${ID}" v="1" size="8"${variant}></astl-gap>`, polish());
+      (gap.parentElement as HTMLElement).style.inlineSize = '900px';
+      gap.setAnswers({ [ID]: 'x'.repeat(200) });
+      await gap.updateComplete;
+      widths.push(width(inputOf(gap)));
+    }
+    expect(new Set(widths).size).toBe(1);
+  });
+
+  it('resizable falls back to a size that follows the answer past 40 without field-sizing support', async () => {
+    installTokens();
+    const supports = vi.spyOn(CSS, 'supports').mockReturnValue(false);
+    const gap = await mount(`<astl-gap id="${ID}" v="1" size="4" variant="resizable"></astl-gap>`, polish());
+    supports.mockRestore();
+    gap.setAnswers({ [ID]: 'x'.repeat(80) });
+    await gap.updateComplete;
+    expect(inputOf(gap).size).toBe(81);
+  });
+});
+
 describe('astl-gap locked answers and solutions', () => {
   it('shows a locked answer written on a line, in full and wrapped, not as a box to type in', async () => {
     installTokens();

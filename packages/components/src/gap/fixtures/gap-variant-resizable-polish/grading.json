@@ -1,0 +1,103 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "rano": "empty",
+        "kucharki": "empty",
+        "pi": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct: diacritics fold where asked, a decimal comma",
+    "answers": {
+      "rano": "temu Pan Bog daje",
+      "kucharki": "tam nie ma co jeść",
+      "pi": "3,14"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "rano": "correct",
+        "kucharki": "correct",
+        "pi": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: diacritics count where they are not folded",
+    "answers": {
+      "rano": "ten szybko zasypia",
+      "kucharki": "tam nie ma co jesc",
+      "pi": "3,15"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "rano": "incorrect",
+        "kucharki": "incorrect",
+        "pi": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial",
+    "answers": {
+      "pi": "3.14",
+      "rano": "temu Pan Bóg daje"
+    },
+    "expect": {
+      "score": 2,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "pi": "correct",
+        "rano": "correct",
+        "kucharki": "empty"
+      }
+    }
+  },
+  {
+    "name": "per page: the second page only",
+    "answers": {
+      "pi": "3,14",
+      "rano": "nic"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "pi": "correct"
+      }
+    },
+    "page": "page:liczby"
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "rano": 7,
+      "kucharki": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "pi": null
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "rano": "empty",
+        "kucharki": "empty",
+        "pi": "empty"
+      }
+    }
+  }
+]

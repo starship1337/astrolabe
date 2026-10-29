@@ -1,0 +1,93 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "apple": "empty",
+        "chickens": "empty",
+        "late": "empty",
+        "fox": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct: an alternative and a case-sensitive sentence",
+    "answers": {
+      "apple": "Keeps the doctor away",
+      "chickens": "before they are hatched",
+      "late": "late",
+      "fox": "The quick brown fox jumps over the lazy dog."
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "apple": "correct",
+        "chickens": "correct",
+        "late": "correct",
+        "fox": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "apple": "keeps the dentist busy",
+      "chickens": "after they hatch",
+      "late": "soon",
+      "fox": "the quick brown fox jumps over the lazy dog"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "apple": "incorrect",
+        "chickens": "incorrect",
+        "late": "incorrect",
+        "fox": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial",
+    "answers": {
+      "apple": "keeps the doctor away",
+      "late": "later"
+    },
+    "expect": {
+      "score": 1,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "apple": "correct",
+        "late": "incorrect",
+        "chickens": "empty",
+        "fox": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "apple": ["keeps the doctor away"],
+      "fox": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "apple": "empty",
+        "chickens": "empty",
+        "late": "empty",
+        "fox": "empty"
+      }
+    }
+  }
+]

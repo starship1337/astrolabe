@@ -18,6 +18,7 @@ import { localChecker } from '@astrolabe/engine';
 import { type AstlPlayer, definePlayer, type ElementRegistration } from '@astrolabe/player';
 import { vi } from 'vitest';
 import { focusRingWidth, type TEST_THEMES } from '../../../../player/src/testing/index.js';
+import { builtInStyleTemplates } from '../../../../tokens/src/index.js';
 import { builtInElements } from '../../elements.js';
 import { conformanceEngine } from '../../testing/fixtures.js';
 import type { AnswerPlan, ComponentModel, FixtureModel } from '../../testing/models.js';
@@ -76,12 +77,12 @@ export async function settle(mounted: Mounted): Promise<void> {
 }
 
 /**
- * Mounts a fixture's view in a player of `width` px with the gap and choice elements and a local checker over the
- * fixture's key (recording every request), the way a host page would.
+ * Mounts a fixture's view in a player of `width` px with the gap and choice elements, the built-in style templates
+ * and a local checker over the fixture's key (recording every request), the way a host page would.
  */
 export async function mountPlayer(model: FixtureModel, options: MountOptions): Promise<Mounted> {
   if (!defined) {
-    definePlayer({ elements: registrations });
+    definePlayer({ elements: registrations, styleTemplates: builtInStyleTemplates });
     defined = true;
   }
   const start = button('start');

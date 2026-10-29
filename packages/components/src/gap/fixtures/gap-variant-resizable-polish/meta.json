@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "dir": "ltr",
+  "viewHash": "177c5f64465d8cc39b5c32c6dc78d4aeee0a7731b20a7fbc0865a675dcd331a4",
+  "pages": [
+    {
+      "id": "klegy63237m3wdlqj",
+      "label": "Przysłowia",
+      "slots": 2,
+      "maxScore": 2
+    },
+    {
+      "id": "kt4subsr2tn2izlh3",
+      "label": "Liczby",
+      "slots": 1,
+      "maxScore": 1
+    }
+  ],
+  "elements": {
+    "astl-gap": 3
+  },
+  "slots": 3,
+  "groups": 3,
+  "maxScore": 3,
+  "words": 15,
+  "extra": {}
+}

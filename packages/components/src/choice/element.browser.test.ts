@@ -13,6 +13,7 @@ import { page, userEvent } from 'vitest/browser';
 import {
   CHOICE_DATASETS,
   describeElementMatrix,
+  installTokens,
   mountDataset,
   settle,
 } from '../../../player/src/testing/index.js';
@@ -275,6 +276,65 @@ describe('astl-choice, accessibility and registration', () => {
     });
     const [en, pl] = choiceMessages as [MessageCatalog, MessageCatalog];
     expect(compareCatalogs(en, pl)).toEqual([]);
+  });
+});
+
+describe('astl-choice, cards', () => {
+  const cards = (multiple = '') =>
+    view(`${multiple} variant="cards"`).replace(
+      '</astl-choice>',
+      `<astl-option id="kz7dqwertyuiopas">Jeż</astl-option></astl-choice>`,
+    );
+  const columns = (choice: ChoiceElement) =>
+    getComputedStyle(root(choice).querySelector('.options') as Element).gridTemplateColumns.split(' ').length;
+  const rows = (choice: ChoiceElement) => [...root(choice).querySelectorAll<HTMLElement>('[part~="option"]')];
+
+  it('shows the options as cards: several columns when there is room, one in a narrow column', async () => {
+    installTokens();
+    const wide = await mount(cards());
+    (wide.parentElement as HTMLElement).style.inlineSize = '760px';
+    expect(columns(wide)).toBeGreaterThanOrEqual(3);
+    const tops = rows(wide).map((row) => Math.round(row.getBoundingClientRect().top));
+    expect(new Set(tops).size).toBeLessThan(tops.length);
+    // Cards in a row are equally tall; every card is a 44px+ target.
+    const first = rows(wide).filter((row) => Math.round(row.getBoundingClientRect().top) === tops[0]);
+    expect(new Set(first.map((row) => Math.round(row.getBoundingClientRect().height))).size).toBe(1);
+    expect(Math.min(...rows(wide).map((row) => row.getBoundingClientRect().height))).toBeGreaterThanOrEqual(
+      88,
+    );
+    (wide.parentElement as HTMLElement).style.inlineSize = '280px';
+    expect(columns(wide)).toBe(1);
+    expect((wide.parentElement as HTMLElement).scrollWidth).toBeLessThanOrEqual(280);
+  });
+
+  it('keeps the list semantics and keyboard: one radio group, arrows move and pick', async () => {
+    const choice = await mount(cards());
+    const seen = changes(choice);
+    await userEvent.tab();
+    const [first, second] = inputs(choice);
+    expect(inputs(choice).map((i) => [i.type, i.name])).toEqual(Array(4).fill(['radio', 'choice']));
+    await userEvent.keyboard(' ');
+    await userEvent.keyboard('{ArrowDown}');
+    expect([first?.checked, second?.checked, root(choice).activeElement]).toEqual([false, true, second]);
+    expect(seen.at(-1)).toEqual({ answers: { [ID]: B } });
+  });
+
+  it('shows the same verdict cues as the list: icon, word and border style per card', async () => {
+    const choice = await mount(cards(' multiple'));
+    choice.setAnswers({ [A]: 'true', [B]: 'true' });
+    choice.feedback = { slots: { [A]: 'correct', [B]: 'incorrect' }, group: 'partial' };
+    await choice.updateComplete;
+    const [right, wrong] = rows(choice);
+    expect([right?.dataset.verdict, getComputedStyle(right as Element).borderBlockStartStyle]).toEqual([
+      'correct',
+      'solid',
+    ]);
+    expect([wrong?.dataset.verdict, getComputedStyle(wrong as Element).borderBlockStartStyle]).toEqual([
+      'incorrect',
+      'dashed',
+    ]);
+    expect(wrong?.querySelector('.astl-verdict svg')).not.toBeNull();
+    expect(wrong?.querySelector('.astl-verdict .astl-vh')?.textContent).toBe('Jeszcze nie');
   });
 });
 

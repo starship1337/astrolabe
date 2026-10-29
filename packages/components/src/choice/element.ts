@@ -31,7 +31,7 @@ import { choiceMessages } from './messages.js';
 /**
  * `<astl-choice>`: native radios (single) or checkboxes (`multiple`) in one shadow root, so the browser provides
  * the keyboard behaviour. The light-DOM `<astl-prompt>` and `<astl-option>` children are slotted manually and
- * never moved or changed.
+ * never moved or changed. Variants (`list`, `cards`) change the layout only, in CSS.
  * Slots: single = the element id (answer: the picked option id); multiple = one flag per option id (`'true'`).
  */
 export class ChoiceElement extends AstlElement {
@@ -101,6 +101,27 @@ export class ChoiceElement extends AstlElement {
         border-radius: var(--astl-radius-m);
         background: var(--astl-surface);
         overflow: clip;
+      }
+      /*
+       * Cards: the same options as a grid of cards, as many columns as fit (one on a phone), equal heights per row.
+       * Same controls, keyboard and verdict cues as the list.
+       */
+      :host([variant='cards']) .options {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+        gap: var(--astl-space-3);
+      }
+      :host([variant='cards']) .option {
+        grid-template-rows: 1fr auto;
+        border-radius: var(--astl-radius-l);
+      }
+      :host([variant='cards']) label {
+        align-self: stretch;
+        min-block-size: calc(2 * var(--astl-target-min));
+        padding-block: var(--astl-space-3);
+      }
+      :host([variant='cards']) .option > .astl-verdict {
+        margin-block-start: var(--astl-space-3);
       }
       /*
        * Selected: the theme's fill; in hc also a bar at the inline start and bold text (selected-* tokens), so

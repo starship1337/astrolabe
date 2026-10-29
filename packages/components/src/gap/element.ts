@@ -12,8 +12,11 @@ import { live } from 'lit/directives/live.js';
 import { gapManifest } from './manifest.js';
 import { gapMessages } from './messages.js';
 
-/** Widest gap, in characters: the field grows with the answer up to this, and never past the line. */
+/** Widest `inline` gap, in characters: the field grows with the answer up to this, and never past the line. */
 const MAX_CHARS = 40;
+
+/** Longest answer the field takes; a `resizable` gap may grow to it (the line still caps the width). */
+const MAX_LENGTH = 500;
 
 /** Default width when a view has no `size` (views always write it). */
 const DEFAULT_CHARS = 8;
@@ -31,7 +34,8 @@ const WORD_JOINER = '⁠';
 
 /**
  * `<astl-gap>`: a text field inside running text. One slot, the element id. Editable it is an `<input>`; read-only
- * (review, handed in) it is a `<textarea readonly>` so a long answer wraps and shows in full.
+ * (review, handed in) it is a `<textarea readonly>` so a long answer wraps and shows in full. Variants: `inline` grows
+ * with the answer up to 40 characters, `resizable` up to the whole line; neither gets narrower than `size`.
  */
 export class GapElement extends SingleSlotElement {
   static override manifest: ComponentManifest = gapManifest;
@@ -89,6 +93,10 @@ export class GapElement extends SingleSlotElement {
         font: inherit;
         line-height: 1.4;
         vertical-align: baseline;
+      }
+      /* Resizable: no 40-character cap, the line is the limit. */
+      :host([variant='resizable']) .control {
+        max-inline-size: calc(100% - var(--astl-gap-icon) - var(--astl-gap-tail));
       }
       /* Sized by its content where supported; elsewhere size and cols follow the answer (see render). */
       .control.fit {
@@ -164,7 +172,8 @@ export class GapElement extends SingleSlotElement {
     const chars = this.numberAttribute('size') ?? DEFAULT_CHARS;
     const length = [...this.value].length;
     // Fallback growth: size (or cols) follows the answer's length in code points, capped like the CSS.
-    const grown = Math.min(MAX_CHARS, Math.max(chars, length + 1));
+    const cap = this.stringAttribute('variant') === 'resizable' ? MAX_LENGTH : MAX_CHARS;
+    const grown = Math.min(cap, Math.max(chars, length + 1));
     const common = {
       lang: lang === '' ? undefined : lang,
       describedBy: describedBy === '' ? undefined : describedBy,
@@ -176,7 +185,7 @@ export class GapElement extends SingleSlotElement {
           data-verdict=${ifDefined(verdict ?? undefined)}
           rows=${this.#fit ? 1 : Math.max(1, Math.ceil(length / grown))}
           cols=${this.#fit ? chars : grown}
-          maxlength="500"
+          maxlength=${MAX_LENGTH}
           lang=${ifDefined(common.lang)}
           spellcheck="false"
           readonly
@@ -192,7 +201,7 @@ export class GapElement extends SingleSlotElement {
           type="text"
           inputmode=${ifDefined(this.stringAttribute('type') === 'number' ? 'decimal' : undefined)}
           size=${this.#fit ? chars : grown}
-          maxlength="500"
+          maxlength=${MAX_LENGTH}
           lang=${ifDefined(common.lang)}
           spellcheck="false"
           autocomplete="off"

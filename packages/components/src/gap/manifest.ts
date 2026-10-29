@@ -33,7 +33,8 @@ export const gapManifest: ComponentManifest = {
     { tag: 'astl-alt', visibility: 'private', content: 'text', min: 0, max: 20, attributes: [] },
   ],
   scoring: { default: 'all', modes: { all: 'all-correct' } },
-  variants: null,
+  /** `inline`: grows with the answer up to 40 characters. `resizable`: grows up to the whole line, for long answers. */
+  variants: { default: 'inline', values: ['inline', 'resizable'] },
   slotKinds: ['text', 'number'],
   issues: [
     'GAP_ANSWER_MISSING',

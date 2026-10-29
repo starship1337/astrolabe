@@ -25,5 +25,8 @@
   "editor.value.marks.fold": "Do not matter",
   "editor.tolerance": "Tolerance (±)",
   "editor.width": "Width in characters",
+  "editor.variant": "Field",
+  "editor.value.variant.inline": "Fits a word (grows up to 40 characters)",
+  "editor.value.variant.resizable": "Grows with the answer (up to the whole line)",
   "editor.points": "Points"
 }
