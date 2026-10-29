@@ -1,9 +1,86 @@
 # Astrolabe
 
-Open-source TypeScript library of interactive educational web components: isomorphic engine (compile, validate, grade),
-player (`<astl-player>`), editor kit (`<astl-editor>`), tokens, built-in interactions, devkit CLI `astl`.
+Open-source TypeScript building blocks for interactive exercises: gaps, closed questions and more, with pages,
+practice and test modes, accessible web components, Polish and English out of the box.
 
-- Visibility: **public (open source)**. Licence: Apache-2.0 + DCO (added in milestone M0).
-- Original work: written from the Astrolabe specs only. Never copy files, tests or fixtures from other projects.
-- No product code, private notes or customer data in this repo. Products live in the private sibling repos.
-- Plan: ~/claude-tasks/task-starship.md (section 1, milestones M0-M7).
+Astrolabe is deliberately generic. Use it as a script tag on a static page, behind your own backend, or inside your
+own product with the WYSIWYG editor you already have.
+
+## Two ways to use it
+
+**1. HTML with answers (no backend).** Write the exercise with its answers and add one script. The page grades in
+the browser. Good for homework pages, blogs and quick practice; the answers are visible in the page source.
+
+```html
+<script type="module" src="https://cdn.jsdelivr.net/npm/@astrolabe/cdn@0.1/dist/astrolabe.js"></script>
+
+<astl-player locale="pl">
+  <astl-doc lang="pl">
+    <p>Lis to <astl-gap id="g1" answer="ssak"><astl-alt>ssaki</astl-alt></astl-gap>.</p>
+    <astl-choice id="q1">
+      <astl-prompt>Ile nóg ma pająk?</astl-prompt>
+      <astl-option id="a" correct>Osiem</astl-option>
+      <astl-option id="b">Sześć</astl-option>
+    </astl-choice>
+  </astl-doc>
+</astl-player>
+```
+
+**2. HTML + backend (answers stay on the server).** Compile the same source on your server, send only the view to
+the browser and grade through a two-endpoint JSON protocol. Any language can implement it; `@astrolabe/server` does
+it for Node, Deno, Bun and Workers.
+
+```ts
+import { createEngine } from '@astrolabe/engine';
+import { gapDefinition } from '@astrolabe/interactions/gap/definition';
+import { choiceDefinition } from '@astrolabe/interactions/choice/definition';
+
+const engine = createEngine({ interactions: [gapDefinition, choiceDefinition], secret: process.env.ASTL_SECRET! });
+const compiled = await engine.compile(source, { salt: 'exercise-42' });
+// compiled.view -> public HTML for <astl-player>, compiled.key -> keep private, grade with engine.grade(key, answers)
+```
+
+```html
+<script type="module" src="https://cdn.jsdelivr.net/npm/@astrolabe/cdn@0.1/dist/astrolabe-player.js"></script>
+<astl-player endpoint="/api/attempts/123" src="/v/3b1f....html"></astl-player>
+```
+
+Guides: [HTML with answers](docs/guides/html-with-answers.md) · [HTML + backend](docs/guides/html-with-backend.md) ·
+[Any WYSIWYG editor](docs/guides/any-editor.md) · [Write an interaction](docs/guides/custom-interaction.md)
+
+## Packages
+
+| Package | What it does |
+|---|---|
+| `@astrolabe/core` | Contracts (TypeScript interfaces) and the i18n runtime. No dependencies. |
+| `@astrolabe/engine` | Parse, sanitise, validate, compile (view + answer key + metadata) and grade. Runs anywhere: browser, Node, Deno, Bun, Workers. |
+| `@astrolabe/server` | Grading endpoint (check / submit) on the standard Fetch API. |
+| `@astrolabe/player` | `<astl-player>`: pages, practice and test modes, snapshots, accessible chrome. No answer logic. |
+| `@astrolabe/editor` | Authoring kit for any WYSIWYG editor: insert menu, inspector, issues, preview, a textarea adapter. |
+| `@astrolabe/interactions` | Built-in interactions (`astl-gap`, `astl-choice`), one folder per type. |
+| `@astrolabe/tokens` | Neutral `--astl-*` design tokens with light, dark and high-contrast themes. |
+| `@astrolabe/devkit` | `astl` CLI: validate, compile, conformance. |
+| `@astrolabe/cdn` | Script-tag bundles: `astrolabe.js` (grades in the browser) and `astrolabe-player.js` (server grading). |
+
+## Principles
+
+- **Contracts first.** Every boundary is a TypeScript interface in `@astrolabe/core`; implementations are swappable.
+- **One schema per interaction.** The manifest drives sanitising, validation, the view, the player and the editor.
+- **Answers never leak by accident.** Views carry no answers, ids are opaque, results carry no key data.
+- **Accessible and multilingual from day one.** WCAG 2.2 AA, keyboard alternatives, RTL, ICU plurals; the UI language
+  and the content language are separate.
+- **No lock-in.** No WYSIWYG engine, no framework, no backend is required.
+
+## Develop
+
+```bash
+corepack pnpm install
+pnpm check          # lint, boundaries, types, tests (Node + Chromium)
+```
+
+Rules for contributors and coding agents: [AGENTS.md](AGENTS.md). Contributions need a DCO sign-off
+([CONTRIBUTING.md](CONTRIBUTING.md)).
+
+## Licence
+
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
