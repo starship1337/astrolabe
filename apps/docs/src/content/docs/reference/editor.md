@@ -37,8 +37,8 @@ registered by another object throws, as two copies would otherwise mix silently.
 | Option | Type | Meaning, and the default in `astrolabe/editor` |
 |---|---|---|
 | `components` | `ComponentDefinition[]` | the types documents may contain, as for `createEngine`. Default: `builtInDefinitions` |
-| `editors` | `EditorDescriptor[]` | insert menu and inspector entries, one per type authors can add. Default: `builtInEditors` |
-| `elements` | `ElementEntry[]` | player elements for the preview, eager or lazy, as for `definePlayer`. Default: `builtInElements` (lazy) |
+| `editors` | `EditorDescriptor[]` | insert menu and inspector entries, one per type authors can add. Default: the `builtInEditors` of the `components` types |
+| `elements` | `ElementEntry[]` | player elements for the preview, eager or lazy, as for `definePlayer`. Default: the `builtInElements` (lazy) of the `components` types |
 | `styleTemplates` | `StyleTemplate[]` | looks the inspector offers and the preview renders; `[]`: only the default look. Default: `builtInStyleTemplates` (`playful`, `notebook`) |
 | `catalogs` | `MessageCatalog[]` | more or overriding messages, whose keys win; English and Polish are always there. Default: none |
 | `slotKinds`, `profile`, `urlPolicy` | | as for `createEngine`. Defaults: none, `DEFAULT_PROFILE`, `isSafeUrl` |
@@ -58,8 +58,13 @@ defineEditor({
 ```
 
 To let authors use fewer types, set the `components` attribute: the other types stay registered, so pasted content
-of those types is kept and reported. To register fewer, filter the three lists together (`.filter(...)`): an editor
-descriptor without its component throws.
+of those types is kept and reported. To register fewer, pass fewer `components`: the default `editors` and `elements`
+follow them. A list you pass still replaces its default, and an editor descriptor without its component throws.
+
+```ts
+const tags = ['astl-gap', 'astl-choice'];
+defineEditor({ components: builtInDefinitions.filter((d) => tags.includes(d.manifest.tag)) });
+```
 
 There is no `secret`: the preview compiles in the browser with a random secret and salt, so preview ids never match
 published ones.

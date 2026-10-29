@@ -108,8 +108,8 @@ kinds and `DEFAULT_PROFILE` are always on; `catalogs`, `slotKinds` and `profile`
 | Option (where) | Default | Override |
 |---|---|---|
 | `components` (`createEngine`, `defineEditor`) | `builtInDefinitions` | `[...builtInDefinitions, mine]` or `.filter()` |
-| `elements` (`definePlayer`, `defineEditor`) | `builtInElements` (lazy) | `[...builtInElements, mine]` |
-| `editors` (`defineEditor`) | `builtInEditors` | `[...builtInEditors, mine]` |
+| `elements` (`definePlayer`, `defineEditor`) | `builtInElements` (lazy); in `defineEditor`, those of its `components` | `[...builtInElements, mine]` |
+| `editors` (`defineEditor`) | the `builtInEditors` of its `components` | `[...builtInEditors, mine]` |
 | `styleTemplates` (all three) | `builtInStyleTemplates`: `playful`, `notebook` | `[...builtInStyleTemplates, mine]`; `[]`: only the default look |
 | `catalogs` (all three) | none: English and Polish are always on | `[myWording]`, whose keys win |
 | `slotKinds`, `profile`, `urlPolicy` (`createEngine`, `defineEditor`) | none, `DEFAULT_PROFILE`, `isSafeUrl` | slot kinds add, profile fields override, `urlPolicy` replaces |

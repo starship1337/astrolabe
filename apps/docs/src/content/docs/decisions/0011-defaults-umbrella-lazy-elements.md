@@ -28,7 +28,9 @@ defaults that are easy to override.
   gaps downloads only the gap element. The built-in lists are lazy one-liners.
 - **Options replace defaults.** An option replaces its default and is never merged with it. The built-in lists are
   exported (`builtInDefinitions`, `builtInElements`, `builtInEditors`, `builtInStyleTemplates`, `builtInManifests`):
-  extend with `[...builtIns, mine]`, restrict with `.filter(...)`. Always on, not options: each package's English and
+  extend with `[...builtIns, mine]`, restrict with `.filter(...)`. In `defineEditor`, `editors` and `elements`
+  default to the built-in entries of the `components` tags, so `{ components: [gap, choice] }` needs no other option;
+  a passed `editors` or `elements` still replaces its default. Always on, not options: each package's English and
   Polish messages, the engine's built-in slot kinds and `DEFAULT_PROFILE`; `catalogs`, `slotKinds` and `profile` add
   to them.
 
