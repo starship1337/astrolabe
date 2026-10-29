@@ -13,7 +13,7 @@
  * `renderHTML` writes the real `<astl-*>` tags (that is what `getSource()` serialises). The editing surface uses node
  * views instead, so no `<astl-*>` custom element is ever created inside the editor (the preview defines them).
  */
-import { type ChildSpec, CONTENT_ATTRIBUTES, type ComponentManifest } from '@astrolabe/core';
+import { type ChildSpec, CONTENT_ATTRIBUTES, type ComponentManifest, isSourceId } from '@astrolabe/core';
 import { type Authoring, EDITOR_NAMESPACE } from '@astrolabe/editor';
 import { Extension, type Extensions, Mark, Node } from '@tiptap/core';
 import type { DOMOutputSpec, Node as PMNode } from '@tiptap/pm/model';
@@ -34,10 +34,15 @@ export const nodeName = (tag: string): string =>
 /** Names `setAttribute` takes: the HTML parser accepts more (`@click`), and serialising those would throw. */
 const ATTRIBUTE_NAME = /^[A-Za-z_:][\w.:-]*$/;
 
+/** ProseMirror marks the first element it copies with this attribute: clipboard data, never content. */
+const CLIPBOARD_MARK = 'data-pm-slice';
+
 /** An element's attributes as written, in order. */
 export const attributesOf = (el: Element): Attributes =>
   Object.fromEntries(
-    [...el.attributes].filter((a) => ATTRIBUTE_NAME.test(a.name)).map((a) => [a.name, a.value]),
+    [...el.attributes]
+      .filter((a) => ATTRIBUTE_NAME.test(a.name) && a.name !== CLIPBOARD_MARK)
+      .map((a) => [a.name, a.value]),
   );
 
 const keep = (node: ChildNode): Kept[] => {
@@ -383,6 +388,100 @@ function childrenExtension(manifests: readonly ComponentManifest[]): Extension {
   });
 }
 
+/** The ranges of the final document that paste and drop transactions inserted. */
+function pastedRanges(transactions: readonly Transaction[]): [number, number][] {
+  let ranges: [number, number][] = [];
+  for (const tr of transactions) {
+    ranges = ranges.map(([from, to]) => [tr.mapping.map(from, 1), tr.mapping.map(to, -1)]);
+    const event = tr.getMeta('uiEvent');
+    if (event !== 'paste' && event !== 'drop') continue;
+    tr.steps.forEach((step, index) => {
+      const after = tr.mapping.slice(index + 1);
+      step.getMap().forEach((_from, _to, start, end) => {
+        ranges.push([after.map(start, 1), after.map(end, -1)]);
+      });
+    });
+  }
+  return ranges;
+}
+
+/** Every id the source of `doc` has: pages, components, their rich children and the children kept as data. */
+function idsIn(doc: PMNode): Set<string> {
+  const ids = new Set<string>();
+  const kept = (children: readonly Kept[]) => {
+    for (const child of children) {
+      if (typeof child === 'string') continue;
+      if (child.attributes.id !== undefined) ids.add(child.attributes.id);
+      kept(child.children);
+    }
+  };
+  doc.descendants((node) => {
+    const id = (node.attrs.attributes as Attributes | undefined)?.id;
+    if (id !== undefined) ids.add(id);
+    if (Array.isArray(node.attrs.children)) kept(node.attrs.children as Kept[]);
+    return true;
+  });
+  return ids;
+}
+
+/**
+ * A pasted or dropped page or component whose id another page or component has gets a fresh one, made as the insert
+ * menu makes them: `<idPrefix>-<n>` with the smallest n no id of the document uses. Pages and components share one id
+ * namespace; the ids inside a component (option ids) are local to it, so a copy keeps them. A move (cut and paste, a
+ * drag) keeps its id: the original is gone when it lands.
+ */
+function pastedIdsExtension(authoring: Authoring, manifests: readonly ComponentManifest[]): Extension {
+  const tags = new Map(manifests.map((m) => [nodeName(m.tag), m.tag]));
+  const prefixOf = (name: string): string => {
+    const tag = tags.get(name);
+    if (tag === undefined) return 'page';
+    const prefix = authoring.descriptor(tag)?.idPrefix ?? tag.replace(/^astl-/, '');
+    return isSourceId(`${prefix}-1`) ? prefix : 'item';
+  };
+  const fresh = (state: EditorState, ranges: readonly [number, number][]): Transaction | null => {
+    const owners: { readonly node: PMNode; readonly pos: number; readonly pasted: boolean }[] = [];
+    state.doc.descendants((node, pos) => {
+      const page = node.type.name === 'astlPage';
+      if (!page && !tags.has(node.type.name)) return true;
+      const pasted = ranges.some(([from, to]) => pos >= from && pos + node.nodeSize <= to);
+      owners.push({ node, pos, pasted });
+      // Components do not nest: only a page holds more of them.
+      return page;
+    });
+    const idOf = (node: PMNode) => (node.attrs.attributes as Attributes).id ?? '';
+    const taken = new Set(owners.filter((o) => !o.pasted).map((o) => idOf(o.node)));
+    const used = idsIn(state.doc);
+    const tr = state.tr;
+    for (const { node, pos, pasted } of owners) {
+      const id = idOf(node);
+      if (!pasted || id === '') continue;
+      if (!taken.has(id)) {
+        taken.add(id);
+        continue;
+      }
+      const prefix = prefixOf(node.type.name);
+      let n = 1;
+      while (used.has(`${prefix}-${n}`)) n++;
+      const next = `${prefix}-${n}`;
+      used.add(next);
+      taken.add(next);
+      tr.setNodeAttribute(pos, 'attributes', { ...(node.attrs.attributes as Attributes), id: next });
+    }
+    return tr.docChanged ? tr : null;
+  };
+  return Extension.create({
+    name: 'astlPastedIds',
+    addProseMirrorPlugins: () => [
+      new Plugin({
+        appendTransaction: (transactions, _, state) => {
+          const ranges = pastedRanges(transactions);
+          return ranges.length === 0 ? null : fresh(state, ranges);
+        },
+      }),
+    ],
+  });
+}
+
 /**
  * `lang` and `dir`, the only attributes the content format allows on rich text: the content language of a paragraph
  * or a phrase. Marks have no node views, so ProseMirror renders their attributes into the live editing DOM; nothing
@@ -464,5 +563,6 @@ export function astrolabeExtensions(
     pageNode(authoring.t(EDITOR_NAMESPACE, 'surface.pageTitle')),
     ...componentNodes(manifests, label),
     childrenExtension(manifests),
+    pastedIdsExtension(authoring, manifests),
   ];
 }

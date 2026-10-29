@@ -36,6 +36,9 @@ async function strictPolicy(page: Page): Promise<void> {
 async function caretAtEnd(page: Page, paragraph: string): Promise<void> {
   const target = surface(page).locator('p', { hasText: paragraph });
   await target.click();
+  // ProseMirror takes the clicked caret a moment later; until then a selected gap keeps the selection, and an arrow
+  // key would move the caret next to that gap instead.
+  await expect(surface(page).locator('.ProseMirror-selectednode')).toHaveCount(0);
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End');
   await expect
     .poll(() =>
@@ -88,6 +91,34 @@ test('Given the TipTap example, When an author inserts a gap, answers it and pre
   await player.locator('astl-gap input').nth(1).fill('lake');
   await player.getByRole('button', { name: LABELS.check }).click();
   await expect(player.locator('.result .score')).toHaveText(scoreText({ score: 2, max: 2 }));
+});
+
+test('Given the TipTap example, When an author copies the gap and pastes it at the end of a line, Then the copy has an id of its own, no issue, and grades on its own in the preview', async ({
+  page,
+}) => {
+  await page.goto(`${TIPTAP_ORIGIN}/`);
+  await expect(surface(page)).toBeVisible();
+  const chips = surface(page).locator('.astl-chip');
+  // A click on the chip selects the whole gap.
+  await chips.first().click();
+  await expect(editor(page).locator('astl-inspector h2')).toHaveText('Gap gap-1');
+  await page.keyboard.press('ControlOrMeta+C');
+  await caretAtEnd(page, 'A mole lives underground');
+  await page.keyboard.press('ControlOrMeta+V');
+  await expect(chips).toHaveText(['[grey]', '[grey]']);
+  // The id of the menu's next gap; the answer and the alternative come along.
+  await expect(page.locator('#source-out')).toContainText(
+    'by the river.<astl-gap id="gap-2" answer="grey"><astl-alt>gray</astl-alt></astl-gap></p>',
+  );
+  await expect(editor(page).locator('astl-issues .summary')).toHaveText('No errors or warnings.');
+
+  await editor(page).getByRole('button', { name: 'Preview', exact: true }).click();
+  const player = editor(page).locator('astl-preview astl-player');
+  await expect(player.locator('astl-gap')).toHaveCount(2);
+  await player.locator('astl-gap input').nth(0).fill('grey');
+  await player.locator('astl-gap input').nth(1).fill('lake');
+  await player.getByRole('button', { name: LABELS.check }).click();
+  await expect(player.locator('.result .score')).toHaveText(scoreText({ score: 1, max: 2 }));
 });
 
 test('Given the strict CSP of the security checklist, When an author edits and previews in the TipTap example, Then there is no policy violation and no <style> element', async ({

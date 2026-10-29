@@ -133,6 +133,9 @@ the strict policy of the [security checklist](/guides/security/).
 - Enter in a child adds a sibling: another option after an option, the first option after the prompt. Nothing of
   the answer is copied (an option's `correct`), and each child keeps a local id of its own: a new or pasted copy
   gets `<tag>-<n>`, for example `option-1`.
+- A pasted or dropped copy of a component or a page whose id another one has gets a fresh id, as the insert menu
+  makes them (`gap-2`), and keeps everything else, its answer too. The ids inside it (a choice's option ids) are local
+  to it and stay. Cut and paste is a move: the id stays.
 - `<astl-doc>` keeps its attributes as written; rich text keeps `lang` and `dir`, never other attributes.
 
 ## Your own TipTap editor
