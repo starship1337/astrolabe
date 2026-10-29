@@ -45,6 +45,18 @@ export const playerStyles: CSSResultGroup = [
       background: var(--astl-danger-soft);
       color: var(--astl-ink);
     }
+    /* The compiler's issues for the author: plain text, one per line, wrapped inside the column. */
+    .problem-details {
+      margin-block: 0;
+      padding-block: var(--astl-space-3);
+      padding-inline: var(--astl-space-4);
+      border: var(--astl-outline-width) solid var(--astl-line);
+      border-radius: var(--astl-radius-m);
+      background: var(--astl-surface);
+      color: var(--astl-ink);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
 
     .header {
       display: flex;
@@ -126,12 +138,6 @@ export const playerStyles: CSSResultGroup = [
     astl-page {
       display: block;
     }
-    .astl-page-heading {
-      margin-block: 0 var(--astl-space-4);
-      font-family: var(--astl-font-display);
-      font-size: 1.3em;
-      line-height: 1.25;
-    }
     .canvas :where(p, ul, ol, blockquote) {
       margin-block: 0 var(--astl-space-4);
     }
@@ -139,6 +145,11 @@ export const playerStyles: CSSResultGroup = [
       margin-block: var(--astl-space-5) var(--astl-space-3);
       font-family: var(--astl-font-display);
       line-height: 1.25;
+    }
+    /* After the content headings and more specific than them: the page heading opens the card, no space above. */
+    .canvas .astl-page-heading {
+      margin-block: 0 var(--astl-space-4);
+      font-size: 1.3em;
     }
     .canvas :where(ul, ol) {
       padding-inline-start: var(--astl-space-5);

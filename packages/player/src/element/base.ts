@@ -95,6 +95,15 @@ export abstract class AstlElement extends LitElement implements PlayerElementApi
     this.disabled = false;
   }
 
+  /**
+   * Source content in a player's light DOM (HTML with answers) is input for the compiler and never shown: such
+   * elements stay inert, with no shadow root and no render. The player mounts its own copy of the compiled view.
+   */
+  override connectedCallback(): void {
+    if (this.closest('astl-player') !== null) return;
+    super.connectedCallback();
+  }
+
   abstract get slotIds(): readonly SlotId[];
   abstract getAnswers(): Answers;
   abstract setAnswers(answers: Answers): void;

@@ -159,6 +159,8 @@ export class AstlPlayer extends LitElement {
   #sourceChecker: Checker | null = null;
   #endpointChecker: { readonly endpoint: string; readonly checker: Checker } | null = null;
   #loadError: string | null = null;
+  /** Plain-text details of a failed source compile, for the author. */
+  #loadDetails: string | null = null;
   /** Problem code of the last failed check or submit, shown until the next one. */
   #problem: string | null = null;
   #confirming = false;
@@ -339,6 +341,11 @@ export class AstlPlayer extends LitElement {
     >
       ${this.#state === 'loading' ? html`<p class="status">${t('loading')}</p>` : nothing}
       ${this.#loadError === null ? nothing : html`<p class="problem">${this.#errorMessage(t, this.#loadError)}</p>`}
+      ${
+        this.#loadDetails === null
+          ? nothing
+          : html`<div class="problem-details" part="problem-details" role="alert">${this.#loadDetails}</div>`
+      }
       ${controller === null ? nothing : this.#renderHeader(controller, t)}
       <div class="canvas" part="canvas" ?hidden=${controller === null}></div>
       ${controller === null ? nothing : this.#renderResult(controller, t)}
@@ -584,9 +591,12 @@ export class AstlPlayer extends LitElement {
     if (lang !== '' && copy !== null && !copy.getAttribute('lang')) copy.setAttribute('lang', lang);
     let compiled: Awaited<ReturnType<typeof compile>>;
     try {
-      compiled = await compile(template.innerHTML, { lang });
+      compiled = await compile(template.innerHTML, { lang, locale: this.#uiLocale() });
     } catch (error) {
-      if (generation === this.#generation) throw this.#fail(codeOf(error, 'source_invalid'));
+      // The compiler's message lists the issues for the author; text only, never parsed as HTML.
+      const details = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
+      if (generation === this.#generation)
+        throw this.#fail(codeOf(error, 'source_invalid'), details.trim() || null);
       return;
     }
     if (generation !== this.#generation) return;
@@ -637,6 +647,7 @@ export class AstlPlayer extends LitElement {
     this.#source = null;
     this.#viewHash = null;
     this.#loadError = null;
+    this.#loadDetails = null;
     this.#problem = null;
     this.#confirming = false;
     this.#alerted.clear();
@@ -681,13 +692,17 @@ export class AstlPlayer extends LitElement {
       const heading = document.createElement('h2');
       heading.className = 'astl-page-heading';
       heading.tabIndex = -1;
+      // The heading follows the content's direction, so it starts where the text starts. An authored label is
+      // content. The generated "Page n" is UI text: the UI language on the heading, and a <bdi> that takes its
+      // direction from the text itself.
       const label = page.getAttribute('label');
       if (label) {
         heading.textContent = label;
       } else {
-        heading.textContent = t('page.heading', { n: index + 1 });
         heading.lang = locale;
-        heading.dir = directionOf(locale);
+        const generated = document.createElement('bdi');
+        generated.textContent = t('page.heading', { n: index + 1 });
+        heading.append(generated);
       }
       page.prepend(heading);
       return heading;
@@ -862,8 +877,9 @@ export class AstlPlayer extends LitElement {
     this.requestUpdate();
   }
 
-  #fail(code: string): LoadError {
+  #fail(code: string, details: string | null = null): LoadError {
     this.#loadError = code;
+    this.#loadDetails = details;
     this.#setState('error');
     const message = this.#errorMessage(this.#i18n().translator(this.#uiLocale(), PLAYER_NAMESPACE), code);
     this.#announce(message);

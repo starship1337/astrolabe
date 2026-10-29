@@ -8,9 +8,9 @@ import {
 } from '@astrolabe/core';
 import { playerMessages } from '@astrolabe/player';
 import axe from 'axe-core';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { describeElementMatrix, GAP_DATASETS } from '../../../player/src/testing/index.js';
+import { describeElementMatrix, GAP_DATASETS, installTokens } from '../../../player/src/testing/index.js';
 import { GapElement, gapElement } from './element.js';
 import { gapManifest } from './manifest.js';
 import { gapMessages } from './messages.js';
@@ -202,6 +202,54 @@ describe('astl-gap', () => {
     expect(gapElement).toEqual({ manifest: gapManifest, element: GapElement, messages: gapMessages });
     const [en, pl] = gapMessages as [MessageCatalog, MessageCatalog];
     expect(compareCatalogs(en, pl)).toEqual([]);
+  });
+});
+
+describe('astl-gap width', () => {
+  const width = (el: Element) => el.getBoundingClientRect().width;
+
+  it('keeps its size while a short answer is typed and grows so a longer one is never cut off', async () => {
+    installTokens();
+    const gap = await mount(`<astl-gap id="${ID}" v="1" size="4"></astl-gap>`, polish());
+    const input = inputOf(gap);
+    const rest = width(input);
+    input.focus();
+    await userEvent.keyboard('ab');
+    expect(width(input)).toBe(rest);
+    await userEvent.keyboard('{Backspace>2/}pstrąg');
+    expect(input.value).toBe('pstrąg');
+    expect(input.scrollWidth).toBeLessThanOrEqual(input.clientWidth);
+    expect(width(input)).toBeGreaterThan(rest);
+  });
+
+  it('grows up to 40 characters and never past the line', async () => {
+    installTokens();
+    const forty = width(inputOf(await mount(`<astl-gap id="${ID}" v="1" size="40"></astl-gap>`, polish())));
+    document.body.replaceChildren();
+    const gap = await mount(`<astl-gap id="${ID}" v="1" size="4"></astl-gap>`, polish());
+    gap.setAnswers({ [ID]: '0'.repeat(80) });
+    await gap.updateComplete;
+    expect(width(inputOf(gap))).toBeLessThanOrEqual(forty + 1);
+    const line = gap.parentElement as HTMLElement;
+    line.style.inlineSize = '200px';
+    expect(width(gap)).toBeLessThanOrEqual(200);
+    expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+  });
+
+  it('falls back to a size attribute that follows the answer without field-sizing support', async () => {
+    installTokens();
+    const supports = vi.spyOn(CSS, 'supports').mockReturnValue(false);
+    const gap = await mount(`<astl-gap id="${ID}" v="1" size="4"></astl-gap>`, polish());
+    supports.mockRestore();
+    const input = inputOf(gap);
+    expect([input.classList.contains('fit'), input.size]).toEqual([false, 4]);
+    input.focus();
+    await userEvent.keyboard('pstrąg');
+    expect(input.size).toBe(7);
+    expect(input.scrollWidth).toBeLessThanOrEqual(input.clientWidth);
+    gap.setAnswers({ [ID]: 'x'.repeat(80) });
+    await gap.updateComplete;
+    expect(input.size).toBe(40);
   });
 });
 

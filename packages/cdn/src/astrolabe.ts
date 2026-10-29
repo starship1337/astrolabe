@@ -22,25 +22,15 @@ export const engine: Engine = createEngine({
 });
 
 /**
- * UI locale for issue messages. The compiler is not told which player asked, so it takes the first player's
- * `locale` (or `lang`), else the browser's language.
- */
-function issueLocale(): string {
-  const player = document.querySelector('astl-player');
-  return player?.getAttribute('locale') || player?.getAttribute('lang') || navigator.language || 'en';
-}
-
-/**
  * Compiles a light-DOM source with the page path as salt. An invalid source throws an Error whose message lists its
- * errors in the UI locale, one per line.
+ * errors in the asking player's UI locale, one per line; the player shows it to the author under its notice.
  */
-export const compileSource: SourceCompiler = async (source) => {
+export const compileSource: SourceCompiler = async (source, context) => {
   const result = await engine.compile(source, { salt: location.pathname });
   if (!result.ok) {
-    const locale = issueLocale();
     const errors = result.issues.filter((issue) => issue.severity === 'error');
-    const message = errors.map((issue) => engine.describe(issue, locale)).join('\n');
-    // The player replaces the exercise with a short notice; the author needs the details, so they go to the console.
+    const message = errors.map((issue) => engine.describe(issue, context.locale)).join('\n');
+    // Also in the console, where authors look first when a page misbehaves.
     console.error(message);
     throw new Error(message);
   }
