@@ -5,9 +5,9 @@
  */
 
 import { builtInDefinitions } from '@astrolabe/components/definitions';
-import type { Engine } from '@astrolabe/core';
+import type { Engine, SourceCompiler } from '@astrolabe/core';
 import { createEngine, localChecker } from '@astrolabe/engine';
-import { definePlayer, type SourceCompiler } from '@astrolabe/player';
+import { definePlayer } from '@astrolabe/player';
 import { builtInElements, builtInStyleTemplates } from './api.js';
 
 /**

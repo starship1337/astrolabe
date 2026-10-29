@@ -666,6 +666,22 @@ describe('createEngine', () => {
     expect(make({ secret: new Uint8Array(16) })).not.toThrow();
   });
 
+  it('validates, grades, solves and describes without a secret; only compile needs one', async () => {
+    const source = doc(`<p>${GAP}</p>${PICK}`);
+    const { key } = await compiled(source);
+    const keyless = createEngine({ components: [blank, pick, note] });
+    expect(keyless.validate(source)).toEqual(engine.validate(source));
+    const answers = Object.fromEntries(Object.keys(key.slots).map((slot) => [slot, 'cat']));
+    expect(keyless.grade(key, answers)).toEqual(engine.grade(key, answers));
+    expect(keyless.solution(key)).toEqual(engine.solution(key));
+    const issue = engine.validate(doc('<p>Only text.</p>')).issues[0] as Issue;
+    expect(keyless.describe(issue, 'pl')).toBe(engine.describe(issue, 'pl'));
+    await expect(keyless.compile(source)).rejects.toThrow(TypeError);
+    await expect(keyless.compile(source)).rejects.toThrow(/^Engine secret is missing: /);
+    // A secret that is given is still checked when the engine is created.
+    expect(make({ secret: '' })).toThrow(TypeError);
+  });
+
   it('rejects duplicate tags and slot kinds, and unregistered manifest slot kinds', () => {
     expect(make({ components: [blank, blank] })).toThrow(/twice/);
     const kind: SlotKind = {

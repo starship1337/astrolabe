@@ -80,6 +80,7 @@ export type {
   PageDetail,
   PlayerElementApi,
   ReadyDetail,
+  SourceCompiler,
   StateDetail,
   Units,
 } from './player.js';

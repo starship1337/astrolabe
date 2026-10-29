@@ -1,12 +1,13 @@
 import {
   isStyleTemplate,
   type MessageCatalog,
+  type SourceCompiler,
   STYLE_TEMPLATE_NAME,
   type StyleTemplate,
 } from '@astrolabe/core';
 import { AstlPlayer } from './player/player.js';
 import { refreshStyleTemplateSheet } from './player/templates.js';
-import { type ElementRegistration, runtime, type SourceCompiler } from './runtime.js';
+import { type ElementRegistration, runtime } from './runtime.js';
 
 export interface DefinePlayerOptions {
   readonly elements: readonly ElementRegistration[];

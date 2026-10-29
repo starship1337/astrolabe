@@ -1,5 +1,5 @@
-import type { Checker, ErrorDetail } from '@astrolabe/core';
-import { type AstlPlayer, definePlayer, type SourceCompiler } from '@astrolabe/player';
+import type { Checker, ErrorDetail, SourceCompiler } from '@astrolabe/core';
+import { type AstlPlayer, definePlayer } from '@astrolabe/player';
 import { afterEach, describe, expect, it } from 'vitest';
 import { choiceElement } from '../../../components/src/choice/element.js';
 import { gapElement } from '../../../components/src/gap/element.js';

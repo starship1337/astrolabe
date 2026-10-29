@@ -22,8 +22,11 @@ export interface EngineOptions {
   readonly components: readonly ComponentDefinition[];
   /** Added to the built-in slot kinds (`text`, `number`, `choice`, `flag`). Same kind twice = error. */
   readonly slotKinds?: readonly SlotKind[];
-  /** HMAC secret for opaque ids and permutations, at least 16 bytes. Keep it stable: it decides every view. */
-  readonly secret: string | Uint8Array;
+  /**
+   * HMAC secret for opaque ids and permutations, at least 16 bytes. Keep it stable: it decides every view. Only
+   * `compile` needs it and throws without one. There is no default: a known secret undoes the keyed option order.
+   */
+  readonly secret?: string | Uint8Array;
   readonly urlPolicy?: UrlPolicy;
   /** Overrides of the default text comparison profile. */
   readonly profile?: Partial<NormalisationProfile>;

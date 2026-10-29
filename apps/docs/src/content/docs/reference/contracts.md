@@ -32,6 +32,7 @@ live in other packages and can be replaced. This page maps the contracts; the so
 | `AttemptPolicy` | `policy.ts` | hosts | practice / test / review, navigation, checks, deadline, pass mark, reveal |
 | `Snapshot` | `snapshot.ts` | player | restore an attempt after reload |
 | `PlayerElementApi`, `ElementContext`, `ElementFeedback`, `PlayerEvent` | `player.ts` | each component element | how `<astl-player>` talks to elements |
+| `SourceCompiler` | `player.ts` | `astrolabe.js`, yours | turns a light-DOM source with answers into a view and a checker (HTML with answers) |
 | `EditorDescriptor`, `InspectorField`, `EditorAdapter` | `authoring.ts` | components; your WYSIWYG | editor-agnostic authoring |
 | `Issue`, `IssueLocation`, `EngineIssue` | `issues.ts` | engine + definitions | validation results as codes + params |
 | `MessageCatalog`, `MessageFormatter`, `I18n` | `i18n/types.ts` | core (`createI18n`, `icuFormatter`) | UI strings, ICU MessageFormat 1 |

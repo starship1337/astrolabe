@@ -127,17 +127,24 @@ function templateRegistry(templates: readonly StyleTemplate[]): ReadonlyMap<stri
   return byName;
 }
 
-/**
- * Creates an engine. Throws a TypeError for a secret under 16 bytes, a tag, slot kind or style template registered
- * twice, a manifest slot kind that is not registered, or a manifest that fails its sanity checks.
- */
-export function createEngine(options: EngineOptions): Engine {
-  if (typeof options.secret !== 'string' && !(options.secret instanceof Uint8Array)) {
+/** The secret's bytes, checked: a string or bytes, at least 16 bytes. */
+function checkedSecret(secret: unknown): Uint8Array<ArrayBuffer> {
+  if (typeof secret !== 'string' && !(secret instanceof Uint8Array)) {
     throw new TypeError('Engine secret must be a string or a Uint8Array');
   }
-  const secret = secretBytes(options.secret);
-  if (secret.length < MIN_SECRET_BYTES)
+  const bytes = secretBytes(secret);
+  if (bytes.length < MIN_SECRET_BYTES)
     throw new TypeError(`Engine secret must be at least ${MIN_SECRET_BYTES} bytes`);
+  return bytes;
+}
+
+/**
+ * Creates an engine. Throws a TypeError for a secret under 16 bytes, a tag, slot kind or style template registered
+ * twice, a manifest slot kind that is not registered, or a manifest that fails its sanity checks. Without a secret
+ * it validates, grades, solves and describes, and `compile` throws a TypeError.
+ */
+export function createEngine(options: EngineOptions): Engine {
+  const secret = options.secret === undefined ? null : checkedSecret(options.secret);
 
   const slotKinds = new Map<string, SlotKind>();
   for (const kind of [...BUILT_IN_SLOT_KINDS, ...(options.slotKinds ?? [])]) {
@@ -163,7 +170,7 @@ export function createEngine(options: EngineOptions): Engine {
 
   const profile = resolveProfile(options.profile);
   const urlPolicy = options.urlPolicy ?? isSafeUrl;
-  const hmac = createHmac(secret);
+  const hmac = secret === null ? null : createHmac(secret);
   const registered = [...definitions.values()];
   const i18n = createI18n({
     catalogs: [
@@ -182,6 +189,11 @@ export function createEngine(options: EngineOptions): Engine {
       return { ok, issues };
     },
     async compile(source: string, compileOptions: CompileOptions = {}): Promise<CompileResult> {
+      if (hmac === null) {
+        throw new TypeError(
+          'Engine secret is missing: compile needs createEngine({ secret }), at least 16 bytes',
+        );
+      }
       const analysis = analyse(source, analyseOptions);
       if (!analysis.ok || analysis.doc === null) return { ok: false, issues: analysis.issues };
       const salt = compileOptions.salt ?? '';
