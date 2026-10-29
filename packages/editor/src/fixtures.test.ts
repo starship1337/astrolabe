@@ -16,7 +16,7 @@ import {
 } from '../../components/src/testing/fixtures.js';
 import { createAuthoring } from './authoring.js';
 import type { InspectorChange } from './edit.js';
-import type { InspectorFieldModel } from './inspect.js';
+import { type InspectorFieldModel, inspectorFields } from './inspect.js';
 import { applyEdits, scanElements, scanRanges, usedIds } from './scan.js';
 
 const engine = conformanceEngine();
@@ -112,7 +112,9 @@ describe.each(fixtures)('$id', (fixture) => {
       const model = pl.inspect(html);
       const descriptor = pl.descriptor(scanned.tag);
       expect(model?.id).toBe(scanned.id);
-      expect(model?.fields.length).toBe(descriptor?.fields?.length);
+      const manifest = descriptor?.manifest;
+      if (manifest === undefined) throw new Error(`${scanned.tag} has no descriptor`);
+      expect(model?.fields.length).toBe(inspectorFields(manifest, descriptor).length);
       for (const field of model?.fields ?? []) {
         const at = `${fixture.id} ${scanned.id} ${field.kind === 'attribute' ? field.name : field.tag}`;
         const kids = (tag: string) => el.children.filter((c): c is ElementNode => isElement(c, tag));
@@ -226,7 +228,8 @@ describe.each(fixtures)('$id', (fixture) => {
         .every((e) => e.id),
     ).toBe(true);
     // Only ids were added: removing them again gives the stripped source.
-    expect(filled.replace(/ id="(page|gap|choice)-\d+"/g, '')).toBe(stripped);
+    const prefixes = ['page', ...descriptors.map((d) => d.idPrefix)].join('|');
+    expect(filled.replace(new RegExp(` id="(${prefixes})-\\d+"`, 'g'), '')).toBe(stripped);
   });
 
   it('outlines pages and components with the issue totals of validation', () => {

@@ -11,6 +11,7 @@ import {
   type GroupVerdict,
   MAX_ANSWER_LENGTH,
   type Node,
+  textContent,
 } from '@astrolabe/core';
 import { parseHtml } from '@astrolabe/engine';
 import {
@@ -23,7 +24,8 @@ import {
   resolveCase,
 } from './fixtures.js';
 
-export type ComponentKind = 'gap' | 'single' | 'multiple';
+/** `select`: one option picked from a drop-down or a search list inside text (answered like a single choice). */
+export type ComponentKind = 'gap' | 'single' | 'multiple' | 'select';
 
 export interface ComponentModel {
   /** Opaque element id, also the id of its scoring group. */
@@ -34,8 +36,10 @@ export interface ComponentModel {
   readonly page: number;
   /** Slots of the element's key group, in order. */
   readonly slots: readonly string[];
-  /** Option ids in view order (choices only). */
+  /** Option ids in view order (choices and selects). */
   readonly options: readonly string[];
+  /** Option texts in view order, whitespace collapsed. */
+  readonly labels: readonly string[];
   /** Position among inline components of the document (1-based), as the player numbers them; 0 = block. */
   readonly number: number;
 }
@@ -58,7 +62,7 @@ export interface AnswerPlan {
   readonly resolved: ResolvedCase;
   /** Gap id to typed text. */
   readonly typed: Readonly<Record<string, string>>;
-  /** Single choice id to the option id picked. */
+  /** Single choice or select id to the option id picked. */
   readonly picked: Readonly<Record<string, string>>;
   /** Option ids ticked in multiple choices. */
   readonly ticked: readonly string[];
@@ -114,18 +118,25 @@ function componentsOf(compilation: Compilation): { pages: PageModel[]; component
   const pages = pageNodes.map((page, index): PageModel => {
     const found = elementsIn(page.children, (el) => displays.has(el.tag)).map((el): ComponentModel => {
       const id = el.attrs.id ?? '';
-      const options = el.children
-        .filter((n): n is ElementNode => n.type === 'element' && n.tag === 'astl-option')
-        .map((o) => o.attrs.id ?? '');
+      const optionNodes = el.children.filter(
+        (n): n is ElementNode => n.type === 'element' && n.tag === 'astl-option',
+      );
       const kind: ComponentKind =
-        el.tag === 'astl-gap' ? 'gap' : Object.hasOwn(el.attrs, 'multiple') ? 'multiple' : 'single';
+        el.tag === 'astl-gap'
+          ? 'gap'
+          : el.tag === 'astl-select'
+            ? 'select'
+            : Object.hasOwn(el.attrs, 'multiple')
+              ? 'multiple'
+              : 'single';
       return {
         id,
         tag: el.tag,
         kind,
         page: index,
         slots: groups.get(id) ?? [],
-        options,
+        options: optionNodes.map((o) => o.attrs.id ?? ''),
+        labels: optionNodes.map((o) => textContent(o).replace(/\s+/g, ' ').trim()),
         number: displays.get(el.tag) === 'inline' ? ++inline : 0,
       };
     });
@@ -156,7 +167,11 @@ function planOf(
     }
     if (value === '') continue;
     if (component.kind === 'gap' && value.length <= MAX_ANSWER_LENGTH) typed[slot] = value;
-    else if (component.kind === 'single' && component.options.includes(value)) picked[slot] = value;
+    else if (
+      (component.kind === 'single' || component.kind === 'select') &&
+      component.options.includes(value)
+    )
+      picked[slot] = value;
     else if (component.kind === 'multiple' && value === FLAG_SELECTED) ticked.push(slot);
     else programmatic[slot] = value;
   }

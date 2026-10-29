@@ -37,7 +37,7 @@ import {
   translators,
 } from './checks.js';
 import { expectedShown, expectedSummary, feedbackOf, readShown, readSummary } from './display.js';
-import { press } from './keyboard.js';
+import { press, type Step } from './keyboard.js';
 import {
   announced,
   answerScript,
@@ -48,6 +48,7 @@ import {
   mountPlayer,
   nextResult,
   type PlayerElement,
+  selectControlOf,
   settle,
   type Theme,
 } from './player.js';
@@ -145,7 +146,7 @@ function expectCaseGrade(model: FixtureModel, plan: AnswerPlan, result: GradeRes
 function emptyComponents(model: FixtureModel, plan: AnswerPlan): number {
   return model.components.filter((i) => {
     if (i.kind === 'gap') return (plan.sent[i.id] ?? '').trim() === '';
-    if (i.kind === 'single') return plan.picked[i.id] === undefined;
+    if (i.kind === 'single' || i.kind === 'select') return plan.picked[i.id] === undefined;
     return !i.slots.some((s) => plan.ticked.includes(s));
   }).length;
 }
@@ -185,6 +186,19 @@ async function editFirst(
 ): Promise<{ readonly component: ComponentModel; readonly slot: string }> {
   const component = mounted.model.pages[mounted.player.page]?.components[0];
   if (component === undefined) throw new Error('nothing to edit on this page');
+  if (component.kind === 'select') {
+    const control = selectControlOf(elementOf(mounted, component));
+    if (control === null) throw new Error(`${component.id} has no control`);
+    control.focus();
+    // Dropdown: type-ahead to another option. Search: Escape clears a picked option, typing an option picks it.
+    const picked = mounted.player.getAnswers()[component.id] ?? '';
+    const other = component.labels[component.options.findIndex((id) => id !== picked)] ?? '';
+    const step: Step =
+      control.localName === 'select' ? { keys: other } : picked === '' ? { text: other } : 'Escape';
+    await press([step]);
+    await settle(mounted);
+    return { component, slot: component.id };
+  }
   const [first] = inputsOf(elementOf(mounted, component));
   if (first === undefined) throw new Error(`${component.id} has no input`);
   first.focus();

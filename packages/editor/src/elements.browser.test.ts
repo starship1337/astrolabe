@@ -130,13 +130,20 @@ describe('<astl-insert-menu>', () => {
     const kit = await mountKit(START, { authoring: pl });
     const buttons = [...root(kit.menu).querySelectorAll('button')];
     expect(text(root(kit.menu).querySelector('h2'))).toBe('Wstaw');
-    expect(buttons.map((b) => b.dataset.tag)).toEqual(['astl-gap', 'astl-choice']);
-    expect(buttons.map((b) => text(b.querySelector('.label')))).toEqual(['Luka:', 'Pytanie zamknięte:']);
+    // One button per built-in, in list order, each labelled from its own catalog.
+    expect(buttons.map((b) => b.dataset.tag)).toEqual(pl.descriptors.map((d) => d.manifest.tag));
+    expect(buttons.map((b) => text(b.querySelector('.label')))).toEqual(
+      pl.descriptors.map((d) => `${pl.t(d.manifest.messages, d.label)}:`),
+    );
+    expect(buttons.map((b) => text(b.querySelector('.label'))).slice(0, 2)).toEqual([
+      'Luka:',
+      'Pytanie zamknięte:',
+    ]);
     expect(text(buttons[0])).toBe('Luka: Uczeń wpisuje słowo lub liczbę.');
     expect(text(buttons[0]?.querySelector('.description'))).toBe('Uczeń wpisuje słowo lub liczbę.');
     expect(buttons[1]?.querySelector('[part="icon"]')?.getAttribute('data-icon')).toBe('list-checks');
     const english = await mountKit(START, { authoring: en });
-    expect([...root(english.menu).querySelectorAll('.label')].map(text)).toEqual([
+    expect([...root(english.menu).querySelectorAll('.label')].map(text).slice(0, 2)).toEqual([
       'Gap:',
       'Closed question:',
     ]);

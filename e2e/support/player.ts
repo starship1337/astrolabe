@@ -35,7 +35,8 @@ export async function waitReady(page: Page): Promise<void> {
 }
 
 interface Focus {
-  readonly kind: 'gap' | 'radio' | 'checkbox' | 'button' | 'other' | 'none';
+  /** `select`: the native select of a dropdown, or the combobox input of a search list. */
+  readonly kind: 'gap' | 'radio' | 'checkbox' | 'select' | 'button' | 'other' | 'none';
   /** id of the component element around the control. */
   readonly host: string;
   readonly value: string;
@@ -53,6 +54,12 @@ export function focused(page: Page): Promise<Focus> {
     const root = el.getRootNode();
     const host = root instanceof ShadowRoot ? root.host : null;
     const base = { ...none, host: host?.id ?? '', text: (el.textContent ?? '').replace(/\s+/g, ' ').trim() };
+    if (
+      host?.localName === 'astl-select' &&
+      (el instanceof HTMLSelectElement || el instanceof HTMLInputElement)
+    ) {
+      return { ...base, kind: 'select', value: el.value };
+    }
     if (el instanceof HTMLInputElement) {
       if (host?.localName === 'astl-gap') return { ...base, kind: 'gap', value: el.value };
       if (el.type === 'radio' || el.type === 'checkbox') {
@@ -76,9 +83,66 @@ async function pickRadio(page: Page, option: string): Promise<void> {
 }
 
 /**
+ * Key presses carrying `text`, one per character, through CDP: what a native select's type-ahead reads.
+ * `keyboard.type` sends characters outside the US layout (ż, ق) as committed text, which type-ahead never sees.
+ */
+export async function typeAhead(page: Page, text: string): Promise<void> {
+  const session = await page.context().newCDPSession(page);
+  for (const ch of text) {
+    await session.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ch, text: ch, unmodifiedText: ch });
+    await session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ch });
+  }
+  await session.detach();
+}
+
+/** Text of the option with visual focus in the focused search list, or null. */
+function activeOption(page: Page): Promise<string | null> {
+  return page.evaluate(() => {
+    let el = document.activeElement;
+    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+    const id = el?.getAttribute('aria-activedescendant');
+    const root = el?.getRootNode();
+    return id && root instanceof ShadowRoot ? (root.getElementById(id)?.textContent ?? null) : null;
+  });
+}
+
+/**
+ * Picks an option of the focused select as a keyboard user does: a dropdown by type-ahead with the option's text;
+ * a search list by typing its first letters, ArrowDown to the option and Enter.
+ */
+async function pickOption(page: Page, host: string, option: string): Promise<void> {
+  const { label, dropdown } = await page.evaluate(
+    ([host, option]) => {
+      const element = document.querySelector('astl-player')?.shadowRoot?.querySelector(`[id="${host}"]`);
+      const text = element?.querySelector(`astl-option[id="${option}"]`)?.textContent ?? '';
+      return {
+        label: text.replace(/\s+/g, ' ').trim(),
+        dropdown: !!element?.shadowRoot?.querySelector('select'),
+      };
+    },
+    [host, option] as const,
+  );
+  if (label === '') throw new Error(`select ${host} has no option ${option}`);
+  if (dropdown) {
+    await typeAhead(page, label);
+    return;
+  }
+  await page.keyboard.insertText([...label].slice(0, 3).join(''));
+  for (let i = 0; i < 50; i++) {
+    await page.keyboard.press('ArrowDown');
+    if ((await activeOption(page)) === label) {
+      await page.keyboard.press('Enter');
+      return;
+    }
+  }
+  throw new Error(`option "${label}" cannot be reached with the arrow keys`);
+}
+
+/**
  * Enters `answers` with the keyboard only, from the top of the page: Tab to each control, type into gaps, arrow keys
- * in radio groups, Space on checkboxes, Enter on "Dalej" while answers on later pages are left, and finally Enter
- * on the `action` button. Slot ids: a gap or single choice is its element id, a ticked option is its option id.
+ * in radio groups, Space on checkboxes, type-ahead or search in selects, Enter on "Dalej" while answers on later
+ * pages are left, and finally Enter on the `action` button. Slot ids: a gap, single choice or select is its element
+ * id, a ticked option is its option id.
  */
 export async function solveByKeyboard(
   page: Page,
@@ -96,6 +160,9 @@ export async function solveByKeyboard(
       pending.delete(focus.host);
     } else if (focus.kind === 'radio' && value !== undefined) {
       await pickRadio(page, value);
+      pending.delete(focus.host);
+    } else if (focus.kind === 'select' && value !== undefined) {
+      await pickOption(page, focus.host, value);
       pending.delete(focus.host);
     } else if (focus.kind === 'checkbox' && value !== undefined) {
       if (!focus.checked) await page.keyboard.press('Space');
