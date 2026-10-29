@@ -426,7 +426,7 @@ export class CategoriseElement extends AstlElement {
     const next = new Map<string, string>();
     for (const id of state) {
       const category = typeof id === 'string' ? this.placed.get(id) : undefined;
-      if (typeof id === 'string' && category !== undefined) next.set(id, category);
+      if (category !== undefined) next.set(id as string, category);
     }
     for (const [id, category] of this.placed) if (!next.has(id)) next.set(id, category);
     this.placed = next;
@@ -506,7 +506,8 @@ export class CategoriseElement extends AstlElement {
       </div>
       ${
         ids.length === 0
-          ? html`<p class="note" lang=${ui.lang} dir=${ui.dir}>${this.t(note)}</p>`
+          ? // Aligned like the zone label (the zone's direction); the UI text keeps its own language and direction.
+            html`<p class="note"><span lang=${ui.lang} dir=${ui.dir}>${this.t(note)}</span></p>`
           : html`<div class="cards">
               ${repeat(
                 ids,
