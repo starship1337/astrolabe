@@ -1,1 +1,7 @@
-[]
+[
+  {
+    "code": "STYLE_TEMPLATE_UNKNOWN",
+    "severity": "warning",
+    "path": "astl-doc > astl-choice#week"
+  }
+]

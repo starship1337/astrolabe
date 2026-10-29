@@ -76,7 +76,6 @@ describe('inspector: variant and look', () => {
       ['', 'Jak całe ćwiczenie'],
       ['playful', 'Zabawny'],
       ['notebook', 'Zeszyt'],
-      ['calm', 'Spokojny'],
     ]);
     // Both come last, after the descriptor's fields.
     const names = [...root(kit.inspector).querySelectorAll('[data-name]')].map((el) =>
@@ -105,7 +104,11 @@ describe('inspector: variant and look', () => {
     );
     const look = select(kit, 'style-template');
     expect(labelOf(kit, look)).toBe('Wygląd całego ćwiczenia');
-    expect(choices(look)[0]).toEqual(['', 'Domyślny wygląd']);
+    expect(choices(look)).toEqual([
+      ['', 'Domyślny wygląd'],
+      ['playful', 'Zabawny'],
+      ['notebook', 'Zeszyt'],
+    ]);
     await userEvent.selectOptions(look, 'notebook');
     expect(kit.textarea.value).toBe(
       SOURCE.replace('<astl-doc lang="pl">', '<astl-doc lang="pl" style-template="notebook">'),

@@ -63,7 +63,7 @@ describe('createTextareaAdapter', () => {
   it('keeps the caret in place when a new source changes one spot, such as the document start tag', () => {
     const caret = SOURCE.indexOf('ssaki');
     textarea.setSelectionRange(caret, caret);
-    const looked = SOURCE.replace('<astl-doc lang="pl">', '<astl-doc lang="pl" style-template="calm">');
+    const looked = SOURCE.replace('<astl-doc lang="pl">', '<astl-doc lang="pl" style-template="notebook">');
     adapter.setSource(looked);
     expect(textarea.value).toBe(looked);
     expect(textarea.selectionStart).toBe(looked.indexOf('ssaki'));

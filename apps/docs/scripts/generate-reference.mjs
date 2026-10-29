@@ -860,7 +860,7 @@ function styleTemplatesPage() {
       {
         title: 'Built-in style templates',
         description:
-          'The looks that ship with Astrolabe: playful, notebook and calm, with their tokens, colours, parts and contrast.',
+          'The looks that ship with Astrolabe: playful and notebook, with their tokens, colours, parts and contrast.',
         slug: 'reference/style-templates',
       },
       'packages/tokens/src/built-in-templates.ts',

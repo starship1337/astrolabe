@@ -233,8 +233,8 @@ describe('checkStyleTemplate', () => {
 describe('built-in templates', () => {
   const names = builtInStyleTemplates.map((t) => t.name);
 
-  it('are playful, notebook and calm, with unique names that are not variant names', () => {
-    expect(names).toEqual(['playful', 'notebook', 'calm']);
+  it('are playful and notebook, with unique names that are not variant names', () => {
+    expect(names).toEqual(['playful', 'notebook']);
     expect(names).not.toContain('cards');
   });
 
