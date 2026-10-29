@@ -15,6 +15,8 @@ export { AstlIssues } from './elements/issues.js';
 export { AstlPreview } from './elements/preview.js';
 export type {
   CheckboxFieldModel,
+  ChildChoiceFieldModel,
+  ChildChoiceModel,
   ChildFlagFieldModel,
   ChildFlagModel,
   InspectorFieldModel,

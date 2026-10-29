@@ -34,6 +34,12 @@ describe.each(builtInEditors)('descriptor $manifest.tag', (descriptor) => {
     for (const field of descriptor.fields ?? []) {
       keys.add(field.label);
       if (field.help !== undefined) keys.add(field.help);
+      if (field.kind === 'child-choice') {
+        const child = descriptor.manifest.children.find((c) => c.tag === field.tag);
+        const spec = child?.attributes.find((a) => a.name === field.attribute);
+        expect(spec?.type, `${field.tag} ${field.attribute}`).toBe('enum');
+        for (const value of spec?.values ?? []) keys.add(`editor.value.${field.attribute}.${value}`);
+      }
       if (field.kind !== 'attribute') continue;
       const spec = specs.find((s) => s.name === field.name);
       expect(spec, field.name).toBeDefined();
