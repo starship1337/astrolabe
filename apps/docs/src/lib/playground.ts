@@ -12,7 +12,7 @@ import {
 } from '@astrolabe/editor';
 import { createEngine, localChecker } from '@astrolabe/engine';
 import { type AstlPlayer, definePlayer } from '@astrolabe/player';
-import type { ThemeSetting } from '@astrolabe/tokens';
+import { builtInStyleTemplates as styleTemplates, type ThemeSetting } from '@astrolabe/tokens';
 import { componentDefinitions, componentEditors, componentElements } from './components.js';
 import { decodeSource, encodeSource } from './share.js';
 import { STARTERS } from './starters.js';
@@ -30,8 +30,8 @@ function required<T extends Element>(root: ParentNode, selector: string): T {
 }
 
 function start(root: HTMLElement): void {
-  const engine = createEngine({ components: componentDefinitions, secret: SECRET });
-  definePlayer({ elements: componentElements });
+  const engine = createEngine({ components: componentDefinitions, secret: SECRET, styleTemplates });
+  definePlayer({ elements: componentElements, styleTemplates });
   defineAuthoringElements();
 
   const authorings = new Map<string, Authoring>();
@@ -43,6 +43,7 @@ function start(root: HTMLElement): void {
         descriptors: componentEditors,
         elements: componentElements,
         locale,
+        styleTemplates,
       });
       authorings.set(locale, authoring);
     }

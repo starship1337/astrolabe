@@ -1,10 +1,11 @@
 /**
- * Visual review gallery: every valid fixture in every state, side by side, in one theme, UI locale and width. The
- * states use the fixture's most varied grading case: answered, checked (verdicts), solution (a test handed in with
- * reveal "answers") and disabled (a read-only review of the same answers). Multi-page fixtures get one figure per
- * page and state.
+ * Visual review gallery: every valid fixture in every state, side by side, in one theme, UI locale, width and style
+ * template. The states use the fixture's most varied grading case: answered, checked (verdicts), solution (a test
+ * handed in with reveal "answers") and disabled (a read-only review of the same answers). Multi-page fixtures get one
+ * figure per page and state. Headings name the variants and style templates a fixture uses.
  *
- * Query parameters (also set by the controls): `theme` (light, dark, hc), `locale` (en, pl), `width` (px) and
+ * Query parameters (also set by the controls): `theme` (light, dark, hc), `locale` (en, pl), `width` (px),
+ * `template` (a built-in style template as every player's default; documents that name their own keep theirs) and
  * `fixture` (one fixture name; default: all). `document.body.dataset.ready` becomes "true" when every player is set.
  */
 
@@ -21,7 +22,7 @@ import {
 } from '@astrolabe/core';
 import { localChecker } from '@astrolabe/engine';
 import { type AstlPlayer, definePlayer } from '@astrolabe/player';
-import { THEMES, type Theme, tokensCss } from '@astrolabe/tokens';
+import { builtInStyleTemplates, THEMES, type Theme, tokensCss } from '@astrolabe/tokens';
 import './gallery.css';
 
 const STATES = ['pristine', 'answered', 'checked', 'solution', 'disabled'] as const;
@@ -29,6 +30,7 @@ type State = (typeof STATES)[number];
 
 const LOCALES = ['en', 'pl'] as const;
 const WIDTHS = [320, 390, 768, 1280] as const;
+const TEMPLATES: readonly string[] = builtInStyleTemplates.map((t) => t.name);
 
 function choose<T extends string>(value: string | null, values: readonly T[], fallback: T): T {
   return values.find((v) => v === value) ?? fallback;
@@ -39,10 +41,11 @@ const settings = {
   theme: choose<Theme>(params.get('theme'), THEMES, 'light'),
   locale: choose(params.get('locale'), LOCALES, 'en'),
   width: Number.parseInt(params.get('width') ?? '', 10) || 390,
+  template: choose(params.get('template'), TEMPLATES, ''),
   fixture: params.get('fixture') ?? '',
 };
 
-definePlayer({ elements: builtInElements });
+definePlayer({ elements: builtInElements, styleTemplates: builtInStyleTemplates });
 
 const style = document.createElement('style');
 style.textContent = tokensCss(':root');
@@ -132,7 +135,14 @@ async function render(models: readonly FixtureModel[]): Promise<void> {
   for (const model of models) {
     const section = element('section', { class: 'fixture', id: model.name });
     const { lang, dir } = model.metadata;
-    const facts = `${lang}, ${dir}, ${model.pages.length} page(s), answers: "${model.mixed.name}"`;
+    // Variants and style templates the view uses, e.g. "variant cards, style-template notebook".
+    const looks = new Set(
+      [...model.view.matchAll(/ (variant|style-template)="([^"]+)"/g)].map((m) => `${m[1]} ${m[2]}`),
+    );
+    const facts = [
+      `${lang}, ${dir}, ${model.pages.length} page(s), answers: "${model.mixed.name}"`,
+      ...looks,
+    ].join(', ');
     const heading = element('h2', {}, model.name);
     heading.append(' ', element('small', {}, facts));
     const row = element('div', { class: 'states' });
@@ -147,7 +157,11 @@ async function render(models: readonly FixtureModel[]): Promise<void> {
         });
         const frame = element('div', { class: 'frame' });
         frame.style.inlineSize = `${settings.width}px`;
-        const player = element('astl-player', { locale: settings.locale, theme: settings.theme });
+        const player = element('astl-player', {
+          locale: settings.locale,
+          theme: settings.theme,
+          ...(settings.template === '' ? {} : { 'style-template': settings.template }),
+        });
         frame.append(player);
         figure.append(element('figcaption', {}, label), frame);
         row.append(figure);
@@ -171,6 +185,7 @@ control(
   String(settings.width),
   WIDTHS.map((w) => `${w}px`),
 );
+control('template', ['', ...TEMPLATES], settings.template, ['none', ...TEMPLATES]);
 control('fixture', ['', ...models.map((m) => m.name)], settings.fixture, [
   'all',
   ...models.map((m) => m.name),

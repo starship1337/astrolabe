@@ -8,7 +8,7 @@ import { builtInEditors } from '@astrolabe/components/editors';
 import { builtInElements } from '@astrolabe/components/elements';
 import { createAuthoring, defineAuthoringElements } from '@astrolabe/editor';
 import { createEngine } from '@astrolabe/engine';
-import { tokensCss } from '@astrolabe/tokens';
+import { builtInStyleTemplates, tokensCss } from '@astrolabe/tokens';
 import { Editor } from '@tiptap/core';
 import { StarterKit } from '@tiptap/starter-kit';
 import { createTiptapAdapter } from './adapter.js';
@@ -25,15 +25,19 @@ tokens.textContent = tokensCss(':root');
 document.head.prepend(tokens);
 
 // The preview compiles in the browser, so this is not a secret: it only keeps preview ids apart from published ones.
+// The built-in style templates: the inspector offers them per element and for the whole exercise, the preview shows them.
+const styleTemplates = builtInStyleTemplates;
 const engine = createEngine({
   components: builtInDefinitions,
   secret: 'editor-preview-only-key',
+  styleTemplates,
 });
 const authoring = createAuthoring({
   engine,
   descriptors: builtInEditors,
   elements: builtInElements,
   locale: 'en',
+  styleTemplates,
 });
 const label = (tag: string) => {
   const descriptor = authoring.descriptor(tag);

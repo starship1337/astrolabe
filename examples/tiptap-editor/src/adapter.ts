@@ -87,16 +87,19 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
 
   return {
     getSource: () => {
-      const lang = String(editor.state.doc.attrs.lang ?? 'en');
+      const quote = (value: unknown) => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+      const { lang, styleTemplate } = editor.state.doc.attrs;
+      const look = styleTemplate ? ` style-template="${quote(styleTemplate)}"` : '';
       const body = toHtml(serializer.serializeFragment(editor.state.doc.content, { document: inert }));
-      return `<astl-doc lang="${lang.replaceAll('"', '&quot;')}">${body}</astl-doc>`;
+      return `<astl-doc lang="${quote(lang ?? 'en')}"${look}>${body}</astl-doc>`;
     },
     setSource(source) {
       const body = new DOMParser().parseFromString(source, 'text/html').body;
       const root = body.querySelector('astl-doc') ?? body;
       const { content } = parser.parse(root);
       const tr = editor.state.tr.replaceWith(0, editor.state.doc.content.size, content);
-      editor.view.dispatch(tr.setDocAttribute('lang', root.getAttribute('lang') ?? 'en'));
+      tr.setDocAttribute('lang', root.getAttribute('lang') ?? 'en');
+      editor.view.dispatch(tr.setDocAttribute('styleTemplate', root.getAttribute('style-template')));
     },
     insert(html) {
       // Never replace or nest into the component at the cursor: insert after it.

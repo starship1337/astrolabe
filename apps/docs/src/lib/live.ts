@@ -6,6 +6,7 @@
 import type { ComponentDefinition } from '@astrolabe/core';
 import { createEngine, localChecker } from '@astrolabe/engine';
 import { type AstlPlayer, definePlayer, type ElementRegistration } from '@astrolabe/player';
+import { builtInStyleTemplates } from '@astrolabe/tokens';
 import { followSiteTheme } from './theme.js';
 
 /** Public on purpose, like astrolabe.js: the answers are in the page, so the secret protects nothing here. */
@@ -15,9 +16,11 @@ export function startLivePlayers(
   definitions: readonly ComponentDefinition[],
   elements: readonly ElementRegistration[],
 ): void {
-  const engine = createEngine({ components: definitions, secret: IN_BROWSER_SECRET });
+  const styleTemplates = builtInStyleTemplates;
+  const engine = createEngine({ components: definitions, secret: IN_BROWSER_SECRET, styleTemplates });
   definePlayer({
     elements,
+    styleTemplates,
     // The page path is the salt, as in astrolabe.js; an invalid source lists its errors for the author.
     async compileSource(source, context) {
       const result = await engine.compile(source, { salt: location.pathname });
