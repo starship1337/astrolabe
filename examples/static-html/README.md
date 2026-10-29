@@ -12,17 +12,16 @@ scripts do not load from `file://`, and the in-browser compiler needs WebCrypto,
 and `https:` only):
 
 ```bash
-corepack pnpm install
-corepack pnpm build:examples
-python3 -m http.server 8000      # or any static server, run from the repository root
+pnpm install
+pnpm dev:static        # builds the bundles and serves the repository root
 ```
 
-Then open <http://localhost:8000/examples/static-html/>.
+Then open <http://localhost:4317/examples/static-html/>. (`pnpm dev` starts every example at once.)
 
 ## Check it in the terminal
 
 ```bash
-node packages/devkit/dist/cli.js validate examples/static-html/index.html --locale pl
+pnpm astl validate examples/static-html/index.html --locale pl
 ```
 
 With the package installed, that is `astl validate index.html --locale pl`.

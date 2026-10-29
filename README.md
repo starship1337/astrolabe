@@ -73,10 +73,22 @@ Guides: [HTML with answers](docs/guides/html-with-answers.md) · [HTML + backend
 
 ## Develop
 
-```bash
-corepack pnpm install
-pnpm check          # lint, boundaries, types, tests (Node + Chromium)
-```
+Needs Node 22.12+ and pnpm (the version is pinned in `package.json`; pnpm switches to it on its own).
+
+| Command | What it does |
+|---|---|
+| `pnpm install` | install dependencies (once, and after pulling) |
+| `pnpm browsers` | download Chromium for the browser tests (once) |
+| `pnpm dev` | build everything and start all examples; prints their URLs, Ctrl+C stops them |
+| `pnpm dev:static` / `dev:server` / `dev:editor` / `dev:tiptap` / `dev:gallery` | start one example |
+| `pnpm build` | build all packages and the script-tag bundles |
+| `pnpm test` | unit and component tests (Node + Chromium); `test:node`, `test:browser`, `test:watch` |
+| `pnpm e2e` | end-to-end tests on the examples |
+| `pnpm check` | everything CI runs: lint, boundaries, logical CSS, types, tests |
+| `pnpm fix` | format and auto-fix lint issues |
+| `pnpm astl validate my-exercise.html --locale pl` | check an exercise from the terminal (also `compile`, `conformance`) |
+| `pnpm screenshots` | screenshot every dataset in every state into `examples/gallery/shots/` |
+| `pnpm clean:build` | delete build output (`pnpm clean` is pnpm's own command and removes node_modules) |
 
 Rules for contributors and coding agents: [AGENTS.md](AGENTS.md). Contributions need a DCO sign-off
 ([CONTRIBUTING.md](CONTRIBUTING.md)).

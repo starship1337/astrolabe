@@ -166,7 +166,7 @@ export async function createApp({ exercises, secret, title = 'Zwierzęta i liczb
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!existsSync(new URL('astrolabe-player.js', cdn))) {
-    console.error('Build the bundles first: corepack pnpm build:examples (in the repository root).');
+    console.error('Build the bundles first: pnpm build (in the repository root).');
     process.exit(1);
   }
   let secret = process.env.ASTL_SECRET;

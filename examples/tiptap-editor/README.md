@@ -5,8 +5,7 @@ inspector, the live issues list and a preview that grades. Nothing in it is spec
 question: the editor nodes are derived from the interaction manifests.
 
 ```bash
-pnpm --filter @astrolabe/example-tiptap-editor dev     # http://localhost:5173
-pnpm --filter @astrolabe/example-tiptap-editor build
+pnpm dev:tiptap        # http://localhost:5302 (from the repository root; `pnpm dev` starts every example)
 ```
 
 | File | What it does |

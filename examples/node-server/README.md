@@ -25,10 +25,9 @@ signed-in student owns the attempt.
 ## Run it
 
 ```bash
-corepack pnpm install
-corepack pnpm build:examples                     # in the repository root: packages and bundles
+pnpm install
 export ASTL_SECRET="$(openssl rand -base64 32)"   # once; store it with your other secrets
-node examples/node-server/server.mjs
+pnpm dev:server                                  # builds the packages, then starts the server
 ```
 
 Open <http://localhost:8787/>. `PORT` changes the port. The secret decides every view and answer key, so generate it

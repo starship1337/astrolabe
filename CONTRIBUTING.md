@@ -13,11 +13,12 @@ git commit -s -m "feat(engine): explain what and why"
 ## Set up
 
 ```bash
-corepack enable            # or prefix pnpm with `corepack`
-corepack pnpm install      # pnpm version is pinned in package.json
-pnpm exec playwright install chromium chromium-headless-shell   # browser tests
-pnpm check                 # lint, boundaries, logical CSS, types, tests
+pnpm install
+pnpm browsers     # Chromium for browser tests, once
+pnpm check        # lint, boundaries, logical CSS, types, tests
 ```
+
+All commands: see the table in [README.md](README.md#develop).
 
 ## Before you open a pull request
 

@@ -16,8 +16,11 @@ export default defineConfig({
   outputDir: '../test-results/e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  reporter: process.env.CI ? 'github' : 'list',
-  use: { ...devices['Desktop Chrome'], trace: 'retain-on-failure' },
+  // The HTML report survives the next run's cleanup of outputDir, so a rare failure can still be inspected.
+  reporter: process.env.CI
+    ? 'github'
+    : [['list'], ['html', { open: 'never', outputFolder: '../playwright-report' }]],
+  use: { ...devices['Desktop Chrome'], trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [{ name: 'chromium' }],
   webServer: [
     {

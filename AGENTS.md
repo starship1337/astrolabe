@@ -88,8 +88,12 @@ Do not copy code, tests or fixtures from other projects. Work from this reposito
 ## Commands
 
 ```bash
-corepack pnpm install      # pnpm version is pinned in package.json
-pnpm build                 # tsc -b + asset builds
-pnpm test                  # Vitest: node + browser (Chromium via Playwright)
-pnpm check                 # everything CI runs
+pnpm install && pnpm browsers   # once
+pnpm dev                        # all examples with URLs
+pnpm test                       # Vitest: node + browser (Chromium via Playwright)
+pnpm e2e                        # Playwright on the examples
+pnpm check                      # everything CI runs
 ```
+
+Full table: README.md, section Develop. Root scripts never call pnpm recursively (`node --run`,
+`scripts/run-all.mjs`).
