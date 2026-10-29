@@ -3,7 +3,6 @@
  */
 import {
   type AnswerKey,
-  allAttributes,
   type Compilation,
   type CompileContext,
   DOC_TAG,
@@ -12,18 +11,20 @@ import {
   FORMAT_VERSION,
   groupMax,
   type InteractionManifest,
-  isOpaqueId,
   KEY_FORMAT_VERSION,
   type KeySlot,
   type Metadata,
   type Node,
   type NormalisationProfile,
+  PAGE_ATTRIBUTES,
   PAGE_TAG,
   type PageMetadata,
   type ScoringGroup,
   type SlotKind,
+  type UrlPolicy,
 } from '@astrolabe/core';
 import type { DocRecord, InteractionRecord } from './analyse.js';
+import { guardView } from './guard.js';
 import { parseHtml, serializeHtml } from './html.js';
 import {
   elementPath,
@@ -35,7 +36,7 @@ import {
   seedWords,
   sha256Hex,
 } from './ids.js';
-import { GLOBAL_ATTRIBUTES, parseDecimalValue } from './kit/attributes.js';
+import { parseDecimalValue } from './kit/attributes.js';
 import { round6 } from './round.js';
 
 export interface CompileSetup {
@@ -43,6 +44,8 @@ export interface CompileSetup {
   readonly salt: string;
   readonly profile: NormalisationProfile;
   readonly slotKinds: ReadonlyMap<string, SlotKind>;
+  /** Checks URLs that definitions write into views. */
+  readonly urlPolicy: UrlPolicy;
 }
 
 /** Definition bugs fail the compile loudly: they would leak answers or produce ungradeable keys. */
@@ -88,14 +91,14 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     if (rec === undefined) return element(node.tag, node.attrs, node.children.map(viewNode));
     const ctx = contextOf(rec);
     const view = rec.definition.toView(rec.element, ctx);
-    enforceView(view, rec, ctx);
+    guardView(view, rec.element, rec.definition.manifest, { id: ctx.opaque(), urlPolicy: setup.urlPolicy });
     return view;
   };
   const viewPage = (page: ElementNode, id: string): ElementNode => {
     const attrs: Record<string, string> = { id };
-    for (const name of ['label', 'lang', 'dir']) {
+    for (const name of PAGE_ATTRIBUTES) {
       const value = own(page.attrs, name);
-      if (value !== undefined) attrs[name] = value;
+      if (name !== 'id' && value !== undefined) attrs[name] = value;
     }
     return element(PAGE_TAG, attrs, page.children.map(viewNode));
   };
@@ -164,13 +167,14 @@ function compileContext(
 ): CompileContext {
   const self = elementPath(rec.sourceId);
   const seed = seedWords(digests.get(self) as Uint8Array);
+  const locals = new Set(rec.localIds);
   return {
     lang: rec.lang,
     dir: rec.dir,
     profile,
     opaque(localId?: string): string {
       if (localId === undefined) return idOf(self);
-      if (!rec.localIds.includes(localId)) {
+      if (!locals.has(localId)) {
         throw definitionError(rec.definition.manifest, `"${localId}" is not a local id of ${rec.sourceId}`);
       }
       return idOf(elementPath(rec.sourceId, localId));
@@ -180,53 +184,6 @@ function compileContext(
       return order.map((i) => items[i] as T);
     },
   };
-}
-
-/**
- * The manifest is the view allow-list: `id` and `v` first, then only public and derived attributes, no private
- * children or child attributes, and no source ids.
- */
-function enforceView(view: ElementNode, rec: InteractionRecord, ctx: CompileContext): void {
-  const manifest = rec.definition.manifest;
-  const fail = (why: string): never => {
-    throw definitionError(manifest, `toView ${why}`);
-  };
-  if (view?.type !== 'element' || view.tag !== manifest.tag) fail(`must return a <${manifest.tag}> element`);
-  const names = Object.keys(view.attrs);
-  if (names[0] !== 'id' || view.attrs.id !== ctx.opaque()) fail('must write id = context.opaque() first');
-  if (names[1] !== 'v' || view.attrs.v !== String(manifest.version)) {
-    fail(`must write v="${manifest.version}" second`);
-  }
-  const specs = allAttributes(manifest);
-  for (const name of names.slice(2)) {
-    if (GLOBAL_ATTRIBUTES.has(name)) continue;
-    const spec = specs.find((s) => s.name === name);
-    if (spec === undefined || spec.visibility === 'private' || name === 'id' || name === 'v') {
-      fail(`writes the attribute ${name}, which is not public or derived`);
-    } else if (spec.type === 'id' && !isOpaqueId(view.attrs[name] ?? '')) {
-      fail(`writes the source id ${view.attrs[name]} in ${name}`);
-    }
-  }
-  const walk = (nodes: readonly Node[]): void => {
-    for (const node of nodes) {
-      if (node.type !== 'element') continue;
-      const spec = manifest.children.find((c) => c.tag === node.tag);
-      if (spec?.visibility === 'private') fail(`keeps the private child <${node.tag}>`);
-      if (spec !== undefined) {
-        for (const [name, value] of Object.entries(node.attrs)) {
-          if (GLOBAL_ATTRIBUTES.has(name)) continue;
-          const attr = spec.attributes.find((a) => a.name === name);
-          if (attr === undefined || attr.visibility === 'private') {
-            fail(`writes the attribute ${name} on <${node.tag}>, which is not public or derived`);
-          } else if (attr.type === 'id' && !isOpaqueId(value)) {
-            fail(`writes the source id ${value} on <${node.tag}>`);
-          }
-        }
-      }
-      walk(node.children);
-    }
-  };
-  walk(view.children);
 }
 
 /** Inline formatting does not separate words; every other element boundary does. */

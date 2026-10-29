@@ -4,9 +4,11 @@
  */
 import {
   allAttributes,
+  BLOCK_TAGS,
   DEFAULT_PROFILE,
   DOC_TAG,
   type ElementNode,
+  INLINE_TAGS,
   type InteractionDefinition,
   type InteractionManifest,
   type Node,
@@ -15,7 +17,7 @@ import {
 } from '@astrolabe/core';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { analyse, BLOCK_TAGS, INLINE_TAGS } from './analyse.js';
+import { analyse } from './analyse.js';
 import { createEngine } from './engine.js';
 import { parseHtml, serializeHtml } from './html.js';
 import * as kit from './kit/index.js';
@@ -156,6 +158,10 @@ const TAGS = [
   'ScRiPt',
   'P',
   'A',
+  // Names of Object.prototype members must stay plain names everywhere (attribute maps, catalogs, lookups).
+  'constructor',
+  '__proto__',
+  'toString',
 ];
 const tag = fc.constantFrom(...TAGS);
 const attrName = fc.constantFrom(
@@ -183,6 +189,9 @@ const attrName = fc.constantFrom(
   'xlink:href',
   'formaction',
   '__proto__',
+  'constructor',
+  'toString',
+  'hasOwnProperty',
 );
 const attrValue = fc.oneof(
   fc.constantFrom(
@@ -236,6 +245,10 @@ const textPiece = fc.oneof(
     '</',
     '<!doctype html>',
     '<x-gap id=g answer=x>',
+    'constructor',
+    '__proto__',
+    '<constructor>x</constructor>',
+    '<x-pick id="p1"><constructor>x</constructor><x-item id="toString">y</x-item></x-pick>',
   ),
 );
 const { node: htmlNode } = fc.letrec<{ node: string; element: string; broken: string }>((tie) => ({

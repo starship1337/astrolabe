@@ -1,0 +1,341 @@
+/**
+ * Security regressions: core allow-lists, URL attributes, the view guard for third-party definitions, nesting depth
+ * and linear-time text search.
+ */
+import {
+  type CompileContext,
+  type ElementNode,
+  element,
+  INLINE_TAGS,
+  type InteractionDefinition,
+  type InteractionManifest,
+  MAX_NESTING_DEPTH,
+  REMOVED_WITH_CONTENT,
+  TAG_ATTRIBUTES,
+  text,
+} from '@astrolabe/core';
+import { describe, expect, it } from 'vitest';
+import { createEngine } from './engine.js';
+import { containsToken } from './guard.js';
+import { parseHtml } from './html.js';
+import * as kit from './kit/index.js';
+
+const SECRET = 'a-test-secret-of-32-characters!!';
+
+/** A third-party-style interaction: a private answer, free-text and URL attributes, public and private children. */
+const clozeManifest: InteractionManifest = {
+  tag: 'x-cloze',
+  version: 1,
+  display: 'block',
+  graded: true,
+  attributes: [
+    { name: 'answer', type: 'string', visibility: 'private', required: true },
+    { name: 'hint', type: 'string', visibility: 'public' },
+    { name: 'src', type: 'url', visibility: 'public' },
+    { name: 'poster', type: 'url', visibility: 'private' },
+  ],
+  children: [
+    {
+      tag: 'x-prompt',
+      visibility: 'public',
+      content: 'inline',
+      min: 0,
+      max: 1,
+      attributes: [{ name: 'cite', type: 'url', visibility: 'public' }],
+    },
+    { tag: 'x-note', visibility: 'public', content: 'text', min: 0, max: 1, attributes: [] },
+    { tag: 'x-alt', visibility: 'private', content: 'text', min: 0, max: 3, attributes: [] },
+  ],
+  scoring: { default: 'all', modes: { all: 'all-correct' } },
+  slotKinds: ['text'],
+  issues: [],
+  messages: 'x.cloze',
+  a11y: { pattern: 'textbox', keys: [] },
+  cssParts: [],
+};
+
+type ToView = (el: ElementNode, ctx: CompileContext) => ElementNode;
+
+function cloze(toView: ToView = (el, ctx) => kit.publicView(el, clozeManifest, ctx)): InteractionDefinition {
+  return {
+    manifest: clozeManifest,
+    validate() {},
+    slots: (el, ctx) => [
+      {
+        id: ctx.opaque(),
+        kind: 'text',
+        key: { accept: [kit.stringAttr(el, 'answer') ?? 'x'], profile: { ...ctx.profile }, lang: ctx.lang },
+      },
+    ],
+    toView,
+  };
+}
+
+const engine = createEngine({ interactions: [cloze()], secret: SECRET });
+const doc = (body: string) => `<astl-doc lang="en">${body}</astl-doc>`;
+const CLOZE = '<x-cloze id="c1" answer="cat"><x-prompt>Name a pet</x-prompt><x-alt>kitty</x-alt></x-cloze>';
+
+async function compiled(source: string, eng = engine) {
+  const result = await eng.compile(source);
+  if (!result.ok) throw new Error(JSON.stringify(result.issues));
+  return result;
+}
+
+describe('content allow-lists come from core', () => {
+  it('follows the shared tag and attribute lists', async () => {
+    const inline = INLINE_TAGS as Set<string>;
+    const removed = REMOVED_WITH_CONTENT as Set<string>;
+    const extra = TAG_ATTRIBUTES as Record<string, readonly string[]>;
+    inline.add('kbd');
+    removed.add('q');
+    extra.span = ['title'];
+    try {
+      const result = await compiled(doc(`<p><kbd>K</kbd><q>hidden</q><span title="t">s</span></p>${CLOZE}`));
+      expect(result.view).toContain('<p><kbd>K</kbd><span title="t">s</span></p>');
+      expect(result.view).not.toContain('hidden');
+      expect(result.issues.map((i) => `${i.code}:${i.at.tag}`)).toEqual(['ELEMENT_REMOVED:q']);
+    } finally {
+      inline.delete('kbd');
+      removed.delete('q');
+      delete extra.span;
+    }
+  });
+
+  it('blocks script URLs with the core URL policy by default', async () => {
+    const result = await compiled(
+      doc(`<p><a href="java\tscript:alert(1)">x</a> <a href="HTTPS://example.org">y</a></p>${CLOZE}`),
+    );
+    expect(result.view).toContain('<a>x</a> <a href="HTTPS://example.org">y</a>');
+    expect(result.issues.map((i) => i.code)).toEqual(['URL_BLOCKED']);
+  });
+});
+
+describe('url attributes', () => {
+  it('removes blocked URLs with a warning, also on children and on private attributes', async () => {
+    const result = await compiled(
+      doc(
+        '<x-cloze id="c1" answer="cat" src="javascript:alert(1)" poster=" JaVaScRiPt:x">' +
+          '<x-prompt cite="data:text/html,x">Q</x-prompt></x-cloze>',
+      ),
+    );
+    expect(result.issues.map((i) => [i.code, i.severity, i.at.tag, i.params.url])).toEqual([
+      ['URL_BLOCKED', 'warning', 'x-cloze', 'javascript:alert(1)'],
+      ['URL_BLOCKED', 'warning', 'x-cloze', ' JaVaScRiPt:x'],
+      ['URL_BLOCKED', 'warning', 'x-prompt', 'data:text/html,x'],
+    ]);
+    expect(result.view).toMatch(/<x-cloze id="k[a-z2-7]{16}" v="1"><x-prompt>Q<\/x-prompt><\/x-cloze>/);
+  });
+
+  it('keeps allowed URLs in the view, public ones only', async () => {
+    const result = await compiled(
+      doc(
+        '<x-cloze id="c1" answer="cat" src="https://example.org/a.mp3" poster="https://example.org/p.png">' +
+          '<x-prompt cite="mailto:a@b.c">Q</x-prompt></x-cloze>',
+      ),
+    );
+    expect(result.issues).toEqual([]);
+    expect(result.view).toContain('v="1" src="https://example.org/a.mp3"><x-prompt cite="mailto:a@b.c">Q');
+    expect(result.view).not.toContain('p.png');
+  });
+
+  it('asks the host URL policy with the tag and attribute', async () => {
+    const asked: string[] = [];
+    const relative = createEngine({
+      interactions: [cloze()],
+      secret: SECRET,
+      urlPolicy: (url, { tag, attribute }) => {
+        asked.push(`${tag}@${attribute}=${url}`);
+        return url.startsWith('/');
+      },
+    });
+    const result = await compiled(
+      doc('<x-cloze id="c1" answer="cat" src="/media/a.mp3"></x-cloze>'),
+      relative,
+    );
+    expect(result.view).toContain('src="/media/a.mp3"');
+    expect(asked).toEqual(['x-cloze@src=/media/a.mp3', 'x-cloze@src=/media/a.mp3']);
+  });
+
+  it('kit.urlAttr reads a URL attribute', () => {
+    expect(kit.urlAttr(element('x', { src: 'https://a.org' }), 'src')).toBe('https://a.org');
+    expect(kit.urlAttr(element('x', { src: '  ' }), 'src')).toBeNull();
+    expect(kit.urlAttr(element('x'), 'src')).toBeNull();
+  });
+});
+
+describe('view guard for third-party definitions', () => {
+  const broken = (toView: ToView, body = CLOZE) =>
+    createEngine({ interactions: [cloze(toView)], secret: SECRET }).compile(doc(body));
+  const view = (el: ElementNode, ctx: CompileContext) => kit.publicView(el, clozeManifest, ctx);
+  const withPrompt = (
+    extra: ElementNode | ReturnType<typeof text>,
+    attrs: Record<string, string> = {},
+  ): ToView => {
+    return (el, ctx) => {
+      const v = view(el, ctx);
+      const children = v.children.map((c) =>
+        c.type === 'element' && c.tag === 'x-prompt'
+          ? element(c.tag, { ...c.attrs, ...attrs }, [...c.children, extra])
+          : c,
+      );
+      return { ...v, children };
+    };
+  };
+  const answerOf = (el: ElementNode) => kit.stringAttr(el, 'answer') ?? '';
+
+  it.each([
+    [
+      'a <span> with the answer next to the children',
+      ((el, ctx) => {
+        const v = view(el, ctx);
+        return { ...v, children: [...v.children, element('span', {}, [text(answerOf(el))])] };
+      }) as ToView,
+      /x-cloze: toView writes <span>, which is not a declared child/,
+    ],
+    [
+      'an <img onerror> in the prompt',
+      withPrompt(element('img', { src: 'x', onerror: 'alert(1)' })),
+      /writes <img>/,
+    ],
+    [
+      'a javascript: URL in a url attribute',
+      ((el, ctx) => {
+        const v = view(el, ctx);
+        return { ...v, attrs: { ...v.attrs, src: 'javascript:alert(1)' } };
+      }) as ToView,
+      /blocked URL in src/,
+    ],
+    [
+      'a javascript: link in the prompt',
+      withPrompt(element('a', { href: 'javascript:alert(1)' }, [text('x')])),
+      /blocked URL in href on <a>/,
+    ],
+    ['an event handler on a child', withPrompt(text(''), { onclick: 'alert(1)' }), /event handler onclick/],
+    [
+      'a class attribute in rich text',
+      withPrompt(element('span', { class: 'x' })),
+      /attribute class on <span>/,
+    ],
+    [
+      'a block element in inline content',
+      withPrompt(element('p', {}, [text('x')])),
+      /writes <p> inside <x-prompt>/,
+    ],
+    [
+      'text directly inside the element',
+      ((el, ctx) => ({ ...view(el, ctx), children: [text('Name a pet')] })) as ToView,
+      /text directly inside/,
+    ],
+    [
+      'elements inside a text-only child',
+      ((el, ctx) => ({
+        ...view(el, ctx),
+        children: [element('x-note', {}, [element('b', {}, [text('x')])])],
+      })) as ToView,
+      /elements inside text-only <x-note>/,
+    ],
+    [
+      'the answer in a public attribute',
+      ((el, ctx) => {
+        const v = view(el, ctx);
+        return { ...v, attrs: { ...v.attrs, hint: answerOf(el) } };
+      }) as ToView,
+      /private data \(@answer\)/,
+    ],
+    ['the answer in the prompt text', withPrompt(text(' (cat)')), /private data \(@answer\)/],
+    ['an alternative in the prompt text', withPrompt(text(' or kitty')), /private data \(x-alt\)/],
+    [
+      'a private url attribute',
+      ((el, ctx) => {
+        const v = view(el, ctx);
+        return { ...v, attrs: { ...v.attrs, poster: 'https://example.org/p.png' } };
+      }) as ToView,
+      /attribute poster on <x-cloze>, which is not public/,
+    ],
+  ])('throws for a toView that writes %s', async (_name, toView, message) => {
+    await expect(broken(toView)).rejects.toThrow(message);
+  });
+
+  it('accepts answers the author wrote in public content', async () => {
+    const source = doc(
+      '<x-cloze id="c1" answer="cat" hint="cat"><x-prompt>Is a <b>cat</b> a pet?</x-prompt></x-cloze>',
+    );
+    const result = await compiled(source);
+    expect(result.view).toContain('hint="cat"><x-prompt>Is a <b>cat</b> a pet?</x-prompt>');
+  });
+
+  it('accepts reordered public content and safe rich text', async () => {
+    const toView: ToView = (el, ctx) => {
+      const v = view(el, ctx);
+      return { ...v, children: [...v.children].reverse() };
+    };
+    const body =
+      '<x-cloze id="c1" answer="cat"><x-prompt lang="pl" dir="ltr">Zwierzę <a href="https://x.org">link</a></x-prompt>' +
+      '<x-note>Note</x-note></x-cloze>';
+    const result = await createEngine({ interactions: [cloze(toView)], secret: SECRET }).compile(doc(body));
+    expect(result.ok && result.view).toContain('<x-note>Note</x-note><x-prompt lang="pl" dir="ltr">');
+  });
+
+  it('rejects manifests that declare event handler attributes', () => {
+    const onclick: InteractionDefinition = {
+      ...cloze(),
+      manifest: { ...clozeManifest, attributes: [{ name: 'onclick', type: 'string', visibility: 'public' }] },
+    };
+    expect(() => createEngine({ interactions: [onclick], secret: SECRET })).toThrow(TypeError);
+  });
+});
+
+describe('nesting depth', () => {
+  it('reports SOURCE_TOO_DEEP for 10 000 nested spans instead of overflowing the stack', async () => {
+    const source = doc(`<p>${'<span>'.repeat(10_000)}x${'</span>'.repeat(10_000)}</p>${CLOZE}`);
+    const expected = [{ code: 'SOURCE_TOO_DEEP', severity: 'error', params: { max: MAX_NESTING_DEPTH } }];
+    expect(engine.validate(source).issues).toMatchObject(expected);
+    const result = await engine.compile(source);
+    expect(result).toMatchObject({ ok: false, issues: expected });
+    expect(result.issues).toHaveLength(1);
+  });
+
+  it('accepts exactly the maximum depth', () => {
+    // astl-doc and p are the first two levels.
+    const nested = (spans: number) =>
+      doc(`<p>${'<span>'.repeat(spans)}x${'</span>'.repeat(spans)}</p>${CLOZE}`);
+    expect(engine.validate(nested(MAX_NESTING_DEPTH - 2)).ok).toBe(true);
+    expect(engine.validate(nested(MAX_NESTING_DEPTH - 1)).issues[0]?.code).toBe('SOURCE_TOO_DEEP');
+  });
+
+  it('stops the parser early, so deep block nesting stays fast', () => {
+    for (const unit of ['<div>', '<ul><li>', '<b>']) {
+      const source = doc(unit.repeat(Math.floor(700_000 / unit.length)));
+      const started = performance.now();
+      const report = engine.validate(source);
+      expect(performance.now() - started, unit).toBeLessThan(1000);
+      expect(report.issues.map((i) => i.code)).toEqual(['SOURCE_TOO_DEEP']);
+    }
+  });
+
+  it('parseHtml refuses too deep input with a RangeError', () => {
+    expect(() => parseHtml('<span>'.repeat(MAX_NESTING_DEPTH + 1))).toThrow(RangeError);
+    expect(parseHtml('<span>'.repeat(MAX_NESTING_DEPTH))).toHaveLength(1);
+  });
+});
+
+describe('token search', () => {
+  it('matches whole tokens only', () => {
+    expect(containsToken('the cat sat', 'cat')).toBe(true);
+    expect(containsToken('concatenate', 'cat')).toBe(false);
+    expect(containsToken('cat.', 'cat')).toBe(true);
+    expect(containsToken('żółw', 'ółw')).toBe(false);
+    expect(containsToken('a 12 b', '2')).toBe(false);
+    expect(containsToken('x 😀cat', 'cat')).toBe(true);
+    expect(containsToken('the quick brown fox', 'quick brown')).toBe(true);
+    expect(containsToken('aab', 'ab')).toBe(false);
+    expect(containsToken('aa ab', 'ab')).toBe(true);
+  });
+
+  it('runs in linear time on repetitive text', () => {
+    const started = performance.now();
+    expect(containsToken('a'.repeat(200_000), `${'a'.repeat(499)}b`)).toBe(false);
+    expect(containsToken(`${'ab'.repeat(100_000)} ab`, 'ab')).toBe(true);
+    expect(performance.now() - started).toBeLessThan(100);
+  });
+});

@@ -1,5 +1,6 @@
 {
   "SOURCE_TOO_LARGE": "Dokument jest za długi. Może mieć najwyżej {max, number} znaków, więc podziel go na kilka ćwiczeń.",
+  "SOURCE_TOO_DEEP": "Elementy są zagnieżdżone na więcej niż {max, plural, one {# poziomie} few {# poziomach} many {# poziomach} other {# poziomu}}. Uprość strukturę, na przykład usuń zbędne elementy otaczające.",
   "DOC_ROOT_INVALID": "Umieść całe ćwiczenie w jednym elemencie <astl-doc> i nie dodawaj niczego poza nim.",
   "DOC_FORMAT_UNSUPPORTED": "Format treści „{format}” nie jest obsługiwany. Wpisz format=\"1\" albo usuń ten atrybut.",
   "DOC_LANG_MISSING": "Dodaj język treści do elementu <astl-doc>, na przykład lang=\"pl\".",

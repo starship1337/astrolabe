@@ -7,6 +7,17 @@ export type { Checker, CheckRequest, CheckResponse, SubmitRequest, SubmitRespons
 export { CheckerError } from './checker.js';
 export type { AnswerKey, Compilation, KeySlot, Metadata, PageMetadata } from './compiled.js';
 export { isAnswerKey, KEY_FORMAT_VERSION } from './compiled.js';
+export {
+  BLOCK_TAGS,
+  CONTENT_ATTRIBUTES,
+  DOC_ATTRIBUTES,
+  INLINE_TAGS,
+  isSafeUrl,
+  MAX_NESTING_DEPTH,
+  PAGE_ATTRIBUTES,
+  REMOVED_WITH_CONTENT,
+  TAG_ATTRIBUTES,
+} from './content.js';
 export type { CompileContext, InteractionDefinition, SlotSpec, ValidateContext } from './definition.js';
 export type {
   CompileOptions,

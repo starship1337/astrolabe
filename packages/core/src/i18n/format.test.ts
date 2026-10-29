@@ -52,6 +52,15 @@ describe('icuFormatter', () => {
     expect(f("{n, plural, other {'#' is # }}", { n: 3 })).toBe('# is 3 ');
   });
 
+  it('never resolves option keys to Object.prototype members', () => {
+    const msg = '{child, select, text {loose text} other {<{child}>}}';
+    expect(f(msg, { child: 'constructor' })).toBe('<constructor>');
+    expect(f(msg, { child: '__proto__' })).toBe('<__proto__>');
+    expect(f('{n, plural, other {# x}}', { n: 1 })).toBe('1 x');
+    expect(() => parseMessage('{a, select, __proto__ {x} constructor {y} other {z}}')).not.toThrow();
+    expect(f('{a, select, __proto__ {x} constructor {y} other {z}}', { a: 'constructor' })).toBe('y');
+  });
+
   it('renders a broken message as raw text instead of throwing', () => {
     expect(f('Oops {name')).toBe('Oops {name');
   });

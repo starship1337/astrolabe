@@ -1,5 +1,6 @@
 {
   "SOURCE_TOO_LARGE": "The document is too long. It can have at most {max, number} characters, so split it into several exercises.",
+  "SOURCE_TOO_DEEP": "Elements are nested more than {max, plural, one {# level} other {# levels}} deep. Simplify the structure, for example by removing wrapper elements.",
   "DOC_ROOT_INVALID": "Put the whole exercise inside one <astl-doc> element, with nothing outside it.",
   "DOC_FORMAT_UNSUPPORTED": "Content format “{format}” is not supported. Use format=\"1\" or leave the attribute out.",
   "DOC_LANG_MISSING": "Add the content language to <astl-doc>, for example lang=\"en\".",

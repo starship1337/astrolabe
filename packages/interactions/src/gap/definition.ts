@@ -1,10 +1,11 @@
-import type {
-  CompileContext,
-  ElementNode,
-  InteractionDefinition,
-  NormalisationProfile,
-  SlotSpec,
-  ValidateContext,
+import {
+  type CompileContext,
+  type ElementNode,
+  type InteractionDefinition,
+  MAX_ANSWER_LENGTH,
+  type NormalisationProfile,
+  type SlotSpec,
+  type ValidateContext,
 } from '@astrolabe/core';
 import { kit, normalise, parseNumber } from '@astrolabe/engine';
 import { gapManifest } from './manifest.js';
@@ -43,9 +44,14 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
     return parsed === null ? null : String(parsed);
   };
   const seen = new Set<string>();
+  // Students' answers longer than MAX_ANSWER_LENGTH count as unanswered, so such an accepted answer could never
+  // match; it is also not worth normalising.
+  const tooLong = { id, max: MAX_ANSWER_LENGTH };
 
   if (answer.trim() === '') {
     ctx.report('GAP_ANSWER_MISSING', { id });
+  } else if (answer.length > MAX_ANSWER_LENGTH) {
+    ctx.report('GAP_ANSWER_TOO_LONG', tooLong);
   } else {
     const form = comparable(answer);
     if (form === null) ctx.report('GAP_NUMBER_INVALID', { id, value: answer });
@@ -54,6 +60,10 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
 
   for (const alt of kit.children(el, 'astl-alt')) {
     const value = kit.text(alt);
+    if (value.length > MAX_ANSWER_LENGTH) {
+      ctx.report('GAP_ANSWER_TOO_LONG', tooLong, { child: alt });
+      continue;
+    }
     const form = value.trim() === '' ? undefined : comparable(value);
     if (form === undefined) ctx.report('GAP_ALT_EMPTY', { id }, { child: alt });
     else if (form === null) ctx.report('GAP_NUMBER_INVALID', { id, value }, { child: alt });

@@ -51,7 +51,10 @@ export function createI18n(options: CreateI18nOptions): I18n {
       table.set(c.namespace, byLocale);
     }
     const id = c.locale.toLowerCase();
-    const entry = byLocale.get(id) ?? { locale: c.locale, messages: {} };
+    const entry = byLocale.get(id) ?? {
+      locale: c.locale,
+      messages: Object.create(null) as Record<string, string>,
+    };
     Object.assign(entry.messages, c.messages);
     byLocale.set(id, entry);
   }
@@ -61,7 +64,7 @@ export function createI18n(options: CreateI18nOptions): I18n {
     if (byLocale) {
       for (const id of [...chain(locale), ...chain(fallbackLocale)]) {
         const entry = byLocale.get(id);
-        const message = entry?.messages[key];
+        const message = entry && Object.hasOwn(entry.messages, key) ? entry.messages[key] : undefined;
         if (entry && message !== undefined) return formatter.format(message, params, entry.locale);
       }
     }

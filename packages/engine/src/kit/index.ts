@@ -5,6 +5,7 @@
 import {
   allAttributes,
   type ChildSpec,
+  CONTENT_ATTRIBUTES,
   type CompileContext,
   childElements,
   type ElementNode,
@@ -13,11 +14,20 @@ import {
   type Node,
   textContent,
 } from '@astrolabe/core';
-import { GLOBAL_ATTRIBUTES, parseDecimalValue, parseIntegerValue } from './attributes.js';
+import { parseDecimalValue, parseIntegerValue } from './attributes.js';
 
 /** The attribute value, or null when absent. */
 export function stringAttr(el: ElementNode, name: string): string | null {
   return Object.hasOwn(el.attrs, name) ? (el.attrs[name] ?? null) : null;
+}
+
+/**
+ * A `url` attribute, or null when absent or blank. The sanitiser has already passed it through the engine's URL
+ * policy, so a blocked URL never reaches a definition.
+ */
+export function urlAttr(el: ElementNode, name: string): string | null {
+  const value = stringAttr(el, name);
+  return value === null || value.trim() === '' ? null : value;
 }
 
 /** HTML boolean attribute: present = true. */
@@ -69,7 +79,7 @@ export function publicView(el: ElementNode, manifest: InteractionManifest, ctx: 
   const attrs: Record<string, string> = { id: ctx.opaque(), v: String(manifest.version) };
   for (const [name, value] of Object.entries(el.attrs)) {
     if (name === 'id' || name === 'v') continue;
-    if (GLOBAL_ATTRIBUTES.has(name)) {
+    if (CONTENT_ATTRIBUTES.has(name)) {
       attrs[name] = value;
       continue;
     }
@@ -88,7 +98,7 @@ export function publicView(el: ElementNode, manifest: InteractionManifest, ctx: 
 function publicChild(child: ElementNode, spec: ChildSpec, ctx: CompileContext): ElementNode {
   const attrs: Record<string, string> = {};
   for (const [name, value] of Object.entries(child.attrs)) {
-    if (GLOBAL_ATTRIBUTES.has(name)) {
+    if (CONTENT_ATTRIBUTES.has(name)) {
       attrs[name] = value;
       continue;
     }

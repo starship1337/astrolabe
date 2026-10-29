@@ -148,7 +148,8 @@ class Parser {
           throw new MessageSyntaxError(`Invalid offset "${n}"`, this.pos);
         this.space();
       }
-      const options: Record<string, readonly MessagePart[]> = {};
+      // Null prototype: option keys like `__proto__` or `constructor` stay plain data.
+      const options: Record<string, readonly MessagePart[]> = Object.create(null);
       while (!this.eat('}')) {
         if (this.pos >= this.src.length) throw new MessageSyntaxError('Unclosed argument', start);
         const key = this.word();
@@ -156,14 +157,14 @@ class Parser {
         if (kind !== 'select' && !PLURAL_KEYWORDS.has(key) && !/^=\d+$/.test(key)) {
           throw new MessageSyntaxError(`Invalid plural key "${key}"`, this.pos);
         }
-        if (key in options) throw new MessageSyntaxError(`Duplicate option "${key}"`, this.pos);
+        if (Object.hasOwn(options, key)) throw new MessageSyntaxError(`Duplicate option "${key}"`, this.pos);
         this.space();
         this.expect('{');
         options[key] = this.message(kind !== 'select');
         this.expect('}');
         this.space();
       }
-      if (!('other' in options)) throw new MessageSyntaxError('Missing "other" option', start);
+      if (!Object.hasOwn(options, 'other')) throw new MessageSyntaxError('Missing "other" option', start);
       return kind === 'select'
         ? { type: 'select', name, options }
         : { type: 'plural', name, ordinal: kind === 'selectordinal', offset, options };
@@ -215,6 +216,14 @@ export function messageParams(parts: readonly MessagePart[]): Set<string> {
   return names;
 }
 
+/** Own-property lookup: option keys such as `constructor` must never resolve to Object.prototype members. */
+function option(
+  options: Readonly<Record<string, readonly MessagePart[]>>,
+  key: string,
+): readonly MessagePart[] | undefined {
+  return Object.hasOwn(options, key) ? options[key] : undefined;
+}
+
 function render(
   parts: readonly MessagePart[],
   params: MessageParams,
@@ -240,20 +249,21 @@ function render(
       }
       case 'select': {
         const v = params[p.name];
-        const branch = (v !== undefined ? p.options[String(v)] : undefined) ?? p.options.other ?? [];
+        const branch =
+          (v !== undefined ? option(p.options, String(v)) : undefined) ?? option(p.options, 'other') ?? [];
         out += render(branch, params, locale, pound);
         break;
       }
       case 'plural': {
         const n = Number(params[p.name]);
         if (Number.isNaN(n)) {
-          out += render(p.options.other ?? [], params, locale, `{${p.name}}`);
+          out += render(option(p.options, 'other') ?? [], params, locale, `{${p.name}}`);
           break;
         }
-        const exact = p.options[`=${n}`];
+        const exact = option(p.options, `=${n}`);
         const value = n - p.offset;
         const category = pluralRules(locale, p.ordinal).select(value);
-        const branch = exact ?? p.options[category] ?? p.options.other ?? [];
+        const branch = exact ?? option(p.options, category) ?? option(p.options, 'other') ?? [];
         out += render(branch, params, locale, formatNumber(value, 'number', locale));
         break;
       }

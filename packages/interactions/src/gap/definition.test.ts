@@ -1,4 +1,4 @@
-import { compareCatalogs } from '@astrolabe/core';
+import { compareCatalogs, MAX_ANSWER_LENGTH } from '@astrolabe/core';
 import { createEngine } from '@astrolabe/engine';
 import { describe, expect, it } from 'vitest';
 import { CONFORMANCE_SECRET, conformanceEngine } from '../testing/fixtures.js';
@@ -83,6 +83,25 @@ describe('gap validation', () => {
   ])('reports %s', (_name, body, code, severity, tag, params) => {
     expect(found(body)).toEqual([{ code, severity, tag, params: { id: 'g1', ...params } }]);
     expect(engine.validate(doc(body)).issues[0]?.namespace).toBe('astl.gap');
+  });
+
+  it('rejects accepted answers longer than students may type', () => {
+    const long = 'a'.repeat(MAX_ANSWER_LENGTH + 1);
+    const max = { id: 'g1', max: MAX_ANSWER_LENGTH };
+    expect(found(`<astl-gap id="g1" answer="${long}"></astl-gap>`)).toEqual([
+      { code: 'GAP_ANSWER_TOO_LONG', severity: 'error', tag: 'astl-gap', params: max },
+    ]);
+    expect(found(`<astl-gap id="g1" answer="cat"><astl-alt>${long}</astl-alt></astl-gap>`)).toEqual([
+      { code: 'GAP_ANSWER_TOO_LONG', severity: 'error', tag: 'astl-alt', params: max },
+    ]);
+    expect(found(`<astl-gap id="g1" answer="${'a'.repeat(MAX_ANSWER_LENGTH)}"></astl-gap>`)).toEqual([]);
+  });
+
+  it('validates a huge answer quickly', () => {
+    const started = performance.now();
+    const issues = found(`<astl-gap id="g1" answer="a${'!'.repeat(200_000)}a"></astl-gap>`);
+    expect(performance.now() - started).toBeLessThan(200);
+    expect(issues.map((i) => i.code)).toEqual(['GAP_ANSWER_TOO_LONG']);
   });
 
   it('reads numbers in the content language at the gap', () => {

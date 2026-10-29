@@ -4,6 +4,7 @@
  */
 import {
   allAttributes,
+  CONTENT_ATTRIBUTES,
   type CompileOptions,
   type CompileResult,
   createI18n,
@@ -14,29 +15,21 @@ import {
   type EngineOptions,
   type InteractionDefinition,
   type InteractionManifest,
+  isSafeUrl,
   type NormalisationProfile,
   PAGE_TAG,
   SCORING_RULES,
   type SlotKind,
-  type UrlPolicy,
 } from '@astrolabe/core';
 import { analyse } from './analyse.js';
 import { compileDocument } from './compile.js';
 import { gradeKey, solutionOf } from './grade.js';
 import { createHmac, secretBytes } from './ids.js';
-import { GLOBAL_ATTRIBUTES } from './kit/attributes.js';
 import { engineMessages } from './messages.js';
 import { BUILT_IN_SLOT_KINDS, isProfile } from './slot-kinds.js';
 
 const MIN_SECRET_BYTES = 16;
-const ALLOWED_SCHEMES: ReadonlySet<string> = new Set(['http', 'https', 'mailto']);
 const NAME_PATTERN = /^[a-z][a-z0-9-]*$/;
-
-/** Absolute `http:`, `https:` and `mailto:` links only (tabs and newlines are ignored, as browsers do). */
-const defaultUrlPolicy: UrlPolicy = (url) => {
-  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url.replace(/[\t\n\r]/g, '').trim());
-  return scheme !== null && ALLOWED_SCHEMES.has((scheme[1] ?? '').toLowerCase());
-};
 
 function checkManifest(manifest: InteractionManifest, slotKinds: ReadonlyMap<string, SlotKind>): void {
   const tag = manifest.tag;
@@ -60,7 +53,13 @@ function checkManifest(manifest: InteractionManifest, slotKinds: ReadonlyMap<str
   const checkAttributes = (list: readonly { readonly name: string }[], owner: string): void => {
     const seen = new Set<string>();
     for (const { name } of list) {
-      if (!NAME_PATTERN.test(name) || GLOBAL_ATTRIBUTES.has(name) || seen.has(name)) {
+      // `on*` would be an event handler in the view, whatever the manifest calls it.
+      if (
+        !NAME_PATTERN.test(name) ||
+        name.startsWith('on') ||
+        CONTENT_ATTRIBUTES.has(name) ||
+        seen.has(name)
+      ) {
         bad(`attribute "${name}" of ${owner} is invalid, reserved or declared twice`);
       }
       seen.add(name);
@@ -130,7 +129,7 @@ export function createEngine(options: EngineOptions): Engine {
   }
 
   const profile = resolveProfile(options.profile);
-  const urlPolicy = options.urlPolicy ?? defaultUrlPolicy;
+  const urlPolicy = options.urlPolicy ?? isSafeUrl;
   const hmac = createHmac(secret);
   const registered = [...definitions.values()];
   const i18n = createI18n({
@@ -152,7 +151,7 @@ export function createEngine(options: EngineOptions): Engine {
       const analysis = analyse(source, analyseOptions);
       if (!analysis.ok || analysis.doc === null) return { ok: false, issues: analysis.issues };
       const salt = compileOptions.salt ?? '';
-      const compilation = await compileDocument(analysis.doc, { hmac, salt, profile, slotKinds });
+      const compilation = await compileDocument(analysis.doc, { hmac, salt, profile, slotKinds, urlPolicy });
       return { ok: true, issues: analysis.issues, ...compilation };
     },
     grade(key, answers, gradeOptions = {}) {

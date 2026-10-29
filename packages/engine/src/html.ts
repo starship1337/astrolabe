@@ -2,10 +2,17 @@
  * HTML <-> core AST. Parsing follows the HTML standard (parse5, fragment mode), so the engine sees the same tree a
  * browser would build. Serialisation is deterministic: the same tree always gives the same bytes.
  */
-import { type ElementNode, element, type Node, text } from '@astrolabe/core';
-import { type DefaultTreeAdapterTypes, parseFragment } from 'parse5';
+import { type ElementNode, element, MAX_NESTING_DEPTH, type Node, text } from '@astrolabe/core';
+import {
+  type DefaultTreeAdapterMap,
+  type DefaultTreeAdapterTypes,
+  defaultTreeAdapter,
+  parseFragment,
+  type TreeAdapter,
+} from 'parse5';
 
 type ParsedNode = DefaultTreeAdapterTypes.ChildNode;
+type ParsedParent = DefaultTreeAdapterTypes.ParentNode;
 
 /**
  * Parses HTML (a whole source or a single element snippet) into core nodes. Comments and doctypes are dropped,
@@ -14,12 +21,23 @@ type ParsedNode = DefaultTreeAdapterTypes.ChildNode;
  * The result is stable: serialising it and parsing again gives the same tree. The HTML parser alone does not promise
  * that (`<h3><table><h6>` puts the h6 inside the h3, and re-parsing `<h3><h6>` closes the h3), so the serialisation
  * is re-parsed until it stops changing; well-formed input settles after one check.
+ *
+ * Throws a RangeError for input nested deeper than MAX_NESTING_DEPTH elements (`validate` reports SOURCE_TOO_DEEP).
  */
 export function parseHtml(html: string): Node[] {
+  const nodes = parseSource(html);
+  if (nodes === null) throw new RangeError(`HTML is nested deeper than ${MAX_NESTING_DEPTH} elements`);
+  return nodes;
+}
+
+/** Like parseHtml, but returns null for input nested deeper than MAX_NESTING_DEPTH elements. */
+export function parseSource(html: string): Node[] | null {
   let nodes = parseOnce(html);
+  if (nodes === null) return null;
   let serialised = serializeHtml(nodes);
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const again = parseOnce(serialised);
+    if (again === null) return null;
     const next = serializeHtml(again);
     if (next === serialised) return nodes;
     nodes = again;
@@ -31,8 +49,63 @@ export function parseHtml(html: string): Node[] {
 /** Each round undoes one level of misnesting; the cap only bounds pathological input. */
 const MAX_ROUNDS = 8;
 
-function parseOnce(html: string): Node[] {
-  return convert(parseFragment(html).childNodes);
+class TooDeep extends Error {}
+
+/** Element ancestors of a node while parsing, plus itself, counted up to the guard's bound only. */
+function depthOf(node: ParsedParent): number {
+  let depth = 0;
+  for (let n: ParsedParent | null = node; n !== null && 'tagName' in n; n = n.parentNode) {
+    if (++depth > PARSER_BOUND) break;
+  }
+  return depth;
+}
+
+/**
+ * The fragment parser builds its tree inside two wrapper elements (a stand-in document and a temporary `<html>`
+ * root). The guard only has to bound the parser's work, so it allows them; the exact limit is checked on the finished
+ * tree.
+ */
+const PARSER_BOUND = MAX_NESTING_DEPTH + 2;
+
+/**
+ * The default tree adapter, refusing to nest elements beyond the bound while the tree is built. The parser scans its
+ * stack of open elements for many tags, so deep input (tens of thousands of nested divs) would take quadratic time
+ * before any check after parsing could run.
+ */
+const guardedAdapter: TreeAdapter<DefaultTreeAdapterMap> = {
+  ...defaultTreeAdapter,
+  appendChild(parent, node) {
+    if ('tagName' in node && depthOf(parent) >= PARSER_BOUND) throw new TooDeep();
+    defaultTreeAdapter.appendChild(parent, node);
+  },
+  insertBefore(parent, node, reference) {
+    if ('tagName' in node && depthOf(parent) >= PARSER_BOUND) throw new TooDeep();
+    defaultTreeAdapter.insertBefore(parent, node, reference);
+  },
+};
+
+/** Deepest element nesting of a parsed fragment, without recursion (the adapter does not see moved subtrees). */
+function maxDepth(root: ParsedParent): number {
+  let max = 0;
+  const stack: [ParsedNode, number][] = root.childNodes.map((n) => [n, 1]);
+  for (let entry = stack.pop(); entry !== undefined; entry = stack.pop()) {
+    const [node, depth] = entry;
+    if (!('tagName' in node)) continue;
+    if (depth > max) max = depth;
+    for (const child of node.childNodes) stack.push([child, depth + 1]);
+  }
+  return max;
+}
+
+function parseOnce(html: string): Node[] | null {
+  let fragment: DefaultTreeAdapterTypes.DocumentFragment;
+  try {
+    fragment = parseFragment(html, { treeAdapter: guardedAdapter });
+  } catch (e) {
+    if (e instanceof TooDeep) return null;
+    throw e;
+  }
+  return maxDepth(fragment) > MAX_NESTING_DEPTH ? null : convert(fragment.childNodes);
 }
 
 function convert(nodes: readonly ParsedNode[]): Node[] {

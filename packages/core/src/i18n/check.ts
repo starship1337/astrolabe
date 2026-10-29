@@ -17,7 +17,7 @@ function pluralProblems(parts: readonly MessagePart[], locale: string): string[]
     for (const p of list) {
       if (p.type === 'plural') {
         const needed = pluralCategories(locale, p.ordinal);
-        const missing = needed.filter((c) => !(c in p.options));
+        const missing = needed.filter((c) => !Object.hasOwn(p.options, c));
         if (missing.length > 0) out.push(`{${p.name}} lacks ${missing.join(', ')}`);
       }
       if (p.type === 'plural' || p.type === 'select') for (const sub of Object.values(p.options)) walk(sub);
@@ -46,7 +46,7 @@ export function checkCatalog(catalog: MessageCatalog): CatalogProblem[] {
 export function compareCatalogs(source: MessageCatalog, translation: MessageCatalog): CatalogProblem[] {
   const problems = checkCatalog(translation);
   for (const [key, message] of Object.entries(source.messages)) {
-    const other = translation.messages[key];
+    const other = Object.hasOwn(translation.messages, key) ? translation.messages[key] : undefined;
     if (other === undefined) {
       problems.push({ key, kind: 'missing', detail: `missing in ${translation.locale}` });
       continue;
@@ -60,7 +60,8 @@ export function compareCatalogs(source: MessageCatalog, translation: MessageCata
     }
   }
   for (const key of Object.keys(translation.messages)) {
-    if (!(key in source.messages)) problems.push({ key, kind: 'extra', detail: `not in ${source.locale}` });
+    if (!Object.hasOwn(source.messages, key))
+      problems.push({ key, kind: 'extra', detail: `not in ${source.locale}` });
   }
   return problems;
 }

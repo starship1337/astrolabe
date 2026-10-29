@@ -73,6 +73,18 @@ describe('normalise', () => {
     expect(normalise(`kot.${cp(0x301)}`, all, 'pl')).toBe('kot');
   });
 
+  it('strips edge punctuation in linear time', () => {
+    const time = (input: string) => {
+      const started = performance.now();
+      normalise(input, DEFAULT_PROFILE, 'en');
+      return performance.now() - started;
+    };
+    // A regular expression for trailing punctuation is quadratic on a long run that does not reach the end.
+    expect(time(`a${'!'.repeat(100_000)}a`)).toBeLessThan(100);
+    expect(time(`${'! '.repeat(50_000)}a${' !'.repeat(50_000)}`)).toBeLessThan(100);
+    expect(normalise(`${'! '.repeat(50_000)}a${' !'.repeat(50_000)}`, DEFAULT_PROFILE, 'en')).toBe('a');
+  });
+
   it('with the default profile accepts Ssak. for ssak but not zolw for żółw', () => {
     const n = (s: string) => normalise(s, DEFAULT_PROFILE, 'pl');
     expect(n(' Ssak. ')).toBe(n('ssak'));

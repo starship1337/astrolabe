@@ -8,6 +8,7 @@ import {
   type Issue,
   isOpaqueId,
   type JsonObject,
+  MAX_NESTING_DEPTH,
   MAX_SOURCE_LENGTH,
   type SlotKind,
 } from '@astrolabe/core';
@@ -157,6 +158,11 @@ describe('generic issues', () => {
   ]);
   const cases: [string, string, Partial<Issue['at']>][] = [
     [EngineIssue.SOURCE_TOO_LARGE, 'x'.repeat(MAX_SOURCE_LENGTH + 1), { path: '' }],
+    [
+      EngineIssue.SOURCE_TOO_DEEP,
+      doc(`<p>${'<span>'.repeat(MAX_NESTING_DEPTH)}x</p>`),
+      { path: '', tag: null },
+    ],
     [EngineIssue.DOC_ROOT_INVALID, '<p>no document</p>', { path: '', tag: null }],
     [EngineIssue.DOC_ROOT_INVALID, `${doc('')}${doc('')}`, {}],
     [EngineIssue.DOC_ROOT_INVALID, `text ${doc(`<p>${GAP}</p>`)}`, {}],
@@ -282,8 +288,14 @@ describe('generic issues', () => {
     expect(new Set(cases.map(([code]) => code))).toEqual(new Set(Object.values(EngineIssue)));
   });
 
-  it('stops early for size, root and format problems', () => {
-    for (const source of ['x'.repeat(MAX_SOURCE_LENGTH + 1), '<p></p>', doc('<script>', 'format="9"')]) {
+  it('stops early for size, depth, root and format problems', () => {
+    const deep = doc(`<p>${'<b class="x">'.repeat(MAX_NESTING_DEPTH)}</p>`);
+    for (const source of [
+      'x'.repeat(MAX_SOURCE_LENGTH + 1),
+      deep,
+      '<p></p>',
+      doc('<script>', 'format="9"'),
+    ]) {
       expect(engine.validate(source).issues).toHaveLength(1);
     }
   });

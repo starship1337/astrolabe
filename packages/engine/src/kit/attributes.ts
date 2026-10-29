@@ -3,9 +3,6 @@
 const INTEGER = /^-?\d+$/;
 const DECIMAL = /^-?(\d+(\.\d+)?|\.\d+)$/;
 
-/** Attributes allowed on every element: content language and direction. */
-export const GLOBAL_ATTRIBUTES: ReadonlySet<string> = new Set(['lang', 'dir']);
-
 export function parseIntegerValue(value: string): number | null {
   if (!INTEGER.test(value)) return null;
   const n = Number(value);

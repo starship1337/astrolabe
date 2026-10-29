@@ -17,8 +17,8 @@ const DASHES = anyOf(0x2012, 0x2013, 0x2014, 0x2212);
 const ELLIPSIS = anyOf(0x2026);
 const MINUS_SIGN = anyOf(0x2212);
 const SPACES = /\s+/gu;
-const LEADING_PUNCTUATION = /^\p{P}+/u;
-const TRAILING_PUNCTUATION = /\p{P}+$/u;
+const PUNCTUATION = /^\p{P}$/u;
+const WHITESPACE = /^\s$/u;
 const MARKS = /\p{M}/gu;
 
 /** Letters that NFD does not decompose but that `marks: fold` must treat as their base letters. */
@@ -80,16 +80,34 @@ function normaliseOnce(text: string, profile: NormalisationProfile, lang: string
   return s;
 }
 
-/** Drops punctuation at both ends until nothing changes. An answer made only of punctuation (`?`) is kept. */
+/**
+ * Drops punctuation at both ends (and, when trimming, the spaces it uncovers) until nothing changes. An answer made
+ * only of punctuation (`?`) is kept. One scan from each end: `/\p{P}+$/` would be quadratic on `a!!!...!a`.
+ */
 function stripEdgePunctuation(value: string, trim: boolean): string {
-  let s = value;
-  for (;;) {
-    let next = s.replace(LEADING_PUNCTUATION, '').replace(TRAILING_PUNCTUATION, '');
-    if (trim) next = next.trim();
-    if (next === s) return s;
-    if (next === '') return value;
-    s = next;
+  const strip = (codePoint: number): boolean => {
+    const ch = String.fromCodePoint(codePoint);
+    return PUNCTUATION.test(ch) || (trim && WHITESPACE.test(ch));
+  };
+  let start = 0;
+  let end = value.length;
+  while (start < end) {
+    const codePoint = value.codePointAt(start) ?? 0;
+    if (!strip(codePoint)) break;
+    start += codePoint > 0xffff ? 2 : 1;
   }
+  while (end > start) {
+    let last = end - 1;
+    const unit = value.charCodeAt(last);
+    if (unit >= 0xdc00 && unit <= 0xdfff && last > start) {
+      const high = value.charCodeAt(last - 1);
+      if (high >= 0xd800 && high <= 0xdbff) last--;
+    }
+    if (!strip(value.codePointAt(last) ?? 0)) break;
+    end = last;
+  }
+  if (start === end) return value;
+  return start === 0 && end === value.length ? value : value.slice(start, end);
 }
 
 function lowerCase(value: string, lang: string): string {

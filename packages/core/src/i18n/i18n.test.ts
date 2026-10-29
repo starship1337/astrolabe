@@ -37,6 +37,16 @@ describe('createI18n', () => {
     expect(i18n.translator('pl', 'astl.player')('page', { n: 2, total: 3 })).toBe('Strona 2 z 3');
   });
 
+  it('treats prototype member names as missing keys', () => {
+    expect(i18n.t('pl', 'astl.player', 'constructor')).toBe('constructor');
+    expect(i18n.t('pl', 'astl.player', 'toString')).toBe('toString');
+    const tricky = createI18n({
+      catalogs: [{ namespace: 'x', locale: 'en', messages: JSON.parse('{"__proto__": "p", "a": "A"}') }],
+    });
+    expect(tricky.t('en', 'x', '__proto__')).toBe('p');
+    expect(tricky.t('en', 'x', 'a')).toBe('A');
+  });
+
   it('lets later catalogs override earlier ones without mutating the original', () => {
     const more = i18n.with([
       { namespace: 'astl.player', locale: 'pl', messages: { check: 'Sprawdź odpowiedzi' } },

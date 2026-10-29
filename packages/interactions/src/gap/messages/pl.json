@@ -1,5 +1,6 @@
 {
   "GAP_ANSWER_MISSING": "Luka {id} nie ma odpowiedzi.",
+  "GAP_ANSWER_TOO_LONG": "Luka {id} akceptuje odpowiedź dłuższą niż {max, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}, a uczeń nie wpisze tak długiej odpowiedzi. Skróć ją.",
   "GAP_NUMBER_INVALID": "Luka {id}: „{value}” nie jest liczbą.",
   "GAP_ALT_EMPTY": "Luka {id} ma pustą odpowiedź alternatywną.",
   "GAP_ALT_DUPLICATE": "Luka {id} akceptuje „{value}” dwa razy.",

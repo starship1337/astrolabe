@@ -55,6 +55,14 @@ export const yesNoDefinition: InteractionDefinition = {
 Reuse a built-in slot kind (`text`, `number`, `choice`, `flag`) or register your own `SlotKind` with
 `createEngine({ slotKinds })`.
 
+The engine checks every `toView` result before it reaches a view: only the manifest's public and derived attributes
+and declared public children, rich text inside `inline` children limited to the content allow-list, no event handler
+attributes, URLs through the host's URL policy, and none of the element's private strings or private child texts. A
+violation fails the compile with an error naming your definition. Read attributes with the `kit` helpers
+(`stringAttr`, `boolAttr`, `numberAttr`, `intAttr`, `enumAttr`, `urlAttr`); declare URL attributes with
+`type: 'url'` so the sanitiser applies the URL policy to them. `ctx.permute(items, { avoidOriginal: true })` is
+uniform over the orders that differ from the source order; for two items that is always the swap.
+
 ## 3. Element: player side
 
 ```ts

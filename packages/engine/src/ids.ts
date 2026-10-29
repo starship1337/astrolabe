@@ -95,7 +95,11 @@ function sfc32(seed: readonly number[]): () => number {
 /**
  * Keyed permutation of `n` indices: a pure function of (seed, salt, n). The generator is sfc32 seeded with the four
  * seed words, the first XOR FNV-1a(salt), and warmed up for 12 rounds; then Fisher-Yates from the end with
- * j = floor(r * (i + 1) / 2^32). With `avoidOriginal` and n >= 2, an identity result is rotated left by one.
+ * j = floor(r * (i + 1) / 2^32).
+ *
+ * With `avoidOriginal` and n >= 2, an identity result is drawn again from the same generator, so the result is
+ * uniform over the orders that differ from the source. For n = 2 that leaves one order: the swap. (Rotating the
+ * identity instead would make one order twice as likely as the others.)
  */
 export function permutation(
   seed: readonly number[],
@@ -105,15 +109,30 @@ export function permutation(
 ): number[] {
   const next = sfc32([(seed[0] ?? 0) ^ fnv1a(salt), seed[1] ?? 0, seed[2] ?? 0, seed[3] ?? 0]);
   for (let i = 0; i < 12; i++) next();
-  const order = Array.from({ length: n }, (_, i) => i);
-  for (let i = n - 1; i > 0; i--) {
-    const j = Math.floor((next() * (i + 1)) / 0x100000000);
-    const tmp = order[i] as number;
-    order[i] = order[j] as number;
-    order[j] = tmp;
-  }
-  if (avoidOriginal && n >= 2 && order.every((v, i) => v === i)) order.push(order.shift() as number);
+  const draw = (): number[] => {
+    const order = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor((next() * (i + 1)) / 0x100000000);
+      const tmp = order[i] as number;
+      order[i] = order[j] as number;
+      order[j] = tmp;
+    }
+    return order;
+  };
+  if (avoidOriginal && n === 2) return [1, 0];
+  let order = draw();
+  // An identity draw has probability 1/n! <= 1/6 here, so a second draw almost always succeeds; the cap only makes
+  // termination certain.
+  for (let tries = 0; avoidOriginal && n > 2 && isIdentity(order) && tries < MAX_DRAWS; tries++)
+    order = draw();
+  if (avoidOriginal && n > 2 && isIdentity(order)) order.push(order.shift() as number);
   return order;
+}
+
+const MAX_DRAWS = 64;
+
+function isIdentity(order: readonly number[]): boolean {
+  return order.every((v, i) => v === i);
 }
 
 /** Lowercase hex SHA-256 of the UTF-8 text. */

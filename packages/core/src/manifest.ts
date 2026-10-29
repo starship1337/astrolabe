@@ -15,8 +15,9 @@ export type Visibility = 'public' | 'private' | 'derived';
 /**
  * - `id`: a source id local to the interaction (e.g. an option id); replaced by an opaque id in the view.
  * - `boolean`: HTML boolean attribute (present = true; `"false"` is invalid).
+ * - `url`: checked by the engine's UrlPolicy; a blocked URL is removed with a URL_BLOCKED warning.
  */
-export type AttributeType = 'string' | 'boolean' | 'integer' | 'number' | 'enum' | 'id';
+export type AttributeType = 'string' | 'boolean' | 'integer' | 'number' | 'enum' | 'id' | 'url';
 
 export interface AttributeSpec {
   readonly name: string;

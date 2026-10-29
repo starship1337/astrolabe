@@ -33,6 +33,7 @@ export const gapManifest: InteractionManifest = {
   slotKinds: ['text', 'number'],
   issues: [
     'GAP_ANSWER_MISSING',
+    'GAP_ANSWER_TOO_LONG',
     'GAP_NUMBER_INVALID',
     'GAP_ALT_EMPTY',
     'GAP_ALT_DUPLICATE',

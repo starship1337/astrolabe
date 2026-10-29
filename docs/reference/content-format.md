@@ -34,6 +34,9 @@ The same file works in both usage modes: paste it into a page with `astrolabe.js
 - Exactly one `<astl-doc>`; whitespace and comments around it are ignored.
 - Do not mix pages and loose content at the top level (`DOC_MIXED_PAGES`).
 - `lang` is required (`DOC_LANG_MISSING`). Text in another language goes in `<span lang="en">`.
+- Limits: at most 1,000,000 characters (UTF-16 code units, `SOURCE_TOO_LARGE`) and at most 100 levels of nested
+  elements, counting `<astl-doc>` as level 1 (`SOURCE_TOO_DEEP`). Both stop validation before anything else is
+  checked; the depth limit is enforced while parsing, so deeply nested input cannot make the parser slow.
 
 ## Ids
 
@@ -90,6 +93,12 @@ Visibility, as declared in the manifest:
 - **private**: only in the answer key; never in the view;
 - **derived**: computed by the compiler for the view (authors cannot set it).
 
+Attribute types: `string`, `boolean` (present = true; `"false"` is invalid), `integer`, `number` (a dot as the
+decimal separator, with optional `min` / `max`), `enum`, `id` (a local id, opaque in the view) and `url`. A `url`
+attribute goes through the URL policy like `a[href]`: a blocked URL is removed with a `URL_BLOCKED` warning, an
+allowed one stays in the view when the attribute is public. Manifests cannot declare `lang`, `dir` or `on*`
+attributes.
+
 ### `astl-gap` (inline)
 
 The student types a word or a number.
@@ -110,10 +119,14 @@ Children: `<astl-alt>` (0-20, private, text): more accepted answers.
   typographic quotes and dashes folded, case per `case`, diacritics per `marks`. With the defaults `żółw` does not
   accept `zolw`, and `Ssak.` accepts `ssak`.
 - Number gaps accept `.` and, for languages that write a decimal comma (`pl`, `de`, `fr`, `uk`, ...), `,` as the
-  decimal separator; spaces may group thousands. `0,5` is correct for `answer="0.5"` in a Polish document.
+  decimal separator; spaces may group thousands. `0,5` is correct for `answer="0.5"` in a Polish document. Where
+  the language groups thousands with a dot (`de`, `es`, `it`, `pt`, `nl`, `tr`, ...), `1.234` means 1234; elsewhere a
+  lone dot is a decimal separator.
 - Slot: one `text` or `number` slot. Scoring modes: `all` (all-correct).
-- Issues: `GAP_ANSWER_MISSING`, `GAP_NUMBER_INVALID`, `GAP_ALT_EMPTY`, `GAP_ALT_DUPLICATE` (warning),
-  `GAP_TOLERANCE_TEXT` (warning).
+- `answer` and every `<astl-alt>` are at most 500 characters (`GAP_ANSWER_TOO_LONG`): students' answers longer than
+  that count as unanswered, so a longer accepted answer could never match.
+- Issues: `GAP_ANSWER_MISSING`, `GAP_ANSWER_TOO_LONG`, `GAP_NUMBER_INVALID`, `GAP_ALT_EMPTY`, `GAP_ALT_DUPLICATE`
+  (warning), `GAP_TOLERANCE_TEXT` (warning).
 
 ### `astl-choice` (block)
 
@@ -165,6 +178,13 @@ The compiled view is what students download. For the example above (ids shortene
 
 - Pages are always explicit, with opaque ids; `format`, `lang` and `dir` are always written.
 - Private attributes and children are gone, derived attributes are added, `v` is written on every interaction.
+- Every interaction's view is checked against its manifest before it is written: `id` and `v` first, only public and
+  derived attributes, only declared public children, rich text inside `inline` children limited to the allow-list
+  above, no event handler attributes, every URL through the URL policy, and none of the element's private strings or
+  private child texts (unless the author also wrote them in public content). A violation fails the compile: it is a
+  bug in the interaction's definition.
+- The view is what a browser builds from it: when unwrapping leaves nesting the HTML parser would rebuild (a list
+  item directly in a list item, once a table around it is gone), the compiler writes the rebuilt structure.
 - The view is deterministic for (source, secret, salt): the same input gives byte-identical output and the same
   `viewHash` (SHA-256), so views can be cached forever under `/v/{viewHash}.html`.
 

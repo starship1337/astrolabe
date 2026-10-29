@@ -38,6 +38,7 @@ export const ENGINE_NAMESPACE = 'astl.engine';
 /** Document-level issue codes. Interaction codes are listed in each manifest's `issues`. */
 export const EngineIssue = {
   SOURCE_TOO_LARGE: 'SOURCE_TOO_LARGE',
+  SOURCE_TOO_DEEP: 'SOURCE_TOO_DEEP',
   DOC_ROOT_INVALID: 'DOC_ROOT_INVALID',
   DOC_FORMAT_UNSUPPORTED: 'DOC_FORMAT_UNSUPPORTED',
   DOC_LANG_MISSING: 'DOC_LANG_MISSING',

@@ -1,5 +1,6 @@
 {
   "GAP_ANSWER_MISSING": "Gap {id} has no answer.",
+  "GAP_ANSWER_TOO_LONG": "Gap {id} accepts an answer longer than {max, plural, one {# character} other {# characters}}, which students cannot type. Shorten it.",
   "GAP_NUMBER_INVALID": "Gap {id}: “{value}” is not a number.",
   "GAP_ALT_EMPTY": "Gap {id} has an empty alternative answer.",
   "GAP_ALT_DUPLICATE": "Gap {id} accepts “{value}” twice.",

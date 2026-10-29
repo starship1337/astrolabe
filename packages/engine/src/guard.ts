@@ -1,0 +1,288 @@
+/**
+ * The view guard. A definition's `toView` must return the manifest's public shape and nothing else, and must not carry
+ * the element's secrets. The built-in definitions satisfy it by construction; it exists because third-party
+ * definitions are code the engine does not control, and their bugs must not reach students.
+ */
+import {
+  type AttributeSpec,
+  allAttributes,
+  CONTENT_ATTRIBUTES,
+  type ElementNode,
+  INLINE_TAGS,
+  type InteractionManifest,
+  isOpaqueId,
+  LANGUAGE_TAG_PATTERN,
+  type Node,
+  TAG_ATTRIBUTES,
+  type UrlPolicy,
+} from '@astrolabe/core';
+import { isHtmlWhitespace } from './html.js';
+
+export interface GuardContext {
+  /** The opaque id the view element must carry. */
+  readonly id: string;
+  readonly urlPolicy: UrlPolicy;
+}
+
+const DIRECTIONS: ReadonlySet<string> = new Set(['ltr', 'rtl', 'auto']);
+
+/**
+ * Throws (a definition bug) unless `view` is an allowed public view of the sanitised `source`: `id` and `v` first,
+ * public and derived attributes only, declared public children only, rich inline text only inside `inline`
+ * children, text only where allowed, no event handlers, URLs through the URL policy, opaque ids only, and none of
+ * the element's private values.
+ */
+export function guardView(
+  view: ElementNode,
+  source: ElementNode,
+  manifest: InteractionManifest,
+  ctx: GuardContext,
+): void {
+  const fail = (why: string): never => {
+    throw new Error(`Interaction definition ${manifest.tag}: toView ${why}`);
+  };
+  if (view?.type !== 'element' || view.tag !== manifest.tag) fail(`must return a <${manifest.tag}> element`);
+  const names = Object.keys(view.attrs);
+  if (names[0] !== 'id' || view.attrs.id !== ctx.id) fail('must write id = context.opaque() first');
+  if (names[1] !== 'v' || view.attrs.v !== String(manifest.version)) {
+    fail(`must write v="${manifest.version}" second`);
+  }
+  const checkAttributes = (el: ElementNode, specs: readonly AttributeSpec[], from: number): void => {
+    for (const [name, value] of Object.entries(el.attrs).slice(from)) {
+      const problem = attributeProblem(el.tag, name, value, find(specs, name), ctx.urlPolicy);
+      if (problem !== null) fail(problem);
+    }
+  };
+  checkAttributes(view, allAttributes(manifest), 2);
+  for (const child of view.children) {
+    if (child.type === 'text') {
+      if (!isHtmlWhitespace(child.value)) fail('writes text directly inside the element');
+      continue;
+    }
+    const spec = manifest.children.find((c) => c.tag === child.tag);
+    if (spec === undefined) fail(`writes <${child.tag}>, which is not a declared child`);
+    else if (spec.visibility === 'private') fail(`keeps the private child <${child.tag}>`);
+    else {
+      checkAttributes(child, spec.attributes, 0);
+      if (spec.content === 'text') {
+        if (child.children.some((n) => n.type === 'element'))
+          fail(`writes elements inside text-only <${child.tag}>`);
+      } else {
+        const problem = inlineProblem(child.children, ctx.urlPolicy);
+        if (problem !== null) fail(`${problem} inside <${child.tag}>`);
+      }
+    }
+  }
+  const [leak] = findLeaks(source, view, manifest);
+  if (leak !== undefined) fail(`puts private data (${leak.what}) into the view`);
+}
+
+function find(specs: readonly AttributeSpec[], name: string): AttributeSpec | undefined {
+  return specs.find((s) => s.name === name);
+}
+
+function attributeProblem(
+  tag: string,
+  name: string,
+  value: string,
+  spec: AttributeSpec | undefined,
+  urlPolicy: UrlPolicy,
+): string | null {
+  if (/^on/i.test(name)) return `writes the event handler ${name} on <${tag}>`;
+  if (CONTENT_ATTRIBUTES.has(name)) {
+    const valid = name === 'lang' ? LANGUAGE_TAG_PATTERN.test(value) : DIRECTIONS.has(value);
+    return valid ? null : `writes an invalid ${name} on <${tag}>`;
+  }
+  if (spec === undefined || spec.visibility === 'private') {
+    return `writes the attribute ${name} on <${tag}>, which is not public or derived`;
+  }
+  if (spec.type === 'id' && !isOpaqueId(value)) return `writes the source id ${value} on <${tag}>`;
+  if (spec.type === 'url' && !urlPolicy(value, { tag, attribute: name })) {
+    return `writes a blocked URL in ${name} on <${tag}>`;
+  }
+  return null;
+}
+
+/** The rich-text inline allow-list, as the sanitiser applies it. */
+function inlineProblem(nodes: readonly Node[], urlPolicy: UrlPolicy): string | null {
+  for (const node of nodes) {
+    if (node.type === 'text') continue;
+    if (!INLINE_TAGS.has(node.tag)) return `writes <${node.tag}>`;
+    const extra = Object.hasOwn(TAG_ATTRIBUTES, node.tag) ? (TAG_ATTRIBUTES[node.tag] ?? []) : [];
+    for (const [name, value] of Object.entries(node.attrs)) {
+      if (/^on/i.test(name)) return `writes the event handler ${name} on <${node.tag}>`;
+      if (CONTENT_ATTRIBUTES.has(name)) {
+        const problem = attributeProblem(node.tag, name, value, undefined, urlPolicy);
+        if (problem !== null) return problem;
+      } else if (!extra.includes(name)) {
+        return `writes the attribute ${name} on <${node.tag}>`;
+      } else if (name === 'href' && !urlPolicy(value, { tag: node.tag, attribute: name })) {
+        return `writes a blocked URL in href on <${node.tag}>`;
+      }
+    }
+    const nested = inlineProblem(node.children, urlPolicy);
+    if (nested !== null) return nested;
+  }
+  return null;
+}
+
+export interface LeakFinding {
+  readonly kind: 'value' | 'attribute' | 'child';
+  /** What leaks: `@answer`, `astl-alt`, `astl-option@correct`. */
+  readonly what: string;
+  /** The leaked value, for value leaks. */
+  readonly value?: string;
+}
+
+/**
+ * Private data of one interaction found in its view element: private attributes or children that are present, and
+ * secret values (private strings and private child texts) that appear in the view's text or free-text attributes.
+ * A value the author also wrote in the element's public content is not a leak.
+ */
+export function findLeaks(
+  source: ElementNode,
+  view: ElementNode,
+  manifest: InteractionManifest,
+): LeakFinding[] {
+  const findings: LeakFinding[] = [];
+  for (const spec of allAttributes(manifest)) {
+    if (spec.visibility === 'private' && Object.hasOwn(view.attrs, spec.name)) {
+      findings.push({ kind: 'attribute', what: `@${spec.name}` });
+    }
+  }
+  for (const el of descendants(view)) {
+    const spec = manifest.children.find((c) => c.tag === el.tag);
+    if (spec === undefined) continue;
+    if (spec.visibility === 'private') findings.push({ kind: 'child', what: el.tag });
+    for (const attr of spec.attributes) {
+      if (attr.visibility === 'private' && Object.hasOwn(el.attrs, attr.name)) {
+        findings.push({ kind: 'attribute', what: `${el.tag}@${attr.name}` });
+      }
+    }
+  }
+  const viewText = wordsOf([view]);
+  const viewValues = freeTextValues(view, manifest);
+  const publicText = wordsOf(source.children.filter((c) => isPublicChild(c, manifest)));
+  const publicValues = freeTextValues(source, manifest, true);
+  for (const { what, value } of secretValues(source, manifest)) {
+    const inValues = viewValues.includes(value) && !publicValues.includes(value);
+    const inText = containsToken(viewText, value) && !containsToken(publicText, value);
+    if (inValues || inText) findings.push({ kind: 'value', what, value });
+  }
+  return findings;
+}
+
+function isPublicChild(node: Node, manifest: InteractionManifest): boolean {
+  return (
+    node.type === 'element' && manifest.children.some((c) => c.tag === node.tag && c.visibility === 'public')
+  );
+}
+
+/** Element descendants, without recursion. */
+export function descendants(el: ElementNode): ElementNode[] {
+  const out: ElementNode[] = [];
+  const stack: Node[] = [...el.children].reverse();
+  for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
+    if (node.type !== 'element') continue;
+    out.push(node);
+    for (let i = node.children.length - 1; i >= 0; i--) stack.push(node.children[i] as Node);
+  }
+  return out;
+}
+
+/** All text of the nodes, one space between text nodes, so tokens never join across elements. */
+function wordsOf(nodes: readonly Node[]): string {
+  const parts: string[] = [];
+  const stack: Node[] = [...nodes].reverse();
+  for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
+    if (node.type === 'text') parts.push(node.value);
+    else for (let i = node.children.length - 1; i >= 0; i--) stack.push(node.children[i] as Node);
+  }
+  return parts.join(' ');
+}
+
+/** Values of free-text attributes (`string`, `url`) of an element and its declared children. */
+function freeTextValues(el: ElementNode, manifest: InteractionManifest, publicOnly = false): string[] {
+  const keep = (spec: AttributeSpec | undefined) =>
+    spec !== undefined &&
+    (spec.type === 'string' || spec.type === 'url') &&
+    (publicOnly ? spec.visibility === 'public' : spec.visibility !== 'private');
+  const out: string[] = [];
+  const specs = allAttributes(manifest);
+  for (const [name, value] of Object.entries(el.attrs)) if (keep(find(specs, name))) out.push(value);
+  for (const child of descendants(el)) {
+    const spec = manifest.children.find((c) => c.tag === child.tag);
+    if (spec === undefined || (publicOnly && spec.visibility !== 'public')) continue;
+    for (const [name, value] of Object.entries(child.attrs))
+      if (keep(find(spec.attributes, name))) out.push(value);
+  }
+  return out;
+}
+
+/**
+ * Secrets of a source element: its type's private string attributes (answers) and private child texts
+ * (alternatives). Common settings (`scoring`, `points`) and private numbers, enums and booleans are not secrets,
+ * and short values such as `2` would match by chance.
+ */
+function secretValues(el: ElementNode, manifest: InteractionManifest): { what: string; value: string }[] {
+  const out: { what: string; value: string }[] = [];
+  const add = (what: string, value: string | undefined): void => {
+    const v = value?.trim() ?? '';
+    if (v !== '') out.push({ what, value: v });
+  };
+  const secret = (spec: AttributeSpec) => spec.visibility === 'private' && spec.type === 'string';
+  for (const spec of manifest.attributes) {
+    if (secret(spec) && Object.hasOwn(el.attrs, spec.name)) add(`@${spec.name}`, el.attrs[spec.name]);
+  }
+  for (const child of el.children) {
+    if (child.type !== 'element') continue;
+    const spec = manifest.children.find((c) => c.tag === child.tag);
+    if (spec === undefined) continue;
+    if (spec.visibility === 'private') add(child.tag, wordsOf(child.children));
+    for (const attr of spec.attributes) {
+      if (secret(attr) && Object.hasOwn(child.attrs, attr.name)) {
+        add(`${child.tag}@${attr.name}`, child.attrs[attr.name]);
+      }
+    }
+  }
+  return out;
+}
+
+const WORD = /^[\p{L}\p{N}]$/u;
+
+function isWordAt(text: string, index: number, before: boolean): boolean {
+  if (index < 0 || index >= text.length) return false;
+  let at = index;
+  // Step back to the start of a surrogate pair that ends at `index`.
+  const unit = text.charCodeAt(at);
+  if (before && unit >= 0xdc00 && unit <= 0xdfff && at > 0) {
+    const high = text.charCodeAt(at - 1);
+    if (high >= 0xd800 && high <= 0xdbff) at--;
+  }
+  return WORD.test(String.fromCodePoint(text.codePointAt(at) ?? 0));
+}
+
+/**
+ * Whether `needle` occurs in `haystack` as a whole token (not inside a longer word or number). Knuth-Morris-Pratt,
+ * so the time stays linear for any input; a regular expression would be quadratic on repetitive text.
+ */
+export function containsToken(haystack: string, needle: string): boolean {
+  const m = needle.length;
+  if (m === 0 || m > haystack.length) return false;
+  const fail = new Int32Array(m);
+  for (let i = 1, k = 0; i < m; i++) {
+    while (k > 0 && needle[i] !== needle[k]) k = fail[k - 1] ?? 0;
+    if (needle[i] === needle[k]) k++;
+    fail[i] = k;
+  }
+  for (let i = 0, k = 0; i < haystack.length; i++) {
+    while (k > 0 && haystack[i] !== needle[k]) k = fail[k - 1] ?? 0;
+    if (haystack[i] === needle[k]) k++;
+    if (k === m) {
+      const start = i - m + 1;
+      if (!isWordAt(haystack, start - 1, true) && !isWordAt(haystack, i + 1, false)) return true;
+      k = fail[k - 1] ?? 0;
+    }
+  }
+  return false;
+}

@@ -54,6 +54,23 @@ describe('permutation', () => {
     expect(permutation(seed, '', 1, true)).toEqual([0]);
   });
 
+  it('with avoidOriginal, is uniform over the orders that differ from the source', () => {
+    const counts = new Map<string, number>();
+    const draws = 6000;
+    for (let s = 0; s < draws; s++) {
+      const key = permutation([s, s * 7, s * 13, s * 31], 'x', 3, true).join('');
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    // Five non-identity orders of three items, about 1200 draws each (a rotation fallback would give one of
+    // them about 2000).
+    expect([...counts.keys()].sort()).toEqual(['021', '102', '120', '201', '210']);
+    for (const [order, n] of counts) expect(Math.abs(n - draws / 5), order).toBeLessThan(draws / 5 / 6);
+  });
+
+  it('with avoidOriginal, always swaps two items', () => {
+    for (let s = 0; s < 50; s++) expect(permutation([s, 1, 2, 3], `salt${s}`, 2, true)).toEqual([1, 0]);
+  });
+
   it('never returns the source order with avoidOriginal', () => {
     for (let s = 0; s < 300; s++) {
       for (const n of [2, 3, 4]) {

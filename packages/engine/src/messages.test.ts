@@ -15,6 +15,7 @@ const [en, pl] = engineMessages;
 /** Parameters every engine code is reported with. */
 const PARAMS: Record<string, string[]> = {
   SOURCE_TOO_LARGE: ['max'],
+  SOURCE_TOO_DEEP: ['max'],
   DOC_ROOT_INVALID: [],
   DOC_FORMAT_UNSUPPORTED: ['format'],
   DOC_LANG_MISSING: [],
@@ -112,6 +113,23 @@ describe('describe', () => {
     expect(bounds(3, -1)).toContain('needs at least 3');
     expect(bounds(0, 5)).toContain('allows at most 5');
     expect(engine.describe(issue('SOURCE_TOO_LARGE', { max: 1_000_000 }), 'en')).toContain('1,000,000');
+  });
+
+  it('renders params named like Object.prototype members as plain text', () => {
+    for (const child of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+      const unexpected = issue('CHILD_UNEXPECTED', { tag: 'x-pick', child });
+      expect(engine.describe(unexpected, 'en')).toBe(
+        `Element x-pick does not accept <${child}>. Remove it or move it out.`,
+      );
+      expect(engine.describe(unexpected, 'pl')).toBe(
+        `Element x-pick nie przyjmuje <${child}>. Usuń go albo przenieś poza ten element.`,
+      );
+    }
+    expect(engine.describe(issue('CHILD_UNEXPECTED', { tag: 'constructor', child: 'text' }), 'en')).toContain(
+      'Element constructor contains loose text',
+    );
+    expect(engine.describe(issue('constructor'), 'en')).toBe('constructor');
+    expect(engine.describe(issue('toString', {}, 'x.other'), 'pl')).toBe('toString');
   });
 
   it('falls back to English, then to the code, and uses extra catalogs', () => {

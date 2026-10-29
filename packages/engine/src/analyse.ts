@@ -5,14 +5,18 @@
 import {
   type AttributeSpec,
   allAttributes,
+  BLOCK_TAGS,
   type ChildSpec,
+  CONTENT_ATTRIBUTES,
   type Direction,
+  DOC_ATTRIBUTES,
   DOC_TAG,
   directionOf,
   type ElementNode,
   ENGINE_NAMESPACE,
   EngineIssue,
   element,
+  INLINE_TAGS,
   type InteractionDefinition,
   type InteractionManifest,
   type Issue,
@@ -20,84 +24,28 @@ import {
   isElement,
   isSourceId,
   LANGUAGE_TAG_PATTERN,
+  MAX_NESTING_DEPTH,
   MAX_SOURCE_LENGTH,
   type Node,
   type NormalisationProfile,
+  PAGE_ATTRIBUTES,
   PAGE_TAG,
+  REMOVED_WITH_CONTENT,
   type Severity,
   SUPPORTED_FORMATS,
+  TAG_ATTRIBUTES,
   type UrlPolicy,
 } from '@astrolabe/core';
-import { appendText, isHtmlWhitespace, parseHtml } from './html.js';
-import { GLOBAL_ATTRIBUTES, isBooleanValue, parseDecimalValue, parseIntegerValue } from './kit/attributes.js';
+import { appendText, isHtmlWhitespace, parseSource } from './html.js';
+import { isBooleanValue, parseDecimalValue, parseIntegerValue } from './kit/attributes.js';
 
-export const BLOCK_TAGS: ReadonlySet<string> = new Set([
-  'p',
-  'h2',
-  'h3',
-  'h4',
-  'ul',
-  'ol',
-  'li',
-  'blockquote',
-]);
-
-export const INLINE_TAGS: ReadonlySet<string> = new Set([
-  'strong',
-  'em',
-  'b',
-  'i',
-  'u',
-  's',
-  'sub',
-  'sup',
-  'code',
-  'mark',
-  'span',
-  'a',
-  'br',
-]);
-
-/** Dropped together with their content: active content, embeds, media and form controls. */
-const REMOVED_WITH_CONTENT: ReadonlySet<string> = new Set([
-  'script',
-  'style',
-  'template',
-  'iframe',
-  'object',
-  'embed',
-  'noscript',
-  'svg',
-  'math',
-  'img',
-  'video',
-  'audio',
-  'form',
-  'input',
-  'select',
-  'textarea',
-  'button',
-]);
-
-/** Where inline interactions may sit: text containers and inline formatting (never inside a link). */
+/**
+ * Where inline interactions may sit: text-holding blocks and inline formatting, never inside a link (and a line
+ * break holds nothing).
+ */
 const TEXT_PARENTS: ReadonlySet<string> = new Set([
-  'p',
-  'h2',
-  'h3',
-  'h4',
-  'li',
-  'blockquote',
-  'strong',
-  'em',
-  'b',
-  'i',
-  'u',
-  's',
-  'sub',
-  'sup',
-  'code',
-  'mark',
-  'span',
+  ...[...BLOCK_TAGS].filter((t) => t !== 'ul' && t !== 'ol'),
+  ...[...INLINE_TAGS].filter((t) => t !== 'a' && t !== 'br'),
 ]);
 
 const DIRECTIONS: ReadonlySet<string> = new Set(['ltr', 'rtl', 'auto']);
@@ -246,7 +194,12 @@ class Analyser {
       this.add(EngineIssue.SOURCE_TOO_LARGE, { max: MAX_SOURCE_LENGTH }, outside);
       return this.result(null);
     }
-    const roots = parseHtml(source).filter((n) => n.type === 'element' || !isHtmlWhitespace(n.value));
+    const parsed = parseSource(source);
+    if (parsed === null) {
+      this.add(EngineIssue.SOURCE_TOO_DEEP, { max: MAX_NESTING_DEPTH }, outside);
+      return this.result(null);
+    }
+    const roots = parsed.filter((n) => n.type === 'element' || !isHtmlWhitespace(n.value));
     const raw = roots[0];
     if (roots.length !== 1 || !isElement(raw, DOC_TAG)) {
       this.add(EngineIssue.DOC_ROOT_INVALID, {}, outside);
@@ -262,15 +215,16 @@ class Analyser {
     const attrs: Record<string, string> = {};
     const onRoot: Where = { ...doc, tag: DOC_TAG };
     for (const [name, value] of Object.entries(raw.attrs)) {
-      if (name === 'format') attrs.format = value;
-      else if (name === 'lang') {
+      if (!DOC_ATTRIBUTES.includes(name)) {
+        this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: DOC_TAG, attribute: name }, onRoot, 'warning');
+      } else if (name === 'lang') {
         if (LANGUAGE_TAG_PATTERN.test(value)) attrs.lang = value;
         else this.add(EngineIssue.DOC_LANG_INVALID, { lang: value }, doc);
       } else if (name === 'dir') {
         if (value === 'ltr' || value === 'rtl') attrs.dir = value;
         else this.add(EngineIssue.ATTRIBUTE_INVALID, { tag: DOC_TAG, attribute: name, value }, onRoot);
       } else {
-        this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: DOC_TAG, attribute: name }, onRoot, 'warning');
+        attrs[name] = value;
       }
     }
     if (own(raw.attrs, 'lang') === undefined) this.add(EngineIssue.DOC_LANG_MISSING, {}, doc);
@@ -412,17 +366,18 @@ class Analyser {
 
   private visitRichText(el: ElementNode, scope: Scope, place: Place, where: Where): ElementNode {
     const attrs: Record<string, string> = {};
+    const extra = Object.hasOwn(TAG_ATTRIBUTES, el.tag) ? (TAG_ATTRIBUTES[el.tag] ?? []) : [];
     for (const [name, value] of Object.entries(el.attrs)) {
-      if (GLOBAL_ATTRIBUTES.has(name)) {
+      if (CONTENT_ATTRIBUTES.has(name)) {
         if (this.globalAttribute(name, value, el.tag, where)) attrs[name] = value;
-      } else if (name === 'href' && el.tag === 'a') {
-        if (this.options.urlPolicy(value, { tag: el.tag, attribute: name })) attrs.href = value;
-        else this.add(EngineIssue.URL_BLOCKED, { url: value }, where, 'warning');
-      } else if (name === 'start' && el.tag === 'ol') {
-        if (parseIntegerValue(value) !== null) attrs.start = value;
-        else this.add(EngineIssue.ATTRIBUTE_INVALID, { tag: el.tag, attribute: name, value }, where);
-      } else {
+      } else if (!extra.includes(name)) {
         this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: el.tag, attribute: name }, where, 'warning');
+      } else if (name === 'href') {
+        if (this.allowsUrl(value, el.tag, name, where)) attrs[name] = value;
+      } else if (name === 'start' && parseIntegerValue(value) === null) {
+        this.add(EngineIssue.ATTRIBUTE_INVALID, { tag: el.tag, attribute: name, value }, where);
+      } else {
+        attrs[name] = value;
       }
     }
     const inner: Scope = {
@@ -445,15 +400,13 @@ class Analyser {
     };
     const attrs: Record<string, string> = {};
     for (const [name, value] of Object.entries(el.attrs)) {
-      if (name === 'id') {
-        attrs.id = value;
-        this.sourceId(value, PAGE_TAG, where);
-      } else if (name === 'label') {
-        attrs.label = value;
-      } else if (GLOBAL_ATTRIBUTES.has(name)) {
+      if (!PAGE_ATTRIBUTES.includes(name)) {
+        this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: PAGE_TAG, attribute: name }, where, 'warning');
+      } else if (CONTENT_ATTRIBUTES.has(name)) {
         if (this.globalAttribute(name, value, PAGE_TAG, where)) attrs[name] = value;
       } else {
-        this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: PAGE_TAG, attribute: name }, where, 'warning');
+        attrs[name] = value;
+        if (name === 'id') this.sourceId(value, PAGE_TAG, where);
       }
     }
     if (id === undefined) this.add(EngineIssue.ID_MISSING, { tag: PAGE_TAG }, where);
@@ -489,13 +442,17 @@ class Analyser {
     const specs = allAttributes(manifest);
     const attrs: Record<string, string> = {};
     for (const [name, value] of Object.entries(el.attrs)) {
-      if (GLOBAL_ATTRIBUTES.has(name)) {
+      if (CONTENT_ATTRIBUTES.has(name)) {
         if (this.globalAttribute(name, value, tag, where)) attrs[name] = value;
         continue;
       }
       const spec = specs.find((s) => s.name === name);
       if (spec === undefined || spec.visibility === 'derived') {
         this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag, attribute: name }, where, 'warning');
+        continue;
+      }
+      if (spec.type === 'url') {
+        if (this.allowsUrl(value, tag, name, where)) attrs[name] = value;
         continue;
       }
       attrs[name] = value;
@@ -520,7 +477,8 @@ class Analyser {
     const language = languageOf(attrs, scope);
     const inner: Scope = { ...scope, ...language, parent: tag, host: { manifest, id: id ?? null } };
     const childPlaces = new Map<ElementNode, Where>();
-    const localIds: string[] = [];
+    // A Set, so a source with thousands of children cannot make the duplicate check quadratic.
+    const localIds = new Set<string>();
     const children = this.visitInteractionChildren(el, manifest, inner, place, where, childPlaces, localIds);
     for (const spec of manifest.children) {
       const count = children.filter((c) => c.tag === spec.tag).length;
@@ -539,7 +497,7 @@ class Analyser {
         sourceId: id,
         page: scope.pageIndex,
         ...language,
-        localIds,
+        localIds: [...localIds],
       });
     }
     return node;
@@ -575,7 +533,7 @@ class Analyser {
     place: Place,
     host: Where,
     childPlaces: Map<ElementNode, Where>,
-    localIds: string[],
+    localIds: Set<string>,
   ): ElementNode[] {
     const tag = manifest.tag;
     const out: ElementNode[] = [];
@@ -616,11 +574,11 @@ class Analyser {
     scope: Scope,
     place: Place,
     where: Where,
-    localIds: string[],
+    localIds: Set<string>,
   ): ElementNode {
     const attrs: Record<string, string> = {};
     for (const [name, value] of Object.entries(child.attrs)) {
-      if (GLOBAL_ATTRIBUTES.has(name)) {
+      if (CONTENT_ATTRIBUTES.has(name)) {
         if (this.globalAttribute(name, value, child.tag, where)) attrs[name] = value;
         continue;
       }
@@ -629,11 +587,15 @@ class Analyser {
         this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: child.tag, attribute: name }, where, 'warning');
         continue;
       }
+      if (attr.type === 'url') {
+        if (this.allowsUrl(value, child.tag, name, where)) attrs[name] = value;
+        continue;
+      }
       attrs[name] = value;
       if (attr.type !== 'id') this.checkValue(attr, value, child.tag, where);
       else if (!isSourceId(value)) this.add(EngineIssue.ID_INVALID, { id: value, tag: child.tag }, where);
-      else if (localIds.includes(value)) this.add(EngineIssue.ID_DUPLICATE, { id: value }, where);
-      else localIds.push(value);
+      else if (localIds.has(value)) this.add(EngineIssue.ID_DUPLICATE, { id: value }, where);
+      else localIds.add(value);
     }
     this.checkRequired(spec.attributes, attrs, child.tag, where);
     const inner: Scope = { ...scope, ...languageOf(attrs, scope), parent: child.tag, mode: spec.content };
@@ -671,6 +633,13 @@ class Analyser {
     else this.ids.add(value);
   }
 
+  /** A URL attribute through the URL policy: a blocked URL is reported and the attribute dropped. */
+  private allowsUrl(value: string, tag: string, attribute: string, where: Where): boolean {
+    if (this.options.urlPolicy(value, { tag, attribute })) return true;
+    this.add(EngineIssue.URL_BLOCKED, { url: value }, where, 'warning');
+    return false;
+  }
+
   /** `lang` and `dir`, allowed on every element. Returns whether the value is kept. */
   private globalAttribute(name: string, value: string, tag: string, where: Where): boolean {
     const valid = name === 'lang' ? LANGUAGE_TAG_PATTERN.test(value) : DIRECTIONS.has(value);
@@ -698,6 +667,9 @@ class Analyser {
         break;
       case 'id':
         if (!isSourceId(value)) this.add(EngineIssue.ID_INVALID, { id: value, tag }, where);
+        return;
+      case 'url':
+        // Checked by the URL policy before any value check (a blocked URL is removed, not kept as invalid).
         return;
     }
     if (!valid) this.add(EngineIssue.ATTRIBUTE_INVALID, { tag, attribute: spec.name, value }, where);
