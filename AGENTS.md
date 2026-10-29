@@ -18,7 +18,7 @@ WYSIWYG editor.
 | `engine` | parse, sanitise, validate, compile, grade, slot kinds, profiles, `kit` for definitions, `localChecker` | core, parse5 |
 | `server` | Fetch-API grading endpoint (protocol 1) | core, engine |
 | `tokens` | `--astl-*` CSS tokens and themes, the built-in looks `playful` and `notebook` | nothing |
-| `player` | `<astl-player>`, element base classes, eager and lazy element registration, attempt controller, `httpChecker`, a11y helpers | core, tokens, lit |
+| `player` | `<astl-player>`, element base classes, eager and lazy element registration, attempt controller, `httpChecker`, a11y helpers; `/interaction`: `PickAndPlace`, `RovingFocus`, `arrowDelta` for elements | core, tokens, lit |
 | `editor` | authoring kit over `EditorAdapter`: ids, templates, inspector, issues, insert menu, preview, the textarea adapter; no WYSIWYG engine | core, engine, player, tokens, lit |
 | `editor-tiptap` | `<astl-editor>` and `defineEditor`: the kit around a TipTap surface imported on demand; `/tiptap` for hosts with their own TipTap editor | core, engine, editor, player, tokens, lit, `@tiptap/*` |
 | `components` | built-ins, one folder per type | core, engine (definitions), player (elements) |
@@ -33,6 +33,8 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
   `src/bundles/astrolabe-player.ts`: no engine, server, definitions, editor or editor-tiptap.
 - No student-path file (`components/src/elements.ts`, the umbrella's `src/player.ts` and `src/bundles/*`) imports an
   `element.ts` statically: elements are lazy, one `import()` each.
+- Nothing in `player` outside `src/interaction/` imports `@astrolabe/player/interaction`: the controllers load with
+  the element chunks that use them, never with the first load (the umbrella's `RUNTIME` group leaves them out).
 - The umbrella's `engine` and `server` entries import no DOM code (no player, editor, Lit or elements).
 - `<type>/definition.ts` never imports `player` or `editor`; `<type>/editor.ts` imports only `core` and its manifest.
 - Only `editor-tiptap` imports TipTap, and its main entry only through the dynamic import of its surface;
@@ -81,6 +83,13 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
   `tokens`; respect `prefers-reduced-motion` and `forced-colors`.
 - a11y: WCAG 2.2 AA. Native controls first, one live region per player, visible focus, 44px targets, verdicts never by
   colour alone (icon + text + border style).
+- Elements that move things or keep a roving tab stop use `@astrolabe/player/interaction` (`PickAndPlace`,
+  `RovingFocus`, `arrowDelta`), not handlers of their own.
+- Groups take `--astl-palette-<n>` and `--astl-palette-<n>-soft` in slot order (`PALETTE`): never red or green, and
+  never colour alone (a label or pattern too).
+- Notes on CSS rules go in JS comments between `css` parts: inside a `css` literal they ship to every student.
+- Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 96 KiB raw /
+  32 KiB gzip, each element chunk at most 32 / 10 KiB.
 - Issues are codes + params; never English sentences in code.
 - Comments explain why, not what. No em dash characters; use "-".
 

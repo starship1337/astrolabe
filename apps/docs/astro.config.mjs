@@ -99,6 +99,7 @@ export default defineConfig({
             './api/engine.ts',
             './api/server.ts',
             './api/player.ts',
+            './api/player-interaction.ts',
             './api/editor.ts',
             './api/editor-tiptap.ts',
             './api/editor-tiptap-tiptap.ts',
