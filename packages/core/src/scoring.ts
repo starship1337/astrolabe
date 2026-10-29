@@ -1,5 +1,5 @@
 /**
- * Scoring groups. Every graded interaction forms one group by default (id = the interaction's opaque id).
+ * Scoring groups. Every graded component forms one group by default (id = the component's opaque id).
  *
  * Rules (n = slots in the group, c = correct slots, P = points):
  * - `all-correct`: max P; score P when c = n, else 0. Feedback shows only the group verdict, never which slot is wrong.

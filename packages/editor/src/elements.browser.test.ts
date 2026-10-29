@@ -313,7 +313,7 @@ describe('<astl-issues>', () => {
     const [missing, none] = issueItems(kit);
     expect(missing?.querySelector('button')).toBeNull();
     expect(text(missing)).toBe('Error: Add the content language to <astl-doc>, for example lang="en".');
-    expect(none?.dataset.code).toBe('NO_INTERACTIONS');
+    expect(none?.dataset.code).toBe('NO_COMPONENTS');
     await expectNoSeriousViolations(kit.issues);
   });
 });

@@ -275,6 +275,9 @@ importers:
 
   apps/docs:
     dependencies:
+      '@astrolabe/components':
+        specifier: workspace:*
+        version: link:../../packages/components
       '@astrolabe/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -284,9 +287,6 @@ importers:
       '@astrolabe/engine':
         specifier: workspace:*
         version: link:../../packages/engine
-      '@astrolabe/interactions':
-        specifier: workspace:*
-        version: link:../../packages/interactions
       '@astrolabe/player':
         specifier: workspace:*
         version: link:../../packages/player
@@ -333,6 +333,9 @@ importers:
 
   examples/editor-textarea:
     dependencies:
+      '@astrolabe/components':
+        specifier: workspace:*
+        version: link:../../packages/components
       '@astrolabe/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -342,9 +345,6 @@ importers:
       '@astrolabe/engine':
         specifier: workspace:*
         version: link:../../packages/engine
-      '@astrolabe/interactions':
-        specifier: workspace:*
-        version: link:../../packages/interactions
       '@astrolabe/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
@@ -355,15 +355,15 @@ importers:
 
   examples/gallery:
     dependencies:
+      '@astrolabe/components':
+        specifier: workspace:*
+        version: link:../../packages/components
       '@astrolabe/core':
         specifier: workspace:*
         version: link:../../packages/core
       '@astrolabe/engine':
         specifier: workspace:*
         version: link:../../packages/engine
-      '@astrolabe/interactions':
-        specifier: workspace:*
-        version: link:../../packages/interactions
       '@astrolabe/player':
         specifier: workspace:*
         version: link:../../packages/player
@@ -386,21 +386,24 @@ importers:
       '@astrolabe/cdn':
         specifier: workspace:*
         version: link:../../packages/cdn
+      '@astrolabe/components':
+        specifier: workspace:*
+        version: link:../../packages/components
       '@astrolabe/core':
         specifier: workspace:*
         version: link:../../packages/core
       '@astrolabe/engine':
         specifier: workspace:*
         version: link:../../packages/engine
-      '@astrolabe/interactions':
-        specifier: workspace:*
-        version: link:../../packages/interactions
       '@astrolabe/server':
         specifier: workspace:*
         version: link:../../packages/server
 
   examples/tiptap-editor:
     dependencies:
+      '@astrolabe/components':
+        specifier: workspace:*
+        version: link:../../packages/components
       '@astrolabe/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -410,9 +413,6 @@ importers:
       '@astrolabe/engine':
         specifier: workspace:*
         version: link:../../packages/engine
-      '@astrolabe/interactions':
-        specifier: workspace:*
-        version: link:../../packages/interactions
       '@astrolabe/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
@@ -432,15 +432,15 @@ importers:
 
   packages/cdn:
     dependencies:
+      '@astrolabe/components':
+        specifier: workspace:*
+        version: link:../components
       '@astrolabe/core':
         specifier: workspace:*
         version: link:../core
       '@astrolabe/engine':
         specifier: workspace:*
         version: link:../engine
-      '@astrolabe/interactions':
-        specifier: workspace:*
-        version: link:../interactions
       '@astrolabe/player':
         specifier: workspace:*
         version: link:../player
@@ -452,9 +452,7 @@ importers:
         specifier: 'catalog:'
         version: 8.3.4(@types/node@24.19.2)(yaml@2.9.1)
 
-  packages/core: {}
-
-  packages/devkit:
+  packages/components:
     dependencies:
       '@astrolabe/core':
         specifier: workspace:*
@@ -462,9 +460,26 @@ importers:
       '@astrolabe/engine':
         specifier: workspace:*
         version: link:../engine
-      '@astrolabe/interactions':
+      '@astrolabe/player':
         specifier: workspace:*
-        version: link:../interactions
+        version: link:../player
+      lit:
+        specifier: 'catalog:'
+        version: 3.3.3
+
+  packages/core: {}
+
+  packages/devkit:
+    dependencies:
+      '@astrolabe/components':
+        specifier: workspace:*
+        version: link:../components
+      '@astrolabe/core':
+        specifier: workspace:*
+        version: link:../core
+      '@astrolabe/engine':
+        specifier: workspace:*
+        version: link:../engine
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -496,21 +511,6 @@ importers:
       parse5:
         specifier: 'catalog:'
         version: 8.0.1
-
-  packages/interactions:
-    dependencies:
-      '@astrolabe/core':
-        specifier: workspace:*
-        version: link:../core
-      '@astrolabe/engine':
-        specifier: workspace:*
-        version: link:../engine
-      '@astrolabe/player':
-        specifier: workspace:*
-        version: link:../player
-      lit:
-        specifier: 'catalog:'
-        version: 3.3.3
 
   packages/player:
     dependencies:

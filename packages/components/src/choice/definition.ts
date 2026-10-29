@@ -1,7 +1,7 @@
 import {
   type CompileContext,
+  type ComponentDefinition,
   type ElementNode,
-  type InteractionDefinition,
   isElement,
   type Node,
   type SlotSpec,
@@ -82,7 +82,7 @@ function toView(el: ElementNode, ctx: CompileContext): ElementNode {
   return { ...view, children: view.children.map((n) => (isOption(n) ? (shuffled[next++] ?? n) : n)) };
 }
 
-export const choiceDefinition: InteractionDefinition = {
+export const choiceDefinition: ComponentDefinition = {
   manifest: choiceManifest,
   messages: choiceMessages,
   validate,

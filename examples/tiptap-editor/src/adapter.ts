@@ -2,7 +2,7 @@
  * EditorAdapter over a TipTap editor. Everything crosses the boundary as source HTML in the content format, so the
  * authoring kit never sees a ProseMirror node, and this file is the whole integration.
  */
-import type { EditorAdapter, EditorSelection, InteractionManifest } from '@astrolabe/core';
+import type { ComponentManifest, EditorAdapter, EditorSelection } from '@astrolabe/core';
 import { scanElements } from '@astrolabe/editor';
 import type { Editor } from '@tiptap/core';
 import { DOMSerializer, type Node as PMNode, DOMParser as SchemaParser } from '@tiptap/pm/model';
@@ -34,25 +34,22 @@ function patch(tr: Transaction, pos: number, from: PMNode, to: PMNode): void {
     patch(tr, pos + 1 + (offsets[i] ?? 0), from.child(i), to.child(i));
 }
 
-export function createTiptapAdapter(
-  editor: Editor,
-  manifests: readonly InteractionManifest[],
-): EditorAdapter {
+export function createTiptapAdapter(editor: Editor, manifests: readonly ComponentManifest[]): EditorAdapter {
   const tags = new Map(manifests.map((m) => [nodeName(m.tag), m.tag]));
   const serializer = DOMSerializer.fromSchema(editor.schema);
   const parser = SchemaParser.fromSchema(editor.schema);
-  const isInteraction = (node: PMNode): boolean => tags.has(node.type.name);
+  const isComponent = (node: PMNode): boolean => tags.has(node.type.name);
   const toSelection = (node: PMNode): EditorSelection | null => {
     const id = node.attrs.attributes.id;
     return typeof id === 'string' && id !== '' ? { id, tag: tags.get(node.type.name) ?? '' } : null;
   };
 
-  /** A page or an interaction by source id, with its position. */
+  /** A page or a component by source id, with its position. */
   const find = (id: string): { node: PMNode; pos: number } | null => {
     let found: { node: PMNode; pos: number } | null = null;
     editor.state.doc.descendants((node, pos) => {
       if (found !== null) return false;
-      if ((isInteraction(node) || node.type.name === 'astlPage') && node.attrs.attributes.id === id) {
+      if ((isComponent(node) || node.type.name === 'astlPage') && node.attrs.attributes.id === id) {
         found = { node, pos };
       }
       return found === null;
@@ -60,15 +57,15 @@ export function createTiptapAdapter(
     return found;
   };
 
-  /** The interaction the cursor is on: a selected atom, a block around the cursor, or an atom next to it. */
+  /** The component the cursor is on: a selected atom, a block around the cursor, or an atom next to it. */
   const selection = (): EditorSelection | null => {
     const current = editor.state.selection;
-    if (current instanceof NodeSelection && isInteraction(current.node)) return toSelection(current.node);
+    if (current instanceof NodeSelection && isComponent(current.node)) return toSelection(current.node);
     const { $from } = current;
     for (let depth = $from.depth; depth > 0; depth--) {
-      if (isInteraction($from.node(depth))) return toSelection($from.node(depth));
+      if (isComponent($from.node(depth))) return toSelection($from.node(depth));
     }
-    const near = [$from.nodeAfter, $from.nodeBefore].find((node) => node !== null && isInteraction(node));
+    const near = [$from.nodeAfter, $from.nodeBefore].find((node) => node !== null && isComponent(node));
     return near ? toSelection(near) : null;
   };
 
@@ -102,12 +99,12 @@ export function createTiptapAdapter(
       editor.view.dispatch(tr.setDocAttribute('lang', root.getAttribute('lang') ?? 'en'));
     },
     insert(html) {
-      // Never replace or nest into the interaction at the cursor: insert after it.
+      // Never replace or nest into the component at the cursor: insert after it.
       const { selection: current } = editor.state;
       let at: number | null =
-        current instanceof NodeSelection && isInteraction(current.node) ? current.to : null;
+        current instanceof NodeSelection && isComponent(current.node) ? current.to : null;
       for (let depth = current.$from.depth; at === null && depth > 0; depth--) {
-        if (isInteraction(current.$from.node(depth))) at = current.$from.after(depth);
+        if (isComponent(current.$from.node(depth))) at = current.$from.after(depth);
       }
       editor
         .chain()
@@ -120,13 +117,13 @@ export function createTiptapAdapter(
     },
     getElement(id) {
       const hit = find(id);
-      return hit !== null && isInteraction(hit.node)
+      return hit !== null && isComponent(hit.node)
         ? toHtml(serializer.serializeNode(hit.node, { document: inert }))
         : null;
     },
     replaceElement(id, html) {
       const hit = find(id);
-      if (hit === null || !isInteraction(hit.node)) return;
+      if (hit === null || !isComponent(hit.node)) return;
       const box = inert.createElement('div');
       box.innerHTML = html;
       let next: PMNode | null = null;

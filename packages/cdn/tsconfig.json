@@ -21,7 +21,7 @@
       "path": "../player"
     },
     {
-      "path": "../interactions"
+      "path": "../components"
     },
     {
       "path": "../tokens"

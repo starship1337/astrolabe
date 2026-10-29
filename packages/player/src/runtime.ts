@@ -1,8 +1,8 @@
-import type { Checker, InteractionManifest, MessageCatalog } from '@astrolabe/core';
+import type { Checker, ComponentManifest, MessageCatalog } from '@astrolabe/core';
 
-/** One interaction element type for the player: its manifest, element class and message catalogs. */
+/** One component element type for the player: its manifest, element class and message catalogs. */
 export interface ElementRegistration {
-  readonly manifest: InteractionManifest;
+  readonly manifest: ComponentManifest;
   readonly element: CustomElementConstructor;
   readonly messages: readonly MessageCatalog[];
 }

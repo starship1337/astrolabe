@@ -2,19 +2,20 @@
  * TipTap 3 with the Astrolabe authoring kit: nodes from the manifests (nodes.ts), an EditorAdapter (adapter.ts) and
  * the kit elements around the editor. English UI (`locale: 'pl'` switches it to Polish).
  */
+
+import { choiceDefinition } from '@astrolabe/components/choice/definition';
+import { choiceEditor } from '@astrolabe/components/choice/editor';
+import { choiceElement } from '@astrolabe/components/choice/element';
+import { gapDefinition } from '@astrolabe/components/gap/definition';
+import { gapEditor } from '@astrolabe/components/gap/editor';
+import { gapElement } from '@astrolabe/components/gap/element';
 import { createAuthoring, defineAuthoringElements } from '@astrolabe/editor';
 import { createEngine } from '@astrolabe/engine';
-import { choiceDefinition } from '@astrolabe/interactions/choice/definition';
-import { choiceEditor } from '@astrolabe/interactions/choice/editor';
-import { choiceElement } from '@astrolabe/interactions/choice/element';
-import { gapDefinition } from '@astrolabe/interactions/gap/definition';
-import { gapEditor } from '@astrolabe/interactions/gap/editor';
-import { gapElement } from '@astrolabe/interactions/gap/element';
 import { tokensCss } from '@astrolabe/tokens';
 import { Editor } from '@tiptap/core';
 import { StarterKit } from '@tiptap/starter-kit';
 import { createTiptapAdapter } from './adapter.js';
-import { docNode, interactionNodes, pageNode } from './nodes.js';
+import { componentNodes, docNode, pageNode } from './nodes.js';
 import './style.css';
 
 const START = `<astl-doc lang="en"><astl-page id="animals" label="Animals">
@@ -28,7 +29,7 @@ document.head.prepend(tokens);
 
 // The preview compiles in the browser, so this is not a secret: it only keeps preview ids apart from published ones.
 const engine = createEngine({
-  interactions: [gapDefinition, choiceDefinition],
+  components: [gapDefinition, choiceDefinition],
   secret: 'editor-preview-only-key',
 });
 const authoring = createAuthoring({
@@ -58,7 +59,7 @@ const editor = new Editor({
     }),
     docNode,
     pageNode('Page title'),
-    ...interactionNodes(engine.manifests, label),
+    ...componentNodes(engine.manifests, label),
   ],
   editorProps: {
     attributes: { 'aria-label': 'Exercise content', role: 'textbox', 'aria-multiline': 'true' },

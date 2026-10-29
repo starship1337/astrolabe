@@ -78,7 +78,7 @@ each item says why it matters.
   slow.
 - **Links.** The default URL policy keeps `http:`, `https:` and `mailto:` links only; pass `urlPolicy` to
   `createEngine` to narrow it (for example to your own domains).
-- **Third-party interactions.** The engine checks every interaction's view against its manifest and fails the
+- **Third-party components.** The engine checks every component's view against its manifest and fails the
   compile when a private value would reach the view. Review a definition before you register it all the same: it
   runs with your secret.
 

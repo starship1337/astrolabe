@@ -1,17 +1,17 @@
 import { type Issue, isOpaqueId } from '@astrolabe/core';
 import { createEngine, leakProbe, refResolver } from '@astrolabe/engine';
 import { describe, expect, it } from 'vitest';
-import { choiceDefinition } from '../../interactions/src/choice/definition.js';
-import { choiceEditor } from '../../interactions/src/choice/editor.js';
-import { gapDefinition } from '../../interactions/src/gap/definition.js';
-import { gapEditor } from '../../interactions/src/gap/editor.js';
+import { choiceDefinition } from '../../components/src/choice/definition.js';
+import { choiceEditor } from '../../components/src/choice/editor.js';
+import { gapDefinition } from '../../components/src/gap/definition.js';
+import { gapEditor } from '../../components/src/gap/editor.js';
 import { type Authoring, createAuthoring } from './authoring.js';
 import type { InspectorChange } from './edit.js';
 import type { InspectorFieldModel, InspectorModel } from './inspect.js';
 import { scanElements } from './scan.js';
 
 const SECRET = 'editor-preview-only-key';
-const engine = createEngine({ interactions: [gapDefinition, choiceDefinition], secret: SECRET });
+const engine = createEngine({ components: [gapDefinition, choiceDefinition], secret: SECRET });
 const authoring = (locale = 'pl', extra: Partial<Parameters<typeof createAuthoring>[0]> = {}): Authoring =>
   createAuthoring({ engine, descriptors: [gapEditor, choiceEditor], locale, ...extra });
 const pl = authoring('pl');
@@ -45,9 +45,9 @@ const DOC = `<astl-doc lang="pl">
 describe('createAuthoring', () => {
   it('refuses duplicate descriptors, unregistered tags and prefixes that make invalid ids', () => {
     expect(() => authoring('pl', { descriptors: [gapEditor, gapEditor] })).toThrow(/twice/);
-    const gapOnly = createEngine({ interactions: [gapDefinition], secret: SECRET });
+    const gapOnly = createEngine({ components: [gapDefinition], secret: SECRET });
     expect(() => createAuthoring({ engine: gapOnly, descriptors: [choiceEditor], locale: 'pl' })).toThrow(
-      /no interaction/,
+      /no component/,
     );
     expect(() => authoring('pl', { descriptors: [{ ...gapEditor, idPrefix: '1gap' }] })).toThrow(/idPrefix/);
   });
@@ -364,7 +364,7 @@ describe('update', () => {
 });
 
 describe('validate and describe', () => {
-  it('describes interaction and engine issues in the UI locale', () => {
+  it('describes component and engine issues in the UI locale', () => {
     const report = pl.validate(
       '<astl-doc lang="pl"><p><astl-gap id="g1" answer=""></astl-gap><astl-gap answer="x"></astl-gap></p></astl-doc>',
     );
@@ -392,7 +392,7 @@ describe('validate and describe', () => {
 });
 
 describe('assignIds', () => {
-  it('gives pages and interactions without ids fresh ones and leaves the rest byte-identical', () => {
+  it('gives pages and components without ids fresh ones and leaves the rest byte-identical', () => {
     const source = `<astl-doc lang="pl">
   <astl-page label="A">
     <p>Lis to <astl-gap answer="ssak"></astl-gap> i <astl-gap id="" answer="kot"></astl-gap>.</p>
@@ -417,7 +417,7 @@ describe('assignIds', () => {
 });
 
 describe('outline', () => {
-  it('lists pages, labels, interactions and issue counts', () => {
+  it('lists pages, labels, components and issue counts', () => {
     const broken = DOC.replace('answer="0.5"', 'answer=""').replace(
       '<astl-option id="c" correct>',
       '<astl-option id="c">',
@@ -429,7 +429,7 @@ describe('outline', () => {
           label: 'Rozgrzewka',
           errors: 0,
           warnings: 0,
-          interactions: [
+          components: [
             { id: 'g1', tag: 'astl-gap', label: 'Luka', errors: 0, warnings: 0 },
             { id: 'q1', tag: 'astl-choice', label: 'Pytanie zamknięte', errors: 0, warnings: 0 },
           ],
@@ -439,7 +439,7 @@ describe('outline', () => {
           label: 'Liczby',
           errors: 1,
           warnings: 0,
-          interactions: [{ id: 'g2', tag: 'astl-gap', label: 'Luka', errors: 1, warnings: 0 }],
+          components: [{ id: 'g2', tag: 'astl-gap', label: 'Luka', errors: 1, warnings: 0 }],
         },
       ],
       errors: 1,
@@ -456,7 +456,7 @@ describe('outline', () => {
           label: null,
           errors: 0,
           warnings: 0,
-          interactions: [{ id: 'g', tag: 'astl-gap', label: 'Gap', errors: 0, warnings: 0 }],
+          components: [{ id: 'g', tag: 'astl-gap', label: 'Gap', errors: 0, warnings: 0 }],
         },
       ],
       errors: 1,
@@ -464,11 +464,11 @@ describe('outline', () => {
     });
   });
 
-  it('lists loose interactions between pages as an implicit page', () => {
+  it('lists loose components between pages as an implicit page', () => {
     const outline = en.outline(
       '<astl-doc lang="en"><p><astl-gap id="g" answer="a"></astl-gap></p><astl-page id="p"><p>x</p></astl-page></astl-doc>',
     );
-    expect(outline.pages.map((p) => [p.id, p.interactions.map((i) => i.id)])).toEqual([
+    expect(outline.pages.map((p) => [p.id, p.components.map((i) => i.id)])).toEqual([
       [null, ['g']],
       ['p', []],
     ]);

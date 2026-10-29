@@ -1,5 +1,5 @@
 /**
- * Helpers for interaction definitions. Elements reaching a definition are already sanitised and validated against
+ * Helpers for component definitions. Elements reaching a definition are already sanitised and validated against
  * the manifest, so the readers below only parse; they never report.
  */
 import {
@@ -7,10 +7,10 @@ import {
   type ChildSpec,
   CONTENT_ATTRIBUTES,
   type CompileContext,
+  type ComponentManifest,
   childElements,
   type ElementNode,
   element,
-  type InteractionManifest,
   type Node,
   textContent,
 } from '@astrolabe/core';
@@ -74,7 +74,7 @@ export function text(el: ElementNode): string {
  * public attributes (local `id`-typed values become opaque ids) and their sanitised content. Definitions add derived
  * attributes or reorder children on top of it.
  */
-export function publicView(el: ElementNode, manifest: InteractionManifest, ctx: CompileContext): ElementNode {
+export function publicView(el: ElementNode, manifest: ComponentManifest, ctx: CompileContext): ElementNode {
   const specs = allAttributes(manifest);
   const attrs: Record<string, string> = { id: ctx.opaque(), v: String(manifest.version) };
   for (const [name, value] of Object.entries(el.attrs)) {

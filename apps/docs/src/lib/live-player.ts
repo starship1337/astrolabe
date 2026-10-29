@@ -1,5 +1,5 @@
-/** Live examples with every interaction of `packages/interactions`. */
-import { interactionDefinitions, interactionElements } from './interactions.js';
+/** Live examples with every component of `packages/components`. */
+import { componentDefinitions, componentElements } from './components.js';
 import { startLivePlayers } from './live.js';
 
-startLivePlayers(interactionDefinitions, interactionElements);
+startLivePlayers(componentDefinitions, componentElements);

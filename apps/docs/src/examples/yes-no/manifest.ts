@@ -1,7 +1,7 @@
-import type { InteractionManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astrolabe/core';
 
 /** A statement the student answers with yes or no. */
-export const yesNoManifest: InteractionManifest = {
+export const yesNoManifest: ComponentManifest = {
   tag: 'acme-yes-no', // your own prefix: `astl-` is reserved for built-ins
   version: 1,
   display: 'block',

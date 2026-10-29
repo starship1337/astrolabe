@@ -6,10 +6,10 @@ import { mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promis
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type ParseArgsConfig, parseArgs } from 'node:util';
+import { choiceDefinition } from '@astrolabe/components/choice/definition';
+import { gapDefinition } from '@astrolabe/components/gap/definition';
 import type { Engine, Issue } from '@astrolabe/core';
 import { createEngine } from '@astrolabe/engine';
-import { choiceDefinition } from '@astrolabe/interactions/choice/definition';
-import { gapDefinition } from '@astrolabe/interactions/gap/definition';
 import { CONFORMANCE_SECRET, runConformance } from './conformance.js';
 import { documentsIn } from './sources.js';
 
@@ -37,14 +37,14 @@ Commands:
                written with mode 0600 and refused inside <dir>. --salt (required, not empty, e.g. the exercise
                id) keeps ids unique per exercise. The secret comes from the environment variable named by
                --secret-env (default ASTL_SECRET), at least 16 bytes.
-  conformance  Check the fixture folders under [dir] (default: the built-in interactions' fixtures): goldens,
+  conformance  Check the fixture folders under [dir] (default: the built-in components' fixtures): goldens,
                determinism, the leak probe and grading cases. Missing goldens are written; --update rewrites
                the ones that differ.
 `;
 
-/** The built-in interactions, as the CLI registers them. */
+/** The built-in components, as the CLI registers them. */
 export function builtInEngine(secret: string): Engine {
-  return createEngine({ interactions: [gapDefinition, choiceDefinition], secret });
+  return createEngine({ components: [gapDefinition, choiceDefinition], secret });
 }
 
 /** POSIX message locale (`pl_PL.UTF-8` -> `pl-PL`); English for `C`, `POSIX` or nothing. */
@@ -186,7 +186,7 @@ async function compile(
 
 async function conformance(dir: string | undefined, update: boolean, io: Io): Promise<number> {
   const root =
-    dir ?? fileURLToPath(new URL('./src/', import.meta.resolve('@astrolabe/interactions/package.json')));
+    dir ?? fileURLToPath(new URL('./src/', import.meta.resolve('@astrolabe/components/package.json')));
   const outcomes = await runConformance(root, builtInEngine(CONFORMANCE_SECRET), { update });
   for (const outcome of outcomes) {
     io.stdout(`${outcome.failures.length === 0 ? 'ok  ' : 'FAIL'} ${outcome.id}\n`);

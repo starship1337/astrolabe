@@ -7,6 +7,11 @@
  * Query parameters (also set by the controls): `theme` (light, dark, hc), `locale` (en, pl), `width` (px) and
  * `fixture` (one fixture name; default: all). `document.body.dataset.ready` becomes "true" when every player is set.
  */
+
+import { choiceElement } from '@astrolabe/components/choice/element';
+import { gapElement } from '@astrolabe/components/gap/element';
+import { conformanceEngine } from '@astrolabe/components/testing/fixtures';
+import { type FixtureModel, fixtureModels } from '@astrolabe/components/testing/models';
 import {
   type AttemptPolicy,
   type Checker,
@@ -16,10 +21,6 @@ import {
   TEST_POLICY,
 } from '@astrolabe/core';
 import { localChecker } from '@astrolabe/engine';
-import { choiceElement } from '@astrolabe/interactions/choice/element';
-import { gapElement } from '@astrolabe/interactions/gap/element';
-import { conformanceEngine } from '@astrolabe/interactions/testing/fixtures';
-import { type FixtureModel, fixtureModels } from '@astrolabe/interactions/testing/models';
 import { type AstlPlayer, definePlayer } from '@astrolabe/player';
 import { THEMES, type Theme, tokensCss } from '@astrolabe/tokens';
 import './gallery.css';

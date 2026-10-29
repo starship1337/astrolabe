@@ -1,11 +1,11 @@
 ---
 title: "Content format 1"
-description: "The HTML format of exercises: document, pages, ids, rich text, interactions, scoring, view and answer key."
+description: "The HTML format of exercises: document, pages, ids, rich text, components, scoring, view and answer key."
 sidebar:
   label: Content format
 ---
 
-An Astrolabe exercise is HTML: one `<astl-doc>` root, optional pages, rich text and interaction elements. Authors (and
+An Astrolabe exercise is HTML: one `<astl-doc>` root, optional pages, rich text and component elements. Authors (and
 agents) write the **source**, which contains the answers. The engine compiles it into a public **view** without
 answers, a private **answer key** and public **metadata**.
 
@@ -48,7 +48,7 @@ The same file works in both usage modes: paste it into a page with `astrolabe.js
 ## Ids
 
 - Pattern `[A-Za-z][A-Za-z0-9_-]{0,63}`, unique in the document (`ID_INVALID`, `ID_DUPLICATE`).
-- Pages and interactions need an id. Child ids (such as option ids) are local to their interaction and unique
+- Pages and components need an id. Child ids (such as option ids) are local to their component and unique
   inside it.
 - Editors assign ids; the engine never invents them, so answer keys stay stable across edits.
 - Views never contain source ids: every id becomes an opaque id (`k` + 16 base32 characters) derived with
@@ -67,14 +67,14 @@ The same file works in both usage modes: paste it into a page with `astrolabe.js
   `object`, `embed`, `noscript`, `svg`, `math`, `img`, `video`, `audio`, `form`, `input`, `select`, `textarea`,
   `button`.
 - Other HTML elements are unwrapped: the element goes, its content stays (warning `ELEMENT_REMOVED`).
-- Unknown custom elements (a tag with a hyphen that no registered interaction declares) are errors
-  (`ELEMENT_UNKNOWN`): a typo or a missing interaction must not be silently dropped.
+- Unknown custom elements (a tag with a hyphen that no registered component declares) are errors
+  (`ELEMENT_UNKNOWN`): a typo or a missing component must not be silently dropped.
 - Other attributes (`class`, `style`, `on*`, `data-*`, ...) are removed (warning `ATTRIBUTE_REMOVED`).
 - Comments are removed.
 
-## Interactions
+## Components
 
-Every interaction is a custom element declared by an **InteractionManifest** (`@astrolabe/core`). The manifest lists
+Every component is a custom element declared by an **ComponentManifest** (`@astrolabe/core`). The manifest lists
 its attributes, children, scoring modes and issue codes; this page summarises the built-ins.
 
 Common attributes:
@@ -88,11 +88,11 @@ Common attributes:
 
 Placement:
 
-- Inline interactions (`display: inline`, e.g. `astl-gap`) sit inside text: `p`, `h2`-`h4`, `li`, `blockquote` or an
+- Inline components (`display: inline`, e.g. `astl-gap`) sit inside text: `p`, `h2`-`h4`, `li`, `blockquote` or an
   inline element. Not inside `a`. Not directly inside a page (`PLACEMENT_INVALID`).
-- Block interactions (`display: block`, e.g. `astl-choice`) are direct children of a page (or of the document when it
+- Block components (`display: block`, e.g. `astl-choice`) are direct children of a page (or of the document when it
   has no pages).
-- Interactions never nest (`INTERACTION_NESTED`).
+- Components never nest (`COMPONENT_NESTED`).
 
 Visibility, as declared in the manifest:
 
@@ -158,7 +158,7 @@ Children:
 
 ## Scoring
 
-Each graded interaction is one scoring group. With n slots, c of them correct and P points:
+Each graded component is one scoring group. With n slots, c of them correct and P points:
 
 | Rule | Max | Score | Feedback |
 |---|---|---|---|
@@ -184,12 +184,12 @@ The compiled view is what students download. For the example above (ids shortene
 ```
 
 - Pages are always explicit, with opaque ids; `format`, `lang` and `dir` are always written.
-- Private attributes and children are gone, derived attributes are added, `v` is written on every interaction.
-- Every interaction's view is checked against its manifest before it is written: `id` and `v` first, only public and
+- Private attributes and children are gone, derived attributes are added, `v` is written on every component.
+- Every component's view is checked against its manifest before it is written: `id` and `v` first, only public and
   derived attributes, only declared public children, rich text inside `inline` children limited to the allow-list
   above, no event handler attributes, every URL through the URL policy, and none of the element's private strings or
   private child texts (unless the author also wrote them in public content). A violation fails the compile: it is a
-  bug in the interaction's definition.
+  bug in the component's definition.
 - The view is what a browser builds from it: when unwrapping leaves nesting the HTML parser would rebuild (a list
   item directly in a list item, once a table around it is gone), the compiler writes the rebuilt structure.
 - The view is deterministic for (source, secret, salt): the same input gives byte-identical output and the same

@@ -1,5 +1,5 @@
 // astrolabe-player.js is for HTML + backend: it must not contain the engine (parse5, compile, grade, localChecker,
-// the HMAC id derivation) or any interaction definition. Minifying renames functions, so the check reads the module
+// the HMAC id derivation) or any component definition. Minifying renames functions, so the check reads the module
 // paths in the source map and string literals that survive minification. astrolabe.js must contain the same markers,
 // otherwise the markers are stale and the check would prove nothing. Prints raw and gzip sizes. Exits 1 on a problem.
 import { readFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ const read = (name) => readFileSync(new URL(name, dist), 'utf8');
 const SOURCES = [
   ['engine sources', /\/engine\/src\//],
   ['parse5', /\/parse5\//],
-  ['an interaction definition', /\/definition\.ts$/],
+  ['a component definition', /\/definition\.ts$/],
 ];
 /** Literals from the engine (HMAC ids, localChecker, createEngine), parse5 and the in-browser compiler. */
 const TEXTS = [

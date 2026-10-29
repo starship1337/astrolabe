@@ -1,5 +1,5 @@
 /**
- * `<astl-player>`: mounts a view, attaches interaction elements, renders the chrome (pages, actions, results) and
+ * `<astl-player>`: mounts a view, attaches component elements, renders the chrome (pages, actions, results) and
  * drives an AttemptController. It never holds answer logic: verdicts come from a Checker.
  */
 import {
@@ -10,13 +10,13 @@ import {
   type Checker,
   CheckerError,
   type CheckResponse,
+  type ComponentManifest,
   createI18n,
   directionOf,
   type ErrorDetail,
   type GradeResult,
   type GroupVerdict,
   type I18n,
-  type InteractionManifest,
   isSnapshot,
   type JsonValue,
   negotiateLocale,
@@ -54,7 +54,7 @@ type PlayerElement = HTMLElement & PlayerElementApi;
 
 interface Mounted {
   readonly element: PlayerElement;
-  readonly manifest: InteractionManifest;
+  readonly manifest: ComponentManifest;
   /** Page index. */
   readonly page: number;
 }
@@ -694,7 +694,7 @@ export class AstlPlayer extends LitElement {
     const pages = Array.from(doc.children).filter((el): el is HTMLElement => el.localName === 'astl-page');
     if (pages.length === 0) pages.push(doc);
 
-    const found: { element: PlayerElement; manifest: InteractionManifest }[] = [];
+    const found: { element: PlayerElement; manifest: ComponentManifest }[] = [];
     this.#collect(doc, found, () => {
       const note = document.createElement('span');
       note.className = 'astl-notice';
@@ -799,10 +799,10 @@ export class AstlPlayer extends LitElement {
     this.#dispatch(PlayerEvent.ready, ready);
   }
 
-  /** Finds interaction elements; unknown custom elements and too new versions become notices. */
+  /** Finds component elements; unknown custom elements and too new versions become notices. */
   #collect(
     parent: Element,
-    found: { element: PlayerElement; manifest: InteractionManifest }[],
+    found: { element: PlayerElement; manifest: ComponentManifest }[],
     notice: () => HTMLElement,
   ): void {
     for (const child of Array.from(parent.children)) {

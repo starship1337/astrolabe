@@ -3,7 +3,7 @@
  * with an `<astl-doc>` source inside is compiled in the browser and graded with `localChecker`; nothing leaves the
  * page. One call per page: it registers the player for every element the page plays.
  */
-import type { InteractionDefinition } from '@astrolabe/core';
+import type { ComponentDefinition } from '@astrolabe/core';
 import { createEngine, localChecker } from '@astrolabe/engine';
 import { type AstlPlayer, definePlayer, type ElementRegistration } from '@astrolabe/player';
 import { followSiteTheme } from './theme.js';
@@ -12,10 +12,10 @@ import { followSiteTheme } from './theme.js';
 export const IN_BROWSER_SECRET = 'astrolabe-in-browser-key';
 
 export function startLivePlayers(
-  definitions: readonly InteractionDefinition[],
+  definitions: readonly ComponentDefinition[],
   elements: readonly ElementRegistration[],
 ): void {
-  const engine = createEngine({ interactions: definitions, secret: IN_BROWSER_SECRET });
+  const engine = createEngine({ components: definitions, secret: IN_BROWSER_SECRET });
   definePlayer({
     elements,
     // The page path is the salt, as in astrolabe.js; an invalid source lists its errors for the author.

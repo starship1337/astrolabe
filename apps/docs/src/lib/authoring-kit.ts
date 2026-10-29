@@ -1,18 +1,18 @@
 /**
- * The authoring kit demo: the same wiring as examples/editor-textarea/src/main.ts, with every interaction of
- * `packages/interactions` and the docs site's theme.
+ * The authoring kit demo: the same wiring as examples/editor-textarea/src/main.ts, with every component of
+ * `packages/components` and the docs site's theme.
  */
 import { createAuthoring, createTextareaAdapter, defineAuthoringElements } from '@astrolabe/editor';
 import { createEngine } from '@astrolabe/engine';
-import { interactionDefinitions, interactionEditors, interactionElements } from './interactions.js';
+import { componentDefinitions, componentEditors, componentElements } from './components.js';
 import { followSiteTheme } from './theme.js';
 
 // The preview compiles in the browser, so this is not a secret: it only keeps preview ids apart from published ones.
-const engine = createEngine({ interactions: interactionDefinitions, secret: 'editor-preview-only-key' });
+const engine = createEngine({ components: componentDefinitions, secret: 'editor-preview-only-key' });
 const authoring = createAuthoring({
   engine,
-  descriptors: interactionEditors,
-  elements: interactionElements,
+  descriptors: componentEditors,
+  elements: componentElements,
   locale: 'en',
 });
 

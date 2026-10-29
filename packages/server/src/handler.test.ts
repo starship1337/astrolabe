@@ -22,7 +22,7 @@ import {
   getFixture,
   resolveCase,
   resolveRef,
-} from '../../interactions/src/testing/fixtures.js';
+} from '../../components/src/testing/fixtures.js';
 import { createGradingHandler, DEADLINE_GRACE_MS, type GradingContext } from './handler.js';
 import { type AttemptRecord, type AttemptStore, createMemoryAttemptStore } from './store.js';
 

@@ -1,8 +1,8 @@
 import type { Checker, ErrorDetail } from '@astrolabe/core';
 import { type AstlPlayer, definePlayer, type SourceCompiler } from '@astrolabe/player';
 import { afterEach, describe, expect, it } from 'vitest';
-import { choiceElement } from '../../../interactions/src/choice/element.js';
-import { gapElement } from '../../../interactions/src/gap/element.js';
+import { choiceElement } from '../../../components/src/choice/element.js';
+import { gapElement } from '../../../components/src/gap/element.js';
 
 // Opaque ids: `k` + 16 lowercase base32 characters.
 const GAP = `k${'gapsource'.padEnd(16, 'a')}`;

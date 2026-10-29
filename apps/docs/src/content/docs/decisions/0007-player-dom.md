@@ -5,9 +5,9 @@ title: "0007 Player DOM strategy"
 - Status: accepted (2026-10-29)
 
 ## Decision
-- Interaction elements are Lit custom elements with their own shadow root. Authored content (prompts, option text)
+- Component elements are Lit custom elements with their own shadow root. Authored content (prompts, option text)
   stays in the light DOM and is slotted with manual slot assignment, so the view's DOM is never mutated.
-- Controls that must share a group (radio buttons) live in one shadow root per interaction, so native keyboard
+- Controls that must share a group (radio buttons) live in one shadow root per component, so native keyboard
   behaviour works.
 - `<astl-player>` mounts the trusted view (engine output, optionally checked against its SHA-256) into its own shadow
   root and talks to elements only through `PlayerElementApi`.

@@ -1,7 +1,7 @@
 /**
- * InteractionManifest: the ONLY per-type schema. Plain data, shared by the engine (sanitiser allow-list, validation,
+ * ComponentManifest: the ONLY per-type schema. Plain data, shared by the engine (sanitiser allow-list, validation,
  * view allow-list), the player (attribute parsing), the editor (node attributes, default inspector), docs, JSON Schema
- * and agent tool schemas. Nothing else may restate an interaction's attributes.
+ * and agent tool schemas. Nothing else may restate a component's attributes.
  */
 import type { ScoringRule } from './scoring.js';
 
@@ -13,7 +13,7 @@ import type { ScoringRule } from './scoring.js';
 export type Visibility = 'public' | 'private' | 'derived';
 
 /**
- * - `id`: a source id local to the interaction (e.g. an option id); replaced by an opaque id in the view.
+ * - `id`: a source id local to the component (e.g. an option id); replaced by an opaque id in the view.
  * - `boolean`: HTML boolean attribute (present = true; `"false"` is invalid).
  * - `url`: checked by the engine's UrlPolicy; a blocked URL is removed with a URL_BLOCKED warning.
  */
@@ -34,7 +34,7 @@ export interface AttributeSpec {
 }
 
 /**
- * A child element type an interaction accepts, e.g. `<astl-option>` inside `<astl-choice>`.
+ * A child element type a component accepts, e.g. `<astl-option>` inside `<astl-choice>`.
  * - `content: 'text'`: plain text only (e.g. an accepted alternative answer).
  * - `content: 'inline'`: rich inline content (emphasis, `lang` spans, math).
  */
@@ -57,7 +57,7 @@ export interface ScoringSpec {
   readonly modes: Readonly<Record<string, ScoringRule>>;
 }
 
-export interface InteractionManifest {
+export interface ComponentManifest {
   /** Custom element name. Built-ins use the `astl-` prefix; third parties use their own. */
   readonly tag: string;
   /** Element format version, written as `v="n"` in views. Bump on incompatible changes and add a migration. */
@@ -83,7 +83,7 @@ export interface InteractionManifest {
   readonly cssParts: readonly string[];
 }
 
-/** Attributes every interaction accepts. `scoring` and `points` only apply to graded types. */
+/** Attributes every component accepts. `scoring` and `points` only apply to graded types. */
 export const COMMON_ATTRIBUTES: readonly AttributeSpec[] = [
   /** Source id, unique in the document. Views carry an opaque id instead. */
   { name: 'id', type: 'id', visibility: 'public', required: true },
@@ -99,7 +99,7 @@ export const SCORING_ATTRIBUTES: readonly AttributeSpec[] = [
 ];
 
 /** Every attribute an element of this type may carry, common ones first. */
-export function allAttributes(manifest: InteractionManifest): readonly AttributeSpec[] {
+export function allAttributes(manifest: ComponentManifest): readonly AttributeSpec[] {
   const scoring = manifest.scoring === null ? [] : SCORING_ATTRIBUTES;
   return [...COMMON_ATTRIBUTES, ...scoring, ...manifest.attributes];
 }

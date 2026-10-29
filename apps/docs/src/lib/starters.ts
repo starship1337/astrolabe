@@ -1,5 +1,5 @@
 /** Starting points of the playground. The right-to-left one is a conformance fixture, so it is reviewed content. */
-import arabicGaps from '../../../../packages/interactions/src/gap/fixtures/gap-rtl-arabic/source.html?raw';
+import arabicGaps from '../../../../packages/components/src/gap/fixtures/gap-rtl-arabic/source.html?raw';
 import { firstExercise, staticExercise } from './examples.js';
 
 export interface Starter {

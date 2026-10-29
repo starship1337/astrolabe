@@ -1,5 +1,5 @@
 /**
- * Two language axes inside interactions: content keeps its `lang`/`dir`, while UI strings rendered by an element
+ * Two language axes inside components: content keeps its `lang`/`dir`, while UI strings rendered by an element
  * (hints, verdict words, solution sentences and marks) are in the UI locale and must say so, or screen readers read
  * them with the content's voice and bidi rules (an Arabic voice for "Jeszcze nie").
  */
@@ -30,7 +30,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-describe('UI strings inside interactions carry the UI locale', () => {
+describe('UI strings inside components carry the UI locale', () => {
   it('the player chrome and generated page headings do (pl UI, Arabic content)', async () => {
     const mounted = await mountPlayer(get('choice-rtl-arabic'), {
       locale: 'pl',

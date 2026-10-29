@@ -1,11 +1,11 @@
-import type { InteractionManifest, MessageCatalog } from '@astrolabe/core';
+import type { ComponentManifest, MessageCatalog } from '@astrolabe/core';
 import { type ElementRegistration, renderVerdict, SingleSlotElement, verdictStyles } from '@astrolabe/player';
 import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'lit';
 import { yesNoManifest } from './manifest.js';
 import { yesNoMessages } from './messages.js';
 
 export class AcmeYesNo extends SingleSlotElement {
-  static override manifest: InteractionManifest = yesNoManifest;
+  static override manifest: ComponentManifest = yesNoManifest;
   static override messages: readonly MessageCatalog[] = yesNoMessages;
   static override styles: CSSResultGroup = [
     verdictStyles,

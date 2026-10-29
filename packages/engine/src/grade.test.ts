@@ -2,7 +2,7 @@ import { type AnswerKey, DEFAULT_PROFILE, type KeySlot, type ScoringGroup } from
 import { describe, expect, it } from 'vitest';
 import { createEngine } from './engine.js';
 
-const engine = createEngine({ interactions: [], secret: 'a-test-secret-of-32-characters!!' });
+const engine = createEngine({ components: [], secret: 'a-test-secret-of-32-characters!!' });
 const P1 = 'kpageaaaaaaaaaaaa';
 const P2 = 'kpagebbbbbbbbbbbb';
 

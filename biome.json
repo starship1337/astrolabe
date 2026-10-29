@@ -29,7 +29,7 @@
         "packages/player/src/**",
         "packages/editor/src/**",
         "packages/tokens/src/**",
-        "packages/interactions/src/**"
+        "packages/components/src/**"
       ],
       "linter": { "rules": { "correctness": { "noNodejsModules": "error" } } }
     },

@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { localChecker } from './checker.js';
 import { createEngine } from './engine.js';
 
-const engine = createEngine({ interactions: [], secret: 'a-test-secret-of-32-characters!!' });
+const engine = createEngine({ components: [], secret: 'a-test-secret-of-32-characters!!' });
 const P1 = 'kpageaaaaaaaaaaaa';
 const P2 = 'kpagebbbbbbbbbbbb';
 const gap = (group: string, page: string, accept: string) => ({

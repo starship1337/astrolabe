@@ -1,7 +1,7 @@
-import type { InteractionManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astrolabe/core';
 
 /** A gap in running text: the student types a word or a number. */
-export const gapManifest: InteractionManifest = {
+export const gapManifest: ComponentManifest = {
   tag: 'astl-gap',
   version: 1,
   display: 'inline',

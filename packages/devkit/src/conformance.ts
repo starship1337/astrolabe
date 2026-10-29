@@ -1,5 +1,5 @@
 /**
- * Conformance fixtures on disk: the checks of the interactions conformance test (goldens, determinism, the engine's
+ * Conformance fixtures on disk: the checks of the components conformance test (goldens, determinism, the engine's
  * leak probe, grading cases and their coverage), for any folder of fixtures and any engine or port under test.
  *
  * A fixture folder holds `source.html` and `issues.json`; valid fixtures (names without `-invalid-`) also hold the
@@ -211,7 +211,7 @@ export async function runConformance(
     const name = basename(dir);
     const check = await checkFixture(name, files, engine, options);
     const failures = [...check.failures];
-    // `<type>/fixtures/<type>-<variant>`, as in the built-in interactions.
+    // `<type>/fixtures/<type>-<case>`, as in the built-in components.
     const parent = dirname(dir);
     if (basename(parent) === 'fixtures' && !name.startsWith(`${basename(dirname(parent))}-`)) {
       failures.unshift(`the folder name must start with "${basename(dirname(parent))}-"`);

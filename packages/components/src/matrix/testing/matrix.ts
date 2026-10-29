@@ -25,7 +25,7 @@ import {
   TEST_THEMES,
 } from '../../../../player/src/testing/index.js';
 import { conformanceEngine } from '../../testing/fixtures.js';
-import type { AnswerPlan, FixtureModel, InteractionModel } from '../../testing/models.js';
+import type { AnswerPlan, ComponentModel, FixtureModel } from '../../testing/models.js';
 import {
   expectContentLanguage,
   expectFocusWalk,
@@ -55,12 +55,12 @@ import {
 const engine = conformanceEngine();
 
 /**
- * Shows every page in turn (through the API), runs `check` on each interaction there and then `onPage`, and returns
+ * Shows every page in turn (through the API), runs `check` on each component there and then `onPage`, and returns
  * to the page it started on.
  */
 async function eachPage(
   mounted: Mounted,
-  check: ((interaction: InteractionModel, element: PlayerElement) => void) | null,
+  check: ((component: ComponentModel, element: PlayerElement) => void) | null,
   onPage?: (index: number) => Promise<void> | void,
 ): Promise<void> {
   const back = mounted.player.page;
@@ -69,8 +69,7 @@ async function eachPage(
       mounted.player.goTo(index);
       await settle(mounted);
     }
-    if (check)
-      for (const interaction of pageModel.interactions) check(interaction, elementOf(mounted, interaction));
+    if (check) for (const component of pageModel.components) check(component, elementOf(mounted, component));
     await onPage?.(index);
   }
   if (mounted.player.page !== back) {
@@ -106,15 +105,15 @@ async function expectShown(
   expected: Expected,
   where: string,
 ): Promise<void> {
-  await eachPage(mounted, (interaction, element) => {
+  await eachPage(mounted, (component, element) => {
     const state = {
       answers: expected.answers,
-      feedback: expected.result === null ? null : feedbackOf(interaction, expected.result),
+      feedback: expected.result === null ? null : feedbackOf(component, expected.result),
       solution: expected.solution,
       disabled: expected.disabled,
     };
-    expect(readShown(element, interaction), `${where}: <${interaction.tag}#${interaction.id}>`).toEqual(
-      expectedShown(interaction, state, t.of(interaction)),
+    expect(readShown(element, component), `${where}: <${component.tag}#${component.id}>`).toEqual(
+      expectedShown(component, state, t.of(component)),
     );
   });
 }
@@ -142,9 +141,9 @@ function expectCaseGrade(model: FixtureModel, plan: AnswerPlan, result: GradeRes
   }
 }
 
-/** Interactions that show no answer for a plan (what the player counts as empty before a submit). */
-function emptyInteractions(model: FixtureModel, plan: AnswerPlan): number {
-  return model.interactions.filter((i) => {
+/** Components that show no answer for a plan (what the player counts as empty before a submit). */
+function emptyComponents(model: FixtureModel, plan: AnswerPlan): number {
+  return model.components.filter((i) => {
     if (i.kind === 'gap') return (plan.sent[i.id] ?? '').trim() === '';
     if (i.kind === 'single') return plan.picked[i.id] === undefined;
     return !i.slots.some((s) => plan.ticked.includes(s));
@@ -167,7 +166,7 @@ async function answerAndCheck(
     await everyPage(mounted, 'answered', true);
     focused?.focus();
     if (options.theme === 'hc') {
-      for (const i of mounted.model.interactions.filter((x) => x.kind !== 'gap'))
+      for (const i of mounted.model.components.filter((x) => x.kind !== 'gap'))
         expectSelectionWithoutColour(elementOf(mounted, i));
     }
   }
@@ -180,24 +179,24 @@ async function answerAndCheck(
   return { response: response as CheckResponse, announcement };
 }
 
-/** Edits the first interaction of the current page with the keyboard; returns the slot that changed. */
+/** Edits the first component of the current page with the keyboard; returns the slot that changed. */
 async function editFirst(
   mounted: Mounted,
-): Promise<{ readonly interaction: InteractionModel; readonly slot: string }> {
-  const interaction = mounted.model.pages[mounted.player.page]?.interactions[0];
-  if (interaction === undefined) throw new Error('nothing to edit on this page');
-  const [first] = inputsOf(elementOf(mounted, interaction));
-  if (first === undefined) throw new Error(`${interaction.id} has no input`);
+): Promise<{ readonly component: ComponentModel; readonly slot: string }> {
+  const component = mounted.model.pages[mounted.player.page]?.components[0];
+  if (component === undefined) throw new Error('nothing to edit on this page');
+  const [first] = inputsOf(elementOf(mounted, component));
+  if (first === undefined) throw new Error(`${component.id} has no input`);
   first.focus();
-  if (interaction.kind === 'gap') {
+  if (component.kind === 'gap') {
     // Typing is blocked at the input's maxlength: an overlong (set) answer is shortened instead.
     await press([first.value.length >= MAX_ANSWER_LENGTH ? 'Backspace' : { text: 'x' }]);
     await settle(mounted);
-    return { interaction, slot: interaction.id };
+    return { component, slot: component.id };
   }
-  await press([interaction.kind === 'single' && first.checked ? 'ArrowDown' : 'Space']);
+  await press([component.kind === 'single' && first.checked ? 'ArrowDown' : 'Space']);
   await settle(mounted);
-  return { interaction, slot: interaction.kind === 'single' ? interaction.id : first.value };
+  return { component, slot: component.kind === 'single' ? component.id : first.value };
 }
 
 export interface MatrixOptions {
@@ -267,10 +266,10 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
         expect(answers[edited.slot] ?? '', 'the edit reached the player').not.toBe(
           plan.sent[edited.slot] ?? '',
         );
-        await eachPage(mounted, (interaction, element) => {
-          const feedback = feedbackOf(interaction, result);
+        await eachPage(mounted, (component, element) => {
+          const feedback = feedbackOf(component, result);
           const own =
-            interaction === edited.interaction
+            component === edited.component
               ? {
                   slots: Object.fromEntries(
                     Object.entries(feedback.slots).filter(([id]) => id !== edited.slot),
@@ -279,10 +278,9 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
                 }
               : feedback;
           const state = { answers, feedback: own, solution: null, disabled: false };
-          expect(
-            readShown(element, interaction),
-            `after the edit: <${interaction.tag}#${interaction.id}>`,
-          ).toEqual(expectedShown(interaction, state, t.of(interaction)));
+          expect(readShown(element, component), `after the edit: <${component.tag}#${component.id}>`).toEqual(
+            expectedShown(component, state, t.of(component)),
+          );
         });
         expect(readSummary(mounted.root), 'the summary stays until the next check').toEqual(expected.summary);
       });
@@ -357,7 +355,7 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
         const policy: AttemptPolicy = { ...TEST_POLICY, reveal: 'answers' };
         const mounted = await mountPlayer(model, { ...options, policy });
         expectTexts(mounted, t, locale);
-        const empty = emptyInteractions(model, plan);
+        const empty = emptyComponents(model, plan);
         const result = nextResult(mounted);
         let response: SubmitResponse | undefined;
         const announcement = await announced(mounted, async () => {

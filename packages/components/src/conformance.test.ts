@@ -1,6 +1,6 @@
 /**
  * Conformance: every fixture compiles to its goldens and grades as its grading cases say. Regenerate goldens with
- * `UPDATE_GOLDENS=1`, then run `biome format --write packages/interactions/src` and review the diff by hand
+ * `UPDATE_GOLDENS=1`, then run `biome format --write packages/components/src` and review the diff by hand
  * (views must not contain answers, ids must be opaque).
  */
 import { writeFileSync } from 'node:fs';
@@ -38,7 +38,7 @@ async function compiled(fixture: Fixture) {
   return result;
 }
 
-it('finds the fixtures, named <type>-<variant>', () => {
+it('finds the fixtures, named <type>-<case>', () => {
   expect(fixtures.length).toBeGreaterThan(20);
   for (const f of fixtures) expect(f.name.startsWith(`${f.type}-`), f.id).toBe(true);
 });

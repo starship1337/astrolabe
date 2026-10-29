@@ -1,7 +1,7 @@
 import type { EditorSelection } from '@astrolabe/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { fixtures } from '../../interactions/src/testing/fixtures.js';
+import { fixtures } from '../../components/src/testing/fixtures.js';
 import { scanElements } from './scan.js';
 import { authoringFor, engine } from './testing/kit.js';
 import { createTextareaAdapter, type TextareaAdapter } from './textarea.js';
@@ -60,7 +60,7 @@ describe('createTextareaAdapter', () => {
     expect(seen.changes).toBe(1);
   });
 
-  it('gets interactions by id, not pages or unknown ids', () => {
+  it('gets components by id, not pages or unknown ids', () => {
     expect(adapter.getElement('g1')).toBe(
       '<astl-gap id="g1" answer="ssak"><astl-alt>ssaki</astl-alt></astl-gap>',
     );
@@ -92,7 +92,7 @@ describe('createTextareaAdapter', () => {
     expect(textarea.value.slice(textarea.selectionStart, textarea.selectionStart + 9)).toBe('Kto pływa');
   });
 
-  it('reports the interaction at the caret (its start counts, its end does not)', () => {
+  it('reports the component at the caret (its start counts, its end does not)', () => {
     const at = (position: number) => {
       textarea.setSelectionRange(position, position);
       return adapter.getSelection();
@@ -166,7 +166,7 @@ describe('createTextareaAdapter', () => {
     expect(textarea.value).toBe(SOURCE.replace('Lis to', '<astl-gap id="x" answer="Lis"></astl-gap> to'));
   });
 
-  it('never inserts inside a tag, inside an interaction or outside the document', () => {
+  it('never inserts inside a tag, inside a component or outside the document', () => {
     const insertAt = (start: number, end = start) => {
       adapter.setSource(SOURCE);
       textarea.setSelectionRange(start, end);
@@ -193,7 +193,7 @@ describe('createTextareaAdapter', () => {
 });
 
 describe.each(fixtures)('$id through the textarea adapter', (fixture) => {
-  it('gets and replaces every interaction without touching the rest of the source', () => {
+  it('gets and replaces every component without touching the rest of the source', () => {
     adapter.setSource(fixture.source);
     for (const el of scanElements(fixture.source).filter((e) => registered.has(e.tag) && e.id !== null)) {
       const id = el.id ?? '';

@@ -13,7 +13,7 @@
     "@astrolabe/core": "workspace:*",
     "@astrolabe/editor": "workspace:*",
     "@astrolabe/engine": "workspace:*",
-    "@astrolabe/interactions": "workspace:*",
+    "@astrolabe/components": "workspace:*",
     "@astrolabe/tokens": "workspace:*",
     "@tiptap/core": "catalog:",
     "@tiptap/pm": "catalog:",

@@ -6,7 +6,7 @@ Rules for anyone (human or AI agent) changing this repository. Read before writi
 
 Astrolabe is an open-source (Apache-2.0) TypeScript library for interactive exercises: an isomorphic engine
 (validate, compile, grade), a player (`<astl-player>`), an editor-agnostic authoring kit, a grading endpoint, built-in
-interactions and a CLI. It must stay generic: anyone can build a product around it, with or without a backend and
+components and a CLI. It must stay generic: anyone can build a product around it, with or without a backend and
 with any WYSIWYG editor.
 
 ## Packages and the dependency rule
@@ -19,8 +19,8 @@ with any WYSIWYG editor.
 | `tokens` | `--astl-*` CSS tokens and themes | nothing |
 | `player` | `<astl-player>`, element base classes, attempt controller, `httpChecker`, a11y helpers | core, tokens, lit |
 | `editor` | authoring kit over `EditorAdapter`: ids, templates, inspector, issues, insert menu, preview, source adapter | core, engine, player, tokens, lit |
-| `interactions` | built-ins, one folder per type | core, engine (definitions), player (elements) |
-| `devkit` | `astl` CLI | core, engine, interactions |
+| `components` | built-ins, one folder per type | core, engine (definitions), player (elements) |
+| `devkit` | `astl` CLI | core, engine, components |
 | `cdn` | browser bundles for `<script>` use | everything above except server, devkit |
 
 Hard rules (checked by `scripts/check-boundaries.mjs`):
@@ -30,16 +30,16 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
   answer logic.
 - `<type>/definition.ts` never imports `player` or `editor`; `<type>/editor.ts` imports only `core` and its manifest.
 - No package ships a WYSIWYG engine (no TipTap, ProseMirror, CKEditor, Lexical). Integrations live in `examples/`.
-- Core code never names an interaction type. Adding an interaction changes zero files outside its folder (plus the
+- Core code never names a component type. Adding a component changes zero files outside its folder (plus the
   host's registration list).
 - No Node built-ins (`node:*`) outside `devkit` and tests: engine and server run on Workers, Deno and Bun too.
 
-## Interaction folder (`packages/interactions/src/<type>/`)
+## Component folder (`packages/components/src/<type>/`)
 
 | File | Contents |
 |---|---|
-| `manifest.ts` | the InteractionManifest: the only per-type schema |
-| `definition.ts` | InteractionDefinition (engine side): validate, slots, toView |
+| `manifest.ts` | the ComponentManifest: the only per-type schema |
+| `definition.ts` | ComponentDefinition (engine side): validate, slots, toView |
 | `element.ts` | the custom element (player side), implements PlayerElementApi |
 | `editor.ts` | EditorDescriptor: label, icon, template, inspector fields (data only) |
 | `messages/<locale>.json` | ICU MessageFormat 1 strings: issue codes, `ui.*`, `editor.*`, `template.*` keys |
@@ -67,12 +67,12 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
 2. New behaviour has tests at the right level: unit (engine, profiles, i18n), component (elements in a real browser,
    with axe), e2e (examples), conformance (fixtures).
 3. Docs and examples updated when a public API changes. The docs site is `apps/docs`: hand-written pages in
-   `src/content/docs/`; the interaction, issue-code and token reference is generated from the manifests, catalogs
+   `src/content/docs/`; the component, issue-code and token reference is generated from the manifests, catalogs
    and tokens (`scripts/generate-reference.mjs`, never edited by hand), the API reference by TypeDoc.
 
 ## Testing: datasets first
 
-- Fixtures (`packages/interactions/src/<type>/fixtures/<type>-<variant>/`) are the shared datasets for every level:
+- Fixtures (`packages/components/src/<type>/fixtures/<type>-<case>/`) are the shared datasets for every level:
   engine goldens and grading cases, element and player rendering, the authoring kit, e2e. Add a dataset before you
   add a test, and make datasets varied (content length, formatting, languages, RTL, option counts, scoring modes).
 - Component tests are table-driven: every dataset x state (pristine, answered, feedback, solution, disabled, edited)

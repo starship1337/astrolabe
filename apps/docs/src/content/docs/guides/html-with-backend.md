@@ -22,11 +22,11 @@ answers to two JSON endpoints and gets verdicts back. Nothing in the browser can
 
 ```ts
 import { createEngine } from '@astrolabe/engine';
-import { choiceDefinition } from '@astrolabe/interactions/choice/definition';
-import { gapDefinition } from '@astrolabe/interactions/gap/definition';
+import { choiceDefinition } from '@astrolabe/components/choice/definition';
+import { gapDefinition } from '@astrolabe/components/gap/definition';
 
 const engine = createEngine({
-  interactions: [gapDefinition, choiceDefinition],
+  components: [gapDefinition, choiceDefinition],
   secret: process.env.ASTL_SECRET!, // >= 16 bytes; keep it stable, it determines every view
 });
 
@@ -91,7 +91,7 @@ Make both writes atomic per attempt (for example `UPDATE ... RETURNING`, or an u
 false`), so parallel requests can neither exceed `maxChecks` nor submit twice.
 
 Not on JavaScript? Store the key as JSON and port `grade` (about 200 lines); the conformance fixtures in
-`packages/interactions/src/*/fixtures` tell you when your port is right.
+`packages/components/src/*/fixtures` tell you when your port is right.
 
 ## Run it on your platform
 
@@ -145,8 +145,8 @@ own `AttemptStore`.
 
 ```ts
 import { createEngine } from '@astrolabe/engine';
-import { choiceDefinition } from '@astrolabe/interactions/choice/definition';
-import { gapDefinition } from '@astrolabe/interactions/gap/definition';
+import { choiceDefinition } from '@astrolabe/components/choice/definition';
+import { gapDefinition } from '@astrolabe/components/gap/definition';
 import { createGradingHandler, createMemoryAttemptStore, type GradingHandler } from '@astrolabe/server';
 
 let grading: GradingHandler | undefined;
@@ -156,7 +156,7 @@ export default {
     const api = /^\/api\/attempts\/([^/]+)\/([^/]+)$/.exec(new URL(request.url).pathname);
     if (api === null) return new Response('Not found', { status: 404 });
     grading ??= createGradingHandler({
-      engine: createEngine({ interactions: [gapDefinition, choiceDefinition], secret: env.ASTL_SECRET }),
+      engine: createEngine({ components: [gapDefinition, choiceDefinition], secret: env.ASTL_SECRET }),
       attempts: createMemoryAttemptStore(), // per isolate only: replace with a durable AttemptStore
     });
     // Authorise first: does the signed-in student own attempt api[1]?

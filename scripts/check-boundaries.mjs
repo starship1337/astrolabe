@@ -42,7 +42,7 @@ for (const pkg of readdirSync(join(root, 'packages'))) {
       if (pkg === 'player' && (spec.startsWith('@astrolabe/engine') || /definition(\.js)?$/.test(spec))) {
         report(file, `player must not import answer logic (${spec})`);
       }
-      if (pkg === 'interactions') {
+      if (pkg === 'components') {
         const base = rel.split('/').pop();
         if (
           base === 'element.ts' &&

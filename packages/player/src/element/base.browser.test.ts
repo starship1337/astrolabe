@@ -1,9 +1,9 @@
-import { type ChangeDetail, type InteractionManifest, PlayerEvent } from '@astrolabe/core';
+import { type ChangeDetail, type ComponentManifest, PlayerEvent } from '@astrolabe/core';
 import { html, type TemplateResult } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SingleSlotElement, seededShuffle } from './base.js';
 
-const manifest: InteractionManifest = {
+const manifest: ComponentManifest = {
   tag: 'x-probe',
   version: 1,
   display: 'inline',
@@ -25,7 +25,7 @@ const manifest: InteractionManifest = {
 };
 
 class Probe extends SingleSlotElement {
-  static override manifest: InteractionManifest = manifest;
+  static override manifest: ComponentManifest = manifest;
   static override messages = [
     { namespace: 'x.probe', locale: 'en', messages: { 'ui.hello': 'Hello {name}' } },
   ];

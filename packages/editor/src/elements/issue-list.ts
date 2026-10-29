@@ -13,7 +13,7 @@ export function sortIssues(issues: readonly Issue[]): Issue[] {
   return [...issues].sort((a, b) => Number(a.severity !== 'error') - Number(b.severity !== 'error'));
 }
 
-/** Source id an issue can jump to: its interaction, else its page. */
+/** Source id an issue can jump to: its component, else its page. */
 export function issueTarget(issue: Issue): string | null {
   return issue.at.element ?? issue.at.page;
 }

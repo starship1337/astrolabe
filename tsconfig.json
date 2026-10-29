@@ -20,7 +20,7 @@
       "path": "packages/editor"
     },
     {
-      "path": "packages/interactions"
+      "path": "packages/components"
     },
     {
       "path": "packages/devkit"

@@ -12,7 +12,7 @@ and offline use. For tests and anything with stakes, use [HTML + backend](/guide
 
 ## Steps
 
-1. Load the bundle (it registers `<astl-player>`, the built-in interactions and the in-browser compiler):
+1. Load the bundle (it registers `<astl-player>`, the built-in components and the in-browser compiler):
 
    ```html
    <script type="module" src="https://cdn.jsdelivr.net/npm/@astrolabe/cdn@0.1/dist/astrolabe.js"></script>
@@ -81,13 +81,13 @@ The bundle is a thin wrapper. With a bundler:
 ```ts
 import { createEngine, localChecker } from '@astrolabe/engine';
 import { definePlayer } from '@astrolabe/player';
-import { gapDefinition } from '@astrolabe/interactions/gap/definition';
-import { gapElement } from '@astrolabe/interactions/gap/element';
-import { choiceDefinition } from '@astrolabe/interactions/choice/definition';
-import { choiceElement } from '@astrolabe/interactions/choice/element';
+import { gapDefinition } from '@astrolabe/components/gap/definition';
+import { gapElement } from '@astrolabe/components/gap/element';
+import { choiceDefinition } from '@astrolabe/components/choice/definition';
+import { choiceElement } from '@astrolabe/components/choice/element';
 
 // Answers are public in this mode, so a fixed secret is fine and keeps ids stable across reloads.
-const engine = createEngine({ interactions: [gapDefinition, choiceDefinition], secret: 'astrolabe-in-browser-key' });
+const engine = createEngine({ components: [gapDefinition, choiceDefinition], secret: 'astrolabe-in-browser-key' });
 
 definePlayer({
   elements: [gapElement, choiceElement],

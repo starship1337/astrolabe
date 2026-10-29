@@ -38,8 +38,8 @@ question with several answers has one `flag` slot per option. Answers are string
 | `choice` | the opaque id of the picked option |
 | `flag` | `"true"` when selected, absent otherwise |
 
-Each graded interaction forms one **scoring group** with a rule. Authors pick a mode with the `scoring` attribute;
-each interaction maps its modes to one of three rules:
+Each graded component forms one **scoring group** with a rule. Authors pick a mode with the `scoring` attribute;
+each component maps its modes to one of three rules:
 
 | Rule | Score with n slots, c correct, P points |
 |---|---|

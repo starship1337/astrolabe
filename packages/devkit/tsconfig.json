@@ -16,7 +16,7 @@
       "path": "../engine"
     },
     {
-      "path": "../interactions"
+      "path": "../components"
     }
   ]
 }

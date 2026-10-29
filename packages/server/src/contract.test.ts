@@ -19,7 +19,7 @@ import {
   type Fixture,
   fixtures,
   resolveCase,
-} from '../../interactions/src/testing/fixtures.js';
+} from '../../components/src/testing/fixtures.js';
 import { createGradingHandler } from './handler.js';
 import { createMemoryAttemptStore } from './store.js';
 import { findLeaks, keySecrets } from './testing/leaks.js';

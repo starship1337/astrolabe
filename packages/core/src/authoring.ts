@@ -4,14 +4,14 @@
  * kit (`@astrolabe/editor`) builds inspectors, insert menus, issue lists and previews on top of this contract.
  */
 import type { MessageCatalog } from './i18n/types.js';
-import type { InteractionManifest } from './manifest.js';
+import type { ComponentManifest } from './manifest.js';
 
 /**
- * How authors create and edit one interaction type. Plain data, so it can also feed agent tools and docs.
+ * How authors create and edit one component type. Plain data, so it can also feed agent tools and docs.
  * Message keys are looked up in the manifest's `messages` namespace.
  */
 export interface EditorDescriptor {
-  readonly manifest: InteractionManifest;
+  readonly manifest: ComponentManifest;
   /** Catalogs of the manifest's namespace (labels, help texts, template texts). */
   readonly messages?: readonly MessageCatalog[];
   /** Message key of the menu label, e.g. `editor.label`. */
@@ -66,7 +66,7 @@ export type InspectorField =
       readonly help?: string;
     };
 
-/** The interaction the cursor is in, by source id. */
+/** The component the cursor is in, by source id. */
 export interface EditorSelection {
   readonly id: string;
   readonly tag: string;
@@ -83,13 +83,13 @@ export interface EditorAdapter {
   setSource(source: string): void;
   /** Inserts a source snippet (an instantiated template) at the cursor. */
   insert(html: string): void;
-  /** Source HTML of one interaction element, or null when the id is not in the document. */
+  /** Source HTML of one component element, or null when the id is not in the document. */
   getElement(id: string): string | null;
-  /** Replaces one interaction element in place (inspector edits); the rest of the document is untouched. */
+  /** Replaces one component element in place (inspector edits); the rest of the document is untouched. */
   replaceElement(id: string, html: string): void;
-  /** The interaction at the cursor, or null. */
+  /** The component at the cursor, or null. */
   getSelection(): EditorSelection | null;
-  /** Moves the cursor to an element by source id (an interaction or a page) and focuses the editor. */
+  /** Moves the cursor to an element by source id (a component or a page) and focuses the editor. */
   select(id: string): void;
   /** Subscribe to document changes. Returns an unsubscribe function. */
   onChange(listener: () => void): () => void;

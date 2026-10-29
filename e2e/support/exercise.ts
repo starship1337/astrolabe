@@ -4,6 +4,8 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { choiceDefinition } from '../../packages/components/dist/choice/definition.js';
+import { gapDefinition } from '../../packages/components/dist/gap/definition.js';
 import {
   type AnswerKey,
   type Answers,
@@ -15,8 +17,6 @@ import {
   roundScore,
 } from '../../packages/core/dist/index.js';
 import { createEngine, type RefResolver, refResolver } from '../../packages/engine/dist/index.js';
-import { choiceDefinition } from '../../packages/interactions/dist/choice/definition.js';
-import { gapDefinition } from '../../packages/interactions/dist/gap/definition.js';
 import { type Fixture, repoRoot } from './fixtures.mjs';
 
 /** = IN_BROWSER_SECRET of packages/cdn/src/astrolabe.ts; astrolabe.js uses it with the page path as salt. */
@@ -27,7 +27,7 @@ const engines = new Map<string, Engine>();
 export function engineFor(secret: string): Engine {
   let engine = engines.get(secret);
   if (engine === undefined) {
-    engine = createEngine({ interactions: [gapDefinition, choiceDefinition], secret });
+    engine = createEngine({ components: [gapDefinition, choiceDefinition], secret });
     engines.set(secret, engine);
   }
   return engine;
@@ -98,8 +98,8 @@ const catalog = (path: string): Record<string, string> =>
 
 const CATALOGS = [
   ['astl.player', 'packages/player/src/messages'],
-  ['astl.gap', 'packages/interactions/src/gap/messages'],
-  ['astl.choice', 'packages/interactions/src/choice/messages'],
+  ['astl.gap', 'packages/components/src/gap/messages'],
+  ['astl.choice', 'packages/components/src/choice/messages'],
 ] as const;
 
 const i18n = createI18n({

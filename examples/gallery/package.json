@@ -14,7 +14,7 @@
   "dependencies": {
     "@astrolabe/core": "workspace:*",
     "@astrolabe/engine": "workspace:*",
-    "@astrolabe/interactions": "workspace:*",
+    "@astrolabe/components": "workspace:*",
     "@astrolabe/player": "workspace:*",
     "@astrolabe/tokens": "workspace:*"
   },

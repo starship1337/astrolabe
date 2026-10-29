@@ -1,8 +1,8 @@
 ---
-title: "Write your own interaction"
-description: "An interaction is one folder with five small parts: manifest, definition, element, editor descriptor and messages."
+title: "Write your own component"
+description: "A component is one folder with five small parts: manifest, definition, element, editor descriptor and messages."
 sidebar:
-  label: Write an interaction
+  label: Write a component
 ---
 
 import { Code } from '@astrojs/starlight/components';
@@ -14,18 +14,18 @@ import manifest from '../../../examples/yes-no/manifest.ts?raw';
 import catalog from '../../../examples/yes-no/messages/en.json?raw';
 import messages from '../../../examples/yes-no/messages.ts?raw';
 
-An interaction is one folder with five small parts. Nothing in Astrolabe's core changes: you register your parts with
+A component is one folder with five small parts. Nothing in Astrolabe's core changes: you register your parts with
 the engine, the player and the authoring kit, exactly like the built-ins.
 
 | Part | Contract (`@astrolabe/core`) | Used by |
 |---|---|---|
-| `manifest.ts` | `InteractionManifest`: tag, attributes with visibility, children, scoring modes, slot kinds, issue codes | everything |
-| `definition.ts` | `InteractionDefinition`: `validate`, `slots`, `toView` | `createEngine({ interactions })` |
+| `manifest.ts` | `ComponentManifest`: tag, attributes with visibility, children, scoring modes, slot kinds, issue codes | everything |
+| `definition.ts` | `ComponentDefinition`: `validate`, `slots`, `toView` | `createEngine({ components })` |
 | `element.ts` | `PlayerElementApi` (Lit base classes in `@astrolabe/player`) | `definePlayer({ elements })` |
 | `editor.ts` | `EditorDescriptor`: label, icon, template, inspector fields | `createAuthoring({ descriptors })` |
 | `messages/<locale>.json` | ICU MessageFormat 1 catalogs in your namespace | all three |
 
-The code on this page is a complete interaction, `<acme-yes-no>`: the docs site type-checks it and plays it at the
+The code on this page is a complete component, `<acme-yes-no>`: the docs site type-checks it and plays it at the
 end of the page.
 
 ## 1. Manifest: the only schema
@@ -33,7 +33,7 @@ end of the page.
 <Code code={manifest} lang="ts" title="yes-no/manifest.ts" />
 
 Visibility decides what the browser may see: `private` attributes and children exist only in the answer key. The
-built-ins have a generated reference page each, made from their manifests: [interactions](/reference/interactions/).
+built-ins have a generated reference page each, made from their manifests: [components](/reference/components/).
 
 ## 2. Messages
 
@@ -67,10 +67,10 @@ in the manifest's `issues` with a message per locale.
 
 <Code code={element} lang="ts" title="yes-no/element.ts" />
 
-`SingleSlotElement` implements the slot, answer and unit bookkeeping for one-slot interactions: render from
+`SingleSlotElement` implements the slot, answer and unit bookkeeping for one-slot components: render from
 `this.value`, report changes with `this.updateValue(value)`, show `this.verdict` and `this.solutionValue`, respect
 `this.disabled`. Elements must never import the engine or the definition: the student bundle carries no answer
-logic. Keep them accessible: [Accessibility](/guides/accessibility/#in-your-own-interactions).
+logic. Keep them accessible: [Accessibility](/guides/accessibility/#in-your-own-components).
 
 ## 5. Editor descriptor
 
@@ -79,7 +79,7 @@ logic. Keep them accessible: [Accessibility](/guides/accessibility/#in-your-own-
 ## 6. Register
 
 ```ts
-createEngine({ interactions: [gapDefinition, choiceDefinition, yesNoDefinition], secret });
+createEngine({ components: [gapDefinition, choiceDefinition, yesNoDefinition], secret });
 definePlayer({ elements: [gapElement, choiceElement, yesNoElement] });
 createAuthoring({
   engine,
@@ -93,18 +93,18 @@ createAuthoring({
 
 Add `fixtures/<case>/source.html` and a hand-written `grading.json`, then run the conformance runner to generate and
 check the view, key and metadata goldens and the grading cases; the leak probe fails the run if a private value
-reaches the view. `astl conformance [dir]` registers the built-in interactions only, so run your own through
+reaches the view. `astl conformance [dir]` registers the built-in components only, so run your own through
 `@astrolabe/devkit`:
 
 ```ts
 import { CONFORMANCE_SECRET, runConformance } from '@astrolabe/devkit';
 
-const engine = createEngine({ interactions: [gapDefinition, choiceDefinition, yesNoDefinition], secret: CONFORMANCE_SECRET });
+const engine = createEngine({ components: [gapDefinition, choiceDefinition, yesNoDefinition], secret: CONFORMANCE_SECRET });
 const outcomes = await runConformance('src/yes-no/fixtures', engine, { update: false });
 ```
 
 ## Try it
 
-The interaction above, registered next to the built-ins and graded in the browser:
+The component above, registered next to the built-ins and graded in the browser:
 
 <YesNoDemo />

@@ -1,5 +1,5 @@
 /**
- * Property-based tests over the built-in interactions: grading bounds on every fixture key, compile determinism, and
+ * Property-based tests over the built-in components: grading bounds on every fixture key, compile determinism, and
  * random documents (ids, leaks, solutions). The seed is fixed; set FC_SEED to explore.
  */
 import {
@@ -126,7 +126,7 @@ describe('compile', () => {
   });
 });
 
-// Random documents built from the two built-in interactions.
+// Random documents built from the two built-in components.
 const word = fc.stringMatching(/^[a-z]{2,8}$/);
 const sourceId = fc.stringMatching(/^[A-Za-z][A-Za-z0-9_-]{0,7}$/);
 const gap = fc.record({

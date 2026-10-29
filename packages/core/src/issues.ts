@@ -1,6 +1,6 @@
 /**
  * Validation issues. Codes + params, never English sentences: hosts render them with message catalogs
- * (`<namespace>` of the reporting interaction, or `astl.engine` for document-level codes).
+ * (`<namespace>` of the reporting component, or `astl.engine` for document-level codes).
  */
 
 export type Severity = 'error' | 'warning';
@@ -10,7 +10,7 @@ export type IssueParams = Readonly<Record<string, string | number>>;
 export interface IssueLocation {
   /** Source id of the page, or null for the implicit page / document level. */
   readonly page: string | null;
-  /** Source id of the closest element that has one (the interaction), or null. */
+  /** Source id of the closest element that has one (the component), or null. */
   readonly element: string | null;
   /** Tag of the element the issue is about, or null for the document. */
   readonly tag: string | null;
@@ -22,7 +22,7 @@ export interface IssueLocation {
 }
 
 export interface Issue {
-  /** Stable UPPER_SNAKE code. Interaction codes start with the type, e.g. `CHOICE_CORRECT_MISSING`. */
+  /** Stable UPPER_SNAKE code. Component codes start with the type, e.g. `CHOICE_CORRECT_MISSING`. */
   readonly code: string;
   /** Errors block compiling; warnings do not. */
   readonly severity: Severity;
@@ -35,7 +35,7 @@ export interface Issue {
 /** i18n namespace of document-level issues reported by the engine. */
 export const ENGINE_NAMESPACE = 'astl.engine';
 
-/** Document-level issue codes. Interaction codes are listed in each manifest's `issues`. */
+/** Document-level issue codes. Component codes are listed in each manifest's `issues`. */
 export const EngineIssue = {
   SOURCE_TOO_LARGE: 'SOURCE_TOO_LARGE',
   SOURCE_TOO_DEEP: 'SOURCE_TOO_DEEP',
@@ -46,7 +46,7 @@ export const EngineIssue = {
   DOC_LANG_INVALID: 'DOC_LANG_INVALID',
   DOC_EMPTY: 'DOC_EMPTY',
   DOC_MIXED_PAGES: 'DOC_MIXED_PAGES',
-  NO_INTERACTIONS: 'NO_INTERACTIONS',
+  NO_COMPONENTS: 'NO_COMPONENTS',
   PAGE_EMPTY: 'PAGE_EMPTY',
   PAGE_NESTED: 'PAGE_NESTED',
   ID_MISSING: 'ID_MISSING',
@@ -60,7 +60,7 @@ export const EngineIssue = {
   CHILD_UNEXPECTED: 'CHILD_UNEXPECTED',
   CHILD_COUNT: 'CHILD_COUNT',
   PLACEMENT_INVALID: 'PLACEMENT_INVALID',
-  INTERACTION_NESTED: 'INTERACTION_NESTED',
+  COMPONENT_NESTED: 'COMPONENT_NESTED',
   URL_BLOCKED: 'URL_BLOCKED',
   SCORING_MODE_INVALID: 'SCORING_MODE_INVALID',
   POINTS_INVALID: 'POINTS_INVALID',

@@ -1,9 +1,9 @@
-import type { InteractionDefinition } from '@astrolabe/core';
+import type { ComponentDefinition } from '@astrolabe/core';
 import { kit } from '@astrolabe/engine';
 import { yesNoManifest } from './manifest.js';
 import { yesNoMessages } from './messages.js';
 
-export const yesNoDefinition: InteractionDefinition = {
+export const yesNoDefinition: ComponentDefinition = {
   manifest: yesNoManifest,
   messages: yesNoMessages,
   // The engine has already checked everything the manifest says: `answer` is there and is `yes` or `no`.

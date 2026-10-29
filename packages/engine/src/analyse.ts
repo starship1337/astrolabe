@@ -8,6 +8,8 @@ import {
   BLOCK_TAGS,
   type ChildSpec,
   CONTENT_ATTRIBUTES,
+  type ComponentDefinition,
+  type ComponentManifest,
   type Direction,
   DOC_ATTRIBUTES,
   DOC_TAG,
@@ -17,8 +19,6 @@ import {
   EngineIssue,
   element,
   INLINE_TAGS,
-  type InteractionDefinition,
-  type InteractionManifest,
   type Issue,
   type IssueParams,
   isElement,
@@ -42,7 +42,7 @@ import { isBooleanValue, parseDecimalValue, parseIntegerValue } from './kit/attr
 import { mostAttributes } from './limits.js';
 
 /**
- * Where inline interactions may sit: text-holding blocks and inline formatting, never inside a link (and a line
+ * Where inline components may sit: text-holding blocks and inline formatting, never inside a link (and a line
  * break holds nothing).
  */
 const TEXT_PARENTS: ReadonlySet<string> = new Set([
@@ -52,8 +52,8 @@ const TEXT_PARENTS: ReadonlySet<string> = new Set([
 
 const DIRECTIONS: ReadonlySet<string> = new Set(['ltr', 'rtl', 'auto']);
 
-export interface InteractionRecord {
-  readonly definition: InteractionDefinition;
+export interface ComponentRecord {
+  readonly definition: ComponentDefinition;
   /** Sanitised element, as given to the definition. */
   readonly element: ElementNode;
   readonly sourceId: string;
@@ -80,8 +80,8 @@ export interface DocRecord {
   readonly pages: readonly PageRecord[];
   /** Sanitised page elements by identity, to their index in `pages`. */
   readonly pageNodes: ReadonlyMap<ElementNode, number>;
-  /** Interactions by sanitised node identity, in document order. */
-  readonly interactions: ReadonlyMap<ElementNode, InteractionRecord>;
+  /** Components by sanitised node identity, in document order. */
+  readonly components: ReadonlyMap<ElementNode, ComponentRecord>;
 }
 
 export interface Analysis {
@@ -92,7 +92,7 @@ export interface Analysis {
 }
 
 export interface AnalyseOptions {
-  readonly definitions: ReadonlyMap<string, InteractionDefinition>;
+  readonly definitions: ReadonlyMap<string, ComponentDefinition>;
   readonly urlPolicy: UrlPolicy;
   readonly profile: NormalisationProfile;
 }
@@ -102,7 +102,7 @@ export function analyse(source: string, options: AnalyseOptions): Analysis {
 }
 
 interface Host {
-  readonly manifest: InteractionManifest;
+  readonly manifest: ComponentManifest;
   readonly id: string | null;
 }
 
@@ -110,9 +110,9 @@ interface Scope {
   /** Tag of the nearest kept ancestor (unwrapped elements do not count). */
   readonly parent: string;
   readonly inLink: boolean;
-  /** `flow`: rich text; `inline` / `text`: content of an interaction child with that content model. */
+  /** `flow`: rich text; `inline` / `text`: content of a component child with that content model. */
   readonly mode: 'flow' | 'inline' | 'text';
-  /** The interaction whose child content this is. */
+  /** The component whose child content this is. */
   readonly host: Host | null;
   readonly page: string | null;
   readonly pageIndex: number;
@@ -181,7 +181,7 @@ class Analyser {
   private readonly options: AnalyseOptions;
   private readonly found: { readonly order: number; readonly issue: Issue }[] = [];
   private readonly ids = new Set<string>();
-  private readonly interactions = new Map<ElementNode, InteractionRecord>();
+  private readonly components = new Map<ElementNode, ComponentRecord>();
   private order = 0;
   private errors = 0;
   private graded = 0;
@@ -271,7 +271,7 @@ class Analyser {
     }
 
     if (!explicit && !hasContent(children)) this.add(EngineIssue.DOC_EMPTY, {}, doc);
-    else if (this.graded === 0) this.add(EngineIssue.NO_INTERACTIONS, {}, doc, 'warning');
+    else if (this.graded === 0) this.add(EngineIssue.NO_COMPONENTS, {}, doc, 'warning');
 
     return this.result({
       root: element(DOC_TAG, attrs, children),
@@ -280,7 +280,7 @@ class Analyser {
       explicitPages: explicit,
       pages,
       pageNodes,
-      interactions: this.interactions,
+      components: this.components,
     });
   }
 
@@ -342,10 +342,10 @@ class Analyser {
     const definition = this.options.definitions.get(tag);
     if (definition !== undefined) {
       if (scope.host !== null) {
-        this.add(EngineIssue.INTERACTION_NESTED, { tag, parent: scope.host.manifest.tag }, where);
+        this.add(EngineIssue.COMPONENT_NESTED, { tag, parent: scope.host.manifest.tag }, where);
         return [];
       }
-      return [this.visitInteraction(el, definition, scope, place)];
+      return [this.visitComponent(el, definition, scope, place)];
     }
     if (REMOVED_WITH_CONTENT.has(tag)) {
       this.add(EngineIssue.ELEMENT_REMOVED, { tag }, where, 'warning');
@@ -430,9 +430,9 @@ class Analyser {
     return element(PAGE_TAG, attrs, children);
   }
 
-  private visitInteraction(
+  private visitComponent(
     raw: ElementNode,
-    definition: InteractionDefinition,
+    definition: ComponentDefinition,
     scope: Scope,
     place: Place,
   ): ElementNode {
@@ -485,7 +485,7 @@ class Analyser {
     const childPlaces = new Map<ElementNode, Where>();
     // A Set, so a source with thousands of children cannot make the duplicate check quadratic.
     const localIds = new Set<string>();
-    const children = this.visitInteractionChildren(el, manifest, inner, place, where, childPlaces, localIds);
+    const children = this.visitComponentChildren(el, manifest, inner, place, where, childPlaces, localIds);
     for (const spec of manifest.children) {
       const count = children.filter((c) => c.tag === spec.tag).length;
       if (count < spec.min || (spec.max !== null && count > spec.max)) {
@@ -497,7 +497,7 @@ class Analyser {
     const node = element(tag, attrs, children);
     if (this.errors === errorsBefore) this.runDefinition(definition, node, language.lang, where, childPlaces);
     if (id !== undefined) {
-      this.interactions.set(node, {
+      this.components.set(node, {
         definition,
         element: node,
         sourceId: id,
@@ -510,7 +510,7 @@ class Analyser {
   }
 
   /** Applies `v` handling: newer than the manifest is an error, older runs the definition's migrations. */
-  private upgrade(raw: ElementNode, definition: InteractionDefinition, where: Where): ElementNode {
+  private upgrade(raw: ElementNode, definition: ComponentDefinition, where: Where): ElementNode {
     const manifest = definition.manifest;
     const written = own(raw.attrs, 'v');
     const version = written === undefined ? null : parseIntegerValue(written);
@@ -532,9 +532,9 @@ class Analyser {
     return { ...el, attrs: { ...el.attrs, v: String(manifest.version) } };
   }
 
-  private visitInteractionChildren(
+  private visitComponentChildren(
     el: ElementNode,
-    manifest: InteractionManifest,
+    manifest: ComponentManifest,
     scope: Scope,
     place: Place,
     host: Where,
@@ -564,7 +564,7 @@ class Analyser {
       } else if (REMOVED_WITH_CONTENT.has(child.tag)) {
         this.add(EngineIssue.ELEMENT_REMOVED, { tag: child.tag }, where, 'warning');
       } else if (this.options.definitions.has(child.tag)) {
-        this.add(EngineIssue.INTERACTION_NESTED, { tag: child.tag, parent: tag }, where);
+        this.add(EngineIssue.COMPONENT_NESTED, { tag: child.tag, parent: tag }, where);
       } else if (child.tag.includes('-') && child.tag !== DOC_TAG && child.tag !== PAGE_TAG) {
         this.add(EngineIssue.ELEMENT_UNKNOWN, { tag: child.tag }, where);
       } else {
@@ -609,7 +609,7 @@ class Analyser {
   }
 
   private runDefinition(
-    definition: InteractionDefinition,
+    definition: ComponentDefinition,
     node: ElementNode,
     lang: string,
     where: Where,
@@ -622,7 +622,7 @@ class Analyser {
       report: (code, params = {}, options = {}) => {
         if (!manifest.issues.includes(code)) {
           throw new Error(
-            `Interaction definition ${manifest.tag}: issue ${code} is not listed in its manifest`,
+            `Component definition ${manifest.tag}: issue ${code} is not listed in its manifest`,
           );
         }
         const child = options.child;
@@ -632,7 +632,7 @@ class Analyser {
     });
   }
 
-  /** A page or interaction id: one namespace for the whole document. */
+  /** A page or component id: one namespace for the whole document. */
   private sourceId(value: string, tag: string, where: Where): void {
     if (!isSourceId(value)) this.add(EngineIssue.ID_INVALID, { id: value, tag }, where);
     else if (this.ids.has(value)) this.add(EngineIssue.ID_DUPLICATE, { id: value }, where);

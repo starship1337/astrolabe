@@ -1,4 +1,4 @@
-import type { InteractionManifest, MessageCatalog } from '@astrolabe/core';
+import type { ComponentManifest, MessageCatalog } from '@astrolabe/core';
 import {
   type ElementRegistration,
   renderVerdict,
@@ -34,7 +34,7 @@ const WORD_JOINER = '⁠';
  * (review, handed in) it is a `<textarea readonly>` so a long answer wraps and shows in full.
  */
 export class GapElement extends SingleSlotElement {
-  static override manifest: InteractionManifest = gapManifest;
+  static override manifest: ComponentManifest = gapManifest;
   static override messages: readonly MessageCatalog[] = gapMessages;
   static override shadowRootOptions: ShadowRootInit = {
     ...LitElement.shadowRootOptions,

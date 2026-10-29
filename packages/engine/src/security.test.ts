@@ -4,11 +4,11 @@
  */
 import {
   type CompileContext,
+  type ComponentDefinition,
+  type ComponentManifest,
   type ElementNode,
   element,
   INLINE_TAGS,
-  type InteractionDefinition,
-  type InteractionManifest,
   MAX_ATTRIBUTES_PER_ELEMENT,
   MAX_NESTING_DEPTH,
   REMOVED_WITH_CONTENT,
@@ -24,8 +24,8 @@ import { mostAttributes } from './limits.js';
 
 const SECRET = 'a-test-secret-of-32-characters!!';
 
-/** A third-party-style interaction: a private answer, free-text and URL attributes, public and private children. */
-const clozeManifest: InteractionManifest = {
+/** A third-party-style component: a private answer, free-text and URL attributes, public and private children. */
+const clozeManifest: ComponentManifest = {
   tag: 'x-cloze',
   version: 1,
   display: 'block',
@@ -58,7 +58,7 @@ const clozeManifest: InteractionManifest = {
 
 type ToView = (el: ElementNode, ctx: CompileContext) => ElementNode;
 
-function cloze(toView: ToView = (el, ctx) => kit.publicView(el, clozeManifest, ctx)): InteractionDefinition {
+function cloze(toView: ToView = (el, ctx) => kit.publicView(el, clozeManifest, ctx)): ComponentDefinition {
   return {
     manifest: clozeManifest,
     validate() {},
@@ -73,7 +73,7 @@ function cloze(toView: ToView = (el, ctx) => kit.publicView(el, clozeManifest, c
   };
 }
 
-const engine = createEngine({ interactions: [cloze()], secret: SECRET });
+const engine = createEngine({ components: [cloze()], secret: SECRET });
 const doc = (body: string) => `<astl-doc lang="en">${body}</astl-doc>`;
 const CLOZE = '<x-cloze id="c1" answer="cat"><x-prompt>Name a pet</x-prompt><x-alt>kitty</x-alt></x-cloze>';
 
@@ -143,7 +143,7 @@ describe('url attributes', () => {
   it('asks the host URL policy with the tag and attribute', async () => {
     const asked: string[] = [];
     const relative = createEngine({
-      interactions: [cloze()],
+      components: [cloze()],
       secret: SECRET,
       urlPolicy: (url, { tag, attribute }) => {
         asked.push(`${tag}@${attribute}=${url}`);
@@ -167,7 +167,7 @@ describe('url attributes', () => {
 
 describe('view guard for third-party definitions', () => {
   const broken = (toView: ToView, body = CLOZE) =>
-    createEngine({ interactions: [cloze(toView)], secret: SECRET }).compile(doc(body));
+    createEngine({ components: [cloze(toView)], secret: SECRET }).compile(doc(body));
   const view = (el: ElementNode, ctx: CompileContext) => kit.publicView(el, clozeManifest, ctx);
   const withPrompt = (
     extra: ElementNode | ReturnType<typeof text>,
@@ -274,16 +274,16 @@ describe('view guard for third-party definitions', () => {
     const body =
       '<x-cloze id="c1" answer="cat"><x-prompt lang="pl" dir="ltr">Zwierzę <a href="https://x.org">link</a></x-prompt>' +
       '<x-note>Note</x-note></x-cloze>';
-    const result = await createEngine({ interactions: [cloze(toView)], secret: SECRET }).compile(doc(body));
+    const result = await createEngine({ components: [cloze(toView)], secret: SECRET }).compile(doc(body));
     expect(result.ok && result.view).toContain('<x-note>Note</x-note><x-prompt lang="pl" dir="ltr">');
   });
 
   it('rejects manifests that declare event handler attributes', () => {
-    const onclick: InteractionDefinition = {
+    const onclick: ComponentDefinition = {
       ...cloze(),
       manifest: { ...clozeManifest, attributes: [{ name: 'onclick', type: 'string', visibility: 'public' }] },
     };
-    expect(() => createEngine({ interactions: [onclick], secret: SECRET })).toThrow(TypeError);
+    expect(() => createEngine({ components: [onclick], secret: SECRET })).toThrow(TypeError);
   });
 });
 

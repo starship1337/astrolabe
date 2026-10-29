@@ -21,7 +21,7 @@ export const SOURCE_ID_PATTERN: RegExp = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 /** Opaque ids in views: `k` + 16 lowercase base32 characters (80 bits of an HMAC-SHA-256). */
 export const OPAQUE_ID_PATTERN: RegExp = /^k[a-z2-7]{16}$/;
 
-/** Custom element names that interactions may use (HTML custom element rules, lowercase ASCII). */
+/** Custom element names that components may use (HTML custom element rules, lowercase ASCII). */
 export const ELEMENT_TAG_PATTERN: RegExp = /^[a-z][a-z0-9]*-[a-z0-9-]*$/;
 
 /** Prefix reserved for built-in Astrolabe elements. */

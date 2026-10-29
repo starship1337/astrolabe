@@ -18,15 +18,15 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { choiceDefinition } from '@astrolabe/components/choice/definition';
+import { gapDefinition } from '@astrolabe/components/gap/definition';
 import { createEngine } from '@astrolabe/engine';
-import { choiceDefinition } from '@astrolabe/interactions/choice/definition';
-import { gapDefinition } from '@astrolabe/interactions/gap/definition';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 const pkg = fileURLToPath(new URL('..', import.meta.url));
 const root = join(pkg, '../..');
 const cli = join(pkg, 'dist/cli.js');
-const fixtures = join(root, 'packages/interactions/src');
+const fixtures = join(root, 'packages/components/src');
 
 /** Newest change to the shipped sources (tests are not part of the binary). */
 function newest(dir: string): number {
@@ -198,7 +198,7 @@ describe('astl compile', () => {
     const dir = temp({ 'lesson.html': VALID });
     const run = compile(join(dir, 'lesson.html'), dir);
     expect(run.code).toBe(0);
-    const engine = createEngine({ interactions: [gapDefinition, choiceDefinition], secret: SECRET });
+    const engine = createEngine({ components: [gapDefinition, choiceDefinition], secret: SECRET });
     const expected = await engine.compile(VALID, { salt: 'lesson-7' });
     if (!expected.ok) throw new Error('VALID does not compile');
     expect(readdirSync(join(dir, 'public')).sort()).toEqual(['meta.json', 'view.html']);

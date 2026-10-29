@@ -1,5 +1,5 @@
 /**
- * Accessibility helpers shared by the player and interaction elements: a visually hidden class, the verdict
+ * Accessibility helpers shared by the player and component elements: a visually hidden class, the verdict
  * renderer (icon + word + border style, never colour alone) and polite announcements.
  */
 import type { GroupVerdict, Translate } from '@astrolabe/core';

@@ -1,15 +1,15 @@
 /**
- * Inspector models: what an inspector shows for one interaction element. Fields come from the EditorDescriptor, or
+ * Inspector models: what an inspector shows for one component element. Fields come from the EditorDescriptor, or
  * are derived from the manifest; controls follow the AttributeSpec types. Plain data, so any UI can render them.
  */
 import {
   type AttributeSpec,
   allAttributes,
+  type ComponentManifest,
   childElements,
   type EditorDescriptor,
   type ElementNode,
   type InspectorField,
-  type InteractionManifest,
   textContent,
 } from '@astrolabe/core';
 
@@ -122,7 +122,7 @@ const own = (el: ElementNode, name: string): string | null =>
  * Fields for a manifest without descriptor fields: type attributes, then private text children (text lists),
  * boolean child attributes (child flags), then scoring and points. `id`, `v` and derived attributes are left out.
  */
-export function deriveFields(manifest: InteractionManifest): InspectorField[] {
+export function deriveFields(manifest: ComponentManifest): InspectorField[] {
   const attribute = (spec: AttributeSpec): InspectorField => ({
     kind: 'attribute',
     name: spec.name,
@@ -153,7 +153,7 @@ export function deriveFields(manifest: InteractionManifest): InspectorField[] {
 }
 
 function selectOptions(
-  manifest: InteractionManifest,
+  manifest: ComponentManifest,
   spec: AttributeSpec,
   texts: InspectTexts,
 ): InspectorOption[] {
@@ -167,14 +167,14 @@ function selectOptions(
   }));
 }
 
-function defaultOf(manifest: InteractionManifest, spec: AttributeSpec): string | null {
+function defaultOf(manifest: ComponentManifest, spec: AttributeSpec): string | null {
   if (spec.name === 'scoring' && manifest.scoring !== null) return manifest.scoring.default;
   return spec.default === undefined ? null : String(spec.default);
 }
 
 function attributeModel(
   el: ElementNode,
-  manifest: InteractionManifest,
+  manifest: ComponentManifest,
   field: Extract<InspectorField, { kind: 'attribute' }>,
   texts: InspectTexts,
 ): InspectorFieldModel | null {
@@ -212,7 +212,7 @@ function attributeModel(
 
 function fieldModel(
   el: ElementNode,
-  manifest: InteractionManifest,
+  manifest: ComponentManifest,
   field: InspectorField,
   texts: InspectTexts,
 ): InspectorFieldModel | null {
@@ -246,10 +246,10 @@ function fieldModel(
   }
 }
 
-/** The inspector model of a parsed interaction element. */
+/** The inspector model of a parsed component element. */
 export function inspectorModel(
   el: ElementNode,
-  manifest: InteractionManifest,
+  manifest: ComponentManifest,
   descriptor: EditorDescriptor | null,
   texts: InspectTexts,
 ): InspectorModel {

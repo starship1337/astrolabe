@@ -21,7 +21,7 @@ const cases = models.flatMap((model) =>
       plan,
       // Values a choice cannot show: an unknown option id, a flag other than "true", an overlong string.
       rejected: Object.keys(plan.programmatic).some(
-        (slot) => model.interactions.find((i) => i.slots.includes(slot))?.kind !== 'gap',
+        (slot) => model.components.find((i) => i.slots.includes(slot))?.kind !== 'gap',
       ),
     })),
 );

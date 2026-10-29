@@ -51,7 +51,7 @@ export interface Metadata {
   readonly maxScore: number;
   /** Words of running text, for reading-time estimates. */
   readonly words: number;
-  /** Numbers contributed by interaction `metadata` hooks, keyed `tag.name`. */
+  /** Numbers contributed by component `metadata` hooks, keyed `tag.name`. */
   readonly extra: Readonly<Record<string, number>>;
 }
 

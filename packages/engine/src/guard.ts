@@ -7,9 +7,9 @@ import {
   type AttributeSpec,
   allAttributes,
   CONTENT_ATTRIBUTES,
+  type ComponentManifest,
   type ElementNode,
   INLINE_TAGS,
-  type InteractionManifest,
   isOpaqueId,
   LANGUAGE_TAG_PATTERN,
   type Node,
@@ -35,11 +35,11 @@ const DIRECTIONS: ReadonlySet<string> = new Set(['ltr', 'rtl', 'auto']);
 export function guardView(
   view: ElementNode,
   source: ElementNode,
-  manifest: InteractionManifest,
+  manifest: ComponentManifest,
   ctx: GuardContext,
 ): void {
   const fail = (why: string): never => {
-    throw new Error(`Interaction definition ${manifest.tag}: toView ${why}`);
+    throw new Error(`Component definition ${manifest.tag}: toView ${why}`);
   };
   if (view?.type !== 'element' || view.tag !== manifest.tag) fail(`must return a <${manifest.tag}> element`);
   const names = Object.keys(view.attrs);
@@ -135,14 +135,14 @@ export interface LeakFinding {
 }
 
 /**
- * Private data of one interaction found in its view element: private attributes or children that are present, and
+ * Private data of one component found in its view element: private attributes or children that are present, and
  * secret values (private strings and private child texts) that appear in the view's text or free-text attributes.
  * A value the author also wrote in the element's public content is not a leak.
  */
 export function findLeaks(
   source: ElementNode,
   view: ElementNode,
-  manifest: InteractionManifest,
+  manifest: ComponentManifest,
 ): LeakFinding[] {
   const findings: LeakFinding[] = [];
   for (const spec of allAttributes(manifest)) {
@@ -172,7 +172,7 @@ export function findLeaks(
   return findings;
 }
 
-function isPublicChild(node: Node, manifest: InteractionManifest): boolean {
+function isPublicChild(node: Node, manifest: ComponentManifest): boolean {
   return (
     node.type === 'element' && manifest.children.some((c) => c.tag === node.tag && c.visibility === 'public')
   );
@@ -202,7 +202,7 @@ function wordsOf(nodes: readonly Node[]): string {
 }
 
 /** Values of free-text attributes (`string`, `url`) of an element and its declared children. */
-function freeTextValues(el: ElementNode, manifest: InteractionManifest, publicOnly = false): string[] {
+function freeTextValues(el: ElementNode, manifest: ComponentManifest, publicOnly = false): string[] {
   const keep = (spec: AttributeSpec | undefined) =>
     spec !== undefined &&
     (spec.type === 'string' || spec.type === 'url') &&
@@ -224,7 +224,7 @@ function freeTextValues(el: ElementNode, manifest: InteractionManifest, publicOn
  * (alternatives). Common settings (`scoring`, `points`) and private numbers, enums and booleans are not secrets,
  * and short values such as `2` would match by chance.
  */
-function secretValues(el: ElementNode, manifest: InteractionManifest): { what: string; value: string }[] {
+function secretValues(el: ElementNode, manifest: ComponentManifest): { what: string; value: string }[] {
   const out: { what: string; value: string }[] = [];
   const add = (what: string, value: string | undefined): void => {
     const v = value?.trim() ?? '';

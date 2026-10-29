@@ -53,9 +53,9 @@ the answers on the server.
     The authoring kit adds an insert menu, an inspector, live issues and a preview to the editor you already use,
     through one small adapter. [Start here](/guides/any-editor/).
   </Card>
-  <Card title="Your own interactions" icon="puzzle">
-    An interaction is one folder: a manifest, a definition, an element, an editor descriptor and messages. Nothing in
-    the core changes. [Start here](/guides/custom-interaction/).
+  <Card title="Your own components" icon="puzzle">
+    A component is one folder: a manifest, a definition, an element, an editor descriptor and messages. Nothing in
+    the core changes. [Start here](/guides/custom-component/).
   </Card>
 </CardGrid>
 
@@ -68,7 +68,7 @@ the answers on the server.
 | `@astrolabe/server` | The grading endpoint (check and submit) on the standard Fetch API. |
 | `@astrolabe/player` | `<astl-player>`: pages, practice and test modes, snapshots, accessible chrome. No answer logic. |
 | `@astrolabe/editor` | The authoring kit for any WYSIWYG editor: insert menu, inspector, issues, preview and a textarea adapter. |
-| `@astrolabe/interactions` | The built-in interactions, `<astl-gap>` and `<astl-choice>`, one folder per type. |
+| `@astrolabe/components` | The built-in components, `<astl-gap>` and `<astl-choice>`, one folder per type. |
 | `@astrolabe/tokens` | Neutral `--astl-*` design tokens with light, dark and high-contrast themes. |
 | `@astrolabe/devkit` | The `astl` CLI: validate, compile, conformance. |
 | `@astrolabe/cdn` | Script-tag bundles: `astrolabe.js` (grades in the browser) and `astrolabe-player.js` (server grading). |
@@ -77,8 +77,8 @@ the answers on the server.
 
 - **Contracts first.** Every boundary is a TypeScript interface in `@astrolabe/core`; implementations are
   swappable. See [Contracts](/reference/contracts/).
-- **One schema per interaction.** The manifest drives sanitising, validation, the view, the player, the editor and
-  the [generated reference](/reference/interactions/).
+- **One schema per component.** The manifest drives sanitising, validation, the view, the player, the editor and
+  the [generated reference](/reference/components/).
 - **Answers never leak by accident.** Views carry no answers, ids are opaque, results carry no key data.
 - **Accessible and multilingual from day one.** WCAG 2.2 AA, keyboard alternatives, RTL, ICU plurals; the UI language
   and the content language are separate.

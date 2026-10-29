@@ -167,7 +167,7 @@ describe('gap slots', () => {
 
   it('starts from the engine profile', async () => {
     const strict = createEngine({
-      interactions: [gapDefinition],
+      components: [gapDefinition],
       secret: CONFORMANCE_SECRET,
       profile: { quotes: 'strict' },
     });

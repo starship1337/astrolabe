@@ -16,17 +16,17 @@ function same(a: EditorSelection | null, b: EditorSelection | null): boolean {
   return a?.id === b?.id && a?.tag === b?.tag;
 }
 
-const isInteraction = (el: ScannedElement) => el.tag !== PAGE_TAG;
+const isComponent = (el: ScannedElement) => el.tag !== PAGE_TAG;
 
 /**
- * Where an insertion may go without breaking the source: never inside a tag or comment, never inside an interaction
- * (it goes after it: interactions do not nest), never outside `<astl-doc>` (it goes to the end of the last page).
+ * Where an insertion may go without breaking the source: never inside a tag or comment, never inside a component
+ * (it goes after it: components do not nest), never outside `<astl-doc>` (it goes to the end of the last page).
  */
 function insertionRange(source: string, start: number, end: number): [number, number] {
   const elements = scanElements(source);
   // A caret right before an element is not in it; a selection that touches an element is.
   const hit = elements.filter(
-    (el) => isInteraction(el) && (start === end ? el.start < start : el.start < end) && start < el.end,
+    (el) => isComponent(el) && (start === end ? el.start < start : el.start < end) && start < el.end,
   );
   const last = hit[hit.length - 1];
   if (last !== undefined) return [last.end, last.end];
@@ -64,11 +64,11 @@ export function createTextareaAdapter(textarea: HTMLTextAreaElement): TextareaAd
     if (cache?.value !== value) cache = { value, elements: scanElements(value) };
     return cache.elements;
   };
-  const interaction = (id: string) => elements().find((el) => isInteraction(el) && el.id === id) ?? null;
+  const component = (id: string) => elements().find((el) => isComponent(el) && el.id === id) ?? null;
 
   const current = (): EditorSelection | null => {
     const caret = textarea.selectionStart;
-    const el = elements().find((e) => isInteraction(e) && e.start <= caret && caret < e.end);
+    const el = elements().find((e) => isComponent(e) && e.start <= caret && caret < e.end);
     return el?.id ? { id: el.id, tag: el.tag } : null;
   };
   let last = current();
@@ -99,11 +99,11 @@ export function createTextareaAdapter(textarea: HTMLTextAreaElement): TextareaAd
       emitChange();
     },
     getElement(id) {
-      const el = interaction(id);
+      const el = component(id);
       return el === null ? null : textarea.value.slice(el.start, el.end);
     },
     replaceElement(id, html) {
-      const el = interaction(id);
+      const el = component(id);
       if (el === null) return;
       const { selectionStart, selectionEnd, selectionDirection } = textarea;
       const delta = html.length - (el.end - el.start);

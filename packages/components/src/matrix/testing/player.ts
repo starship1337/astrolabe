@@ -20,14 +20,14 @@ import { focusRingWidth, type TEST_THEMES } from '../../../../player/src/testing
 import { choiceElement } from '../../choice/element.js';
 import { gapElement } from '../../gap/element.js';
 import { conformanceEngine } from '../../testing/fixtures.js';
-import type { AnswerPlan, FixtureModel, InteractionModel } from '../../testing/models.js';
+import type { AnswerPlan, ComponentModel, FixtureModel } from '../../testing/models.js';
 import { press, type Step, tabs } from './keyboard.js';
 
 export const registrations: readonly ElementRegistration[] = [gapElement, choiceElement];
 
 export type PlayerElement = HTMLElement & PlayerElementApi;
 
-/** A token theme (light, dark, hc); interactions do not depend on the tokens package. */
+/** A token theme (light, dark, hc); components do not depend on the tokens package. */
 export type Theme = (typeof TEST_THEMES)[number];
 
 export interface Mounted {
@@ -43,7 +43,7 @@ export interface Mounted {
   /** Requests the checker received. */
   readonly checks: CheckRequest[];
   readonly submits: SubmitRequest[];
-  /** Interaction elements by id. */
+  /** Component elements by id. */
   readonly elements: ReadonlyMap<string, PlayerElement>;
   /** Gap input widths at rest (fresh attempt, every page), by gap id; empty for restored attempts. */
   readonly restWidths: ReadonlyMap<string, number>;
@@ -151,10 +151,10 @@ export async function mountPlayer(model: FixtureModel, options: MountOptions): P
         player.goTo(index);
         await settle(mounted);
       }
-      for (const interaction of model.pages[index]?.interactions ?? []) {
-        const input = elements.get(interaction.id)?.shadowRoot?.querySelector('input');
-        if (interaction.kind === 'gap' && input)
-          restWidths.set(interaction.id, input.getBoundingClientRect().width);
+      for (const component of model.pages[index]?.components ?? []) {
+        const input = elements.get(component.id)?.shadowRoot?.querySelector('input');
+        if (component.kind === 'gap' && input)
+          restWidths.set(component.id, input.getBoundingClientRect().width);
       }
     }
     if (player.page !== 0) {
@@ -170,10 +170,10 @@ export function pageElements(mounted: Mounted): HTMLElement[] {
   return [...mounted.root.querySelectorAll<HTMLElement>('.canvas astl-page')];
 }
 
-export function elementOf(mounted: Mounted, interaction: InteractionModel): PlayerElement {
-  const element = mounted.elements.get(interaction.id);
+export function elementOf(mounted: Mounted, component: ComponentModel): PlayerElement {
+  const element = mounted.elements.get(component.id);
   if (element === undefined)
-    throw new Error(`${mounted.model.name}: <${interaction.tag}#${interaction.id}> missing`);
+    throw new Error(`${mounted.model.name}: <${component.tag}#${component.id}> missing`);
   return element;
 }
 
@@ -182,16 +182,16 @@ export const inputsOf = (element: Element): HTMLInputElement[] => [
 ];
 
 export type CanvasStop =
-  | { readonly kind: 'gap'; readonly interaction: InteractionModel; readonly control: HTMLInputElement }
+  | { readonly kind: 'gap'; readonly component: ComponentModel; readonly control: HTMLInputElement }
   | {
       readonly kind: 'radios';
-      readonly interaction: InteractionModel;
+      readonly component: ComponentModel;
       readonly control: HTMLInputElement;
       readonly radios: readonly HTMLInputElement[];
     }
   | {
       readonly kind: 'checkbox';
-      readonly interaction: InteractionModel;
+      readonly component: ComponentModel;
       readonly option: string;
       readonly control: HTMLInputElement;
     }
@@ -204,22 +204,22 @@ export type CanvasStop =
 export function canvasStops(mounted: Mounted, page: number): CanvasStop[] {
   const pageElement = pageElements(mounted)[page];
   if (pageElement === undefined) return [];
-  const byId = new Map(mounted.model.interactions.map((i) => [i.id, i]));
+  const byId = new Map(mounted.model.components.map((i) => [i.id, i]));
   const stops: CanvasStop[] = [];
   const walk = (parent: Element): void => {
     for (const child of parent.children) {
-      const interaction = byId.get(child.id);
-      if (interaction !== undefined && mounted.elements.get(child.id) === child) {
+      const component = byId.get(child.id);
+      if (component !== undefined && mounted.elements.get(child.id) === child) {
         const inputs = inputsOf(child).filter((input) => !input.disabled);
-        if (interaction.kind === 'gap') {
+        if (component.kind === 'gap') {
           const [input] = inputs;
-          if (input) stops.push({ kind: 'gap', interaction, control: input });
-        } else if (interaction.kind === 'single') {
+          if (input) stops.push({ kind: 'gap', component, control: input });
+        } else if (component.kind === 'single') {
           const control = inputs.find((r) => r.checked) ?? inputs[0];
-          if (control) stops.push({ kind: 'radios', interaction, control, radios: inputs });
+          if (control) stops.push({ kind: 'radios', component, control, radios: inputs });
         } else {
           for (const input of inputs)
-            stops.push({ kind: 'checkbox', interaction, option: input.value, control: input });
+            stops.push({ kind: 'checkbox', component, option: input.value, control: input });
         }
         continue;
       }
@@ -270,7 +270,7 @@ export interface FocusRecord {
 }
 
 /**
- * Records every focus move inside the document, the player and the interactions. Moves inside one shadow tree are
+ * Records every focus move inside the document, the player and the components. Moves inside one shadow tree are
  * not seen at the document level (the retargeted target equals the related target), hence a listener per root.
  */
 export function recordFocus(mounted: Mounted): { readonly records: FocusRecord[]; stop(): void } {
@@ -306,11 +306,11 @@ export interface Script {
 function actions(stop: CanvasStop, plan: AnswerPlan): Step[] {
   switch (stop.kind) {
     case 'gap': {
-      const text = plan.typed[stop.interaction.id];
+      const text = plan.typed[stop.component.id];
       return text === undefined ? [] : [{ text }];
     }
     case 'radios': {
-      const option = plan.picked[stop.interaction.id];
+      const option = plan.picked[stop.component.id];
       if (option === undefined) return [];
       const index = stop.radios.findIndex((r) => r.value === option);
       if (index < 0) throw new Error(`option ${option} is not rendered`);

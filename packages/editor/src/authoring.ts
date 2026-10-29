@@ -3,12 +3,12 @@
  * use it in any runtime; the web components and adapters are thin layers on top.
  */
 import {
+  type ComponentManifest,
   createI18n,
   DOC_TAG,
   type EditorDescriptor,
   type ElementNode,
   type Engine,
-  type InteractionManifest,
   type Issue,
   isElement,
   isSourceId,
@@ -27,7 +27,7 @@ import { applyEdits, type Edit, escapeHtml, scanRanges, usedIds } from './scan.j
 
 export interface AuthoringOptions {
   readonly engine: Engine;
-  /** One per interaction type authors can insert and inspect. Each tag must be registered in the engine. */
+  /** One per component type authors can insert and inspect. Each tag must be registered in the engine. */
   readonly descriptors: readonly EditorDescriptor[];
   /** Player elements for `<astl-preview>`. */
   readonly elements?: readonly ElementRegistration[];
@@ -37,12 +37,12 @@ export interface AuthoringOptions {
   readonly catalogs?: readonly MessageCatalog[];
 }
 
-export interface OutlineInteraction {
+export interface OutlineComponent {
   readonly id: string | null;
   readonly tag: string;
   /** Translated type label (the tag when there is no descriptor). */
   readonly label: string;
-  /** Issues located on this interaction or its children. */
+  /** Issues located on this component or its children. */
   readonly errors: number;
   readonly warnings: number;
 }
@@ -51,10 +51,10 @@ export interface OutlinePage {
   /** null for the implicit page of a document without pages. */
   readonly id: string | null;
   readonly label: string | null;
-  /** Issues located on the page, its content and its interactions. */
+  /** Issues located on the page, its content and its components. */
   readonly errors: number;
   readonly warnings: number;
-  readonly interactions: readonly OutlineInteraction[];
+  readonly components: readonly OutlineComponent[];
 }
 
 export interface Outline {
@@ -81,7 +81,7 @@ export interface Authoring {
   readonly locale: string;
   readonly descriptors: readonly EditorDescriptor[];
   readonly elements: readonly ElementRegistration[];
-  /** The descriptor of an interaction tag, or null. */
+  /** The descriptor of a component tag, or null. */
   descriptor(tag: string): EditorDescriptor | null;
   /** A message in the authoring locale: kit (`astl.editor`), descriptor, engine and extra catalogs. */
   t(namespace: string, key: string, params?: MessageParams): string;
@@ -91,16 +91,16 @@ export interface Authoring {
    * without a descriptor.
    */
   instantiate(tag: string, source: string): string;
-  /** The inspector model of one interaction element (source HTML), or null for elements it does not know. */
+  /** The inspector model of one component element (source HTML), or null for elements it does not know. */
   inspect(elementHtml: string): InspectorModel | null;
   /** The element HTML with one inspector change applied; everything else stays byte-identical. */
   update(elementHtml: string, change: InspectorChange): string;
   validate(source: string): ValidationReport;
   /** An issue as a sentence in the authoring locale. */
   describe(issue: Issue): string;
-  /** `source` with fresh ids on pages and interactions that lack one (or have an empty one). */
+  /** `source` with fresh ids on pages and components that lack one (or have an empty one). */
   assignIds(source: string): string;
-  /** Pages, their interactions and issue counts. */
+  /** Pages, their components and issue counts. */
   outline(source: string): Outline;
   /** Compiles with a random per-session salt and grades locally. The source is not stored anywhere. */
   preview(source: string): Promise<PreviewResult>;
@@ -146,7 +146,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     const tag = descriptor.manifest.tag;
     if (byTag.has(tag)) throw new TypeError(`Editor descriptor for <${tag}> is given twice`);
     if (!registered.has(tag))
-      throw new TypeError(`Editor descriptor <${tag}> has no interaction in the engine`);
+      throw new TypeError(`Editor descriptor <${tag}> has no component in the engine`);
     if (!isSourceId(`${descriptor.idPrefix}-1`)) {
       throw new TypeError(
         `Editor descriptor <${tag}>: idPrefix "${descriptor.idPrefix}" does not make valid ids`,
@@ -164,11 +164,11 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
   });
   const t = (namespace: string, key: string, params?: MessageParams): string =>
     i18n.t(locale, namespace, key, params);
-  const manifestOf = (tag: string): InteractionManifest | null =>
+  const manifestOf = (tag: string): ComponentManifest | null =>
     byTag.get(tag)?.manifest ?? registered.get(tag) ?? null;
   const salt = sessionSalt();
 
-  const textsFor = (manifest: InteractionManifest) => ({
+  const textsFor = (manifest: ComponentManifest) => ({
     message: (key: string, fallback: string) => {
       const message = t(manifest.messages, key);
       return message === key ? fallback : message;
@@ -186,7 +186,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
 
   const outline = (source: string): Outline => {
     const { issues } = engine.validate(source);
-    const interactions = (nodes: readonly Node[], out: OutlineInteraction[] = []): OutlineInteraction[] => {
+    const components = (nodes: readonly Node[], out: OutlineComponent[] = []): OutlineComponent[] => {
       for (const node of nodes) {
         if (node.type !== 'element') continue;
         if (registered.has(node.tag)) {
@@ -194,7 +194,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
           const counts = count(issues, (i) => id !== null && i.at.element === id);
           out.push({ id, tag: node.tag, label: labelOf(node.tag), ...counts });
         } else {
-          interactions(node.children, out);
+          components(node.children, out);
         }
       }
       return out;
@@ -205,18 +205,18 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       ...count(issues, (i) =>
         id === null ? i.at.page === null && i.at.tag !== null && i.at.tag !== DOC_TAG : i.at.page === id,
       ),
-      interactions: interactions(content),
+      components: components(content),
     });
     const nodes = parseHtml(source);
     const doc = nodes.find((n): n is ElementNode => isElement(n, DOC_TAG));
     const content = doc?.children ?? nodes;
     const pages: OutlinePage[] = [];
     if (content.some((n) => isElement(n, PAGE_TAG))) {
-      // Loose content between pages (an error) is listed as an implicit page where it has interactions.
+      // Loose content between pages (an error) is listed as an implicit page where it has components.
       let loose: Node[] = [];
       const flush = () => {
         const entry = page(null, null, loose);
-        if (entry.interactions.length > 0) pages.push(entry);
+        if (entry.components.length > 0) pages.push(entry);
         loose = [];
       };
       for (const node of content) {

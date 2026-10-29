@@ -1,10 +1,10 @@
-import type { InteractionManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astrolabe/core';
 
 /**
  * A closed question: one answer (radio buttons) or several (`multiple`, checkboxes).
  * Single choice grades one `choice` slot; multiple choice grades one `flag` slot per option.
  */
-export const choiceManifest: InteractionManifest = {
+export const choiceManifest: ComponentManifest = {
   tag: 'astl-choice',
   version: 1,
   display: 'block',

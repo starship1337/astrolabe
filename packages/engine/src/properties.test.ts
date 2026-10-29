@@ -5,12 +5,12 @@
 import {
   allAttributes,
   BLOCK_TAGS,
+  type ComponentDefinition,
+  type ComponentManifest,
   DEFAULT_PROFILE,
   DOC_TAG,
   type ElementNode,
   INLINE_TAGS,
-  type InteractionDefinition,
-  type InteractionManifest,
   type Node,
   type NormalisationProfile,
   PAGE_TAG,
@@ -27,8 +27,8 @@ import { formatNumber, normalise, parseNumber } from './text.js';
 const SEED = Number(process.env.FC_SEED ?? 20261029);
 const runs = (numRuns: number) => ({ seed: SEED, numRuns });
 
-// Two small definitions so interaction allow-lists are exercised too.
-const gapManifest: InteractionManifest = {
+// Two small definitions so component allow-lists are exercised too.
+const gapManifest: ComponentManifest = {
   tag: 'x-gap',
   version: 1,
   display: 'inline',
@@ -46,7 +46,7 @@ const gapManifest: InteractionManifest = {
   a11y: { pattern: 'textbox', keys: [] },
   cssParts: [],
 };
-const pickManifest: InteractionManifest = {
+const pickManifest: ComponentManifest = {
   ...gapManifest,
   tag: 'x-pick',
   display: 'block',
@@ -68,7 +68,7 @@ const pickManifest: InteractionManifest = {
   slotKinds: ['flag'],
   messages: 'x.pick',
 };
-const definitions: InteractionDefinition[] = [
+const definitions: ComponentDefinition[] = [
   {
     manifest: gapManifest,
     validate() {},
@@ -97,7 +97,7 @@ const definitions: InteractionDefinition[] = [
   },
 ];
 const byTag = new Map(definitions.map((d) => [d.manifest.tag, d]));
-const engine = createEngine({ interactions: definitions, secret: 'property-test-secret-0123456789' });
+const engine = createEngine({ components: definitions, secret: 'property-test-secret-0123456789' });
 const SAFE_URL = /^(https?|mailto):/i;
 const urlPolicy = (url: string) => SAFE_URL.test(url.replace(/[\t\n\r]/g, '').trim());
 
@@ -285,7 +285,7 @@ function violations(root: ElementNode, view: boolean): string[] {
   };
   const walk = (
     el: ElementNode,
-    parent: InteractionManifest | null,
+    parent: ComponentManifest | null,
     content: 'flow' | 'inline' | 'text',
   ): void => {
     const def = byTag.get(el.tag);

@@ -1,7 +1,7 @@
 import {
   type CompileContext,
+  type ComponentDefinition,
   type ElementNode,
-  type InteractionDefinition,
   MAX_ANSWER_LENGTH,
   type NormalisationProfile,
   type SlotSpec,
@@ -101,7 +101,7 @@ function toView(el: ElementNode, ctx: CompileContext): ElementNode {
   return { ...view, attrs: { ...view.attrs, size: String(size) } };
 }
 
-export const gapDefinition: InteractionDefinition = {
+export const gapDefinition: ComponentDefinition = {
   manifest: gapManifest,
   messages: gapMessages,
   validate,

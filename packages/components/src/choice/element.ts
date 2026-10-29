@@ -1,7 +1,7 @@
 import {
   type Answers,
+  type ComponentManifest,
   FLAG_SELECTED,
-  type InteractionManifest,
   type MessageCatalog,
   type Units,
 } from '@astrolabe/core';
@@ -35,7 +35,7 @@ import { choiceMessages } from './messages.js';
  * Slots: single = the element id (answer: the picked option id); multiple = one flag per option id (`'true'`).
  */
 export class ChoiceElement extends AstlElement {
-  static override manifest: InteractionManifest = choiceManifest;
+  static override manifest: ComponentManifest = choiceManifest;
   static override messages: readonly MessageCatalog[] = choiceMessages;
   static override shadowRootOptions: ShadowRootInit = {
     ...LitElement.shadowRootOptions,

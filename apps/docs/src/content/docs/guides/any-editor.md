@@ -30,10 +30,10 @@ interface EditorAdapter {
   getSource(): string;                         // the whole <astl-doc>
   setSource(source: string): void;
   insert(html: string): void;                  // an instantiated template, at the cursor
-  getElement(id: string): string | null;       // one interaction element as source HTML
+  getElement(id: string): string | null;       // one component element as source HTML
   replaceElement(id: string, html: string): void; // inspector edits, in place
-  getSelection(): { id: string; tag: string } | null; // the interaction at the cursor
-  select(id: string): void;                    // jump to an interaction or page (from the issues list)
+  getSelection(): { id: string; tag: string } | null; // the component at the cursor
+  select(id: string): void;                    // jump to a component or page (from the issues list)
   onChange(listener: () => void): () => void;
   onSelectionChange(listener: (s: { id: string; tag: string } | null) => void): () => void;
 }
@@ -52,14 +52,14 @@ interface EditorAdapter {
 ```ts
 import { createEngine } from '@astrolabe/engine';
 import { createAuthoring, createTextareaAdapter, defineAuthoringElements } from '@astrolabe/editor';
-import { choiceDefinition } from '@astrolabe/interactions/choice/definition';
-import { choiceEditor } from '@astrolabe/interactions/choice/editor';
-import { choiceElement } from '@astrolabe/interactions/choice/element';
-import { gapDefinition } from '@astrolabe/interactions/gap/definition';
-import { gapEditor } from '@astrolabe/interactions/gap/editor';
-import { gapElement } from '@astrolabe/interactions/gap/element';
+import { choiceDefinition } from '@astrolabe/components/choice/definition';
+import { choiceEditor } from '@astrolabe/components/choice/editor';
+import { choiceElement } from '@astrolabe/components/choice/element';
+import { gapDefinition } from '@astrolabe/components/gap/definition';
+import { gapEditor } from '@astrolabe/components/gap/editor';
+import { gapElement } from '@astrolabe/components/gap/element';
 
-const engine = createEngine({ interactions: [gapDefinition, choiceDefinition], secret: 'editor-preview-only-key' });
+const engine = createEngine({ components: [gapDefinition, choiceDefinition], secret: 'editor-preview-only-key' });
 const authoring = createAuthoring({
   engine,
   descriptors: [gapEditor, choiceEditor],
@@ -79,12 +79,12 @@ for (const el of document.querySelectorAll('astl-insert-menu, astl-inspector, as
 | Piece | What it does |
 |---|---|
 | `createAuthoring(options)` | Pure helpers (no DOM): `instantiate(tag, source)` (template with a fresh id: `<idPrefix>-<n>`, the smallest n the source does not use), `inspect(html)` (inspector model), `update(html, change)`, `validate(source)`, `describe(issue)`, `assignIds(source)`, `outline(source)`, `preview(source)`, `t(namespace, key)` |
-| `<astl-insert-menu>` | One button per interaction type (label, icon name, description from its descriptor); a press inserts a fresh instance at the cursor |
-| `<astl-inspector>` | Form for the interaction at the cursor: answers, alternatives, which options are correct, scoring, points. Fields come from the `EditorDescriptor` (or the manifest), controls from the attribute types |
+| `<astl-insert-menu>` | One button per component type (label, icon name, description from its descriptor); a press inserts a fresh instance at the cursor |
+| `<astl-inspector>` | Form for the component at the cursor: answers, alternatives, which options are correct, scoring, points. Fields come from the `EditorDescriptor` (or the manifest), controls from the attribute types |
 | `<astl-issues>` | Live validation in the UI language (300 ms after the last change), errors first; selecting an issue calls `adapter.select(id)` |
 | `<astl-preview>` | Compiles with the engine you gave `createAuthoring` plus a random per-session salt (preview ids never match published views) and plays the result in `<astl-player>` with local grading; an invalid source shows its errors instead |
 | `createTextareaAdapter(textarea)` | Reference adapter: edits the source as text, keeps your formatting, finds elements by id |
-| `scanElements(source)` | Pages and interactions with their offsets in the text, for text-based adapters; tolerant of comments, quoting, case and unclosed tags |
+| `scanElements(source)` | Pages and components with their offsets in the text, for text-based adapters; tolerant of comments, quoting, case and unclosed tags |
 
 Use as many pieces as you like; each element only needs its `authoring` and `adapter` properties. The elements use
 native controls, the `--astl-*` tokens (override them on the elements) and `::part(root)`, `::part(title)`.
@@ -106,21 +106,21 @@ type InspectorChange =
 ### The textarea adapter
 
 `insert(html)` replaces the selection, except where that would break the source: inside a tag it inserts after the
-tag, inside or on an interaction after that interaction (interactions do not nest), outside `<astl-doc>` at the end of
+tag, inside or on a component after that component (components do not nest), outside `<astl-doc>` at the end of
 the last page. The inserted element is selected, so the inspector shows it. `replaceElement` keeps the caret inside
 the element it replaces. Change events fire on `input` and after the adapter's own edits; selection events on
-`select`, `keyup`, `click` and `focus`, only when the interaction at the caret changes.
+`select`, `keyup`, `click` and `focus`, only when the component at the caret changes.
 
 ## Writing an adapter for your editor
 
-1. Map interaction elements to your editor's model. Each manifest tells you how: `display: 'inline'` (a gap) is an
+1. Map component elements to your editor's model. Each manifest tells you how: `display: 'inline'` (a gap) is an
    inline atom; `display: 'block'` (a closed question) is a block whose `content: 'inline'` children (prompt, options)
    are editable rich text; private `content: 'text'` children (accepted alternatives) and private attributes are data
    the inspector edits.
 2. Serialise your document to the content format in `getSource()` and parse it back in `setSource()`.
-3. Implement `getElement` / `replaceElement` for one interaction by id (the inspector uses them).
+3. Implement `getElement` / `replaceElement` for one component by id (the inspector uses them).
 4. Fire `onChange` after every document change and `onSelectionChange` when the cursor enters or leaves an
-   interaction.
+   component.
 
 A complete TipTap integration (about 400 lines with comments, not shipped as a package) is in
 `examples/tiptap-editor` in the repository ([what it shows](/examples/tiptap/)); the textarea version is in

@@ -11,7 +11,7 @@ const GLYPHS = {
 };
 
 /**
- * `<astl-insert-menu>`: one button per interaction type (its name is the label and the description, as shown); a
+ * `<astl-insert-menu>`: one button per component type (its name is the label and the description, as shown); a
  * press inserts a fresh instance at the cursor.
  */
 export class AstlInsertMenu extends AuthoringElement {

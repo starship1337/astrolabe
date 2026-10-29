@@ -28,7 +28,7 @@ astl-preview {
 }
 ```
 
-Interaction elements (`<astl-gap>`, `<astl-choice>`) sit inside the player and inherit its tokens, so one rule on
+Component elements (`<astl-gap>`, `<astl-choice>`) sit inside the player and inherit its tokens, so one rule on
 `astl-player` styles them too.
 
 A rule without a theme selector applies to every theme. To change one theme only, add its attribute (the player
@@ -112,10 +112,10 @@ astl-preview::part(root) {
 }
 ```
 
-Each interaction also declares part names in its manifest (`cssParts`), for example `input` and `verdict` on
-`<astl-gap>`; the [interaction reference](/reference/interactions/) lists them. The player mounts interactions inside
-its own shadow root, so these parts are reachable only where you place an interaction element in a scope of your
-own. Inside `<astl-player>`, style interactions through the tokens.
+Each component also declares part names in its manifest (`cssParts`), for example `input` and `verdict` on
+`<astl-gap>`; the [component reference](/reference/components/) lists them. The player mounts components inside
+its own shadow root, so these parts are reachable only where you place a component element in a scope of your
+own. Inside `<astl-player>`, style components through the tokens.
 
 ## What to avoid
 

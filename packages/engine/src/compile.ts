@@ -5,12 +5,12 @@ import {
   type AnswerKey,
   type Compilation,
   type CompileContext,
+  type ComponentManifest,
   DOC_TAG,
   type ElementNode,
   element,
   FORMAT_VERSION,
   groupMax,
-  type InteractionManifest,
   KEY_FORMAT_VERSION,
   type KeySlot,
   type Metadata,
@@ -23,7 +23,7 @@ import {
   type SlotKind,
   type UrlPolicy,
 } from '@astrolabe/core';
-import type { DocRecord, InteractionRecord } from './analyse.js';
+import type { ComponentRecord, DocRecord } from './analyse.js';
 import { guardView } from './guard.js';
 import { parseHtml, serializeHtml } from './html.js';
 import {
@@ -49,8 +49,8 @@ export interface CompileSetup {
 }
 
 /** Definition bugs fail the compile loudly: they would leak answers or produce ungradeable keys. */
-function definitionError(manifest: InteractionManifest, message: string): Error {
-  return new Error(`Interaction definition ${manifest.tag}: ${message}`);
+function definitionError(manifest: ComponentManifest, message: string): Error {
+  return new Error(`Component definition ${manifest.tag}: ${message}`);
 }
 
 function own(attrs: Readonly<Record<string, string>>, name: string): string | undefined {
@@ -59,7 +59,7 @@ function own(attrs: Readonly<Record<string, string>>, name: string): string | un
 
 export async function compileDocument(doc: DocRecord, setup: CompileSetup): Promise<Compilation> {
   const paths = doc.pages.map((p) => pagePath(p.sourceId));
-  for (const rec of doc.interactions.values()) {
+  for (const rec of doc.components.values()) {
     paths.push(elementPath(rec.sourceId));
     for (const local of rec.localIds) paths.push(elementPath(rec.sourceId, local));
   }
@@ -79,15 +79,15 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
   const idOf = (path: string): string => ids.get(path) as string;
 
   const pageIds = doc.pages.map((p) => idOf(pagePath(p.sourceId)));
-  const contexts = new Map<InteractionRecord, CompileContext>();
-  for (const rec of doc.interactions.values()) {
+  const contexts = new Map<ComponentRecord, CompileContext>();
+  for (const rec of doc.components.values()) {
     contexts.set(rec, compileContext(rec, idOf, digests, setup.profile));
   }
-  const contextOf = (rec: InteractionRecord): CompileContext => contexts.get(rec) as CompileContext;
+  const contextOf = (rec: ComponentRecord): CompileContext => contexts.get(rec) as CompileContext;
 
   const viewNode = (node: Node): Node => {
     if (node.type === 'text') return node;
-    const rec = doc.interactions.get(node);
+    const rec = doc.components.get(node);
     if (rec === undefined) return element(node.tag, node.attrs, node.children.map(viewNode));
     const ctx = contextOf(rec);
     const view = rec.definition.toView(rec.element, ctx);
@@ -114,7 +114,7 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
 
   const slots: Record<string, KeySlot> = {};
   const groups: ScoringGroup[] = [];
-  for (const rec of doc.interactions.values()) {
+  for (const rec of doc.components.values()) {
     const manifest = rec.definition.manifest;
     if (!manifest.graded || manifest.scoring === null) continue;
     const ctx = contextOf(rec);
@@ -160,7 +160,7 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
 }
 
 function compileContext(
-  rec: InteractionRecord,
+  rec: ComponentRecord,
   idOf: (path: string) => string,
   digests: ReadonlyMap<string, Uint8Array>,
   profile: NormalisationProfile,
@@ -247,7 +247,7 @@ function metadataOf(
       maxScore: maxOf(onPage),
     };
   });
-  const records = [...doc.interactions.values()];
+  const records = [...doc.components.values()];
   const extra: [string, number][] = [];
   for (const rec of records) {
     const numbers = rec.definition.metadata?.(rec.element) ?? {};

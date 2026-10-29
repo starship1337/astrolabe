@@ -11,7 +11,7 @@ const found = (source: string) =>
 const GAP = '<astl-gap id="g1" answer="ssak"><astl-alt>ssaki</astl-alt></astl-gap>';
 
 describe('scanElements', () => {
-  it('finds pages and interactions with exact offsets, in document order', () => {
+  it('finds pages and components with exact offsets, in document order', () => {
     const page = `<astl-page id="p1" label="Rozgrzewka"><p>Lis to ${GAP}.</p></astl-page>`;
     const source = `<astl-doc lang="pl">\n  ${page}\n</astl-doc>\n`;
     expect(found(source)).toEqual([
@@ -60,7 +60,7 @@ describe('scanElements', () => {
     ]);
   });
 
-  it('reports custom elements inside an interaction as part of it, not as interactions', () => {
+  it('reports custom elements inside a component as part of it, not as components', () => {
     const choice =
       '<astl-choice id="q1"><astl-prompt>Q?</astl-prompt><astl-option id="a" correct>A</astl-option><astl-option id="b">B <astl-gap id="nested" answer="n"></astl-gap></astl-option></astl-choice>';
     expect(found(`<astl-doc lang="en">${choice}</astl-doc>`)).toEqual([
@@ -78,7 +78,7 @@ describe('scanElements', () => {
     ]);
   });
 
-  it('finds the same interactions as the HTML parser for generated documents', () => {
+  it('finds the same components as the HTML parser for generated documents', () => {
     const word = fc.constantFrom('Lis', 'to', 'ssak', 'a < b', 'x &amp; y', 'żółw', '"cudzysłów"');
     const gap = fc
       .tuple(

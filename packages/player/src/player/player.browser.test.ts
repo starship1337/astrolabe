@@ -21,8 +21,8 @@ import { tokens } from '@astrolabe/tokens';
 import axe from 'axe-core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { choiceElement } from '../../../interactions/src/choice/element.js';
-import { gapElement } from '../../../interactions/src/gap/element.js';
+import { choiceElement } from '../../../components/src/choice/element.js';
+import { gapElement } from '../../../components/src/gap/element.js';
 
 // Opaque ids: `k` + 16 lowercase base32 characters.
 const id = (name: string) => `k${name.padEnd(16, 'a')}`;
@@ -52,7 +52,7 @@ const VIEW =
   `<astl-option id="${MC}">Kret</astl-option></astl-choice>` +
   `</astl-page></astl-doc>`;
 
-/** A tiny stand-in for server grading: all-correct groups, one per interaction. */
+/** A tiny stand-in for server grading: all-correct groups, one per component. */
 function grade(answers: Answers): GradeResult {
   const groups: GroupResult[] = [];
   const slots: Record<string, SlotVerdict> = {};

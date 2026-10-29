@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isAnswers, MAX_ANSWER_COUNT } from './answers.js';
 import { directionOf, isOpaqueId, isSourceId, LANGUAGE_TAG_PATTERN } from './format.js';
-import { allAttributes, type InteractionManifest } from './manifest.js';
+import { allAttributes, type ComponentManifest } from './manifest.js';
 import { isAttemptPolicy, PRACTICE_POLICY, TEST_POLICY } from './policy.js';
 import { groupMax } from './scoring.js';
 import { isSnapshot } from './snapshot.js';
@@ -80,12 +80,12 @@ describe('manifest helpers', () => {
       cssParts: [],
       attributes: [{ name: 'size', type: 'integer', visibility: 'public' }],
     } as const;
-    const graded: InteractionManifest = {
+    const graded: ComponentManifest = {
       ...base,
       graded: true,
       scoring: { default: 'all', modes: { all: 'all-correct' } },
     };
-    const ungraded: InteractionManifest = { ...base, graded: false, scoring: null };
+    const ungraded: ComponentManifest = { ...base, graded: false, scoring: null };
     expect(allAttributes(graded).map((a) => a.name)).toEqual(['id', 'v', 'scoring', 'points', 'size']);
     expect(allAttributes(ungraded).map((a) => a.name)).toEqual(['id', 'v', 'size']);
   });

@@ -15,7 +15,7 @@ import {
   type SubmitResponse,
   type Translate,
 } from '@astrolabe/core';
-import type { InteractionModel } from '../../testing/models.js';
+import type { ComponentModel } from '../../testing/models.js';
 import type { PlayerElement } from './player.js';
 
 /** The border style of each verdict: verdicts are never told by colour alone. */
@@ -104,9 +104,9 @@ function verdictShown(
   };
 }
 
-export function readShown(element: PlayerElement, interaction: InteractionModel): Shown {
+export function readShown(element: PlayerElement, component: ComponentModel): Shown {
   const root = element.shadowRoot as ShadowRoot;
-  if (interaction.kind === 'gap') {
+  if (component.kind === 'gap') {
     // Editable an <input>, locked a <textarea readonly> (it wraps, so a long answer shows in full): part "input".
     const input = root.querySelector('[part~="input"]') as HTMLInputElement | HTMLTextAreaElement;
     const solution = root.querySelector('[part~="solution"]');
@@ -162,33 +162,33 @@ function verdictExpected(verdict: GroupVerdict | null | undefined, t: Translate)
 
 /** What an element shows for a state, as the player pushes it (answers, feedback, solution, disabled). */
 export function expectedShown(
-  interaction: InteractionModel,
+  component: ComponentModel,
   state: ElementState,
   t: Translate,
   /** Rendered option order (choices); defaults to the view order. */
-  order: readonly string[] = interaction.options,
+  order: readonly string[] = component.options,
 ): Shown {
   const { answers, feedback, solution } = state;
-  if (interaction.kind === 'gap') {
-    const verdict = feedback?.slots[interaction.id] ?? feedback?.group ?? null;
+  if (component.kind === 'gap') {
+    const verdict = feedback?.slots[component.id] ?? feedback?.group ?? null;
     // A solution corrects wrong and empty answers only: none next to a correct one.
-    const answer = verdict === 'correct' ? undefined : solution?.[interaction.id];
+    const answer = verdict === 'correct' ? undefined : solution?.[component.id];
     return {
       kind: 'gap',
-      value: answers[interaction.id] ?? '',
+      value: answers[component.id] ?? '',
       locked: state.disabled,
       verdict: verdictExpected(verdict, t),
       ariaInvalid: verdict === 'incorrect' ? 'true' : null,
       solution: answer === undefined ? null : { text: answer, label: t('ui.solution', { answer }) },
     };
   }
-  const multiple = interaction.kind === 'multiple';
+  const multiple = component.kind === 'multiple';
   return {
     kind: 'choice',
     group: verdictExpected(feedback?.group, t),
     options: order.map((id) => {
-      const slot = multiple ? id : interaction.id;
-      const checked = multiple ? answers[id] === FLAG_SELECTED : answers[interaction.id] === id;
+      const slot = multiple ? id : component.id;
+      const checked = multiple ? answers[id] === FLAG_SELECTED : answers[component.id] === id;
       const correct =
         solution !== null && (multiple ? solution[id] === FLAG_SELECTED : solution[slot] === id);
       // One indicator per option: a correct pick shows its "correct" verdict, not also the solution mark.
@@ -205,13 +205,13 @@ export function expectedShown(
 }
 
 /** The feedback the player pushes to one element for a result. */
-export function feedbackOf(interaction: InteractionModel, result: GradeResult): ElementFeedback {
+export function feedbackOf(component: ComponentModel, result: GradeResult): ElementFeedback {
   const slots: Record<string, 'correct' | 'incorrect'> = {};
-  for (const id of interaction.slots) {
+  for (const id of component.slots) {
     const verdict = result.slots[id];
     if (verdict !== undefined) slots[id] = verdict;
   }
-  return { slots, group: result.groups.find((g) => g.id === interaction.id)?.verdict ?? null };
+  return { slots, group: result.groups.find((g) => g.id === component.id)?.verdict ?? null };
 }
 
 export interface SummaryShown {

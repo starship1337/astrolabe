@@ -4,10 +4,10 @@
  */
 import type { Answers } from './answers.js';
 import type { AnswerKey, Compilation } from './compiled.js';
-import type { InteractionDefinition } from './definition.js';
+import type { ComponentDefinition } from './definition.js';
 import type { MessageCatalog } from './i18n/types.js';
 import type { Issue } from './issues.js';
-import type { InteractionManifest } from './manifest.js';
+import type { ComponentManifest } from './manifest.js';
 import type { GradeResult, Solution } from './result.js';
 import type { NormalisationProfile, SlotKind } from './slots.js';
 
@@ -18,7 +18,7 @@ export type UrlPolicy = (
 ) => boolean;
 
 export interface EngineOptions {
-  readonly interactions: readonly InteractionDefinition[];
+  readonly components: readonly ComponentDefinition[];
   /** Added to the built-in slot kinds (`text`, `number`, `choice`, `flag`). Same kind twice = error. */
   readonly slotKinds?: readonly SlotKind[];
   /** HMAC secret for opaque ids and permutations, at least 16 bytes. Keep it stable: it decides every view. */
@@ -51,8 +51,8 @@ export type CompileResult =
   | { readonly ok: false; readonly issues: readonly Issue[] };
 
 export interface Engine {
-  /** Manifests of the registered interactions, in registration order. */
-  readonly manifests: readonly InteractionManifest[];
+  /** Manifests of the registered components, in registration order. */
+  readonly manifests: readonly ComponentManifest[];
   validate(source: string): ValidationReport;
   compile(source: string, options?: CompileOptions): Promise<CompileResult>;
   /** Pure and synchronous: safe to call per request. Malformed answers count as unanswered. */

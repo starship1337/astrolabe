@@ -40,7 +40,7 @@ export interface ElementRange {
   readonly children: readonly ElementRange[];
 }
 
-/** A page or an interaction found by `scanElements`. Offsets index into the scanned string. */
+/** A page or a component found by `scanElements`. Offsets index into the scanned string. */
 export interface ScannedElement {
   readonly tag: string;
   /** The `id` attribute (entities decoded), or null when absent. */
@@ -285,7 +285,7 @@ export interface ScannedElementRange extends ScannedElement {
   readonly range: ElementRange;
 }
 
-/** Pages and interactions with their ranges (internal form of `scanElements`). */
+/** Pages and components with their ranges (internal form of `scanElements`). */
 export function scanRanges(source: string): ScannedElementRange[] {
   const out: ScannedElementRange[] = [];
   const walk = (ranges: readonly ElementRange[]) => {
@@ -294,7 +294,7 @@ export function scanRanges(source: string): ScannedElementRange[] {
       if (name === PAGE_TAG || (isCustom(name) && name !== DOC_TAG)) {
         const id = attributeValue(range.startTag, 'id');
         out.push({ tag: name, id, start: range.start, end: range.end, range });
-        // Interactions do not nest: custom elements inside one are its children (options, alternatives).
+        // Components do not nest: custom elements inside one are its children (options, alternatives).
         if (name !== PAGE_TAG) continue;
       }
       walk(range.children);
@@ -305,16 +305,16 @@ export function scanRanges(source: string): ScannedElementRange[] {
 }
 
 /**
- * Pages (`astl-page`) and interactions in document order, with offsets into `source`, for text-based adapters. An
- * interaction is any custom element outside another interaction (so a misspelt tag is found too); custom elements
- * inside an interaction are its children. Tolerant of messy input: comments, quoted `>` in attributes, any case,
+ * Pages (`astl-page`) and components in document order, with offsets into `source`, for text-based adapters. An
+ * component is any custom element outside another component (so a misspelt tag is found too); custom elements
+ * inside a component are its children. Tolerant of messy input: comments, quoted `>` in attributes, any case,
  * unclosed or self-closed elements.
  */
 export function scanElements(source: string): ScannedElement[] {
   return scanRanges(source).map(({ tag, id, start, end }) => ({ tag, id, start, end }));
 }
 
-/** Every `id` attribute value in the source (pages, interactions and local child ids). */
+/** Every `id` attribute value in the source (pages, components and local child ids). */
 export function usedIds(source: string): Set<string> {
   const ids = new Set<string>();
   for (const tag of tokenize(source)) {

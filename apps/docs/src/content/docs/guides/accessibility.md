@@ -1,10 +1,10 @@
 ---
 title: Accessibility
-description: What the player and the built-in interactions guarantee (WCAG 2.2 AA), and how to keep it in your own interactions.
+description: What the player and the built-in components guarantee (WCAG 2.2 AA), and how to keep it in your own components.
 ---
 
 Astrolabe targets WCAG 2.2 AA in every part a student or an author touches. This page lists what you get without doing
-anything, and what to keep when you write your own interaction or theme.
+anything, and what to keep when you write your own component or theme.
 
 ## What the player guarantees
 
@@ -51,9 +51,9 @@ How it is checked: the component tests render every dataset in every state, them
 locale and width (320, 768, 1280) and run axe (0 serious or critical violations), target size, focus and overflow
 checks; the end-to-end tests drive the examples with the keyboard and run axe on every page of this site.
 
-## In your own interactions
+## In your own components
 
-The player gives every element a context and a set of helpers. Use them and your interaction inherits the guarantees
+The player gives every element a context and a set of helpers. Use them and your component inherits the guarantees
 above.
 
 - **Native controls first.** An `<input>`, a `<select>`, radio buttons in a `<fieldset>` give keyboard behaviour,
@@ -72,11 +72,11 @@ above.
 - **Logical CSS and tokens only.** `margin-inline-start`, not `margin-left`, so right-to-left content works; colours
   from tokens, so themes and forced colours work.
 - **Describe the pattern.** Fill `a11y` in the manifest with the ARIA pattern and the keys that operate it; the
-  generated reference shows them to everyone who uses your interaction.
+  generated reference shows them to everyone who uses your component.
 - **Test it like the built-ins.** Add fixtures in several languages (one right to left), render them in every state
   and theme, and run axe, a keyboard walk-through and a 320-pixel overflow check.
 
-The [custom interaction guide](/guides/custom-interaction/) has a complete element that follows these rules.
+The [custom component guide](/guides/custom-component/) has a complete element that follows these rules.
 
 ## In your page and theme
 

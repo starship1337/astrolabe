@@ -1,8 +1,8 @@
 // Writes the generated reference pages into src/content/docs/reference/generated/ (gitignored), before every
 // `astro dev` and `astro build`:
-//   - one page per interaction in packages/interactions/src/<type>/ (manifest, catalogs, editor descriptor, a live
-//     example from a fixture), found by folder, so a new interaction gets its page without editing the docs;
-//   - every engine and interaction issue code with severity, params and each locale's message;
+//   - one page per component in packages/components/src/<type>/ (manifest, catalogs, editor descriptor, a live
+//     example from a fixture), found by folder, so a new component gets its page without editing the docs;
+//   - every engine and component issue code with severity, params and each locale's message;
 //   - every design token per theme, with swatches and the contrast ratios the themes guarantee.
 // The packages are loaded from their TypeScript sources ("@astrolabe/source" condition) through Vite's module runner.
 // Severities are not data in the manifests, so they are read from the code that reports each issue.
@@ -14,7 +14,7 @@ import { defaultServerConditions, runnerImport } from 'vite';
 
 const docsRoot = fileURLToPath(new URL('..', import.meta.url));
 const repoRoot = join(docsRoot, '../..');
-const interactionsSrc = join(repoRoot, 'packages/interactions/src');
+const componentsSrc = join(repoRoot, 'packages/components/src');
 const engineSrc = join(repoRoot, 'packages/engine/src');
 const outDir = join(docsRoot, 'src/content/docs/reference/generated');
 const componentsDir = join(docsRoot, 'src/components');
@@ -157,7 +157,7 @@ const tsFiles = (dir) =>
 
 /**
  * Severities per issue code, from the calls that report them: `context.report('CODE', params, { severity })` in an
- * interaction folder (default `error`, as ValidateContext documents), or calls with `EngineIssue.CODE` in the engine
+ * component folder (default `error`, as ValidateContext documents), or calls with `EngineIssue.CODE` in the engine
  * (`warning` when the call passes the literal 'warning').
  */
 function reportedSeverities(files, kind) {
@@ -168,7 +168,7 @@ function reportedSeverities(files, kind) {
     walk(file, (node) => {
       if (!ts.isCallExpression(node)) return;
       const [first, , third] = node.arguments;
-      if (kind === 'interaction') {
+      if (kind === 'component') {
         const callee = node.expression;
         if (!ts.isPropertyAccessExpression(callee) || callee.name.text !== 'report') return;
         if (first === undefined || !ts.isStringLiteralLike(first)) return;
@@ -212,26 +212,22 @@ const core = await load('@astrolabe/core');
 const { engineMessages } = await load('@astrolabe/engine');
 const tokensModule = await load('@astrolabe/tokens');
 
-const types = readdirSync(interactionsSrc)
-  .filter((name) => existsSync(join(interactionsSrc, name, 'manifest.ts')))
+const types = readdirSync(componentsSrc)
+  .filter((name) => existsSync(join(componentsSrc, name, 'manifest.ts')))
   .sort();
 
-const interactions = [];
+const components = [];
 for (const type of types) {
-  const dir = join(interactionsSrc, type);
-  const manifest = pick(
-    await load(`@astrolabe/interactions/${type}/manifest`),
-    isManifest,
-    `${type} manifest`,
-  );
+  const dir = join(componentsSrc, type);
+  const manifest = pick(await load(`@astrolabe/components/${type}/manifest`), isManifest, `${type} manifest`);
   const catalogs = pick(
-    await load(`@astrolabe/interactions/${type}/messages`),
+    await load(`@astrolabe/components/${type}/messages`),
     isCatalogList,
     `${type} messages`,
   );
   const editor = existsSync(join(dir, 'editor.ts'))
     ? pick(
-        await load(`@astrolabe/interactions/${type}/editor`),
+        await load(`@astrolabe/components/${type}/editor`),
         isEditorDescriptor,
         `${type} editor descriptor`,
       )
@@ -245,8 +241,8 @@ for (const type of types) {
     : [];
   // The first valid English fixture, else the first valid one: the live example of the page.
   const fixture = fixtures.find((f) => /<astl-doc[^>]*\slang="en"/.test(f.source)) ?? fixtures[0] ?? null;
-  const severities = reportedSeverities(tsFiles(dir), 'interaction');
-  interactions.push({
+  const severities = reportedSeverities(tsFiles(dir), 'component');
+  components.push({
     type,
     dir,
     manifest,
@@ -299,7 +295,7 @@ function issueRows(codesList, messages, severity, mdx) {
   };
 }
 
-// Interaction pages.
+// Component pages.
 
 function attributeRows(item) {
   const { manifest, editor, catalogs, comments } = item;
@@ -326,9 +322,9 @@ function attributeRows(item) {
     const fallback =
       spec.name === 'scoring' && manifest.scoring !== null ? manifest.scoring.default : spec.default;
     const origin = common.has(spec.name)
-      ? 'all interactions'
+      ? 'all components'
       : scoring.has(spec.name)
-        ? 'graded interactions'
+        ? 'graded components'
         : '';
     const meaning = [
       comments.attributes.get(spec.name) ?? commonComments.attributes.get(spec.name) ?? '',
@@ -390,28 +386,28 @@ const RULES = {
   proportional: 'proportional: points times the share of correct slots',
 };
 
-function interactionPage(item, slugOf) {
+function componentPage(item, slugOf) {
   const { type, manifest, catalogs, editor, fixture, severities, comments } = item;
   const messages = byLocale(catalogs, manifest.messages);
   const en = messages.get('en') ?? {};
-  const pagePath = join(outDir, 'interactions', `${manifest.tag}.mdx`);
+  const pagePath = join(outDir, 'components', `${manifest.tag}.mdx`);
   const live = relative(dirname(pagePath), join(componentsDir, 'LivePlayer.astro')).split('\\').join('/');
   const summary = comments.manifest ?? (editor ? en[editor.description] : '') ?? '';
   const out = [
     frontmatter(
       {
         title: `<${manifest.tag}>`,
-        description: summary || `Reference of the ${manifest.tag} interaction.`,
+        description: summary || `Reference of the ${manifest.tag} component.`,
         slug: slugOf(manifest.tag),
         sidebar: { label: manifest.tag },
       },
-      `packages/interactions/src/${type}/`,
+      `packages/components/src/${type}/`,
     ),
     `import LivePlayer from '${live}';`,
     '',
     escapeText(summary, true),
     '',
-    `Generated from \`packages/interactions/src/${type}/\`: the manifest, the message catalogs, the editor descriptor and the fixtures.`,
+    `Generated from \`packages/components/src/${type}/\`: the manifest, the message catalogs, the editor descriptor and the fixtures.`,
     '',
     table(
       ['Property', 'Value'],
@@ -457,7 +453,7 @@ function interactionPage(item, slugOf) {
     );
   }
   out.push('', `Slot kinds it produces: ${codes(manifest.slotKinds)}.`, '', '## Issue codes', '');
-  if (manifest.issues.length === 0) out.push('This interaction reports no issues of its own.');
+  if (manifest.issues.length === 0) out.push('This component reports no issues of its own.');
   else {
     const { head, rows } = issueRows(
       manifest.issues,
@@ -568,8 +564,8 @@ function interactionPage(item, slugOf) {
   write(pagePath, out.join('\n'));
 }
 
-function interactionsIndex(slugOf) {
-  const rows = interactions.map(({ manifest, editor, catalogs, comments }) => {
+function componentsIndex(slugOf) {
+  const rows = components.map(({ manifest, editor, catalogs, comments }) => {
     const en = byLocale(catalogs, manifest.messages).get('en') ?? {};
     return [
       `[${tagOf(manifest.tag)}](/${slugOf(manifest.tag)}/)`,
@@ -581,23 +577,23 @@ function interactionsIndex(slugOf) {
     ];
   });
   write(
-    join(outDir, 'interactions', 'index.mdx'),
+    join(outDir, 'components', 'index.mdx'),
     [
       frontmatter(
         {
-          title: 'Interactions',
+          title: 'Components',
           description:
-            'Every built-in interaction: attributes, children, scoring, issue codes, accessibility and parts.',
-          slug: 'reference/interactions',
+            'Every built-in component: attributes, children, scoring, issue codes, accessibility and parts.',
+          slug: 'reference/components',
           sidebar: { label: 'Overview', order: 0 },
         },
-        'packages/interactions/src/*/',
+        'packages/components/src/*/',
       ),
-      'One page per interaction folder in `packages/interactions/src/`, generated from its manifest, message catalogs, editor descriptor and fixtures. A new interaction gets its page on the next build.',
+      'One page per component folder in `packages/components/src/`, generated from its manifest, message catalogs, editor descriptor and fixtures. A new component gets its page on the next build.',
       '',
       table(['Element', 'Display', 'Graded', 'Slot kinds', 'Scoring modes', 'What the student does'], rows),
       '',
-      'To add one: [Write your own interaction](/guides/custom-interaction/).',
+      'To add one: [Write your own component](/guides/custom-component/).',
     ].join('\n'),
   );
 }
@@ -618,10 +614,10 @@ function issueCodesPage() {
       {
         title: 'Issue codes',
         description:
-          'Every validation issue of the engine and the built-in interactions: severity, params and messages.',
+          'Every validation issue of the engine and the built-in components: severity, params and messages.',
         slug: 'reference/issue-codes',
       },
-      'the engine and interaction message catalogs and the code that reports each issue',
+      'the engine and component message catalogs and the code that reports each issue',
     ),
     'Validation reports issues as codes with params, never as sentences: `engine.describe(issue, locale)` renders them with these catalogs (ICU MessageFormat 1). An issue is `{ code, severity, namespace, params, at }`; `at` locates it (`page`, `element`, `tag` and a readable `path`). Errors block compiling; warnings do not.',
     '',
@@ -629,11 +625,11 @@ function issueCodesPage() {
     '',
     `## Document issues (\`${core.ENGINE_NAMESPACE}\`)`,
     '',
-    'Reported by the engine for every document, whatever interactions it uses. Limits (`SOURCE_TOO_LARGE`, `SOURCE_TOO_COMPLEX`, `SOURCE_TOO_DEEP`) stop validation before anything else is checked.',
+    'Reported by the engine for every document, whatever components it uses. Limits (`SOURCE_TOO_LARGE`, `SOURCE_TOO_COMPLEX`, `SOURCE_TOO_DEEP`) stop validation before anything else is checked.',
     '',
     table(head, rows),
   ];
-  for (const item of interactions) {
+  for (const item of components) {
     const { manifest, catalogs, severities } = item;
     out.push('', `## ${tagOf(manifest.tag)} issues (\`${manifest.messages}\`)`, '');
     if (manifest.issues.length === 0) {
@@ -643,7 +639,7 @@ function issueCodesPage() {
     const messages = byLocale(catalogs, manifest.messages);
     const t = issueRows(manifest.issues, messages, (i) => severityOf(severities, i, manifest.tag), false);
     out.push(
-      `More about the element: [${tagOf(manifest.tag)}](/reference/interactions/${manifest.tag}/).`,
+      `More about the element: [${tagOf(manifest.tag)}](/reference/components/${manifest.tag}/).`,
       '',
       table(t.head, t.rows),
     );
@@ -754,11 +750,11 @@ function tokensPage() {
 }
 
 rmSync(outDir, { recursive: true, force: true });
-const slugOf = (tag) => `reference/interactions/${tag}`;
-for (const item of interactions) interactionPage(item, slugOf);
-interactionsIndex(slugOf);
+const slugOf = (tag) => `reference/components/${tag}`;
+for (const item of components) componentPage(item, slugOf);
+componentsIndex(slugOf);
 issueCodesPage();
 tokensPage();
 console.log(
-  `generate-reference: ${interactions.length} interactions (${interactions.map((i) => i.manifest.tag).join(', ')}), issue codes, tokens -> ${relative(repoRoot, outDir)}`,
+  `generate-reference: ${components.length} components (${components.map((i) => i.manifest.tag).join(', ')}), issue codes, tokens -> ${relative(repoRoot, outDir)}`,
 );

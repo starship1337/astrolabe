@@ -5,15 +5,15 @@
 import { type ElementNode, type Engine, isElement, type Node, PAGE_TAG, textContent } from '@astrolabe/core';
 import { parseHtml } from '@astrolabe/engine';
 import { describe, expect, it } from 'vitest';
-import { choiceEditor } from '../../interactions/src/choice/editor.js';
-import { gapEditor } from '../../interactions/src/gap/editor.js';
+import { choiceEditor } from '../../components/src/choice/editor.js';
+import { gapEditor } from '../../components/src/gap/editor.js';
 import {
   CONFORMANCE_SALT,
   conformanceEngine,
   type Fixture,
   fixtures,
   resolveCase,
-} from '../../interactions/src/testing/fixtures.js';
+} from '../../components/src/testing/fixtures.js';
 import { createAuthoring } from './authoring.js';
 import type { InspectorChange } from './edit.js';
 import type { InspectorFieldModel } from './inspect.js';
@@ -27,16 +27,16 @@ const pl = createAuthoring({ engine: pinned, descriptors, locale: 'pl' });
 const en = createAuthoring({ engine: pinned, descriptors, locale: 'en' });
 const registered = new Set(engine.manifests.map((m) => m.tag));
 
-function parsedInteractions(nodes: readonly Node[], out: ElementNode[] = []): ElementNode[] {
+function parsedComponents(nodes: readonly Node[], out: ElementNode[] = []): ElementNode[] {
   for (const node of nodes) {
     if (!isElement(node)) continue;
     if (registered.has(node.tag)) out.push(node);
-    else parsedInteractions(node.children, out);
+    else parsedComponents(node.children, out);
   }
   return out;
 }
 
-const interactionsOf = (fixture: Fixture) =>
+const componentsOf = (fixture: Fixture) =>
   scanElements(fixture.source).filter((e) => registered.has(e.tag) && e.id !== null);
 
 /** The parsed tree with sorted attributes: equal for sources that mean the same. */
@@ -79,11 +79,11 @@ it('covers every fixture', () => {
 describe.each(fixtures)('$id', (fixture) => {
   const source = fixture.source;
 
-  it('scans the interactions the HTML parser sees, in order', () => {
+  it('scans the components the HTML parser sees, in order', () => {
     const scanned = scanElements(source)
       .filter((e) => registered.has(e.tag))
       .map((e) => `${e.tag}#${e.id}`);
-    expect(scanned).toEqual(parsedInteractions(parseHtml(source)).map((e) => `${e.tag}#${e.attrs.id}`));
+    expect(scanned).toEqual(parsedComponents(parseHtml(source)).map((e) => `${e.tag}#${e.attrs.id}`));
   });
 
   it('instantiates every template with an id the source does not use', () => {
@@ -104,9 +104,9 @@ describe.each(fixtures)('$id', (fixture) => {
     }
   });
 
-  it('inspects every interaction with the values written in the source', () => {
-    const parsed = parsedInteractions(parseHtml(source));
-    for (const [i, scanned] of interactionsOf(fixture).entries()) {
+  it('inspects every component with the values written in the source', () => {
+    const parsed = parsedComponents(parseHtml(source));
+    for (const [i, scanned] of componentsOf(fixture).entries()) {
       const html = source.slice(scanned.start, scanned.end);
       const el = parsed[i] as ElementNode;
       const model = pl.inspect(html);
@@ -133,8 +133,8 @@ describe.each(fixtures)('$id', (fixture) => {
   });
 
   it('writes nothing when a field is set to what it shows', () => {
-    const parsed = parsedInteractions(parseHtml(source));
-    for (const [i, scanned] of interactionsOf(fixture).entries()) {
+    const parsed = parsedComponents(parseHtml(source));
+    for (const [i, scanned] of componentsOf(fixture).entries()) {
       const html = source.slice(scanned.start, scanned.end);
       for (const field of pl.inspect(html)?.fields ?? []) {
         for (const change of sameChange(field, parsed[i] as ElementNode)) {
@@ -145,7 +145,7 @@ describe.each(fixtures)('$id', (fixture) => {
   });
 
   it('round-trips edits: the change shows in the inspector, undoing it restores the element', () => {
-    for (const scanned of interactionsOf(fixture)) {
+    for (const scanned of componentsOf(fixture)) {
       const html = source.slice(scanned.start, scanned.end);
       const model = pl.inspect(html);
       for (const field of model?.fields ?? []) {
@@ -229,13 +229,13 @@ describe.each(fixtures)('$id', (fixture) => {
     expect(filled.replace(/ id="(page|gap|choice)-\d+"/g, '')).toBe(stripped);
   });
 
-  it('outlines pages and interactions with the issue totals of validation', () => {
+  it('outlines pages and components with the issue totals of validation', () => {
     const outline = pl.outline(source);
     const report = engine.validate(source);
     expect(outline.errors).toBe(report.issues.filter((i) => i.severity === 'error').length);
     expect(outline.warnings).toBe(report.issues.filter((i) => i.severity === 'warning').length);
-    expect(outline.pages.flatMap((p) => p.interactions.map((i) => i.id))).toEqual(
-      parsedInteractions(parseHtml(source)).map((e) => e.attrs.id ?? null),
+    expect(outline.pages.flatMap((p) => p.components.map((i) => i.id))).toEqual(
+      parsedComponents(parseHtml(source)).map((e) => e.attrs.id ?? null),
     );
     if (fixture.metadata !== null) {
       expect(outline.pages.map((p) => p.label)).toEqual(fixture.metadata.pages.map((p) => p.label));

@@ -1,5 +1,5 @@
 /**
- * The document tree the engine and interaction definitions work on. Produced by the engine's HTML parser
+ * The document tree the engine and component definitions work on. Produced by the engine's HTML parser
  * (sources) and serialised back to HTML (views). Plain data: no DOM, no parent pointers.
  */
 

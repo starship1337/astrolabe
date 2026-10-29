@@ -1,12 +1,12 @@
-// The conformance fixtures (packages/interactions/src/<type>/fixtures/<type>-<variant>/), read with node:fs: the
-// Vite-based helpers in packages/interactions/src/testing/ do not run under Playwright or plain Node. Same layout and
+// The conformance fixtures (packages/components/src/<type>/fixtures/<type>-<case>/), read with node:fs: the
+// Vite-based helpers in packages/components/src/testing/ do not run under Playwright or plain Node. Same layout and
 // rule: names containing `-invalid-` are issue-only fixtures without goldens or grading cases.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
-const base = join(repoRoot, 'packages/interactions/src');
+const base = join(repoRoot, 'packages/components/src');
 
 /**
  * @typedef {{ name: string, page?: string, answers: Record<string, unknown>,

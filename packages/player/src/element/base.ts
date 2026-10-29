@@ -1,6 +1,6 @@
 /**
- * Base classes for interaction elements. They implement the parts of PlayerElementApi every element shares, so an
- * interaction author writes rendering and answer mapping only. Elements also work outside a player: until
+ * Base classes for component elements. They implement the parts of PlayerElementApi every element shares, so an
+ * component author writes rendering and answer mapping only. Elements also work outside a player: until
  * `attach()` is called they use an English context built from their own catalogs.
  */
 import {
@@ -8,13 +8,13 @@ import {
   type AttributeSpec,
   allAttributes,
   type ChangeDetail,
+  type ComponentManifest,
   createI18n,
   type Direction,
   directionOf,
   type ElementContext,
   type ElementFeedback,
   type GroupVerdict,
-  type InteractionManifest,
   type MessageCatalog,
   type MessageParams,
   type PlayerElementApi,
@@ -73,7 +73,7 @@ export function seededShuffle<T>(items: readonly T[], seed: string): T[] {
 
 export abstract class AstlElement extends LitElement implements PlayerElementApi {
   /** The element type's manifest: drives the typed attribute getters and the default message namespace. */
-  static manifest: InteractionManifest | null = null;
+  static manifest: ComponentManifest | null = null;
   /** Catalogs of the manifest's namespace, used until a player attaches its own context. */
   static messages: readonly MessageCatalog[] = [];
 

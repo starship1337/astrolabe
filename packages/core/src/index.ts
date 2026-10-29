@@ -19,7 +19,7 @@ export {
   REMOVED_WITH_CONTENT,
   TAG_ATTRIBUTES,
 } from './content.js';
-export type { CompileContext, InteractionDefinition, SlotSpec, ValidateContext } from './definition.js';
+export type { CompileContext, ComponentDefinition, SlotSpec, ValidateContext } from './definition.js';
 export type {
   CompileOptions,
   CompileResult,
@@ -65,7 +65,7 @@ export type {
   AttributeSpec,
   AttributeType,
   ChildSpec,
-  InteractionManifest,
+  ComponentManifest,
   ScoringSpec,
   Visibility,
 } from './manifest.js';

@@ -7,14 +7,14 @@ import {
   CONTENT_ATTRIBUTES,
   type CompileOptions,
   type CompileResult,
+  type ComponentDefinition,
+  type ComponentManifest,
   createI18n,
   DEFAULT_PROFILE,
   DOC_TAG,
   ELEMENT_TAG_PATTERN,
   type Engine,
   type EngineOptions,
-  type InteractionDefinition,
-  type InteractionManifest,
   isSafeUrl,
   type NormalisationProfile,
   PAGE_TAG,
@@ -31,10 +31,10 @@ import { BUILT_IN_SLOT_KINDS, isProfile } from './slot-kinds.js';
 const MIN_SECRET_BYTES = 16;
 const NAME_PATTERN = /^[a-z][a-z0-9-]*$/;
 
-function checkManifest(manifest: InteractionManifest, slotKinds: ReadonlyMap<string, SlotKind>): void {
+function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<string, SlotKind>): void {
   const tag = manifest.tag;
   const bad = (why: string): never => {
-    throw new TypeError(`Interaction manifest ${tag}: ${why}`);
+    throw new TypeError(`Component manifest ${tag}: ${why}`);
   };
   if (!ELEMENT_TAG_PATTERN.test(tag) || tag === DOC_TAG || tag === PAGE_TAG) {
     bad('tag must be a lowercase custom element name');
@@ -111,10 +111,10 @@ export function createEngine(options: EngineOptions): Engine {
     if (slotKinds.has(kind.kind)) throw new TypeError(`Slot kind "${kind.kind}" is registered twice`);
     slotKinds.set(kind.kind, kind);
   }
-  const definitions = new Map<string, InteractionDefinition>();
-  for (const definition of options.interactions) {
+  const definitions = new Map<string, ComponentDefinition>();
+  for (const definition of options.components) {
     const tag = definition.manifest.tag;
-    if (definitions.has(tag)) throw new TypeError(`Interaction ${tag} is registered twice`);
+    if (definitions.has(tag)) throw new TypeError(`Component ${tag} is registered twice`);
     checkManifest(definition.manifest, slotKinds);
     definitions.set(tag, definition);
   }
@@ -122,7 +122,7 @@ export function createEngine(options: EngineOptions): Engine {
     for (const child of definition.manifest.children) {
       if (definitions.has(child.tag)) {
         throw new TypeError(
-          `Interaction manifest ${definition.manifest.tag}: child ${child.tag} is an interaction`,
+          `Component manifest ${definition.manifest.tag}: child ${child.tag} is a component`,
         );
       }
     }

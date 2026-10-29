@@ -23,7 +23,7 @@ const PARAMS: Record<string, string[]> = {
   DOC_LANG_INVALID: ['lang'],
   DOC_EMPTY: [],
   DOC_MIXED_PAGES: [],
-  NO_INTERACTIONS: [],
+  NO_COMPONENTS: [],
   PAGE_EMPTY: ['page'],
   PAGE_NESTED: ['page'],
   ID_MISSING: ['tag'],
@@ -37,7 +37,7 @@ const PARAMS: Record<string, string[]> = {
   CHILD_UNEXPECTED: ['child', 'tag'],
   CHILD_COUNT: ['child', 'count', 'max', 'min', 'tag'],
   PLACEMENT_INVALID: ['tag'],
-  INTERACTION_NESTED: ['parent', 'tag'],
+  COMPONENT_NESTED: ['parent', 'tag'],
   URL_BLOCKED: ['url'],
   SCORING_MODE_INVALID: ['mode', 'modes', 'tag'],
   POINTS_INVALID: ['value'],
@@ -81,7 +81,7 @@ describe('engine messages', () => {
 
 describe('describe', () => {
   const engine = createEngine({
-    interactions: [],
+    components: [],
     secret: 'a-test-secret-of-32-characters!!',
     catalogs: [
       { namespace: ENGINE_NAMESPACE, locale: 'uk', messages: { DOC_EMPTY: 'Документ порожній.' } },

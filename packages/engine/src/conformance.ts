@@ -2,27 +2,27 @@
  * Conformance helpers for fixture suites (pure, no file access): a leak probe for compiled views and a resolver from
  * fixture refs to opaque ids.
  */
-import type { ElementNode, InteractionManifest, Node } from '@astrolabe/core';
+import type { ComponentManifest, ElementNode, Node } from '@astrolabe/core';
 import { findLeaks } from './guard.js';
 import { parseHtml } from './html.js';
 import { createHmac, elementPath, idMessage, opaqueId, secretBytes } from './ids.js';
 
 export interface Leak {
-  /** Interaction tag. */
+  /** Component tag. */
   readonly tag: string;
-  /** Source id of the interaction, when known. */
+  /** Source id of the component, when known. */
   readonly element: string | null;
   /**
-   * - `value`: a private attribute value or private child text appears in the interaction's view element;
+   * - `value`: a private attribute value or private child text appears in the component's view element;
    * - `attribute` / `child`: a private attribute or private child tag is present in the view;
-   * - `structure`: source and view interactions do not line up.
+   * - `structure`: source and view components do not line up.
    */
   readonly kind: 'value' | 'attribute' | 'child' | 'structure';
   readonly detail: string;
 }
 
-/** Interaction elements in document order, without recursion. */
-function interactionsOf(nodes: readonly Node[], tags: ReadonlySet<string>): ElementNode[] {
+/** Component elements in document order, without recursion. */
+function componentsOf(nodes: readonly Node[], tags: ReadonlySet<string>): ElementNode[] {
   const out: ElementNode[] = [];
   const stack: Node[] = [...nodes].reverse();
   for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
@@ -35,18 +35,18 @@ function interactionsOf(nodes: readonly Node[], tags: ReadonlySet<string>): Elem
 
 /**
  * Looks for answer data in a compiled view, with the same rules the compiler enforces (see `findLeaks` in the view
- * guard): interactions are matched by document order; a leak is a private attribute or child present in the view, or
+ * guard): components are matched by document order; a leak is a private attribute or child present in the view, or
  * a secret value (private strings, private child texts) found in the view's text or free-text attributes that the
  * author did not also write in the element's public content.
  */
-export function leakProbe(source: string, view: string, manifests: readonly InteractionManifest[]): Leak[] {
+export function leakProbe(source: string, view: string, manifests: readonly ComponentManifest[]): Leak[] {
   const byTag = new Map(manifests.map((m) => [m.tag, m]));
   const tags = new Set(byTag.keys());
-  const sources = interactionsOf(parseHtml(source), tags);
-  const views = interactionsOf(parseHtml(view), tags);
+  const sources = componentsOf(parseHtml(source), tags);
+  const views = componentsOf(parseHtml(view), tags);
   const leaks: Leak[] = [];
   if (sources.length !== views.length) {
-    const detail = `${sources.length} interactions in the source, ${views.length} in the view`;
+    const detail = `${sources.length} components in the source, ${views.length} in the view`;
     leaks.push({ tag: '', element: null, kind: 'structure', detail });
   }
   for (let i = 0; i < Math.min(sources.length, views.length); i++) {
@@ -57,7 +57,7 @@ export function leakProbe(source: string, view: string, manifests: readonly Inte
       leaks.push({ tag: src.tag, element, kind: 'structure', detail: `view has <${out.tag}> here` });
       continue;
     }
-    for (const found of findLeaks(src, out, byTag.get(src.tag) as InteractionManifest)) {
+    for (const found of findLeaks(src, out, byTag.get(src.tag) as ComponentManifest)) {
       const detail = found.value === undefined ? found.what : `${found.what} "${found.value}"`;
       leaks.push({ tag: src.tag, element, kind: found.kind, detail });
     }

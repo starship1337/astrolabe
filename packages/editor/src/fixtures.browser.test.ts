@@ -1,6 +1,6 @@
 /**
  * Every conformance fixture rendered by every kit element in a 320px column: each theme (axe, focus rings), the issues
- * list (pl and en), the inspector for each interaction, the preview grading each grading case; axe and overflow
+ * list (pl and en), the inspector for each component, the preview grading each grading case; axe and overflow
  * checks on each.
  */
 import type { Engine } from '@astrolabe/core';
@@ -12,7 +12,7 @@ import {
   conformanceEngine,
   fixtures,
   resolveCase,
-} from '../../interactions/src/testing/fixtures.js';
+} from '../../components/src/testing/fixtures.js';
 import { expectKeyboardFocusRings, expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import { sortIssues } from './elements/issue-list.js';
 import { scanElements } from './scan.js';
@@ -82,12 +82,12 @@ describe.each(fixtures)('$id', (fixture) => {
     await expectNoSeriousViolations(kit.issues);
   });
 
-  it('inspects every interaction with the values of its source', async () => {
+  it('inspects every component with the values of its source', async () => {
     const authoring = authorings.pl;
     const kit = await mountKit(fixture.source, { authoring });
-    const interactions = scanElements(fixture.source).filter((e) => registered.has(e.tag) && e.id !== null);
-    expect(interactions.length).toBeGreaterThan(0);
-    for (const el of interactions) {
+    const components = scanElements(fixture.source).filter((e) => registered.has(e.tag) && e.id !== null);
+    expect(components.length).toBeGreaterThan(0);
+    for (const el of components) {
       const id = el.id ?? '';
       kit.adapter.select(id);
       await kit.inspector.updateComplete;

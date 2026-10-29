@@ -2,7 +2,7 @@ export type {
   Authoring,
   AuthoringOptions,
   Outline,
-  OutlineInteraction,
+  OutlineComponent,
   OutlinePage,
   PreviewResult,
 } from './authoring.js';

@@ -124,7 +124,7 @@ body {
   outline-offset: var(--astl-focus-offset);
 }
 
-/* An inline interaction (a gap): a chip with its answer. */
+/* An inline component (a gap): a chip with its answer. */
 .chip {
   display: inline-block;
   padding-inline: var(--astl-space-1);
@@ -137,7 +137,7 @@ body {
   cursor: pointer;
 }
 
-/* A block interaction (a closed question): framed, with a label line. */
+/* A block component (a closed question): framed, with a label line. */
 .block {
   margin-block: 0 var(--astl-space-3);
   padding: var(--astl-space-3);

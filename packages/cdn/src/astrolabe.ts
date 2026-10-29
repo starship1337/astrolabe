@@ -1,11 +1,12 @@
 /**
- * astrolabe.js, for HTML with answers: the player, the built-in interactions and the engine. A source `<astl-doc>`
+ * astrolabe.js, for HTML with answers: the player, the built-in components and the engine. A source `<astl-doc>`
  * inside `<astl-player>` is compiled in the browser and graded with `localChecker`, so the page needs no backend.
  */
+
+import { choiceDefinition } from '@astrolabe/components/choice/definition';
+import { gapDefinition } from '@astrolabe/components/gap/definition';
 import type { Engine } from '@astrolabe/core';
 import { createEngine, localChecker } from '@astrolabe/engine';
-import { choiceDefinition } from '@astrolabe/interactions/choice/definition';
-import { gapDefinition } from '@astrolabe/interactions/gap/definition';
 import { definePlayer, type SourceCompiler } from '@astrolabe/player';
 import { builtInElements } from './api.js';
 
@@ -15,9 +16,9 @@ import { builtInElements } from './api.js';
  */
 export const IN_BROWSER_SECRET = 'astrolabe-in-browser-key';
 
-/** The engine behind `compileSource`: the built-in interactions and the public secret. */
+/** The engine behind `compileSource`: the built-in components and the public secret. */
 export const engine: Engine = createEngine({
-  interactions: [gapDefinition, choiceDefinition],
+  components: [gapDefinition, choiceDefinition],
   secret: IN_BROWSER_SECRET,
 });
 

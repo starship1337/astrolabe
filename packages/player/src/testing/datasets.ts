@@ -1,5 +1,5 @@
 /**
- * Test datasets: hand-written views of interaction elements plus everything the state appliers and invariants
+ * Test datasets: hand-written views of component elements plus everything the state appliers and invariants
  * need (answers per verdict, the feedback a player would push, the solution). Test-only code, excluded from the
  * build. A matrix test can build the same `Dataset` shape from engine fixtures.
  */
@@ -29,7 +29,7 @@ export interface VerdictCase {
   readonly feedback: ElementFeedback;
 }
 
-/** One interaction element of a dataset. */
+/** One component element of a dataset. */
 export interface ElementCase {
   readonly tag: string;
   /** Opaque element id, also the id of its scoring group. */
@@ -67,7 +67,7 @@ export interface Dataset {
   readonly dir: 'ltr' | 'rtl';
   /** Page content in view form (no answers). */
   readonly markup: string;
-  /** The interaction elements of `markup`, in reading order. */
+  /** The component elements of `markup`, in reading order. */
   readonly elements: readonly ElementCase[];
   /** Per-attempt seed the elements get, for UI shuffles. */
   readonly seed: string | null;

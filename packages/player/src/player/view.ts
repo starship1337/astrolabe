@@ -2,10 +2,10 @@ import {
   allAttributes,
   BLOCK_TAGS,
   CONTENT_ATTRIBUTES,
+  type ComponentManifest,
   DOC_ATTRIBUTES,
   DOC_TAG,
   INLINE_TAGS,
-  type InteractionManifest,
   isOpaqueId,
   isSafeUrl,
   PAGE_ATTRIBUTES,
@@ -55,13 +55,13 @@ function keepAttributes(el: Element, allowed: Iterable<string>, urls: ReadonlySe
 }
 
 /**
- * Rich text and interactions, recursively. `inline` content (an option, a prompt) keeps inline tags only.
+ * Rich text and components, recursively. `inline` content (an option, a prompt) keeps inline tags only.
  * Dangerous elements go with their content; other unknown HTML is unwrapped; unknown custom elements stay (with no
  * content) so the player can show its "unsupported" notice in their place.
  */
 function cleanContent(
   parent: Element,
-  manifests: ReadonlyMap<string, InteractionManifest>,
+  manifests: ReadonlyMap<string, ComponentManifest>,
   inline: boolean,
 ): void {
   for (const node of Array.from(parent.childNodes)) {
@@ -81,7 +81,7 @@ function cleanContent(
       keepAttributes(el, [...CONTENT_ATTRIBUTES, ...(TAG_ATTRIBUTES[tag] ?? [])], tag === 'a' ? HREF : NONE);
       cleanContent(el, manifests, inline);
     } else if (manifests.has(tag) && !inline) {
-      cleanInteraction(el, manifests.get(tag) as InteractionManifest, manifests);
+      cleanComponent(el, manifests.get(tag) as ComponentManifest, manifests);
     } else if (tag.includes('-') && tag !== DOC_TAG && tag !== PAGE_TAG) {
       keepAttributes(el, UNKNOWN_ATTRIBUTES);
       el.replaceChildren();
@@ -92,11 +92,11 @@ function cleanContent(
   }
 }
 
-/** An interaction keeps `id`, `v` and its public and derived attributes, and only its declared public children. */
-function cleanInteraction(
+/** A component keeps `id`, `v` and its public and derived attributes, and only its declared public children. */
+function cleanComponent(
   el: Element,
-  manifest: InteractionManifest,
-  manifests: ReadonlyMap<string, InteractionManifest>,
+  manifest: ComponentManifest,
+  manifests: ReadonlyMap<string, ComponentManifest>,
 ): void {
   const attributes = allAttributes(manifest).filter((a) => a.visibility !== 'private');
   keepAttributes(
@@ -126,12 +126,9 @@ function cleanInteraction(
 /**
  * Parses a view into an inert fragment (template content: no scripts run, nothing loads, no elements upgrade) and
  * cleans it. Views are engine output; the cleaning is defence in depth against a tampered or hand-edited view:
- * the content format's allow-list (`@astrolabe/core` content.ts) plus each registered interaction's manifest.
+ * the content format's allow-list (`@astrolabe/core` content.ts) plus each registered component's manifest.
  */
-export function parseView(
-  view: string,
-  manifests: ReadonlyMap<string, InteractionManifest>,
-): DocumentFragment {
+export function parseView(view: string, manifests: ReadonlyMap<string, ComponentManifest>): DocumentFragment {
   const template = document.createElement('template');
   template.innerHTML = view;
   const roots = Array.from(template.content.children);

@@ -3,7 +3,7 @@
  * The conformance fixtures as shared test datasets for every level (engine goldens and grading, elements, player,
  * authoring kit, e2e). Files are bundled by Vite (`import.meta.glob`), so this module works in Node and browser runs.
  *
- * A fixture lives in `<type>/fixtures/<type>-<variant>/`: `source.html` and `issues.json` always; valid fixtures also
+ * A fixture lives in `<type>/fixtures/<type>-<case>/`: `source.html` and `issues.json` always; valid fixtures also
  * have the goldens `view.html`, `key.json`, `meta.json` and the hand-written `grading.json`. Names containing
  * `-invalid-` are issue-only fixtures.
  */
@@ -137,9 +137,9 @@ export function fixtureUrl(fixture: Fixture): URL {
 
 let engine: Engine | undefined;
 
-/** An engine with the built-in interactions and the conformance secret. */
+/** An engine with the built-in components and the conformance secret. */
 export function conformanceEngine(): Engine {
-  engine ??= createEngine({ interactions: [gapDefinition, choiceDefinition], secret: CONFORMANCE_SECRET });
+  engine ??= createEngine({ components: [gapDefinition, choiceDefinition], secret: CONFORMANCE_SECRET });
   return engine;
 }
 

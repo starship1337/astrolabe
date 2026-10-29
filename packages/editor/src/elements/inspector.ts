@@ -25,7 +25,7 @@ const inputValue = (event: Event) => (event.target as HTMLInputElement | HTMLSel
 const checkedOf = (event: Event) => (event.target as HTMLInputElement).checked;
 
 /**
- * `<astl-inspector>`: a form for the interaction at the cursor (answers, alternatives, correct options, scoring,
+ * `<astl-inspector>`: a form for the component at the cursor (answers, alternatives, correct options, scoring,
  * points). Every edit goes through `authoring.update` and `adapter.replaceElement`, so the editor stays the source of
  * truth.
  */

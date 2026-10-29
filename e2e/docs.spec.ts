@@ -6,7 +6,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { allAttributes, EngineIssue, type InteractionManifest } from '../packages/core/dist/index.js';
+import { allAttributes, type ComponentManifest, EngineIssue } from '../packages/core/dist/index.js';
 import { DOCS_ORIGIN } from './support/env.js';
 import { scoreText, ui } from './support/exercise.js';
 import { repoRoot } from './support/fixtures.mjs';
@@ -16,19 +16,16 @@ const docs = (path: string) => DOCS_ORIGIN + path;
 const catalog = (path: string): Record<string, string> =>
   JSON.parse(readFileSync(join(repoRoot, path), 'utf8')) as Record<string, string>;
 
-/** Every interaction folder, as the docs generator finds them. */
-const interactionsSrc = join(repoRoot, 'packages/interactions/src');
-const types = readdirSync(interactionsSrc)
-  .filter((type) => existsSync(join(interactionsSrc, type, 'manifest.ts')))
+/** Every component folder, as the docs generator finds them. */
+const componentsSrc = join(repoRoot, 'packages/components/src');
+const types = readdirSync(componentsSrc)
+  .filter((type) => existsSync(join(componentsSrc, type, 'manifest.ts')))
   .sort();
 
-async function manifestOf(type: string): Promise<InteractionManifest> {
-  const module = (await import(`../packages/interactions/dist/${type}/manifest.js`)) as Record<
-    string,
-    unknown
-  >;
+async function manifestOf(type: string): Promise<ComponentManifest> {
+  const module = (await import(`../packages/components/dist/${type}/manifest.js`)) as Record<string, unknown>;
   const manifest = Object.values(module).find(
-    (value): value is InteractionManifest => typeof (value as InteractionManifest | null)?.tag === 'string',
+    (value): value is ComponentManifest => typeof (value as ComponentManifest | null)?.tag === 'string',
   );
   if (manifest === undefined) throw new Error(`${type}: no manifest export`);
   return manifest;
@@ -73,10 +70,10 @@ test('Given the quick start, Then its snippet is the static-html example, and it
   await expect(live.locator('.result .score')).toHaveText(scoreText({ score: 3, max: 5 }));
 });
 
-test('Given the custom interaction guide, Then its <acme-yes-no> example plays and grades next to the built-ins', async ({
+test('Given the custom component guide, Then its <acme-yes-no> example plays and grades next to the built-ins', async ({
   page,
 }) => {
-  await page.goto(docs('/guides/custom-interaction/'));
+  await page.goto(docs('/guides/custom-component/'));
   const live = page.locator('astl-player[data-docs-live]');
   await live.getByRole('radio', { name: 'Yes' }).first().check();
   await live.getByRole('radio', { name: 'Yes' }).nth(1).check();
@@ -89,9 +86,9 @@ for (const type of types) {
     page,
   }) => {
     const manifest = await manifestOf(type);
-    const en = catalog(`packages/interactions/src/${type}/messages/en.json`);
-    const pl = catalog(`packages/interactions/src/${type}/messages/pl.json`);
-    await page.goto(docs(`/reference/interactions/${manifest.tag}/`));
+    const en = catalog(`packages/components/src/${type}/messages/en.json`);
+    const pl = catalog(`packages/components/src/${type}/messages/pl.json`);
+    await page.goto(docs(`/reference/components/${manifest.tag}/`));
     await expect(page.locator('h1')).toHaveText(`<${manifest.tag}>`);
     const text = await page.locator('main').innerText();
     const expected = [
@@ -113,7 +110,7 @@ for (const type of types) {
   });
 }
 
-test('Given the issue codes page, Then every engine and interaction issue code is there with a severity and both messages', async ({
+test('Given the issue codes page, Then every engine and component issue code is there with a severity and both messages', async ({
   page,
 }) => {
   await page.goto(docs('/reference/issue-codes/'));
@@ -123,7 +120,7 @@ test('Given the issue codes page, Then every engine and interaction issue code i
   const expected = Object.values(EngineIssue).flatMap((code) => [code, en[code] ?? code, pl[code] ?? code]);
   for (const type of types) expected.push(...(await manifestOf(type)).issues);
   expect(expected.filter((item) => !text.includes(item))).toEqual([]);
-  await expect(page.locator('main tr', { hasText: 'NO_INTERACTIONS' })).toContainText('warning');
+  await expect(page.locator('main tr', { hasText: 'NO_COMPONENTS' })).toContainText('warning');
   await expect(page.locator('main tr', { hasText: 'SOURCE_TOO_DEEP' })).toContainText('error');
 });
 
@@ -188,7 +185,7 @@ test('Given an agent, When it fetches /llms.txt and /llms-full.txt, Then it gets
     'Grading protocol 1',
     'POST {endpoint}/submit',
     'application/problem+json',
-    'InteractionManifest',
+    'ComponentManifest',
     'PlayerElementApi',
   ])
     expect(full).toContain(text);

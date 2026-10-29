@@ -3,12 +3,12 @@ import type { Engine } from '@astrolabe/core';
 import { createEngine } from '@astrolabe/engine';
 import type { Theme } from '@astrolabe/tokens';
 import { expect } from 'vitest';
-import { choiceDefinition } from '../../../interactions/src/choice/definition.js';
-import { choiceEditor } from '../../../interactions/src/choice/editor.js';
-import { choiceElement } from '../../../interactions/src/choice/element.js';
-import { gapDefinition } from '../../../interactions/src/gap/definition.js';
-import { gapEditor } from '../../../interactions/src/gap/editor.js';
-import { gapElement } from '../../../interactions/src/gap/element.js';
+import { choiceDefinition } from '../../../components/src/choice/definition.js';
+import { choiceEditor } from '../../../components/src/choice/editor.js';
+import { choiceElement } from '../../../components/src/choice/element.js';
+import { gapDefinition } from '../../../components/src/gap/definition.js';
+import { gapEditor } from '../../../components/src/gap/editor.js';
+import { gapElement } from '../../../components/src/gap/element.js';
 import { installTokens } from '../../../player/src/testing/dom.js';
 import { type Authoring, createAuthoring } from '../authoring.js';
 import { defineAuthoringElements } from '../define.js';
@@ -20,7 +20,7 @@ import { createTextareaAdapter, type TextareaAdapter } from '../textarea.js';
 
 export const SECRET = 'editor-preview-only-key';
 export const engine: Engine = createEngine({
-  interactions: [gapDefinition, choiceDefinition],
+  components: [gapDefinition, choiceDefinition],
   secret: SECRET,
 });
 

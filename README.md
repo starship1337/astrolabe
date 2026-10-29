@@ -32,10 +32,10 @@ it for Node, Deno, Bun and Workers.
 
 ```ts
 import { createEngine } from '@astrolabe/engine';
-import { gapDefinition } from '@astrolabe/interactions/gap/definition';
-import { choiceDefinition } from '@astrolabe/interactions/choice/definition';
+import { gapDefinition } from '@astrolabe/components/gap/definition';
+import { choiceDefinition } from '@astrolabe/components/choice/definition';
 
-const engine = createEngine({ interactions: [gapDefinition, choiceDefinition], secret: process.env.ASTL_SECRET! });
+const engine = createEngine({ components: [gapDefinition, choiceDefinition], secret: process.env.ASTL_SECRET! });
 const compiled = await engine.compile(source, { salt: 'exercise-42' });
 // compiled.view -> public HTML for <astl-player>, compiled.key -> keep private, grade with engine.grade(key, answers)
 ```
@@ -53,7 +53,7 @@ catalogs and tokens), the TypeScript API, live examples and a playground. `pnpm 
 [HTML with answers](apps/docs/src/content/docs/guides/html-with-answers.md) ·
 [HTML + backend](apps/docs/src/content/docs/guides/html-with-backend.md) ·
 [Any WYSIWYG editor](apps/docs/src/content/docs/guides/any-editor.md) ·
-[Write an interaction](apps/docs/src/content/docs/guides/custom-interaction.mdx)
+[Write a component](apps/docs/src/content/docs/guides/custom-component.mdx)
 
 ## Packages
 
@@ -64,7 +64,7 @@ catalogs and tokens), the TypeScript API, live examples and a playground. `pnpm 
 | `@astrolabe/server` | Grading endpoint (check / submit) on the standard Fetch API. |
 | `@astrolabe/player` | `<astl-player>`: pages, practice and test modes, snapshots, accessible chrome. No answer logic. |
 | `@astrolabe/editor` | Authoring kit for any WYSIWYG editor: insert menu, inspector, issues, preview, a textarea adapter. |
-| `@astrolabe/interactions` | Built-in interactions (`astl-gap`, `astl-choice`), one folder per type. |
+| `@astrolabe/components` | Built-in components (`astl-gap`, `astl-choice`), one folder per type. |
 | `@astrolabe/tokens` | Neutral `--astl-*` design tokens with light, dark and high-contrast themes. |
 | `@astrolabe/devkit` | `astl` CLI: validate, compile, conformance. |
 | `@astrolabe/cdn` | Script-tag bundles: `astrolabe.js` (grades in the browser) and `astrolabe-player.js` (server grading). |
@@ -72,7 +72,7 @@ catalogs and tokens), the TypeScript API, live examples and a playground. `pnpm 
 ## Principles
 
 - **Contracts first.** Every boundary is a TypeScript interface in `@astrolabe/core`; implementations are swappable.
-- **One schema per interaction.** The manifest drives sanitising, validation, the view, the player and the editor.
+- **One schema per component.** The manifest drives sanitising, validation, the view, the player and the editor.
 - **Answers never leak by accident.** Views carry no answers, ids are opaque, results carry no key data.
 - **Accessible and multilingual from day one.** WCAG 2.2 AA, keyboard alternatives, RTL, ICU plurals; the UI language
   and the content language are separate.

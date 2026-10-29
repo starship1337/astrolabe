@@ -2,7 +2,7 @@
 
 A teaching example, not a package: TipTap 3 edits the exercise, `@astrolabe/editor` adds the insert menu, the
 inspector, the live issues list and a preview that grades. Nothing in it is specific to the gap or the closed
-question: the editor nodes are derived from the interaction manifests.
+question: the editor nodes are derived from the component manifests.
 
 The page, the kit and the starting exercise are in English. To switch to Polish, pass `locale: 'pl'` to
 `createAuthoring` in `src/main.ts` for the UI (kit and preview) and use `lang="pl"` on `<astl-doc>` for the content.
@@ -26,10 +26,10 @@ pnpm dev:tiptap        # http://localhost:5302 (from the repository root; `pnpm 
 2. **Serialise to the content format and parse it back** (`getSource`, `setSource`). Write the real `<astl-*>` tags.
 3. **One element by id** (`getElement`, `replaceElement`): the inspector reads an element, applies a change with
    `authoring.update` and writes it back. Apply attribute-only changes in place, so the cursor stays where it was.
-4. **Selection**: report the interaction at the cursor (a selected atom, the block around the cursor), move to one
+4. **Selection**: report the component at the cursor (a selected atom, the block around the cursor), move to one
    on `select(id)` and focus the editor.
 5. **Events**: call the `onChange` listeners after every document change and the `onSelectionChange` listeners when
-   the cursor enters or leaves an interaction.
+   the cursor enters or leaves a component.
 
 Two details that save debugging time:
 
@@ -37,7 +37,7 @@ Two details that save debugging time:
   `<astl-gap>` would get a live player input inside the document. Here, node views render chips and frames instead,
   and serialising and parsing happen in documents without a window (`document.implementation.createHTMLDocument`,
   `DOMParser`), where custom elements are never upgraded.
-- Never replace or nest into the interaction at the cursor when inserting: insert after it.
+- Never replace or nest into the component at the cursor when inserting: insert after it.
 
 ## Other editors
 

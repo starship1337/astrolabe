@@ -1,7 +1,7 @@
 {
-  "name": "@astrolabe/interactions",
+  "name": "@astrolabe/components",
   "version": "0.0.0",
-  "description": "Built-in Astrolabe interactions. One folder per type: manifest, definition (engine), element (player), editor, messages, fixtures.",
+  "description": "Built-in Astrolabe components. One folder per type: manifest, definition (engine), element (player), editor, messages, fixtures.",
   "license": "Apache-2.0",
   "type": "module",
   "sideEffects": false,

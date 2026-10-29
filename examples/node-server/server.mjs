@@ -11,10 +11,10 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import { choiceDefinition } from '@astrolabe/components/choice/definition';
+import { gapDefinition } from '@astrolabe/components/gap/definition';
 import { PRACTICE_POLICY, TEST_POLICY } from '@astrolabe/core';
 import { createEngine } from '@astrolabe/engine';
-import { choiceDefinition } from '@astrolabe/interactions/choice/definition';
-import { gapDefinition } from '@astrolabe/interactions/gap/definition';
 import { createGradingHandler, createMemoryAttemptStore } from '@astrolabe/server';
 
 const POLICIES = { practice: PRACTICE_POLICY, test: TEST_POLICY };
@@ -103,7 +103,7 @@ function page({ title, name, names, mode, viewHash, attemptId }) {
  * The first exercise is the one at `/`; others are at `/?exercise=<name>`.
  */
 export async function createApp({ exercises, secret, title = 'Animals and numbers' }) {
-  const engine = createEngine({ interactions: [gapDefinition, choiceDefinition], secret });
+  const engine = createEngine({ components: [gapDefinition, choiceDefinition], secret });
   const compiled = new Map();
   const views = new Map();
   for (const [name, source] of Object.entries(exercises)) {

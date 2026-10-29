@@ -1,5 +1,5 @@
 /**
- * Fixture models for UI-level tests and the gallery: each valid fixture compiled, its interactions in reading order
+ * Fixture models for UI-level tests and the gallery: each valid fixture compiled, its components in reading order
  * and, per grading case, what a student enters through the UI to send those answers. Framework-free: no test
  * runner, no DOM (the view is read with the engine's parser).
  */
@@ -23,20 +23,20 @@ import {
   resolveCase,
 } from './fixtures.js';
 
-export type InteractionKind = 'gap' | 'single' | 'multiple';
+export type ComponentKind = 'gap' | 'single' | 'multiple';
 
-export interface InteractionModel {
+export interface ComponentModel {
   /** Opaque element id, also the id of its scoring group. */
   readonly id: string;
   readonly tag: string;
-  readonly kind: InteractionKind;
+  readonly kind: ComponentKind;
   /** 0-based page index. */
   readonly page: number;
   /** Slots of the element's key group, in order. */
   readonly slots: readonly string[];
   /** Option ids in view order (choices only). */
   readonly options: readonly string[];
-  /** Position among inline interactions of the document (1-based), as the player numbers them; 0 = block. */
+  /** Position among inline components of the document (1-based), as the player numbers them; 0 = block. */
   readonly number: number;
 }
 
@@ -44,7 +44,7 @@ export interface PageModel {
   /** View page id. */
   readonly id: string;
   readonly label: string | null;
-  readonly interactions: readonly InteractionModel[];
+  readonly components: readonly ComponentModel[];
 }
 
 /**
@@ -81,8 +81,8 @@ export interface FixtureModel extends Compilation {
   /** Fixture folder name, e.g. `gap-basic`. */
   readonly name: string;
   readonly pages: readonly PageModel[];
-  /** Every interaction in document order. */
-  readonly interactions: readonly InteractionModel[];
+  /** Every component in document order. */
+  readonly components: readonly ComponentModel[];
   readonly plans: readonly AnswerPlan[];
   /**
    * The most informative plan the UI can enter alone (well-formed, nothing set programmatically): most different
@@ -101,7 +101,7 @@ function elementsIn(nodes: readonly Node[], test: (el: ElementNode) => boolean, 
   return out;
 }
 
-function interactionsOf(compilation: Compilation): { pages: PageModel[]; interactions: InteractionModel[] } {
+function componentsOf(compilation: Compilation): { pages: PageModel[]; components: ComponentModel[] } {
   const doc = parseHtml(compilation.view).find((n): n is ElementNode => n.type === 'element');
   if (doc === undefined) throw new Error('view without <astl-doc>');
   const pageNodes = doc.children.filter(
@@ -110,14 +110,14 @@ function interactionsOf(compilation: Compilation): { pages: PageModel[]; interac
   const groups = new Map(compilation.key.groups.map((g) => [g.id, g.slots]));
   const displays = new Map(conformanceEngine().manifests.map((m) => [m.tag, m.display]));
   let inline = 0;
-  const interactions: InteractionModel[] = [];
+  const components: ComponentModel[] = [];
   const pages = pageNodes.map((page, index): PageModel => {
-    const found = elementsIn(page.children, (el) => displays.has(el.tag)).map((el): InteractionModel => {
+    const found = elementsIn(page.children, (el) => displays.has(el.tag)).map((el): ComponentModel => {
       const id = el.attrs.id ?? '';
       const options = el.children
         .filter((n): n is ElementNode => n.type === 'element' && n.tag === 'astl-option')
         .map((o) => o.attrs.id ?? '');
-      const kind: InteractionKind =
+      const kind: ComponentKind =
         el.tag === 'astl-gap' ? 'gap' : Object.hasOwn(el.attrs, 'multiple') ? 'multiple' : 'single';
       return {
         id,
@@ -129,17 +129,17 @@ function interactionsOf(compilation: Compilation): { pages: PageModel[]; interac
         number: displays.get(el.tag) === 'inline' ? ++inline : 0,
       };
     });
-    interactions.push(...found);
+    components.push(...found);
     const label = compilation.metadata.pages[index]?.label ?? null;
-    return { id: page.attrs.id ?? '', label, interactions: found };
+    return { id: page.attrs.id ?? '', label, components: found };
   });
-  return { pages, interactions };
+  return { pages, components };
 }
 
 function planOf(
   c: GradingCase,
   resolved: ResolvedCase,
-  interactions: readonly InteractionModel[],
+  components: readonly ComponentModel[],
   compilation: Compilation,
 ): AnswerPlan {
   const typed: Record<string, string> = {};
@@ -147,17 +147,17 @@ function planOf(
   const ticked: string[] = [];
   const programmatic: Record<string, string> = {};
   const dropped: string[] = [];
-  const owner = (slot: string) => interactions.find((i) => i.slots.includes(slot));
+  const owner = (slot: string) => components.find((i) => i.slots.includes(slot));
   for (const [slot, value] of Object.entries(resolved.answers as Readonly<Record<string, unknown>>)) {
-    const interaction = owner(slot);
-    if (typeof value !== 'string' || interaction === undefined) {
+    const component = owner(slot);
+    if (typeof value !== 'string' || component === undefined) {
       dropped.push(slot);
       continue;
     }
     if (value === '') continue;
-    if (interaction.kind === 'gap' && value.length <= MAX_ANSWER_LENGTH) typed[slot] = value;
-    else if (interaction.kind === 'single' && interaction.options.includes(value)) picked[slot] = value;
-    else if (interaction.kind === 'multiple' && value === FLAG_SELECTED) ticked.push(slot);
+    if (component.kind === 'gap' && value.length <= MAX_ANSWER_LENGTH) typed[slot] = value;
+    else if (component.kind === 'single' && component.options.includes(value)) picked[slot] = value;
+    else if (component.kind === 'multiple' && value === FLAG_SELECTED) ticked.push(slot);
     else programmatic[slot] = value;
   }
   // Gaps show any string (an overlong one too); choices show only option ids and "true" flags.
@@ -192,9 +192,9 @@ async function modelOf(fixture: Fixture): Promise<FixtureModel> {
     key: result.key,
     metadata: result.metadata,
   };
-  const { pages, interactions } = interactionsOf(compilation);
+  const { pages, components } = componentsOf(compilation);
   const plans: AnswerPlan[] = [];
-  for (const c of fixture.grading) plans.push(planOf(c, await resolveCase(c), interactions, compilation));
+  for (const c of fixture.grading) plans.push(planOf(c, await resolveCase(c), components, compilation));
   // Most informative first: more different verdicts, then a wrong answer among them, then more answers.
   const score = (p: AnswerPlan) => {
     const verdicts = Object.values(p.verdicts);
@@ -210,7 +210,7 @@ async function modelOf(fixture: Fixture): Promise<FixtureModel> {
     undefined,
   );
   if (mixed === undefined) throw new Error(`${fixture.id} has no well-formed grading case`);
-  return { ...compilation, fixture, name: fixture.name, pages, interactions, plans, mixed };
+  return { ...compilation, fixture, name: fixture.name, pages, components, plans, mixed };
 }
 
 let cache: Promise<FixtureModel[]> | undefined;

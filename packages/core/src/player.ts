@@ -1,5 +1,5 @@
 /**
- * Player element contract. Every interaction element (built-in or third-party, Lit or not) implements
+ * Player element contract. Every component element (built-in or third-party, Lit or not) implements
  * PlayerElementApi; `<astl-player>` talks to elements only through it. No DOM types here on purpose:
  * the player package intersects it with HTMLElement.
  */

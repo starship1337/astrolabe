@@ -71,7 +71,7 @@ export class AuthoringElement extends LitElement {
     this.requestUpdate();
   }
 
-  /** The cursor entered or left an interaction. */
+  /** The cursor entered or left a component. */
   protected selectionChanged(_selection: EditorSelection | null): void {
     this.requestUpdate();
   }

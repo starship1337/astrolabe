@@ -1,10 +1,10 @@
 import {
   type CompileContext,
+  type ComponentDefinition,
+  type ComponentManifest,
   type ElementNode,
   EngineIssue,
   element,
-  type InteractionDefinition,
-  type InteractionManifest,
   type Issue,
   isOpaqueId,
   type JsonObject,
@@ -20,8 +20,8 @@ import * as kit from './kit/index.js';
 
 const SECRET = 'a-test-secret-of-32-characters!!';
 
-/** Inline test interaction, version 2, with every attribute type and a private text child. */
-const blankManifest: InteractionManifest = {
+/** Inline test component, version 2, with every attribute type and a private text child. */
+const blankManifest: ComponentManifest = {
   tag: 'x-blank',
   version: 2,
   display: 'inline',
@@ -44,7 +44,7 @@ const blankManifest: InteractionManifest = {
   cssParts: [],
 };
 
-const blank: InteractionDefinition = {
+const blank: ComponentDefinition = {
   manifest: blankManifest,
   messages: [{ namespace: 'x.blank', locale: 'en', messages: { BLANK_BAD: 'Blank {id} is bad.' } }],
   validate(el, ctx) {
@@ -72,8 +72,8 @@ const blank: InteractionDefinition = {
   },
 };
 
-/** Block test interaction: items with local ids and a private flag, one flag slot per item. */
-const pickManifest: InteractionManifest = {
+/** Block test component: items with local ids and a private flag, one flag slot per item. */
+const pickManifest: ComponentManifest = {
   tag: 'x-pick',
   version: 1,
   display: 'block',
@@ -104,7 +104,7 @@ const pickManifest: InteractionManifest = {
 const itemsOf = (el: ElementNode, ctx: CompileContext) =>
   kit.boolAttr(el, 'mixed') ? ctx.permute(kit.children(el, 'x-item')) : kit.children(el, 'x-item');
 
-const pick: InteractionDefinition = {
+const pick: ComponentDefinition = {
   manifest: pickManifest,
   validate() {},
   slots: (el, ctx) =>
@@ -116,8 +116,8 @@ const pick: InteractionDefinition = {
   toView: (el, ctx) => kit.publicView(el, pickManifest, ctx),
 };
 
-/** Ungraded block interaction. */
-const noteManifest: InteractionManifest = {
+/** Ungraded block component. */
+const noteManifest: ComponentManifest = {
   ...pickManifest,
   tag: 'x-note',
   graded: false,
@@ -126,14 +126,14 @@ const noteManifest: InteractionManifest = {
   children: [{ tag: 'x-text', visibility: 'public', content: 'inline', min: 1, max: 1, attributes: [] }],
   messages: 'x.note',
 };
-const note: InteractionDefinition = {
+const note: ComponentDefinition = {
   manifest: noteManifest,
   validate() {},
   slots: () => [],
   toView: (el, ctx) => kit.publicView(el, noteManifest, ctx),
 };
 
-const engine = createEngine({ interactions: [blank, pick, note], secret: SECRET });
+const engine = createEngine({ components: [blank, pick, note], secret: SECRET });
 
 const doc = (body: string, attrs = 'lang="en"') => `<astl-doc ${attrs}>${body}</astl-doc>`;
 const codes = (source: string) => engine.validate(source).issues.map((i) => i.code);
@@ -151,7 +151,7 @@ const PICK = '<x-pick id="p1"><x-item id="a" right>A</x-item><x-item id="b">B</x
 
 describe('generic issues', () => {
   const warnings = new Set([
-    'NO_INTERACTIONS',
+    'NO_COMPONENTS',
     'PAGE_EMPTY',
     'ELEMENT_REMOVED',
     'ATTRIBUTE_REMOVED',
@@ -178,8 +178,8 @@ describe('generic issues', () => {
     [EngineIssue.DOC_EMPTY, doc(' \n '), {}],
     [EngineIssue.DOC_EMPTY, doc('<script>x</script>'), {}],
     [EngineIssue.DOC_MIXED_PAGES, doc(`<p>loose</p><astl-page id="pg">${PICK}</astl-page>`), {}],
-    [EngineIssue.NO_INTERACTIONS, doc('<p>Only text.</p>'), {}],
-    [EngineIssue.NO_INTERACTIONS, doc('<x-note id="n1"><x-text>Ungraded</x-text></x-note>'), {}],
+    [EngineIssue.NO_COMPONENTS, doc('<p>Only text.</p>'), {}],
+    [EngineIssue.NO_COMPONENTS, doc('<x-note id="n1"><x-text>Ungraded</x-text></x-note>'), {}],
     [
       EngineIssue.PAGE_EMPTY,
       doc(`<astl-page id="pg1"> </astl-page><astl-page id="pg2">${PICK}</astl-page>`),
@@ -264,11 +264,11 @@ describe('generic issues', () => {
     [EngineIssue.PLACEMENT_INVALID, doc(`<ul><li>${PICK}</li></ul>`), {}],
     [EngineIssue.PLACEMENT_INVALID, doc(`<p>${GAP}</p>${doc('')}`), { tag: 'astl-doc' }],
     [
-      EngineIssue.INTERACTION_NESTED,
+      EngineIssue.COMPONENT_NESTED,
       doc(`<x-pick id="p1"><x-item id="a">A ${GAP}</x-item></x-pick>`),
       { tag: 'x-blank', element: 'p1' },
     ],
-    [EngineIssue.INTERACTION_NESTED, doc(`<x-pick id="p1">${PICK}<x-item id="a">A</x-item></x-pick>`), {}],
+    [EngineIssue.COMPONENT_NESTED, doc(`<x-pick id="p1">${PICK}<x-item id="a">A</x-item></x-pick>`), {}],
     [EngineIssue.URL_BLOCKED, doc(`<p><a href="javascript:alert(1)">x</a>${GAP}</p>`), {}],
     [EngineIssue.URL_BLOCKED, doc(`<p><a href="/relative">x</a>${GAP}</p>`), {}],
     [
@@ -356,8 +356,8 @@ describe('generic issues', () => {
   });
 
   it('throws when a definition reports a code its manifest does not list', () => {
-    const rogue: InteractionDefinition = { ...blank, validate: (_el, ctx) => ctx.report('NOT_LISTED') };
-    const e = createEngine({ interactions: [rogue], secret: SECRET });
+    const rogue: ComponentDefinition = { ...blank, validate: (_el, ctx) => ctx.report('NOT_LISTED') };
+    const e = createEngine({ components: [rogue], secret: SECRET });
     expect(() => e.validate(doc(`<p>${GAP}</p>`))).toThrow(/x-blank.*NOT_LISTED/);
   });
 });
@@ -400,7 +400,7 @@ describe('sanitiser', () => {
 
   it('uses a custom URL policy', async () => {
     const relative = createEngine({
-      interactions: [blank],
+      components: [blank],
       secret: SECRET,
       urlPolicy: (url) => url.startsWith('/'),
     });
@@ -424,7 +424,7 @@ describe('sanitiser', () => {
     ]);
   });
 
-  it('drops whitespace between interaction children and derived attributes written by authors', async () => {
+  it('drops whitespace between component children and derived attributes written by authors', async () => {
     const result = await compiled(
       doc(
         `\n<x-pick id="p1">\n  <x-label>Q</x-label>\n  <x-item id="a" right>A</x-item>\n</x-pick>\n<p>${GAP}</p>`,
@@ -466,7 +466,7 @@ describe('compile', () => {
     expect(result.metadata.pages.map((p) => p.label)).toEqual(['One', null]);
   });
 
-  it('builds the key: slots in document order, one group per interaction, rule and points from attributes', async () => {
+  it('builds the key: slots in document order, one group per component, rule and points from attributes', async () => {
     const result = await compiled(
       doc(
         '<p><x-blank id="b1" answer="cat" scoring="each" points="2.5"><x-alt>kitty</x-alt></x-blank></p>' +
@@ -511,7 +511,7 @@ describe('compile', () => {
     const source = doc(
       `<p>${GAP}</p><x-pick id="p1" mixed><x-item id="a">A</x-item><x-item id="b">B</x-item></x-pick>`,
     );
-    const pickWithMixed: InteractionDefinition = {
+    const pickWithMixed: ComponentDefinition = {
       ...pick,
       manifest: {
         ...pickManifest,
@@ -522,7 +522,7 @@ describe('compile', () => {
         return { ...v, children: ctx.permute(v.children) };
       },
     };
-    const e = createEngine({ interactions: [blank, pickWithMixed], secret: SECRET });
+    const e = createEngine({ components: [blank, pickWithMixed], secret: SECRET });
     const run = async (eng = e, salt = 's') => {
       const r = await eng.compile(source, { salt });
       if (!r.ok) throw new Error('compile failed');
@@ -531,7 +531,7 @@ describe('compile', () => {
     const first = await run();
     expect(await run()).toEqual(first);
     expect((await run(e, 'other')).view).not.toBe(first.view);
-    const otherSecret = createEngine({ interactions: [blank, pickWithMixed], secret: `${SECRET}x` });
+    const otherSecret = createEngine({ components: [blank, pickWithMixed], secret: `${SECRET}x` });
     expect((await run(otherSecret)).view).not.toBe(first.view);
     // Permuted view items and flag slots stay in the same order.
     const r = await e.compile(source, { salt: 's' });
@@ -554,14 +554,14 @@ describe('compile', () => {
     const result = await compiled(doc('<p><x-blank id="b1" v="1" value="cat"></x-blank></p>'));
     expect(result.view).toMatch(/<x-blank id="k[a-z2-7]{16}" v="2" size="8">/);
     expect(Object.values(result.key.slots)[0]?.key.accept).toEqual(['cat']);
-    const noMigration = createEngine({ interactions: [{ ...blank, migrations: {} }], secret: SECRET });
+    const noMigration = createEngine({ components: [{ ...blank, migrations: {} }], secret: SECRET });
     expect(
       noMigration.validate(doc('<p><x-blank id="b1" v="1" answer="c"></x-blank></p>')).issues[0]?.code,
     ).toBe('VERSION_UNSUPPORTED');
   });
 
   it('passes the engine profile and the content language to definitions', async () => {
-    const e = createEngine({ interactions: [blank], secret: SECRET, profile: { marks: 'fold' } });
+    const e = createEngine({ components: [blank], secret: SECRET, profile: { marks: 'fold' } });
     const r = await e.compile(doc(`<p><span lang="pl">${GAP}</span></p>`));
     expect(r.ok && Object.values(r.key.slots)[0]?.key).toMatchObject({
       lang: 'pl',
@@ -579,9 +579,9 @@ describe('compile', () => {
 describe('view enforcement', () => {
   const source = doc(`<p>${GAP}</p>`);
   const pickSource = doc(PICK);
-  const broken = async (definition: InteractionDefinition, src = source) =>
-    createEngine({ interactions: [definition], secret: SECRET }).compile(src);
-  const view = (f: (el: ElementNode, ctx: CompileContext) => ElementNode): InteractionDefinition => ({
+  const broken = async (definition: ComponentDefinition, src = source) =>
+    createEngine({ components: [definition], secret: SECRET }).compile(src);
+  const view = (f: (el: ElementNode, ctx: CompileContext) => ElementNode): ComponentDefinition => ({
     ...blank,
     toView: f,
   });
@@ -610,7 +610,7 @@ describe('view enforcement', () => {
   });
 
   it('throws for private child attributes and source ids on children', async () => {
-    const keepsRight: InteractionDefinition = {
+    const keepsRight: ComponentDefinition = {
       ...pick,
       toView: (el, ctx) => ({ ...kit.publicView(el, pickManifest, ctx), children: el.children }),
     };
@@ -618,7 +618,7 @@ describe('view enforcement', () => {
   });
 
   it('throws for broken slots', async () => {
-    const slots = (f: InteractionDefinition['slots']) => broken({ ...blank, slots: f });
+    const slots = (f: ComponentDefinition['slots']) => broken({ ...blank, slots: f });
     await expect(slots(() => [])).rejects.toThrow(/no slots/);
     await expect(
       slots((_e, ctx) => [{ id: ctx.opaque(), kind: 'flag', key: { correct: true } }]),
@@ -638,12 +638,12 @@ describe('view enforcement', () => {
 });
 
 describe('createEngine', () => {
-  const manifest = (overrides: Partial<InteractionManifest>): InteractionDefinition => ({
+  const manifest = (overrides: Partial<ComponentManifest>): ComponentDefinition => ({
     ...blank,
     manifest: { ...blankManifest, ...overrides },
   });
   const make = (options: Partial<Parameters<typeof createEngine>[0]>) => () =>
-    createEngine({ interactions: [], secret: SECRET, ...options });
+    createEngine({ components: [], secret: SECRET, ...options });
 
   it('rejects short secrets, measured in bytes', () => {
     expect(make({ secret: 'fifteen-chars!!' })).toThrow(TypeError);
@@ -653,7 +653,7 @@ describe('createEngine', () => {
   });
 
   it('rejects duplicate tags and slot kinds, and unregistered manifest slot kinds', () => {
-    expect(make({ interactions: [blank, blank] })).toThrow(/twice/);
+    expect(make({ components: [blank, blank] })).toThrow(/twice/);
     const kind: SlotKind = {
       kind: 'text',
       selection: false,
@@ -662,12 +662,10 @@ describe('createEngine', () => {
       solution: () => '',
     };
     expect(make({ slotKinds: [kind] })).toThrow(/twice/);
-    expect(make({ interactions: [manifest({ slotKinds: ['ordering'] })] })).toThrow(
-      /ordering.*not registered/,
-    );
+    expect(make({ components: [manifest({ slotKinds: ['ordering'] })] })).toThrow(/ordering.*not registered/);
     expect(
       make({
-        interactions: [manifest({ slotKinds: ['ordering'] })],
+        components: [manifest({ slotKinds: ['ordering'] })],
         slotKinds: [{ ...kind, kind: 'ordering' }],
       }),
     ).not.toThrow();
@@ -687,7 +685,7 @@ describe('createEngine', () => {
         children: [{ tag: 'x-alt', visibility: 'private', content: 'text', min: 3, max: 1, attributes: [] }],
       }),
     ]) {
-      expect(make({ interactions: [bad] }), bad.manifest.tag).toThrow(TypeError);
+      expect(make({ components: [bad] }), bad.manifest.tag).toThrow(TypeError);
     }
     expect(make({ profile: { case: 'upper' as 'sensitive' } })).toThrow(TypeError);
   });
@@ -700,12 +698,12 @@ describe('createEngine', () => {
       isCorrect: (_k, answer) => Number(answer) % 2 === 0,
       solution: () => '2',
     };
-    const evenBlank: InteractionDefinition = {
+    const evenBlank: ComponentDefinition = {
       ...blank,
       manifest: { ...blankManifest, slotKinds: ['even'] },
       slots: (_el, ctx) => [{ id: ctx.opaque(), kind: 'even', key: { parity: 0 } }],
     };
-    const e = createEngine({ interactions: [evenBlank], secret: SECRET, slotKinds: [even] });
+    const e = createEngine({ components: [evenBlank], secret: SECRET, slotKinds: [even] });
     const r = await e.compile(doc(`<p>${GAP}</p>`));
     if (!r.ok) throw new Error('compile failed');
     const [slot] = Object.keys(r.key.slots);

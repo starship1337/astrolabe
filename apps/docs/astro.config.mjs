@@ -50,7 +50,7 @@ export default defineConfig({
             'guides/html-with-answers',
             'guides/html-with-backend',
             'guides/any-editor',
-            'guides/custom-interaction',
+            'guides/custom-component',
             'guides/theming',
             'guides/accessibility',
             'guides/i18n',
@@ -68,8 +68,8 @@ export default defineConfig({
             'reference/server',
             'reference/cli',
             {
-              label: 'Interactions',
-              items: [{ autogenerate: { directory: 'reference/generated/interactions' } }],
+              label: 'Components',
+              items: [{ autogenerate: { directory: 'reference/generated/components' } }],
             },
             'reference/issue-codes',
             'reference/tokens',
@@ -122,15 +122,15 @@ export default defineConfig({
             'Key facts for writing and grading exercises:',
             '',
             '- Content format 1: one `<astl-doc lang="..">` root, optional `<astl-page id label>` pages, rich text ' +
-              '(p, h2-h4, lists, blockquote, inline formatting, links) and interaction elements. Built-ins: ' +
+              '(p, h2-h4, lists, blockquote, inline formatting, links) and component elements. Built-ins: ' +
               '`<astl-gap id answer>` with `<astl-alt>` alternatives (a typed word or number) and ' +
               '`<astl-choice id [multiple]>` with `<astl-prompt>` and 2-12 `<astl-option id [correct]>`.',
             '- Ids match `[A-Za-z][A-Za-z0-9_-]{0,63}` and are unique; `engine.compile(source, { salt })` turns a ' +
               'source into a public view (opaque ids, no answers), a private answer key and metadata.',
             '- Grading protocol 1: `POST {endpoint}/check` (practice only) and `POST {endpoint}/submit` (once) with ' +
               '`{ "answers": { slotId: string } }`; errors are `application/problem+json` with a `code`.',
-            '- Every boundary is a TypeScript interface in `@astrolabe/core` (InteractionManifest, ' +
-              'InteractionDefinition, Engine, Checker, AttemptPolicy, PlayerElementApi, EditorAdapter).',
+            '- Every boundary is a TypeScript interface in `@astrolabe/core` (ComponentManifest, ' +
+              'ComponentDefinition, Engine, Checker, AttemptPolicy, PlayerElementApi, EditorAdapter).',
             '- Validate with `astl validate file.html --locale en`: issues are codes with params, listed on the ' +
               'Issue codes page.',
           ].join('\n'),

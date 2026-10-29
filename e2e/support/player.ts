@@ -36,7 +36,7 @@ export async function waitReady(page: Page): Promise<void> {
 
 interface Focus {
   readonly kind: 'gap' | 'radio' | 'checkbox' | 'button' | 'other' | 'none';
-  /** id of the interaction element around the control. */
+  /** id of the component element around the control. */
   readonly host: string;
   readonly value: string;
   readonly checked: boolean;
@@ -125,7 +125,7 @@ export async function confirmSubmit(page: Page): Promise<void> {
   throw new Error(`"${LABELS.confirm}" never got the focus`);
 }
 
-/** The verdict an interaction element shows: icon + word (`verdict.*`) in a `[data-verdict]` wrapper. */
+/** The verdict a component element shows: icon + word (`verdict.*`) in a `[data-verdict]` wrapper. */
 export async function expectVerdict(
   page: Page,
   element: string,

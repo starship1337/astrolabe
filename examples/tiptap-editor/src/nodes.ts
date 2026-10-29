@@ -1,5 +1,5 @@
 /**
- * TipTap nodes derived from interaction manifests: the editor learns every registered interaction without any
+ * TipTap nodes derived from component manifests: the editor learns every registered component without any
  * type-specific code. The manifest says how to map an element:
  *
  * - `display: 'inline'` without rich children (a gap): an inline atom. Its attributes and its private text children
@@ -11,7 +11,7 @@
  * `renderHTML` writes the real `<astl-*>` tags (that is what `getSource()` serialises). The editing surface uses node
  * views instead, so no `<astl-*>` custom element is ever created inside the editor (the preview defines them).
  */
-import type { InteractionManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astrolabe/core';
 import { Node } from '@tiptap/core';
 
 type Attributes = Record<string, string>;
@@ -36,7 +36,7 @@ const updater =
   };
 
 /** An inline atom shown as a chip with its main answer, e.g. "[grey]". */
-function atomNode(manifest: InteractionManifest, label: string): Node {
+function atomNode(manifest: ComponentManifest, label: string): Node {
   const name = nodeName(manifest.tag);
   const data = manifest.children.filter((c) => c.content === 'text').map((c) => c.tag);
   // The chip shows the first string attribute of the manifest (a gap's `answer`).
@@ -80,7 +80,7 @@ function atomNode(manifest: InteractionManifest, label: string): Node {
 }
 
 /** A block with rich children, framed and labelled in the editor. */
-function blockNode(manifest: InteractionManifest, label: string, children: readonly string[]): Node {
+function blockNode(manifest: ComponentManifest, label: string, children: readonly string[]): Node {
   const name = nodeName(manifest.tag);
   return Node.create({
     name,
@@ -127,8 +127,8 @@ function childNode(tag: string): Node {
 }
 
 /** Nodes for every manifest the generic mapping covers; `label` names a type in the UI. */
-export function interactionNodes(
-  manifests: readonly InteractionManifest[],
+export function componentNodes(
+  manifests: readonly ComponentManifest[],
   label: (tag: string) => string,
 ): Node[] {
   return manifests.flatMap((m) => {

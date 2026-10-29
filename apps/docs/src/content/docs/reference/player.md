@@ -3,22 +3,22 @@ title: Player
 description: The <astl-player> element - attributes, properties, methods, events with their detail types, states, error codes and parts.
 ---
 
-`<astl-player>` mounts a view, attaches the interaction elements, renders the chrome (pages, actions, results) and
+`<astl-player>` mounts a view, attaches the component elements, renders the chrome (pages, actions, results) and
 runs one attempt. It never holds answer logic: verdicts come from a [checker](/reference/contracts/).
 
 Define it once with the elements you use (`astrolabe.js` and `astrolabe-player.js` do this for the built-ins):
 
 ```ts
 import { definePlayer } from '@astrolabe/player';
-import { choiceElement } from '@astrolabe/interactions/choice/element';
-import { gapElement } from '@astrolabe/interactions/gap/element';
+import { choiceElement } from '@astrolabe/components/choice/element';
+import { gapElement } from '@astrolabe/components/gap/element';
 
 definePlayer({ elements: [gapElement, choiceElement] });
 ```
 
 | `definePlayer` option | Type | Meaning |
 |---|---|---|
-| `elements` | `ElementRegistration[]` | interaction elements (`{ manifest, element, messages }`), defined under their manifest tags |
+| `elements` | `ElementRegistration[]` | component elements (`{ manifest, element, messages }`), defined under their manifest tags |
 | `catalogs` | `MessageCatalog[]` | more or overriding messages, for example another UI locale |
 | `compileSource` | `SourceCompiler` | turns a light-DOM source into a view and a checker (HTML with answers); `astrolabe.js` registers one |
 | `registry` | `CustomElementRegistry` | default: the global `customElements` |
@@ -129,7 +129,7 @@ zero (the server stays authoritative).
 
 ## Element contract
 
-Interaction elements talk to the player only through `PlayerElementApi` (`@astrolabe/core`): `slotIds`,
+Component elements talk to the player only through `PlayerElementApi` (`@astrolabe/core`): `slotIds`,
 `getAnswers()`, `setAnswers()`, `feedback`, `solution`, `disabled`, `units()` and `attach(context)`. The base classes
 `AstlElement` and `SingleSlotElement` in `@astrolabe/player` implement most of it; see
-[Write your own interaction](/guides/custom-interaction/) and the [API reference](/reference/api/astrolabe/player/).
+[Write your own component](/guides/custom-component/) and the [API reference](/reference/api/astrolabe/player/).

@@ -5,7 +5,7 @@ sidebar:
   label: CLI (astl)
 ---
 
-`astl` comes with `@astrolabe/devkit`. It registers the built-in interactions (`<astl-gap>`, `<astl-choice>`). In
+`astl` comes with `@astrolabe/devkit`. It registers the built-in components (`<astl-gap>`, `<astl-choice>`). In
 this repository, run it as `pnpm astl ...` after `pnpm build`.
 
 ```txt
@@ -66,7 +66,7 @@ the `viewHash` and reminds you that the key is private.
 
 ## conformance
 
-Runs the conformance fixtures: for each `fixtures/<case>/` folder under `[dir]` (default: the built-in interactions'
+Runs the conformance fixtures: for each `fixtures/<case>/` folder under `[dir]` (default: the built-in components'
 fixtures) it compiles `source.html`, compares the view, key, metadata and issues with the golden files, checks that
 compiling twice gives the same view, runs the leak probe (no private value in the view) and grades every case in
 `grading.json`.
@@ -83,5 +83,5 @@ FAIL choice/fixtures/choice-shuffle
 32 fixtures, 1 failed
 ```
 
-To run the fixtures of your own interactions, use `runConformance` from `@astrolabe/devkit` with an engine that
-registers them; see [Write your own interaction](/guides/custom-interaction/#7-prove-it).
+To run the fixtures of your own components, use `runConformance` from `@astrolabe/devkit` with an engine that
+registers them; see [Write your own component](/guides/custom-component/#7-prove-it).

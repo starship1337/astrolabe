@@ -1,7 +1,7 @@
 import { allAttributes, checkCatalog, compareCatalogs, type MessageCatalog } from '@astrolabe/core';
 import { describe, expect, it } from 'vitest';
-import { choiceEditor } from '../../interactions/src/choice/editor.js';
-import { gapEditor } from '../../interactions/src/gap/editor.js';
+import { choiceEditor } from '../../components/src/choice/editor.js';
+import { gapEditor } from '../../components/src/gap/editor.js';
 import { editorMessages } from './messages.js';
 
 const DASH = String.fromCodePoint(0x2014);

@@ -11,7 +11,7 @@ import {
   expectVerdictBordersOnly,
   uiTranslator,
 } from '../../../../player/src/testing/index.js';
-import type { InteractionModel } from '../../testing/models.js';
+import type { ComponentModel } from '../../testing/models.js';
 import { press, tabs } from './keyboard.js';
 import {
   type Mounted,
@@ -26,8 +26,8 @@ import {
 export interface Translators {
   /** Player chrome (`astl.player`). */
   readonly player: Translate;
-  /** An interaction's namespace, falling back to `astl.player`. */
-  of(interaction: InteractionModel): Translate;
+  /** A component's namespace, falling back to `astl.player`. */
+  of(component: ComponentModel): Translate;
 }
 
 export function translators(locale: string): Translators {
@@ -35,7 +35,7 @@ export function translators(locale: string): Translators {
   const byTag = new Map(
     registrations.map((r) => [r.manifest.tag, uiTranslator(registrations, locale, r.manifest.messages)]),
   );
-  return { player, of: (interaction) => byTag.get(interaction.tag) ?? player };
+  return { player, of: (component) => byTag.get(component.tag) ?? player };
 }
 
 const visible = (el: Element | null | undefined): el is Element => !!el && el.getClientRects().length > 0;
@@ -80,22 +80,22 @@ export function expectReady(mounted: Mounted): void {
   expect(player.state, 'state').toBe('ready');
 }
 
-/** Every interaction is upgraded by its registered class and answers its key group's slots in order. */
+/** Every component is upgraded by its registered class and answers its key group's slots in order. */
 export function expectUpgradedWithSlots(mounted: Mounted): void {
   const { model, root } = mounted;
   expect(root.querySelectorAll('.astl-notice'), 'unsupported notices').toHaveLength(0);
-  expect(mounted.elements.size, 'interactions found').toBe(model.interactions.length);
+  expect(mounted.elements.size, 'components found').toBe(model.components.length);
   const counts: Record<string, number> = {};
-  for (const interaction of model.interactions) {
-    const element = mounted.elements.get(interaction.id);
-    const registration = registrations.find((r) => r.manifest.tag === interaction.tag);
-    const at = `<${interaction.tag}#${interaction.id}>`;
+  for (const component of model.components) {
+    const element = mounted.elements.get(component.id);
+    const registration = registrations.find((r) => r.manifest.tag === component.tag);
+    const at = `<${component.tag}#${component.id}>`;
     expect(registration && element instanceof registration.element, `${at} upgraded`).toBe(true);
     expect(element?.shadowRoot?.childElementCount ?? 0, `${at} rendered`).toBeGreaterThan(0);
-    expect([...(element?.slotIds ?? [])], `${at} slotIds = key group slots`).toEqual(interaction.slots);
-    counts[interaction.tag] = (counts[interaction.tag] ?? 0) + 1;
+    expect([...(element?.slotIds ?? [])], `${at} slotIds = key group slots`).toEqual(component.slots);
+    counts[component.tag] = (counts[component.tag] ?? 0) + 1;
   }
-  expect(counts, 'interactions by tag').toEqual(model.metadata.elements);
+  expect(counts, 'components by tag').toEqual(model.metadata.elements);
   const slots = [...mounted.elements.values()].flatMap((el) => [...el.slotIds]);
   expect(slots.sort(), 'every key slot has an element').toEqual(Object.keys(model.key.slots).sort());
 }
@@ -143,20 +143,20 @@ export function expectTexts(mounted: Mounted, t: Translators, locale: string): v
     expect(heading, 'page heading').not.toBeNull();
   }
 
-  for (const interaction of model.pages[page]?.interactions ?? []) {
-    const element = mounted.elements.get(interaction.id) as HTMLElement;
+  for (const component of model.pages[page]?.components ?? []) {
+    const element = mounted.elements.get(component.id) as HTMLElement;
     const shadow = element.shadowRoot as ShadowRoot;
-    const at = `<${interaction.tag}#${interaction.id}>`;
-    const it = t.of(interaction);
-    if (interaction.kind === 'gap') {
+    const at = `<${component.tag}#${component.id}>`;
+    const it = t.of(component);
+    if (component.kind === 'gap') {
       expect(shadow.querySelector('input')?.getAttribute('aria-label'), `${at} label`).toBe(
-        it('ui.label', { n: interaction.number }),
+        it('ui.label', { n: component.number }),
       );
       continue;
     }
     const hint = shadow.querySelector('.hint');
     expect(visible(hint) && text(hint), `${at} hint`).toBe(
-      it(interaction.kind === 'multiple' ? 'ui.multiple' : 'ui.single'),
+      it(component.kind === 'multiple' ? 'ui.multiple' : 'ui.single'),
     );
     const prompt = element.querySelector(':scope > astl-prompt');
     if (prompt !== null) expect(visible(prompt) && text(prompt) !== '', `${at} prompt visible`).toBe(true);
@@ -178,12 +178,12 @@ export function expectContentLanguage(mounted: Mounted): void {
       .filter((el) => el.localName !== 'astl-doc' && !el.classList.contains('astl-page-heading'))
       .map((el) => `${el.localName}[lang=${el.getAttribute('lang')}][dir=${el.getAttribute('dir')}]`);
   expect(tagged(doc), 'inline lang and dir').toEqual(tagged(template.content));
-  for (const interaction of model.interactions.filter((i) => i.kind === 'gap')) {
-    const element = mounted.elements.get(interaction.id) as HTMLElement;
+  for (const component of model.components.filter((i) => i.kind === 'gap')) {
+    const element = mounted.elements.get(component.id) as HTMLElement;
     const lang = element.closest('[lang]')?.getAttribute('lang');
     expect(
       element.shadowRoot?.querySelector<HTMLElement>('[part~="input"]')?.lang,
-      `gap ${interaction.id} input lang`,
+      `gap ${component.id} input lang`,
     ).toBe(lang);
   }
 }
@@ -235,13 +235,13 @@ export function expectLayout(
     expectVerdictBordersOnly(shadow, where);
     expectReadableText(shadow, where);
   }
-  for (const interaction of model.interactions) {
-    const shadow = mounted.elements.get(interaction.id)?.shadowRoot as ShadowRoot;
-    expectNoOverlap(shadow, interaction, `${where}: <${interaction.tag}#${interaction.id}>`);
-    if (interaction.kind === 'gap' && options.restWidths !== false)
-      expectRestWidth(mounted, interaction, shadow, where);
-    if (interaction.kind !== 'gap')
-      expectControlsAtInlineStart(shadow, model.metadata.dir, `${where}: ${interaction.id}`);
+  for (const component of model.components) {
+    const shadow = mounted.elements.get(component.id)?.shadowRoot as ShadowRoot;
+    expectNoOverlap(shadow, component, `${where}: <${component.tag}#${component.id}>`);
+    if (component.kind === 'gap' && options.restWidths !== false)
+      expectRestWidth(mounted, component, shadow, where);
+    if (component.kind !== 'gap')
+      expectControlsAtInlineStart(shadow, model.metadata.dir, `${where}: ${component.id}`);
   }
 }
 
@@ -251,11 +251,11 @@ export function expectLayout(
  */
 function expectRestWidth(
   mounted: Mounted,
-  interaction: InteractionModel,
+  component: ComponentModel,
   shadow: ShadowRoot,
   where: string,
 ): void {
-  const rest = mounted.restWidths.get(interaction.id);
+  const rest = mounted.restWidths.get(component.id);
   const input = shadow.querySelector('[part~="input"]');
   if (rest === undefined || rest === 0 || !visible(input)) return;
   const icon = shadow.querySelector('.astl-verdict');
@@ -263,7 +263,7 @@ function expectRestWidth(
   const room = visible(icon) ? icon.getBoundingClientRect().width + gap : 0;
   expect(
     input.getBoundingClientRect().width,
-    `${where}: <astl-gap#${interaction.id}> input width (${Math.round(rest)}px at rest)`,
+    `${where}: <astl-gap#${component.id}> input width (${Math.round(rest)}px at rest)`,
   ).toBeGreaterThanOrEqual(rest - room - 1);
 }
 
@@ -272,16 +272,16 @@ const overlap = (a: DOMRect, b: DOMRect) =>
   Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 
 /**
- * The parts of one interaction never cover each other: a gap's input, verdict icon and solution; an option's control,
+ * The parts of one component never cover each other: a gap's input, verdict icon and solution; an option's control,
  * text, solution mark and verdict icon; a choice's question, options and group verdict.
  */
-export function expectNoOverlap(shadow: ShadowRoot, interaction: InteractionModel, where: string): void {
+export function expectNoOverlap(shadow: ShadowRoot, component: ComponentModel, where: string): void {
   const part = (name: string, el: Element | null): [string, DOMRect[]] => [
     name,
     visible(el) && !hidden(el) ? [...el.getClientRects()] : [],
   ];
   const sets: [string, DOMRect[]][][] =
-    interaction.kind === 'gap'
+    component.kind === 'gap'
       ? [
           [
             part('input', shadow.querySelector('[part~="input"]')),

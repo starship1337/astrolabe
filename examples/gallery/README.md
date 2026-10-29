@@ -1,6 +1,6 @@
 # Gallery
 
-Every dataset (`packages/interactions/src/*/fixtures/`) in every state (pristine, answered, checked, solution,
+Every dataset (`packages/components/src/*/fixtures/`) in every state (pristine, answered, checked, solution,
 disabled), with theme, locale and width switches. Used for visual review. The datasets keep their own content
 languages; the player UI is English by default. To switch it to Polish, pick `pl` in the UI locale menu (or open
 `?locale=pl`); `pnpm screenshots --locale pl` does the same for the screenshots.

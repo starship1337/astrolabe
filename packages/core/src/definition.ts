@@ -1,5 +1,5 @@
 /**
- * InteractionDefinition: the grading side of one interaction type, registered with the engine.
+ * ComponentDefinition: the grading side of one component type, registered with the engine.
  * The engine owns parsing, sanitising, ids, pages, groups and hashing; a definition only answers
  * "is this element valid", "which slots and keys does it produce" and "what does its public view look like".
  */
@@ -8,7 +8,7 @@ import type { Direction } from './format.js';
 import type { MessageCatalog } from './i18n/types.js';
 import type { IssueParams, Severity } from './issues.js';
 import type { JsonObject } from './json.js';
-import type { InteractionManifest } from './manifest.js';
+import type { ComponentManifest } from './manifest.js';
 import type { NormalisationProfile } from './slots.js';
 
 export interface ValidateContext {
@@ -49,8 +49,8 @@ export interface SlotSpec {
   readonly key: JsonObject;
 }
 
-export interface InteractionDefinition {
-  readonly manifest: InteractionManifest;
+export interface ComponentDefinition {
+  readonly manifest: ComponentManifest;
   /** Catalogs of the manifest's namespace; the engine uses them to describe this type's issues. */
   readonly messages?: readonly MessageCatalog[];
   /**

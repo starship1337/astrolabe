@@ -2,12 +2,12 @@
 import { type AttemptPolicy, PlayerEvent, PRACTICE_POLICY, TEST_POLICY } from '@astrolabe/core';
 import { createEngine, localChecker } from '@astrolabe/engine';
 import type { AstlPlayer } from '@astrolabe/player';
+import { componentDefinitions, componentElements } from './components.js';
 import { staticExercise } from './examples.js';
-import { interactionDefinitions, interactionElements } from './interactions.js';
 import { startLivePlayers } from './live.js';
 import { followSiteTheme } from './theme.js';
 
-startLivePlayers(interactionDefinitions, interactionElements);
+startLivePlayers(componentDefinitions, componentElements);
 
 const MAX_LOG = 12;
 
@@ -32,7 +32,7 @@ for (const player of document.querySelectorAll<AstlPlayer>('astl-player[data-doc
 }
 
 // The server's side of the backend flow, in the page: a secret only this demo uses.
-const server = createEngine({ interactions: interactionDefinitions, secret: 'docs-backend-demo-key' });
+const server = createEngine({ components: componentDefinitions, secret: 'docs-backend-demo-key' });
 const compiled = server.compile(staticExercise, { salt: 'exercise-42' });
 
 for (const root of document.querySelectorAll<HTMLElement>('[data-docs-backend]')) {
