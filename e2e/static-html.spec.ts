@@ -31,7 +31,7 @@ test('the static page and the node-server example play the same exercise', () =>
   expect(normal(source)).toBe(normal(backend));
 });
 
-test('Given the static page, When a student types "Ssaki", ticks options and presses "Sprawdź" with the keyboard only, Then verdicts show word and icon, the result is announced and nothing goes over the network', async ({
+test('Given the static page, When a student types "Gray", ticks options and presses "Check" with the keyboard only, Then verdicts show word and icon, the result is announced and nothing goes over the network', async ({
   page: tab,
 }) => {
   const requests: string[] = [];
@@ -47,8 +47,9 @@ test('Given the static page, When a student types "Ssaki", ticks options and pre
   requests.length = 0;
 
   const answers = {
-    [await id('g1')]: 'Ssaki',
-    [await id('g2')]: 'ryba',
+    // The alternative answer, capitalised: accepted (case does not matter by default).
+    [await id('g1')]: 'Gray',
+    [await id('g2')]: 'fish',
     [await id('q1/a')]: 'true',
     [await id('q1/c')]: 'true',
   };
@@ -87,7 +88,7 @@ test('Given persist, When a student answers page 1, goes to page 2 and reloads, 
 }) => {
   await tab.goto(STATIC_ORIGIN + PATH);
   await waitReady(tab);
-  await solveByKeyboard(tab, { [await id('g1')]: 'ssak', [await id('q1/c')]: 'true' }, LABELS.next);
+  await solveByKeyboard(tab, { [await id('g1')]: 'grey', [await id('q1/c')]: 'true' }, LABELS.next);
   const counter = player(tab).locator('.counter');
   await expect(counter).toHaveText(ui('page.counter', { n: 2, total: 2 }));
   const viewHash = await player(tab).evaluate((p) => (p as unknown as { viewHash: string }).viewHash);
@@ -100,7 +101,7 @@ test('Given persist, When a student answers page 1, goes to page 2 and reloads, 
   await expect(counter).toHaveText(ui('page.counter', { n: 2, total: 2 }));
   await solveByKeyboard(tab, {}, LABELS.previous);
   await expect(counter).toHaveText(ui('page.counter', { n: 1, total: 2 }));
-  await expect(player(tab).locator(`[id="${await id('g1')}"] input`)).toHaveValue('ssak');
+  await expect(player(tab).locator(`[id="${await id('g1')}"] input`)).toHaveValue('grey');
   await expect(player(tab).locator(`input[value="${await id('q1/c')}"]`)).toBeChecked();
   await expect(player(tab).locator(`input[value="${await id('q1/a')}"]`)).not.toBeChecked();
 });

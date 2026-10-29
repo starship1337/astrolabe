@@ -90,7 +90,7 @@ export function createTiptapAdapter(
 
   return {
     getSource: () => {
-      const lang = String(editor.state.doc.attrs.lang ?? 'pl');
+      const lang = String(editor.state.doc.attrs.lang ?? 'en');
       const body = toHtml(serializer.serializeFragment(editor.state.doc.content, { document: inert }));
       return `<astl-doc lang="${lang.replaceAll('"', '&quot;')}">${body}</astl-doc>`;
     },
@@ -99,7 +99,7 @@ export function createTiptapAdapter(
       const root = body.querySelector('astl-doc') ?? body;
       const { content } = parser.parse(root);
       const tr = editor.state.tr.replaceWith(0, editor.state.doc.content.size, content);
-      editor.view.dispatch(tr.setDocAttribute('lang', root.getAttribute('lang') ?? 'pl'));
+      editor.view.dispatch(tr.setDocAttribute('lang', root.getAttribute('lang') ?? 'en'));
     },
     insert(html) {
       // Never replace or nest into the interaction at the cursor: insert after it.

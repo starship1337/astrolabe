@@ -5,18 +5,18 @@ agents) write the **source**, which contains the answers. The engine compiles it
 answers, a private **answer key** and public **metadata**.
 
 ```html
-<astl-doc lang="pl">
-  <astl-page id="warm-up" label="Rozgrzewka">
-    <p>Lis to <astl-gap id="g1" answer="ssak"><astl-alt>ssaki</astl-alt></astl-gap>.</p>
+<astl-doc lang="en">
+  <astl-page id="warm-up" label="Warm-up">
+    <p>An elephant is <astl-gap id="g1" answer="grey"><astl-alt>gray</astl-alt></astl-gap>.</p>
     <astl-choice id="q1" multiple>
-      <astl-prompt>Które zwierzęta są ssakami?</astl-prompt>
-      <astl-option id="a" correct>Wydra</astl-option>
-      <astl-option id="b">Pstrąg</astl-option>
-      <astl-option id="c" correct>Kret</astl-option>
+      <astl-prompt>Which animals are mammals?</astl-prompt>
+      <astl-option id="a" correct>Otter</astl-option>
+      <astl-option id="b">Trout</astl-option>
+      <astl-option id="c" correct>Mole</astl-option>
     </astl-choice>
   </astl-page>
-  <astl-page id="numbers" label="Liczby">
-    <p>Połowa to <astl-gap id="g2" type="number" answer="0.5"></astl-gap>.</p>
+  <astl-page id="numbers" label="Numbers">
+    <p>Half of one is <astl-gap id="g2" type="number" answer="0.5"></astl-gap>.</p>
   </astl-page>
 </astl-doc>
 ```
@@ -119,7 +119,7 @@ Children: `<astl-alt>` (0-20, private, text): more accepted answers.
 
 - Text gaps compare with the normalisation profile: NFC, trimmed and collapsed spaces, edge punctuation ignored,
   typographic quotes and dashes folded, case per `case`, diacritics per `marks`. With the defaults `żółw` does not
-  accept `zolw`, and `Ssak.` accepts `ssak`.
+  accept `zolw`, and `Grey.` accepts `grey`.
 - Number gaps accept `.` and, for languages that write a decimal comma (`pl`, `de`, `fr`, `uk`, ...), `,` as the
   decimal separator; spaces may group thousands. `0,5` is correct for `answer="0.5"` in a Polish document. Where
   the language groups thousands with a dot (`de`, `es`, `it`, `pt`, `nl`, `tr`, ...), `1.234` means 1234; elsewhere a
@@ -169,11 +169,11 @@ verdict `empty`. A slot is unanswered when its answer is missing, empty or longe
 The compiled view is what students download. For the example above (ids shortened):
 
 ```html
-<astl-doc format="1" lang="pl" dir="ltr">
-<astl-page id="k7q2..." label="Rozgrzewka">
-    <p>Lis to <astl-gap id="kd3f..." v="1" size="8"></astl-gap>.</p>
-    <astl-choice id="kx91..." v="1" multiple><astl-prompt>Które zwierzęta są ssakami?</astl-prompt><astl-option id="ka0b...">Wydra</astl-option><astl-option id="k55c...">Pstrąg</astl-option><astl-option id="kr2m...">Kret</astl-option></astl-choice>
-</astl-page>
+<astl-doc format="1" lang="en" dir="ltr">
+  <astl-page id="k7q2..." label="Warm-up">
+    <p>An elephant is <astl-gap id="kd3f..." v="1" size="4"></astl-gap>.</p>
+    <astl-choice id="kx91..." v="1" multiple><astl-prompt>Which animals are mammals?</astl-prompt><astl-option id="ka0b...">Otter</astl-option><astl-option id="k55c...">Trout</astl-option><astl-option id="kr2m...">Mole</astl-option></astl-choice>
+  </astl-page>
 ...
 </astl-doc>
 ```
@@ -195,12 +195,12 @@ The compiled view is what students download. For the example above (ids shortene
 ```json
 {
   "format": 1,
-  "lang": "pl",
+  "lang": "en",
   "viewHash": "3b1f...",
   "pages": ["k7q2...", "k0p1..."],
   "slots": {
     "kd3f...": { "kind": "text", "group": "kd3f...", "page": "k7q2...",
-                 "key": { "accept": ["ssak", "ssaki"], "profile": { "form": "NFC", "space": "collapse", "case": "insensitive", "marks": "strict", "punctuation": "ignore-edge", "quotes": "fold" } } },
+                 "key": { "accept": ["grey", "gray"], "profile": { "form": "NFC", "space": "collapse", "case": "insensitive", "marks": "strict", "punctuation": "ignore-edge", "quotes": "fold" }, "lang": "en" } },
     "ka0b...": { "kind": "flag", "group": "kx91...", "page": "k7q2...", "key": { "correct": true } }
   },
   "groups": [

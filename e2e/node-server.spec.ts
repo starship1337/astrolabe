@@ -42,8 +42,8 @@ test('Given practice mode, When the student checks, Then verdicts come back and 
   await expectNoSeriousViolations(page);
 
   const answers = {
-    [await id('g1')]: 'Ssaki',
-    [await id('g2')]: 'pstrąg',
+    [await id('g1')]: 'Gray',
+    [await id('g2')]: 'trout',
     [await id('q1/a')]: 'true',
     [await id('q1/b')]: 'true',
   };
@@ -57,7 +57,7 @@ test('Given practice mode, When the student checks, Then verdicts come back and 
   await screenshots(page, 'node-server-checked');
 
   // A second check after answering page 2 as well.
-  const page2 = { [await id('g3')]: '0,5', [await id('q2')]: await id('q2/b') };
+  const page2 = { [await id('g3')]: '0.5', [await id('q2')]: await id('q2/b') };
   await solveByKeyboard(page, page2, LABELS.check);
   const both = exercise.engine.grade(exercise.key, { ...answers, ...page2 });
   await expect(player(page).locator('.result .score')).toHaveText(scoreText(both));
@@ -71,7 +71,7 @@ test('Given practice mode, When the student checks, Then verdicts come back and 
   for (const { path, body, answers: sent } of all.filter(
     (e) => e.path === '/' || /^\/(v|api)\//.test(e.path),
   )) {
-    expect(body, path).not.toMatch(/(?<![\p{L}])(ssak|ssaki|ryba)(?![\p{L}])/iu);
+    expect(body, path).not.toMatch(/(?<![\p{L}])(grey|gray|fish)(?![\p{L}])/iu);
     expect(body, path).not.toContain('{"correct":true}');
     if (path.startsWith('/v/')) continue;
     for (const option of secrets.correctOptions)
@@ -89,7 +89,7 @@ test('Given practice mode, When the student checks, Then verdicts come back and 
   );
 });
 
-test('Given test mode, Then there is no "Sprawdź", a direct check gets 403, "Oddaj" shows the score and a second submit gets 409', async ({
+test('Given test mode, Then there is no "Check", a direct check gets 403, "Hand in" shows the score and a second submit gets 409', async ({
   page,
 }) => {
   const exchanges = recordExchanges(page, EXAMPLE_ORIGIN);
@@ -104,11 +104,11 @@ test('Given test mode, Then there is no "Sprawdź", a direct check gets 403, "Od
   expect(findLeaks(await check.text(), secrets)).toEqual([]);
 
   const answers = {
-    [await id('g1')]: 'ssak',
-    [await id('g2')]: 'ryba',
+    [await id('g1')]: 'grey',
+    [await id('g2')]: 'fish',
     [await id('q1/a')]: 'true',
     [await id('q1/c')]: 'true',
-    [await id('g3')]: '0,5',
+    [await id('g3')]: '0.5',
     [await id('q2')]: await id('q2/a'),
   };
   await solveByKeyboard(page, answers, LABELS.submit);
@@ -135,7 +135,10 @@ test('Given test mode, Then there is no "Sprawdź", a direct check gets 403, "Od
 test('a view changed on the way is refused: the integrity hash does not match', async ({ page }) => {
   await page.route('**/v/*.html', async (route) => {
     const response = await route.fetch();
-    await route.fulfill({ response, body: (await response.text()).replace('Lis to', 'Lis to nie') });
+    await route.fulfill({
+      response,
+      body: (await response.text()).replace('An elephant is', 'An elephant is not'),
+    });
   });
   await page.goto(`${EXAMPLE_ORIGIN}/`);
   await expect(player(page).locator('.problem')).toHaveText(ui('error.integrity_mismatch'));

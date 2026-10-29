@@ -15,6 +15,7 @@ import {
   expectNoSeriousViolations,
   expectResult,
   LABELS,
+  labels,
   player,
   screenshots,
   solveByKeyboard,
@@ -77,7 +78,7 @@ for (const fixture of fixtures.filter((f) => f.valid)) {
       });
     }
 
-    test('HTML + backend, test: no "Sprawdź", 403 on a direct check, one submit with the score, 409 after', async ({
+    test('HTML + backend, test: no "Check", 403 on a direct check, one submit with the score, 409 after', async ({
       page,
     }) => {
       const play = remotePlays.find((p) => p.expect.correct) ?? remotePlays[0];
@@ -107,8 +108,11 @@ for (const fixture of fixtures.filter((f) => f.valid && f.name.includes('-rtl-')
   const local = await compileExercise(fixture.source, IN_BROWSER_SECRET, staticPath(fixture));
   const play = (await playableCases(fixture, local)).find((p) => !p.expect.correct && p.result.score > 0);
 
+  // The examples default to English: here the UI is switched to Polish (locale="pl"), so the page checks three
+  // independent axes at once: Arabic content (rtl), a Polish UI (ltr) and an English page around it.
   test(`${fixture.id}: RTL content with Polish chrome`, async ({ page }) => {
-    await page.goto(STATIC_ORIGIN + staticPath(fixture));
+    const pl = labels('pl');
+    await page.goto(`${STATIC_ORIGIN}${staticPath(fixture)}?locale=pl`);
     await waitReady(page);
     const root = player(page).locator('.root');
     await expect(root).toHaveAttribute('lang', 'pl');
@@ -118,19 +122,19 @@ for (const fixture of fixtures.filter((f) => f.valid && f.name.includes('-rtl-')
     await expect(doc).toHaveAttribute('dir', 'rtl');
     await expect(doc).toHaveAttribute('lang', 'ar');
     expect(await doc.evaluate((el) => getComputedStyle(el).direction)).toBe('rtl');
-    await expect(player(page).getByRole('button', { name: LABELS.check })).toBeVisible();
+    await expect(player(page).getByRole('button', { name: pl.check })).toBeVisible();
     const gaps = player(page).locator('.canvas astl-gap input');
     for (let i = 0; i < (await gaps.count()); i++) {
-      await expect(gaps.nth(i)).toHaveAttribute('aria-label', ui('ui.label', { n: i + 1 }, 'astl.gap'));
+      await expect(gaps.nth(i)).toHaveAttribute('aria-label', ui('ui.label', { n: i + 1 }, 'astl.gap', 'pl'));
     }
     const choices = player(page).locator('.canvas astl-choice');
     for (let i = 0; i < (await choices.count()); i++) {
       const hint = (await choices.nth(i).getAttribute('multiple')) === null ? 'ui.single' : 'ui.multiple';
-      await expect(choices.nth(i).locator('.hint')).toHaveText(ui(hint, {}, 'astl.choice'));
+      await expect(choices.nth(i).locator('.hint')).toHaveText(ui(hint, {}, 'astl.choice', 'pl'));
     }
     if (play === undefined) throw new Error('no partly correct case');
-    await solveByKeyboard(page, play.answers, LABELS.check);
-    await expectResult(page, play);
+    await solveByKeyboard(page, play.answers, pl.check, pl.next);
+    await expectResult(page, play, 'pl');
     await screenshots(page, `rtl-${fixture.name}`);
   });
 }
@@ -147,7 +151,7 @@ for (const fixture of fixtures.filter((f) => !f.valid)) {
       if (message.type() === 'error') logged.push(message.text());
     });
     await page.goto(STATIC_ORIGIN + staticPath(fixture));
-    const described = errors.map((issue) => engine.describe(issue, 'pl')).join('\n');
+    const described = errors.map((issue) => engine.describe(issue, 'en')).join('\n');
     await expect(player(page).locator('.problem')).toHaveText(ui('error.source_invalid'));
     await expect(player(page).locator('.problem-details[role="alert"]')).toHaveText(described);
     expect(await player(page).evaluate((p) => (p as unknown as { state: string }).state)).toBe('error');

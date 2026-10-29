@@ -1,6 +1,7 @@
 // Serves the repository root (examples load ../../packages/cdn/dist/*), for the e2e suite and for trying the static
 // example by hand, plus one generated page per fixture at /e2e/fixtures/<type>/<name>.html: the fixture source pasted
-// inside <astl-player locale="pl">, the way an author writes a page for HTML with answers.
+// inside <astl-player locale="en">, the way an author writes a page for HTML with answers. `?locale=pl` sets
+// another UI locale (the page path, and so the compile salt, stays the same).
 import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
@@ -18,9 +19,9 @@ const TYPES = {
 };
 const FIXTURE_PAGE = /^\/e2e\/fixtures\/([a-z]+)\/([a-z0-9-]+)\.html$/;
 
-function fixturePage(fixture) {
+function fixturePage(fixture, locale) {
   return `<!doctype html>
-<html lang="pl">
+<html lang="${locale}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -37,7 +38,7 @@ function fixturePage(fixture) {
   <body>
     <main>
       <h1>${fixture.id}</h1>
-      <astl-player locale="pl">
+      <astl-player locale="${locale}">
 ${fixture.source}
       </astl-player>
     </main>
@@ -60,9 +61,16 @@ const server = createServer(async (req, res) => {
     const path = decodeURIComponent(url.pathname);
     const generated = FIXTURE_PAGE.exec(path);
     if (generated !== null) {
-      return reply(200, fixturePage(readFixture(generated[1], generated[2])), {
-        'content-type': TYPES['.html'],
-      });
+      return reply(
+        200,
+        fixturePage(
+          readFixture(generated[1], generated[2]),
+          url.searchParams.get('locale') === 'pl' ? 'pl' : 'en',
+        ),
+        {
+          'content-type': TYPES['.html'],
+        },
+      );
     }
     let file = normalize(join(repoRoot, path));
     if (!file.startsWith(repoRoot)) return reply(403, 'Forbidden');

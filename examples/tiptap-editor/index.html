@@ -1,27 +1,27 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Astrolabe: ćwiczenie w edytorze TipTap</title>
+    <title>Astrolabe: exercise editor on TipTap</title>
   </head>
   <body>
     <header class="page-header">
-      <h1>Edytor ćwiczenia (TipTap)</h1>
+      <h1>Exercise editor (TipTap)</h1>
       <p>
-        Pisz jak w zwykłym edytorze. Luki i pytania wstawiasz z menu, a odpowiedzi ustawiasz w panelu właściwości.
-        Luka pokazuje swoją odpowiedź w nawiasach, na przykład [ssak].
+        Write as in any editor. Insert gaps and questions from the Insert menu, and set their answers under
+        Properties. A gap shows its answer in brackets, for example [grey].
       </p>
     </header>
     <main class="layout">
-      <section class="editor" aria-label="Edytor">
+      <section class="editor" aria-label="Editor">
         <div id="editor"></div>
         <details class="source">
-          <summary>Źródło HTML</summary>
+          <summary>HTML source</summary>
           <pre id="source-out"></pre>
         </details>
       </section>
-      <aside class="sidebar" aria-label="Narzędzia autora">
+      <aside class="sidebar" aria-label="Authoring tools">
         <astl-insert-menu></astl-insert-menu>
         <astl-inspector></astl-inspector>
         <astl-issues></astl-issues>

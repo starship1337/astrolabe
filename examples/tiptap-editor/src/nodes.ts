@@ -35,7 +35,7 @@ const updater =
     return true;
   };
 
-/** An inline atom shown as a chip with its main answer, e.g. "[ssak]". */
+/** An inline atom shown as a chip with its main answer, e.g. "[grey]". */
 function atomNode(manifest: InteractionManifest, label: string): Node {
   const name = nodeName(manifest.tag);
   const data = manifest.children.filter((c) => c.content === 'text').map((c) => c.tag);
@@ -196,5 +196,5 @@ export const docNode: Node = Node.create({
   name: 'doc',
   topNode: true,
   content: '(astlPage+ | block+)',
-  addAttributes: () => ({ lang: { default: 'pl', rendered: false } }),
+  addAttributes: () => ({ lang: { default: 'en', rendered: false } }),
 });

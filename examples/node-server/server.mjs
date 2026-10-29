@@ -18,7 +18,7 @@ import { gapDefinition } from '@astrolabe/interactions/gap/definition';
 import { createGradingHandler, createMemoryAttemptStore } from '@astrolabe/server';
 
 const POLICIES = { practice: PRACTICE_POLICY, test: TEST_POLICY };
-const MODES = { practice: 'Ćwiczenie', test: 'Sprawdzian' };
+const MODES = { practice: 'Practice', test: 'Test' };
 const cdn = new URL('./dist/', import.meta.resolve('@astrolabe/cdn/package.json'));
 const ASSETS = {
   '/astrolabe-player.js': 'text/javascript; charset=utf-8',
@@ -60,7 +60,7 @@ function page({ title, name, names, mode, viewHash, attemptId }) {
     return `<a href="/?${query}"${m === mode ? ' aria-current="page"' : ''}>${MODES[m]}</a>`;
   };
   return `<!doctype html>
-<html lang="pl" data-theme="auto">
+<html lang="en" data-theme="auto">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -89,9 +89,9 @@ function page({ title, name, names, mode, viewHash, attemptId }) {
     <main>
       <header>
         <h1>${escapeHtml(title)}</h1>
-        <nav aria-label="Tryb">${Object.keys(MODES).map(link).join('')}</nav>${names.length > 1 ? `\n        <p>${escapeHtml(name)}</p>` : ''}
+        <nav aria-label="Mode">${Object.keys(MODES).map(link).join('')}</nav>${names.length > 1 ? `\n        <p>${escapeHtml(name)}</p>` : ''}
       </header>
-      <astl-player locale="pl" src="/v/${viewHash}.html" integrity="${viewHash}" endpoint="/api/attempts/${attemptId}"></astl-player>
+      <astl-player locale="en" src="/v/${viewHash}.html" integrity="${viewHash}" endpoint="/api/attempts/${attemptId}"></astl-player>
     </main>
   </body>
 </html>
@@ -102,7 +102,7 @@ function page({ title, name, names, mode, viewHash, attemptId }) {
  * Compiles `exercises` (name -> source; the name is the compile salt) and returns a node:http request listener.
  * The first exercise is the one at `/`; others are at `/?exercise=<name>`.
  */
-export async function createApp({ exercises, secret, title = 'Zwierzęta i liczby' }) {
+export async function createApp({ exercises, secret, title = 'Animals and numbers' }) {
   const engine = createEngine({ interactions: [gapDefinition, choiceDefinition], secret });
   const compiled = new Map();
   const views = new Map();

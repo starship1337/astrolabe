@@ -1,7 +1,7 @@
 {
   "name": "@astrolabe/example-editor-textarea",
   "private": true,
-  "description": "The authoring kit over a plain textarea: insert menu, inspector, issues and preview in Polish.",
+  "description": "The authoring kit over a plain textarea: insert menu, inspector, issues and preview.",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {

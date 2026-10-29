@@ -27,7 +27,7 @@ const engine = createEngine({
 
 const result = await engine.compile(source, { salt: exerciseId });
 if (!result.ok) {
-  for (const issue of result.issues) console.error(engine.describe(issue, 'pl'));
+  for (const issue of result.issues) console.error(engine.describe(issue, 'en'));
 } else {
   await db.saveVersion({ viewHash: result.viewHash, view: result.view, key: result.key, metadata: result.metadata });
   await cdn.put(`/v/${result.viewHash}.html`, result.view); // immutable: cache forever
@@ -92,13 +92,13 @@ Not on JavaScript? Store the key as JSON and port `grade` (about 200 lines); the
 
 ```html
 <script type="module" src="https://cdn.jsdelivr.net/npm/@astrolabe/cdn@0.1/dist/astrolabe-player.js"></script>
-<astl-player locale="pl" src="https://cdn.example.com/v/3b1f....html" integrity="3b1f..."
+<astl-player locale="en" src="https://cdn.example.com/v/3b1f....html" integrity="3b1f..."
              endpoint="/api/attempts/123"></astl-player>
 ```
 
 - `src` loads the view; `integrity` (the `viewHash`) makes the player refuse a view that was changed on the way.
 - `endpoint` creates an `httpChecker`. For custom auth headers, set `player.checker = httpChecker({ endpoint, headers })`.
-- Set `player.policy` to the attempt's policy so the player shows the right buttons (Sprawdź in practice, Oddaj in
+- Set `player.policy` to the attempt's policy so the player shows the right buttons ("Check" in practice, "Hand in" in
   tests). The server stays authoritative either way.
 - `astrolabe-player.js` contains no answer logic and no engine.
 

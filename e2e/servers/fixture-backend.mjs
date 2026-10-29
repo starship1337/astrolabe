@@ -9,6 +9,6 @@ const exercises = Object.fromEntries(
     .filter((fixture) => fixture.valid)
     .map((fixture) => [fixture.id, fixture.source]),
 );
-const app = await createApp({ exercises, secret: process.env.ASTL_SECRET, title: 'Zestawy danych' });
+const app = await createApp({ exercises, secret: process.env.ASTL_SECRET, title: 'Datasets' });
 const port = Number(process.env.PORT ?? 8791);
 createServer(app).listen(port, () => console.log(`fixture backend: http://localhost:${port}/`));

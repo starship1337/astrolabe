@@ -14,13 +14,13 @@ the browser. Good for homework pages, blogs and quick practice; the answers are 
 ```html
 <script type="module" src="https://cdn.jsdelivr.net/npm/@astrolabe/cdn@0.1/dist/astrolabe.js"></script>
 
-<astl-player locale="pl">
-  <astl-doc lang="pl">
-    <p>Lis to <astl-gap id="g1" answer="ssak"><astl-alt>ssaki</astl-alt></astl-gap>.</p>
+<astl-player locale="en">
+  <astl-doc lang="en">
+    <p>An elephant is <astl-gap id="g1" answer="grey"><astl-alt>gray</astl-alt></astl-gap>.</p>
     <astl-choice id="q1">
-      <astl-prompt>Ile nóg ma pająk?</astl-prompt>
-      <astl-option id="a" correct>Osiem</astl-option>
-      <astl-option id="b">Sześć</astl-option>
+      <astl-prompt>How many legs does a spider have?</astl-prompt>
+      <astl-option id="a" correct>Eight</astl-option>
+      <astl-option id="b">Six</astl-option>
     </astl-choice>
   </astl-doc>
 </astl-player>
@@ -86,7 +86,7 @@ Needs Node 22.12+ and pnpm (the version is pinned in `package.json`; pnpm switch
 | `pnpm e2e` | end-to-end tests on the examples |
 | `pnpm check` | everything CI runs: lint, boundaries, logical CSS, types, tests |
 | `pnpm fix` | format and auto-fix lint issues |
-| `pnpm astl validate my-exercise.html --locale pl` | check an exercise from the terminal (also `compile`, `conformance`) |
+| `pnpm astl validate my-exercise.html --locale en` | check an exercise from the terminal (also `compile`, `conformance`) |
 | `pnpm screenshots` | screenshot every dataset in every state into `examples/gallery/shots/` |
 | `pnpm clean:build` | delete build output (`pnpm clean` is pnpm's own command and removes node_modules) |
 

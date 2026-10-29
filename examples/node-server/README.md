@@ -11,8 +11,11 @@ at startup, keeps the answer key in memory, serves only the public view and grad
 | `GET /astrolabe-player.js`, `/astrolabe.css` | the player bundle and the tokens from `@astrolabe/cdn` (no engine inside) |
 | `POST /api/attempts/<id>/check`, `/submit` | grading protocol 1 via `createGradingHandler`, through a 20-line Node to Fetch adapter |
 
-Practice shows "Sprawdź" and allows any number of checks. Test hides it (a direct `check` gets `403
-check_not_allowed`), shows "Oddaj", reveals the score only and accepts one submit (`409 attempt_closed` after it).
+Practice shows "Check" and allows any number of checks. Test hides it (a direct `check` gets `403
+check_not_allowed`), shows "Hand in", reveals the score only and accepts one submit (`409 attempt_closed` after it).
+
+The exercise and the page are in English. To switch to Polish, set `locale="pl"` on `<astl-player>` in `server.mjs`
+for the UI and `lang="pl"` on `<astl-doc>` in `exercise.html` for the content.
 
 `?mode=` is a demo switch so you can try both modes. In production the policy comes from the server-side assignment
 (the teacher set this attempt up as a test), never from the URL: otherwise a student could pick practice mode and

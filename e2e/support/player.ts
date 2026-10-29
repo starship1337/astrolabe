@@ -10,13 +10,19 @@ import type { Answers, GroupVerdict } from '../../packages/core/dist/index.js';
 import { SHOTS_DIR } from './env.js';
 import { type Play, scoreText, ui } from './exercise.js';
 
-export const LABELS = {
-  check: ui('action.check'),
-  submit: ui('action.submit'),
-  confirm: ui('confirm.submit'),
-  next: ui('nav.next'),
-  previous: ui('nav.previous'),
-} as const;
+/** Player button labels in a UI locale (English unless a test asks for another). */
+export function labels(locale = 'en') {
+  const t = (key: string) => ui(key, {}, 'astl.player', locale);
+  return {
+    check: t('action.check'),
+    submit: t('action.submit'),
+    confirm: t('confirm.submit'),
+    next: t('nav.next'),
+    previous: t('nav.previous'),
+  };
+}
+
+export const LABELS: ReturnType<typeof labels> = labels();
 
 export const player = (page: Page): Locator => page.locator('astl-player');
 
@@ -74,7 +80,12 @@ async function pickRadio(page: Page, option: string): Promise<void> {
  * in radio groups, Space on checkboxes, Enter on "Dalej" while answers on later pages are left, and finally Enter
  * on the `action` button. Slot ids: a gap or single choice is its element id, a ticked option is its option id.
  */
-export async function solveByKeyboard(page: Page, answers: Answers, action: string): Promise<void> {
+export async function solveByKeyboard(
+  page: Page,
+  answers: Answers,
+  action: string,
+  next: string = LABELS.next,
+): Promise<void> {
   const pending = new Map(Object.entries(answers));
   for (let step = 0; step < 400; step++) {
     await page.keyboard.press('Tab');
@@ -92,7 +103,7 @@ export async function solveByKeyboard(page: Page, answers: Answers, action: stri
     } else if (focus.kind === 'button' && focus.text === action && pending.size === 0) {
       await page.keyboard.press('Enter');
       return;
-    } else if (focus.kind === 'button' && focus.text === LABELS.next && pending.size > 0) {
+    } else if (focus.kind === 'button' && focus.text === next && pending.size > 0) {
       await page.keyboard.press('Enter');
     } else if (focus.kind === 'button' && focus.text === action) {
       throw new Error(`reached "${action}" with answers left: ${[...pending.keys()].join(', ')}`);
@@ -115,27 +126,34 @@ export async function confirmSubmit(page: Page): Promise<void> {
 }
 
 /** The verdict an interaction element shows: icon + word (`verdict.*`) in a `[data-verdict]` wrapper. */
-export async function expectVerdict(page: Page, element: string, verdict: GroupVerdict): Promise<Locator> {
+export async function expectVerdict(
+  page: Page,
+  element: string,
+  verdict: GroupVerdict,
+  locale = 'en',
+): Promise<Locator> {
   const shown = player(page).locator(`[id="${element}"] .astl-verdict[data-verdict="${verdict}"]`).last();
-  await expect(shown, `${element}: ${verdict}`).toHaveText(ui(`verdict.${verdict}`));
+  await expect(shown, `${element}: ${verdict}`).toHaveText(
+    ui(`verdict.${verdict}`, {}, 'astl.player', locale),
+  );
   await expect(shown.locator('svg.astl-verdict-icon')).toHaveCount(1);
   return shown;
 }
 
 /** Score, verdict counts, every expected group verdict, and the announcement in the live region. */
-export async function expectResult(page: Page, play: Play): Promise<void> {
+export async function expectResult(page: Page, play: Play, locale = 'en'): Promise<void> {
   const root = player(page);
-  const { score, max } = play.expect;
-  await expect(root.locator('.result .score')).toHaveText(scoreText({ score, max }));
+  const t = (key: string, params?: Record<string, string | number>) => ui(key, params, 'astl.player', locale);
+  const score = scoreText(play.expect, locale);
+  await expect(root.locator('.result .score')).toHaveText(score);
   const counts = play.result.counts;
   const shown = (['correct', 'partial', 'incorrect', 'empty'] as const).filter((v) => counts[v] > 0);
   await expect(root.locator('.result .counts li')).toHaveText(
-    shown.map((v) => ui('result.count', { verdict: ui(`verdict.${v}`), count: counts[v] })),
+    shown.map((v) => t('result.count', { verdict: t(`verdict.${v}`), count: counts[v] })),
   );
-  for (const [group, verdict] of Object.entries(play.verdicts)) await expectVerdict(page, group, verdict);
-  await expect(root.locator('.live')).toContainText(
-    ui('result.announce', { score: scoreText({ score, max }) }),
-  );
+  for (const [group, verdict] of Object.entries(play.verdicts))
+    await expectVerdict(page, group, verdict, locale);
+  await expect(root.locator('.live')).toContainText(t('result.announce', { score }));
 }
 
 const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');

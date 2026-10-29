@@ -28,7 +28,7 @@ TypeScript definitions live in `@astrolabe/core` (`checker.ts`, `result.ts`, `an
 
 ```jsonc
 // CheckRequest
-{ "answers": { "kd3f...": "ssaki", "ka0b...": "true" }, "page": "k7q2..." }   // page is optional
+{ "answers": { "kd3f...": "Gray", "ka0b...": "true" }, "page": "k7q2..." }   // page is optional
 
 // CheckResponse
 {
@@ -46,10 +46,10 @@ TypeScript definitions live in `@astrolabe/core` (`checker.ts`, `result.ts`, `an
 }
 
 // SubmitRequest
-{ "answers": { "kd3f...": "ssaki" } }
+{ "answers": { "kd3f...": "Gray" } }
 
 // SubmitResponse
-{ "result": { "...": "as above" }, "solution": { "kd3f...": "ssak" }, "passed": true, "submittedAt": "2026-10-29T08:00:00.000Z" }
+{ "result": { "...": "as above" }, "solution": { "kd3f...": "grey" }, "passed": true, "submittedAt": "2026-10-29T08:00:00.000Z" }
 ```
 
 Answers are strings only:

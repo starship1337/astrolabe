@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="pl" data-theme="auto">
+<html lang="en" data-theme="auto">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Zwierzęta i liczby</title>
+    <title>Animals and numbers</title>
     <link rel="icon" href="data:," />
     <!-- The bundle registers <astl-player>, the built-in interactions and the in-browser compiler. -->
     <script type="module" src="../../packages/cdn/dist/astrolabe.js"></script>
@@ -44,27 +44,27 @@
   <body>
     <main>
       <header>
-        <h1>Zwierzęta i liczby</h1>
-        <p>Uzupełnij luki, zaznacz odpowiedzi i kliknij „Sprawdź”. Odpowiedzi zostają w tej przeglądarce.</p>
+        <h1>Animals and numbers</h1>
+        <p>Fill in the gaps, tick the answers and press “Check”. Your answers stay in this browser.</p>
       </header>
-      <astl-player locale="pl" persist>
-        <astl-doc lang="pl">
-          <astl-page id="p1" label="Zwierzęta">
-            <p>Lis to <astl-gap id="g1" answer="ssak"><astl-alt>ssaki</astl-alt></astl-gap>, a pstrąg to <astl-gap id="g2" answer="ryba"></astl-gap>.</p>
+      <astl-player locale="en" persist>
+        <astl-doc lang="en">
+          <astl-page id="p1" label="Animals">
+            <p>An elephant is <astl-gap id="g1" answer="grey"><astl-alt>gray</astl-alt></astl-gap>, and a trout is a <astl-gap id="g2" answer="fish"></astl-gap>.</p>
             <astl-choice id="q1" multiple scoring="per-option">
-              <astl-prompt>Które zwierzęta są ssakami?</astl-prompt>
-              <astl-option id="a" correct>Wydra</astl-option>
-              <astl-option id="b">Pstrąg</astl-option>
-              <astl-option id="c" correct>Kret</astl-option>
+              <astl-prompt>Which animals are mammals?</astl-prompt>
+              <astl-option id="a" correct>Otter</astl-option>
+              <astl-option id="b">Trout</astl-option>
+              <astl-option id="c" correct>Mole</astl-option>
             </astl-choice>
           </astl-page>
-          <astl-page id="p2" label="Liczby">
-            <p>Połowa to <astl-gap id="g3" type="number" answer="0.5"></astl-gap>.</p>
+          <astl-page id="p2" label="Numbers">
+            <p>Half of one is <astl-gap id="g3" type="number" answer="0.5"></astl-gap>.</p>
             <astl-choice id="q2">
-              <astl-prompt>Ile nóg ma pająk?</astl-prompt>
-              <astl-option id="a">Sześć</astl-option>
-              <astl-option id="b" correct>Osiem</astl-option>
-              <astl-option id="c">Dziesięć</astl-option>
+              <astl-prompt>How many legs does a spider have?</astl-prompt>
+              <astl-option id="a">Six</astl-option>
+              <astl-option id="b" correct>Eight</astl-option>
+              <astl-option id="c">Ten</astl-option>
             </astl-choice>
           </astl-page>
         </astl-doc>

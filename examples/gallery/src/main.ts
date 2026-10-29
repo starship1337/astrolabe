@@ -4,7 +4,7 @@
  * reveal "answers") and disabled (a read-only review of the same answers). Multi-page fixtures get one figure per
  * page and state.
  *
- * Query parameters (also set by the controls): `theme` (light, dark, hc), `locale` (pl, en), `width` (px) and
+ * Query parameters (also set by the controls): `theme` (light, dark, hc), `locale` (en, pl), `width` (px) and
  * `fixture` (one fixture name; default: all). `document.body.dataset.ready` becomes "true" when every player is set.
  */
 import {
@@ -27,7 +27,7 @@ import './gallery.css';
 const STATES = ['pristine', 'answered', 'checked', 'solution', 'disabled'] as const;
 type State = (typeof STATES)[number];
 
-const LOCALES = ['pl', 'en'] as const;
+const LOCALES = ['en', 'pl'] as const;
 const WIDTHS = [320, 390, 768, 1280] as const;
 
 function choose<T extends string>(value: string | null, values: readonly T[], fallback: T): T {
@@ -37,7 +37,7 @@ function choose<T extends string>(value: string | null, values: readonly T[], fa
 const params = new URLSearchParams(location.search);
 const settings = {
   theme: choose<Theme>(params.get('theme'), THEMES, 'light'),
-  locale: choose(params.get('locale'), LOCALES, 'pl'),
+  locale: choose(params.get('locale'), LOCALES, 'en'),
   width: Number.parseInt(params.get('width') ?? '', 10) || 390,
   fixture: params.get('fixture') ?? '',
 };

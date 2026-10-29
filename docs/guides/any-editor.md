@@ -59,7 +59,7 @@ const authoring = createAuthoring({
   engine,
   descriptors: [gapEditor, choiceEditor],
   elements: [gapElement, choiceElement], // for the preview
-  locale: 'pl',
+  locale: 'en',
 });
 
 defineAuthoringElements(); // nothing is defined on import

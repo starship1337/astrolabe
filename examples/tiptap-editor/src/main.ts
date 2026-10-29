@@ -1,6 +1,6 @@
 /**
  * TipTap 3 with the Astrolabe authoring kit: nodes from the manifests (nodes.ts), an EditorAdapter (adapter.ts) and
- * the kit elements around the editor. Polish UI.
+ * the kit elements around the editor. English UI (`locale: 'pl'` switches it to Polish).
  */
 import { createAuthoring, defineAuthoringElements } from '@astrolabe/editor';
 import { createEngine } from '@astrolabe/engine';
@@ -17,9 +17,9 @@ import { createTiptapAdapter } from './adapter.js';
 import { docNode, interactionNodes, pageNode } from './nodes.js';
 import './style.css';
 
-const START = `<astl-doc lang="pl"><astl-page id="zwierzeta" label="Zwierzęta">
-<p>Lis to <astl-gap id="gap-1" answer="ssak"><astl-alt>ssaki</astl-alt></astl-gap>.</p>
-<p>Kret mieszka pod ziemią, a wydra nad .</p>
+const START = `<astl-doc lang="en"><astl-page id="animals" label="Animals">
+<p>An elephant is <astl-gap id="gap-1" answer="grey"><astl-alt>gray</astl-alt></astl-gap>.</p>
+<p>A mole lives underground, and an otter lives by the river.</p>
 </astl-page></astl-doc>`;
 
 const tokens = document.createElement('style');
@@ -35,7 +35,7 @@ const authoring = createAuthoring({
   engine,
   descriptors: [gapEditor, choiceEditor],
   elements: [gapElement, choiceElement],
-  locale: 'pl',
+  locale: 'en',
 });
 const label = (tag: string) => {
   const descriptor = authoring.descriptor(tag);
@@ -57,10 +57,12 @@ const editor = new Editor({
       heading: { levels: [2, 3, 4] },
     }),
     docNode,
-    pageNode('Tytuł strony'),
+    pageNode('Page title'),
     ...interactionNodes(engine.manifests, label),
   ],
-  editorProps: { attributes: { 'aria-label': 'Treść ćwiczenia', role: 'textbox', 'aria-multiline': 'true' } },
+  editorProps: {
+    attributes: { 'aria-label': 'Exercise content', role: 'textbox', 'aria-multiline': 'true' },
+  },
 });
 
 const adapter = createTiptapAdapter(editor, engine.manifests);

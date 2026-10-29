@@ -19,24 +19,24 @@ and offline use. For tests and anything with stakes, use [HTML + backend](html-w
 2. Put an `<astl-doc>` inside `<astl-player>`. Use the [content format](../reference/content-format.md):
 
    ```html
-   <astl-player locale="pl" persist>
-     <astl-doc lang="pl">
-       <astl-page id="p1" label="Zwierzęta">
-         <p>Lis to <astl-gap id="g1" answer="ssak"><astl-alt>ssaki</astl-alt></astl-gap>, a pstrąg to <astl-gap id="g2" answer="ryba"></astl-gap>.</p>
+   <astl-player locale="en" persist>
+     <astl-doc lang="en">
+       <astl-page id="p1" label="Animals">
+         <p>An elephant is <astl-gap id="g1" answer="grey"><astl-alt>gray</astl-alt></astl-gap>, and a trout is a <astl-gap id="g2" answer="fish"></astl-gap>.</p>
          <astl-choice id="q1" multiple scoring="per-option">
-           <astl-prompt>Które zwierzęta są ssakami?</astl-prompt>
-           <astl-option id="a" correct>Wydra</astl-option>
-           <astl-option id="b">Pstrąg</astl-option>
-           <astl-option id="c" correct>Kret</astl-option>
+           <astl-prompt>Which animals are mammals?</astl-prompt>
+           <astl-option id="a" correct>Otter</astl-option>
+           <astl-option id="b">Trout</astl-option>
+           <astl-option id="c" correct>Mole</astl-option>
          </astl-choice>
        </astl-page>
-       <astl-page id="p2" label="Liczby">
-         <p>Połowa to <astl-gap id="g3" type="number" answer="0.5"></astl-gap>.</p>
+       <astl-page id="p2" label="Numbers">
+         <p>Half of one is <astl-gap id="g3" type="number" answer="0.5"></astl-gap>.</p>
          <astl-choice id="q2">
-           <astl-prompt>Ile nóg ma pająk?</astl-prompt>
-           <astl-option id="a">Sześć</astl-option>
-           <astl-option id="b" correct>Osiem</astl-option>
-           <astl-option id="c">Dziesięć</astl-option>
+           <astl-prompt>How many legs does a spider have?</astl-prompt>
+           <astl-option id="a">Six</astl-option>
+           <astl-option id="b" correct>Eight</astl-option>
+           <astl-option id="c">Ten</astl-option>
          </astl-choice>
        </astl-page>
      </astl-doc>
@@ -45,7 +45,7 @@ and offline use. For tests and anything with stakes, use [HTML + backend](html-w
 
 3. Open the page over `http:` or `https:` (`localhost` works; `file:` does not, because browsers load module scripts
    and WebCrypto only from real origins). The player compiles the source in the browser, hides it, and shows the
-   exercise with "Sprawdź" (practice mode). Nothing is sent over the network.
+   exercise with "Check" (practice mode). Nothing is sent over the network.
 
 ## What happens
 

@@ -1,6 +1,6 @@
 /**
  * The authoring kit over a plain <textarea>: the source is edited as text, the kit adds the insert menu, the
- * inspector, the live issues list and a preview that grades. Polish UI.
+ * inspector, the live issues list and a preview that grades. English UI (`locale: 'pl'` switches it to Polish).
  */
 import { createAuthoring, createTextareaAdapter, defineAuthoringElements } from '@astrolabe/editor';
 import { createEngine } from '@astrolabe/engine';
@@ -13,10 +13,10 @@ import { gapElement } from '@astrolabe/interactions/gap/element';
 import { tokensCss } from '@astrolabe/tokens';
 import './style.css';
 
-const START = `<astl-doc lang="pl">
-  <astl-page id="zwierzeta" label="Zwierzęta">
-    <p>Lis to <astl-gap id="gap-1" answer="ssak"><astl-alt>ssaki</astl-alt></astl-gap>.</p>
-    <p>Kret mieszka pod ziemią, a wydra nad .</p>
+const START = `<astl-doc lang="en">
+  <astl-page id="animals" label="Animals">
+    <p>An elephant is <astl-gap id="gap-1" answer="grey"><astl-alt>gray</astl-alt></astl-gap>.</p>
+    <p>A mole lives underground, and an otter lives by the river.</p>
   </astl-page>
 </astl-doc>
 `;
@@ -35,7 +35,7 @@ const authoring = createAuthoring({
   engine,
   descriptors: [gapEditor, choiceEditor],
   elements: [gapElement, choiceElement],
-  locale: 'pl',
+  locale: 'en',
 });
 
 defineAuthoringElements();
@@ -43,7 +43,7 @@ const textarea = document.querySelector<HTMLTextAreaElement>('#source');
 if (textarea === null) throw new Error('#source is missing');
 textarea.value = START;
 // Start with the caret before the last full stop, where a gap fits.
-const caret = START.indexOf('nad .') + 'nad '.length;
+const caret = START.indexOf('by the .') + 'by the '.length;
 textarea.setSelectionRange(caret, caret);
 
 const adapter = createTextareaAdapter(textarea);

@@ -96,27 +96,32 @@ export async function playableCases(fixture: Fixture, exercise: Exercise): Promi
 const catalog = (path: string): Record<string, string> =>
   JSON.parse(readFileSync(join(repoRoot, path), 'utf8')) as Record<string, string>;
 
+const CATALOGS = [
+  ['astl.player', 'packages/player/src/messages'],
+  ['astl.gap', 'packages/interactions/src/gap/messages'],
+  ['astl.choice', 'packages/interactions/src/choice/messages'],
+] as const;
+
 const i18n = createI18n({
-  catalogs: [
-    { namespace: 'astl.player', locale: 'pl', messages: catalog('packages/player/src/messages/pl.json') },
-    {
-      namespace: 'astl.gap',
-      locale: 'pl',
-      messages: catalog('packages/interactions/src/gap/messages/pl.json'),
-    },
-    {
-      namespace: 'astl.choice',
-      locale: 'pl',
-      messages: catalog('packages/interactions/src/choice/messages/pl.json'),
-    },
-  ],
+  catalogs: CATALOGS.flatMap(([namespace, dir]) =>
+    (['en', 'pl'] as const).map((locale) => ({
+      namespace,
+      locale,
+      messages: catalog(`${dir}/${locale}.json`),
+    })),
+  ),
 });
 
-/** A Polish UI string of the player (or of `namespace`), as the player formats it. */
-export function ui(key: string, params?: MessageParams, namespace = 'astl.player'): string {
-  return i18n.t('pl', namespace, key, params);
+/** A UI string of the player (or of `namespace`) as the player formats it, from the catalogs: English by default. */
+export function ui(key: string, params?: MessageParams, namespace = 'astl.player', locale = 'en'): string {
+  return i18n.t(locale, namespace, key, params);
 }
 
-export function scoreText(result: { readonly score: number; readonly max: number }): string {
-  return ui('result.score', { score: roundScore(result.score), max: roundScore(result.max) });
+export function scoreText(result: { readonly score: number; readonly max: number }, locale = 'en'): string {
+  return ui(
+    'result.score',
+    { score: roundScore(result.score), max: roundScore(result.max) },
+    'astl.player',
+    locale,
+  );
 }

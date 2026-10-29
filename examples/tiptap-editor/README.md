@@ -4,13 +4,16 @@ A teaching example, not a package: TipTap 3 edits the exercise, `@astrolabe/edit
 inspector, the live issues list and a preview that grades. Nothing in it is specific to the gap or the closed
 question: the editor nodes are derived from the interaction manifests.
 
+The page, the kit and the starting exercise are in English. To switch to Polish, pass `locale: 'pl'` to
+`createAuthoring` in `src/main.ts` for the UI (kit and preview) and use `lang="pl"` on `<astl-doc>` for the content.
+
 ```bash
 pnpm dev:tiptap        # http://localhost:5302 (from the repository root; `pnpm dev` starts every example)
 ```
 
 | File | What it does |
 |---|---|
-| `src/nodes.ts` | TipTap nodes from the manifests: inline atoms (a gap, shown as a chip such as `[ssak]`), blocks with rich children (a closed question with its prompt and options), the page with an editable label, the document with its `lang` |
+| `src/nodes.ts` | TipTap nodes from the manifests: inline atoms (a gap, shown as a chip such as `[grey]`), blocks with rich children (a closed question with its prompt and options), the page with an editable label, the document with its `lang` |
 | `src/adapter.ts` | `EditorAdapter`: source in and out, one element by id, the selection, change events |
 | `src/main.ts` | Wiring: engine, `createAuthoring`, the editor, the adapter, the four kit elements |
 

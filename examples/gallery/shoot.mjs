@@ -18,7 +18,7 @@ const { values } = parseArgs({
     out: { type: 'string', default: join(root, 'shots') },
     widths: { type: 'string', default: '1280,390' },
     themes: { type: 'string', default: 'light,dark,hc' },
-    locale: { type: 'string', default: 'pl' },
+    locale: { type: 'string', default: 'en' },
     fixture: { type: 'string', default: '' },
   },
 });
