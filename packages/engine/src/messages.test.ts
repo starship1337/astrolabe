@@ -32,7 +32,7 @@ const PARAMS: Record<string, string[]> = {
   ELEMENT_UNKNOWN: ['tag'],
   ELEMENT_REMOVED: ['tag'],
   ATTRIBUTE_REMOVED: ['attribute', 'tag'],
-  ATTRIBUTE_INVALID: ['attribute', 'tag', 'value'],
+  ATTRIBUTE_INVALID: ['attribute', 'tag', 'type', 'value', 'values'],
   ATTRIBUTE_REQUIRED: ['attribute', 'tag'],
   CHILD_UNEXPECTED: ['child', 'tag'],
   CHILD_COUNT: ['child', 'count', 'max', 'min', 'tag'],
@@ -42,6 +42,7 @@ const PARAMS: Record<string, string[]> = {
   SCORING_MODE_INVALID: ['mode', 'modes', 'tag'],
   POINTS_INVALID: ['value'],
   VERSION_UNSUPPORTED: ['tag', 'version'],
+  STYLE_TEMPLATE_UNKNOWN: ['name', 'tag'],
 };
 
 const issue = (code: string, params: Issue['params'] = {}, namespace = ENGINE_NAMESPACE): Issue => ({

@@ -17,7 +17,7 @@
   "ELEMENT_UNKNOWN": "Unknown element {tag}. Check the spelling, or register the component that defines it.",
   "ELEMENT_REMOVED": "Element {tag} is not allowed and was removed.",
   "ATTRIBUTE_REMOVED": "Attribute {attribute} is not allowed on element {tag} and was removed.",
-  "ATTRIBUTE_INVALID": "Attribute {attribute} on element {tag} has an invalid value: “{value}”.",
+  "ATTRIBUTE_INVALID": "Attribute {attribute} on element {tag} has an invalid value: “{value}”.{type, select, enum { Use one of: {values}.} other {}}",
   "ATTRIBUTE_REQUIRED": "Element {tag} needs the {attribute} attribute.",
   "CHILD_UNEXPECTED": "{child, select, text {Element {tag} contains loose text it does not accept. Remove it or put it inside an allowed child element.} other {Element {tag} does not accept <{child}>. Remove it or move it out.}}",
   "CHILD_COUNT": "Element {tag} {count, plural, =0 {has no {child} elements} one {has # {child} element} other {has # {child} elements}}, but {max, select, -1 {needs at least {min}} 1 {{min, select, 1 {needs exactly 1} other {allows at most 1}}} other {{min, select, 0 {allows at most {max}} other {needs {min} to {max}}}}}.",
@@ -26,5 +26,6 @@
   "URL_BLOCKED": "The link “{url}” is not allowed and was removed. Use a web or email link (https:, http: or mailto:).",
   "SCORING_MODE_INVALID": "Element {tag} has no scoring mode “{mode}”. Use one of: {modes}.",
   "POINTS_INVALID": "“{value}” is not a valid number of points. Use a number from 0.01 to 1000.",
-  "VERSION_UNSUPPORTED": "Element {tag} uses version {version}, which this version of Astrolabe does not support. Update Astrolabe or check the v attribute."
+  "VERSION_UNSUPPORTED": "Element {tag} uses version {version}, which this version of Astrolabe does not support. Update Astrolabe or check the v attribute.",
+  "STYLE_TEMPLATE_UNKNOWN": "Style template “{name}” cannot be used on element {tag}: it is not registered, or not made for this element, so it is ignored."
 }

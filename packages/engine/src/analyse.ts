@@ -33,6 +33,9 @@ import {
   PAGE_TAG,
   REMOVED_WITH_CONTENT,
   type Severity,
+  STYLE_TEMPLATE_ATTRIBUTE,
+  type StyleScope,
+  type StyleTemplate,
   SUPPORTED_FORMATS,
   TAG_ATTRIBUTES,
   type UrlPolicy,
@@ -95,6 +98,8 @@ export interface AnalyseOptions {
   readonly definitions: ReadonlyMap<string, ComponentDefinition>;
   readonly urlPolicy: UrlPolicy;
   readonly profile: NormalisationProfile;
+  /** Registered style templates by name, for `style-template` values. */
+  readonly styleTemplates: ReadonlyMap<string, StyleTemplate>;
 }
 
 export function analyse(source: string, options: AnalyseOptions): Analysis {
@@ -228,9 +233,10 @@ class Analyser {
         else this.add(EngineIssue.DOC_LANG_INVALID, { lang: value }, doc);
       } else if (name === 'dir') {
         if (value === 'ltr' || value === 'rtl') attrs.dir = value;
-        else this.add(EngineIssue.ATTRIBUTE_INVALID, { tag: DOC_TAG, attribute: name, value }, onRoot);
+        else this.invalid(DOC_TAG, name, value, 'enum', ['ltr', 'rtl'], onRoot);
       } else {
         attrs[name] = value;
+        if (name === STYLE_TEMPLATE_ATTRIBUTE) this.styleTemplate(value, DOC_TAG, 'document', onRoot);
       }
     }
     if (own(raw.attrs, 'lang') === undefined) this.add(EngineIssue.DOC_LANG_MISSING, {}, doc);
@@ -381,7 +387,7 @@ class Analyser {
       } else if (name === 'href') {
         if (this.allowsUrl(value, el.tag, name, where)) attrs[name] = value;
       } else if (name === 'start' && parseIntegerValue(value) === null) {
-        this.add(EngineIssue.ATTRIBUTE_INVALID, { tag: el.tag, attribute: name, value }, where);
+        this.invalid(el.tag, name, value, 'integer', [], where);
       } else {
         attrs[name] = value;
       }
@@ -474,6 +480,8 @@ class Analyser {
         const points = parseDecimalValue(value);
         if (points === null || outOfRange(points, spec))
           this.add(EngineIssue.POINTS_INVALID, { value }, where);
+      } else if (name === STYLE_TEMPLATE_ATTRIBUTE) {
+        this.styleTemplate(value, tag, 'component', where);
       } else {
         this.checkValue(spec, value, tag, where);
       }
@@ -649,8 +657,34 @@ class Analyser {
   /** `lang` and `dir`, allowed on every element. Returns whether the value is kept. */
   private globalAttribute(name: string, value: string, tag: string, where: Where): boolean {
     const valid = name === 'lang' ? LANGUAGE_TAG_PATTERN.test(value) : DIRECTIONS.has(value);
-    if (!valid) this.add(EngineIssue.ATTRIBUTE_INVALID, { tag, attribute: name, value }, where);
+    if (!valid && name === 'lang') this.invalid(tag, name, value, 'string', [], where);
+    else if (!valid) this.invalid(tag, name, value, 'enum', [...DIRECTIONS], where);
     return valid;
+  }
+
+  /** ATTRIBUTE_INVALID; for enums the message lists the allowed values. */
+  private invalid(
+    tag: string,
+    attribute: string,
+    value: string,
+    type: AttributeSpec['type'],
+    values: readonly string[],
+    where: Where,
+  ): void {
+    const params = { tag, attribute, value, type, values: values.join(', ') };
+    this.add(EngineIssue.ATTRIBUTE_INVALID, params, where);
+  }
+
+  /**
+   * A `style-template` value: a registered template allowed at this scope and, on a component, for its tag.
+   * Otherwise a warning; the attribute stays (the players that show the view may know more templates).
+   */
+  private styleTemplate(name: string, tag: string, scope: StyleScope, where: Where): void {
+    const template = this.options.styleTemplates.get(name);
+    const allowed =
+      template?.scopes.includes(scope) === true &&
+      (scope === 'document' || template.components === undefined || template.components.includes(tag));
+    if (!allowed) this.add(EngineIssue.STYLE_TEMPLATE_UNKNOWN, { name, tag }, where, 'warning');
   }
 
   private checkValue(spec: AttributeSpec, value: string, tag: string, where: Where): void {
@@ -678,7 +712,8 @@ class Analyser {
         // Checked by the URL policy before any value check (a blocked URL is removed, not kept as invalid).
         return;
     }
-    if (!valid) this.add(EngineIssue.ATTRIBUTE_INVALID, { tag, attribute: spec.name, value }, where);
+    if (!valid)
+      this.invalid(tag, spec.name, value, spec.type, spec.type === 'enum' ? (spec.values ?? []) : [], where);
   }
 
   private checkRequired(

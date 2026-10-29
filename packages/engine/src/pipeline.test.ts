@@ -159,6 +159,7 @@ describe('generic issues', () => {
     'ELEMENT_REMOVED',
     'ATTRIBUTE_REMOVED',
     'URL_BLOCKED',
+    'STYLE_TEMPLATE_UNKNOWN',
   ]);
   const cases: [string, string, Partial<Issue['at']>][] = [
     [EngineIssue.SOURCE_TOO_LARGE, 'x'.repeat(MAX_SOURCE_LENGTH + 1), { path: '' }],
@@ -283,6 +284,16 @@ describe('generic issues', () => {
     [EngineIssue.POINTS_INVALID, doc('<p><x-blank id="b1" answer="c" points="1001"></x-blank></p>'), {}],
     [EngineIssue.POINTS_INVALID, doc('<p><x-blank id="b1" answer="c" points="two"></x-blank></p>'), {}],
     [EngineIssue.VERSION_UNSUPPORTED, doc('<p><x-blank id="b1" answer="c" v="3"></x-blank></p>'), {}],
+    [
+      EngineIssue.STYLE_TEMPLATE_UNKNOWN,
+      doc(`<p>${GAP}</p>`, 'lang="en" style-template="x"'),
+      { tag: 'astl-doc' },
+    ],
+    [
+      EngineIssue.STYLE_TEMPLATE_UNKNOWN,
+      doc('<p><x-blank id="b1" answer="c" style-template="x"></x-blank></p>'),
+      { element: 'b1', tag: 'x-blank' },
+    ],
   ];
 
   it.each(cases)('%s: %s', (code, source, at) => {

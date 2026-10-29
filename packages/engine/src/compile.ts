@@ -21,6 +21,7 @@ import {
   type PageMetadata,
   type ScoringGroup,
   type SlotKind,
+  STYLE_TEMPLATE_ATTRIBUTE,
   type UrlPolicy,
 } from '@astrolabe/core';
 import type { ComponentRecord, DocRecord } from './analyse.js';
@@ -110,7 +111,11 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
           : viewPage(n, pageIds[index] as string);
       })
     : [element(PAGE_TAG, { id: pageIds[0] as string }, doc.root.children.map(viewNode))];
-  const root = element(DOC_TAG, { format: String(FORMAT_VERSION), lang: doc.lang, dir: doc.dir }, children);
+  const rootAttrs: Record<string, string> = { format: String(FORMAT_VERSION), lang: doc.lang, dir: doc.dir };
+  // Kept as written, also when this engine does not know it: the players that show the view may.
+  const template = own(doc.root.attrs, STYLE_TEMPLATE_ATTRIBUTE);
+  if (template !== undefined) rootAttrs[STYLE_TEMPLATE_ATTRIBUTE] = template;
+  const root = element(DOC_TAG, rootAttrs, children);
 
   const slots: Record<string, KeySlot> = {};
   const groups: ScoringGroup[] = [];

@@ -20,6 +20,8 @@ import {
   PAGE_TAG,
   SCORING_RULES,
   type SlotKind,
+  STYLE_TEMPLATE_NAME,
+  type StyleTemplate,
 } from '@astrolabe/core';
 import { analyse } from './analyse.js';
 import { compileDocument } from './compile.js';
@@ -30,6 +32,7 @@ import { BUILT_IN_SLOT_KINDS, isProfile } from './slot-kinds.js';
 
 const MIN_SECRET_BYTES = 16;
 const NAME_PATTERN = /^[a-z][a-z0-9-]*$/;
+const KEBAB = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
 function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<string, SlotKind>): void {
   const tag = manifest.tag;
@@ -42,6 +45,17 @@ function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<strin
   if (!Number.isInteger(manifest.version) || manifest.version < 1) bad('version must be a positive integer');
   if (manifest.display !== 'inline' && manifest.display !== 'block') bad('display must be inline or block');
   if (manifest.graded !== (manifest.scoring !== null)) bad('graded types need scoring, ungraded types none');
+  if (manifest.variants !== null) {
+    const { default: fallback, values } = manifest.variants;
+    if (
+      values.length === 0 ||
+      new Set(values).size !== values.length ||
+      !values.every((v) => KEBAB.test(v))
+    ) {
+      bad('variants must be distinct kebab-case names');
+    }
+    if (!values.includes(fallback)) bad(`variant default "${fallback}" is not one of its values`);
+  }
   if (manifest.scoring !== null) {
     const modes = manifest.scoring.modes;
     if (!Object.hasOwn(modes, manifest.scoring.default)) {
@@ -94,9 +108,23 @@ function resolveProfile(overrides: Partial<NormalisationProfile> = {}): Normalis
   return profile;
 }
 
+/** Style templates by name. The engine only reads names, scopes and component tags: looks are the player's job. */
+function templateRegistry(templates: readonly StyleTemplate[]): ReadonlyMap<string, StyleTemplate> {
+  const byName = new Map<string, StyleTemplate>();
+  for (const template of templates) {
+    if (!STYLE_TEMPLATE_NAME.test(template.name)) {
+      throw new TypeError(`Style template "${template.name}": the name must be lowercase kebab-case`);
+    }
+    if (byName.has(template.name))
+      throw new TypeError(`Style template "${template.name}" is registered twice`);
+    byName.set(template.name, template);
+  }
+  return byName;
+}
+
 /**
- * Creates an engine. Throws a TypeError for a secret under 16 bytes, a tag or slot kind registered twice, a manifest
- * slot kind that is not registered, or a manifest that fails its sanity checks.
+ * Creates an engine. Throws a TypeError for a secret under 16 bytes, a tag, slot kind or style template registered
+ * twice, a manifest slot kind that is not registered, or a manifest that fails its sanity checks.
  */
 export function createEngine(options: EngineOptions): Engine {
   if (typeof options.secret !== 'string' && !(options.secret instanceof Uint8Array)) {
@@ -139,7 +167,8 @@ export function createEngine(options: EngineOptions): Engine {
       ...(options.catalogs ?? []),
     ],
   });
-  const analyseOptions = { definitions, urlPolicy, profile };
+  const styleTemplates = templateRegistry(options.styleTemplates ?? []);
+  const analyseOptions = { definitions, urlPolicy, profile, styleTemplates };
 
   return {
     manifests: registered.map((d) => d.manifest),

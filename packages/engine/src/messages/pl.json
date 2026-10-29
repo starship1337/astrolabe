@@ -17,7 +17,7 @@
   "ELEMENT_UNKNOWN": "Nieznany element {tag}. Sprawdź pisownię albo zarejestruj komponent, który go definiuje.",
   "ELEMENT_REMOVED": "Element {tag} jest niedozwolony i został usunięty.",
   "ATTRIBUTE_REMOVED": "Atrybut {attribute} jest niedozwolony w elemencie {tag} i został usunięty.",
-  "ATTRIBUTE_INVALID": "Atrybut {attribute} w elemencie {tag} ma niepoprawną wartość: „{value}”.",
+  "ATTRIBUTE_INVALID": "Atrybut {attribute} w elemencie {tag} ma niepoprawną wartość: „{value}”.{type, select, enum { Użyj jednej z wartości: {values}.} other {}}",
   "ATTRIBUTE_REQUIRED": "Element {tag} wymaga atrybutu {attribute}.",
   "CHILD_UNEXPECTED": "{child, select, text {Element {tag} zawiera luźny tekst, którego nie przyjmuje. Usuń go albo umieść w dozwolonym elemencie.} other {Element {tag} nie przyjmuje <{child}>. Usuń go albo przenieś poza ten element.}}",
   "CHILD_COUNT": "Element {tag} {count, plural, =0 {nie zawiera żadnego elementu {child}} one {zawiera # element {child}} few {zawiera # elementy {child}} many {zawiera # elementów {child}} other {zawiera # elementu {child}}}, a {max, select, -1 {musi mieć co najmniej {min}} 1 {{min, select, 1 {musi mieć dokładnie 1} other {może mieć najwyżej 1}}} other {{min, select, 0 {może mieć najwyżej {max}} other {musi mieć od {min} do {max}}}}}.",
@@ -26,5 +26,6 @@
   "URL_BLOCKED": "Link „{url}” jest niedozwolony i został usunięty. Użyj adresu strony lub e-maila (https:, http: albo mailto:).",
   "SCORING_MODE_INVALID": "Element {tag} nie ma trybu punktacji „{mode}”. Użyj jednego z: {modes}.",
   "POINTS_INVALID": "„{value}” nie jest poprawną liczbą punktów. Użyj liczby od 0,01 do 1000.",
-  "VERSION_UNSUPPORTED": "Element {tag} używa wersji {version}, której ta wersja Astrolabe nie obsługuje. Zaktualizuj Astrolabe albo sprawdź atrybut v."
+  "VERSION_UNSUPPORTED": "Element {tag} używa wersji {version}, której ta wersja Astrolabe nie obsługuje. Zaktualizuj Astrolabe albo sprawdź atrybut v.",
+  "STYLE_TEMPLATE_UNKNOWN": "Szablonu stylu „{name}” nie można użyć w elemencie {tag}: nie jest zarejestrowany albo nie jest przeznaczony dla tego elementu, więc zostanie pominięty."
 }
