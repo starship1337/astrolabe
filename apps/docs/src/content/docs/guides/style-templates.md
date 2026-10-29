@@ -81,8 +81,16 @@ export const storybook: StyleTemplate = {
   scopes: ['document', 'component'],
   messages: 'acme.style.storybook',
   catalogs: [
-    { namespace: 'acme.style.storybook', locale: 'en', messages: { label: 'Storybook', description: 'Round cards and a book face.' } },
-    { namespace: 'acme.style.storybook', locale: 'pl', messages: { label: 'Bajka', description: 'Okrągłe karty i książkowa czcionka.' } },
+    {
+      namespace: 'acme.style.storybook',
+      locale: 'en',
+      messages: { label: 'Storybook', description: 'Round cards and a book face.' },
+    },
+    {
+      namespace: 'acme.style.storybook',
+      locale: 'pl',
+      messages: { label: 'Bajka', description: 'Okrągłe karty i książkowa czcionka.' },
+    },
   ],
   tokens: { 'font-display': 'Georgia, serif', 'radius-m': '14px', 'radius-l': '20px' },
   light: { accent: '#7a2fb3', focus: '#7a2fb3', selected: '#0b6b70', 'selected-soft': '#e2f5f5' },

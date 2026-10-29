@@ -69,7 +69,7 @@ attribute, an enum of `values` (`variantAttribute` in `@astrolabe/core`), that a
 | `<astl-gap>` | `inline` (default) | The field is `size` characters wide and grows with the answer up to 40 characters. |
 | `<astl-gap>` | `resizable` | It grows with the answer up to the whole line, for phrases and sentences. Neither variant gets narrower than `size`. |
 | `<astl-choice>` | `list` (default) | One option per row. |
-| `<astl-choice>` | `cards` | The options as a grid of cards, as many columns as fit (one on a phone), with the same radios or checkboxes, keyboard and verdict cues. |
+| `<astl-choice>` | `cards` | The options as a grid of tiles, as many columns as fit, with the same radios or checkboxes, keyboard and verdict cues. In one column (a phone) they keep the list's height. Best for short options: long texts wrap in narrow tiles. |
 
 Each component page lists its variants with their labels: [`<astl-gap>`](/reference/components/astl-gap/#variants),
 [`<astl-choice>`](/reference/components/astl-choice/#variants).
