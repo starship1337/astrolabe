@@ -1,0 +1,708 @@
+import {
+  type Answers,
+  type AttemptPolicy,
+  type Checker,
+  CheckerError,
+  type CheckRequest,
+  type ErrorDetail,
+  type GradeResult,
+  type GroupResult,
+  type PageDetail,
+  PRACTICE_POLICY,
+  type SlotVerdict,
+  type Snapshot,
+  type StateDetail,
+  type SubmitRequest,
+  TEST_POLICY,
+} from '@astrolabe/core';
+import { type AstlPlayer, definePlayer } from '@astrolabe/player';
+import { tokens } from '@astrolabe/tokens';
+import axe from 'axe-core';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { choiceElement } from '../../../interactions/src/choice/element.js';
+import { gapElement } from '../../../interactions/src/gap/element.js';
+
+// Opaque ids: `k` + 16 lowercase base32 characters.
+const id = (name: string) => `k${name.padEnd(16, 'a')}`;
+const PAGE1 = id('pagex');
+const PAGE2 = id('pagey');
+const G1 = id('gapx');
+const G2 = id('gapy');
+const S = id('single');
+const SA = id('optsa');
+const SB = id('optsb');
+const M = id('multi');
+const MA = id('optma');
+const MB = id('optmb');
+const MC = id('optmc');
+
+const VIEW =
+  `<astl-doc format="1" lang="pl" dir="ltr">` +
+  `<astl-page id="${PAGE1}" label="Rozgrzewka">` +
+  `<p>Lis to <astl-gap id="${G1}" v="1" size="8"></astl-gap>.</p>` +
+  `<astl-choice id="${S}" v="1"><astl-prompt>Kto pływa?</astl-prompt>` +
+  `<astl-option id="${SA}">Pstrąg</astl-option><astl-option id="${SB}">Kret</astl-option></astl-choice>` +
+  `</astl-page>` +
+  `<astl-page id="${PAGE2}">` +
+  `<p>Połowa to <astl-gap id="${G2}" v="1" type="number" size="4"></astl-gap>.</p>` +
+  `<astl-choice id="${M}" v="1" multiple><astl-prompt>Które zwierzęta są ssakami?</astl-prompt>` +
+  `<astl-option id="${MA}">Wydra</astl-option><astl-option id="${MB}">Pstrąg</astl-option>` +
+  `<astl-option id="${MC}">Kret</astl-option></astl-choice>` +
+  `</astl-page></astl-doc>`;
+
+/** A tiny stand-in for server grading: all-correct groups, one per interaction. */
+function grade(answers: Answers): GradeResult {
+  const groups: GroupResult[] = [];
+  const slots: Record<string, SlotVerdict> = {};
+  const add = (group: string, verdict: GroupResult['verdict']) =>
+    groups.push({ id: group, verdict, score: verdict === 'correct' ? 1 : 0, max: 1 });
+  for (const [gap, accepted] of [
+    [G1, ['ssak']],
+    [G2, ['0.5', '0,5']],
+  ] as const) {
+    const value = answers[gap]?.trim().toLowerCase();
+    if (!value) {
+      add(gap, 'empty');
+      continue;
+    }
+    const ok = (accepted as readonly string[]).includes(value);
+    slots[gap] = ok ? 'correct' : 'incorrect';
+    add(gap, ok ? 'correct' : 'incorrect');
+  }
+  const single = answers[S];
+  if (single) {
+    slots[S] = single === SA ? 'correct' : 'incorrect';
+    add(S, single === SA ? 'correct' : 'incorrect');
+  } else add(S, 'empty');
+  const picked = [MA, MB, MC].filter((option) => answers[option] === 'true');
+  if (picked.length === 0) add(M, 'empty');
+  else add(M, picked.join() === [MA, MC].join() ? 'correct' : 'incorrect');
+  const count = (v: GroupResult['verdict']) => groups.filter((g) => g.verdict === v).length;
+  const score = groups.reduce((sum, g) => sum + g.score, 0);
+  return {
+    score,
+    max: groups.length,
+    correct: score === groups.length,
+    slots,
+    groups,
+    pages: {},
+    counts: {
+      correct: count('correct'),
+      partial: count('partial'),
+      incorrect: count('incorrect'),
+      empty: count('empty'),
+      total: groups.length,
+    },
+  };
+}
+
+interface FakeChecker extends Checker {
+  readonly checks: CheckRequest[];
+  readonly submits: SubmitRequest[];
+}
+
+function fakeChecker(options: { reveal?: AttemptPolicy['reveal']; failCheck?: unknown } = {}): FakeChecker {
+  const checks: CheckRequest[] = [];
+  const submits: SubmitRequest[] = [];
+  return {
+    checks,
+    submits,
+    async check(request) {
+      checks.push(request);
+      if (options.failCheck !== undefined) throw options.failCheck;
+      return { result: grade(request.answers), checksLeft: null };
+    },
+    async submit(request) {
+      submits.push(request);
+      const reveal = options.reveal ?? 'answers';
+      const result = grade(request.answers);
+      return {
+        result: reveal === 'nothing' ? null : result,
+        solution:
+          reveal === 'answers' ? { [G1]: 'ssak', [G2]: '0.5', [S]: SA, [MA]: 'true', [MC]: 'true' } : null,
+        passed: reveal === 'nothing' ? null : result.score / result.max >= 0.5,
+        submittedAt: '2026-10-29T08:00:00.000Z',
+      };
+    },
+  };
+}
+
+beforeAll(() => {
+  definePlayer({ elements: [gapElement, choiceElement] });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  document.body.replaceChildren();
+  localStorage.clear();
+});
+
+interface MountOptions {
+  readonly view?: string;
+  readonly policy?: AttemptPolicy;
+  readonly checker?: Checker | null;
+  readonly snapshot?: Snapshot | null;
+  readonly attributes?: Readonly<Record<string, string>>;
+}
+
+async function mount(options: MountOptions = {}): Promise<AstlPlayer> {
+  const player = document.createElement('astl-player');
+  player.setAttribute('locale', 'pl');
+  for (const [name, value] of Object.entries(options.attributes ?? {})) player.setAttribute(name, value);
+  document.body.append(player);
+  await player.load({
+    view: options.view ?? VIEW,
+    policy: options.policy ?? PRACTICE_POLICY,
+    checker: options.checker === undefined ? fakeChecker() : options.checker,
+    snapshot: options.snapshot ?? null,
+  });
+  await player.updateComplete;
+  return player;
+}
+
+const shadow = (player: AstlPlayer) => player.shadowRoot as ShadowRoot;
+const $ = <T extends Element = HTMLElement>(player: AstlPlayer, selector: string) =>
+  shadow(player).querySelector<T>(selector);
+const $$ = <T extends Element = HTMLElement>(player: AstlPlayer, selector: string) => [
+  ...shadow(player).querySelectorAll<T>(selector),
+];
+const gapInput = (player: AstlPlayer, gap: string) =>
+  $(player, `astl-gap[id="${gap}"]`)?.shadowRoot?.querySelector('input') as HTMLInputElement;
+const choiceInputs = (player: AstlPlayer, choice: string) => [
+  ...($(player, `astl-choice[id="${choice}"]`)?.shadowRoot?.querySelectorAll<HTMLInputElement>('input') ??
+    []),
+];
+const button = (player: AstlPlayer, text: string) =>
+  $$<HTMLButtonElement>(player, 'button').find((b) => b.textContent?.trim() === text) ?? null;
+const live = (player: AstlPlayer) => $(player, '.live') as HTMLElement;
+
+function deepActive(): Element | null {
+  let element = document.activeElement;
+  while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
+  return element;
+}
+
+async function tabTo(target: Element | null, limit = 30): Promise<void> {
+  for (let i = 0; i < limit; i++) {
+    await userEvent.tab();
+    if (deepActive() === target) return;
+  }
+  throw new Error(`Tab never reached ${target?.outerHTML.slice(0, 60)}`);
+}
+
+function once<T>(target: EventTarget, type: string): Promise<T> {
+  return new Promise((resolve) =>
+    target.addEventListener(type, (event) => resolve((event as CustomEvent<T>).detail), { once: true }),
+  );
+}
+
+function record<T>(target: EventTarget, type: string): T[] {
+  const seen: T[] = [];
+  target.addEventListener(type, (event) => seen.push((event as CustomEvent<T>).detail));
+  return seen;
+}
+
+describe('<astl-player> mounting', () => {
+  it('shows one page at a time with headings, numbered gaps and Polish chrome', async () => {
+    const player = await mount();
+    expect(player.state).toBe('ready');
+    const pages = $$(player, 'astl-page');
+    expect(pages.map((p) => p.hidden)).toEqual([false, true]);
+    const headings = $$(player, '.astl-page-heading');
+    expect(headings.map((h) => h.textContent)).toEqual(['Rozgrzewka', 'Strona 2']);
+    expect(headings.map((h) => h.tabIndex)).toEqual([-1, -1]);
+    expect(headings[1]?.lang).toBe('pl');
+    expect($(player, '.counter')?.textContent).toBe('Strona 1 z 2');
+    const segments = $$(player, 'nav ol button');
+    expect(segments).toHaveLength(2);
+    expect(segments.map((s) => s.getAttribute('aria-current'))).toEqual(['step', null]);
+    expect(segments[0]?.querySelector('.astl-vh')?.textContent).toBe('Strona 1, bez odpowiedzi');
+    expect($(player, 'nav')?.getAttribute('aria-label')).toBe('Strony');
+    expect(gapInput(player, G1).getAttribute('aria-label')).toBe('Luka 1');
+    expect(gapInput(player, G2).getAttribute('aria-label')).toBe('Luka 2');
+    expect(button(player, 'Wstecz')?.disabled).toBe(true);
+    expect(button(player, 'Dalej')?.disabled).toBe(false);
+    expect(button(player, 'Sprawdź')).not.toBeNull();
+    expect(button(player, 'Zacznij od nowa')).toBeNull();
+    expect(player.viewHash).toMatch(/^[0-9a-f]{64}$/);
+    // The light DOM is never rendered: no default slot.
+    expect(shadow(player).querySelector('slot')).toBeNull();
+  });
+
+  it('emits ready and state events and bubbles them out of the shadow root', async () => {
+    const states = record<StateDetail>(document, 'astl-state');
+    const ready = once(document, 'astl-ready');
+    await mount();
+    await ready;
+    expect(states.map((s) => `${s.previous}>${s.state}`)).toEqual(['loading>ready']);
+  });
+});
+
+describe('<astl-player> practice', () => {
+  it('runs a keyboard-only check: type, Space, Sprawdź, then verdicts, summary and announcement', async () => {
+    const checker = fakeChecker();
+    const player = await mount({ checker });
+    const states = record<StateDetail>(player, 'astl-state');
+    const result = once(player, 'astl-result');
+
+    await tabTo(gapInput(player, G1));
+    await userEvent.keyboard('ssak');
+    await tabTo(choiceInputs(player, S)[0] ?? null);
+    await userEvent.keyboard(' ');
+    await tabTo(button(player, 'Sprawdź'));
+    await userEvent.keyboard('{Enter}');
+    await result;
+    await player.updateComplete;
+
+    expect(checker.checks).toEqual([{ answers: { [G1]: 'ssak', [S]: SA } }]);
+    expect(states.map((s) => s.state)).toEqual(['active', 'checking', 'active']);
+    expect(gapInput(player, G1).getAttribute('data-verdict')).toBe('correct');
+    const choice = $(player, `astl-choice[id="${S}"]`);
+    expect(choice?.shadowRoot?.querySelector('.group-verdict')?.textContent?.trim()).toBe('Dobrze');
+    expect($(player, '.score')?.textContent).toBe('2 z 4 punktów');
+    expect($$(player, '.counts li').map((li) => li.textContent?.trim())).toEqual([
+      'Dobrze: 2',
+      'Brak odpowiedzi: 2',
+    ]);
+    await expect
+      .poll(() => live(player).textContent)
+      .toBe('Wynik: 2 z 4 punktów. Dobrze: 2. Brak odpowiedzi: 2.');
+    expect(button(player, 'Zacznij od nowa')).not.toBeNull();
+    expect($$(player, 'nav ol button')[0]?.dataset.state).toBe('done');
+  });
+
+  it('clears a verdict when its answer changes, keeps the summary, and starts over on request', async () => {
+    const player = await mount();
+    player.setAnswers({ [G1]: 'ryba', [S]: SB });
+    await player.check();
+    await player.updateComplete;
+    expect(gapInput(player, G1).getAttribute('data-verdict')).toBe('incorrect');
+    expect(gapInput(player, G1).getAttribute('aria-invalid')).toBe('true');
+
+    gapInput(player, G1).focus();
+    await userEvent.keyboard('{Backspace}');
+    await player.updateComplete;
+    expect(gapInput(player, G1).hasAttribute('data-verdict')).toBe(false);
+    expect($(player, '.result')).not.toBeNull();
+
+    button(player, 'Zacznij od nowa')?.click();
+    await player.updateComplete;
+    expect(player.getAnswers()).toEqual({});
+    expect(gapInput(player, G1).value).toBe('');
+    expect(choiceInputs(player, S).some((i) => i.checked)).toBe(false);
+    expect($(player, '.result')).toBeNull();
+    expect(deepActive()?.textContent).toBe('Rozgrzewka');
+  });
+
+  it('moves focus to the page heading on page changes and emits astl-page', async () => {
+    const player = await mount();
+    const pages = record<PageDetail>(player, 'astl-page');
+    await tabTo(button(player, 'Dalej'));
+    await userEvent.keyboard('{Enter}');
+    await player.updateComplete;
+    expect(deepActive()?.textContent).toBe('Strona 2');
+    expect($$(player, 'astl-page').map((p) => p.hidden)).toEqual([true, false]);
+    expect($(player, '.counter')?.textContent).toBe('Strona 2 z 2');
+    expect(pages).toEqual([{ index: 1, count: 2, id: PAGE2 }]);
+
+    await tabTo(button(player, 'Wstecz'));
+    await userEvent.keyboard('{Enter}');
+    await player.updateComplete;
+    expect(deepActive()?.textContent).toBe('Rozgrzewka');
+
+    $$(player, 'nav ol button')[1]?.click();
+    await player.updateComplete;
+    expect(player.page).toBe(1);
+    expect(deepActive()?.textContent).toBe('Strona 2');
+  });
+
+  it('shows checker errors politely and stays active', async () => {
+    const problem = new CheckerError({
+      type: 'urn:astrolabe:problem:unauthorized',
+      title: 'Unauthorized',
+      status: 401,
+      code: 'unauthorized',
+    });
+    const player = await mount({ checker: fakeChecker({ failCheck: problem }) });
+    const errors = record<ErrorDetail>(player, 'astl-error');
+    player.setAnswers({ [G1]: 'ssak' });
+    expect(await player.check()).toBeNull();
+    await player.updateComplete;
+    const message = 'Nie udało się potwierdzić, kim jesteś. Zaloguj się i spróbuj jeszcze raz.';
+    expect($(player, '.problem')?.textContent).toBe(message);
+    expect(errors).toEqual([{ code: 'unauthorized', message }]);
+    expect(player.state).toBe('active');
+    await expect.poll(() => live(player).textContent).toBe(message);
+  });
+
+  it('says so when there is no checker at all', async () => {
+    const player = await mount({ checker: null });
+    await player.check();
+    await player.updateComplete;
+    expect($(player, '.problem')?.textContent).toBe('Tego zadania nie można tu sprawdzić.');
+  });
+
+  it('counts down checks when the policy limits them', async () => {
+    const player = await mount({ policy: { ...PRACTICE_POLICY, maxChecks: 1 } });
+    expect($(player, '.hint')?.textContent).toBe('Zostało 1 sprawdzenie');
+    await player.check();
+    await player.updateComplete;
+    expect($(player, '.hint')?.textContent).toBe('Nie masz już sprawdzeń');
+    expect(button(player, 'Sprawdź')?.getAttribute('aria-disabled')).toBe('true');
+  });
+});
+
+describe('<astl-player> snapshots', () => {
+  it('restores the emitted snapshot in a new player: same answers and page', async () => {
+    const first = await mount();
+    await tabTo(gapInput(first, G1));
+    await userEvent.keyboard('ssak');
+    first.next();
+    choiceInputs(first, M)[0]?.click();
+    const snapshot = await once<Snapshot>(first, 'astl-snapshot');
+    expect(snapshot).toMatchObject({
+      format: 1,
+      viewHash: first.viewHash,
+      answers: { [G1]: 'ssak', [MA]: 'true' },
+      page: 1,
+      submitted: false,
+    });
+    first.remove();
+
+    const second = await mount({ snapshot });
+    expect(second.state).toBe('active');
+    expect(second.page).toBe(1);
+    expect($$(second, 'astl-page').map((p) => p.hidden)).toEqual([true, false]);
+    expect(gapInput(second, G1).value).toBe('ssak');
+    expect(choiceInputs(second, M).map((i) => i.checked)).toEqual([true, false, false]);
+    expect(second.getAnswers()).toEqual({ [G1]: 'ssak', [MA]: 'true' });
+  });
+
+  it('ignores a snapshot taken on another view', async () => {
+    const player = await mount({
+      snapshot: {
+        format: 1,
+        viewHash: 'f'.repeat(64),
+        answers: { [G1]: 'ssak' },
+        page: 1,
+        checks: 0,
+        submitted: false,
+        ui: {},
+        savedAt: '2026-10-29T08:00:00.000Z',
+      },
+    });
+    expect(player.getAnswers()).toEqual({});
+    expect(player.page).toBe(0);
+  });
+
+  it('persist: keeps snapshots in localStorage and restores them after a reload', async () => {
+    const first = await mount({ attributes: { persist: '' } });
+    const key = `astl:snapshot:${first.viewHash}`;
+    first.setAnswers({ [G1]: 'ssak' });
+    first.next();
+    await once(first, 'astl-snapshot');
+    expect(JSON.parse(localStorage.getItem(key) ?? 'null')).toMatchObject({
+      answers: { [G1]: 'ssak' },
+      page: 1,
+    });
+    first.remove();
+
+    const second = await mount({ attributes: { persist: '' } });
+    expect(second.getAnswers()).toEqual({ [G1]: 'ssak' });
+    expect(second.page).toBe(1);
+    expect(gapInput(second, G1).value).toBe('ssak');
+
+    expect(second.reset()).toBe(true);
+    expect(localStorage.getItem(key)).toBeNull();
+    await once(second, 'astl-snapshot');
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
+  it('persist: an explicit snapshot wins over the stored one', async () => {
+    const first = await mount({ attributes: { persist: '' } });
+    first.setAnswers({ [G1]: 'zapisane' });
+    const explicit = { ...(first.getSnapshot() as Snapshot), answers: { [G1]: 'jawne' } };
+    await once(first, 'astl-snapshot');
+    first.remove();
+    const second = await mount({ attributes: { persist: '' }, snapshot: explicit });
+    expect(second.getAnswers()).toEqual({ [G1]: 'jawne' });
+  });
+
+  it('persist: blocked storage never breaks loading or saving', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'QuotaExceededError');
+    });
+    const player = await mount({ attributes: { persist: '' } });
+    expect(player.state).toBe('ready');
+    player.setAnswers({ [G1]: 'ssak' });
+    expect(await once<Snapshot>(player, 'astl-snapshot')).toMatchObject({ answers: { [G1]: 'ssak' } });
+  });
+
+  it('persist: a submitted test stays submitted after a reload', async () => {
+    const first = await mount({
+      policy: TEST_POLICY,
+      checker: fakeChecker({ reveal: 'score' }),
+      attributes: { persist: '' },
+    });
+    first.setAnswers({ [G1]: 'ssak', [G2]: '0,5', [S]: SA, [MA]: 'true', [MC]: 'true' });
+    await first.submit();
+    await once(first, 'astl-snapshot');
+    first.remove();
+    const second = await mount({ policy: TEST_POLICY, attributes: { persist: '' } });
+    expect(second.state).toBe('submitted');
+    expect(gapInput(second, G1).readOnly).toBe(true);
+    expect(button(second, 'Oddaj')).toBeNull();
+  });
+});
+
+describe('<astl-player> test and review policies', () => {
+  it('has no Sprawdź; Oddaj asks to confirm empty answers, then submits and locks the elements', async () => {
+    const checker = fakeChecker({ reveal: 'answers' });
+    const player = await mount({ policy: TEST_POLICY, checker });
+    expect(button(player, 'Sprawdź')).toBeNull();
+    player.setAnswers({ [G1]: 'ssak' });
+
+    await tabTo(button(player, 'Oddaj'));
+    await userEvent.keyboard('{Enter}');
+    await player.updateComplete;
+    const confirm = $(player, '.confirm') as HTMLElement;
+    expect(confirm.textContent).toContain('Masz 3 puste odpowiedzi. Oddać mimo to?');
+    expect(deepActive()).toBe(confirm);
+    expect(checker.submits).toHaveLength(0);
+
+    await userEvent.keyboard('{Escape}');
+    await player.updateComplete;
+    expect($(player, '.confirm')).toBeNull();
+    expect(deepActive()).toBe(button(player, 'Oddaj'));
+
+    await userEvent.keyboard('{Enter}');
+    await player.updateComplete;
+    const result = once(player, 'astl-result');
+    await tabTo(button(player, 'Oddaj mimo to'));
+    await userEvent.keyboard('{Enter}');
+    await result;
+    await player.updateComplete;
+
+    expect(checker.submits).toEqual([{ answers: { [G1]: 'ssak' } }]);
+    expect(player.state).toBe('submitted');
+    expect(gapInput(player, G1).readOnly).toBe(true);
+    expect(choiceInputs(player, S).every((i) => i.disabled)).toBe(true);
+    expect(button(player, 'Oddaj')).toBeNull();
+    expect($(player, '.score')?.textContent).toBe('1 z 4 punktów');
+    expect($(player, '.passed')?.textContent).toBe('Jeszcze nie zaliczone');
+    await vi.waitFor(() => expect(deepActive()).toBe($(player, '.result')));
+    // The solution is pushed to each element.
+    const solution = $(player, `astl-gap[id="${G2}"]`)?.shadowRoot?.querySelector('[part="solution"]');
+    expect(solution?.querySelector('[aria-hidden="true"]')?.textContent).toBe('0.5');
+    const marks = $(player, `astl-choice[id="${S}"]`)?.shadowRoot?.querySelectorAll('[part="solution"]');
+    expect(marks).toHaveLength(1);
+  });
+
+  it('submits without asking when nothing is empty, and says when results come later', async () => {
+    const player = await mount({
+      policy: { ...TEST_POLICY, reveal: 'nothing' },
+      checker: fakeChecker({ reveal: 'nothing' }),
+    });
+    player.setAnswers({ [G1]: 'ssak', [G2]: '0,5', [S]: SA, [MB]: 'true' });
+    button(player, 'Oddaj')?.click();
+    await once(player, 'astl-result');
+    await player.updateComplete;
+    expect($(player, '.result')?.textContent).toContain(
+      'Twoje odpowiedzi zostały oddane. Wyniki zobaczysz później.',
+    );
+  });
+
+  it('linear navigation hides Wstecz and never goes back', async () => {
+    const player = await mount({ policy: { ...PRACTICE_POLICY, navigation: 'linear' } });
+    expect(button(player, 'Wstecz')).toBeNull();
+    expect($$(player, 'nav ol button')).toHaveLength(0);
+    expect($$(player, 'nav ol .segment')).toHaveLength(2);
+    expect(player.next()).toBe(true);
+    expect(player.previous()).toBe(false);
+    expect(player.goTo(0)).toBe(false);
+    expect(player.page).toBe(1);
+  });
+
+  it('review shows the answers read-only without actions', async () => {
+    const snapshot: Snapshot = {
+      format: 1,
+      viewHash: null,
+      answers: { [G1]: 'ssak', [S]: SB },
+      page: 0,
+      checks: 0,
+      submitted: true,
+      ui: {},
+      savedAt: '2026-10-29T08:00:00.000Z',
+    };
+    const player = await mount({ policy: { ...TEST_POLICY, mode: 'review' }, snapshot });
+    expect(player.state).toBe('review');
+    expect(gapInput(player, G1).value).toBe('ssak');
+    expect(gapInput(player, G1).readOnly).toBe(true);
+    expect(choiceInputs(player, S).map((i) => [i.checked, i.disabled])).toEqual([
+      [false, true],
+      [true, true],
+    ]);
+    expect($(player, '.actions')).toBeNull();
+    expect(player.previous()).toBe(false);
+    expect(player.next()).toBe(true);
+  });
+
+  it('counts down to the deadline, announces 5 and 1 minutes, and submits at zero', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
+    const deadline = new Date(Date.now() + 5 * 60_000 + 2_000).toISOString();
+    const checker = fakeChecker({ reveal: 'score' });
+    const player = await mount({ policy: { ...TEST_POLICY, deadline }, checker });
+    const timer = $(player, '[role="timer"]') as HTMLElement;
+    expect(timer.textContent).toBe('05:02');
+    expect(timer.getAttribute('aria-live')).toBeNull();
+
+    await vi.advanceTimersByTimeAsync(3_000);
+    await player.updateComplete;
+    expect(live(player).textContent).toBe('Zostało 5 minut');
+    expect($(player, '[role="timer"]')?.textContent).toBe('04:59');
+
+    await vi.advanceTimersByTimeAsync(4 * 60_000);
+    expect(live(player).textContent).toBe('Została 1 minuta');
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    await player.updateComplete;
+    expect(checker.submits).toHaveLength(1);
+    expect(player.state).toBe('submitted');
+    expect($(player, '[role="timer"]')).toBeNull();
+  });
+});
+
+describe('<astl-player> content handling', () => {
+  it('replaces unknown elements and too new versions with a notice that does not block checking', async () => {
+    const view = VIEW.replace(
+      '</astl-page><astl-page',
+      `<astl-flashcards id="${id('cards')}" v="1"><p>Karta</p></astl-flashcards>` +
+        `<p>Nowa <astl-gap id="${id('gapz')}" v="9"></astl-gap></p></astl-page><astl-page`,
+    );
+    const checker = fakeChecker();
+    const player = await mount({ view, checker });
+    const notes = $$(player, '[role="note"]');
+    expect(notes.map((n) => n.textContent)).toEqual([
+      'Ta część zadania nie działa w tym odtwarzaczu.',
+      'Ta część zadania nie działa w tym odtwarzaczu.',
+    ]);
+    expect(notes.every((n) => n.lang === 'pl' && n.checkVisibility())).toBe(true);
+    expect($(player, 'astl-flashcards')).toBeNull();
+    player.setAnswers({ [G1]: 'ssak', [id('gapz')]: 'x' });
+    await player.check();
+    expect(checker.checks[0]?.answers).toEqual({ [G1]: 'ssak' });
+  });
+
+  it('keeps an RTL view right to left while the UI stays Polish', async () => {
+    const view =
+      `<astl-doc format="1" lang="ar" dir="rtl"><astl-page id="${PAGE1}">` +
+      `<p>القط <astl-gap id="${G1}" v="1"></astl-gap>.</p></astl-page></astl-doc>`;
+    const player = await mount({ view });
+    const doc = $(player, 'astl-doc') as HTMLElement;
+    expect(getComputedStyle(doc.querySelector('p') as HTMLElement).direction).toBe('rtl');
+    const root = $(player, '.root') as HTMLElement;
+    expect(root.lang).toBe('pl');
+    expect(getComputedStyle(root).direction).toBe('ltr');
+    expect(getComputedStyle($(player, '.footer') as HTMLElement).direction).toBe('ltr');
+    expect(button(player, 'Sprawdź')).not.toBeNull();
+    expect(gapInput(player, G1).lang).toBe('ar');
+    expect(gapInput(player, G1).getAttribute('aria-label')).toBe('Luka 1');
+    const heading = $(player, '.astl-page-heading') as HTMLElement;
+    expect([heading.textContent, heading.lang, getComputedStyle(heading).direction]).toEqual([
+      'Strona 1',
+      'pl',
+      'ltr',
+    ]);
+  });
+
+  it('loads src and verifies integrity before mounting', async () => {
+    const bytes = new TextEncoder().encode(VIEW);
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+    const url = URL.createObjectURL(new Blob([VIEW], { type: 'text/html' }));
+
+    const ok = document.createElement('astl-player');
+    ok.setAttribute('locale', 'pl');
+    ok.setAttribute('src', url);
+    ok.setAttribute('integrity', hash);
+    const ready = once(ok, 'astl-ready');
+    document.body.append(ok);
+    await ready;
+    expect(ok.viewHash).toBe(hash);
+    expect($$(ok, 'astl-gap')).toHaveLength(2);
+
+    const bad = document.createElement('astl-player');
+    bad.setAttribute('locale', 'pl');
+    bad.setAttribute('src', url);
+    bad.setAttribute('integrity', '0'.repeat(64));
+    const error = once<ErrorDetail>(bad, 'astl-error');
+    document.body.append(bad);
+    expect(await error).toEqual({
+      code: 'integrity_mismatch',
+      message: 'Plik zadania nie przeszedł weryfikacji, więc nie został otwarty.',
+    });
+    await bad.updateComplete;
+    expect(bad.state).toBe('error');
+    expect($(bad, '.problem')?.textContent).toBe(
+      'Plik zadania nie przeszedł weryfikacji, więc nie został otwarty.',
+    );
+    expect($$(bad, 'astl-gap')).toHaveLength(0);
+  });
+
+  it('rejects load() for something that is not a view', async () => {
+    const player = document.createElement('astl-player');
+    document.body.append(player);
+    await expect(player.load({ view: '<p>no doc</p>' })).rejects.toMatchObject({ code: 'view_invalid' });
+    expect(player.state).toBe('error');
+  });
+});
+
+describe('<astl-player> endpoint', () => {
+  it('grades through the protocol endpoint when no checker is given', async () => {
+    const calls: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      calls.push(String(input));
+      return new Response(JSON.stringify({ result: grade({ [G1]: 'ssak' }), checksLeft: 4 }), {
+        headers: { 'content-type': 'application/json' },
+      });
+    });
+    const player = await mount({ checker: null, attributes: { endpoint: '/api/attempts/7' } });
+    player.setAnswers({ [G1]: 'ssak' });
+    const response = await player.check();
+    expect(calls).toEqual(['/api/attempts/7/check']);
+    expect(response?.checksLeft).toBe(4);
+    await player.updateComplete;
+    expect($(player, '.hint')?.textContent).toBe('Zostały 4 sprawdzenia');
+  });
+});
+
+describe('definePlayer', () => {
+  it('is idempotent for the same classes and throws on a conflicting class', () => {
+    expect(() => definePlayer({ elements: [gapElement, choiceElement] })).not.toThrow();
+    class Other extends HTMLElement {}
+    expect(() => definePlayer({ elements: [{ ...gapElement, element: Other }] })).toThrow(/astl-gap/);
+  });
+});
+
+describe('<astl-player> accessibility', () => {
+  for (const theme of ['light', 'dark', 'hc'] as const) {
+    it(`has no serious or critical axe violations in the ${theme} theme`, async () => {
+      const player = await mount({ attributes: { theme } });
+      expect(player.dataset.theme).toBe(theme);
+      const canvas = tokens.themes[theme].canvas;
+      const rgb = [1, 3, 5].map((i) => Number.parseInt(canvas.slice(i, i + 2), 16)).join(', ');
+      expect(getComputedStyle($(player, '.root') as HTMLElement).backgroundColor).toBe(`rgb(${rgb})`);
+      player.setAnswers({ [G1]: 'ryba', [S]: SA });
+      await player.check();
+      await player.updateComplete;
+      const results = await axe.run(player, { resultTypes: ['violations'] });
+      const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    });
+  }
+});

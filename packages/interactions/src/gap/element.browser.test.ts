@@ -1,0 +1,210 @@
+import {
+  type ChangeDetail,
+  compareCatalogs,
+  createI18n,
+  type ElementContext,
+  type MessageCatalog,
+  PlayerEvent,
+} from '@astrolabe/core';
+import { playerMessages } from '@astrolabe/player';
+import axe from 'axe-core';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { describeElementMatrix, GAP_DATASETS } from '../../../player/src/testing/index.js';
+import { GapElement, gapElement } from './element.js';
+import { gapManifest } from './manifest.js';
+import { gapMessages } from './messages.js';
+
+const ID = 'kd3fqwertyuiopas';
+
+beforeAll(() => {
+  customElements.define(gapManifest.tag, GapElement);
+});
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+function polish(overrides: Partial<ElementContext> = {}): ElementContext {
+  const i18n = createI18n({ catalogs: [...playerMessages, ...gapMessages] });
+  return {
+    locale: 'pl',
+    t: (key, params) => {
+      const own = i18n.t('pl', 'astl.gap', key, params);
+      return own === key ? i18n.t('pl', 'astl.player', key, params) : own;
+    },
+    announce: () => {},
+    number: 1,
+    seed: null,
+    ...overrides,
+  };
+}
+
+async function mount(markup: string, context?: ElementContext): Promise<GapElement> {
+  const host = document.createElement('p');
+  host.lang = 'pl';
+  host.innerHTML = markup;
+  const gap = host.querySelector('astl-gap') as GapElement;
+  if (context) gap.attach(context);
+  document.body.append(host);
+  await gap.updateComplete;
+  return gap;
+}
+
+const inputOf = (gap: GapElement) => gap.shadowRoot?.querySelector('input') as HTMLInputElement;
+
+function changes(gap: GapElement): ChangeDetail[] {
+  const seen: ChangeDetail[] = [];
+  gap.addEventListener(PlayerEvent.change, (e) => seen.push((e as CustomEvent<ChangeDetail>).detail));
+  return seen;
+}
+
+describe('astl-gap', () => {
+  it('renders an input in running text with the content language and no typing aids', async () => {
+    const gap = await mount(`Lis to <astl-gap id="${ID}" v="1" size="8"></astl-gap>.`);
+    const input = inputOf(gap);
+    expect(getComputedStyle(gap).display).toBe('inline-block');
+    expect(input.type).toBe('text');
+    expect(input.size).toBe(8);
+    expect(input.lang).toBe('pl');
+    expect(input.getAttribute('spellcheck')).toBe('false');
+    expect(input.getAttribute('autocomplete')).toBe('off');
+    expect(input.getAttribute('autocapitalize')).toBe('off');
+    expect(input.getAttribute('autocorrect')).toBe('off');
+    expect(input.hasAttribute('inputmode')).toBe(false);
+    expect(gap.slotIds).toEqual([ID]);
+    // Without a player: the default English context.
+    expect(input.getAttribute('aria-label')).toBe('Gap');
+  });
+
+  it('uses a decimal keyboard for number gaps and the numbered label from the context', async () => {
+    const gap = await mount(`<astl-gap id="${ID}" v="1" type="number"></astl-gap>`, polish({ number: 3 }));
+    const input = inputOf(gap);
+    expect(input.inputMode).toBe('decimal');
+    expect(input.getAttribute('aria-label')).toBe('Luka 3');
+    gap.attach(polish({ number: 0 }));
+    await gap.updateComplete;
+    expect(input.getAttribute('aria-label')).toBe('Luka');
+  });
+
+  it('takes keyboard input and reports every change', async () => {
+    const gap = await mount(`<astl-gap id="${ID}" v="1"></astl-gap>`, polish());
+    const seen = changes(gap);
+    await userEvent.tab();
+    expect(gap.shadowRoot?.activeElement).toBe(inputOf(gap));
+    await userEvent.keyboard('ssak');
+    expect(inputOf(gap).value).toBe('ssak');
+    expect(seen.at(-1)).toEqual({ answers: { [ID]: 'ssak' } });
+    expect(seen).toHaveLength(4);
+    expect(gap.getAnswers()).toEqual({ [ID]: 'ssak' });
+    expect(gap.units()).toEqual({ answered: 1, total: 1 });
+    await userEvent.keyboard('{Backspace>4/}');
+    expect(seen.at(-1)).toEqual({ answers: { [ID]: '' } });
+    expect(gap.getAnswers()).toEqual({});
+    expect(gap.units()).toEqual({ answered: 0, total: 1 });
+  });
+
+  it('sets answers without change events and ignores other slots', async () => {
+    const gap = await mount(`<astl-gap id="${ID}" v="1"></astl-gap>`, polish());
+    const seen = changes(gap);
+    gap.setAnswers({ [ID]: 'kot', kother0000000000: 'x' });
+    await gap.updateComplete;
+    expect(inputOf(gap).value).toBe('kot');
+    gap.setAnswers({ kother0000000000: 'y' });
+    await gap.updateComplete;
+    expect(inputOf(gap).value).toBe('kot');
+    gap.setAnswers({ [ID]: '' });
+    await gap.updateComplete;
+    expect(inputOf(gap).value).toBe('');
+    expect(seen).toEqual([]);
+  });
+
+  it('shows verdicts with icon, hidden word and border style, and clears its own verdict on edit', async () => {
+    const gap = await mount(`<astl-gap id="${ID}" v="1"></astl-gap>`, polish());
+    gap.setAnswers({ [ID]: 'ryba' });
+    gap.feedback = { slots: { [ID]: 'incorrect' }, group: 'incorrect' };
+    await gap.updateComplete;
+    const input = inputOf(gap);
+    const root = gap.shadowRoot as ShadowRoot;
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.getAttribute('aria-describedby')).toBe('verdict');
+    const word = root.getElementById('verdict') as HTMLElement;
+    expect(word.textContent).toBe('Jeszcze nie');
+    expect(word.classList.contains('astl-vh')).toBe(true);
+    expect(root.querySelector('[part="verdict"] svg')).not.toBeNull();
+    expect(getComputedStyle(input).borderBlockStartStyle).toBe('dashed');
+
+    gap.feedback = { slots: { [ID]: 'correct' }, group: 'correct' };
+    await gap.updateComplete;
+    expect(input.hasAttribute('aria-invalid')).toBe(false);
+    expect(root.getElementById('verdict')?.textContent).toBe('Dobrze');
+    expect(getComputedStyle(input).borderBlockStartStyle).toBe('solid');
+
+    input.focus();
+    await userEvent.keyboard('y');
+    await gap.updateComplete;
+    expect(gap.feedback).toEqual({ slots: {}, group: null });
+    expect(root.getElementById('verdict')).toBeNull();
+    expect(input.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('falls back to the group verdict for an empty gap', async () => {
+    const gap = await mount(`<astl-gap id="${ID}" v="1"></astl-gap>`, polish());
+    gap.feedback = { slots: {}, group: 'empty' };
+    await gap.updateComplete;
+    expect(gap.shadowRoot?.getElementById('verdict')?.textContent).toBe('Brak odpowiedzi');
+    expect(getComputedStyle(inputOf(gap)).borderBlockStartStyle).toBe('dotted');
+  });
+
+  it('shows the solution next to the input, described for screen readers', async () => {
+    const gap = await mount(`<astl-gap id="${ID}" v="1"></astl-gap>`, polish());
+    gap.setAnswers({ [ID]: 'ryba' });
+    gap.feedback = { slots: { [ID]: 'incorrect' }, group: 'incorrect' };
+    gap.solution = { [ID]: 'ssak' };
+    await gap.updateComplete;
+    const root = gap.shadowRoot as ShadowRoot;
+    const solution = root.getElementById('solution') as HTMLElement;
+    expect(solution.getAttribute('part')).toBe('solution');
+    expect(solution.querySelector('[aria-hidden="true"]')?.textContent).toBe('ssak');
+    expect(solution.querySelector('.astl-vh')?.textContent).toBe('Poprawna odpowiedź: ssak');
+    expect(inputOf(gap).getAttribute('aria-describedby')).toBe('verdict solution');
+    const parts = [...root.querySelectorAll('[part]')].map((el) => el.getAttribute('part'));
+    expect(new Set(parts)).toEqual(new Set(gapManifest.cssParts));
+  });
+
+  it('is read-only when disabled', async () => {
+    const gap = await mount(`<astl-gap id="${ID}" v="1"></astl-gap>`, polish());
+    gap.setAnswers({ [ID]: 'kot' });
+    gap.disabled = true;
+    await gap.updateComplete;
+    const seen = changes(gap);
+    const input = inputOf(gap);
+    expect(input.readOnly).toBe(true);
+    await userEvent.tab();
+    expect(gap.shadowRoot?.activeElement).toBe(input);
+    await userEvent.keyboard('x');
+    expect(input.value).toBe('kot');
+    expect(seen).toEqual([]);
+  });
+
+  it('has no serious accessibility violations', async () => {
+    const gap = await mount(`Lis to <astl-gap id="${ID}" v="1"></astl-gap>.`, polish());
+    gap.setAnswers({ [ID]: 'ryba' });
+    gap.feedback = { slots: { [ID]: 'incorrect' }, group: 'incorrect' };
+    gap.solution = { [ID]: 'ssak' };
+    await gap.updateComplete;
+    const results = await axe.run(document.body, { resultTypes: ['violations'] });
+    const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+
+  it('registers with its manifest and complete catalogs', () => {
+    expect(gapElement).toEqual({ manifest: gapManifest, element: GapElement, messages: gapMessages });
+    const [en, pl] = gapMessages as [MessageCatalog, MessageCatalog];
+    expect(compareCatalogs(en, pl)).toEqual([]);
+  });
+});
+
+describe('table-driven: datasets x states x themes, pl and en', () => {
+  describeElementMatrix([gapElement], GAP_DATASETS);
+});

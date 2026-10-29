@@ -1,0 +1,224 @@
+/**
+ * Neutral, brand-free design tokens. Every value becomes a CSS custom property `--astl-<name>`.
+ * Hosts brand the player by overriding these properties, never by styling internals.
+ */
+
+export type Theme = 'light' | 'dark' | 'hc';
+
+/** `auto` follows `prefers-color-scheme` (light or dark). */
+export type ThemeSetting = Theme | 'auto';
+
+export const THEMES: readonly Theme[] = ['light', 'dark', 'hc'];
+
+export type ColorToken =
+  | 'canvas'
+  | 'surface'
+  | 'surface-raised'
+  | 'ink'
+  | 'ink-muted'
+  | 'line'
+  | 'outline'
+  | 'accent'
+  | 'on-accent'
+  | 'accent-soft'
+  | 'focus'
+  | 'success'
+  | 'success-soft'
+  | 'on-success'
+  | 'danger'
+  | 'danger-soft'
+  | 'warning'
+  | 'warning-soft'
+  | 'selected'
+  | 'selected-soft';
+
+export type ScaleToken =
+  | 'font-body'
+  | 'font-display'
+  | 'font-mono'
+  | 'size-content'
+  | 'size-ui'
+  | 'size-small'
+  | 'line-height-content'
+  | 'space-1'
+  | 'space-2'
+  | 'space-3'
+  | 'space-4'
+  | 'space-5'
+  | 'space-6'
+  | 'space-7'
+  | 'space-8'
+  | 'radius-s'
+  | 'radius-m'
+  | 'radius-l'
+  | 'radius-pill'
+  | 'outline-width'
+  | 'focus-width'
+  | 'focus-offset'
+  | 'target-min'
+  | 'duration-fast'
+  | 'duration-normal';
+
+export type TokenName = ColorToken | ScaleToken;
+
+export type ColorScheme = Readonly<Record<ColorToken, string>>;
+
+export interface Tokens {
+  /** Theme-independent tokens: type, space, radii, widths, durations. */
+  readonly scale: Readonly<Record<ScaleToken, string>>;
+  /** Colours per theme. `hc` is black on white: every text pair reaches 7:1. */
+  readonly themes: Readonly<Record<Theme, ColorScheme>>;
+  /** System colours used under `forced-colors: active`. */
+  readonly forced: ColorScheme;
+}
+
+const systemStack =
+  'system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif';
+
+export const tokens: Tokens = {
+  scale: {
+    'font-body': systemStack,
+    'font-display': systemStack,
+    'font-mono': 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+    'size-content': '1.1875rem',
+    'size-ui': '1rem',
+    'size-small': '0.875rem',
+    'line-height-content': '1.6',
+    'space-1': '0.25rem',
+    'space-2': '0.5rem',
+    'space-3': '0.75rem',
+    'space-4': '1rem',
+    'space-5': '1.5rem',
+    'space-6': '2rem',
+    'space-7': '3rem',
+    'space-8': '4rem',
+    'radius-s': '4px',
+    'radius-m': '8px',
+    'radius-l': '12px',
+    'radius-pill': '999px',
+    'outline-width': '2px',
+    'focus-width': '3px',
+    'focus-offset': '2px',
+    'target-min': '44px',
+    'duration-fast': '120ms',
+    'duration-normal': '200ms',
+  },
+  themes: {
+    light: {
+      canvas: '#f3f4f6',
+      surface: '#ffffff',
+      'surface-raised': '#ffffff',
+      ink: '#16191d',
+      'ink-muted': '#4f5763',
+      line: '#d3d7de',
+      outline: '#6b7380',
+      accent: '#1d55c9',
+      'on-accent': '#ffffff',
+      'accent-soft': '#e7eefb',
+      focus: '#1d4fbf',
+      success: '#1b7337',
+      'success-soft': '#e5f3e9',
+      'on-success': '#ffffff',
+      danger: '#b3261e',
+      'danger-soft': '#fcebea',
+      warning: '#8a4f00',
+      'warning-soft': '#fcf1df',
+      selected: '#5233b8',
+      'selected-soft': '#efebfb',
+    },
+    dark: {
+      canvas: '#0f1114',
+      surface: '#1a1d21',
+      'surface-raised': '#23272c',
+      ink: '#eceef1',
+      'ink-muted': '#aab1bc',
+      line: '#3a3f47',
+      outline: '#8a929e',
+      accent: '#8bb3ff',
+      'on-accent': '#0a1530',
+      'accent-soft': '#1d2a45',
+      focus: '#9fc0ff',
+      success: '#6dcf8d',
+      'success-soft': '#14301f',
+      'on-success': '#062010',
+      danger: '#ff8a80',
+      'danger-soft': '#3d1715',
+      warning: '#f0bd62',
+      'warning-soft': '#3a2a0d',
+      selected: '#b9a6ff',
+      'selected-soft': '#2a2448',
+    },
+    hc: {
+      canvas: '#ffffff',
+      surface: '#ffffff',
+      'surface-raised': '#ffffff',
+      ink: '#000000',
+      'ink-muted': '#2b2b2b',
+      line: '#000000',
+      outline: '#000000',
+      accent: '#000000',
+      'on-accent': '#ffffff',
+      'accent-soft': '#ffffff',
+      focus: '#000000',
+      success: '#005a1e',
+      'success-soft': '#ffffff',
+      'on-success': '#ffffff',
+      danger: '#8f0000',
+      'danger-soft': '#ffffff',
+      warning: '#5a3600',
+      'warning-soft': '#ffffff',
+      selected: '#000000',
+      'selected-soft': '#ffffff',
+    },
+  },
+  forced: {
+    canvas: 'Canvas',
+    surface: 'Canvas',
+    'surface-raised': 'Canvas',
+    ink: 'CanvasText',
+    'ink-muted': 'CanvasText',
+    line: 'GrayText',
+    outline: 'ButtonText',
+    accent: 'Highlight',
+    'on-accent': 'HighlightText',
+    'accent-soft': 'Canvas',
+    focus: 'Highlight',
+    success: 'CanvasText',
+    'success-soft': 'Canvas',
+    'on-success': 'Canvas',
+    danger: 'CanvasText',
+    'danger-soft': 'Canvas',
+    warning: 'CanvasText',
+    'warning-soft': 'Canvas',
+    selected: 'Highlight',
+    'selected-soft': 'Canvas',
+  },
+};
+
+/** Text (foreground) on background pairs the themes guarantee: 4.5:1, and 7:1 in `hc`. */
+export const TEXT_PAIRS: readonly (readonly [ColorToken, ColorToken])[] = [
+  ...(['canvas', 'surface', 'surface-raised'] as const).flatMap((bg) =>
+    (['ink', 'ink-muted', 'accent', 'success', 'danger', 'warning', 'selected'] as const).map(
+      (fg) => [fg, bg] as const,
+    ),
+  ),
+  ...(['accent-soft', 'success-soft', 'danger-soft', 'warning-soft', 'selected-soft'] as const).flatMap(
+    (bg) => [['ink', bg] as const, ['ink-muted', bg] as const],
+  ),
+  ['on-accent', 'accent'],
+  ['on-success', 'success'],
+  ['accent', 'accent-soft'],
+  ['success', 'success-soft'],
+  ['danger', 'danger-soft'],
+  ['warning', 'warning-soft'],
+  ['selected', 'selected-soft'],
+];
+
+/** Non-text pairs (control borders, focus rings, verdict borders) the themes guarantee: 3:1. */
+export const UI_PAIRS: readonly (readonly [ColorToken, ColorToken])[] = (
+  ['canvas', 'surface', 'surface-raised'] as const
+).flatMap((bg) =>
+  (['outline', 'focus', 'accent', 'success', 'danger', 'warning', 'selected'] as const).map(
+    (fg) => [fg, bg] as const,
+  ),
+);

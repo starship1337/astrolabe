@@ -1,0 +1,1055 @@
+/**
+ * `<astl-player>`: mounts a view, attaches interaction elements, renders the chrome (pages, actions, results) and
+ * drives an AttemptController. It never holds answer logic: verdicts come from a Checker.
+ */
+import {
+  type Answers,
+  type AttemptPolicy,
+  type AttemptState,
+  type ChangeDetail,
+  type Checker,
+  CheckerError,
+  type CheckResponse,
+  createI18n,
+  directionOf,
+  type ErrorDetail,
+  type GradeResult,
+  type GroupVerdict,
+  type I18n,
+  type InteractionManifest,
+  isSnapshot,
+  type JsonValue,
+  negotiateLocale,
+  type PageDetail,
+  type PlayerElementApi,
+  PlayerEvent,
+  PRACTICE_POLICY,
+  roundScore,
+  type SlotVerdict,
+  type Snapshot,
+  type StateDetail,
+  type SubmitResponse,
+  type Translate,
+} from '@astrolabe/core';
+import type { ThemeSetting } from '@astrolabe/tokens';
+import {
+  type CSSResultGroup,
+  html,
+  LitElement,
+  nothing,
+  type PropertyDeclarations,
+  type PropertyValues,
+  type TemplateResult,
+} from 'lit';
+import { announce, verdictIcon } from '../a11y.js';
+import { type AttemptChange, AttemptController } from '../attempt/controller.js';
+import { httpChecker } from '../checker/http.js';
+import { elementTranslator, PLAYER_NAMESPACE, playerMessages } from '../messages.js';
+import { runtime } from '../runtime.js';
+import { playerStyles } from './styles.js';
+import { isView, LoadError, parseView, sha256Hex } from './view.js';
+
+type PlayerElement = HTMLElement & PlayerElementApi;
+
+interface Mounted {
+  readonly element: PlayerElement;
+  readonly manifest: InteractionManifest;
+  /** Page index. */
+  readonly page: number;
+}
+
+/** What `load()` accepts; omitted fields keep the player's current properties. */
+export interface LoadInput {
+  readonly view: string;
+  readonly policy?: AttemptPolicy;
+  readonly checker?: Checker | null;
+  readonly snapshot?: Snapshot | null;
+}
+
+type PageState = 'done' | 'partial' | 'none';
+
+const STORAGE_PREFIX = 'astl:snapshot:';
+const SNAPSHOT_DELAY_MS = 300;
+const VERDICTS: readonly GroupVerdict[] = ['correct', 'partial', 'incorrect', 'empty'];
+/** Minutes left at which the timer is announced. */
+const TIMER_ALERTS: readonly number[] = [5, 1];
+const THEMES: readonly ThemeSetting[] = ['light', 'dark', 'hc', 'auto'];
+
+function pick(values: Readonly<Record<string, string>>, ids: readonly string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const id of ids) {
+    const value = values[id];
+    if (value !== undefined) out[id] = value;
+  }
+  return out;
+}
+
+function codeOf(error: unknown, fallback: string): string {
+  if (error instanceof CheckerError) return error.problem.code;
+  if (error instanceof LoadError) return error.code;
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === 'string' && code !== '' ? code : fallback;
+}
+
+function clock(ms: number): string {
+  const seconds = Math.ceil(ms / 1000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
+}
+
+export class AstlPlayer extends LitElement {
+  static override properties: PropertyDeclarations = {
+    view: { attribute: false },
+    policy: { attribute: false },
+    checker: { attribute: false },
+    snapshot: { attribute: false },
+    locale: {},
+    src: {},
+    integrity: {},
+    endpoint: {},
+    theme: {},
+    persist: { type: Boolean },
+  };
+
+  static override styles: CSSResultGroup = playerStyles;
+
+  /** View HTML to play (compiled, no answers). Setting it loads it. */
+  declare view: string;
+  declare policy: AttemptPolicy;
+  /** Grades checks and submits. Default: an HTTP checker for `endpoint`, if set. */
+  declare checker: Checker | null;
+  /** Restored on load when its viewHash matches the view (or is null). */
+  declare snapshot: Snapshot | null;
+  /** UI locale; default: the `lang` attribute, else the browser languages. */
+  declare locale: string | null;
+  /** URL of a view to fetch when no view is given. */
+  declare src: string | null;
+  /** Lowercase hex SHA-256 the fetched `src` must match. */
+  declare integrity: string | null;
+  /** Grading endpoint (protocol 1) of this attempt. */
+  declare endpoint: string | null;
+  declare theme: ThemeSetting | null;
+  /** Keep snapshots in localStorage (per view hash) and restore them on load. */
+  declare persist: boolean;
+
+  #state: AttemptState = 'loading';
+  #generation = 0;
+  /** The view string being mounted or mounted. */
+  #source: string | null = null;
+  #viewHash: string | null = null;
+  #mountedLocale: string | null = null;
+  #controller: AttemptController | null = null;
+  #unsubscribe: (() => void) | null = null;
+  #mounted: Mounted[] = [];
+  #pages: HTMLElement[] = [];
+  #headings: HTMLElement[] = [];
+  #sourceChecker: Checker | null = null;
+  #endpointChecker: { readonly endpoint: string; readonly checker: Checker } | null = null;
+  #loadError: string | null = null;
+  /** Problem code of the last failed check or submit, shown until the next one. */
+  #problem: string | null = null;
+  #confirming = false;
+  #snapshotTimer: ReturnType<typeof setTimeout> | undefined;
+  #clock: ReturnType<typeof setInterval> | undefined;
+  #alerted = new Set<number>();
+  #autoSubmitted = false;
+  #i18nCache: { readonly version: number; readonly i18n: I18n } | null = null;
+
+  /** The controller's checker: resolves the effective checker on every call. */
+  #checkerProxy: Checker = {
+    check: (request) => this.#requireChecker().check(request),
+    submit: (request) => this.#requireChecker().submit(request),
+  };
+
+  constructor() {
+    super();
+    this.view = '';
+    this.policy = PRACTICE_POLICY;
+    this.checker = null;
+    this.snapshot = null;
+    this.locale = null;
+    this.src = null;
+    this.integrity = null;
+    this.endpoint = null;
+    this.theme = 'auto';
+    this.persist = false;
+  }
+
+  /** `loading`, `ready`, `active`, `checking`, `submitting`, `submitted`, `review` or `error`. */
+  get state(): AttemptState {
+    return this.#state;
+  }
+
+  /** Lowercase hex SHA-256 of the mounted view; null before mounting or without WebCrypto. */
+  get viewHash(): string | null {
+    return this.#viewHash;
+  }
+
+  /** 0-based index of the current page. */
+  get page(): number {
+    return this.#controller?.page ?? 0;
+  }
+
+  /** Plays a view. Resolves when it is mounted (`astl-ready`); rejects with the error code when it cannot. */
+  async load(input: LoadInput): Promise<void> {
+    if (input.policy !== undefined) this.policy = input.policy;
+    if (input.checker !== undefined) this.checker = input.checker;
+    if (input.snapshot !== undefined) this.snapshot = input.snapshot;
+    this.view = input.view;
+    await this.#loadView(input.view);
+  }
+
+  /** Practice: grades the answers and shows verdicts. Failures are shown and emitted, never thrown. */
+  async check(): Promise<CheckResponse | null> {
+    const controller = this.#controller;
+    if (controller === null) return null;
+    this.#problem = null;
+    if (this.#effectiveChecker() === null) {
+      this.#showProblem('no_checker');
+      return null;
+    }
+    try {
+      return await controller.check();
+    } catch (error) {
+      this.#showProblem(codeOf(error, 'internal_error'));
+      return null;
+    }
+  }
+
+  /** Hands the answers in (final). Failures are shown and emitted, never thrown. */
+  async submit(): Promise<SubmitResponse | null> {
+    const controller = this.#controller;
+    if (controller === null) return null;
+    this.#problem = null;
+    this.#confirming = false;
+    if (this.#effectiveChecker() === null) {
+      this.#showProblem('no_checker');
+      return null;
+    }
+    try {
+      const response = await controller.submit();
+      await this.updateComplete;
+      this.#query('.result')?.focus();
+      return response;
+    } catch (error) {
+      this.#showProblem(codeOf(error, 'internal_error'));
+      return null;
+    }
+  }
+
+  goTo(index: number): boolean {
+    return this.#controller?.goTo(index) ?? false;
+  }
+
+  next(): boolean {
+    return this.#controller?.next() ?? false;
+  }
+
+  previous(): boolean {
+    return this.#controller?.previous() ?? false;
+  }
+
+  /** Clears answers and results and goes back to the first page (not after submitting). */
+  reset(): boolean {
+    return this.#controller?.reset() ?? false;
+  }
+
+  getAnswers(): Answers {
+    return this.#controller?.answers ?? {};
+  }
+
+  /** Sets answers programmatically (`''` clears); no change events from elements. */
+  setAnswers(answers: Answers): void {
+    const changed = this.#controller?.setAnswers(answers) ?? {};
+    for (const { element } of this.#mounted) {
+      const own = pick(changed, element.slotIds);
+      if (Object.keys(own).length === 0) continue;
+      element.setAnswers(own);
+      element.feedback = null;
+    }
+    this.requestUpdate();
+  }
+
+  getSnapshot(): Snapshot | null {
+    return this.#controller?.snapshot(this.#uiState()) ?? null;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.#syncClock();
+    void this.#autoload();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#flushSnapshot();
+    this.#syncClock();
+  }
+
+  protected override firstUpdated(): void {
+    this.#query('.canvas')?.addEventListener(PlayerEvent.change, (event) => {
+      const detail = (event as CustomEvent<ChangeDetail>).detail;
+      if (detail?.answers) this.#controller?.setAnswers(detail.answers);
+      this.requestUpdate();
+    });
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    if (changed.has('theme')) this.dataset.theme = this.#theme();
+    if (changed.has('view') && this.view !== '' && this.view !== this.#source) {
+      void this.#loadView(this.view).catch(() => undefined);
+      return;
+    }
+    if (changed.has('src') && changed.get('src') !== undefined && this.src && this.view === '') {
+      void this.#loadSrc(this.src).catch(() => undefined);
+      return;
+    }
+    const controller = this.#controller;
+    const policyChanged = changed.has('policy') && controller !== null && controller.policy !== this.policy;
+    const localeChanged =
+      changed.has('locale') && controller !== null && this.#mountedLocale !== this.#uiLocale();
+    if ((policyChanged || localeChanged) && this.#source !== null) {
+      void this.#loadView(this.#source, this.getSnapshot(), this.#sourceChecker).catch(() => undefined);
+    }
+  }
+
+  protected override render(): TemplateResult {
+    const locale = this.#uiLocale();
+    const t = this.#i18n().translator(locale, PLAYER_NAMESPACE);
+    const controller = this.#controller;
+    return html`<div
+      class="root"
+      part="player"
+      lang=${locale}
+      dir=${directionOf(locale)}
+      aria-busy=${this.#state === 'loading' ? 'true' : 'false'}
+    >
+      ${this.#state === 'loading' ? html`<p class="status">${t('loading')}</p>` : nothing}
+      ${this.#loadError === null ? nothing : html`<p class="problem">${this.#errorMessage(t, this.#loadError)}</p>`}
+      ${controller === null ? nothing : this.#renderHeader(controller, t)}
+      <div class="canvas" part="canvas" ?hidden=${controller === null}></div>
+      ${controller === null ? nothing : this.#renderResult(controller, t)}
+      ${this.#problem === null ? nothing : html`<p class="problem">${this.#errorMessage(t, this.#problem)}</p>`}
+      ${controller === null ? nothing : this.#renderFooter(controller, t)}
+      <div class="astl-vh live" aria-live="polite"></div>
+    </div>`;
+  }
+
+  #renderHeader(c: AttemptController, t: Translate): TemplateResult | typeof nothing {
+    const pages = c.pageCount > 1;
+    const left = c.readOnly ? null : c.timeLeft();
+    if (!pages && left === null) return nothing;
+    return html`<div class="header" part="header">
+      ${
+        pages
+          ? html`<p class="counter">${t('page.counter', { n: c.page + 1, total: c.pageCount })}</p>
+              <nav aria-label=${t('progress.label')}>
+                <ol class="progress">
+                  ${c.pages.map((_, index) => this.#renderSegment(c, t, index))}
+                </ol>
+              </nav>`
+          : nothing
+      }
+      ${
+        left === null
+          ? nothing
+          : html`<p class="timer">
+              <span class="timer-label" id="timer-label">${t('timer.label')}</span>
+              <span role="timer" aria-labelledby="timer-label">${clock(left)}</span>
+            </p>`
+      }
+    </div>`;
+  }
+
+  #renderSegment(c: AttemptController, t: Translate, index: number): TemplateResult {
+    const state = this.#pageState(index);
+    const current = index === c.page ? 'step' : nothing;
+    const label = html`<span aria-hidden="true">${index + 1}</span
+      ><span class="astl-vh">${t('progress.item', { n: index + 1, state })}</span>`;
+    // Linear attempts show progress only: there is nowhere to jump to.
+    const linear = c.policy.navigation === 'linear' && !c.readOnly;
+    return html`<li>
+      ${
+        linear
+          ? html`<span class="segment" data-state=${state} aria-current=${current}>${label}</span>`
+          : html`<button
+              type="button"
+              class="segment"
+              data-state=${state}
+              aria-current=${current}
+              @click=${() => this.goTo(index)}
+            >
+              ${label}
+            </button>`
+      }
+    </li>`;
+  }
+
+  #renderResult(c: AttemptController, t: Translate): TemplateResult | typeof nothing {
+    const response = c.response;
+    if (response === null) return nothing;
+    const result = response.result;
+    const passed = 'passed' in response ? response.passed : null;
+    return html`<section class="result" part="result" tabindex="-1" aria-labelledby="result-title">
+      <h2 class="result-title" id="result-title">${t('result.title')}</h2>
+      ${
+        result === null
+          ? html`<p>${t('result.submitted')} ${t('result.later')}</p>`
+          : html`<p class="score">${this.#scoreText(t, result)}</p>
+              <ul class="counts">
+                ${VERDICTS.filter((v) => result.counts[v] > 0).map(
+                  (v) =>
+                    html`<li class="astl-verdict" data-verdict=${v}>
+                      ${verdictIcon(v)}<span>${t('result.count', { verdict: t(`verdict.${v}`), count: result.counts[v] })}</span>
+                    </li>`,
+                )}
+              </ul>
+              ${passed === null ? nothing : html`<p class="passed">${t(passed ? 'result.passed' : 'result.notPassed')}</p>`}`
+      }
+    </section>`;
+  }
+
+  #renderFooter(c: AttemptController, t: Translate): TemplateResult | typeof nothing {
+    const pages = c.pageCount > 1;
+    const actions = this.#renderActions(c, t);
+    if (!pages && actions === nothing) return nothing;
+    const linear = c.policy.navigation === 'linear' && !c.readOnly;
+    return html`<div class="footer" part="footer">
+      ${
+        pages
+          ? html`<div class="nav">
+              ${
+                linear
+                  ? nothing
+                  : html`<button
+                      type="button"
+                      class="button"
+                      ?disabled=${!c.canGoTo(c.page - 1)}
+                      @click=${() => this.previous()}
+                    >
+                      ${t('nav.previous')}
+                    </button>`
+              }
+              <button type="button" class="button" ?disabled=${!c.canGoTo(c.page + 1)} @click=${() => this.next()}>
+                ${t('nav.next')}
+              </button>
+            </div>`
+          : nothing
+      }
+      ${actions}
+    </div>`;
+  }
+
+  #renderActions(c: AttemptController, t: Translate): TemplateResult | typeof nothing {
+    if (c.readOnly) return nothing;
+    if (this.#confirming) {
+      return html`<div
+        class="confirm"
+        role="group"
+        tabindex="-1"
+        aria-labelledby="confirm-text"
+        @keydown=${(event: KeyboardEvent) => {
+          if (event.key === 'Escape') this.#cancelConfirm();
+        }}
+      >
+        <p id="confirm-text">${t('confirm.empty', { count: this.#emptyCount() })}</p>
+        <div class="actions">
+          <button type="button" class="button" @click=${() => this.#cancelConfirm()}>${t('confirm.cancel')}</button>
+          <button type="button" class="button primary" @click=${() => void this.submit()}>
+            ${t('confirm.submit')}
+          </button>
+        </div>
+      </div>`;
+    }
+    if (c.policy.mode === 'practice') {
+      const left = c.checksLeft;
+      return html`<div class="actions">
+        ${left === null ? nothing : html`<span class="hint">${t('checks.left', { count: left })}</span>`}
+        ${
+          c.result === null
+            ? nothing
+            : html`<button type="button" class="button" @click=${() => this.reset()}>${t('action.reset')}</button>`
+        }
+        <button
+          type="button"
+          class="button primary"
+          aria-disabled=${c.canCheck() ? nothing : 'true'}
+          @click=${() => {
+            if (c.canCheck()) void this.check();
+          }}
+        >
+          ${t('action.check')}
+        </button>
+      </div>`;
+    }
+    if (c.policy.mode === 'test') {
+      return html`<div class="actions">
+        <button
+          type="button"
+          class="button primary"
+          aria-disabled=${c.canSubmit() ? nothing : 'true'}
+          @click=${() => this.#onSubmit()}
+        >
+          ${t('action.submit')}
+        </button>
+      </div>`;
+    }
+    return nothing;
+  }
+
+  #onSubmit(): void {
+    if (!this.#controller?.canSubmit()) return;
+    if (this.#emptyCount() === 0) {
+      void this.submit();
+      return;
+    }
+    this.#confirming = true;
+    this.requestUpdate();
+    void this.updateComplete.then(() => this.#query('.confirm')?.focus());
+  }
+
+  #cancelConfirm(): void {
+    this.#confirming = false;
+    this.requestUpdate();
+    void this.updateComplete.then(() => this.#query('.actions .primary')?.focus());
+  }
+
+  #scoreText(t: Translate, result: GradeResult): string {
+    return t('result.score', { score: roundScore(result.score), max: roundScore(result.max) });
+  }
+
+  #resultAnnouncement(t: Translate): string | null {
+    const response = this.#controller?.response ?? null;
+    if (response === null) return null;
+    const result = response.result;
+    if (result === null) return `${t('result.submitted')} ${t('result.later')}`;
+    const parts = [t('result.announce', { score: this.#scoreText(t, result) })];
+    for (const v of VERDICTS) {
+      const count = result.counts[v];
+      if (count > 0) parts.push(t('result.countAnnounce', { verdict: t(`verdict.${v}`), count }));
+    }
+    const passed = 'passed' in response ? response.passed : null;
+    if (passed !== null) parts.push(t(passed ? 'result.passed' : 'result.notPassed'));
+    return parts.join(' ');
+  }
+
+  #errorMessage(t: Translate, code: string): string {
+    const key = `error.${code}`;
+    const message = t(key);
+    return message === key ? t('error.internal_error') : message;
+  }
+
+  // Loading
+
+  async #autoload(): Promise<void> {
+    if (document.readyState === 'loading') {
+      await new Promise((resolve) => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+    }
+    await this.updateComplete;
+    if (this.#generation > 0 || this.view !== '') return;
+    const doc = this.querySelector('astl-doc');
+    if (doc !== null) await this.#loadLightDom(doc).catch(() => undefined);
+    else if (this.src) await this.#loadSrc(this.src).catch(() => undefined);
+  }
+
+  /** Light-DOM content: a view plays directly, a source (author ids, answers) goes through `compileSource`. */
+  async #loadLightDom(doc: Element): Promise<void> {
+    if (isView(doc)) return this.#loadView(doc.outerHTML);
+    const generation = this.#begin();
+    const compile = runtime.compileSource;
+    if (compile === null) throw this.#fail('source_needs_compiler');
+    const lang =
+      doc.getAttribute('lang') ||
+      doc.parentElement?.closest('[lang]')?.getAttribute('lang') ||
+      document.documentElement.lang ||
+      '';
+    // Serialise through an inert template: the page's own DOM stays untouched.
+    const template = document.createElement('template');
+    template.innerHTML = doc.outerHTML;
+    const copy = template.content.firstElementChild;
+    if (lang !== '' && copy !== null && !copy.getAttribute('lang')) copy.setAttribute('lang', lang);
+    let compiled: Awaited<ReturnType<typeof compile>>;
+    try {
+      compiled = await compile(template.innerHTML, { lang });
+    } catch (error) {
+      if (generation === this.#generation) throw this.#fail(codeOf(error, 'source_invalid'));
+      return;
+    }
+    if (generation !== this.#generation) return;
+    await this.#loadView(compiled.view, undefined, compiled.checker);
+  }
+
+  async #loadSrc(src: string): Promise<void> {
+    const generation = this.#begin();
+    let text: string;
+    try {
+      const response = await fetch(src);
+      if (!response.ok) throw new LoadError('load_failed');
+      text = await response.text();
+    } catch {
+      if (generation === this.#generation) throw this.#fail('load_failed');
+      return;
+    }
+    if (generation !== this.#generation) return;
+    if (this.integrity) {
+      const actual = await sha256Hex(text).catch(() => null);
+      if (generation !== this.#generation) return;
+      if (actual === null || actual !== this.integrity.trim().toLowerCase())
+        throw this.#fail('integrity_mismatch');
+    }
+    await this.#loadView(text);
+  }
+
+  async #loadView(view: string, snapshot?: Snapshot | null, sourceChecker?: Checker | null): Promise<void> {
+    const generation = this.#begin();
+    this.#source = view;
+    this.#sourceChecker = sourceChecker ?? null;
+    try {
+      await this.#mount(view, generation, snapshot);
+    } catch (error) {
+      if (generation === this.#generation) throw this.#fail(codeOf(error, 'view_invalid'));
+    }
+  }
+
+  /** Tears the current attempt down and starts a new load generation (older loads then stop). */
+  #begin(): number {
+    this.#flushSnapshot();
+    this.#unsubscribe?.();
+    this.#unsubscribe = null;
+    this.#controller = null;
+    this.#mounted = [];
+    this.#pages = [];
+    this.#headings = [];
+    this.#source = null;
+    this.#viewHash = null;
+    this.#loadError = null;
+    this.#problem = null;
+    this.#confirming = false;
+    this.#alerted.clear();
+    this.#autoSubmitted = false;
+    this.#query('.canvas')?.replaceChildren();
+    this.#syncClock();
+    this.#setState('loading');
+    return ++this.#generation;
+  }
+
+  async #mount(
+    view: string,
+    generation: number,
+    snapshotOverride: Snapshot | null | undefined,
+  ): Promise<void> {
+    await this.updateComplete;
+    const fragment = parseView(view);
+    const viewHash = await sha256Hex(view).catch(() => null);
+    if (generation !== this.#generation) return;
+    const locale = this.#uiLocale();
+    const i18n = this.#i18n();
+    const t = i18n.translator(locale, PLAYER_NAMESPACE);
+    const content = document.importNode(fragment, true);
+    customElements.upgrade(content);
+    const doc = content.firstElementChild as HTMLElement;
+    if (!doc.dir) doc.dir = directionOf(doc.lang || locale);
+    const pages = Array.from(doc.children).filter((el): el is HTMLElement => el.localName === 'astl-page');
+    if (pages.length === 0) pages.push(doc);
+
+    const found: { element: PlayerElement; manifest: InteractionManifest }[] = [];
+    this.#collect(doc, found, () => {
+      const note = document.createElement('span');
+      note.className = 'astl-notice';
+      note.setAttribute('role', 'note');
+      note.lang = locale;
+      note.dir = directionOf(locale);
+      note.textContent = t('unsupported');
+      return note;
+    });
+
+    const headings = pages.map((page, index) => {
+      const heading = document.createElement('h2');
+      heading.className = 'astl-page-heading';
+      heading.tabIndex = -1;
+      const label = page.getAttribute('label');
+      if (label) {
+        heading.textContent = label;
+      } else {
+        heading.textContent = t('page.heading', { n: index + 1 });
+        heading.lang = locale;
+        heading.dir = directionOf(locale);
+      }
+      page.prepend(heading);
+      return heading;
+    });
+
+    let inline = 0;
+    const mounted: Mounted[] = found.map(({ element, manifest }) => {
+      element.attach({
+        locale,
+        t: elementTranslator(i18n, locale, manifest.messages),
+        announce: (message) => this.#announce(message),
+        number: manifest.display === 'inline' ? ++inline : 0,
+        seed: this.policy.seed,
+      });
+      const page = pages.findIndex((p) => p.contains(element));
+      return { element, manifest, page: Math.max(0, page) };
+    });
+
+    const canvas = this.#query('.canvas');
+    if (canvas === null) throw new LoadError('view_invalid');
+    canvas.replaceChildren(content);
+
+    const snapshot =
+      snapshotOverride !== undefined ? snapshotOverride : (this.snapshot ?? this.#storedSnapshot(viewHash));
+    const controller = new AttemptController({
+      policy: this.policy,
+      checker: this.#checkerProxy,
+      pages: pages.map((page, index) => ({
+        id: page.id || `page-${index + 1}`,
+        slotIds: mounted.filter((m) => m.page === index).flatMap((m) => [...m.element.slotIds]),
+      })),
+      snapshot,
+      viewHash,
+    });
+    this.#controller = controller;
+    this.#mounted = mounted;
+    this.#pages = pages;
+    this.#headings = headings;
+    this.#viewHash = viewHash;
+    this.#mountedLocale = locale;
+
+    const answers = controller.answers;
+    for (const { element } of mounted) {
+      const own = pick(answers, element.slotIds);
+      if (Object.keys(own).length > 0) element.setAnswers(own);
+      const ui = controller.restored ? snapshot?.ui[element.id] : undefined;
+      if (ui !== undefined) element.setUiState?.(ui);
+      element.disabled = controller.readOnly;
+    }
+    this.#unsubscribe = controller.subscribe((change) => this.#onChange(change));
+    this.#showPage(controller.page, false);
+    this.#setState(controller.state);
+    this.#syncClock();
+    this.requestUpdate();
+    // Ready means rendered: the chrome and every Lit-based element have painted their first frame.
+    await this.updateComplete;
+    await Promise.all(
+      mounted.map(({ element }) => (element as { updateComplete?: Promise<unknown> }).updateComplete),
+    );
+    if (generation !== this.#generation) return;
+    this.#dispatch(PlayerEvent.ready, null);
+  }
+
+  /** Finds interaction elements; unknown custom elements and too new versions become notices. */
+  #collect(
+    parent: Element,
+    found: { element: PlayerElement; manifest: InteractionManifest }[],
+    notice: () => HTMLElement,
+  ): void {
+    for (const child of Array.from(parent.children)) {
+      const tag = child.localName;
+      if (tag === 'astl-page' || !tag.includes('-')) {
+        this.#collect(child, found, notice);
+        continue;
+      }
+      const registration = runtime.elements.get(tag);
+      const version = Number.parseInt(child.getAttribute('v') ?? '1', 10);
+      if (
+        registration &&
+        child instanceof registration.element &&
+        !(version > registration.manifest.version)
+      ) {
+        found.push({ element: child as PlayerElement, manifest: registration.manifest });
+      } else {
+        child.replaceWith(notice());
+      }
+    }
+  }
+
+  // Attempt changes
+
+  #onChange(change: AttemptChange): void {
+    switch (change.type) {
+      case 'state':
+        this.#setState(change.state);
+        for (const { element } of this.#mounted) element.disabled = this.#controller?.readOnly ?? true;
+        this.#syncClock();
+        break;
+      case 'answers':
+        this.#scheduleSnapshot();
+        break;
+      case 'page':
+        this.#showPage(change.index, true);
+        this.#dispatch(PlayerEvent.page, {
+          index: change.index,
+          count: this.#pages.length,
+          id: this.#controller?.pages[change.index]?.id ?? '',
+        } satisfies PageDetail);
+        this.#scheduleSnapshot();
+        break;
+      case 'result':
+        this.#applyResult();
+        this.#dispatch(PlayerEvent.result, change.response);
+        this.#scheduleSnapshot();
+        break;
+      case 'reset':
+        for (const { element } of this.#mounted) {
+          element.setAnswers(Object.fromEntries(element.slotIds.map((id) => [id, ''])));
+          element.feedback = null;
+          element.solution = null;
+        }
+        this.#removeStored();
+        this.#showPage(0, true);
+        this.#scheduleSnapshot();
+        break;
+    }
+    this.requestUpdate();
+  }
+
+  /** Pushes verdicts (and solutions after a revealing submit) to the elements, then announces the summary. */
+  #applyResult(): void {
+    const controller = this.#controller;
+    if (controller === null) return;
+    const result = controller.result;
+    const solution = controller.solution;
+    const groups = new Map(result?.groups.map((g) => [g.id, g.verdict]) ?? []);
+    for (const { element } of this.#mounted) {
+      if (result === null) {
+        element.feedback = null;
+      } else {
+        const slots: Record<string, SlotVerdict> = {};
+        for (const id of element.slotIds) {
+          const verdict = result.slots[id];
+          if (verdict !== undefined) slots[id] = verdict;
+        }
+        element.feedback = { slots, group: groups.get(element.id) ?? null };
+      }
+      element.solution = solution === null ? null : pick(solution, element.slotIds);
+      element.disabled = controller.readOnly;
+    }
+    const text = this.#resultAnnouncement(this.#i18n().translator(this.#uiLocale(), PLAYER_NAMESPACE));
+    if (text !== null) this.#announce(text);
+  }
+
+  #showPage(index: number, focus: boolean): void {
+    this.#pages.forEach((page, i) => {
+      if (page.localName === 'astl-page') page.hidden = i !== index;
+    });
+    if (focus) this.#headings[index]?.focus();
+  }
+
+  #setState(state: AttemptState): void {
+    const previous = this.#state;
+    if (state === previous) return;
+    this.#state = state;
+    this.#dispatch(PlayerEvent.state, { state, previous } satisfies StateDetail);
+    this.requestUpdate();
+  }
+
+  #fail(code: string): LoadError {
+    this.#loadError = code;
+    this.#setState('error');
+    const message = this.#errorMessage(this.#i18n().translator(this.#uiLocale(), PLAYER_NAMESPACE), code);
+    this.#announce(message);
+    this.#dispatch(PlayerEvent.error, { code, message } satisfies ErrorDetail);
+    return new LoadError(code);
+  }
+
+  #showProblem(code: string): void {
+    this.#problem = code;
+    const message = this.#errorMessage(this.#i18n().translator(this.#uiLocale(), PLAYER_NAMESPACE), code);
+    this.#announce(message);
+    this.#dispatch(PlayerEvent.error, { code, message } satisfies ErrorDetail);
+    this.requestUpdate();
+  }
+
+  // Snapshots and storage
+
+  #uiState(): Record<string, JsonValue> {
+    const ui: Record<string, JsonValue> = {};
+    for (const { element } of this.#mounted) {
+      const state = element.getUiState?.();
+      if (state !== undefined) ui[element.id] = state;
+    }
+    return ui;
+  }
+
+  #scheduleSnapshot(): void {
+    clearTimeout(this.#snapshotTimer);
+    this.#snapshotTimer = setTimeout(() => this.#emitSnapshot(), SNAPSHOT_DELAY_MS);
+  }
+
+  #flushSnapshot(): void {
+    if (this.#snapshotTimer === undefined) return;
+    clearTimeout(this.#snapshotTimer);
+    this.#emitSnapshot();
+  }
+
+  #emitSnapshot(): void {
+    this.#snapshotTimer = undefined;
+    const snapshot = this.getSnapshot();
+    if (snapshot === null) return;
+    this.#store(snapshot);
+    this.#dispatch(PlayerEvent.snapshot, snapshot);
+  }
+
+  #storageKey(viewHash: string | null): string | null {
+    return this.persist && viewHash !== null ? `${STORAGE_PREFIX}${viewHash}` : null;
+  }
+
+  // Storage can be missing or blocked (private mode, sandboxed frames): persistence is best effort.
+  #storedSnapshot(viewHash: string | null): Snapshot | null {
+    const key = this.#storageKey(viewHash);
+    if (key === null) return null;
+    try {
+      const raw = localStorage.getItem(key);
+      const value: unknown = raw === null ? null : JSON.parse(raw);
+      return isSnapshot(value) && value.viewHash === viewHash ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  #store(snapshot: Snapshot): void {
+    const key = this.#storageKey(snapshot.viewHash);
+    if (key === null) return;
+    // Nothing worth restoring: keep storage clean (also what reset leaves behind).
+    const empty = Object.keys(snapshot.answers).length === 0 && snapshot.page === 0 && !snapshot.submitted;
+    try {
+      if (empty) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(snapshot));
+    } catch {
+      // Best effort.
+    }
+  }
+
+  #removeStored(): void {
+    const key = this.#storageKey(this.#viewHash);
+    if (key === null) return;
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Best effort.
+    }
+  }
+
+  // Deadline
+
+  #syncClock(): void {
+    const state = this.#state;
+    const running =
+      this.isConnected &&
+      this.#controller?.policy.deadline != null &&
+      (state === 'ready' || state === 'active' || state === 'checking');
+    if (running && this.#clock === undefined) this.#clock = setInterval(() => this.#tick(), 1000);
+    if (!running && this.#clock !== undefined) {
+      clearInterval(this.#clock);
+      this.#clock = undefined;
+    }
+  }
+
+  #tick(): void {
+    const controller = this.#controller;
+    const left = controller?.timeLeft() ?? null;
+    if (controller === null || left === null) return;
+    const t = this.#i18n().translator(this.#uiLocale(), PLAYER_NAMESPACE);
+    const due = TIMER_ALERTS.filter((minutes) => left <= minutes * 60_000);
+    if (left > 0 && due.length > 0 && !this.#alerted.has(Math.min(...due))) {
+      for (const minutes of due) this.#alerted.add(minutes);
+      this.#announce(t('timer.minutes', { minutes: Math.ceil(left / 60_000) }));
+    }
+    if (left === 0 && !this.#autoSubmitted && controller.canSubmit()) {
+      this.#autoSubmitted = true;
+      this.#announce(t('timer.expired'));
+      void this.submit();
+    }
+    this.requestUpdate();
+  }
+
+  // Helpers
+
+  #effectiveChecker(): Checker | null {
+    if (this.#sourceChecker !== null) return this.#sourceChecker;
+    if (this.checker !== null) return this.checker;
+    if (this.endpoint) {
+      if (this.#endpointChecker?.endpoint !== this.endpoint) {
+        this.#endpointChecker = {
+          endpoint: this.endpoint,
+          checker: httpChecker({ endpoint: this.endpoint }),
+        };
+      }
+      return this.#endpointChecker.checker;
+    }
+    return null;
+  }
+
+  #requireChecker(): Checker {
+    const checker = this.#effectiveChecker();
+    if (checker === null) throw new LoadError('no_checker');
+    return checker;
+  }
+
+  #emptyCount(): number {
+    let empty = 0;
+    for (const { element } of this.#mounted) {
+      const units = element.units();
+      empty += Math.max(0, units.total - units.answered);
+    }
+    return empty;
+  }
+
+  #pageState(index: number): PageState {
+    let answered = 0;
+    let total = 0;
+    for (const { element, page } of this.#mounted) {
+      if (page !== index) continue;
+      const units = element.units();
+      answered += units.answered;
+      total += units.total;
+    }
+    if (answered >= total) return 'done';
+    return answered === 0 ? 'none' : 'partial';
+  }
+
+  #i18n(): I18n {
+    if (this.#i18nCache?.version !== runtime.version) {
+      const catalogs = [
+        ...playerMessages,
+        ...[...runtime.elements.values()].flatMap((r) => r.messages),
+        ...runtime.catalogs,
+      ];
+      this.#i18nCache = { version: runtime.version, i18n: createI18n({ catalogs }) };
+    }
+    return this.#i18nCache.i18n;
+  }
+
+  #uiLocale(): string {
+    const requested = this.locale
+      ? [this.locale]
+      : this.lang
+        ? [this.lang]
+        : [...(navigator.languages ?? []), navigator.language].filter((l) => !!l);
+    return negotiateLocale(requested, this.#i18n().locales(PLAYER_NAMESPACE), 'en');
+  }
+
+  #theme(): ThemeSetting {
+    const theme = this.theme;
+    return theme !== null && THEMES.includes(theme) ? theme : 'auto';
+  }
+
+  #announce(message: string): void {
+    const region = this.#query('.live');
+    if (region !== null) announce(region, message);
+  }
+
+  #query(selector: string): HTMLElement | null {
+    return this.renderRoot?.querySelector<HTMLElement>(selector) ?? null;
+  }
+
+  #dispatch(type: string, detail: unknown): void {
+    this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'astl-player': AstlPlayer;
+  }
+}

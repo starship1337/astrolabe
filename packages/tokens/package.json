@@ -11,11 +11,15 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./tokens.css": "./dist/tokens.css",
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
     "src",
     "!src/**/*.test.ts"
-  ]
+  ],
+  "scripts": {
+    "build:assets": "node -e \"import('./dist/index.js').then((m) => require('node:fs').writeFileSync('dist/tokens.css', m.tokensCss(':root, .astl-theme')))\""
+  }
 }

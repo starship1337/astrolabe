@@ -8,6 +8,16 @@ const source = '@astrolabe/source';
 
 export default defineConfig({
   resolve: { conditions: [source, ...defaultClientConditions] },
+  // Pre-bundle browser dependencies up front so the first browser run does not reload mid-test.
+  optimizeDeps: {
+    include: [
+      'lit',
+      'lit/directives/if-defined.js',
+      'lit/directives/live.js',
+      'lit/directives/repeat.js',
+      'axe-core',
+    ],
+  },
   ssr: { resolve: { conditions: [source, ...defaultServerConditions] } },
   test: {
     projects: [

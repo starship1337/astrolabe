@@ -1,0 +1,353 @@
+/**
+ * The attempt state machine, without DOM: answers, pages, checks and submission over a Checker.
+ * The player renders it; hosts and tests can drive it directly.
+ */
+import {
+  type Answers,
+  type AttemptPolicy,
+  type AttemptState,
+  type Checker,
+  CheckerError,
+  type CheckResponse,
+  type GradeResult,
+  isSnapshot,
+  type JsonValue,
+  ProblemCode,
+  type ProblemCodeValue,
+  SNAPSHOT_FORMAT,
+  type Snapshot,
+  type Solution,
+  type SubmitResponse,
+} from '@astrolabe/core';
+
+export interface AttemptPage {
+  /** View page id. */
+  readonly id: string;
+  /** Slots answered on this page, in reading order. */
+  readonly slotIds: readonly string[];
+}
+
+export interface AttemptControllerOptions {
+  readonly policy: AttemptPolicy;
+  readonly checker: Checker;
+  readonly pages: readonly AttemptPage[];
+  /** Restored when it is valid and its `viewHash` is null or equals `viewHash`. */
+  readonly snapshot?: Snapshot | null;
+  /** Hash of the view the attempt runs on; written into snapshots. */
+  readonly viewHash?: string | null;
+  /** Clock in milliseconds, for deadlines and `savedAt`. Default `Date.now`. */
+  readonly now?: () => number;
+}
+
+export type AttemptChange =
+  | { readonly type: 'state'; readonly state: AttemptState; readonly previous: AttemptState }
+  /** Only the slots that changed; `''` = cleared. */
+  | { readonly type: 'answers'; readonly answers: Answers }
+  | { readonly type: 'page'; readonly index: number; readonly previous: number }
+  | { readonly type: 'result'; readonly response: CheckResponse | SubmitResponse }
+  | { readonly type: 'reset' };
+
+export type AttemptListener = (change: AttemptChange) => void;
+
+/** A refusal decided locally, shaped like the protocol's problem documents. */
+function refusal(code: ProblemCodeValue, status: number, detail?: string): CheckerError {
+  return new CheckerError({
+    type: `urn:astrolabe:problem:${code}`,
+    title: code,
+    status,
+    code,
+    ...(detail === undefined ? {} : { detail }),
+  });
+}
+
+function asCheckerError(error: unknown): CheckerError {
+  if (error instanceof CheckerError) return error;
+  return refusal(ProblemCode.internal, 500, error instanceof Error ? error.message : String(error));
+}
+
+export class AttemptController {
+  readonly policy: AttemptPolicy;
+  readonly pages: readonly AttemptPage[];
+  readonly viewHash: string | null;
+  /** Whether the snapshot passed in was applied. */
+  readonly restored: boolean;
+  /** The checker can be swapped at any time (e.g. a host sets it after the view). */
+  checker: Checker;
+  #now: () => number;
+  #state: AttemptState;
+  #answers: Record<string, string> = {};
+  #page = 0;
+  #checks = 0;
+  #checksLeft: number | null;
+  #result: GradeResult | null = null;
+  #solution: Solution | null = null;
+  #response: CheckResponse | SubmitResponse | null = null;
+  #pendingCheck: Promise<CheckResponse> | null = null;
+  #pendingSubmit: Promise<SubmitResponse> | null = null;
+  #listeners = new Set<AttemptListener>();
+  #slots: ReadonlySet<string>;
+
+  constructor(options: AttemptControllerOptions) {
+    this.policy = options.policy;
+    this.checker = options.checker;
+    this.pages = options.pages;
+    this.viewHash = options.viewHash ?? null;
+    this.#now = options.now ?? Date.now;
+    this.#slots = new Set(this.pages.flatMap((p) => p.slotIds));
+    const snapshot = this.#restorable(options.snapshot ?? null);
+    this.restored = snapshot !== null;
+    if (snapshot) {
+      for (const [id, value] of Object.entries(snapshot.answers)) {
+        if (this.#slots.has(id) && value !== '') this.#answers[id] = value;
+      }
+      this.#page = Math.min(snapshot.page, Math.max(0, this.pages.length - 1));
+      this.#checks = snapshot.checks;
+    }
+    this.#checksLeft =
+      this.policy.maxChecks === null ? null : Math.max(0, this.policy.maxChecks - this.#checks);
+    if (this.policy.mode === 'review') this.#state = 'review';
+    else if (snapshot?.submitted) this.#state = 'submitted';
+    else if (snapshot && (Object.keys(this.#answers).length > 0 || this.#checks > 0)) this.#state = 'active';
+    else this.#state = 'ready';
+  }
+
+  get state(): AttemptState {
+    return this.#state;
+  }
+
+  get answers(): Answers {
+    return { ...this.#answers };
+  }
+
+  /** 0-based index of the current page. */
+  get page(): number {
+    return this.#page;
+  }
+
+  get pageCount(): number {
+    return this.pages.length;
+  }
+
+  get checks(): number {
+    return this.#checks;
+  }
+
+  /** null = unlimited. */
+  get checksLeft(): number | null {
+    return this.#checksLeft;
+  }
+
+  /** The last result (practice keeps it while the student goes on). */
+  get result(): GradeResult | null {
+    return this.#result;
+  }
+
+  get solution(): Solution | null {
+    return this.#solution;
+  }
+
+  /** The last CheckResponse or SubmitResponse. */
+  get response(): CheckResponse | SubmitResponse | null {
+    return this.#response;
+  }
+
+  /** Answers cannot change: review, submitting or submitted. */
+  get readOnly(): boolean {
+    return this.#state === 'review' || this.#state === 'submitting' || this.#state === 'submitted';
+  }
+
+  canCheck(): boolean {
+    return (
+      this.policy.mode === 'practice' &&
+      (this.#state === 'ready' || this.#state === 'active') &&
+      this.#checksLeft !== 0
+    );
+  }
+
+  canSubmit(): boolean {
+    return this.policy.mode !== 'review' && (this.#state === 'ready' || this.#state === 'active');
+  }
+
+  canGoTo(index: number): boolean {
+    if (!Number.isInteger(index) || index < 0 || index >= this.pages.length) return false;
+    if (index >= this.#page) return true;
+    // Linear attempts never return to earlier pages while answers can still change.
+    return this.policy.navigation === 'free' || this.readOnly;
+  }
+
+  subscribe(listener: AttemptListener): () => void {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
+  }
+
+  /** `ready -> active`. Called implicitly by the first answer, check or submit. */
+  start(): void {
+    if (this.#state === 'ready') this.#setState('active');
+  }
+
+  /** Applies a partial update (`''` deletes) and returns the slots that actually changed. Unknown ids are ignored. */
+  setAnswers(partial: Answers): Answers {
+    if (this.readOnly) return {};
+    const changed: Record<string, string> = {};
+    for (const [id, value] of Object.entries(partial)) {
+      if (!this.#slots.has(id) || (this.#answers[id] ?? '') === value) continue;
+      if (value === '') delete this.#answers[id];
+      else this.#answers[id] = value;
+      changed[id] = value;
+    }
+    if (Object.keys(changed).length === 0) return changed;
+    this.start();
+    this.#emit({ type: 'answers', answers: changed });
+    return changed;
+  }
+
+  goTo(index: number): boolean {
+    if (index === this.#page || !this.canGoTo(index)) return false;
+    const previous = this.#page;
+    this.#page = index;
+    this.#emit({ type: 'page', index, previous });
+    return true;
+  }
+
+  next(): boolean {
+    return this.goTo(this.#page + 1);
+  }
+
+  previous(): boolean {
+    return this.goTo(this.#page - 1);
+  }
+
+  /** Practice only. Grades everything, or one view page. A second call while checking joins the first. */
+  check(page?: string): Promise<CheckResponse> {
+    if (this.#pendingCheck) return this.#pendingCheck;
+    const refused = this.#checkRefusal(page);
+    if (refused) return Promise.reject(refused);
+    const run = this.#runCheck(page).finally(() => {
+      this.#pendingCheck = null;
+    });
+    this.#pendingCheck = run;
+    return run;
+  }
+
+  /** Final. Waits for a running check first; a second call while submitting joins the first. */
+  submit(): Promise<SubmitResponse> {
+    if (this.#pendingSubmit) return this.#pendingSubmit;
+    if (this.policy.mode === 'review' || this.#state === 'submitted') {
+      return Promise.reject(refusal(ProblemCode.attemptClosed, 409));
+    }
+    const run = this.#runSubmit().finally(() => {
+      this.#pendingSubmit = null;
+    });
+    this.#pendingSubmit = run;
+    return run;
+  }
+
+  /** Clears answers and the last result and goes back to the first page. Not after submitting. */
+  reset(): boolean {
+    if (this.#state !== 'ready' && this.#state !== 'active') return false;
+    this.#answers = {};
+    this.#result = null;
+    this.#solution = null;
+    this.#response = null;
+    const previous = this.#page;
+    this.#page = 0;
+    this.#emit({ type: 'reset' });
+    if (previous !== 0) this.#emit({ type: 'page', index: 0, previous });
+    return true;
+  }
+
+  snapshot(ui: Readonly<Record<string, JsonValue>> = {}): Snapshot {
+    return {
+      format: SNAPSHOT_FORMAT,
+      viewHash: this.viewHash,
+      answers: this.answers,
+      page: this.#page,
+      checks: this.#checks,
+      submitted: this.#state === 'submitted',
+      ui,
+      savedAt: new Date(this.#now()).toISOString(),
+    };
+  }
+
+  /** Slot ids without an answer, on one page or on all of them. */
+  emptySlots(page?: number): string[] {
+    const pages = page === undefined ? this.pages : this.pages.slice(page, page + 1);
+    return pages.flatMap((p) => p.slotIds).filter((id) => (this.#answers[id] ?? '') === '');
+  }
+
+  /** Milliseconds to the policy deadline (0 when past it); null without a deadline. */
+  timeLeft(): number | null {
+    if (this.policy.deadline === null) return null;
+    return Math.max(0, Date.parse(this.policy.deadline) - this.#now());
+  }
+
+  #checkRefusal(page: string | undefined): CheckerError | null {
+    if (this.policy.mode !== 'practice') return refusal(ProblemCode.checkNotAllowed, 403);
+    if (this.#state === 'submitting' || this.#state === 'submitted' || this.#state === 'review') {
+      return refusal(ProblemCode.attemptClosed, 409);
+    }
+    if (this.#checksLeft === 0) return refusal(ProblemCode.checksExhausted, 403);
+    if (page !== undefined && !this.pages.some((p) => p.id === page))
+      return refusal(ProblemCode.notFound, 404);
+    return null;
+  }
+
+  async #runCheck(page: string | undefined): Promise<CheckResponse> {
+    this.start();
+    this.#setState('checking');
+    try {
+      const answers = this.answers;
+      const response = await this.checker.check(page === undefined ? { answers } : { answers, page });
+      this.#checks++;
+      this.#checksLeft =
+        response.checksLeft ??
+        (this.policy.maxChecks === null ? null : Math.max(0, this.policy.maxChecks - this.#checks));
+      this.#result = response.result;
+      this.#response = response;
+      this.#setState('active');
+      this.#emit({ type: 'result', response });
+      return response;
+    } catch (error) {
+      const problem = asCheckerError(error);
+      if (problem.problem.code === ProblemCode.checksExhausted) this.#checksLeft = 0;
+      this.#setState(problem.problem.code === ProblemCode.attemptClosed ? 'submitted' : 'active');
+      throw problem;
+    }
+  }
+
+  async #runSubmit(): Promise<SubmitResponse> {
+    if (this.#pendingCheck) await this.#pendingCheck.catch(() => undefined);
+    if (this.#state === 'submitted') throw refusal(ProblemCode.attemptClosed, 409);
+    this.start();
+    this.#setState('submitting');
+    try {
+      const response = await this.checker.submit({ answers: this.answers });
+      this.#response = response;
+      this.#result = response.result;
+      this.#solution = response.solution;
+      this.#setState('submitted');
+      this.#emit({ type: 'result', response });
+      return response;
+    } catch (error) {
+      const problem = asCheckerError(error);
+      this.#setState(problem.problem.code === ProblemCode.attemptClosed ? 'submitted' : 'active');
+      throw problem;
+    }
+  }
+
+  #restorable(snapshot: Snapshot | null): Snapshot | null {
+    if (!isSnapshot(snapshot)) return null;
+    return snapshot.viewHash === null || snapshot.viewHash === this.viewHash ? snapshot : null;
+  }
+
+  #setState(state: AttemptState): void {
+    const previous = this.#state;
+    if (state === previous) return;
+    this.#state = state;
+    this.#emit({ type: 'state', state, previous });
+  }
+
+  #emit(change: AttemptChange): void {
+    for (const listener of [...this.#listeners]) listener(change);
+  }
+}

@@ -1,0 +1,63 @@
+import {
+  checkCatalog,
+  compareCatalogs,
+  icuFormatter,
+  type MessageCatalog,
+  ProblemCode,
+} from '@astrolabe/core';
+import { describe, expect, it } from 'vitest';
+import en from './messages/en.json' with { type: 'json' };
+import pl from './messages/pl.json' with { type: 'json' };
+import { PLAYER_NAMESPACE, playerMessages } from './messages.js';
+
+const catalog = (locale: string) => playerMessages.find((c) => c.locale === locale) as MessageCatalog;
+
+describe('astl.player catalogs', () => {
+  it('has a complete Polish translation with every plural category', () => {
+    expect(checkCatalog(catalog('en'))).toEqual([]);
+    expect(compareCatalogs(catalog('en'), catalog('pl'))).toEqual([]);
+    expect(playerMessages.every((c) => c.namespace === PLAYER_NAMESPACE)).toBe(true);
+  });
+
+  it('uses kind verdict words and no em dashes', () => {
+    expect(pl['verdict.correct']).toBe('Dobrze');
+    expect(pl['verdict.partial']).toBe('Częściowo dobrze');
+    expect(pl['verdict.incorrect']).toBe('Jeszcze nie');
+    expect(pl['verdict.empty']).toBe('Brak odpowiedzi');
+    for (const messages of [en, pl]) {
+      for (const text of Object.values(messages)) {
+        expect(text).not.toContain(String.fromCharCode(0x2014));
+        expect(text).not.toMatch(/\bBłąd\b/);
+      }
+    }
+  });
+
+  it('has a message for every protocol problem code', () => {
+    for (const code of Object.values(ProblemCode)) {
+      expect(Object.keys(en)).toContain(`error.${code}`);
+      expect(Object.keys(pl)).toContain(`error.${code}`);
+    }
+  });
+
+  it('uses Polish plurals one, few, many', () => {
+    const empty = (count: number) => icuFormatter.format(pl['confirm.empty'], { count }, 'pl');
+    expect(empty(1)).toBe('Masz 1 pustą odpowiedź. Oddać mimo to?');
+    expect(empty(3)).toBe('Masz 3 puste odpowiedzi. Oddać mimo to?');
+    expect(empty(5)).toBe('Masz 5 pustych odpowiedzi. Oddać mimo to?');
+    expect(empty(22)).toBe('Masz 22 puste odpowiedzi. Oddać mimo to?');
+    const score = (max: number) => icuFormatter.format(pl['result.score'], { score: 1, max }, 'pl');
+    expect([score(1), score(2), score(5), score(1.5)]).toEqual([
+      '1 z 1 punktu',
+      '1 z 2 punktów',
+      '1 z 5 punktów',
+      '1 z 1,5 punktu',
+    ]);
+    const checks = (count: number) => icuFormatter.format(pl['checks.left'], { count }, 'pl');
+    expect([0, 1, 2, 5].map(checks)).toEqual([
+      'Nie masz już sprawdzeń',
+      'Zostało 1 sprawdzenie',
+      'Zostały 2 sprawdzenia',
+      'Zostało 5 sprawdzeń',
+    ]);
+  });
+});
