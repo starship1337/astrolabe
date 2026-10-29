@@ -36,7 +36,9 @@ export interface EditorDescriptor {
  * - `attribute`: an attribute of the element (control picked from the AttributeSpec type);
  * - `text-list`: repeated private text children (e.g. accepted alternatives `<astl-alt>`);
  * - `child-flag`: a boolean attribute on each child of a tag, listed by the child's text (e.g. which options are
- *   correct).
+ *   correct);
+ * - `child-choice`: an attribute on each child of a tag whose value is the `id` of a child of another tag, one pick
+ *   per child, both listed by their text (e.g. the category of each card).
  * Rich content (prompts, option texts) is edited in the WYSIWYG itself.
  */
 export type InspectorField =
@@ -62,6 +64,17 @@ export type InspectorField =
       readonly tag: string;
       /** Boolean attribute on the child, e.g. `correct`. */
       readonly attribute: string;
+      readonly label: string;
+      readonly help?: string;
+    }
+  | {
+      readonly kind: 'child-choice';
+      /** Child tag, e.g. `astl-card`. */
+      readonly tag: string;
+      /** Attribute on the child that holds the id of another child, e.g. `category`. */
+      readonly attribute: string;
+      /** Child tag whose ids are the choices, e.g. `astl-category`. */
+      readonly options: string;
       readonly label: string;
       readonly help?: string;
     };

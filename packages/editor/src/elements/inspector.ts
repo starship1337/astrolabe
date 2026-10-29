@@ -4,6 +4,7 @@ import { live } from 'lit/directives/live.js';
 import type { InspectorChange } from '../edit.js';
 import type {
   CheckboxFieldModel,
+  ChildChoiceFieldModel,
   ChildFlagFieldModel,
   InspectorFieldModel,
   InspectorModel,
@@ -25,8 +26,8 @@ const inputValue = (event: Event) => (event.target as HTMLInputElement | HTMLSel
 const checkedOf = (event: Event) => (event.target as HTMLInputElement).checked;
 
 /**
- * `<astl-inspector>`: a form for the component at the cursor (answers, alternatives, correct options, scoring,
- * points). Every edit goes through `authoring.update` and `adapter.replaceElement`, so the editor stays the source of
+ * `<astl-inspector>`: a form for the component at the cursor (answers, alternatives, correct options, the category
+ * of each card, scoring, points). Every edit goes through `authoring.update` and `adapter.replaceElement`, so the editor stays the source of
  * truth.
  */
 export class AstlInspector extends AuthoringElement {
@@ -64,6 +65,15 @@ export class AstlInspector extends AuthoringElement {
         gap: var(--astl-space-2);
         min-block-size: var(--astl-target-min);
         cursor: pointer;
+      }
+      .pick {
+        display: flex;
+        flex-direction: column;
+        gap: var(--astl-space-1);
+        margin-block-start: var(--astl-space-1);
+      }
+      .pick label {
+        font-weight: 400;
       }
       .item {
         display: flex;
@@ -291,12 +301,43 @@ export class AstlInspector extends AuthoringElement {
     </fieldset>`;
   }
 
+  #childChoices(field: ChildChoiceFieldModel, i: number): TemplateResult {
+    return html`<fieldset data-tag=${field.tag} aria-describedby=${ifDefined(this.#describedBy(field, i))}>
+      <legend>${field.label}</legend>
+      ${this.#help(field, i)}
+      ${field.children.map(
+        (child) => html`<div class="pick">
+          <label for="field-${i}-${child.index}" dir="auto">${child.label}</label>
+          <select
+            id="field-${i}-${child.index}"
+            data-index=${child.index}
+            @change=${(event: Event) =>
+              this.#apply({
+                kind: 'child-choice',
+                tag: field.tag,
+                attribute: field.attribute,
+                index: child.index,
+                value: inputValue(event) === '' ? null : inputValue(event),
+              })}
+          >
+            ${child.options.map(
+              (option) =>
+                html`<option value=${option.value} .selected=${live(option.value === child.value)}>${option.label}</option>`,
+            )}
+          </select>
+        </div>`,
+      )}
+    </fieldset>`;
+  }
+
   #field(field: InspectorFieldModel, i: number): TemplateResult {
     switch (field.kind) {
       case 'text-list':
         return this.#textList(field, i);
       case 'child-flag':
         return this.#childFlags(field, i);
+      case 'child-choice':
+        return this.#childChoices(field, i);
       case 'attribute':
         switch (field.control) {
           case 'text':

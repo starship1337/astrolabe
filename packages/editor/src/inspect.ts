@@ -87,13 +87,36 @@ export interface ChildFlagFieldModel extends FieldTexts {
   readonly children: readonly ChildFlagModel[];
 }
 
+export interface ChildChoiceModel {
+  /** Position among the children with this tag, from 0 (what `child-choice` changes use). */
+  readonly index: number;
+  readonly id: string | null;
+  /** The child's text, or a placeholder when it is empty. */
+  readonly label: string;
+  /** The written value; '' when absent. */
+  readonly value: string;
+  /**
+   * The choices of this child: each option child's id with its text, plus the "not set" option when the value is
+   * absent and the written value itself when it names no option (so the control shows what the source says).
+   */
+  readonly options: readonly InspectorOption[];
+}
+
+export interface ChildChoiceFieldModel extends FieldTexts {
+  readonly kind: 'child-choice';
+  readonly tag: string;
+  readonly attribute: string;
+  readonly children: readonly ChildChoiceModel[];
+}
+
 export type InspectorFieldModel =
   | TextFieldModel
   | NumberFieldModel
   | CheckboxFieldModel
   | SelectFieldModel
   | TextListFieldModel
-  | ChildFlagFieldModel;
+  | ChildFlagFieldModel
+  | ChildChoiceFieldModel;
 
 export interface InspectorModel {
   readonly tag: string;
@@ -117,6 +140,10 @@ export interface InspectTexts {
 
 const own = (el: ElementNode, name: string): string | null =>
   Object.hasOwn(el.attrs, name) ? (el.attrs[name] ?? '') : null;
+
+/** A child's text for a list, or a placeholder when it is empty. */
+const childLabel = (child: ElementNode, index: number, texts: InspectTexts): string =>
+  textContent(child).replace(/\s+/g, ' ').trim() || texts.untitled(index + 1);
 
 /**
  * Fields for a manifest without descriptor fields: type attributes, then private text children (text lists),
@@ -239,10 +266,34 @@ function fieldModel(
         children: childElements(el, field.tag).map((child, index) => ({
           index,
           id: own(child, 'id'),
-          label: textContent(child).replace(/\s+/g, ' ').trim() || texts.untitled(index + 1),
+          label: childLabel(child, index, texts),
           checked: own(child, field.attribute) !== null,
         })),
       };
+    case 'child-choice': {
+      const choices = childElements(el, field.options).flatMap((option, index): InspectorOption[] => {
+        const id = own(option, 'id');
+        return id === null || id === '' ? [] : [{ value: id, label: childLabel(option, index, texts) }];
+      });
+      return {
+        kind: 'child-choice',
+        tag: field.tag,
+        attribute: field.attribute,
+        label: texts.message(field.label, `${field.tag} ${field.attribute}`),
+        help,
+        children: childElements(el, field.tag).map((child, index) => {
+          const value = own(child, field.attribute) ?? '';
+          const known = choices.some((o) => o.value === value);
+          const options =
+            value === ''
+              ? [{ value: '', label: texts.unset }, ...choices]
+              : known
+                ? choices
+                : [...choices, { value, label: value }];
+          return { index, id: own(child, 'id'), label: childLabel(child, index, texts), value, options };
+        }),
+      };
+    }
   }
 }
 

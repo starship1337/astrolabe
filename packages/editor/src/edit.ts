@@ -1,6 +1,6 @@
 /**
  * Minimal text edits on one element's source HTML: set or remove an attribute, replace repeated text children, toggle
- * a flag on a child. Everything the change does not touch stays byte-identical (formatting, quotes, other children).
+ * a flag on a child, set an attribute of a child. Everything the change does not touch stays byte-identical (formatting, quotes, other children).
  */
 import { isElement, textContent } from '@astrolabe/core';
 import { parseHtml } from '@astrolabe/engine';
@@ -31,6 +31,14 @@ export type InspectorChange =
       readonly attribute: string;
       readonly index: number;
       readonly value: boolean;
+    }
+  | {
+      readonly kind: 'child-choice';
+      readonly tag: string;
+      readonly attribute: string;
+      readonly index: number;
+      /** A string sets the value, null removes the attribute. */
+      readonly value: string | null;
     };
 
 const NAME = /^[a-z][a-z0-9-]*$/;
@@ -126,7 +134,8 @@ export function updateElement(html: string, change: InspectorChange): string {
   switch (change.kind) {
     case 'attribute':
       return applyEdits(html, attributeEdits(html, root.startTag, change.name, change.value));
-    case 'child-flag': {
+    case 'child-flag':
+    case 'child-choice': {
       const child = childrenOf(root, change.tag)[change.index];
       if (child === undefined) return html;
       return applyEdits(html, attributeEdits(html, child.startTag, change.attribute, change.value));
