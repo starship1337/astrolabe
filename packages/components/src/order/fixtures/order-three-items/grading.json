@@ -1,0 +1,96 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "day": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "day/sunrise": "1",
+      "day/noon": "2",
+      "day/sunset": "3"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "day": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: every time one place too early",
+    "answers": {
+      "day/noon": "1",
+      "day/sunset": "2",
+      "day/sunrise": "3"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "day": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the last two swapped: all or nothing",
+    "answers": {
+      "day/sunrise": "1",
+      "day/sunset": "2",
+      "day/noon": "3"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "day": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "every item at position 1 (not a student order)",
+    "answers": {
+      "day/sunrise": "1",
+      "day/noon": "1",
+      "day/sunset": "1"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "day": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "day/sunrise": {
+        "id": "sunrise"
+      },
+      "day/noon": "2",
+      "day/sunset": "3"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "day": "incorrect"
+      }
+    }
+  }
+]

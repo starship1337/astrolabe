@@ -1,0 +1,100 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "tea": "empty",
+        "sentence": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "tea/boil": "1",
+      "tea/leaves": "2",
+      "tea/pour": "3",
+      "tea/wait": "4",
+      "sentence/w1": "1",
+      "sentence/w2": "2",
+      "sentence/w3": "3",
+      "sentence/w4": "4",
+      "sentence/w5": "5"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "tea": "correct",
+        "sentence": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "tea/leaves": "1",
+      "tea/pour": "2",
+      "tea/wait": "3",
+      "tea/boil": "4",
+      "sentence/w2": "1",
+      "sentence/w3": "2",
+      "sentence/w4": "3",
+      "sentence/w5": "4",
+      "sentence/w1": "5"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "tea": "incorrect",
+        "sentence": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: one step in place, the sentence right",
+    "answers": {
+      "tea/boil": "1",
+      "tea/wait": "2",
+      "tea/leaves": "3",
+      "tea/pour": "4",
+      "sentence/w1": "1",
+      "sentence/w2": "2",
+      "sentence/w3": "3",
+      "sentence/w4": "4",
+      "sentence/w5": "5"
+    },
+    "expect": {
+      "score": 1.25,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "tea": "partial",
+        "sentence": "correct"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "tea/boil": 5,
+      "sentence/w2": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "tea": "empty",
+        "sentence": "empty"
+      }
+    }
+  }
+]

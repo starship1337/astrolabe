@@ -188,11 +188,15 @@ export function expectTexts(mounted: Mounted, t: Translators, locale: string): v
     expect(visible(hint) && text(hint), `${at} hint`).toBe(
       component.kind === 'true-false'
         ? it('ui.hint', { count: component.slots.length })
-        : it(component.kind === 'multiple' ? 'ui.multiple' : 'ui.single'),
+        : component.kind === 'order'
+          ? it('ui.hint', { count: component.options.length })
+          : it(component.kind === 'multiple' ? 'ui.multiple' : 'ui.single'),
     );
     const prompt = element.querySelector(':scope > astl-prompt');
     if (prompt !== null) expect(visible(prompt) && text(prompt) !== '', `${at} prompt visible`).toBe(true);
-    for (const option of element.querySelectorAll(':scope > astl-option, :scope > astl-statement')) {
+    for (const option of element.querySelectorAll(
+      ':scope > astl-option, :scope > astl-statement, :scope > astl-item',
+    )) {
       expect(visible(option) && text(option) !== '', `${at} ${option.localName} ${option.id} visible`).toBe(
         true,
       );
@@ -326,8 +330,9 @@ const overlap = (a: DOMRect, b: DOMRect) =>
 /**
  * The parts of one component never cover each other: a gap's input (a select's control), verdict icon and solution;
  * an option's control, text, solution mark and verdict icon; a choice's question, options and group verdict; a
- * statement's text, its two options and its verdict and solution line; a categorise's task, zones and group verdict,
- * and each card's text, verdict icon and solution mark.
+ * statement's text, its two options and its verdict and solution line; an order's question, items, group verdict and
+ * solution, and each item's number, grip, text and verdict icon; a categorise's task, zones and group verdict, and
+ * each card's text, verdict icon and solution mark.
  */
 export function expectNoOverlap(shadow: ShadowRoot, component: ComponentModel, where: string): void {
   const part = (name: string, el: Element | null): [string, DOMRect[]] => [
@@ -366,6 +371,24 @@ export function expectNoOverlap(shadow: ShadowRoot, component: ComponentModel, w
         part(`card ${index + 1} text`, card.querySelector('.text')),
         part(`card ${index + 1} verdict icon`, card.querySelector('.astl-verdict .astl-verdict-icon')),
         part(`card ${index + 1} mark`, card.querySelector('.mark')),
+      ]),
+    ];
+    for (const set of sets) expectApart(set, where);
+    return;
+  }
+  if (component.kind === 'order') {
+    const sets = [
+      [
+        part('question', shadow.querySelector('legend')),
+        part('items', shadow.querySelector('.items')),
+        part('group verdict', shadow.querySelector('.group-verdict')),
+        part('solution', shadow.querySelector('[part~="solution"]')),
+      ],
+      ...[...shadow.querySelectorAll('.items > [part~="item"]')].map((row, index) => [
+        part(`item ${index + 1} number`, row.querySelector('.number')),
+        part(`item ${index + 1} grip`, row.querySelector('.grip')),
+        part(`item ${index + 1} text`, row.querySelector('.text')),
+        part(`item ${index + 1} verdict icon`, row.querySelector('.astl-verdict .astl-verdict-icon')),
       ]),
     ];
     for (const set of sets) expectApart(set, where);

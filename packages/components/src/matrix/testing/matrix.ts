@@ -47,6 +47,7 @@ import {
   type Mounted,
   mountPlayer,
   nextResult,
+  orderKeysOf,
   type PlayerElement,
   selectControlOf,
   settle,
@@ -144,13 +145,14 @@ function expectCaseGrade(model: FixtureModel, plan: AnswerPlan, result: GradeRes
 
 /**
  * Units that show no answer for a plan (what the player counts as empty before a submit): one per component, one per
- * statement of a true/false block, one per card of a categorise.
+ * statement of a true/false block, one per card of a categorise; an order is empty until it is arranged.
  */
 function emptyUnits(model: FixtureModel, plan: AnswerPlan): number {
   let empty = 0;
   for (const i of model.components) {
     if (i.kind === 'true-false') empty += i.slots.filter((s) => plan.picked[s] === undefined).length;
     else if (i.kind === 'categorise') empty += i.slots.filter((s) => plan.placed[s] === undefined).length;
+    else if (i.kind === 'order') empty += plan.arranged[i.id] === undefined ? 1 : 0;
     else if (i.kind === 'gap') empty += (plan.sent[i.id] ?? '').trim() === '' ? 1 : 0;
     else if (i.kind === 'single' || i.kind === 'select') empty += plan.picked[i.id] === undefined ? 1 : 0;
     else empty += i.slots.some((s) => plan.ticked.includes(s)) ? 0 : 1;
@@ -187,14 +189,15 @@ async function answerAndCheck(
   return { response: response as CheckResponse, announcement };
 }
 
-/** Edits the first component of the current page with the keyboard; returns the slot that changed. */
+/** Edits the first component of the current page with the keyboard; returns the slots that changed. */
 async function editFirst(
   mounted: Mounted,
-): Promise<{ readonly component: ComponentModel; readonly slot: string }> {
+): Promise<{ readonly component: ComponentModel; readonly slots: readonly string[] }> {
   const component = mounted.model.pages[mounted.player.page]?.components[0];
   if (component === undefined) throw new Error('nothing to edit on this page');
+  const element = elementOf(mounted, component);
   if (component.kind === 'select') {
-    const control = selectControlOf(elementOf(mounted, component));
+    const control = selectControlOf(element);
     if (control === null) throw new Error(`${component.id} has no control`);
     control.focus();
     // Dropdown: type-ahead to another option. Search: Escape clears a picked option, typing an option picks it.
@@ -204,27 +207,38 @@ async function editFirst(
       control.localName === 'select' ? { keys: other } : picked === '' ? { text: other } : 'Escape';
     await press([step]);
     await settle(mounted);
-    return { component, slot: component.id };
+    return { component, slots: [component.id] };
   }
   if (component.kind === 'categorise') {
     // Pick the first card, choose the next zone, put it there.
-    const card = elementOf(mounted, component).shadowRoot?.querySelector<HTMLButtonElement>(
-      'button.card-button',
-    );
+    const card = element.shadowRoot?.querySelector<HTMLButtonElement>('button.card-button');
     if (!card) throw new Error(`${component.id} has no card`);
     card.focus();
     await press(['Space', 'ArrowDown', 'Enter']);
     await settle(mounted);
-    return { component, slot: card.dataset.card ?? '' };
+    return { component, slots: [card.dataset.card ?? ''] };
   }
-  const [first] = inputsOf(elementOf(mounted, component));
+  if (component.kind === 'order') {
+    // Pick up the item with the tab stop, move it one place in reading order, put it down.
+    const before = element.getAnswers();
+    const control = element.shadowRoot?.querySelector<HTMLButtonElement>('button.item[tabindex="0"]');
+    if (!control) throw new Error(`${component.id} has no tab stop`);
+    control.focus();
+    const keys = orderKeysOf(element);
+    const last = Number(control.dataset.position) === component.slots.length - 1;
+    await press(['Space', last ? keys.back : keys.forward, 'Space']);
+    await settle(mounted);
+    const after = element.getAnswers();
+    return { component, slots: component.slots.filter((s) => (after[s] ?? '') !== (before[s] ?? '')) };
+  }
+  const [first] = inputsOf(element);
   if (first === undefined) throw new Error(`${component.id} has no input`);
   first.focus();
   if (component.kind === 'gap') {
     // Typing is blocked at the input's maxlength: an overlong (set) answer is shortened instead.
     await press([first.value.length >= MAX_ANSWER_LENGTH ? 'Backspace' : { text: 'x' }]);
     await settle(mounted);
-    return { component, slot: component.id };
+    return { component, slots: [component.id] };
   }
   const radios = component.kind === 'single' || component.kind === 'true-false';
   await press([radios && first.checked ? 'ArrowDown' : 'Space']);
@@ -232,7 +246,7 @@ async function editFirst(
   // A single choice answers with its id, a statement with its radios' name, a ticked option with its own id.
   const slot =
     component.kind === 'single' ? component.id : component.kind === 'true-false' ? first.name : first.value;
-  return { component, slot };
+  return { component, slots: [slot] };
 }
 
 export interface MatrixOptions {
@@ -299,16 +313,17 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
         // Editing a slot clears its own verdict (and the group verdict); every other element keeps its verdicts.
         const edited = await editFirst(mounted);
         const answers = mounted.player.getAnswers();
-        expect(answers[edited.slot] ?? '', 'the edit reached the player').not.toBe(
-          plan.sent[edited.slot] ?? '',
-        );
+        expect(
+          edited.slots.length > 0 && edited.slots.every((s) => (answers[s] ?? '') !== (plan.sent[s] ?? '')),
+          'the edit reached the player',
+        ).toBe(true);
         await eachPage(mounted, (component, element) => {
           const feedback = feedbackOf(component, result);
           const own =
             component === edited.component
               ? {
                   slots: Object.fromEntries(
-                    Object.entries(feedback.slots).filter(([id]) => id !== edited.slot),
+                    Object.entries(feedback.slots).filter(([id]) => !edited.slots.includes(id)),
                   ),
                   group: null,
                 }

@@ -1,0 +1,83 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "historia": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "historia/chrzest": "1",
+      "historia/grunwald": "2",
+      "historia/unia": "3",
+      "historia/konstytucja": "4",
+      "historia/niepodleglosc": "5"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "historia": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: every event one place too late",
+    "answers": {
+      "historia/grunwald": "1",
+      "historia/unia": "2",
+      "historia/konstytucja": "3",
+      "historia/niepodleglosc": "4",
+      "historia/chrzest": "5"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "historia": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: the first two swapped",
+    "answers": {
+      "historia/grunwald": "1",
+      "historia/chrzest": "2",
+      "historia/unia": "3",
+      "historia/konstytucja": "4",
+      "historia/niepodleglosc": "5"
+    },
+    "expect": {
+      "score": 0.6,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "historia": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "historia/chrzest": 1,
+      "historia/grunwald": "2"
+    },
+    "expect": {
+      "score": 0.2,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "historia": "partial"
+      }
+    }
+  }
+]

@@ -1,0 +1,7 @@
+[
+  {
+    "code": "ORDER_ITEM_EMPTY",
+    "severity": "error",
+    "path": "astl-doc > astl-order#o1 > astl-item#b"
+  }
+]

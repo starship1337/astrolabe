@@ -1,0 +1,112 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "sentence": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "sentence/w1": "1",
+      "sentence/w2": "2",
+      "sentence/w3": "3",
+      "sentence/w4": "4",
+      "sentence/w5": "5",
+      "sentence/w6": "6",
+      "sentence/w7": "7",
+      "sentence/w8": "8"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "sentence": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: the words backwards",
+    "answers": {
+      "sentence/w8": "1",
+      "sentence/w7": "2",
+      "sentence/w6": "3",
+      "sentence/w5": "4",
+      "sentence/w4": "5",
+      "sentence/w3": "6",
+      "sentence/w2": "7",
+      "sentence/w1": "8"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "sentence": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: \"apples green\"",
+    "answers": {
+      "sentence/w1": "1",
+      "sentence/w2": "2",
+      "sentence/w3": "3",
+      "sentence/w4": "4",
+      "sentence/w6": "5",
+      "sentence/w5": "6",
+      "sentence/w7": "7",
+      "sentence/w8": "8"
+    },
+    "expect": {
+      "score": 0.75,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "sentence": "partial"
+      }
+    }
+  },
+  {
+    "name": "the first word last: nothing is in its place",
+    "answers": {
+      "sentence/w2": "1",
+      "sentence/w3": "2",
+      "sentence/w4": "3",
+      "sentence/w5": "4",
+      "sentence/w6": "5",
+      "sentence/w7": "6",
+      "sentence/w8": "7",
+      "sentence/w1": "8"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "sentence": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "sentence/w1": true
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "sentence": "empty"
+      }
+    }
+  }
+]

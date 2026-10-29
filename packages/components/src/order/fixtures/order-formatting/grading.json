@@ -1,0 +1,86 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "numbers": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "numbers/eins": "1",
+      "numbers/zwei": "2",
+      "numbers/drei": "3",
+      "numbers/vier": "4",
+      "numbers/fuenf": "5"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "numbers": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: every number one place too early",
+    "answers": {
+      "numbers/zwei": "1",
+      "numbers/drei": "2",
+      "numbers/vier": "3",
+      "numbers/fuenf": "4",
+      "numbers/eins": "5"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "numbers": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "drei and vier in place do not count: all or nothing",
+    "answers": {
+      "numbers/fuenf": "1",
+      "numbers/eins": "2",
+      "numbers/drei": "3",
+      "numbers/vier": "4",
+      "numbers/zwei": "5"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "numbers": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "numbers/eins": 1,
+      "numbers/zwei": "2",
+      "numbers/drei": "3",
+      "numbers/vier": "4",
+      "numbers/fuenf": "5"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "numbers": "incorrect"
+      }
+    }
+  }
+]

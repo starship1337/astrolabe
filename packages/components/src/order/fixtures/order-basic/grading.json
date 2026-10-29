@@ -1,0 +1,173 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "bread": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "bread/mix": "1",
+      "bread/knead": "2",
+      "bread/rise": "3",
+      "bread/shape": "4",
+      "bread/bake": "5"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "bread": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: every step one place too early",
+    "answers": {
+      "bread/knead": "1",
+      "bread/rise": "2",
+      "bread/shape": "3",
+      "bread/bake": "4",
+      "bread/mix": "5"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "bread": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: rising first, the last two steps in place",
+    "answers": {
+      "bread/rise": "1",
+      "bread/mix": "2",
+      "bread/knead": "3",
+      "bread/shape": "4",
+      "bread/bake": "5"
+    },
+    "expect": {
+      "score": 0.4,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "bread": "partial"
+      }
+    }
+  },
+  {
+    "name": "partial: the last two steps swapped",
+    "answers": {
+      "bread/mix": "1",
+      "bread/knead": "2",
+      "bread/rise": "3",
+      "bread/bake": "4",
+      "bread/shape": "5"
+    },
+    "expect": {
+      "score": 0.6,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "bread": "partial"
+      }
+    }
+  },
+  {
+    "name": "the last step first: nothing is in its place",
+    "answers": {
+      "bread/bake": "1",
+      "bread/mix": "2",
+      "bread/knead": "3",
+      "bread/rise": "4",
+      "bread/shape": "5"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "bread": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "every item at position 1 (not a student order) earns one place only",
+    "answers": {
+      "bread/mix": "1",
+      "bread/knead": "1",
+      "bread/rise": "1",
+      "bread/shape": "1",
+      "bread/bake": "1"
+    },
+    "expect": {
+      "score": 0.2,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "bread": "partial"
+      }
+    }
+  },
+  {
+    "name": "partial answers: only two items placed",
+    "answers": {
+      "bread/mix": "1",
+      "bread/knead": "2"
+    },
+    "expect": {
+      "score": 0.4,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "bread": "partial"
+      }
+    }
+  },
+  {
+    "name": "a position out of range is wrong",
+    "answers": {
+      "bread/mix": "0",
+      "bread/knead": "2",
+      "bread/rise": "3",
+      "bread/shape": "4",
+      "bread/bake": "9"
+    },
+    "expect": {
+      "score": 0.6,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "bread": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "bread/mix": 7,
+      "bread/knead": ["2"],
+      "bread/rise": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "bread/shape": "4",
+      "bread/bake": "5"
+    },
+    "expect": {
+      "score": 0.4,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "bread": "partial"
+      }
+    }
+  }
+]

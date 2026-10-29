@@ -1,0 +1,90 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zdanie": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "zdanie/w1": "1",
+      "zdanie/w2": "2",
+      "zdanie/w3": "3",
+      "zdanie/w4": "4",
+      "zdanie/w5": "5",
+      "zdanie/w6": "6"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "zdanie": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: the words backwards",
+    "answers": {
+      "zdanie/w6": "1",
+      "zdanie/w5": "2",
+      "zdanie/w4": "3",
+      "zdanie/w3": "4",
+      "zdanie/w2": "5",
+      "zdanie/w1": "6"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zdanie": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the last two words swapped: all or nothing",
+    "answers": {
+      "zdanie/w1": "1",
+      "zdanie/w2": "2",
+      "zdanie/w3": "3",
+      "zdanie/w4": "4",
+      "zdanie/w6": "5",
+      "zdanie/w5": "6"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zdanie": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "zdanie/w1": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "zdanie/w2": "2",
+      "zdanie/w3": "3",
+      "zdanie/w4": "4",
+      "zdanie/w5": "5",
+      "zdanie/w6": "6"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zdanie": "incorrect"
+      }
+    }
+  }
+]

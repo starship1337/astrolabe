@@ -27,15 +27,17 @@ import {
 /**
  * `select`: one option picked from a drop-down or a search list inside text (answered like a single choice).
  * `true-false`: one radio pair per statement, each answered `true` or `false`.
+ * `order`: items put in order, each item answered with its 1-based position.
  * `categorise`: cards sorted into groups, each card answered with the id of its group.
  */
-export type ComponentKind = 'gap' | 'single' | 'multiple' | 'select' | 'true-false' | 'categorise';
+export type ComponentKind = 'gap' | 'single' | 'multiple' | 'select' | 'true-false' | 'order' | 'categorise';
 
 /** Kinds by tag; any other component is a choice, single or `multiple`. */
 const KINDS: Readonly<Record<string, ComponentKind>> = {
   'astl-gap': 'gap',
   'astl-select': 'select',
   'astl-true-false': 'true-false',
+  'astl-order': 'order',
   'astl-categorise': 'categorise',
 };
 
@@ -51,9 +53,12 @@ export interface ComponentModel {
   readonly page: number;
   /** Slots of the element's key group, in order (a true/false block: one per statement). */
   readonly slots: readonly string[];
-  /** Option ids in view order (choices and selects), or the values of each statement (true/false). */
+  /**
+   * Option ids (choices and selects) or item ids (orders) in view order, or the values of each statement
+   * (true/false).
+   */
   readonly options: readonly string[];
-  /** Option texts in view order, whitespace collapsed (choices and selects). */
+  /** Option texts (choices and selects) or item texts (orders) in view order, whitespace collapsed. */
   readonly labels: readonly string[];
   /** Category ids in view order (categorise only); its slots are its cards, in view order. */
   readonly categories: readonly string[];
@@ -70,9 +75,9 @@ export interface PageModel {
 
 /**
  * How a grading case reaches the player. Gaps are typed, options are picked or ticked, cards are put into
- * categories; strings the UI cannot produce (longer than MAX_ANSWER_LENGTH, unknown option or category ids, flags
- * other than `"true"`) go through `setAnswers`;
- * values that are not strings cannot leave a player at all and count as unanswered, so they are dropped.
+ * categories, order items are moved into a complete arrangement; strings the UI cannot produce (longer than
+ * MAX_ANSWER_LENGTH, unknown option or category ids, flags other than `"true"`, incomplete arrangements) go through
+ * `setAnswers`; values that are not strings cannot leave a player at all and count as unanswered, so they are dropped.
  */
 export interface AnswerPlan {
   readonly name: string;
@@ -89,6 +94,8 @@ export interface AnswerPlan {
   readonly ticked: readonly string[];
   /** Card id to the category id it is put in (categorise). */
   readonly placed: Readonly<Record<string, string>>;
+  /** Order id to the item ids the student arranges, by position (sent as each item's 1-based position). */
+  readonly arranged: Readonly<Record<string, readonly string[]>>;
   readonly programmatic: Answers;
   /** Slots whose malformed value was dropped. */
   readonly dropped: readonly string[];
@@ -119,6 +126,24 @@ export interface FixtureModel extends Compilation {
   readonly mixed: AnswerPlan;
 }
 
+/**
+ * The arrangement (item ids by position) of an order whose slots (its item ids) hold 1-based positions, or null
+ * unless every item has its own position, written as the element writes it: what an order element shows and sends.
+ */
+export function arrangementOf(
+  positions: ReadonlyMap<string, string>,
+  items: readonly string[],
+): string[] | null {
+  const order: string[] = [];
+  for (const item of items) {
+    const value = positions.get(item) ?? '';
+    const k = /^[1-9]\d*$/.test(value) ? Number(value) - 1 : -1;
+    if (k < 0 || k >= items.length || order[k] !== undefined) return null;
+    order[k] = item;
+  }
+  return order;
+}
+
 function elementsIn(nodes: readonly Node[], test: (el: ElementNode) => boolean, out: ElementNode[] = []) {
   for (const node of nodes) {
     if (node.type !== 'element') continue;
@@ -141,9 +166,9 @@ function componentsOf(compilation: Compilation): { pages: PageModel[]; component
   const pages = pageNodes.map((page, index): PageModel => {
     const found = elementsIn(page.children, (el) => displays.has(el.tag)).map((el): ComponentModel => {
       const id = el.attrs.id ?? '';
-      const childrenOf = (tag: string) =>
-        el.children.filter((n): n is ElementNode => n.type === 'element' && n.tag === tag);
-      const optionNodes = childrenOf('astl-option');
+      const childrenOf = (...tags: string[]) =>
+        el.children.filter((n): n is ElementNode => n.type === 'element' && tags.includes(n.tag));
+      const optionNodes = childrenOf('astl-option', 'astl-item');
       const kind: ComponentKind =
         KINDS[el.tag] ?? (Object.hasOwn(el.attrs, 'multiple') ? 'multiple' : 'single');
       return {
@@ -177,6 +202,8 @@ function planOf(
   const placed: Record<string, string> = {};
   const programmatic: Record<string, string> = {};
   const dropped: string[] = [];
+  /** Positions written on the items of each order, checked as a whole arrangement below. */
+  const positions = new Map<ComponentModel, Map<string, string>>();
   const owner = (slot: string) => components.find((i) => i.slots.includes(slot));
   for (const [slot, value] of Object.entries(resolved.answers as Readonly<Record<string, unknown>>)) {
     const component = owner(slot);
@@ -193,16 +220,30 @@ function planOf(
       picked[slot] = value;
     else if (component.kind === 'multiple' && value === FLAG_SELECTED) ticked.push(slot);
     else if (component.kind === 'categorise' && component.categories.includes(value)) placed[slot] = value;
+    else if (component.kind === 'order')
+      positions.set(component, (positions.get(component) ?? new Map()).set(slot, value));
     else programmatic[slot] = value;
   }
+  // Moving items always gives a complete arrangement: anything else can only be set.
+  const arranged: Record<string, string[]> = {};
+  for (const [component, values] of positions) {
+    const order = arrangementOf(values, component.options);
+    if (order !== null) arranged[component.id] = order;
+    else for (const [slot, value] of values) programmatic[slot] = value;
+  }
   // Gaps show any string (an overlong one too); choices show only option ids and "true" flags, statements only
-  // "true" and "false", cards only category ids.
+  // "true" and "false", cards only category ids, orders only complete arrangements.
   const rejected = Object.keys(programmatic).filter((slot) => owner(slot)?.kind !== 'gap');
   const accepted = Object.fromEntries(
     Object.entries(programmatic).filter(([slot]) => !rejected.includes(slot)),
   );
   const sent: Record<string, string> = { ...typed, ...picked, ...placed, ...accepted };
   for (const option of ticked) sent[option] = FLAG_SELECTED;
+  for (const order of Object.values(arranged)) {
+    order.forEach((item, k) => {
+      sent[item] = String(k + 1);
+    });
+  }
   const result = conformanceEngine().grade(compilation.key, sent);
   return {
     name: c.name,
@@ -212,6 +253,7 @@ function planOf(
     picked,
     ticked,
     placed,
+    arranged,
     programmatic,
     dropped,
     rejected,

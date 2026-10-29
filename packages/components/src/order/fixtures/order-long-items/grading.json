@@ -1,0 +1,82 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "water": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "water/evaporation": "1",
+      "water/condensation": "2",
+      "water/precipitation": "3",
+      "water/collection": "4"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "water": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: the last stage first",
+    "answers": {
+      "water/collection": "1",
+      "water/evaporation": "2",
+      "water/condensation": "3",
+      "water/precipitation": "4"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "water": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: the first three stages turned round, the last in place",
+    "answers": {
+      "water/condensation": "1",
+      "water/precipitation": "2",
+      "water/evaporation": "3",
+      "water/collection": "4"
+    },
+    "expect": {
+      "score": 0.25,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "water": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "water/evaporation": 1,
+      "water/condensation": null,
+      "water/precipitation": "3",
+      "water/collection": "4"
+    },
+    "expect": {
+      "score": 0.5,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "water": "partial"
+      }
+    }
+  }
+]

@@ -1,0 +1,106 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "inventions": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "inventions/paper": "1",
+      "inventions/compass": "2",
+      "inventions/press": "3",
+      "inventions/telescope": "4",
+      "inventions/steam": "5",
+      "inventions/telephone": "6",
+      "inventions/bulb": "7",
+      "inventions/plane": "8",
+      "inventions/tv": "9",
+      "inventions/smartphone": "10"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "inventions": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: every invention one place too early",
+    "answers": {
+      "inventions/compass": "1",
+      "inventions/press": "2",
+      "inventions/telescope": "3",
+      "inventions/steam": "4",
+      "inventions/telephone": "5",
+      "inventions/bulb": "6",
+      "inventions/plane": "7",
+      "inventions/tv": "8",
+      "inventions/smartphone": "9",
+      "inventions/paper": "10"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "inventions": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "telephone and light bulb swapped: all or nothing",
+    "answers": {
+      "inventions/paper": "1",
+      "inventions/compass": "2",
+      "inventions/press": "3",
+      "inventions/telescope": "4",
+      "inventions/steam": "5",
+      "inventions/bulb": "6",
+      "inventions/telephone": "7",
+      "inventions/plane": "8",
+      "inventions/tv": "9",
+      "inventions/smartphone": "10"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "inventions": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "inventions/paper": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "inventions/compass": "2",
+      "inventions/press": "3",
+      "inventions/telescope": "4",
+      "inventions/steam": "5",
+      "inventions/telephone": "6",
+      "inventions/bulb": "7",
+      "inventions/plane": "8",
+      "inventions/tv": "9",
+      "inventions/smartphone": "10"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "inventions": "incorrect"
+      }
+    }
+  }
+]

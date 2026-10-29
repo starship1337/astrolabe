@@ -1,0 +1,123 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "planets": "empty",
+        "moon": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "planets/mercury": "1",
+      "planets/venus": "2",
+      "planets/earth": "3",
+      "planets/mars": "4",
+      "moon/w1": "1",
+      "moon/w2": "2",
+      "moon/w3": "3",
+      "moon/w4": "4",
+      "moon/w5": "5"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "planets": "correct",
+        "moon": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "planets/venus": "1",
+      "planets/earth": "2",
+      "planets/mars": "3",
+      "planets/mercury": "4",
+      "moon/w5": "1",
+      "moon/w4": "2",
+      "moon/w3": "3",
+      "moon/w2": "4",
+      "moon/w1": "5"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "planets": "incorrect",
+        "moon": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: two planets swapped, two words swapped",
+    "answers": {
+      "planets/venus": "1",
+      "planets/mercury": "2",
+      "planets/earth": "3",
+      "planets/mars": "4",
+      "moon/w1": "1",
+      "moon/w2": "2",
+      "moon/w4": "3",
+      "moon/w3": "4",
+      "moon/w5": "5"
+    },
+    "expect": {
+      "score": 0.5,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "planets": "partial",
+        "moon": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "page 2 only: the sentence right",
+    "page": "page:p2",
+    "answers": {
+      "planets/mercury": "1",
+      "planets/venus": "2",
+      "planets/earth": "3",
+      "planets/mars": "4",
+      "moon/w1": "1",
+      "moon/w2": "2",
+      "moon/w3": "3",
+      "moon/w4": "4",
+      "moon/w5": "5"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "moon": "correct"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "planets/mercury": [],
+      "moon/w1": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "planets": "empty",
+        "moon": "empty"
+      }
+    }
+  }
+]

@@ -1,7 +1,7 @@
 /**
  * What a student sees, read from the DOM, and what they should see, derived from engine results: verdict word, icon
- * and border style per element, per option and per card, `aria-invalid`, solutions, the zone of each card, locks,
- * and the player's result summary.
+ * and border style per element, per option, per card and per order position, `aria-invalid`, solutions, the zone of
+ * each card, the arrangement of each order, locks, and the player's result summary.
  * Comparing the two as plain objects gives one readable diff per element. Test-only (excluded from the build).
  */
 import {
@@ -16,7 +16,7 @@ import {
   type SubmitResponse,
   type Translate,
 } from '@astrolabe/core';
-import type { ComponentModel } from '../../testing/models.js';
+import { arrangementOf, type ComponentModel } from '../../testing/models.js';
 import type { PlayerElement } from './player.js';
 
 /** The border style of each verdict: verdicts are never told by colour alone. */
@@ -109,7 +109,19 @@ export interface CategoriseShown {
   readonly cards: readonly CardShown[];
 }
 
-export type Shown = GapShown | ChoiceShown | SelectShown | TrueFalseShown | CategoriseShown;
+export interface OrderShown {
+  readonly kind: 'order';
+  /** Item ids by position. */
+  readonly items: readonly string[];
+  readonly locked: boolean;
+  /** The verdict of each position. */
+  readonly positions: readonly (VerdictShown | null)[];
+  readonly group: VerdictShown | null;
+  /** Item ids of the correct order, when it shows. */
+  readonly solution: readonly string[] | null;
+}
+
+export type Shown = GapShown | ChoiceShown | SelectShown | TrueFalseShown | OrderShown | CategoriseShown;
 
 /** What one element should show. */
 export interface ElementState {
@@ -183,6 +195,24 @@ export function readShown(element: PlayerElement, component: ComponentModel): Sh
           };
         })
         .sort(byId),
+    };
+  }
+  if (component.kind === 'order') {
+    const rows = [...root.querySelectorAll<HTMLElement>('.items > [part~="item"]')];
+    const solution = root.querySelector('[part~="solution"]');
+    return {
+      kind: 'order',
+      items: rows.map((row) => row.querySelector<HTMLButtonElement>('button')?.dataset.item ?? ''),
+      locked: rows.every((row) => row.querySelector<HTMLButtonElement>('button')?.disabled === true),
+      positions: rows.map((row) =>
+        verdictShown(row.querySelector<HTMLElement>('.astl-verdict'), row, borderOf),
+      ),
+      group: groupShown(root),
+      solution: isVisible(solution)
+        ? [...(solution?.querySelectorAll<HTMLElement>('[data-item]') ?? [])].map(
+            (li) => li.dataset.item ?? '',
+          )
+        : null,
     };
   }
   if (component.kind === 'gap') {
@@ -285,6 +315,23 @@ export function expectedShown(
   order: readonly string[] = component.options,
 ): Shown {
   const { answers, feedback, solution } = state;
+  if (component.kind === 'order') {
+    // Slots are the items, answers their positions. An incomplete arrangement is never shown: the view order stays
+    // until the student puts an item down.
+    const positions = (values: Readonly<Record<string, string>>) =>
+      arrangementOf(new Map(component.slots.map((slot) => [slot, values[slot] ?? ''])), component.options);
+    const items = positions(answers) ?? component.options;
+    const group = feedback?.group ?? null;
+    return {
+      kind: 'order',
+      items,
+      locked: state.disabled,
+      positions: items.map((item) => verdictExpected(feedback?.slots[item], t)),
+      group: verdictExpected(group, t),
+      // The correct order, unless the student's already is.
+      solution: solution === null || group === 'correct' ? null : positions(solution),
+    };
+  }
   if (component.kind === 'gap') {
     const verdict = feedback?.slots[component.id] ?? feedback?.group ?? null;
     // A solution corrects wrong and empty answers only: none next to a correct one.

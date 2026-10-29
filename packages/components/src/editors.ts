@@ -3,6 +3,7 @@ import type { EditorDescriptor } from '@astrolabe/core';
 import { categoriseEditor } from './categorise/editor.js';
 import { choiceEditor } from './choice/editor.js';
 import { gapEditor } from './gap/editor.js';
+import { orderEditor } from './order/editor.js';
 import { selectEditor } from './select/editor.js';
 import { trueFalseEditor } from './true-false/editor.js';
 
@@ -11,5 +12,6 @@ export const builtInEditors: readonly EditorDescriptor[] = [
   choiceEditor,
   selectEditor,
   trueFalseEditor,
+  orderEditor,
   categoriseEditor,
 ];
