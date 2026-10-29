@@ -54,9 +54,9 @@ published ones.
 | attribute, property | `components` | space-separated tags, or `string[] \| null` | `null`: every registered type | the types of the menu, the inspector, validation and the preview; other types stay in the document and show `ELEMENT_UNKNOWN` |
 | attribute, property | `theme` | `light`, `dark`, `hc`, `auto` | `auto` | written to `data-theme` and passed to the kit elements |
 | property | `value` | source HTML (`<astl-doc>`) | `<astl-doc lang="<locale>"></astl-doc>` | reads `adapter.getSource()`, writes `adapter.setSource()`; kept until there is an adapter |
-| property | `adapter` | `EditorAdapter \| null` | TipTap, on a surface the editor creates | setting another adapter swaps the editor |
+| property | `adapter` | `EditorAdapter \| null` | TipTap, on a surface the editor creates | setting another adapter swaps the editor; `null` brings the TipTap surface back, with its document, unless a `slot="surface"` child is there |
 | property (read only) | `authoring` | `Authoring` | | the kit's logic for these registrations, locale and components, e.g. `editor.authoring.validate(editor.value)` |
-| slot | `surface` | your editor's element | the TipTap surface | with an `adapter` set or a `slot="surface"` child when the editor connects, TipTap is never loaded |
+| slot | `surface` | your editor's element | the TipTap surface | with an `adapter` set (also before `defineEditor` runs) or a `slot="surface"` child when the editor first renders, TipTap is never loaded |
 | event | `astl-editor-change` | no detail | | after every change of the document, the author's or `value`; bubbles and is composed |
 
 The TipTap schema keeps every registered type, whatever `components` says, so pasted content is never dropped.
@@ -84,6 +84,11 @@ The surface is a TipTap editor (StarterKit restricted to the content format) in 
 nodes come from the manifests: inline types are atoms shown as chips (`[grey]`), blocks with rich children are
 framed with their children editable, other blocks are atoms. TipTap adds no `<style>` element: the surface
 stylesheet is adopted, so the editor works under the strict policy of the [security checklist](/guides/security/).
+
+- Enter in a child adds a sibling: another option after an option, the first option after the prompt. Nothing of
+  the answer is copied (an option's `correct`), and each child keeps a local id of its own: a new or pasted copy
+  gets `<tag>-<n>`, for example `option-1`.
+- `<astl-doc>` keeps its attributes as written; rich text keeps `lang` and `dir`, never other attributes.
 
 ## Your own TipTap editor
 
