@@ -1,6 +1,6 @@
 import { DEFAULT_PROFILE, type JsonObject } from '@astrolabe/core';
 import { describe, expect, it } from 'vitest';
-import { choiceSlot, flagSlot, numberSlot, textSlot } from './slot-kinds.js';
+import { choiceSlot, flagSlot, numberSlot, openSlot, textSlot } from './slot-kinds.js';
 
 const ctx = { lang: 'pl' };
 const profile = { ...DEFAULT_PROFILE };
@@ -82,5 +82,21 @@ describe('flag slot', () => {
     expect(flagSlot.isCorrect({ correct: false }, 'true', ctx)).toBe(false);
     expect(flagSlot.solution({ correct: true })).toBe('true');
     expect(flagSlot.solution({ correct: false })).toBe('');
+  });
+});
+
+describe('open slot', () => {
+  it('is never graded: an empty key, no correct answer, no solution', () => {
+    expect([openSlot.kind, openSlot.graded, openSlot.selection]).toEqual(['open', false, false]);
+    expect(openSlot.isKey({})).toBe(true);
+    expect(openSlot.isKey({ accept: ['x'] } as JsonObject)).toBe(false);
+    expect(openSlot.isCorrect({}, 'anything', ctx)).toBe(false);
+    expect(openSlot.solution({})).toBe('');
+    expect([textSlot, numberSlot, choiceSlot, flagSlot].map((k) => k.graded ?? true)).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
   });
 });

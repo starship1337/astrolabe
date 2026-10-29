@@ -193,7 +193,8 @@ class Analyser {
   private readonly components = new Map<ElementNode, ComponentRecord>();
   private order = 0;
   private errors = 0;
-  private graded = 0;
+  /** Components with something to answer: graded ones, and ungraded ones with open slots. */
+  private answerable = 0;
 
   constructor(options: AnalyseOptions) {
     this.options = options;
@@ -281,7 +282,7 @@ class Analyser {
     }
 
     if (!explicit && !hasContent(children)) this.add(EngineIssue.DOC_EMPTY, {}, doc);
-    else if (this.graded === 0) this.add(EngineIssue.NO_COMPONENTS, {}, doc, 'warning');
+    else if (this.answerable === 0) this.add(EngineIssue.NO_COMPONENTS, {}, doc, 'warning');
 
     return this.result({
       root: element(DOC_TAG, attrs, children),
@@ -501,7 +502,7 @@ class Analyser {
     const errorsBefore = this.errors;
     const id = own(raw.attrs, 'id');
     const where: Where = { order: place.order, page: scope.page, element: id ?? null, tag, path: place.path };
-    if (manifest.graded) this.graded++;
+    if (manifest.graded || manifest.slotKinds.length > 0) this.answerable++;
     if (!placementAllowed(manifest.display, scope)) this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
 
     const el = this.upgrade(raw, definition, where);

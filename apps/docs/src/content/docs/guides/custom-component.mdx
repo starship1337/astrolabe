@@ -50,7 +50,9 @@ Every string the element, the issues and the authoring kit show is a message in 
 
 Reuse a built-in slot kind (`text`, `number`, `choice`, `flag`) or register your own `SlotKind` with
 `createEngine({ slotKinds })`. Here a `choice` slot holds the correct answer, `yes` or `no`, and the element answers
-with the same strings.
+with the same strings. A type whose answers the teacher reads instead (a long answer) is `graded: false` with
+`scoring: null` and `slotKinds: ['open']`, and its `slots()` returns `{ id, kind: 'open', key: {} }`: the answer is
+stored, never graded, and adds nothing to the maximum.
 
 The engine checks every `toView` result before it reaches a view: only the manifest's public and derived attributes
 and declared public children, rich text inside `inline` children limited to the content allow-list, no event handler

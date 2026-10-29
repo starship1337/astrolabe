@@ -75,10 +75,14 @@ interface AttemptRecord {
 }
 
 interface Submission {
-  readonly answers: Answers;
+  readonly answers: Answers; // within their kind's length limit: open answers (2000 code points) included
   readonly response: SubmitResponse; // what the student got; re-grade the answers to release more later
 }
 ```
+
+A submission keeps the open answers (slots of kind `open`, listed in the exercise's `Metadata.open`) for the
+teacher; an answer longer than its kind allows (500 code points, 2000 for open slots) counts as unanswered and is
+not stored.
 
 Make both writes atomic per attempt (for example `UPDATE ... RETURNING`, or an update conditional on
 `submitted = false`), so parallel requests can neither exceed `maxChecks` nor submit twice. The handler validates

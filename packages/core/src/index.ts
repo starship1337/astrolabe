@@ -1,5 +1,14 @@
 export type { Answers, SlotId } from './answers.js';
-export { FLAG_SELECTED, isAnswers, MAX_ANSWER_COUNT, MAX_ANSWER_LENGTH } from './answers.js';
+export {
+  FLAG_SELECTED,
+  fitsAnswer,
+  isAnswers,
+  MAX_ANSWER_COUNT,
+  MAX_ANSWER_LENGTH,
+  MAX_OPEN_ANSWER_LENGTH,
+  maxAnswerLength,
+  OPEN_SLOT_KIND,
+} from './answers.js';
 export type { ElementNode, Node, TextNode } from './ast.js';
 export { childElements, element, isElement, text, textContent } from './ast.js';
 export type { EditorAdapter, EditorDescriptor, EditorSelection, InspectorField } from './authoring.js';

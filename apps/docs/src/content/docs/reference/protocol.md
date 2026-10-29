@@ -64,8 +64,11 @@ Answers are strings only:
 | `text`, `number` | what the student typed |
 | `choice` | opaque id of the picked option |
 | `flag` | `"true"` when selected; absent otherwise |
+| `open` | what the student wrote, for the teacher; never graded |
 
-A missing key, `""` or a value longer than 500 characters counts as unanswered. Unknown slot ids are ignored.
+A missing key, `""` or a value longer than its slot kind allows counts as unanswered: 500 characters, 2000 for an
+`open` slot, counted in Unicode code points. Unknown slot ids are ignored. A server stores a submission's answers
+within those limits only (open answers included: `Metadata.open` lists their ids).
 
 ## Errors
 

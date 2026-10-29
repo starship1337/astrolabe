@@ -4,18 +4,44 @@
  * - Text and number slots: what the student typed.
  * - Choice slots: the picked value, an opaque option id or a fixed public value (`true` / `false` of a statement).
  * - Flag slots (selection): `'true'` when selected.
+ * - Open slots: what the student wrote, kept for a teacher.
  */
 export type SlotId = string;
 
 export type Answers = Readonly<Record<SlotId, string>>;
 
-/** Longest accepted answer per slot. Longer values count as unanswered (engine, servers, protocol 1). */
+/**
+ * Longest accepted answer per slot, in Unicode code points, for every slot kind but `open`. Longer values count as
+ * unanswered (engine, servers, protocol 1).
+ */
 export const MAX_ANSWER_LENGTH = 500;
+
+/** The built-in slot kind of open answers: stored with the attempt for a teacher, never graded. */
+export const OPEN_SLOT_KIND = 'open';
+
+/** Longest open answer, in Unicode code points (so Polish and English letters count one each). */
+export const MAX_OPEN_ANSWER_LENGTH = 2000;
 
 /** Most slots one request may carry. */
 export const MAX_ANSWER_COUNT = 2000;
 
 export const FLAG_SELECTED = 'true';
+
+/** The longest answer a slot of `kind` accepts, in code points: 2000 for open slots, 500 for the others. */
+export function maxAnswerLength(kind: string | undefined): number {
+  return kind === OPEN_SLOT_KIND ? MAX_OPEN_ANSWER_LENGTH : MAX_ANSWER_LENGTH;
+}
+
+/** Whether `value` is within the length limit of a slot of `kind`, counted in Unicode code points. */
+export function fitsAnswer(value: string, kind?: string): boolean {
+  const max = maxAnswerLength(kind);
+  // Code points never outnumber UTF-16 units, and each takes at most two: count only in between.
+  if (value.length <= max) return true;
+  if (value.length > 2 * max) return false;
+  let count = 0;
+  for (const _ of value) if (++count > max) return false;
+  return true;
+}
 
 /** Type guard for untrusted input (request bodies, storage). */
 export function isAnswers(value: unknown): value is Answers {

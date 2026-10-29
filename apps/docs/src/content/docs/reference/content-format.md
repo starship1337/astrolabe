@@ -204,7 +204,22 @@ Each graded component is one scoring group. With n slots, c of them correct and 
 | `proportional` | P | P x c / n (exact) | per slot |
 
 Selection slots (flags): an unselected option gets no verdict, and a group with nothing selected scores 0 with
-verdict `empty`. A slot is unanswered when its answer is missing, empty or longer than 500 characters.
+verdict `empty`. A slot is unanswered when its answer is missing, empty or longer than its kind allows: 500
+characters, 2000 for an open slot, counted in Unicode code points (so a Polish or an English letter counts one).
+
+### Open answers
+
+Ungraded types (`graded: false`, `scoring: null`) add nothing to the maximum. A type with `slotKinds: ['open']` (a
+long answer) still has answers: its `open` slots are stored with the attempt for the teacher and never graded.
+
+- Graded types produce graded slot kinds only, ungraded types ungraded ones only (`createEngine` checks it).
+- The key holds an open slot like any other (`{ "kind": "open", "group": "<the component's id>", "key": {} }`), but no
+  scoring group does: it gets no verdict and no solution, and adds nothing to `maxScore`.
+- The metadata counts open slots in `slots` (as `astl-ready` does) and lists their ids in `open`, so a server or a
+  teacher's view can pick these answers out of a submission.
+- The player never counts an empty open answer in the hand-in confirmation. After a hand-in, a result with nothing
+  graded says the answers went to the teacher (no score); with graded parts too, the score covers those and a line
+  says how many answers go to the teacher. A check says answers for the teacher are not checked.
 
 ## View
 

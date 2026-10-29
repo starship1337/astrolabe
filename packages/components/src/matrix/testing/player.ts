@@ -17,6 +17,7 @@ import {
 import { localChecker } from '@astrolabe/engine';
 import { type AstlPlayer, definePlayer, type ElementRegistration } from '@astrolabe/player';
 import { vi } from 'vitest';
+import { testElements } from '../../../../player/src/testing/components/index.js';
 import { focusRingWidth, type TEST_THEMES } from '../../../../player/src/testing/index.js';
 import { builtInStyleTemplates } from '../../../../tokens/src/index.js';
 import { builtInElements } from '../../elements.js';
@@ -25,10 +26,11 @@ import { conformanceEngine } from '../../testing/fixtures.js';
 import type { AnswerPlan, FixtureModel } from '../../testing/models.js';
 import { press, type Step, tabs } from './keyboard.js';
 
-/** Every built-in element, loaded up front: the matrix checks them all. */
-export const registrations: readonly ElementRegistration[] = await Promise.all(
-  builtInElements.map((entry) => entry.load()),
-);
+/** Every built-in element, loaded up front, and the test-only ones: the matrix checks them all. */
+export const registrations: readonly ElementRegistration[] = [
+  ...(await Promise.all(builtInElements.map((entry) => entry.load()))),
+  ...testElements,
+];
 
 export type { PlayerElement } from '../../testing/driver.js';
 

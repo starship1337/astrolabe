@@ -92,8 +92,17 @@ function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<strin
     childTags.add(child.tag);
     checkAttributes(child.attributes, child.tag);
   }
-  for (const kind of manifest.slotKinds)
-    if (!slotKinds.has(kind)) bad(`slot kind "${kind}" is not registered`);
+  for (const name of manifest.slotKinds) {
+    const kind = slotKinds.get(name);
+    if (kind === undefined) bad(`slot kind "${name}" is not registered`);
+    else if ((kind.graded !== false) !== manifest.graded) {
+      bad(
+        manifest.graded
+          ? `slot kind "${name}" is never graded: only ungraded types (graded: false) produce it`
+          : `slot kind "${name}" is graded: ungraded types produce only ungraded kinds such as open`,
+      );
+    }
+  }
 }
 
 function resolveProfile(overrides: Partial<NormalisationProfile> = {}): NormalisationProfile {
@@ -149,6 +158,9 @@ export function createEngine(options: EngineOptions): Engine {
   const slotKinds = new Map<string, SlotKind>();
   for (const kind of [...BUILT_IN_SLOT_KINDS, ...(options.slotKinds ?? [])]) {
     if (slotKinds.has(kind.kind)) throw new TypeError(`Slot kind "${kind.kind}" is registered twice`);
+    if (kind.graded !== undefined && typeof kind.graded !== 'boolean') {
+      throw new TypeError(`Slot kind "${kind.kind}": graded must be a boolean`);
+    }
     slotKinds.set(kind.kind, kind);
   }
   const definitions = new Map<string, ComponentDefinition>();

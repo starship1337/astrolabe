@@ -447,23 +447,63 @@ export class AstlPlayer extends LitElement {
     if (response === null) return nothing;
     const result = response.result;
     const passed = 'passed' in response ? response.passed : null;
+    const scored = result !== null && this.#scored(result);
+    const teacher = this.#teacherText(t, response);
     return html`<section class="result" part="result" tabindex="-1" aria-labelledby="result-title">
       <h2 class="result-title" id="result-title">${t('result.title')}</h2>
       ${
         result === null
           ? html`<p>${t('result.submitted')} ${t('result.later')}</p>`
-          : html`<p class="score">${this.#scoreText(t, result)}</p>
-              <ul class="counts">
-                ${VERDICTS.filter((v) => result.counts[v] > 0).map(
-                  (v) =>
-                    html`<li class="astl-verdict" data-verdict=${v}>
-                      ${verdictIcon(v)}<span>${t('result.count', { verdict: t(`verdict.${v}`), count: result.counts[v] })}</span>
-                    </li>`,
-                )}
-              </ul>
-              ${passed === null ? nothing : html`<p class="passed">${t(passed ? 'result.passed' : 'result.notPassed')}</p>`}`
+          : html`${
+              scored
+                ? html`<p class="score">${this.#scoreText(t, result)}</p>
+                    <ul class="counts">
+                      ${VERDICTS.filter((v) => result.counts[v] > 0).map(
+                        (v) =>
+                          html`<li class="astl-verdict" data-verdict=${v}>
+                            ${verdictIcon(v)}<span>${t('result.count', { verdict: t(`verdict.${v}`), count: result.counts[v] })}</span>
+                          </li>`,
+                      )}
+                    </ul>`
+                : nothing
+            }
+              ${teacher === null ? nothing : html`<p class="teacher">${teacher}</p>`}
+              ${passed === null || !scored ? nothing : html`<p class="passed">${t(passed ? 'result.passed' : 'result.notPassed')}</p>`}`
       }
     </section>`;
+  }
+
+  /** Whether a result has a score to show: something graded, or nothing at all for the teacher. */
+  #scored(result: GradeResult): boolean {
+    return result.max > 0 || this.#openAnswers().slots === 0;
+  }
+
+  /**
+   * The line about the answers of ungraded components (open answers, for the teacher), or null without any: sent to
+   * the teacher by a submit (how many, next to a score), not checked by a check.
+   */
+  #teacherText(t: Translate, response: CheckResponse | SubmitResponse): string | null {
+    const open = this.#openAnswers();
+    if (open.slots === 0 || response.result === null) return null;
+    if (!('submittedAt' in response)) return t('result.teacher.unchecked');
+    return response.result.max === 0
+      ? t('result.teacher.sent')
+      : t('result.teacher.count', { count: open.answered });
+  }
+
+  /** Slots of ungraded components (open answers: optional, never graded), and how many hold an answer. */
+  #openAnswers(): { readonly slots: number; readonly answered: number } {
+    const answers = this.#controller?.answers ?? {};
+    let slots = 0;
+    let answered = 0;
+    for (const { element, manifest } of this.#mounted) {
+      if (manifest.graded) continue;
+      for (const id of element.slotIds) {
+        slots++;
+        if ((answers[id] ?? '') !== '') answered++;
+      }
+    }
+    return { slots, answered };
   }
 
   #renderFooter(c: AttemptController, t: Translate): TemplateResult | typeof nothing {
@@ -580,13 +620,16 @@ export class AstlPlayer extends LitElement {
     if (response === null) return null;
     const result = response.result;
     if (result === null) return `${t('result.submitted')} ${t('result.later')}`;
-    const parts = [t('result.announce', { score: this.#scoreText(t, result) })];
+    const scored = this.#scored(result);
+    const parts = scored ? [t('result.announce', { score: this.#scoreText(t, result) })] : [];
     for (const v of VERDICTS) {
       const count = result.counts[v];
       if (count > 0) parts.push(t('result.countAnnounce', { verdict: t(`verdict.${v}`), count }));
     }
+    const teacher = this.#teacherText(t, response);
+    if (teacher !== null) parts.push(teacher);
     const passed = 'passed' in response ? response.passed : null;
-    if (passed !== null) parts.push(t(passed ? 'result.passed' : 'result.notPassed'));
+    if (passed !== null && scored) parts.push(t(passed ? 'result.passed' : 'result.notPassed'));
     return parts.join(' ');
   }
 
@@ -1085,9 +1128,11 @@ export class AstlPlayer extends LitElement {
     return checker;
   }
 
+  /** Units left empty before a hand-in; answers of ungraded components (open answers) are optional. */
   #emptyCount(): number {
     let empty = 0;
-    for (const { element } of this.#mounted) {
+    for (const { element, manifest } of this.#mounted) {
+      if (!manifest.graded) continue;
       const units = element.units();
       empty += Math.max(0, units.total - units.answered);
     }

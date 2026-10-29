@@ -8,6 +8,7 @@ import { expect } from 'vitest';
 import { builtInDefinitions } from '../../../components/src/definitions.js';
 import { builtInEditors } from '../../../components/src/editors.js';
 import { builtInElements } from '../../../components/src/elements.js';
+import { testElements } from '../../../player/src/testing/components/index.js';
 import { installTokens } from '../../../player/src/testing/dom.js';
 import { type Authoring, createAuthoring } from '../authoring.js';
 import { defineAuthoringElements } from '../define.js';
@@ -18,10 +19,11 @@ import type { AstlPreview } from '../elements/preview.js';
 import { createTextareaAdapter, type TextareaAdapter } from '../textarea.js';
 
 export const SECRET = 'editor-preview-only-key';
-/** Every built-in element, loaded up front for the previews. */
-export const elements: readonly ElementRegistration[] = await Promise.all(
-  builtInElements.map((entry) => entry.load()),
-);
+/** Every built-in element, loaded up front for the previews, and the test-only ones (their fixtures play too). */
+export const elements: readonly ElementRegistration[] = [
+  ...(await Promise.all(builtInElements.map((entry) => entry.load()))),
+  ...testElements,
+];
 export const engine: Engine = createEngine({
   components: builtInDefinitions,
   secret: SECRET,

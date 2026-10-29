@@ -28,7 +28,10 @@ export interface ComponentBase {
   readonly tag: string;
   /** 0-based page index. */
   readonly page: number;
-  /** Slots of the element's key group, in order; none for ungraded types. */
+  /**
+   * The element's slots in the key, in order: its scoring group's, or the open slots of an ungraded type; none for an
+   * ungraded type without slots.
+   */
   readonly slots: readonly string[];
   /** Position among inline components of the document (1-based), as the player numbers them; 0 = block. */
   readonly number: number;

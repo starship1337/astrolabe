@@ -36,7 +36,7 @@ import {
   type Translators,
   translators,
 } from './checks.js';
-import { expectedSummary, feedbackOf, readSummary } from './display.js';
+import { expectedSummary, feedbackOf, openAnswersOf, readSummary } from './display.js';
 import { press } from './keyboard.js';
 import {
   announced,
@@ -247,7 +247,7 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
 
         const shown = { answers: plan.sent, result, solution: null, disabled: false };
         await expectShown(mounted, t, shown, 'feedback');
-        const expected = expectedSummary(response, t.player);
+        const expected = expectedSummary(response, t.player, openAnswersOf(model.metadata.open, plan.sent));
         expect(readSummary(mounted.root), 'result summary').toEqual(expected.summary);
         expect(announcement, 'live region').toBe(expected.announcement);
         await everyPage(mounted, 'feedback', states);
@@ -329,7 +329,8 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
           'rechecked',
         );
         expect(announcement, 'live region').toBe(
-          expectedSummary(response as CheckResponse, t.player).announcement,
+          expectedSummary(response as CheckResponse, t.player, openAnswersOf(model.metadata.open, plan.sent))
+            .announcement,
         );
         document.body.replaceChildren();
 
@@ -387,7 +388,11 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
           { answers: plan.sent, result: graded, solution, disabled: true },
           'solution',
         );
-        const expected = expectedSummary(response as SubmitResponse, t.player);
+        const expected = expectedSummary(
+          response as SubmitResponse,
+          t.player,
+          openAnswersOf(model.metadata.open, plan.sent),
+        );
         expect(readSummary(mounted.root), 'result summary').toEqual(expected.summary);
         expect(announcement, 'live region').toBe(expected.announcement);
         await everyPage(mounted, 'solution', true);
@@ -407,7 +412,11 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
           };
           await expectShown(quiet, t, shown, `reveal ${reveal}`);
           expect(readSummary(quiet.root), `${reveal}: summary`).toEqual(
-            expectedSummary(submitted as SubmitResponse, t.player).summary,
+            expectedSummary(
+              submitted as SubmitResponse,
+              t.player,
+              openAnswersOf(model.metadata.open, plan.sent),
+            ).summary,
           );
           document.body.replaceChildren();
         }

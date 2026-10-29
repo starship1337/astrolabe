@@ -791,6 +791,76 @@ describe('view enforcement', () => {
   });
 });
 
+describe('open slots', () => {
+  /** An ungraded block with one open slot: a long answer. */
+  const essayManifest: ComponentManifest = {
+    ...noteManifest,
+    tag: 'x-essay',
+    slotKinds: ['open'],
+    messages: 'x.essay',
+  };
+  const essay: ComponentDefinition = {
+    manifest: essayManifest,
+    validate() {},
+    slots: (_el, ctx) => [{ id: ctx.opaque(), kind: 'open', key: {} }],
+    toView: (el, ctx) => kit.publicView(el, essayManifest, ctx),
+  };
+  const open = createEngine({ components: [blank, essay], secret: SECRET });
+  const ESSAY = '<x-essay id="e1"><x-text>Why?</x-text></x-essay>';
+
+  it('keeps open slots in the key, outside every group, and in the metadata, without points', async () => {
+    const result = await open.compile(
+      doc(`<astl-page id="p1"><p>${GAP}</p></astl-page><astl-page id="p2">${ESSAY}</astl-page>`),
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.issues));
+    const { key, metadata } = result;
+    const [essayId] = metadata.open;
+    if (essayId === undefined) throw new Error('no open slot');
+    expect(key.slots[essayId]).toEqual({ kind: 'open', group: essayId, page: key.pages[1], key: {} });
+    expect(key.groups.flatMap((g) => g.slots)).not.toContain(essayId);
+    expect(metadata.slots).toBe(2);
+    expect(metadata.pages.map((p) => [p.slots, p.maxScore])).toEqual([
+      [1, 1],
+      [1, 0],
+    ]);
+    expect([metadata.maxScore, metadata.groups]).toEqual([1, 1]);
+    const graded = open.grade(key, { [essayId]: 'Because.', [key.groups[0]?.id as string]: 'cat' });
+    expect([graded.score, graded.max, graded.correct]).toEqual([1, 1, true]);
+    expect(Object.keys(graded.slots)).not.toContain(essayId);
+    expect(open.solution(key)).not.toHaveProperty(essayId);
+    const page = open.grade(key, { [essayId]: 'Because.' }, { page: key.pages[1] as string });
+    expect([page.score, page.max, page.counts.total]).toEqual([0, 0, 0]);
+  });
+
+  it('counts an open-only exercise as something to answer (no NO_COMPONENTS)', () => {
+    expect(open.validate(doc(ESSAY)).issues).toEqual([]);
+    expect(codes(doc('<x-note id="n1"><x-text>Note</x-text></x-note>'))).toEqual(['NO_COMPONENTS']);
+  });
+
+  it('pairs graded types with graded slot kinds and ungraded types with ungraded ones', () => {
+    const graded = { ...essay, manifest: { ...blankManifest, tag: 'x-bad', slotKinds: ['open'] } };
+    expect(() => createEngine({ components: [graded], secret: SECRET })).toThrow(/never graded/);
+    const ungraded = { ...essay, manifest: { ...essayManifest, tag: 'x-bad', slotKinds: ['text'] } };
+    expect(() => createEngine({ components: [ungraded], secret: SECRET })).toThrow(/is graded/);
+    const custom = { ...textSlotOf('x-kind'), graded: 'no' as unknown as boolean };
+    expect(() => createEngine({ components: [], slotKinds: [custom] })).toThrow(/graded must be a boolean/);
+    expect(() => createEngine({ components: [], slotKinds: [textSlotOf('open')] })).toThrow(
+      /registered twice/,
+    );
+  });
+});
+
+/** A slot kind named `kind` with text semantics. */
+function textSlotOf(kind: string): SlotKind {
+  return {
+    kind,
+    selection: false,
+    isKey: (key): key is JsonObject => true,
+    isCorrect: () => true,
+    solution: () => '',
+  };
+}
+
 describe('createEngine', () => {
   const manifest = (overrides: Partial<ComponentManifest>): ComponentDefinition => ({
     ...blank,

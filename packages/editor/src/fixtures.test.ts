@@ -14,6 +14,7 @@ import {
   fixtures,
   resolveCase,
 } from '../../components/src/testing/fixtures.js';
+import { testEditors } from '../../player/src/testing/components/index.js';
 import { builtInStyleTemplates } from '../../tokens/src/index.js';
 import { createAuthoring } from './authoring.js';
 import type { InspectorChange } from './edit.js';
@@ -23,7 +24,8 @@ import { applyEdits, scanElements, scanRanges, usedIds } from './scan.js';
 const engine = conformanceEngine();
 // Pinned to the fixture salt, so previews equal the goldens and grading refs resolve (the kit's own salt is random).
 const pinned: Engine = { ...engine, compile: (source) => engine.compile(source, { salt: CONFORMANCE_SALT }) };
-const descriptors = builtInEditors;
+// The test-only components bring editors too (packages/player/src/testing/components/).
+const descriptors = [...builtInEditors, ...testEditors];
 const styleTemplates = builtInStyleTemplates;
 const pl = createAuthoring({ engine: pinned, descriptors, locale: 'pl', styleTemplates });
 const en = createAuthoring({ engine: pinned, descriptors, locale: 'en', styleTemplates });
