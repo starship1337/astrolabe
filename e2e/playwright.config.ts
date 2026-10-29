@@ -1,13 +1,21 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
-import { DOCS_ORIGIN, E2E_SECRET, EXAMPLE_ORIGIN, FIXTURES_ORIGIN, STATIC_ORIGIN } from './support/env.js';
+import {
+  DOCS_ORIGIN,
+  E2E_SECRET,
+  EXAMPLE_ORIGIN,
+  FIXTURES_ORIGIN,
+  STATIC_ORIGIN,
+  TIPTAP_ORIGIN,
+} from './support/env.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const port = (origin: string) => new URL(origin).port;
+const vite = `${root}node_modules/.bin/vite`;
 
 /**
  * End-to-end tests of both usage modes in Chromium: the two examples, plus every valid fixture as a static page
- * (HTML with answers) and as a backend exercise (HTML + backend), and the docs site. Run `pnpm e2e` from the
+ * (HTML with answers) and as a backend exercise (HTML + backend), the TipTap editor example and the docs site. Run `pnpm e2e` from the
  * repository root; it builds the packages, the bundles and the docs site first.
  */
 export default defineConfig({
@@ -48,6 +56,13 @@ export default defineConfig({
       command: `node scripts/astro.mjs preview --port ${port(DOCS_ORIGIN)}`,
       cwd: `${root}apps/docs`,
       url: `${DOCS_ORIGIN}/`,
+      reuseExistingServer: false,
+    },
+    {
+      // A production build, as a host deploys it: TipTap in its own chunk, CSS in files (no inline styles).
+      command: `${vite} build --logLevel warn && ${vite} preview --port ${port(TIPTAP_ORIGIN)} --strictPort`,
+      cwd: `${root}examples/tiptap-editor`,
+      url: `${TIPTAP_ORIGIN}/`,
       reuseExistingServer: false,
     },
   ],

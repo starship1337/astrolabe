@@ -15,6 +15,8 @@ export const EXAMPLE_ORIGIN: string = origin(8790);
 export const FIXTURES_ORIGIN: string = origin(8791);
 /** The built docs site (apps/docs/dist) behind `astro preview`. */
 export const DOCS_ORIGIN: string = origin(4322);
+/** examples/tiptap-editor, built for production and served by `vite preview`. */
+export const TIPTAP_ORIGIN: string = origin(4323);
 /** Compile secret of both backend servers, so tests can derive the opaque ids and keys they use. */
 export const E2E_SECRET = 'astrolabe-e2e-secret-not-for-production';
 /** Where screenshots go (review them by eye). */
