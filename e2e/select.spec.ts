@@ -5,6 +5,7 @@
  * list is turned into a dropdown.
  */
 import { expect, type Page, test } from '@playwright/test';
+import { typeAhead } from '../packages/components/src/testing/e2e.js';
 import { STATIC_ORIGIN } from './support/env.js';
 import { compileExercise, IN_BROWSER_SECRET, playableCases, scoreText, ui } from './support/exercise.js';
 import { readFixture } from './support/fixtures.mjs';
@@ -16,7 +17,6 @@ import {
   player,
   screenshots,
   solveByKeyboard,
-  typeAhead,
   waitReady,
 } from './support/player.js';
 

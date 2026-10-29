@@ -4,6 +4,7 @@
  * user taps a card and then a group. Every fixture is also solved by keyboard in fixtures.spec.ts.
  */
 import { expect, type Page, test } from '@playwright/test';
+import { placeCard } from '../packages/components/src/categorise/testing/e2e.js';
 import { STATIC_ORIGIN } from './support/env.js';
 import { compileExercise, IN_BROWSER_SECRET, scoreText, ui } from './support/exercise.js';
 import { readFixture } from './support/fixtures.mjs';
@@ -11,7 +12,6 @@ import {
   expectNoSeriousViolations,
   focused,
   labels,
-  placeCard,
   player,
   screenshots,
   waitReady,
