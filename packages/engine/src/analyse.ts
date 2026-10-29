@@ -98,8 +98,8 @@ export interface AnalyseOptions {
   readonly definitions: ReadonlyMap<string, ComponentDefinition>;
   readonly urlPolicy: UrlPolicy;
   readonly profile: NormalisationProfile;
-  /** Registered style templates by name, for `style-template` values. */
-  readonly styleTemplates: ReadonlyMap<string, StyleTemplate>;
+  /** Registered style templates by name, for `style-template` values. Default: none. */
+  readonly styleTemplates?: ReadonlyMap<string, StyleTemplate>;
 }
 
 export function analyse(source: string, options: AnalyseOptions): Analysis {
@@ -680,7 +680,7 @@ class Analyser {
    * Otherwise a warning; the attribute stays (the players that show the view may know more templates).
    */
   private styleTemplate(name: string, tag: string, scope: StyleScope, where: Where): void {
-    const template = this.options.styleTemplates.get(name);
+    const template = this.options.styleTemplates?.get(name);
     const allowed =
       template?.scopes.includes(scope) === true &&
       (scope === 'document' || template.components === undefined || template.components.includes(tag));
