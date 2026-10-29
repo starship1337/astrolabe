@@ -10,6 +10,7 @@ import {
   type ElementNode,
   isElement,
   type Node,
+  type SlotVerdict,
   textContent,
 } from '@astrolabe/core';
 import { parseHtml, serializeHtml } from '@astrolabe/engine';
@@ -40,15 +41,21 @@ function elementCase(el: ElementNode, key: AnswerKey, dir: 'ltr' | 'rtl'): Eleme
   if (group === undefined) throw new Error(`no group for ${id}`);
   const slots = group.slots;
   const solution = engine.solution(key);
-  const correct = slots.map((slot) => solution[slot] ?? '');
+  // Item ids in the correct order: the solution gives each item (slot) its 1-based position.
+  const correct = [...slots].sort((a, b) => Number(solution[a]) - Number(solution[b]));
   const vertical = el.attrs.variant !== 'horizontal';
   const arrange = (order: readonly string[]): Answers =>
-    Object.fromEntries(slots.map((slot, k) => [slot, order[k] ?? '']));
+    Object.fromEntries(order.map((item, k) => [item, String(k + 1)]));
   const graded = (order: readonly string[]): VerdictCase => {
     const answers = arrange(order);
     const result = engine.grade(key, answers);
+    const visible: Record<string, SlotVerdict> = {};
+    for (const slot of slots) {
+      const verdict = result.slots[slot];
+      if (verdict !== undefined) visible[slot] = verdict;
+    }
     const feedback: ElementFeedback = {
-      slots: Object.fromEntries(slots.flatMap((s) => (result.slots[s] ? [[s, result.slots[s]]] : []))),
+      slots: visible,
       group: result.groups.find((g) => g.id === id)?.verdict ?? null,
     };
     return { answers, feedback };
@@ -68,7 +75,7 @@ function elementCase(el: ElementNode, key: AnswerKey, dir: 'ltr' | 'rtl'): Eleme
       ...(partial ? { partial: graded(swapped) } : {}),
       empty: { answers: {}, feedback: { slots: {}, group: 'empty' } },
     },
-    solution: Object.fromEntries(slots.map((slot, k) => [slot, correct[k] ?? ''])),
+    solution: arrange(correct),
     // One correct order, unless the student's order already is correct.
     solutionTexts: (t, shown) =>
       shown.feedback?.group === 'correct'

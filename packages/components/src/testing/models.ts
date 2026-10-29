@@ -63,7 +63,7 @@ export interface AnswerPlan {
   readonly picked: Readonly<Record<string, string>>;
   /** Option ids ticked in multiple choices. */
   readonly ticked: readonly string[];
-  /** Order id to the item ids the student arranges, by position. */
+  /** Order id to the item ids the student arranges, by position (sent as each item's 1-based position). */
   readonly arranged: Readonly<Record<string, readonly string[]>>;
   readonly programmatic: Answers;
   /** Slots whose malformed value was dropped. */
@@ -95,12 +95,22 @@ export interface FixtureModel extends Compilation {
   readonly mixed: AnswerPlan;
 }
 
-/** True when `order` holds every id of `ids` exactly once: what an order element shows and sends. */
-export function isArrangement(order: readonly string[], ids: readonly string[]): boolean {
-  const known = new Set(ids);
-  return (
-    order.length === ids.length && new Set(order).size === ids.length && order.every((id) => known.has(id))
-  );
+/**
+ * The arrangement (item ids by position) of an order whose slots (its item ids) hold 1-based positions, or null
+ * unless every item has its own position, written as the element writes it: what an order element shows and sends.
+ */
+export function arrangementOf(
+  positions: ReadonlyMap<string, string>,
+  items: readonly string[],
+): string[] | null {
+  const order: string[] = [];
+  for (const item of items) {
+    const value = positions.get(item) ?? '';
+    const k = /^[1-9]\d*$/.test(value) ? Number(value) - 1 : -1;
+    if (k < 0 || k >= items.length || order[k] !== undefined) return null;
+    order[k] = item;
+  }
+  return order;
 }
 
 function elementsIn(nodes: readonly Node[], test: (el: ElementNode) => boolean, out: ElementNode[] = []) {
@@ -185,8 +195,8 @@ function planOf(
   // Moving items always gives a complete arrangement: anything else can only be set.
   const arranged: Record<string, string[]> = {};
   for (const [component, values] of placed) {
-    const order = component.slots.map((slot) => values.get(slot) ?? '');
-    if (isArrangement(order, component.options)) arranged[component.id] = order;
+    const order = arrangementOf(values, component.options);
+    if (order !== null) arranged[component.id] = order;
     else for (const [slot, value] of values) programmatic[slot] = value;
   }
   // Gaps show any string (an overlong one too); choices show only option ids and "true" flags; orders only complete
@@ -197,10 +207,9 @@ function planOf(
   );
   const sent: Record<string, string> = { ...typed, ...picked, ...accepted };
   for (const option of ticked) sent[option] = FLAG_SELECTED;
-  for (const [id, order] of Object.entries(arranged)) {
-    const slots = components.find((i) => i.id === id)?.slots ?? [];
-    slots.forEach((slot, k) => {
-      sent[slot] = order[k] ?? '';
+  for (const order of Object.values(arranged)) {
+    order.forEach((item, k) => {
+      sent[item] = String(k + 1);
     });
   }
   const result = conformanceEngine().grade(compilation.key, sent);

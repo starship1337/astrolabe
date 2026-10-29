@@ -14,12 +14,12 @@
   {
     "name": "all correct",
     "answers": {
-      "zdanie/w5": "@zdanie/w1",
-      "zdanie/w6": "@zdanie/w2",
-      "zdanie/w2": "@zdanie/w3",
-      "zdanie/w3": "@zdanie/w4",
-      "zdanie/w4": "@zdanie/w5",
-      "zdanie/w1": "@zdanie/w6"
+      "zdanie/w1": "1",
+      "zdanie/w2": "2",
+      "zdanie/w3": "3",
+      "zdanie/w4": "4",
+      "zdanie/w5": "5",
+      "zdanie/w6": "6"
     },
     "expect": {
       "score": 1,
@@ -31,14 +31,14 @@
     }
   },
   {
-    "name": "all wrong: the order as shown",
+    "name": "all wrong",
     "answers": {
-      "zdanie/w5": "@zdanie/w5",
-      "zdanie/w6": "@zdanie/w6",
-      "zdanie/w2": "@zdanie/w2",
-      "zdanie/w3": "@zdanie/w3",
-      "zdanie/w4": "@zdanie/w4",
-      "zdanie/w1": "@zdanie/w1"
+      "zdanie/w5": "1",
+      "zdanie/w6": "2",
+      "zdanie/w2": "3",
+      "zdanie/w3": "4",
+      "zdanie/w4": "5",
+      "zdanie/w1": "6"
     },
     "expect": {
       "score": 0,
@@ -52,12 +52,12 @@
   {
     "name": "the last two words swapped: all or nothing",
     "answers": {
-      "zdanie/w5": "@zdanie/w1",
-      "zdanie/w6": "@zdanie/w2",
-      "zdanie/w2": "@zdanie/w3",
-      "zdanie/w3": "@zdanie/w4",
-      "zdanie/w4": "@zdanie/w6",
-      "zdanie/w1": "@zdanie/w5"
+      "zdanie/w1": "1",
+      "zdanie/w2": "2",
+      "zdanie/w3": "3",
+      "zdanie/w4": "4",
+      "zdanie/w6": "5",
+      "zdanie/w5": "6"
     },
     "expect": {
       "score": 0,
@@ -71,12 +71,12 @@
   {
     "name": "malformed answers count as unanswered",
     "answers": {
-      "zdanie/w5": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-      "zdanie/w6": "@zdanie/w2",
-      "zdanie/w2": "@zdanie/w3",
-      "zdanie/w3": "@zdanie/w4",
-      "zdanie/w4": "@zdanie/w5",
-      "zdanie/w1": "@zdanie/w6"
+      "zdanie/w1": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "zdanie/w2": "2",
+      "zdanie/w3": "3",
+      "zdanie/w4": "4",
+      "zdanie/w5": "5",
+      "zdanie/w6": "6"
     },
     "expect": {
       "score": 0,

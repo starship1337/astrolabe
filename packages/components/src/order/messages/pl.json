@@ -3,7 +3,7 @@
   "ORDER_ITEM_DUPLICATE": "Zadanie na kolejność {id}: dwa elementy brzmią „{text}”, więc uczeń nie odróżni, który gdzie pasuje. Zmień treść jednego z nich albo połącz je w jeden element.",
   "ORDER_ITEM_LINK": "Zadanie na kolejność {id}: element {item} zawiera link. Uczniowie przesuwają elementy, dotykając ich, więc zamiast tego otworzyłby się link. Usuń link.",
   "ui.hint": "Ułóż {count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}} we właściwej kolejności.",
-  "ui.moving": "Teraz wybierz, gdzie ma trafić: wskaż inny element albo przesuń go strzałkami.",
+  "ui.moving": "Teraz wybierz nowe miejsce.",
   "ui.instructions": "Spacja lub Enter podnosi element. Potem strzałki go przesuwają, Spacja lub Enter go odkłada, a Escape anuluje.",
   "ui.position": "Pozycja {position} z {count}",
   "ui.pickedUp": "Podniesiono „{item}”, pozycja {position} z {count}.",

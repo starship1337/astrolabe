@@ -5,35 +5,43 @@
   "pages": ["kfsmxysojuu42fz3d"],
   "slots": {
     "kk5idqpvv2bycoefa": {
-      "kind": "choice",
+      "kind": "number",
       "group": "kmhwwub6rwysoferl",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "kudrlhdqks6vwvw3s"
+        "values": [2],
+        "tolerance": 0,
+        "lang": "en"
       }
     },
     "ksqwbsgj2hmkjpaqj": {
-      "kind": "choice",
+      "kind": "number",
       "group": "kmhwwub6rwysoferl",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "kk5idqpvv2bycoefa"
+        "values": [3],
+        "tolerance": 0,
+        "lang": "en"
       }
     },
     "kudrlhdqks6vwvw3s": {
-      "kind": "choice",
+      "kind": "number",
       "group": "kmhwwub6rwysoferl",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "ksqwbsgj2hmkjpaqj"
+        "values": [1],
+        "tolerance": 0,
+        "lang": "en"
       }
     },
     "krj6u5qkprpag4jaw": {
-      "kind": "choice",
+      "kind": "number",
       "group": "kmhwwub6rwysoferl",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "krj6u5qkprpag4jaw"
+        "values": [4],
+        "tolerance": 0,
+        "lang": "en"
       }
     }
   },

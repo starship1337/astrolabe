@@ -15,7 +15,7 @@ import {
   type SubmitResponse,
   type Translate,
 } from '@astrolabe/core';
-import { type ComponentModel, isArrangement } from '../../testing/models.js';
+import { arrangementOf, type ComponentModel } from '../../testing/models.js';
 import type { PlayerElement } from './player.js';
 
 /** The border style of each verdict: verdicts are never told by colour alone. */
@@ -203,18 +203,20 @@ export function expectedShown(
 ): Shown {
   const { answers, feedback, solution } = state;
   if (component.kind === 'order') {
-    // An incomplete arrangement is never shown: the view order stays until the student puts an item down.
-    const given = component.slots.map((slot) => answers[slot] ?? '');
+    // Slots are the items, answers their positions. An incomplete arrangement is never shown: the view order stays
+    // until the student puts an item down.
+    const positions = (values: Readonly<Record<string, string>>) =>
+      arrangementOf(new Map(component.slots.map((slot) => [slot, values[slot] ?? ''])), component.options);
+    const items = positions(answers) ?? component.options;
     const group = feedback?.group ?? null;
     return {
       kind: 'order',
-      items: isArrangement(given, component.options) ? given : component.options,
+      items,
       locked: state.disabled,
-      positions: component.slots.map((slot) => verdictExpected(feedback?.slots[slot], t)),
+      positions: items.map((item) => verdictExpected(feedback?.slots[item], t)),
       group: verdictExpected(group, t),
       // The correct order, unless the student's already is.
-      solution:
-        solution === null || group === 'correct' ? null : component.slots.map((slot) => solution[slot] ?? ''),
+      solution: solution === null || group === 'correct' ? null : positions(solution),
     };
   }
   if (component.kind === 'gap') {

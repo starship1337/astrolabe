@@ -5,67 +5,83 @@
   "pages": ["kfsmxysojuu42fz3d"],
   "slots": {
     "kaz7oadi54xmzxw2i": {
-      "kind": "choice",
+      "kind": "number",
       "group": "kvrqbcyhvq7lguzxj",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "kz7j7adiq546wkasr"
+        "values": [2],
+        "tolerance": 0,
+        "lang": "en"
       }
     },
     "ka6vwwafc4n4t7ghy": {
-      "kind": "choice",
+      "kind": "number",
       "group": "kvrqbcyhvq7lguzxj",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "kaz7oadi54xmzxw2i"
+        "values": [3],
+        "tolerance": 0,
+        "lang": "en"
       }
     },
     "kkxyq67hsdxrt2pzu": {
-      "kind": "choice",
+      "kind": "number",
       "group": "kvrqbcyhvq7lguzxj",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "ka6vwwafc4n4t7ghy"
+        "values": [4],
+        "tolerance": 0,
+        "lang": "en"
       }
     },
     "kprpf4p7v3x7jzha4": {
-      "kind": "choice",
+      "kind": "number",
       "group": "kvrqbcyhvq7lguzxj",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "kkxyq67hsdxrt2pzu"
+        "values": [7],
+        "tolerance": 0,
+        "lang": "en"
       }
     },
     "kh74chg4rqeyturdj": {
-      "kind": "choice",
+      "kind": "number",
       "group": "kvrqbcyhvq7lguzxj",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "kazxlqs7su4ba4lhe"
+        "values": [6],
+        "tolerance": 0,
+        "lang": "en"
       }
     },
     "kgalmftxi4qzrrkpj": {
-      "kind": "choice",
+      "kind": "number",
       "group": "kvrqbcyhvq7lguzxj",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "kh74chg4rqeyturdj"
+        "values": [8],
+        "tolerance": 0,
+        "lang": "en"
       }
     },
     "kazxlqs7su4ba4lhe": {
-      "kind": "choice",
+      "kind": "number",
       "group": "kvrqbcyhvq7lguzxj",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "kprpf4p7v3x7jzha4"
+        "values": [5],
+        "tolerance": 0,
+        "lang": "en"
       }
     },
     "kz7j7adiq546wkasr": {
-      "kind": "choice",
+      "kind": "number",
       "group": "kvrqbcyhvq7lguzxj",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "kgalmftxi4qzrrkpj"
+        "values": [1],
+        "tolerance": 0,
+        "lang": "en"
       }
     }
   },

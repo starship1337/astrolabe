@@ -54,15 +54,16 @@ function viewOrder<T>(items: readonly T[], ctx: CompileContext): T[] {
 }
 
 /**
- * One choice slot per position, in reading order. Slot ids must be opaque ids of the element, so position k takes the
- * id of the item the view shows at k (the view order is public); its key is the item that belongs there.
+ * One number slot per item, in reading order (the view order): the answer is the 1-based position the student put
+ * the item at, the key its place in the source. A slot means "where is this item" whatever the permutation, so
+ * answers and grading cases mean the same for every secret and salt.
  */
 function slots(el: ElementNode, ctx: CompileContext): readonly SlotSpec[] {
   const items = kit.children(el, 'astl-item');
-  return viewOrder(items, ctx).map((shown, k) => ({
-    id: ctx.opaque(itemId(shown)),
-    kind: 'choice',
-    key: { correct: ctx.opaque(itemId(items[k] as ElementNode)) },
+  return viewOrder(items, ctx).map((item) => ({
+    id: ctx.opaque(itemId(item)),
+    kind: 'number',
+    key: { values: [items.indexOf(item) + 1], tolerance: 0, lang: ctx.lang },
   }));
 }
 

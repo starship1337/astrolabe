@@ -50,12 +50,19 @@ interface Press {
   dragging: boolean;
 }
 
-/** True when `order` holds every id of `ids` exactly once. */
-function isArrangement(order: readonly string[], ids: readonly string[]): boolean {
-  const known = new Set(ids);
-  return (
-    order.length === ids.length && new Set(order).size === ids.length && order.every((id) => known.has(id))
-  );
+/**
+ * The arrangement (item ids by position) that 1-based `positions` per item describe, or null unless every item has
+ * its own position from 1 to n (written the way the element writes them).
+ */
+function arrangementOf(positions: ReadonlyMap<string, string>, items: readonly string[]): string[] | null {
+  const order: string[] = [];
+  for (const item of items) {
+    const value = positions.get(item) ?? '';
+    const k = /^[1-9]\d*$/.test(value) ? Number(value) - 1 : -1;
+    if (k < 0 || k >= items.length || order[k] !== undefined) return null;
+    order[k] = item;
+  }
+  return order;
 }
 
 /**
@@ -63,8 +70,8 @@ function isArrangement(order: readonly string[], ids: readonly string[]): boolea
  * stop for the whole list. Space or Enter picks an item up, the arrow keys (in reading direction) move it, Space or
  * Enter puts it down, Escape cancels; a click or tap picks an item up and a second one on another item moves it there
  * (no dragging needed); a pointer can also drag it. The light-DOM `<astl-item>` children keep the view order and are
- * slotted manually into the positions. Slots: one per position, named after the item the view shows there; the answer
- * is the id of the item placed there. Unanswered until the student first puts an item down.
+ * slotted manually into the positions. Slots: one per item id; the answer is the 1-based position the item is at.
+ * Unanswered until the student first puts an item down.
  */
 export class OrderElement extends AstlElement {
   static override manifest: ComponentManifest = orderManifest;
@@ -102,13 +109,22 @@ export class OrderElement extends AstlElement {
         padding: 0;
         font-weight: 600;
       }
-      /* Read by young students: UI size, never smaller. */
-      .hint {
-        display: block;
+      /*
+       * Read by young students: UI size, never smaller. The task hint and the "choose its new place" hint share one
+       * cell, so picking an item up never moves the list (under a finger or a pointer).
+       */
+      .hints {
+        display: grid;
         margin-block-start: var(--astl-space-1);
         color: var(--astl-ink-muted);
         font-size: var(--astl-size-ui);
         font-weight: 400;
+      }
+      .hints > * {
+        grid-area: 1 / 1;
+      }
+      .hints > [data-off] {
+        visibility: hidden;
       }
       .items {
         display: flex;
@@ -318,7 +334,7 @@ export class OrderElement extends AstlElement {
     );
   }
 
-  /** One slot per position, in reading order: position k is named after the item the view shows at k. */
+  /** One slot per item, in reading order (the view order): the item ids. */
   get slotIds(): readonly string[] {
     return this.id === '' ? [] : this.items.map((item) => item.id);
   }
@@ -331,12 +347,12 @@ export class OrderElement extends AstlElement {
   getAnswers(): Answers {
     const placed = this.placed;
     if (placed === null) return {};
-    return Object.fromEntries(this.slotIds.map((slot, k) => [slot, placed[k] ?? '']));
+    return Object.fromEntries(placed.map((item, k) => [item, String(k + 1)]));
   }
 
   /**
    * Accepts a complete arrangement only (given positions merged over the shown ones), so what is checked is always
-   * what the student sees; every position set to `''` makes the list unanswered again.
+   * what the student sees; every item set to `''` makes the list unanswered again.
    */
   setAnswers(answers: Answers): void {
     const slots = this.slotIds;
@@ -347,9 +363,10 @@ export class OrderElement extends AstlElement {
       this.placed = null;
       return;
     }
-    const base = this.placed ?? slots;
-    const next = slots.map((slot, k) => (Object.hasOwn(answers, slot) ? answers[slot] : base[k]) ?? '');
-    if (isArrangement(next, slots)) this.placed = next;
+    const positions = new Map((this.placed ?? slots).map((item, k) => [item, String(k + 1)]));
+    for (const slot of given) positions.set(slot, answers[slot] ?? '');
+    const next = arrangementOf(positions, slots);
+    if (next !== null) this.placed = next;
   }
 
   units(): Units {
@@ -374,8 +391,9 @@ export class OrderElement extends AstlElement {
     return html`<fieldset part="order" class=${classes}>
       <legend part="prompt">
         <slot class="prompt-slot"></slot>
-        <span class="hint" lang=${ui.lang} dir=${ui.dir}
-          ><bdi>${this.lift === null ? this.t('ui.hint', { count: shown.length }) : this.t('ui.moving')}</bdi></span
+        <span class="hints" lang=${ui.lang} dir=${ui.dir}
+          ><bdi class="hint" ?data-off=${this.lift !== null}>${this.t('ui.hint', { count: shown.length })}</bdi
+          ><bdi class="moving" ?data-off=${this.lift === null}>${this.t('ui.moving')}</bdi></span
         >
       </legend>
       <ol
@@ -467,10 +485,9 @@ export class OrderElement extends AstlElement {
     >`;
   }
 
-  /** The verdict of position k, while the item it was given for is still there. */
+  /** The verdict of the item shown at position k, while it is still where it was graded (not being moved away). */
   #verdictAt(k: number, id: string): SlotVerdict | null {
-    const slot = this.slotIds[k];
-    const verdict = slot === undefined ? null : this.slotVerdict(slot);
+    const verdict = this.slotVerdict(id);
     return verdict !== null && (this.placed ?? this.slotIds)[k] === id ? verdict : null;
   }
 
@@ -479,9 +496,7 @@ export class OrderElement extends AstlElement {
     const solution = this.solution;
     if (solution === null || this.groupVerdict === 'correct') return null;
     const slots = this.slotIds;
-    const known = new Set(slots);
-    const order = slots.map((slot) => solution[slot] ?? '').filter((id) => known.has(id));
-    return order.length === 0 ? null : order;
+    return arrangementOf(new Map(slots.map((slot) => [slot, solution[slot] ?? ''])), slots);
   }
 
   protected override updated(): void {

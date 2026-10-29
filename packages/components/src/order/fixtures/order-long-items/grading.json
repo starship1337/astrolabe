@@ -14,10 +14,10 @@
   {
     "name": "all correct",
     "answers": {
-      "water/condensation": "@water/evaporation",
-      "water/precipitation": "@water/condensation",
-      "water/evaporation": "@water/precipitation",
-      "water/collection": "@water/collection"
+      "water/evaporation": "1",
+      "water/condensation": "2",
+      "water/precipitation": "3",
+      "water/collection": "4"
     },
     "expect": {
       "score": 1,
@@ -31,10 +31,10 @@
   {
     "name": "all wrong: the last stage first",
     "answers": {
-      "water/condensation": "@water/collection",
-      "water/precipitation": "@water/evaporation",
-      "water/evaporation": "@water/condensation",
-      "water/collection": "@water/precipitation"
+      "water/collection": "1",
+      "water/evaporation": "2",
+      "water/condensation": "3",
+      "water/precipitation": "4"
     },
     "expect": {
       "score": 0,
@@ -46,12 +46,12 @@
     }
   },
   {
-    "name": "the order as shown: one stage in its place",
+    "name": "partial: the first three stages turned round, the last in place",
     "answers": {
-      "water/condensation": "@water/condensation",
-      "water/precipitation": "@water/precipitation",
-      "water/evaporation": "@water/evaporation",
-      "water/collection": "@water/collection"
+      "water/condensation": "1",
+      "water/precipitation": "2",
+      "water/evaporation": "3",
+      "water/collection": "4"
     },
     "expect": {
       "score": 0.25,
@@ -65,10 +65,10 @@
   {
     "name": "malformed answers count as unanswered",
     "answers": {
-      "water/condensation": 1,
-      "water/precipitation": null,
-      "water/evaporation": "@water/precipitation",
-      "water/collection": "@water/collection"
+      "water/evaporation": 1,
+      "water/condensation": null,
+      "water/precipitation": "3",
+      "water/collection": "4"
     },
     "expect": {
       "score": 0.5,

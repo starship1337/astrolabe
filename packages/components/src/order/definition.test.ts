@@ -94,15 +94,14 @@ describe('order validation', () => {
 describe('order slots and view', () => {
   const steps = ['Mix', 'Knead', 'Rise', 'Shape', 'Bake'];
 
-  it('grades one choice slot per position, named after the item shown there, keyed by the source item', async () => {
+  it('grades one number slot per item, in view order, keyed by its place in the source', async () => {
     const result = await compile(
       ' points="2"',
       `<astl-prompt>Bake <em>bread</em></astl-prompt>${items(steps)}`,
     );
-    const ids = idsByText(result.shown);
     expect(Object.keys(result.key.slots)).toEqual(result.shown.map((s) => s.id));
-    expect(Object.values(result.key.slots).map((s) => [s.kind, s.key.correct])).toEqual(
-      steps.map((text) => ['choice', ids.get(text)]),
+    expect(Object.values(result.key.slots).map((s) => [s.kind, s.key])).toEqual(
+      result.shown.map((s) => ['number', { values: [steps.indexOf(s.text) + 1], tolerance: 0, lang: 'en' }]),
     );
     expect(result.key.groups[0]).toMatchObject({ rule: 'all-correct', points: 2 });
     expect(result.view).toMatch(
@@ -126,11 +125,10 @@ describe('order slots and view', () => {
         const shown = result.shown.map((s) => s.text);
         expect([...shown].sort()).toEqual([...texts].sort());
         expect(shown).not.toEqual(texts);
-        // Slots follow the view: position k is named after the item shown at k and wants the k-th source item.
-        const ids = idsByText(result.shown);
+        // Slots follow the view order; each item wants its own place in the source.
         expect(Object.keys(result.key.slots)).toEqual(result.shown.map((s) => s.id));
-        expect(Object.values(result.key.slots).map((s) => s.key.correct)).toEqual(
-          texts.map((t) => ids.get(t)),
+        expect(Object.values(result.key.slots).map((s) => s.key.values)).toEqual(
+          shown.map((t) => [texts.indexOf(t) + 1]),
         );
         const again = await compile('', items(texts), salt);
         expect(again.view).toBe(result.view);
@@ -153,6 +151,19 @@ describe('order slots and view', () => {
     expect(orders.size).toBeGreaterThan(2);
   });
 
+  it('keeps what a slot means across salts: the place of one item, whatever the permutation', async () => {
+    const meaning = async (salt: string) => {
+      const result = await compile('', items(steps), salt);
+      const texts = new Map(result.shown.map((s) => [s.id, s.text]));
+      return Object.fromEntries(
+        Object.entries(result.key.slots).map(([slot, s]) => [texts.get(slot), s.key.values]),
+      );
+    };
+    const first = await meaning('a');
+    for (const salt of ['b', 'c', 'page/7']) expect(await meaning(salt)).toEqual(first);
+    expect(first).toEqual(Object.fromEntries(steps.map((text, k) => [text, [k + 1]])));
+  });
+
   it('scores the items in their place: all or nothing, or a share per position', async () => {
     const all = await compile('', items(steps));
     const per = await compile(' scoring="per-position"', items(steps));
@@ -165,7 +176,7 @@ describe('order slots and view', () => {
         ] as const) {
           const ids = idsByText(result.shown);
           const answers: Answers = Object.fromEntries(
-            Object.keys(result.key.slots).map((slot, k) => [slot, ids.get(placed[k] ?? '') ?? '']),
+            placed.map((text, k) => [ids.get(text) ?? '', String(k + 1)]),
           );
           const graded = engine.grade(result.key, answers);
           expect(graded.score).toBeCloseTo(expected, 9);
@@ -192,10 +203,12 @@ describe('order slots and view', () => {
       expect(other.key.groups).toEqual(plain.key.groups);
       expect(other.shown).toEqual(plain.shown);
     }
-    const ids = plain.shown.map((s) => s.id);
     await fc.assert(
       fc.property(
-        fc.array(fc.constantFrom(...ids, '', 'kunknownitem0000'), { minLength: 5, maxLength: 5 }),
+        fc.array(fc.constantFrom('1', '2', '3', '4', '5', '', '0', '9', '2.0', 'x'), {
+          minLength: 5,
+          maxLength: 5,
+        }),
         (values) => {
           const answers: Answers = Object.fromEntries(
             Object.keys(plain.key.slots).map((slot, k) => [slot, values[k] ?? '']),

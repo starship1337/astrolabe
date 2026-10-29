@@ -5,43 +5,53 @@
   "pages": ["kfsmxysojuu42fz3d"],
   "slots": {
     "kplbcewuz4itsgowd": {
-      "kind": "choice",
+      "kind": "number",
       "group": "k7sy53vo3gnonekeu",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "kamc35hlycccrc3en"
+        "values": [3],
+        "tolerance": 0,
+        "lang": "en"
       }
     },
     "kamc35hlycccrc3en": {
-      "kind": "choice",
+      "kind": "number",
       "group": "k7sy53vo3gnonekeu",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "k3h7ei4jvqbnrh2mu"
+        "values": [1],
+        "tolerance": 0,
+        "lang": "en"
       }
     },
     "k3h7ei4jvqbnrh2mu": {
-      "kind": "choice",
+      "kind": "number",
       "group": "k7sy53vo3gnonekeu",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "kplbcewuz4itsgowd"
+        "values": [2],
+        "tolerance": 0,
+        "lang": "en"
       }
     },
     "k4gyladq6rfvrnpfk": {
-      "kind": "choice",
+      "kind": "number",
       "group": "k7sy53vo3gnonekeu",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "k4gyladq6rfvrnpfk"
+        "values": [4],
+        "tolerance": 0,
+        "lang": "en"
       }
     },
     "koqeqczzzptfpxbec": {
-      "kind": "choice",
+      "kind": "number",
       "group": "k7sy53vo3gnonekeu",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "koqeqczzzptfpxbec"
+        "values": [5],
+        "tolerance": 0,
+        "lang": "en"
       }
     }
   },

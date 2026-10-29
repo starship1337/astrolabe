@@ -5,43 +5,53 @@
   "pages": ["kfsmxysojuu42fz3d"],
   "slots": {
     "kob43arcagniilaad": {
-      "kind": "choice",
+      "kind": "number",
       "group": "kc4sls6upebwgjxva",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "kuhb32l7pc443tw2w"
+        "values": [5],
+        "tolerance": 0,
+        "lang": "en"
       }
     },
     "kuhb32l7pc443tw2w": {
-      "kind": "choice",
+      "kind": "number",
       "group": "kc4sls6upebwgjxva",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "khijppgatvgsgenhr"
+        "values": [1],
+        "tolerance": 0,
+        "lang": "en"
       }
     },
     "kebazfbnsnpojh7dt": {
-      "kind": "choice",
+      "kind": "number",
       "group": "kc4sls6upebwgjxva",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "kebazfbnsnpojh7dt"
+        "values": [3],
+        "tolerance": 0,
+        "lang": "en"
       }
     },
     "kwlra3voploju2osf": {
-      "kind": "choice",
+      "kind": "number",
       "group": "kc4sls6upebwgjxva",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "kwlra3voploju2osf"
+        "values": [4],
+        "tolerance": 0,
+        "lang": "en"
       }
     },
     "khijppgatvgsgenhr": {
-      "kind": "choice",
+      "kind": "number",
       "group": "kc4sls6upebwgjxva",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "kob43arcagniilaad"
+        "values": [2],
+        "tolerance": 0,
+        "lang": "en"
       }
     }
   },

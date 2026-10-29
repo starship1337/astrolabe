@@ -100,9 +100,12 @@ const texts = (order: OrderElement) =>
   );
 const focused = (order: OrderElement) =>
   Number((root(order).activeElement as HTMLElement | null)?.dataset.position ?? -1);
-/** Answers for an arrangement given as item texts. */
+const idOf = (name: string) => ITEMS.find(([, t]) => t === name)?.[0] ?? '';
+/** Answers for an arrangement given as item texts: each item's 1-based position. */
 const answersOf = (...names: string[]) =>
-  Object.fromEntries(IDS.map((slot, k) => [slot, ITEMS.find(([, t]) => t === names[k])?.[0] ?? '']));
+  Object.fromEntries(names.map((name, k) => [idOf(name), String(k + 1)]));
+/** The correct order of the dataset: the view order. */
+const SOLUTION = Object.fromEntries(IDS.map((id, k) => [id, String(k + 1)]));
 
 async function keys(order: OrderElement, ...sequence: string[]) {
   for (const key of sequence) await userEvent.keyboard(key);
@@ -147,11 +150,18 @@ describe('astl-order, vertical list', () => {
     expect(focused(order)).toBe(0);
     await keys(order, '{ArrowDown}');
     expect([focused(order), announced]).toEqual([1, []]);
+    const list = root(order).querySelector('.items') as HTMLElement;
+    const top = list.getBoundingClientRect().top;
     await keys(order, ' ');
     expect(rows(order)[1]?.hasAttribute('data-lifted')).toBe(true);
-    expect(root(order).querySelector('.hint')?.textContent?.trim()).toBe(
-      'Now choose where it goes: select another item, or move it with the arrow keys.',
-    );
+    // The hint changes in place: the list does not move.
+    const [hint, moving] = [root(order).querySelector('.hint'), root(order).querySelector('.moving')];
+    expect([hint, moving].map((el) => getComputedStyle(el as Element).visibility)).toEqual([
+      'hidden',
+      'visible',
+    ]);
+    expect(moving?.textContent).toBe('Now choose its new place.');
+    expect(list.getBoundingClientRect().top).toBe(top);
     await keys(order, '{ArrowDown}', '{ArrowDown}');
     expect(texts(order)).toEqual(['Bread', 'Jam', 'Plate', 'Butter', 'Knife']);
     expect(focused(order)).toBe(3);
@@ -170,8 +180,7 @@ describe('astl-order, vertical list', () => {
     expect(order.units()).toEqual({ answered: 1, total: 1 });
     // The next move reports only the positions that changed.
     await keys(order, ' ', '{ArrowUp}', ' ');
-    const moved = answersOf('Bread', 'Jam', 'Butter', 'Plate', 'Knife');
-    expect(changes.at(-1)).toEqual({ answers: { [IDS[2]]: moved[IDS[2]], [IDS[3]]: moved[IDS[3]] } });
+    expect(changes.at(-1)).toEqual({ answers: { [idOf('Butter')]: '3', [idOf('Plate')]: '4' } });
   });
 
   it('moves to the ends with Home and End, and stops at the ends', async () => {
@@ -267,20 +276,24 @@ describe('astl-order, vertical list', () => {
     await order.updateComplete;
     expect(texts(order)).toEqual(['Knife', 'Plate', 'Jam', 'Butter', 'Bread']);
     // A swap given as two positions merges with the rest.
-    order.setAnswers({ [IDS[0]]: IDS[3], [IDS[1]]: IDS[4] });
+    order.setAnswers({ [idOf('Knife')]: '2', [idOf('Plate')]: '1' });
     await order.updateComplete;
     expect(texts(order)).toEqual(['Plate', 'Knife', 'Jam', 'Butter', 'Bread']);
     const kept = order.getAnswers();
+    // A taken position, positions out of range or not written as the element writes them, a partial clear, and
+    // every item at the same position.
     for (const answers of [
-      { [IDS[0]]: IDS[1] },
-      { [IDS[0]]: 'kunknownitem0000' },
-      { [IDS[0]]: '' },
-      Object.fromEntries(IDS.map((slot) => [slot, IDS[0]])),
+      { [idOf('Bread')]: '2' },
+      { [idOf('Bread')]: '0' },
+      { [idOf('Bread')]: '6' },
+      { [idOf('Bread')]: '5.0' },
+      { [idOf('Bread')]: '' },
+      Object.fromEntries(IDS.map((slot) => [slot, '1'])),
     ]) {
       order.setAnswers(answers);
       expect(order.getAnswers()).toEqual(kept);
     }
-    order.setAnswers({ unknownslot: IDS[0] });
+    order.setAnswers({ unknownslot: '1' });
     expect(order.getAnswers()).toEqual(kept);
     order.setAnswers(Object.fromEntries(IDS.map((slot) => [slot, ''])));
     await order.updateComplete;
@@ -292,16 +305,16 @@ describe('astl-order, vertical list', () => {
     expect(changes).toEqual([]);
   });
 
-  it('shows per-position verdicts (icon, word, border) and clears those of moved positions on the next move', async () => {
+  it('shows per-position verdicts (icon, word, border) and clears those of moved items on the next move', async () => {
     const { order, changes } = await mount(view());
     order.setAnswers(answersOf('Bread', 'Jam', 'Butter', 'Plate', 'Knife'));
     order.feedback = {
       slots: {
-        [IDS[0]]: 'correct',
-        [IDS[1]]: 'incorrect',
-        [IDS[2]]: 'incorrect',
-        [IDS[3]]: 'correct',
-        [IDS[4]]: 'correct',
+        [idOf('Bread')]: 'correct',
+        [idOf('Jam')]: 'incorrect',
+        [idOf('Butter')]: 'incorrect',
+        [idOf('Plate')]: 'correct',
+        [idOf('Knife')]: 'correct',
       },
       group: 'partial',
     };
@@ -337,9 +350,9 @@ describe('astl-order, vertical list', () => {
     ]);
     await userEvent.keyboard(' ');
     await order.updateComplete;
-    expect(changes.at(-1)).toEqual({ answers: { [IDS[1]]: IDS[1], [IDS[2]]: IDS[2] } });
+    expect(changes.at(-1)).toEqual({ answers: { [idOf('Butter')]: '2', [idOf('Jam')]: '3' } });
     expect(order.feedback).toEqual({
-      slots: { [IDS[0]]: 'correct', [IDS[3]]: 'correct', [IDS[4]]: 'correct' },
+      slots: { [idOf('Bread')]: 'correct', [idOf('Plate')]: 'correct', [idOf('Knife')]: 'correct' },
       group: null,
     });
     expect(root(order).querySelector('.group-verdict')).toBeNull();
@@ -349,7 +362,7 @@ describe('astl-order, vertical list', () => {
     const { order } = await mount(view());
     order.setAnswers(answersOf('Jam', 'Bread', 'Butter', 'Plate', 'Knife'));
     order.feedback = { slots: {}, group: 'incorrect' };
-    order.solution = Object.fromEntries(IDS.map((slot) => [slot, slot]));
+    order.solution = SOLUTION;
     order.disabled = true;
     await order.updateComplete;
     const solution = root(order).querySelector('[part~="solution"]') as HTMLElement;
@@ -378,7 +391,7 @@ describe('astl-order, vertical list', () => {
         [IDS[1], '<span lang="de">zwei</span><br>(two)'],
       ]),
     );
-    order.solution = { [IDS[0]]: IDS[1], [IDS[1]]: IDS[0] };
+    order.solution = { [IDS[0]]: '2', [IDS[1]]: '1' };
     await order.updateComplete;
     const copies = [...root(order).querySelectorAll('[part~="solution"] li .text')];
     expect(copies.map((c) => c.innerHTML.replace(/<!--[^>]*-->/g, ''))).toEqual([
@@ -430,9 +443,8 @@ describe('astl-order, horizontal row', () => {
       'Odłożono „ذهب” na pozycji 1 z 3.',
     ]);
     // UI strings carry the UI language inside Arabic content.
-    for (const el of [root(order).querySelector('.hint'), root(order).getElementById('instructions')]) {
-      expect(el?.getAttribute('lang')).toBe('pl');
-    }
+    const ui = ['.hint', '.moving', '#instructions', '#position-0'].map((s) => root(order).querySelector(s));
+    expect(ui.map((el) => el?.closest('[lang]')?.getAttribute('lang'))).toEqual(['pl', 'pl', 'pl', 'pl']);
   });
 
   it('does not move with Up and Down in a row (they are the list keys)', async () => {
@@ -481,7 +493,7 @@ describe('astl-order, looks and motion', () => {
       ]),
       { width: 320 },
     );
-    order.setAnswers({ [IDS[0]]: IDS[0], [IDS[1]]: IDS[1] });
+    order.setAnswers({ [IDS[0]]: '1', [IDS[1]]: '2' });
     order.feedback = { slots: { [IDS[0]]: 'incorrect', [IDS[1]]: 'incorrect' }, group: 'incorrect' };
     await order.updateComplete;
     const row = rows(order)[0] as HTMLElement;
@@ -496,7 +508,7 @@ describe('astl-order, looks and motion', () => {
     const { order } = await mount(view());
     order.setAnswers(answersOf('Jam', 'Bread', 'Butter', 'Plate', 'Knife'));
     order.feedback = { slots: { [IDS[0]]: 'incorrect', [IDS[1]]: 'incorrect' }, group: 'partial' };
-    order.solution = Object.fromEntries(IDS.map((slot) => [slot, slot]));
+    order.solution = SOLUTION;
     await userEvent.click(buttons(order)[3] as HTMLButtonElement);
     await order.updateComplete;
     const results = await axe.run(document.body, { resultTypes: ['violations'] });
@@ -546,8 +558,9 @@ describe('astl-order in the player', () => {
     const result = await second.player.check();
     await settlePlayer(second);
     expect(result?.result).toEqual(graded);
+    // Each position shows the verdict of the item placed there.
     expect(rows(restored).map((r) => r.dataset.verdict ?? null)).toEqual(
-      basic.components[0]?.slots.map((slot) => graded.slots[slot] ?? null),
+      order.map((item) => graded.slots[item] ?? null),
     );
     localStorage.removeItem(key);
   });

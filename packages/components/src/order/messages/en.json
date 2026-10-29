@@ -3,7 +3,7 @@
   "ORDER_ITEM_DUPLICATE": "Ordering task {id}: two items read “{text}”, so students cannot tell which one goes where. Reword one of them or join them into one item.",
   "ORDER_ITEM_LINK": "Ordering task {id}: item {item} contains a link. Students tap items to move them, so the link would open instead. Remove the link.",
   "ui.hint": "Put the {count, plural, one {# item} other {# items}} in the right order.",
-  "ui.moving": "Now choose where it goes: select another item, or move it with the arrow keys.",
+  "ui.moving": "Now choose its new place.",
   "ui.instructions": "Space or Enter picks the item up. Then the arrow keys move it, Space or Enter puts it down and Escape cancels.",
   "ui.position": "Position {position} of {count}",
   "ui.pickedUp": "Picked up “{item}”, position {position} of {count}.",

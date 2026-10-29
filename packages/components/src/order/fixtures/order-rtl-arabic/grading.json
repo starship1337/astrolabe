@@ -15,15 +15,15 @@
   {
     "name": "all correct",
     "answers": {
-      "tea/boil": "@tea/boil",
-      "tea/wait": "@tea/leaves",
-      "tea/leaves": "@tea/pour",
-      "tea/pour": "@tea/wait",
-      "sentence/w2": "@sentence/w1",
-      "sentence/w4": "@sentence/w2",
-      "sentence/w5": "@sentence/w3",
-      "sentence/w3": "@sentence/w4",
-      "sentence/w1": "@sentence/w5"
+      "tea/boil": "1",
+      "tea/leaves": "2",
+      "tea/pour": "3",
+      "tea/wait": "4",
+      "sentence/w1": "1",
+      "sentence/w2": "2",
+      "sentence/w3": "3",
+      "sentence/w4": "4",
+      "sentence/w5": "5"
     },
     "expect": {
       "score": 2,
@@ -38,15 +38,15 @@
   {
     "name": "all wrong",
     "answers": {
-      "tea/boil": "@tea/leaves",
-      "tea/wait": "@tea/pour",
-      "tea/leaves": "@tea/wait",
-      "tea/pour": "@tea/boil",
-      "sentence/w2": "@sentence/w2",
-      "sentence/w4": "@sentence/w3",
-      "sentence/w5": "@sentence/w4",
-      "sentence/w3": "@sentence/w5",
-      "sentence/w1": "@sentence/w1"
+      "tea/leaves": "1",
+      "tea/pour": "2",
+      "tea/wait": "3",
+      "tea/boil": "4",
+      "sentence/w2": "1",
+      "sentence/w3": "2",
+      "sentence/w4": "3",
+      "sentence/w5": "4",
+      "sentence/w1": "5"
     },
     "expect": {
       "score": 0,
@@ -59,17 +59,17 @@
     }
   },
   {
-    "name": "partial: the steps as shown, the sentence right",
+    "name": "partial: one step in place, the sentence right",
     "answers": {
-      "tea/boil": "@tea/boil",
-      "tea/wait": "@tea/wait",
-      "tea/leaves": "@tea/leaves",
-      "tea/pour": "@tea/pour",
-      "sentence/w2": "@sentence/w1",
-      "sentence/w4": "@sentence/w2",
-      "sentence/w5": "@sentence/w3",
-      "sentence/w3": "@sentence/w4",
-      "sentence/w1": "@sentence/w5"
+      "tea/boil": "1",
+      "tea/wait": "2",
+      "tea/leaves": "3",
+      "tea/pour": "4",
+      "sentence/w1": "1",
+      "sentence/w2": "2",
+      "sentence/w3": "3",
+      "sentence/w4": "4",
+      "sentence/w5": "5"
     },
     "expect": {
       "score": 1.25,
@@ -85,7 +85,7 @@
     "name": "malformed answers count as unanswered",
     "answers": {
       "tea/boil": 5,
-      "sentence/w4": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      "sentence/w2": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
     },
     "expect": {
       "score": 0,

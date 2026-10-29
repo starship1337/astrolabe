@@ -2,8 +2,8 @@ import type { ComponentManifest } from '@astrolabe/core';
 
 /**
  * Items to put in order: steps of a process, words of a sentence, dates. The source lists the items in the correct
- * order; the view shows them permuted, never in the source order. One `choice` slot per position: the answer is the
- * opaque id of the item the student put there.
+ * order; the view shows them permuted, never in the source order. One `number` slot per item: the answer is the
+ * 1-based position the student put the item at; an item scores when it is in its source position.
  */
 export const orderManifest: ComponentManifest = {
   tag: 'astl-order',
@@ -30,7 +30,7 @@ export const orderManifest: ComponentManifest = {
   scoring: { default: 'all', modes: { all: 'all-correct', 'per-position': 'proportional' } },
   /** `vertical`: a list (steps, dates). `horizontal`: a row that wraps, in reading order (words of a sentence). */
   variants: { default: 'vertical', values: ['vertical', 'horizontal'] },
-  slotKinds: ['choice'],
+  slotKinds: ['number'],
   issues: ['ORDER_ITEM_EMPTY', 'ORDER_ITEM_DUPLICATE', 'ORDER_ITEM_LINK'],
   messages: 'astl.order',
   a11y: {

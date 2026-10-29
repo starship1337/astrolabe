@@ -14,11 +14,11 @@
   {
     "name": "all correct",
     "answers": {
-      "historia/grunwald": "@historia/chrzest",
-      "historia/chrzest": "@historia/grunwald",
-      "historia/konstytucja": "@historia/unia",
-      "historia/niepodleglosc": "@historia/konstytucja",
-      "historia/unia": "@historia/niepodleglosc"
+      "historia/chrzest": "1",
+      "historia/grunwald": "2",
+      "historia/unia": "3",
+      "historia/konstytucja": "4",
+      "historia/niepodleglosc": "5"
     },
     "expect": {
       "score": 1,
@@ -30,13 +30,13 @@
     }
   },
   {
-    "name": "all wrong: the order as shown",
+    "name": "all wrong",
     "answers": {
-      "historia/grunwald": "@historia/grunwald",
-      "historia/chrzest": "@historia/chrzest",
-      "historia/konstytucja": "@historia/konstytucja",
-      "historia/niepodleglosc": "@historia/niepodleglosc",
-      "historia/unia": "@historia/unia"
+      "historia/grunwald": "1",
+      "historia/chrzest": "2",
+      "historia/konstytucja": "3",
+      "historia/niepodleglosc": "4",
+      "historia/unia": "5"
     },
     "expect": {
       "score": 0,
@@ -50,11 +50,11 @@
   {
     "name": "partial: the first two swapped",
     "answers": {
-      "historia/grunwald": "@historia/grunwald",
-      "historia/chrzest": "@historia/chrzest",
-      "historia/konstytucja": "@historia/unia",
-      "historia/niepodleglosc": "@historia/konstytucja",
-      "historia/unia": "@historia/niepodleglosc"
+      "historia/grunwald": "1",
+      "historia/chrzest": "2",
+      "historia/unia": "3",
+      "historia/konstytucja": "4",
+      "historia/niepodleglosc": "5"
     },
     "expect": {
       "score": 0.6,
@@ -68,8 +68,8 @@
   {
     "name": "malformed answers count as unanswered",
     "answers": {
-      "historia/grunwald": 1,
-      "historia/chrzest": "@historia/grunwald"
+      "historia/chrzest": 1,
+      "historia/grunwald": "2"
     },
     "expect": {
       "score": 0.2,

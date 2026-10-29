@@ -14,8 +14,8 @@
   {
     "name": "all correct",
     "answers": {
-      "day/sunset": "@day/sunrise",
-      "day/sunrise": "@day/sunset"
+      "day/sunrise": "1",
+      "day/sunset": "2"
     },
     "expect": {
       "score": 1,
@@ -27,10 +27,10 @@
     }
   },
   {
-    "name": "all wrong: the order as shown",
+    "name": "all wrong: swapped",
     "answers": {
-      "day/sunset": "@day/sunset",
-      "day/sunrise": "@day/sunrise"
+      "day/sunset": "1",
+      "day/sunrise": "2"
     },
     "expect": {
       "score": 0,
@@ -42,10 +42,10 @@
     }
   },
   {
-    "name": "the same item twice (not a student order)",
+    "name": "both at position 1 (not a student order)",
     "answers": {
-      "day/sunset": "@day/sunrise",
-      "day/sunrise": "@day/sunrise"
+      "day/sunrise": "1",
+      "day/sunset": "1"
     },
     "expect": {
       "score": 0,
@@ -59,10 +59,10 @@
   {
     "name": "malformed answers count as unanswered",
     "answers": {
-      "day/sunset": {
+      "day/sunrise": {
         "id": "sunrise"
       },
-      "day/sunrise": "@day/sunset"
+      "day/sunset": "2"
     },
     "expect": {
       "score": 0,

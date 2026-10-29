@@ -14,11 +14,11 @@
   {
     "name": "all correct",
     "answers": {
-      "numbers/fuenf": "@numbers/eins",
-      "numbers/eins": "@numbers/zwei",
-      "numbers/drei": "@numbers/drei",
-      "numbers/vier": "@numbers/vier",
-      "numbers/zwei": "@numbers/fuenf"
+      "numbers/eins": "1",
+      "numbers/zwei": "2",
+      "numbers/drei": "3",
+      "numbers/vier": "4",
+      "numbers/fuenf": "5"
     },
     "expect": {
       "score": 1,
@@ -32,11 +32,11 @@
   {
     "name": "all wrong: every number one place too early",
     "answers": {
-      "numbers/fuenf": "@numbers/zwei",
-      "numbers/eins": "@numbers/drei",
-      "numbers/drei": "@numbers/vier",
-      "numbers/vier": "@numbers/fuenf",
-      "numbers/zwei": "@numbers/eins"
+      "numbers/zwei": "1",
+      "numbers/drei": "2",
+      "numbers/vier": "3",
+      "numbers/fuenf": "4",
+      "numbers/eins": "5"
     },
     "expect": {
       "score": 0,
@@ -48,13 +48,13 @@
     }
   },
   {
-    "name": "the order as shown: two in place do not count",
+    "name": "drei and vier in place do not count: all or nothing",
     "answers": {
-      "numbers/fuenf": "@numbers/fuenf",
-      "numbers/eins": "@numbers/eins",
-      "numbers/drei": "@numbers/drei",
-      "numbers/vier": "@numbers/vier",
-      "numbers/zwei": "@numbers/zwei"
+      "numbers/fuenf": "1",
+      "numbers/eins": "2",
+      "numbers/drei": "3",
+      "numbers/vier": "4",
+      "numbers/zwei": "5"
     },
     "expect": {
       "score": 0,
@@ -68,11 +68,11 @@
   {
     "name": "malformed answers count as unanswered",
     "answers": {
-      "numbers/fuenf": 1,
-      "numbers/eins": "@numbers/zwei",
-      "numbers/drei": "@numbers/drei",
-      "numbers/vier": "@numbers/vier",
-      "numbers/zwei": "@numbers/fuenf"
+      "numbers/eins": 1,
+      "numbers/zwei": "2",
+      "numbers/drei": "3",
+      "numbers/vier": "4",
+      "numbers/fuenf": "5"
     },
     "expect": {
       "score": 0,

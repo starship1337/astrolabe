@@ -5,19 +5,23 @@
   "pages": ["kfsmxysojuu42fz3d"],
   "slots": {
     "klhs74jfut47fuakh": {
-      "kind": "choice",
+      "kind": "number",
       "group": "kfszmf6wtsaoucka7",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "kk3vfbx57kkx3ql7i"
+        "values": [2],
+        "tolerance": 0,
+        "lang": "en"
       }
     },
     "kk3vfbx57kkx3ql7i": {
-      "kind": "choice",
+      "kind": "number",
       "group": "kfszmf6wtsaoucka7",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "correct": "klhs74jfut47fuakh"
+        "values": [1],
+        "tolerance": 0,
+        "lang": "en"
       }
     }
   },
