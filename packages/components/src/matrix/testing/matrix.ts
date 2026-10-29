@@ -47,6 +47,7 @@ import {
   type Mounted,
   mountPlayer,
   nextResult,
+  orderKeysOf,
   type PlayerElement,
   settle,
   type Theme,
@@ -146,6 +147,7 @@ function emptyComponents(model: FixtureModel, plan: AnswerPlan): number {
   return model.components.filter((i) => {
     if (i.kind === 'gap') return (plan.sent[i.id] ?? '').trim() === '';
     if (i.kind === 'single') return plan.picked[i.id] === undefined;
+    if (i.kind === 'order') return plan.arranged[i.id] === undefined;
     return !i.slots.some((s) => plan.ticked.includes(s));
   }).length;
 }
@@ -179,24 +181,38 @@ async function answerAndCheck(
   return { response: response as CheckResponse, announcement };
 }
 
-/** Edits the first component of the current page with the keyboard; returns the slot that changed. */
+/** Edits the first component of the current page with the keyboard; returns the slots that changed. */
 async function editFirst(
   mounted: Mounted,
-): Promise<{ readonly component: ComponentModel; readonly slot: string }> {
+): Promise<{ readonly component: ComponentModel; readonly slots: readonly string[] }> {
   const component = mounted.model.pages[mounted.player.page]?.components[0];
   if (component === undefined) throw new Error('nothing to edit on this page');
-  const [first] = inputsOf(elementOf(mounted, component));
+  const element = elementOf(mounted, component);
+  if (component.kind === 'order') {
+    // Pick up the item with the tab stop, move it one place in reading order, put it down.
+    const before = element.getAnswers();
+    const control = element.shadowRoot?.querySelector<HTMLButtonElement>('button.item[tabindex="0"]');
+    if (!control) throw new Error(`${component.id} has no tab stop`);
+    control.focus();
+    const keys = orderKeysOf(element);
+    const last = Number(control.dataset.position) === component.slots.length - 1;
+    await press(['Space', last ? keys.back : keys.forward, 'Space']);
+    await settle(mounted);
+    const after = element.getAnswers();
+    return { component, slots: component.slots.filter((s) => (after[s] ?? '') !== (before[s] ?? '')) };
+  }
+  const [first] = inputsOf(element);
   if (first === undefined) throw new Error(`${component.id} has no input`);
   first.focus();
   if (component.kind === 'gap') {
     // Typing is blocked at the input's maxlength: an overlong (set) answer is shortened instead.
     await press([first.value.length >= MAX_ANSWER_LENGTH ? 'Backspace' : { text: 'x' }]);
     await settle(mounted);
-    return { component, slot: component.id };
+    return { component, slots: [component.id] };
   }
   await press([component.kind === 'single' && first.checked ? 'ArrowDown' : 'Space']);
   await settle(mounted);
-  return { component, slot: component.kind === 'single' ? component.id : first.value };
+  return { component, slots: [component.kind === 'single' ? component.id : first.value] };
 }
 
 export interface MatrixOptions {
@@ -263,16 +279,17 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
         // Editing a slot clears its own verdict (and the group verdict); every other element keeps its verdicts.
         const edited = await editFirst(mounted);
         const answers = mounted.player.getAnswers();
-        expect(answers[edited.slot] ?? '', 'the edit reached the player').not.toBe(
-          plan.sent[edited.slot] ?? '',
-        );
+        expect(
+          edited.slots.length > 0 && edited.slots.every((s) => (answers[s] ?? '') !== (plan.sent[s] ?? '')),
+          'the edit reached the player',
+        ).toBe(true);
         await eachPage(mounted, (component, element) => {
           const feedback = feedbackOf(component, result);
           const own =
             component === edited.component
               ? {
                   slots: Object.fromEntries(
-                    Object.entries(feedback.slots).filter(([id]) => id !== edited.slot),
+                    Object.entries(feedback.slots).filter(([id]) => !edited.slots.includes(id)),
                   ),
                   group: null,
                 }

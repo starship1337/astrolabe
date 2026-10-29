@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "dir": "ltr",
+  "viewHash": "d8911f86e8460f908364f0bb7a3637a953ff69f4bda34f8da5d0cd19c561bceb",
+  "pages": [
+    {
+      "id": "kfsmxysojuu42fz3d",
+      "label": null,
+      "slots": 6,
+      "maxScore": 1
+    }
+  ],
+  "elements": {
+    "astl-order": 1
+  },
+  "slots": 6,
+  "groups": 1,
+  "maxScore": 1,
+  "words": 10,
+  "extra": {}
+}

@@ -1,0 +1,82 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "water": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "water/condensation": "@water/evaporation",
+      "water/precipitation": "@water/condensation",
+      "water/evaporation": "@water/precipitation",
+      "water/collection": "@water/collection"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "water": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: the last stage first",
+    "answers": {
+      "water/condensation": "@water/collection",
+      "water/precipitation": "@water/evaporation",
+      "water/evaporation": "@water/condensation",
+      "water/collection": "@water/precipitation"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "water": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the order as shown: one stage in its place",
+    "answers": {
+      "water/condensation": "@water/condensation",
+      "water/precipitation": "@water/precipitation",
+      "water/evaporation": "@water/evaporation",
+      "water/collection": "@water/collection"
+    },
+    "expect": {
+      "score": 0.25,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "water": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "water/condensation": 1,
+      "water/precipitation": null,
+      "water/evaporation": "@water/precipitation",
+      "water/collection": "@water/collection"
+    },
+    "expect": {
+      "score": 0.5,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "water": "partial"
+      }
+    }
+  }
+]

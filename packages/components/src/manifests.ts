@@ -2,5 +2,6 @@
 import type { ComponentManifest } from '@astrolabe/core';
 import { choiceManifest } from './choice/manifest.js';
 import { gapManifest } from './gap/manifest.js';
+import { orderManifest } from './order/manifest.js';
 
-export const builtInManifests: readonly ComponentManifest[] = [gapManifest, choiceManifest];
+export const builtInManifests: readonly ComponentManifest[] = [gapManifest, choiceManifest, orderManifest];

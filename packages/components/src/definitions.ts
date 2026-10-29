@@ -6,5 +6,10 @@
 import type { ComponentDefinition } from '@astrolabe/core';
 import { choiceDefinition } from './choice/definition.js';
 import { gapDefinition } from './gap/definition.js';
+import { orderDefinition } from './order/definition.js';
 
-export const builtInDefinitions: readonly ComponentDefinition[] = [gapDefinition, choiceDefinition];
+export const builtInDefinitions: readonly ComponentDefinition[] = [
+  gapDefinition,
+  choiceDefinition,
+  orderDefinition,
+];

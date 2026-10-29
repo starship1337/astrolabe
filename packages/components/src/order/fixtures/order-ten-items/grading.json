@@ -1,0 +1,106 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "inventions": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "inventions/compass": "@inventions/paper",
+      "inventions/tv": "@inventions/compass",
+      "inventions/telescope": "@inventions/press",
+      "inventions/plane": "@inventions/telescope",
+      "inventions/smartphone": "@inventions/steam",
+      "inventions/press": "@inventions/telephone",
+      "inventions/telephone": "@inventions/bulb",
+      "inventions/steam": "@inventions/plane",
+      "inventions/bulb": "@inventions/tv",
+      "inventions/paper": "@inventions/smartphone"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "inventions": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: every invention one place too early",
+    "answers": {
+      "inventions/compass": "@inventions/compass",
+      "inventions/tv": "@inventions/press",
+      "inventions/telescope": "@inventions/telescope",
+      "inventions/plane": "@inventions/steam",
+      "inventions/smartphone": "@inventions/telephone",
+      "inventions/press": "@inventions/bulb",
+      "inventions/telephone": "@inventions/plane",
+      "inventions/steam": "@inventions/tv",
+      "inventions/bulb": "@inventions/smartphone",
+      "inventions/paper": "@inventions/paper"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "inventions": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "telephone and light bulb swapped: all or nothing",
+    "answers": {
+      "inventions/compass": "@inventions/paper",
+      "inventions/tv": "@inventions/compass",
+      "inventions/telescope": "@inventions/press",
+      "inventions/plane": "@inventions/telescope",
+      "inventions/smartphone": "@inventions/steam",
+      "inventions/press": "@inventions/bulb",
+      "inventions/telephone": "@inventions/telephone",
+      "inventions/steam": "@inventions/plane",
+      "inventions/bulb": "@inventions/tv",
+      "inventions/paper": "@inventions/smartphone"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "inventions": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "inventions/compass": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "inventions/tv": "@inventions/compass",
+      "inventions/telescope": "@inventions/press",
+      "inventions/plane": "@inventions/telescope",
+      "inventions/smartphone": "@inventions/steam",
+      "inventions/press": "@inventions/telephone",
+      "inventions/telephone": "@inventions/bulb",
+      "inventions/steam": "@inventions/plane",
+      "inventions/bulb": "@inventions/tv",
+      "inventions/paper": "@inventions/smartphone"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "inventions": "incorrect"
+      }
+    }
+  }
+]

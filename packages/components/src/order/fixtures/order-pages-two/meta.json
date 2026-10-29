@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "lang": "en",
+  "dir": "ltr",
+  "viewHash": "61a088ed6bca45b4a39a756f7e9146b6ae241ef743ebd1256a0ac56ed6d3bfed",
+  "pages": [
+    {
+      "id": "korgugj5gwfme5mjs",
+      "label": "Planets",
+      "slots": 4,
+      "maxScore": 1
+    },
+    {
+      "id": "kuc7wahlgmjngxn5h",
+      "label": "A sentence",
+      "slots": 5,
+      "maxScore": 1
+    }
+  ],
+  "elements": {
+    "astl-order": 2
+  },
+  "slots": 9,
+  "groups": 2,
+  "maxScore": 2,
+  "words": 24,
+  "extra": {}
+}

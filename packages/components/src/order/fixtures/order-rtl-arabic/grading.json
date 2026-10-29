@@ -1,0 +1,100 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "tea": "empty",
+        "sentence": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "tea/boil": "@tea/boil",
+      "tea/wait": "@tea/leaves",
+      "tea/leaves": "@tea/pour",
+      "tea/pour": "@tea/wait",
+      "sentence/w2": "@sentence/w1",
+      "sentence/w4": "@sentence/w2",
+      "sentence/w5": "@sentence/w3",
+      "sentence/w3": "@sentence/w4",
+      "sentence/w1": "@sentence/w5"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "tea": "correct",
+        "sentence": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "tea/boil": "@tea/leaves",
+      "tea/wait": "@tea/pour",
+      "tea/leaves": "@tea/wait",
+      "tea/pour": "@tea/boil",
+      "sentence/w2": "@sentence/w2",
+      "sentence/w4": "@sentence/w3",
+      "sentence/w5": "@sentence/w4",
+      "sentence/w3": "@sentence/w5",
+      "sentence/w1": "@sentence/w1"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "tea": "incorrect",
+        "sentence": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: the steps as shown, the sentence right",
+    "answers": {
+      "tea/boil": "@tea/boil",
+      "tea/wait": "@tea/wait",
+      "tea/leaves": "@tea/leaves",
+      "tea/pour": "@tea/pour",
+      "sentence/w2": "@sentence/w1",
+      "sentence/w4": "@sentence/w2",
+      "sentence/w5": "@sentence/w3",
+      "sentence/w3": "@sentence/w4",
+      "sentence/w1": "@sentence/w5"
+    },
+    "expect": {
+      "score": 1.25,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "tea": "partial",
+        "sentence": "correct"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "tea/boil": 5,
+      "sentence/w4": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "tea": "empty",
+        "sentence": "empty"
+      }
+    }
+  }
+]

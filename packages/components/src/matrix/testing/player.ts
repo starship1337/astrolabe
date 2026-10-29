@@ -21,7 +21,7 @@ import { focusRingWidth, type TEST_THEMES } from '../../../../player/src/testing
 import { builtInElements } from '../../elements.js';
 import { conformanceEngine } from '../../testing/fixtures.js';
 import type { AnswerPlan, ComponentModel, FixtureModel } from '../../testing/models.js';
-import { press, type Step, tabs } from './keyboard.js';
+import { type Key, press, type Step, tabs } from './keyboard.js';
 
 export const registrations: readonly ElementRegistration[] = builtInElements;
 
@@ -195,11 +195,64 @@ export type CanvasStop =
       readonly option: string;
       readonly control: HTMLInputElement;
     }
+  | {
+      readonly kind: 'order';
+      readonly component: ComponentModel;
+      /** The item that holds the list's one tab stop. */
+      readonly control: HTMLButtonElement;
+      /** Item ids by position, as shown. */
+      readonly items: readonly string[];
+      readonly keys: OrderKeys;
+    }
   | { readonly kind: 'link'; readonly control: HTMLElement };
+
+/** The arrow keys of an order element: the previous and the next position in reading order. */
+export interface OrderKeys {
+  readonly back: Key;
+  readonly forward: Key;
+}
+
+export function orderKeysOf(element: Element): OrderKeys {
+  if (element.getAttribute('variant') !== 'horizontal') return { back: 'ArrowUp', forward: 'ArrowDown' };
+  return getComputedStyle(element).direction === 'rtl'
+    ? { back: 'ArrowRight', forward: 'ArrowLeft' }
+    : { back: 'ArrowLeft', forward: 'ArrowRight' };
+}
+
+/**
+ * The keys that arrange an order from `items` into `target` with the focus at position `focus`: arrows move the
+ * focus to the next item to place, Space picks it up, arrows move it to its place, Space puts it down. When nothing
+ * has to move, one item is put down where it is, so the list counts as answered.
+ */
+export function arrangeKeys(
+  items: readonly string[],
+  target: readonly string[],
+  focus: number,
+  keys: OrderKeys,
+): Key[] {
+  const order = [...items];
+  const out: Key[] = [];
+  let at = focus;
+  const go = (to: number) => {
+    for (; at < to; at++) out.push(keys.forward);
+    for (; at > to; at--) out.push(keys.back);
+  };
+  target.forEach((item, k) => {
+    const from = order.indexOf(item);
+    if (from === k) return;
+    go(from);
+    out.push('Space');
+    go(k);
+    out.push('Space');
+    order.splice(from, 1);
+    order.splice(k, 0, item);
+  });
+  return out.length > 0 ? out : ['Space', 'Space'];
+}
 
 /**
  * Tab stops of one page in DOM order, from the structure (also for hidden pages): a gap's input, one stop per
- * radio group (the checked radio, else the first), every checkbox, links with an href.
+ * radio group (the checked radio, else the first), every checkbox, one stop per order list, links with an href.
  */
 export function canvasStops(mounted: Mounted, page: number): CanvasStop[] {
   const pageElement = pageElements(mounted)[page];
@@ -211,7 +264,12 @@ export function canvasStops(mounted: Mounted, page: number): CanvasStop[] {
       const component = byId.get(child.id);
       if (component !== undefined && mounted.elements.get(child.id) === child) {
         const inputs = inputsOf(child).filter((input) => !input.disabled);
-        if (component.kind === 'gap') {
+        if (component.kind === 'order') {
+          const buttons = [...(child.shadowRoot?.querySelectorAll<HTMLButtonElement>('button.item') ?? [])];
+          const control = buttons.find((b) => b.tabIndex === 0 && !b.disabled);
+          const items = buttons.map((b) => b.dataset.item ?? '');
+          if (control) stops.push({ kind: 'order', component, control, items, keys: orderKeysOf(child) });
+        } else if (component.kind === 'gap') {
           const [input] = inputs;
           if (input) stops.push({ kind: 'gap', component, control: input });
         } else if (component.kind === 'single') {
@@ -319,6 +377,11 @@ function actions(stop: CanvasStop, plan: AnswerPlan): Step[] {
     }
     case 'checkbox':
       return plan.ticked.includes(stop.option) ? ['Space'] : [];
+    case 'order': {
+      const target = plan.arranged[stop.component.id];
+      const focus = Number(stop.control.dataset.position);
+      return target === undefined ? [] : arrangeKeys(stop.items, target, focus, stop.keys);
+    }
     case 'link':
       return [];
   }

@@ -15,7 +15,7 @@ import {
   type SubmitResponse,
   type Translate,
 } from '@astrolabe/core';
-import type { ComponentModel } from '../../testing/models.js';
+import { type ComponentModel, isArrangement } from '../../testing/models.js';
 import type { PlayerElement } from './player.js';
 
 /** The border style of each verdict: verdicts are never told by colour alone. */
@@ -63,7 +63,19 @@ export interface ChoiceShown {
   readonly options: readonly OptionShown[];
 }
 
-export type Shown = GapShown | ChoiceShown;
+export interface OrderShown {
+  readonly kind: 'order';
+  /** Item ids by position. */
+  readonly items: readonly string[];
+  readonly locked: boolean;
+  /** The verdict of each position. */
+  readonly positions: readonly (VerdictShown | null)[];
+  readonly group: VerdictShown | null;
+  /** Item ids of the correct order, when it shows. */
+  readonly solution: readonly string[] | null;
+}
+
+export type Shown = GapShown | ChoiceShown | OrderShown;
 
 /** What one element should show. */
 export interface ElementState {
@@ -104,8 +116,37 @@ function verdictShown(
   };
 }
 
+function groupShown(root: ShadowRoot): VerdictShown | null {
+  const group = root.querySelector<HTMLElement>('.group-verdict');
+  return group === null
+    ? null
+    : verdictShown(
+        group.querySelector<HTMLElement>('.astl-verdict'),
+        group,
+        (el) => getComputedStyle(el).borderInlineStartStyle,
+      );
+}
+
 export function readShown(element: PlayerElement, component: ComponentModel): Shown {
   const root = element.shadowRoot as ShadowRoot;
+  if (component.kind === 'order') {
+    const rows = [...root.querySelectorAll<HTMLElement>('.items > [part~="item"]')];
+    const solution = root.querySelector('[part~="solution"]');
+    return {
+      kind: 'order',
+      items: rows.map((row) => row.querySelector<HTMLButtonElement>('button')?.dataset.item ?? ''),
+      locked: rows.every((row) => row.querySelector<HTMLButtonElement>('button')?.disabled === true),
+      positions: rows.map((row) =>
+        verdictShown(row.querySelector<HTMLElement>('.astl-verdict'), row, borderOf),
+      ),
+      group: groupShown(root),
+      solution: isVisible(solution)
+        ? [...(solution?.querySelectorAll<HTMLElement>('[data-item]') ?? [])].map(
+            (li) => li.dataset.item ?? '',
+          )
+        : null,
+    };
+  }
   if (component.kind === 'gap') {
     // Editable an <input>, locked a <textarea readonly> (it wraps, so a long answer shows in full): part "input".
     const input = root.querySelector('[part~="input"]') as HTMLInputElement | HTMLTextAreaElement;
@@ -124,17 +165,9 @@ export function readShown(element: PlayerElement, component: ComponentModel): Sh
         : null,
     };
   }
-  const group = root.querySelector<HTMLElement>('.group-verdict');
   return {
     kind: 'choice',
-    group:
-      group === null
-        ? null
-        : verdictShown(
-            group.querySelector<HTMLElement>('.astl-verdict'),
-            group,
-            (el) => getComputedStyle(el).borderInlineStartStyle,
-          ),
+    group: groupShown(root),
     options: [...root.querySelectorAll<HTMLElement>('[part~="option"]')].map((row) => {
       const input = row.querySelector('input') as HTMLInputElement;
       const mark = row.querySelector('.mark');
@@ -169,6 +202,21 @@ export function expectedShown(
   order: readonly string[] = component.options,
 ): Shown {
   const { answers, feedback, solution } = state;
+  if (component.kind === 'order') {
+    // An incomplete arrangement is never shown: the view order stays until the student puts an item down.
+    const given = component.slots.map((slot) => answers[slot] ?? '');
+    const group = feedback?.group ?? null;
+    return {
+      kind: 'order',
+      items: isArrangement(given, component.options) ? given : component.options,
+      locked: state.disabled,
+      positions: component.slots.map((slot) => verdictExpected(feedback?.slots[slot], t)),
+      group: verdictExpected(group, t),
+      // The correct order, unless the student's already is.
+      solution:
+        solution === null || group === 'correct' ? null : component.slots.map((slot) => solution[slot] ?? ''),
+    };
+  }
   if (component.kind === 'gap') {
     const verdict = feedback?.slots[component.id] ?? feedback?.group ?? null;
     // A solution corrects wrong and empty answers only: none next to a correct one.

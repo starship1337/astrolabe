@@ -1,0 +1,112 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "sentence": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "sentence/w2": "@sentence/w1",
+      "sentence/w3": "@sentence/w2",
+      "sentence/w4": "@sentence/w3",
+      "sentence/w7": "@sentence/w4",
+      "sentence/w6": "@sentence/w5",
+      "sentence/w8": "@sentence/w6",
+      "sentence/w5": "@sentence/w7",
+      "sentence/w1": "@sentence/w8"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "sentence": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: the words backwards",
+    "answers": {
+      "sentence/w2": "@sentence/w8",
+      "sentence/w3": "@sentence/w7",
+      "sentence/w4": "@sentence/w6",
+      "sentence/w7": "@sentence/w5",
+      "sentence/w6": "@sentence/w4",
+      "sentence/w8": "@sentence/w3",
+      "sentence/w5": "@sentence/w2",
+      "sentence/w1": "@sentence/w1"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "sentence": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: \"apples green\"",
+    "answers": {
+      "sentence/w2": "@sentence/w1",
+      "sentence/w3": "@sentence/w2",
+      "sentence/w4": "@sentence/w3",
+      "sentence/w7": "@sentence/w4",
+      "sentence/w6": "@sentence/w6",
+      "sentence/w8": "@sentence/w5",
+      "sentence/w5": "@sentence/w7",
+      "sentence/w1": "@sentence/w8"
+    },
+    "expect": {
+      "score": 0.75,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "sentence": "partial"
+      }
+    }
+  },
+  {
+    "name": "the first word last: nothing is in its place",
+    "answers": {
+      "sentence/w2": "@sentence/w2",
+      "sentence/w3": "@sentence/w3",
+      "sentence/w4": "@sentence/w4",
+      "sentence/w7": "@sentence/w5",
+      "sentence/w6": "@sentence/w6",
+      "sentence/w8": "@sentence/w7",
+      "sentence/w5": "@sentence/w8",
+      "sentence/w1": "@sentence/w1"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "sentence": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "sentence/w2": true
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "sentence": "empty"
+      }
+    }
+  }
+]

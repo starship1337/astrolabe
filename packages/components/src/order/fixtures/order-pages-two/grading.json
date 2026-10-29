@@ -1,0 +1,123 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "planets": "empty",
+        "moon": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "planets/earth": "@planets/mercury",
+      "planets/mars": "@planets/venus",
+      "planets/venus": "@planets/earth",
+      "planets/mercury": "@planets/mars",
+      "moon/w1": "@moon/w1",
+      "moon/w2": "@moon/w2",
+      "moon/w4": "@moon/w3",
+      "moon/w3": "@moon/w4",
+      "moon/w5": "@moon/w5"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "planets": "correct",
+        "moon": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "planets/earth": "@planets/venus",
+      "planets/mars": "@planets/earth",
+      "planets/venus": "@planets/mars",
+      "planets/mercury": "@planets/mercury",
+      "moon/w1": "@moon/w5",
+      "moon/w2": "@moon/w4",
+      "moon/w4": "@moon/w3",
+      "moon/w3": "@moon/w2",
+      "moon/w5": "@moon/w1"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "planets": "incorrect",
+        "moon": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: two planets swapped, the sentence as shown",
+    "answers": {
+      "planets/earth": "@planets/venus",
+      "planets/mars": "@planets/mercury",
+      "planets/venus": "@planets/earth",
+      "planets/mercury": "@planets/mars",
+      "moon/w1": "@moon/w1",
+      "moon/w2": "@moon/w2",
+      "moon/w4": "@moon/w4",
+      "moon/w3": "@moon/w3",
+      "moon/w5": "@moon/w5"
+    },
+    "expect": {
+      "score": 0.5,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "planets": "partial",
+        "moon": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "page 2 only: the sentence right",
+    "page": "page:p2",
+    "answers": {
+      "planets/earth": "@planets/mercury",
+      "planets/mars": "@planets/venus",
+      "planets/venus": "@planets/earth",
+      "planets/mercury": "@planets/mars",
+      "moon/w1": "@moon/w1",
+      "moon/w2": "@moon/w2",
+      "moon/w4": "@moon/w3",
+      "moon/w3": "@moon/w4",
+      "moon/w5": "@moon/w5"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "moon": "correct"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "planets/earth": [],
+      "moon/w1": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "planets": "empty",
+        "moon": "empty"
+      }
+    }
+  }
+]

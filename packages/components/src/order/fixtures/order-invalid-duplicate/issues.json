@@ -1,0 +1,7 @@
+[
+  {
+    "code": "ORDER_ITEM_DUPLICATE",
+    "severity": "error",
+    "path": "astl-doc > astl-order#o1 > astl-item#w4"
+  }
+]

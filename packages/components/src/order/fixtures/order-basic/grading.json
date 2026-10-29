@@ -1,0 +1,173 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "bread": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "bread/rise": "@bread/mix",
+      "bread/mix": "@bread/knead",
+      "bread/knead": "@bread/rise",
+      "bread/shape": "@bread/shape",
+      "bread/bake": "@bread/bake"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "bread": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: every step one place too early",
+    "answers": {
+      "bread/rise": "@bread/knead",
+      "bread/mix": "@bread/rise",
+      "bread/knead": "@bread/shape",
+      "bread/shape": "@bread/bake",
+      "bread/bake": "@bread/mix"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "bread": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the order as shown: the last two are right by chance",
+    "answers": {
+      "bread/rise": "@bread/rise",
+      "bread/mix": "@bread/mix",
+      "bread/knead": "@bread/knead",
+      "bread/shape": "@bread/shape",
+      "bread/bake": "@bread/bake"
+    },
+    "expect": {
+      "score": 0.4,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "bread": "partial"
+      }
+    }
+  },
+  {
+    "name": "partial: the last two steps swapped",
+    "answers": {
+      "bread/rise": "@bread/mix",
+      "bread/mix": "@bread/knead",
+      "bread/knead": "@bread/rise",
+      "bread/shape": "@bread/bake",
+      "bread/bake": "@bread/shape"
+    },
+    "expect": {
+      "score": 0.6,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "bread": "partial"
+      }
+    }
+  },
+  {
+    "name": "the last step first: nothing is in its place",
+    "answers": {
+      "bread/rise": "@bread/bake",
+      "bread/mix": "@bread/mix",
+      "bread/knead": "@bread/knead",
+      "bread/shape": "@bread/rise",
+      "bread/bake": "@bread/shape"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "bread": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the same item at every position (not a student order) earns one place only",
+    "answers": {
+      "bread/rise": "@bread/mix",
+      "bread/mix": "@bread/mix",
+      "bread/knead": "@bread/mix",
+      "bread/shape": "@bread/mix",
+      "bread/bake": "@bread/mix"
+    },
+    "expect": {
+      "score": 0.2,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "bread": "partial"
+      }
+    }
+  },
+  {
+    "name": "partial answers: only the first two positions",
+    "answers": {
+      "bread/rise": "@bread/mix",
+      "bread/mix": "@bread/knead"
+    },
+    "expect": {
+      "score": 0.4,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "bread": "partial"
+      }
+    }
+  },
+  {
+    "name": "an unknown item id is wrong",
+    "answers": {
+      "bread/rise": "@bread/flour",
+      "bread/mix": "@bread/knead",
+      "bread/knead": "@bread/rise",
+      "bread/shape": "@bread/shape",
+      "bread/bake": "@bread/bake"
+    },
+    "expect": {
+      "score": 0.8,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "bread": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "bread/rise": 7,
+      "bread/mix": ["@bread/knead"],
+      "bread/knead": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "bread/shape": "@bread/shape",
+      "bread/bake": "@bread/bake"
+    },
+    "expect": {
+      "score": 0.4,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "bread": "partial"
+      }
+    }
+  }
+]

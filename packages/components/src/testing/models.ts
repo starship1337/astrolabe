@@ -23,7 +23,7 @@ import {
   resolveCase,
 } from './fixtures.js';
 
-export type ComponentKind = 'gap' | 'single' | 'multiple';
+export type ComponentKind = 'gap' | 'single' | 'multiple' | 'order';
 
 export interface ComponentModel {
   /** Opaque element id, also the id of its scoring group. */
@@ -34,7 +34,7 @@ export interface ComponentModel {
   readonly page: number;
   /** Slots of the element's key group, in order. */
   readonly slots: readonly string[];
-  /** Option ids in view order (choices only). */
+  /** Option ids (choices) or item ids (orders) in view order. */
   readonly options: readonly string[];
   /** Position among inline components of the document (1-based), as the player numbers them; 0 = block. */
   readonly number: number;
@@ -48,9 +48,10 @@ export interface PageModel {
 }
 
 /**
- * How a grading case reaches the player. Gaps are typed, options are picked or ticked; strings the UI cannot
- * produce (longer than MAX_ANSWER_LENGTH, unknown option ids, flags other than `"true"`) go through `setAnswers`;
- * values that are not strings cannot leave a player at all and count as unanswered, so they are dropped.
+ * How a grading case reaches the player. Gaps are typed, options are picked or ticked, order items are moved into
+ * a complete arrangement; strings the UI cannot produce (longer than MAX_ANSWER_LENGTH, unknown option ids, flags
+ * other than `"true"`, incomplete arrangements) go through `setAnswers`; values that are not strings cannot leave a
+ * player at all and count as unanswered, so they are dropped.
  */
 export interface AnswerPlan {
   readonly name: string;
@@ -62,6 +63,8 @@ export interface AnswerPlan {
   readonly picked: Readonly<Record<string, string>>;
   /** Option ids ticked in multiple choices. */
   readonly ticked: readonly string[];
+  /** Order id to the item ids the student arranges, by position. */
+  readonly arranged: Readonly<Record<string, readonly string[]>>;
   readonly programmatic: Answers;
   /** Slots whose malformed value was dropped. */
   readonly dropped: readonly string[];
@@ -92,6 +95,14 @@ export interface FixtureModel extends Compilation {
   readonly mixed: AnswerPlan;
 }
 
+/** True when `order` holds every id of `ids` exactly once: what an order element shows and sends. */
+export function isArrangement(order: readonly string[], ids: readonly string[]): boolean {
+  const known = new Set(ids);
+  return (
+    order.length === ids.length && new Set(order).size === ids.length && order.every((id) => known.has(id))
+  );
+}
+
 function elementsIn(nodes: readonly Node[], test: (el: ElementNode) => boolean, out: ElementNode[] = []) {
   for (const node of nodes) {
     if (node.type !== 'element') continue;
@@ -115,10 +126,18 @@ function componentsOf(compilation: Compilation): { pages: PageModel[]; component
     const found = elementsIn(page.children, (el) => displays.has(el.tag)).map((el): ComponentModel => {
       const id = el.attrs.id ?? '';
       const options = el.children
-        .filter((n): n is ElementNode => n.type === 'element' && n.tag === 'astl-option')
+        .filter(
+          (n): n is ElementNode => n.type === 'element' && (n.tag === 'astl-option' || n.tag === 'astl-item'),
+        )
         .map((o) => o.attrs.id ?? '');
       const kind: ComponentKind =
-        el.tag === 'astl-gap' ? 'gap' : Object.hasOwn(el.attrs, 'multiple') ? 'multiple' : 'single';
+        el.tag === 'astl-gap'
+          ? 'gap'
+          : el.tag === 'astl-order'
+            ? 'order'
+            : Object.hasOwn(el.attrs, 'multiple')
+              ? 'multiple'
+              : 'single';
       return {
         id,
         tag: el.tag,
@@ -147,6 +166,7 @@ function planOf(
   const ticked: string[] = [];
   const programmatic: Record<string, string> = {};
   const dropped: string[] = [];
+  const placed = new Map<ComponentModel, Map<string, string>>();
   const owner = (slot: string) => components.find((i) => i.slots.includes(slot));
   for (const [slot, value] of Object.entries(resolved.answers as Readonly<Record<string, unknown>>)) {
     const component = owner(slot);
@@ -158,15 +178,31 @@ function planOf(
     if (component.kind === 'gap' && value.length <= MAX_ANSWER_LENGTH) typed[slot] = value;
     else if (component.kind === 'single' && component.options.includes(value)) picked[slot] = value;
     else if (component.kind === 'multiple' && value === FLAG_SELECTED) ticked.push(slot);
+    else if (component.kind === 'order')
+      placed.set(component, (placed.get(component) ?? new Map()).set(slot, value));
     else programmatic[slot] = value;
   }
-  // Gaps show any string (an overlong one too); choices show only option ids and "true" flags.
+  // Moving items always gives a complete arrangement: anything else can only be set.
+  const arranged: Record<string, string[]> = {};
+  for (const [component, values] of placed) {
+    const order = component.slots.map((slot) => values.get(slot) ?? '');
+    if (isArrangement(order, component.options)) arranged[component.id] = order;
+    else for (const [slot, value] of values) programmatic[slot] = value;
+  }
+  // Gaps show any string (an overlong one too); choices show only option ids and "true" flags; orders only complete
+  // arrangements.
   const rejected = Object.keys(programmatic).filter((slot) => owner(slot)?.kind !== 'gap');
   const accepted = Object.fromEntries(
     Object.entries(programmatic).filter(([slot]) => !rejected.includes(slot)),
   );
   const sent: Record<string, string> = { ...typed, ...picked, ...accepted };
   for (const option of ticked) sent[option] = FLAG_SELECTED;
+  for (const [id, order] of Object.entries(arranged)) {
+    const slots = components.find((i) => i.id === id)?.slots ?? [];
+    slots.forEach((slot, k) => {
+      sent[slot] = order[k] ?? '';
+    });
+  }
   const result = conformanceEngine().grade(compilation.key, sent);
   return {
     name: c.name,
@@ -175,6 +211,7 @@ function planOf(
     typed,
     picked,
     ticked,
+    arranged,
     programmatic,
     dropped,
     rejected,

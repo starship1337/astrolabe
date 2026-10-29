@@ -1,0 +1,90 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zdanie": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "zdanie/w5": "@zdanie/w1",
+      "zdanie/w6": "@zdanie/w2",
+      "zdanie/w2": "@zdanie/w3",
+      "zdanie/w3": "@zdanie/w4",
+      "zdanie/w4": "@zdanie/w5",
+      "zdanie/w1": "@zdanie/w6"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "zdanie": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: the order as shown",
+    "answers": {
+      "zdanie/w5": "@zdanie/w5",
+      "zdanie/w6": "@zdanie/w6",
+      "zdanie/w2": "@zdanie/w2",
+      "zdanie/w3": "@zdanie/w3",
+      "zdanie/w4": "@zdanie/w4",
+      "zdanie/w1": "@zdanie/w1"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zdanie": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the last two words swapped: all or nothing",
+    "answers": {
+      "zdanie/w5": "@zdanie/w1",
+      "zdanie/w6": "@zdanie/w2",
+      "zdanie/w2": "@zdanie/w3",
+      "zdanie/w3": "@zdanie/w4",
+      "zdanie/w4": "@zdanie/w6",
+      "zdanie/w1": "@zdanie/w5"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zdanie": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "zdanie/w5": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "zdanie/w6": "@zdanie/w2",
+      "zdanie/w2": "@zdanie/w3",
+      "zdanie/w3": "@zdanie/w4",
+      "zdanie/w4": "@zdanie/w5",
+      "zdanie/w1": "@zdanie/w6"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zdanie": "incorrect"
+      }
+    }
+  }
+]

@@ -1,0 +1,102 @@
+{
+  "format": 1,
+  "lang": "ar",
+  "viewHash": "9a43baf151f124bf26c14bbfa6fc948e298e0b59e916caf522775ac6ce2d8ea8",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kymet7gqecwuuavdg": {
+      "kind": "choice",
+      "group": "kfh4t7lutqdt6wea2",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "kymet7gqecwuuavdg"
+      }
+    },
+    "kqot2wyg2ieiqzk4o": {
+      "kind": "choice",
+      "group": "kfh4t7lutqdt6wea2",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "kxtb4g5rkrerksxhk"
+      }
+    },
+    "kxtb4g5rkrerksxhk": {
+      "kind": "choice",
+      "group": "kfh4t7lutqdt6wea2",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "kqcuieaikygxhn46k"
+      }
+    },
+    "kqcuieaikygxhn46k": {
+      "kind": "choice",
+      "group": "kfh4t7lutqdt6wea2",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "kqot2wyg2ieiqzk4o"
+      }
+    },
+    "kaz7oadi54xmzxw2i": {
+      "kind": "choice",
+      "group": "kvrqbcyhvq7lguzxj",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "kz7j7adiq546wkasr"
+      }
+    },
+    "kkxyq67hsdxrt2pzu": {
+      "kind": "choice",
+      "group": "kvrqbcyhvq7lguzxj",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "kaz7oadi54xmzxw2i"
+      }
+    },
+    "kazxlqs7su4ba4lhe": {
+      "kind": "choice",
+      "group": "kvrqbcyhvq7lguzxj",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "ka6vwwafc4n4t7ghy"
+      }
+    },
+    "ka6vwwafc4n4t7ghy": {
+      "kind": "choice",
+      "group": "kvrqbcyhvq7lguzxj",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "kkxyq67hsdxrt2pzu"
+      }
+    },
+    "kz7j7adiq546wkasr": {
+      "kind": "choice",
+      "group": "kvrqbcyhvq7lguzxj",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "kazxlqs7su4ba4lhe"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kfh4t7lutqdt6wea2",
+      "rule": "proportional",
+      "points": 1,
+      "slots": ["kymet7gqecwuuavdg", "kqot2wyg2ieiqzk4o", "kxtb4g5rkrerksxhk", "kqcuieaikygxhn46k"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kvrqbcyhvq7lguzxj",
+      "rule": "proportional",
+      "points": 1,
+      "slots": [
+        "kaz7oadi54xmzxw2i",
+        "kkxyq67hsdxrt2pzu",
+        "kazxlqs7su4ba4lhe",
+        "ka6vwwafc4n4t7ghy",
+        "kz7j7adiq546wkasr"
+      ],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

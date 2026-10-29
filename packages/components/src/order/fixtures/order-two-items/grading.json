@@ -1,0 +1,76 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "day": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "day/sunset": "@day/sunrise",
+      "day/sunrise": "@day/sunset"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "day": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: the order as shown",
+    "answers": {
+      "day/sunset": "@day/sunset",
+      "day/sunrise": "@day/sunrise"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "day": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the same item twice (not a student order)",
+    "answers": {
+      "day/sunset": "@day/sunrise",
+      "day/sunrise": "@day/sunrise"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "day": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "day/sunset": {
+        "id": "sunrise"
+      },
+      "day/sunrise": "@day/sunset"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "day": "incorrect"
+      }
+    }
+  }
+]
