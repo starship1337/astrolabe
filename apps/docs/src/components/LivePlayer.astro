@@ -1,0 +1,22 @@
+---
+/**
+ * A live exercise: the source (with answers) inside `<astl-player>`, compiled and graded in the browser, the way
+ * a page with astrolabe.js works. Kept out of search and llms.txt: the code block next to it carries the content.
+ */
+interface Props {
+  /** One `<astl-doc>` in the content format. */
+  source: string;
+  /** UI locale of the player. */
+  locale?: string;
+}
+
+const { source, locale = 'en' } = Astro.props;
+---
+
+<div class="docs-live not-content" data-pagefind-ignore>
+  <astl-player locale={locale} data-docs-live><Fragment set:html={source} /></astl-player>
+</div>
+
+<script>
+  import '../lib/live-player.js';
+</script>

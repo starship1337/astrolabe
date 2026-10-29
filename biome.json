@@ -38,6 +38,12 @@
       "linter": {
         "rules": { "correctness": { "noNodejsModules": "off" }, "style": { "noNonNullAssertion": "off" } }
       }
+    },
+    {
+      "includes": ["**/*.astro"],
+      "linter": {
+        "rules": { "correctness": { "noUnusedVariables": "off", "noUnusedImports": "off" } }
+      }
     }
   ]
 }

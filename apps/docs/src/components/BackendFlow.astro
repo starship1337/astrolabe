@@ -1,0 +1,17 @@
+---
+/** The backend flow in the page: a compiled view and a checker that stands in for the grading endpoint. */
+const t = (key: string) => Astro.locals.t(key as Parameters<typeof Astro.locals.t>[0]);
+---
+
+<div class="docs-live not-content" data-pagefind-ignore data-docs-backend>
+  <fieldset class="docs-mode">
+    <legend>{t('docs.backend.policy')}</legend>
+    <label><input type="radio" name="docs-mode" value="practice" checked /> {t('docs.backend.practice')}</label>
+    <label><input type="radio" name="docs-mode" value="test" /> {t('docs.backend.test')}</label>
+  </fieldset>
+  <astl-player locale="en"></astl-player>
+</div>
+
+<script>
+  import '../lib/player-demo.js';
+</script>

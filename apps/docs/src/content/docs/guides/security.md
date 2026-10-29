@@ -1,0 +1,87 @@
+---
+title: Security checklist
+description: What to get right when you put Astrolabe in production - answer keys, secrets, attempt ids, policies, integrity, CSP and limits.
+---
+
+Astrolabe is built so that answers do not leak by accident: views carry no answers, ids are opaque, results carry no
+key data. These are the parts only the host can get right. The list comes from the project's security review;
+each item says why it matters.
+
+## Answer keys
+
+- **Never send `result.key` to the browser.** The key holds every accepted answer. Store it next to the view on
+  your server and grade there. Only the HTML-with-answers mode puts answers in the page, by design.
+- **Keep keys out of public folders.** `astl compile` writes the view and metadata to `--out` and the key to
+  `--key-out` with mode `0600`, and refuses a `--key-out` inside `--out`. Do the same in your own pipeline.
+- **Store views and keys together.** A key belongs to one `viewHash`; grade a view only with its own key.
+
+## Secrets and salts
+
+- **A real secret, from your secret store.** At least 16 bytes (`openssl rand -base64 32`), read from the
+  environment (`ASTL_SECRET`), never committed. With a known secret anyone can undo the keyed option order and map
+  opaque ids back to source ids.
+- **Never fall back to a fixed secret.** If the secret is missing, fail, or use a random one for that process
+  only, as `examples/node-server` does (its views then change on every restart).
+- **Keep it stable.** The secret decides every view: rotating it changes every opaque id and `viewHash`.
+- **A salt per exercise**, for example the exercise id: two exercises then never share ids. `astl compile` requires
+  a non-empty `--salt`.
+- **Throw-away secrets in the browser.** The authoring kit's preview and the HTML-with-answers bundle compile in the
+  browser with public secrets (`'editor-preview-only-key'`, `'astrolabe-in-browser-key'`). That is fine there,
+  because the answers are in the page anyway; never use your production secret in browser code.
+
+## Attempts
+
+- **The host decides which attempt a request is for.** Authorise the request (does this student own attempt
+  `123`?) and pass that attempt to the handler: `grading(request, { attemptId })`. The handler reads only the action
+  (`check` or `submit`, the final path segment) from the URL, so extra path segments cannot point it at another
+  attempt. Ids must match `[A-Za-z0-9_-]{1,128}`; anything else is `404`.
+- **The policy comes from the assignment, never from the request.** If a query parameter or a form field could
+  pick `practice`, a student could check their test answers. (`examples/node-server` has a `?mode=` switch for the
+  demo only.)
+- **Atomic writes.** Implement `recordCheck` and `recordSubmit` of your `AttemptStore` atomically per attempt (for
+  example `UPDATE ... RETURNING`, or an update conditional on `submitted = false`), so parallel requests can neither
+  exceed `maxChecks` nor submit twice.
+- **Deadlines on the server.** The player's countdown is a display. The handler closes checks at the deadline and
+  accepts a submit up to 30 seconds after it (`DEADLINE_GRACE_MS`), because the player hands in when its countdown
+  ends.
+- **Rate-limit `check`.** Practice policies may allow unlimited checks; limit requests per student in front of the
+  handler. Groups scored `all-correct` never say which part is wrong, so checks cannot probe single slots.
+- **Log failures, return nothing.** Pass `onError(error, request)` to `createGradingHandler`: failing stores and
+  invalid records end in a generic `500 internal_error` without details.
+
+## Views and the player
+
+- **Set `integrity`.** `<astl-player src integrity>` refuses a view whose SHA-256 differs from the `viewHash`
+  (an empty `integrity` refuses every view). Serve views immutable under `/v/{viewHash}.html`.
+- **Serve views from a separate origin or with a strict CSP.** Views contain no scripts, and the player rebuilds
+  every view from an inert template, keeping only the content format's allow-list and the registered manifests'
+  attributes and children. A strict policy is defence in depth.
+- **A strict Content Security Policy.** The bundles need no `eval`, no inline scripts and no inline styles (the
+  elements use constructable stylesheets). The end-to-end tests play an exercise with `astrolabe.js` under this
+  policy; add your API origin to `connect-src` when the endpoint or the views live elsewhere:
+
+  ```http
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'self'
+  ```
+
+- **Pin bundle versions.** Load an exact version from a CDN, ideally with Subresource Integrity
+  (`<script type="module" src="..." integrity="sha384-..." crossorigin="anonymous">`), or serve the files yourself.
+- **Authenticated endpoints.** `endpoint` sends requests with the browser's default credentials (same origin).
+  For tokens, pass `httpChecker({ endpoint, headers: { Authorization: ... } })` as the player's `checker`; for
+  cross-origin cookies, `credentials: 'include'` and a matching CORS policy on your server.
+
+## Content
+
+- **Validate before you store.** Run `engine.validate(source)` (or compile) when an author saves; zero errors means
+  the source compiles. Sources are limited before parsing: 1,000,000 characters (`SOURCE_TOO_LARGE`), 256 attributes
+  on one element (`SOURCE_TOO_COMPLEX`) and 100 levels of nesting (`SOURCE_TOO_DEEP`), so no input makes the parser
+  slow.
+- **Links.** The default URL policy keeps `http:`, `https:` and `mailto:` links only; pass `urlPolicy` to
+  `createEngine` to narrow it (for example to your own domains).
+- **Third-party interactions.** The engine checks every interaction's view against its manifest and fails the
+  compile when a private value would reach the view. Review a definition before you register it all the same: it
+  runs with your secret.
+
+## Reporting
+
+Found a vulnerability? Do not open a public issue; see `SECURITY.md` in the repository.

@@ -1,0 +1,18 @@
+---
+/** The exercise of examples/static-html, compiled in the page, with a log of the player's events. */
+import { staticExercise } from '../lib/examples.ts';
+
+const t = (key: string) => Astro.locals.t(key as Parameters<typeof Astro.locals.t>[0]);
+---
+
+<div class="docs-live not-content" data-pagefind-ignore>
+  <astl-player locale="en" data-docs-live data-docs-events><Fragment set:html={staticExercise} /></astl-player>
+  <div class="docs-log">
+    <p class="docs-log-title" id="docs-log-title">{t('docs.events.title')}</p>
+    <ol class="docs-log-list" aria-labelledby="docs-log-title" data-docs-log data-empty={t('docs.events.none')}></ol>
+  </div>
+</div>
+
+<script>
+  import '../lib/player-demo.js';
+</script>

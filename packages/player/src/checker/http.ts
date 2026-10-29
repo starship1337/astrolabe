@@ -1,5 +1,6 @@
 /**
- * Checker over the grading protocol (docs/reference/protocol.md): `POST {endpoint}/check` and `/submit`.
+ * Checker over the grading protocol (apps/docs/src/content/docs/reference/protocol.md): `POST {endpoint}/check` and
+ * `/submit`.
  */
 import {
   type Checker,

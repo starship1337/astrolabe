@@ -1,0 +1,114 @@
+---
+title: Concepts
+description: Source, view, key and metadata; slots and scoring; policies; pages; UI locale and content language; opaque ids.
+---
+
+Astrolabe has a small model. Once you know these terms, every guide and reference page uses them the same way.
+
+## Source, view, key and metadata
+
+Authors (people, editors or language models) write the **source**: HTML in the
+[content format](/reference/content-format/), with the answers in it.
+
+```html
+<astl-doc lang="en">
+  <p>An elephant is <astl-gap id="g1" answer="grey"><astl-alt>gray</astl-alt></astl-gap>.</p>
+</astl-doc>
+```
+
+`engine.compile(source, { salt })` turns it into three artefacts:
+
+| Artefact | Who sees it | What it is |
+|---|---|---|
+| **View** | students (public) | HTML without answers: private attributes and children removed, ids replaced by opaque ids. Its SHA-256 is the `viewHash`, so it can be cached forever under `/v/{viewHash}.html`. |
+| **Answer key** | whoever grades (private) | JSON: one entry per slot with its kind and key, the scoring groups, the pages and the `viewHash` it belongs to. |
+| **Metadata** | hosts and catalogues (public) | Pages, slot and group counts, maximum score, element counts, words of text. |
+
+Compiling the same source with the same secret and salt gives a byte-identical view and the same `viewHash`. Keys are
+immutable once published: the comparison rules are stored inside each key, so it grades the same way forever.
+
+## Slots and scoring
+
+A **slot** is one graded answer. A gap has one slot; a closed question with one answer has one `choice` slot; a
+question with several answers has one `flag` slot per option. Answers are strings keyed by slot id:
+
+| Slot kind | Answer |
+|---|---|
+| `text`, `number` | what the student typed |
+| `choice` | the opaque id of the picked option |
+| `flag` | `"true"` when selected, absent otherwise |
+
+Each graded interaction forms one **scoring group** with a rule. Authors pick a mode with the `scoring` attribute;
+each interaction maps its modes to one of three rules:
+
+| Rule | Score with n slots, c correct, P points |
+|---|---|
+| `all-correct` | P when every slot is correct, else 0. Feedback shows only the group verdict, never which slot is wrong. |
+| `per-slot` | P for each correct slot. |
+| `proportional` | P x c / n, exact. |
+
+Groups get a verdict (`correct`, `partial`, `incorrect` or `empty`); slots get `correct` or `incorrect` when the
+student may see them. Results never contain key data, and solutions travel only when the policy reveals them.
+
+## Policies
+
+An **attempt policy** says how one attempt may be played. Practice and tests are policies over the same content,
+not different content.
+
+| Field | Meaning |
+|---|---|
+| `mode` | `practice`: check any time. `test`: no checks, one submit. `review`: read only. |
+| `navigation` | `free`, or `linear` (no going back to earlier pages). |
+| `maxChecks` | practice only; `null` = unlimited. |
+| `deadline` | ISO 8601 or `null`. The server enforces it; the player shows a countdown. |
+| `passMark` | share of the maximum score needed to pass, 0 to 1, or `null`. |
+| `reveal` | what a submit returns: `nothing`, `score`, or `answers` (score and solution). |
+| `seed` | per-attempt shuffle seed, or `null` to keep the view order. |
+
+`PRACTICE_POLICY` and `TEST_POLICY` in `@astrolabe/core` are the two common ones. Whoever grades is authoritative:
+the player only shows the buttons the policy allows.
+
+## Pages
+
+`<astl-page id label>` splits a document into pages. Pages are first class: each has a heading and a progress
+segment in the player, can be checked on its own (`engine.grade(key, answers, { page })`), comes back after a reload
+(snapshots store the page) and has its own counts in the metadata. A document without pages is one implicit page.
+
+## UI locale and content language
+
+Two language settings never mix:
+
+- The **UI locale** is the reader's language: buttons, verdict words, announcements and issue messages. Set it with
+  `locale` on `<astl-player>`, `locale` in `createAuthoring`, or the locale you pass to `engine.describe`.
+- The **content language** is the author's language: `lang` on `<astl-doc>` (or on any element inside). It decides
+  grading (a decimal comma in Polish, Turkish dotless i, diacritics) and how screen readers pronounce the text.
+
+An Arabic exercise can have a Polish UI: the content is right to left with `lang="ar"`, the buttons are Polish and
+left to right. See [Internationalisation](/guides/i18n/).
+
+## Opaque ids
+
+Authors write readable ids (`g1`, `q1`, option `a`). Views never contain them: every id becomes an **opaque id**,
+`k` plus 16 base32 characters (80 bits of an HMAC-SHA-256 of the host secret, the compile salt and the source id).
+
+- The **secret** (at least 16 bytes) belongs to the host and stays stable: it decides every view.
+- The **salt** (for example the exercise id) keeps ids of two exercises apart.
+- Option ids and option order (`shuffle`) are derived from the same secret, so a student cannot map a view back to
+  the source.
+
+In the HTML-with-answers mode the secret is public on purpose (the answers are in the page anyway); a fixed one keeps
+ids stable across reloads.
+
+## How the pieces talk
+
+```
+ source (with answers)
+     |  engine.compile(source, { salt })
+     v
+ view (public) ----------------------> <astl-player> --- answers ---> Checker
+ key (private) --> whoever grades <------------------------------------+
+                   engine.grade(key, answers)       localChecker (browser) or httpChecker (protocol 1)
+```
+
+The player never holds answer logic: verdicts come from a **checker**. `localChecker` grades in the browser (HTML
+with answers, previews); `httpChecker` talks to a server through the [grading protocol](/reference/protocol/).

@@ -1,0 +1,339 @@
+/*
+ * The docs site on top of Starlight: the Astrolabe accent, and the layout of live examples, the authoring kit and the
+ * playground. Logical properties only, as in the packages.
+ */
+
+/* Accent from the Astrolabe tokens (--astl-accent and friends), dark first as in Starlight. */
+:root {
+  --sl-color-accent-low: #1d2a45;
+  --sl-color-accent: #5c8ff0;
+  --sl-color-accent-high: #c9dcff;
+}
+:root[data-theme="light"] {
+  --sl-color-accent-low: #dbe6fb;
+  --sl-color-accent: #1d55c9;
+  --sl-color-accent-high: #12357f;
+}
+
+/*
+ * The search button's shortcut hint ("Ctrl K") would be part of the button's visible label but not of its accessible
+ * name "Search" (WCAG 2.5.3, Label in Name). The shortcut still works and is announced through aria-keyshortcuts.
+ */
+site-search button[data-open-modal] > kbd {
+  display: none;
+}
+
+/* Pages with a wide component use the room next to the sidebar. */
+html:has(.docs-pg) {
+  --sl-content-width: 80rem;
+}
+
+/* The source inside a player is input for the compiler: never shown, also not before the script runs. */
+astl-player:not(:defined) {
+  visibility: hidden;
+}
+
+.docs-live {
+  margin-block: 1.5rem;
+}
+.docs-live astl-player {
+  border: 1px solid var(--sl-color-hairline-light);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+/* Landing: the source next to the exercise it becomes. */
+.docs-demo {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+.docs-demo > * {
+  min-inline-size: 0;
+}
+.docs-demo .docs-live {
+  margin-block: 0;
+}
+@media (min-width: 64rem) {
+  .docs-demo {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* Identifiers in the first column of reference tables (attributes, codes, tokens) stay on one line. */
+@media (min-width: 50rem) {
+  .sl-markdown-content td:first-child code {
+    white-space: nowrap;
+  }
+}
+/* Phones: in tables of four or more columns, cells keep a readable width and the table scrolls sideways. */
+@media (max-width: 49.99rem) {
+  .sl-markdown-content table:has(:is(td, th):nth-child(4)) :is(td, th) {
+    inline-size: 9rem;
+  }
+}
+
+/* Tables that scroll sideways are in the tab order (see MarkdownContent.astro): show where the focus is. */
+.sl-markdown-content table:focus-visible {
+  outline: 3px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+
+/* Generated token reference: colour swatches next to their values. */
+.docs-color {
+  white-space: nowrap;
+}
+.docs-swatch {
+  display: inline-block;
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  margin-inline-end: 0.375em;
+  border: 1px solid var(--sl-color-gray-4);
+  border-radius: 0.25rem;
+  vertical-align: -0.25em;
+}
+
+/* Player examples: event log and policy switch. */
+.docs-log {
+  margin-block-start: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--sl-color-hairline-light);
+  border-radius: 0.75rem;
+  background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+  font-size: var(--sl-text-sm);
+}
+.docs-log-title {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+}
+.docs-log-list {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.docs-log-list:empty::before {
+  content: attr(data-empty);
+  color: var(--sl-color-gray-3);
+}
+.docs-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+}
+.docs-mode legend {
+  float: inline-start;
+  margin-inline-end: 0.5rem;
+  font-weight: 600;
+}
+.docs-mode label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 44px;
+}
+.docs-mode input {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  accent-color: var(--sl-color-accent);
+}
+
+/* Authoring kit demo. */
+.docs-kit {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1.5rem;
+}
+.docs-kit-source {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.docs-kit-source label,
+.docs-pg-label {
+  font-weight: 600;
+}
+.docs-kit textarea,
+.docs-pg textarea {
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: 0.75rem;
+  border: 2px solid var(--sl-color-gray-4);
+  border-radius: 0.5rem;
+  background: var(--sl-color-black);
+  color: var(--sl-color-white);
+  font-family: var(--__sl-font-mono);
+  font-size: var(--sl-text-code);
+  line-height: 1.6;
+  tab-size: 2;
+  /* Source code: lines as written, scrolled sideways rather than broken at hyphens. */
+  white-space: pre;
+  overflow-wrap: normal;
+  overflow-x: auto;
+  resize: vertical;
+}
+.docs-kit textarea:focus-visible,
+.docs-pg textarea:focus-visible {
+  outline: 3px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+.docs-kit-tools {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+@media (min-width: 40rem) {
+  .docs-kit-tools {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .docs-kit-tools astl-inspector {
+    grid-row: span 2;
+  }
+}
+
+/* Playground. */
+.docs-pg {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-block: 1.5rem;
+}
+.docs-pg-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+.docs-pg-starters,
+.docs-pg-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.docs-pg-starters .docs-pg-label {
+  flex-basis: 100%;
+}
+.docs-pg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.docs-pg-button,
+.docs-pg-field select {
+  box-sizing: border-box;
+  min-block-size: 44px;
+  padding-block: 0.375rem;
+  padding-inline: 0.875rem;
+  border: 2px solid var(--sl-color-gray-4);
+  border-radius: 0.5rem;
+  background: var(--sl-color-black);
+  color: var(--sl-color-white);
+  font: inherit;
+  font-size: var(--sl-text-sm);
+}
+.docs-pg-button {
+  cursor: pointer;
+}
+.docs-pg-button:hover {
+  border-color: var(--sl-color-accent);
+}
+.docs-pg-primary {
+  align-self: end;
+  border-color: var(--sl-color-accent);
+  background: var(--sl-color-accent);
+  color: var(--sl-color-black);
+  font-weight: 600;
+}
+:root[data-theme="light"] .docs-pg-primary {
+  color: #ffffff;
+}
+.docs-pg-button:focus-visible,
+.docs-pg-field select:focus-visible,
+.docs-pg-code:focus-visible {
+  outline: 3px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+/* Inside the tab row, which clips what sticks out of it. */
+.docs-pg-tab:focus-visible {
+  outline: 3px solid var(--sl-color-accent);
+  outline-offset: -3px;
+}
+.docs-pg-status {
+  flex-basis: 100%;
+  min-block-size: 1.5em;
+  color: var(--sl-color-gray-2);
+  font-size: var(--sl-text-sm);
+  text-align: end;
+}
+.docs-pg-main {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+@media (min-width: 72rem) {
+  .docs-pg-main {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+}
+.docs-pg-source {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.docs-pg-source textarea {
+  min-block-size: 18rem;
+}
+@media (min-width: 72rem) {
+  .docs-pg-source textarea {
+    min-block-size: 28rem;
+  }
+}
+.docs-pg-tabs {
+  display: flex;
+  gap: 0.25rem;
+  /* One row of tabs: on narrow screens it scrolls sideways (the tabs themselves are the focus targets). */
+  overflow-x: auto;
+  /* The baseline is decoration; the selected tab's own border marks it, also in forced colours. */
+  box-shadow: inset 0 -2px 0 var(--sl-color-hairline-light);
+}
+.docs-pg-tab {
+  flex: none;
+  min-block-size: 44px;
+  padding-inline: 0.625rem;
+  border: 0;
+  border-block-end: 3px solid transparent;
+  background: none;
+  color: var(--sl-color-gray-2);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.docs-pg-tab[aria-selected="true"] {
+  border-block-end-color: var(--sl-color-accent);
+  color: var(--sl-color-white);
+}
+.docs-pg-panel {
+  padding-block-start: 1rem;
+}
+.docs-pg-note {
+  margin: 0 0 1rem;
+  color: var(--sl-color-gray-2);
+}
+.docs-pg-code {
+  max-block-size: 32rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  overflow: auto;
+  border: 1px solid var(--sl-color-hairline-light);
+  border-radius: 0.5rem;
+  background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+  font-family: var(--__sl-font-mono);
+  font-size: var(--sl-text-code-sm);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

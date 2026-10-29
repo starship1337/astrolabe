@@ -1,0 +1,151 @@
+// The Astrolabe documentation site. English is the root locale; more locales (Polish first) go under `locales`.
+import { satteri } from '@astrojs/markdown-satteri';
+import starlight from '@astrojs/starlight';
+import { defineConfig, passthroughImageService } from 'astro/config';
+import starlightLinksValidator from 'starlight-links-validator';
+import starlightLlmsTxt from 'starlight-llms-txt';
+import starlightTypeDoc, { typeDocSidebarGroup } from 'starlight-typedoc';
+import { defaultClientConditions, defaultServerConditions } from 'vite';
+
+// Workspace packages resolve to their TypeScript sources ("@astrolabe/source" export condition), like the examples:
+// live examples and the playground run the real code, never a stale dist/.
+const source = '@astrolabe/source';
+
+// Where the site is published (canonical URLs, sitemap, llms.txt). Not decided yet: set ASTL_DOCS_SITE to deploy.
+const site = process.env.ASTL_DOCS_SITE ?? 'http://localhost:4321';
+
+export default defineConfig({
+  site,
+  // No image transformations are needed, so the build never loads a native image library.
+  image: { service: passthroughImageService() },
+  // Text stays as written: no curly quotes inside messages and attribute values such as format="1", and no dashes
+  // turned into en or em dashes.
+  markdown: { processor: satteri({ features: { smartPunctuation: false } }) },
+  vite: {
+    resolve: { conditions: [source, ...defaultClientConditions] },
+    ssr: { resolve: { conditions: [source, ...defaultServerConditions] } },
+  },
+  integrations: [
+    starlight({
+      title: 'Astrolabe',
+      description:
+        'Open-source TypeScript building blocks for interactive exercises: gaps, closed questions and more, ' +
+        'with pages, practice and test modes, accessible web components and a grading protocol.',
+      defaultLocale: 'root',
+      locales: { root: { label: 'English', lang: 'en' } },
+      favicon: '/favicon.svg',
+      customCss: ['./src/styles/docs.css'],
+      components: { MarkdownContent: './src/components/MarkdownContent.astro' },
+      // Narrow columns and phones: long lines wrap (with their indentation) instead of scrolling sideways.
+      expressiveCode: { defaultProps: { wrap: true } },
+      credits: false,
+      sidebar: [
+        {
+          label: 'Start here',
+          items: [{ label: 'Introduction', link: '/' }, 'start/quick-start', 'start/concepts'],
+        },
+        {
+          label: 'Guides',
+          items: [
+            'guides/html-with-answers',
+            'guides/html-with-backend',
+            'guides/any-editor',
+            'guides/custom-interaction',
+            'guides/theming',
+            'guides/accessibility',
+            'guides/i18n',
+            'guides/security',
+          ],
+        },
+        {
+          label: 'Reference',
+          items: [
+            'reference/content-format',
+            'reference/protocol',
+            'reference/contracts',
+            'reference/player',
+            'reference/authoring-kit',
+            'reference/server',
+            'reference/cli',
+            {
+              label: 'Interactions',
+              items: [{ autogenerate: { directory: 'reference/generated/interactions' } }],
+            },
+            'reference/issue-codes',
+            'reference/tokens',
+            typeDocSidebarGroup,
+          ],
+        },
+        {
+          label: 'Examples',
+          items: ['examples/player', 'examples/authoring-kit', 'examples/tiptap'],
+        },
+        'playground',
+        { label: 'Decisions', items: [{ autogenerate: { directory: 'decisions' } }] },
+      ],
+      plugins: [
+        starlightLinksValidator(),
+        starlightTypeDoc({
+          entryPoints: [
+            './api/core.ts',
+            './api/engine.ts',
+            './api/server.ts',
+            './api/player.ts',
+            './api/editor.ts',
+            './api/tokens.ts',
+          ],
+          tsconfig: './api/tsconfig.json',
+          output: 'reference/api',
+          sidebar: { label: 'API', collapsed: true },
+          typeDoc: {
+            name: 'API',
+            plugin: ['./api/hide-lit-internals.mjs'],
+            // Module pages are `<package>/index.md` (a README.md would be dropped by starlight-typedoc).
+            entryFileName: 'index.md',
+            excludeExternals: true,
+            skipErrorChecking: true,
+            disableGit: true,
+            disableSources: true,
+            outputFileStrategy: 'modules',
+            parametersFormat: 'table',
+            interfacePropertiesFormat: 'table',
+            classPropertiesFormat: 'table',
+            typeDeclarationFormat: 'table',
+            enumMembersFormat: 'table',
+            useCodeBlocks: true,
+            sort: ['kind', 'alphabetical'],
+          },
+        }),
+        starlightLlmsTxt({
+          projectName: 'Astrolabe',
+          details: [
+            'Key facts for writing and grading exercises:',
+            '',
+            '- Content format 1: one `<astl-doc lang="..">` root, optional `<astl-page id label>` pages, rich text ' +
+              '(p, h2-h4, lists, blockquote, inline formatting, links) and interaction elements. Built-ins: ' +
+              '`<astl-gap id answer>` with `<astl-alt>` alternatives (a typed word or number) and ' +
+              '`<astl-choice id [multiple]>` with `<astl-prompt>` and 2-12 `<astl-option id [correct]>`.',
+            '- Ids match `[A-Za-z][A-Za-z0-9_-]{0,63}` and are unique; `engine.compile(source, { salt })` turns a ' +
+              'source into a public view (opaque ids, no answers), a private answer key and metadata.',
+            '- Grading protocol 1: `POST {endpoint}/check` (practice only) and `POST {endpoint}/submit` (once) with ' +
+              '`{ "answers": { slotId: string } }`; errors are `application/problem+json` with a `code`.',
+            '- Every boundary is a TypeScript interface in `@astrolabe/core` (InteractionManifest, ' +
+              'InteractionDefinition, Engine, Checker, AttemptPolicy, PlayerElementApi, EditorAdapter).',
+            '- Validate with `astl validate file.html --locale en`: issues are codes with params, listed on the ' +
+              'Issue codes page.',
+          ].join('\n'),
+          promote: [
+            'index*',
+            'start/**',
+            'reference/content-format',
+            'reference/protocol',
+            'reference/contracts',
+          ],
+          demote: ['reference/api/**', 'decisions/**'],
+          exclude: ['reference/api/**', 'decisions/**', 'examples/**', 'playground'],
+          customSelectors: { all: ['.docs-live'] },
+        }),
+      ],
+    }),
+  ],
+});

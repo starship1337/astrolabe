@@ -54,4 +54,4 @@ The same five steps apply; only the vocabulary changes.
   [`examples/editor-textarea`](../editor-textarea).
 
 The kit never publishes. When the author saves, take `adapter.getSource()`, validate it (`engine.validate`) and store
-it; see [Authoring with any WYSIWYG editor](../../docs/guides/any-editor.md).
+it; see [Authoring with any WYSIWYG editor](../../apps/docs/src/content/docs/guides/any-editor.md).

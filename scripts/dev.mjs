@@ -1,4 +1,5 @@
-// `pnpm dev`: builds the packages once, then starts every example and prints their URLs. Ctrl+C stops all of them.
+// `pnpm dev`: builds the packages once, then starts every example and the docs site and prints their URLs. Ctrl+C
+// stops all of them.
 import { execFileSync, spawn } from 'node:child_process';
 import { join } from 'node:path';
 
@@ -46,10 +47,24 @@ const servers = [
     args: ['--port', '5299', '--strictPort'],
     cwd: 'examples/gallery',
   },
+  {
+    name: 'docs',
+    title: 'Documentation site',
+    url: 'http://localhost:4321/',
+    // The launcher directly (not through `node --run dev`), so stopping it stops the server; the generated
+    // reference is written first, below.
+    cmd: process.execPath,
+    args: [join(root, 'apps/docs/scripts/astro.mjs'), 'dev', '--port', '4321'],
+    cwd: 'apps/docs',
+  },
 ];
 
 console.log('Building packages and bundles...');
 execFileSync(process.execPath, ['--run', 'build'], { cwd: root, stdio: 'inherit' });
+execFileSync(process.execPath, [join(root, 'apps/docs/scripts/generate-reference.mjs')], {
+  cwd: join(root, 'apps/docs'),
+  stdio: 'inherit',
+});
 
 const children = servers.map((s) => {
   const child = spawn(s.cmd, s.args, {
@@ -71,7 +86,7 @@ const children = servers.map((s) => {
 });
 
 setTimeout(() => {
-  console.log('\nAstrolabe examples (Ctrl+C stops all):');
+  console.log('\nAstrolabe examples and docs (Ctrl+C stops all):');
   for (const s of servers) console.log(`  ${s.name.padEnd(12)} ${s.title.padEnd(30)} ${s.url}`);
   console.log('');
 }, 1500);

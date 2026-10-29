@@ -85,13 +85,16 @@ export interface InteractionManifest {
 
 /** Attributes every interaction accepts. `scoring` and `points` only apply to graded types. */
 export const COMMON_ATTRIBUTES: readonly AttributeSpec[] = [
+  /** Source id, unique in the document. Views carry an opaque id instead. */
   { name: 'id', type: 'id', visibility: 'public', required: true },
   /** Element format version. Optional in sources (absent = 1); the compiler always writes the current one. */
   { name: 'v', type: 'integer', visibility: 'public', min: 1 },
 ];
 
 export const SCORING_ATTRIBUTES: readonly AttributeSpec[] = [
+  /** One of the manifest's scoring modes; absent = the manifest's default mode. */
   { name: 'scoring', type: 'string', visibility: 'private' },
+  /** Points of the element's scoring group. */
   { name: 'points', type: 'number', visibility: 'private', min: 0.01, max: 1000, default: 1 },
 ];
 

@@ -1,0 +1,19 @@
+---
+title: "Architecture decision records"
+description: "The decisions behind Astrolabe, one short record each."
+sidebar:
+  label: Overview
+  order: 0
+---
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](/decisions/0001-source-view-key-metadata/) | The source / view / key / metadata model | accepted |
+| [0002](/decisions/0002-contracts-in-core/) | All contracts in `@astrolabe/core`, manifest as the only per-type schema | accepted |
+| [0003](/decisions/0003-content-format-1/) | Content format 1: `<astl-doc>`, `<astl-page>`, child elements instead of JSON attributes | accepted |
+| [0004](/decisions/0004-answers-and-scoring/) | String answers, slots, three scoring rules, flag semantics | accepted |
+| [0005](/decisions/0005-two-usage-modes/) | Two first-class usage modes: HTML with answers, HTML + backend | accepted |
+| [0006](/decisions/0006-editor-agnostic-authoring/) | Editor-agnostic authoring kit; no WYSIWYG engine in any package | accepted |
+| [0007](/decisions/0007-player-dom/) | Lit custom elements, shadow DOM per element, no answer logic in the player | accepted |
+| [0008](/decisions/0008-i18n/) | Own ICU MessageFormat 1 subset; UI locale and content language kept apart | accepted |
+| [0009](/decisions/0009-toolchain/) | TypeScript 7, pnpm 12 with a release-age guard, Vitest browser mode, Biome | accepted |

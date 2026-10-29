@@ -1,0 +1,36 @@
+---
+title: Authoring kit on a textarea
+description: The authoring kit on a plain textarea - insert menu, inspector, live issues and a preview that grades.
+sidebar:
+  label: Authoring kit
+tableOfContents: false
+---
+
+import { Code } from '@astrojs/starlight/components';
+import AuthoringKit from '../../../components/AuthoringKit.astro';
+import main from '../../../../../../examples/editor-textarea/src/main.ts?raw';
+
+The smallest editor: a `<textarea>` with the source, wired to `@astrolabe/editor` through `createTextareaAdapter`.
+Put the cursor in the text and insert a gap or a question, change its answers under Properties, then press
+"Preview" to try it the way a student will.
+
+<AuthoringKit />
+
+## The code
+
+This is `examples/editor-textarea/src/main.ts` (run it with `pnpm dev:editor`). The demo above is wired the same
+way, with the docs site's theme.
+
+<Code code={main} lang="ts" title="examples/editor-textarea/src/main.ts" />
+
+The page around it is a `<textarea id="source">` and the four elements:
+
+```html
+<textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<astl-insert-menu></astl-insert-menu>
+<astl-inspector></astl-inspector>
+<astl-issues></astl-issues>
+<astl-preview></astl-preview>
+```
+
+More: [Any WYSIWYG editor](/guides/any-editor/) and the [authoring kit reference](/reference/authoring-kit/).

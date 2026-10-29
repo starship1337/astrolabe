@@ -6,6 +6,8 @@ export const STATIC_ORIGIN = 'http://localhost:4317';
 export const EXAMPLE_ORIGIN = 'http://localhost:8790';
 /** The same example app (`createApp`) serving every valid fixture as an exercise. */
 export const FIXTURES_ORIGIN = 'http://localhost:8791';
+/** The built docs site (apps/docs/dist) behind `astro preview`. */
+export const DOCS_ORIGIN = 'http://localhost:4322';
 /** Compile secret of both backend servers, so tests can derive the opaque ids and keys they use. */
 export const E2E_SECRET = 'astrolabe-e2e-secret-not-for-production';
 /** Where screenshots go (review them by eye). */

@@ -1,7 +1,7 @@
 /**
- * The grading endpoint (protocol 1, docs/reference/protocol.md) on the standard Fetch API, so it runs unchanged on
- * Node 22+, Deno, Bun, Cloudflare Workers and Hono. The rules mirror the engine's `localChecker`, so a player behaves
- * the same against a server as with local grading.
+ * The grading endpoint (protocol 1, apps/docs/src/content/docs/reference/protocol.md) on the standard Fetch API, so it
+ * runs unchanged on Node 22+, Deno, Bun, Cloudflare Workers and Hono. The rules mirror the engine's `localChecker`, so
+ * a player behaves the same against a server as with local grading.
  */
 import {
   type Answers,

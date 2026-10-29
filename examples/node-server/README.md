@@ -2,7 +2,7 @@
 
 The answers never reach the browser. `server.mjs` (Node's `http` module, no framework) compiles `exercise.html` once
 at startup, keeps the answer key in memory, serves only the public view and grades through `@astrolabe/server`. See
-[HTML + backend](../../docs/guides/html-with-backend.md).
+[HTML + backend](../../apps/docs/src/content/docs/guides/html-with-backend.md).
 
 | Route | What it does |
 |---|---|

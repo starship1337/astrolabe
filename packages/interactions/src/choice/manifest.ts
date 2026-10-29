@@ -10,12 +10,15 @@ export const choiceManifest: InteractionManifest = {
   display: 'block',
   graded: true,
   attributes: [
+    /** Several options may be correct: checkboxes instead of radio buttons, one flag slot per option. */
     { name: 'multiple', type: 'boolean', default: false, visibility: 'public' },
     /** Options are permuted at compile time (keyed) and, with a policy seed, again per attempt. */
     { name: 'shuffle', type: 'boolean', default: false, visibility: 'public' },
   ],
   children: [
+    /** The question. */
     { tag: 'astl-prompt', visibility: 'public', content: 'inline', min: 0, max: 1, attributes: [] },
+    /** One answer: `id` is local to the question, `correct` (private) marks the right ones. */
     {
       tag: 'astl-option',
       visibility: 'public',

@@ -1,6 +1,7 @@
 /**
  * Checker: how a player gets verdicts without ever holding the answer key (unless the host opts into local grading).
- * The HTTP binding of these bodies is the grading protocol (see protocol.ts and docs/reference/protocol.md).
+ * The HTTP binding of these bodies is the grading protocol (see protocol.ts and
+ * apps/docs/src/content/docs/reference/protocol.md).
  */
 import type { Answers } from './answers.js';
 import type { ProblemDetails } from './protocol.js';

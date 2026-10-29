@@ -4,7 +4,7 @@ One page, one script, no backend: `index.html` holds a two-page English exercise
 alternative answer and one a number with a decimal point, a multiple choice scored per option and a single choice)
 inside `<astl-player locale="en" persist>`. `astrolabe.js` compiles it in the browser and grades it there, so the
 answers are in the page source. Progress is saved in the browser and restored after a reload. See
-[HTML with answers](../../docs/guides/html-with-answers.md).
+[HTML with answers](../../apps/docs/src/content/docs/guides/html-with-answers.md).
 
 To switch to Polish, set `locale="pl"` on `<astl-player>` for the UI and `lang="pl"` on `<astl-doc>` for the content
 (then write the exercise in Polish: a Polish document also accepts a decimal comma).

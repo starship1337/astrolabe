@@ -1,0 +1,35 @@
+---
+/**
+ * The authoring kit on a textarea, as in examples/editor-textarea: insert menu, inspector, live issues and a preview
+ * that grades. English UI.
+ */
+const START = `<astl-doc lang="en">
+  <astl-page id="animals" label="Animals">
+    <p>An elephant is <astl-gap id="gap-1" answer="grey"><astl-alt>gray</astl-alt></astl-gap>.</p>
+    <p>A mole lives underground, and an otter lives by the .</p>
+  </astl-page>
+</astl-doc>
+`;
+// Start with the caret before the last full stop, where a gap fits.
+const caret = START.indexOf('by the .') + 'by the '.length;
+const t = (key: string) => Astro.locals.t(key as Parameters<typeof Astro.locals.t>[0]);
+---
+
+<div class="docs-kit not-content" data-docs-kit data-pagefind-ignore>
+  <div class="docs-kit-source">
+    <label for="docs-kit-source">{t('docs.kit.source')}</label>
+    <textarea id="docs-kit-source" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" data-caret={caret}
+      >{START}</textarea
+    >
+  </div>
+  <div class="docs-kit-tools">
+    <astl-insert-menu></astl-insert-menu>
+    <astl-inspector></astl-inspector>
+    <astl-issues></astl-issues>
+  </div>
+  <astl-preview></astl-preview>
+</div>
+
+<script>
+  import '../lib/authoring-kit.js';
+</script>

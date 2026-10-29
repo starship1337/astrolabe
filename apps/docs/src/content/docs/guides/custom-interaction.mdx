@@ -1,0 +1,110 @@
+---
+title: "Write your own interaction"
+description: "An interaction is one folder with five small parts: manifest, definition, element, editor descriptor and messages."
+sidebar:
+  label: Write an interaction
+---
+
+import { Code } from '@astrojs/starlight/components';
+import YesNoDemo from '../../../components/YesNoDemo.astro';
+import definition from '../../../examples/yes-no/definition.ts?raw';
+import editor from '../../../examples/yes-no/editor.ts?raw';
+import element from '../../../examples/yes-no/element.ts?raw';
+import manifest from '../../../examples/yes-no/manifest.ts?raw';
+import catalog from '../../../examples/yes-no/messages/en.json?raw';
+import messages from '../../../examples/yes-no/messages.ts?raw';
+
+An interaction is one folder with five small parts. Nothing in Astrolabe's core changes: you register your parts with
+the engine, the player and the authoring kit, exactly like the built-ins.
+
+| Part | Contract (`@astrolabe/core`) | Used by |
+|---|---|---|
+| `manifest.ts` | `InteractionManifest`: tag, attributes with visibility, children, scoring modes, slot kinds, issue codes | everything |
+| `definition.ts` | `InteractionDefinition`: `validate`, `slots`, `toView` | `createEngine({ interactions })` |
+| `element.ts` | `PlayerElementApi` (Lit base classes in `@astrolabe/player`) | `definePlayer({ elements })` |
+| `editor.ts` | `EditorDescriptor`: label, icon, template, inspector fields | `createAuthoring({ descriptors })` |
+| `messages/<locale>.json` | ICU MessageFormat 1 catalogs in your namespace | all three |
+
+The code on this page is a complete interaction, `<acme-yes-no>`: the docs site type-checks it and plays it at the
+end of the page.
+
+## 1. Manifest: the only schema
+
+<Code code={manifest} lang="ts" title="yes-no/manifest.ts" />
+
+Visibility decides what the browser may see: `private` attributes and children exist only in the answer key. The
+built-ins have a generated reference page each, made from their manifests: [interactions](/reference/interactions/).
+
+## 2. Messages
+
+Every string the element, the issues and the authoring kit show is a message in your namespace (here
+`acme.yes-no`), in ICU MessageFormat 1. Add one catalog per UI locale; see [Internationalisation](/guides/i18n/).
+
+<Code code={catalog} lang="json" title="yes-no/messages/en.json" />
+
+<Code code={messages} lang="ts" title="yes-no/messages.ts" />
+
+## 3. Definition: grading side
+
+<Code code={definition} lang="ts" title="yes-no/definition.ts" />
+
+Reuse a built-in slot kind (`text`, `number`, `choice`, `flag`) or register your own `SlotKind` with
+`createEngine({ slotKinds })`. Here a `choice` slot holds the correct answer, `yes` or `no`, and the element answers
+with the same strings.
+
+The engine checks every `toView` result before it reaches a view: only the manifest's public and derived attributes
+and declared public children, rich text inside `inline` children limited to the content allow-list, no event handler
+attributes, URLs through the host's URL policy, and none of the element's private strings or private child texts. A
+violation fails the compile with an error naming your definition. Read attributes with the `kit` helpers
+(`stringAttr`, `boolAttr`, `numberAttr`, `intAttr`, `enumAttr`, `urlAttr`); declare URL attributes with
+`type: 'url'` so the sanitiser applies the URL policy to them. `ctx.permute(items, { avoidOriginal: true })` is
+uniform over the orders that differ from the source order; for two items that is always the swap.
+
+Report type-specific problems with `context.report('CODE', params, { severity })` in `validate`, and list every code
+in the manifest's `issues` with a message per locale.
+
+## 4. Element: player side
+
+<Code code={element} lang="ts" title="yes-no/element.ts" />
+
+`SingleSlotElement` implements the slot, answer and unit bookkeeping for one-slot interactions: render from
+`this.value`, report changes with `this.updateValue(value)`, show `this.verdict` and `this.solutionValue`, respect
+`this.disabled`. Elements must never import the engine or the definition: the student bundle carries no answer
+logic. Keep them accessible: [Accessibility](/guides/accessibility/#in-your-own-interactions).
+
+## 5. Editor descriptor
+
+<Code code={editor} lang="ts" title="yes-no/editor.ts" />
+
+## 6. Register
+
+```ts
+createEngine({ interactions: [gapDefinition, choiceDefinition, yesNoDefinition], secret });
+definePlayer({ elements: [gapElement, choiceElement, yesNoElement] });
+createAuthoring({
+  engine,
+  descriptors: [gapEditor, choiceEditor, yesNoEditor],
+  elements: [gapElement, choiceElement, yesNoElement],
+  locale: 'en',
+});
+```
+
+## 7. Prove it
+
+Add `fixtures/<case>/source.html` and a hand-written `grading.json`, then run the conformance runner to generate and
+check the view, key and metadata goldens and the grading cases; the leak probe fails the run if a private value
+reaches the view. `astl conformance [dir]` registers the built-in interactions only, so run your own through
+`@astrolabe/devkit`:
+
+```ts
+import { CONFORMANCE_SECRET, runConformance } from '@astrolabe/devkit';
+
+const engine = createEngine({ interactions: [gapDefinition, choiceDefinition, yesNoDefinition], secret: CONFORMANCE_SECRET });
+const outcomes = await runConformance('src/yes-no/fixtures', engine, { update: false });
+```
+
+## Try it
+
+The interaction above, registered next to the built-ins and graded in the browser:
+
+<YesNoDemo />

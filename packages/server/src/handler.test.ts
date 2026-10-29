@@ -1,6 +1,6 @@
 /**
- * Grading protocol 1, row by row (docs/reference/protocol.md), plus equivalence with the engine's localChecker over
- * every valid fixture and grading case.
+ * Grading protocol 1, row by row (apps/docs/src/content/docs/reference/protocol.md), plus equivalence with the
+ * engine's localChecker over every valid fixture and grading case.
  */
 import {
   type AnswerKey,

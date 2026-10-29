@@ -1,14 +1,14 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
-import { E2E_SECRET, EXAMPLE_ORIGIN, FIXTURES_ORIGIN, STATIC_ORIGIN } from './support/env.js';
+import { DOCS_ORIGIN, E2E_SECRET, EXAMPLE_ORIGIN, FIXTURES_ORIGIN, STATIC_ORIGIN } from './support/env.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const port = (origin: string) => new URL(origin).port;
 
 /**
  * End-to-end tests of both usage modes in Chromium: the two examples, plus every valid fixture as a static page
- * (HTML with answers) and as a backend exercise (HTML + backend). Run `pnpm e2e` from the repository root; it builds
- * the packages and bundles first.
+ * (HTML with answers) and as a backend exercise (HTML + backend), and the docs site. Run `pnpm e2e` from the
+ * repository root; it builds the packages, the bundles and the docs site first.
  */
 export default defineConfig({
   testDir: '.',
@@ -42,6 +42,12 @@ export default defineConfig({
       cwd: root,
       url: `${FIXTURES_ORIGIN}/astrolabe.css`,
       env: { PORT: port(FIXTURES_ORIGIN), ASTL_SECRET: E2E_SECRET },
+      reuseExistingServer: false,
+    },
+    {
+      command: `node scripts/astro.mjs preview --port ${port(DOCS_ORIGIN)}`,
+      cwd: `${root}apps/docs`,
+      url: `${DOCS_ORIGIN}/`,
       reuseExistingServer: false,
     },
   ],

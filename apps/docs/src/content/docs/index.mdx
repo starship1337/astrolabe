@@ -1,0 +1,85 @@
+---
+title: Astrolabe
+description: Open-source TypeScript building blocks for interactive exercises. Write HTML with answers, play it in an accessible player, grade it in the browser or on your server.
+template: splash
+hero:
+  tagline: Open-source TypeScript building blocks for interactive exercises. Write HTML with answers, play it in an accessible player, and grade it in the browser or on your server.
+  actions:
+    - text: Quick start
+      link: /start/quick-start/
+      icon: right-arrow
+    - text: Open the playground
+      link: /playground/
+      variant: minimal
+---
+
+import { Card, CardGrid, Code } from '@astrojs/starlight/components';
+import LivePlayer from '../../components/LivePlayer.astro';
+import { firstExercise } from '../../lib/examples.ts';
+
+## Try it
+
+This exercise runs in this page. Type an answer, pick one, then press "Check". The engine compiles the source in your
+browser and grades it there; nothing is sent anywhere.
+
+<div class="docs-demo">
+  <div>
+    <Code code={firstExercise} lang="html" title="exercise.html" />
+  </div>
+  <LivePlayer source={firstExercise} />
+</div>
+
+The source is plain HTML with the answers in it: `answer` on the gap, `correct` on the option. The engine turns it
+into a public view without answers and a private answer key, so the same file also works with a backend that keeps
+the answers on the server.
+
+## Two ways to use it
+
+<CardGrid>
+  <Card title="HTML with answers" icon="document">
+    One script tag, no backend. The page compiles and grades in the browser, so the answers are in the page source.
+    Good for homework pages, blogs and quick practice. [Start here](/guides/html-with-answers/).
+  </Card>
+  <Card title="HTML + backend" icon="server">
+    Your server compiles the source, keeps the answer key and serves only the view. The player grades through two
+    JSON endpoints. Good for tests and anything with stakes. [Start here](/guides/html-with-backend/).
+  </Card>
+</CardGrid>
+
+## Build on it
+
+<CardGrid>
+  <Card title="Any WYSIWYG editor" icon="pencil">
+    The authoring kit adds an insert menu, an inspector, live issues and a preview to the editor you already use,
+    through one small adapter. [Start here](/guides/any-editor/).
+  </Card>
+  <Card title="Your own interactions" icon="puzzle">
+    An interaction is one folder: a manifest, a definition, an element, an editor descriptor and messages. Nothing in
+    the core changes. [Start here](/guides/custom-interaction/).
+  </Card>
+</CardGrid>
+
+## What is in the box
+
+| Package | What it does |
+|---|---|
+| `@astrolabe/core` | Contracts (TypeScript interfaces) and the i18n runtime. No dependencies. |
+| `@astrolabe/engine` | Parse, sanitise, validate, compile (view, answer key, metadata) and grade. Runs in browsers, Node, Deno, Bun and Workers. |
+| `@astrolabe/server` | The grading endpoint (check and submit) on the standard Fetch API. |
+| `@astrolabe/player` | `<astl-player>`: pages, practice and test modes, snapshots, accessible chrome. No answer logic. |
+| `@astrolabe/editor` | The authoring kit for any WYSIWYG editor: insert menu, inspector, issues, preview and a textarea adapter. |
+| `@astrolabe/interactions` | The built-in interactions, `<astl-gap>` and `<astl-choice>`, one folder per type. |
+| `@astrolabe/tokens` | Neutral `--astl-*` design tokens with light, dark and high-contrast themes. |
+| `@astrolabe/devkit` | The `astl` CLI: validate, compile, conformance. |
+| `@astrolabe/cdn` | Script-tag bundles: `astrolabe.js` (grades in the browser) and `astrolabe-player.js` (server grading). |
+
+## Principles
+
+- **Contracts first.** Every boundary is a TypeScript interface in `@astrolabe/core`; implementations are
+  swappable. See [Contracts](/reference/contracts/).
+- **One schema per interaction.** The manifest drives sanitising, validation, the view, the player, the editor and
+  the [generated reference](/reference/interactions/).
+- **Answers never leak by accident.** Views carry no answers, ids are opaque, results carry no key data.
+- **Accessible and multilingual from day one.** WCAG 2.2 AA, keyboard alternatives, RTL, ICU plurals; the UI language
+  and the content language are separate.
+- **No lock-in.** No WYSIWYG engine, no framework and no backend is required.

@@ -1,0 +1,109 @@
+---
+/**
+ * The playground: a source on the left; its live issues, compiled view, answer key, metadata and the player on the
+ * right. Everything runs in the browser with a public secret; "Copy a link" puts the source into the URL.
+ */
+import { STARTERS } from '../lib/starters.ts';
+
+// UI strings come from src/content/i18n/<lang>.json, so a translated site translates the playground too.
+const t = (key: string) => Astro.locals.t(key as Parameters<typeof Astro.locals.t>[0]);
+const TABS = ['issues', 'view', 'key', 'metadata', 'play'] as const;
+const first = STARTERS[0]?.source ?? '';
+---
+
+<div
+  class="docs-pg not-content"
+  data-docs-playground
+  data-pagefind-ignore
+  data-not-compiled={t('docs.playground.notCompiled')}
+  data-share-copied={t('docs.playground.shareCopied')}
+  data-share-in-address-bar={t('docs.playground.shareInAddressBar')}
+  data-share-invalid={t('docs.playground.shareInvalid')}
+>
+  <div class="docs-pg-bar">
+    <div class="docs-pg-starters" role="group" aria-labelledby="docs-pg-starters-label">
+      <span id="docs-pg-starters-label" class="docs-pg-label">{t('docs.playground.startFrom')}</span>
+      {
+        STARTERS.map((starter) => (
+          <button type="button" class="docs-pg-button" data-starter={starter.id}>
+            {t(`docs.playground.starter.${starter.id}`)}
+          </button>
+        ))
+      }
+    </div>
+    <div class="docs-pg-options">
+      <label class="docs-pg-field">
+        <span class="docs-pg-label">{t('docs.playground.uiLanguage')}</span>
+        <select data-pg-locale>
+          <option value="en" lang="en">English</option>
+          <option value="pl" lang="pl">Polski</option>
+        </select>
+      </label>
+      <label class="docs-pg-field">
+        <span class="docs-pg-label">{t('docs.playground.theme')}</span>
+        <select data-pg-theme>
+          {(['light', 'dark', 'hc'] as const).map((theme) => <option value={theme}>{t(`docs.playground.theme.${theme}`)}</option>)}
+        </select>
+      </label>
+      <button type="button" class="docs-pg-button docs-pg-primary" data-pg-share>{t('docs.playground.share')}</button>
+      <span class="docs-pg-status" role="status" data-pg-status></span>
+    </div>
+  </div>
+
+  <div class="docs-pg-main">
+    <div class="docs-pg-source">
+      <label class="docs-pg-label" for="docs-pg-source">{t('docs.playground.source')}</label>
+      <textarea id="docs-pg-source" rows="18" spellcheck="false" autocapitalize="off" autocomplete="off"
+        >{first}</textarea
+      >
+    </div>
+
+    <div class="docs-pg-output">
+      <div class="docs-pg-tabs" role="tablist" aria-label={t('docs.playground.output')}>
+        {
+          TABS.map((tab, index) => (
+            <button
+              type="button"
+              role="tab"
+              class="docs-pg-tab"
+              id={`docs-pg-tab-${tab}`}
+              aria-controls={`docs-pg-panel-${tab}`}
+              aria-selected={index === 0 ? 'true' : 'false'}
+              tabindex={index === 0 ? 0 : -1}
+              data-tab={tab}
+            >
+              {t(`docs.playground.tab.${tab}`)}
+              {tab === 'issues' && <span class="docs-pg-count" data-pg-count />}
+            </button>
+          ))
+        }
+      </div>
+
+      <div role="tabpanel" class="docs-pg-panel" id="docs-pg-panel-issues" aria-labelledby="docs-pg-tab-issues">
+        <astl-issues></astl-issues>
+      </div>
+      {
+        (['view', 'key', 'metadata'] as const).map((id) => (
+          <div
+            role="tabpanel"
+            class="docs-pg-panel"
+            id={`docs-pg-panel-${id}`}
+            aria-labelledby={`docs-pg-tab-${id}`}
+            hidden
+          >
+            <p class="docs-pg-note" data-pg-note />
+            <pre class="docs-pg-code" tabindex="0" aria-labelledby={`docs-pg-tab-${id}`}><code data-pg-out={id} /></pre>
+          </div>
+        ))
+      }
+      <div role="tabpanel" class="docs-pg-panel" id="docs-pg-panel-play" aria-labelledby="docs-pg-tab-play" hidden>
+        <p class="docs-pg-note" data-pg-note></p>
+        <astl-player locale="en"></astl-player>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import '../lib/playground.js';
+</script>

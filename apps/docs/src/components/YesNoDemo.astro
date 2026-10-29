@@ -1,0 +1,19 @@
+---
+/** The custom interaction of the guide, with its source shown above the player. */
+import { Code } from '@astrojs/starlight/components';
+
+const source = `<astl-doc lang="en">
+  <acme-yes-no id="sun" answer="yes"><acme-statement>The Sun is a star.</acme-statement></acme-yes-no>
+  <acme-yes-no id="bats" answer="no"><acme-statement>Bats are birds.</acme-statement></acme-yes-no>
+</astl-doc>`;
+---
+
+<Code code={source} lang="html" title="exercise.html" />
+
+<div class="docs-live not-content" data-pagefind-ignore>
+  <astl-player locale="en" data-docs-live><Fragment set:html={source} /></astl-player>
+</div>
+
+<script>
+  import '../lib/yes-no-demo.js';
+</script>

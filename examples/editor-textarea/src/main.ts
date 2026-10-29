@@ -16,7 +16,7 @@ import './style.css';
 const START = `<astl-doc lang="en">
   <astl-page id="animals" label="Animals">
     <p>An elephant is <astl-gap id="gap-1" answer="grey"><astl-alt>gray</astl-alt></astl-gap>.</p>
-    <p>A mole lives underground, and an otter lives by the river.</p>
+    <p>A mole lives underground, and an otter lives by the .</p>
   </astl-page>
 </astl-doc>
 `;

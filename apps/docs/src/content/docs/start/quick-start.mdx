@@ -1,0 +1,112 @@
+---
+title: Quick start
+description: Play your first exercise in two ways - a single HTML page that grades itself, and a server that keeps the answers.
+---
+
+import { Aside, Code, Steps } from '@astrojs/starlight/components';
+import LivePlayer from '../../../components/LivePlayer.astro';
+import { pageWith, staticExercise } from '../../../lib/examples.ts';
+
+Astrolabe has two usage modes. Both play the same exercise source; only where grading happens differs.
+
+| | HTML with answers | HTML + backend |
+|---|---|---|
+| Grading | in the browser (`localChecker`) | on your server (grading protocol 1) |
+| Answers | in the page source | only on the server |
+| You need | one script tag | a server that compiles and grades |
+| Good for | homework pages, blogs, quick practice | tests, anything with stakes |
+
+<Aside title="Before the first release">
+The packages are not on npm yet. Run `pnpm build` in the repository: it writes the bundles to `packages/cdn/dist/`,
+and the examples load them from there. The CDN URLs below are where they will be published.
+</Aside>
+
+## HTML with answers
+
+<Steps>
+
+1. Create a page with the bundle and an exercise. This is the exercise of `examples/static-html`:
+
+   <Code code={pageWith(staticExercise, 'locale="en" persist')} lang="html" title="index.html" />
+
+   `locale` is the language of the buttons and messages, `lang` the language of the exercise (it decides how
+   answers are compared). `persist` keeps progress in the browser.
+
+2. Serve the folder over `http:` and open the page. Any static server works; browsers load module scripts and
+   WebCrypto only from real origins, so `file:` does not. In the repository, `pnpm dev:static` serves this example.
+
+3. Answer and press "Check". This is the same exercise, running in this page:
+
+   <LivePlayer source={staticExercise} />
+
+4. Check the source in the terminal. `astl validate` prints every issue in the language you pick and exits with
+   code 1 when there are errors:
+
+   ```sh
+   pnpm astl validate examples/static-html/index.html --locale en
+   ```
+
+</Steps>
+
+More: [HTML with answers](/guides/html-with-answers/).
+
+## HTML + backend
+
+The server compiles the same source into a public view and a private answer key, serves the view, and grades checks
+and submits. This is how `examples/node-server` does it.
+
+<Steps>
+
+1. Compile once, with a secret from the environment and the exercise id as salt:
+
+   ```ts title="server.ts"
+   import { createEngine } from '@astrolabe/engine';
+   import { choiceDefinition } from '@astrolabe/interactions/choice/definition';
+   import { gapDefinition } from '@astrolabe/interactions/gap/definition';
+
+   const engine = createEngine({
+     interactions: [gapDefinition, choiceDefinition],
+     secret: process.env.ASTL_SECRET!, // at least 16 bytes, stable: it decides every view
+   });
+
+   const result = await engine.compile(source, { salt: 'exercise-42' });
+   if (!result.ok) throw new Error(result.issues.map((i) => engine.describe(i, 'en')).join('\n'));
+   // result.view: public HTML, result.viewHash: its SHA-256, result.key: private, result.metadata: public facts
+   ```
+
+2. Start an attempt and grade it. `createGradingHandler` answers `POST {endpoint}/check` and
+   `POST {endpoint}/submit` on the standard Fetch API; your route passes the attempt it authorised:
+
+   ```ts title="server.ts"
+   import { PRACTICE_POLICY } from '@astrolabe/core';
+   import { createGradingHandler, createMemoryAttemptStore } from '@astrolabe/server';
+
+   const attempts = createMemoryAttemptStore(); // use your database in production (AttemptStore)
+   const grading = createGradingHandler({ engine, attempts });
+   const attempt = await attempts.create({ key: result.key, policy: PRACTICE_POLICY });
+
+   // In your router, after checking that the signed-in student owns the attempt:
+   //   POST /api/attempts/:id/:action  ->  grading(request, { attemptId: id })
+   ```
+
+3. Serve the view (cache it forever under its hash) and a page with the player bundle, which contains no engine:
+
+   ```html title="exercise page"
+   <script type="module" src="https://cdn.jsdelivr.net/npm/@astrolabe/cdn@0.1/dist/astrolabe-player.js"></script>
+   <astl-player locale="en" src="/v/3b1f....html" integrity="3b1f..." endpoint="/api/attempts/123"></astl-player>
+   ```
+
+   `integrity` is the `viewHash`: the player refuses a view that changed on the way.
+
+4. Run the example: `pnpm dev:server` builds the packages and starts it. Set `ASTL_SECRET` first
+   (`export ASTL_SECRET="$(openssl rand -base64 32)"`); without it the server uses a random secret per process.
+
+</Steps>
+
+More: [HTML + backend](/guides/html-with-backend/), with Node, Hono and Cloudflare Workers snippets.
+
+## Next steps
+
+- [Concepts](/start/concepts/): source, view, key, slots, policies, pages and the two languages.
+- [Content format](/reference/content-format/): every element and attribute you can write.
+- [Playground](/playground/): edit a source and see its issues, view, key and the player side by side.

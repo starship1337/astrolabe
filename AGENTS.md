@@ -66,7 +66,9 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
 1. `pnpm check` is green (Biome, boundaries, logical CSS, TypeScript build, tests in Node and Chromium).
 2. New behaviour has tests at the right level: unit (engine, profiles, i18n), component (elements in a real browser,
    with axe), e2e (examples), conformance (fixtures).
-3. Docs and examples updated when a public API changes.
+3. Docs and examples updated when a public API changes. The docs site is `apps/docs`: hand-written pages in
+   `src/content/docs/`; the interaction, issue-code and token reference is generated from the manifests, catalogs
+   and tokens (`scripts/generate-reference.mjs`, never edited by hand), the API reference by TypeDoc.
 
 ## Testing: datasets first
 
@@ -83,7 +85,7 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
 ## Original work
 
 Do not copy code, tests or fixtures from other projects. Work from this repository's specs
-(`docs/`, `packages/core`) only.
+(`apps/docs/src/content/docs/`, `packages/core`) only.
 
 ## Commands
 
@@ -91,7 +93,8 @@ Do not copy code, tests or fixtures from other projects. Work from this reposito
 pnpm install && pnpm browsers   # once
 pnpm dev                        # all examples with URLs
 pnpm test                       # Vitest: node + browser (Chromium via Playwright)
-pnpm e2e                        # Playwright on the examples
+pnpm e2e                        # Playwright on the examples and the docs site
+pnpm dev:docs                   # the docs site on http://localhost:4321
 pnpm check                      # everything CI runs
 ```
 

@@ -1,0 +1,13 @@
+---
+title: Playground
+description: Edit an exercise source and see its live issues (English or Polish), compiled view, answer key, metadata and the player.
+tableOfContents: false
+---
+
+import Playground from '../../components/Playground.astro';
+
+Write or paste a source in the [content format](/reference/content-format/). The issues update as you type; the view,
+the key and the metadata are what `engine.compile` returns; "Play" runs the view in `<astl-player>` with local
+grading. Everything happens in this page, with a public secret. "Copy a link" puts the whole source into the address.
+
+<Playground />

@@ -9,7 +9,9 @@ export const gapManifest: InteractionManifest = {
   attributes: [
     /** The expected answer, shown as the solution. Numbers use `.` or the content language's decimal comma. */
     { name: 'answer', type: 'string', visibility: 'private', required: true },
+    /** `number`: a number in the content language's notation, compared within `tolerance`. */
     { name: 'type', type: 'enum', values: ['text', 'number'], default: 'text', visibility: 'public' },
+    /** `sensitive`: capital letters must match. */
     {
       name: 'case',
       type: 'enum',
@@ -17,6 +19,7 @@ export const gapManifest: InteractionManifest = {
       default: 'insensitive',
       visibility: 'private',
     },
+    /** `fold`: diacritics do not matter (ą = a, ł = l). */
     { name: 'marks', type: 'enum', values: ['strict', 'fold'], default: 'strict', visibility: 'private' },
     /** Number gaps: accepted distance from `answer`. */
     { name: 'tolerance', type: 'number', min: 0, visibility: 'private' },

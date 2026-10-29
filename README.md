@@ -45,8 +45,15 @@ const compiled = await engine.compile(source, { salt: 'exercise-42' });
 <astl-player endpoint="/api/attempts/123" src="/v/3b1f....html"></astl-player>
 ```
 
-Guides: [HTML with answers](docs/guides/html-with-answers.md) · [HTML + backend](docs/guides/html-with-backend.md) ·
-[Any WYSIWYG editor](docs/guides/any-editor.md) · [Write an interaction](docs/guides/custom-interaction.md)
+## Documentation
+
+The docs site (Astro Starlight) lives in `apps/docs`: guides, the reference (with pages generated from the manifests,
+catalogs and tokens), the TypeScript API, live examples and a playground. `pnpm dev:docs` serves it at
+<http://localhost:4321>. Start with the guides:
+[HTML with answers](apps/docs/src/content/docs/guides/html-with-answers.md) ·
+[HTML + backend](apps/docs/src/content/docs/guides/html-with-backend.md) ·
+[Any WYSIWYG editor](apps/docs/src/content/docs/guides/any-editor.md) ·
+[Write an interaction](apps/docs/src/content/docs/guides/custom-interaction.mdx)
 
 ## Packages
 
@@ -79,11 +86,13 @@ Needs Node 22.12+ and pnpm (the version is pinned in `package.json`; pnpm switch
 |---|---|
 | `pnpm install` | install dependencies (once, and after pulling) |
 | `pnpm browsers` | download Chromium for the browser tests (once) |
-| `pnpm dev` | build everything and start all examples; prints their URLs, Ctrl+C stops them |
+| `pnpm dev` | build everything and start all examples and the docs site; prints their URLs, Ctrl+C stops them |
 | `pnpm dev:static` / `dev:server` / `dev:editor` / `dev:tiptap` / `dev:gallery` | start one example |
+| `pnpm dev:docs` | the docs site with live examples and the playground on <http://localhost:4321> |
 | `pnpm build` | build all packages and the script-tag bundles |
+| `pnpm docs:build` | build the docs site into `apps/docs/dist/` (generated reference, API, search, llms.txt, link check) |
 | `pnpm test` | unit and component tests (Node + Chromium); `test:node`, `test:browser`, `test:watch` |
-| `pnpm e2e` | end-to-end tests on the examples |
+| `pnpm e2e` | end-to-end tests on the examples and the docs site (builds both first) |
 | `pnpm check` | everything CI runs: lint, boundaries, logical CSS, types, tests |
 | `pnpm fix` | format and auto-fix lint issues |
 | `pnpm astl validate my-exercise.html --locale en` | check an exercise from the terminal (also `compile`, `conformance`) |

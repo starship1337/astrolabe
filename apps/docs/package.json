@@ -1,0 +1,35 @@
+{
+  "name": "@astrolabe/docs",
+  "private": true,
+  "description": "The Astrolabe documentation site (Astro Starlight): guides, hand-written and generated reference, API, live examples and a playground.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "generate": "node scripts/generate-reference.mjs",
+    "dev": "node scripts/generate-reference.mjs && node scripts/astro.mjs dev --port 4321",
+    "build": "node scripts/generate-reference.mjs && node scripts/astro.mjs build",
+    "preview": "node scripts/astro.mjs preview --port 4321"
+  },
+  "dependencies": {
+    "@astrolabe/core": "workspace:*",
+    "@astrolabe/editor": "workspace:*",
+    "@astrolabe/engine": "workspace:*",
+    "@astrolabe/interactions": "workspace:*",
+    "@astrolabe/player": "workspace:*",
+    "@astrolabe/server": "workspace:*",
+    "@astrolabe/tokens": "workspace:*",
+    "lit": "catalog:"
+  },
+  "devDependencies": {
+    "@astrojs/markdown-satteri": "catalog:",
+    "@astrojs/starlight": "catalog:",
+    "astro": "catalog:",
+    "starlight-links-validator": "catalog:",
+    "starlight-llms-txt": "catalog:",
+    "starlight-typedoc": "catalog:",
+    "typedoc": "catalog:",
+    "typedoc-plugin-markdown": "catalog:",
+    "typescript": "catalog:docs",
+    "vite": "catalog:"
+  }
+}
