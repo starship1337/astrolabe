@@ -40,7 +40,7 @@ export const playerStyles: CSSResultGroup = [
       margin-block: 0;
       padding-block: var(--astl-space-3);
       padding-inline: var(--astl-space-4);
-      border: var(--astl-outline-width) dashed var(--astl-danger);
+      border: var(--astl-outline-width) solid var(--astl-danger);
       border-radius: var(--astl-radius-m);
       background: var(--astl-danger-soft);
       color: var(--astl-ink);
@@ -67,44 +67,34 @@ export const playerStyles: CSSResultGroup = [
     .segment {
       box-sizing: border-box;
       display: inline-flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 3px;
+      gap: var(--astl-space-1);
       min-inline-size: var(--astl-target-min);
       min-block-size: var(--astl-target-min);
-      padding: var(--astl-space-1);
+      padding-inline: var(--astl-space-2);
       border: var(--astl-outline-width) solid var(--astl-outline);
       border-radius: var(--astl-radius-m);
       background: var(--astl-surface);
       color: var(--astl-ink);
       font: inherit;
-      font-size: var(--astl-size-small);
+      font-weight: 600;
+      text-decoration: none;
     }
     button.segment {
       cursor: pointer;
     }
-    /* Answered state as a bar: filled = answered, striped = partly, empty = not answered (not colour alone). */
-    .segment::after {
-      content: '';
-      box-sizing: border-box;
-      inline-size: 1.25rem;
-      block-size: 0.375rem;
-      border: 1px solid currentColor;
-      border-radius: var(--astl-radius-pill);
+    /* Answered state by shape: a check for a fully answered page, a half circle for a partly answered one. */
+    .segment-icon {
+      flex: none;
+      inline-size: 0.875em;
+      block-size: 0.875em;
     }
-    .segment[data-state='done']::after {
-      background: currentColor;
-    }
-    .segment[data-state='partial']::after {
-      background: repeating-linear-gradient(45deg, currentColor 0 2px, transparent 2px 4px);
-    }
+    /* The one current-page cue: a filled button (plus aria-current). */
     .segment[aria-current='step'] {
       border-color: var(--astl-accent);
       background: var(--astl-accent);
       color: var(--astl-on-accent);
-      font-weight: 700;
-      text-decoration: underline;
     }
     .timer {
       margin-block: 0;
@@ -118,6 +108,8 @@ export const playerStyles: CSSResultGroup = [
     }
 
     .canvas {
+      /* The edge keeps the card visible where surface and canvas are the same colour (hc). */
+      border: var(--astl-outline-width) solid var(--astl-line);
       padding: var(--astl-space-5);
       border-radius: var(--astl-radius-l);
       background: var(--astl-surface);
@@ -172,7 +164,7 @@ export const playerStyles: CSSResultGroup = [
       margin-block: var(--astl-space-1);
       padding-block: var(--astl-space-1);
       padding-inline: var(--astl-space-3);
-      border: var(--astl-outline-width) dashed var(--astl-warning);
+      border: var(--astl-outline-width) solid var(--astl-warning);
       border-radius: var(--astl-radius-m);
       background: var(--astl-warning-soft);
       color: var(--astl-ink);
@@ -255,14 +247,14 @@ export const playerStyles: CSSResultGroup = [
     .button.primary:hover {
       text-decoration: underline;
     }
+    /* Unavailable: a quiet solid edge and muted text. Never dashed: dashed means "not yet" in verdicts. */
     .button:disabled,
     .button[aria-disabled='true'] {
-      border-style: dashed;
-      cursor: not-allowed;
-    }
-    .button:disabled {
+      border-color: var(--astl-line);
       background: var(--astl-surface);
       color: var(--astl-ink-muted);
+      text-decoration: none;
+      cursor: not-allowed;
     }
     .confirm {
       display: flex;

@@ -296,6 +296,27 @@ describe('<astl-player> practice', () => {
     expect(deepActive()?.textContent).toBe('Rozgrzewka');
   });
 
+  it('shows unavailable buttons with a quiet solid edge and muted text, never dashed', async () => {
+    const player = await mount({
+      policy: { ...PRACTICE_POLICY, maxChecks: 1 },
+      attributes: { theme: 'light' },
+    });
+    await player.check();
+    await player.updateComplete;
+    const back = button(player, 'Wstecz') as HTMLButtonElement;
+    const check = button(player, 'Sprawdź') as HTMLButtonElement;
+    expect(back.disabled).toBe(true);
+    expect(check.getAttribute('aria-disabled')).toBe('true');
+    const rgb = (hex: string) =>
+      `rgb(${[1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+    const { line, 'ink-muted': muted } = tokens.themes.light;
+    for (const unavailable of [back, check]) {
+      const style = getComputedStyle(unavailable);
+      expect([style.borderBlockStartStyle, style.borderInlineStartStyle]).toEqual(['solid', 'solid']);
+      expect([style.borderBlockStartColor, style.color]).toEqual([rgb(line), rgb(muted)]);
+    }
+  });
+
   it('moves focus to the page heading on page changes and emits astl-page', async () => {
     const player = await mount();
     const pages = record<PageDetail>(player, 'astl-page');

@@ -9,6 +9,7 @@ import {
   expectKeyboardFocusRings,
   expectNoOverflow,
   expectNoSeriousViolations,
+  expectSelectionWithoutColour,
 } from './invariants.js';
 import { applyState, editFirst, statesOf } from './states.js';
 
@@ -50,6 +51,7 @@ export function describeElementMatrix(
           });
         });
       }
+      if (theme === 'hc') for (const element of mounted.elements) expectSelectionWithoutColour(element);
       expectNoOverflow(mounted.container);
       await expectKeyboardFocusRings(mounted.start, mounted.elements);
       await expectNoSeriousViolations(mounted.container);

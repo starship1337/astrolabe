@@ -54,6 +54,15 @@ describe('contrast', () => {
     expect(tokens.scale['outline-width']).toBe('2px');
   });
 
+  it('gives hc non-colour selection cues and keeps light and dark as they are', () => {
+    expect(tokens.themeScale.hc).toEqual({ 'selected-ring': '2px', 'selected-weight': '700' });
+    for (const theme of ['light', 'dark'] as const)
+      expect(tokens.themeScale[theme]['selected-ring']).toBe('0px');
+    const css = tokensCss('.x');
+    const hcBlock = css.slice(css.indexOf('.x[data-theme="hc"] {'));
+    expect(hcBlock.slice(0, hcBlock.indexOf('}'))).toContain('--astl-selected-ring: 2px;');
+  });
+
   it('defines every colour in every theme and in forced colours', () => {
     const names = Object.keys(tokens.themes.light).sort();
     for (const theme of THEMES) expect(Object.keys(tokens.themes[theme]).sort()).toEqual(names);
@@ -65,7 +74,11 @@ describe('tokensCss', () => {
   const css = tokensCss(':root, .astl-theme');
 
   it('writes every token as a --astl-* property', () => {
-    for (const name of [...Object.keys(tokens.scale), ...Object.keys(tokens.themes.light)]) {
+    for (const name of [
+      ...Object.keys(tokens.scale),
+      ...Object.keys(tokens.themes.light),
+      ...Object.keys(tokens.themeScale.light),
+    ]) {
       expect(css).toContain(`--astl-${name}: `);
     }
     expect(css).toContain('--astl-size-content: 1.1875rem;');

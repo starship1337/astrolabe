@@ -1,4 +1,4 @@
-import { type ColorScheme, tokens } from './tokens.js';
+import { type ColorScheme, type Theme, tokens } from './tokens.js';
 
 /** `selector[attr]`, written `:host([attr])` for shadow hosts (`:host[attr]` never matches). */
 function withAttribute(selector: string, attribute: string): string {
@@ -18,8 +18,8 @@ function rule(selector: string, body: string): string {
   return `${selector} {\n${body}}\n`;
 }
 
-function colors(scheme: 'light' | 'dark', values: ColorScheme): string {
-  return `  color-scheme: ${scheme};\n${declarations(values)}`;
+function theme(name: Theme, scheme: 'light' | 'dark', values: ColorScheme): string {
+  return `  color-scheme: ${scheme};\n${declarations(values)}${declarations(tokens.themeScale[name])}`;
 }
 
 /**
@@ -38,10 +38,10 @@ export function tokensCss(selector: string): string {
   const any = `${base}, ${parts.map((s) => withAttribute(s, '[data-theme]')).join(', ')}`;
   const { light, dark, hc } = tokens.themes;
   return [
-    rule(base, `${declarations(tokens.scale)}${colors('light', light)}`),
-    rule(themed('dark'), colors('dark', dark)),
-    rule(themed('hc'), colors('light', hc)),
-    `@media (prefers-color-scheme: dark) {\n${rule(themed('auto'), colors('dark', dark))}}\n`,
+    rule(base, `${declarations(tokens.scale)}${theme('light', 'light', light)}`),
+    rule(themed('dark'), theme('dark', 'dark', dark)),
+    rule(themed('hc'), theme('hc', 'light', hc)),
+    `@media (prefers-color-scheme: dark) {\n${rule(themed('auto'), theme('dark', 'dark', dark))}}\n`,
     `@media (forced-colors: active) {\n${rule(any, declarations(tokens.forced))}}\n`,
     `@media (prefers-reduced-motion: reduce) {\n${rule(any, '  --astl-duration-fast: 0ms;\n  --astl-duration-normal: 0ms;\n')}}\n`,
   ].join('');

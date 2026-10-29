@@ -59,13 +59,21 @@ export type ScaleToken =
   | 'duration-fast'
   | 'duration-normal';
 
-export type TokenName = ColorToken | ScaleToken;
+/** Non-colour values that change with the theme. */
+export type ThemeScaleToken = 'selected-ring' | 'selected-weight';
+
+export type TokenName = ColorToken | ScaleToken | ThemeScaleToken;
 
 export type ColorScheme = Readonly<Record<ColorToken, string>>;
 
 export interface Tokens {
   /** Theme-independent tokens: type, space, radii, widths, durations. */
   readonly scale: Readonly<Record<ScaleToken, string>>;
+  /**
+   * Theme-dependent non-colour cues. `hc` marks selected items with an inner ring and bold text, so selection never
+   * depends on a native control mark or on colour alone.
+   */
+  readonly themeScale: Readonly<Record<Theme, Readonly<Record<ThemeScaleToken, string>>>>;
   /** Colours per theme. `hc` is black on white: every text pair reaches 7:1. */
   readonly themes: Readonly<Record<Theme, ColorScheme>>;
   /** System colours used under `forced-colors: active`. */
@@ -102,6 +110,11 @@ export const tokens: Tokens = {
     'target-min': '44px',
     'duration-fast': '120ms',
     'duration-normal': '200ms',
+  },
+  themeScale: {
+    light: { 'selected-ring': '0px', 'selected-weight': 'normal' },
+    dark: { 'selected-ring': '0px', 'selected-weight': 'normal' },
+    hc: { 'selected-ring': '2px', 'selected-weight': '700' },
   },
   themes: {
     light: {

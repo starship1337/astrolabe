@@ -75,6 +75,18 @@ const VERDICTS: readonly GroupVerdict[] = ['correct', 'partial', 'incorrect', 'e
 const TIMER_ALERTS: readonly number[] = [5, 1];
 const THEMES: readonly ThemeSetting[] = ['light', 'dark', 'hc', 'auto'];
 
+/** Page progress icons (decorative: the visually hidden text says the same). */
+const PROGRESS_ICONS: Readonly<Record<PageState, TemplateResult | typeof nothing>> = {
+  done: html`<svg class="segment-icon" data-icon="done" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+    <path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>`,
+  partial: html`<svg class="segment-icon" data-icon="partial" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+    <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2.5" />
+    <path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor" />
+  </svg>`,
+  none: nothing,
+};
+
 function pick(values: Readonly<Record<string, string>>, ids: readonly string[]): Record<string, string> {
   const out: Record<string, string> = {};
   for (const id of ids) {
@@ -364,8 +376,9 @@ export class AstlPlayer extends LitElement {
   #renderSegment(c: AttemptController, t: Translate, index: number): TemplateResult {
     const state = this.#pageState(index);
     const current = index === c.page ? 'step' : nothing;
-    const label = html`<span aria-hidden="true">${index + 1}</span
-      ><span class="astl-vh">${t('progress.item', { n: index + 1, state })}</span>`;
+    const label = html`<span aria-hidden="true">${index + 1}</span>${PROGRESS_ICONS[state]}<span class="astl-vh"
+        >${t('progress.item', { n: index + 1, state })}</span
+      >`;
     // Linear attempts show progress only: there is nowhere to jump to.
     const linear = c.policy.navigation === 'linear' && !c.readOnly;
     return html`<li>

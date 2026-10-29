@@ -69,11 +69,12 @@ export class ChoiceElement extends AstlElement {
         padding: 0;
         font-weight: 600;
       }
+      /* Read by young students: UI size, never smaller. */
       .hint {
         display: block;
         margin-block-start: var(--astl-space-1);
         color: var(--astl-ink-muted);
-        font-size: var(--astl-size-small);
+        font-size: var(--astl-size-ui);
         font-weight: 400;
       }
       .options {
@@ -92,9 +93,19 @@ export class ChoiceElement extends AstlElement {
         border-radius: var(--astl-radius-m);
         background: var(--astl-surface);
       }
+      /*
+       * Selected: the theme's fill, plus (hc) a gap and an inner ring and bold text from the selected-* tokens, so
+       * selection shows without the native mark and without colour.
+       */
       .option[data-selected] {
         border-color: var(--astl-selected);
         background: var(--astl-selected-soft);
+        box-shadow:
+          inset 0 0 0 var(--astl-selected-ring) var(--astl-selected-soft),
+          inset 0 0 0 calc(2 * var(--astl-selected-ring)) var(--astl-selected);
+      }
+      .option[data-selected] .text {
+        font-weight: var(--astl-selected-weight);
       }
       .option[data-verdict] {
         border-color: var(--astl-verdict-color);

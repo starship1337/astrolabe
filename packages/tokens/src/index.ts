@@ -4,6 +4,7 @@ export type {
   ColorToken,
   ScaleToken,
   Theme,
+  ThemeScaleToken,
   ThemeSetting,
   TokenName,
   Tokens,

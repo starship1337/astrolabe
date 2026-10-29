@@ -15,7 +15,10 @@ import {
   expectKeyboardFocusRings,
   expectNoOverflow,
   expectNoSeriousViolations,
+  expectReadableText,
+  expectSelectionWithoutColour,
   expectTargetSizes,
+  expectVerdictBordersOnly,
   feedbackFor,
   GAP_DATASETS,
   type PlayerElement,
@@ -103,6 +106,7 @@ async function expectPages(
   mounted: Mounted,
   view: CombinedView,
   locale: string,
+  theme: string,
   expectations: ReadonlyMap<string, Expectation>,
 ): Promise<void> {
   const numbers = numbering(view);
@@ -119,9 +123,48 @@ async function expectPages(
         dir: view.pages[page]?.[0]?.dir ?? 'ltr',
         ordered: false,
       });
+      if (theme === 'hc') expectSelectionWithoutColour(element);
     }
+    expectChrome(mounted.player, theme);
     expectNoOverflow(mounted.wrapper);
     await expectNoSeriousViolations(mounted.player);
+  }
+}
+
+const rgb = (hex: string) =>
+  `rgb(${[1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+
+/**
+ * Chrome rules: dashed and dotted stay reserved for verdicts (also on disabled buttons), text is at least 14px,
+ * cards have a visible edge in hc, and page segments show one filled current page, no underline and a shape per
+ * answered state.
+ */
+function expectChrome(player: AstlPlayer, theme: 'light' | 'dark' | 'hc' | string): void {
+  const root = shadow(player);
+  expectVerdictBordersOnly(root, 'chrome');
+  expectReadableText(root, 'chrome');
+  if (theme === 'hc') {
+    for (const card of root.querySelectorAll<HTMLElement>('.canvas, .result')) {
+      const style = getComputedStyle(card);
+      expect([style.borderBlockStartWidth, style.borderBlockStartStyle, style.borderBlockStartColor]).toEqual(
+        ['2px', 'solid', rgb(tokens.themes.hc.outline)],
+      );
+    }
+  }
+  const segments = [...root.querySelectorAll<HTMLElement>('nav .segment')];
+  if (segments.length === 0) return;
+  const accent = rgb(tokens.themes[theme as 'light' | 'dark' | 'hc'].accent);
+  expect(segments.filter((s) => s.getAttribute('aria-current') === 'step')).toHaveLength(1);
+  for (const segment of segments) {
+    const style = getComputedStyle(segment);
+    expect(style.textDecorationLine, 'segment underline').toBe('none');
+    expect(style.backgroundColor === accent, 'only the current page is filled').toBe(
+      segment.getAttribute('aria-current') === 'step',
+    );
+    const icon = segment.querySelector('svg')?.dataset.icon ?? null;
+    expect(icon, `segment icon for ${segment.dataset.state}`).toBe(
+      segment.dataset.state === 'none' ? null : (segment.dataset.state ?? null),
+    );
   }
 }
 
@@ -176,7 +219,7 @@ describe.each(cases)('$name', ({ view, theme, locale }) => {
     const header = [...root.querySelectorAll<HTMLButtonElement>('.header button')];
     const footer = [...root.querySelectorAll<HTMLButtonElement>('.footer button')];
     await expectKeyboardFocusRings(mounted.start, [...header, ...first, ...footer]);
-    await expectPages(mounted, view, locale, pristine);
+    await expectPages(mounted, view, locale, theme, pristine);
   });
 
   it('checked: every verdict on every page, progress per page, summary in the UI locale', async () => {
@@ -214,7 +257,7 @@ describe.each(cases)('$name', ({ view, theme, locale }) => {
       });
       expect(states).toEqual(expected);
     }
-    await expectPages(mounted, view, locale, expectations);
+    await expectPages(mounted, view, locale, theme, expectations);
   });
 
   it('submitted: solutions shown, elements locked, results kept on every page', async () => {
@@ -231,6 +274,6 @@ describe.each(cases)('$name', ({ view, theme, locale }) => {
         { answers: own(e, answers), feedback: feedbackFor(e, answers), solution: e.solution, disabled: true },
       ]),
     );
-    await expectPages(mounted, view, locale, expectations);
+    await expectPages(mounted, view, locale, theme, expectations);
   });
 });

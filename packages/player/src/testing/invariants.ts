@@ -111,6 +111,79 @@ export function expectElementInvariants(
   expectLabels(element, elementCase, t, options.number);
   expectTargetSizes(root, at);
   expectControlsAtInlineStart(root, options.dir, at);
+  expectVerdictBordersOnly(root, at);
+  expectReadableText(root, at);
+}
+
+const visible = (el: Element) => el.getClientRects().length > 0;
+
+/** Dashed, dotted and double borders are the verdict language: no other box may use them. */
+export function expectVerdictBordersOnly(root: ParentNode, at = 'borders'): void {
+  for (const el of root.querySelectorAll('*')) {
+    if (!visible(el) || el.closest('[data-verdict]') !== null) continue;
+    const odd = borderStyles(el).filter(
+      (style) => style !== 'none' && style !== 'solid' && style !== 'hidden',
+    );
+    expect(odd, `${at} <${el.localName} class="${el.getAttribute('class') ?? ''}"> border`).toEqual([]);
+  }
+}
+
+/** Visible text is at least `min` px (exercises are read by young students). Visually hidden text is exempt. */
+export function expectReadableText(root: ParentNode, at = 'text', min = 14): void {
+  for (const el of root.querySelectorAll('*')) {
+    if (!visible(el) || el.closest('.astl-vh') !== null) continue;
+    const hasText = [...el.childNodes].some(
+      (n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim() !== '',
+    );
+    if (!hasText) continue;
+    expect(
+      Number.parseFloat(getComputedStyle(el).fontSize),
+      `${at} <${el.localName}> font size`,
+    ).toBeGreaterThanOrEqual(min);
+  }
+}
+
+/** Shadow geometry without colours; zero-size shadows count as none. */
+function shadowShape(boxShadow: string): string {
+  const shadows = boxShadow
+    .split(/,(?![^(]*\))/)
+    .map((shadow) =>
+      shadow
+        .replace(/rgba?\([^)]*\)/g, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    .filter((shadow) => shadow !== 'none' && /[1-9]/.test(shadow));
+  return shadows.length === 0 ? 'none' : shadows.join(',');
+}
+
+function selectionShape(row: Element): string {
+  const style = getComputedStyle(row);
+  const shadow = shadowShape(style.boxShadow);
+  const text = row.querySelector('slot')?.parentElement ?? row;
+  return [
+    style.borderBlockStartWidth,
+    style.borderInlineStartWidth,
+    shadow,
+    getComputedStyle(text).fontWeight,
+  ].join('|');
+}
+
+/**
+ * Selected option rows differ from unselected ones by shape or weight, not only by colour or the native mark
+ * (required in the high contrast theme, where every fill is white).
+ */
+export function expectSelectionWithoutColour(element: PlayerElement): void {
+  const rows = [...rootOf(element).querySelectorAll('[part~="option"]')].filter(visible);
+  const selected = rows.filter((row) => row.querySelector('input:checked') !== null);
+  const unselected = rows.filter((row) => row.querySelector('input:checked') === null);
+  for (const a of selected) {
+    for (const b of unselected) {
+      expect(selectionShape(a), `<${element.localName}#${element.id}> selected row looks different`).not.toBe(
+        selectionShape(b),
+      );
+    }
+  }
 }
 
 /** The labels a dataset expects, in the translator's locale (aria-label values or rendered text). */
