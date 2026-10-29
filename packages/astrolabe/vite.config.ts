@@ -21,10 +21,11 @@ function tokensStylesheet(): Plugin {
 
 /**
  * What both bundles share: the player with its contracts and tokens, the lazy element list and the umbrella's player
- * entry, plus what they import (Lit). Lit directives only elements use stay with the elements.
+ * entry, plus what they import (Lit). Lit directives only elements use stay with the elements, and so do the
+ * player's interaction controllers (`@astrolabe/player/interaction`).
  */
 const RUNTIME =
-  /[\\/]packages[\\/](?:(?:core|player|tokens)[\\/]src[\\/]|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
+  /[\\/]packages[\\/](?:(?:core|tokens)[\\/]src[\\/]|player[\\/]src[\\/](?!interaction[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
 
 const ELEMENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/;
 const COMPONENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]/;
