@@ -11,7 +11,13 @@ export {
 } from './answers.js';
 export type { ElementNode, Node, TextNode } from './ast.js';
 export { childElements, element, isElement, text, textContent } from './ast.js';
-export type { EditorAdapter, EditorDescriptor, EditorSelection, InspectorField } from './authoring.js';
+export type {
+  EditorAdapter,
+  EditorDescriptor,
+  EditorSelection,
+  EditorTemplate,
+  InspectorField,
+} from './authoring.js';
 export type { Checker, CheckRequest, CheckResponse, SubmitRequest, SubmitResponse } from './checker.js';
 export { CheckerError } from './checker.js';
 export type { AnswerKey, Compilation, KeySlot, Metadata, PageMetadata } from './compiled.js';

@@ -40,7 +40,22 @@ export type InspectorChange =
       readonly index: number;
       /** The value to write; null removes the attribute. */
       readonly value: string | null;
-    };
+    }
+  | {
+      /** Several attributes of one child (a zone's shape and coordinates): a string sets one, null removes it. */
+      readonly kind: 'child-attributes';
+      readonly tag: string;
+      readonly index: number;
+      readonly attributes: Readonly<Record<string, string | null>>;
+    }
+  /** A new empty child with these attributes, after the last child of its tag (or at the end). */
+  | {
+      readonly kind: 'child-add';
+      readonly tag: string;
+      readonly attributes: Readonly<Record<string, string>>;
+    }
+  /** Removes one child, its content included. */
+  | { readonly kind: 'child-remove'; readonly tag: string; readonly index: number };
 
 const NAME = /^[a-z][a-z0-9-]*$/;
 
@@ -143,5 +158,37 @@ export function updateElement(html: string, change: InspectorChange): string {
     }
     case 'text-list':
       return applyEdits(html, textListEdits(html, root, change.tag, change.values));
+    case 'child-attributes': {
+      let out = html;
+      for (const [attribute, value] of Object.entries(change.attributes)) {
+        out = updateElement(out, {
+          kind: 'child-choice',
+          tag: change.tag,
+          attribute,
+          index: change.index,
+          value,
+        });
+      }
+      return out;
+    }
+    case 'child-add': {
+      if (!NAME.test(change.tag)) throw new TypeError(`Invalid tag name "${change.tag}"`);
+      const attributes = Object.entries(change.attributes).map(([name, value]) => {
+        if (!NAME.test(name)) throw new TypeError(`Invalid attribute name "${name}"`);
+        return ` ${name}="${escapeAttribute(value)}"`;
+      });
+      const added = `<${change.tag}${attributes.join('')}></${change.tag}>`;
+      const children = childrenOf(root, change.tag);
+      // After the last child of the tag, else after the last child: on its own line when the children are.
+      const last = children.at(-1) ?? root.children.at(-1);
+      if (last === undefined) return applyEdits(html, [appendEdit(html, root, added)]);
+      const sep = separator(html, root, children.length > 0 ? children : root.children);
+      return applyEdits(html, [{ start: last.end, end: last.end, text: sep + added }]);
+    }
+    case 'child-remove': {
+      const child = childrenOf(root, change.tag)[change.index];
+      if (child === undefined) return html;
+      return applyEdits(html, [{ start: spaceBefore(html, child.start), end: child.end, text: '' }]);
+    }
   }
 }

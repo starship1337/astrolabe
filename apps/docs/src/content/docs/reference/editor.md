@@ -33,7 +33,7 @@ creates it.
 
 ## defineEditor
 
-`defineEditor(options)` registers what every `<astl-editor>` offers and defines `<astl-editor>` with the four kit
+`defineEditor(options)` registers what every `<astl-editor>` offers and defines `<astl-editor>` with the kit
 elements. Nothing is defined on import. A second call adds to the first; a tag, a look or a slot kind already
 registered by another object throws, as two copies would otherwise mix silently.
 
@@ -45,6 +45,7 @@ registered by another object throws, as two copies would otherwise mix silently.
 | `styleTemplates` | `StyleTemplate[]`: looks the inspector offers and the preview renders; `[]`: only the default look. Default: `builtInStyleTemplates` (`playful`, `notebook`) |
 | `catalogs` | `MessageCatalog[]`: more or overriding messages, whose keys win; English and Polish are always there. Default: none |
 | `slotKinds`, `profile`, `urlPolicy` | as for `createEngine`. Defaults: none, `DEFAULT_PROFILE`, `isSafeUrl` |
+| `uploadAsset` | `(file: File) => Promise<{ src, width?, height? }>`: your upload, for pictures (below). Its address must pass `urlPolicy`. Default: none, so pictures are added by address only |
 | `registry` | `CustomElementRegistry`: where the elements are defined. Default: the global `customElements` |
 
 An option replaces its default and is never merged with it. Extend a list with the built-ins spread first, for
@@ -141,14 +142,41 @@ the strict policy of the [security checklist](/guides/security/).
   to it and stay. Cut and paste is a move: the id stays.
 - `<astl-doc>` keeps its attributes as written; rich text keeps `lang` and `dir`, never other attributes.
 
+## Pictures
+
+"Picture" in the insert menu's "Content" group asks for a picture in a dialog: a file, which `uploadAsset` stores, or
+its address (the only way without `uploadAsset`, as the dialog says); then the alt text, required unless the picture
+is decorative (`alt=""`), and an optional caption, which makes it a `<figure>`. The address must pass `urlPolicy`, an
+uploaded one too, and the surface shows only pictures whose address passes.
+
+```ts
+defineEditor({
+  uploadAsset: async (file) => {
+    const response = await fetch('/assets', { method: 'POST', body: file });
+    const { url, width, height } = await response.json();
+    return { src: url, width, height };
+  },
+});
+```
+
+- A picture file pasted or dropped into the surface goes through the same upload and dialog, where it lands. Without
+  `uploadAsset` nothing is inserted, and a status message says why until the next edit.
+- To change a picture's address or alt text later, select it and press Enter (in a figure: Enter in its caption,
+  which stays one line), or press its "Edit" button. The caption is edited in place.
+- Store the file where students can load it: the player shows only pictures its own URL policy allows, and your
+  Content Security Policy needs the asset origin in `img-src` ([URLs](/guides/security/#urls-links-and-pictures)).
+
 ## Your own TipTap editor
 
 Install `@astrolabe/editor-tiptap`: its `/tiptap` entry has the same building blocks for a TipTap editor you create
 yourself (`astrolabe/editor` does not export them, so that importing it never loads TipTap):
 
-- `astrolabeExtensions(authoring, manifests?)`: the extensions of the content format: StarterKit restricted to it,
-  `sub`, `sup`, `mark`, `span`, `lang` and `dir`, the document, pages and a node per type (default: the authoring's),
-  labelled in the authoring locale.
+- `astrolabeExtensions(authoring, manifests?, { pictures? })`: the extensions of the content format: StarterKit
+  restricted to it, `sub`, `sup`, `mark`, `span`, `lang` and `dir`, pictures and figures, the document, pages and a
+  node per type (default: the authoring's), labelled in the authoring locale. `pictures` (`PictureHooks`) is how the
+  surface asks about pictures: `ask(request)` opens a picture dialog (`<astl-picture-dialog>`'s `ask` does) and
+  `refuse()` says that a pasted or dropped file was not inserted (no upload). Without it, picture files are left to
+  the browser and Enter on a picture does what it does on any selection.
 - `createTiptapAdapter(editor, manifests)`: the `EditorAdapter` over that editor, for the kit elements or for
   `<astl-editor>`'s `adapter`.
 
@@ -162,5 +190,5 @@ const adapter = createTiptapAdapter(editor, authoring.engine.manifests);
 
 ## Messages
 
-The surface strings (`surface.label`, `surface.pageTitle`, `surface.loading`, `surface.failed`) are in the kit's
-namespace `astl.editor`, in English and Polish. `catalogs` rewords any of them ([Internationalisation](/guides/i18n/)).
+The surface strings (`surface.label`, `surface.pageTitle`, `surface.loading`, `surface.failed`, `surface.picture.*`)
+and the picture dialog's (`picture.*`) are in the kit's namespace `astl.editor`, in English and Polish. `catalogs` rewords any of them ([Internationalisation](/guides/i18n/)).

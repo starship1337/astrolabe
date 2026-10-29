@@ -87,6 +87,9 @@ function sameChange(field: InspectorFieldModel, el: ElementNode): InspectorChang
           value: field.control === 'checkbox' ? field.checked : written(field.name),
         },
       ];
+    case 'picture-regions':
+    case 'picture-points':
+      return [{ kind: 'attribute', name: field.srcAttribute, value: written(field.srcAttribute) }];
   }
 }
 
@@ -104,21 +107,28 @@ describe.each(fixtures)('$id', (fixture) => {
     expect(scanned).toEqual(parsedComponents(parseHtml(source)).map((e) => `${e.tag}#${e.attrs.id}`));
   });
 
-  it('instantiates every template with an id the source does not use', () => {
+  it('instantiates every template, default and named, with an id the source does not use', () => {
     const before = engine.validate(source).issues.filter((i) => i.code.startsWith('ID_'));
     for (const descriptor of descriptors) {
-      const html = pl.instantiate(descriptor.manifest.tag, source);
-      const [created] = scanElements(html);
-      expect(created?.id, descriptor.manifest.tag).toMatch(new RegExp(`^${descriptor.idPrefix}-\\d+$`));
-      expect(usedIds(source).has(created?.id ?? '')).toBe(false);
-      // Placed where it is allowed, it brings no id problems.
-      const at =
-        descriptor.manifest.display === 'inline'
-          ? source.indexOf('</p>')
-          : source.lastIndexOf(source.includes('</astl-page>') ? '</astl-page>' : '</astl-doc>');
-      if (at < 0) continue;
-      const next = applyEdits(source, [{ start: at, end: at, text: html }]);
-      expect(engine.validate(next).issues.filter((i) => i.code.startsWith('ID_'))).toEqual(before);
+      const tag = descriptor.manifest.tag;
+      for (const template of [undefined, ...(descriptor.templates ?? []).map((x) => x.id)]) {
+        const at0 = `${tag} ${template ?? 'default'}`;
+        const html = pl.instantiate(tag, source, template);
+        const created = scanElements(html).find((e) => e.tag === tag);
+        expect(created?.id, at0).toMatch(new RegExp(`^${descriptor.idPrefix}-\\d+$`));
+        expect(usedIds(source).has(created?.id ?? ''), at0).toBe(false);
+        // Placed where it is allowed, it brings no id problems.
+        const at =
+          descriptor.manifest.display === 'inline'
+            ? source.indexOf('</p>')
+            : source.lastIndexOf(source.includes('</astl-page>') ? '</astl-page>' : '</astl-doc>');
+        if (at < 0) continue;
+        const next = applyEdits(source, [{ start: at, end: at, text: html }]);
+        expect(
+          engine.validate(next).issues.filter((i) => i.code.startsWith('ID_')),
+          at0,
+        ).toEqual(before);
+      }
     }
   });
 
@@ -185,6 +195,13 @@ describe.each(fixtures)('$id', (fixture) => {
               ).toEqual(expect.arrayContaining([child.value, ...options]));
             }
           }
+        } else if (field.kind === 'picture-regions' || field.kind === 'picture-points') {
+          expect(field.src, at).toBe(el.attrs[field.srcAttribute] ?? '');
+          const items = field.kind === 'picture-regions' ? field.regions : field.points;
+          expect(
+            items.map((item) => item.id),
+            at,
+          ).toEqual(kids(field.tag).map((c) => c.attrs.id ?? ''));
         } else if (field.control === 'checkbox') {
           expect(field.checked, at).toBe(Object.hasOwn(el.attrs, field.name));
         } else if (Object.hasOwn(el.attrs, field.name)) {
@@ -265,6 +282,24 @@ describe.each(fixtures)('$id', (fixture) => {
               parse(html),
             );
           }
+        } else if (field.kind === 'picture-regions' || field.kind === 'picture-points') {
+          const count = (field.kind === 'picture-regions' ? field.regions : field.points).length;
+          const added = pl.update(html, {
+            kind: 'child-add',
+            tag: field.tag,
+            attributes: { id: 'nowy', x: '1', y: '2' },
+          });
+          const shown = pl.inspect(added)?.fields.find((f) => f.kind === field.kind && f.tag === field.tag);
+          const items =
+            shown?.kind === 'picture-regions'
+              ? shown.regions
+              : shown?.kind === 'picture-points'
+                ? shown.points
+                : [];
+          expect(items.map((item) => item.id).at(-1), at).toBe('nowy');
+          expect(parse(pl.update(added, { kind: 'child-remove', tag: field.tag, index: count })), at).toBe(
+            parse(html),
+          );
         } else if (field.control === 'checkbox') {
           const set = (h: string, value: boolean) =>
             pl.update(h, { kind: 'attribute', name: field.name, value });

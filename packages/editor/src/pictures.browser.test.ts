@@ -1,0 +1,420 @@
+/**
+ * The kit's picture UI: the two picture fields of the inspector (`picture-regions`, `picture-points`, on the
+ * test-only `<test-picture-zones>`), drawn with a pointer and typed in number fields; and the matrix of the grouped
+ * insert menu, the picture dialog and both fields: Polish and English, every theme, axe, 44px targets, a 320px column.
+ */
+import { PALETTE, THEMES, tokens } from '@astrolabe/tokens';
+import { afterEach, describe, expect, it } from 'vitest';
+import { cdp, userEvent } from 'vitest/browser';
+import { expectKeyboardFocusRings, expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
+import type { Authoring } from './authoring.js';
+import type { AstlPictureDialog } from './elements/picture-dialog.js';
+import { EDITOR_NAMESPACE } from './messages.js';
+import {
+  authoringWithTests,
+  expectNoOverflow,
+  expectTargets,
+  type Kit,
+  mountKit,
+  root,
+  settle,
+  text,
+  waitFor,
+} from './testing/kit.js';
+
+/** A picture the test server serves (the URL policy needs an absolute http address). */
+const PICTURE = new URL('/packages/components/src/gap/fixtures/gap-picture/tree.svg', location.href).href;
+
+const source = (src = PICTURE) => `<astl-doc lang="pl">
+  <astl-page id="p1" label="Mapa">
+    <p>Lis to <astl-gap id="g1" answer="ssak"></astl-gap>.</p>
+    <test-picture-zones id="z1" src="${src}">
+      <test-zone id="a" x="10" y="20" width="30" height="40" label="Las"></test-zone>
+      <test-zone id="b" shape="circle" x="70" y="30" r="10"></test-zone>
+      <test-zone id="c" shape="polygon" points="10,70 40,70 25,95"></test-zone>
+      <test-pin id="p" x="60" y="80" label="Rzeka"></test-pin>
+    </test-picture-zones>
+  </astl-page>
+</astl-doc>`;
+
+const pl = authoringWithTests('pl');
+const en = authoringWithTests('en');
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+type Field = HTMLElement & { updateComplete: Promise<unknown> };
+
+/** The inspector showing `<test-picture-zones id="z1">`, and its two picture fields. */
+async function inspect(kit: Kit): Promise<{ zones: Field; pins: Field }> {
+  kit.adapter.select('z1');
+  await settle(kit);
+  const [zones, pins] = [...root(kit.inspector).querySelectorAll<Field>('astl-picture-field')];
+  if (zones === undefined || pins === undefined) throw new Error('no picture fields');
+  await Promise.all([zones.updateComplete, pins.updateComplete]);
+  return { zones, pins };
+}
+
+/** The element's source as the textarea has it now. */
+const zonesSource = (kit: Kit) => kit.adapter.getElement('z1') ?? '';
+
+/** Types `value` in a number field and commits it, as a change. */
+async function type(input: HTMLInputElement | undefined, value: string): Promise<void> {
+  if (input === undefined) throw new Error('no input');
+  input.value = value;
+  input.dispatchEvent(new Event('change'));
+}
+
+const notes = (field: Field) => [...root(field).querySelectorAll('.note')].map(text);
+const numbers = (item: Element | null | undefined) => [
+  ...(item?.querySelectorAll<HTMLInputElement>('input[type="number"]') ?? []),
+];
+const item = (field: Field, index: number) => root(field).querySelector(`li[data-index="${index}"]`);
+
+describe('picture-regions and picture-points fields', () => {
+  it('draws the zones and pins over the picture, in palette colours and numbered, never by colour alone', async () => {
+    const kit = await mountKit(source(), { authoring: pl, width: 480 });
+    const { zones, pins } = await inspect(kit);
+    const shadow = root(zones);
+    expect(text(shadow.querySelector('fieldset > legend'))).toBe('Strefy');
+    expect(text(shadow.querySelector('fieldset > .note'))).toBe('Części obrazka, które uczeń może wskazać.');
+    const img = shadow.querySelector('.canvas img') as HTMLImageElement;
+    expect(img.getAttribute('src')).toBe(PICTURE);
+    expect(img.alt).toBe('');
+    await waitFor(() => img.complete && img.naturalWidth > 0);
+    // One shape per zone, each in the palette colour of its number, and a numbered badge at its centre.
+    const shapes = [...shadow.querySelectorAll('svg .shape')];
+    expect(shapes.map((s) => [s.localName, s.getAttribute('class')])).toEqual([
+      ['rect', 'shape c1'],
+      ['ellipse', 'shape c2'],
+      ['polygon', 'shape c3'],
+    ]);
+    PALETTE.slice(0, 3).forEach((color, k) => {
+      expect(getComputedStyle(shapes[k] as Element).stroke, color).toBe(hexToRgb(tokens.themes.light[color]));
+    });
+    const badges = [...shadow.querySelectorAll<HTMLElement>('.badge')];
+    expect(badges.map((b) => [text(b), b.getAttribute('aria-hidden')])).toEqual([
+      ['1', 'true'],
+      ['2', 'true'],
+      ['3', 'true'],
+    ]);
+    // Rectangle 10,20 30x40: centre 25,40. Circle at 70,30. Triangle 10..40, 70..95: centre 25, 82.5.
+    expect(
+      badges.map((badge, k) =>
+        sitsAt(
+          badge,
+          ...([
+            [25, 40],
+            [70, 30],
+            [25, 82.5],
+          ][k] as [number, number]),
+        ),
+      ),
+    ).toEqual([true, true, true]);
+    // Every zone is listed with its number and name, then the values that place it.
+    expect(
+      [...shadow.querySelectorAll('li[data-index] > fieldset > legend')].map((legend) => [
+        text(legend.querySelector('.swatch')),
+        legend.querySelector('.swatch')?.getAttribute('aria-hidden'),
+        text(legend).slice(1),
+      ]),
+    ).toEqual([
+      ['1', 'true', 'Strefa 1'],
+      ['2', 'true', 'Strefa 2'],
+      ['3', 'true', 'Strefa 3'],
+    ]);
+    expect(numbers(item(zones, 0)).map((n) => n.value)).toEqual(['10', '20', '30', '40']);
+    expect(numbers(item(zones, 1)).map((n) => n.value)).toEqual(['70', '30', '10']);
+    expect(numbers(item(zones, 2)).map((n) => n.value)).toEqual(['10', '70', '40', '70', '25', '95']);
+    // Pins: a badge each, with its number, and their x, y and label.
+    const pin = root(pins).querySelector<HTMLElement>('.badge.pin') as HTMLElement;
+    expect([text(pin), sitsAt(pin, 60, 80)]).toEqual(['1', true]);
+    expect(numbers(item(pins, 0)).map((n) => n.value)).toEqual(['60', '80']);
+    expect(item(pins, 0)?.querySelector<HTMLInputElement>('input[type="text"]')?.value).toBe('Rzeka');
+  });
+
+  it('edits every value with number fields: the source changes, the rest of the element stays as written', async () => {
+    const kit = await mountKit(source(), { authoring: pl });
+    let { zones } = await inspect(kit);
+    await type(numbers(item(zones, 0))[0], '15');
+    await settle(kit);
+    expect(zonesSource(kit)).toContain('<test-zone id="a" x="15" y="20" width="30" height="40" label="Las">');
+    ({ zones } = await inspect(kit));
+    // Out of range or not a number: clamped, or nothing written.
+    await type(numbers(item(zones, 1))[2], '250');
+    await settle(kit);
+    expect(zonesSource(kit)).toContain('<test-zone id="b" shape="circle" x="70" y="30" r="100">');
+    ({ zones } = await inspect(kit));
+    await type(numbers(item(zones, 1))[2], '');
+    await settle(kit);
+    expect(zonesSource(kit)).toContain('r="100"');
+    // A polygon point, then a new point after the last one, then the first removed.
+    ({ zones } = await inspect(kit));
+    await type(numbers(item(zones, 2))[1], '65.25');
+    await settle(kit);
+    expect(zonesSource(kit)).toContain('points="10,65.3 40,70 25,95"');
+    ({ zones } = await inspect(kit));
+    const buttons = (index: number) => [...(item(zones, index)?.querySelectorAll('button') ?? [])];
+    expect(buttons(2).map(text)).toEqual([
+      'Usuń punkt 1',
+      'Usuń punkt 2',
+      'Usuń punkt 3',
+      'Dodaj punkt',
+      'Usuń strefę 3',
+    ]);
+    // Three points at least: a triangle cannot lose one.
+    expect(
+      buttons(2)
+        .slice(0, 3)
+        .map((b) => b.disabled),
+    ).toEqual([true, true, true]);
+    buttons(2)[3]?.click();
+    await settle(kit);
+    expect(zonesSource(kit)).toContain('points="10,65.3 40,70 25,95 30,100"');
+    ({ zones } = await inspect(kit));
+    buttons(2)[0]?.click();
+    await settle(kit);
+    expect(zonesSource(kit)).toContain('points="40,70 25,95 30,100"');
+    // The label: written trimmed; an empty optional one is removed.
+    ({ zones } = await inspect(kit));
+    const label = item(zones, 0)?.querySelector('input[type="text"]') as HTMLInputElement;
+    label.value = '  Stary las  ';
+    label.dispatchEvent(new Event('change'));
+    await settle(kit);
+    expect(zonesSource(kit)).toContain('label="Stary las"');
+    ({ zones } = await inspect(kit));
+    const cleared = item(zones, 0)?.querySelector('input[type="text"]') as HTMLInputElement;
+    cleared.value = ' ';
+    cleared.dispatchEvent(new Event('change'));
+    await settle(kit);
+    expect(zonesSource(kit)).toContain('<test-zone id="a" x="15" y="20" width="30" height="40">');
+  });
+
+  it('switches a shape around the same centre and removes or adds zones and pins with buttons', async () => {
+    const kit = await mountKit(source(), { authoring: pl });
+    let { zones, pins } = await inspect(kit);
+    const shape = item(zones, 0)?.querySelector('select') as HTMLSelectElement;
+    expect([...shape.options].map((o) => [o.value, o.text, o.selected])).toEqual([
+      ['rect', 'Prostokąt', true],
+      ['circle', 'Koło', false],
+      ['polygon', 'Wielokąt', false],
+    ]);
+    shape.value = 'circle';
+    shape.dispatchEvent(new Event('change'));
+    await settle(kit);
+    const zone = () => pl.inspect(zonesSource(kit))?.fields[0];
+    expect(zone()).toMatchObject({
+      regions: [{ id: 'a', shape: 'circle', x: 25, y: 40, r: 15, label: 'Las' }, {}, {}],
+    });
+    ({ zones } = await inspect(kit));
+    const again = item(zones, 0)?.querySelector('select') as HTMLSelectElement;
+    again.value = 'polygon';
+    again.dispatchEvent(new Event('change'));
+    await settle(kit);
+    expect(zone()).toMatchObject({
+      regions: [
+        {
+          id: 'a',
+          shape: 'polygon',
+          points: [
+            [10, 25],
+            [40, 25],
+            [40, 55],
+            [10, 55],
+          ],
+        },
+        {},
+        {},
+      ],
+    });
+    expect(zonesSource(kit)).not.toMatch(/id="a"[^>]* (?:x|y|r|width|height)=/);
+    // Remove zone 2; add a zone and a pin with fresh ids.
+    ({ zones, pins } = await inspect(kit));
+    const remove = [...(item(zones, 1)?.querySelectorAll('button') ?? [])].at(-1) as HTMLButtonElement;
+    expect(text(remove)).toBe('Usuń strefę 2');
+    remove.click();
+    await settle(kit);
+    expect(zonesSource(kit)).not.toContain('id="b"');
+    ({ zones, pins } = await inspect(kit));
+    (root(zones).querySelector('button[data-add]') as HTMLButtonElement).click();
+    await settle(kit);
+    ({ zones, pins } = await inspect(kit));
+    (root(pins).querySelector('button[data-add]') as HTMLButtonElement).click();
+    await settle(kit);
+    const written = zonesSource(kit);
+    expect(written).toContain(
+      '<test-zone id="c" shape="polygon" points="10,70 40,70 25,95"></test-zone>\n      <test-zone id="test-zone-1" shape="rect" x="10" y="10" width="20" height="20"></test-zone>',
+    );
+    expect(written).toContain('<test-pin id="test-pin-1" x="50" y="50" label="Pinezka 2"></test-pin>');
+  });
+
+  it('draws a zone by dragging on the picture and places a pin by clicking it', async () => {
+    const kit = await mountKit(source(), { authoring: pl, width: 400 });
+    let { zones, pins } = await inspect(kit);
+    const canvas = root(zones).querySelector('.canvas') as HTMLElement;
+    await waitFor(() => (canvas.querySelector('img') as HTMLImageElement).naturalWidth > 0);
+    await settle(kit);
+    const box = canvas.getBoundingClientRect();
+    const at = (x: number, y: number) => ({ x: (box.width * x) / 100, y: (box.height * y) / 100 });
+    await userEvent.dragAndDrop(canvas, canvas, { sourcePosition: at(50, 10), targetPosition: at(90, 60) });
+    await settle(kit);
+    const drawn = pl.inspect(zonesSource(kit))?.fields[0];
+    const region = drawn?.kind === 'picture-regions' ? drawn.regions.at(-1) : undefined;
+    expect(region).toMatchObject({ id: 'test-zone-1', shape: 'rect' });
+    for (const [value, expected] of [
+      [region?.x, 50],
+      [region?.y, 10],
+      [region?.width, 40],
+      [region?.height, 50],
+    ] as const) {
+      expect(Math.abs((value ?? 0) - expected)).toBeLessThan(2);
+    }
+    ({ zones, pins } = await inspect(kit));
+    const pinCanvas = root(pins).querySelector('.canvas') as HTMLElement;
+    const pinBox = pinCanvas.getBoundingClientRect();
+    await userEvent.click(pinCanvas, { position: { x: pinBox.width * 0.3, y: pinBox.height * 0.2 } });
+    await settle(kit);
+    const placed = pl.inspect(zonesSource(kit))?.fields[1];
+    const point = placed?.kind === 'picture-points' ? placed.points.at(-1) : undefined;
+    expect(point).toMatchObject({ id: 'test-pin-1', label: 'Pinezka 2' });
+    expect(Math.abs((point?.x ?? 0) - 30)).toBeLessThan(2);
+    expect(Math.abs((point?.y ?? 0) - 20)).toBeLessThan(2);
+  });
+
+  it('shows no picture for an address the URL policy blocks, and takes a new address', async () => {
+    const kit = await mountKit(source('javascript:alert(1)'), { authoring: pl });
+    let { zones } = await inspect(kit);
+    expect(root(zones).querySelector('.canvas img')).toBeNull();
+    expect(root(zones).querySelector('.canvas .blank')).not.toBeNull();
+    // The zones still show, over the empty frame.
+    expect(root(zones).querySelectorAll('svg .shape')).toHaveLength(3);
+    expect(notes(zones)).toContain(pl.t(EDITOR_NAMESPACE, 'picture.urlOnly'));
+    const address = root(zones).querySelector('input[type="url"]') as HTMLInputElement;
+    expect(address.value).toBe('javascript:alert(1)');
+    address.value = ` ${PICTURE} `;
+    address.dispatchEvent(new Event('change'));
+    await settle(kit);
+    expect(zonesSource(kit)).toContain(`<test-picture-zones id="z1" src="${PICTURE}">`);
+    ({ zones } = await inspect(kit));
+    expect(root(zones).querySelector('.canvas img')?.getAttribute('src')).toBe(PICTURE);
+  });
+
+  it('uploads the picture with the host hook and refuses an address the URL policy blocks', async () => {
+    let next = 'javascript:alert(1)';
+    const authoring = authoringWithTests('en', { uploadAsset: async () => ({ src: next }) });
+    const kit = await mountKit(source(), { authoring });
+    let { zones } = await inspect(kit);
+    expect(notes(zones)).not.toContain(en.t(EDITOR_NAMESPACE, 'picture.urlOnly'));
+    expect(root(zones).querySelector('input[type="file"]')?.closest('label')?.textContent).toContain(
+      en.t(EDITOR_NAMESPACE, 'picture.file'),
+    );
+    const pick = (field: Field) => {
+      const input = root(field).querySelector('input[type="file"]') as HTMLInputElement;
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(['x'], '"><img src=x onerror=alert(1)>.png', { type: 'image/png' }));
+      input.files = transfer.files;
+      input.dispatchEvent(new Event('change'));
+    };
+    pick(zones);
+    await waitFor(() => text(root(zones).querySelector('[role="alert"]')) !== '');
+    expect(text(root(zones).querySelector('[role="alert"]'))).toBe(
+      en.t(EDITOR_NAMESPACE, 'picture.uploadBlocked'),
+    );
+    expect(root(zones).innerHTML).not.toContain('onerror');
+    expect(zonesSource(kit)).toContain(`src="${PICTURE}"`);
+    next = 'https://cdn.example.org/map.svg';
+    pick(zones);
+    await waitFor(() => zonesSource(kit).includes(next));
+    ({ zones } = await inspect(kit));
+    expect(text(root(zones).querySelector('[role="status"]'))).toBe(
+      en.t(EDITOR_NAMESPACE, 'picture.uploaded'),
+    );
+  });
+});
+
+/** Whether the centre of a badge sits at x, y percent of the picture (inside the canvas border), to the pixel. */
+function sitsAt(badge: Element, x: number, y: number): boolean {
+  const canvas = badge.closest('.canvas') as HTMLElement;
+  const outer = canvas.getBoundingClientRect();
+  const [left, top] = [outer.left + canvas.clientLeft, outer.top + canvas.clientTop];
+  const box = badge.getBoundingClientRect();
+  return (
+    Math.abs(box.left + box.width / 2 - left - (canvas.clientWidth * x) / 100) <= 1 &&
+    Math.abs(box.top + box.height / 2 - top - (canvas.clientHeight * y) / 100) <= 1
+  );
+}
+
+/** `#rrggbb` as getComputedStyle writes it. */
+function hexToRgb(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+/** Nothing scrolls sideways inside `el`'s shadow root. */
+function expectFits(el: Element, at: string): void {
+  for (const box of root(el as HTMLElement).querySelectorAll('fieldset, form, .kit')) {
+    expect(box.scrollWidth, `${at} <${box.localName}> overflow`).toBeLessThanOrEqual(box.clientWidth);
+  }
+}
+
+describe.each([
+  ['pl', pl],
+  ['en', en],
+] as const)('the picture UI in %s', (locale, authoring: Authoring) => {
+  it.each(THEMES)('passes axe, keeps 44px targets and fits 320px in the %s theme', async (theme) => {
+    const kit = await mountKit(source(), { authoring, theme, width: 320 });
+    // The grouped insert menu: components, exercises (named starters), content.
+    const menu = root(kit.menu);
+    expect([...menu.querySelectorAll('[role="group"] > h3')].map(text)).toEqual(
+      locale === 'pl' ? ['Elementy', 'Ćwiczenia', 'Treść'] : ['Components', 'Exercises', 'Content'],
+    );
+    expectTargets(menu, `${locale} ${theme} menu`);
+    await expectNoSeriousViolations(kit.menu);
+    // Both picture fields.
+    const { zones, pins } = await inspect(kit);
+    for (const field of [zones, pins]) {
+      expect(getComputedStyle(field).getPropertyValue('--astl-surface').trim(), theme).toBe(
+        tokens.themes[theme].surface,
+      );
+      expectTargets(root(field), `${locale} ${theme} ${field.localName}`);
+      expectFits(field, `${locale} ${theme}`);
+    }
+    expectNoOverflow(kit);
+    await expectNoSeriousViolations(kit.inspector);
+    await expectKeyboardFocusRings(kit.textarea, [zones, pins]);
+    // The picture dialog.
+    const dialog = menu.querySelector('astl-picture-dialog') as AstlPictureDialog;
+    const asked = kit.menu.insertPicture();
+    await waitFor(() => root(dialog).querySelector('dialog')?.open);
+    expect(getComputedStyle(dialog).getPropertyValue('--astl-surface').trim(), theme).toBe(
+      tokens.themes[theme].surface,
+    );
+    const native = root(dialog).querySelector('dialog') as HTMLDialogElement;
+    expect(text(native.querySelector('h2'))).toBe(authoring.t(EDITOR_NAMESPACE, 'picture.title'));
+    expectTargets(root(dialog), `${locale} ${theme} dialog`);
+    expectFits(dialog, `${locale} ${theme} dialog`);
+    expect(native.getBoundingClientRect().right).toBeLessThanOrEqual(document.documentElement.clientWidth);
+    await expectNoSeriousViolations(dialog);
+    await userEvent.keyboard('{Escape}');
+    expect(await asked).toBeNull();
+  });
+
+  it('keeps zones and pins apart by number and outline under forced colours', async () => {
+    const kit = await mountKit(source(), { authoring, width: 320 });
+    const { zones } = await inspect(kit);
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    try {
+      const shape = root(zones).querySelector('svg .shape') as SVGElement;
+      expect(getComputedStyle(shape).fill).toBe('none');
+      const probe = document.body.appendChild(document.createElement('span'));
+      probe.style.color = 'CanvasText';
+      expect(getComputedStyle(shape).stroke).toBe(getComputedStyle(probe).color);
+      expect([...root(zones).querySelectorAll('.badge')].map(text)).toEqual(['1', '2', '3']);
+    } finally {
+      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    }
+  });
+});

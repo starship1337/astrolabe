@@ -148,3 +148,62 @@ definePlayer({ urlPolicy, compileSource: createSourceCompiler(createEngine({ sec
     expect(await violations(page)).toEqual([]);
   });
 });
+
+test('Given the strict CSP and astrolabe-editor.js with the host upload, When an author pastes a picture file and gives its alt text and caption, Then the uploaded picture shows in the surface and the source with no policy violation', async ({
+  page,
+}) => {
+  const src = `${STATIC_ORIGIN}${SERVED}gap/fixtures/gap-picture/tree.svg`;
+  // The host's module (same origin, as the CSP wants): the bundle defines the editor, a second call adds the upload.
+  await page.route(`${STATIC_ORIGIN}/pictures/editor.js`, (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'content-type': 'text/javascript; charset=utf-8' },
+      body: `import { defineEditor } from '/packages/astrolabe/dist/cdn/astrolabe-editor.js';
+defineEditor({ uploadAsset: async () => ({ src: ${JSON.stringify(src)}, width: 320, height: 200 }) });`,
+    }),
+  );
+  const body = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pictures, editor</title>
+    <script type="module" src="/pictures/editor.js"></script>
+  </head>
+  <body>
+    <astl-editor locale="en"></astl-editor>
+  </body>
+</html>`;
+  const url = await strict(page, '/pictures/editor.html', body);
+  await page.goto(url);
+  const editor = page.locator('astl-editor');
+  const surface = editor.getByRole('textbox', { name: 'Exercise content' });
+  await surface.click();
+  await page.keyboard.type('A tree in spring.');
+  await surface.evaluate((el) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.items.add(
+      new File(['<svg xmlns="http://www.w3.org/2000/svg"/>'], 'tree.svg', { type: 'image/svg+xml' }),
+    );
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+  });
+  const dialog = editor.getByRole('dialog', { name: 'Add a picture' });
+  await expect(dialog.getByRole('textbox', { name: 'Picture address (URL)' })).toHaveValue(src);
+  await expect(dialog.getByRole('status')).toHaveText('Uploaded.');
+  await dialog.getByRole('textbox', { name: 'Alt text' }).fill('An apple tree with a bird');
+  await dialog.getByRole('textbox', { name: 'Caption (optional)' }).fill('Our tree');
+  await dialog.getByRole('button', { name: 'Insert' }).click();
+  await expect(dialog).toBeHidden();
+  const picture = editor.locator('.astl-surface figure.astl-figure img');
+  await expect(picture).toHaveAttribute('src', src);
+  await expect
+    .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+    .toBe(true);
+  await expect(editor.locator('.astl-surface figure .astl-picture-alt')).toHaveText(
+    'Picture: An apple tree with a bird',
+  );
+  const value = await editor.evaluate((el) => (el as HTMLElement & { value: string }).value);
+  expect(value).toContain(
+    `<figure><img src="${src}" alt="An apple tree with a bird" width="320" height="200"><figcaption>Our tree</figcaption></figure>`,
+  );
+  expect(await violations(page)).toEqual([]);
+});

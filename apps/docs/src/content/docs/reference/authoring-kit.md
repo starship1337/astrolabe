@@ -1,6 +1,6 @@
 ---
 title: Authoring kit
-description: "@astrolabe/editor - createAuthoring, the four kit elements, the textarea adapter, scanElements and inspector changes."
+description: "@astrolabe/editor - createAuthoring, the kit elements, pictures and uploads, the textarea adapter, scanElements and inspector changes."
 ---
 
 `@astrolabe/editor` adds the Astrolabe parts of an editor to the WYSIWYG editor you already have: an insert menu, an
@@ -23,10 +23,12 @@ agent tools).
 | `catalogs` | `MessageCatalog[]` | more or overriding messages (any namespace), for example another locale |
 | `styleTemplates` | `StyleTemplate[]` | looks the inspector offers per component and for the document, rendered by `<astl-preview>` ([Looks](/guides/looks/)); the inspector also offers each type's [variants](/guides/variants-and-versions/#variants) |
 | `urlPolicy` | `UrlPolicy` | the engine's URL policy: `<astl-preview>` plays with it and editors show only pictures it allows. Default `isSafeUrl` ([URLs](/guides/security/#urls-links-and-pictures)) |
+| `uploadAsset` | `(file: File) => Promise<{ src, width?, height? }>` | the host's upload: stores a picture file and gives its address (and size in pixels). The picture dialog, pasted and dropped pictures and picture fields use it; the address must pass `urlPolicy`, or nothing is written. Without it, pictures are added by address only, and the UI says so |
 
 | Member | Returns | Meaning |
 |---|---|---|
-| `instantiate(tag, source)` | `string` | the descriptor's template with a fresh id: `<idPrefix>-<n>`, the smallest n `source` does not use; `{{t:key}}` becomes an escaped message |
+| `instantiate(tag, source, templateId?)` | `string` | the descriptor's template, or its named starter `templateId`, with a fresh id: `<idPrefix>-<n>`, the smallest n `source` does not use; `{{t:key}}` becomes an escaped message. Throws for an unknown tag or starter |
+| `templates(tag)` | `EditorTemplate[]` | the named starters of a type (`EditorDescriptor.templates`: `{ id, label, description?, icon?, template }`), none without |
 | `inspect(elementHtml)` | `InspectorModel \| null` | the inspector model of one component element: `{ tag, id, label, icon, fields }` |
 | `inspectDocument(source)` | `InspectorModel \| null` | the look of the whole exercise: a `style-template` field for `<astl-doc>`; `null` when no template allows the document scope and none is written ([Looks](/guides/looks/#pick-a-look)) |
 | `update(elementHtml, change)` | `string` | the element with one `InspectorChange` applied; everything else stays byte-identical |
@@ -37,7 +39,19 @@ agent tools).
 | `preview(source)` | `Promise<PreviewResult>` | compiles with a random per-session salt and grades locally (`{ ok, view, checker, issues }`) |
 | `descriptor(tag)` | `EditorDescriptor \| null` | the descriptor of a tag |
 | `t(namespace, key, params?)` | `string` | a message in the authoring locale |
-| `engine`, `locale`, `descriptors`, `elements` | | the options |
+| `engine`, `locale`, `descriptors`, `elements`, `styleTemplates`, `urlPolicy` | | the options |
+| `uploadAsset` | `UploadAsset \| null` | the host's upload, or `null` |
+
+`pictureHtml({ src, alt, width?, height?, caption? })` writes the source of a picture as the picture dialog gives it:
+an `<img>` (it sits in text), or with a caption a `<figure>` with its `<figcaption>`. Every value is escaped and only the
+attributes of the [content format](/reference/content-format/#pictures) are written; `alt: ''` is a decorative picture.
+
+### Named starters
+
+A type can bring whole exercises with sample content next to its default `template`, which stays what its own entry
+inserts: `templates: [{ id, label, description?, icon?, template }]` on its `EditorDescriptor`. Ids are kebab-case and
+unique in the type (`createAuthoring` throws otherwise); each template has the placeholders of `template` (exactly one
+`{{id}}`, texts as `{{t:key}}` from the type's catalogs, so a starter comes in every UI language).
 
 ### Inspector changes
 
@@ -46,7 +60,10 @@ type InspectorChange =
   | { kind: 'attribute'; name: string; value: string | boolean | null } // true = bare attribute, false/null = remove
   | { kind: 'text-list'; tag: string; values: readonly string[] } // e.g. the <astl-alt> alternatives
   | { kind: 'child-flag'; tag: string; attribute: string; index: number; value: boolean } // e.g. `correct` on option 2
-  | { kind: 'child-choice'; tag: string; attribute: string; index: number; value: string | null }; // e.g. `answer` on statement 1
+  | { kind: 'child-choice'; tag: string; attribute: string; index: number; value: string | null } // e.g. `answer` on statement 1
+  | { kind: 'child-attributes'; tag: string; index: number; attributes: Record<string, string | null> } // a zone's shape and coordinates
+  | { kind: 'child-add'; tag: string; attributes: Record<string, string> } // a new empty child after the last of its tag
+  | { kind: 'child-remove'; tag: string; index: number }; // one child, its content included
 ```
 
 Inspector fields come from the `EditorDescriptor` (or from the manifest when it has no `fields`); controls follow
@@ -55,6 +72,21 @@ the attribute types: `text`, `number` with `min`, `max` and `step`, `checkbox`, 
 `options: '<tag>'` a select of the ids of those children). Each component's [reference page](/reference/components/)
 lists its fields.
 
+Two field kinds are for components with a picture (`<astl-picture-field>` draws them):
+
+- `{ kind: 'picture-regions', tag, src, label, help? }`: zones on the picture of the element's `url` attribute `src`,
+  one child of `tag` each. A zone has `id`, `shape` (`rect`, `circle` or `polygon`), `x` and `y` (a rectangle's top-left
+  corner, a circle's centre), `width` and `height` (rectangle), `r` (circle, a share of the width), `points` (polygon:
+  `x,y x,y ...`) and an optional `label`. Every coordinate is a percentage of the picture: x of its width from the left
+  edge, y of its height from the top.
+- `{ kind: 'picture-points', tag, src, label, help? }`: pins on the picture, one child of `tag` each, with `id`, `x`, `y`
+  (percent) and `label`.
+
+Both show the picture, take its address or an upload, and draw each zone or pin in the palette colour of its number
+(`--astl-palette-1` to `-8`) with the number on it, so no zone is told apart by colour alone. Authors drag on the
+picture to draw a zone or click it to place a pin, and edit every value in number fields (no pointer needed):
+add, remove, change the shape around the same centre, add or remove polygon points, label.
+
 ## Elements
 
 Call `defineAuthoringElements()` once (nothing is defined on import), then give each element its `authoring` and
@@ -62,12 +94,14 @@ Call `defineAuthoringElements()` once (nothing is defined on import), then give 
 
 | Element | Members | What it does |
 |---|---|---|
-| `<astl-insert-menu>` | `insert(tag): string \| null` | one button per descriptor (label, icon name, description); a press inserts a fresh instance at the cursor |
+| `<astl-insert-menu>` | `insert(tag, template?): string \| null`, `insertPicture(): Promise<string \| null>` | buttons in named groups: "Components" (each type with its default template), "Exercises" (the named starters, when any) and "Content" ("Picture"); each button's name is its label and description. A press inserts at the cursor |
 | `<astl-inspector>` | `model: InspectorModel \| null` | the form for the component at the cursor: answers, alternatives, correct options, scoring, points |
 | `<astl-issues>` | `issues: Issue[] \| null`, `validate()` | live validation in the UI locale, 300 ms after the last change, errors first; choosing an issue calls `adapter.select(id)` |
 | `<astl-preview>` | `state`, `player`, `refresh(): Promise<void>` | compiles on request and plays the result in `<astl-player>` with local grading; an invalid source shows its errors instead. `state`: `idle`, `loading`, `ready`, `invalid` or `failed` |
+| `<astl-picture-dialog>` | `ask(request?): Promise<PictureFields \| null>` | a modal dialog for one picture: a file (uploaded with `uploadAsset`) or an address, the alt text (required, or "decorative" for `alt=""`) and, for a new picture, an optional caption. The address must pass `urlPolicy`. `request`: `{ current?, file?, caption?, decorative? }`; `null` when the author cancels. The insert menu has its own |
+| `<astl-picture-field>` | `field`, `authoring` | the inspector's picture fields (above); it fires `astl-field-change` with an `InspectorChange` |
 
-All four use native controls, the `--astl-*` tokens (override them on the elements), `data-theme` for the theme, and
+All of them use native controls, the `--astl-*` tokens (override them on the elements), `data-theme` for the theme, and
 the parts `root` and `title` (plus `button`, `icon` and `player` where they have them). See
 [Looks](/guides/looks/#override-tokens-with-css).
 

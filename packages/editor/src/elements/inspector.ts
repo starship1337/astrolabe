@@ -14,7 +14,7 @@ import type {
   TextListFieldModel,
 } from '../inspect.js';
 import { AuthoringElement } from './base.js';
-import { kitStyles } from './styles.js';
+import { inheritTokens, kitStyles } from './styles.js';
 
 /** A control to focus after the next render (text list rows come and go). */
 interface PendingFocus {
@@ -34,6 +34,8 @@ const checkedOf = (event: Event) => (event.target as HTMLInputElement).checked;
 export class AstlInspector extends AuthoringElement {
   static override styles: CSSResultGroup = [
     kitStyles,
+    // The picture fields redeclare the tokens on their :host: they take this element's (theme, host overrides).
+    inheritTokens('astl-picture-field'),
     css`
       .fields {
         display: flex;
@@ -369,6 +371,13 @@ export class AstlInspector extends AuthoringElement {
 
   #field(field: InspectorFieldModel, i: number): TemplateResult {
     switch (field.kind) {
+      case 'picture-regions':
+      case 'picture-points':
+        return html`<astl-picture-field
+          .field=${field}
+          .authoring=${this.authoring}
+          @astl-field-change=${(event: CustomEvent<InspectorChange>) => this.#apply(event.detail)}
+        ></astl-picture-field>`;
       case 'text-list':
         return this.#textList(field, i);
       case 'child-flag':

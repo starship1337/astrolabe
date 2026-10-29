@@ -7,7 +7,9 @@ import {
 } from '@astrolabe/core';
 import { describe, expect, it } from 'vitest';
 import { builtInEditors } from '../../components/src/editors.js';
+import { testEditors } from '../../player/src/testing/components/index.js';
 import { editorMessages } from './messages.js';
+import { pictureZonesEditor } from './testing/picture-fields.js';
 
 const DASH = String.fromCodePoint(0x2014);
 
@@ -32,55 +34,82 @@ describe('kit catalogs', () => {
   });
 });
 
-describe.each(builtInEditors)('descriptor $manifest.tag', (descriptor) => {
-  it('has every key it uses in English and Polish', () => {
-    const keys = new Set([descriptor.label, descriptor.description]);
-    for (const [, key] of descriptor.template.matchAll(/\{\{t:([^}]+)\}\}/g)) keys.add(key ?? '');
-    const specs = allAttributes(descriptor.manifest);
-    // The descriptor's own fields plus the variant the kit adds after them (types with variants): its values must be
-    // labelled too, so the label and every `editor.value.variant.<value>` count as used.
-    const fields: InspectorField[] = [...(descriptor.fields ?? [])];
-    const listed = fields.some((f) => f.kind === 'attribute' && f.name === 'variant');
-    if (descriptor.manifest.variants !== null && !listed) {
-      fields.push({ kind: 'attribute', name: 'variant', label: 'editor.variant' });
-    }
-    for (const field of fields) {
-      keys.add(field.label);
-      if (field.help !== undefined) keys.add(field.help);
-      if (field.kind === 'child-choice') {
-        const child = descriptor.manifest.children.find((c) => c.tag === field.tag);
-        const spec = child?.attributes.find((a) => a.name === field.attribute);
-        expect(spec, `${field.tag} ${field.attribute}`).toBeDefined();
-        if (field.options === undefined) {
-          // Enum values are labelled from the catalogs.
-          expect(spec?.type, `${field.tag} ${field.attribute}`).toBe('enum');
-          for (const value of spec?.values ?? []) keys.add(`editor.value.${field.attribute}.${value}`);
-        } else {
-          // Other children are listed by their own text.
-          expect(
-            descriptor.manifest.children.map((c) => c.tag),
-            `${field.tag} ${field.attribute}`,
-          ).toContain(field.options);
-        }
-      }
-      if (field.kind !== 'attribute') continue;
-      const spec = specs.find((s) => s.name === field.name);
-      expect(spec, field.name).toBeDefined();
-      const values =
-        field.name === 'scoring'
-          ? Object.keys(descriptor.manifest.scoring?.modes ?? {})
-          : (spec?.values ?? []);
-      for (const value of values) keys.add(`editor.value.${field.name}.${value}`);
-    }
-    const [en, pl] = pair(descriptor.messages ?? []);
-    expect(compareCatalogs(en, pl)).toEqual([]);
-    for (const key of keys) {
-      expect(en.messages[key], `en ${key}`).toBeDefined();
-      expect(pl.messages[key], `pl ${key}`).toBeDefined();
-    }
-  });
+/** The child attributes each picture field writes (core `InspectorField`). */
+const PICTURE_ATTRIBUTES = {
+  'picture-regions': ['id', 'shape', 'x', 'y', 'width', 'height', 'r', 'points', 'label'],
+  'picture-points': ['id', 'x', 'y', 'label'],
+};
 
-  it('makes a template with one {{id}} that validates once filled', () => {
-    expect(descriptor.template.match(/\{\{id\}\}/g)).toHaveLength(1);
-  });
-});
+// The built-ins, and the test-only descriptors: named starters (open answer) and picture fields.
+describe.each([...builtInEditors, ...testEditors, pictureZonesEditor])(
+  'descriptor $manifest.tag',
+  (descriptor) => {
+    const templates = [descriptor.template, ...(descriptor.templates ?? []).map((t) => t.template)];
+
+    it('has every key it uses in English and Polish', () => {
+      const keys = new Set([descriptor.label, descriptor.description]);
+      for (const named of descriptor.templates ?? []) {
+        keys.add(named.label);
+        if (named.description !== undefined) keys.add(named.description);
+      }
+      for (const template of templates) {
+        for (const [, key] of template.matchAll(/\{\{t:([^}]+)\}\}/g)) keys.add(key ?? '');
+      }
+      const specs = allAttributes(descriptor.manifest);
+      // The descriptor's own fields plus the variant the kit adds after them (types with variants): its values must be
+      // labelled too, so the label and every `editor.value.variant.<value>` count as used.
+      const fields: InspectorField[] = [...(descriptor.fields ?? [])];
+      const listed = fields.some((f) => f.kind === 'attribute' && f.name === 'variant');
+      if (descriptor.manifest.variants !== null && !listed) {
+        fields.push({ kind: 'attribute', name: 'variant', label: 'editor.variant' });
+      }
+      for (const field of fields) {
+        keys.add(field.label);
+        if (field.help !== undefined) keys.add(field.help);
+        if (field.kind === 'child-choice') {
+          const child = descriptor.manifest.children.find((c) => c.tag === field.tag);
+          const spec = child?.attributes.find((a) => a.name === field.attribute);
+          expect(spec, `${field.tag} ${field.attribute}`).toBeDefined();
+          if (field.options === undefined) {
+            // Enum values are labelled from the catalogs.
+            expect(spec?.type, `${field.tag} ${field.attribute}`).toBe('enum');
+            for (const value of spec?.values ?? []) keys.add(`editor.value.${field.attribute}.${value}`);
+          } else {
+            // Other children are listed by their own text.
+            expect(
+              descriptor.manifest.children.map((c) => c.tag),
+              `${field.tag} ${field.attribute}`,
+            ).toContain(field.options);
+          }
+        }
+        if (field.kind === 'picture-regions' || field.kind === 'picture-points') {
+          // The picture is a url attribute of the element; zones and pins are children with the attributes they write.
+          expect(specs.find((s) => s.name === field.src)?.type, field.src).toBe('url');
+          const child = descriptor.manifest.children.find((c) => c.tag === field.tag);
+          expect(
+            child?.attributes.map((a) => a.name),
+            field.tag,
+          ).toEqual(expect.arrayContaining(PICTURE_ATTRIBUTES[field.kind]));
+        }
+        if (field.kind !== 'attribute') continue;
+        const spec = specs.find((s) => s.name === field.name);
+        expect(spec, field.name).toBeDefined();
+        const values =
+          field.name === 'scoring'
+            ? Object.keys(descriptor.manifest.scoring?.modes ?? {})
+            : (spec?.values ?? []);
+        for (const value of values) keys.add(`editor.value.${field.name}.${value}`);
+      }
+      const [en, pl] = pair(descriptor.messages ?? []);
+      expect(compareCatalogs(en, pl)).toEqual([]);
+      for (const key of keys) {
+        expect(en.messages[key], `en ${key}`).toBeDefined();
+        expect(pl.messages[key], `pl ${key}`).toBeDefined();
+      }
+    });
+
+    it('makes templates, default and named, with exactly one {{id}} each', () => {
+      for (const template of templates) expect(template.match(/\{\{id\}\}/g), template).toHaveLength(1);
+    });
+  },
+);

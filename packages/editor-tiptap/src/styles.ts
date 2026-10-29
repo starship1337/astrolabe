@@ -19,7 +19,7 @@ function inheritTokens(selector: string): CSSResult {
 export const editorStyles: CSSResultGroup = [
   // Tokens sit on :host so host pages can override any --astl-* property on <astl-editor> itself.
   unsafeCSS(tokensCss(':host')),
-  inheritTokens('astl-insert-menu, astl-inspector, astl-issues, astl-preview'),
+  inheritTokens('astl-insert-menu, astl-inspector, astl-issues, astl-preview, astl-picture-dialog'),
   css`
     :host {
       display: block;
@@ -289,6 +289,19 @@ const surfaceStyles: CSSResult = css`
     font-size: var(--astl-size-small);
     line-height: 1.3;
     overflow-wrap: anywhere;
+  }
+  .astl-surface .astl-picture-edit {
+    align-self: flex-start;
+    min-block-size: var(--astl-target-min);
+    min-inline-size: var(--astl-target-min);
+    padding-inline: var(--astl-space-2);
+    border: var(--astl-outline-width) solid var(--astl-outline);
+    border-radius: var(--astl-radius-s);
+    background: var(--astl-surface);
+    color: var(--astl-ink);
+    font: inherit;
+    font-size: var(--astl-size-small);
+    cursor: pointer;
   }
   .astl-surface .astl-figure {
     margin-block: 0 var(--astl-space-3);

@@ -23,10 +23,16 @@ import {
   type MessageParams,
   TAG_ATTRIBUTES,
 } from '@astrolabe/core';
-import { type Authoring, EDITOR_NAMESPACE } from '@astrolabe/editor';
-import { Extension, type Extensions, Mark, Node } from '@tiptap/core';
+import {
+  type Authoring,
+  EDITOR_NAMESPACE,
+  type PictureFields,
+  type PictureRequest,
+  pictureHtml,
+} from '@astrolabe/editor';
+import { type Editor, Extension, type Extensions, Mark, Node } from '@tiptap/core';
 import type { DOMOutputSpec, Node as PMNode } from '@tiptap/pm/model';
-import { type EditorState, Plugin, type Transaction } from '@tiptap/pm/state';
+import { type EditorState, NodeSelection, Plugin, type Transaction } from '@tiptap/pm/state';
 import { StarterKit } from '@tiptap/starter-kit';
 
 type Attributes = Record<string, string>;
@@ -263,7 +269,7 @@ const SIZE = /^[1-9]\d*$/;
  * alt text, so a sighted author sees what a screen reader reads. The image itself is presentational there: the line
  * says it for screen readers too, decorative pictures included.
  */
-function pictureView(authoring: Authoring, tag: 'span' | 'div') {
+function pictureView(authoring: Authoring, tag: 'span' | 'div', edit: (() => void) | null) {
   const dom = document.createElement(tag);
   dom.className = 'astl-picture';
   dom.contentEditable = 'false';
@@ -273,6 +279,18 @@ function pictureView(authoring: Authoring, tag: 'span' | 'div') {
   const label = dom.appendChild(document.createElement('span'));
   label.className = 'astl-picture-alt';
   const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
+  if (edit !== null) {
+    // For the pointer; from the keyboard, Enter on the picture (or in its caption) does the same.
+    const button = dom.appendChild(document.createElement('button'));
+    button.type = 'button';
+    button.className = 'astl-picture-edit';
+    button.tabIndex = -1;
+    button.textContent = t('surface.picture.edit');
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      edit();
+    });
+  }
   const render = (attributes: Attributes) => {
     const src = attributes.src ?? '';
     const shown = src.trim() !== '' && authoring.urlPolicy(src, { tag: 'img', attribute: 'src' });
@@ -297,8 +315,47 @@ function pictureView(authoring: Authoring, tag: 'span' | 'div') {
   return { dom, render };
 }
 
+/**
+ * How the surface asks the author about pictures (`<astl-editor>` answers with its picture dialog). Without it,
+ * picture files that are pasted or dropped are left to the browser's default and Enter on a picture does nothing new.
+ */
+export interface PictureHooks {
+  /** Asks for a picture: a new one from `file` (uploaded first), or `current` to edit. Null: the author cancelled. */
+  ask(request: PictureRequest): Promise<PictureFields | null>;
+  /** A picture file was pasted or dropped, but there is no upload: say why nothing was inserted. */
+  refuse(): void;
+}
+
+/** Asks for a picture's address and alt text again and writes them on the node at `pos` (`attributes` or `picture`). */
+async function editPicture(editor: Editor, hooks: PictureHooks, pos: number, key: 'attributes' | 'picture') {
+  const node = editor.state.doc.nodeAt(pos);
+  if (node === null) return;
+  const attrs = node.attrs[key] as Attributes;
+  const size = (name: 'width' | 'height') =>
+    SIZE.test(attrs[name] ?? '') ? { [name]: Number(attrs[name]) } : {};
+  const current: PictureFields = {
+    src: attrs.src ?? '',
+    alt: attrs.alt ?? '',
+    ...size('width'),
+    ...size('height'),
+  };
+  const fields = await hooks.ask({ current, caption: false, decorative: attrs.alt === '' });
+  // The same node still there (nodes are immutable: anything else changed it, or moved it).
+  if (fields === null || editor.isDestroyed || editor.state.doc.nodeAt(pos) !== node) return;
+  const changed: Attributes = { src: fields.src, alt: fields.alt };
+  if (fields.width !== undefined) changed.width = String(fields.width);
+  if (fields.height !== undefined) changed.height = String(fields.height);
+  // In the order written: new values in place, the language kept, a size the dialog dropped left out.
+  const next: Attributes = {};
+  for (const [name, value] of Object.entries(attrs)) {
+    if (Object.hasOwn(changed, name)) next[name] = changed[name] as string;
+    else if (CONTENT_ATTRIBUTES.has(name)) next[name] = value;
+  }
+  editor.view.dispatch(editor.state.tr.setNodeAttribute(pos, key, { ...next, ...changed }));
+}
+
 /** A picture in text, a prompt or an option: an inline atom keeping the picture's attributes as data. */
-function pictureNode(authoring: Authoring): Node {
+function pictureNode(authoring: Authoring, hooks: PictureHooks | undefined): Node {
   return Node.create({
     name: 'astlPicture',
     group: 'inline',
@@ -311,8 +368,13 @@ function pictureNode(authoring: Authoring): Node {
     renderHTML: ({ node }) => ['img', { ...node.attrs.attributes }],
     addNodeView:
       () =>
-      ({ node }) => {
-        const view = pictureView(authoring, 'span');
+      ({ node, getPos, editor }) => {
+        const edit = () => {
+          const pos = getPos();
+          if (hooks !== undefined && typeof pos === 'number')
+            void editPicture(editor, hooks, pos, 'attributes');
+        };
+        const view = pictureView(authoring, 'span', hooks === undefined ? null : edit);
         view.render(node.attrs.attributes as Attributes);
         return {
           dom: view.dom,
@@ -327,7 +389,7 @@ function pictureNode(authoring: Authoring): Node {
  * attributes of the figure and of the caption as written, and whether the caption comes first. An empty caption is
  * left out of the source.
  */
-function figureNode(authoring: Authoring): Node {
+function figureNode(authoring: Authoring, hooks: PictureHooks | undefined): Node {
   const caption = (el: HTMLElement) => el.querySelector<HTMLElement>(`:scope > ${CAPTION_TAG}`);
   return Node.create({
     name: 'astlFigure',
@@ -367,10 +429,14 @@ function figureNode(authoring: Authoring): Node {
     },
     addNodeView:
       () =>
-      ({ node }) => {
+      ({ node, getPos, editor }) => {
         const dom = document.createElement(FIGURE_TAG);
         dom.className = 'astl-figure';
-        const picture = pictureView(authoring, 'div');
+        const edit = () => {
+          const pos = getPos();
+          if (hooks !== undefined && typeof pos === 'number') void editPicture(editor, hooks, pos, 'picture');
+        };
+        const picture = pictureView(authoring, 'div', hooks === undefined ? null : edit);
         const contentDOM = document.createElement(CAPTION_TAG);
         dom.append(...(node.attrs.captionFirst ? [contentDOM, picture.dom] : [picture.dom, contentDOM]));
         picture.render(node.attrs.picture as Attributes);
@@ -583,8 +649,17 @@ function idsIn(doc: PMNode): Set<string> {
  * namespace; the ids inside a component (option ids) are local to it, so a copy keeps them. A move (cut and paste, a
  * drag) keeps its id: the original is gone when it lands. A page that a pasted page splits keeps its id in its first
  * half.
+ *
+ * Picture files pasted or dropped go through the host's upload and the picture dialog (`hooks`), which asks for the
+ * alt text; without an upload nothing is inserted and `hooks.refuse` says why. Pasted with text (a word processor's
+ * copy), they paste as rich text. Enter on a picture, or in a figure's caption, edits the picture's address and alt
+ * text.
  */
-function pastedIdsExtension(authoring: Authoring, manifests: readonly ComponentManifest[]): Extension {
+function pastedIdsExtension(
+  authoring: Authoring,
+  manifests: readonly ComponentManifest[],
+  hooks: PictureHooks | undefined,
+): Extension {
   const tags = new Map(manifests.map((m) => [nodeName(m.tag), m.tag]));
   const prefixOf = (name: string): string => {
     const tag = tags.get(name);
@@ -624,16 +699,68 @@ function pastedIdsExtension(authoring: Authoring, manifests: readonly ComponentM
     }
     return tr.docChanged ? tr : null;
   };
+  /** Handles picture files: true when there were some (inserted after the dialog, or refused). */
+  const pictures = (editor: Editor, files: FileList | undefined, at: number | null): boolean => {
+    const images = [...(files ?? [])].filter((file) => file.type.startsWith('image/'));
+    if (images.length === 0 || hooks === undefined) return false;
+    if (authoring.uploadAsset === null) {
+      hooks.refuse();
+      return true;
+    }
+    void (async () => {
+      let next = at;
+      for (const file of images) {
+        const fields = await hooks.ask({ file });
+        if (fields === null || editor.isDestroyed) return;
+        const pos = Math.min(next ?? editor.state.selection.from, editor.state.doc.content.size);
+        editor.chain().insertContentAt(pos, pictureHtml(fields)).run();
+        // The next one after it: the insertion leaves the cursor there.
+        next = editor.state.selection.to;
+      }
+    })();
+    return true;
+  };
   return Extension.create({
     name: 'astlPastedIds',
-    addProseMirrorPlugins: () => [
-      new Plugin({
-        appendTransaction: (transactions, _, state) => {
-          const ranges = pastedRanges(transactions);
-          return ranges.length === 0 ? null : fresh(state, ranges);
+    addKeyboardShortcuts() {
+      return {
+        Enter: ({ editor }) => {
+          if (hooks === undefined) return false;
+          const { selection } = editor.state;
+          if (selection instanceof NodeSelection && selection.node.type.name === 'astlPicture') {
+            void editPicture(editor, hooks, selection.from, 'attributes');
+            return true;
+          }
+          // A caption is one line: Enter in it edits its picture instead of splitting the figure.
+          if (selection.$from.parent.type.name !== 'astlFigure') return false;
+          void editPicture(editor, hooks, selection.$from.before(), 'picture');
+          return true;
         },
-      }),
-    ],
+      };
+    },
+    addProseMirrorPlugins() {
+      const editor = this.editor;
+      return [
+        new Plugin({
+          appendTransaction: (transactions, _, state) => {
+            const ranges = pastedRanges(transactions);
+            return ranges.length === 0 ? null : fresh(state, ranges);
+          },
+          props: {
+            // Text with pictures (from a word processor) pastes as rich text; picture files alone are pictures.
+            handlePaste: (_view, event) =>
+              (event.clipboardData?.getData('text/plain') ?? '').trim() === '' &&
+              pictures(editor, event.clipboardData?.files, null),
+            handleDrop: (view, event) =>
+              pictures(
+                editor,
+                event.dataTransfer?.files,
+                view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? null,
+              ),
+          },
+        }),
+      ];
+    },
   });
 }
 
@@ -697,7 +824,9 @@ const contentAttributes = Extension.create({
 export function astrolabeExtensions(
   authoring: Authoring,
   manifests: readonly ComponentManifest[] = authoring.engine.manifests,
+  options: { readonly pictures?: PictureHooks } = {},
 ): Extensions {
+  const hooks = options.pictures;
   const label = (tag: string) => {
     const descriptor = authoring.descriptor(tag);
     if (descriptor === null) return tag;
@@ -717,10 +846,10 @@ export function astrolabeExtensions(
     contentAttributes,
     docNode,
     pageNode(authoring.t(EDITOR_NAMESPACE, 'surface.pageTitle')),
-    pictureNode(authoring),
-    figureNode(authoring),
+    pictureNode(authoring, hooks),
+    figureNode(authoring, hooks),
     ...componentNodes(manifests, label),
     childrenExtension(manifests),
-    pastedIdsExtension(authoring, manifests),
+    pastedIdsExtension(authoring, manifests, hooks),
   ];
 }

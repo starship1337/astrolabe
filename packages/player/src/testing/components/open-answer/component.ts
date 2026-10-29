@@ -51,7 +51,12 @@ export const openAnswerMessages: readonly MessageCatalog[] = [
       'ui.label': 'Your answer',
       'editor.label': 'Open answer (test)',
       'editor.description': 'A question the teacher marks',
+      'editor.template.reflection': 'Reflection',
+      'editor.template.reflection.description': 'What the student learned today',
+      'editor.template.opinion': 'Opinion',
       'template.prompt': 'Write your answer in a few sentences.',
+      'template.reflection': 'What did you learn today, and what is still unclear?',
+      'template.opinion': 'Do you agree? Give two reasons.',
     },
   },
   {
@@ -61,7 +66,12 @@ export const openAnswerMessages: readonly MessageCatalog[] = [
       'ui.label': 'Twoja odpowiedź',
       'editor.label': 'Odpowiedź otwarta (test)',
       'editor.description': 'Pytanie, które ocenia nauczyciel',
+      'editor.template.reflection': 'Refleksja',
+      'editor.template.reflection.description': 'Czego uczeń dziś się nauczył',
+      'editor.template.opinion': 'Opinia',
       'template.prompt': 'Napisz odpowiedź w kilku zdaniach.',
+      'template.reflection': 'Czego dziś się nauczyłeś i co jest jeszcze niejasne?',
+      'template.opinion': 'Zgadzasz się? Podaj dwa powody.',
     },
   },
 ];
@@ -75,6 +85,20 @@ export const openAnswerEditor: EditorDescriptor = {
   icon: 'text-align-left',
   idPrefix: 'open',
   template: `<${OPEN_ANSWER_TAG} id="{{id}}"><${PROMPT_TAG}>{{t:template.prompt}}</${PROMPT_TAG}></${OPEN_ANSWER_TAG}>`,
+  templates: [
+    {
+      id: 'reflection',
+      label: 'editor.template.reflection',
+      description: 'editor.template.reflection.description',
+      template: `<h3>{{t:editor.template.reflection}}</h3><${OPEN_ANSWER_TAG} id="{{id}}"><${PROMPT_TAG}>{{t:template.reflection}}</${PROMPT_TAG}></${OPEN_ANSWER_TAG}>`,
+    },
+    {
+      id: 'opinion',
+      label: 'editor.template.opinion',
+      icon: 'chat-text',
+      template: `<${OPEN_ANSWER_TAG} id="{{id}}"><${PROMPT_TAG}>{{t:template.opinion}}</${PROMPT_TAG}></${OPEN_ANSWER_TAG}>`,
+    },
+  ],
 };
 
 export const openAnswerDefinition: ComponentDefinition = {

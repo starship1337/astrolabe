@@ -17,7 +17,14 @@ import {
   type StyleTemplate,
   type UrlPolicy,
 } from '@astrolabe/core';
-import { type Authoring, createAuthoring, EDITOR_NAMESPACE, editorMessages } from '@astrolabe/editor';
+import {
+  type AstlPictureDialog,
+  type Authoring,
+  createAuthoring,
+  EDITOR_NAMESPACE,
+  editorMessages,
+  type UploadAsset,
+} from '@astrolabe/editor';
 import { createEngine } from '@astrolabe/engine';
 import type { ElementEntry } from '@astrolabe/player';
 import type { ThemeSetting } from '@astrolabe/tokens';
@@ -43,6 +50,7 @@ interface Registered {
   readonly catalogs: readonly MessageCatalog[];
   readonly profile: Partial<NormalisationProfile>;
   readonly urlPolicy: UrlPolicy | null;
+  readonly uploadAsset: UploadAsset | null;
   /** The engine of every registered component, for editors without a `components` list. */
   readonly engine: Engine;
   /** Bumped on every registration. */
@@ -89,6 +97,7 @@ const EMPTY: Lists = {
   catalogs: [],
   profile: {},
   urlPolicy: null,
+  uploadAsset: null,
 };
 
 let registered: Registered | null = null;
@@ -132,6 +141,7 @@ export function register(options: DefineEditorOptions): void {
     catalogs: [...new Set([...before.catalogs, ...(options.catalogs ?? [])])],
     profile: { ...before.profile, ...options.profile },
     urlPolicy: options.urlPolicy ?? before.urlPolicy,
+    uploadAsset: options.uploadAsset ?? before.uploadAsset,
   };
   // Nothing new (the same objects again): connected editors keep their surface, cursor and undo history.
   const maps = ['components', 'editors', 'elements', 'styleTemplates', 'slotKinds'] as const;
@@ -141,6 +151,7 @@ export function register(options: DefineEditorOptions): void {
     maps.every((list) => lists[list].size === before[list].size) &&
     lists.catalogs.length === before.catalogs.length &&
     lists.urlPolicy === before.urlPolicy &&
+    lists.uploadAsset === before.uploadAsset &&
     profile(lists.profile) === profile(before.profile)
   ) {
     return;
@@ -164,6 +175,7 @@ function authoringFor(r: Registered, locale: string, allowed: readonly string[] 
     catalogs: r.catalogs,
     styleTemplates: [...r.styleTemplates.values()],
     ...(r.urlPolicy === null ? {} : { urlPolicy: r.urlPolicy }),
+    ...(r.uploadAsset === null ? {} : { uploadAsset: r.uploadAsset }),
   });
 }
 
@@ -211,6 +223,19 @@ export class AstlEditor extends LitElement {
   #surface: Surface | null = null;
   #opening = false;
   #failed = false;
+  /** Why a pasted or dropped picture was not inserted (no upload), until the next edit. */
+  #notice: string | null = null;
+
+  /** What the surface asks about pictures: the picture dialog of this element. */
+  #pictures = {
+    ask: (request: Parameters<AstlPictureDialog['ask']>[0]) =>
+      this.renderRoot.querySelector<AstlPictureDialog>('astl-picture-dialog')?.ask(request) ??
+      Promise.resolve(null),
+    refuse: () => {
+      this.#notice = 'picture.pasteRefused';
+      this.requestUpdate();
+    },
+  };
   #authoring: { readonly key: string; readonly authoring: Authoring } | null = null;
   #subscription: { readonly adapter: EditorAdapter; readonly off: () => void } | null = null;
 
@@ -294,7 +319,13 @@ export class AstlEditor extends LitElement {
       // Other labels or other types: the same document in a new editor.
       const source = this.#surface.adapter.getSource();
       this.#surface.destroy();
-      this.#surface = surfaces.createSurface(this, this.authoring, current().engine.manifests, source);
+      this.#surface = surfaces.createSurface(
+        this,
+        this.authoring,
+        current().engine.manifests,
+        source,
+        this.#pictures,
+      );
       this.adapter = this.#surface.adapter;
     }
     this.#subscribe();
@@ -323,7 +354,13 @@ export class AstlEditor extends LitElement {
       surfaces ??= await import('./surface.js');
       if (!this.isConnected || !this.#builtIn || this.adapter !== null || this.#surface !== null) return;
       adoptSurfaceStyles(this);
-      this.#surface = surfaces.createSurface(this, this.authoring, current().engine.manifests, this.value);
+      this.#surface = surfaces.createSurface(
+        this,
+        this.authoring,
+        current().engine.manifests,
+        this.value,
+        this.#pictures,
+      );
       this.#pending = null;
       this.adapter = this.#surface.adapter;
     } catch (error) {
@@ -345,9 +382,13 @@ export class AstlEditor extends LitElement {
         ? null
         : {
             adapter,
-            off: adapter.onChange(() =>
-              this.dispatchEvent(new Event(CHANGE, { bubbles: true, composed: true })),
-            ),
+            off: adapter.onChange(() => {
+              if (this.#notice !== null) {
+                this.#notice = null;
+                this.requestUpdate();
+              }
+              this.dispatchEvent(new Event(CHANGE, { bubbles: true, composed: true }));
+            }),
           };
   }
 
@@ -375,7 +416,7 @@ export class AstlEditor extends LitElement {
       ? 'surface.failed'
       : this.#builtIn && adapter === null
         ? 'surface.loading'
-        : null;
+        : this.#notice;
     const lang = authoring.locale;
     return html`<div class="layout">
       <div class="surface" part="surface">
@@ -383,6 +424,7 @@ export class AstlEditor extends LitElement {
         <p class="status" role="status" lang=${lang} dir=${directionOf(lang)} ?hidden=${waiting === null}>
           ${waiting === null ? '' : authoring.t(EDITOR_NAMESPACE, waiting)}
         </p>
+        <astl-picture-dialog data-theme=${theme} .authoring=${authoring}></astl-picture-dialog>
       </div>
       <div class="side">
         <astl-insert-menu part="insert-menu" data-theme=${theme} .authoring=${authoring} .adapter=${adapter}></astl-insert-menu>
