@@ -16,6 +16,7 @@ import {
   type Engine,
   type EngineOptions,
   isSafeUrl,
+  isStyleTemplate,
   type NormalisationProfile,
   PAGE_TAG,
   SCORING_RULES,
@@ -112,8 +113,12 @@ function resolveProfile(overrides: Partial<NormalisationProfile> = {}): Normalis
 function templateRegistry(templates: readonly StyleTemplate[]): ReadonlyMap<string, StyleTemplate> {
   const byName = new Map<string, StyleTemplate>();
   for (const template of templates) {
-    if (!STYLE_TEMPLATE_NAME.test(template.name)) {
-      throw new TypeError(`Style template "${template.name}": the name must be lowercase kebab-case`);
+    const name = String(template?.name);
+    if (!STYLE_TEMPLATE_NAME.test(name)) {
+      throw new TypeError(`Style template "${name}": the name must be lowercase kebab-case`);
+    }
+    if (!isStyleTemplate(template)) {
+      throw new TypeError(`Style template "${name}" needs a version, scopes, messages and string values`);
     }
     if (byName.has(template.name))
       throw new TypeError(`Style template "${template.name}" is registered twice`);

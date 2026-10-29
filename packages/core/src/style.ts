@@ -49,3 +49,41 @@ export interface StyleTemplate {
    */
   readonly parts?: Readonly<Record<string, Readonly<Record<string, Declarations>>>>;
 }
+
+const SCOPES: readonly unknown[] = ['document', 'component'];
+
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Absent, or a record of strings. */
+const isStrings = (value: unknown): boolean =>
+  value === undefined || (isRecord(value) && Object.values(value).every((v) => typeof v === 'string'));
+
+/**
+ * Whether `value` has the shape of a StyleTemplate: a valid name, a positive version, one or both scopes, string tags,
+ * a namespace, and records of strings for tokens and parts. Registries use it for hosts without type checking.
+ */
+export function isStyleTemplate(value: unknown): value is StyleTemplate {
+  if (!isRecord(value)) return false;
+  const { name, version, scopes, components, messages, catalogs, tokens, light, dark, parts } = value;
+  const parted = (byTag: unknown) => isRecord(byTag) && Object.values(byTag).every(isStrings);
+  return (
+    typeof name === 'string' &&
+    STYLE_TEMPLATE_NAME.test(name) &&
+    typeof version === 'number' &&
+    Number.isInteger(version) &&
+    version >= 1 &&
+    Array.isArray(scopes) &&
+    scopes.length > 0 &&
+    new Set(scopes).size === scopes.length &&
+    scopes.every((scope) => SCOPES.includes(scope)) &&
+    (components === undefined ||
+      (Array.isArray(components) && components.every((t) => typeof t === 'string'))) &&
+    typeof messages === 'string' &&
+    (catalogs === undefined || Array.isArray(catalogs)) &&
+    isStrings(tokens) &&
+    isStrings(light) &&
+    isStrings(dark) &&
+    (parts === undefined || (isRecord(parts) && Object.values(parts).every(parted)))
+  );
+}

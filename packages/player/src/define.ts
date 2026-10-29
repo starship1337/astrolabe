@@ -1,4 +1,9 @@
-import { type MessageCatalog, STYLE_TEMPLATE_NAME, type StyleTemplate } from '@astrolabe/core';
+import {
+  isStyleTemplate,
+  type MessageCatalog,
+  STYLE_TEMPLATE_NAME,
+  type StyleTemplate,
+} from '@astrolabe/core';
 import { AstlPlayer } from './player/player.js';
 import { refreshStyleTemplateSheet } from './player/templates.js';
 import { type ElementRegistration, runtime, type SourceCompiler } from './runtime.js';
@@ -42,8 +47,13 @@ export function definePlayer(options: DefinePlayerOptions): void {
   }
   const templates = new Map<string, StyleTemplate>();
   for (const template of options.styleTemplates ?? []) {
-    if (!STYLE_TEMPLATE_NAME.test(template.name)) {
-      throw new TypeError(`Style template "${template.name}": the name must be lowercase kebab-case`);
+    const name = String(template?.name);
+    if (!STYLE_TEMPLATE_NAME.test(name)) {
+      throw new TypeError(`Style template "${name}": the name must be lowercase kebab-case`);
+    }
+    // Checked before anything is registered: one broken template must not stop every player from rendering.
+    if (!isStyleTemplate(template)) {
+      throw new TypeError(`Style template "${name}" needs a version, scopes, messages and string values`);
     }
     const existing = templates.get(template.name) ?? runtime.styleTemplates.get(template.name);
     if (existing !== undefined && existing !== template) {

@@ -88,6 +88,13 @@ describe('createEngine with style templates', () => {
     ).toThrow(/kebab-case/);
   });
 
+  it('refuses a template without scopes at start-up, so validation never trips over it', () => {
+    const untyped = { name: 'loose', version: 1, messages: 'x.style.loose' } as unknown as StyleTemplate;
+    expect(() => createEngine({ components: [list], secret: SECRET, styleTemplates: [untyped] })).toThrow(
+      /needs a version, scopes/,
+    );
+  });
+
   it('refuses manifests whose variants are empty, repeated, not kebab-case or miss their default', () => {
     const withVariants = (variants: ComponentManifest['variants']) => ({
       ...list,

@@ -113,4 +113,4 @@ export { DEFAULT_PROFILE } from './slots.js';
 export type { Snapshot } from './snapshot.js';
 export { isSnapshot, SNAPSHOT_FORMAT } from './snapshot.js';
 export type { Declarations, StyleScope, StyleTemplate, TokenOverrides } from './style.js';
-export { STYLE_TEMPLATE_ATTRIBUTE, STYLE_TEMPLATE_NAME } from './style.js';
+export { isStyleTemplate, STYLE_TEMPLATE_ATTRIBUTE, STYLE_TEMPLATE_NAME } from './style.js';
