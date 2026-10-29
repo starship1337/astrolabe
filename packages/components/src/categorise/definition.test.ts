@@ -102,6 +102,16 @@ describe('categorise validation', () => {
       { text: 'OWL' },
     ],
     [
+      'a link in a card (a card is a button)',
+      BIRDS_FISH +
+        card('a', 'birds', 'Owl (<a href="https://example.org/owl">more</a>)') +
+        card('b', 'fish', 'Eel'),
+      'CATEGORISE_CARD_LINK',
+      'error',
+      'astl-card',
+      { card: 'Owl (more)' },
+    ],
+    [
       'an empty prompt',
       `<astl-prompt> </astl-prompt>${BIRDS_FISH}${card('a', 'birds', 'A')}${card('b', 'fish', 'B')}`,
       'CATEGORISE_PROMPT_EMPTY',
@@ -111,6 +121,16 @@ describe('categorise validation', () => {
     ],
   ])('reports %s', (_name, body, code, severity, tag, params) => {
     expect(found('', body)).toEqual([{ code, severity, tag, params: { id: 'c1', ...params } }]);
+  });
+
+  it('accepts links in group names and in the prompt', () => {
+    const link = '<a href="https://example.org/birds">Birds</a>';
+    expect(
+      found(
+        '',
+        `<astl-prompt>Sort, see ${link}.</astl-prompt>${category('birds', link)}${category('fish', 'Fish')}${card('a', 'birds', 'A')}${card('b', 'fish', 'B')}`,
+      ),
+    ).toEqual([]);
   });
 
   it('accepts a valid task without issues', () => {

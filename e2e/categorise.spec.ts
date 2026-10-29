@@ -61,7 +61,9 @@ test('Given a screen-reader student with a Polish UI and English content, When s
 
   const live = player(page).locator('.live');
   await page.keyboard.press('Space');
-  await expect(live).toHaveText('Podniesiono „Sparrow”. Wybierz grupę strzałkami i naciśnij Enter.');
+  await expect(live).toHaveText(
+    'Podniesiono „Sparrow”. Wybierz grupę strzałkami i naciśnij Enter albo użyj przycisku „Połóż tutaj”.',
+  );
   await expect(card(page, sparrow).locator('button')).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('ArrowDown');
   await expect(player(page).locator(`[data-zone="${birds}"]`)).toHaveAttribute('data-target', '');

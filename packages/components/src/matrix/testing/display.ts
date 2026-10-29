@@ -175,9 +175,17 @@ export function readShown(element: PlayerElement, component: ComponentModel): Sh
         : null,
     };
   }
+  const group = root.querySelector<HTMLElement>('.group-verdict');
   return {
     kind: 'choice',
-    group: groupShown(root),
+    group:
+      group === null
+        ? null
+        : verdictShown(
+            group.querySelector<HTMLElement>('.astl-verdict'),
+            group,
+            (el) => getComputedStyle(el).borderInlineStartStyle,
+          ),
     options: [...root.querySelectorAll<HTMLElement>('[part~="option"]')].map((row) => {
       const input = row.querySelector('input') as HTMLInputElement;
       const mark = row.querySelector('.mark');

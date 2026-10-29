@@ -16,6 +16,8 @@ const SHUFFLE = 'cards';
 const localId = (child: ElementNode): string => kit.stringAttr(child, 'id') ?? '';
 const categoryOf = (card: ElementNode): string => kit.stringAttr(card, 'category') ?? '';
 const label = (child: ElementNode): string => kit.text(child).replace(/\s+/gu, ' ').trim();
+const hasLink = (node: ElementNode): boolean =>
+  node.children.some((n) => isElement(n) && (n.tag === 'a' || hasLink(n)));
 
 /**
  * Cards in the order the view shows them: keyed and never the source order, which is often grouped by category and
@@ -55,6 +57,9 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
       const params = { id, card: text === '' ? localId(card) : text, category };
       ctx.report('CATEGORISE_CARD_CATEGORY_UNKNOWN', params, { child: card });
     }
+    // A card is a button: a link inside it is nested interactive content and a click would both follow and pick.
+    if (hasLink(card))
+      ctx.report('CATEGORISE_CARD_LINK', { id, card: text || localId(card) }, { child: card });
     if (text === '') {
       ctx.report('CATEGORISE_CARD_EMPTY', { id, card: localId(card) }, { child: card });
       continue;

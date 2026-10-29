@@ -48,12 +48,13 @@ export const categoriseManifest: ComponentManifest = {
     'CATEGORISE_CARD_EMPTY',
     'CATEGORISE_CARD_DUPLICATE',
     'CATEGORISE_CARD_AMBIGUOUS',
+    'CATEGORISE_CARD_LINK',
     'CATEGORISE_PROMPT_EMPTY',
   ],
   messages: 'astl.categorise',
   a11y: {
     pattern:
-      'group of toggle buttons with keyboard pick and place: Space or Enter picks a card, the arrow keys choose a group, Enter puts the card there, Escape cancels; drag, or tap a card and then a group',
+      'group of toggle buttons with keyboard pick and place: Space or Enter picks a card, the arrow keys choose a group, Enter puts the card there, Escape cancels; or drag (with touch after a long press), or tap a card and then "Put here" in a group',
     keys: ['Tab', 'Space', 'Enter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape'],
   },
   cssParts: ['categorise', 'prompt', 'unsorted', 'group', 'label', 'card', 'drop', 'verdict', 'solution'],

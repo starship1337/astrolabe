@@ -27,6 +27,12 @@ const UNSORTED = '';
 /** Pointer travel (px) that turns a press on a card into a drag; a shorter press is a tap. */
 const DRAG_THRESHOLD = 6;
 
+/**
+ * A touch held this long (ms) without moving starts a drag. A touch that moves sooner scrolls the page, as touches
+ * do everywhere else, and a short one is a tap.
+ */
+const LONG_PRESS = 250;
+
 /** Arrow keys to steps through the zones (unsorted area, then the categories); left and right follow `dir`. */
 const STEPS: Readonly<Record<string, readonly [ltr: number, rtl: number]>> = {
   ArrowDown: [1, 1],
@@ -56,7 +62,10 @@ interface Press {
   readonly y: number;
   /** The `.card` box that follows the pointer. */
   readonly card: HTMLElement;
+  /** Mouse and pen presses may drag at once; a touch press after the long press. */
+  armed: boolean;
   dragging: boolean;
+  timer: ReturnType<typeof setTimeout> | undefined;
 }
 
 /**
@@ -65,7 +74,7 @@ interface Press {
  * same result and announcement:
  * - keyboard: Space or Enter picks the card, the arrow keys choose a zone (the unsorted area, then the categories;
  *   left and right follow the writing direction), Enter or Space puts it there, Escape cancels;
- * - pointer: drag the card onto a zone;
+ * - pointer: drag the card onto a zone (with touch: hold the card a moment, then drag);
  * - single pointer (WCAG 2.5.7): tap the card, then "Put here" (or anywhere in a zone).
  * Slots: one per card (its id); the answer is the id of the category it is in. The light-DOM children are slotted
  * manually and never moved or changed.
@@ -250,9 +259,11 @@ export class CategoriseElement extends AstlElement {
         line-height: 1.4;
         text-align: start;
         cursor: grab;
-        touch-action: none;
+        /* Touches scroll and zoom as usual; a long press starts a drag (see LONG_PRESS). */
+        touch-action: manipulation;
         user-select: none;
         -webkit-user-select: none;
+        -webkit-touch-callout: none;
       }
       .card[data-dragging] .card-button {
         cursor: grabbing;
@@ -260,7 +271,6 @@ export class CategoriseElement extends AstlElement {
       /* Locked cards stay at full contrast (review and handed-in tests are read, not faded). */
       .card-button:disabled {
         cursor: default;
-        touch-action: auto;
       }
       .card-button:focus-visible {
         outline: none;
@@ -358,11 +368,26 @@ export class CategoriseElement extends AstlElement {
   #dragged = false;
   /** Card to focus after the next render (a card that changes zone is a new button). */
   #focusAfter: string | null = null;
-  /** Whether the document listener for presses outside is on (only while a card is picked). */
+  /** Whether the document listeners are on (only while a card is picked or dragged). */
   #listening = false;
   /** A press outside the task puts the picked card down where it was (a tap elsewhere cancels). */
   readonly #outside = (event: PointerEvent): void => {
     if (this.picked !== null && !event.composedPath().includes(this)) this.#cancel(false);
+  };
+  /** Escape cancels a pick or a drag wherever the focus is (a "Put here" button, or nowhere after a tap). */
+  readonly #escape = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || (this.picked === null && this.dragging === null)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.#endDrag();
+    this.#cancel(true);
+  };
+  /** While a touch drags a card, the page must not scroll (touch-action let the touch start as a scroll). */
+  readonly #touchMove = {
+    handleEvent: (event: TouchEvent): void => {
+      if (this.#press?.dragging && event.cancelable) event.preventDefault();
+    },
+    passive: false,
   };
 
   constructor() {
@@ -571,6 +596,9 @@ export class CategoriseElement extends AstlElement {
         @pointermove=${this.#onPointerMove}
         @pointerup=${this.#onPointerUp}
         @pointercancel=${this.#onPointerCancel}
+        @lostpointercapture=${this.#onPointerCancel}
+        @touchmove=${this.#touchMove}
+        @contextmenu=${this.#onContextMenu}
       >
         ${picked ? MOVE_ICON : nothing}<span class="text"><slot data-card=${id}></slot></span>
       </button>
@@ -606,12 +634,17 @@ export class CategoriseElement extends AstlElement {
   #listen(on: boolean): void {
     if (on === this.#listening) return;
     this.#listening = on;
-    if (on) document.addEventListener('pointerdown', this.#outside, true);
-    else document.removeEventListener('pointerdown', this.#outside, true);
+    if (on) {
+      document.addEventListener('pointerdown', this.#outside, true);
+      document.addEventListener('keydown', this.#escape, true);
+    } else {
+      document.removeEventListener('pointerdown', this.#outside, true);
+      document.removeEventListener('keydown', this.#escape, true);
+    }
   }
 
   protected override updated(): void {
-    this.#listen(this.picked !== null && this.isConnected);
+    this.#listen((this.picked !== null || this.dragging !== null) && this.isConnected);
     // Manual slot assignment: the view's light DOM is projected as is, never moved or rewritten.
     const root = this.renderRoot as ShadowRoot;
     const prompt = Array.from(this.children).find((child) => child.localName === 'astl-prompt');
@@ -675,6 +708,7 @@ export class CategoriseElement extends AstlElement {
   }
 
   #move(id: string, zone: string): void {
+    if (zone !== UNSORTED && !this.categories.some((category) => category.id === zone)) return;
     const from = this.#zoneOf(id);
     const pile = this.cards.filter((card) => !this.placed.has(card.id)).map((card) => card.id);
     const focused = (this.renderRoot as ShadowRoot).activeElement !== null;
@@ -720,25 +754,27 @@ export class CategoriseElement extends AstlElement {
 
   #onCardKey(event: KeyboardEvent, id: string): void {
     if (this.disabled) return;
-    if (event.key === 'Escape' && (this.picked !== null || this.dragging !== null)) {
-      if (this.dragging !== null) this.#endDrag();
-      else this.#cancel(true);
+    // A held Enter repeats clicks, which would pick and put down the next cards of the pile one after another.
+    if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault();
-      event.stopPropagation();
       return;
     }
+    // Alt+Left (back) and other shortcuts stay with the browser.
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const step = STEPS[event.key];
     if (this.picked !== id || step === undefined) return;
     event.preventDefault();
     this.#step(getComputedStyle(this).direction === 'rtl' ? step[1] : step[0]);
   }
 
-  /** Taps on a zone (not on a card or a button) put the picked card there. */
+  /** Taps on a zone (not on a card, a button or a link) put the picked card there. */
   #onZoneClick(event: MouseEvent): void {
     if (this.picked === null || this.disabled) return;
+    // Only what is inside the task: an element of the host page may carry `data-zone` too.
     const path = event.composedPath();
-    if (path.some((node) => node instanceof HTMLButtonElement)) return;
-    const zone = path.find(
+    const inside = path.slice(0, path.indexOf(event.currentTarget as EventTarget));
+    if (inside.some((node) => node instanceof HTMLButtonElement || node instanceof HTMLAnchorElement)) return;
+    const zone = inside.find(
       (node): node is HTMLElement => node instanceof HTMLElement && node.dataset.zone !== undefined,
     );
     if (zone !== undefined) this.#put(zone.dataset.zone ?? UNSORTED);
@@ -757,20 +793,35 @@ export class CategoriseElement extends AstlElement {
 
   #onPointerDown(event: PointerEvent, id: string): void {
     this.#dragged = false;
+    // A press whose release never came (a lost pointer) must not leave a card hanging.
+    if (this.#press !== null) this.#endDrag();
     if (this.disabled || !event.isPrimary || event.button !== 0) return;
     const button = event.currentTarget as HTMLElement;
     const card = button.closest<HTMLElement>('.card');
     if (card === null) return;
-    this.#press = {
+    const touch = event.pointerType === 'touch';
+    const press: Press = {
       id,
       pointerId: event.pointerId,
       x: event.clientX,
       y: event.clientY,
       card,
+      armed: !touch,
       dragging: false,
+      timer: undefined,
     };
-    // The card keeps the pointer while it is dragged, also over other elements.
-    button.setPointerCapture?.(event.pointerId);
+    this.#press = press;
+    if (touch) press.timer = setTimeout(() => this.#arm(press), LONG_PRESS);
+    // The card keeps the pointer while it is dragged, also over other elements (touches are captured anyway).
+    else button.setPointerCapture?.(event.pointerId);
+  }
+
+  /** The long press of a touch: the card lifts and follows the finger from here on. */
+  #arm(press: Press): void {
+    if (this.#press !== press || this.disabled) return;
+    press.armed = true;
+    press.dragging = true;
+    this.dragging = press.id;
   }
 
   #onPointerMove(event: PointerEvent): void {
@@ -778,10 +829,15 @@ export class CategoriseElement extends AstlElement {
     if (press === null || press.pointerId !== event.pointerId) return;
     const dx = event.clientX - press.x;
     const dy = event.clientY - press.y;
+    const moved = Math.hypot(dx, dy) >= DRAG_THRESHOLD;
+    if (!press.armed) {
+      // A touch that moves before the long press scrolls the page: let it go.
+      if (moved) this.#endDrag(press);
+      return;
+    }
     if (!press.dragging) {
-      if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+      if (!moved) return;
       press.dragging = true;
-      this.#cancel(false);
       this.dragging = press.id;
     }
     press.card.style.translate = `${dx}px ${dy}px`;
@@ -791,25 +847,32 @@ export class CategoriseElement extends AstlElement {
   #onPointerUp(event: PointerEvent): void {
     const press = this.#press;
     if (press === null || press.pointerId !== event.pointerId) return;
-    this.#press = null;
-    // Not dragged: a tap, and the click that follows picks the card.
-    if (!press.dragging) return;
+    const dragged = press.dragging;
     const zone = this.over;
     this.#endDrag(press);
+    // Not dragged: a tap, and the click that follows picks the card.
+    if (!dragged) return;
     if (zone !== null && zone !== this.#zoneOf(press.id)) this.#move(press.id, zone);
+    // A drag is a move of its own: a card picked before it is put down where it was.
+    else this.#cancel(false);
   }
 
   #onPointerCancel(event: PointerEvent): void {
     const press = this.#press;
-    if (press === null || press.pointerId !== event.pointerId) return;
-    this.#press = null;
-    this.#endDrag(press);
+    if (press !== null && press.pointerId === event.pointerId) this.#endDrag(press);
+  }
+
+  /** A long press must not open a menu over the card it is about to drag. */
+  #onContextMenu(event: Event): void {
+    if (this.#press !== null) event.preventDefault();
   }
 
   #endDrag(press: Press | null = this.#press): void {
-    press?.card.style.removeProperty('translate');
-    // The click that follows the pointer release is the end of the drag, not a tap.
-    if (press?.dragging) this.#dragged = true;
+    if (press === null) return;
+    clearTimeout(press.timer);
+    press.card.style.removeProperty('translate');
+    // The click that follows the release of a drag is the end of the drag, not a tap.
+    if (press.dragging) this.#dragged = true;
     if (press === this.#press) this.#press = null;
     this.dragging = null;
     this.over = null;

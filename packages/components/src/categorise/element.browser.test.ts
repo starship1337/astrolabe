@@ -343,7 +343,9 @@ describe('keyboard pick and place (UI pl, content en)', () => {
 
     await userEvent.keyboard(' ');
     expect(button(m, sparrow as string).getAttribute('aria-pressed')).toBe('true');
-    expect(m.announced.at(-1)).toBe('Podniesiono „Sparrow”. Wybierz grupę strzałkami i naciśnij Enter.');
+    expect(m.announced.at(-1)).toBe(
+      'Podniesiono „Sparrow”. Wybierz grupę strzałkami i naciśnij Enter albo użyj przycisku „Połóż tutaj”.',
+    );
     await userEvent.keyboard('{ArrowDown}');
     expect(zone(m, birds as string).hasAttribute('data-target')).toBe(true);
     expect(m.announced.at(-1)).toBe('„Birds”, 1 karta');
@@ -566,27 +568,155 @@ describe('pointer drag', () => {
     expect(seen).toEqual([]);
   });
 
-  it('drags with touch too (the card takes the gesture, the page does not scroll)', async () => {
-    const m = await mount(byName('categorise-animals'), { locale: 'en', width: 768 });
-    const [id] = m.component.slots as [string];
-    const target = zone(m, m.component.categories[1] as string);
-    expect(getComputedStyle(button(m, id)).touchAction).toBe('none');
+  /** A touch from the middle of `card` to the middle of `target`, after `hold` ms. */
+  async function swipe(m: Mounted, id: string, target: Element, hold: number): Promise<void> {
     const frame = window.frameElement?.getBoundingClientRect() ?? { x: 0, y: 0 };
-    const point = (el: Element, f = 0.5) => {
+    const point = (el: Element) => {
       const r = el.getBoundingClientRect();
-      return { x: r.x + r.width * f + frame.x, y: r.y + r.height / 2 + frame.y };
+      return { x: r.x + r.width / 2 + frame.x, y: r.y + r.height / 2 + frame.y };
     };
     const session = cdp();
     const from = point(button(m, id));
     const to = point(target);
     await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+    await new Promise((resolve) => setTimeout(resolve, hold));
+    await settled(m);
     for (const f of [0.2, 0.6, 1]) {
       const p = { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f };
       await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [p] });
     }
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await settled(m);
+  }
+
+  it('drags with touch after a long press; the page keeps scrolling and zooming otherwise', async () => {
+    const m = await mount(byName('categorise-animals'), { locale: 'en', width: 768 });
+    const [id] = m.component.slots as [string];
+    expect(getComputedStyle(button(m, id)).touchAction).toBe('manipulation');
+    await swipe(m, id, zone(m, m.component.categories[1] as string), 400);
     expect(zoneOf(m, id)).toBe(m.component.categories[1]);
+    expect(m.announced.at(-1)).toBe(
+      `Placed “${lightText(m, id)}” in “${lightText(m, m.component.categories[1] as string)}”, 1 of 6`,
+    );
+  });
+
+  it('a quick swipe that starts on a card neither drags nor picks it', async () => {
+    const m = await mount(byName('categorise-animals'), { locale: 'en', width: 768 });
+    const seen = changes(m);
+    const [id] = m.component.slots as [string];
+    await swipe(m, id, zone(m, m.component.categories[2] as string), 0);
+    expect(zoneOf(m, id)).toBe('');
+    expect(m.root.querySelector('[aria-pressed="true"], [data-dragging]')).toBeNull();
+    expect(seen).toEqual([]);
+  });
+
+  it('keeps a pick and its "Put here" buttons while another card is dragged, then puts the pick down', async () => {
+    const m = await mount(byName('categorise-animals'), { locale: 'en', width: 768 });
+    const [a, b] = m.component.slots as [string, string];
+    const target = m.component.categories[0] as string;
+    await mouse('mousePressed', button(m, a));
+    await mouse('mouseReleased', button(m, a));
+    await settled(m);
+    const drops = m.root.querySelectorAll('button.drop').length;
+    expect(drops).toBeGreaterThan(0);
+    await drag(m, b, zone(m, target), false);
+    expect(m.root.querySelectorAll('button.drop'), 'no layout shift under the dragged card').toHaveLength(
+      drops,
+    );
+    await mouse('mouseReleased', zone(m, target));
+    await settled(m);
+    expect(zoneOf(m, b)).toBe(target);
+    expect(m.root.querySelector('[aria-pressed="true"], button.drop')).toBeNull();
+  });
+});
+
+describe('robustness', () => {
+  it('Escape cancels a pick from a "Put here" button too', async () => {
+    const m = await mount(byName('categorise-animals'), { locale: 'en', width: 768 });
+    const [id] = m.component.slots as [string];
+    button(m, id).focus();
+    await press(['Space', 'Tab']);
+    await settled(m);
+    expect(
+      deepActiveElement()?.classList.contains('drop') ||
+        deepActiveElement()?.classList.contains('card-button'),
+    ).toBe(true);
+    // Tab to the first "Put here" button.
+    for (let i = 0; i < 8 && !deepActiveElement()?.classList.contains('drop'); i++) await press(['Tab']);
+    expect(deepActiveElement()?.classList.contains('drop')).toBe(true);
+    await press(['Escape']);
+    await settled(m);
+    expect(button(m, id).getAttribute('aria-pressed')).toBe('false');
+    expect(m.root.querySelectorAll('button.drop')).toHaveLength(0);
+    expect(m.announced.at(-1)).toBe(`“${lightText(m, id)}” stays where it was.`);
+  });
+
+  it('a held Enter puts one card away, it does not run through the pile', async () => {
+    const m = await mount(byName('categorise-animals'), { locale: 'en', width: 768 });
+    const seen = changes(m);
+    const [first, second] = m.component.slots as [string, string];
+    button(m, first).focus();
+    await press(['Space', 'ArrowDown', 'Enter']);
+    await settled(m);
+    expect(deepActiveElement()).toBe(button(m, second));
+    // Auto-repeated Enter presses arrive at the card that took the place of the first one.
+    const session = cdp();
+    for (let i = 0; i < 3; i++) {
+      await session.send('Input.dispatchKeyEvent', {
+        type: 'keyDown',
+        key: 'Enter',
+        code: 'Enter',
+        windowsVirtualKeyCode: 13,
+        text: '\r',
+        autoRepeat: true,
+      });
+    }
+    await session.send('Input.dispatchKeyEvent', {
+      type: 'keyUp',
+      key: 'Enter',
+      code: 'Enter',
+      windowsVirtualKeyCode: 13,
+    });
+    await settled(m);
+    expect(button(m, second).getAttribute('aria-pressed')).toBe('false');
+    expect(seen).toHaveLength(1);
+  });
+
+  it('leaves Alt, Ctrl and Meta with the arrow keys to the browser', async () => {
+    const m = await mount(byName('categorise-animals'), { locale: 'en', width: 768 });
+    const [id] = m.component.slots as [string];
+    button(m, id).focus();
+    await press(['Space']);
+    await settled(m);
+    const event = new KeyboardEvent('keydown', {
+      key: 'ArrowLeft',
+      altKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    button(m, id).dispatchEvent(event);
+    await settled(m);
+    expect(event.defaultPrevented).toBe(false);
+    expect(m.root.querySelector('[data-target]')).toBeNull();
+  });
+
+  it('ignores a data-zone of the host page around the task', async () => {
+    const m = await mount(byName('categorise-animals'), { locale: 'en', width: 768 });
+    const outer = document.createElement('div');
+    outer.dataset.zone = 'kaaaaaaaaaaaaaaaa';
+    m.container.replaceWith(outer);
+    outer.append(m.container);
+    await settled(m);
+    const [id] = m.component.slots as [string];
+    await mouse('mousePressed', button(m, id));
+    await mouse('mouseReleased', button(m, id));
+    await settled(m);
+    const hint = m.root.querySelector('.hint') as Element;
+    await mouse('mousePressed', hint);
+    await mouse('mouseReleased', hint);
+    await settled(m);
+    expect(m.element.getAnswers()).toEqual({});
+    expect(zoneOf(m, id)).toBe('');
   });
 });
 
@@ -654,7 +784,6 @@ describe('answers, restore and locking', () => {
     await settled(m);
     expect(button(m, id).disabled).toBe(true);
     expect(m.root.querySelector('[aria-pressed="true"], button.drop, [data-dragging]')).toBeNull();
-    expect(getComputedStyle(button(m, id)).touchAction).toBe('auto');
     expect(seen).toEqual([]);
     expect(m.element.getAnswers()).toEqual({});
   });
@@ -799,7 +928,7 @@ describe('look and accessibility', () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
     const live = [...document.body.querySelectorAll('[aria-live="polite"]')].map(text);
     expect(live).toContain(
-      `Picked up “${text(element.querySelector(`[id="${first.dataset.card}"]`))}”. Choose a group with the arrow keys and press Enter.`,
+      `Picked up “${text(element.querySelector(`[id="${first.dataset.card}"]`))}”. Choose a group with the arrow keys and press Enter, or use a “Put here” button.`,
     );
   });
 
