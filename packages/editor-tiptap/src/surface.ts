@@ -33,30 +33,33 @@ export function createSurface(
   mount.slot = 'surface';
   mount.className = SURFACE_CLASS;
   host.append(mount);
-  const editor = new Editor({
-    element: mount,
-    // No <style> element: the surface stylesheet is adopted (strict CSP allows it).
-    injectCSS: false,
-    extensions: astrolabeExtensions(authoring, manifests),
-    editorProps: {
-      attributes: (state) => ({
-        'aria-label': authoring.t(EDITOR_NAMESPACE, 'surface.label'),
-        'aria-multiline': 'true',
-        // The content language, for spell checking and screen readers.
-        lang: String(state.doc.attrs.lang ?? ''),
-      }),
-    },
-  });
-  const adapter = createTiptapAdapter(editor, manifests);
-  adapter.setSource(source);
-  // Loading is not an edit: a fresh state, so undo never goes back to an empty page.
-  editor.view.updateState(EditorState.create({ doc: editor.state.doc, plugins: editor.state.plugins }));
-  return {
-    adapter,
-    authoring,
-    destroy() {
-      editor.destroy();
-      mount.remove();
-    },
+  let editor: Editor | null = null;
+  const destroy = () => {
+    editor?.destroy();
+    mount.remove();
   };
+  try {
+    editor = new Editor({
+      element: mount,
+      // No <style> element: the surface stylesheet is adopted (strict CSP allows it).
+      injectCSS: false,
+      extensions: astrolabeExtensions(authoring, manifests),
+      editorProps: {
+        attributes: (state) => ({
+          'aria-label': authoring.t(EDITOR_NAMESPACE, 'surface.label'),
+          'aria-multiline': 'true',
+          // The content language, for spell checking and screen readers.
+          lang: (state.doc.attrs.attributes as Record<string, string>).lang ?? '',
+        }),
+      },
+    });
+    const adapter = createTiptapAdapter(editor, manifests);
+    adapter.setSource(source);
+    // Loading is not an edit: a fresh state, so undo never goes back to an empty page.
+    editor.view.updateState(EditorState.create({ doc: editor.state.doc, plugins: editor.state.plugins }));
+    return { adapter, authoring, destroy };
+  } catch (error) {
+    destroy();
+    throw error;
+  }
 }

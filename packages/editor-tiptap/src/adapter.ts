@@ -7,7 +7,7 @@ import { scanElements } from '@astrolabe/editor';
 import type { Editor } from '@tiptap/core';
 import { DOMSerializer, type Node as PMNode, DOMParser as SchemaParser } from '@tiptap/pm/model';
 import { NodeSelection, type Selection, TextSelection, type Transaction } from '@tiptap/pm/state';
-import { nodeName } from './nodes.js';
+import { attributesOf, nodeName } from './nodes.js';
 
 /** A document without a window: nothing created or parsed in it is upgraded into a player element. */
 const inert = document.implementation.createHTMLDocument('');
@@ -87,21 +87,21 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
 
   return {
     getSource: () => {
-      const quote = (value: unknown) => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;');
-      const { lang, styleTemplate } = editor.state.doc.attrs;
-      const look = styleTemplate ? ` style-template="${quote(styleTemplate)}"` : '';
+      const quote = (value: string) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+      const attributes = Object.entries(editor.state.doc.attrs.attributes as Record<string, string>)
+        .map(([name, value]) => ` ${name}="${quote(value)}"`)
+        .join('');
       const body = toHtml(serializer.serializeFragment(editor.state.doc.content, { document: inert }));
-      return `<astl-doc lang="${quote(lang ?? 'en')}"${look}>${body}</astl-doc>`;
+      return `<astl-doc${attributes}>${body}</astl-doc>`;
     },
     setSource(source) {
       const body = new DOMParser().parseFromString(source, 'text/html').body;
-      const root = body.querySelector('astl-doc') ?? body;
-      const { content } = parser.parse(root);
+      const doc = body.querySelector('astl-doc');
+      const { content } = parser.parse(doc ?? body);
       const tr = editor.state.tr;
       // A change of the document's own attributes (its look, from the inspector) keeps the content and the cursor.
       if (!content.eq(editor.state.doc.content)) tr.replaceWith(0, editor.state.doc.content.size, content);
-      tr.setDocAttribute('lang', root.getAttribute('lang') ?? 'en');
-      editor.view.dispatch(tr.setDocAttribute('styleTemplate', root.getAttribute('style-template')));
+      editor.view.dispatch(tr.setDocAttribute('attributes', doc === null ? {} : attributesOf(doc)));
     },
     insert(html) {
       // Never replace or nest into the component at the cursor: insert after it.

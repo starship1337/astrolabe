@@ -16,7 +16,8 @@
 import { type ChildSpec, CONTENT_ATTRIBUTES, type ComponentManifest } from '@astrolabe/core';
 import { type Authoring, EDITOR_NAMESPACE } from '@astrolabe/editor';
 import { Extension, type Extensions, Mark, Node } from '@tiptap/core';
-import type { DOMOutputSpec } from '@tiptap/pm/model';
+import type { DOMOutputSpec, Node as PMNode } from '@tiptap/pm/model';
+import { type EditorState, Plugin, type Transaction } from '@tiptap/pm/state';
 import { StarterKit } from '@tiptap/starter-kit';
 
 type Attributes = Record<string, string>;
@@ -30,8 +31,14 @@ type Kept =
 export const nodeName = (tag: string): string =>
   tag.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase());
 
-const attributesOf = (el: Element): Attributes =>
-  Object.fromEntries([...el.attributes].map((a) => [a.name, a.value]));
+/** Names `setAttribute` takes: the HTML parser accepts more (`@click`), and serialising those would throw. */
+const ATTRIBUTE_NAME = /^[A-Za-z_:][\w.:-]*$/;
+
+/** An element's attributes as written, in order. */
+export const attributesOf = (el: Element): Attributes =>
+  Object.fromEntries(
+    [...el.attributes].filter((a) => ATTRIBUTE_NAME.test(a.name)).map((a) => [a.name, a.value]),
+  );
 
 const keep = (node: ChildNode): Kept[] => {
   if (node.nodeType === globalThis.Node.TEXT_NODE) return [node.textContent ?? ''];
@@ -270,19 +277,111 @@ export function pageNode(placeholder: string): Node {
 }
 
 /**
- * The document: loose blocks (one implicit page; an empty document gets a paragraph), or pages. `lang` is the content
- * language of `<astl-doc>`, `styleTemplate` its `style-template` (the look of the whole exercise, set in the
- * inspector), or null.
+ * The document: loose blocks (one implicit page; an empty document gets a paragraph), or pages. `attributes` are those
+ * of `<astl-doc>` as written: its content language, direction and look (set in the inspector).
  */
 export const docNode: Node = Node.create({
   name: 'doc',
   topNode: true,
   content: '(block+ | astlPage+)',
-  addAttributes: () => ({
-    lang: { default: 'en', rendered: false },
-    styleTemplate: { default: null, rendered: false },
-  }),
+  addAttributes: () => ({ attributes: { default: {}, rendered: false } }),
 });
+
+const specOf = (manifest: ComponentManifest, child: PMNode): ChildSpec | undefined =>
+  manifest.children.find((c) => nodeName(c.tag) === child.type.name);
+
+/**
+ * Children of a rich block keep local ids of their own: a child without one (just added) or with one an earlier child
+ * has (a split or pasted copy) gets a fresh one, `<tag>-<n>`, and none of the answer attributes of the child it copies.
+ */
+function uniqueLocalIds(
+  blocks: ReadonlyMap<string, ComponentManifest>,
+  state: EditorState,
+): Transaction | null {
+  const tr = state.tr;
+  state.doc.descendants((node, pos) => {
+    const manifest = blocks.get(node.type.name);
+    if (manifest === undefined) return true;
+    const idsOf = (child: PMNode) =>
+      (specOf(manifest, child)?.attributes ?? []).filter((a) => a.type === 'id');
+    const taken = new Set<string>();
+    node.forEach((child) => {
+      for (const { name } of idsOf(child)) taken.add((child.attrs.attributes as Attributes)[name] ?? '');
+    });
+    const seen = new Set<string>();
+    node.forEach((child, offset) => {
+      const spec = specOf(manifest, child);
+      const attributes = child.attrs.attributes as Attributes;
+      let next: Attributes | null = null;
+      for (const { name, required } of idsOf(child)) {
+        const value = attributes[name] ?? '';
+        if (value !== '' && !seen.has(value)) {
+          seen.add(value);
+          continue;
+        }
+        if (value === '' && !required) continue;
+        next ??= Object.fromEntries(
+          Object.entries(attributes).filter(
+            ([attr]) => spec?.attributes.find((a) => a.name === attr)?.visibility !== 'private',
+          ),
+        );
+        const prefix = spec?.tag.replace(/^astl-/, '') ?? 'item';
+        let n = 1;
+        while (taken.has(`${prefix}-${n}`)) n++;
+        next[name] = `${prefix}-${n}`;
+        taken.add(next[name]);
+        seen.add(next[name]);
+      }
+      if (next !== null) tr.setNodeAttribute(pos + 1 + offset, 'attributes', next);
+    });
+    return false;
+  });
+  return tr.docChanged ? tr : null;
+}
+
+/**
+ * Enter in a rich child of a block adds a sibling after the cursor: the same type, or after a child the type allows
+ * once (a prompt) its first repeated rich child (an option), with no attribute copied (the plugin gives it its local
+ * id). TipTap's default would add the first child type of the block (a second prompt) with the attributes copied.
+ */
+function childrenExtension(manifests: readonly ComponentManifest[]): Extension {
+  const blocks = new Map(
+    manifests
+      .filter((m) => m.display === 'block' && m.children.some((c) => c.content === 'inline'))
+      .map((m) => [nodeName(m.tag), m]),
+  );
+  return Extension.create({
+    name: 'astlChildren',
+    priority: 1000,
+    addKeyboardShortcuts() {
+      return {
+        Enter: ({ editor }) => {
+          const { state } = editor;
+          const { $from } = state.selection;
+          if ($from.depth < 2 || !$from.parent.isTextblock) return false;
+          const manifest = blocks.get($from.node(-1).type.name);
+          const spec = manifest === undefined ? undefined : specOf(manifest, $from.parent);
+          if (manifest === undefined || spec === undefined) return false;
+          const next =
+            spec.max === 1 ? manifest.children.find((c) => c.max !== 1 && c.content === 'inline') : spec;
+          const type = next === undefined ? undefined : state.schema.nodes[nodeName(next.tag)];
+          // Nothing repeats in this block: no new line.
+          if (type === undefined) return true;
+          const tr = state.tr.deleteSelection();
+          tr.split(tr.selection.from, 1, [{ type, attrs: { attributes: {} } }]);
+          editor.view.dispatch(tr.scrollIntoView());
+          return true;
+        },
+      };
+    },
+    addProseMirrorPlugins: () => [
+      new Plugin({
+        appendTransaction: (transactions, _, state) =>
+          transactions.some((tr) => tr.docChanged) ? uniqueLocalIds(blocks, state) : null,
+      }),
+    ],
+  });
+}
 
 /**
  * `lang` and `dir`, the only attributes the content format allows on rich text: the content language of a paragraph
@@ -364,5 +463,6 @@ export function astrolabeExtensions(
     docNode,
     pageNode(authoring.t(EDITOR_NAMESPACE, 'surface.pageTitle')),
     ...componentNodes(manifests, label),
+    childrenExtension(manifests),
   ];
 }

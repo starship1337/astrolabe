@@ -7,6 +7,7 @@ import type { ComponentManifest } from '@astrolabe/core';
 import { createAuthoring, scanElements } from '@astrolabe/editor';
 import { Editor } from '@tiptap/core';
 import { afterEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { builtInEditors } from '../../components/src/editors.js';
 import { CONFORMANCE_SALT, conformanceEngine, fixtures } from '../../components/src/testing/fixtures.js';
 import { createTiptapAdapter } from './adapter.js';
@@ -162,5 +163,103 @@ describe('every manifest shape', () => {
       '<span lang="en">cat</span>, <u>u</u> <s>s</s> <code>x</code> <a href="https://example.com/">link</a><br>next</p>' +
       '<ol start="3"><li><p>three</p></li></ol><blockquote><p>quote</p></blockquote></astl-doc>';
     expect(roundTrip(source)).toBe(source);
+  });
+});
+
+describe('the document element', () => {
+  it.each([
+    [
+      'every attribute as written',
+      '<astl-doc lang="pl" dir="ltr" style-template="notebook"><p>Kot.</p></astl-doc>',
+    ],
+    ['no lang when the source has none', '<astl-doc><p>Kot.</p></astl-doc>'],
+  ])('keeps %s', (_, source) => {
+    expect(roundTrip(source)).toBe(source);
+  });
+
+  it('drops attribute names the serialiser cannot write, and still serialises', () => {
+    const out = roundTrip(
+      '<astl-doc lang="en"><p>A <astl-gap id="g1" answer="cat" @click="x"></astl-gap>.</p></astl-doc>',
+    );
+    expect(out).toBe('<astl-doc lang="en"><p>A <astl-gap id="g1" answer="cat"></astl-gap>.</p></astl-doc>');
+  });
+});
+
+describe('editing the children of a block', () => {
+  const CHOICE =
+    '<astl-doc lang="en"><astl-choice id="q1"><astl-prompt>Which one swims?</astl-prompt>' +
+    '<astl-option id="a" correct>An otter</astl-option><astl-option id="b">A camel</astl-option></astl-choice></astl-doc>';
+
+  /** Puts the cursor right after `text` and focuses the editor. */
+  function cursorAfter(editor: Editor, text: string): void {
+    let at = -1;
+    editor.state.doc.descendants((node, pos) => {
+      const index = node.isText ? (node.text ?? '').indexOf(text) : -1;
+      if (at === -1 && index !== -1) at = pos + index + text.length;
+      return at === -1;
+    });
+    if (at === -1) throw new Error(`no "${text}" in the document`);
+    editor.commands.setTextSelection(at);
+    // ProseMirror's own focus is immediate; TipTap's focus command waits for an animation frame.
+    editor.view.focus();
+  }
+
+  const issuesOf = (source: string) => engine.validate(source).issues.map((i) => i.code);
+
+  it('adds an option after an option on Enter: a fresh id, no answer copied, the cursor in it', async () => {
+    const { editor, adapter } = open();
+    adapter.setSource(CHOICE);
+    cursorAfter(editor, 'An otter');
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard('A seal');
+    expect(adapter.getSource()).toContain(
+      '<astl-option id="a" correct="">An otter</astl-option><astl-option id="option-1">A seal</astl-option><astl-option id="b">',
+    );
+    expect(issuesOf(adapter.getSource())).toEqual([]);
+  });
+
+  it('splits an option on Enter in its text: the second part is a new option without the answer', async () => {
+    const { editor, adapter } = open();
+    adapter.setSource(CHOICE);
+    cursorAfter(editor, 'An ');
+    await userEvent.keyboard('{Enter}');
+    expect(adapter.getSource()).toContain(
+      '<astl-option id="a" correct="">An </astl-option><astl-option id="option-1">otter</astl-option>',
+    );
+    expect(issuesOf(adapter.getSource())).toEqual([]);
+  });
+
+  it('adds the first option after the prompt on Enter, never a second prompt', async () => {
+    const { editor, adapter } = open();
+    adapter.setSource(CHOICE);
+    cursorAfter(editor, 'swims?');
+    await userEvent.keyboard('{Enter}');
+    expect(adapter.getSource()).toContain(
+      '<astl-prompt>Which one swims?</astl-prompt><astl-option id="option-1"></astl-option><astl-option id="a"',
+    );
+  });
+
+  it('gives a pasted copy of an option its own id and none of its answer', () => {
+    const { editor, adapter } = open();
+    adapter.setSource(CHOICE);
+    cursorAfter(editor, 'A camel');
+    editor.commands.insertContent('<astl-option id="a" correct>A copy</astl-option>');
+    const source = adapter.getSource();
+    expect(source.match(/id="a"/g)).toHaveLength(1);
+    expect(source.match(/correct/g)).toHaveLength(1);
+    expect(issuesOf(source)).not.toContain('ID_DUPLICATE');
+  });
+
+  // Pages are isolating, so TipTap lifts no empty paragraph out of one: a regression guard.
+  it('adds a paragraph on Enter in an empty paragraph of a page, and never splits the page', async () => {
+    const { editor, adapter } = open();
+    adapter.setSource(
+      '<astl-doc lang="en"><astl-page id="p1" label="One"><p>First.</p><p>Second.</p></astl-page></astl-doc>',
+    );
+    cursorAfter(editor, 'First.');
+    await userEvent.keyboard('{Enter}{Enter}');
+    expect(adapter.getSource()).toBe(
+      '<astl-doc lang="en"><astl-page id="p1" label="One"><p>First.</p><p></p><p></p><p>Second.</p></astl-page></astl-doc>',
+    );
   });
 });
