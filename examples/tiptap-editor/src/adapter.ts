@@ -97,7 +97,9 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       const body = new DOMParser().parseFromString(source, 'text/html').body;
       const root = body.querySelector('astl-doc') ?? body;
       const { content } = parser.parse(root);
-      const tr = editor.state.tr.replaceWith(0, editor.state.doc.content.size, content);
+      const tr = editor.state.tr;
+      // A change of the document's own attributes (its look, from the inspector) keeps the content and the cursor.
+      if (!content.eq(editor.state.doc.content)) tr.replaceWith(0, editor.state.doc.content.size, content);
       tr.setDocAttribute('lang', root.getAttribute('lang') ?? 'en');
       editor.view.dispatch(tr.setDocAttribute('styleTemplate', root.getAttribute('style-template')));
     },
