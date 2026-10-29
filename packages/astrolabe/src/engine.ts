@@ -1,6 +1,7 @@
 /**
  * `astrolabe/engine`: the engine with the built-in components and looks, and the in-browser source compiler of
- * HTML with answers. No DOM code: it runs on servers too.
+ * HTML with answers. It imports no DOM code, so servers use it too; only the compiler it creates reads the page
+ * (`location`), when it compiles.
  */
 import { builtInDefinitions } from '@astrolabe/components/definitions';
 import { builtInManifests } from '@astrolabe/components/manifests';
