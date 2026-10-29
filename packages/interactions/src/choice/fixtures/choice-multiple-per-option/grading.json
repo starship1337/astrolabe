@@ -1,0 +1,100 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "mammals": "empty",
+        "planets": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "mammals/otter": "true",
+      "mammals/mole": "true",
+      "planets/mars": "true",
+      "planets/venus": "true"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "mammals": "correct",
+        "planets": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "mammals/trout": "true",
+      "planets/moon": "true",
+      "planets/sun": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "mammals": "incorrect",
+        "planets": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: per-option credit",
+    "answers": {
+      "mammals/otter": "true",
+      "planets/mars": "true"
+    },
+    "expect": {
+      "score": 2.75,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "mammals": "partial",
+        "planets": "partial"
+      }
+    }
+  },
+  {
+    "name": "a wrong selection costs its share",
+    "answers": {
+      "mammals/otter": "true",
+      "mammals/trout": "true",
+      "mammals/mole": "true"
+    },
+    "expect": {
+      "score": 2,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "mammals": "partial",
+        "planets": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "mammals/otter": true,
+      "mammals/mole": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "planets/mars": 1
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "mammals": "empty",
+        "planets": "empty"
+      }
+    }
+  }
+]

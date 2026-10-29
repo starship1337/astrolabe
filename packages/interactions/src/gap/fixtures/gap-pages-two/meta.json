@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "lang": "en",
+  "dir": "ltr",
+  "viewHash": "80c00b0115d1f4790dfc5b277e2724650a6a315a68bb66c4e3963c1ab593f387",
+  "pages": [
+    {
+      "id": "kgvj5w3tuamc7xlbq",
+      "label": "Words",
+      "slots": 2,
+      "maxScore": 2
+    },
+    {
+      "id": "kp4jx7exdyxl66ch2",
+      "label": "Numbers",
+      "slots": 1,
+      "maxScore": 2
+    }
+  ],
+  "elements": {
+    "astl-choice": 1,
+    "astl-gap": 2
+  },
+  "slots": 3,
+  "groups": 3,
+  "maxScore": 4,
+  "words": 16,
+  "extra": {}
+}

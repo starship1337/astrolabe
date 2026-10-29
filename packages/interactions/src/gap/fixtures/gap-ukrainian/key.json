@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "lang": "uk",
+  "viewHash": "be4dd88f4a4c5675aa2e415fe8331ac501c3a572d2143185ad1e82f23c194ca1",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kbz4hfyfwsrba2cht": {
+      "kind": "text",
+      "group": "kbz4hfyfwsrba2cht",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["Київ"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "uk"
+      }
+    },
+    "kjjkv7cazic634oiu": {
+      "kind": "text",
+      "group": "kjjkv7cazic634oiu",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["Дніпро"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "uk"
+      }
+    },
+    "khzigru7of76ghquf": {
+      "kind": "text",
+      "group": "khzigru7of76ghquf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["м'ясо"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "uk"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kbz4hfyfwsrba2cht",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kbz4hfyfwsrba2cht"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kjjkv7cazic634oiu",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kjjkv7cazic634oiu"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "khzigru7of76ghquf",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["khzigru7of76ghquf"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

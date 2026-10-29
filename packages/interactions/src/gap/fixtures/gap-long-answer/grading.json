@@ -1,0 +1,84 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "pangram": "empty",
+        "narrow": "empty",
+        "wide": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct: spaces collapse and edge punctuation is ignored",
+    "answers": {
+      "pangram": "The quick  brown fox jumps over dogs.",
+      "narrow": "Antidisestablishmentarianism",
+      "wide": "OK"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "pangram": "correct",
+        "narrow": "correct",
+        "wide": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "pangram": "the lazy dog",
+      "narrow": "establishment",
+      "wide": "no"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "pangram": "incorrect",
+        "narrow": "incorrect",
+        "wide": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial",
+    "answers": {
+      "pangram": "the quick brown fox jumps over dogs"
+    },
+    "expect": {
+      "score": 1,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "pangram": "correct",
+        "narrow": "empty",
+        "wide": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "pangram": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "narrow": 28
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "pangram": "empty",
+        "narrow": "empty"
+      }
+    }
+  }
+]

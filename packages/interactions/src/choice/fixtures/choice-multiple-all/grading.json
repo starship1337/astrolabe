@@ -1,0 +1,123 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "rgb": "empty",
+        "nobles": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "rgb/red": "true",
+      "rgb/green": "true",
+      "rgb/blue": "true",
+      "nobles/helium": "true",
+      "nobles/neon": "true"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "rgb": "correct",
+        "nobles": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "rgb/yellow": "true",
+      "nobles/oxygen": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "rgb": "incorrect",
+        "nobles": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: a missing option gets no credit under all-or-nothing",
+    "answers": {
+      "rgb/red": "true",
+      "rgb/green": "true",
+      "nobles/helium": "true",
+      "nobles/neon": "true"
+    },
+    "expect": {
+      "score": 2,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "rgb": "incorrect",
+        "nobles": "correct"
+      }
+    }
+  },
+  {
+    "name": "selecting every option is wrong",
+    "answers": {
+      "rgb/red": "true",
+      "rgb/green": "true",
+      "rgb/blue": "true",
+      "rgb/yellow": "true",
+      "nobles/helium": "true",
+      "nobles/oxygen": "true",
+      "nobles/neon": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "rgb": "incorrect",
+        "nobles": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "only the string true selects an option",
+    "answers": {
+      "rgb/red": "yes",
+      "rgb/green": "TRUE",
+      "nobles/neon": "on"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "rgb": "empty",
+        "nobles": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "rgb/red": 1,
+      "rgb/blue": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "nobles/helium": true
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "rgb": "empty",
+        "nobles": "empty"
+      }
+    }
+  }
+]

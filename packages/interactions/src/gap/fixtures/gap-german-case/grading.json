@@ -1,0 +1,104 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "noun": "empty",
+        "adjective": "empty",
+        "street": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "noun": "Hund",
+      "adjective": "KLEIN",
+      "street": "Strasse"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "noun": "correct",
+        "adjective": "correct",
+        "street": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: a case-sensitive noun needs its capital letter",
+    "answers": {
+      "noun": "hund",
+      "adjective": "groß",
+      "street": "strasse"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "noun": "incorrect",
+        "adjective": "incorrect",
+        "street": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial",
+    "answers": {
+      "noun": "Hund",
+      "adjective": "Klein",
+      "street": "STRASSE"
+    },
+    "expect": {
+      "score": 2,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "noun": "correct",
+        "adjective": "correct",
+        "street": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "sharp s and ss both count when marks are folded",
+    "answers": {
+      "street": "Straße"
+    },
+    "expect": {
+      "score": 1,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "street": "correct"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "noun": true,
+      "adjective": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "street": {
+        "de": "Straße"
+      }
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "noun": "empty",
+        "adjective": "empty",
+        "street": "empty"
+      }
+    }
+  }
+]

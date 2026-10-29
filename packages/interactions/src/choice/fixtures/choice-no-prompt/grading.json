@@ -1,0 +1,80 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "agree": "empty",
+        "even": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "agree": "@agree/yes",
+      "even/two": "true",
+      "even/four": "true"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "agree": "correct",
+        "even": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "agree": "@agree/no",
+      "even/three": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "agree": "incorrect",
+        "even": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial",
+    "answers": {
+      "agree": "@agree/yes",
+      "even/two": "true"
+    },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "agree": "correct",
+        "even": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "agree": null,
+      "even/two": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "agree": "empty",
+        "even": "empty"
+      }
+    }
+  }
+]

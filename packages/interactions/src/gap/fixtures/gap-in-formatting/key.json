@@ -1,0 +1,123 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "61f3ebc6fcc0a3d7d7cbed32f19e3b519565b2e76a92bcc33cfe446118282725",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kz3h2ieag3yqdqkde": {
+      "kind": "text",
+      "group": "kz3h2ieag3yqdqkde",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["one"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kyp673c3hvb4xok3q": {
+      "kind": "number",
+      "group": "kyp673c3hvb4xok3q",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "values": [100],
+        "tolerance": 0,
+        "lang": "en"
+      }
+    },
+    "kxf2fosec2z5zr2r2": {
+      "kind": "text",
+      "group": "kxf2fosec2z5zr2r2",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["apple"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "klzqs4leijat52tiz": {
+      "kind": "text",
+      "group": "klzqs4leijat52tiz",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["banana"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "k5l6ck7f4rladwb2v": {
+      "kind": "text",
+      "group": "k5l6ck7f4rladwb2v",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["be"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kz3h2ieag3yqdqkde",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kz3h2ieag3yqdqkde"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kyp673c3hvb4xok3q",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kyp673c3hvb4xok3q"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kxf2fosec2z5zr2r2",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kxf2fosec2z5zr2r2"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "klzqs4leijat52tiz",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["klzqs4leijat52tiz"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "k5l6ck7f4rladwb2v",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["k5l6ck7f4rladwb2v"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

@@ -1,0 +1,216 @@
+/**
+ * Text comparison and number parsing for grading. Pure functions: a stored key grades the same way on every runtime.
+ */
+import type { NormalisationProfile } from '@astrolabe/core';
+
+/**
+ * A global character class from code points. They stay numbers on purpose: formatters turn \u escapes into the raw
+ * characters, and several of these are invisible or look like a plain hyphen.
+ */
+function anyOf(...codePoints: number[]): RegExp {
+  return new RegExp(`[${String.fromCodePoint(...codePoints)}]`, 'gu');
+}
+
+const SINGLE_QUOTES = anyOf(0x2018, 0x2019, 0x201a, 0x201b, 0x2032);
+const DOUBLE_QUOTES = anyOf(0x201c, 0x201d, 0x201e, 0x201f, 0x2033, 0x00ab, 0x00bb);
+const DASHES = anyOf(0x2012, 0x2013, 0x2014, 0x2212);
+const ELLIPSIS = anyOf(0x2026);
+const MINUS_SIGN = anyOf(0x2212);
+const SPACES = /\s+/gu;
+const LEADING_PUNCTUATION = /^\p{P}+/u;
+const TRAILING_PUNCTUATION = /\p{P}+$/u;
+const MARKS = /\p{M}/gu;
+
+/** Letters that NFD does not decompose but that `marks: fold` must treat as their base letters. */
+const FOLDED_LETTERS: Readonly<Record<string, string>> = {
+  ł: 'l',
+  Ł: 'L',
+  ø: 'o',
+  Ø: 'O',
+  đ: 'd',
+  Đ: 'D',
+  ß: 'ss',
+  æ: 'ae',
+  Æ: 'AE',
+  œ: 'oe',
+  Œ: 'OE',
+  ı: 'i',
+};
+const FOLDED_LETTER = /[łŁøØđĐßæÆœŒı]/g;
+
+/**
+ * Normalises typed text for comparison. Steps, each only when the profile asks for it: Unicode form, quote and
+ * dash folding, space collapsing, edge punctuation, case (locale-aware, so Turkish İ and I work) and diacritics.
+ * A late step can leave work for an earlier one (a dropped combining mark between two spaces, or after a final
+ * full stop), so the steps repeat until the text stops changing: the result is always a fixpoint.
+ */
+export function normalise(text: string, profile: NormalisationProfile, lang: string): string {
+  let s = text;
+  for (let pass = 0; pass < MAX_PASSES; pass++) {
+    const next = normaliseOnce(s, profile, lang);
+    if (next === s) break;
+    s = next;
+  }
+  return s;
+}
+
+/** Real text settles after one or two passes; the cap only bounds pathological input. */
+const MAX_PASSES = 8;
+
+function normaliseOnce(text: string, profile: NormalisationProfile, lang: string): string {
+  let s = text.normalize(profile.form);
+  if (profile.quotes === 'fold') {
+    s = s
+      .replace(SINGLE_QUOTES, "'")
+      .replace(DOUBLE_QUOTES, '"')
+      .replace(DASHES, '-')
+      .replace(ELLIPSIS, '...');
+  }
+  const collapse = profile.space === 'collapse';
+  if (collapse) s = s.replace(SPACES, ' ').trim();
+  if (profile.punctuation === 'ignore-edge') s = stripEdgePunctuation(s, collapse);
+  if (profile.case === 'insensitive') s = lowerCase(s, lang);
+  if (profile.marks === 'fold') {
+    s = s
+      .normalize('NFD')
+      .replace(MARKS, '')
+      .replace(FOLDED_LETTER, (ch) => FOLDED_LETTERS[ch] ?? ch)
+      .normalize('NFC');
+  }
+  return s;
+}
+
+/** Drops punctuation at both ends until nothing changes. An answer made only of punctuation (`?`) is kept. */
+function stripEdgePunctuation(value: string, trim: boolean): string {
+  let s = value;
+  for (;;) {
+    let next = s.replace(LEADING_PUNCTUATION, '').replace(TRAILING_PUNCTUATION, '');
+    if (trim) next = next.trim();
+    if (next === s) return s;
+    if (next === '') return value;
+    s = next;
+  }
+}
+
+function lowerCase(value: string, lang: string): string {
+  try {
+    return value.toLocaleLowerCase(lang);
+  } catch {
+    // A malformed language tag in a stored key must not break grading.
+    return value.toLowerCase();
+  }
+}
+
+/** Languages that write a decimal comma (`0,5`), by primary subtag. */
+const COMMA_DECIMAL: ReadonlySet<string> = new Set([
+  'pl',
+  'de',
+  'fr',
+  'es',
+  'it',
+  'pt',
+  'ru',
+  'uk',
+  'cs',
+  'sk',
+  'sl',
+  'hr',
+  'sr',
+  'bg',
+  'ro',
+  'hu',
+  'lt',
+  'lv',
+  'et',
+  'fi',
+  'sv',
+  'nb',
+  'nn',
+  'da',
+  'nl',
+  'tr',
+  'el',
+  'id',
+  'vi',
+  'be',
+  'kk',
+  'az',
+]);
+
+/** True when the content language writes a decimal comma. */
+export function usesDecimalComma(lang: string): boolean {
+  return COMMA_DECIMAL.has(lang.toLowerCase().split('-')[0] ?? '');
+}
+
+/** Decimal-comma languages that group thousands with a dot (`1.234`), by primary subtag (CLDR). */
+const DOT_GROUPING: ReadonlySet<string> = new Set([
+  'de',
+  'es',
+  'it',
+  'pt',
+  'sl',
+  'hr',
+  'sr',
+  'ro',
+  'da',
+  'nl',
+  'tr',
+  'el',
+  'id',
+  'vi',
+  'az',
+]);
+
+const PLAIN_NUMBER = /^[+-]?(\d+(\.\d*)?|\.\d+)$/;
+const COMMA_GROUPED = /^[+-]?\d{1,3}(,\d{3})+(\.\d*)?$/;
+const DOT_GROUPED = /^[+-]?\d{1,3}(\.\d{3})+(,\d*)?$/;
+const DOT_GROUPED_INTEGER = /^[+-]?\d{1,3}(\.\d{3})+$/;
+
+/**
+ * Parses a number as a student types it in the content language. Spaces may group digits; U+2212 is a minus sign.
+ * Decimal-comma languages accept `0,5`, `1.234,5` and a dot as the only separator: `1.234.567` is grouped, and a
+ * single `1.234` is grouped where the language groups with dots (German) but a decimal elsewhere (Polish). Other
+ * languages accept `0.5` and `1,234.5`. Returns null for anything else.
+ */
+export function parseNumber(text: string, lang: string): number | null {
+  let s = text
+    .trim()
+    .replace(/(\d)\s+(?=\d)/gu, '$1')
+    .replace(MINUS_SIGN, '-');
+  const commas = count(s, ',');
+  const dots = count(s, '.');
+  const primary = lang.toLowerCase().split('-')[0] ?? '';
+  if (COMMA_DECIMAL.has(primary)) {
+    if (commas > 0 && dots > 0) {
+      if (commas > 1 || !DOT_GROUPED.test(s)) return null;
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else if (commas === 1) {
+      s = s.replace(',', '.');
+    } else if (commas > 1) {
+      return null;
+    } else if (dots > 0 && DOT_GROUPED_INTEGER.test(s) && (dots > 1 || DOT_GROUPING.has(primary))) {
+      s = s.replace(/\./g, '');
+    } else if (dots > 1) {
+      return null;
+    }
+  } else if (commas > 0) {
+    if (!COMMA_GROUPED.test(s)) return null;
+    s = s.replace(/,/g, '');
+  }
+  if (!PLAIN_NUMBER.test(s)) return null;
+  const value = Number(s);
+  return Number.isFinite(value) ? value : null;
+}
+
+function count(value: string, ch: string): number {
+  let n = 0;
+  for (const c of value) if (c === ch) n++;
+  return n;
+}
+
+/** Formats a number for display in the content language: no grouping, decimal comma where the language uses one. */
+export function formatNumber(value: number, lang: string): string {
+  let s = String(value);
+  if (/e/i.test(s) && Math.abs(value) < 1e21) s = value.toFixed(20).replace(/\.?0+$/, '');
+  return usesDecimalComma(lang) ? s.replace('.', ',') : s;
+}

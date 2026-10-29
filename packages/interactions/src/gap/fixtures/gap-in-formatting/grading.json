@@ -1,0 +1,97 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "heading": "empty",
+        "bold": "empty",
+        "item1": "empty",
+        "item2": "empty",
+        "quote": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "heading": "One",
+      "bold": "100",
+      "item1": "apple",
+      "item2": "Banana",
+      "quote": "be"
+    },
+    "expect": {
+      "score": 5,
+      "max": 5,
+      "correct": true,
+      "verdicts": {
+        "heading": "correct",
+        "bold": "correct",
+        "item1": "correct",
+        "item2": "correct",
+        "quote": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "heading": "two",
+      "bold": "90",
+      "item1": "pear",
+      "item2": "cherry",
+      "quote": "go"
+    },
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "heading": "incorrect",
+        "bold": "incorrect",
+        "item1": "incorrect",
+        "item2": "incorrect",
+        "quote": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: a decimal comma is not a number in English",
+    "answers": {
+      "heading": "one",
+      "bold": "100,0"
+    },
+    "expect": {
+      "score": 1,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "heading": "correct",
+        "bold": "incorrect",
+        "item1": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "heading": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "bold": 100,
+      "item1": false
+    },
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "heading": "empty",
+        "bold": "empty",
+        "item1": "empty"
+      }
+    }
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "lang": "ar",
+  "dir": "rtl",
+  "viewHash": "f4f748b72095c9d883f5933ececdf201a1e3a65d10307107cd8f82fd0e1b3039",
+  "pages": [
+    {
+      "id": "kfsmxysojuu42fz3d",
+      "label": null,
+      "slots": 2,
+      "maxScore": 2
+    }
+  ],
+  "elements": {
+    "astl-gap": 2
+  },
+  "slots": 2,
+  "groups": 2,
+  "maxScore": 2,
+  "words": 9,
+  "extra": {}
+}

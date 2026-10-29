@@ -1,0 +1,92 @@
+import {
+  type CompileContext,
+  DEFAULT_PROFILE,
+  type ElementNode,
+  type InteractionDefinition,
+  isElement,
+  type Node,
+  type SlotSpec,
+  type ValidateContext,
+} from '@astrolabe/core';
+import { kit, normalise } from '@astrolabe/engine';
+import { choiceManifest } from './manifest.js';
+import { choiceMessages } from './messages.js';
+
+/** Permutation salt for `shuffle`: `slots` and `toView` must use the same one to agree on the order. */
+const SHUFFLE = 'options';
+
+function optionId(option: ElementNode): string {
+  return kit.stringAttr(option, 'id') ?? '';
+}
+
+function isCorrect(option: ElementNode): boolean {
+  return kit.boolAttr(option, 'correct');
+}
+
+/** Options in the order the view shows them. */
+function viewOrder(el: ElementNode, ctx: CompileContext): ElementNode[] {
+  const options = kit.children(el, 'astl-option');
+  return kit.boolAttr(el, 'shuffle') ? ctx.permute(options, { salt: SHUFFLE }) : options;
+}
+
+function validate(el: ElementNode, ctx: ValidateContext): void {
+  const id = kit.stringAttr(el, 'id') ?? '';
+  const options = kit.children(el, 'astl-option');
+  const correct = options.filter(isCorrect).length;
+  const multiple = kit.boolAttr(el, 'multiple');
+  if (correct === 0) ctx.report('CHOICE_CORRECT_MISSING', { id });
+  else if (!multiple && correct > 1) ctx.report('CHOICE_SINGLE_MANY_CORRECT', { id, count: correct });
+  else if (multiple && correct === options.length)
+    ctx.report('CHOICE_ALL_CORRECT', { id }, { severity: 'warning' });
+
+  const seen = new Set<string>();
+  for (const option of options) {
+    const label = kit.text(option).replace(/\s+/gu, ' ').trim();
+    if (label === '') {
+      ctx.report('CHOICE_OPTION_EMPTY', { id, option: optionId(option) }, { child: option });
+      continue;
+    }
+    const normal = normalise(label, DEFAULT_PROFILE, ctx.lang);
+    if (seen.has(normal)) {
+      ctx.report('CHOICE_OPTION_DUPLICATE', { id, text: label }, { severity: 'warning', child: option });
+    }
+    seen.add(normal);
+  }
+
+  for (const prompt of kit.children(el, 'astl-prompt')) {
+    if (kit.text(prompt).trim() === '') {
+      ctx.report('CHOICE_PROMPT_EMPTY', { id }, { severity: 'warning', child: prompt });
+    }
+  }
+}
+
+function slots(el: ElementNode, ctx: CompileContext): readonly SlotSpec[] {
+  const options = viewOrder(el, ctx);
+  if (kit.boolAttr(el, 'multiple')) {
+    return options.map((o) => ({
+      id: ctx.opaque(optionId(o)),
+      kind: 'flag',
+      key: { correct: isCorrect(o) },
+    }));
+  }
+  const correct = options.find(isCorrect);
+  if (correct === undefined) throw new Error('astl-choice: slots() called without a correct option');
+  return [{ id: ctx.opaque(), kind: 'choice', key: { correct: ctx.opaque(optionId(correct)) } }];
+}
+
+function toView(el: ElementNode, ctx: CompileContext): ElementNode {
+  const view = kit.publicView(el, choiceManifest, ctx);
+  if (!kit.boolAttr(el, 'shuffle')) return view;
+  const isOption = (n: Node): boolean => isElement(n, 'astl-option');
+  const shuffled = ctx.permute(view.children.filter(isOption), { salt: SHUFFLE });
+  let next = 0;
+  return { ...view, children: view.children.map((n) => (isOption(n) ? (shuffled[next++] ?? n) : n)) };
+}
+
+export const choiceDefinition: InteractionDefinition = {
+  manifest: choiceManifest,
+  messages: choiceMessages,
+  validate,
+  slots,
+  toView,
+};

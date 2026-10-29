@@ -1,0 +1,7 @@
+[
+  {
+    "code": "ELEMENT_UNKNOWN",
+    "severity": "error",
+    "path": "astl-doc > p[1] > astl-gapp#g1"
+  }
+]

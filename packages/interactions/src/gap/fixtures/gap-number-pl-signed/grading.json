@@ -1,0 +1,105 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "temperature": "empty",
+        "thousand": "empty",
+        "million": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "temperature": "-2,5",
+      "thousand": "1000,5",
+      "million": "1000000"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "temperature": "correct",
+        "thousand": "correct",
+        "million": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "temperature": "2,5",
+      "thousand": "100,5",
+      "million": "1 000"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "temperature": "incorrect",
+        "thousand": "incorrect",
+        "million": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: a typographic minus sign counts",
+    "answers": {
+      "temperature": "\u22122,5",
+      "thousand": "1,0005"
+    },
+    "expect": {
+      "score": 1,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "temperature": "correct",
+        "thousand": "incorrect",
+        "million": "empty"
+      }
+    }
+  },
+  {
+    "name": "digits may be grouped with spaces, no-break spaces or dots",
+    "answers": {
+      "temperature": "-2.5",
+      "thousand": "1.000,5",
+      "million": "1\u00a0000\u00a0000"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "temperature": "correct",
+        "thousand": "correct",
+        "million": "correct"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "temperature": -2.5,
+      "thousand": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "million": ["1000000"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "temperature": "empty",
+        "thousand": "empty",
+        "million": "empty"
+      }
+    }
+  }
+]

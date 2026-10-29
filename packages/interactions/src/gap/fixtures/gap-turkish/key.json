@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "lang": "tr",
+  "viewHash": "7f835721e5ba5e65a7137ad3b1b2a4775e2bb5aa6de75e727e91669c2e4ec691",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kcoqttmge5pqx7l4m": {
+      "kind": "text",
+      "group": "kcoqttmge5pqx7l4m",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["İstanbul"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "tr"
+      }
+    },
+    "kbz4hfyfwsrba2cht": {
+      "kind": "text",
+      "group": "kbz4hfyfwsrba2cht",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["Ankara"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "tr"
+      }
+    },
+    "kz7zrhrnoldaiqmwg": {
+      "kind": "text",
+      "group": "kz7zrhrnoldaiqmwg",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["ılık"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "tr"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kcoqttmge5pqx7l4m",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kcoqttmge5pqx7l4m"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kbz4hfyfwsrba2cht",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kbz4hfyfwsrba2cht"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kz7zrhrnoldaiqmwg",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kz7zrhrnoldaiqmwg"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

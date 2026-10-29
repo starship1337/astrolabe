@@ -1,0 +1,715 @@
+/**
+ * One pass over a source that sanitises it and validates it against the registered manifests. `validate` and
+ * `compile` share it: compile only runs on an error-free analysis and works on the sanitised tree it returns.
+ */
+import {
+  type AttributeSpec,
+  allAttributes,
+  type ChildSpec,
+  type Direction,
+  DOC_TAG,
+  directionOf,
+  type ElementNode,
+  ENGINE_NAMESPACE,
+  EngineIssue,
+  element,
+  type InteractionDefinition,
+  type InteractionManifest,
+  type Issue,
+  type IssueParams,
+  isElement,
+  isSourceId,
+  LANGUAGE_TAG_PATTERN,
+  MAX_SOURCE_LENGTH,
+  type Node,
+  PAGE_TAG,
+  type Severity,
+  SUPPORTED_FORMATS,
+  type UrlPolicy,
+} from '@astrolabe/core';
+import { appendText, isHtmlWhitespace, parseHtml } from './html.js';
+import { GLOBAL_ATTRIBUTES, isBooleanValue, parseDecimalValue, parseIntegerValue } from './kit/attributes.js';
+
+export const BLOCK_TAGS: ReadonlySet<string> = new Set([
+  'p',
+  'h2',
+  'h3',
+  'h4',
+  'ul',
+  'ol',
+  'li',
+  'blockquote',
+]);
+
+export const INLINE_TAGS: ReadonlySet<string> = new Set([
+  'strong',
+  'em',
+  'b',
+  'i',
+  'u',
+  's',
+  'sub',
+  'sup',
+  'code',
+  'mark',
+  'span',
+  'a',
+  'br',
+]);
+
+/** Dropped together with their content: active content, embeds, media and form controls. */
+const REMOVED_WITH_CONTENT: ReadonlySet<string> = new Set([
+  'script',
+  'style',
+  'template',
+  'iframe',
+  'object',
+  'embed',
+  'noscript',
+  'svg',
+  'math',
+  'img',
+  'video',
+  'audio',
+  'form',
+  'input',
+  'select',
+  'textarea',
+  'button',
+]);
+
+/** Where inline interactions may sit: text containers and inline formatting (never inside a link). */
+const TEXT_PARENTS: ReadonlySet<string> = new Set([
+  'p',
+  'h2',
+  'h3',
+  'h4',
+  'li',
+  'blockquote',
+  'strong',
+  'em',
+  'b',
+  'i',
+  'u',
+  's',
+  'sub',
+  'sup',
+  'code',
+  'mark',
+  'span',
+]);
+
+const DIRECTIONS: ReadonlySet<string> = new Set(['ltr', 'rtl', 'auto']);
+
+export interface InteractionRecord {
+  readonly definition: InteractionDefinition;
+  /** Sanitised element, as given to the definition. */
+  readonly element: ElementNode;
+  readonly sourceId: string;
+  /** Index into DocRecord.pages. */
+  readonly page: number;
+  readonly lang: string;
+  readonly dir: Direction;
+  /** Local ids (values of `id`-typed child attributes), in document order. */
+  readonly localIds: readonly string[];
+}
+
+export interface PageRecord {
+  /** null for the implicit page of a document without pages. */
+  readonly sourceId: string | null;
+  readonly label: string | null;
+}
+
+export interface DocRecord {
+  /** Sanitised `astl-doc`; with explicit pages, the page elements are its direct children. */
+  readonly root: ElementNode;
+  readonly lang: string;
+  readonly dir: Direction;
+  readonly explicitPages: boolean;
+  readonly pages: readonly PageRecord[];
+  /** Sanitised page elements by identity, to their index in `pages`. */
+  readonly pageNodes: ReadonlyMap<ElementNode, number>;
+  /** Interactions by sanitised node identity, in document order. */
+  readonly interactions: ReadonlyMap<ElementNode, InteractionRecord>;
+}
+
+export interface Analysis {
+  readonly ok: boolean;
+  readonly issues: readonly Issue[];
+  /** null when the analysis stopped before reading the document (size, root, format). */
+  readonly doc: DocRecord | null;
+}
+
+export interface AnalyseOptions {
+  readonly definitions: ReadonlyMap<string, InteractionDefinition>;
+  readonly urlPolicy: UrlPolicy;
+}
+
+export function analyse(source: string, options: AnalyseOptions): Analysis {
+  return new Analyser(options).run(source);
+}
+
+interface Host {
+  readonly manifest: InteractionManifest;
+  readonly id: string | null;
+}
+
+interface Scope {
+  /** Tag of the nearest kept ancestor (unwrapped elements do not count). */
+  readonly parent: string;
+  readonly inLink: boolean;
+  /** `flow`: rich text; `inline` / `text`: content of an interaction child with that content model. */
+  readonly mode: 'flow' | 'inline' | 'text';
+  /** The interaction whose child content this is. */
+  readonly host: Host | null;
+  readonly page: string | null;
+  readonly pageIndex: number;
+  readonly lang: string;
+  readonly dir: Direction;
+}
+
+interface Place {
+  readonly path: string;
+  /** Pre-order position in the source, used to sort issues into document order. */
+  readonly order: number;
+  /** 1-based index among same-tag siblings. */
+  readonly index: number;
+}
+
+interface Where {
+  readonly order: number;
+  readonly page: string | null;
+  readonly element: string | null;
+  readonly tag: string | null;
+  readonly path: string;
+}
+
+type Visitor = (el: ElementNode, place: Place) => Node[] | null;
+
+function own(attrs: Readonly<Record<string, string>>, name: string): string | undefined {
+  return Object.hasOwn(attrs, name) ? attrs[name] : undefined;
+}
+
+function segment(el: ElementNode, index: number): string {
+  const id = own(el.attrs, 'id');
+  return id ? `${el.tag}#${id}` : `${el.tag}[${index}]`;
+}
+
+function hasContent(nodes: readonly Node[]): boolean {
+  return nodes.some((n) => n.type === 'element' || n.value.trim() !== '');
+}
+
+function isSupportedFormat(value: string): boolean {
+  return /^\d+$/.test(value) && SUPPORTED_FORMATS.includes(Number(value));
+}
+
+function placementAllowed(display: 'inline' | 'block', scope: Scope): boolean {
+  if (display === 'inline') return !scope.inLink && TEXT_PARENTS.has(scope.parent);
+  return scope.parent === PAGE_TAG || scope.parent === DOC_TAG;
+}
+
+function outOfRange(value: number, spec: AttributeSpec): boolean {
+  return (spec.min !== undefined && value < spec.min) || (spec.max !== undefined && value > spec.max);
+}
+
+/** Content language and direction below an element with these (already validated) attributes. */
+function languageOf(
+  attrs: Readonly<Record<string, string>>,
+  scope: Pick<Scope, 'lang' | 'dir'>,
+): Pick<Scope, 'lang' | 'dir'> {
+  const lang = own(attrs, 'lang');
+  const dir = own(attrs, 'dir');
+  return {
+    lang: lang ?? scope.lang,
+    dir: dir === 'ltr' || dir === 'rtl' ? dir : lang !== undefined ? directionOf(lang) : scope.dir,
+  };
+}
+
+class Analyser {
+  private readonly options: AnalyseOptions;
+  private readonly found: { readonly order: number; readonly issue: Issue }[] = [];
+  private readonly ids = new Set<string>();
+  private readonly interactions = new Map<ElementNode, InteractionRecord>();
+  private order = 0;
+  private errors = 0;
+  private graded = 0;
+
+  constructor(options: AnalyseOptions) {
+    this.options = options;
+  }
+
+  run(source: string): Analysis {
+    const outside: Where = { order: 0, page: null, element: null, tag: null, path: '' };
+    if (source.length > MAX_SOURCE_LENGTH) {
+      this.add(EngineIssue.SOURCE_TOO_LARGE, { max: MAX_SOURCE_LENGTH }, outside);
+      return this.result(null);
+    }
+    const roots = parseHtml(source).filter((n) => n.type === 'element' || !isHtmlWhitespace(n.value));
+    const raw = roots[0];
+    if (roots.length !== 1 || !isElement(raw, DOC_TAG)) {
+      this.add(EngineIssue.DOC_ROOT_INVALID, {}, outside);
+      return this.result(null);
+    }
+    const doc: Where = { order: this.order++, page: null, element: null, tag: null, path: DOC_TAG };
+    const format = own(raw.attrs, 'format');
+    if (format !== undefined && !isSupportedFormat(format)) {
+      this.add(EngineIssue.DOC_FORMAT_UNSUPPORTED, { format }, doc);
+      return this.result(null);
+    }
+
+    const attrs: Record<string, string> = {};
+    const onRoot: Where = { ...doc, tag: DOC_TAG };
+    for (const [name, value] of Object.entries(raw.attrs)) {
+      if (name === 'format') attrs.format = value;
+      else if (name === 'lang') {
+        if (LANGUAGE_TAG_PATTERN.test(value)) attrs.lang = value;
+        else this.add(EngineIssue.DOC_LANG_INVALID, { lang: value }, doc);
+      } else if (name === 'dir') {
+        if (value === 'ltr' || value === 'rtl') attrs.dir = value;
+        else this.add(EngineIssue.ATTRIBUTE_INVALID, { tag: DOC_TAG, attribute: name, value }, onRoot);
+      } else {
+        this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: DOC_TAG, attribute: name }, onRoot, 'warning');
+      }
+    }
+    if (own(raw.attrs, 'lang') === undefined) this.add(EngineIssue.DOC_LANG_MISSING, {}, doc);
+    const lang = attrs.lang ?? 'und';
+    const dir: Direction = attrs.dir === 'ltr' || attrs.dir === 'rtl' ? attrs.dir : directionOf(lang);
+
+    const explicit = raw.children.some((c) => isElement(c, PAGE_TAG));
+    const loose = raw.children.some((c) =>
+      c.type === 'element' ? c.tag !== PAGE_TAG : !isHtmlWhitespace(c.value),
+    );
+    if (explicit && loose) this.add(EngineIssue.DOC_MIXED_PAGES, {}, doc);
+
+    const base: Scope = {
+      parent: DOC_TAG,
+      inLink: false,
+      mode: 'flow',
+      host: null,
+      page: null,
+      pageIndex: 0,
+      lang,
+      dir,
+    };
+    const pages: PageRecord[] = [];
+    const pageNodes = new Map<ElementNode, number>();
+    let children: Node[];
+    if (explicit) {
+      children = this.visitNodes(raw, base, DOC_TAG, (el, place) => {
+        if (el.tag !== PAGE_TAG) return null;
+        const index = pages.length;
+        const page = this.visitPage(el, index, place, base);
+        pages.push({ sourceId: own(el.attrs, 'id') ?? null, label: own(el.attrs, 'label') ?? null });
+        pageNodes.set(page, index);
+        return [page];
+      });
+    } else {
+      pages.push({ sourceId: null, label: null });
+      children = this.visitNodes(raw, base, DOC_TAG);
+    }
+
+    if (!explicit && !hasContent(children)) this.add(EngineIssue.DOC_EMPTY, {}, doc);
+    else if (this.graded === 0) this.add(EngineIssue.NO_INTERACTIONS, {}, doc, 'warning');
+
+    return this.result({
+      root: element(DOC_TAG, attrs, children),
+      lang,
+      dir,
+      explicitPages: explicit,
+      pages,
+      pageNodes,
+      interactions: this.interactions,
+    });
+  }
+
+  private result(doc: DocRecord | null): Analysis {
+    // Array sort is stable, so issues of one node keep the order they were found in.
+    const issues = [...this.found].sort((a, b) => a.order - b.order).map((f) => f.issue);
+    return { ok: this.errors === 0, issues, doc };
+  }
+
+  private add(
+    code: string,
+    params: IssueParams,
+    where: Where,
+    severity: Severity = 'error',
+    namespace: string = ENGINE_NAMESPACE,
+  ): void {
+    if (severity === 'error') this.errors++;
+    const at = { page: where.page, element: where.element, tag: where.tag, path: where.path };
+    this.found.push({ order: where.order, issue: { code, severity, namespace, params, at } });
+  }
+
+  private where(scope: Scope, place: Place, tag: string): Where {
+    return { order: place.order, page: scope.page, element: scope.host?.id ?? null, tag, path: place.path };
+  }
+
+  /** Visits the children of `parent`; `special` may take over an element (returning null falls back). */
+  private visitNodes(parent: ElementNode, scope: Scope, parentPath: string, special?: Visitor): Node[] {
+    const out: Node[] = [];
+    const counts = new Map<string, number>();
+    for (const child of parent.children) {
+      const order = this.order++;
+      if (child.type === 'text') {
+        appendText(out, child.value);
+        continue;
+      }
+      const index = (counts.get(child.tag) ?? 0) + 1;
+      counts.set(child.tag, index);
+      const place: Place = { path: `${parentPath} > ${segment(child, index)}`, order, index };
+      for (const node of special?.(child, place) ?? this.visitElement(child, scope, place)) {
+        if (node.type === 'text') appendText(out, node.value);
+        else out.push(node);
+      }
+    }
+    return out;
+  }
+
+  private visitElement(el: ElementNode, scope: Scope, place: Place): Node[] {
+    const tag = el.tag;
+    const where = this.where(scope, place, tag);
+    if (tag === DOC_TAG) {
+      this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
+      return [];
+    }
+    if (tag === PAGE_TAG) {
+      // Keep the content so it is still validated, in the enclosing page.
+      this.add(EngineIssue.PAGE_NESTED, { page: own(el.attrs, 'id') || String(place.index) }, where);
+      return this.visitNodes(el, scope, place.path);
+    }
+    const definition = this.options.definitions.get(tag);
+    if (definition !== undefined) {
+      if (scope.host !== null) {
+        this.add(EngineIssue.INTERACTION_NESTED, { tag, parent: scope.host.manifest.tag }, where);
+        return [];
+      }
+      return [this.visitInteraction(el, definition, scope, place)];
+    }
+    if (REMOVED_WITH_CONTENT.has(tag)) {
+      this.add(EngineIssue.ELEMENT_REMOVED, { tag }, where, 'warning');
+      return [];
+    }
+    if (BLOCK_TAGS.has(tag) || INLINE_TAGS.has(tag)) {
+      if (scope.mode === 'text' || (scope.mode === 'inline' && BLOCK_TAGS.has(tag))) {
+        this.add(EngineIssue.ELEMENT_REMOVED, { tag }, where, 'warning');
+        return this.visitNodes(el, scope, place.path);
+      }
+      return [this.visitRichText(el, scope, place, where)];
+    }
+    if (tag.includes('-')) {
+      if (scope.host?.manifest.children.some((c) => c.tag === tag)) {
+        this.add(EngineIssue.CHILD_UNEXPECTED, { tag: scope.host.manifest.tag, child: tag }, where);
+      } else {
+        this.add(EngineIssue.ELEMENT_UNKNOWN, { tag }, where);
+      }
+      return [];
+    }
+    this.add(EngineIssue.ELEMENT_REMOVED, { tag }, where, 'warning');
+    return this.visitNodes(el, scope, place.path);
+  }
+
+  private visitRichText(el: ElementNode, scope: Scope, place: Place, where: Where): ElementNode {
+    const attrs: Record<string, string> = {};
+    for (const [name, value] of Object.entries(el.attrs)) {
+      if (GLOBAL_ATTRIBUTES.has(name)) {
+        if (this.globalAttribute(name, value, el.tag, where)) attrs[name] = value;
+      } else if (name === 'href' && el.tag === 'a') {
+        if (this.options.urlPolicy(value, { tag: el.tag, attribute: name })) attrs.href = value;
+        else this.add(EngineIssue.URL_BLOCKED, { url: value }, where, 'warning');
+      } else if (name === 'start' && el.tag === 'ol') {
+        if (parseIntegerValue(value) !== null) attrs.start = value;
+        else this.add(EngineIssue.ATTRIBUTE_INVALID, { tag: el.tag, attribute: name, value }, where);
+      } else {
+        this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: el.tag, attribute: name }, where, 'warning');
+      }
+    }
+    const inner: Scope = {
+      ...scope,
+      ...languageOf(attrs, scope),
+      parent: el.tag,
+      inLink: scope.inLink || el.tag === 'a',
+    };
+    return element(el.tag, attrs, this.visitNodes(el, inner, place.path));
+  }
+
+  private visitPage(el: ElementNode, index: number, place: Place, base: Scope): ElementNode {
+    const id = own(el.attrs, 'id');
+    const where: Where = {
+      order: place.order,
+      page: id ?? null,
+      element: null,
+      tag: PAGE_TAG,
+      path: place.path,
+    };
+    const attrs: Record<string, string> = {};
+    for (const [name, value] of Object.entries(el.attrs)) {
+      if (name === 'id') {
+        attrs.id = value;
+        this.sourceId(value, PAGE_TAG, where);
+      } else if (name === 'label') {
+        attrs.label = value;
+      } else if (GLOBAL_ATTRIBUTES.has(name)) {
+        if (this.globalAttribute(name, value, PAGE_TAG, where)) attrs[name] = value;
+      } else {
+        this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: PAGE_TAG, attribute: name }, where, 'warning');
+      }
+    }
+    if (id === undefined) this.add(EngineIssue.ID_MISSING, { tag: PAGE_TAG }, where);
+    const scope: Scope = {
+      ...base,
+      ...languageOf(attrs, base),
+      parent: PAGE_TAG,
+      page: id ?? null,
+      pageIndex: index,
+    };
+    const children = this.visitNodes(el, scope, place.path);
+    if (!hasContent(children)) {
+      this.add(EngineIssue.PAGE_EMPTY, { page: id || String(index + 1) }, where, 'warning');
+    }
+    return element(PAGE_TAG, attrs, children);
+  }
+
+  private visitInteraction(
+    raw: ElementNode,
+    definition: InteractionDefinition,
+    scope: Scope,
+    place: Place,
+  ): ElementNode {
+    const manifest = definition.manifest;
+    const tag = manifest.tag;
+    const errorsBefore = this.errors;
+    const id = own(raw.attrs, 'id');
+    const where: Where = { order: place.order, page: scope.page, element: id ?? null, tag, path: place.path };
+    if (manifest.graded) this.graded++;
+    if (!placementAllowed(manifest.display, scope)) this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
+
+    const el = this.upgrade(raw, definition, where);
+    const specs = allAttributes(manifest);
+    const attrs: Record<string, string> = {};
+    for (const [name, value] of Object.entries(el.attrs)) {
+      if (GLOBAL_ATTRIBUTES.has(name)) {
+        if (this.globalAttribute(name, value, tag, where)) attrs[name] = value;
+        continue;
+      }
+      const spec = specs.find((s) => s.name === name);
+      if (spec === undefined || spec.visibility === 'derived') {
+        this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag, attribute: name }, where, 'warning');
+        continue;
+      }
+      attrs[name] = value;
+      if (name === 'id') {
+        this.sourceId(value, tag, where);
+      } else if (name === 'scoring' && manifest.scoring !== null) {
+        const modes = manifest.scoring.modes;
+        if (!Object.hasOwn(modes, value)) {
+          const list = Object.keys(modes).join(', ');
+          this.add(EngineIssue.SCORING_MODE_INVALID, { tag, mode: value, modes: list }, where);
+        }
+      } else if (name === 'points' && manifest.scoring !== null) {
+        const points = parseDecimalValue(value);
+        if (points === null || outOfRange(points, spec))
+          this.add(EngineIssue.POINTS_INVALID, { value }, where);
+      } else {
+        this.checkValue(spec, value, tag, where);
+      }
+    }
+    this.checkRequired(specs, attrs, tag, where);
+
+    const language = languageOf(attrs, scope);
+    const inner: Scope = { ...scope, ...language, parent: tag, host: { manifest, id: id ?? null } };
+    const childPlaces = new Map<ElementNode, Where>();
+    const localIds: string[] = [];
+    const children = this.visitInteractionChildren(el, manifest, inner, place, where, childPlaces, localIds);
+    for (const spec of manifest.children) {
+      const count = children.filter((c) => c.tag === spec.tag).length;
+      if (count < spec.min || (spec.max !== null && count > spec.max)) {
+        const params = { tag, child: spec.tag, min: spec.min, max: spec.max ?? -1, count };
+        this.add(EngineIssue.CHILD_COUNT, params, where);
+      }
+    }
+
+    const node = element(tag, attrs, children);
+    if (this.errors === errorsBefore) this.runDefinition(definition, node, language.lang, where, childPlaces);
+    if (id !== undefined) {
+      this.interactions.set(node, {
+        definition,
+        element: node,
+        sourceId: id,
+        page: scope.pageIndex,
+        ...language,
+        localIds,
+      });
+    }
+    return node;
+  }
+
+  /** Applies `v` handling: newer than the manifest is an error, older runs the definition's migrations. */
+  private upgrade(raw: ElementNode, definition: InteractionDefinition, where: Where): ElementNode {
+    const manifest = definition.manifest;
+    const written = own(raw.attrs, 'v');
+    const version = written === undefined ? null : parseIntegerValue(written);
+    // Invalid values are reported by the attribute checks.
+    if (version === null || version < 1 || version === manifest.version) return raw;
+    if (version > manifest.version) {
+      this.add(EngineIssue.VERSION_UNSUPPORTED, { tag: manifest.tag, version }, where);
+      return raw;
+    }
+    let el = raw;
+    for (let from = version; from < manifest.version; from++) {
+      const step = definition.migrations?.[from];
+      if (step === undefined) {
+        this.add(EngineIssue.VERSION_UNSUPPORTED, { tag: manifest.tag, version }, where);
+        return raw;
+      }
+      el = step(el);
+    }
+    return { ...el, attrs: { ...el.attrs, v: String(manifest.version) } };
+  }
+
+  private visitInteractionChildren(
+    el: ElementNode,
+    manifest: InteractionManifest,
+    scope: Scope,
+    place: Place,
+    host: Where,
+    childPlaces: Map<ElementNode, Where>,
+    localIds: string[],
+  ): ElementNode[] {
+    const tag = manifest.tag;
+    const out: ElementNode[] = [];
+    const counts = new Map<string, number>();
+    for (const child of el.children) {
+      const order = this.order++;
+      if (child.type === 'text') {
+        if (!isHtmlWhitespace(child.value)) {
+          this.add(EngineIssue.CHILD_UNEXPECTED, { tag, child: '#text' }, { ...host, order });
+        }
+        continue;
+      }
+      const index = (counts.get(child.tag) ?? 0) + 1;
+      counts.set(child.tag, index);
+      const childPlace: Place = { path: `${place.path} > ${segment(child, index)}`, order, index };
+      const where = this.where(scope, childPlace, child.tag);
+      const spec = manifest.children.find((c) => c.tag === child.tag);
+      if (spec !== undefined) {
+        const node = this.visitDeclaredChild(child, spec, scope, childPlace, where, localIds);
+        childPlaces.set(node, where);
+        out.push(node);
+      } else if (REMOVED_WITH_CONTENT.has(child.tag)) {
+        this.add(EngineIssue.ELEMENT_REMOVED, { tag: child.tag }, where, 'warning');
+      } else if (this.options.definitions.has(child.tag)) {
+        this.add(EngineIssue.INTERACTION_NESTED, { tag: child.tag, parent: tag }, where);
+      } else if (child.tag.includes('-') && child.tag !== DOC_TAG && child.tag !== PAGE_TAG) {
+        this.add(EngineIssue.ELEMENT_UNKNOWN, { tag: child.tag }, where);
+      } else {
+        this.add(EngineIssue.CHILD_UNEXPECTED, { tag, child: child.tag }, where);
+      }
+    }
+    return out;
+  }
+
+  private visitDeclaredChild(
+    child: ElementNode,
+    spec: ChildSpec,
+    scope: Scope,
+    place: Place,
+    where: Where,
+    localIds: string[],
+  ): ElementNode {
+    const attrs: Record<string, string> = {};
+    for (const [name, value] of Object.entries(child.attrs)) {
+      if (GLOBAL_ATTRIBUTES.has(name)) {
+        if (this.globalAttribute(name, value, child.tag, where)) attrs[name] = value;
+        continue;
+      }
+      const attr = spec.attributes.find((a) => a.name === name);
+      if (attr === undefined || attr.visibility === 'derived') {
+        this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: child.tag, attribute: name }, where, 'warning');
+        continue;
+      }
+      attrs[name] = value;
+      if (attr.type !== 'id') this.checkValue(attr, value, child.tag, where);
+      else if (!isSourceId(value)) this.add(EngineIssue.ID_INVALID, { id: value, tag: child.tag }, where);
+      else if (localIds.includes(value)) this.add(EngineIssue.ID_DUPLICATE, { id: value }, where);
+      else localIds.push(value);
+    }
+    this.checkRequired(spec.attributes, attrs, child.tag, where);
+    const inner: Scope = { ...scope, ...languageOf(attrs, scope), parent: child.tag, mode: spec.content };
+    return element(child.tag, attrs, this.visitNodes(child, inner, place.path));
+  }
+
+  private runDefinition(
+    definition: InteractionDefinition,
+    node: ElementNode,
+    lang: string,
+    where: Where,
+    childPlaces: ReadonlyMap<ElementNode, Where>,
+  ): void {
+    const manifest = definition.manifest;
+    definition.validate(node, {
+      lang,
+      report: (code, params = {}, options = {}) => {
+        if (!manifest.issues.includes(code)) {
+          throw new Error(
+            `Interaction definition ${manifest.tag}: issue ${code} is not listed in its manifest`,
+          );
+        }
+        const child = options.child;
+        const at = child === undefined ? where : (childPlaces.get(child) ?? { ...where, tag: child.tag });
+        this.add(code, params, at, options.severity ?? 'error', manifest.messages);
+      },
+    });
+  }
+
+  /** A page or interaction id: one namespace for the whole document. */
+  private sourceId(value: string, tag: string, where: Where): void {
+    if (!isSourceId(value)) this.add(EngineIssue.ID_INVALID, { id: value, tag }, where);
+    else if (this.ids.has(value)) this.add(EngineIssue.ID_DUPLICATE, { id: value }, where);
+    else this.ids.add(value);
+  }
+
+  /** `lang` and `dir`, allowed on every element. Returns whether the value is kept. */
+  private globalAttribute(name: string, value: string, tag: string, where: Where): boolean {
+    const valid = name === 'lang' ? LANGUAGE_TAG_PATTERN.test(value) : DIRECTIONS.has(value);
+    if (!valid) this.add(EngineIssue.ATTRIBUTE_INVALID, { tag, attribute: name, value }, where);
+    return valid;
+  }
+
+  private checkValue(spec: AttributeSpec, value: string, tag: string, where: Where): void {
+    let valid: boolean;
+    switch (spec.type) {
+      case 'string':
+        valid = true;
+        break;
+      case 'boolean':
+        valid = isBooleanValue(spec.name, value);
+        break;
+      case 'integer':
+      case 'number': {
+        const n = spec.type === 'integer' ? parseIntegerValue(value) : parseDecimalValue(value);
+        valid = n !== null && !outOfRange(n, spec);
+        break;
+      }
+      case 'enum':
+        valid = (spec.values ?? []).includes(value);
+        break;
+      case 'id':
+        if (!isSourceId(value)) this.add(EngineIssue.ID_INVALID, { id: value, tag }, where);
+        return;
+    }
+    if (!valid) this.add(EngineIssue.ATTRIBUTE_INVALID, { tag, attribute: spec.name, value }, where);
+  }
+
+  private checkRequired(
+    specs: readonly AttributeSpec[],
+    attrs: Readonly<Record<string, string>>,
+    tag: string,
+    where: Where,
+  ): void {
+    for (const spec of specs) {
+      if (!spec.required || spec.visibility === 'derived' || Object.hasOwn(attrs, spec.name)) continue;
+      if (spec.name === 'id') this.add(EngineIssue.ID_MISSING, { tag }, where);
+      else this.add(EngineIssue.ATTRIBUTE_REQUIRED, { tag, attribute: spec.name }, where);
+    }
+  }
+}

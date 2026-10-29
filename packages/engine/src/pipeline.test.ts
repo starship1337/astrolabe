@@ -1,0 +1,706 @@
+import {
+  type CompileContext,
+  type ElementNode,
+  EngineIssue,
+  element,
+  type InteractionDefinition,
+  type InteractionManifest,
+  type Issue,
+  isOpaqueId,
+  type JsonObject,
+  MAX_SOURCE_LENGTH,
+  type SlotKind,
+} from '@astrolabe/core';
+import { describe, expect, it } from 'vitest';
+import { createEngine } from './engine.js';
+import { parseHtml, serializeHtml } from './html.js';
+import * as kit from './kit/index.js';
+
+const SECRET = 'a-test-secret-of-32-characters!!';
+
+/** Inline test interaction, version 2, with every attribute type and a private text child. */
+const blankManifest: InteractionManifest = {
+  tag: 'x-blank',
+  version: 2,
+  display: 'inline',
+  graded: true,
+  attributes: [
+    { name: 'answer', type: 'string', visibility: 'private', required: true },
+    { name: 'hint', type: 'string', visibility: 'public' },
+    { name: 'mode', type: 'enum', values: ['short', 'long'], visibility: 'public' },
+    { name: 'wide', type: 'boolean', visibility: 'public' },
+    { name: 'count', type: 'integer', min: 1, max: 5, visibility: 'private' },
+    { name: 'ratio', type: 'number', min: 0, max: 1, visibility: 'private' },
+    { name: 'size', type: 'integer', visibility: 'derived' },
+  ],
+  children: [{ tag: 'x-alt', visibility: 'private', content: 'text', min: 0, max: 2, attributes: [] }],
+  scoring: { default: 'all', modes: { all: 'all-correct', each: 'per-slot' } },
+  slotKinds: ['text'],
+  issues: ['BLANK_BAD'],
+  messages: 'x.blank',
+  a11y: { pattern: 'textbox', keys: [] },
+  cssParts: [],
+};
+
+const blank: InteractionDefinition = {
+  manifest: blankManifest,
+  messages: [{ namespace: 'x.blank', locale: 'en', messages: { BLANK_BAD: 'Blank {id} is bad.' } }],
+  validate(el, ctx) {
+    if (kit.stringAttr(el, 'answer') === 'bad')
+      ctx.report('BLANK_BAD', { id: kit.stringAttr(el, 'id') ?? '' });
+    for (const alt of kit.children(el, 'x-alt')) {
+      if (kit.text(alt) === 'bad') ctx.report('BLANK_BAD', { id: '' }, { severity: 'warning', child: alt });
+    }
+  },
+  slots(el, ctx) {
+    const accept = [kit.stringAttr(el, 'answer') ?? '', ...kit.children(el, 'x-alt').map(kit.text)];
+    return [{ id: ctx.opaque(), kind: 'text', key: { accept, profile: { ...ctx.profile }, lang: ctx.lang } }];
+  },
+  toView(el, ctx) {
+    const view = kit.publicView(el, blankManifest, ctx);
+    return { ...view, attrs: { ...view.attrs, size: '8' } };
+  },
+  metadata: (el) => ({ alts: kit.children(el, 'x-alt').length }),
+  // Version 1 called the answer `value`.
+  migrations: {
+    1: (el) => {
+      const { value, ...rest } = el.attrs;
+      return { ...el, attrs: value === undefined ? rest : { ...rest, answer: value } };
+    },
+  },
+};
+
+/** Block test interaction: items with local ids and a private flag, one flag slot per item. */
+const pickManifest: InteractionManifest = {
+  tag: 'x-pick',
+  version: 1,
+  display: 'block',
+  graded: true,
+  attributes: [],
+  children: [
+    { tag: 'x-label', visibility: 'public', content: 'inline', min: 0, max: 1, attributes: [] },
+    {
+      tag: 'x-item',
+      visibility: 'public',
+      content: 'inline',
+      min: 1,
+      max: 3,
+      attributes: [
+        { name: 'id', type: 'id', visibility: 'public', required: true },
+        { name: 'right', type: 'boolean', visibility: 'private' },
+      ],
+    },
+  ],
+  scoring: { default: 'all', modes: { all: 'all-correct', share: 'proportional' } },
+  slotKinds: ['flag'],
+  issues: [],
+  messages: 'x.pick',
+  a11y: { pattern: 'group', keys: [] },
+  cssParts: [],
+};
+
+const itemsOf = (el: ElementNode, ctx: CompileContext) =>
+  kit.boolAttr(el, 'mixed') ? ctx.permute(kit.children(el, 'x-item')) : kit.children(el, 'x-item');
+
+const pick: InteractionDefinition = {
+  manifest: pickManifest,
+  validate() {},
+  slots: (el, ctx) =>
+    itemsOf(el, ctx).map((item) => ({
+      id: ctx.opaque(kit.stringAttr(item, 'id') ?? ''),
+      kind: 'flag',
+      key: { correct: kit.boolAttr(item, 'right') },
+    })),
+  toView: (el, ctx) => kit.publicView(el, pickManifest, ctx),
+};
+
+/** Ungraded block interaction. */
+const noteManifest: InteractionManifest = {
+  ...pickManifest,
+  tag: 'x-note',
+  graded: false,
+  scoring: null,
+  slotKinds: [],
+  children: [{ tag: 'x-text', visibility: 'public', content: 'inline', min: 1, max: 1, attributes: [] }],
+  messages: 'x.note',
+};
+const note: InteractionDefinition = {
+  manifest: noteManifest,
+  validate() {},
+  slots: () => [],
+  toView: (el, ctx) => kit.publicView(el, noteManifest, ctx),
+};
+
+const engine = createEngine({ interactions: [blank, pick, note], secret: SECRET });
+
+const doc = (body: string, attrs = 'lang="en"') => `<astl-doc ${attrs}>${body}</astl-doc>`;
+const codes = (source: string) => engine.validate(source).issues.map((i) => i.code);
+const find = (source: string, code: string): Issue | undefined =>
+  engine.validate(source).issues.find((i) => i.code === code);
+
+async function compiled(source: string, salt = 's') {
+  const result = await engine.compile(source, { salt });
+  if (!result.ok) throw new Error(JSON.stringify(result.issues));
+  return result;
+}
+
+const GAP = '<x-blank id="b1" answer="cat"></x-blank>';
+const PICK = '<x-pick id="p1"><x-item id="a" right>A</x-item><x-item id="b">B</x-item></x-pick>';
+
+describe('generic issues', () => {
+  const warnings = new Set([
+    'NO_INTERACTIONS',
+    'PAGE_EMPTY',
+    'ELEMENT_REMOVED',
+    'ATTRIBUTE_REMOVED',
+    'URL_BLOCKED',
+  ]);
+  const cases: [string, string, Partial<Issue['at']>][] = [
+    [EngineIssue.SOURCE_TOO_LARGE, 'x'.repeat(MAX_SOURCE_LENGTH + 1), { path: '' }],
+    [EngineIssue.DOC_ROOT_INVALID, '<p>no document</p>', { path: '', tag: null }],
+    [EngineIssue.DOC_ROOT_INVALID, `${doc('')}${doc('')}`, {}],
+    [EngineIssue.DOC_ROOT_INVALID, `text ${doc(`<p>${GAP}</p>`)}`, {}],
+    [EngineIssue.DOC_FORMAT_UNSUPPORTED, doc(`<p>${GAP}</p>`, 'lang="en" format="2"'), { path: 'astl-doc' }],
+    [EngineIssue.DOC_LANG_MISSING, doc(`<p>${GAP}</p>`, ''), { path: 'astl-doc', tag: null }],
+    [EngineIssue.DOC_LANG_INVALID, doc(`<p>${GAP}</p>`, 'lang="polish!"'), {}],
+    [EngineIssue.DOC_EMPTY, doc(' \n '), {}],
+    [EngineIssue.DOC_EMPTY, doc('<script>x</script>'), {}],
+    [EngineIssue.DOC_MIXED_PAGES, doc(`<p>loose</p><astl-page id="pg">${PICK}</astl-page>`), {}],
+    [EngineIssue.NO_INTERACTIONS, doc('<p>Only text.</p>'), {}],
+    [EngineIssue.NO_INTERACTIONS, doc('<x-note id="n1"><x-text>Ungraded</x-text></x-note>'), {}],
+    [
+      EngineIssue.PAGE_EMPTY,
+      doc(`<astl-page id="pg1"> </astl-page><astl-page id="pg2">${PICK}</astl-page>`),
+      { page: 'pg1', path: 'astl-doc > astl-page#pg1' },
+    ],
+    [
+      EngineIssue.PAGE_NESTED,
+      doc(`<astl-page id="pg1">${PICK}<astl-page id="pg2"><p>x</p></astl-page></astl-page>`),
+      { page: 'pg1', path: 'astl-doc > astl-page#pg1 > astl-page#pg2' },
+    ],
+    [
+      EngineIssue.ID_MISSING,
+      doc('<p><x-blank answer="cat"></x-blank></p>'),
+      { element: null, tag: 'x-blank' },
+    ],
+    [EngineIssue.ID_MISSING, doc(`<astl-page>${PICK}</astl-page>`), { tag: 'astl-page' }],
+    [
+      EngineIssue.ID_MISSING,
+      doc('<x-pick id="p1"><x-item>A</x-item></x-pick>'),
+      { tag: 'x-item', element: 'p1' },
+    ],
+    [EngineIssue.ID_INVALID, doc('<p><x-blank id="1b" answer="cat"></x-blank></p>'), {}],
+    [EngineIssue.ID_INVALID, doc('<x-pick id="p1"><x-item id="a b">A</x-item></x-pick>'), { tag: 'x-item' }],
+    [EngineIssue.ID_DUPLICATE, doc(`<astl-page id="b1"><p>${GAP}</p></astl-page>`), { tag: 'x-blank' }],
+    [
+      EngineIssue.ID_DUPLICATE,
+      doc('<x-pick id="p1"><x-item id="a">A</x-item><x-item id="a">B</x-item></x-pick>'),
+      { path: 'astl-doc > x-pick#p1 > x-item#a', tag: 'x-item' },
+    ],
+    [
+      EngineIssue.ELEMENT_UNKNOWN,
+      doc(`<p>${GAP}<x-blnk id="b2"></x-blnk></p>`),
+      { path: 'astl-doc > p[1] > x-blnk#b2' },
+    ],
+    [
+      EngineIssue.ELEMENT_UNKNOWN,
+      doc('<x-pick id="p1"><x-iten id="a">A</x-iten></x-pick>'),
+      { element: 'p1' },
+    ],
+    [EngineIssue.ELEMENT_REMOVED, doc(`<p>${GAP}<script>x</script></p>`), {}],
+    [EngineIssue.ELEMENT_REMOVED, doc(`<div><p>${GAP}</p></div>`), { path: 'astl-doc > div[1]' }],
+    [EngineIssue.ATTRIBUTE_REMOVED, doc(`<p class="x">${GAP}</p>`), { tag: 'p' }],
+    [EngineIssue.ATTRIBUTE_REMOVED, doc('<p><x-blank id="b1" answer="cat" size="40"></x-blank></p>'), {}],
+    [EngineIssue.ATTRIBUTE_REMOVED, doc(`<p>${GAP}</p>`, 'lang="en" style="x"'), { tag: 'astl-doc' }],
+    [EngineIssue.ATTRIBUTE_INVALID, doc('<p><x-blank id="b1" answer="c" wide="false"></x-blank></p>'), {}],
+    [EngineIssue.ATTRIBUTE_INVALID, doc('<p><x-blank id="b1" answer="c" wide="true"></x-blank></p>'), {}],
+    [EngineIssue.ATTRIBUTE_INVALID, doc('<p><x-blank id="b1" answer="c" mode="medium"></x-blank></p>'), {}],
+    [EngineIssue.ATTRIBUTE_INVALID, doc('<p><x-blank id="b1" answer="c" count="6"></x-blank></p>'), {}],
+    [EngineIssue.ATTRIBUTE_INVALID, doc('<p><x-blank id="b1" answer="c" count="1.5"></x-blank></p>'), {}],
+    [EngineIssue.ATTRIBUTE_INVALID, doc('<p><x-blank id="b1" answer="c" ratio="0,5"></x-blank></p>'), {}],
+    [EngineIssue.ATTRIBUTE_INVALID, doc('<p><x-blank id="b1" answer="c" v="zero"></x-blank></p>'), {}],
+    [EngineIssue.ATTRIBUTE_INVALID, doc(`<p dir="up">${GAP}</p>`), { tag: 'p' }],
+    [EngineIssue.ATTRIBUTE_INVALID, doc(`<p><span lang="english!">${GAP}</span></p>`), { tag: 'span' }],
+    [EngineIssue.ATTRIBUTE_INVALID, doc(`<ol start="x"><li>${GAP}</li></ol>`), {}],
+    [EngineIssue.ATTRIBUTE_INVALID, doc(`<p>${GAP}</p>`, 'lang="en" dir="auto"'), { tag: 'astl-doc' }],
+    [EngineIssue.ATTRIBUTE_REQUIRED, doc('<p><x-blank id="b1"></x-blank></p>'), { element: 'b1' }],
+    [
+      EngineIssue.CHILD_UNEXPECTED,
+      doc('<x-pick id="p1"><x-item id="a">A</x-item><p>B</p></x-pick>'),
+      { tag: 'p' },
+    ],
+    [EngineIssue.CHILD_UNEXPECTED, doc('<x-pick id="p1">loose <x-item id="a">A</x-item></x-pick>'), {}],
+    [
+      EngineIssue.CHILD_UNEXPECTED,
+      doc('<x-pick id="p1"><x-label><x-item id="a">A</x-item></x-label><x-item id="b">B</x-item></x-pick>'),
+      {},
+    ],
+    [EngineIssue.CHILD_COUNT, doc('<x-pick id="p1"><x-label>Q</x-label></x-pick>'), { tag: 'x-pick' }],
+    [
+      EngineIssue.CHILD_COUNT,
+      doc('<p><x-blank id="b1" answer="c"><x-alt>a</x-alt><x-alt>b</x-alt><x-alt>c</x-alt></x-blank></p>'),
+      {},
+    ],
+    [
+      EngineIssue.PLACEMENT_INVALID,
+      doc(`<astl-page id="pg">${GAP}</astl-page>`),
+      { page: 'pg', tag: 'x-blank' },
+    ],
+    [EngineIssue.PLACEMENT_INVALID, doc(GAP), {}],
+    [EngineIssue.PLACEMENT_INVALID, doc(`<p><a href="https://x.org">${GAP}</a></p>`), {}],
+    [EngineIssue.PLACEMENT_INVALID, doc(`<p>${PICK}</p>`), { tag: 'x-pick' }],
+    [EngineIssue.PLACEMENT_INVALID, doc(`<ul><li>${PICK}</li></ul>`), {}],
+    [EngineIssue.PLACEMENT_INVALID, doc(`<p>${GAP}</p>${doc('')}`), { tag: 'astl-doc' }],
+    [
+      EngineIssue.INTERACTION_NESTED,
+      doc(`<x-pick id="p1"><x-item id="a">A ${GAP}</x-item></x-pick>`),
+      { tag: 'x-blank', element: 'p1' },
+    ],
+    [EngineIssue.INTERACTION_NESTED, doc(`<x-pick id="p1">${PICK}<x-item id="a">A</x-item></x-pick>`), {}],
+    [EngineIssue.URL_BLOCKED, doc(`<p><a href="javascript:alert(1)">x</a>${GAP}</p>`), {}],
+    [EngineIssue.URL_BLOCKED, doc(`<p><a href="/relative">x</a>${GAP}</p>`), {}],
+    [
+      EngineIssue.SCORING_MODE_INVALID,
+      doc('<p><x-blank id="b1" answer="c" scoring="most"></x-blank></p>'),
+      {},
+    ],
+    [EngineIssue.POINTS_INVALID, doc('<p><x-blank id="b1" answer="c" points="0"></x-blank></p>'), {}],
+    [EngineIssue.POINTS_INVALID, doc('<p><x-blank id="b1" answer="c" points="1001"></x-blank></p>'), {}],
+    [EngineIssue.POINTS_INVALID, doc('<p><x-blank id="b1" answer="c" points="two"></x-blank></p>'), {}],
+    [EngineIssue.VERSION_UNSUPPORTED, doc('<p><x-blank id="b1" answer="c" v="3"></x-blank></p>'), {}],
+  ];
+
+  it.each(cases)('%s: %s', (code, source, at) => {
+    const issue = find(source, code);
+    expect(issue, JSON.stringify(engine.validate(source).issues)).toBeDefined();
+    expect(issue?.severity).toBe(warnings.has(code) ? 'warning' : 'error');
+    expect(issue?.namespace).toBe('astl.engine');
+    expect(issue?.at).toMatchObject(at);
+  });
+
+  it('covers every engine code', () => {
+    expect(new Set(cases.map(([code]) => code))).toEqual(new Set(Object.values(EngineIssue)));
+  });
+
+  it('stops early for size, root and format problems', () => {
+    for (const source of ['x'.repeat(MAX_SOURCE_LENGTH + 1), '<p></p>', doc('<script>', 'format="9"')]) {
+      expect(engine.validate(source).issues).toHaveLength(1);
+    }
+  });
+
+  it('reports in document order with readable paths and locations', () => {
+    const source = doc(
+      '<astl-page id="one"><p>a</p><p>b <x-blank id="b1"></x-blank></p></astl-page>' +
+        '<astl-page id="two"><x-pick id="p1"><x-item id="a" class="c">A</x-item></x-pick><div>x</div></astl-page>',
+    );
+    expect(engine.validate(source).issues.map((i) => [i.code, i.at])).toEqual([
+      [
+        'ATTRIBUTE_REQUIRED',
+        { page: 'one', element: 'b1', tag: 'x-blank', path: 'astl-doc > astl-page#one > p[2] > x-blank#b1' },
+      ],
+      [
+        'ATTRIBUTE_REMOVED',
+        {
+          page: 'two',
+          element: 'p1',
+          tag: 'x-item',
+          path: 'astl-doc > astl-page#two > x-pick#p1 > x-item#a',
+        },
+      ],
+      [
+        'ELEMENT_REMOVED',
+        { page: 'two', element: null, tag: 'div', path: 'astl-doc > astl-page#two > div[1]' },
+      ],
+    ]);
+  });
+
+  it('runs the definition only for elements without generic errors, in its namespace', () => {
+    const issues = engine.validate(
+      doc(
+        '<p><x-blank id="b1" answer="bad"></x-blank><x-blank id="b2" answer="bad" count="9"></x-blank></p>',
+      ),
+    ).issues;
+    expect(issues.map((i) => [i.code, i.at.element, i.namespace])).toEqual([
+      ['BLANK_BAD', 'b1', 'x.blank'],
+      ['ATTRIBUTE_INVALID', 'b2', 'astl.engine'],
+    ]);
+    const child = find(doc('<p><x-blank id="b1" answer="c"><x-alt>bad</x-alt></x-blank></p>'), 'BLANK_BAD');
+    expect(child).toMatchObject({
+      severity: 'warning',
+      at: { tag: 'x-alt', path: 'astl-doc > p[1] > x-blank#b1 > x-alt[1]' },
+    });
+  });
+
+  it('accepts boolean attributes written bare or as their own name', () => {
+    expect(engine.validate(doc('<p><x-blank id="b1" answer="c" wide="WIDE"></x-blank></p>')).ok).toBe(true);
+  });
+
+  it('throws when a definition reports a code its manifest does not list', () => {
+    const rogue: InteractionDefinition = { ...blank, validate: (_el, ctx) => ctx.report('NOT_LISTED') };
+    const e = createEngine({ interactions: [rogue], secret: SECRET });
+    expect(() => e.validate(doc(`<p>${GAP}</p>`))).toThrow(/x-blank.*NOT_LISTED/);
+  });
+});
+
+describe('sanitiser', () => {
+  it('keeps the rich text allow-list with lang, dir, href and start', async () => {
+    const body =
+      '<h2 dir="rtl">T</h2><p lang="pl">a <strong>b</strong> <em>c</em> <b>d</b> <i>e</i> <u>f</u> <s>g</s> ' +
+      '<sub>h</sub><sup>i</sup><code>j</code><mark>k</mark><span dir="auto">l</span>' +
+      '<a href="https://example.org/?a=1&amp;b=2">m</a><br>n</p><h3>x</h3><h4>y</h4>' +
+      `<ol start="3"><li>${GAP}</li></ol><ul><li>z</li></ul><blockquote>q</blockquote>`;
+    const { view, issues } = await compiled(doc(body));
+    expect(issues).toEqual([]);
+    const [before = '', after = ''] = body.split(GAP);
+    expect(view).toContain(before);
+    expect(view).toContain(after);
+  });
+
+  it('unwraps unknown HTML, drops dangerous elements with their content, strips attributes', async () => {
+    const result = await compiled(
+      doc(
+        '<div class="box"><p style="color:red" onclick="x()">A <font>b</font> ' +
+          '<script>steal()</script><img src="x.png"><a href="javascript:x()" title="t">c</a>' +
+          `<!-- note -->${GAP}</p></div>`,
+      ),
+    );
+    expect(result.view).toContain('<p>A b <a>c</a><x-blank');
+    expect(result.view).not.toMatch(/script|img|style|onclick|title|font|div|note/);
+    expect(result.issues.map((i) => `${i.code}:${i.at.tag}`)).toEqual([
+      'ELEMENT_REMOVED:div',
+      'ATTRIBUTE_REMOVED:p',
+      'ATTRIBUTE_REMOVED:p',
+      'ELEMENT_REMOVED:font',
+      'ELEMENT_REMOVED:script',
+      'ELEMENT_REMOVED:img',
+      'URL_BLOCKED:a',
+      'ATTRIBUTE_REMOVED:a',
+    ]);
+  });
+
+  it('uses a custom URL policy', async () => {
+    const relative = createEngine({
+      interactions: [blank],
+      secret: SECRET,
+      urlPolicy: (url) => url.startsWith('/'),
+    });
+    const result = await relative.compile(
+      doc(`<p><a href="/help">h</a><a href="https://x.org">x</a>${GAP}</p>`),
+    );
+    expect(result.ok && result.view).toContain('<a href="/help">h</a><a>x</a>');
+  });
+
+  it('keeps text only in text children and inline content only in inline children', () => {
+    const result = engine.validate(
+      doc(
+        '<p><x-blank id="b1" answer="c"><x-alt>a <b>b</b></x-alt></x-blank></p>' +
+          '<x-pick id="p1"><x-label><p>Q <em>e</em></p></x-label><x-item id="a">A</x-item></x-pick>',
+      ),
+    );
+    expect(result.ok).toBe(true);
+    expect(result.issues.map((i) => `${i.code}:${i.at.tag}`)).toEqual([
+      'ELEMENT_REMOVED:b',
+      'ELEMENT_REMOVED:p',
+    ]);
+  });
+
+  it('drops whitespace between interaction children and derived attributes written by authors', async () => {
+    const result = await compiled(
+      doc(
+        `\n<x-pick id="p1">\n  <x-label>Q</x-label>\n  <x-item id="a" right>A</x-item>\n</x-pick>\n<p>${GAP}</p>`,
+      ),
+    );
+    expect(result.view).toMatch(
+      /<x-pick id="k[a-z2-7]{16}" v="1"><x-label>Q<\/x-label><x-item id="k[a-z2-7]{16}">A<\/x-item><\/x-pick>/,
+    );
+  });
+});
+
+describe('compile', () => {
+  it('writes the document, an implicit page and opaque ids', async () => {
+    const result = await compiled(doc(`\n<p>One ${GAP}</p>\n`, 'lang="ar"'));
+    expect(result.view).toMatch(
+      /^<astl-doc format="1" lang="ar" dir="rtl"><astl-page id="k[a-z2-7]{16}">\n<p>One <x-blank id="k[a-z2-7]{16}" v="2" size="8"><\/x-blank><\/p>\n<\/astl-page><\/astl-doc>$/,
+    );
+    expect(result.key.pages).toHaveLength(1);
+    expect(result.metadata).toMatchObject({
+      lang: 'ar',
+      dir: 'rtl',
+      pages: [{ label: null, slots: 1, maxScore: 1 }],
+    });
+  });
+
+  it('keeps explicit pages with label, lang and dir, and an explicit dir on the document', async () => {
+    const result = await compiled(
+      doc(
+        `<astl-page id="pg1" label="One" lang="en" dir="ltr"><p>${GAP}</p></astl-page>\n<astl-page id="pg2">${PICK}</astl-page>`,
+        'lang="ar" dir="ltr"',
+      ),
+    );
+    expect(result.view).toMatch(
+      /^<astl-doc format="1" lang="ar" dir="ltr"><astl-page id="k[a-z2-7]{16}" label="One" lang="en" dir="ltr">/,
+    );
+    expect(result.view).toContain('</astl-page>\n<astl-page id="');
+    const [one, two] = result.key.pages;
+    expect(result.key.groups.map((g) => g.page)).toEqual([one, two]);
+    expect(result.metadata.pages.map((p) => p.label)).toEqual(['One', null]);
+  });
+
+  it('builds the key: slots in document order, one group per interaction, rule and points from attributes', async () => {
+    const result = await compiled(
+      doc(
+        '<p><x-blank id="b1" answer="cat" scoring="each" points="2.5"><x-alt>kitty</x-alt></x-blank></p>' +
+          '<x-pick id="p1" scoring="share"><x-item id="a" right>A</x-item><x-item id="b">B</x-item></x-pick>',
+      ),
+    );
+    const { key } = result;
+    expect(Object.keys(key)).toEqual(['format', 'lang', 'viewHash', 'pages', 'slots', 'groups']);
+    expect(key.viewHash).toBe(result.viewHash);
+    expect(key.groups.map((g) => [g.rule, g.points, g.slots.length])).toEqual([
+      ['per-slot', 2.5, 1],
+      ['proportional', 1, 2],
+    ]);
+    const slots = Object.values(key.slots);
+    expect(slots.map((s) => s.kind)).toEqual(['text', 'flag', 'flag']);
+    expect(slots[0]?.key).toEqual({ accept: ['cat', 'kitty'], profile: expect.any(Object), lang: 'en' });
+    expect(slots.map((s) => s.key.correct)).toEqual([undefined, true, false]);
+    expect(Object.keys(key.slots).every(isOpaqueId)).toBe(true);
+    expect(result.metadata).toMatchObject({
+      slots: 3,
+      groups: 2,
+      maxScore: 3.5,
+      elements: { 'x-blank': 1, 'x-pick': 1 },
+    });
+  });
+
+  it('counts words of the view text and sums definition metadata', async () => {
+    const result = await compiled(
+      doc(
+        '<h2>Two words</h2><p>One<b>word</b> and ' +
+          '<x-blank id="b1" answer="c"><x-alt>a</x-alt><x-alt>b</x-alt></x-blank> - !</p>' +
+          '<p><x-blank id="b2" answer="d"></x-blank></p><x-note id="n1"><x-text>Free text</x-text></x-note>',
+      ),
+    );
+    expect(result.metadata.words).toBe(6);
+    expect(result.metadata.extra).toEqual({ 'x-blank.alts': 2 });
+    expect(result.metadata.elements).toEqual({ 'x-blank': 2, 'x-note': 1 });
+    expect(result.metadata.groups).toBe(2);
+  });
+
+  it('is byte-identical for the same source, secret and salt, and salt- and secret-sensitive', async () => {
+    const source = doc(
+      `<p>${GAP}</p><x-pick id="p1" mixed><x-item id="a">A</x-item><x-item id="b">B</x-item></x-pick>`,
+    );
+    const pickWithMixed: InteractionDefinition = {
+      ...pick,
+      manifest: {
+        ...pickManifest,
+        attributes: [{ name: 'mixed', type: 'boolean', visibility: 'public' }],
+      },
+      toView: (el, ctx) => {
+        const v = kit.publicView(el, pickWithMixed.manifest, ctx);
+        return { ...v, children: ctx.permute(v.children) };
+      },
+    };
+    const e = createEngine({ interactions: [blank, pickWithMixed], secret: SECRET });
+    const run = async (eng = e, salt = 's') => {
+      const r = await eng.compile(source, { salt });
+      if (!r.ok) throw new Error('compile failed');
+      return { view: r.view, key: JSON.stringify(r.key), meta: JSON.stringify(r.metadata) };
+    };
+    const first = await run();
+    expect(await run()).toEqual(first);
+    expect((await run(e, 'other')).view).not.toBe(first.view);
+    const otherSecret = createEngine({ interactions: [blank, pickWithMixed], secret: `${SECRET}x` });
+    expect((await run(otherSecret)).view).not.toBe(first.view);
+    // Permuted view items and flag slots stay in the same order.
+    const r = await e.compile(source, { salt: 's' });
+    if (!r.ok) throw new Error('compile failed');
+    const items = [...r.view.matchAll(/<x-item id="(k[a-z2-7]{16})"/g)].map((m) => m[1]);
+    expect(r.key.groups[1]?.slots).toEqual(items);
+  });
+
+  it('serves the tree a browser builds when unwrapping leaves nesting the parser rebuilds', async () => {
+    const result = await compiled(
+      doc(`<ul><li>a<table><tr><td><li>b ${GAP}</li></td></tr></table></li></ul>`),
+    );
+    expect(result.view).toMatch(
+      /<ul><li>a<\/li><li>b <x-blank id="k[a-z2-7]{16}" v="2" size="8"><\/x-blank><\/li><\/ul>/,
+    );
+    expect(serializeHtml(parseHtml(result.view))).toBe(result.view);
+  });
+
+  it('applies migrations for older element versions', async () => {
+    const result = await compiled(doc('<p><x-blank id="b1" v="1" value="cat"></x-blank></p>'));
+    expect(result.view).toMatch(/<x-blank id="k[a-z2-7]{16}" v="2" size="8">/);
+    expect(Object.values(result.key.slots)[0]?.key.accept).toEqual(['cat']);
+    const noMigration = createEngine({ interactions: [{ ...blank, migrations: {} }], secret: SECRET });
+    expect(
+      noMigration.validate(doc('<p><x-blank id="b1" v="1" answer="c"></x-blank></p>')).issues[0]?.code,
+    ).toBe('VERSION_UNSUPPORTED');
+  });
+
+  it('passes the engine profile and the content language to definitions', async () => {
+    const e = createEngine({ interactions: [blank], secret: SECRET, profile: { marks: 'fold' } });
+    const r = await e.compile(doc(`<p><span lang="pl">${GAP}</span></p>`));
+    expect(r.ok && Object.values(r.key.slots)[0]?.key).toMatchObject({
+      lang: 'pl',
+      profile: { marks: 'fold' },
+    });
+  });
+
+  it('does not compile a document with errors', async () => {
+    const result = await engine.compile(doc('<p><x-blank id="b1"></x-blank></p>'));
+    expect(result.ok).toBe(false);
+    expect(result.issues.map((i) => i.code)).toEqual(['ATTRIBUTE_REQUIRED']);
+  });
+});
+
+describe('view enforcement', () => {
+  const source = doc(`<p>${GAP}</p>`);
+  const pickSource = doc(PICK);
+  const broken = async (definition: InteractionDefinition, src = source) =>
+    createEngine({ interactions: [definition], secret: SECRET }).compile(src);
+  const view = (f: (el: ElementNode, ctx: CompileContext) => ElementNode): InteractionDefinition => ({
+    ...blank,
+    toView: f,
+  });
+
+  it.each([
+    ['a wrong tag', view((_e, ctx) => element('x-other', { id: ctx.opaque(), v: '2' })), /<x-blank>/],
+    ['no id first', view(() => element('x-blank', { v: '2' })), /id/],
+    ['a wrong version', view((_e, ctx) => element('x-blank', { id: ctx.opaque(), v: '1' })), /v="2"/],
+    [
+      'a private attribute',
+      view((el, ctx) => element('x-blank', { id: ctx.opaque(), v: '2', answer: el.attrs.answer ?? '' })),
+      /answer/,
+    ],
+    [
+      'an unknown attribute',
+      view((_e, ctx) => element('x-blank', { id: ctx.opaque(), v: '2', 'data-x': '1' })),
+      /data-x/,
+    ],
+    [
+      'a private child',
+      view((_e, ctx) => element('x-blank', { id: ctx.opaque(), v: '2' }, [element('x-alt', {}, [])])),
+      /x-alt/,
+    ],
+  ])('throws for a toView that writes %s', async (_name, definition, message) => {
+    await expect(broken(definition)).rejects.toThrow(message);
+  });
+
+  it('throws for private child attributes and source ids on children', async () => {
+    const keepsRight: InteractionDefinition = {
+      ...pick,
+      toView: (el, ctx) => ({ ...kit.publicView(el, pickManifest, ctx), children: el.children }),
+    };
+    await expect(broken(keepsRight, pickSource)).rejects.toThrow(/x-pick.*(right|source id)/);
+  });
+
+  it('throws for broken slots', async () => {
+    const slots = (f: InteractionDefinition['slots']) => broken({ ...blank, slots: f });
+    await expect(slots(() => [])).rejects.toThrow(/no slots/);
+    await expect(
+      slots((_e, ctx) => [{ id: ctx.opaque(), kind: 'flag', key: { correct: true } }]),
+    ).rejects.toThrow(/slot kind/);
+    await expect(
+      slots((_e, ctx) => [{ id: ctx.opaque(), kind: 'text', key: { accept: [] } }]),
+    ).rejects.toThrow(/invalid text key/);
+    await expect(
+      slots(() => [
+        { id: 'kaaaaaaaaaaaaaaaa', kind: 'text', key: { accept: ['x'], profile: {}, lang: 'en' } },
+      ]),
+    ).rejects.toThrow(/invalid text key|fresh id/);
+    await expect(
+      broken({ ...blank, slots: (_e, ctx) => [{ id: ctx.opaque('nope'), kind: 'text', key: {} }] }),
+    ).rejects.toThrow(/not a local id/);
+  });
+});
+
+describe('createEngine', () => {
+  const manifest = (overrides: Partial<InteractionManifest>): InteractionDefinition => ({
+    ...blank,
+    manifest: { ...blankManifest, ...overrides },
+  });
+  const make = (options: Partial<Parameters<typeof createEngine>[0]>) => () =>
+    createEngine({ interactions: [], secret: SECRET, ...options });
+
+  it('rejects short secrets, measured in bytes', () => {
+    expect(make({ secret: 'fifteen-chars!!' })).toThrow(TypeError);
+    expect(make({ secret: new Uint8Array(15) })).toThrow(TypeError);
+    expect(make({ secret: 'żżżżżżżż' })).not.toThrow();
+    expect(make({ secret: new Uint8Array(16) })).not.toThrow();
+  });
+
+  it('rejects duplicate tags and slot kinds, and unregistered manifest slot kinds', () => {
+    expect(make({ interactions: [blank, blank] })).toThrow(/twice/);
+    const kind: SlotKind = {
+      kind: 'text',
+      selection: false,
+      isKey: (key): key is JsonObject => key !== null,
+      isCorrect: () => true,
+      solution: () => '',
+    };
+    expect(make({ slotKinds: [kind] })).toThrow(/twice/);
+    expect(make({ interactions: [manifest({ slotKinds: ['ordering'] })] })).toThrow(
+      /ordering.*not registered/,
+    );
+    expect(
+      make({
+        interactions: [manifest({ slotKinds: ['ordering'] })],
+        slotKinds: [{ ...kind, kind: 'ordering' }],
+      }),
+    ).not.toThrow();
+  });
+
+  it('rejects manifests that fail sanity checks', () => {
+    for (const bad of [
+      manifest({ tag: 'Blank' }),
+      manifest({ tag: 'blank' }),
+      manifest({ tag: 'astl-page' }),
+      manifest({ version: 0 }),
+      manifest({ scoring: { default: 'most', modes: { all: 'all-correct' } } }),
+      manifest({ scoring: null }),
+      manifest({ attributes: [{ name: 'id', type: 'string', visibility: 'public' }] }),
+      manifest({ attributes: [{ name: 'lang', type: 'string', visibility: 'public' }] }),
+      manifest({
+        children: [{ tag: 'x-alt', visibility: 'private', content: 'text', min: 3, max: 1, attributes: [] }],
+      }),
+    ]) {
+      expect(make({ interactions: [bad] }), bad.manifest.tag).toThrow(TypeError);
+    }
+    expect(make({ profile: { case: 'upper' as 'sensitive' } })).toThrow(TypeError);
+  });
+
+  it('grades with a registered custom slot kind', async () => {
+    const even: SlotKind = {
+      kind: 'even',
+      selection: false,
+      isKey: (k): k is { parity: number } => typeof k.parity === 'number',
+      isCorrect: (_k, answer) => Number(answer) % 2 === 0,
+      solution: () => '2',
+    };
+    const evenBlank: InteractionDefinition = {
+      ...blank,
+      manifest: { ...blankManifest, slotKinds: ['even'] },
+      slots: (_el, ctx) => [{ id: ctx.opaque(), kind: 'even', key: { parity: 0 } }],
+    };
+    const e = createEngine({ interactions: [evenBlank], secret: SECRET, slotKinds: [even] });
+    const r = await e.compile(doc(`<p>${GAP}</p>`));
+    if (!r.ok) throw new Error('compile failed');
+    const [slot] = Object.keys(r.key.slots);
+    expect(e.grade(r.key, { [slot ?? '']: '4' }).correct).toBe(true);
+    expect(e.solution(r.key)).toEqual({ [slot ?? '']: '2' });
+  });
+
+  it('lists manifests in registration order', () => {
+    expect(engine.manifests.map((m) => m.tag)).toEqual(['x-blank', 'x-pick', 'x-note']);
+  });
+});
+
+describe('parse helpers used by authoring tools', () => {
+  it('parses a single element snippet', () => {
+    expect(parseHtml(GAP)).toEqual([element('x-blank', { id: 'b1', answer: 'cat' })]);
+    expect(codes(doc(`<p>${GAP}</p>`))).toEqual([]);
+  });
+});

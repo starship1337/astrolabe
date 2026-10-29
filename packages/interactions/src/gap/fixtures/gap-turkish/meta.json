@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "lang": "tr",
+  "dir": "ltr",
+  "viewHash": "7f835721e5ba5e65a7137ad3b1b2a4775e2bb5aa6de75e727e91669c2e4ec691",
+  "pages": [
+    {
+      "id": "kfsmxysojuu42fz3d",
+      "label": null,
+      "slots": 3,
+      "maxScore": 3
+    }
+  ],
+  "elements": {
+    "astl-gap": 3
+  },
+  "slots": 3,
+  "groups": 3,
+  "maxScore": 3,
+  "words": 12,
+  "extra": {}
+}

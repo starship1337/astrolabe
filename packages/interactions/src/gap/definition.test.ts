@@ -1,0 +1,202 @@
+import { compareCatalogs } from '@astrolabe/core';
+import { createEngine } from '@astrolabe/engine';
+import { describe, expect, it } from 'vitest';
+import { CONFORMANCE_SECRET, conformanceEngine } from '../testing/fixtures.js';
+import { gapDefinition } from './definition.js';
+import { gapManifest } from './manifest.js';
+import { gapMessages } from './messages.js';
+
+const engine = conformanceEngine();
+/** U+2212 minus sign, by code point: raw it looks like a hyphen. */
+const MINUS = String.fromCodePoint(0x2212);
+const doc = (body: string, lang = 'en') => `<astl-doc lang="${lang}"><p>${body}</p></astl-doc>`;
+const found = (body: string, lang?: string) =>
+  engine
+    .validate(doc(body, lang))
+    .issues.map((i) => ({ code: i.code, severity: i.severity, tag: i.at.tag, params: i.params }));
+
+async function compile(body: string, lang = 'en') {
+  const result = await engine.compile(doc(body, lang));
+  if (!result.ok) throw new Error(JSON.stringify(result.issues));
+  const [slot] = Object.values(result.key.slots);
+  return { result, slot, view: result.view };
+}
+
+describe('gap validation', () => {
+  it.each([
+    [
+      'an empty answer',
+      '<astl-gap id="g1" answer=""></astl-gap>',
+      'GAP_ANSWER_MISSING',
+      'error',
+      'astl-gap',
+      {},
+    ],
+    [
+      'a blank answer',
+      '<astl-gap id="g1" answer="  "></astl-gap>',
+      'GAP_ANSWER_MISSING',
+      'error',
+      'astl-gap',
+      {},
+    ],
+    [
+      'a number gap with a word',
+      '<astl-gap id="g1" type="number" answer="half"></astl-gap>',
+      'GAP_NUMBER_INVALID',
+      'error',
+      'astl-gap',
+      { value: 'half' },
+    ],
+    [
+      'a number gap with a word as an alternative',
+      '<astl-gap id="g1" type="number" answer="1"><astl-alt>one</astl-alt></astl-gap>',
+      'GAP_NUMBER_INVALID',
+      'error',
+      'astl-alt',
+      { value: 'one' },
+    ],
+    [
+      'an empty alternative',
+      '<astl-gap id="g1" answer="cat"><astl-alt> </astl-alt></astl-gap>',
+      'GAP_ALT_EMPTY',
+      'error',
+      'astl-alt',
+      {},
+    ],
+    [
+      'an alternative that adds nothing',
+      '<astl-gap id="g1" answer="cat"><astl-alt>Cat.</astl-alt></astl-gap>',
+      'GAP_ALT_DUPLICATE',
+      'warning',
+      'astl-alt',
+      { value: 'Cat.' },
+    ],
+    [
+      'a tolerance on a text gap',
+      '<astl-gap id="g1" answer="cat" tolerance="1"></astl-gap>',
+      'GAP_TOLERANCE_TEXT',
+      'warning',
+      'astl-gap',
+      {},
+    ],
+  ])('reports %s', (_name, body, code, severity, tag, params) => {
+    expect(found(body)).toEqual([{ code, severity, tag, params: { id: 'g1', ...params } }]);
+    expect(engine.validate(doc(body)).issues[0]?.namespace).toBe('astl.gap');
+  });
+
+  it('reads numbers in the content language at the gap', () => {
+    expect(found('<astl-gap id="g1" type="number" answer="0,5"></astl-gap>', 'pl')).toEqual([]);
+    expect(found('<astl-gap id="g1" type="number" answer="0,5"></astl-gap>', 'en')[0]?.code).toBe(
+      'GAP_NUMBER_INVALID',
+    );
+    expect(
+      found('<span lang="pl"><astl-gap id="g1" type="number" answer="0,5"></astl-gap></span>', 'en'),
+    ).toEqual([]);
+  });
+
+  it('compares alternatives with the gap profile: values, case and diacritics', () => {
+    const number = '<astl-gap id="g1" type="number" answer="0,5"><astl-alt>0.50</astl-alt></astl-gap>';
+    expect(found(number, 'pl').map((i) => i.code)).toEqual(['GAP_ALT_DUPLICATE']);
+    expect(
+      found('<astl-gap id="g1" answer="cat" case="sensitive"><astl-alt>Cat</astl-alt></astl-gap>'),
+    ).toEqual([]);
+    expect(found('<astl-gap id="g1" answer="żółw"><astl-alt>zolw</astl-alt></astl-gap>', 'pl')).toEqual([]);
+    const folded = '<astl-gap id="g1" answer="żółw" marks="fold"><astl-alt>zolw</astl-alt></astl-gap>';
+    expect(found(folded, 'pl').map((i) => i.code)).toEqual(['GAP_ALT_DUPLICATE']);
+  });
+
+  it('leaves manifest rules to the engine', () => {
+    expect(found('<astl-gap id="g1"></astl-gap>').map((i) => i.code)).toEqual(['ATTRIBUTE_REQUIRED']);
+    expect(found('<astl-gap id="g1" answer="a" type="date"></astl-gap>').map((i) => i.code)).toEqual([
+      'ATTRIBUTE_INVALID',
+    ]);
+    expect(found('<astl-gap id="g1" answer="a" width="41"></astl-gap>').map((i) => i.code)).toEqual([
+      'ATTRIBUTE_INVALID',
+    ]);
+  });
+});
+
+describe('gap slots', () => {
+  it('stores accepted texts as written with the gap profile and language', async () => {
+    const { slot } = await compile(
+      '<astl-gap id="g1" answer="Żółw" case="sensitive" marks="fold"><astl-alt> zolw </astl-alt></astl-gap>',
+      'pl',
+    );
+    expect(slot).toMatchObject({ kind: 'text' });
+    expect(slot?.key).toEqual({
+      accept: ['Żółw', ' zolw '],
+      profile: {
+        form: 'NFC',
+        space: 'collapse',
+        case: 'sensitive',
+        marks: 'fold',
+        punctuation: 'ignore-edge',
+        quotes: 'fold',
+      },
+      lang: 'pl',
+    });
+  });
+
+  it('stores parsed numbers and the tolerance', async () => {
+    const { slot } = await compile(
+      `<astl-gap id="g1" type="number" answer="1 000,5" tolerance="0.5"><astl-alt>${MINUS}2</astl-alt></astl-gap>`,
+      'pl',
+    );
+    expect(slot).toMatchObject({ kind: 'number', key: { values: [1000.5, -2], tolerance: 0.5, lang: 'pl' } });
+  });
+
+  it('starts from the engine profile', async () => {
+    const strict = createEngine({
+      interactions: [gapDefinition],
+      secret: CONFORMANCE_SECRET,
+      profile: { quotes: 'strict' },
+    });
+    const result = await strict.compile(doc('<astl-gap id="g1" answer="don\'t"></astl-gap>'));
+    expect(result.ok && Object.values(result.key.slots)[0]?.key.profile).toMatchObject({ quotes: 'strict' });
+  });
+});
+
+describe('gap view', () => {
+  it.each([
+    ['abcd', '', 4],
+    ['abcde', '', 8],
+    ['abcdefghijkl', '', 12],
+    ['abcdefghijklm', '', 20],
+    ['abcdefghijklmnopqrstu', '', 40],
+    ['a'.repeat(60), '', 40],
+    ['ab', '<astl-alt>abcdefghi</astl-alt>', 12],
+    ['  abcd  ', '', 4],
+    ['żółwiątko', '', 12],
+  ])('sizes the input for %s', async (answer, alts, size) => {
+    const { view } = await compile(`<astl-gap id="g1" answer="${answer}">${alts}</astl-gap>`);
+    expect(view).toMatch(new RegExp(`<astl-gap id="k[a-z2-7]{16}" v="1" size="${size}"></astl-gap>`));
+  });
+
+  it('uses the width override and keeps only public attributes', async () => {
+    const { view } = await compile(
+      '<astl-gap id="g1" type="number" answer="12345678" width="3" tolerance="1" points="2" lang="pl"></astl-gap>',
+    );
+    expect(view).toMatch(/<astl-gap id="k[a-z2-7]{16}" v="1" type="number" lang="pl" size="3"><\/astl-gap>/);
+  });
+});
+
+describe('gap messages', () => {
+  const [en, pl] = gapMessages;
+
+  it('are complete in English and Polish', () => {
+    if (en === undefined || pl === undefined) throw new Error('missing catalog');
+    expect(compareCatalogs(en, pl)).toEqual([]);
+    for (const code of gapManifest.issues) {
+      expect(en.messages[code], code).toBeDefined();
+      expect(pl.messages[code], code).toBeDefined();
+    }
+  });
+
+  it('render issues in the UI locale', () => {
+    const [issue] = engine.validate(doc('<astl-gap id="g1" answer=""></astl-gap>')).issues;
+    if (issue === undefined) throw new Error('no issue');
+    expect(engine.describe(issue, 'pl')).toBe('Luka g1 nie ma odpowiedzi.');
+    expect(engine.describe(issue, 'en')).toBe('Gap g1 has no answer.');
+  });
+});

@@ -1,0 +1,129 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "capital": "empty",
+        "young-cat": "empty",
+        "short": "empty",
+        "salt": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct: case, edge punctuation and typographic quotes do not matter",
+    "answers": {
+      "capital": "paris",
+      "young-cat": "Kitten!",
+      "short": "don\u2019t",
+      "salt": "NaCl."
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "capital": "correct",
+        "young-cat": "correct",
+        "short": "correct",
+        "salt": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "capital": "London",
+      "young-cat": "puppy",
+      "short": "do",
+      "salt": "nacl"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "capital": "incorrect",
+        "young-cat": "incorrect",
+        "short": "incorrect",
+        "salt": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: an alternative answer is accepted",
+    "answers": {
+      "young-cat": "kitty",
+      "capital": "Rome"
+    },
+    "expect": {
+      "score": 1,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "young-cat": "correct",
+        "capital": "incorrect",
+        "short": "empty",
+        "salt": "empty"
+      }
+    }
+  },
+  {
+    "name": "a case-sensitive gap rejects other capitalisation",
+    "answers": {
+      "salt": "NACL"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "salt": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "capital": ["Paris"],
+      "young-cat": {
+        "text": "kitten"
+      },
+      "short": 7,
+      "salt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "capital": "empty",
+        "young-cat": "empty",
+        "short": "empty",
+        "salt": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed answers next to a valid one",
+    "answers": {
+      "capital": "Paris",
+      "young-cat": true,
+      "short": null
+    },
+    "expect": {
+      "score": 1,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "capital": "correct",
+        "young-cat": "empty",
+        "short": "empty"
+      }
+    }
+  }
+]

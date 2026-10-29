@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "lang": "de",
+  "viewHash": "e4b0fbfcea99432b6dd540ac387854105079475f31cf7b2473916ed1765ba84d",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kr3fewfn5dktpm6pv": {
+      "kind": "text",
+      "group": "kr3fewfn5dktpm6pv",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["Hund"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "sensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "de"
+      }
+    },
+    "kxolxfxlz5gan3yqv": {
+      "kind": "text",
+      "group": "kxolxfxlz5gan3yqv",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["klein"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "de"
+      }
+    },
+    "krjw7amzx4hy4ueuo": {
+      "kind": "text",
+      "group": "krjw7amzx4hy4ueuo",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["Straße"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "sensitive",
+          "marks": "fold",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "de"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kr3fewfn5dktpm6pv",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kr3fewfn5dktpm6pv"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kxolxfxlz5gan3yqv",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kxolxfxlz5gan3yqv"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "krjw7amzx4hy4ueuo",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["krjw7amzx4hy4ueuo"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

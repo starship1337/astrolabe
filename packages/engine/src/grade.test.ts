@@ -1,0 +1,187 @@
+import { type AnswerKey, DEFAULT_PROFILE, type KeySlot, type ScoringGroup } from '@astrolabe/core';
+import { describe, expect, it } from 'vitest';
+import { createEngine } from './engine.js';
+
+const engine = createEngine({ interactions: [], secret: 'a-test-secret-of-32-characters!!' });
+const P1 = 'kpageaaaaaaaaaaaa';
+const P2 = 'kpagebbbbbbbbbbbb';
+
+const text = (group: string, accept: string[], page = P1): KeySlot => ({
+  kind: 'text',
+  group,
+  page,
+  key: { accept, profile: { ...DEFAULT_PROFILE }, lang: 'en' },
+});
+const flag = (group: string, correct: boolean): KeySlot => ({
+  kind: 'flag',
+  group,
+  page: P1,
+  key: { correct },
+});
+
+function keyOf(slots: Record<string, KeySlot>, groups: ScoringGroup[]): AnswerKey {
+  return { format: 1, lang: 'en', viewHash: 'h', pages: [P1, P2], slots, groups };
+}
+
+/** Three gaps in one group, a three-option multiple choice, and a gap on page 2. */
+function sample(rule: ScoringGroup['rule'], choiceRule: ScoringGroup['rule'] = 'all-correct'): AnswerKey {
+  return keyOf(
+    {
+      g1: text('G', ['cat']),
+      g2: text('G', ['dog']),
+      g3: text('G', ['cow']),
+      fa: flag('F', true),
+      fb: flag('F', false),
+      fc: flag('F', true),
+      s1: text('S', ['sun'], P2),
+    },
+    [
+      { id: 'G', rule, points: 1, slots: ['g1', 'g2', 'g3'], page: P1 },
+      { id: 'F', rule: choiceRule, points: 2, slots: ['fa', 'fb', 'fc'], page: P1 },
+      { id: 'S', rule: 'all-correct', points: 1, slots: ['s1'], page: P2 },
+    ],
+  );
+}
+
+const group = (result: ReturnType<typeof engine.grade>, id: string) => result.groups.find((g) => g.id === id);
+
+describe('scoring rules', () => {
+  it('all-correct: points only when every slot is right, and no slot verdicts for multi-slot groups', () => {
+    const key = sample('all-correct');
+    const partial = engine.grade(key, { g1: 'cat', g2: 'dog', g3: 'pig' });
+    expect(group(partial, 'G')).toEqual({ id: 'G', verdict: 'incorrect', score: 0, max: 1 });
+    expect(partial.slots).toEqual({});
+    const full = engine.grade(key, { g1: 'Cat', g2: 'dog.', g3: ' cow ' });
+    expect(group(full, 'G')).toEqual({ id: 'G', verdict: 'correct', score: 1, max: 1 });
+    expect(full.slots).toEqual({});
+  });
+
+  it('all-correct with one slot shows the slot verdict', () => {
+    const result = engine.grade(sample('all-correct'), { s1: 'moon' });
+    expect(result.slots).toEqual({ s1: 'incorrect' });
+  });
+
+  it('per-slot: P per correct slot, max P x n, verdicts per answered slot', () => {
+    const result = engine.grade(sample('per-slot'), { g1: 'cat', g2: 'pig' });
+    expect(group(result, 'G')).toEqual({ id: 'G', verdict: 'partial', score: 1, max: 3 });
+    expect(result.slots).toEqual({ g1: 'correct', g2: 'incorrect' });
+  });
+
+  it('proportional: P x c / n exactly, totals rounded to 6 decimals', () => {
+    const result = engine.grade(sample('proportional'), { g1: 'cat' });
+    expect(group(result, 'G')?.score).toBe(1 / 3);
+    expect(group(result, 'G')?.verdict).toBe('partial');
+    expect(result.score).toBe(0.333333);
+    expect(result.pages[P1]).toEqual({ score: 0.333333, max: 3 });
+  });
+
+  it('counts verdicts over groups', () => {
+    const result = engine.grade(sample('per-slot'), { g1: 'cat', s1: 'sun' });
+    expect(result.counts).toEqual({ correct: 1, partial: 1, incorrect: 0, empty: 1, total: 3 });
+    expect(result.correct).toBe(false);
+  });
+});
+
+describe('selection slots', () => {
+  it('grades an unselected flag as right when it should stay unselected', () => {
+    const key = sample('all-correct', 'proportional');
+    const result = engine.grade(key, { fa: 'true' });
+    // fa right (selected), fb right (unselected, wrong option), fc wrong (unselected, right option).
+    expect(group(result, 'F')).toEqual({ id: 'F', verdict: 'partial', score: 4 / 3, max: 2 });
+    expect(result.slots).toEqual({ fa: 'correct' });
+    const all = engine.grade(key, { fa: 'true', fb: 'true', fc: 'true' });
+    expect(all.slots).toEqual({ fa: 'correct', fb: 'incorrect', fc: 'correct' });
+  });
+
+  it('gives an empty verdict and no score when nothing is selected', () => {
+    const result = engine.grade(sample('all-correct', 'proportional'), { fb: '', fc: 'false' });
+    expect(group(result, 'F')).toEqual({ id: 'F', verdict: 'empty', score: 0, max: 2 });
+  });
+
+  it('selects only with the exact string true', () => {
+    const result = engine.grade(sample('all-correct'), { fa: 'TRUE', fc: 'yes' });
+    expect(group(result, 'F')?.verdict).toBe('empty');
+    const right = engine.grade(sample('all-correct'), { fa: 'true', fc: 'true' });
+    expect(group(right, 'F')).toEqual({ id: 'F', verdict: 'correct', score: 2, max: 2 });
+  });
+});
+
+describe('answers and pages', () => {
+  it('treats malformed, empty and overlong answers as unanswered and ignores unknown slots', () => {
+    const key = sample('per-slot');
+    const answers = { g1: 'cat'.padEnd(501, 't'), g2: '', g3: 7, zz: 'cat' } as unknown as Record<
+      string,
+      string
+    >;
+    expect(group(engine.grade(key, answers), 'G')?.verdict).toBe('empty');
+    expect(engine.grade(key, null as unknown as Record<string, string>).score).toBe(0);
+    expect(engine.grade(key, { g1: 'c'.repeat(500) }).slots).toEqual({ g1: 'incorrect' });
+  });
+
+  it('grades one page when asked', () => {
+    const key = sample('per-slot');
+    const result = engine.grade(key, { g1: 'cat', s1: 'sun' }, { page: P2 });
+    expect(result.groups.map((g) => g.id)).toEqual(['S']);
+    expect(result).toMatchObject({ score: 1, max: 1, correct: true, pages: { [P2]: { score: 1, max: 1 } } });
+    expect(result.slots).toEqual({ s1: 'correct' });
+  });
+
+  it('grades nothing for an unknown page', () => {
+    const result = engine.grade(sample('per-slot'), { s1: 'sun' }, { page: 'knopeaaaaaaaaaaaa' });
+    expect(result).toEqual({
+      score: 0,
+      max: 0,
+      correct: false,
+      slots: {},
+      groups: [],
+      pages: {},
+      counts: { correct: 0, partial: 0, incorrect: 0, empty: 0, total: 0 },
+    });
+  });
+
+  it('reports every page of the key, also pages without groups', () => {
+    const key = keyOf({ g1: text('G', ['cat']) }, [
+      { id: 'G', rule: 'all-correct', points: 1, slots: ['g1'], page: P1 },
+    ]);
+    expect(engine.grade(key, {}).pages).toEqual({ [P1]: { score: 0, max: 1 }, [P2]: { score: 0, max: 0 } });
+  });
+});
+
+describe('solution', () => {
+  it('lists the answer that shows each slot, without unselected flags', () => {
+    const key = keyOf(
+      {
+        g1: text('G', ['kot', 'kotek']),
+        n1: { kind: 'number', group: 'N', page: P1, key: { values: [0.5], tolerance: 0, lang: 'pl' } },
+        c1: { kind: 'choice', group: 'C', page: P2, key: { correct: 'koptionaaaaaaaaaa' } },
+        fa: flag('F', true),
+        fb: flag('F', false),
+      },
+      [
+        { id: 'G', rule: 'all-correct', points: 1, slots: ['g1'], page: P1 },
+        { id: 'N', rule: 'all-correct', points: 1, slots: ['n1'], page: P1 },
+        { id: 'C', rule: 'all-correct', points: 1, slots: ['c1'], page: P2 },
+        { id: 'F', rule: 'all-correct', points: 1, slots: ['fa', 'fb'], page: P1 },
+      ],
+    );
+    expect(engine.solution(key)).toEqual({ g1: 'kot', n1: '0,5', c1: 'koptionaaaaaaaaaa', fa: 'true' });
+    expect(engine.solution(key, { page: P2 })).toEqual({ c1: 'koptionaaaaaaaaaa' });
+  });
+});
+
+describe('malformed keys', () => {
+  it('throws a TypeError instead of grading garbage', () => {
+    const good = sample('all-correct');
+    const broken: unknown[] = [
+      { ...good, format: 2 },
+      { ...good, groups: [{ ...good.groups[0], rule: 'most' }] },
+      { ...good, groups: [{ ...good.groups[0], slots: ['missing'] }] },
+      { ...good, slots: { ...good.slots, g1: { ...good.slots.g1, kind: 'unknown' } } },
+      { ...good, slots: { ...good.slots, g1: { ...good.slots.g1, key: { accept: [] } } } },
+    ];
+    for (const key of broken) {
+      expect(() => engine.grade(key as AnswerKey, {})).toThrow(TypeError);
+      expect(() => engine.solution(key as AnswerKey)).toThrow(TypeError);
+    }
+  });
+});

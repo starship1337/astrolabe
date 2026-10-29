@@ -1,0 +1,91 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 13,
+      "correct": false,
+      "verdicts": {
+        "short": "empty",
+        "long": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "short": "@short/feb",
+      "long/jan": "true",
+      "long/mar": "true",
+      "long/may": "true",
+      "long/jul": "true",
+      "long/aug": "true",
+      "long/oct": "true",
+      "long/dec": "true"
+    },
+    "expect": {
+      "score": 13,
+      "max": 13,
+      "correct": true,
+      "verdicts": {
+        "short": "correct",
+        "long": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "short": "@short/jan",
+      "long/feb": "true",
+      "long/apr": "true",
+      "long/jun": "true",
+      "long/sep": "true",
+      "long/nov": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 13,
+      "correct": false,
+      "verdicts": {
+        "short": "incorrect",
+        "long": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: per-option credit over twelve options",
+    "answers": {
+      "short": "@short/feb",
+      "long/jan": "true",
+      "long/mar": "true"
+    },
+    "expect": {
+      "score": 8,
+      "max": 13,
+      "correct": false,
+      "verdicts": {
+        "short": "correct",
+        "long": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "short": 2,
+      "long/jan": true,
+      "long/mar": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 13,
+      "correct": false,
+      "verdicts": {
+        "short": "empty",
+        "long": "empty"
+      }
+    }
+  }
+]

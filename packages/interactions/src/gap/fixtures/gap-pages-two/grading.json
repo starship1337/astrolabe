@@ -1,0 +1,135 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "puppy": "empty",
+        "colour": "empty",
+        "sum": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "puppy": "puppy",
+      "colour": "@colour/b",
+      "sum": "5"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "puppy": "correct",
+        "colour": "correct",
+        "sum": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "puppy": "kitten",
+      "colour": "@colour/a",
+      "sum": "6"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "puppy": "incorrect",
+        "colour": "incorrect",
+        "sum": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: the first page right, the second wrong",
+    "answers": {
+      "puppy": "Puppy",
+      "colour": "@colour/b",
+      "sum": "6"
+    },
+    "expect": {
+      "score": 2,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "puppy": "correct",
+        "colour": "correct",
+        "sum": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the first page only",
+    "page": "page:words",
+    "answers": {
+      "puppy": "puppy",
+      "colour": "@colour/a",
+      "sum": "5"
+    },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "puppy": "correct",
+        "colour": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the second page only, worth two points",
+    "page": "page:numbers",
+    "answers": {
+      "sum": "5"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "sum": "correct"
+      }
+    }
+  },
+  {
+    "name": "an unknown page grades nothing",
+    "page": "page:missing",
+    "answers": {
+      "sum": "5"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "puppy": {
+        "value": "puppy"
+      },
+      "colour": ["@colour/b"],
+      "sum": 5
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "puppy": "empty",
+        "colour": "empty",
+        "sum": "empty"
+      }
+    }
+  }
+]

@@ -1,0 +1,58 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "photosynthesis": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "photosynthesis": "@photosynthesis/a"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "photosynthesis": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "photosynthesis": "@photosynthesis/c"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "photosynthesis": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "photosynthesis": {
+        "id": "a"
+      }
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "photosynthesis": "empty"
+      }
+    }
+  }
+]

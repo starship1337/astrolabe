@@ -1,0 +1,179 @@
+/**
+ * Grading: pure and synchronous. Answers are untrusted (malformed = unanswered); a malformed key is a host error and
+ * throws a TypeError.
+ */
+import {
+  type AnswerKey,
+  type Answers,
+  FLAG_SELECTED,
+  type GradeOptions,
+  type GradeResult,
+  type GroupResult,
+  type GroupVerdict,
+  groupMax,
+  isAnswerKey,
+  type KeySlot,
+  MAX_ANSWER_LENGTH,
+  SCORING_RULES,
+  type Score,
+  type ScoringGroup,
+  type SlotKind,
+  type SlotVerdict,
+  type Solution,
+} from '@astrolabe/core';
+import { round6 } from './round.js';
+
+export type SlotKinds = ReadonlyMap<string, SlotKind>;
+
+function assertKey(key: AnswerKey): void {
+  const valid =
+    isAnswerKey(key) &&
+    key.pages.every((p) => typeof p === 'string') &&
+    key.groups.every(
+      (g: Partial<ScoringGroup>) =>
+        typeof g === 'object' &&
+        g !== null &&
+        typeof g.id === 'string' &&
+        typeof g.page === 'string' &&
+        SCORING_RULES.includes(g.rule as ScoringGroup['rule']) &&
+        typeof g.points === 'number' &&
+        Number.isFinite(g.points) &&
+        g.points >= 0 &&
+        Array.isArray(g.slots) &&
+        g.slots.every((s) => typeof s === 'string'),
+    );
+  if (!valid) throw new TypeError('Invalid answer key');
+}
+
+function slotOf(key: AnswerKey, id: string, kinds: SlotKinds): { slot: KeySlot; kind: SlotKind } {
+  const slot = Object.hasOwn(key.slots, id) ? key.slots[id] : undefined;
+  if (slot === undefined) throw new TypeError(`Invalid answer key: unknown slot ${id}`);
+  const kind = kinds.get(slot.kind);
+  if (kind === undefined)
+    throw new TypeError(`Invalid answer key: slot kind "${slot.kind}" is not registered`);
+  if (typeof slot.key !== 'object' || slot.key === null || !kind.isKey(slot.key)) {
+    throw new TypeError(`Invalid answer key: slot ${id} has an invalid ${slot.kind} key`);
+  }
+  return { slot, kind };
+}
+
+/** The answer for a slot, or null when it is unanswered (missing, not a string, empty or too long). */
+function answerOf(answers: object, id: string): string | null {
+  const value: unknown = Object.hasOwn(answers, id) ? (answers as Record<string, unknown>)[id] : undefined;
+  return typeof value === 'string' && value !== '' && value.length <= MAX_ANSWER_LENGTH ? value : null;
+}
+
+function groupsFor(key: AnswerKey, options: GradeOptions): readonly ScoringGroup[] {
+  return options.page === undefined ? key.groups : key.groups.filter((g) => g.page === options.page);
+}
+
+interface GroupOutcome {
+  readonly result: GroupResult;
+  readonly visible: Readonly<Record<string, SlotVerdict>>;
+}
+
+function gradeGroup(group: ScoringGroup, key: AnswerKey, answers: object, kinds: SlotKinds): GroupOutcome {
+  const n = group.slots.length;
+  let answered = 0;
+  let correct = 0;
+  const outcomes: { id: string; answered: boolean; correct: boolean }[] = [];
+  for (const id of group.slots) {
+    const { slot, kind } = slotOf(key, id, kinds);
+    const lang = typeof slot.key.lang === 'string' ? slot.key.lang : key.lang;
+    const answer = answerOf(answers, id);
+    let isAnswered: boolean;
+    let isCorrect: boolean;
+    if (kind.selection) {
+      // Selection slots: an unselected flag is right when it should stay unselected.
+      isAnswered = answer === FLAG_SELECTED;
+      isCorrect = isAnswered === kind.isCorrect(slot.key, FLAG_SELECTED, { lang });
+    } else {
+      isAnswered = answer !== null;
+      isCorrect = answer !== null && kind.isCorrect(slot.key, answer, { lang });
+    }
+    if (isAnswered) answered++;
+    if (isCorrect) correct++;
+    outcomes.push({ id, answered: isAnswered, correct: isCorrect });
+  }
+
+  const points = group.points;
+  const max = groupMax(group.rule, points, n);
+  let score = 0;
+  let verdict: GroupVerdict;
+  if (answered === 0) {
+    verdict = 'empty';
+  } else {
+    const all = correct === n;
+    if (group.rule === 'all-correct') {
+      score = all ? points : 0;
+      verdict = all ? 'correct' : 'incorrect';
+    } else {
+      score = group.rule === 'per-slot' ? points * correct : (points * correct) / n;
+      verdict = all ? 'correct' : correct === 0 ? 'incorrect' : 'partial';
+    }
+  }
+
+  const visible: Record<string, SlotVerdict> = {};
+  // Multi-slot all-correct groups show only the group verdict, never which slot is wrong.
+  if (verdict !== 'empty' && !(group.rule === 'all-correct' && n > 1)) {
+    for (const o of outcomes) if (o.answered) visible[o.id] = o.correct ? 'correct' : 'incorrect';
+  }
+  return { result: { id: group.id, verdict, score, max }, visible };
+}
+
+export function gradeKey(
+  key: AnswerKey,
+  answers: Answers,
+  options: GradeOptions,
+  kinds: SlotKinds,
+): GradeResult {
+  assertKey(key);
+  const input: object = typeof answers === 'object' && answers !== null ? answers : {};
+  const groups = groupsFor(key, options);
+  const pageIds = options.page === undefined ? key.pages : key.pages.filter((p) => p === options.page);
+  const pageTotals = new Map<string, { score: number; max: number }>(
+    pageIds.map((p) => [p, { score: 0, max: 0 }]),
+  );
+  const slots: Record<string, SlotVerdict> = {};
+  const results: GroupResult[] = [];
+  const counts = { correct: 0, partial: 0, incorrect: 0, empty: 0 };
+  let score = 0;
+  let max = 0;
+  for (const group of groups) {
+    const { result, visible } = gradeGroup(group, key, input, kinds);
+    results.push(result);
+    Object.assign(slots, visible);
+    counts[result.verdict]++;
+    score += result.score;
+    max += result.max;
+    const total = pageTotals.get(group.page);
+    if (total !== undefined) {
+      total.score += result.score;
+      total.max += result.max;
+    }
+  }
+  const pages: Record<string, Score> = {};
+  for (const [id, total] of pageTotals) pages[id] = { score: round6(total.score), max: round6(total.max) };
+  return {
+    score: round6(score),
+    max: round6(max),
+    correct: groups.length > 0 && counts.correct === groups.length,
+    slots,
+    groups: results,
+    pages,
+    counts: { ...counts, total: groups.length },
+  };
+}
+
+export function solutionOf(key: AnswerKey, options: GradeOptions, kinds: SlotKinds): Solution {
+  assertKey(key);
+  const out: Record<string, string> = {};
+  for (const group of groupsFor(key, options)) {
+    for (const id of group.slots) {
+      const { slot, kind } = slotOf(key, id, kinds);
+      const value = kind.solution(slot.key);
+      if (value !== '') out[id] = value;
+    }
+  }
+  return out;
+}

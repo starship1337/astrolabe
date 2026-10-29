@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "lang": "ar",
+  "viewHash": "f4f748b72095c9d883f5933ececdf201a1e3a65d10307107cd8f82fd0e1b3039",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kbz4hfyfwsrba2cht": {
+      "kind": "text",
+      "group": "kbz4hfyfwsrba2cht",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["القاهرة"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "ar"
+      }
+    },
+    "kuj565sq74jqudo5x": {
+      "kind": "text",
+      "group": "kuj565sq74jqudo5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["الهادئ"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "ar"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kbz4hfyfwsrba2cht",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kbz4hfyfwsrba2cht"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kuj565sq74jqudo5x",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kuj565sq74jqudo5x"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

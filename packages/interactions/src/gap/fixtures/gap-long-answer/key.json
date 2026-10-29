@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "46846c42da88927718e800d57df766a7af79fd9b97ad6793f582eb0a222c1091",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kwgvvuzv72oz7yyem": {
+      "kind": "text",
+      "group": "kwgvvuzv72oz7yyem",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["the quick brown fox jumps over dogs"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "krtzj6o5ct5re7jx5": {
+      "kind": "text",
+      "group": "krtzj6o5ct5re7jx5",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["antidisestablishmentarianism"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kglbij2575qcldxw6": {
+      "kind": "text",
+      "group": "kglbij2575qcldxw6",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["ok"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kwgvvuzv72oz7yyem",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kwgvvuzv72oz7yyem"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "krtzj6o5ct5re7jx5",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["krtzj6o5ct5re7jx5"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kglbij2575qcldxw6",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kglbij2575qcldxw6"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

@@ -1,0 +1,168 @@
+/**
+ * createEngine: the reference Engine (see `@astrolabe/core` engine.ts). Options are checked eagerly, so a broken
+ * registration fails at start-up instead of on the first exercise.
+ */
+import {
+  allAttributes,
+  type CompileOptions,
+  type CompileResult,
+  createI18n,
+  DEFAULT_PROFILE,
+  DOC_TAG,
+  ELEMENT_TAG_PATTERN,
+  type Engine,
+  type EngineOptions,
+  type InteractionDefinition,
+  type InteractionManifest,
+  type NormalisationProfile,
+  PAGE_TAG,
+  SCORING_RULES,
+  type SlotKind,
+  type UrlPolicy,
+} from '@astrolabe/core';
+import { analyse } from './analyse.js';
+import { compileDocument } from './compile.js';
+import { gradeKey, solutionOf } from './grade.js';
+import { createHmac, secretBytes } from './ids.js';
+import { GLOBAL_ATTRIBUTES } from './kit/attributes.js';
+import { engineMessages } from './messages.js';
+import { BUILT_IN_SLOT_KINDS, isProfile } from './slot-kinds.js';
+
+const MIN_SECRET_BYTES = 16;
+const ALLOWED_SCHEMES: ReadonlySet<string> = new Set(['http', 'https', 'mailto']);
+const NAME_PATTERN = /^[a-z][a-z0-9-]*$/;
+
+/** Absolute `http:`, `https:` and `mailto:` links only (tabs and newlines are ignored, as browsers do). */
+const defaultUrlPolicy: UrlPolicy = (url) => {
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url.replace(/[\t\n\r]/g, '').trim());
+  return scheme !== null && ALLOWED_SCHEMES.has((scheme[1] ?? '').toLowerCase());
+};
+
+function checkManifest(manifest: InteractionManifest, slotKinds: ReadonlyMap<string, SlotKind>): void {
+  const tag = manifest.tag;
+  const bad = (why: string): never => {
+    throw new TypeError(`Interaction manifest ${tag}: ${why}`);
+  };
+  if (!ELEMENT_TAG_PATTERN.test(tag) || tag === DOC_TAG || tag === PAGE_TAG) {
+    bad('tag must be a lowercase custom element name');
+  }
+  if (!Number.isInteger(manifest.version) || manifest.version < 1) bad('version must be a positive integer');
+  if (manifest.display !== 'inline' && manifest.display !== 'block') bad('display must be inline or block');
+  if (manifest.graded !== (manifest.scoring !== null)) bad('graded types need scoring, ungraded types none');
+  if (manifest.scoring !== null) {
+    const modes = manifest.scoring.modes;
+    if (!Object.hasOwn(modes, manifest.scoring.default)) {
+      bad(`scoring default "${manifest.scoring.default}" is not one of its modes`);
+    }
+    for (const rule of Object.values(modes))
+      if (!SCORING_RULES.includes(rule)) bad(`unknown scoring rule ${rule}`);
+  }
+  const checkAttributes = (list: readonly { readonly name: string }[], owner: string): void => {
+    const seen = new Set<string>();
+    for (const { name } of list) {
+      if (!NAME_PATTERN.test(name) || GLOBAL_ATTRIBUTES.has(name) || seen.has(name)) {
+        bad(`attribute "${name}" of ${owner} is invalid, reserved or declared twice`);
+      }
+      seen.add(name);
+    }
+  };
+  checkAttributes(allAttributes(manifest), tag);
+  const childTags = new Set<string>();
+  for (const child of manifest.children) {
+    if (!ELEMENT_TAG_PATTERN.test(child.tag) || childTags.has(child.tag) || child.tag === tag) {
+      bad(`child tag "${child.tag}" is invalid or declared twice`);
+    }
+    if (!Number.isInteger(child.min) || child.min < 0 || (child.max !== null && child.max < child.min)) {
+      bad(`child ${child.tag} has an invalid min / max`);
+    }
+    childTags.add(child.tag);
+    checkAttributes(child.attributes, child.tag);
+  }
+  for (const kind of manifest.slotKinds)
+    if (!slotKinds.has(kind)) bad(`slot kind "${kind}" is not registered`);
+}
+
+function resolveProfile(overrides: Partial<NormalisationProfile> = {}): NormalisationProfile {
+  const profile: NormalisationProfile = {
+    form: overrides.form ?? DEFAULT_PROFILE.form,
+    space: overrides.space ?? DEFAULT_PROFILE.space,
+    case: overrides.case ?? DEFAULT_PROFILE.case,
+    marks: overrides.marks ?? DEFAULT_PROFILE.marks,
+    punctuation: overrides.punctuation ?? DEFAULT_PROFILE.punctuation,
+    quotes: overrides.quotes ?? DEFAULT_PROFILE.quotes,
+  };
+  if (!isProfile(profile)) throw new TypeError('Engine profile has an unknown value');
+  return profile;
+}
+
+/**
+ * Creates an engine. Throws a TypeError for a secret under 16 bytes, a tag or slot kind registered twice, a manifest
+ * slot kind that is not registered, or a manifest that fails its sanity checks.
+ */
+export function createEngine(options: EngineOptions): Engine {
+  if (typeof options.secret !== 'string' && !(options.secret instanceof Uint8Array)) {
+    throw new TypeError('Engine secret must be a string or a Uint8Array');
+  }
+  const secret = secretBytes(options.secret);
+  if (secret.length < MIN_SECRET_BYTES)
+    throw new TypeError(`Engine secret must be at least ${MIN_SECRET_BYTES} bytes`);
+
+  const slotKinds = new Map<string, SlotKind>();
+  for (const kind of [...BUILT_IN_SLOT_KINDS, ...(options.slotKinds ?? [])]) {
+    if (slotKinds.has(kind.kind)) throw new TypeError(`Slot kind "${kind.kind}" is registered twice`);
+    slotKinds.set(kind.kind, kind);
+  }
+  const definitions = new Map<string, InteractionDefinition>();
+  for (const definition of options.interactions) {
+    const tag = definition.manifest.tag;
+    if (definitions.has(tag)) throw new TypeError(`Interaction ${tag} is registered twice`);
+    checkManifest(definition.manifest, slotKinds);
+    definitions.set(tag, definition);
+  }
+  for (const definition of definitions.values()) {
+    for (const child of definition.manifest.children) {
+      if (definitions.has(child.tag)) {
+        throw new TypeError(
+          `Interaction manifest ${definition.manifest.tag}: child ${child.tag} is an interaction`,
+        );
+      }
+    }
+  }
+
+  const profile = resolveProfile(options.profile);
+  const urlPolicy = options.urlPolicy ?? defaultUrlPolicy;
+  const hmac = createHmac(secret);
+  const registered = [...definitions.values()];
+  const i18n = createI18n({
+    catalogs: [
+      ...engineMessages,
+      ...registered.flatMap((d) => d.messages ?? []),
+      ...(options.catalogs ?? []),
+    ],
+  });
+  const analyseOptions = { definitions, urlPolicy };
+
+  return {
+    manifests: registered.map((d) => d.manifest),
+    validate(source) {
+      const { ok, issues } = analyse(source, analyseOptions);
+      return { ok, issues };
+    },
+    async compile(source: string, compileOptions: CompileOptions = {}): Promise<CompileResult> {
+      const analysis = analyse(source, analyseOptions);
+      if (!analysis.ok || analysis.doc === null) return { ok: false, issues: analysis.issues };
+      const salt = compileOptions.salt ?? '';
+      const compilation = await compileDocument(analysis.doc, { hmac, salt, profile, slotKinds });
+      return { ok: true, issues: analysis.issues, ...compilation };
+    },
+    grade(key, answers, gradeOptions = {}) {
+      return gradeKey(key, answers, gradeOptions, slotKinds);
+    },
+    solution(key, gradeOptions = {}) {
+      return solutionOf(key, gradeOptions, slotKinds);
+    },
+    describe(issue, locale) {
+      return i18n.t(locale, issue.namespace, issue.code, issue.params);
+    },
+  };
+}

@@ -1,0 +1,167 @@
+/// <reference types="vite/client" />
+/**
+ * The conformance fixtures as shared test datasets for every level (engine goldens and grading, elements, player,
+ * authoring kit, e2e). Files are bundled by Vite (`import.meta.glob`), so this module works in Node and browser runs.
+ *
+ * A fixture lives in `<type>/fixtures/<type>-<variant>/`: `source.html` and `issues.json` always; valid fixtures also
+ * have the goldens `view.html`, `key.json`, `meta.json` and the hand-written `grading.json`. Names containing
+ * `-invalid-` are issue-only fixtures.
+ */
+import {
+  type AnswerKey,
+  type Answers,
+  type CompileResult,
+  type Engine,
+  type GradeOptions,
+  type GroupVerdict,
+  MAX_ANSWER_LENGTH,
+  type Metadata,
+  type Severity,
+} from '@astrolabe/core';
+import { createEngine, type RefResolver, refResolver } from '@astrolabe/engine';
+import { choiceDefinition } from '../choice/definition.js';
+import { gapDefinition } from '../gap/definition.js';
+
+/** Secret and salt the goldens are compiled with. */
+export const CONFORMANCE_SECRET = 'astrolabe-conformance-secret';
+export const CONFORMANCE_SALT = 'fixture';
+
+export interface ExpectedIssue {
+  readonly code: string;
+  readonly severity: Severity;
+  readonly path: string;
+}
+
+/**
+ * One grading case. Answer keys are refs (`g1`, `q1/a`); a string value `@q1/b` stands for the opaque id of `q1/b`.
+ * Non-string values and strings longer than MAX_ANSWER_LENGTH are deliberately malformed: they must count as
+ * unanswered.
+ */
+export interface GradingCase {
+  readonly name: string;
+  /** Page ref (`page:p1`) for a per-page check. */
+  readonly page?: string;
+  readonly answers: Readonly<Record<string, unknown>>;
+  readonly expect: {
+    readonly score: number;
+    readonly max: number;
+    readonly correct: boolean;
+    /** Group refs to verdicts. */
+    readonly verdicts?: Readonly<Record<string, GroupVerdict>>;
+  };
+}
+
+export interface Fixture {
+  /** `<type>/<name>`, e.g. `gap/gap-basic`. */
+  readonly id: string;
+  readonly type: string;
+  readonly name: string;
+  /** False for issue-only fixtures (`<type>-invalid-*`). */
+  readonly valid: boolean;
+  readonly source: string;
+  readonly issues: readonly ExpectedIssue[];
+  /** Goldens; null for invalid fixtures (and before goldens are first generated). */
+  readonly view: string | null;
+  readonly key: AnswerKey | null;
+  readonly metadata: Metadata | null;
+  readonly grading: readonly GradingCase[];
+}
+
+/** A grading case with refs replaced by opaque ids, ready for `engine.grade` or a checker. */
+export interface ResolvedCase {
+  readonly name: string;
+  /** Possibly malformed on purpose; see `wellFormed`. */
+  readonly answers: Answers;
+  readonly options: GradeOptions;
+  /** Opaque group ids to expected verdicts. */
+  readonly verdicts: Readonly<Record<string, GroupVerdict>>;
+  /** True when every answer is a string a player could send (no wrong types, nothing overlong). */
+  readonly wellFormed: boolean;
+  readonly expect: GradingCase['expect'];
+}
+
+// Keep the call spelled exactly `import.meta.glob(` (no type argument): Vitest only skips its file-system module
+// cache for modules containing that text, and a cached glob would not see new fixture files.
+const files = import.meta.glob('../*/fixtures/*/*.{html,json}', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
+function load(): Fixture[] {
+  const grouped = new Map<string, { type: string; name: string; files: Map<string, string> }>();
+  for (const [path, content] of Object.entries(files)) {
+    const match = /^\.\.\/([^/]+)\/fixtures\/([^/]+)\/([^/]+)$/.exec(path);
+    if (match === null) continue;
+    const [, type = '', name = '', file = ''] = match;
+    const id = `${type}/${name}`;
+    const entry = grouped.get(id) ?? { type, name, files: new Map<string, string>() };
+    entry.files.set(file, content);
+    grouped.set(id, entry);
+  }
+  return [...grouped.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([id, { type, name, files: content }]) => {
+      const json = <T>(file: string, fallback: T): T => {
+        const text = content.get(file);
+        return text === undefined ? fallback : (JSON.parse(text) as T);
+      };
+      return {
+        id,
+        type,
+        name,
+        valid: !name.includes('-invalid-'),
+        source: content.get('source.html') ?? '',
+        issues: json<ExpectedIssue[]>('issues.json', []),
+        view: content.get('view.html') ?? null,
+        key: json<AnswerKey | null>('key.json', null),
+        metadata: json<Metadata | null>('meta.json', null),
+        grading: json<GradingCase[]>('grading.json', []),
+      };
+    });
+}
+
+/** Every fixture, sorted by id. */
+export const fixtures: readonly Fixture[] = load();
+
+export function getFixture(id: string): Fixture {
+  const found = fixtures.find((f) => f.id === id);
+  if (found === undefined) throw new Error(`Unknown fixture ${id}`);
+  return found;
+}
+
+/** URL of a fixture's folder (a `file:` URL under Node). */
+export function fixtureUrl(fixture: Fixture): URL {
+  return new URL(`../${fixture.type}/fixtures/${fixture.name}/`, import.meta.url);
+}
+
+let engine: Engine | undefined;
+
+/** An engine with the built-in interactions and the conformance secret. */
+export function conformanceEngine(): Engine {
+  engine ??= createEngine({ interactions: [gapDefinition, choiceDefinition], secret: CONFORMANCE_SECRET });
+  return engine;
+}
+
+/** Compiles a fixture source the way its goldens were made. */
+export function compileFixture(fixture: Fixture, salt: string = CONFORMANCE_SALT): Promise<CompileResult> {
+  return conformanceEngine().compile(fixture.source, { salt });
+}
+
+/** Opaque id of a ref under the conformance secret and salt: `g1`, `q1/a`, `page:p1`, `page:#0`. */
+export const resolveRef: RefResolver = refResolver(CONFORMANCE_SECRET, CONFORMANCE_SALT);
+
+export async function resolveCase(c: GradingCase): Promise<ResolvedCase> {
+  const answers: Record<string, unknown> = {};
+  let wellFormed = true;
+  for (const [ref, value] of Object.entries(c.answers)) {
+    if (typeof value !== 'string' || value.length > MAX_ANSWER_LENGTH) wellFormed = false;
+    answers[await resolveRef(ref)] =
+      typeof value === 'string' && value.startsWith('@') ? await resolveRef(value.slice(1)) : value;
+  }
+  const verdicts: Record<string, GroupVerdict> = {};
+  for (const [ref, verdict] of Object.entries(c.expect.verdicts ?? {}))
+    verdicts[await resolveRef(ref)] = verdict;
+  const options = c.page === undefined ? {} : { page: await resolveRef(c.page) };
+  return { name: c.name, answers: answers as Answers, options, verdicts, wellFormed, expect: c.expect };
+}

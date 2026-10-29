@@ -1,0 +1,81 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "letter": "empty",
+        "soft": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "letter": "@letter/frog",
+      "soft/snail": "true",
+      "soft/candle": "true"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "letter": "correct",
+        "soft": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "letter": "@letter/zebra",
+      "soft/elephant": "true",
+      "soft/wardrobe": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "letter": "incorrect",
+        "soft": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: per-option credit",
+    "answers": {
+      "letter": "@letter/frog",
+      "soft/snail": "true"
+    },
+    "expect": {
+      "score": 2.5,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "letter": "correct",
+        "soft": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "letter": ["@letter/frog"],
+      "soft/snail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "letter": "empty",
+        "soft": "empty"
+      }
+    }
+  }
+]

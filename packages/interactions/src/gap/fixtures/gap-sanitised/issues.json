@@ -1,0 +1,17 @@
+[
+  {
+    "code": "ELEMENT_REMOVED",
+    "severity": "warning",
+    "path": "astl-doc > p[1] > script[1]"
+  },
+  {
+    "code": "ATTRIBUTE_REMOVED",
+    "severity": "warning",
+    "path": "astl-doc > p[2]"
+  },
+  {
+    "code": "URL_BLOCKED",
+    "severity": "warning",
+    "path": "astl-doc > p[2] > a[1]"
+  }
+]

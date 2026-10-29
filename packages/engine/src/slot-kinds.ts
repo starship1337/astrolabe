@@ -1,0 +1,143 @@
+/**
+ * Built-in slot kinds. Keys are plain JSON and validated strictly, because they are stored and graded for years.
+ */
+import { FLAG_SELECTED, type JsonObject, type NormalisationProfile, type SlotKind } from '@astrolabe/core';
+import { formatNumber, normalise, parseNumber } from './text.js';
+
+/** A NormalisationProfile as JSON data (an object type, so it fits JsonObject). */
+export type ProfileData = { readonly [K in keyof NormalisationProfile]: NormalisationProfile[K] };
+
+export type TextKey = {
+  /** Accepted answers as the author wrote them; the first one is the solution. */
+  readonly accept: readonly string[];
+  readonly profile: ProfileData;
+  readonly lang: string;
+};
+
+export type NumberKey = {
+  /** Accepted values; the first one is the solution. */
+  readonly values: readonly number[];
+  /** Accepted distance from a value. */
+  readonly tolerance: number;
+  readonly lang: string;
+};
+
+export type ChoiceKey = {
+  /** Opaque id of the correct option. */
+  readonly correct: string;
+};
+
+export type FlagKey = {
+  /** Whether the option should be selected. */
+  readonly correct: boolean;
+};
+
+const PROFILE_VALUES: { readonly [K in keyof NormalisationProfile]: readonly NormalisationProfile[K][] } = {
+  form: ['NFC', 'NFKC'],
+  space: ['strict', 'collapse'],
+  case: ['sensitive', 'insensitive'],
+  marks: ['strict', 'fold'],
+  punctuation: ['strict', 'ignore-edge'],
+  quotes: ['strict', 'fold'],
+};
+
+/** True when `value` is a complete NormalisationProfile with known values only. */
+export function isProfile(value: unknown): value is NormalisationProfile {
+  if (!isPlainObject(value) || !hasExactly(value, Object.keys(PROFILE_VALUES))) return false;
+  return Object.entries(PROFILE_VALUES).every(([name, allowed]) =>
+    (allowed as readonly unknown[]).includes(value[name]),
+  );
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasExactly(value: Record<string, unknown>, names: readonly string[]): boolean {
+  const keys = Object.keys(value);
+  return keys.length === names.length && names.every((n) => Object.hasOwn(value, n));
+}
+
+function isNonEmptyArray(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value) && value.length > 0;
+}
+
+/** Typed text compared with the stored normalisation profile. */
+export const textSlot: SlotKind<TextKey> = {
+  kind: 'text',
+  selection: false,
+  isKey(key: JsonObject): key is TextKey {
+    return (
+      hasExactly(key, ['accept', 'profile', 'lang']) &&
+      isNonEmptyArray(key.accept) &&
+      key.accept.every((a) => typeof a === 'string' && a !== '') &&
+      isProfile(key.profile) &&
+      typeof key.lang === 'string'
+    );
+  },
+  isCorrect(key: TextKey, answer: string): boolean {
+    const typed = normalise(answer, key.profile, key.lang);
+    return key.accept.some((a) => normalise(a, key.profile, key.lang) === typed);
+  },
+  solution(key: TextKey): string {
+    return key.accept[0] ?? '';
+  },
+};
+
+/** A number in the content language's notation, within a tolerance. */
+export const numberSlot: SlotKind<NumberKey> = {
+  kind: 'number',
+  selection: false,
+  isKey(key: JsonObject): key is NumberKey {
+    return (
+      hasExactly(key, ['values', 'tolerance', 'lang']) &&
+      isNonEmptyArray(key.values) &&
+      key.values.every((v) => typeof v === 'number' && Number.isFinite(v)) &&
+      typeof key.tolerance === 'number' &&
+      Number.isFinite(key.tolerance) &&
+      key.tolerance >= 0 &&
+      typeof key.lang === 'string'
+    );
+  },
+  isCorrect(key: NumberKey, answer: string): boolean {
+    const value = parseNumber(answer, key.lang);
+    // The epsilon absorbs binary rounding, e.g. 0.1 + 0.2 against 0.3.
+    return value !== null && key.values.some((v) => Math.abs(value - v) <= key.tolerance + 1e-9);
+  },
+  solution(key: NumberKey): string {
+    const first = key.values[0];
+    return first === undefined ? '' : formatNumber(first, key.lang);
+  },
+};
+
+/** One picked option, answered with its opaque id. */
+export const choiceSlot: SlotKind<ChoiceKey> = {
+  kind: 'choice',
+  selection: false,
+  isKey(key: JsonObject): key is ChoiceKey {
+    return hasExactly(key, ['correct']) && typeof key.correct === 'string' && key.correct !== '';
+  },
+  isCorrect(key: ChoiceKey, answer: string): boolean {
+    return answer === key.correct;
+  },
+  solution(key: ChoiceKey): string {
+    return key.correct;
+  },
+};
+
+/** A selectable option (`'true'` when selected). Unselected flags are graded by the engine (see scoring). */
+export const flagSlot: SlotKind<FlagKey> = {
+  kind: 'flag',
+  selection: true,
+  isKey(key: JsonObject): key is FlagKey {
+    return hasExactly(key, ['correct']) && typeof key.correct === 'boolean';
+  },
+  isCorrect(key: FlagKey, answer: string): boolean {
+    return (answer === FLAG_SELECTED) === key.correct;
+  },
+  solution(key: FlagKey): string {
+    return key.correct ? FLAG_SELECTED : '';
+  },
+};
+
+export const BUILT_IN_SLOT_KINDS: readonly SlotKind[] = [textSlot, numberSlot, choiceSlot, flagSlot];

@@ -1,0 +1,95 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "roses": "empty",
+        "violets": "empty",
+        "grass": "empty",
+        "season": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "roses": "Red",
+      "violets": "blue",
+      "grass": "GREEN",
+      "season": "summer"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "roses": "correct",
+        "violets": "correct",
+        "grass": "correct",
+        "season": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "roses": "white",
+      "violets": "yellow",
+      "grass": "brown",
+      "season": "winter"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "roses": "incorrect",
+        "violets": "incorrect",
+        "grass": "incorrect",
+        "season": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial",
+    "answers": {
+      "roses": "red",
+      "violets": "purple"
+    },
+    "expect": {
+      "score": 1,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "roses": "correct",
+        "violets": "incorrect",
+        "grass": "empty",
+        "season": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "roses": 1,
+      "violets": true,
+      "grass": null,
+      "season": ["spring"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "roses": "empty",
+        "violets": "empty",
+        "grass": "empty",
+        "season": "empty"
+      }
+    }
+  }
+]

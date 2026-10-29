@@ -1,0 +1,81 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "water": "empty",
+        "bonjour": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "water": "@water/h2o",
+      "bonjour/hello": "true",
+      "bonjour/hallo": "true"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "water": "correct",
+        "bonjour": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "water": "@water/co2",
+      "bonjour/bye": "true",
+      "bonjour/code": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "water": "incorrect",
+        "bonjour": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: one of two correct options is not enough for all-or-nothing",
+    "answers": {
+      "water": "@water/h2o",
+      "bonjour/hello": "true"
+    },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "water": "correct",
+        "bonjour": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "water": ["@water/h2o"],
+      "bonjour/hello": 1
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "water": "empty",
+        "bonjour": "empty"
+      }
+    }
+  }
+]

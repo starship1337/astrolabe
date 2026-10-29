@@ -1,0 +1,7 @@
+[
+  {
+    "code": "CHOICE_SINGLE_MANY_CORRECT",
+    "severity": "error",
+    "path": "astl-doc > astl-choice#q1"
+  }
+]

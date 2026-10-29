@@ -1,0 +1,129 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "half": "empty",
+        "pi": "empty",
+        "days": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct with a decimal comma",
+    "answers": {
+      "half": "0,5",
+      "pi": "3,14",
+      "days": "365"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "half": "correct",
+        "pi": "correct",
+        "days": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "half": "0,25",
+      "pi": "3,2",
+      "days": "300"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "half": "incorrect",
+        "pi": "incorrect",
+        "days": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "partial: a lone dot is read as the decimal separator",
+    "answers": {
+      "half": "0.5",
+      "pi": "3,2"
+    },
+    "expect": {
+      "score": 1,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "half": "correct",
+        "pi": "incorrect",
+        "days": "empty"
+      }
+    }
+  },
+  {
+    "name": "a value within the tolerance is correct",
+    "answers": {
+      "pi": "3,15"
+    },
+    "expect": {
+      "score": 1,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "pi": "correct"
+      }
+    }
+  },
+  {
+    "name": "an alternative value is accepted and spaces around it are ignored",
+    "answers": {
+      "days": " 366 "
+    },
+    "expect": {
+      "score": 1,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "days": "correct"
+      }
+    }
+  },
+  {
+    "name": "words are not numbers",
+    "answers": {
+      "half": "pół"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "half": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "half": 0.5,
+      "pi": false,
+      "days": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "half": "empty",
+        "pi": "empty",
+        "days": "empty"
+      }
+    }
+  }
+]

@@ -1,0 +1,125 @@
+import {
+  compareCatalogs,
+  ENGINE_NAMESPACE,
+  EngineIssue,
+  type Issue,
+  messageParams,
+  parseMessage,
+} from '@astrolabe/core';
+import { describe, expect, it } from 'vitest';
+import { createEngine } from './engine.js';
+import { engineMessages } from './messages.js';
+
+const [en, pl] = engineMessages;
+
+/** Parameters every engine code is reported with. */
+const PARAMS: Record<string, string[]> = {
+  SOURCE_TOO_LARGE: ['max'],
+  DOC_ROOT_INVALID: [],
+  DOC_FORMAT_UNSUPPORTED: ['format'],
+  DOC_LANG_MISSING: [],
+  DOC_LANG_INVALID: ['lang'],
+  DOC_EMPTY: [],
+  DOC_MIXED_PAGES: [],
+  NO_INTERACTIONS: [],
+  PAGE_EMPTY: ['page'],
+  PAGE_NESTED: ['page'],
+  ID_MISSING: ['tag'],
+  ID_INVALID: ['id', 'tag'],
+  ID_DUPLICATE: ['id'],
+  ELEMENT_UNKNOWN: ['tag'],
+  ELEMENT_REMOVED: ['tag'],
+  ATTRIBUTE_REMOVED: ['attribute', 'tag'],
+  ATTRIBUTE_INVALID: ['attribute', 'tag', 'value'],
+  ATTRIBUTE_REQUIRED: ['attribute', 'tag'],
+  CHILD_UNEXPECTED: ['child', 'tag'],
+  CHILD_COUNT: ['child', 'count', 'max', 'min', 'tag'],
+  PLACEMENT_INVALID: ['tag'],
+  INTERACTION_NESTED: ['parent', 'tag'],
+  URL_BLOCKED: ['url'],
+  SCORING_MODE_INVALID: ['mode', 'modes', 'tag'],
+  POINTS_INVALID: ['value'],
+  VERSION_UNSUPPORTED: ['tag', 'version'],
+};
+
+const issue = (code: string, params: Issue['params'] = {}, namespace = ENGINE_NAMESPACE): Issue => ({
+  code,
+  severity: 'error',
+  namespace,
+  params,
+  at: { page: null, element: null, tag: null, path: '' },
+});
+
+describe('engine messages', () => {
+  it('has English and Polish for exactly the engine codes, with the documented parameters', () => {
+    expect(en?.locale).toBe('en');
+    expect(pl?.locale).toBe('pl');
+    expect(Object.keys(en?.messages ?? {}).sort()).toEqual(Object.values(EngineIssue).sort());
+    for (const [code, params] of Object.entries(PARAMS)) {
+      expect([...messageParams(parseMessage(en?.messages[code] ?? ''))].sort(), code).toEqual(params);
+    }
+  });
+
+  it('Polish matches English: keys, parameters, syntax and every Polish plural category', () => {
+    if (en === undefined || pl === undefined) throw new Error('missing catalog');
+    expect(compareCatalogs(en, pl)).toEqual([]);
+  });
+
+  it('uses no em dash and the right quotes', () => {
+    for (const catalog of engineMessages) {
+      for (const message of Object.values(catalog.messages)) {
+        expect(message).not.toContain(String.fromCodePoint(0x2014));
+        // Polish quotes values as „{x}”, never with English or straight opening quotes.
+        if (catalog.locale === 'pl')
+          expect(message).not.toMatch(new RegExp(`[${String.fromCodePoint(0x201c)}"]\\{`));
+      }
+    }
+  });
+});
+
+describe('describe', () => {
+  const engine = createEngine({
+    interactions: [],
+    secret: 'a-test-secret-of-32-characters!!',
+    catalogs: [
+      { namespace: ENGINE_NAMESPACE, locale: 'uk', messages: { DOC_EMPTY: 'Документ порожній.' } },
+      { namespace: 'x.other', locale: 'en', messages: { OTHER_CODE: 'Other {n}.' } },
+    ],
+  });
+  const count = (n: number) =>
+    issue('CHILD_COUNT', { tag: 'astl-choice', child: 'astl-option', min: 2, max: 12, count: n });
+
+  it('renders Polish with plural forms', () => {
+    expect(engine.describe(count(1), 'pl')).toBe(
+      'Element astl-choice zawiera 1 element astl-option, a musi mieć od 2 do 12.',
+    );
+    expect(engine.describe(count(3), 'pl-PL')).toContain('zawiera 3 elementy astl-option');
+    expect(engine.describe(count(13), 'pl')).toContain('zawiera 13 elementów astl-option');
+    expect(engine.describe(count(0), 'pl')).toContain('nie zawiera żadnego elementu astl-option');
+    expect(engine.describe(issue('POINTS_INVALID', { value: '0' }), 'pl')).toBe(
+      '„0” nie jest poprawną liczbą punktów. Użyj liczby od 0,01 do 1000.',
+    );
+  });
+
+  it('renders English and picks the right bound wording', () => {
+    expect(engine.describe(count(1), 'en')).toBe(
+      'Element astl-choice has 1 astl-option element, but needs 2 to 12.',
+    );
+    const bounds = (min: number, max: number) =>
+      engine.describe(issue('CHILD_COUNT', { tag: 't', child: 'c', min, max, count: 2 }), 'en');
+    expect(bounds(0, 1)).toContain('allows at most 1');
+    expect(bounds(1, 1)).toContain('needs exactly 1');
+    expect(bounds(3, -1)).toContain('needs at least 3');
+    expect(bounds(0, 5)).toContain('allows at most 5');
+    expect(engine.describe(issue('SOURCE_TOO_LARGE', { max: 1_000_000 }), 'en')).toContain('1,000,000');
+  });
+
+  it('falls back to English, then to the code, and uses extra catalogs', () => {
+    expect(engine.describe(issue('DOC_EMPTY'), 'de')).toBe(
+      'The document is empty. Add some text or an exercise element.',
+    );
+    expect(engine.describe(issue('DOC_EMPTY'), 'uk')).toBe('Документ порожній.');
+    expect(engine.describe(issue('OTHER_CODE', { n: 2 }, 'x.other'), 'pl')).toBe('Other 2.');
+    expect(engine.describe(issue('NOT_A_CODE'), 'pl')).toBe('NOT_A_CODE');
+  });
+});

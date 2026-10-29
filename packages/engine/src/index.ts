@@ -1,1 +1,11 @@
-export const PACKAGE = '@astrolabe/engine';
+export type { LocalChecker } from './checker.js';
+export { localChecker } from './checker.js';
+export type { Leak, RefResolver } from './conformance.js';
+export { leakProbe, refResolver } from './conformance.js';
+export { createEngine } from './engine.js';
+export { parseHtml, serializeHtml } from './html.js';
+export * as kit from './kit/index.js';
+export { engineMessages } from './messages.js';
+export type { ChoiceKey, FlagKey, NumberKey, ProfileData, TextKey } from './slot-kinds.js';
+export { choiceSlot, flagSlot, numberSlot, textSlot } from './slot-kinds.js';
+export { normalise, parseNumber } from './text.js';
