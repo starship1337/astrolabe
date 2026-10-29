@@ -71,6 +71,22 @@ const TOKEN_NAMES: ReadonlySet<string> = new Set<TokenName>([
 ]);
 const COLOR_NAMES: ReadonlySet<string> = new Set(Object.keys(tokens.themes.light));
 
+/** Tokens with an accessible floor, in px (1rem = 16px): 44px targets, 2px focus rings, 14px readable text. */
+const MINIMUM_PX: Readonly<Record<string, number>> = {
+  'target-min': 44,
+  'focus-width': 2,
+  'outline-width': 1,
+  'size-content': 14,
+  'size-ui': 14,
+  'size-small': 14,
+};
+
+/** `12px` or `0.75rem` in px, or null for any other form. */
+function pixels(value: string): number | null {
+  const match = /^(\d+(?:\.\d+)?|\.\d+)(px|rem)$/.exec(value.trim());
+  return match === null ? null : Number(match[1]) * (match[2] === 'rem' ? 16 : 1);
+}
+
 /** Backgrounds a component shows through where it paints none (its text sits on the enclosing scope's colours). */
 const PAGE_BACKGROUNDS: ReadonlySet<ColorToken> = new Set(['canvas', 'surface', 'surface-raised']);
 
@@ -79,12 +95,25 @@ const PART_NAME = /^[a-z][a-z0-9-]*$/;
 
 /**
  * Whether a value can go into a generated declaration without ending it, its rule or a `<style>`: no `{ } ; < >`,
- * no comment opener, no backslash (an escape could swallow the `;` after it), balanced quotes, not blank.
+ * no comment opener, no backslash (an escape could swallow the `;` after it), no line breaks, closed quotes and
+ * balanced `( )` and `[ ]` outside them (an open `calc(` would swallow everything after it), not blank.
  */
 export function isSafeStyleValue(value: string): boolean {
-  if (typeof value !== 'string' || value.trim() === '' || /[{};<>\\]|\/\*/.test(value)) return false;
-  const count = (quote: string) => value.split(quote).length - 1;
-  return count('"') % 2 === 0 && count("'") % 2 === 0;
+  if (typeof value !== 'string' || value.trim() === '' || /[{};<>\\\n\r\f]|\/\*/.test(value)) return false;
+  const open: string[] = [];
+  let quote: string | null = null;
+  for (const ch of value) {
+    if (quote !== null) {
+      if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '(' || ch === '[') {
+      open.push(ch === '(' ? ')' : ']');
+    } else if ((ch === ')' || ch === ']') && open.pop() !== ch) {
+      return false;
+    }
+  }
+  return quote === null && open.length === 0;
 }
 
 /** `#rgb` or `#rrggbb` as 0-255 channels, or null. */
@@ -164,8 +193,9 @@ const CONTRAST = [
 ] as const;
 
 /**
- * Problems of a template: name, version, scopes, component tags, messages, token names, values that are unsafe or
- * (for colours) not `#rgb` / `#rrggbb`, part properties and names, and contrast. Contrast: every TEXT_PAIRS pair at
+ * Problems of a template: name, version, scopes, component tags, messages, token names, values that are unsafe,
+ * colours that are not `#rgb` / `#rrggbb`, targets, focus rings, control borders and text sizes under their
+ * accessible minimum (MINIMUM_PX), part properties and names, and contrast. Contrast: every TEXT_PAIRS pair at
  * least 4.5:1 and every UI_PAIRS pair at least 3:1 in light and dark after applying the template (on top of
  * `within`); for templates with the `component` scope also against the enclosing scope's backgrounds, which show
  * through where a component paints none. An empty list means the template is fine.
@@ -228,6 +258,11 @@ export function checkStyleTemplate(
       } else if (COLOR_NAMES.has(name) && channels(value) === null) {
         add('color', at, `${value} is not #rgb or #rrggbb, so its contrast cannot be checked`);
         colorsOk = false;
+      } else if (Object.hasOwn(MINIMUM_PX, name)) {
+        const min = MINIMUM_PX[name] ?? 0;
+        const px = pixels(value);
+        if (px === null) add('value', at, `write px or rem, so the minimum of ${min}px can be checked`);
+        else if (px < min) add('value', at, `${value} is below the accessible minimum of ${min}px`);
       }
     }
   }

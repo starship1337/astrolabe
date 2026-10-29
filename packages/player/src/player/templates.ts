@@ -7,8 +7,11 @@
  * - Component scope: on `.canvas <tag>[style-template]` and its subtree, for the tags the template allows.
  * - Precedence by cascade layers: component, then document, then the player default; tokens reach the component's
  *   subtree by inheritance, `::part()` rules of a closer scope win.
- * - Light values for `light`, no theme and `auto`; dark values for `dark` and for `auto` under
- *   `prefers-color-scheme: dark`. Nothing applies in `hc` or under `forced-colors: active`.
+ * - Light values for `light`, no theme and `auto` on a light system; dark values for `dark` and for `auto` under
+ *   `prefers-color-scheme: dark`. Nothing applies in `hc` or under `forced-colors: active`, and under
+ *   `prefers-reduced-motion: reduce` durations stay zero whatever a template says.
+ * - Values are checked again here (`isSafeStyleValue`, `PART_PROPERTIES`): templates are trusted, but one bad value
+ *   must not break the sheet every player shares.
  */
 import type { Declarations, StyleTemplate, TokenOverrides } from '@astrolabe/core';
 import { isSafeStyleValue, PART_PROPERTIES } from '@astrolabe/tokens';
@@ -20,7 +23,6 @@ export const DOCUMENT_TEMPLATE_ATTRIBUTE = 'data-style-template';
 const NAME = /^[a-z][a-z0-9-]*$/;
 const TAG = /^[a-z][a-z0-9]*-[a-z0-9-]*$/;
 const NOT_HC = ':not([data-theme="hc"])';
-const LIGHT = [':not([data-theme])', '[data-theme="light"]', '[data-theme="auto"]'];
 
 /** Token declarations that are safe to write (a bad value is dropped, never allowed to break the sheet). */
 function tokenLines(values: TokenOverrides | undefined): string {
@@ -52,12 +54,18 @@ function templateRules(
   parts: (tag: string) => string | null,
 ): string {
   const at = (condition: string) => `:host(${host}${condition}) ${target}`;
+  const scheme = (query: string, body: string) =>
+    body === '' ? '' : `@media ${query} {\n${rule([at('[data-theme="auto"]')], body)}}\n`;
+  const light = tokenLines(template.light);
   const dark = tokenLines(template.dark);
+  // `auto` takes the light values only when the system is not dark: a value set for light alone must never reach a
+  // dark scheme.
   const out = [
     rule([at(NOT_HC)], tokenLines(template.tokens)),
-    rule(LIGHT.map(at), tokenLines(template.light)),
+    rule([at(':not([data-theme])'), at('[data-theme="light"]')], light),
+    scheme('not all and (prefers-color-scheme: dark)', light),
     rule([at('[data-theme="dark"]')], dark),
-    dark === '' ? '' : `@media (prefers-color-scheme: dark) {\n${rule([at('[data-theme="auto"]')], dark)}}\n`,
+    scheme('(prefers-color-scheme: dark)', dark),
   ];
   for (const [tag, byPart] of Object.entries(template.parts ?? {})) {
     const scope = TAG.test(tag) ? parts(tag) : null;
@@ -107,6 +115,10 @@ export function styleTemplatesCss(templates: readonly StyleTemplate[], tags: rea
     layer('astl-default', defaults),
     layer('astl-document', documents),
     layer('astl-component', components),
+    '}\n',
+    // Outside the layers, so it beats every template: reduced motion keeps zero durations.
+    '@media (prefers-reduced-motion: reduce) {\n',
+    '.root,\n.canvas [style-template] {\n  --astl-duration-fast: 0ms;\n  --astl-duration-normal: 0ms;\n}\n',
     '}\n',
   ].join('');
 }

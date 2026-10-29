@@ -64,6 +64,15 @@ describe('isSafeStyleValue', () => {
       expect(isSafeStyleValue(value), value).toBe(false);
     }
   });
+
+  it('refuses unbalanced brackets and line breaks, which would swallow the rules after them', () => {
+    for (const value of ['calc(1px', 'url(a b', ')', '[a', 'a]', 'calc(1px))', '(a]', 'a\nb', 'a\rb']) {
+      expect(isSafeStyleValue(value), JSON.stringify(value)).toBe(false);
+    }
+    for (const value of ['calc(var(--astl-space-2) * 2)', 'attr(data-x)', '"a(b"', "'[x'"]) {
+      expect(isSafeStyleValue(value), value).toBe(true);
+    }
+  });
 });
 
 describe('templateColors', () => {
@@ -132,6 +141,24 @@ describe('checkStyleTemplate', () => {
         dark: { accent: 'oklch(70% 0.2 300)' },
       }),
     ).toEqual(['token tokens.brand-pink', 'value tokens.radius-m', 'color dark.accent']);
+  });
+
+  it('reports targets, focus rings, control borders and text sizes below their accessible minimum', () => {
+    const small = {
+      'target-min': '40px',
+      'focus-width': '0.0625rem',
+      'size-small': '0.8rem',
+      'outline-width': 'thin',
+    };
+    expect(kinds({ ...base, tokens: small })).toEqual([
+      'value tokens.target-min',
+      'value tokens.focus-width',
+      'value tokens.size-small',
+      'value tokens.outline-width',
+    ]);
+    expect(
+      checkStyleTemplate({ ...base, tokens: { 'target-min': '3rem', 'size-content': '1.25rem' } }),
+    ).toEqual([]);
   });
 
   it('allows shape, spacing and type on parts, never borders, colours or display', () => {

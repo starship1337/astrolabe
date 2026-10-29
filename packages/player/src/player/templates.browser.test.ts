@@ -52,8 +52,14 @@ const gapOnly = template('gap-only', {
   light: { accent: '#8a4b00' },
 });
 const unsafe = template('unsafe', {
-  tokens: { 'radius-s': '7px', 'radius-m': '1px; color: red' },
+  tokens: { 'radius-s': '7px', 'radius-m': '1px; color: red', 'radius-l': 'calc(1px' },
   parts: { 'astl-choice': { option: { 'border-style': 'dashed', 'padding-inline-start': '9px' } } },
+});
+// Registered after `unsafe`: it still applies, so no value of `unsafe` swallowed the rules after it.
+const dawn = template('dawn', {
+  scopes: ['document'],
+  tokens: { 'duration-fast': '400ms' },
+  light: { accent: '#3d5a00' },
 });
 
 const BASE_ACCENT = tokens.themes.light.accent;
@@ -62,7 +68,7 @@ const players: AstlPlayer[] = [];
 beforeAll(() => {
   definePlayer({
     elements: [gapElement, choiceElement],
-    styleTemplates: [sea, forest, pageOnly, gapOnly, unsafe],
+    styleTemplates: [sea, forest, pageOnly, gapOnly, unsafe, dawn],
   });
 });
 
@@ -103,7 +109,10 @@ function looks(player: AstlPlayer) {
   };
 }
 
-async function emulate(name: 'prefers-color-scheme' | 'forced-colors', value: string): Promise<void> {
+async function emulate(
+  name: 'prefers-color-scheme' | 'forced-colors' | 'prefers-reduced-motion',
+  value: string,
+): Promise<void> {
   await cdp().send('Emulation.setEmulatedMedia', { features: [{ name, value }] });
   expect(matchMedia(`(${name}: ${value})`).matches, `${name}: ${value} emulated`).toBe(true);
 }
@@ -203,6 +212,21 @@ describe('style templates in the player', () => {
     expect(looks(player).root).toBe('#0b5d73');
   });
 
+  it('keep values set for light alone away from a dark system in auto', async () => {
+    const player = await mount(view(' style-template="dawn"'), { theme: 'auto' });
+    await emulate('prefers-color-scheme', 'dark');
+    expect(looks(player).root).toBe(tokens.themes.dark.accent);
+    await emulate('prefers-color-scheme', 'light');
+    expect(looks(player).root).toBe('#3d5a00');
+  });
+
+  it('keep durations at zero under reduced motion, whatever a template sets', async () => {
+    const player = await mount(view(' style-template="dawn"'));
+    expect(token(root(player), 'duration-fast')).toBe('400ms');
+    await emulate('prefers-reduced-motion', 'reduce');
+    expect(token(root(player), 'duration-fast')).toBe('0ms');
+  });
+
   it('never apply in the high contrast theme or under forced colours', async () => {
     const player = await mount(view(' style-template="sea"', ' style-template="forest"'), { theme: 'hc' });
     const off = { root: tokens.themes.hc.accent, gap: tokens.themes.hc.accent, one: tokens.themes.hc.accent };
@@ -223,6 +247,7 @@ describe('style templates in the player', () => {
     const player = await mount(view(' style-template="unsafe"'));
     expect(token(root(player), 'radius-s')).toBe('7px');
     expect(token(root(player), 'radius-m')).toBe(tokens.scale['radius-m']);
+    expect(token(root(player), 'radius-l')).toBe(tokens.scale['radius-l']);
     const row = getComputedStyle(option(player, 'one'));
     expect([row.paddingInlineStart, row.borderBlockStartStyle]).toEqual(['9px', 'solid']);
   });
@@ -232,6 +257,14 @@ describe('style templates in the player', () => {
     expect(looks(player).root).toBe(BASE_ACCENT);
     definePlayer({ elements: [], styleTemplates: [template('late', { light: { accent: '#5a3b00' } })] });
     expect(looks(player).root).toBe('#5a3b00');
+  });
+
+  it('refuse a template without scopes before registering anything, so players keep rendering', async () => {
+    const untyped = { name: 'loose', version: 1, messages: 'x.style.loose' } as unknown as StyleTemplate;
+    expect(() => definePlayer({ elements: [], styleTemplates: [untyped] })).toThrow(
+      /needs a version, scopes/,
+    );
+    expect(looks(await mount(view(' style-template="sea"'))).root).toBe('#0b5d73');
   });
 
   it('refuse a name taken by another template and names that are not kebab-case', () => {
