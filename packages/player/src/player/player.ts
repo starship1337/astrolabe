@@ -24,6 +24,7 @@ import {
   type PlayerElementApi,
   PlayerEvent,
   PRACTICE_POLICY,
+  type ReadyDetail,
   roundScore,
   type SlotVerdict,
   type Snapshot,
@@ -747,7 +748,12 @@ export class AstlPlayer extends LitElement {
       mounted.map(({ element }) => (element as { updateComplete?: Promise<unknown> }).updateComplete),
     );
     if (generation !== this.#generation) return;
-    this.#dispatch(PlayerEvent.ready, null);
+    const ready: ReadyDetail = {
+      viewHash: viewHash ?? '',
+      pages: pages.length,
+      slots: mounted.reduce((n, { element }) => n + element.slotIds.length, 0),
+    };
+    this.#dispatch(PlayerEvent.ready, ready);
   }
 
   /** Finds interaction elements; unknown custom elements and too new versions become notices. */

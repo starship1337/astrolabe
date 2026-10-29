@@ -9,6 +9,7 @@ import {
   type GroupResult,
   type PageDetail,
   PRACTICE_POLICY,
+  type ReadyDetail,
   type SlotVerdict,
   type Snapshot,
   type StateDetail,
@@ -233,10 +234,13 @@ describe('<astl-player> mounting', () => {
 
   it('emits ready and state events and bubbles them out of the shadow root', async () => {
     const states = record<StateDetail>(document, 'astl-state');
-    const ready = once(document, 'astl-ready');
-    await mount();
-    await ready;
+    const ready = once<ReadyDetail>(document, 'astl-ready');
+    const player = await mount();
+    const detail = await ready;
     expect(states.map((s) => `${s.previous}>${s.state}`)).toEqual(['loading>ready']);
+    expect(detail.viewHash).toBe(player.viewHash);
+    expect(detail.pages).toBeGreaterThan(1);
+    expect(detail.slots).toBeGreaterThan(0);
   });
 });
 
