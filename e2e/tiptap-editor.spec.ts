@@ -54,6 +54,11 @@ async function caretAtEnd(page: Page, paragraph: string): Promise<void> {
       }),
     )
     .toBe('text after the caret: ""');
+  // ProseMirror reads the moved caret on the `selectionchange` that follows, and the browser runs the next key event
+  // before that: two frames let it run, so a paste goes where the caret is, not where the click put it.
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
 }
 
 /** Puts the cursor at the end of a paragraph of the surface, inserts a gap there and gives it `answer`. */
