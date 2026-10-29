@@ -65,12 +65,13 @@ export class AstlIssues extends AuthoringElement {
   protected override render(): TemplateResult | typeof nothing {
     const { authoring, adapter } = this;
     if (authoring === null) return nothing;
-    const issues = this.#issues;
+    // Validation is synchronous: no issues means no adapter (no editor yet, or one that failed to load), so there is
+    // no document to check and nothing to say.
+    const issues = adapter === null ? null : this.#issues;
     const { lang, dir } = this.ui;
-    let summary: string;
-    if (issues === null) summary = this.t('issues.loading');
-    else if (issues.length === 0) summary = this.t('issues.none');
-    else {
+    let summary = '';
+    if (issues !== null && issues.length === 0) summary = this.t('issues.none');
+    else if (issues !== null) {
       const errors = issues.filter((i) => i.severity === 'error').length;
       summary = this.t('issues.summary', {
         errors: this.t('issues.errors', { count: errors }),
@@ -79,7 +80,7 @@ export class AstlIssues extends AuthoringElement {
     }
     return html`<section class="kit" part="root" lang=${lang} dir=${dir} aria-labelledby="title">
       <h2 class="title" id="title" part="title">${this.t('issues.title')}</h2>
-      <p class="note summary" role="status">${summary}</p>
+      <p class="note summary" role="status" ?hidden=${issues === null}>${summary}</p>
       ${issues === null ? nothing : renderIssues(issues, authoring, adapter)}
     </section>`;
   }

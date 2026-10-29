@@ -1,12 +1,12 @@
 import type { EditorAdapter, EditorSelection } from '@astrolabe/core';
 import type { AstlPlayer } from '@astrolabe/player';
 import { afterEach, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { cdp, userEvent } from 'vitest/browser';
 import { deepActiveElement, tabInto } from '../../player/src/testing/dom.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import { defineAuthoringElements } from './define.js';
 import { AstlInspector } from './elements/inspector.js';
-import { VALIDATION_DELAY_MS } from './elements/issues.js';
+import { type AstlIssues, VALIDATION_DELAY_MS } from './elements/issues.js';
 import {
   authoringFor,
   expectNoOverflow,
@@ -18,6 +18,7 @@ import {
   text,
   waitFor,
 } from './testing/kit.js';
+import { createTextareaAdapter } from './textarea.js';
 
 const pl = authoringFor('pl');
 const en = authoringFor('en');
@@ -186,6 +187,61 @@ describe('<astl-insert-menu>', () => {
     document.body.append(menu);
     await (menu as unknown as { updateComplete: Promise<unknown> }).updateComplete;
     expect([...root(menu).querySelectorAll('button')].every((b) => b.disabled)).toBe(true);
+  });
+
+  /** The menu's and the preview's buttons once the kit has no editor to drive. */
+  async function disabledButtons(kit: Kit): Promise<HTMLButtonElement[]> {
+    kit.menu.adapter = null;
+    kit.preview.adapter = null;
+    await settle(kit);
+    const buttons = [
+      ...root(kit.menu).querySelectorAll('button'),
+      ...root(kit.preview).querySelectorAll('button'),
+    ];
+    expect(buttons.length).toBeGreaterThan(1);
+    expect(buttons.every((b) => b.disabled)).toBe(true);
+    return buttons;
+  }
+
+  it('shows disabled buttons without colour alone in every theme: a dashed border and no fill', async () => {
+    for (const theme of ['light', 'dark', 'hc'] as const) {
+      const kit = await mountKit(START, { authoring: pl, theme });
+      const enabled = root(kit.menu).querySelector('button') as HTMLButtonElement;
+      expect(getComputedStyle(enabled).borderInlineStartStyle, theme).toBe('solid');
+      for (const button of await disabledButtons(kit)) {
+        const style = getComputedStyle(button);
+        expect([style.borderInlineStartStyle, style.backgroundColor], `${theme} ${text(button)}`).toEqual([
+          'dashed',
+          'rgba(0, 0, 0, 0)',
+        ]);
+      }
+      document.body.replaceChildren();
+    }
+  });
+
+  it('draws disabled buttons in GrayText under forced colours, still dashed', async () => {
+    const kit = await mountKit(START, { authoring: pl });
+    const enabled = getComputedStyle(root(kit.menu).querySelector('button') as HTMLButtonElement).color;
+    const buttons = await disabledButtons(kit);
+    const probe = document.body.appendChild(document.createElement('span'));
+    probe.style.color = 'GrayText';
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    try {
+      expect(matchMedia('(forced-colors: active)').matches).toBe(true);
+      const gray = getComputedStyle(probe).color;
+      for (const button of buttons) {
+        const style = getComputedStyle(button);
+        expect(
+          [style.color, style.borderInlineStartColor, style.borderInlineStartStyle],
+          text(button),
+        ).toEqual([gray, gray, 'dashed']);
+      }
+      expect(gray).not.toBe(enabled);
+    } finally {
+      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    }
   });
 });
 
@@ -431,6 +487,27 @@ describe('<astl-issues>', () => {
     expect(text(missing)).toBe('Error: Add the content language to <astl-doc>, for example lang="en".');
     expect(none?.dataset.code).toBe('NO_COMPONENTS');
     await expectNoSeriousViolations(kit.issues);
+  });
+
+  it('says nothing while there is no editor (no adapter), then the summary once one is plugged in', async () => {
+    defineAuthoringElements();
+    const issues = Object.assign(document.createElement('astl-issues'), { authoring: en }) as AstlIssues;
+    document.body.append(issues);
+    await issues.updateComplete;
+    const status = root(issues).querySelector<HTMLElement>('.summary');
+    expect(status?.getAttribute('role')).toBe('status');
+    expect(status?.hidden).toBe(true);
+    // The title only: no "Checking the document" that never ends while an editor loads or after it failed.
+    expect(text(root(issues).querySelector('.kit'))).toBe('Problems');
+    const textarea = document.body.appendChild(document.createElement('textarea'));
+    textarea.setAttribute('aria-label', 'Source');
+    textarea.value =
+      '<astl-doc lang="en"><p>A dog is a <astl-gap id="g1" answer="mammal"></astl-gap>.</p></astl-doc>';
+    issues.adapter = createTextareaAdapter(textarea);
+    await issues.updateComplete;
+    expect(status?.hidden).toBe(false);
+    expect(text(status)).toBe('No errors or warnings.');
+    await expectNoSeriousViolations(issues);
   });
 });
 

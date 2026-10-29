@@ -80,8 +80,14 @@ export const kitStyles: CSSResultGroup = [
     button:hover:not(:disabled) {
       background: var(--astl-accent-soft);
     }
+    /*
+     * Disabled shows without colour too: a dashed border and no fill. In the high contrast theme the line and muted
+     * colours are as dark as the enabled ones.
+     */
     button:disabled {
       border-color: var(--astl-line);
+      border-style: dashed;
+      background: transparent;
       color: var(--astl-ink-muted);
       cursor: not-allowed;
     }
@@ -98,7 +104,7 @@ export const kitStyles: CSSResultGroup = [
     /* Disabled (no editor yet), the primary button must not look pressable. */
     button.primary:disabled {
       border-color: var(--astl-line);
-      background: var(--astl-surface);
+      background: transparent;
       color: var(--astl-ink-muted);
     }
     input:not([type='checkbox'], [type='radio']),
@@ -136,6 +142,12 @@ export const kitStyles: CSSResultGroup = [
     @media (forced-colors: active) {
       button.primary {
         border-color: ButtonText;
+      }
+      /* As the system draws disabled controls; the dashed border stays. */
+      button:disabled,
+      button.primary:disabled {
+        border-color: GrayText;
+        color: GrayText;
       }
       /*
        * The Canvas backplate forced colours draw behind text would hide the HighlightText label on the Highlight fill;

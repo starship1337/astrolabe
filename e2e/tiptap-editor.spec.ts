@@ -96,10 +96,19 @@ test('Given a slow and then failing TipTap chunk (a deploy replaced it), Then th
   });
   await page.goto(`${TIPTAP_ORIGIN}/`);
   const status = editor(page).locator('.status');
+  // No editor yet: the kit's buttons show they are disabled (dashed, not by colour alone), and the issues card has
+  // no document to check, so it says nothing.
+  const gap = editor(page).getByRole('button', { name: /^Gap\b/ });
+  const issues = editor(page).locator('astl-issues');
   await expect(status).toHaveText('Loading the editor…');
   await expect(status).toHaveAttribute('role', 'status');
+  await expect(gap).toBeDisabled();
+  await expect(gap).toHaveCSS('border-inline-start-style', 'dashed');
+  await expect(issues.locator('.summary')).toBeHidden();
   release();
   await expect(status).toHaveText('The editor could not be loaded. Reload the page to try again.');
-  await expect(editor(page).getByRole('button', { name: /^Gap\b/ })).toBeDisabled();
+  await expect(gap).toBeDisabled();
+  await expect(issues.locator('.summary')).toBeHidden();
+  await expect(issues).not.toContainText('Checking the document');
   await expect(surface(page)).toHaveCount(0);
 });
