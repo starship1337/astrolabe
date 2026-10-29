@@ -1,5 +1,6 @@
 import { DEFAULT_PROFILE, type NormalisationProfile } from '@astrolabe/core';
 import { describe, expect, it } from 'vitest';
+import { fastest } from './testing/timing.js';
 import { formatNumber, normalise, parseNumber } from './text.js';
 
 /** Characters by code point: invisible ones and look-alikes of "-" are never written raw. */
@@ -74,11 +75,7 @@ describe('normalise', () => {
   });
 
   it('strips edge punctuation in linear time', () => {
-    const time = (input: string) => {
-      const started = performance.now();
-      normalise(input, DEFAULT_PROFILE, 'en');
-      return performance.now() - started;
-    };
+    const time = (input: string) => fastest(() => normalise(input, DEFAULT_PROFILE, 'en'));
     // A regular expression for trailing punctuation is quadratic on a long run that does not reach the end.
     expect(time(`a${'!'.repeat(100_000)}a`)).toBeLessThan(100);
     expect(time(`${'! '.repeat(50_000)}a${' !'.repeat(50_000)}`)).toBeLessThan(100);

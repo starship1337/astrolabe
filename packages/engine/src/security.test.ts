@@ -21,6 +21,7 @@ import { containsToken } from './guard.js';
 import { parseHtml } from './html.js';
 import * as kit from './kit/index.js';
 import { mostAttributes } from './limits.js';
+import { fastest } from './testing/timing.js';
 
 const SECRET = 'a-test-secret-of-32-characters!!';
 
@@ -385,9 +386,10 @@ describe('attribute flood', () => {
       `<script>${'</'.repeat(300_000)}`,
     ];
     for (const html of inputs) {
-      const started = performance.now();
-      mostAttributes(html, MAX_ATTRIBUTES_PER_ELEMENT);
-      expect(performance.now() - started, html.slice(0, 20)).toBeLessThan(100);
+      expect(
+        fastest(() => mostAttributes(html, MAX_ATTRIBUTES_PER_ELEMENT)),
+        html.slice(0, 20),
+      ).toBeLessThan(100);
     }
   });
 });
@@ -406,9 +408,12 @@ describe('token search', () => {
   });
 
   it('runs in linear time on repetitive text', () => {
-    const started = performance.now();
-    expect(containsToken('a'.repeat(200_000), `${'a'.repeat(499)}b`)).toBe(false);
-    expect(containsToken(`${'ab'.repeat(100_000)} ab`, 'ab')).toBe(true);
-    expect(performance.now() - started).toBeLessThan(100);
+    const repeated = 'a'.repeat(200_000);
+    const pairs = `${'ab'.repeat(100_000)} ab`;
+    expect(containsToken(repeated, `${'a'.repeat(499)}b`)).toBe(false);
+    expect(containsToken(pairs, 'ab')).toBe(true);
+    expect(
+      fastest(() => containsToken(repeated, `${'a'.repeat(499)}b`) && containsToken(pairs, 'ab')),
+    ).toBeLessThan(100);
   });
 });
