@@ -872,14 +872,12 @@ function styleTemplatesPage() {
     'Generated from `packages/tokens/src/built-in-templates.ts`. Every template passes `checkStyleTemplate` (computed again below with the WCAG 2 formula): text pairs at least 4.5:1 and borders, focus rings and verdict colours at least 3:1, in light and in dark, also when any template is used on a component inside a document with any other. None of them applies in the high contrast theme or under forced colours.',
     '',
     table(
-      ['Template', 'Label', 'Scopes', 'Version', 'What it looks like'],
+      ['Template', 'Label', 'What it looks like'],
       builtInStyleTemplates.map((t) => [
         `[${code(t.name)}](#${t.name})`,
         ['en', 'pl']
           .map((l) => `${localeName(l)}: <span lang="${l}">${cell(templateText(t, 'label', l), true)}</span>`)
           .join('<br />'),
-        codes(t.scopes),
-        String(t.version),
         cell(templateText(t, 'description'), true),
       ]),
     ),
@@ -899,6 +897,7 @@ function styleTemplatesPage() {
         ['Property', 'Value'],
         [
           ['Name', code(template.name)],
+          ['Version', String(template.version)],
           ['Message namespace', code(template.messages)],
           ['Scopes', codes(template.scopes)],
           [
