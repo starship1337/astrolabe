@@ -105,19 +105,19 @@ Every option replaces its default and is never merged with it. The built-in list
 with `[...builtInElements, mine]`, restrict it with `.filter(...)`. English and Polish messages, the built-in slot
 kinds and `DEFAULT_PROFILE` are always on; `catalogs`, `slotKinds` and `profile` add to them.
 
-| Option (where) | Default | Override |
-|---|---|---|
-| `components` (`createEngine`, `defineEditor`) | `builtInDefinitions` | `[...builtInDefinitions, mine]` or `.filter()` |
-| `elements` (`definePlayer`, `defineEditor`) | `builtInElements` (lazy); in `defineEditor`, those of its `components` | `[...builtInElements, mine]` |
-| `editors` (`defineEditor`) | the `builtInEditors` of its `components` | `[...builtInEditors, mine]` |
-| `styleTemplates` (all three) | `builtInStyleTemplates`: `playful`, `notebook` | `[...builtInStyleTemplates, mine]`; `[]`: only the default look |
-| `catalogs` (all three) | none: English and Polish are always on | `[myWording]`, whose keys win |
-| `slotKinds`, `profile`, `urlPolicy` (`createEngine`, `defineEditor`) | none, `DEFAULT_PROFILE`, `isSafeUrl` | slot kinds add, profile fields override, `urlPolicy` replaces |
-| `secret` (`createEngine`) | none: `compile` throws | `{ secret: process.env.ASTL_SECRET }` |
-| `compileSource` (`definePlayer`) | none: views only | `createSourceCompiler()` from `astrolabe/engine` |
-| `locale`, `theme` (`<astl-player>`, `<astl-editor>`) | own `lang`, else the browser, else `en`; `auto` | the attribute |
-| `style-template` (`<astl-player>`) | none: the default look | `playful`, `notebook` or your own |
-| `components`, `adapter` (`<astl-editor>`) | every registered type; TipTap | a tag list; any adapter with a `slot="surface"` child |
+| Option (where) | Default, and how to change it |
+|---|---|
+| `components` (`createEngine`, `defineEditor`) | `builtInDefinitions`. Extend or filter it. |
+| `elements` (`definePlayer`, `defineEditor`) | `builtInElements` (lazy); in `defineEditor`, those of its `components`. Extend or filter them. |
+| `editors` (`defineEditor`) | The `builtInEditors` of its `components`. Extend or filter them. |
+| `styleTemplates` (all three) | `builtInStyleTemplates`: `playful`, `notebook`. Extend or filter them; `[]` keeps only the default look. |
+| `catalogs` (all three) | None: English and Polish are always on. `[myWording]` adds yours, and its keys win. |
+| `slotKinds`, `profile`, `urlPolicy` (`createEngine`, `defineEditor`) | None, `DEFAULT_PROFILE`, `isSafeUrl`. Slot kinds add, profile fields override, `urlPolicy` replaces. |
+| `secret` (`createEngine`) | None: `compile` throws. Pass `{ secret: process.env.ASTL_SECRET }`. |
+| `compileSource` (`definePlayer`) | None: views only. `createSourceCompiler()` from `astrolabe/engine` compiles sources in the page. |
+| `locale`, `theme` (`<astl-player>`, `<astl-editor>`) | Own `lang`, else the browser, else `en`; `auto`. Set the attribute. |
+| `style-template` (`<astl-player>`) | None: the default look. `playful`, `notebook` or your own. |
+| `components`, `adapter` (`<astl-editor>`) | Every registered type; TipTap. A tag list; any adapter with a `slot="surface"` child. |
 
 `createEngine` is in `astrolabe/engine` and `astrolabe/server`, `definePlayer` in `astrolabe/player`, `defineEditor`
 in `astrolabe/editor`. The [Looks](/guides/looks/) guide shows the three looks and how to write your own.
