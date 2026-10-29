@@ -1,0 +1,24 @@
+<astl-doc lang="en">
+  <astl-page id="colours" label="Colours">
+    <p>
+      The sky is <astl-drop id="sky" bank="paints" answer="blue"></astl-drop> and grass is
+      <astl-drop id="grass" bank="paints" answer="green"></astl-drop>.
+    </p>
+    <astl-word-bank id="paints">
+      <astl-word id="blue">blue</astl-word>
+      <astl-word id="green">green</astl-word>
+      <astl-word id="purple" distractor>purple</astl-word>
+    </astl-word-bank>
+  </astl-page>
+  <astl-page id="numbers" label="Numbers">
+    <astl-word-bank id="counts" reuse>
+      <astl-word id="two">two</astl-word>
+      <astl-word id="four">four</astl-word>
+    </astl-word-bank>
+    <p>
+      A bird has <astl-drop id="legs" bank="counts" answer="two"></astl-drop> legs and
+      <astl-drop id="wings" bank="counts" answer="two"></astl-drop> wings; a cat has
+      <astl-drop id="paws" bank="counts" answer="four"></astl-drop> paws.
+    </p>
+  </astl-page>
+</astl-doc>

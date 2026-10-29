@@ -1,0 +1,100 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "sky": "empty",
+        "grass": "empty",
+        "legs": "empty",
+        "wings": "empty",
+        "paws": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "sky": "@paints/blue",
+      "grass": "@paints/green",
+      "legs": "@counts/two",
+      "wings": "@counts/two",
+      "paws": "@counts/four"
+    },
+    "expect": {
+      "score": 5,
+      "max": 5,
+      "correct": true,
+      "verdicts": {
+        "sky": "correct",
+        "grass": "correct",
+        "legs": "correct",
+        "wings": "correct",
+        "paws": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "sky": "@paints/green",
+      "grass": "@paints/purple",
+      "legs": "@counts/four",
+      "wings": "@counts/four",
+      "paws": "@counts/two"
+    },
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "sky": "incorrect",
+        "grass": "incorrect",
+        "legs": "incorrect",
+        "wings": "incorrect",
+        "paws": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the first page checked alone",
+    "page": "page:colours",
+    "answers": {
+      "sky": "@paints/blue",
+      "grass": "@paints/green"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "sky": "correct",
+        "grass": "correct"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "sky": {
+        "word": "blue"
+      },
+      "paws": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "sky": "empty",
+        "grass": "empty",
+        "legs": "empty",
+        "wings": "empty",
+        "paws": "empty"
+      }
+    }
+  }
+]

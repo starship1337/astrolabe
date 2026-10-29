@@ -1,0 +1,7 @@
+[
+  {
+    "code": "WORD_BANK_WORD_EMPTY",
+    "severity": "error",
+    "path": "astl-doc > astl-word-bank#glosy > astl-word#pusty"
+  }
+]

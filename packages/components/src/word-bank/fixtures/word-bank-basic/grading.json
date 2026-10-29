@@ -1,0 +1,127 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "noc": "empty",
+        "swit": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "noc": "@pory/noca",
+      "swit": "@pory/swit"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "noc": "correct",
+        "swit": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "noc": "@pory/swit",
+      "swit": "@pory/noca"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "noc": "incorrect",
+        "swit": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the distractor in one gap",
+    "answers": {
+      "noc": "@pory/noca",
+      "swit": "@pory/poludnie"
+    },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "noc": "correct",
+        "swit": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one gap left empty",
+    "answers": {
+      "noc": "",
+      "swit": "@pory/swit"
+    },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "noc": "empty",
+        "swit": "correct"
+      }
+    }
+  },
+  {
+    "name": "a word's text is not its id",
+    "answers": {
+      "noc": "nocą"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "noc": "incorrect",
+        "swit": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "noc": ["@pory/noca"],
+      "swit": {
+        "id": "swit"
+      }
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "noc": "empty",
+        "swit": "empty"
+      }
+    }
+  },
+  {
+    "name": "overlong answers count as unanswered",
+    "answers": {
+      "noc": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "noc": "empty",
+        "swit": "empty"
+      }
+    }
+  }
+]

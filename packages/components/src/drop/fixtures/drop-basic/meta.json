@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "lang": "en",
+  "dir": "ltr",
+  "viewHash": "ef25dae5951140d42b19123a08388e805b7ceb137db7a8727d99d0dc4dbbc98f",
+  "pages": [
+    {
+      "id": "kfsmxysojuu42fz3d",
+      "label": null,
+      "slots": 2,
+      "maxScore": 3
+    }
+  ],
+  "elements": {
+    "astl-drop": 2,
+    "astl-word-bank": 1
+  },
+  "slots": 2,
+  "groups": 2,
+  "maxScore": 3,
+  "words": 19,
+  "extra": {}
+}

@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "lang": "en",
+  "dir": "ltr",
+  "viewHash": "ff594c32a33a75ccbeb1132ec4cb52efe1a941375716d6d25ceca071f381626b",
+  "pages": [
+    {
+      "id": "kpjbwvawlaeyp2qoh",
+      "label": "Colours",
+      "slots": 2,
+      "maxScore": 2
+    },
+    {
+      "id": "kp4jx7exdyxl66ch2",
+      "label": "Numbers",
+      "slots": 3,
+      "maxScore": 3
+    }
+  ],
+  "elements": {
+    "astl-drop": 5,
+    "astl-word-bank": 2
+  },
+  "slots": 5,
+  "groups": 5,
+  "maxScore": 5,
+  "words": 21,
+  "extra": {}
+}
