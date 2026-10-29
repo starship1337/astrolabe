@@ -42,9 +42,11 @@ const models = (await fixtureModels()).filter((m) => m.components.some((c) => c.
 const byName = (name: string) => models.find((m) => m.name === name) as FixtureModel;
 const t = (locale: string): Translate => uiTranslator(registrations, locale, categoriseManifest.messages);
 
-beforeAll(() => {
+beforeAll(async () => {
   if (!customElements.get(categoriseManifest.tag))
     customElements.define(categoriseManifest.tag, CategoriseElement);
+  // Wide and tall enough for a 768px canvas: pointer and touch input must land inside the test frame.
+  await page.viewport(1100, 1600);
 });
 
 afterEach(async () => {
@@ -198,6 +200,10 @@ function expectShown(m: Mounted, expectation: Expectation, tr: Translate, at: st
       expect(card.dataset.verdict, `${where} verdict`).toBe(verdict);
       expect(getComputedStyle(card).borderBlockStartStyle, `${where} border`).toBe(VERDICT_BORDER[verdict]);
       const shown = card.querySelector('.astl-verdict');
+      // The edge takes the verdict's colour too (the icon is painted in it), also on locked cards.
+      expect(getComputedStyle(card).borderBlockStartColor, `${where} border colour`).toBe(
+        getComputedStyle(shown as Element).color,
+      );
       expect(shown?.querySelector('svg.astl-verdict-icon'), `${where} icon`).not.toBeNull();
       expect(text(shown?.querySelector('.astl-vh')), `${where} word`).toBe(tr(`verdict.${verdict}`));
       expect(button(m, id).getAttribute('aria-describedby') ?? '', `${where} described`).toContain(
@@ -479,6 +485,48 @@ describe('single pointer: tap a card, then a zone (WCAG 2.5.7)', () => {
     await settled(m);
     expect(button(m, b).getAttribute('aria-pressed')).toBe('false');
     expect(zoneOf(m, b)).toBe('');
+  });
+});
+
+describe('single pointer, touch and outside presses', () => {
+  /** A tap through the DevTools protocol: touch start and end at the centre of `el`. */
+  async function tap(el: Element): Promise<void> {
+    const frame = window.frameElement?.getBoundingClientRect() ?? { x: 0, y: 0 };
+    const r = el.getBoundingClientRect();
+    const point = { x: r.x + r.width / 2 + frame.x, y: r.y + r.height / 2 + frame.y };
+    await cdp().send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    await cdp().send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+
+  it('taps a card, then a zone, with touch', async () => {
+    const m = await mount(byName('categorise-animals'), { locale: 'en', width: 768 });
+    const [id] = m.component.slots as [string];
+    const target = m.component.categories[2] as string;
+    await tap(button(m, id));
+    await settled(m);
+    expect(button(m, id).getAttribute('aria-pressed')).toBe('true');
+    await tap(zone(m, target).querySelector('.label') as Element);
+    await settled(m);
+    expect(zoneOf(m, id)).toBe(target);
+  });
+
+  it('puts the picked card down on a press outside the task', async () => {
+    const m = await mount(byName('categorise-animals'), { locale: 'en', width: 768 });
+    const outside = document.createElement('p');
+    outside.textContent = 'Somewhere else on the page';
+    document.body.append(outside);
+    const [id] = m.component.slots as [string];
+    await mouse('mousePressed', button(m, id));
+    await mouse('mouseReleased', button(m, id));
+    await settled(m);
+    expect(button(m, id).getAttribute('aria-pressed')).toBe('true');
+    await mouse('mousePressed', outside);
+    await mouse('mouseReleased', outside);
+    await settled(m);
+    expect(button(m, id).getAttribute('aria-pressed')).toBe('false');
+    expect(m.root.querySelectorAll('button.drop')).toHaveLength(0);
+    expect(m.element.getAnswers()).toEqual({});
   });
 });
 

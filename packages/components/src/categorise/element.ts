@@ -130,13 +130,23 @@ export class CategoriseElement extends AstlElement {
         border: var(--astl-outline-width) solid var(--astl-line);
         border-radius: var(--astl-radius-l);
         background: var(--astl-canvas);
+        /* A tap target while a card is picked: no double-tap zoom, so the tap is not delayed. */
+        touch-action: manipulation;
       }
-      /* The zone Enter puts the picked card in, or the one under a dragged card: a doubled edge and a tint. */
+      /*
+       * The zone Enter puts the picked card in, or the one under a dragged card: a doubled edge (an inner outline,
+       * which forced colours keep) and a tint.
+       */
       .zone[data-target],
       .zone[data-over] {
         border-color: var(--astl-accent);
-        box-shadow: inset 0 0 0 var(--astl-outline-width) var(--astl-accent);
+        outline: var(--astl-outline-width) solid var(--astl-accent);
+        outline-offset: calc(-2 * var(--astl-outline-width));
         background: var(--astl-accent-soft);
+      }
+      /* While a card is picked, a tap anywhere in a zone puts it there. */
+      fieldset[data-picking] .zone {
+        cursor: pointer;
       }
       /* One column on phones, up to three in the player's column. */
       .groups {
@@ -210,8 +220,12 @@ export class CategoriseElement extends AstlElement {
       }
       .card[data-dragging] {
         z-index: 1;
-        box-shadow: 0 var(--astl-space-2) 0 0 var(--astl-outline);
+        box-shadow: 0 var(--astl-space-1) 0 0 var(--astl-outline);
         transition: none;
+      }
+      /* Locked (review, handed in): a quieter edge, the text at full contrast. A verdict keeps its colour. */
+      .card:not([data-verdict]):has(.card-button:disabled) {
+        border-color: var(--astl-line);
       }
       .card[data-verdict] {
         border-color: var(--astl-verdict-color);
@@ -319,6 +333,13 @@ export class CategoriseElement extends AstlElement {
           transition: none;
         }
       }
+      /* System colours draw a backplate behind text: a filled button would hide its label. */
+      @media (forced-colors: active) {
+        .zone[data-target] .drop {
+          background: var(--astl-surface);
+          color: var(--astl-accent);
+        }
+      }
     `,
   ];
 
@@ -326,7 +347,7 @@ export class CategoriseElement extends AstlElement {
   declare protected placed: ReadonlyMap<string, string>;
   /** The card picked with the keyboard or a tap, waiting for a zone. */
   declare protected picked: string | null;
-  /** The zone Enter puts the picked card in. */
+  /** The zone Enter puts the picked card in, once an arrow key chose one (null = where it is). */
   declare protected target: string | null;
   /** The card being dragged with a pointer. */
   declare protected dragging: string | null;
@@ -335,10 +356,14 @@ export class CategoriseElement extends AstlElement {
   #press: Press | null = null;
   /** A drag ended on this card: the click that follows the pointer release is not a tap. */
   #dragged = false;
-  /** A pointer went down inside: the focus change it causes is not "leaving the task". */
-  #pointerInside = false;
   /** Card to focus after the next render (a card that changes zone is a new button). */
   #focusAfter: string | null = null;
+  /** Whether the document listener for presses outside is on (only while a card is picked). */
+  #listening = false;
+  /** A press outside the task puts the picked card down where it was (a tap elsewhere cancels). */
+  readonly #outside = (event: PointerEvent): void => {
+    if (this.picked !== null && !event.composedPath().includes(this)) this.#cancel(false);
+  };
 
   constructor() {
     super();
@@ -422,8 +447,8 @@ export class CategoriseElement extends AstlElement {
     const group = this.groupVerdict;
     return html`<fieldset
       part="categorise"
+      ?data-picking=${this.picked !== null}
       @focusout=${this.#onFocusOut}
-      @pointerdown=${this.#onPointerInside}
       @click=${this.#onZoneClick}
     >
       <legend part="prompt">
@@ -561,9 +586,10 @@ export class CategoriseElement extends AstlElement {
       ${
         mark === null
           ? nothing
-          : html`<div class="mark-row">
-              <span class="mark" part="solution" id="solution-${i}" data-category=${mark}
-                >${verdictIcon('correct')}<span lang=${ui.lang} dir=${ui.dir}>${this.t('ui.solution')}</span>
+          : // A UI sentence around a content name: it reads in the UI's direction, the name keeps its language.
+            html`<div class="mark-row">
+              <span class="mark" part="solution" id="solution-${i}" data-category=${mark} lang=${ui.lang} dir=${ui.dir}
+                >${verdictIcon('correct')}<span>${this.t('ui.solution')}</span>
                 <bdi lang=${ifDefined(content === '' ? undefined : content)}>${this.#zoneName(mark)}</bdi></span
               >
             </div>`
@@ -571,7 +597,20 @@ export class CategoriseElement extends AstlElement {
     </div>`;
   }
 
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#listen(false);
+  }
+
+  #listen(on: boolean): void {
+    if (on === this.#listening) return;
+    this.#listening = on;
+    if (on) document.addEventListener('pointerdown', this.#outside, true);
+    else document.removeEventListener('pointerdown', this.#outside, true);
+  }
+
   protected override updated(): void {
+    this.#listen(this.picked !== null && this.isConnected);
     // Manual slot assignment: the view's light DOM is projected as is, never moved or rewritten.
     const root = this.renderRoot as ShadowRoot;
     const prompt = Array.from(this.children).find((child) => child.localName === 'astl-prompt');
@@ -610,13 +649,13 @@ export class CategoriseElement extends AstlElement {
 
   #pick(id: string): void {
     this.picked = id;
-    this.target = this.#zoneOf(id);
+    this.target = null;
     this.announce(this.t('ui.announce.pick', { card: this.#cardName(id) }));
   }
 
   #step(delta: number): void {
     const zones = [UNSORTED, ...this.categories.map((category) => category.id)];
-    const at = Math.max(0, zones.indexOf(this.target ?? UNSORTED));
+    const at = Math.max(0, zones.indexOf(this.target ?? this.#zoneOf(this.picked ?? '')));
     const next = zones[(at + delta + zones.length) % zones.length] ?? UNSORTED;
     this.target = next;
     const count =
@@ -704,19 +743,15 @@ export class CategoriseElement extends AstlElement {
     if (zone !== undefined) this.#put(zone.dataset.zone ?? UNSORTED);
   }
 
+  /**
+   * Tab past the task (or any focus move to a control outside it) puts the picked card down where it was. A focus
+   * move to nothing (a tap on a zone, which is not focusable) does not: presses outside are handled by `#outside`.
+   */
   #onFocusOut(event: FocusEvent): void {
-    if (this.picked === null || this.#pointerInside) return;
     const next = event.relatedTarget;
-    if (next instanceof Node && (this.renderRoot.contains(next) || this.contains(next))) return;
-    // Leaving the task (Tab past it, a click elsewhere) puts the picked card down where it was.
+    if (this.picked === null || !(next instanceof Node)) return;
+    if (this.renderRoot.contains(next) || this.contains(next)) return;
     this.#cancel(false);
-  }
-
-  #onPointerInside(): void {
-    this.#pointerInside = true;
-    setTimeout(() => {
-      this.#pointerInside = false;
-    });
   }
 
   #onPointerDown(event: PointerEvent, id: string): void {

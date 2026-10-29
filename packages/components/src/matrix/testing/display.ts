@@ -150,7 +150,7 @@ export function readShown(element: PlayerElement, component: ComponentModel): Sh
             locked: (card.querySelector('button') as HTMLButtonElement).disabled,
             verdict: verdictShown(card.querySelector<HTMLElement>('.astl-verdict'), card, borderOf),
             solution: isVisible(mark)
-              ? { category: mark?.dataset.category ?? '', label: text(mark?.querySelector('span[lang]')) }
+              ? { category: mark?.dataset.category ?? '', label: text(mark?.querySelector(':scope > span')) }
               : null,
           };
         })
