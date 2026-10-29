@@ -14,6 +14,19 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+it('shows its button as disabled while there is no editor to preview', async () => {
+  const kit = await mountKit(SOURCE, { authoring: en });
+  const button = root(kit.preview).querySelector('button') as HTMLButtonElement;
+  const enabled = getComputedStyle(button).backgroundColor;
+  kit.preview.adapter = null;
+  await kit.preview.updateComplete;
+  expect(button.disabled).toBe(true);
+  expect(getComputedStyle(button).backgroundColor).not.toBe(enabled);
+  expect(getComputedStyle(button).color).toBe(
+    getComputedStyle(root(kit.preview).querySelector('.note') as Element).color,
+  );
+});
+
 it('forwards the tokens set on the preview to its player', async () => {
   const kit = await mountKit(SOURCE, { authoring: en });
   const accent = tokens.themes.dark.accent;

@@ -95,6 +95,12 @@ export const kitStyles: CSSResultGroup = [
       background: var(--astl-accent);
       text-decoration: underline;
     }
+    /* Disabled (no editor yet), the primary button must not look pressable. */
+    button.primary:disabled {
+      border-color: var(--astl-line);
+      background: var(--astl-surface);
+      color: var(--astl-ink-muted);
+    }
     input:not([type='checkbox'], [type='radio']),
     select {
       box-sizing: border-box;
