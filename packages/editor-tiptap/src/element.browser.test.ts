@@ -1,0 +1,401 @@
+/**
+ * `<astl-editor>` in a real browser: registration, the locale x theme matrix (axe, 44px targets, 320px), the insert /
+ * inspect / preview flow, the `components` filter, `value` before the surface exists, the change event, adapters,
+ * token forwarding and the preview boundary.
+ */
+import type { AstlPlayer } from '@astrolabe/player';
+import { THEMES, tokens } from '@astrolabe/tokens';
+import { afterEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { builtInDefinitions } from '../../components/src/definitions.js';
+import { builtInEditors } from '../../components/src/editors.js';
+import { builtInElements } from '../../components/src/elements.js';
+import { fixtures, getFixture } from '../../components/src/testing/fixtures.js';
+import { expectTargets, root, text, waitFor } from '../../editor/src/testing/kit.js';
+import { createTextareaAdapter } from '../../editor/src/textarea.js';
+import { deepActiveElement } from '../../player/src/testing/dom.js';
+import { expectKeyboardFocusRings, expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
+import { defineEditor } from './define.js';
+import { AstlEditor } from './element.js';
+import {
+  builtIns,
+  expectNoOverflow,
+  kit,
+  type Mounted,
+  mountEditor,
+  ready,
+  settled,
+  surface,
+} from './testing/editor.js';
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+const control = (editor: AstlEditor, name: string) =>
+  root(kit(editor).inspector).querySelector<HTMLInputElement & HTMLSelectElement>(`[data-name="${name}"]`);
+const heading = (el: HTMLElement) => text(root(el).querySelector('h2'));
+const menuTags = (editor: AstlEditor) =>
+  [...root(kit(editor).menu).querySelectorAll<HTMLElement>('button[data-tag]')].map((b) => b.dataset.tag);
+const issueCodes = (editor: AstlEditor) =>
+  [...root(kit(editor).issues).querySelectorAll<HTMLElement>('.issue')].map((i) => i.dataset.code);
+
+describe('defineEditor', () => {
+  // First in this file: nothing else has defined anything yet.
+  it('defines nothing on import, upgrades an editor with an early value, and a second call adds types', async () => {
+    expect(customElements.get('astl-editor')).toBeUndefined();
+    const early = document.createElement('astl-editor') as AstlEditor;
+    early.value = getFixture('gap/gap-basic').source;
+    document.body.append(early);
+    const [gap, gapEditor, gapElement] = [builtInDefinitions[0], builtInEditors[0], builtInElements[0]];
+    if (!gap || !gapEditor || !gapElement) throw new Error('no built-ins');
+    defineEditor({ components: [gap], editors: [gapEditor], elements: [gapElement] });
+    expect(customElements.get('astl-editor')).toBe(AstlEditor);
+    for (const tag of ['astl-insert-menu', 'astl-inspector', 'astl-issues', 'astl-preview']) {
+      expect(customElements.get(tag), tag).toBeDefined();
+    }
+    await ready(early);
+    expect(early.value).toContain(
+      '<astl-gap id="young-cat" answer="kitten"><astl-alt>kitty</astl-alt></astl-gap>',
+    );
+    expect(menuTags(early)).toEqual(['astl-gap']);
+    // The rest of the built-ins: the connected editor offers them, and its surface now keeps them.
+    defineEditor(builtIns);
+    await ready(early);
+    expect(menuTags(early)).toEqual(builtInEditors.map((d) => d.manifest.tag));
+    early.value = DATASETS.pl.source;
+    expect(early.value).toContain('<astl-choice id="letter">');
+  });
+
+  it('takes the same objects again and refuses another object under a taken name', () => {
+    defineEditor(builtIns);
+    defineEditor({ components: builtInDefinitions, editors: [], elements: [] });
+    const [gap, gapEditor, gapElement, look] = [
+      builtInDefinitions[0],
+      builtInEditors[0],
+      builtInElements[0],
+      builtIns.styleTemplates?.[0],
+    ];
+    if (!gap || !gapEditor || !gapElement || !look) throw new Error('no built-ins');
+    const none = { components: [], editors: [], elements: [] };
+    expect(() => defineEditor({ ...none, components: [{ ...gap }] })).toThrow(
+      'Component astl-gap is already registered',
+    );
+    expect(() => defineEditor({ ...none, editors: [{ ...gapEditor }] })).toThrow(
+      'Editor descriptor astl-gap is already registered',
+    );
+    expect(() => defineEditor({ ...none, elements: [{ ...gapElement }] })).toThrow(
+      'Preview element astl-gap is already registered',
+    );
+    expect(() => defineEditor({ ...none, styleTemplates: [{ ...look }] })).toThrow(
+      `Style template ${look.name} is already registered`,
+    );
+  });
+});
+
+/** One English and one Polish dataset: pages with labels, inline and block components. */
+const DATASETS = { en: getFixture('gap/gap-pages-two'), pl: getFixture('choice/choice-polish') } as const;
+/** UI texts; the cursor starts in the first page's text (en) or in the first question (pl). */
+const TEXTS = {
+  en: { insert: 'Insert', surface: 'Exercise content', page: 'Page title', inspector: 'Properties' },
+  pl: {
+    insert: 'Wstaw',
+    surface: 'Treść ćwiczenia',
+    page: 'Tytuł strony',
+    inspector: 'Pytanie zamknięte letter',
+  },
+} as const;
+
+describe.each(['en', 'pl'] as const)('in %s', (locale) => {
+  it.each(THEMES)('passes axe, keeps 44px targets and fits 320px in the %s theme', async (theme) => {
+    const mounted = await mountEditor({
+      attributes: { locale },
+      theme,
+      value: DATASETS[locale].source,
+      width: 320,
+    });
+    const { editor } = mounted;
+    const { menu, inspector, issues, preview } = kit(editor);
+    expect(editor.dataset.theme).toBe(theme);
+    expect(heading(menu)).toBe(TEXTS[locale].insert);
+    expect(heading(inspector)).toBe(TEXTS[locale].inspector);
+    const editing = surface(editor) as HTMLElement;
+    expect(editing.getAttribute('aria-label')).toBe(TEXTS[locale].surface);
+    expect(editing.getAttribute('role')).toBe('textbox');
+    expect(editing.lang).toBe(locale);
+    // Every kit element takes the theme from <astl-editor>, forwarded through its own :host tokens.
+    for (const el of [menu, inspector, issues, preview]) {
+      const card = root(el).querySelector('.kit') as HTMLElement;
+      expect(getComputedStyle(card).getPropertyValue('--astl-surface').trim(), el.localName).toBe(
+        tokens.themes[theme].surface,
+      );
+      expectTargets(root(el), `${locale} ${theme} ${el.localName}`);
+    }
+    expect(getComputedStyle(editing).getPropertyValue('--astl-surface').trim()).toBe(
+      tokens.themes[theme].surface,
+    );
+    for (const label of editor.querySelectorAll<HTMLInputElement>('.astl-page-label')) {
+      expect(label.getAttribute('aria-label')).toBe(TEXTS[locale].page);
+      expect(label.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    }
+    await preview.refresh();
+    await settled(editor);
+    expect(preview.state).toBe('ready');
+    expectNoOverflow(mounted);
+    await expectNoSeriousViolations(editor);
+  });
+});
+
+it('shows a focus ring on every stop, keyboard only', async () => {
+  const { editor } = await mountEditor({ value: DATASETS.en.source, attributes: { theme: 'hc' } });
+  const start = document.createElement('button');
+  start.textContent = 'Start';
+  editor.before(start);
+  const { menu, inspector, issues, preview } = kit(editor);
+  await expectKeyboardFocusRings(start, [surface(editor) as HTMLElement, menu, inspector, issues, preview]);
+});
+
+describe('authoring', () => {
+  const START = `<astl-doc lang="pl"><astl-page id="p1" label="Zwierzęta"><p>Kot to ssak.</p></astl-page></astl-doc>`;
+
+  it('inserts a gap at the cursor, edits it in the inspector, follows the issues and previews it', async () => {
+    const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value: START });
+    const { menu, inspector, issues, preview } = kit(editor);
+    await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
+    await userEvent.click(root(menu).querySelector('[data-tag="astl-gap"]') as HTMLElement);
+    await settled(editor);
+    expect(editor.value).toContain('<astl-gap id="gap-1" answer=""></astl-gap>');
+    expect(heading(inspector)).toBe('Luka gap-1');
+    expect(text(surface(editor)?.querySelector('.ProseMirror-selectednode'))).toBe('[?]');
+    // The new gap has no answer yet: the issues list says so, and its button selects the gap.
+    await waitFor(() => issueCodes(editor).includes('GAP_ANSWER_MISSING'));
+    await userEvent.click(control(editor, 'answer') as HTMLInputElement);
+    await userEvent.keyboard('ssak');
+    expect(editor.value).toContain('<astl-gap id="gap-1" answer="ssak"></astl-gap>');
+    expect(deepActiveElement()).toBe(control(editor, 'answer'));
+    await waitFor(() => issueCodes(editor).length === 0);
+    expect(text(surface(editor)?.querySelector('.astl-chip'))).toBe('[ssak]');
+
+    await userEvent.click(root(preview).querySelector('button') as HTMLElement);
+    await waitFor(() => preview.state === 'ready');
+    const player = preview.player as AstlPlayer;
+    const gap = root(player).querySelector('astl-gap') as HTMLElement;
+    await userEvent.click(root(gap).querySelector('input') as HTMLInputElement);
+    await userEvent.keyboard('ssak');
+    const response = await player.check();
+    expect(response?.result).toMatchObject({ score: 1, max: 1, correct: true });
+    expect(issues.issues).toEqual([]);
+  });
+
+  it('inspects a choice under the cursor and marks another option correct', async () => {
+    const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value: DATASETS.pl.source });
+    const option = [...(surface(editor)?.querySelectorAll('.astl-child') ?? [])].find(
+      (el) => text(el) === 'zebra',
+    ) as HTMLElement;
+    await userEvent.click(option);
+    await settled(editor);
+    const { inspector } = kit(editor);
+    expect(heading(inspector)).toBe('Pytanie zamknięte letter');
+    const flags = [
+      ...root(inspector).querySelectorAll<HTMLInputElement>('fieldset[data-tag="astl-option"] input'),
+    ];
+    expect(flags.map((f) => [text(f.closest('label')), f.checked])).toEqual([
+      ['żaba', true],
+      ['zebra', false],
+      ['źrebię', false],
+    ]);
+    await userEvent.click(flags[1] as HTMLInputElement);
+    expect(editor.value).toContain('<astl-option id="zebra" correct="">zebra</astl-option>');
+    // The block keeps its text and the cursor stays in it: the inspector still shows it.
+    await settled(editor);
+    expect(heading(inspector)).toBe('Pytanie zamknięte letter');
+  });
+
+  it('moves the cursor to the element of an issue', async () => {
+    const source = '<astl-doc lang="en"><p>A <astl-gap id="g1" answer=""></astl-gap> here.</p></astl-doc>';
+    const { editor } = await mountEditor({ value: source });
+    const button = root(kit(editor).issues).querySelector<HTMLButtonElement>('.issue button') as HTMLElement;
+    await userEvent.click(button);
+    await settled(editor);
+    expect(document.activeElement).toBe(surface(editor));
+    expect(surface(editor)?.querySelector('.ProseMirror-selectednode')?.textContent).toBe('[?]');
+    expect(heading(kit(editor).inspector)).toBe('Gap g1');
+  });
+
+  it('fires astl-editor-change, bubbling and composed, on every change and never on its own', async () => {
+    const { editor } = await mountEditor({ value: DATASETS.en.source });
+    const seen: Event[] = [];
+    document.addEventListener('astl-editor-change', (event) => seen.push(event));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(seen).toHaveLength(0);
+    await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
+    await userEvent.keyboard('x');
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen[0]).toMatchObject({ bubbles: true, composed: true });
+    expect((seen[0] as CustomEvent).detail).toBeUndefined();
+    const before = seen.length;
+    editor.value = DATASETS.pl.source;
+    expect(seen.length).toBe(before + 1);
+  });
+
+  it('gives its authoring to the host and follows a locale change', async () => {
+    const { editor } = await mountEditor({ value: DATASETS.en.source });
+    expect(editor.authoring.locale).toBe('en');
+    expect(editor.authoring.validate(editor.value).ok).toBe(true);
+    editor.locale = 'pl';
+    await settled(editor);
+    expect(editor.authoring.locale).toBe('pl');
+    expect(heading(kit(editor).menu)).toBe('Wstaw');
+    expect(surface(editor)?.getAttribute('aria-label')).toBe('Treść ćwiczenia');
+    expect(editor.querySelector('.astl-page-label')?.getAttribute('aria-label')).toBe('Tytuł strony');
+    expect(editor.value).toContain('<astl-page id="words" label="Words">');
+  });
+});
+
+describe('components', () => {
+  const SOURCE = getFixture('order/order-basic')
+    .source.replace('</astl-doc>', '<p>A <astl-gap id="g9" answer="cat"></astl-gap>.</p></astl-doc>')
+    .trim();
+
+  it('filters the menu, the inspector, validation and the preview, and keeps other types in the document', async () => {
+    const { editor } = await mountEditor({
+      attributes: { components: 'astl-gap astl-choice' },
+      value: SOURCE,
+    });
+    const { inspector, preview } = kit(editor);
+    expect(menuTags(editor)).toEqual(['astl-gap', 'astl-choice']);
+    await waitFor(() => issueCodes(editor).length > 0);
+    expect(issueCodes(editor)).toEqual(['ELEMENT_UNKNOWN']);
+    // The order is still in the document and the surface, labelled by its tag; the inspector cannot edit it.
+    expect(editor.value).toContain('<astl-order id="');
+    const block = surface(editor)?.querySelector('.astl-block') as HTMLElement;
+    expect(text(block.querySelector('.astl-block-head'))).toMatch(/^astl-order · /);
+    await userEvent.click(block.querySelector('.astl-child:not(.astl-single)') as HTMLElement);
+    await settled(editor);
+    expect(text(root(inspector).querySelector('.note'))).toBe('Element astl-order cannot be edited here.');
+    await preview.refresh();
+    expect(preview.state).toBe('invalid');
+    expect([...root(preview).querySelectorAll<HTMLElement>('.issue')].map((i) => i.dataset.code)).toEqual([
+      'ELEMENT_UNKNOWN',
+    ]);
+    // Back to every type: the order is a component again.
+    editor.components = null;
+    await settled(editor);
+    expect(menuTags(editor)).toHaveLength(builtInEditors.length);
+    await waitFor(() => issueCodes(editor).length === 0);
+    await preview.refresh();
+    expect(preview.state).toBe('ready');
+  });
+});
+
+describe('value', () => {
+  it('starts with an empty document in the UI language', async () => {
+    defineEditor(builtIns);
+    const editor = document.createElement('astl-editor');
+    editor.setAttribute('locale', 'pl');
+    expect(editor.value).toBe('<astl-doc lang="pl"></astl-doc>');
+    document.body.append(editor);
+    await ready(editor);
+    expect(editor.value).toBe('<astl-doc lang="pl"><p></p></astl-doc>');
+    expect(issueCodes(editor)).toEqual(['NO_COMPONENTS']);
+  });
+
+  it('is buffered until the surface exists, and kept when the editor moves', async () => {
+    defineEditor(builtIns);
+    const editor = document.createElement('astl-editor');
+    const source = getFixture('select/select-basic').source;
+    editor.value = source;
+    expect(editor.adapter).toBeNull();
+    expect(editor.value).toBe(source);
+    document.body.append(editor);
+    await ready(editor);
+    const loaded = editor.value;
+    expect(loaded).toContain('<astl-select id="otter">');
+    const column = document.body.appendChild(document.createElement('div'));
+    column.append(editor);
+    await ready(editor);
+    expect(editor.value).toBe(loaded);
+    expect(editor.querySelectorAll('.astl-surface')).toHaveLength(1);
+  });
+
+  it('undo never empties the loaded document', async () => {
+    const { editor } = await mountEditor({ value: DATASETS.en.source });
+    const loaded = editor.value;
+    surface(editor)?.focus();
+    await userEvent.keyboard('{Control>}z{/Control}');
+    expect(editor.value).toBe(loaded);
+  });
+});
+
+describe('adapter', () => {
+  it('swaps the built-in surface for another editor', async () => {
+    const { editor } = await mountEditor({ value: DATASETS.en.source });
+    const textarea = document.createElement('textarea');
+    textarea.slot = 'surface';
+    textarea.setAttribute('aria-label', 'Source');
+    textarea.value = '<astl-doc lang="en"><p>Plain.</p></astl-doc>';
+    editor.append(textarea);
+    editor.adapter = createTextareaAdapter(textarea);
+    await settled(editor);
+    expect(editor.querySelector('.astl-surface')).toBeNull();
+    expect(editor.value).toBe(textarea.value);
+    textarea.focus();
+    textarea.setSelectionRange(textarea.value.indexOf('.</p>'), textarea.value.indexOf('.</p>'));
+    textarea.dispatchEvent(new Event('select'));
+    await userEvent.click(root(kit(editor).menu).querySelector('[data-tag="astl-gap"]') as HTMLElement);
+    expect(textarea.value).toContain('Plain<astl-gap id="gap-1" answer=""></astl-gap>.');
+  });
+});
+
+describe('tokens and the preview boundary', () => {
+  const NEW_ACCENT = tokens.themes.dark.accent;
+
+  it('forwards tokens set on <astl-editor> to the kit and the preview player', async () => {
+    const { editor } = await mountEditor({ value: DATASETS.en.source });
+    editor.style.setProperty('--astl-accent', NEW_ACCENT);
+    const { menu, preview } = kit(editor);
+    await preview.refresh();
+    const player = preview.player as AstlPlayer;
+    for (const el of [
+      root(menu).querySelector('.kit'),
+      root(player).querySelector('.root'),
+      surface(editor),
+    ]) {
+      expect(
+        getComputedStyle(el as Element)
+          .getPropertyValue('--astl-accent')
+          .trim(),
+      ).toBe(NEW_ACCENT);
+    }
+  });
+
+  it('keeps the preview player events inside the preview', async () => {
+    const { editor } = await mountEditor({ value: DATASETS.en.source });
+    const seen: string[] = [];
+    for (const type of ['astl-ready', 'astl-state', 'astl-change', 'astl-result', 'astl-page']) {
+      document.addEventListener(type, () => seen.push(type));
+      editor.addEventListener(type, () => seen.push(`editor ${type}`));
+    }
+    const { preview } = kit(editor);
+    await preview.refresh();
+    const player = preview.player as AstlPlayer;
+    const gap = root(player).querySelector('astl-gap') as HTMLElement;
+    await userEvent.click(root(gap).querySelector('input') as HTMLInputElement);
+    await userEvent.keyboard('puppy');
+    expect((await player.check())?.result.score).toBeGreaterThan(0);
+    expect(seen).toEqual([]);
+  });
+});
+
+describe('every valid fixture', () => {
+  it('loads into the surface with no serious axe violation and no overflow at 320px', async () => {
+    const mounted: Mounted = await mountEditor({ width: 320 });
+    const { editor } = mounted;
+    for (const fixture of fixtures.filter((f) => f.valid)) {
+      editor.value = fixture.source;
+      await settled(editor);
+      expectNoOverflow(mounted);
+      await expectNoSeriousViolations(surface(editor) as HTMLElement);
+    }
+  });
+});

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="auto">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -13,20 +13,12 @@
         Properties. A gap shows its answer in brackets, for example [grey].
       </p>
     </header>
-    <main class="layout">
-      <section class="editor" aria-label="Editor">
-        <div id="editor"></div>
-        <details class="source">
-          <summary>HTML source</summary>
-          <pre id="source-out"></pre>
-        </details>
-      </section>
-      <aside class="sidebar" aria-label="Authoring tools">
-        <astl-insert-menu></astl-insert-menu>
-        <astl-inspector></astl-inspector>
-        <astl-issues></astl-issues>
-      </aside>
-      <astl-preview class="preview"></astl-preview>
+    <main class="page">
+      <astl-editor></astl-editor>
+      <details class="source">
+        <summary>HTML source</summary>
+        <pre id="source-out"></pre>
+      </details>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

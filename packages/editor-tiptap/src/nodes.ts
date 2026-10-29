@@ -1,0 +1,361 @@
+/**
+ * TipTap nodes derived from component manifests: the editor learns every registered component without any
+ * type-specific code. The manifest says how to map an element:
+ *
+ * - `display: 'inline'` (a gap, a select): an inline atom. Its attributes and its children (accepted alternatives,
+ *   options, with their own attributes) are kept as data; the inspector edits them.
+ * - `display: 'block'` with rich (`content: 'inline'`) children (a closed question): a block whose rich children
+ *   (prompt, options) are editable. Child attributes (an option's `correct`) are kept on the child nodes; text
+ *   children are kept as data in small atoms, like the children of an inline atom.
+ * - `display: 'block'` without rich children: a block atom, kept as data like an inline atom.
+ * - `<astl-page>`: a top-level node with an editable label; `<astl-doc lang style-template>` are document attributes.
+ *
+ * `renderHTML` writes the real `<astl-*>` tags (that is what `getSource()` serialises). The editing surface uses node
+ * views instead, so no `<astl-*>` custom element is ever created inside the editor (the preview defines them).
+ */
+import type { ChildSpec, ComponentManifest } from '@astrolabe/core';
+import { type Authoring, EDITOR_NAMESPACE } from '@astrolabe/editor';
+import { Extension, type Extensions, Mark, Node } from '@tiptap/core';
+import type { DOMOutputSpec } from '@tiptap/pm/model';
+import { StarterKit } from '@tiptap/starter-kit';
+
+type Attributes = Record<string, string>;
+
+/** A child kept as data: its text, or an element with its attributes and children. */
+type Kept =
+  | string
+  | { readonly tag: string; readonly attributes: Attributes; readonly children: readonly Kept[] };
+
+/** `astl-choice` becomes `astlChoice`: ProseMirror content expressions only take word characters. */
+export const nodeName = (tag: string): string =>
+  tag.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase());
+
+const attributesOf = (el: Element): Attributes =>
+  Object.fromEntries([...el.attributes].map((a) => [a.name, a.value]));
+
+const keep = (node: ChildNode): Kept[] => {
+  if (node.nodeType === globalThis.Node.TEXT_NODE) return [node.textContent ?? ''];
+  if (node.nodeType !== globalThis.Node.ELEMENT_NODE) return [];
+  const el = node as Element;
+  return [{ tag: el.localName, attributes: attributesOf(el), children: [...el.childNodes].flatMap(keep) }];
+};
+
+/** A text (a string) or an element, as new arrays: ProseMirror refuses to render arrays taken from node attributes. */
+const spec = (kept: Kept): string | DOMOutputSpec =>
+  typeof kept === 'string' ? kept : [kept.tag, { ...kept.attributes }, ...kept.children.map(spec)];
+
+const textOf = (kept: Kept): string => (typeof kept === 'string' ? kept : kept.children.map(textOf).join(''));
+
+/** Every source attribute in one record, so attributes the editor does not know (lang, dir) survive too. */
+const sourceAttributes = { attributes: { default: {}, rendered: false, parseHTML: attributesOf } };
+
+/** An atom's attributes and all its children, as data. */
+const keptAttributes = {
+  ...sourceAttributes,
+  children: {
+    default: [],
+    rendered: false,
+    parseHTML: (el: HTMLElement): Kept[] => [...el.childNodes].flatMap(keep),
+  },
+};
+
+interface NodeLike {
+  readonly type: { readonly name: string };
+  readonly attrs: Record<string, unknown>;
+}
+
+/** Node views must say whether they took an update; this one re-renders for the same node type. */
+const updater =
+  (type: string, render: (attrs: Record<string, unknown>) => void) =>
+  (next: NodeLike): boolean => {
+    if (next.type.name !== type) return false;
+    render(next.attrs);
+    return true;
+  };
+
+/**
+ * The text an atom shows: its first string attribute (a gap's `answer`), else the text of each child element (a
+ * select's options), else its own text (an accepted alternative).
+ */
+function summary(manifest: ComponentManifest | null, attrs: Record<string, unknown>): string {
+  const main = manifest?.attributes.find((a) => a.type === 'string')?.name;
+  if (main !== undefined) return (attrs.attributes as Attributes)[main] ?? '';
+  const children = attrs.children as readonly Kept[];
+  const elements = children.filter((c) => typeof c !== 'string');
+  return elements.length > 0
+    ? elements.map((c) => textOf(c).trim()).join(' | ')
+    : children.map(textOf).join('').trim();
+}
+
+/**
+ * An element kept whole as data: a component (inline, shown as a chip such as "[grey]"; or a block, framed and
+ * labelled) or a text child of a rich block (a chip on its own line, allowed only where its block allows it).
+ */
+function atomNode(
+  tag: string,
+  manifest: ComponentManifest | null,
+  label: string,
+  place: 'inline' | 'block' | 'child',
+): Node {
+  const name = nodeName(tag);
+  const inline = place !== 'block';
+  return Node.create({
+    name,
+    ...(place === 'child' ? {} : { group: place }),
+    inline: place === 'inline',
+    atom: true,
+    selectable: true,
+    addAttributes: () => keptAttributes,
+    parseHTML: () => [{ tag }],
+    renderHTML: ({ node }) => [
+      tag,
+      { ...node.attrs.attributes },
+      ...(node.attrs.children as readonly Kept[]).map(spec),
+    ],
+    addNodeView:
+      () =>
+      ({ node }) => {
+        if (inline) {
+          // A text child of a block sits on its own line.
+          const dom = document.createElement(place === 'inline' ? 'span' : 'div');
+          dom.className = 'astl-chip';
+          const render = (attrs: Record<string, unknown>) => {
+            dom.textContent = `[${summary(manifest, attrs) || '?'}]`;
+            if (label !== '') dom.title = `${label} ${(attrs.attributes as Attributes).id ?? ''}`;
+          };
+          render(node.attrs);
+          return { dom, update: updater(name, render) };
+        }
+        const dom = document.createElement('div');
+        dom.className = 'astl-block astl-atom';
+        const head = dom.appendChild(document.createElement('div'));
+        head.className = 'astl-block-head';
+        const body = dom.appendChild(document.createElement('div'));
+        const render = (attrs: Record<string, unknown>) => {
+          head.textContent = `${label} · ${(attrs.attributes as Attributes).id ?? ''}`;
+          body.textContent = summary(manifest, attrs);
+        };
+        render(node.attrs);
+        return { dom, update: updater(name, render) };
+      },
+  });
+}
+
+/** A block with rich children, framed and labelled in the editor. */
+function blockNode(manifest: ComponentManifest, label: string): Node {
+  const name = nodeName(manifest.tag);
+  return Node.create({
+    name,
+    group: 'block',
+    content: `(${manifest.children.map((c) => nodeName(c.tag)).join(' | ')})+`,
+    defining: true,
+    isolating: true,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [{ tag: manifest.tag }],
+    renderHTML: ({ node }) => [manifest.tag, { ...node.attrs.attributes }, 0],
+    addNodeView:
+      () =>
+      ({ node }) => {
+        const dom = document.createElement('div');
+        dom.className = 'astl-block';
+        const head = document.createElement('div');
+        head.className = 'astl-block-head';
+        head.contentEditable = 'false';
+        const contentDOM = document.createElement('div');
+        dom.append(head, contentDOM);
+        const render = (attrs: Record<string, unknown>) => {
+          head.textContent = `${label} · ${(attrs.attributes as Attributes).id ?? ''}`;
+        };
+        render(node.attrs);
+        return {
+          dom,
+          contentDOM,
+          update: updater(name, render),
+          ignoreMutation: (m) => head.contains(m.target),
+        };
+      },
+  });
+}
+
+/**
+ * A rich child of a block (prompt, option): one line of rich text, in a plain element so no custom element claims
+ * it. A child the manifest allows once (a prompt) is marked `single`.
+ */
+function childNode(child: ChildSpec): Node {
+  const name = nodeName(child.tag);
+  return Node.create({
+    name,
+    content: 'inline*',
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [{ tag: child.tag }],
+    renderHTML: ({ node }) => [child.tag, { ...node.attrs.attributes }, 0],
+    addNodeView: () => () => {
+      const dom = document.createElement('div');
+      dom.className = child.max === 1 ? 'astl-child astl-single' : 'astl-child';
+      return { dom, contentDOM: dom, update: (next: NodeLike) => next.type.name === name };
+    },
+  });
+}
+
+/**
+ * Nodes for every manifest; `label` names a type in the UI. A child tag several blocks share (`astl-prompt`) becomes
+ * one node: TipTap needs unique node names.
+ */
+export function componentNodes(
+  manifests: readonly ComponentManifest[],
+  label: (tag: string) => string,
+): Node[] {
+  const children = new Set<string>();
+  return manifests.flatMap((m) => {
+    const rich = m.children.some((c) => c.content === 'inline');
+    if (m.display === 'inline') return [atomNode(m.tag, m, label(m.tag), 'inline')];
+    if (!rich) return [atomNode(m.tag, m, label(m.tag), 'block')];
+    const fresh = m.children.filter((c) => !children.has(c.tag));
+    for (const c of fresh) children.add(c.tag);
+    return [
+      blockNode(m, label(m.tag)),
+      ...fresh.map((c) => (c.content === 'inline' ? childNode(c) : atomNode(c.tag, null, '', 'child'))),
+    ];
+  });
+}
+
+/** `<astl-page>` with its label editable in place; `placeholder` names the label field. */
+export function pageNode(placeholder: string): Node {
+  return Node.create({
+    name: 'astlPage',
+    content: 'block+',
+    defining: true,
+    isolating: true,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [{ tag: 'astl-page' }],
+    renderHTML: ({ node }) => ['astl-page', { ...node.attrs.attributes }, 0],
+    addNodeView:
+      () =>
+      ({ node, getPos, editor }) => {
+        const dom = document.createElement('section');
+        dom.className = 'astl-page';
+        const head = document.createElement('div');
+        head.contentEditable = 'false';
+        const input = Object.assign(document.createElement('input'), {
+          className: 'astl-page-label',
+          placeholder,
+        });
+        input.setAttribute('aria-label', placeholder);
+        head.append(input);
+        const contentDOM = document.createElement('div');
+        dom.append(head, contentDOM);
+        let attributes = node.attrs.attributes as Attributes;
+        input.value = attributes.label ?? '';
+        input.addEventListener('input', () => {
+          const pos = getPos();
+          if (typeof pos !== 'number') return;
+          const { label: _, ...rest } = attributes;
+          const next = input.value === '' ? rest : { ...rest, label: input.value };
+          editor.view.dispatch(editor.state.tr.setNodeAttribute(pos, 'attributes', next));
+        });
+        const render = (attrs: Record<string, unknown>) => {
+          attributes = attrs.attributes as Attributes;
+          if (input.value !== (attributes.label ?? '')) input.value = attributes.label ?? '';
+        };
+        return {
+          dom,
+          contentDOM,
+          update: updater('astlPage', render),
+          // The label input is not document content: ProseMirror must leave its events and mutations alone.
+          stopEvent: (event) => head.contains(event.target as HTMLElement),
+          ignoreMutation: (m) => head.contains(m.target),
+        };
+      },
+  });
+}
+
+/**
+ * The document: loose blocks (one implicit page; an empty document gets a paragraph), or pages. `lang` is the content
+ * language of `<astl-doc>`, `styleTemplate` its `style-template` (the look of the whole exercise, set in the
+ * inspector), or null.
+ */
+export const docNode: Node = Node.create({
+  name: 'doc',
+  topNode: true,
+  content: '(block+ | astlPage+)',
+  addAttributes: () => ({
+    lang: { default: 'en', rendered: false },
+    styleTemplate: { default: null, rendered: false },
+  }),
+});
+
+/** Inline formatting of the content format that StarterKit has no mark for, with every attribute kept. */
+const formatMarks = ['sub', 'sup', 'mark', 'span'].map((tag) =>
+  Mark.create({
+    name: tag === 'span' ? 'textSpan' : tag,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [{ tag }],
+    renderHTML: ({ mark }) => [tag, { ...mark.attrs.attributes }, 0],
+  }),
+);
+
+/** `lang` and `dir` on the formatting StarterKit adds: the content language of a paragraph or a phrase. */
+const contentAttributes = Extension.create({
+  name: 'astlContentAttributes',
+  addGlobalAttributes: () => [
+    {
+      types: [
+        'paragraph',
+        'heading',
+        'blockquote',
+        'bulletList',
+        'orderedList',
+        'listItem',
+        'bold',
+        'italic',
+        'underline',
+        'strike',
+        'code',
+        'link',
+      ],
+      attributes: Object.fromEntries(
+        ['lang', 'dir'].map((name) => [
+          name,
+          {
+            default: null,
+            parseHTML: (el: HTMLElement) => el.getAttribute(name),
+            renderHTML: (attrs: Record<string, unknown>) => (attrs[name] ? { [name]: attrs[name] } : {}),
+          },
+        ]),
+      ),
+    },
+  ],
+});
+
+/**
+ * The TipTap extensions of the content format, for `new Editor({ extensions })`: StarterKit restricted to the rich
+ * text the format allows (no code blocks, rules or trailing paragraph; headings 2 to 4; links with `href` only), the
+ * formatting it adds (`sub`, `sup`, `mark`, `span`, `lang` and `dir`), the document, pages and a node for every type
+ * of `manifests` (default: the authoring's), labelled in the authoring locale.
+ */
+export function astrolabeExtensions(
+  authoring: Authoring,
+  manifests: readonly ComponentManifest[] = authoring.engine.manifests,
+): Extensions {
+  const label = (tag: string) => {
+    const descriptor = authoring.descriptor(tag);
+    if (descriptor === null) return tag;
+    const name = authoring.t(descriptor.manifest.messages, descriptor.label);
+    return name === descriptor.label ? tag : name;
+  };
+  return [
+    StarterKit.configure({
+      document: false,
+      codeBlock: false,
+      horizontalRule: false,
+      trailingNode: false,
+      heading: { levels: [2, 3, 4] },
+      link: { openOnClick: false, HTMLAttributes: { target: null, rel: null, class: null } },
+    }),
+    ...formatMarks,
+    contentAttributes,
+    docNode,
+    pageNode(authoring.t(EDITOR_NAMESPACE, 'surface.pageTitle')),
+    ...componentNodes(manifests, label),
+  ];
+}

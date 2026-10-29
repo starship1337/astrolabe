@@ -1,0 +1,31 @@
+import type { EditorDescriptor, EngineOptions } from '@astrolabe/core';
+import { defineAuthoringElements } from '@astrolabe/editor';
+import type { ElementRegistration } from '@astrolabe/player';
+import { AstlEditor, register } from './element.js';
+
+/** The same option names, types and meanings as `createEngine` and `definePlayer`; the editor makes its own secret. */
+export interface DefineEditorOptions extends Omit<EngineOptions, 'secret'> {
+  /** Insert menu and inspector entries: one per type authors can add. */
+  readonly editors: readonly EditorDescriptor[];
+  /** Player elements for the preview. */
+  readonly elements: readonly ElementRegistration[];
+  /** Default: the global `customElements`. */
+  readonly registry?: CustomElementRegistry;
+}
+
+const TAG = 'astl-editor';
+
+/**
+ * Registers components, editor descriptors, preview elements and looks for every `<astl-editor>`, and defines
+ * `<astl-editor>` and the kit elements (nothing is defined on import). A second call adds to the first; a tag or a look
+ * name already registered by another object throws, as two copies would otherwise mix silently.
+ */
+export function defineEditor(options: DefineEditorOptions): void {
+  const registry = options.registry ?? customElements;
+  const existing = registry.get(TAG);
+  if (existing !== undefined && existing !== AstlEditor)
+    throw new Error(`<${TAG}> is already defined by another class`);
+  register(options);
+  defineAuthoringElements(registry);
+  if (existing === undefined) registry.define(TAG, AstlEditor);
+}

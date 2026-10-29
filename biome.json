@@ -28,6 +28,7 @@
         "packages/server/src/**",
         "packages/player/src/**",
         "packages/editor/src/**",
+        "packages/editor-tiptap/src/**",
         "packages/tokens/src/**",
         "packages/components/src/**"
       ],
