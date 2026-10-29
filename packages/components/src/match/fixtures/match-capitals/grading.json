@@ -1,0 +1,58 @@
+[
+  {
+    "name": "nothing answered",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "capitals": "empty" } }
+  },
+  {
+    "name": "every city in its country",
+    "answers": {
+      "capitals/warsaw": "@capitals/poland",
+      "capitals/krakow": "@capitals/poland",
+      "capitals/berlin": "@capitals/germany",
+      "capitals/munich": "@capitals/germany",
+      "capitals/lyon": "@capitals/france"
+    },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "capitals": "correct" } }
+  },
+  {
+    "name": "every city in a wrong country",
+    "answers": {
+      "capitals/warsaw": "@capitals/germany",
+      "capitals/krakow": "@capitals/france",
+      "capitals/berlin": "@capitals/poland",
+      "capitals/munich": "@capitals/france",
+      "capitals/lyon": "@capitals/germany"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "capitals": "incorrect" } }
+  },
+  {
+    "name": "Kraków put in Germany, the rest right",
+    "answers": {
+      "capitals/warsaw": "@capitals/poland",
+      "capitals/krakow": "@capitals/germany",
+      "capitals/berlin": "@capitals/germany",
+      "capitals/munich": "@capitals/germany",
+      "capitals/lyon": "@capitals/france"
+    },
+    "expect": { "score": 0.8, "max": 1, "correct": false, "verdicts": { "capitals": "partial" } }
+  },
+  {
+    "name": "two cities answered, both right",
+    "answers": {
+      "capitals/berlin": "@capitals/germany",
+      "capitals/lyon": "@capitals/france"
+    },
+    "expect": { "score": 0.4, "max": 1, "correct": false, "verdicts": { "capitals": "partial" } }
+  },
+  {
+    "name": "a column id the view does not have counts as wrong",
+    "answers": { "capitals/warsaw": "kaaaaaaaaaaaaaaaa" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "capitals": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "capitals/warsaw": 7, "capitals/krakow": null },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "capitals": "empty" } }
+  }
+]

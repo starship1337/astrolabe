@@ -1,0 +1,7 @@
+[
+  {
+    "code": "MATCH_PROMPT_EMPTY",
+    "severity": "warning",
+    "path": "astl-doc > astl-match#babies > astl-prompt[1]"
+  }
+]

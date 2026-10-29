@@ -1,0 +1,75 @@
+[
+  {
+    "name": "nothing answered",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "planets": "empty" } }
+  },
+  {
+    "name": "every sentence with its planet",
+    "answers": {
+      "planets/closest": "@planets/mercury",
+      "planets/hottest": "@planets/venus",
+      "planets/life": "@planets/earth",
+      "planets/red": "@planets/mars",
+      "planets/largest": "@planets/jupiter",
+      "planets/rings": "@planets/saturn",
+      "planets/side": "@planets/uranus",
+      "planets/farthest": "@planets/neptune",
+      "planets/storm": "@planets/jupiter",
+      "planets/titan": "@planets/saturn",
+      "planets/moons": "@planets/mars",
+      "planets/triton": "@planets/neptune"
+    },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "planets": "correct" } }
+  },
+  {
+    "name": "every sentence with the planet before its own",
+    "answers": {
+      "planets/closest": "@planets/neptune",
+      "planets/hottest": "@planets/mercury",
+      "planets/life": "@planets/venus",
+      "planets/red": "@planets/earth",
+      "planets/largest": "@planets/mars",
+      "planets/rings": "@planets/jupiter",
+      "planets/side": "@planets/saturn",
+      "planets/farthest": "@planets/uranus",
+      "planets/storm": "@planets/mars",
+      "planets/titan": "@planets/jupiter",
+      "planets/moons": "@planets/earth",
+      "planets/triton": "@planets/uranus"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "planets": "incorrect" } }
+  },
+  {
+    "name": "the usual mix-ups: Venus for the closest, Jupiter for the rings, Mars for the storm",
+    "answers": {
+      "planets/closest": "@planets/venus",
+      "planets/hottest": "@planets/venus",
+      "planets/life": "@planets/earth",
+      "planets/red": "@planets/mars",
+      "planets/largest": "@planets/jupiter",
+      "planets/rings": "@planets/jupiter",
+      "planets/side": "@planets/uranus",
+      "planets/farthest": "@planets/neptune",
+      "planets/storm": "@planets/mars",
+      "planets/titan": "@planets/saturn",
+      "planets/moons": "@planets/mars",
+      "planets/triton": "@planets/neptune"
+    },
+    "expect": { "score": 0.75, "max": 1, "correct": false, "verdicts": { "planets": "partial" } }
+  },
+  {
+    "name": "only the moons answered, one right",
+    "answers": {
+      "planets/titan": "@planets/saturn",
+      "planets/moons": "@planets/jupiter",
+      "planets/triton": "@planets/uranus"
+    },
+    "expect": { "score": 0.083333, "max": 1, "correct": false, "verdicts": { "planets": "partial" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "planets/closest": 3, "planets/life": true },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "planets": "empty" } }
+  }
+]
