@@ -208,8 +208,11 @@ export const tokens: Tokens = {
   },
 };
 
-/** Text (foreground) on background pairs the themes guarantee: 4.5:1, and 7:1 in `hc`. */
-export const TEXT_PAIRS: readonly (readonly [ColorToken, ColorToken])[] = [
+/**
+ * Text (foreground) on background pairs the themes guarantee: 4.5:1, and 7:1 in `hc`. Built by a pure call, so a
+ * bundle that does not use the list (the player) leaves it out.
+ */
+export const TEXT_PAIRS: readonly (readonly [ColorToken, ColorToken])[] = /* @__PURE__ */ (() => [
   ...(['canvas', 'surface', 'surface-raised'] as const).flatMap((bg) =>
     (['ink', 'ink-muted', 'accent', 'success', 'danger', 'warning', 'selected'] as const).map(
       (fg) => [fg, bg] as const,
@@ -225,13 +228,12 @@ export const TEXT_PAIRS: readonly (readonly [ColorToken, ColorToken])[] = [
   ['danger', 'danger-soft'],
   ['warning', 'warning-soft'],
   ['selected', 'selected-soft'],
-];
+])();
 
-/** Non-text pairs (control borders, focus rings, verdict borders) the themes guarantee: 3:1. */
-export const UI_PAIRS: readonly (readonly [ColorToken, ColorToken])[] = (
-  ['canvas', 'surface', 'surface-raised'] as const
-).flatMap((bg) =>
-  (['outline', 'focus', 'accent', 'success', 'danger', 'warning', 'selected'] as const).map(
-    (fg) => [fg, bg] as const,
-  ),
-);
+/** Non-text pairs (control borders, focus rings, verdict borders) the themes guarantee: 3:1. Pure, as above. */
+export const UI_PAIRS: readonly (readonly [ColorToken, ColorToken])[] = /* @__PURE__ */ (() =>
+  (['canvas', 'surface', 'surface-raised'] as const).flatMap((bg) =>
+    (['outline', 'focus', 'accent', 'success', 'danger', 'warning', 'selected'] as const).map(
+      (fg) => [fg, bg] as const,
+    ),
+  ))();
