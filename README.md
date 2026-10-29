@@ -63,10 +63,25 @@ catalogs and tokens), the TypeScript API, live examples and a playground. `pnpm 
 | `@astrolabe/server` | Grading endpoint (check / submit) on the standard Fetch API. |
 | `@astrolabe/player` | `<astl-player>`: pages, practice and test modes, snapshots, accessible chrome. No answer logic. |
 | `@astrolabe/editor` | Authoring kit for any WYSIWYG editor: insert menu, inspector, issues, preview, a textarea adapter. |
-| `@astrolabe/components` | Built-in components (`astl-gap`, `astl-choice`), one folder per type. |
+| `@astrolabe/components` | The built-in components (below), one folder per type. |
 | `@astrolabe/tokens` | Neutral `--astl-*` design tokens with light, dark and high-contrast themes. |
 | `@astrolabe/devkit` | `astl` CLI: validate, compile, conformance. |
 | `@astrolabe/cdn` | Script-tag bundles: `astrolabe.js` (grades in the browser) and `astrolabe-player.js` (server grading). |
+
+## Components
+
+| Tag | What the student does | Variants |
+|---|---|---|
+| `astl-gap` (inline) | Types a word or a number in the text. | `inline` (default), `resizable` |
+| `astl-choice` | Picks one answer or several. | `list` (default), `cards` |
+| `astl-select` (inline) | Picks one answer from a list inside the text. | `dropdown` (default), `search` |
+| `astl-true-false` | Marks each statement true or false. | none |
+| `astl-order` | Puts items in the right order. | `vertical` (default), `horizontal` |
+| `astl-categorise` | Sorts cards into groups. | none |
+
+Variants change the presentation only, never the grading. Style templates (`playful`, `notebook`, `calm` or your own)
+give a whole exercise or one component a named look:
+[Style templates](apps/docs/src/content/docs/guides/style-templates.md).
 
 ## Principles
 
