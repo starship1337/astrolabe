@@ -389,14 +389,16 @@ describe('astl-order, vertical list', () => {
       view('', [
         [IDS[0], '<span lang="de">eins</span> (<em>one</em>)'],
         [IDS[1], '<span lang="de">zwei</span><br>(two)'],
+        [IDS[2], '<code>3</code>'],
       ]),
     );
-    order.solution = { [IDS[0]]: '2', [IDS[1]]: '1' };
+    order.solution = { [IDS[0]]: '2', [IDS[1]]: '1', [IDS[2]]: '3' };
     await order.updateComplete;
     const copies = [...root(order).querySelectorAll('[part~="solution"] li .text')];
     expect(copies.map((c) => c.innerHTML.replace(/<!--[^>]*-->/g, ''))).toEqual([
       '<span><span lang="de">zwei</span><br>(two)</span>',
       '<span><span lang="de">eins</span> (<em>one</em>)</span>',
+      '<span><code>3</code></span>',
     ]);
   });
 });
@@ -490,10 +492,11 @@ describe('astl-order, looks and motion', () => {
       view('', [
         [IDS[0], long],
         [IDS[1], 'Clouds'],
+        [IDS[2], 'Rain'],
       ]),
       { width: 320 },
     );
-    order.setAnswers({ [IDS[0]]: '1', [IDS[1]]: '2' });
+    order.setAnswers({ [IDS[0]]: '1', [IDS[1]]: '2', [IDS[2]]: '3' });
     order.feedback = { slots: { [IDS[0]]: 'incorrect', [IDS[1]]: 'incorrect' }, group: 'incorrect' };
     await order.updateComplete;
     const row = rows(order)[0] as HTMLElement;
@@ -578,10 +581,11 @@ describe('astl-order in the player', () => {
 });
 
 describe('table-driven: fixture datasets x states x themes, pl and en', () => {
-  it('covers every valid order fixture: both variants, 2, 5 and 10 items, RTL', () => {
+  it('covers every valid order fixture: both variants, 3 (the smallest), 5 and 10 items, RTL', () => {
     expect(datasets.map((d) => d.name)).toContain('order-rtl-arabic');
     const sizes = new Set(datasets.flatMap((d) => d.elements.map((e) => e.slotIds.length)));
-    for (const n of [2, 5, 10]) expect(sizes.has(n)).toBe(true);
+    for (const n of [3, 5, 10]) expect(sizes.has(n)).toBe(true);
+    expect(Math.min(...sizes)).toBe(3);
     expect(datasets.some((d) => d.markup.includes('variant="horizontal"'))).toBe(true);
   });
   describeElementMatrix([orderElement], datasets);

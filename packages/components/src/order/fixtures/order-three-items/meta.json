@@ -2,21 +2,21 @@
   "format": 1,
   "lang": "en",
   "dir": "ltr",
-  "viewHash": "9d55f1e95913337c48f75709f68ecfa2655c67f29c55fe959c1305bead2b8b2f",
+  "viewHash": "859b6f0564594d0348689111c5b6d441924af6d2ff789029257701b7a17e07f7",
   "pages": [
     {
       "id": "kfsmxysojuu42fz3d",
       "label": null,
-      "slots": 2,
+      "slots": 3,
       "maxScore": 1
     }
   ],
   "elements": {
     "astl-order": 1
   },
-  "slots": 2,
+  "slots": 3,
   "groups": 1,
   "maxScore": 1,
-  "words": 8,
+  "words": 13,
   "extra": {}
 }

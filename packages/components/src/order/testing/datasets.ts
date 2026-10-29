@@ -60,8 +60,9 @@ function elementCase(el: ElementNode, key: AnswerKey, dir: 'ltr' | 'rtl'): Eleme
     };
     return { answers, feedback };
   };
+  // The first two swapped: the others (at least one, a list has 3 items or more) stay in place.
   const swapped = [correct[1] ?? '', correct[0] ?? '', ...correct.slice(2)];
-  const partial = group.rule === 'proportional' && slots.length > 2;
+  const partial = group.rule === 'proportional';
   const forward = vertical ? '{ArrowDown}' : dir === 'rtl' ? '{ArrowLeft}' : '{ArrowRight}';
   return {
     tag: 'astl-order',

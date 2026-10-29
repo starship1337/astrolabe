@@ -33,7 +33,12 @@ const idsByText = (shown: readonly { id: string; text: string }[]) =>
 
 describe('order validation', () => {
   it.each([
-    ['an empty item', items(['Wake up']) + item('b', ' <em> </em> '), 'ORDER_ITEM_EMPTY', { item: 'b' }],
+    [
+      'an empty item',
+      items(['Wake up', 'Get dressed']) + item('b', ' <em> </em> '),
+      'ORDER_ITEM_EMPTY',
+      { item: 'b' },
+    ],
     [
       'two items that read the same',
       items(['The', 'dog', 'chased', 'the', 'cat']),
@@ -60,7 +65,7 @@ describe('order validation', () => {
     ],
     [
       'a link in an item',
-      items(['Read']) + item('b', 'the <a href="https://example.org">recipe</a>'),
+      items(['Read', 'Mix']) + item('b', 'the <a href="https://example.org">recipe</a>'),
       'ORDER_ITEM_LINK',
       { item: 'b' },
     ],
@@ -70,21 +75,22 @@ describe('order validation', () => {
   });
 
   it('keeps diacritics apart and lets a link without an address through', () => {
-    expect(found('', items(['żółw', 'zolw']), 'pl')).toEqual([]);
-    expect(found('', items(['Read', 'the <a>recipe</a>']))).toEqual([]);
+    expect(found('', items(['żółw', 'zolw', 'żaba']), 'pl')).toEqual([]);
+    expect(found('', items(['Read', 'the <a>recipe</a>', 'Bake']))).toEqual([]);
   });
 
-  it('leaves manifest rules to the engine: 2 to 20 items, ids, scoring modes, variants', () => {
+  it('leaves manifest rules to the engine: 3 to 20 items, ids, scoring modes, variants', () => {
     const codes = (attrs: string, body: string) => found(attrs, body).map((i) => i.code);
     const numbers = (n: number) => items(Array.from({ length: n }, (_, i) => String(i + 1)));
-    expect(codes('', numbers(1))).toEqual(['CHILD_COUNT']);
-    expect(codes('', numbers(21))).toEqual(['CHILD_COUNT']);
-    expect(codes('', numbers(2))).toEqual([]);
+    // 2 items would always need the same swap (the view never shows the source order).
+    for (const n of [1, 2, 21]) expect(codes('', numbers(n)), `${n} items`).toEqual(['CHILD_COUNT']);
+    expect(found('', numbers(2))[0]?.params).toMatchObject({ child: 'astl-item', min: 3, max: 20, count: 2 });
+    expect(codes('', numbers(3))).toEqual([]);
     expect(codes('', numbers(20))).toEqual([]);
-    expect(codes('', `<astl-prompt>P</astl-prompt><astl-prompt>Q</astl-prompt>${numbers(2)}`)).toEqual([
+    expect(codes('', `<astl-prompt>P</astl-prompt><astl-prompt>Q</astl-prompt>${numbers(3)}`)).toEqual([
       'CHILD_COUNT',
     ]);
-    expect(codes('', item('a', 'A') + item('a', 'B'))).toEqual(['ID_DUPLICATE']);
+    expect(codes('', item('a', 'A') + item('a', 'B') + item('c', 'C'))).toEqual(['ID_DUPLICATE']);
     expect(codes(' scoring="per-item"', numbers(3))).toEqual(['SCORING_MODE_INVALID']);
     expect(codes(' variant="grid"', numbers(3))).toEqual(['ATTRIBUTE_INVALID']);
     expect(codes(' variant="horizontal" scoring="per-position"', numbers(3))).toEqual([]);
@@ -119,7 +125,7 @@ describe('order slots and view', () => {
 
   it('never shows the source order, and every compile is a stable permutation (any size, any salt)', async () => {
     await fc.assert(
-      fc.asyncProperty(fc.integer({ min: 2, max: 20 }), fc.string({ maxLength: 8 }), async (n, salt) => {
+      fc.asyncProperty(fc.integer({ min: 3, max: 20 }), fc.string({ maxLength: 8 }), async (n, salt) => {
         const texts = Array.from({ length: n }, (_, i) => `item ${i + 1}`);
         const result = await compile('', items(texts), salt);
         const shown = result.shown.map((s) => s.text);
@@ -137,13 +143,15 @@ describe('order slots and view', () => {
     );
   });
 
-  it('swaps two items, and picks different orders for different salts', async () => {
-    for (const salt of ['a', 'b', 'c']) {
-      expect((await compile('', items(['First', 'Second']), salt)).shown.map((s) => s.text)).toEqual([
-        'Second',
-        'First',
-      ]);
+  it('shows 3 items, the smallest list, in one of the 5 other orders, and picks different orders for different salts', async () => {
+    const three = ['First', 'Second', 'Third'];
+    const seen = new Set<string>();
+    for (const salt of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']) {
+      const shown = (await compile('', items(three), salt)).shown.map((s) => s.text);
+      expect(shown).not.toEqual(three);
+      seen.add(shown.join());
     }
+    expect(seen.size).toBeGreaterThan(1);
     const orders = new Set<string>();
     for (const salt of ['a', 'b', 'c', 'd', 'e', 'f']) {
       orders.add((await compile('', items(steps), salt)).shown.map((s) => s.text).join());
@@ -249,7 +257,7 @@ describe('order messages and editor', () => {
   });
 
   it('render issues in the UI locale', () => {
-    const [issue] = engine.validate(order('', items(['Wake up', ' ']))).issues;
+    const [issue] = engine.validate(order('', items(['Wake up', ' ', 'Get dressed']))).issues;
     if (issue === undefined) throw new Error('no issue');
     expect(engine.describe(issue, 'pl')).toBe('Zadanie na kolejność o1: element i1 jest pusty.');
     expect(engine.describe(issue, 'en')).toBe('Ordering task o1: item i1 is empty.');

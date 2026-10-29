@@ -15,14 +15,15 @@ export const orderManifest: ComponentManifest = {
     /** The task. */
     { tag: 'astl-prompt', visibility: 'public', content: 'inline', min: 0, max: 1, attributes: [] },
     /**
-     * One item, written in its correct place: the source order is the answer. `id` is local to the element. Up to 20
-     * items: enough for a long sentence or timeline, still workable on a phone and with the keyboard.
+     * One item, written in its correct place: the source order is the answer. `id` is local to the element. At least
+     * 3 items: the view never shows the source order, so 2 would always need the same swap. Up to 20: enough for a
+     * long sentence or timeline, still workable on a phone and with the keyboard.
      */
     {
       tag: 'astl-item',
       visibility: 'public',
       content: 'inline',
-      min: 2,
+      min: 3,
       max: 20,
       attributes: [{ name: 'id', type: 'id', visibility: 'public', required: true }],
     },
