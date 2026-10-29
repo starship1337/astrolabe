@@ -47,8 +47,9 @@ What a look never changes:
 - **High contrast.** In `theme="hc"` and under `forced-colors: active` no look applies, so readers who need high
   contrast always get it.
 - **Reduced motion.** Under `prefers-reduced-motion: reduce` durations stay zero, whatever a look sets.
-- **Verdicts.** Borders, outlines, colours, display and text size stay with the component (see
-  [the rules](#write-your-own-look)), so a verdict keeps its icon, word and border style.
+- **Verdicts.** A look's `::part()` rules cannot touch borders, outlines, colours, display or text size (see
+  [the rules](#write-your-own-look)), and its colour tokens keep the contrast pairs, so a verdict keeps its icon, word
+  and border style.
 
 ## Pick a look
 
