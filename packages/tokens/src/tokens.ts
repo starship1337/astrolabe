@@ -10,6 +10,72 @@ export type ThemeSetting = Theme | 'auto';
 
 export const THEMES: readonly Theme[] = ['light', 'dark', 'hc'];
 
+/** A slot of the group palette. */
+export type PaletteSlot = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+
+/** A colour of the group palette. */
+export type PaletteColor = `palette-${PaletteSlot}`;
+
+/** The group palette: a colour (`palette-<n>`) and its soft fill (`palette-<n>-soft`) per slot. */
+export type PaletteToken = PaletteColor | `${PaletteColor}-soft`;
+
+/**
+ * The group palette in slot order: eight colours that tell groups apart (categories, pairs, zones, joined lines,
+ * found words, regions). Give groups the slots in order and start again after the eighth; each colour has a soft
+ * fill, `--astl-palette-<n>-soft`, for backgrounds.
+ * - Never red or green, the verdict colours: every slot stays at least 15 (CIEDE2000) from success and danger.
+ * - Neighbours stay apart for red-green colour blindness (protanopia, deuteranopia), also the eighth and the first:
+ *   warm and cool slots alternate.
+ * - Each colour reads as text on the page and surface backgrounds (4.5:1, 7:1 in hc), and so do ink, ink-muted and
+ *   the colour itself on its soft fill.
+ * - Colour never carries meaning alone: groups also differ by their label or a pattern. Under forced colours the
+ *   palette gives way to system colours (CanvasText, and Canvas for the soft fills).
+ */
+export const PALETTE: readonly PaletteColor[] = [
+  'palette-1',
+  'palette-2',
+  'palette-3',
+  'palette-4',
+  'palette-5',
+  'palette-6',
+  'palette-7',
+  'palette-8',
+];
+
+/**
+ * Per slot: the colour and its soft fill in light, the colour and its soft fill in dark, the colour in hc (darker,
+ * for 7:1; its fill is white, like every soft fill of hc). One row per slot keeps the player's first load small.
+ */
+const PALETTE_COLORS: readonly (readonly [string, string, string, string, string])[] = [
+  ['#066086', '#e5f3fe', '#59c7fe', '#152c3a', '#035678'], // blue
+  ['#a34d00', '#ffeee4', '#f9914d', '#37261c', '#884501'], // orange
+  ['#6d377e', '#f8edfb', '#d08edc', '#332635', '#663575'], // purple
+  ['#7c6301', '#f8f0e1', '#ffe490', '#2f2a19', '#6b5500'], // gold
+  ['#016f6f', '#def5f5', '#10c7c8', '#0f2f2f', '#045455'], // teal
+  ['#603211', '#ffede4', '#bd8c68', '#37271b', '#512708'], // brown
+  ['#9a2b64', '#ffecf3', '#e27eaa', '#39242d', '#9a2562'], // magenta
+  ['#4b4f00', '#f3f1e2', '#bdc16c', '#2b2b19', '#3d4100'], // olive
+];
+
+/** The palette tokens of a theme, or the system colours they become under forced colours. */
+function palette(theme: Theme | 'forced'): Readonly<Record<PaletteToken, string>> {
+  return Object.fromEntries(
+    PALETTE.flatMap((color, i) => {
+      const [light = '', lightSoft = '', dark = '', darkSoft = '', hc = ''] = PALETTE_COLORS[i] ?? [];
+      const [main, soft] = {
+        light: [light, lightSoft],
+        dark: [dark, darkSoft],
+        hc: [hc, '#ffffff'],
+        forced: ['CanvasText', 'Canvas'],
+      }[theme];
+      return [
+        [color, main],
+        [`${color}-soft`, soft],
+      ];
+    }),
+  ) as Record<PaletteToken, string>;
+}
+
 export type ColorToken =
   | 'canvas'
   | 'surface'
@@ -30,7 +96,8 @@ export type ColorToken =
   | 'warning'
   | 'warning-soft'
   | 'selected'
-  | 'selected-soft';
+  | 'selected-soft'
+  | PaletteToken;
 
 export type ScaleToken =
   | 'font-body'
@@ -138,6 +205,7 @@ export const tokens: Tokens = {
       'warning-soft': '#fcf1df',
       selected: '#5233b8',
       'selected-soft': '#efebfb',
+      ...palette('light'),
     },
     dark: {
       canvas: '#0f1114',
@@ -160,6 +228,7 @@ export const tokens: Tokens = {
       'warning-soft': '#3a2a0d',
       selected: '#b9a6ff',
       'selected-soft': '#2a2448',
+      ...palette('dark'),
     },
     hc: {
       canvas: '#ffffff',
@@ -182,6 +251,7 @@ export const tokens: Tokens = {
       'warning-soft': '#ffffff',
       selected: '#000000',
       'selected-soft': '#ffffff',
+      ...palette('hc'),
     },
   },
   forced: {
@@ -205,6 +275,7 @@ export const tokens: Tokens = {
     'warning-soft': 'Canvas',
     selected: 'Highlight',
     'selected-soft': 'Canvas',
+    ...palette('forced'),
   },
 };
 
@@ -228,6 +299,11 @@ export const TEXT_PAIRS: readonly (readonly [ColorToken, ColorToken])[] = /* @__
   ['danger', 'danger-soft'],
   ['warning', 'warning-soft'],
   ['selected', 'selected-soft'],
+  // The group palette: each colour on the page and surfaces; ink, ink-muted and the colour itself on its soft fill.
+  ...PALETTE.flatMap((color) => [
+    ...(['canvas', 'surface', 'surface-raised'] as const).map((bg) => [color, bg] as const),
+    ...(['ink', 'ink-muted', color] as const).map((fg) => [fg, `${color}-soft`] as const),
+  ]),
 ])();
 
 /** Non-text pairs (control borders, focus rings, verdict borders) the themes guarantee: 3:1. Pure, as above. */

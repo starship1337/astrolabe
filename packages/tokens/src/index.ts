@@ -19,6 +19,9 @@ export {
 export type {
   ColorScheme,
   ColorToken,
+  PaletteColor,
+  PaletteSlot,
+  PaletteToken,
   ScaleToken,
   Theme,
   ThemeScaleToken,
@@ -26,4 +29,4 @@ export type {
   TokenName,
   Tokens,
 } from './tokens.js';
-export { TEXT_PAIRS, THEMES, tokens, UI_PAIRS } from './tokens.js';
+export { PALETTE, TEXT_PAIRS, THEMES, tokens, UI_PAIRS } from './tokens.js';
