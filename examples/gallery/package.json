@@ -1,0 +1,26 @@
+{
+  "name": "@astrolabe/gallery",
+  "private": true,
+  "description": "Visual review: every fixture in every state side by side, with theme, locale and width switches, and a screenshot script.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p .",
+    "shoot": "node shoot.mjs"
+  },
+  "dependencies": {
+    "@astrolabe/core": "workspace:*",
+    "@astrolabe/engine": "workspace:*",
+    "@astrolabe/interactions": "workspace:*",
+    "@astrolabe/player": "workspace:*",
+    "@astrolabe/tokens": "workspace:*"
+  },
+  "devDependencies": {
+    "playwright": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

@@ -1,0 +1,374 @@
+/**
+ * Mounting fixtures in `<astl-player>` and driving them like a keyboard user: tab stops in DOM order, keyboard
+ * scripts that answer a grading case, focus recording. Test-only (excluded from the build).
+ */
+import {
+  type AttemptPolicy,
+  type Checker,
+  type CheckRequest,
+  type PlayerElementApi,
+  PlayerEvent,
+  PRACTICE_POLICY,
+  type ReadyDetail,
+  type Snapshot,
+  type SubmitRequest,
+} from '@astrolabe/core';
+import { localChecker } from '@astrolabe/engine';
+import { type AstlPlayer, definePlayer, type ElementRegistration } from '@astrolabe/player';
+import { vi } from 'vitest';
+import { focusRingWidth, type TEST_THEMES } from '../../../../player/src/testing/index.js';
+import { choiceElement } from '../../choice/element.js';
+import { gapElement } from '../../gap/element.js';
+import { conformanceEngine } from '../../testing/fixtures.js';
+import type { AnswerPlan, FixtureModel, InteractionModel } from '../../testing/models.js';
+import { press, type Step, tabs } from './keyboard.js';
+
+export const registrations: readonly ElementRegistration[] = [gapElement, choiceElement];
+
+export type PlayerElement = HTMLElement & PlayerElementApi;
+
+/** A token theme (light, dark, hc); interactions do not depend on the tokens package. */
+export type Theme = (typeof TEST_THEMES)[number];
+
+export interface Mounted {
+  readonly model: FixtureModel;
+  readonly player: AstlPlayer;
+  readonly root: ShadowRoot;
+  /** The fixed-width container around the player. */
+  readonly host: HTMLElement;
+  /** Buttons before and after the player: keyboard walks start and end there. */
+  readonly start: HTMLButtonElement;
+  readonly end: HTMLButtonElement;
+  readonly ready: ReadyDetail | null;
+  /** Requests the checker received. */
+  readonly checks: CheckRequest[];
+  readonly submits: SubmitRequest[];
+  /** Interaction elements by id. */
+  readonly elements: ReadonlyMap<string, PlayerElement>;
+  /** Gap input widths at rest (fresh attempt, every page), by gap id; empty for restored attempts. */
+  readonly restWidths: ReadonlyMap<string, number>;
+}
+
+export interface MountOptions {
+  readonly locale: string;
+  readonly theme: Theme;
+  readonly width: number;
+  readonly policy?: AttemptPolicy;
+  readonly snapshot?: Snapshot | null;
+  readonly persist?: boolean;
+}
+
+let defined = false;
+
+function button(label: string): HTMLButtonElement {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.textContent = label;
+  return el;
+}
+
+/** Waits for the player's and every element's pending render. */
+export async function settle(mounted: Mounted): Promise<void> {
+  await mounted.player.updateComplete;
+  await Promise.all(
+    [...mounted.elements.values()].map((el) => (el as { updateComplete?: unknown }).updateComplete),
+  );
+}
+
+/**
+ * Mounts a fixture's view in a player of `width` px with the gap and choice elements and a local checker over the
+ * fixture's key (recording every request), the way a host page would.
+ */
+export async function mountPlayer(model: FixtureModel, options: MountOptions): Promise<Mounted> {
+  if (!defined) {
+    definePlayer({ elements: registrations });
+    defined = true;
+  }
+  const start = button('start');
+  const end = button('end');
+  const host = document.createElement('div');
+  host.style.inlineSize = `${options.width}px`;
+  const player = document.createElement('astl-player');
+  player.locale = options.locale;
+  player.theme = options.theme;
+  player.persist = options.persist ?? false;
+  host.append(player);
+  document.body.append(start, host, end);
+  const policy = options.policy ?? PRACTICE_POLICY;
+  const local = localChecker(conformanceEngine(), model.key, policy);
+  const checks: CheckRequest[] = [];
+  const submits: SubmitRequest[] = [];
+  const checker: Checker = {
+    check: (request) => {
+      checks.push(request);
+      return local.check(request);
+    },
+    submit: (request) => {
+      submits.push(request);
+      return local.submit(request);
+    },
+  };
+  let ready: ReadyDetail | null = null;
+  player.addEventListener(
+    PlayerEvent.ready,
+    (event) => {
+      ready = (event as CustomEvent<ReadyDetail>).detail;
+    },
+    { once: true },
+  );
+  await player.load({
+    view: model.view,
+    policy,
+    checker,
+    ...(options.snapshot === undefined ? {} : { snapshot: options.snapshot }),
+  });
+  const root = player.shadowRoot as ShadowRoot;
+  const tags = new Set(registrations.map((r) => r.manifest.tag));
+  const elements = new Map(
+    [...root.querySelectorAll<PlayerElement>('.canvas *')]
+      .filter((el) => tags.has(el.localName))
+      .map((el) => [el.id, el]),
+  );
+  const restWidths = new Map<string, number>();
+  const mounted: Mounted = {
+    model,
+    player,
+    root,
+    host,
+    start,
+    end,
+    ready,
+    checks,
+    submits,
+    elements,
+    restWidths,
+  };
+  await settle(mounted);
+  if ((options.snapshot ?? null) === null && !options.persist) {
+    // Pages are shown one by one so hidden pages' gaps are measured too; showing a page does not start the attempt.
+    for (let index = 0; index < model.pages.length; index++) {
+      if (index !== player.page) {
+        player.goTo(index);
+        await settle(mounted);
+      }
+      for (const interaction of model.pages[index]?.interactions ?? []) {
+        const input = elements.get(interaction.id)?.shadowRoot?.querySelector('input');
+        if (interaction.kind === 'gap' && input)
+          restWidths.set(interaction.id, input.getBoundingClientRect().width);
+      }
+    }
+    if (player.page !== 0) {
+      player.goTo(0);
+      await settle(mounted);
+    }
+  }
+  return mounted;
+}
+
+/** `<astl-page>` elements of the mounted view, in order. */
+export function pageElements(mounted: Mounted): HTMLElement[] {
+  return [...mounted.root.querySelectorAll<HTMLElement>('.canvas astl-page')];
+}
+
+export function elementOf(mounted: Mounted, interaction: InteractionModel): PlayerElement {
+  const element = mounted.elements.get(interaction.id);
+  if (element === undefined)
+    throw new Error(`${mounted.model.name}: <${interaction.tag}#${interaction.id}> missing`);
+  return element;
+}
+
+export const inputsOf = (element: Element): HTMLInputElement[] => [
+  ...(element.shadowRoot?.querySelectorAll<HTMLInputElement>('input') ?? []),
+];
+
+export type CanvasStop =
+  | { readonly kind: 'gap'; readonly interaction: InteractionModel; readonly control: HTMLInputElement }
+  | {
+      readonly kind: 'radios';
+      readonly interaction: InteractionModel;
+      readonly control: HTMLInputElement;
+      readonly radios: readonly HTMLInputElement[];
+    }
+  | {
+      readonly kind: 'checkbox';
+      readonly interaction: InteractionModel;
+      readonly option: string;
+      readonly control: HTMLInputElement;
+    }
+  | { readonly kind: 'link'; readonly control: HTMLElement };
+
+/**
+ * Tab stops of one page in DOM order, from the structure (also for hidden pages): a gap's input, one stop per
+ * radio group (the checked radio, else the first), every checkbox, links with an href.
+ */
+export function canvasStops(mounted: Mounted, page: number): CanvasStop[] {
+  const pageElement = pageElements(mounted)[page];
+  if (pageElement === undefined) return [];
+  const byId = new Map(mounted.model.interactions.map((i) => [i.id, i]));
+  const stops: CanvasStop[] = [];
+  const walk = (parent: Element): void => {
+    for (const child of parent.children) {
+      const interaction = byId.get(child.id);
+      if (interaction !== undefined && mounted.elements.get(child.id) === child) {
+        const inputs = inputsOf(child).filter((input) => !input.disabled);
+        if (interaction.kind === 'gap') {
+          const [input] = inputs;
+          if (input) stops.push({ kind: 'gap', interaction, control: input });
+        } else if (interaction.kind === 'single') {
+          const control = inputs.find((r) => r.checked) ?? inputs[0];
+          if (control) stops.push({ kind: 'radios', interaction, control, radios: inputs });
+        } else {
+          for (const input of inputs)
+            stops.push({ kind: 'checkbox', interaction, option: input.value, control: input });
+        }
+        continue;
+      }
+      if (child.localName === 'a' && child.hasAttribute('href')) {
+        stops.push({ kind: 'link', control: child as HTMLElement });
+      }
+      walk(child);
+    }
+  };
+  walk(pageElement);
+  return stops;
+}
+
+const visible = (el: Element) => el.getClientRects().length > 0;
+
+/** Every keyboard stop of the current page: header buttons, canvas stops, enabled footer buttons. */
+export function tabStops(mounted: Mounted): HTMLElement[] {
+  const header = [...mounted.root.querySelectorAll<HTMLButtonElement>('.header button')].filter(visible);
+  const footer = [...mounted.root.querySelectorAll<HTMLButtonElement>('.footer button')].filter(
+    (b) => visible(b) && !b.disabled,
+  );
+  const canvas = canvasStops(mounted, mounted.player.page).map((s) => s.control);
+  return [...header, ...canvas, ...footer];
+}
+
+/** A readable name for a focus target, for comparing keyboard walks. */
+export function stopName(mounted: Mounted, target: Element): string {
+  if (target === mounted.start) return 'start';
+  if (target === mounted.end) return 'end';
+  const root = target.getRootNode();
+  if (root instanceof ShadowRoot && root !== mounted.root) {
+    const host = root.host;
+    const input = target as HTMLInputElement;
+    if (input.type === 'radio') return `radios#${host.id}`;
+    if (input.type === 'checkbox') return `checkbox#${input.value}`;
+    return `${host.localName}#${host.id}`;
+  }
+  if (target.localName === 'a') return `link "${target.textContent?.trim()}"`;
+  if (target.classList.contains('segment'))
+    return `page segment ${target.querySelector('[aria-hidden]')?.textContent}`;
+  return `${target.localName} "${target.textContent?.replace(/\s+/g, ' ').trim()}"`;
+}
+
+export interface FocusRecord {
+  readonly name: string;
+  /** Focus ring width (outline or box-shadow spread) when focus arrived. */
+  readonly ring: number;
+}
+
+/**
+ * Records every focus move inside the document, the player and the interactions. Moves inside one shadow tree are
+ * not seen at the document level (the retargeted target equals the related target), hence a listener per root.
+ */
+export function recordFocus(mounted: Mounted): { readonly records: FocusRecord[]; stop(): void } {
+  const records: FocusRecord[] = [];
+  let last: EventTarget | null = null;
+  const listener = (event: Event) => {
+    const target = event.composedPath()[0];
+    if (!(target instanceof Element) || target === last) return;
+    last = target;
+    records.push({ name: stopName(mounted, target), ring: focusRingWidth(target) });
+  };
+  const roots: (Document | ShadowRoot)[] = [
+    document,
+    mounted.root,
+    ...[...mounted.elements.values()].flatMap((el) => (el.shadowRoot ? [el.shadowRoot] : [])),
+  ];
+  for (const root of roots) root.addEventListener('focusin', listener, true);
+  return {
+    records,
+    stop: () => {
+      for (const root of roots) root.removeEventListener('focusin', listener, true);
+    },
+  };
+}
+
+export interface Script {
+  /** From the start button: every page answered, the focus on the last stop of the last page. */
+  readonly answer: Step[];
+  /** From there: Tab to the primary action (Check or Hand in) and press Enter. */
+  readonly finish: Step[];
+}
+
+function actions(stop: CanvasStop, plan: AnswerPlan): Step[] {
+  switch (stop.kind) {
+    case 'gap': {
+      const text = plan.typed[stop.interaction.id];
+      return text === undefined ? [] : [{ text }];
+    }
+    case 'radios': {
+      const option = plan.picked[stop.interaction.id];
+      if (option === undefined) return [];
+      const index = stop.radios.findIndex((r) => r.value === option);
+      if (index < 0) throw new Error(`option ${option} is not rendered`);
+      // Tab lands on the first radio when none is checked; arrows move and check.
+      return index === 0 ? ['Space'] : Array.from({ length: index }, () => 'ArrowDown' as const);
+    }
+    case 'checkbox':
+      return plan.ticked.includes(stop.option) ? ['Space'] : [];
+    case 'link':
+      return [];
+  }
+}
+
+/**
+ * The keyboard script a student follows on a fresh attempt (free navigation): Tab past the page segments, Tab to
+ * each control and answer it, Tab to "Next" and press Enter (focus moves to the next page's heading), and on the
+ * last page Tab past "Back" to the primary action.
+ */
+export function answerScript(mounted: Mounted, plan: AnswerPlan): Script {
+  const pages = pageElements(mounted).length;
+  const answer: Step[] = tabs(mounted.root.querySelectorAll('.header button').length);
+  for (let page = 0; page < pages; page++) {
+    for (const stop of canvasStops(mounted, page)) answer.push('Tab', ...actions(stop, plan));
+    if (page < pages - 1) answer.push(...tabs(page > 0 ? 2 : 1), 'Enter');
+  }
+  return { answer, finish: [...tabs(pages > 1 ? 2 : 1), 'Enter'] };
+}
+
+/** Resolves with the next `astl-result` detail. */
+export function nextResult(mounted: Mounted): Promise<unknown> {
+  return new Promise((resolve) =>
+    mounted.player.addEventListener(PlayerEvent.result, (e) => resolve((e as CustomEvent).detail), {
+      once: true,
+    }),
+  );
+}
+
+/**
+ * Runs `action` with fake timeouts and returns what the player's live region says afterwards: announcements are
+ * written after a short timeout (so repeated messages are read again), which would otherwise cost a real wait.
+ */
+export async function announced(mounted: Mounted, action: () => Promise<void>): Promise<string> {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    await action();
+    vi.runOnlyPendingTimers();
+  } finally {
+    vi.useRealTimers();
+  }
+  return mounted.root.querySelector('.live')?.textContent ?? '';
+}
+
+/** Applies a plan: programmatic answers first, then the keyboard script; `finish` also presses the primary action. */
+export async function enterAnswers(mounted: Mounted, plan: AnswerPlan, finish: boolean): Promise<void> {
+  if (Object.keys(plan.programmatic).length > 0) mounted.player.setAnswers(plan.programmatic);
+  await settle(mounted);
+  const script = answerScript(mounted, plan);
+  mounted.start.focus();
+  await press(finish ? [...script.answer, ...script.finish] : script.answer);
+  await settle(mounted);
+}

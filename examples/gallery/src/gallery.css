@@ -1,0 +1,61 @@
+/* Gallery chrome only; the players style themselves. Logical properties, tokens for colours. */
+body {
+  margin: 0;
+  background: var(--astl-canvas);
+  color: var(--astl-ink);
+  font: 14px / 1.4 var(--astl-font-body);
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding-block: 10px;
+  padding-inline: 16px;
+  border-block-end: 1px solid var(--astl-line);
+  background: var(--astl-surface);
+}
+.bar h1 {
+  margin: 0;
+  font-size: 16px;
+}
+.bar select {
+  font: inherit;
+}
+main {
+  inline-size: max-content;
+  padding: 16px;
+}
+.fixture {
+  margin-block-end: 32px;
+}
+.fixture > h2 {
+  margin-block: 0 4px;
+  font-size: 15px;
+}
+.fixture > h2 small {
+  color: var(--astl-ink-muted);
+  font-weight: 400;
+}
+.states {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+/* The padding keeps a few pixels of overflow inside the figure's screenshot. */
+.state {
+  flex: none;
+  margin: 0;
+  padding: 12px;
+}
+.state figcaption {
+  margin-block-end: 6px;
+  color: var(--astl-ink-muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* The frame is the container width under review: anything crossing this line overflows. */
+.frame {
+  outline: 1px solid var(--astl-outline);
+}
