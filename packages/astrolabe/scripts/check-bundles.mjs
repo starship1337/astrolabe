@@ -37,7 +37,9 @@ const ANSWER_TEXTS = [
 const ELEMENT = /\/components\/src\/([a-z][a-z0-9-]*)\/element\.ts$/;
 const KIB = 1024;
 const BUDGETS = {
-  firstLoad: { raw: 90 * KIB, gzip: 30 * KIB },
+  // 90 / 30 until 2026-10-29: the group palette took the player to 29.9 KiB gzip, and pictures, the URL policy and
+  // open answers belong in the first load too.
+  firstLoad: { raw: 96 * KIB, gzip: 32 * KIB },
   element: { raw: 32 * KIB, gzip: 10 * KIB },
   // The measured first load (with the engine for live issues and the preview) rounded up to the next 10 KiB.
   editorFirstLoad: { raw: 380 * KIB, gzip: 120 * KIB },
