@@ -171,6 +171,7 @@ test('Given a slow and then failing TipTap chunk (a deploy replaced it), Then th
   await expect(status).toHaveText('The editor could not be loaded. Reload the page to try again.');
   await expect(gap).toBeDisabled();
   await expect(issues.locator('.summary')).toBeHidden();
-  await expect(issues).not.toContainText('Checking the document');
+  // Only the card's title: no checking message that never ends.
+  await expect(issues.locator('.kit')).toHaveText('Problems');
   await expect(surface(page)).toHaveCount(0);
 });
