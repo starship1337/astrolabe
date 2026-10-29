@@ -109,7 +109,7 @@ export default defineConfig({
           sidebar: { label: 'API', collapsed: true },
           typeDoc: {
             name: 'API',
-            plugin: ['./api/hide-lit-internals.mjs'],
+            plugin: ['./api/hide-lit-internals.mjs', './api/narrow-tables.mjs'],
             // Module pages are `<package>/index.md` (a README.md would be dropped by starlight-typedoc).
             entryFileName: 'index.md',
             excludeExternals: true,
@@ -122,6 +122,8 @@ export default defineConfig({
             classPropertiesFormat: 'table',
             typeDeclarationFormat: 'table',
             enumMembersFormat: 'table',
+            // The "Extends" list above a table names the base; a column per row would only repeat it.
+            tableColumnSettings: { hideInherited: true },
             useCodeBlocks: true,
             sort: ['kind', 'alphabetical'],
           },

@@ -1,7 +1,7 @@
 /**
  * The docs site (apps/docs, built by `pnpm e2e`): live examples grade in the page, the generated reference covers
  * every manifest, the playground works in English and Polish, llms.txt carries the format and the protocol, search
- * finds issue codes.
+ * finds issue codes, and at 1280 px no table on any page is wider than its content column.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -32,6 +32,11 @@ async function manifestOf(type: string): Promise<ComponentManifest> {
 }
 
 const whitespace = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+/** Every page of the site, from its sitemap (docs-a11y.spec.ts reads it the same way and checks it is complete). */
+const pages = [
+  ...readFileSync(join(repoRoot, 'apps/docs/dist/sitemap-0.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g),
+].map((match) => new URL(match[1] ?? '/').pathname);
 
 test('Given the landing page, When a visitor solves the live exercise and presses "Check", Then it grades in the page and nothing loads from another origin', async ({
   page,
@@ -200,3 +205,25 @@ test('Given the search, When a reader looks for SOURCE_TOO_DEEP, Then the issue 
   await page.locator('.pagefind-ui__search-input').fill('SOURCE_TOO_DEEP');
   await expect(page.locator('.pagefind-ui__result-title', { hasText: 'Issue codes' })).toBeVisible();
 });
+
+for (const path of pages) {
+  test(`Given the page ${path} at 1280 px, Then no table is wider than its content column`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(docs(path));
+    // A table that does not fit scrolls sideways inside its own box (Starlight makes tables scroll containers).
+    const wide = await page.locator('.sl-markdown-content table').evaluateAll((tables) =>
+      tables
+        .filter((table) => {
+          const column = table.closest('.sl-markdown-content') as HTMLElement;
+          return table.scrollWidth > Math.min(table.clientWidth, column.clientWidth) + 1;
+        })
+        .map((table) => {
+          const head = [...table.querySelectorAll('th')].map((th) => th.textContent?.trim()).join(' | ');
+          return `${head}: ${table.scrollWidth} px in ${table.clientWidth} px`;
+        }),
+    );
+    expect(wide).toEqual([]);
+  });
+}

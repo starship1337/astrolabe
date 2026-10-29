@@ -621,18 +621,22 @@ function componentPage(item, slugOf) {
 }
 
 function componentsIndex(slugOf) {
-  const rows = components.map(({ manifest, editor, catalogs, comments }) => {
+  const link = (manifest) => `[${tagOf(manifest.tag)}](/${slugOf(manifest.tag)}/)`;
+  const what = components.map(({ manifest, editor, catalogs, comments }) => {
     const en = byLocale(catalogs, manifest.messages).get('en') ?? {};
     return [
-      `[${tagOf(manifest.tag)}](/${slugOf(manifest.tag)}/)`,
+      link(manifest),
       manifest.display,
-      manifest.graded ? 'yes' : 'no',
-      codes(manifest.slotKinds),
-      manifest.scoring ? codes(Object.keys(manifest.scoring.modes)) : 'none',
-      manifest.variants ? codes(manifest.variants.values) : 'none',
       cell(editor ? (en[editor.description] ?? '') : (comments.manifest ?? ''), true),
     ];
   });
+  const grading = components.map(({ manifest }) => [
+    link(manifest),
+    manifest.graded ? 'yes' : 'no',
+    codes(manifest.slotKinds),
+    manifest.scoring ? codes(Object.keys(manifest.scoring.modes)) : 'none',
+    manifest.variants ? codes(manifest.variants.values) : 'none',
+  ]);
   write(
     join(outDir, 'components', 'index.mdx'),
     [
@@ -648,10 +652,12 @@ function componentsIndex(slugOf) {
       ),
       'One page per component folder in `packages/components/src/`, generated from its manifest, message catalogs, editor descriptor and fixtures. A new component gets its page on the next build.',
       '',
-      table(
-        ['Element', 'Display', 'Graded', 'Slot kinds', 'Scoring modes', 'Variants', 'What the student does'],
-        rows,
-      ),
+      // Two tables rather than one of seven columns, which would be wider than the content column.
+      table(['Element', 'Display', 'What the student does'], what),
+      '',
+      'How each one is graded, and its variants:',
+      '',
+      table(['Element', 'Graded', 'Slot kinds', 'Scoring modes', 'Variants'], grading),
       '',
       'To add one: [Write your own component](/guides/custom-component/).',
     ].join('\n'),
@@ -767,14 +773,24 @@ function tokensPage() {
     '',
     '## Colours',
     '',
-    `Themes: ${THEMES.map((t) => `${code(t)} (${themeName[t] ?? t})`).join(', ')}. Pick one with the \`theme\` attribute of \`<astl-player>\` (\`auto\` follows the system: light or dark). Under \`forced-colors: active\`, system colours replace them.`,
+    `Themes: ${THEMES.map((t) => `${code(t)} (${themeName[t] ?? t})`).join(', ')}. Pick one with the \`theme\` attribute of \`<astl-player>\` (\`auto\` follows the system: light or dark).`,
     '',
     table(
-      ['Token', ...THEMES.map((t) => themeName[t] ?? t), 'Forced colours'],
+      ['Token', ...THEMES.map((t) => themeName[t] ?? t)],
       colorNames.map((name) => [
         code(`--astl-${name}`),
         ...THEMES.map((theme) => swatch(tokens.themes[theme][name])),
-        code(tokens.forced[name]),
+      ]),
+    ),
+    '',
+    'Under `forced-colors: active`, system colours replace them:',
+    '',
+    // The tokens first: the first column keeps each name on one line.
+    table(
+      ['Tokens', 'Forced colour'],
+      [...Map.groupBy(colorNames, (name) => tokens.forced[name])].map(([system, names]) => [
+        names.map((name) => code(`--astl-${name}`)).join(', '),
+        code(system),
       ]),
     ),
     '',
