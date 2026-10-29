@@ -71,6 +71,7 @@ export class OrderElement extends AstlElement {
     placed: { state: true },
   };
 
+  // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
   static override styles: CSSResultGroup = [
     visuallyHidden,
     verdictStyles,
@@ -93,10 +94,10 @@ export class OrderElement extends AstlElement {
         padding: 0;
         font-weight: 600;
       }
-      /*
-       * Read by young students: UI size, never smaller. The task hint and the "choose its new place" hint share one
-       * cell, so picking an item up never moves the list (under a finger or a pointer).
-       */
+    `,
+    // Read by young students: UI size, never smaller. The task hint and the "choose its new place" hint share one
+    // cell, so picking an item up never moves the list (under a finger or a pointer).
+    css`
       .hints {
         display: grid;
         margin-block-start: var(--astl-space-1);
@@ -141,7 +142,9 @@ export class OrderElement extends AstlElement {
         flex: 0 1 auto;
         max-inline-size: 100%;
       }
-      /* Word chips: snug, so a short sentence fits a phone line or two (the target stays 44px). */
+    `,
+    // Word chips: snug, so a short sentence fits a phone line or two (the target stays 44px).
+    css`
       .horizontal .item {
         padding-inline: var(--astl-space-2);
       }
@@ -151,11 +154,11 @@ export class OrderElement extends AstlElement {
       .row:not([data-verdict]):not([data-lifted]):has(.item:enabled:hover) {
         border-color: var(--astl-outline);
       }
-      /*
-       * Picked up: the theme's selection fill, a lifted shadow and a move icon instead of the grip; in hc also a bar
-       * at the inline start and bold text (selected-* tokens), so it never depends on colour and never looks like a
-       * verdict border.
-       */
+    `,
+    // Picked up: the theme's selection fill, a lifted shadow and a move icon instead of the grip; in hc also a bar at
+    // the inline start and bold text (selected-* tokens), so it never depends on colour and never looks like a verdict
+    // border.
+    css`
       .row[data-lifted] {
         z-index: 1;
         border-color: var(--astl-selected);
@@ -173,7 +176,9 @@ export class OrderElement extends AstlElement {
       .row[data-lifted] .text {
         font-weight: var(--astl-selected-weight);
       }
-      /* While an item is picked up, the place a click or tap would send it to. */
+    `,
+    // While an item is picked up, the place a click or tap would send it to.
+    css`
       .lifting .row:not([data-lifted]):has(.item:hover) {
         border-color: var(--astl-selected);
       }
@@ -214,7 +219,9 @@ export class OrderElement extends AstlElement {
       .row[data-lifted] .item {
         cursor: grabbing;
       }
-      /* Touch drags start on the grip of a list item (the rest scrolls the page) or anywhere on a short chip. */
+    `,
+    // Touch drags start on the grip of a list item (the rest scrolls the page) or anywhere on a short chip.
+    css`
       .grip,
       .horizontal .item {
         touch-action: none;
@@ -237,7 +244,9 @@ export class OrderElement extends AstlElement {
       .row[data-lifted] .grip {
         color: var(--astl-selected);
       }
-      /* Locked (review): the grip says nothing can move. */
+    `,
+    // Locked (review): the grip says nothing can move.
+    css`
       .item:disabled .grip {
         color: var(--astl-line);
       }
@@ -285,7 +294,9 @@ export class OrderElement extends AstlElement {
         padding: 0;
         list-style: none;
       }
-      /* Words of a sentence read as one: a little more than a space between them. */
+    `,
+    // Words of a sentence read as one: a little more than a space between them.
+    css`
       .horizontal .solution-list {
         flex-flow: row wrap;
         column-gap: var(--astl-space-2);

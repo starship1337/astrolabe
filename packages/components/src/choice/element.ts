@@ -47,14 +47,15 @@ export class ChoiceElement extends AstlElement {
     selected: { state: true },
   };
 
+  // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
   static override styles: CSSResultGroup = [
     visuallyHidden,
     verdictStyles,
+    // The indent is where the option text starts (label padding, control, gap): the solution mark lines up with it.
     css`
       :host {
         display: block;
         margin-block: 0 var(--astl-space-5);
-        /* Where the option text starts: label padding, control, gap. The solution mark lines up with it. */
         --astl-choice-indent: calc(2 * var(--astl-space-3) + 1.25rem);
       }
       :host([hidden]) {
@@ -71,7 +72,9 @@ export class ChoiceElement extends AstlElement {
         padding: 0;
         font-weight: 600;
       }
-      /* Read by young students: UI size, never smaller. */
+    `,
+    // Read by young students: UI size, never smaller.
+    css`
       .hint {
         display: block;
         margin-block-start: var(--astl-space-1);
@@ -84,10 +87,10 @@ export class ChoiceElement extends AstlElement {
         flex-direction: column;
         gap: var(--astl-space-2);
       }
-      /*
-       * Row 1: the label (control + text) and the option's verdict icon, on the first line of the text.
-       * Row 2: the solution mark, under the text. Nothing wraps against the border.
-       */
+    `,
+    // Row 1: the label (control + text) and the option's verdict icon, on the first line of the text. Row 2: the
+    // solution mark, under the text. Nothing wraps against the border.
+    css`
       .option {
         position: relative;
         box-sizing: border-box;
@@ -102,11 +105,11 @@ export class ChoiceElement extends AstlElement {
         background: var(--astl-surface);
         overflow: clip;
       }
-      /*
-       * Cards: the same options as a grid of cards, as many columns as fit, equal heights per row. Same controls,
-       * keyboard and verdict cues as the list. Tall tiles only where two or more fit side by side: in one column
-       * (a phone) they keep the list's height, so a question does not grow to several screens.
-       */
+    `,
+    // Cards: the same options as a grid of cards, as many columns as fit, equal heights per row. Same controls,
+    // keyboard and verdict cues as the list. Tall tiles only where two or more fit side by side: in one column (a
+    // phone) they keep the list's height, so a question does not grow to several screens.
+    css`
       :host([variant='cards']) .options {
         container-type: inline-size;
         display: grid;
@@ -129,10 +132,10 @@ export class ChoiceElement extends AstlElement {
           min-block-size: calc(2 * var(--astl-target-min));
         }
       }
-      /*
-       * Selected: the theme's fill; in hc also a bar at the inline start and bold text (selected-* tokens), so
-       * selection shows without the control mark and without colour, and never looks like a verdict border.
-       */
+    `,
+    // Selected: the theme's fill; in hc also a bar at the inline start and bold text (selected-* tokens), so selection
+    // shows without the control mark and without colour, and never looks like a verdict border.
+    css`
       .option[data-selected] {
         border-color: var(--astl-selected);
         background: var(--astl-selected-soft);
@@ -167,10 +170,11 @@ export class ChoiceElement extends AstlElement {
         padding-inline-start: var(--astl-space-3);
         cursor: pointer;
       }
-      /*
-       * Painted controls: crisp in every theme, also when locked (a disabled native control fades out), and centred
-       * on the first line of the option text, not on the whole text.
-       */
+    `,
+    // Painted controls: crisp in every theme, also when locked (a disabled native control fades out), and centred on
+    // the first line of the option text, not on the whole text. The radius is capped: however round a theme or
+    // template makes corners, a checkbox never turns into a radio's circle.
+    css`
       input {
         appearance: none;
         flex: none;
@@ -182,7 +186,6 @@ export class ChoiceElement extends AstlElement {
         margin: 0;
         margin-block-start: calc((1lh - 1.25rem) / 2);
         border: var(--astl-outline-width) solid var(--astl-outline);
-        /* Capped: however round a theme or template makes corners, a checkbox never turns into a radio's circle. */
         border-radius: min(var(--astl-radius-s), 0.375rem);
         background: var(--astl-surface);
         color: var(--astl-on-accent);

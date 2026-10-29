@@ -106,16 +106,17 @@ export class SelectElement extends SingleSlotElement {
     active: { state: true },
   };
 
+  // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
   static override styles: CSSResultGroup = [
     visuallyHidden,
     verdictStyles,
+    // Inline, so the select is part of the sentence and a following full stop stays attached. The tail is room for the
+    // punctuation after the select, so a full-line select keeps its full stop; the indicator is the chevron or
+    // magnifier at the inline end, and the end padding keeps text clear of it.
     css`
-      /* Inline, so the select is part of the sentence and a following full stop stays attached. */
       :host {
         --astl-select-icon: 0px;
-        /* Room for the punctuation after the select, so a full-line select keeps its full stop. */
         --astl-select-tail: 1ch;
-        /* The chevron or magnifier at the inline end, and the padding that keeps text clear of it. */
         --astl-select-indicator: 1em;
         --astl-select-pad-end: calc(2 * var(--astl-space-2) + var(--astl-select-indicator));
         display: inline;
@@ -123,14 +124,18 @@ export class SelectElement extends SingleSlotElement {
       :host([hidden]) {
         display: none;
       }
-      /* The field and its verdict icon never part. */
+    `,
+    // The field and its verdict icon never part.
+    css`
       .field {
         white-space: nowrap;
       }
       .field.verdict {
         --astl-select-icon: calc(1.1em + var(--astl-space-1));
       }
-      /* One grid cell for the control and the sizer: the cell is as wide as the longest option. */
+    `,
+    // One grid cell for the control and the sizer: the cell is as wide as the longest option.
+    css`
       .box {
         position: relative;
         display: inline-grid;
@@ -140,7 +145,9 @@ export class SelectElement extends SingleSlotElement {
       .box > :not(.listbox) {
         grid-area: 1 / 1;
       }
-      /* Every option on its own line, invisible and without height: only its width counts. */
+    `,
+    // Every option on its own line, invisible and without height: only its width counts.
+    css`
       .sizer {
         block-size: 0;
         padding-inline: var(--astl-space-2) var(--astl-select-pad-end);
@@ -150,7 +157,9 @@ export class SelectElement extends SingleSlotElement {
         white-space: normal;
         line-height: 1.4;
       }
-      /* Size containment: the control takes the cell's width and never widens it, so only the sizer counts. */
+    `,
+    // Size containment: the control takes the cell's width and never widens it, so only the sizer counts.
+    css`
       .control {
         box-sizing: border-box;
         contain: inline-size;
@@ -186,11 +195,11 @@ export class SelectElement extends SingleSlotElement {
         color: var(--astl-ink);
         pointer-events: none;
       }
-      /*
-       * Locked: wraps inside the field (the nowrap of .field would otherwise reach it) and is as tall as its lines,
-       * so one line sits on the sentence's baseline and the text after it (a full stop) follows the last line, as
-       * after a gap. Without field-sizing, a long answer scrolls instead.
-       */
+    `,
+    // Locked: wraps inside the field (the nowrap of .field would otherwise reach it) and is as tall as its lines, so
+    // one line sits on the sentence's baseline and the text after it (a full stop) follows the last line, as after a
+    // gap. Without field-sizing, a long answer scrolls instead.
+    css`
       .box.locked {
         vertical-align: bottom;
       }
@@ -207,7 +216,9 @@ export class SelectElement extends SingleSlotElement {
         field-sizing: content;
         overflow-y: hidden;
       }
-      /* Read-only without verdicts (review): an answer written on a line, plainly not a box to pick from. */
+    `,
+    // Read-only without verdicts (review): an answer written on a line, plainly not a box to pick from.
+    css`
       .control[readonly]:not([data-verdict]) {
         border-color: transparent;
         border-block-end-color: var(--astl-outline);
@@ -219,7 +230,9 @@ export class SelectElement extends SingleSlotElement {
         border-style: var(--astl-verdict-border);
         background: var(--astl-verdict-soft);
       }
-      /* The spacing is padding, so the icon's box is exactly the room the field leaves for it. */
+    `,
+    // The spacing is padding, so the icon's box is exactly the room the field leaves for it.
+    css`
       .field > .astl-verdict {
         padding-inline-start: var(--astl-space-1);
         vertical-align: middle;
@@ -256,7 +269,9 @@ export class SelectElement extends SingleSlotElement {
       .option:hover {
         background: var(--astl-accent-soft);
       }
-      /* The option with visual focus: a ring (shape) and a fill, never the fill alone. */
+    `,
+    // The option with visual focus: a ring (shape) and a fill, never the fill alone.
+    css`
       .option[data-active] {
         outline: var(--astl-focus-width) solid var(--astl-focus);
         outline-offset: calc(-1 * var(--astl-focus-width));
@@ -273,7 +288,9 @@ export class SelectElement extends SingleSlotElement {
       .option:not([data-picked]) .check {
         visibility: hidden;
       }
-      /* No end padding: the full stop after the select follows the solution directly. */
+    `,
+    // No end padding: the full stop after the select follows the solution directly.
+    css`
       .solution {
         margin-inline-start: var(--astl-space-1);
         padding-inline: var(--astl-space-1) 0;

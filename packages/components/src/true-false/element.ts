@@ -46,13 +46,14 @@ export class TrueFalseElement extends AstlElement {
     picked: { state: true },
   };
 
+  // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
   static override styles: CSSResultGroup = [
     verdictStyles,
+    // The rows follow the width the block gets, not the viewport (players sit in any layout).
     css`
       :host {
         display: block;
         margin-block: 0 var(--astl-space-5);
-        /* The rows follow the width the block gets, not the viewport (players sit in any layout). */
         container-type: inline-size;
       }
       :host([hidden]) {
@@ -69,7 +70,9 @@ export class TrueFalseElement extends AstlElement {
         padding: 0;
         font-weight: 600;
       }
-      /* Read by young students: UI size, never smaller. */
+    `,
+    // Read by young students: UI size, never smaller.
+    css`
       .hint {
         display: block;
         margin-block-start: var(--astl-space-1);
@@ -82,11 +85,11 @@ export class TrueFalseElement extends AstlElement {
         flex-direction: column;
         gap: var(--astl-space-2);
       }
-      /*
-       * Narrow: the statement, its pair across the full width under it, then its verdict and solution. Wide (see the
-       * container query): the pair beside the statement, the same width in every row. A row without a verdict or a
-       * solution has no third line, so pristine rows stay compact.
-       */
+    `,
+    // Narrow: the statement, its pair across the full width under it, then its verdict and solution. Wide (see the
+    // container query): the pair beside the statement, the same width in every row. A row without a verdict or a
+    // solution has no third line, so pristine rows stay compact.
+    css`
       .statement {
         box-sizing: border-box;
         display: grid;
@@ -116,10 +119,10 @@ export class TrueFalseElement extends AstlElement {
           grid-template-columns: minmax(0, 1fr) auto;
         }
       }
-      /*
-       * Selected: the theme's fill; in hc also a bar at the inline start and bold text (selected-* tokens), so the
-       * pick shows without the control mark and without colour, and never looks like a verdict border.
-       */
+    `,
+    // Selected: the theme's fill; in hc also a bar at the inline start and bold text (selected-* tokens), so the pick
+    // shows without the control mark and without colour, and never looks like a verdict border.
+    css`
       .option {
         position: relative;
         box-sizing: border-box;
@@ -153,10 +156,10 @@ export class TrueFalseElement extends AstlElement {
         outline: var(--astl-focus-width) solid var(--astl-focus);
         outline-offset: var(--astl-focus-offset);
       }
-      /*
-       * The label keeps the width of its selected form (bold in hc): an aria-hidden copy in that weight shares its
-       * grid cell, so a pick never widens its pair out of line with the other rows.
-       */
+    `,
+    // The label keeps the width of its selected form (bold in hc): an aria-hidden copy in that weight shares its grid
+    // cell, so a pick never widens its pair out of line with the other rows.
+    css`
       .label {
         display: inline-grid;
       }
@@ -170,7 +173,9 @@ export class TrueFalseElement extends AstlElement {
       .option:has(input:disabled) {
         cursor: default;
       }
-      /* Painted radios: crisp in every theme, also when locked (a disabled native control fades out). */
+    `,
+    // Painted radios: crisp in every theme, also when locked (a disabled native control fades out).
+    css`
       input {
         appearance: none;
         flex: none;
