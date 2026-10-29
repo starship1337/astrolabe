@@ -1,0 +1,795 @@
+/**
+ * `PickAndPlace` in a real browser, on two minimal hosts: cards in a bank and two zones (`follow`, like categorise)
+ * and a list being reordered (`live`, like order). Keys, mouse and touch are trusted input through the DevTools
+ * protocol. Announcements read `moment item to from` ('-' is the bank).
+ */
+import { html, LitElement, type PropertyDeclarations, type TemplateResult } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { cdp, page, userEvent } from 'vitest/browser';
+import { DRAG_THRESHOLD, PickAndPlace, type PickAndPlaceOptions } from './pick-and-place.js';
+import { RovingFocus } from './roving-focus.js';
+
+const ITEMS = ['a', 'b', 'c'] as const;
+/** The bank, then two zones: the order the arrow keys step through. */
+const ZONES = ['', 'x', 'y'] as const;
+const say = (moment: string, item: string, to: unknown, from: unknown) =>
+  [moment, item, to === '' ? '-' : to, from === '' ? '-' : from].join(' ');
+
+beforeAll(async () => {
+  await page.viewport(1000, 800);
+});
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+interface Host<D> extends LitElement {
+  disabled: boolean;
+  readonly announced: string[];
+  readonly pick: PickAndPlace<D>;
+}
+
+interface ZonesHost extends Host<string> {
+  readonly placed: Map<string, string>;
+}
+
+interface ListHost extends Host<number> {
+  order: string[];
+}
+
+let hosts = 0;
+
+// Touches on cards scroll until a long press; list items drag from the grip at once (as categorise and order do).
+const STYLES = html`<style>
+  :host { display: block; }
+  .zone { display: inline-block; vertical-align: top; inline-size: 260px; block-size: 220px; margin: 8px; border: 2px solid; }
+  .card { display: inline-block; margin: 4px; }
+  button { min-inline-size: 44px; min-block-size: 44px; touch-action: manipulation; }
+  li { list-style: none; margin: 4px; }
+  li button { inline-size: 240px; }
+  .grip { display: inline-block; padding: 8px; touch-action: none; }
+</style>`;
+
+/** Cards `a`, `b`, `c` in the bank, zones `x` and `y`; each card a button inside a `.card` box with a `.grip`. */
+function zones(options: Partial<PickAndPlaceOptions<string>> = {}): string {
+  const tag = `x-zones-${++hosts}`;
+  customElements.define(
+    tag,
+    class extends LitElement {
+      static override properties: PropertyDeclarations = { disabled: { type: Boolean } };
+      declare disabled: boolean;
+      readonly announced: string[] = [];
+      readonly context = { announce: (message: string) => this.announced.push(message) };
+      readonly placed = new Map<string, string>();
+      readonly pick: PickAndPlace<string> = new PickAndPlace<string>(this, {
+        destinations: () => ZONES,
+        current: (item) => this.placed.get(item) ?? '',
+        at: (x, y) =>
+          [...(this.renderRoot as ShadowRoot).querySelectorAll<HTMLElement>('.zone')].find((zone) => {
+            const r = zone.getBoundingClientRect();
+            return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+          })?.dataset.zone ?? null,
+        commit: (item, zone) => {
+          this.placed.set(item, zone);
+        },
+        say,
+        box: '.card',
+        ...options,
+      });
+
+      constructor() {
+        super();
+        this.disabled = false;
+      }
+
+      protected override render(): TemplateResult {
+        const pick = this.pick;
+        return html`${STYLES}${ZONES.map(
+          (zone) => html`<div
+            class="zone"
+            data-zone=${zone}
+            ?data-target=${pick.picked !== null && pick.target === zone}
+            ?data-over=${pick.over === zone}
+          >
+            ${repeat(
+              ITEMS.filter((item) => (this.placed.get(item) ?? '') === zone),
+              (item) => item,
+              (item) => html`<span class="card" data-item=${item}
+                ><button
+                  type="button"
+                  data-item=${item}
+                  aria-pressed=${pick.picked === item ? 'true' : 'false'}
+                  ?data-dragging=${pick.dragging === item}
+                  ?disabled=${this.disabled}
+                  @click=${(e: MouseEvent) => pick.click(e, item)}
+                  @keydown=${(e: KeyboardEvent) => pick.keydown(e, item)}
+                  @pointerdown=${(e: PointerEvent) => pick.pointerdown(e, item)}
+                  @touchmove=${pick.touchmove}
+                >
+                  <span class="grip">::</span> ${item}
+                </button></span
+              >`,
+            )}
+            <button type="button" class="put" data-put=${zone} @click=${() => pick.put(zone)}>put</button>
+          </div>`,
+        )}`;
+      }
+    },
+  );
+  return tag;
+}
+
+/**
+ * Items `a` to `e` in a list with one tab stop that follows the picked item; the picked item is shown at its target;
+ * each item stands for its position.
+ */
+function list(options: Partial<PickAndPlaceOptions<number>> = {}): string {
+  const tag = `x-list-${++hosts}`;
+  customElements.define(
+    tag,
+    class extends LitElement {
+      static override properties: PropertyDeclarations = { disabled: { type: Boolean } };
+      declare disabled: boolean;
+      readonly announced: string[] = [];
+      readonly context = { announce: (message: string) => this.announced.push(message) };
+      order = ['a', 'b', 'c', 'd', 'e'];
+      readonly roving: RovingFocus = new RovingFocus(this, {
+        count: () => this.order.length,
+        item: (k) => (this.renderRoot as ShadowRoot).querySelectorAll('button')[k] ?? null,
+        axis: 'block',
+      });
+      readonly pick: PickAndPlace<number> = new PickAndPlace<number>(this, {
+        changed: (item) => this.roving.focus(this.shown.indexOf(item)),
+        destinations: () => this.order.map((_, k) => k),
+        current: (item) => this.order.indexOf(item),
+        at: (x, y) => {
+          const rows = [...(this.renderRoot as ShadowRoot).querySelectorAll('li')];
+          const k = rows.findIndex((row) => {
+            const r = row.getBoundingClientRect();
+            return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+          });
+          return k < 0 ? null : k;
+        },
+        commit: (item, to) => {
+          this.order = moved(this.order, item, to);
+        },
+        say,
+        preview: 'live',
+        leave: 'drop',
+        axis: 'block',
+        handle: '.grip',
+        ...options,
+      });
+
+      constructor() {
+        super();
+        this.disabled = false;
+      }
+
+      get shown(): string[] {
+        const { picked, target } = this.pick;
+        return picked === null || target === null ? this.order : moved(this.order, picked, target);
+      }
+
+      protected override render(): TemplateResult {
+        const pick = this.pick;
+        return html`${STYLES}<ol>
+          ${this.shown.map(
+            (item, k) => html`<li>
+              <button
+                type="button"
+                data-item=${item}
+                tabindex=${this.roving.tabIndex(k)}
+                aria-pressed=${pick.picked === item ? 'true' : 'false'}
+                ?disabled=${this.disabled}
+                @click=${(e: MouseEvent) => pick.click(e, item, k)}
+                @keydown=${(e: KeyboardEvent) => pick.keydown(e, item) || this.roving.keydown(e, k)}
+                @pointerdown=${(e: PointerEvent) => pick.pointerdown(e, item)}
+              >
+                <span class="grip">::</span> ${item}
+              </button>
+            </li>`,
+          )}
+        </ol>`;
+      }
+    },
+  );
+  return tag;
+}
+
+function moved(order: readonly string[], item: string, to: number): string[] {
+  const out = order.filter((id) => id !== item);
+  out.splice(to, 0, item);
+  return out;
+}
+
+async function mount<H extends Host<unknown>>(tag: string, dir: 'ltr' | 'rtl' = 'ltr'): Promise<H> {
+  const host = document.createElement(tag) as H;
+  host.dir = dir;
+  const outside = document.createElement('button');
+  outside.className = 'outside';
+  outside.textContent = 'Somewhere else';
+  const text = document.createElement('p');
+  text.className = 'elsewhere';
+  text.textContent = 'Text on the page, which takes no focus';
+  document.body.append(host, outside, text);
+  await host.updateComplete;
+  return host;
+}
+
+const root = (host: Host<unknown>) => host.shadowRoot as ShadowRoot;
+const button = (host: Host<unknown>, item: string) =>
+  root(host).querySelector<HTMLButtonElement>(`button[data-item="${item}"]`) as HTMLButtonElement;
+const zone = (host: Host<unknown>, key: string) =>
+  root(host).querySelector<HTMLElement>(`.zone[data-zone="${key}"]`) as HTMLElement;
+const putButton = (host: Host<unknown>, key: string) =>
+  root(host).querySelector<HTMLButtonElement>(`button[data-put="${key}"]`) as HTMLButtonElement;
+const outside = () => document.querySelector('button.outside') as HTMLButtonElement;
+const elsewhere = () => document.querySelector('p.elsewhere') as HTMLElement;
+const settle = async (host: Host<unknown>) => {
+  await host.updateComplete;
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await host.updateComplete;
+};
+
+/** A point of `el` in the coordinates of the top page (the tests run in a frame). */
+function point(el: Element, dx = 0, dy = 0): { x: number; y: number } {
+  const frame = window.frameElement?.getBoundingClientRect() ?? { x: 0, y: 0 };
+  const r = el.getBoundingClientRect();
+  return { x: r.x + r.width / 2 + dx + frame.x, y: r.y + r.height / 2 + dy + frame.y };
+}
+
+/** A mouse event with the left button; moves while it is `held` (the pointer keeps its capture only then). */
+async function mouse(
+  type: 'mouseMoved' | 'mousePressed' | 'mouseReleased',
+  at: { x: number; y: number },
+  held = type === 'mousePressed',
+) {
+  await cdp().send('Input.dispatchMouseEvent', {
+    type,
+    ...at,
+    button: type === 'mouseMoved' && !held ? 'none' : 'left',
+    buttons: held ? 1 : 0,
+    ...(type === 'mouseMoved' ? {} : { clickCount: 1 }),
+  });
+}
+
+/** A mouse press on `from`, moves to `to` in a few steps, and the release there (unless `release` is false). */
+async function drag(from: Element, to: { x: number; y: number }, release = true): Promise<void> {
+  const start = point(from);
+  await mouse('mouseMoved', start);
+  await mouse('mousePressed', start);
+  for (const f of [0.25, 0.5, 0.75, 1]) {
+    await mouse('mouseMoved', { x: start.x + (to.x - start.x) * f, y: start.y + (to.y - start.y) * f }, true);
+  }
+  if (release) await mouse('mouseReleased', to);
+}
+
+async function tap(at: { x: number; y: number }): Promise<void> {
+  await mouse('mouseMoved', at);
+  await mouse('mousePressed', at);
+  await mouse('mouseReleased', at);
+}
+
+async function touch(type: 'touchStart' | 'touchMove' | 'touchEnd', at?: { x: number; y: number }) {
+  await cdp().send('Input.dispatchTouchEvent', { type, touchPoints: at === undefined ? [] : [at] });
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+describe('PickAndPlace: keyboard', () => {
+  it('Space picks, the arrows choose a zone, Enter puts; each moment is announced', async () => {
+    const host = await mount<ZonesHost>(zones({ wrap: true }));
+    button(host, 'a').focus();
+    await userEvent.keyboard(' ');
+    await settle(host);
+    expect(button(host, 'a').getAttribute('aria-pressed')).toBe('true');
+    await userEvent.keyboard('{ArrowDown}');
+    await settle(host);
+    expect(zone(host, 'x').hasAttribute('data-target')).toBe(true);
+    await userEvent.keyboard('{ArrowRight}');
+    await userEvent.keyboard('{Enter}');
+    await settle(host);
+    expect([...host.placed]).toEqual([['a', 'y']]);
+    expect(host.announced).toEqual(['pick a - -', 'target a x -', 'target a y x', 'put a y y']);
+    expect(button(host, 'a').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('wraps through the zones, Home and End go to the first and the last, Up and Left go back', async () => {
+    const host = await mount<ZonesHost>(zones({ wrap: true }));
+    button(host, 'a').focus();
+    await userEvent.keyboard(' ');
+    const targets: string[] = [];
+    for (const name of ['{End}', '{ArrowDown}', '{ArrowUp}', '{ArrowLeft}', '{Home}', '{ArrowUp}']) {
+      await userEvent.keyboard(name);
+      await settle(host);
+      targets.push(host.pick.target ?? 'none');
+    }
+    expect(targets).toEqual(['y', '', 'y', 'x', '', 'y']);
+  });
+
+  it('stops at the ends without wrap-around, and says nothing when the target stays', async () => {
+    const host = await mount<ZonesHost>(zones());
+    button(host, 'a').focus();
+    await userEvent.keyboard(' ');
+    await userEvent.keyboard('{ArrowUp}');
+    await userEvent.keyboard('{End}');
+    await userEvent.keyboard('{ArrowDown}');
+    await settle(host);
+    expect([host.pick.target, host.announced]).toEqual(['y', ['pick a - -', 'target a y -']]);
+  });
+
+  it('follows the writing direction: ArrowLeft goes on in right-to-left text', async () => {
+    const host = await mount<ZonesHost>(zones(), 'rtl');
+    button(host, 'a').focus();
+    await userEvent.keyboard(' ');
+    await userEvent.keyboard('{ArrowLeft}');
+    await settle(host);
+    expect(host.pick.target).toBe('x');
+    await userEvent.keyboard('{ArrowRight}');
+    await settle(host);
+    expect(host.pick.target).toBe('');
+  });
+
+  it('Escape puts the item back, announced, wherever the focus is', async () => {
+    const host = await mount<ZonesHost>(zones());
+    button(host, 'a').focus();
+    await userEvent.keyboard(' ');
+    await userEvent.keyboard('{ArrowDown}');
+    putButton(host, 'y').focus();
+    await userEvent.keyboard('{Escape}');
+    await settle(host);
+    expect([host.pick.picked, host.pick.target, [...host.placed]]).toEqual([null, null, []]);
+    expect(host.announced.at(-1)).toBe('cancel a - x');
+    expect(root(host).querySelector('[data-target]')).toBeNull();
+  });
+
+  it('putting an item where it is puts it back (announced); Enter without a target too', async () => {
+    const host = await mount<ZonesHost>(zones());
+    button(host, 'a').focus();
+    await userEvent.keyboard(' ');
+    await userEvent.keyboard('{Enter}');
+    await settle(host);
+    expect([host.pick.picked, host.announced]).toEqual([null, ['pick a - -', 'cancel a - -']]);
+    host.pick.put('x');
+    expect(host.announced).toHaveLength(2);
+  });
+
+  it('a held Enter or Space does not pick and put again and again', async () => {
+    const host = await mount<ZonesHost>(zones());
+    button(host, 'a').focus();
+    const session = cdp();
+    const enter = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' };
+    await session.send('Input.dispatchKeyEvent', { type: 'keyDown', ...enter });
+    for (let i = 0; i < 3; i++)
+      await session.send('Input.dispatchKeyEvent', { type: 'keyDown', ...enter, autoRepeat: true });
+    await session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter' });
+    await settle(host);
+    expect([host.pick.picked, host.announced]).toEqual(['a', ['pick a - -']]);
+  });
+
+  it('leaves Alt, Ctrl and Meta with the arrow keys to the browser', async () => {
+    const host = await mount<ZonesHost>(zones());
+    button(host, 'a').focus();
+    await userEvent.keyboard(' ');
+    await settle(host);
+    for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+      const event = new KeyboardEvent('keydown', { key: 'ArrowDown', [modifier]: true, cancelable: true });
+      expect(host.pick.keydown(event, 'a'), modifier).toBe(false);
+      expect(event.defaultPrevented, modifier).toBe(false);
+    }
+    expect(host.pick.target).toBeNull();
+  });
+
+  it('arrows on an item that is not picked are not used', async () => {
+    const host = await mount<ZonesHost>(zones());
+    const event = new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true });
+    expect([host.pick.keydown(event, 'a'), event.defaultPrevented]).toEqual([false, false]);
+  });
+});
+
+describe('PickAndPlace: one pointer, no dragging (WCAG 2.5.7)', () => {
+  it('a tap picks, a tap on a destination puts', async () => {
+    const host = await mount<ZonesHost>(zones());
+    await tap(point(button(host, 'b')));
+    await settle(host);
+    expect(host.pick.picked).toBe('b');
+    await tap(point(putButton(host, 'x')));
+    await settle(host);
+    expect([[...host.placed], host.announced]).toEqual([[['b', 'x']], ['pick b - -', 'put b x -']]);
+  });
+
+  it('a tap on another item picks that one; a second tap on the picked one puts it back', async () => {
+    const host = await mount<ZonesHost>(zones());
+    await tap(point(button(host, 'a')));
+    await tap(point(button(host, 'b')));
+    await settle(host);
+    expect(host.pick.picked).toBe('b');
+    await tap(point(button(host, 'b')));
+    await settle(host);
+    expect([host.pick.picked, host.announced]).toEqual([null, ['pick a - -', 'pick b - -', 'cancel b - -']]);
+  });
+
+  it('with a place, a tap on another item puts the picked one there', async () => {
+    const host = await mount<ListHost>(list());
+    await tap(point(button(host, 'a')));
+    await tap(point(button(host, 'd')));
+    await settle(host);
+    expect([host.order, host.announced]).toEqual([
+      ['b', 'c', 'd', 'a', 'e'],
+      ['pick a 0 0', 'put a 3 0'],
+    ]);
+    // On the picked item: put down where it is (live: an answer, also where it started).
+    await tap(point(button(host, 'c')));
+    await tap(point(button(host, 'c')));
+    await settle(host);
+    expect(host.announced.slice(-2)).toEqual(['pick c 1 1', 'put c 1 1']);
+  });
+});
+
+describe('PickAndPlace: pointer drag', () => {
+  it(`drags once the pointer travels ${DRAG_THRESHOLD}px: the box follows, the zone under it is named`, async () => {
+    const host = await mount<ZonesHost>(zones());
+    const card = root(host).querySelector<HTMLElement>('.card[data-item="a"]') as HTMLElement;
+    await drag(button(host, 'a'), point(zone(host, 'y')), false);
+    await settle(host);
+    expect([host.pick.dragging, host.pick.over]).toEqual(['a', 'y']);
+    expect(button(host, 'a').hasAttribute('data-dragging')).toBe(true);
+    expect(card.style.translate).not.toBe('');
+    expect(zone(host, 'y').hasAttribute('data-over')).toBe(true);
+    await mouse('mouseReleased', point(zone(host, 'y')));
+    await settle(host);
+    expect([[...host.placed], host.announced]).toEqual([[['a', 'y']], ['put a y -']]);
+    expect([card.style.translate, host.pick.dragging, host.pick.over]).toEqual(['', null, null]);
+  });
+
+  it('the click after a drag is not a tap: nothing is picked', async () => {
+    const host = await mount<ZonesHost>(zones());
+    const clicks: number[] = [];
+    host.addEventListener('click', (event) => clicks.push(event.detail), true);
+    // Released outside: the item stays, and the click lands on its button (it has the pointer).
+    await drag(button(host, 'a'), point(outside()));
+    await settle(host);
+    expect(clicks).toEqual([1]);
+    expect([host.pick.picked, host.announced]).toEqual([null, []]);
+    // The next tap is one again.
+    await tap(point(button(host, 'b')));
+    await settle(host);
+    expect(host.pick.picked).toBe('b');
+  });
+
+  it('the click after a drag in a list is not a tap either', async () => {
+    const host = await mount<ListHost>(list());
+    const clicks: number[] = [];
+    host.addEventListener('click', (event) => clicks.push(event.detail), true);
+    await drag(button(host, 'a'), point(root(host).querySelectorAll('li')[2] as Element));
+    await settle(host);
+    expect([clicks, host.order.join(''), host.pick.picked, host.announced]).toEqual([
+      [1],
+      'bcade',
+      null,
+      ['put a 2 0'],
+    ]);
+  });
+
+  it(`a press that travels less than ${DRAG_THRESHOLD}px is a tap: no drag, the click picks`, async () => {
+    const host = await mount<ZonesHost>(zones());
+    const start = point(button(host, 'a'));
+    await mouse('mouseMoved', start);
+    await mouse('mousePressed', start);
+    await mouse('mouseMoved', { x: start.x + DRAG_THRESHOLD - 2, y: start.y + 1 }, true);
+    await settle(host);
+    expect(host.pick.dragging).toBeNull();
+    await mouse('mouseReleased', { x: start.x + DRAG_THRESHOLD - 2, y: start.y + 1 });
+    await settle(host);
+    expect([host.pick.picked, host.announced]).toEqual(['a', ['pick a - -']]);
+  });
+
+  it('a drop outside every zone, or on its own zone, leaves the item where it was and ends a pick', async () => {
+    const host = await mount<ZonesHost>(zones());
+    await tap(point(button(host, 'b')));
+    await drag(button(host, 'a'), point(outside()));
+    await settle(host);
+    expect([[...host.placed], host.pick.picked, host.announced]).toEqual([[], null, ['pick b - -']]);
+    await drag(button(host, 'a'), point(zone(host, ''), 0, 60));
+    await settle(host);
+    expect([[...host.placed], host.announced]).toEqual([[], ['pick b - -']]);
+  });
+
+  it('keeps a pick while another item is dragged, until the drop', async () => {
+    const host = await mount<ZonesHost>(zones());
+    await tap(point(button(host, 'a')));
+    await drag(button(host, 'b'), point(zone(host, 'x')), false);
+    await settle(host);
+    expect([host.pick.picked, host.pick.dragging]).toEqual(['a', 'b']);
+    await mouse('mouseReleased', point(zone(host, 'x')));
+    await settle(host);
+    expect([host.pick.picked, [...host.placed]]).toEqual([null, [['b', 'x']]]);
+  });
+
+  it('Escape ends a drag: no drop, and the release is not a tap', async () => {
+    const host = await mount<ZonesHost>(zones());
+    await drag(button(host, 'a'), point(zone(host, 'x')), false);
+    await settle(host);
+    await userEvent.keyboard('{Escape}');
+    await mouse('mouseReleased', point(zone(host, 'x')));
+    await settle(host);
+    expect([host.pick.dragging, host.pick.picked, [...host.placed], host.announced]).toEqual([
+      null,
+      null,
+      [],
+      [],
+    ]);
+  });
+
+  it('a cancelled pointer or a lost capture ends the drag without a drop', async () => {
+    const host = await mount<ZonesHost>(zones());
+    for (const type of ['pointercancel', 'lostpointercapture']) {
+      let pointerId = 0;
+      host.addEventListener('pointerdown', (event) => (pointerId = event.pointerId), { once: true });
+      await drag(button(host, 'a'), point(zone(host, 'x')), false);
+      button(host, 'a').dispatchEvent(new PointerEvent(type, { pointerId, bubbles: true, composed: true }));
+      await mouse('mouseReleased', point(zone(host, 'x')));
+      await settle(host);
+      expect([host.pick.dragging, [...host.placed]], type).toEqual([null, []]);
+    }
+  });
+
+  it('a press with a release that never came ends at the next move without the button down', async () => {
+    const host = await mount<ZonesHost>(zones());
+    let pointerId = 0;
+    host.addEventListener('pointerdown', (event) => (pointerId = event.pointerId), { once: true });
+    await drag(button(host, 'a'), point(zone(host, 'x')), false);
+    button(host, 'a').dispatchEvent(
+      new PointerEvent('pointermove', { pointerId, buttons: 0, bubbles: true, composed: true }),
+    );
+    await settle(host);
+    expect([host.pick.dragging, [...host.placed]]).toEqual([null, []]);
+    await mouse('mouseReleased', point(zone(host, 'x')));
+  });
+
+  it('no menu opens while an item is pressed', async () => {
+    const host = await mount<ZonesHost>(zones());
+    const menu = () => {
+      const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true });
+      button(host, 'a').dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(menu()).toBe(false);
+    await mouse('mousePressed', point(button(host, 'a')));
+    expect(menu()).toBe(true);
+    await mouse('mouseReleased', point(button(host, 'a')));
+  });
+});
+
+describe('PickAndPlace: touch', () => {
+  it('drags after a long press (`hold`), and the page does not scroll meanwhile', async () => {
+    const host = await mount<ZonesHost>(zones({ hold: 400 }));
+    const from = point(button(host, 'a'));
+    const to = point(zone(host, 'y'));
+    let down = 0;
+    host.addEventListener('pointerdown', () => (down = performance.now()), { once: true });
+    await touch('touchStart', from);
+    await settle(host);
+    expect(host.pick.dragging).toBeNull();
+    await expect.poll(() => host.pick.dragging, { interval: 20 }).toBe('a');
+    expect(performance.now() - down).toBeGreaterThanOrEqual(390);
+    expect(button(host, 'a').hasAttribute('data-dragging')).toBe(true);
+    for (const f of [0.3, 0.7, 1])
+      await touch('touchMove', { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f });
+    await touch('touchEnd');
+    await settle(host);
+    expect([[...host.placed], host.announced]).toEqual([[['a', 'y']], ['put a y -']]);
+  });
+
+  it('a touch that moves before the long press is a scroll: no drag, no pick', async () => {
+    const host = await mount<ZonesHost>(zones({ hold: 400 }));
+    const from = point(button(host, 'a'));
+    await touch('touchStart', from);
+    await touch('touchMove', { x: from.x, y: from.y + 30 });
+    await wait(450);
+    await touch('touchEnd');
+    await settle(host);
+    expect([host.pick.dragging, host.pick.picked, [...host.placed]]).toEqual([null, null, []]);
+  });
+
+  it('a short touch is a tap: it picks', async () => {
+    const host = await mount<ZonesHost>(zones({ hold: 400 }));
+    const from = point(button(host, 'a'));
+    await touch('touchStart', from);
+    await touch('touchEnd');
+    await settle(host);
+    expect([host.pick.picked, host.pick.dragging]).toEqual(['a', null]);
+  });
+
+  it('with a handle, touches drag from the handle only; a mouse drags from anywhere', async () => {
+    const host = await mount<ListHost>(list());
+    const grip = root(host).querySelector('button[data-item="a"] .grip') as Element;
+    const text = point(button(host, 'a'), 60);
+    const row = (k: number) => point(root(host).querySelectorAll('li')[k] as Element);
+    await touch('touchStart', text);
+    for (const f of [0.5, 1]) await touch('touchMove', { x: text.x, y: text.y + (row(2).y - text.y) * f });
+    await touch('touchEnd');
+    await settle(host);
+    expect([host.order.join(''), host.pick.dragging]).toEqual(['abcde', null]);
+    const start = point(grip);
+    await touch('touchStart', start);
+    for (const f of [0.5, 1]) await touch('touchMove', { x: start.x, y: start.y + (row(2).y - start.y) * f });
+    await touch('touchEnd');
+    await settle(host);
+    expect(host.order.join('')).toBe('bcade');
+    await drag(button(host, 'e'), row(0));
+    await settle(host);
+    expect(host.order.join('')).toBe('ebcad');
+  });
+});
+
+describe('PickAndPlace: leaving, outside presses, disabled', () => {
+  it('focus leaving the host puts a pick back without a word (leave: cancel)', async () => {
+    const host = await mount<ZonesHost>(zones());
+    button(host, 'a').focus();
+    await userEvent.keyboard(' ');
+    await userEvent.keyboard('{ArrowDown}');
+    outside().focus();
+    await settle(host);
+    expect([host.pick.picked, [...host.placed], host.announced]).toEqual([
+      null,
+      [],
+      ['pick a - -', 'target a x -'],
+    ]);
+  });
+
+  it('focus leaving puts a moved item down where it is (leave: drop), an unmoved one goes back', async () => {
+    const host = await mount<ListHost>(list());
+    button(host, 'a').focus();
+    await userEvent.keyboard(' ');
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.keyboard('{ArrowDown}');
+    outside().focus();
+    await settle(host);
+    expect([host.order, host.announced.at(-1)]).toEqual([['b', 'c', 'a', 'd', 'e'], 'put a 2 2']);
+    button(host, 'b').focus();
+    await userEvent.keyboard(' ');
+    outside().focus();
+    await settle(host);
+    expect([host.pick.picked, host.order.join(''), host.announced.at(-1)]).toEqual([
+      null,
+      'bcade',
+      'pick b 0 0',
+    ]);
+  });
+
+  it('a move to something inside the host is not leaving; a tap on what takes no focus neither', async () => {
+    const host = await mount<ZonesHost>(zones());
+    await tap(point(button(host, 'a')));
+    putButton(host, 'x').focus();
+    await tap(point(zone(host, 'y'), 0, 80));
+    await settle(host);
+    expect(host.pick.picked).toBe('a');
+  });
+
+  it('a press outside the host ends the pick like leaving: cancel, or drop a moved item', async () => {
+    const zonesHost = await mount<ZonesHost>(zones());
+    await tap(point(button(zonesHost, 'a')));
+    await tap(point(elsewhere()));
+    await settle(zonesHost);
+    expect([zonesHost.pick.picked, zonesHost.announced]).toEqual([null, ['pick a - -']]);
+    document.body.replaceChildren();
+    const listHost = await mount<ListHost>(list());
+    button(listHost, 'a').focus();
+    await userEvent.keyboard(' ');
+    await userEvent.keyboard('{ArrowDown}');
+    await tap(point(elsewhere()));
+    await settle(listHost);
+    expect([listHost.order.join(''), listHost.announced.at(-1)]).toEqual(['bacde', 'put a 1 1']);
+  });
+
+  it('disabled: forgets a pick and a drag, and keys, taps and drags do nothing', async () => {
+    const host = await mount<ZonesHost>(zones());
+    await tap(point(button(host, 'a')));
+    await drag(button(host, 'b'), point(zone(host, 'x')), false);
+    await settle(host);
+    host.disabled = true;
+    await settle(host);
+    expect([host.pick.picked, host.pick.dragging]).toEqual([null, null]);
+    const card = root(host).querySelector<HTMLElement>('.card[data-item="b"]') as HTMLElement;
+    expect(card.style.translate).toBe('');
+    await mouse('mouseReleased', point(zone(host, 'x')));
+    await tap(point(button(host, 'c')));
+    await drag(button(host, 'c'), point(zone(host, 'y')));
+    host.pick.put('x');
+    const event = new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true });
+    host.pick.click(new MouseEvent('click', { detail: 0 }), 'c');
+    host.pick.keydown(event, 'c');
+    await settle(host);
+    expect([host.pick.picked, host.pick.dragging, [...host.placed], host.announced]).toEqual([
+      null,
+      null,
+      [],
+      ['pick a - -'],
+    ]);
+  });
+
+  it('reset forgets a pick without a word', async () => {
+    const host = await mount<ZonesHost>(zones());
+    await tap(point(button(host, 'a')));
+    host.pick.reset();
+    await settle(host);
+    expect([host.pick.picked, host.announced]).toEqual([null, ['pick a - -']]);
+  });
+});
+
+describe('PickAndPlace: live preview (a list)', () => {
+  it('the arrows move the picked item, announced from where it was heard; Space puts it down', async () => {
+    const host = await mount<ListHost>(list());
+    button(host, 'b').focus();
+    await userEvent.keyboard(' ');
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.keyboard('{End}');
+    await settle(host);
+    expect([host.shown.join(''), host.order.join('')]).toEqual(['acdeb', 'abcde']);
+    await userEvent.keyboard('{Home}');
+    button(host, 'b').focus();
+    await userEvent.keyboard(' ');
+    await settle(host);
+    expect([host.order.join(''), host.announced]).toEqual([
+      'bacde',
+      ['pick b 1 1', 'target b 2 1', 'target b 4 2', 'target b 0 4', 'put b 0 0'],
+    ]);
+  });
+
+  it('Space twice puts an item down where it started: an answer all the same', async () => {
+    const host = await mount<ListHost>(list());
+    button(host, 'c').focus();
+    await userEvent.keyboard(' ');
+    await userEvent.keyboard(' ');
+    await settle(host);
+    expect(host.announced).toEqual(['pick c 2 2', 'put c 2 2']);
+  });
+
+  it('a drag picks the item without a word, shows it under the pointer and puts it there on release', async () => {
+    const host = await mount<ListHost>(list());
+    const rows = () => [...root(host).querySelectorAll('li')];
+    await drag(button(host, 'a'), point(rows()[3] as Element), false);
+    await settle(host);
+    expect([host.pick.picked, host.pick.dragging, host.shown.join('')]).toEqual(['a', 'a', 'bcdae']);
+    expect(host.announced).toEqual([]);
+    await mouse('mouseReleased', point(rows()[3] as Element));
+    await settle(host);
+    expect([host.order.join(''), host.pick.picked, host.announced]).toEqual(['bcdae', null, ['put a 3 0']]);
+    // Back to where it started: put down there.
+    await drag(button(host, 'b'), point(rows()[0] as Element, 0, -2));
+    await settle(host);
+    expect(host.announced.at(-1)).toBe('put b 0 0');
+  });
+
+  it('a drag that is cancelled puts the item back, announced', async () => {
+    const host = await mount<ListHost>(list());
+    let pointerId = 0;
+    host.addEventListener('pointerdown', (event) => (pointerId = event.pointerId), { once: true });
+    await drag(button(host, 'a'), point(root(host).querySelectorAll('li')[2] as Element), false);
+    await settle(host);
+    button(host, 'a').dispatchEvent(
+      new PointerEvent('pointercancel', { pointerId, bubbles: true, composed: true }),
+    );
+    await settle(host);
+    await mouse('mouseReleased', { x: 0, y: 0 });
+    expect([host.pick.picked, host.order.join(''), host.announced]).toEqual([
+      null,
+      'abcde',
+      ['cancel a 0 0'],
+    ]);
+  });
+
+  it('dragging another item ends the pick of the first', async () => {
+    const host = await mount<ListHost>(list());
+    await tap(point(button(host, 'a')));
+    await drag(button(host, 'c'), point(root(host).querySelectorAll('li')[4] as Element), false);
+    await settle(host);
+    expect([host.pick.picked, host.shown.join('')]).toEqual(['c', 'abdec']);
+    await mouse('mouseReleased', point(root(host).querySelectorAll('li')[4] as Element));
+    await settle(host);
+    expect([host.order.join(''), host.announced]).toEqual(['abdec', ['pick a 0 0', 'put c 4 2']]);
+  });
+});
