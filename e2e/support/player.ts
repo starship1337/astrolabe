@@ -97,7 +97,7 @@ async function arrangeOrder(
       return {
         slots: [...(el as unknown as { slotIds: readonly string[] }).slotIds],
         items: buttons.map((b) => b.dataset.item ?? ''),
-        focus: buttons.findIndex((b) => b === root.activeElement),
+        focus: buttons.indexOf(root.activeElement as HTMLButtonElement),
         back: horizontal ? (rtl ? 'ArrowRight' : 'ArrowLeft') : 'ArrowUp',
         forward: horizontal ? (rtl ? 'ArrowLeft' : 'ArrowRight') : 'ArrowDown',
       };

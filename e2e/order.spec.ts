@@ -52,7 +52,7 @@ function state(order: Locator) {
           .replace(/\s+/g, ' ')
           .trim(),
       ),
-      focus: buttons.findIndex((b) => b === root.activeElement),
+      focus: buttons.indexOf(root.activeElement as HTMLButtonElement),
       lifted: [...root.querySelectorAll('.row[data-lifted]')].length,
       back: horizontal ? (rtl ? 'ArrowRight' : 'ArrowLeft') : 'ArrowUp',
       forward: horizontal ? (rtl ? 'ArrowLeft' : 'ArrowRight') : 'ArrowDown',
