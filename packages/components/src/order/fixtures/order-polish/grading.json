@@ -30,13 +30,13 @@
     }
   },
   {
-    "name": "all wrong",
+    "name": "all wrong: every event one place too late",
     "answers": {
       "historia/grunwald": "1",
-      "historia/chrzest": "2",
+      "historia/unia": "2",
       "historia/konstytucja": "3",
       "historia/niepodleglosc": "4",
-      "historia/unia": "5"
+      "historia/chrzest": "5"
     },
     "expect": {
       "score": 0,

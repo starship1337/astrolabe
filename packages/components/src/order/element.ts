@@ -157,6 +157,13 @@ export class OrderElement extends AstlElement {
         flex: 0 1 auto;
         max-inline-size: 100%;
       }
+      /* Word chips: snug, so a short sentence fits a phone line or two (the target stays 44px). */
+      .horizontal .item {
+        padding-inline: var(--astl-space-2);
+      }
+      .horizontal .row > .astl-verdict {
+        margin-inline-end: var(--astl-space-2);
+      }
       .row:not([data-verdict]):not([data-lifted]):has(.item:enabled:hover) {
         border-color: var(--astl-outline);
       }
@@ -246,6 +253,10 @@ export class OrderElement extends AstlElement {
       .row[data-lifted] .grip {
         color: var(--astl-selected);
       }
+      /* Locked (review): the grip says nothing can move. */
+      .item:disabled .grip {
+        color: var(--astl-line);
+      }
       .grip svg {
         inline-size: 1em;
         block-size: 1em;
@@ -290,9 +301,10 @@ export class OrderElement extends AstlElement {
         padding: 0;
         list-style: none;
       }
+      /* Words of a sentence read as one: a little more than a space between them. */
       .horizontal .solution-list {
         flex-flow: row wrap;
-        column-gap: var(--astl-space-3);
+        column-gap: var(--astl-space-2);
       }
       .solution-item {
         display: flex;
@@ -391,9 +403,9 @@ export class OrderElement extends AstlElement {
     return html`<fieldset part="order" class=${classes}>
       <legend part="prompt">
         <slot class="prompt-slot"></slot>
-        <span class="hints" lang=${ui.lang} dir=${ui.dir}
-          ><bdi class="hint" ?data-off=${this.lift !== null}>${this.t('ui.hint', { count: shown.length })}</bdi
-          ><bdi class="moving" ?data-off=${this.lift === null}>${this.t('ui.moving')}</bdi></span
+        <span class="hints" lang=${ui.lang}
+          ><span class="hint" ?data-off=${this.lift !== null}><bdi>${this.t('ui.hint', { count: shown.length })}</bdi></span
+          ><span class="moving" ?data-off=${this.lift === null}><bdi>${this.t('ui.moving')}</bdi></span></span
         >
       </legend>
       <ol
@@ -465,7 +477,7 @@ export class OrderElement extends AstlElement {
     const ui = this.uiLanguage;
     const items = new Map(this.items.map((item) => [item.id, item]));
     return html`<div class="solution" part="solution">
-      <p class="solution-title" lang=${ui.lang} dir=${ui.dir}>${verdictIcon('correct')}<span>${this.t('ui.solution')}</span></p>
+      <p class="solution-title">${verdictIcon('correct')}<span lang=${ui.lang} dir=${ui.dir}>${this.t('ui.solution')}</span></p>
       <ol class="solution-list" role="list">
         ${order.map(
           (id, k) => html`<li class="solution-item" data-item=${id}>

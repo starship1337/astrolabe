@@ -31,13 +31,13 @@
     }
   },
   {
-    "name": "all wrong",
+    "name": "all wrong: the words backwards",
     "answers": {
-      "zdanie/w5": "1",
-      "zdanie/w6": "2",
-      "zdanie/w2": "3",
+      "zdanie/w6": "1",
+      "zdanie/w5": "2",
+      "zdanie/w4": "3",
       "zdanie/w3": "4",
-      "zdanie/w4": "5",
+      "zdanie/w2": "5",
       "zdanie/w1": "6"
     },
     "expect": {
