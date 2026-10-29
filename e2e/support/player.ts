@@ -35,9 +35,10 @@ export async function waitReady(page: Page): Promise<void> {
 }
 
 interface Focus {
-  readonly kind: 'gap' | 'radio' | 'checkbox' | 'button' | 'other' | 'none';
+  readonly kind: 'gap' | 'radio' | 'checkbox' | 'card' | 'button' | 'other' | 'none';
   /** id of the component element around the control. */
   readonly host: string;
+  /** A gap's text, an option id, or a card id. */
   readonly value: string;
   readonly checked: boolean;
   readonly text: string;
@@ -59,6 +60,9 @@ export function focused(page: Page): Promise<Focus> {
         return { ...base, kind: el.type, value: el.value, checked: el.checked };
       }
     }
+    const card = el instanceof HTMLElement ? el.dataset.card : undefined;
+    if (host?.localName === 'astl-categorise' && card !== undefined)
+      return { ...base, kind: 'card', value: card };
     return { ...base, kind: el instanceof HTMLButtonElement ? 'button' : 'other' };
   });
 }
@@ -75,10 +79,35 @@ async function pickRadio(page: Page, option: string): Promise<void> {
   throw new Error(`option ${option} cannot be reached with the arrow keys`);
 }
 
+/** The zone a picked card would go to with Enter: '' for the unsorted area, else a category id; null when none. */
+function cardTarget(page: Page): Promise<string | null> {
+  return page.evaluate(() => {
+    let el = document.activeElement;
+    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+    const root = el?.getRootNode();
+    const zone = root instanceof ShadowRoot ? root.querySelector<HTMLElement>('[data-target]') : null;
+    return zone?.dataset.zone ?? null;
+  });
+}
+
+/** Puts the focused card into `category`: Space picks it, arrow keys until that zone is the target, Enter. */
+export async function placeCard(page: Page, category: string): Promise<void> {
+  await page.keyboard.press('Space');
+  for (let i = 0; i < 8; i++) {
+    if ((await cardTarget(page)) === category) {
+      await page.keyboard.press('Enter');
+      return;
+    }
+    await page.keyboard.press('ArrowDown');
+  }
+  throw new Error(`category ${category} cannot be reached with the arrow keys`);
+}
+
 /**
  * Enters `answers` with the keyboard only, from the top of the page: Tab to each control, type into gaps, arrow keys
- * in radio groups, Space on checkboxes, Enter on "Dalej" while answers on later pages are left, and finally Enter
- * on the `action` button. Slot ids: a gap or single choice is its element id, a ticked option is its option id.
+ * in radio groups, Space on checkboxes, Space, arrow keys and Enter on cards to sort, Enter on "Dalej" while answers
+ * on later pages are left, and finally Enter on the `action` button. Slot ids: a gap or single choice is its element
+ * id, a ticked option is its option id, a card is its card id.
  */
 export async function solveByKeyboard(
   page: Page,
@@ -87,11 +116,18 @@ export async function solveByKeyboard(
   next: string = LABELS.next,
 ): Promise<void> {
   const pending = new Map(Object.entries(answers));
+  // After a card is put away, focus is already on the next card to sort.
+  let tab = true;
   for (let step = 0; step < 400; step++) {
-    await page.keyboard.press('Tab');
+    if (tab) await page.keyboard.press('Tab');
+    tab = true;
     const focus = await focused(page);
-    const value = pending.get(focus.kind === 'checkbox' ? focus.value : focus.host);
-    if (focus.kind === 'gap' && value !== undefined) {
+    const value = pending.get(focus.kind === 'checkbox' || focus.kind === 'card' ? focus.value : focus.host);
+    if (focus.kind === 'card' && value !== undefined) {
+      await placeCard(page, value);
+      pending.delete(focus.value);
+      tab = false;
+    } else if (focus.kind === 'gap' && value !== undefined) {
       await page.keyboard.type(value);
       pending.delete(focus.host);
     } else if (focus.kind === 'radio' && value !== undefined) {
