@@ -49,8 +49,8 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
 | `messages/<locale>.json` | ICU MessageFormat 1 strings: issue codes, `ui.*`, `editor.*`, `template.*` keys |
 | `messages.ts` | the catalogs as `MessageCatalog[]` |
 | `fixtures/<case>/` | `source.html`, `view.html`, `key.json`, `meta.json`, `issues.json`, `grading.json` |
-| `testing/driver.ts` | `driver`: the fixture matrix driver (`ComponentDriver`, `src/testing/driver.ts`): model, keyboard plan and steps, edit, what is shown and should be, texts, parts |
-| `testing/e2e.ts` | `driver`: the end-to-end driver (`E2eDriver`, `src/testing/e2e.ts`): names its controls, enters values, says which grading cases a keyboard can play |
+| `testing/driver.ts` | `driver`: the fixture matrix driver (`ComponentDriver`, see `src/testing/driver.ts`) |
+| `testing/e2e.ts` | `driver`: the end-to-end driver (`E2eDriver`, see `src/testing/e2e.ts`) |
 
 ## Conventions
 
@@ -90,10 +90,13 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
 - Property-based tests (fast-check) for the engine: sanitiser, parser, normaliser, number parsing, grading bounds,
   determinism.
 - Shared test helpers live in `src/testing/` (excluded from builds and boundary checks).
-- What a type means to the shared tests lives in its `testing/` drivers, found by folder: the fixture matrix
-  (`src/matrix/`, Vitest browser, open loop: the whole key script from the DOM, then sent) and the e2e tests
-  (`e2e/support/`, Playwright, closed loop: Tab, probe the focus, act; drivers import only types and
-  `src/testing/e2e.ts`). Shared test code never branches on a type; a type without drivers fails loudly.
+- What a type means to the shared tests lives in its two `testing/` drivers, found by folder; shared test code never
+  branches on a type, and a type without drivers fails loudly. `driver.ts` serves the fixture matrix (`src/matrix/`,
+  Vitest browser, open loop: the whole key script computed from the DOM, then sent): model, keyboard plan and steps,
+  edit, what is shown and should be, texts, parts. It imports no test runner: it returns data, the matrix presses and
+  asserts. `e2e.ts` serves the e2e tests (`e2e/support/`, Playwright, closed loop: Tab, probe the focus, act): it names
+  its controls, enters values and says which grading cases a keyboard can play, importing only types and
+  `src/testing/e2e.ts`.
 - Ungraded types (`manifest.graded: false`) need no grading cases: fixtures without graded components skip the point
   rules (conformance coverage, graded previews) and play "nothing to answer" through the matrix and the e2e tests.
 
