@@ -20,7 +20,6 @@
   "issues.warnings": "{count, plural, one {# ostrzeżenie} few {# ostrzeżenia} many {# ostrzeżeń} other {# ostrzeżenia}}",
   "issues.summary": "{errors}, {warnings}",
   "issues.none": "Brak błędów i ostrzeżeń.",
-  "issues.loading": "Sprawdzam dokument…",
   "severity.error": "Błąd",
   "severity.warning": "Ostrzeżenie",
   "preview.title": "Widok ucznia",

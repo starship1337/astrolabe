@@ -15,13 +15,13 @@ import { builtInElements } from '@astrolabe/components/elements';
 definePlayer({ elements: builtInElements }); // or only some, e.g. [gapElement]
 ```
 
-| `definePlayer` option | Type | Meaning |
-|---|---|---|
-| `elements` | `ElementEntry[]` | component elements: a registration (`{ manifest, element, messages }`) is defined under its manifest tag right away; a `LazyElement` (`{ tag, load }`) is imported the first time a view contains its tag, and a load that fails shows `load_failed` (the next view tries again). The built-ins are lazy. |
-| `catalogs` | `MessageCatalog[]` | more or overriding messages, for example another UI locale |
-| `styleTemplates` | `StyleTemplate[]` | named looks that `style-template` picks on `<astl-doc>`, a component or the player: [Looks](/guides/looks/) |
-| `compileSource` | `SourceCompiler` | turns a light-DOM source into a view and a checker (HTML with answers); `astrolabe.js` registers one |
-| `registry` | `CustomElementRegistry` | default: the global `customElements` |
+| `definePlayer` option | Type and meaning |
+|---|---|
+| `elements` | `ElementEntry[]`: component elements. A registration (`{ manifest, element, messages }`) is defined under its manifest tag right away; a `LazyElement` (`{ tag, load }`) is imported the first time a view contains its tag, and a load that fails shows `load_failed` (the next view tries again). The built-ins are lazy. |
+| `catalogs` | `MessageCatalog[]`: more or overriding messages, for example another UI locale |
+| `styleTemplates` | `StyleTemplate[]`: named looks that `style-template` picks on `<astl-doc>`, a component or the player: [Looks](/guides/looks/) |
+| `compileSource` | `SourceCompiler`: turns a light-DOM source into a view and a checker (HTML with answers); `astrolabe.js` registers one |
+| `registry` | `CustomElementRegistry`: where the elements are defined. Default: the global `customElements` |
 
 Calling it again is safe: a tag already defined by the same class, or a lazy element with the same `load`, is skipped; a tag taken by another class, another loader or the other kind of entry throws.
 
@@ -36,42 +36,42 @@ The player loads the first of these that it finds:
 
 ## Attributes
 
-| Attribute | Values | Meaning |
-|---|---|---|
-| `locale` | BCP 47 tag | UI locale: buttons, messages, announcements. Matched against the available catalogs, with English as the fallback. Default: the player's `lang`, else the browser languages. |
-| `theme` | `light`, `dark`, `hc`, `auto` | Colour theme; `auto` (the default) follows `prefers-color-scheme`. Written to the player's `data-theme`. |
-| `src` | URL | A view to fetch when no view is given. |
-| `integrity` | lowercase hex SHA-256 | The `viewHash` the fetched `src` must match; a mismatch (or an empty value) shows `integrity_mismatch`. |
-| `endpoint` | URL | Grading endpoint of this attempt (protocol 1). Creates an `httpChecker` when no `checker` is set. |
-| `persist` | boolean | Keep snapshots in `localStorage` (key `astl:snapshot:<viewHash>`) and restore them on load. Off by default. |
-| `style-template` | a registered template name | The default look where neither the view's `<astl-doc>` nor a component names one (property `styleTemplate`): [Looks](/guides/looks/#pick-a-look). |
+| Attribute | Values and meaning |
+|---|---|
+| `locale` | A BCP 47 tag: the UI locale (buttons, messages, announcements). Matched against the available catalogs, with English as the fallback. Default: the player's `lang`, else the browser languages. |
+| `theme` | `light`, `dark`, `hc` or `auto`: the colour theme; `auto` (the default) follows `prefers-color-scheme`. Written to the player's `data-theme`. |
+| `src` | A URL: a view to fetch when no view is given. |
+| `integrity` | A lowercase hex SHA-256: the `viewHash` the fetched `src` must match; a mismatch (or an empty value) shows `integrity_mismatch`. |
+| `endpoint` | A URL: the grading endpoint of this attempt (protocol 1). Creates an `httpChecker` when no `checker` is set. |
+| `persist` | Boolean: keep snapshots in `localStorage` (key `astl:snapshot:<viewHash>`) and restore them on load. Off by default. |
+| `style-template` | A registered template name: the default look where neither the view's `<astl-doc>` nor a component names one (property `styleTemplate`): [Looks](/guides/looks/#pick-a-look). |
 
 ## Properties
 
-| Property | Type | Meaning |
-|---|---|---|
-| `view` | `string` | View HTML to play. Setting it loads it. Default `''`. |
-| `policy` | `AttemptPolicy` | Which buttons and rules apply. Default `PRACTICE_POLICY`. Changing it reloads the view and keeps the answers. |
-| `checker` | `Checker \| null` | Grades checks and submits. Default `null`: an HTTP checker for `endpoint`, if set. |
-| `snapshot` | `Snapshot \| null` | Restored on load when its `viewHash` matches the view (or is `null`). Default `null`. |
-| `locale`, `theme`, `src`, `integrity`, `endpoint`, `persist` | | The attributes above. |
-| `state` (read only) | `AttemptState` | `loading`, `ready`, `active`, `checking`, `submitting`, `submitted`, `review` or `error`. |
-| `viewHash` (read only) | `string \| null` | SHA-256 of the mounted view; `null` before mounting or without WebCrypto. |
-| `page` (read only) | `number` | 0-based index of the current page. |
+| Property | Type and meaning |
+|---|---|
+| `view` | `string`: the view HTML to play. Setting it loads it. Default `''`. |
+| `policy` | `AttemptPolicy`: which buttons and rules apply. Default `PRACTICE_POLICY`. Changing it reloads the view and keeps the answers. |
+| `checker` | `Checker \| null`: grades checks and submits. Default `null`: an HTTP checker for `endpoint`, if set. |
+| `snapshot` | `Snapshot \| null`: restored on load when its `viewHash` matches the view (or is `null`). Default `null`. |
+| `locale`, `theme`, `src`, `integrity`, `endpoint`, `persist` | The attributes above. |
+| `state` (read only) | `AttemptState`: `loading`, `ready`, `active`, `checking`, `submitting`, `submitted`, `review` or `error`. |
+| `viewHash` (read only) | `string \| null`: SHA-256 of the mounted view; `null` before mounting or without WebCrypto. |
+| `page` (read only) | `number`: the 0-based index of the current page. |
 
 ## Methods
 
-| Method | Returns | Meaning |
-|---|---|---|
-| `load({ view, policy?, checker?, snapshot? })` | `Promise<void>` | Plays a view. Resolves when it is mounted (`astl-ready`); rejects with the error code when it cannot. Omitted fields keep the current properties. |
-| `check()` | `Promise<CheckResponse \| null>` | Practice: grades and shows verdicts. Failures are shown and emitted as `astl-error`, never thrown. |
-| `submit()` | `Promise<SubmitResponse \| null>` | Hands the answers in (final) and moves the focus to the result. Failures are shown and emitted, never thrown. |
-| `goTo(index)` | `boolean` | Goes to a page; `false` when not allowed (linear navigation, unknown page). |
-| `next()`, `previous()` | `boolean` | One page forward or back. |
-| `reset()` | `boolean` | Clears answers and results and goes to the first page; not after a hand-in. |
-| `getAnswers()` | `Answers` | The current answers, by slot id. |
-| `setAnswers(answers)` | `void` | Sets answers without change events (`''` clears). Only what the elements accept is kept. |
-| `getSnapshot()` | `Snapshot \| null` | Everything needed to restore the attempt later. |
+| Method | Meaning |
+|---|---|
+| `load(options): Promise<void>` | Plays a view: `options` is `{ view, policy?, checker?, snapshot? }`, and omitted fields keep the current properties. Resolves when it is mounted (`astl-ready`); rejects with the error code when it cannot. |
+| `check(): Promise<CheckResponse \| null>` | Practice: grades and shows verdicts. Failures are shown and emitted as `astl-error`, never thrown. |
+| `submit(): Promise<SubmitResponse \| null>` | Hands the answers in (final) and moves the focus to the result. Failures are shown and emitted, never thrown. |
+| `goTo(index): boolean` | Goes to a page; `false` when not allowed (linear navigation, unknown page). |
+| `next(): boolean`, `previous(): boolean` | One page forward or back. |
+| `reset(): boolean` | Clears answers and results and goes to the first page; not after a hand-in. |
+| `getAnswers(): Answers` | The current answers, by slot id. |
+| `setAnswers(answers): void` | Sets answers without change events (`''` clears). Only what the elements accept is kept. |
+| `getSnapshot(): Snapshot \| null` | Everything needed to restore the attempt later. |
 
 ## Events
 

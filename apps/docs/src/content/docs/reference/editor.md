@@ -18,12 +18,15 @@ defineEditor(); // every built-in component, editor descriptor, preview element 
 <astl-editor><textarea slot="surface"></textarea></astl-editor>                    <!-- another editor -->
 ```
 
-| Where | What it is |
-|---|---|
-| `astrolabe/editor` | `defineEditor(options?)` with every built-in as default, `AstlEditor`, `createTextareaAdapter`, `tokensCss`, the built-in lists (`builtInDefinitions`, `builtInEditors`, `builtInElements`, `builtInStyleTemplates`) and `@astrolabe/core` |
-| `astrolabe-editor.js` | the script-tag bundle of `astrolabe/editor` (in `dist/cdn/`): calls `defineEditor()` on load and exports the same |
-| `@astrolabe/editor-tiptap` | `defineEditor(options)` without defaults (`components`, `editors` and `elements` are required) and `AstlEditor`, for lean installs |
-| `@astrolabe/editor-tiptap/tiptap` | `astrolabeExtensions` and `createTiptapAdapter`, for [your own TipTap editor](#your-own-tiptap-editor); the only entry that imports TipTap |
+- `astrolabe/editor`: `defineEditor(options?)` with every built-in as default, `AstlEditor`,
+  `createTextareaAdapter`, `tokensCss`, the built-in lists (`builtInDefinitions`, `builtInEditors`,
+  `builtInElements`, `builtInStyleTemplates`) and `@astrolabe/core`.
+- `astrolabe-editor.js`: the script-tag bundle of `astrolabe/editor` (in `dist/cdn/`); it calls `defineEditor()` on
+  load and exports the same.
+- `@astrolabe/editor-tiptap`: `defineEditor(options)` without defaults (`components`, `editors` and `elements` are
+  required) and `AstlEditor`, for lean installs.
+- `@astrolabe/editor-tiptap/tiptap`: `astrolabeExtensions` and `createTiptapAdapter`, for
+  [your own TipTap editor](#your-own-tiptap-editor); the only entry that imports TipTap.
 
 None of the first three imports TipTap: `<astl-editor>` imports its surface, with TipTap, as a chunk of its own when it
 creates it.
@@ -34,15 +37,15 @@ creates it.
 elements. Nothing is defined on import. A second call adds to the first; a tag, a look or a slot kind already
 registered by another object throws, as two copies would otherwise mix silently.
 
-| Option | Type | Meaning, and the default in `astrolabe/editor` |
-|---|---|---|
-| `components` | `ComponentDefinition[]` | the types documents may contain, as for `createEngine`. Default: `builtInDefinitions` |
-| `editors` | `EditorDescriptor[]` | insert menu and inspector entries, one per type authors can add. Default: `builtInEditors` |
-| `elements` | `ElementEntry[]` | player elements for the preview, eager or lazy, as for `definePlayer`. Default: `builtInElements` (lazy) |
-| `styleTemplates` | `StyleTemplate[]` | looks the inspector offers and the preview renders; `[]`: only the default look. Default: `builtInStyleTemplates` (`playful`, `notebook`) |
-| `catalogs` | `MessageCatalog[]` | more or overriding messages, whose keys win; English and Polish are always there. Default: none |
-| `slotKinds`, `profile`, `urlPolicy` | | as for `createEngine`. Defaults: none, `DEFAULT_PROFILE`, `isSafeUrl` |
-| `registry` | `CustomElementRegistry` | where the elements are defined. Default: the global `customElements` |
+| Option | Type and meaning, and the default in `astrolabe/editor` |
+|---|---|
+| `components` | `ComponentDefinition[]`: the types documents may contain, as for `createEngine`. Default: `builtInDefinitions` |
+| `editors` | `EditorDescriptor[]`: insert menu and inspector entries, one per type authors can add. Default: the `builtInEditors` of the `components` types |
+| `elements` | `ElementEntry[]`: player elements for the preview, eager or lazy, as for `definePlayer`. Default: the `builtInElements` (lazy) of the `components` types |
+| `styleTemplates` | `StyleTemplate[]`: looks the inspector offers and the preview renders; `[]`: only the default look. Default: `builtInStyleTemplates` (`playful`, `notebook`) |
+| `catalogs` | `MessageCatalog[]`: more or overriding messages, whose keys win; English and Polish are always there. Default: none |
+| `slotKinds`, `profile`, `urlPolicy` | as for `createEngine`. Defaults: none, `DEFAULT_PROFILE`, `isSafeUrl` |
+| `registry` | `CustomElementRegistry`: where the elements are defined. Default: the global `customElements` |
 
 An option replaces its default and is never merged with it. Extend a list with the built-ins spread first, for
 example a [component of your own](/guides/custom-component/):
@@ -58,8 +61,13 @@ defineEditor({
 ```
 
 To let authors use fewer types, set the `components` attribute: the other types stay registered, so pasted content
-of those types is kept and reported. To register fewer, filter the three lists together (`.filter(...)`): an editor
-descriptor without its component throws.
+of those types is kept and reported. To register fewer, pass fewer `components`: the default `editors` and `elements`
+follow them. A list you pass still replaces its default, and an editor descriptor without its component throws.
+
+```ts
+const tags = ['astl-gap', 'astl-choice'];
+defineEditor({ components: builtInDefinitions.filter((d) => tags.includes(d.manifest.tag)) });
+```
 
 There is no `secret`: the preview compiles in the browser with a random secret and salt, so preview ids never match
 published ones.
@@ -128,6 +136,9 @@ the strict policy of the [security checklist](/guides/security/).
 - Enter in a child adds a sibling: another option after an option, the first option after the prompt. Nothing of
   the answer is copied (an option's `correct`), and each child keeps a local id of its own: a new or pasted copy
   gets `<tag>-<n>`, for example `option-1`.
+- A pasted or dropped copy of a component or a page whose id another one has gets a fresh id, as the insert menu
+  makes them (`gap-2`), and keeps everything else, its answer too. The ids inside it (a choice's option ids) are local
+  to it and stay. Cut and paste is a move: the id stays.
 - `<astl-doc>` keeps its attributes as written; rich text keeps `lang` and `dir`, never other attributes.
 
 ## Your own TipTap editor
@@ -135,10 +146,11 @@ the strict policy of the [security checklist](/guides/security/).
 Install `@astrolabe/editor-tiptap`: its `/tiptap` entry has the same building blocks for a TipTap editor you create
 yourself (`astrolabe/editor` does not export them, so that importing it never loads TipTap):
 
-| Export | Meaning |
-|---|---|
-| `astrolabeExtensions(authoring, manifests?)` | the extensions of the content format: StarterKit restricted to it, `sub`, `sup`, `mark`, `span`, `lang` and `dir`, the document, pages and a node per type (default: the authoring's), labelled in the authoring locale |
-| `createTiptapAdapter(editor, manifests)` | the `EditorAdapter` over that editor, for the kit elements or for `<astl-editor>`'s `adapter` |
+- `astrolabeExtensions(authoring, manifests?)`: the extensions of the content format: StarterKit restricted to it,
+  `sub`, `sup`, `mark`, `span`, `lang` and `dir`, the document, pages and a node per type (default: the authoring's),
+  labelled in the authoring locale.
+- `createTiptapAdapter(editor, manifests)`: the `EditorAdapter` over that editor, for the kit elements or for
+  `<astl-editor>`'s `adapter`.
 
 ```ts
 import { Editor } from '@tiptap/core';

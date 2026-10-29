@@ -27,16 +27,19 @@ export {
 };
 
 /**
- * Defines `<astl-editor>` with `components: builtInDefinitions`, `editors: builtInEditors`, `elements: builtInElements`
- * and `styleTemplates: builtInStyleTemplates`. An option replaces its default (extend with
- * `[...builtInDefinitions, mine]`); a second call adds.
+ * Defines `<astl-editor>` with `components: builtInDefinitions` and `styleTemplates: builtInStyleTemplates`, and as
+ * `editors` and `elements` the built-in entries of the `components` tags (so a subset of components brings its own
+ * editors and elements). An option replaces its default (extend with `[...builtInDefinitions, mine]`); a second call
+ * adds.
  */
 export function defineEditor(options: Partial<DefineEditorOptions> = {}): void {
+  const components = options.components ?? builtInDefinitions;
+  const tags = new Set(components.map((definition) => definition.manifest.tag));
   defineBaseEditor({
-    components: builtInDefinitions,
-    editors: builtInEditors,
-    elements: builtInElements,
     styleTemplates: builtInStyleTemplates,
     ...options,
+    components,
+    editors: options.editors ?? builtInEditors.filter((editor) => tags.has(editor.manifest.tag)),
+    elements: options.elements ?? builtInElements.filter((element) => tags.has(element.tag)),
   });
 }

@@ -20,7 +20,6 @@
   "issues.warnings": "{count, plural, one {# warning} other {# warnings}}",
   "issues.summary": "{errors}, {warnings}",
   "issues.none": "No errors or warnings.",
-  "issues.loading": "Checking the document…",
   "severity.error": "Error",
   "severity.warning": "Warning",
   "preview.title": "Student view",

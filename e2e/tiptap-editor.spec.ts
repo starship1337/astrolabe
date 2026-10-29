@@ -29,10 +29,41 @@ async function strictPolicy(page: Page): Promise<void> {
   });
 }
 
+/**
+ * Clicks a paragraph of the surface and moves the caret to the end of its line from the keyboard: End, which on
+ * macOS scrolls instead, so there Cmd+Right. Then checks that the caret is in the paragraph, after its last character.
+ */
+async function caretAtEnd(page: Page, paragraph: string): Promise<void> {
+  const target = surface(page).locator('p', { hasText: paragraph });
+  await target.click();
+  // ProseMirror takes the clicked caret a moment later; until then a selected gap keeps the selection, and an arrow
+  // key would move the caret next to that gap instead.
+  await expect(surface(page).locator('.ProseMirror-selectednode')).toHaveCount(0);
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End');
+  await expect
+    .poll(() =>
+      target.evaluate((p) => {
+        const selection = document.getSelection();
+        const caret = selection?.focusNode ?? null;
+        if (selection === null || !selection.isCollapsed || caret === null || !p.contains(caret))
+          return 'no caret in the paragraph';
+        const after = document.createRange();
+        after.selectNodeContents(p);
+        after.setStart(caret, selection.focusOffset);
+        return `text after the caret: "${after.toString()}"`;
+      }),
+    )
+    .toBe('text after the caret: ""');
+  // ProseMirror reads the moved caret on the `selectionchange` that follows, and the browser runs the next key event
+  // before that: two frames let it run, so a paste goes where the caret is, not where the click put it.
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+}
+
 /** Puts the cursor at the end of a paragraph of the surface, inserts a gap there and gives it `answer`. */
 async function insertGap(page: Page, paragraph: string, answer: string): Promise<void> {
-  await surface(page).getByText(paragraph).click();
-  await page.keyboard.press('End');
+  await caretAtEnd(page, paragraph);
   await editor(page)
     .getByRole('button', { name: /^Gap\b/ })
     .click();
@@ -52,7 +83,10 @@ test('Given the TipTap example, When an author inserts a gap, answers it and pre
   expect(requests.filter((path) => /\/assets\/surface-[\w-]+\.js$/.test(path))).toHaveLength(1);
   await expect(editor(page).locator('.astl-page-label')).toHaveValue('Animals');
   await insertGap(page, 'A mole lives underground', 'lake');
-  await expect(page.locator('#source-out')).toContainText('<astl-gap id="gap-2" answer="lake"></astl-gap>');
+  // At the end of the line, where the caret was.
+  await expect(page.locator('#source-out')).toContainText(
+    'by the river.<astl-gap id="gap-2" answer="lake"></astl-gap></p>',
+  );
   await expect(editor(page).locator('astl-issues .summary')).toHaveText('No errors or warnings.');
 
   await editor(page).getByRole('button', { name: 'Preview', exact: true }).click();
@@ -62,6 +96,34 @@ test('Given the TipTap example, When an author inserts a gap, answers it and pre
   await player.locator('astl-gap input').nth(1).fill('lake');
   await player.getByRole('button', { name: LABELS.check }).click();
   await expect(player.locator('.result .score')).toHaveText(scoreText({ score: 2, max: 2 }));
+});
+
+test('Given the TipTap example, When an author copies the gap and pastes it at the end of a line, Then the copy has an id of its own, no issue, and grades on its own in the preview', async ({
+  page,
+}) => {
+  await page.goto(`${TIPTAP_ORIGIN}/`);
+  await expect(surface(page)).toBeVisible();
+  const chips = surface(page).locator('.astl-chip');
+  // A click on the chip selects the whole gap.
+  await chips.first().click();
+  await expect(editor(page).locator('astl-inspector h2')).toHaveText('Gap gap-1');
+  await page.keyboard.press('ControlOrMeta+C');
+  await caretAtEnd(page, 'A mole lives underground');
+  await page.keyboard.press('ControlOrMeta+V');
+  await expect(chips).toHaveText(['[grey]', '[grey]']);
+  // The id of the menu's next gap; the answer and the alternative come along.
+  await expect(page.locator('#source-out')).toContainText(
+    'by the river.<astl-gap id="gap-2" answer="grey"><astl-alt>gray</astl-alt></astl-gap></p>',
+  );
+  await expect(editor(page).locator('astl-issues .summary')).toHaveText('No errors or warnings.');
+
+  await editor(page).getByRole('button', { name: 'Preview', exact: true }).click();
+  const player = editor(page).locator('astl-preview astl-player');
+  await expect(player.locator('astl-gap')).toHaveCount(2);
+  await player.locator('astl-gap input').nth(0).fill('grey');
+  await player.locator('astl-gap input').nth(1).fill('lake');
+  await player.getByRole('button', { name: LABELS.check }).click();
+  await expect(player.locator('.result .score')).toHaveText(scoreText({ score: 1, max: 2 }));
 });
 
 test('Given the strict CSP of the security checklist, When an author edits and previews in the TipTap example, Then there is no policy violation and no <style> element', async ({
@@ -109,6 +171,7 @@ test('Given a slow and then failing TipTap chunk (a deploy replaced it), Then th
   await expect(status).toHaveText('The editor could not be loaded. Reload the page to try again.');
   await expect(gap).toBeDisabled();
   await expect(issues.locator('.summary')).toBeHidden();
-  await expect(issues).not.toContainText('Checking the document');
+  // Only the card's title: no checking message that never ends.
+  await expect(issues.locator('.kit')).toHaveText('Problems');
   await expect(surface(page)).toHaveCount(0);
 });

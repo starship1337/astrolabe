@@ -34,6 +34,11 @@ function patch(tr: Transaction, pos: number, from: PMNode, to: PMNode): void {
     patch(tr, pos + 1 + (offsets[i] ?? 0), from.child(i), to.child(i));
 }
 
+/**
+ * The `EditorAdapter` over a TipTap editor made with `astrolabeExtensions`: the source in and out, one element by id,
+ * the selection and change events, for the kit elements or `<astl-editor>`'s `adapter`. `manifests` are the types of
+ * its schema, as given to `astrolabeExtensions`.
+ */
 export function createTiptapAdapter(editor: Editor, manifests: readonly ComponentManifest[]): EditorAdapter {
   const tags = new Map(manifests.map((m) => [nodeName(m.tag), m.tag]));
   const serializer = DOMSerializer.fromSchema(editor.schema);

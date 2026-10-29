@@ -47,6 +47,22 @@ const compile = async (source: string) => {
   return { key, issues: result.issues.map((i) => i.code) };
 };
 
+/** Puts the cursor right after `text` and focuses the editor. */
+function cursorAfter(editor: Editor, text: string): void {
+  let at = -1;
+  editor.state.doc.descendants((node, pos) => {
+    const index = node.isText ? (node.text ?? '').indexOf(text) : -1;
+    if (at === -1 && index !== -1) at = pos + index + text.length;
+    return at === -1;
+  });
+  if (at === -1) throw new Error(`no "${text}" in the document`);
+  editor.commands.setTextSelection(at);
+  // ProseMirror's own focus is immediate; TipTap's focus command waits for an animation frame.
+  editor.view.focus();
+}
+
+const issuesOf = (source: string) => engine.validate(source).issues.map((i) => i.code);
+
 const registered = new Set(engine.manifests.map((m) => m.tag));
 const componentIds = (source: string) =>
   scanElements(source)
@@ -190,22 +206,6 @@ describe('editing the children of a block', () => {
     '<astl-doc lang="en"><astl-choice id="q1"><astl-prompt>Which one swims?</astl-prompt>' +
     '<astl-option id="a" correct>An otter</astl-option><astl-option id="b">A camel</astl-option></astl-choice></astl-doc>';
 
-  /** Puts the cursor right after `text` and focuses the editor. */
-  function cursorAfter(editor: Editor, text: string): void {
-    let at = -1;
-    editor.state.doc.descendants((node, pos) => {
-      const index = node.isText ? (node.text ?? '').indexOf(text) : -1;
-      if (at === -1 && index !== -1) at = pos + index + text.length;
-      return at === -1;
-    });
-    if (at === -1) throw new Error(`no "${text}" in the document`);
-    editor.commands.setTextSelection(at);
-    // ProseMirror's own focus is immediate; TipTap's focus command waits for an animation frame.
-    editor.view.focus();
-  }
-
-  const issuesOf = (source: string) => engine.validate(source).issues.map((i) => i.code);
-
   it('adds an option after an option on Enter: a fresh id, no answer copied, the cursor in it', async () => {
     const { editor, adapter } = open();
     adapter.setSource(CHOICE);
@@ -261,5 +261,123 @@ describe('editing the children of a block', () => {
     expect(adapter.getSource()).toBe(
       '<astl-doc lang="en"><astl-page id="p1" label="One"><p>First.</p><p></p><p></p><p>Second.</p></astl-page></astl-doc>',
     );
+  });
+});
+
+describe('copying, cutting and pasting components', () => {
+  const DOC =
+    '<astl-doc lang="en"><astl-page id="p1" label="Animals">' +
+    '<p>An elephant is <astl-gap id="g1" answer="grey"><astl-alt>gray</astl-alt></astl-gap>.</p>' +
+    '<p>A mole lives underground.</p>' +
+    '<astl-choice id="q1"><astl-prompt>Which one swims?</astl-prompt>' +
+    '<astl-option id="a" correct>An otter</astl-option><astl-option id="b">A camel</astl-option></astl-choice>' +
+    '</astl-page></astl-doc>';
+  const GAP = '<astl-gap id="g1" answer="grey"><astl-alt>gray</astl-alt></astl-gap>';
+
+  /** Selects the page or component with this id, as a click on it does, and focuses the editor. */
+  function select(editor: Editor, id: string): void {
+    let at = -1;
+    editor.state.doc.descendants((node, pos) => {
+      if (at === -1 && (node.attrs.attributes as Record<string, string> | undefined)?.id === id) at = pos;
+      return at === -1;
+    });
+    if (at === -1) throw new Error(`no ${id} in the document`);
+    editor.commands.setNodeSelection(at);
+    editor.view.focus();
+  }
+
+  it('gives each pasted copy of a gap the next id of the insert menu, with its answer and alternatives', async () => {
+    const { editor, adapter } = open();
+    adapter.setSource(DOC);
+    select(editor, 'g1');
+    await userEvent.copy();
+    cursorAfter(editor, 'underground.');
+    await userEvent.paste();
+    await userEvent.paste();
+    const source = adapter.getSource();
+    expect(source).toContain(
+      `<p>An elephant is ${GAP}.</p><p>A mole lives underground.${GAP.replace('g1', 'gap-1')}${GAP.replace('g1', 'gap-2')}</p>`,
+    );
+    // ProseMirror's clipboard mark stays on the clipboard.
+    expect(source).not.toContain('data-pm-slice');
+    expect(issuesOf(source)).toEqual([]);
+  });
+
+  it('keeps the id of a gap that is cut and pasted (a move); pasting it again makes a copy', async () => {
+    const { editor, adapter } = open();
+    adapter.setSource(DOC);
+    select(editor, 'g1');
+    await userEvent.cut();
+    cursorAfter(editor, 'underground.');
+    await userEvent.paste();
+    expect(adapter.getSource()).toContain(`<p>An elephant is .</p><p>A mole lives underground.${GAP}</p>`);
+    expect(issuesOf(adapter.getSource())).toEqual([]);
+    await userEvent.paste();
+    expect(adapter.getSource()).toContain(`underground.${GAP}${GAP.replace('g1', 'gap-1')}</p>`);
+  });
+
+  it('gives a pasted choice a fresh id; its option ids are local to it and stay, with the answer', async () => {
+    const { editor, adapter } = open();
+    adapter.setSource(DOC);
+    select(editor, 'q1');
+    await userEvent.copy();
+    cursorAfter(editor, 'underground.');
+    await userEvent.paste();
+    const source = adapter.getSource();
+    const options =
+      '<astl-option id="a" correct="">An otter</astl-option><astl-option id="b">A camel</astl-option>';
+    expect(source).toContain(
+      `<astl-choice id="choice-1"><astl-prompt>Which one swims?</astl-prompt>${options}`,
+    );
+    expect(source).toContain(`<astl-choice id="q1"><astl-prompt>Which one swims?</astl-prompt>${options}`);
+    expect(componentIds(source)).toEqual(['astl-gap#g1', 'astl-choice#choice-1', 'astl-choice#q1']);
+    expect(issuesOf(source)).toEqual([]);
+  });
+
+  it('gives a pasted page and its components fresh ids, and the second half of the page it splits too', async () => {
+    const { editor, adapter } = open();
+    adapter.setSource(
+      '<astl-doc lang="en"><astl-page id="p1" label="One"><p>A <astl-gap id="g1" answer="cat"></astl-gap>.</p></astl-page>' +
+        '<astl-page id="p2" label="Two"><p>Two.</p></astl-page></astl-doc>',
+    );
+    select(editor, 'p1');
+    await userEvent.copy();
+    cursorAfter(editor, 'Two');
+    await userEvent.paste();
+    const source = adapter.getSource();
+    expect(source).toContain(
+      '<astl-page id="p2" label="Two"><p>Two</p></astl-page>' +
+        '<astl-page id="page-1" label="One"><p>A <astl-gap id="gap-1" answer="cat"></astl-gap>.</p></astl-page>' +
+        '<astl-page id="page-2" label="Two"><p>.</p></astl-page>',
+    );
+    expect(issuesOf(source)).toEqual([]);
+  });
+
+  it('gives a dropped copy (HTML from another page) a fresh id too', () => {
+    const { editor, adapter } = open();
+    adapter.setSource(DOC);
+    let at = -1;
+    editor.state.doc.descendants((node, pos) => {
+      const index = node.isText ? (node.text ?? '').indexOf('underground.') : -1;
+      if (at === -1 && index !== -1) at = pos + index + 'underground.'.length;
+      return at === -1;
+    });
+    const end = editor.view.coordsAtPos(at);
+    const dataTransfer = new DataTransfer();
+    dataTransfer.setData('text/html', '<astl-gap id="g1" answer="seal"></astl-gap>');
+    editor.view.dom.dispatchEvent(
+      new DragEvent('drop', {
+        dataTransfer,
+        clientX: end.left,
+        clientY: (end.top + end.bottom) / 2,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    const source = adapter.getSource();
+    expect(source).toContain(
+      '<p>A mole lives underground.<astl-gap id="gap-1" answer="seal"></astl-gap></p>',
+    );
+    expect(issuesOf(source)).toEqual([]);
   });
 });
