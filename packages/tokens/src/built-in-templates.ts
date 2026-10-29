@@ -18,6 +18,9 @@ function catalogs(name: string): readonly TemplateCatalog[] {
 }
 
 const ROUNDED = 'ui-rounded, "SF Pro Rounded", Nunito, "Varela Round", system-ui, sans-serif';
+/** Headings only: a bold rounded face that ships with macOS and Office, else the rounded stack. */
+const ROUNDED_BOLD =
+  'ui-rounded, "Arial Rounded MT Bold", "SF Pro Rounded", Nunito, "Varela Round", system-ui, sans-serif';
 const BOOK = '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
 
 /** The "funny" look: rounder, bolder, more colourful, but calm enough for reading. */
@@ -29,8 +32,8 @@ const playful: StyleTemplateShape = {
   catalogs: catalogs('playful'),
   tokens: {
     'font-body': ROUNDED,
-    'font-display': ROUNDED,
-    'radius-s': '10px',
+    'font-display': ROUNDED_BOLD,
+    'radius-s': '6px',
     'radius-m': '16px',
     'radius-l': '24px',
     'outline-width': '3px',
@@ -81,7 +84,6 @@ const playful: StyleTemplateShape = {
   },
   parts: {
     'astl-choice': {
-      prompt: { 'font-family': 'var(--astl-font-display)' },
       option: { 'box-shadow': '0 3px 0 var(--astl-line)' },
     },
   },

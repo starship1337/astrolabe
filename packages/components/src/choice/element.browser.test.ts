@@ -305,6 +305,10 @@ describe('astl-choice, cards', () => {
     (wide.parentElement as HTMLElement).style.inlineSize = '280px';
     expect(columns(wide)).toBe(1);
     expect((wide.parentElement as HTMLElement).scrollWidth).toBeLessThanOrEqual(280);
+    // One column: list-height rows, still 44px targets, not tiles.
+    const heights = rows(wide).map((row) => row.getBoundingClientRect().height);
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+    expect(Math.max(...heights)).toBeLessThan(88);
   });
 
   it('keeps the list semantics and keyboard: one radio group, arrows move and pick', async () => {
@@ -317,6 +321,21 @@ describe('astl-choice, cards', () => {
     await userEvent.keyboard('{ArrowDown}');
     expect([first?.checked, second?.checked, root(choice).activeElement]).toEqual([false, true, second]);
     expect(seen.at(-1)).toEqual({ answers: { [ID]: B } });
+  });
+
+  it('keeps checkboxes square and radios round, however round the corners of a theme or template', async () => {
+    installTokens();
+    const host = document.createElement('div');
+    host.style.setProperty('--astl-radius-s', '20px');
+    host.innerHTML = cards(' multiple') + cards().replace(`id="${ID}"`, 'id="kq3rqwertyuiopas"');
+    document.body.append(host);
+    const [multiple, single] = [...host.querySelectorAll<ChoiceElement>('astl-choice')];
+    await Promise.all([multiple?.updateComplete, single?.updateComplete]);
+    const radius = (choice: ChoiceElement | undefined) =>
+      getComputedStyle(root(choice as ChoiceElement).querySelector('input') as Element)
+        .borderStartStartRadius;
+    expect(radius(multiple)).toBe('6px');
+    expect(radius(single)).toBe('50%');
   });
 
   it('shows the same verdict cues as the list: icon, word and border style per card', async () => {

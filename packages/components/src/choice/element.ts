@@ -103,10 +103,12 @@ export class ChoiceElement extends AstlElement {
         overflow: clip;
       }
       /*
-       * Cards: the same options as a grid of cards, as many columns as fit (one on a phone), equal heights per row.
-       * Same controls, keyboard and verdict cues as the list.
+       * Cards: the same options as a grid of cards, as many columns as fit, equal heights per row. Same controls,
+       * keyboard and verdict cues as the list. Tall tiles only where two or more fit side by side: in one column
+       * (a phone) they keep the list's height, so a question does not grow to several screens.
        */
       :host([variant='cards']) .options {
+        container-type: inline-size;
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
         gap: var(--astl-space-3);
@@ -117,11 +119,15 @@ export class ChoiceElement extends AstlElement {
       }
       :host([variant='cards']) label {
         align-self: stretch;
-        min-block-size: calc(2 * var(--astl-target-min));
         padding-block: var(--astl-space-3);
       }
       :host([variant='cards']) .option > .astl-verdict {
         margin-block-start: var(--astl-space-3);
+      }
+      @container (inline-size >= 26.75rem) {
+        :host([variant='cards']) label {
+          min-block-size: calc(2 * var(--astl-target-min));
+        }
       }
       /*
        * Selected: the theme's fill; in hc also a bar at the inline start and bold text (selected-* tokens), so
@@ -176,7 +182,8 @@ export class ChoiceElement extends AstlElement {
         margin: 0;
         margin-block-start: calc((1lh - 1.25rem) / 2);
         border: var(--astl-outline-width) solid var(--astl-outline);
-        border-radius: var(--astl-radius-s);
+        /* Capped: however round a theme or template makes corners, a checkbox never turns into a radio's circle. */
+        border-radius: min(var(--astl-radius-s), 0.375rem);
         background: var(--astl-surface);
         color: var(--astl-on-accent);
         font: inherit;
