@@ -192,7 +192,8 @@ describe.each(fixtures)('$id', (fixture) => {
           }
           graded++;
         }
-        expect(graded).toBeGreaterThanOrEqual(3);
+        // Only ungraded components (manifest `graded: false`): no points, so no cases to grade.
+        if ((fixture.key?.groups.length ?? 0) > 0) expect(graded).toBeGreaterThanOrEqual(3);
       }
       expectNoOverflow(kit);
       await waitFor(() => kit.preview.state !== 'loading');

@@ -1,6 +1,7 @@
 /**
  * Render invariants of a mounted fixture: upgrade, slot order, visible and unclipped texts, no horizontal overflow,
- * target sizes, keyboard focus rings, content `lang`/`dir`, chrome strings in the UI locale. Test-only.
+ * target sizes, keyboard focus rings, content `lang`/`dir`, chrome strings in the UI locale. What one component type
+ * adds (its texts, content controls, parts, layout checks) comes from its driver (testing/driver.ts). Test-only.
  */
 import { directionOf, type Translate } from '@astrolabe/core';
 import { expect } from 'vitest';
@@ -11,7 +12,7 @@ import {
   expectVerdictBordersOnly,
   uiTranslator,
 } from '../../../../player/src/testing/index.js';
-import type { ComponentModel } from '../../testing/models.js';
+import type { ComponentModel, PartSet, PlayerElement } from '../../testing/driver.js';
 import { press, tabs } from './keyboard.js';
 import {
   type Mounted,
@@ -100,7 +101,7 @@ export function expectUpgradedWithSlots(mounted: Mounted): void {
   expect(slots.sort(), 'every key slot has an element').toEqual(Object.keys(model.key.slots).sort());
 }
 
-/** Chrome strings, labels, prompts, options and page headings of the current page, in the right locale. */
+/** Chrome strings, page headings and each component's texts (from its driver) on the current page, in the locale. */
 export function expectTexts(mounted: Mounted, t: Translators, locale: string): void {
   const { model, root, player } = mounted;
   const page = player.page;
@@ -144,78 +145,14 @@ export function expectTexts(mounted: Mounted, t: Translators, locale: string): v
   }
 
   for (const component of model.pages[page]?.components ?? []) {
-    const element = mounted.elements.get(component.id) as HTMLElement;
-    const shadow = element.shadowRoot as ShadowRoot;
+    const element = mounted.elements.get(component.id) as PlayerElement;
     const at = `<${component.tag}#${component.id}>`;
-    const it = t.of(component);
-    if (component.kind === 'gap') {
-      expect(shadow.querySelector('input')?.getAttribute('aria-label'), `${at} label`).toBe(
-        it('ui.label', { n: component.number }),
-      );
-      continue;
-    }
-    if (component.kind === 'select') {
-      const control = shadow.querySelector('[part~="control"]');
-      expect(control?.getAttribute('aria-label'), `${at} label`).toBe(
-        it('ui.label', { n: component.number }),
-      );
-      // A dropdown's placeholder is UI text inside the content: in the UI locale, and saying so.
-      const placeholder = control?.querySelector('option[value=""]');
-      if (placeholder) {
-        expect([text(placeholder), placeholder.getAttribute('lang')], `${at} placeholder`).toEqual([
-          it('ui.choose'),
-          locale,
-        ]);
-      }
-      continue;
-    }
-    if (component.kind === 'categorise') {
-      const hint = shadow.querySelector('.hint');
-      expect(visible(hint) && text(hint), `${at} hint`).toBe(it('ui.hint'));
-      expect(text(shadow.querySelector('[part~="unsorted"] > .label')), `${at} unsorted area`).toBe(
-        it('ui.unsorted'),
-      );
-      const prompt = element.querySelector(':scope > astl-prompt');
-      if (prompt !== null && text(prompt) !== '') expect(visible(prompt), `${at} prompt visible`).toBe(true);
-      for (const child of element.querySelectorAll(':scope > astl-category, :scope > astl-card')) {
-        expect(visible(child) && text(child) !== '', `${at} ${child.localName} ${child.id} visible`).toBe(
-          true,
-        );
-      }
-      continue;
-    }
-    const hint = shadow.querySelector('.hint');
-    expect(visible(hint) && text(hint), `${at} hint`).toBe(
-      component.kind === 'true-false'
-        ? it('ui.hint', { count: component.slots.length })
-        : component.kind === 'order'
-          ? it('ui.hint', { count: component.options.length })
-          : it(component.kind === 'multiple' ? 'ui.multiple' : 'ui.single'),
-    );
-    const prompt = element.querySelector(':scope > astl-prompt');
-    if (prompt !== null) expect(visible(prompt) && text(prompt) !== '', `${at} prompt visible`).toBe(true);
-    for (const option of element.querySelectorAll(
-      ':scope > astl-option, :scope > astl-statement, :scope > astl-item',
-    )) {
-      expect(visible(option) && text(option) !== '', `${at} ${option.localName} ${option.id} visible`).toBe(
-        true,
-      );
-    }
-    if (component.kind === 'true-false') {
-      // Every statement offers "True" then "False", in the UI locale (aria-hidden width keepers left out).
-      const read = (el: Element) => {
-        const copy = el.cloneNode(true) as Element;
-        for (const node of copy.querySelectorAll('[aria-hidden="true"]')) node.remove();
-        return text(copy);
-      };
-      const labels = [...shadow.querySelectorAll('[part~="option"]')].map(read);
-      const pair = component.options.map((value) => it(`ui.${value}`));
-      expect(labels, `${at} labels`).toEqual(component.slots.flatMap(() => pair));
-    }
+    for (const [what, actual, wanted] of component.driver.texts(element, component, t.of(component), locale))
+      expect(actual, `${at} ${what}`).toEqual(wanted);
   }
 }
 
-/** The content keeps its language and direction: the document, inline `lang` spans, gap inputs, select controls. */
+/** The content keeps its language and direction: the document, inline `lang` spans, content controls. */
 export function expectContentLanguage(mounted: Mounted): void {
   const { model, root } = mounted;
   const doc = root.querySelector('.canvas > astl-doc') as HTMLElement;
@@ -227,32 +164,23 @@ export function expectContentLanguage(mounted: Mounted): void {
       .filter((el) => el.localName !== 'astl-doc' && !el.classList.contains('astl-page-heading'))
       .map((el) => `${el.localName}[lang=${el.getAttribute('lang')}][dir=${el.getAttribute('dir')}]`);
   expect(tagged(doc), 'inline lang and dir').toEqual(tagged(template.content));
-  for (const component of model.components.filter((i) => i.kind === 'gap')) {
-    const element = mounted.elements.get(component.id) as HTMLElement;
+  for (const component of model.components) {
+    const element = mounted.elements.get(component.id) as PlayerElement;
     const lang = element.closest('[lang]')?.getAttribute('lang');
-    expect(
-      element.shadowRoot?.querySelector<HTMLElement>('[part~="input"]')?.lang,
-      `gap ${component.id} input lang`,
-    ).toBe(lang);
-  }
-  for (const component of model.components.filter((i) => i.kind === 'select')) {
-    const element = mounted.elements.get(component.id) as HTMLElement;
-    expect(
-      element.shadowRoot?.querySelector<HTMLElement>('[part~="control"]')?.lang,
-      `select ${component.id} control lang`,
-    ).toBe(element.closest('[lang]')?.getAttribute('lang'));
+    for (const control of component.driver.contentControls?.(element) ?? []) {
+      expect((control as HTMLElement | null)?.lang, `<${component.tag}#${component.id}> control lang`).toBe(
+        lang,
+      );
+    }
   }
 }
 
 /**
  * Layout of what is visible: nothing wider than the player or the canvas, no clipped text, 44px targets (24px
- * text entry), verdict-only border styles, readable text, radios and checkboxes at the inline start.
+ * text entry), verdict-only border styles, readable text, radios and checkboxes at the inline start, parts apart,
+ * and each type's own checks.
  */
-export function expectLayout(
-  mounted: Mounted,
-  where: string,
-  options: { readonly restWidths?: boolean } = {},
-): void {
+export function expectLayout(mounted: Mounted, where: string): void {
   const { root, host, model } = mounted;
   const rootBox = root.querySelector('.root') as HTMLElement;
   const canvas = root.querySelector('.canvas') as HTMLElement;
@@ -292,35 +220,17 @@ export function expectLayout(
     expectReadableText(shadow, where);
   }
   for (const component of model.components) {
-    const shadow = mounted.elements.get(component.id)?.shadowRoot as ShadowRoot;
-    expectNoOverlap(shadow, component, `${where}: <${component.tag}#${component.id}>`);
-    if (component.kind === 'gap' && options.restWidths !== false)
-      expectRestWidth(mounted, component, shadow, where);
-    if (component.kind !== 'gap')
-      expectControlsAtInlineStart(shadow, model.metadata.dir, `${where}: ${component.id}`);
+    const element = mounted.elements.get(component.id) as PlayerElement;
+    const shadow = element.shadowRoot as ShadowRoot;
+    const at = `${where}: <${component.tag}#${component.id}>`;
+    expectNoOverlap(component.driver.overlap(shadow), at);
+    expectControlsAtInlineStart(shadow, model.metadata.dir, at);
+    for (const [what, actual, wanted] of component.driver.layout?.(
+      element,
+      mounted.atRest.get(component.id),
+    ) ?? [])
+      expect(actual, `${at} ${what}`).toEqual(wanted);
   }
-}
-
-/**
- * A gap never gets narrower than at rest, except by the room its verdict icon takes on the same line: answers,
- * verdicts and solutions may widen it or wrap, but must not squeeze the input (an empty gap must stay typeable).
- */
-function expectRestWidth(
-  mounted: Mounted,
-  component: ComponentModel,
-  shadow: ShadowRoot,
-  where: string,
-): void {
-  const rest = mounted.restWidths.get(component.id);
-  const input = shadow.querySelector('[part~="input"]');
-  if (rest === undefined || rest === 0 || !visible(input)) return;
-  const icon = shadow.querySelector('.astl-verdict');
-  const gap = Number.parseFloat(getComputedStyle(shadow.querySelector('.gap') as Element).columnGap) || 0;
-  const room = visible(icon) ? icon.getBoundingClientRect().width + gap : 0;
-  expect(
-    input.getBoundingClientRect().width,
-    `${where}: <astl-gap#${component.id}> input width (${Math.round(rest)}px at rest)`,
-  ).toBeGreaterThanOrEqual(rest - room - 1);
 }
 
 const overlap = (a: DOMRect, b: DOMRect) =>
@@ -328,103 +238,20 @@ const overlap = (a: DOMRect, b: DOMRect) =>
   Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 
 /**
- * The parts of one component never cover each other: a gap's input (a select's control), verdict icon and solution;
- * an option's control, text, solution mark and verdict icon; a choice's question, options and group verdict; a
- * statement's text, its two options and its verdict and solution line; an order's question, items, group verdict and
- * solution, and each item's number, grip, text and verdict icon; a categorise's task, zones and group verdict, and
- * each card's text, verdict icon and solution mark.
+ * The parts of one component never cover each other: in each set (its driver's `overlap`), no two visible parts
+ * overlap by more than a pixel (visually hidden parts left out).
  */
-export function expectNoOverlap(shadow: ShadowRoot, component: ComponentModel, where: string): void {
-  const part = (name: string, el: Element | null): [string, DOMRect[]] => [
-    name,
-    visible(el) && !hidden(el) ? [...el.getClientRects()] : [],
-  ];
-  if (component.kind === 'true-false') {
-    const sets = [
-      [
-        part('question', shadow.querySelector('legend')),
-        part('statements', shadow.querySelector('.statements')),
-        part('group verdict', shadow.querySelector('.group-verdict')),
-      ],
-      ...[...shadow.querySelectorAll('[part~="statement"]')].map((row, index) => {
-        const [yes, no] = [...row.querySelectorAll('[part~="option"]')];
-        return [
-          part(`statement ${index + 1} text`, row.querySelector('.text')),
-          part(`statement ${index + 1} first option`, yes ?? null),
-          part(`statement ${index + 1} second option`, no ?? null),
-          part(`statement ${index + 1} verdict`, row.querySelector('.astl-verdict')),
-          part(`statement ${index + 1} solution`, row.querySelector('[part~="solution"]')),
-        ];
-      }),
-    ];
-    for (const set of sets) expectApart(set, where);
-    return;
-  }
-  if (component.kind === 'categorise') {
-    const sets = [
-      [
-        part('task', shadow.querySelector('legend')),
-        ...[...shadow.querySelectorAll('.zone')].map((zone, i) => part(`zone ${i + 1}`, zone)),
-        part('group verdict', shadow.querySelector('.group-verdict')),
-      ],
-      ...[...shadow.querySelectorAll('[part~="card"]')].map((card, index) => [
-        part(`card ${index + 1} text`, card.querySelector('.text')),
-        part(`card ${index + 1} verdict icon`, card.querySelector('.astl-verdict .astl-verdict-icon')),
-        part(`card ${index + 1} mark`, card.querySelector('.mark')),
-      ]),
-    ];
-    for (const set of sets) expectApart(set, where);
-    return;
-  }
-  if (component.kind === 'order') {
-    const sets = [
-      [
-        part('question', shadow.querySelector('legend')),
-        part('items', shadow.querySelector('.items')),
-        part('group verdict', shadow.querySelector('.group-verdict')),
-        part('solution', shadow.querySelector('[part~="solution"]')),
-      ],
-      ...[...shadow.querySelectorAll('.items > [part~="item"]')].map((row, index) => [
-        part(`item ${index + 1} number`, row.querySelector('.number')),
-        part(`item ${index + 1} grip`, row.querySelector('.grip')),
-        part(`item ${index + 1} text`, row.querySelector('.text')),
-        part(`item ${index + 1} verdict icon`, row.querySelector('.astl-verdict .astl-verdict-icon')),
-      ]),
-    ];
-    for (const set of sets) expectApart(set, where);
-    return;
-  }
-  const sets: [string, DOMRect[]][][] =
-    component.kind === 'gap' || component.kind === 'select'
-      ? [
-          [
-            part('input', shadow.querySelector('[part~="input"], [part~="control"]')),
-            part('verdict icon', shadow.querySelector('.astl-verdict .astl-verdict-icon')),
-            part('solution', shadow.querySelector('[part~="solution"]')),
-          ],
-        ]
-      : [
-          [
-            part('question', shadow.querySelector('legend')),
-            part('options', shadow.querySelector('.options')),
-            part('group verdict', shadow.querySelector('.group-verdict')),
-          ],
-          ...[...shadow.querySelectorAll('[part~="option"]')].map((row, index) => [
-            part(`option ${index + 1} control`, row.querySelector('input')),
-            part(`option ${index + 1} text`, row.querySelector('.text')),
-            part(`option ${index + 1} mark`, row.querySelector('.mark')),
-            part(`option ${index + 1} verdict icon`, row.querySelector('.astl-verdict .astl-verdict-icon')),
-          ]),
-        ];
-  for (const set of sets) expectApart(set, where);
-}
-
-/** No two named parts of a set cover each other by more than a pixel. */
-function expectApart(set: readonly [string, DOMRect[]][], where: string): void {
-  for (const [i, [nameA, rectsA]] of set.entries()) {
-    for (const [nameB, rectsB] of set.slice(i + 1)) {
-      const area = Math.max(0, ...rectsA.flatMap((a) => rectsB.map((b) => overlap(a, b))));
-      expect(area, `${where}: ${nameA} overlaps ${nameB}`).toBeLessThanOrEqual(1);
+export function expectNoOverlap(sets: readonly PartSet[], where: string): void {
+  for (const set of sets) {
+    const rects = set.map(([name, el]): [string, DOMRect[]] => [
+      name,
+      visible(el) && !hidden(el) ? [...el.getClientRects()] : [],
+    ]);
+    for (const [i, [nameA, rectsA]] of rects.entries()) {
+      for (const [nameB, rectsB] of rects.slice(i + 1)) {
+        const area = Math.max(0, ...rectsA.flatMap((a) => rectsB.map((b) => overlap(a, b))));
+        expect(area, `${where}: ${nameA} overlaps ${nameB}`).toBeLessThanOrEqual(1);
+      }
     }
   }
 }

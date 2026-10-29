@@ -9,7 +9,6 @@ import {
   type AttemptPolicy,
   type CheckResponse,
   type GradeResult,
-  MAX_ANSWER_LENGTH,
   type Snapshot,
   type Solution,
   type SubmitResponse,
@@ -24,8 +23,9 @@ import {
   TEST_LOCALES,
   TEST_THEMES,
 } from '../../../../player/src/testing/index.js';
+import type { ComponentModel, PlayerElement } from '../../testing/driver.js';
 import { conformanceEngine } from '../../testing/fixtures.js';
-import type { AnswerPlan, ComponentModel, FixtureModel } from '../../testing/models.js';
+import type { AnswerPlan, FixtureModel } from '../../testing/models.js';
 import {
   expectContentLanguage,
   expectFocusWalk,
@@ -36,20 +36,16 @@ import {
   type Translators,
   translators,
 } from './checks.js';
-import { expectedShown, expectedSummary, feedbackOf, readShown, readSummary } from './display.js';
-import { press, type Step } from './keyboard.js';
+import { expectedSummary, feedbackOf, readSummary } from './display.js';
+import { press } from './keyboard.js';
 import {
   announced,
   answerScript,
   elementOf,
   enterAnswers,
-  inputsOf,
   type Mounted,
   mountPlayer,
   nextResult,
-  orderKeysOf,
-  type PlayerElement,
-  selectControlOf,
   settle,
   type Theme,
 } from './player.js';
@@ -81,14 +77,9 @@ async function eachPage(
 }
 
 /** Layout invariants (and axe when asked) on every page of a state. */
-function everyPage(
-  mounted: Mounted,
-  where: string,
-  axe: boolean,
-  options: { readonly restWidths?: boolean } = {},
-): Promise<void> {
+function everyPage(mounted: Mounted, where: string, axe: boolean): Promise<void> {
   return eachPage(mounted, null, async (index) => {
-    expectLayout(mounted, `${where}, page ${index + 1}`, options);
+    expectLayout(mounted, `${where}, page ${index + 1}`);
     if (axe) await expectNoSeriousViolations(mounted.host);
   });
 }
@@ -114,8 +105,8 @@ async function expectShown(
       solution: expected.solution,
       disabled: expected.disabled,
     };
-    expect(readShown(element, component), `${where}: <${component.tag}#${component.id}>`).toEqual(
-      expectedShown(component, state, t.of(component)),
+    expect(component.driver.read(element, component), `${where}: <${component.tag}#${component.id}>`).toEqual(
+      component.driver.expected(component, state, t.of(component)),
     );
   });
 }
@@ -143,21 +134,9 @@ function expectCaseGrade(model: FixtureModel, plan: AnswerPlan, result: GradeRes
   }
 }
 
-/**
- * Units that show no answer for a plan (what the player counts as empty before a submit): one per component, one per
- * statement of a true/false block, one per card of a categorise; an order is empty until it is arranged.
- */
+/** Units that show no answer for a plan (what the player counts as empty before a submit), as each driver counts. */
 function emptyUnits(model: FixtureModel, plan: AnswerPlan): number {
-  let empty = 0;
-  for (const i of model.components) {
-    if (i.kind === 'true-false') empty += i.slots.filter((s) => plan.picked[s] === undefined).length;
-    else if (i.kind === 'categorise') empty += i.slots.filter((s) => plan.placed[s] === undefined).length;
-    else if (i.kind === 'order') empty += plan.arranged[i.id] === undefined ? 1 : 0;
-    else if (i.kind === 'gap') empty += (plan.sent[i.id] ?? '').trim() === '' ? 1 : 0;
-    else if (i.kind === 'single' || i.kind === 'select') empty += plan.picked[i.id] === undefined ? 1 : 0;
-    else empty += i.slots.some((s) => plan.ticked.includes(s)) ? 0 : 1;
-  }
-  return empty;
+  return model.components.reduce((sum, i) => sum + i.driver.emptyUnits(i, plan.sent), 0);
 }
 
 /** Answers the plan and presses Check with the keyboard; returns the response and the announcement. */
@@ -176,8 +155,7 @@ async function answerAndCheck(
     await everyPage(mounted, 'answered', true);
     focused?.focus();
     if (options.theme === 'hc') {
-      for (const i of mounted.model.components.filter((x) => x.kind !== 'gap'))
-        expectSelectionWithoutColour(elementOf(mounted, i));
+      for (const i of mounted.model.components) expectSelectionWithoutColour(elementOf(mounted, i));
     }
   }
   const announcement = await announced(mounted, async () => {
@@ -189,64 +167,28 @@ async function answerAndCheck(
   return { response: response as CheckResponse, announcement };
 }
 
-/** Edits the first component of the current page with the keyboard; returns the slots that changed. */
+/**
+ * Edits the first component with slots on the current page with the keyboard (its driver's `edit`); returns the slots
+ * that changed, or null when the page has nothing to answer.
+ */
 async function editFirst(
   mounted: Mounted,
-): Promise<{ readonly component: ComponentModel; readonly slots: readonly string[] }> {
-  const component = mounted.model.pages[mounted.player.page]?.components[0];
-  if (component === undefined) throw new Error('nothing to edit on this page');
+): Promise<{ readonly component: ComponentModel; readonly slots: readonly string[] } | null> {
+  const component = mounted.model.pages[mounted.player.page]?.components.find((c) => c.slots.length > 0);
+  if (component === undefined) return null;
+  if (component.driver.edit === undefined)
+    throw new Error(`<${component.tag}> has slots but its driver no edit`);
   const element = elementOf(mounted, component);
-  if (component.kind === 'select') {
-    const control = selectControlOf(element);
-    if (control === null) throw new Error(`${component.id} has no control`);
-    control.focus();
-    // Dropdown: type-ahead to another option. Search: Escape clears a picked option, typing an option picks it.
-    const picked = mounted.player.getAnswers()[component.id] ?? '';
-    const other = component.labels[component.options.findIndex((id) => id !== picked)] ?? '';
-    const step: Step =
-      control.localName === 'select' ? { keys: other } : picked === '' ? { text: other } : 'Escape';
-    await press([step]);
-    await settle(mounted);
-    return { component, slots: [component.id] };
-  }
-  if (component.kind === 'categorise') {
-    // Pick the first card, choose the next zone, put it there.
-    const card = element.shadowRoot?.querySelector<HTMLButtonElement>('button.card-button');
-    if (!card) throw new Error(`${component.id} has no card`);
-    card.focus();
-    await press(['Space', 'ArrowDown', 'Enter']);
-    await settle(mounted);
-    return { component, slots: [card.dataset.card ?? ''] };
-  }
-  if (component.kind === 'order') {
-    // Pick up the item with the tab stop, move it one place in reading order, put it down.
-    const before = element.getAnswers();
-    const control = element.shadowRoot?.querySelector<HTMLButtonElement>('button.item[tabindex="0"]');
-    if (!control) throw new Error(`${component.id} has no tab stop`);
-    control.focus();
-    const keys = orderKeysOf(element);
-    const last = Number(control.dataset.position) === component.slots.length - 1;
-    await press(['Space', last ? keys.back : keys.forward, 'Space']);
-    await settle(mounted);
-    const after = element.getAnswers();
-    return { component, slots: component.slots.filter((s) => (after[s] ?? '') !== (before[s] ?? '')) };
-  }
-  const [first] = inputsOf(element);
-  if (first === undefined) throw new Error(`${component.id} has no input`);
-  first.focus();
-  if (component.kind === 'gap') {
-    // Typing is blocked at the input's maxlength: an overlong (set) answer is shortened instead.
-    await press([first.value.length >= MAX_ANSWER_LENGTH ? 'Backspace' : { text: 'x' }]);
-    await settle(mounted);
-    return { component, slots: [component.id] };
-  }
-  const radios = component.kind === 'single' || component.kind === 'true-false';
-  await press([radios && first.checked ? 'ArrowDown' : 'Space']);
+  const before = element.getAnswers();
+  const { focus, steps } = component.driver.edit(element, component);
+  focus.focus();
+  await press(steps);
   await settle(mounted);
-  // A single choice answers with its id, a statement with its radios' name, a ticked option with its own id.
-  const slot =
-    component.kind === 'single' ? component.id : component.kind === 'true-false' ? first.name : first.value;
-  return { component, slots: [slot] };
+  const after = element.getAnswers();
+  const slots = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
+    (s) => (after[s] ?? '') !== (before[s] ?? ''),
+  );
+  return { component, slots };
 }
 
 export interface MatrixOptions {
@@ -312,6 +254,8 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
 
         // Editing a slot clears its own verdict (and the group verdict); every other element keeps its verdicts.
         const edited = await editFirst(mounted);
+        // Ungraded components only: nothing to edit (the summary was checked above).
+        if (edited === null) return;
         const answers = mounted.player.getAnswers();
         expect(
           edited.slots.length > 0 && edited.slots.every((s) => (answers[s] ?? '') !== (plan.sent[s] ?? '')),
@@ -329,9 +273,10 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
                 }
               : feedback;
           const state = { answers, feedback: own, solution: null, disabled: false };
-          expect(readShown(element, component), `after the edit: <${component.tag}#${component.id}>`).toEqual(
-            expectedShown(component, state, t.of(component)),
-          );
+          expect(
+            component.driver.read(element, component),
+            `after the edit: <${component.tag}#${component.id}>`,
+          ).toEqual(component.driver.expected(component, state, t.of(component)));
         });
         expect(readSummary(mounted.root), 'the summary stays until the next check').toEqual(expected.summary);
       });

@@ -1,12 +1,15 @@
 /**
- * Driving `<astl-player>` like a student (keyboard only) and checking what it shows. Playwright's CSS locators pierce
- * open shadow roots, so `player.locator('.score')` reaches into the player and its elements.
+ * Driving `<astl-player>` like a student (keyboard only) and checking what it shows. What a keyboard user does in one
+ * component type is its e2e driver's business (./drivers.ts). Playwright's CSS locators pierce open shadow roots, so
+ * `player.locator('.score')` reaches into the player and its elements.
  */
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
+import { type Focus, probeFocus } from '../../packages/components/src/testing/e2e.js';
 import type { Answers, GroupVerdict } from '../../packages/core/dist/index.js';
+import { drivers } from './drivers.js';
 import { SHOTS_DIR } from './env.js';
 import { type Play, scoreText, ui } from './exercise.js';
 
@@ -34,203 +37,17 @@ export async function waitReady(page: Page): Promise<void> {
   });
 }
 
-interface Focus {
-  /** `select`: the native select of a dropdown, or the combobox input of a search list. */
-  readonly kind: 'gap' | 'radio' | 'checkbox' | 'select' | 'card' | 'order' | 'button' | 'other' | 'none';
-  /** id of the component element around the control. */
-  readonly host: string;
-  /** The control's `name`: its radio group (a true/false block names each statement's pair by the statement). */
-  readonly name: string;
-  /** A gap's text, an option id, or a card id. */
-  readonly value: string;
-  readonly checked: boolean;
-  readonly text: string;
-}
-
-/** The focused control, looking through shadow roots. */
-export function focused(page: Page): Promise<Focus> {
-  return page.evaluate((): Focus => {
-    let el = document.activeElement;
-    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
-    const none: Focus = { kind: 'none', host: '', name: '', value: '', checked: false, text: '' };
-    if (el === null || el === document.body) return none;
-    const root = el.getRootNode();
-    const host = root instanceof ShadowRoot ? root.host : null;
-    const base = { ...none, host: host?.id ?? '', text: (el.textContent ?? '').replace(/\s+/g, ' ').trim() };
-    if (
-      host?.localName === 'astl-select' &&
-      (el instanceof HTMLSelectElement || el instanceof HTMLInputElement)
-    ) {
-      return { ...base, kind: 'select', value: el.value };
-    }
-    if (el instanceof HTMLInputElement) {
-      if (host?.localName === 'astl-gap') return { ...base, kind: 'gap', value: el.value };
-      if (el.type === 'radio' || el.type === 'checkbox') {
-        return { ...base, kind: el.type, name: el.name, value: el.value, checked: el.checked };
-      }
-    }
-    const card = el instanceof HTMLElement ? el.dataset.card : undefined;
-    if (host?.localName === 'astl-categorise' && card !== undefined)
-      return { ...base, kind: 'card', value: card };
-    if (host?.localName === 'astl-order') return { ...base, kind: 'order' };
-    return { ...base, kind: el instanceof HTMLButtonElement ? 'button' : 'other' };
-  });
+/** The focused control, looking through shadow roots, as the shared probe reads it and its component's driver names it. */
+export async function focused(page: Page): Promise<Focus> {
+  const focus = await probeFocus(page);
+  const named = drivers.get(focus.tag)?.focus?.(focus);
+  return named === undefined ? focus : { ...focus, ...named };
 }
 
 /**
- * Arranges an order list with the keyboard, from its focused item: for each position in turn, arrows move the focus
- * to the item that belongs there, Space picks it up, arrows move it into place, Space puts it down. When nothing has
- * to move, one item is put down where it is, so the list counts as answered.
- */
-async function arrangeOrder(
-  page: Page,
-  host: string,
-  target: (slot: string) => string | undefined,
-): Promise<string[]> {
-  const order = player(page).locator(`.canvas astl-order[id="${host}"]`);
-  const state = () =>
-    order.evaluate((el) => {
-      const root = el.shadowRoot as ShadowRoot;
-      const buttons = [...root.querySelectorAll<HTMLButtonElement>('button.item')];
-      const horizontal = el.getAttribute('variant') === 'horizontal';
-      const rtl = getComputedStyle(el).direction === 'rtl';
-      return {
-        slots: [...(el as unknown as { slotIds: readonly string[] }).slotIds],
-        items: buttons.map((b) => b.dataset.item ?? ''),
-        focus: buttons.indexOf(root.activeElement as HTMLButtonElement),
-        back: horizontal ? (rtl ? 'ArrowRight' : 'ArrowLeft') : 'ArrowUp',
-        forward: horizontal ? (rtl ? 'ArrowLeft' : 'ArrowRight') : 'ArrowDown',
-      };
-    });
-  const start = await state();
-  // Slots are the items, answers their 1-based positions.
-  const wanted: string[] = [];
-  for (const slot of start.slots) {
-    const position = target(slot);
-    if (position !== undefined) wanted[Number(position) - 1] = slot;
-  }
-  if (wanted.length === 0) return [];
-  let moved = false;
-  for (const [k, item] of wanted.entries()) {
-    const now = await state();
-    const from = now.items.indexOf(item ?? '');
-    if (from < 0) throw new Error(`${host}: item ${item} is not shown`);
-    if (from === k) continue;
-    for (let at = now.focus; at < from; at++) await page.keyboard.press(now.forward);
-    for (let at = now.focus; at > from; at--) await page.keyboard.press(now.back);
-    await page.keyboard.press('Space');
-    for (let at = from; at > k; at--) await page.keyboard.press(now.back);
-    await page.keyboard.press('Space');
-    moved = true;
-  }
-  if (!moved) {
-    await page.keyboard.press('Space');
-    await page.keyboard.press('Space');
-  }
-  const done = await state();
-  expect(done.items, `${host}: arranged`).toEqual(wanted);
-  return start.slots;
-}
-
-async function pickRadio(page: Page, option: string): Promise<void> {
-  for (let i = 0; i < 13; i++) {
-    const focus = await focused(page);
-    if (focus.value === option) {
-      if (!focus.checked) await page.keyboard.press('Space');
-      return;
-    }
-    await page.keyboard.press('ArrowDown');
-  }
-  throw new Error(`option ${option} cannot be reached with the arrow keys`);
-}
-
-/** The zone a picked card would go to with Enter: '' for the unsorted area, else a category id; null when none. */
-function cardTarget(page: Page): Promise<string | null> {
-  return page.evaluate(() => {
-    let el = document.activeElement;
-    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
-    const root = el?.getRootNode();
-    const zone = root instanceof ShadowRoot ? root.querySelector<HTMLElement>('[data-target]') : null;
-    return zone?.dataset.zone ?? null;
-  });
-}
-
-/** Puts the focused card into `category`: Space picks it, arrow keys until that zone is the target, Enter. */
-export async function placeCard(page: Page, category: string): Promise<void> {
-  await page.keyboard.press('Space');
-  for (let i = 0; i < 8; i++) {
-    if ((await cardTarget(page)) === category) {
-      await page.keyboard.press('Enter');
-      return;
-    }
-    await page.keyboard.press('ArrowDown');
-  }
-  throw new Error(`category ${category} cannot be reached with the arrow keys`);
-}
-
-/**
- * Key presses carrying `text`, one per character, through CDP: what a native select's type-ahead reads.
- * `keyboard.type` sends characters outside the US layout (ż, ł) as committed text, which type-ahead never sees.
- */
-export async function typeAhead(page: Page, text: string): Promise<void> {
-  const session = await page.context().newCDPSession(page);
-  for (const ch of text) {
-    await session.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ch, text: ch, unmodifiedText: ch });
-    await session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ch });
-  }
-  await session.detach();
-}
-
-/** Text of the option with visual focus in the focused search list, or null. */
-function activeOption(page: Page): Promise<string | null> {
-  return page.evaluate(() => {
-    let el = document.activeElement;
-    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
-    const id = el?.getAttribute('aria-activedescendant');
-    const root = el?.getRootNode();
-    return id && root instanceof ShadowRoot ? (root.getElementById(id)?.textContent ?? null) : null;
-  });
-}
-
-/**
- * Picks an option of the focused select as a keyboard user does: a dropdown by type-ahead with the option's text;
- * a search list by typing its first letters, ArrowDown to the option and Enter.
- */
-async function pickOption(page: Page, host: string, option: string): Promise<void> {
-  const { label, dropdown } = await page.evaluate(
-    ([host, option]) => {
-      const element = document.querySelector('astl-player')?.shadowRoot?.querySelector(`[id="${host}"]`);
-      const text = element?.querySelector(`astl-option[id="${option}"]`)?.textContent ?? '';
-      return {
-        label: text.replace(/\s+/g, ' ').trim(),
-        dropdown: !!element?.shadowRoot?.querySelector('select'),
-      };
-    },
-    [host, option] as const,
-  );
-  if (label === '') throw new Error(`select ${host} has no option ${option}`);
-  if (dropdown) {
-    await typeAhead(page, label);
-    return;
-  }
-  await page.keyboard.insertText([...label].slice(0, 3).join(''));
-  for (let i = 0; i < 50; i++) {
-    await page.keyboard.press('ArrowDown');
-    if ((await activeOption(page)) === label) {
-      await page.keyboard.press('Enter');
-      return;
-    }
-  }
-  throw new Error(`option "${label}" cannot be reached with the arrow keys`);
-}
-
-/**
- * Enters `answers` with the keyboard only, from the top of the page: Tab to each control, type into gaps, arrow keys
- * in radio groups, Space on checkboxes, type-ahead or search in selects, Space and arrows in order lists, Space,
- * arrow keys and Enter on cards to sort, Enter on "Dalej" while answers on later pages are left, and finally Enter on
- * the `action` button. Slot ids: a gap, single choice or select is its element id, a ticked option is its option id,
- * a true/false statement is the name of its radio pair, an order item is its item id (answered with its 1-based
- * position), a card is its card id.
+ * Enters `answers` with the keyboard only, from the top of the page: Tab to each control and let its component's
+ * driver enter what is pending for it (packages/components/src/<type>/testing/e2e.ts), Enter on "Dalej" while answers
+ * on later pages are left, and finally Enter on the `action` button.
  */
 export async function solveByKeyboard(
   page: Page,
@@ -239,37 +56,19 @@ export async function solveByKeyboard(
   next: string = LABELS.next,
 ): Promise<void> {
   const pending = new Map(Object.entries(answers));
-  // After a card is put away, focus is already on the next card to sort.
+  // Some controls move the focus on by themselves (a sorted card): then no Tab before the next probe.
   let tab = true;
   for (let step = 0; step < 400; step++) {
     if (tab) await page.keyboard.press('Tab');
     tab = true;
     const focus = await focused(page);
-    const slot =
-      focus.kind === 'checkbox' || focus.kind === 'card'
-        ? focus.value
-        : focus.kind === 'radio' && !pending.has(focus.host)
-          ? focus.name
-          : focus.host;
-    const value = pending.get(slot);
-    if (focus.kind === 'card' && value !== undefined) {
-      await placeCard(page, value);
-      pending.delete(slot);
-      tab = false;
-    } else if (focus.kind === 'gap' && value !== undefined) {
-      await page.keyboard.type(value);
-      pending.delete(slot);
-    } else if (focus.kind === 'radio' && value !== undefined) {
-      await pickRadio(page, value);
-      pending.delete(slot);
-    } else if (focus.kind === 'select' && value !== undefined) {
-      await pickOption(page, focus.host, value);
-      pending.delete(slot);
-    } else if (focus.kind === 'checkbox' && value !== undefined) {
-      if (!focus.checked) await page.keyboard.press('Space');
-      pending.delete(focus.value);
-    } else if (focus.kind === 'order') {
-      for (const item of await arrangeOrder(page, focus.host, (s) => pending.get(s))) pending.delete(item);
+    const driver = drivers.get(focus.tag);
+    if (driver !== undefined) {
+      const slots = driver.slots(focus).filter((slot) => pending.has(slot));
+      if (slots.length === 0) continue;
+      const values = new Map(slots.map((slot) => [slot, pending.get(slot) ?? '']));
+      tab = !(await driver.enter(page, focus, values));
+      for (const slot of slots) pending.delete(slot);
     } else if (focus.kind === 'button' && focus.text === action && pending.size === 0) {
       await page.keyboard.press('Enter');
       return;

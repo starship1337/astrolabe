@@ -1,0 +1,119 @@
+/** The fixture matrix driver of `<astl-gap>` (see testing/driver.ts): one text input, typed into. Test-only. */
+import { MAX_ANSWER_LENGTH } from '@astrolabe/core';
+import {
+  type ComponentDriver,
+  inputsOf,
+  isVisible,
+  text,
+  type VerdictShown,
+  verdictExpected,
+  verdictShown,
+} from '../../testing/driver.js';
+import { gapManifest } from '../manifest.js';
+
+interface GapShown {
+  readonly value: string;
+  readonly locked: boolean;
+  readonly verdict: VerdictShown | null;
+  readonly ariaInvalid: string | null;
+  /** The revealed answer and its screen reader sentence. */
+  readonly solution: { readonly text: string; readonly label: string } | null;
+}
+
+/** The text input; null while locked (a read-only textarea shows the answer then). */
+const inputOf = (element: Element): HTMLInputElement | null =>
+  inputsOf(element).find((input) => !input.disabled) ?? null;
+
+/** Input: the text to type. */
+export const driver: ComponentDriver<object, string> = {
+  tag: gapManifest.tag,
+  model: () => ({}),
+  plan(component, values) {
+    const value = values[component.id];
+    if (value === undefined) return { input: null, programmatic: {}, rejected: [], sent: {} };
+    const sent = { [component.id]: value };
+    // Typing stops at the input's maxlength: an overlong answer can only be set, and the gap shows it all the same.
+    return value.length <= MAX_ANSWER_LENGTH
+      ? { input: value, programmatic: {}, rejected: [], sent }
+      : { input: null, programmatic: sent, rejected: [], sent };
+  },
+  emptyUnits: (component, sent) => ((sent[component.id] ?? '').trim() === '' ? 1 : 0),
+  stops: (element) => {
+    const input = inputOf(element);
+    return input === null ? [] : [input];
+  },
+  answer: (_element, _component, input) => ['Tab', ...(input === null ? [] : [{ text: input }])],
+  edit(element, component) {
+    const input = inputOf(element);
+    if (input === null) throw new Error(`${component.id} has no input`);
+    // Typing is blocked at the input's maxlength: an overlong (set) answer is shortened instead.
+    return { focus: input, steps: [input.value.length >= MAX_ANSWER_LENGTH ? 'Backspace' : { text: 'x' }] };
+  },
+  read(element): GapShown {
+    const root = element.shadowRoot as ShadowRoot;
+    // Editable an <input>, locked a <textarea readonly> (it wraps, so a long answer shows in full): part "input".
+    const input = root.querySelector('[part~="input"]') as HTMLInputElement | HTMLTextAreaElement;
+    const solution = root.querySelector('[part~="solution"]');
+    return {
+      value: input.value,
+      locked: input.readOnly,
+      verdict: verdictShown(root.querySelector<HTMLElement>('.astl-verdict'), input),
+      ariaInvalid: input.getAttribute('aria-invalid'),
+      solution: isVisible(solution)
+        ? {
+            text: text(solution.querySelector('[aria-hidden="true"]')),
+            label: text(solution.querySelector('.astl-vh')),
+          }
+        : null,
+    };
+  },
+  expected(component, state, t): GapShown {
+    const { answers, feedback, solution } = state;
+    const verdict = feedback?.slots[component.id] ?? feedback?.group ?? null;
+    // A solution corrects wrong and empty answers only: none next to a correct one.
+    const answer = verdict === 'correct' ? undefined : solution?.[component.id];
+    return {
+      value: answers[component.id] ?? '',
+      locked: state.disabled,
+      verdict: verdictExpected(verdict, t),
+      ariaInvalid: verdict === 'incorrect' ? 'true' : null,
+      solution: answer === undefined ? null : { text: answer, label: t('ui.solution', { answer }) },
+    };
+  },
+  texts: (element, component, t) => [
+    [
+      'label',
+      element.shadowRoot?.querySelector('input')?.getAttribute('aria-label'),
+      t('ui.label', { n: component.number }),
+    ],
+  ],
+  contentControls: (element) => [element.shadowRoot?.querySelector('[part~="input"]') ?? null],
+  overlap: (shadow) => [
+    [
+      ['input', shadow.querySelector('[part~="input"]')],
+      ['verdict icon', shadow.querySelector('.astl-verdict .astl-verdict-icon')],
+      ['solution', shadow.querySelector('[part~="solution"]')],
+    ],
+  ],
+  atRest: (element) => element.shadowRoot?.querySelector('input')?.getBoundingClientRect().width,
+  /**
+   * A gap never gets narrower than at rest, except by the room its verdict icon takes on the same line: answers,
+   * verdicts and solutions may widen it or wrap, but must not squeeze the input (an empty gap must stay typeable).
+   */
+  layout(element, rest) {
+    const shadow = element.shadowRoot as ShadowRoot;
+    const input = shadow.querySelector('[part~="input"]');
+    if (typeof rest !== 'number' || rest === 0 || !isVisible(input)) return [];
+    const icon = shadow.querySelector('.astl-verdict');
+    const gap = Number.parseFloat(getComputedStyle(shadow.querySelector('.gap') as Element).columnGap) || 0;
+    const room = isVisible(icon) ? icon.getBoundingClientRect().width + gap : 0;
+    const width = input.getBoundingClientRect().width;
+    return [
+      [
+        `input width ${Math.round(width)}px, at least ${Math.round(rest - room - 1)}px (${Math.round(rest)}px at rest)`,
+        width >= rest - room - 1,
+        true,
+      ],
+    ];
+  },
+};

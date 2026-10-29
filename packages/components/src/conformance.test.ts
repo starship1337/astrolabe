@@ -94,6 +94,8 @@ describe.each(fixtures)('$id', (fixture) => {
       }
       results.push({ result, wellFormed: resolved.wellFormed, answered: Object.keys(c.answers).length > 0 });
     }
+    // Only ungraded components (manifest `graded: false`): no points, so nothing to cover.
+    if (key.groups.length === 0) return;
     const every = (r: GradeResult, verdict: 'empty' | 'incorrect') =>
       r.counts.total > 0 && r.counts[verdict] === r.counts.total;
     expect(

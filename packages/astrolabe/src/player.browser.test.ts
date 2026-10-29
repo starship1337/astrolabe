@@ -6,19 +6,20 @@
 import { type ErrorDetail, PlayerEvent } from '@astrolabe/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { builtInManifests } from '../../components/src/manifests.js';
-import { getFixture } from '../../components/src/testing/fixtures.js';
+import { fixtures, getFixture } from '../../components/src/testing/fixtures.js';
 import { builtInStyleTemplates } from '../../tokens/src/index.js';
 import { createSourceCompiler } from './engine.js';
 import { type AstlPlayer, definePlayer } from './player.js';
 
-const FIXTURES = [
-  'gap/gap-basic',
-  'choice/choice-single',
-  'select/select-basic',
-  'true-false/true-false-basic',
-  'order/order-basic',
-  'categorise/categorise-animals',
-];
+/** Per built-in, the first valid fixture (by id) that starts with it and names no look: none listed by hand. */
+const FIXTURES = builtInManifests.map((m) => {
+  const fixture = fixtures.find(
+    (f) =>
+      f.valid && f.source.match(/<(astl-[a-z-]+) id=/)?.[1] === m.tag && !f.source.includes('style-template'),
+  );
+  if (fixture === undefined) throw new Error(`no fixture starts with <${m.tag}>`);
+  return fixture.id;
+});
 
 afterEach(() => {
   document.body.replaceChildren();

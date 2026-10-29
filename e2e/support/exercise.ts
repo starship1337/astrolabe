@@ -3,22 +3,25 @@
  * server does it, with the same secret and salt, so opaque ids, keys and grades match the browser's.
  */
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { builtInDefinitions } from '../../packages/components/dist/definitions.js';
+import { builtInEditors } from '../../packages/components/dist/editors.js';
 import {
   type AnswerKey,
   type Answers,
   createI18n,
+  type ElementNode,
   type Engine,
   type GradeResult,
   type GroupVerdict,
+  MAX_ANSWER_LENGTH,
   type MessageParams,
   type Node,
   roundScore,
 } from '../../packages/core/dist/index.js';
 import { createEngine, parseHtml, type RefResolver, refResolver } from '../../packages/engine/dist/index.js';
-import { type Fixture, repoRoot } from './fixtures.mjs';
+import { playerMessages } from '../../packages/player/dist/messages.js';
+import { driverOf } from './drivers.js';
+import type { Fixture } from './fixtures.mjs';
 
 /** = IN_BROWSER_SECRET of packages/astrolabe/src/engine.ts; astrolabe.js uses it with the page path as salt. */
 export const IN_BROWSER_SECRET = 'astrolabe-in-browser-key';
@@ -65,60 +68,56 @@ export interface Play {
   readonly result: GradeResult;
 }
 
-/** The answers of a true/false statement: the fixed values its radios send, not opaque option ids. */
-const STATEMENT_VALUES: ReadonlySet<string> = new Set(['true', 'false']);
-
-/** Order lists of a view: the element (and scoring group) id and the item ids in view order. */
-function ordersOf(view: string): { readonly id: string; readonly items: readonly string[] }[] {
-  const out: { id: string; items: string[] }[] = [];
+/** The component elements of a view with the slots of their key group (none for ungraded types). */
+function componentsOf(
+  exercise: Exercise,
+): { readonly element: ElementNode; readonly slots: readonly string[] }[] {
+  const tags = new Set(exercise.engine.manifests.map((m) => m.tag));
+  const groups = new Map(exercise.key.groups.map((g) => [g.id, g.slots]));
+  const out: { element: ElementNode; slots: readonly string[] }[] = [];
   const walk = (nodes: readonly Node[]): void => {
     for (const node of nodes) {
       if (node.type !== 'element') continue;
-      if (node.tag !== 'astl-order') walk(node.children);
-      else
-        out.push({
-          id: node.attrs.id ?? '',
-          items: node.children.flatMap((c) =>
-            c.type === 'element' && c.tag === 'astl-item' ? [c.attrs.id ?? ''] : [],
-          ),
-        });
+      if (tags.has(node.tag)) out.push({ element: node, slots: groups.get(node.attrs.id ?? '') ?? [] });
+      else walk(node.children);
     }
   };
-  walk(parseHtml(view));
+  walk(parseHtml(exercise.view));
   return out;
 }
 
 /**
  * The grading cases a player can reproduce: whole-attempt cases whose answers are strings a student can type or
- * pick (choice answers are option refs `@q1/b`, or `true` / `false` for statements). Flag values other than `true`
- * mean "not ticked", which is what a player sends for them anyway. An order list sends a complete arrangement of its
- * items, or nothing.
+ * pick, as each component's driver says (`playable`); empty strings are unanswered. A fixture without graded
+ * components (every manifest `graded: false`) and without cases is played with nothing to answer.
  */
 export async function playableCases(fixture: Fixture, exercise: Exercise): Promise<Play[]> {
+  const components = componentsOf(exercise).map((c) => ({ ...c, driver: driverOf(c.element.tag) }));
   const plays: Play[] = [];
   next: for (const c of fixture.grading) {
     if (c.page !== undefined) continue;
-    const answers: Record<string, string> = {};
+    const values: Record<string, string> = {};
     for (const [ref, value] of Object.entries(c.answers)) {
-      if (typeof value !== 'string' || value.length > 500 || /[\t\n\r]/.test(value)) continue next;
-      const id = await exercise.resolve(ref);
-      const kind = exercise.key.slots[id]?.kind;
-      if (kind === 'flag') {
-        if (value === 'true') answers[id] = value;
-      } else if (kind === 'choice') {
-        if (value.startsWith('@')) answers[id] = await exercise.resolve(value.slice(1));
-        else if (STATEMENT_VALUES.has(value)) answers[id] = value;
-        else continue next;
-      } else if (kind !== undefined && value !== '') {
-        answers[id] = value;
-      }
+      // What keys cannot type (an overlong text, a tab or a line break) is left to the other test levels.
+      if (typeof value !== 'string' || value.length > MAX_ANSWER_LENGTH || /[\t\n\r]/.test(value))
+        continue next;
+      if (value === '') continue;
+      values[await exercise.resolve(ref)] = value.startsWith('@')
+        ? await exercise.resolve(value.slice(1))
+        : value;
     }
-    // Order slots are the items, answered with their 1-based positions: all of them, each its own, or none.
-    for (const order of ordersOf(exercise.view)) {
-      const placed = order.items.map((item) => answers[item] ?? '');
-      const wanted = order.items.map((_, k) => String(k + 1));
-      const complete = [...placed].sort().join() === [...wanted].sort().join();
-      if (placed.some((position) => position !== '') && !complete) continue next;
+    const answers: Record<string, string> = {};
+    for (const { element, slots, driver } of components) {
+      const own = Object.fromEntries(
+        slots.flatMap((slot) => {
+          const value = values[slot];
+          return value === undefined ? [] : [[slot, value] as const];
+        }),
+      );
+      if (Object.keys(own).length === 0) continue;
+      const entered = driver.playable(element, own);
+      if (entered === null) continue next;
+      Object.assign(answers, entered);
     }
     const verdicts: Record<string, GroupVerdict> = {};
     for (const [ref, verdict] of Object.entries(c.expect.verdicts ?? {})) {
@@ -127,30 +126,16 @@ export async function playableCases(fixture: Fixture, exercise: Exercise): Promi
     const result = exercise.engine.grade(exercise.key, answers);
     plays.push({ name: c.name, answers, verdicts, expect: c.expect, result });
   }
+  if (plays.length === 0 && fixture.grading.length === 0 && exercise.key.groups.length === 0) {
+    const result = exercise.engine.grade(exercise.key, {});
+    const expect = { score: 0, max: 0, correct: false };
+    plays.push({ name: 'nothing to answer', answers: {}, verdicts: {}, expect, result });
+  }
   return plays;
 }
 
-const catalog = (path: string): Record<string, string> =>
-  JSON.parse(readFileSync(join(repoRoot, path), 'utf8')) as Record<string, string>;
-
-const CATALOGS = [
-  ['astl.player', 'packages/player/src/messages'],
-  ['astl.gap', 'packages/components/src/gap/messages'],
-  ['astl.choice', 'packages/components/src/choice/messages'],
-  ['astl.select', 'packages/components/src/select/messages'],
-  ['astl.true-false', 'packages/components/src/true-false/messages'],
-  ['astl.order', 'packages/components/src/order/messages'],
-  ['astl.categorise', 'packages/components/src/categorise/messages'],
-] as const;
-
 const i18n = createI18n({
-  catalogs: CATALOGS.flatMap(([namespace, dir]) =>
-    (['en', 'pl'] as const).map((locale) => ({
-      namespace,
-      locale,
-      messages: catalog(`${dir}/${locale}.json`),
-    })),
-  ),
+  catalogs: [...playerMessages, ...builtInEditors.flatMap((editor) => editor.messages ?? [])],
 });
 
 /** A UI string of the player (or of `namespace`) as the player formats it, from the catalogs: English by default. */

@@ -2,9 +2,13 @@
  * Keyboard input through the Chrome DevTools Protocol: trusted key and text events, sent as one pipelined batch.
  * Why not `userEvent`: every awaited key round trip waits for a rendered frame (about 16 ms), which makes a matrix of
  * thousands of keyboard-driven cases too slow. Chromium handles queued input in order, so a whole script (Tab to a
- * gap, type, Tab, Space, ..., Enter) costs about one frame.
+ * gap, type, Tab, Space, ..., Enter) costs about one frame. Key names and steps are in testing/driver.ts, where
+ * component drivers (which import no test runner) take them from.
  */
 import { cdp } from 'vitest/browser';
+import type { Key, Step } from '../../testing/driver.js';
+
+export { type Key, type Step, tabs } from '../../testing/driver.js';
 
 interface KeyDefinition {
   readonly key: string;
@@ -13,7 +17,7 @@ interface KeyDefinition {
   readonly text?: string;
 }
 
-const KEYS = {
+const KEYS: Readonly<Record<Key, KeyDefinition>> = {
   Tab: { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 },
   Enter: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' },
   Space: { key: ' ', code: 'Space', windowsVirtualKeyCode: 32, text: ' ' },
@@ -23,17 +27,11 @@ const KEYS = {
   ArrowUp: { key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 },
   ArrowLeft: { key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 },
   ArrowRight: { key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 },
-} as const satisfies Record<string, KeyDefinition>;
-
-export type Key = keyof typeof KEYS;
-
-/**
- * A key press; text typed at the caret (like a keyboard layout or an IME commits it); or `keys` typed character by
- * character as key presses, which is what a native select's type-ahead reads (committed text never reaches it).
- */
-export type Step = Key | { readonly text: string } | { readonly keys: string };
-
-export const tabs = (count: number): Key[] => Array.from({ length: count }, () => 'Tab' as const);
+  Home: { key: 'Home', code: 'Home', windowsVirtualKeyCode: 36 },
+  End: { key: 'End', code: 'End', windowsVirtualKeyCode: 35 },
+  PageUp: { key: 'PageUp', code: 'PageUp', windowsVirtualKeyCode: 33 },
+  PageDown: { key: 'PageDown', code: 'PageDown', windowsVirtualKeyCode: 34 },
+};
 
 /** Sends every step in order without waiting for each, then waits until Chromium has handled them all. */
 export async function press(steps: readonly Step[]): Promise<void> {

@@ -65,6 +65,8 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
 | `messages/<locale>.json` | ICU MessageFormat 1 strings: issue codes, `ui.*`, `editor.*`, `template.*` keys |
 | `messages.ts` | the catalogs as `MessageCatalog[]` |
 | `fixtures/<case>/` | `source.html`, `view.html`, `key.json`, `meta.json`, `issues.json`, `grading.json` |
+| `testing/driver.ts` | `driver`: the fixture matrix driver (`ComponentDriver`, see `src/testing/driver.ts`) |
+| `testing/e2e.ts` | `driver`: the end-to-end driver (`E2eDriver`, see `src/testing/e2e.ts`) |
 
 ## Conventions
 
@@ -86,7 +88,8 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
 
 1. `pnpm check` is green (Biome, boundaries, logical CSS, TypeScript build, tests in Node and Chromium).
 2. New behaviour has tests at the right level: unit (engine, profiles, i18n), component (elements in a real browser,
-   with axe), e2e (examples), conformance (fixtures).
+   with axe; every fixture through the matrix), e2e (examples; every fixture solved by keyboard), conformance
+   (fixtures). A new type brings its two `testing/` drivers.
 3. Docs and examples updated when a public API changes. The docs site is `apps/docs`: hand-written pages in
    `src/content/docs/`; the component, issue-code and token reference is generated from the manifests, catalogs
    and tokens (`scripts/generate-reference.mjs`, never edited by hand), the API reference by TypeDoc.
@@ -103,6 +106,15 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
 - Property-based tests (fast-check) for the engine: sanitiser, parser, normaliser, number parsing, grading bounds,
   determinism.
 - Shared test helpers live in `src/testing/` (excluded from builds and boundary checks).
+- What a type means to the shared tests lives in its two `testing/` drivers, found by folder; shared test code never
+  branches on a type, and a type without drivers fails loudly. `driver.ts` serves the fixture matrix (`src/matrix/`,
+  Vitest browser, open loop: the whole key script computed from the DOM, then sent): model, keyboard plan and steps,
+  edit, what is shown and should be, texts, parts. It imports no test runner: it returns data, the matrix presses and
+  asserts. `e2e.ts` serves the e2e tests (`e2e/support/`, Playwright, closed loop: Tab, probe the focus, act): it names
+  its controls, enters values and says which grading cases a keyboard can play, importing only types and
+  `src/testing/e2e.ts`.
+- Ungraded types (`manifest.graded: false`) need no grading cases: fixtures without graded components skip the point
+  rules (conformance coverage, graded previews) and play "nothing to answer" through the matrix and the e2e tests.
 
 ## Original work
 
