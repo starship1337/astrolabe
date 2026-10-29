@@ -41,8 +41,10 @@ const BUDGETS = {
   // open answers belong in the first load too.
   firstLoad: { raw: 96 * KIB, gzip: 32 * KIB },
   element: { raw: 32 * KIB, gzip: 10 * KIB },
-  // The measured first load (with the engine for live issues and the preview) rounded up to the next 10 KiB.
-  editorFirstLoad: { raw: 380 * KIB, gzip: 120 * KIB },
+  // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
+  // about 8 KiB raw / 2.5 KiB gzip each, so its budget grows per type; the rest stays fixed (380 / 120 for six types,
+  // the measured first load rounded up to the next 10 KiB).
+  editorFirstLoad: (types) => ({ raw: (320 + 10 * types) * KIB, gzip: (102 + 3 * types) * KIB }),
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
@@ -164,7 +166,7 @@ for (const [file, key] of entries) {
   const first = size(files(closure(key, false)));
   console.log(`${file.padEnd(24)} first load ${first.text}`);
   if (key === player) over(`${file} first load`, first, BUDGETS.firstLoad);
-  if (key === editor) over(`${file} first load`, first, BUDGETS.editorFirstLoad);
+  if (key === editor) over(`${file} first load`, first, BUDGETS.editorFirstLoad(elements.length));
 }
 for (const [key, chunk] of elements) {
   const own = adds(key, player);
