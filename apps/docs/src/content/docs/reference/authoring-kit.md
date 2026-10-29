@@ -26,6 +26,7 @@ agent tools).
 |---|---|---|
 | `instantiate(tag, source)` | `string` | the descriptor's template with a fresh id: `<idPrefix>-<n>`, the smallest n `source` does not use; `{{t:key}}` becomes an escaped message |
 | `inspect(elementHtml)` | `InspectorModel \| null` | the inspector model of one component element: `{ tag, id, label, icon, fields }` |
+| `inspectDocument(source)` | `InspectorModel \| null` | the look of the whole exercise: a `style-template` field for `<astl-doc>`; `null` when no template allows the document scope and none is written ([style templates](/guides/style-templates/)) |
 | `update(elementHtml, change)` | `string` | the element with one `InspectorChange` applied; everything else stays byte-identical |
 | `validate(source)` | `ValidationReport` | `{ ok, issues }` from the engine |
 | `describe(issue)` | `string` | an issue as a sentence in the authoring locale |
