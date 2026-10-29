@@ -2,6 +2,7 @@ import type { EditorAdapter, EditorSelection } from '@astrolabe/core';
 import type { AstlPlayer } from '@astrolabe/player';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import { builtInEditors } from '../../components/src/editors.js';
 import { deepActiveElement, tabInto } from '../../player/src/testing/dom.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import { defineAuthoringElements } from './define.js';
@@ -130,13 +131,17 @@ describe('<astl-insert-menu>', () => {
     const kit = await mountKit(START, { authoring: pl });
     const buttons = [...root(kit.menu).querySelectorAll('button')];
     expect(text(root(kit.menu).querySelector('h2'))).toBe('Wstaw');
-    expect(buttons.map((b) => b.dataset.tag)).toEqual(['astl-gap', 'astl-choice']);
-    expect(buttons.map((b) => text(b.querySelector('.label')))).toEqual(['Luka:', 'Pytanie zamknięte:']);
+    // One button per built-in descriptor, in list order (the gap and the choice come first).
+    expect(buttons.map((b) => b.dataset.tag)).toEqual(builtInEditors.map((d) => d.manifest.tag));
+    expect(buttons.slice(0, 2).map((b) => text(b.querySelector('.label')))).toEqual([
+      'Luka:',
+      'Pytanie zamknięte:',
+    ]);
     expect(text(buttons[0])).toBe('Luka: Uczeń wpisuje słowo lub liczbę.');
     expect(text(buttons[0]?.querySelector('.description'))).toBe('Uczeń wpisuje słowo lub liczbę.');
     expect(buttons[1]?.querySelector('[part="icon"]')?.getAttribute('data-icon')).toBe('list-checks');
     const english = await mountKit(START, { authoring: en });
-    expect([...root(english.menu).querySelectorAll('.label')].map(text)).toEqual([
+    expect([...root(english.menu).querySelectorAll('.label')].slice(0, 2).map(text)).toEqual([
       'Gap:',
       'Closed question:',
     ]);

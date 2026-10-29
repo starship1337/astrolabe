@@ -26,6 +26,8 @@ const descriptors = builtInEditors;
 const pl = createAuthoring({ engine: pinned, descriptors, locale: 'pl' });
 const en = createAuthoring({ engine: pinned, descriptors, locale: 'en' });
 const registered = new Set(engine.manifests.map((m) => m.tag));
+/** Ids the kit generates: `page-n` and `<idPrefix>-n` of every descriptor. */
+const generatedIds = new RegExp(` id="(page|${descriptors.map((d) => d.idPrefix).join('|')})-\\d+"`, 'g');
 
 function parsedComponents(nodes: readonly Node[], out: ElementNode[] = []): ElementNode[] {
   for (const node of nodes) {
@@ -226,7 +228,7 @@ describe.each(fixtures)('$id', (fixture) => {
         .every((e) => e.id),
     ).toBe(true);
     // Only ids were added: removing them again gives the stripped source.
-    expect(filled.replace(/ id="(page|gap|choice)-\d+"/g, '')).toBe(stripped);
+    expect(filled.replace(generatedIds, '')).toBe(stripped);
   });
 
   it('outlines pages and components with the issue totals of validation', () => {
