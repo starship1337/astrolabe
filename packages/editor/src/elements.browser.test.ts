@@ -280,6 +280,14 @@ describe('<astl-inspector>', () => {
       'Prawda',
       'Fałsz',
     ]);
+    // Compact radios side by side, each value on one line (not the full-width text-input look).
+    for (const value of ['true', 'false']) {
+      const control = radio(0, value);
+      const box = control.getBoundingClientRect();
+      expect([Math.round(box.width), Math.round(box.height)], value).toEqual([20, 20]);
+      expect(control.closest('label')?.querySelector('span')?.getClientRects().length, value).toBe(1);
+    }
+    expect(radio(0, 'false').getBoundingClientRect().top).toBe(radio(0, 'true').getBoundingClientRect().top);
     // The second statement has no answer yet: neither radio is checked.
     expect(shown()).toEqual(['true', '']);
     await userEvent.click(radio(1, 'false'));
