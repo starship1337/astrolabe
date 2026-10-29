@@ -1,0 +1,45 @@
+import { fileURLToPath } from 'node:url';
+import { defineConfig, devices } from '@playwright/test';
+import { E2E_SECRET, EXAMPLE_ORIGIN, FIXTURES_ORIGIN, STATIC_ORIGIN } from './support/env.js';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const port = (origin: string) => new URL(origin).port;
+
+/**
+ * End-to-end tests of both usage modes in Chromium: the two examples, plus every valid fixture as a static page
+ * (HTML with answers) and as a backend exercise (HTML + backend). Run `pnpm e2e` from the repository root; it builds
+ * the packages and bundles first.
+ */
+export default defineConfig({
+  testDir: '.',
+  testMatch: '*.spec.ts',
+  outputDir: '../test-results/e2e',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  reporter: process.env.CI ? 'github' : 'list',
+  use: { ...devices['Desktop Chrome'], trace: 'retain-on-failure' },
+  projects: [{ name: 'chromium' }],
+  webServer: [
+    {
+      command: 'node e2e/servers/static.mjs',
+      cwd: root,
+      url: `${STATIC_ORIGIN}/package.json`,
+      env: { PORT: port(STATIC_ORIGIN) },
+      reuseExistingServer: false,
+    },
+    {
+      command: 'node examples/node-server/server.mjs',
+      cwd: root,
+      url: `${EXAMPLE_ORIGIN}/astrolabe.css`,
+      env: { PORT: port(EXAMPLE_ORIGIN), ASTL_SECRET: E2E_SECRET },
+      reuseExistingServer: false,
+    },
+    {
+      command: 'node e2e/servers/fixture-backend.mjs',
+      cwd: root,
+      url: `${FIXTURES_ORIGIN}/astrolabe.css`,
+      env: { PORT: port(FIXTURES_ORIGIN), ASTL_SECRET: E2E_SECRET },
+      reuseExistingServer: false,
+    },
+  ],
+});

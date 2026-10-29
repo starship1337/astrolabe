@@ -1,0 +1,420 @@
+/**
+ * Grading protocol 1, row by row (docs/reference/protocol.md), plus equivalence with the engine's localChecker over
+ * every valid fixture and grading case.
+ */
+import {
+  type AnswerKey,
+  type AttemptPolicy,
+  type Checker,
+  CheckerError,
+  MAX_REQUEST_BYTES,
+  PRACTICE_POLICY,
+  type ProblemCodeValue,
+  TEST_POLICY,
+} from '@astrolabe/core';
+import { localChecker } from '@astrolabe/engine';
+import { describe, expect, it } from 'vitest';
+import {
+  compileFixture,
+  conformanceEngine,
+  type Fixture,
+  fixtures,
+  getFixture,
+  resolveCase,
+  resolveRef,
+} from '../../interactions/src/testing/fixtures.js';
+import { createGradingHandler, DEADLINE_GRACE_MS } from './handler.js';
+import { type AttemptStore, createMemoryAttemptStore } from './store.js';
+
+const engine = conformanceEngine();
+const BASE = 'https://grading.test/api/attempts';
+const NOW = Date.parse('2026-10-29T08:00:00.000Z');
+
+async function keyOf(fixture: Fixture): Promise<AnswerKey> {
+  const compiled = await compileFixture(fixture);
+  if (!compiled.ok) throw new Error(`${fixture.id} does not compile`);
+  return compiled.key;
+}
+
+/** gap-pages-two: two pages, gaps and a single choice. */
+const pagesFixture = getFixture('gap/gap-pages-two');
+
+async function setup(policy: AttemptPolicy = PRACTICE_POLICY, store?: AttemptStore) {
+  const key = await keyOf(pagesFixture);
+  const memory = createMemoryAttemptStore();
+  const attempt = await memory.create({ key, policy });
+  let clock = NOW;
+  const handler = createGradingHandler({ engine, attempts: store ?? memory, now: () => clock });
+  const send = (path: string, init: RequestInit = {}) => handler(new Request(`${BASE}/${path}`, init));
+  const post = (action: string, body: unknown, id: string = attempt.id) =>
+    send(`${id}/${action}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    });
+  return {
+    key,
+    attempt,
+    memory,
+    send,
+    post,
+    tick(ms: number) {
+      clock += ms;
+    },
+  };
+}
+
+async function expectJson(response: Response): Promise<Record<string, unknown>> {
+  expect(response.status).toBe(200);
+  expect(response.headers.get('content-type')).toBe('application/json');
+  expect(response.headers.get('cache-control')).toBe('no-store');
+  return (await response.json()) as Record<string, unknown>;
+}
+
+async function expectProblem(response: Response, code: ProblemCodeValue, status: number): Promise<void> {
+  expect(response.status, code).toBe(status);
+  expect(response.headers.get('content-type')).toBe('application/problem+json');
+  expect(response.headers.get('cache-control')).toBe('no-store');
+  const body = (await response.json()) as Record<string, unknown>;
+  expect(body).toEqual({ type: `urn:astrolabe:problem:${code}`, title: expect.any(String), status, code });
+}
+
+const answers = async () => ({
+  [await resolveRef('puppy')]: 'puppy',
+  [await resolveRef('colour')]: await resolveRef('colour/b'),
+  [await resolveRef('sum')]: '4',
+});
+
+describe('requests', () => {
+  it.each(['GET', 'PUT', 'DELETE', 'PATCH'])(
+    '%s: 405 method_not_allowed with Allow: POST',
+    async (method) => {
+      const { send, attempt } = await setup();
+      const response = await send(`${attempt.id}/check`, { method });
+      expect(response.headers.get('allow')).toBe('POST');
+      await expectProblem(response, 'method_not_allowed', 405);
+    },
+  );
+
+  it.each([
+    ['another final segment', (id: string) => `${BASE}/${id}/grade`],
+    ['no attempt segment', () => 'https://grading.test/check'],
+    ['a malformed escape', () => `${BASE}/%E0%A4%A/check`],
+  ])('%s: 404 not_found', async (_, url) => {
+    const { attempt, memory } = await setup();
+    const handler = createGradingHandler({ engine, attempts: memory });
+    const response = await handler(
+      new Request(url(attempt.id), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{"answers":{}}',
+      }),
+    );
+    await expectProblem(response, 'not_found', 404);
+  });
+
+  it('reads the attempt id before a trailing slash and ignores the query', async () => {
+    const { send, attempt } = await setup();
+    const response = await send(`${attempt.id}/check/?x=1`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json; charset=utf-8' },
+      body: '{"answers":{}}',
+    });
+    await expectJson(response);
+  });
+
+  it('unknown attempt: 404 not_found', async () => {
+    const { post } = await setup();
+    await expectProblem(await post('check', { answers: {} }, 'nobody'), 'not_found', 404);
+    await expectProblem(await post('submit', { answers: {} }, 'nobody'), 'not_found', 404);
+  });
+
+  it.each([
+    ['not JSON', 'answers=1'],
+    ['empty', ''],
+    ['JSON null', 'null'],
+    ['an array', '[]'],
+    ['no answers', '{}'],
+    ['answers as an array', '{"answers":[]}'],
+    ['a number answer', '{"answers":{"k1":1}}'],
+    ['a null answer', '{"answers":{"k1":null}}'],
+    ['an empty slot id', '{"answers":{"":"x"}}'],
+    ['a page that is not a string', '{"answers":{},"page":7}'],
+    ['a null page', '{"answers":{},"page":null}'],
+    [
+      'too many answers',
+      JSON.stringify({ answers: Object.fromEntries(Array.from({ length: 2001 }, (_, i) => [`k${i}`, 'x'])) }),
+    ],
+  ])('%s: 400 invalid_request', async (_, body) => {
+    const { post } = await setup();
+    await expectProblem(await post('check', body), 'invalid_request', 400);
+  });
+
+  it('a content type other than application/json: 400 invalid_request', async () => {
+    const { send, attempt } = await setup();
+    for (const type of ['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data']) {
+      const response = await send(`${attempt.id}/check`, {
+        method: 'POST',
+        headers: { 'content-type': type },
+        body: '{"answers":{}}',
+      });
+      await expectProblem(response, 'invalid_request', 400);
+    }
+  });
+
+  it('invalid UTF-8: 400 invalid_request', async () => {
+    const { send, attempt } = await setup();
+    const body = new Uint8Array([
+      ...new TextEncoder().encode('{"answers":{"k":"'),
+      0xff,
+      0xfe,
+      0x22,
+      0x7d,
+      0x7d,
+    ]);
+    const response = await send(`${attempt.id}/check`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body,
+    });
+    await expectProblem(response, 'invalid_request', 400);
+  });
+
+  it('a body over 256 KiB: 413 payload_too_large, with or without a truthful Content-Length', async () => {
+    const { send, attempt } = await setup();
+    const big = JSON.stringify({ answers: { k1: 'x'.repeat(MAX_REQUEST_BYTES) } });
+    const declared = await send(`${attempt.id}/check`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'content-length': String(big.length) },
+      body: big,
+    });
+    await expectProblem(declared, 'payload_too_large', 413);
+    // A stream without Content-Length: the handler counts bytes as they arrive and stops reading.
+    let pulled = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled++;
+        controller.enqueue(new Uint8Array(64 * 1024).fill(0x20));
+        if (pulled > 100) controller.close();
+      },
+    });
+    const streamed = await send(`${attempt.id}/submit`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: stream,
+      duplex: 'half',
+    } as RequestInit);
+    await expectProblem(streamed, 'payload_too_large', 413);
+    expect(pulled).toBeLessThan(10);
+  });
+
+  it('a body of exactly 256 KiB is read', async () => {
+    const { post } = await setup();
+    const shell = JSON.stringify({ answers: { k1: '' } });
+    const body = JSON.stringify({ answers: { k1: 'x'.repeat(MAX_REQUEST_BYTES - shell.length) } });
+    expect(new TextEncoder().encode(body).byteLength).toBe(MAX_REQUEST_BYTES);
+    await expectJson(await post('check', body));
+  });
+
+  it('a store failure: 500 internal_error without details', async () => {
+    const broken: AttemptStore = {
+      get: () => Promise.reject(new Error('database password is hunter2')),
+      recordCheck: () => Promise.reject(new Error('nope')),
+      recordSubmit: () => Promise.reject(new Error('nope')),
+    };
+    const { post } = await setup(PRACTICE_POLICY, broken);
+    const response = await post('check', { answers: {} });
+    await expectProblem(response, 'internal_error', 500);
+  });
+});
+
+describe('check', () => {
+  it('practice: 200 with the GradeResult and checksLeft null', async () => {
+    const { post, key } = await setup();
+    const body = await expectJson(await post('check', { answers: await answers() }));
+    expect(body).toEqual({ result: engine.grade(key, await answers()), checksLeft: null });
+  });
+
+  it('grades one page when `page` is given', async () => {
+    const { post, key } = await setup();
+    const page = await resolveRef('page:numbers');
+    const body = await expectJson(await post('check', { answers: await answers(), page }));
+    expect(body.result).toEqual(engine.grade(key, await answers(), { page }));
+  });
+
+  it('unknown page: 404 not_found, and the check is not counted', async () => {
+    const { post, attempt, memory } = await setup({ ...PRACTICE_POLICY, maxChecks: 1 });
+    await expectProblem(await post('check', { answers: {}, page: 'knotapage0000000' }), 'not_found', 404);
+    expect((await memory.get(attempt.id))?.checksUsed).toBe(0);
+  });
+
+  it.each([
+    ['test', TEST_POLICY],
+    ['review', { ...TEST_POLICY, mode: 'review' } as AttemptPolicy],
+  ])('%s policy: 403 check_not_allowed', async (_, policy) => {
+    const { post } = await setup(policy);
+    await expectProblem(await post('check', { answers: await answers() }), 'check_not_allowed', 403);
+  });
+
+  it('maxChecks: counts down in checksLeft, then 403 checks_exhausted', async () => {
+    const { post } = await setup({ ...PRACTICE_POLICY, maxChecks: 2 });
+    expect((await expectJson(await post('check', { answers: {} }))).checksLeft).toBe(1);
+    expect((await expectJson(await post('check', { answers: {} }))).checksLeft).toBe(0);
+    await expectProblem(await post('check', { answers: {} }), 'checks_exhausted', 403);
+  });
+
+  it('maxChecks 0 in practice: 403 checks_exhausted at once', async () => {
+    const { post } = await setup({ ...PRACTICE_POLICY, maxChecks: 0 });
+    await expectProblem(await post('check', { answers: {} }), 'checks_exhausted', 403);
+  });
+
+  it('parallel checks never exceed maxChecks', async () => {
+    const { post } = await setup({ ...PRACTICE_POLICY, maxChecks: 3 });
+    const statuses = await Promise.all(Array.from({ length: 10 }, () => post('check', { answers: {} })));
+    expect(statuses.filter((r) => r.status === 200)).toHaveLength(3);
+    expect(statuses.filter((r) => r.status === 403)).toHaveLength(7);
+  });
+
+  it('after submit: 409 attempt_closed', async () => {
+    const { post } = await setup();
+    await expectJson(await post('submit', { answers: {} }));
+    await expectProblem(await post('check', { answers: {} }), 'attempt_closed', 409);
+  });
+
+  it('past the deadline: 409 attempt_closed', async () => {
+    const { post, tick } = await setup({
+      ...PRACTICE_POLICY,
+      deadline: new Date(NOW + 60_000).toISOString(),
+    });
+    await expectJson(await post('check', { answers: {} }));
+    tick(60_001);
+    await expectProblem(await post('check', { answers: {} }), 'attempt_closed', 409);
+  });
+
+  it('values over 500 characters count as unanswered', async () => {
+    const { post, key } = await setup();
+    const long = { [await resolveRef('puppy')]: 'p'.repeat(501) };
+    const body = await expectJson(await post('check', { answers: long }));
+    expect(body.result).toEqual(engine.grade(key, {}));
+  });
+});
+
+describe('submit', () => {
+  it('once: 200, then 409 attempt_closed; the submission is stored', async () => {
+    const { post, attempt, memory } = await setup(TEST_POLICY);
+    const sent = await answers();
+    const first = await expectJson(await post('submit', { answers: sent }));
+    expect(first.submittedAt).toBe(new Date(NOW).toISOString());
+    await expectProblem(await post('submit', { answers: sent }), 'attempt_closed', 409);
+    expect(await memory.submission(attempt.id)).toEqual({ answers: sent, response: first });
+    expect((await memory.get(attempt.id))?.submitted).toBe(true);
+  });
+
+  it('parallel submits: exactly one succeeds', async () => {
+    const { post } = await setup(TEST_POLICY);
+    const responses = await Promise.all(Array.from({ length: 5 }, () => post('submit', { answers: {} })));
+    expect(responses.map((r) => r.status).sort()).toEqual([200, 409, 409, 409, 409]);
+  });
+
+  it('review policy: 409 attempt_closed', async () => {
+    const { post } = await setup({ ...TEST_POLICY, mode: 'review' });
+    await expectProblem(await post('submit', { answers: {} }), 'attempt_closed', 409);
+  });
+
+  it('a submit arriving within the grace period after the deadline counts; later ones are refused', async () => {
+    const policy = { ...TEST_POLICY, deadline: new Date(NOW).toISOString() };
+    const late = await setup(policy);
+    late.tick(DEADLINE_GRACE_MS);
+    await expectJson(await late.post('submit', { answers: {} }));
+    const tooLate = await setup(policy);
+    tooLate.tick(DEADLINE_GRACE_MS + 1);
+    await expectProblem(await tooLate.post('submit', { answers: {} }), 'attempt_closed', 409);
+  });
+
+  it.each([
+    ['nothing', { result: false, solution: false, passed: false }],
+    ['score', { result: true, solution: false, passed: true }],
+    ['answers', { result: true, solution: true, passed: true }],
+  ] as const)('reveal %s', async (reveal, shown) => {
+    const { post, key } = await setup({ ...TEST_POLICY, reveal, passMark: 0.5 });
+    const sent = await answers();
+    const body = await expectJson(await post('submit', { answers: sent }));
+    const result = engine.grade(key, sent);
+    expect(body.result).toEqual(shown.result ? result : null);
+    expect(body.solution).toEqual(shown.solution ? engine.solution(key) : null);
+    expect(body.passed).toBe(shown.passed ? result.score / result.max >= 0.5 : null);
+  });
+
+  it.each([
+    [0.25, true],
+    [0.26, false],
+  ])('passMark %d with 1 of 4 points: passed %s', async (passMark, passed) => {
+    const { post } = await setup({ ...TEST_POLICY, passMark });
+    const sent = { [await resolveRef('puppy')]: 'puppy' };
+    const body = await expectJson(await post('submit', { answers: sent }));
+    expect(body.result).toMatchObject({ score: 1, max: 4 });
+    expect(body.passed).toBe(passed);
+  });
+});
+
+/** The handler's response to a checker call, as data: the response body or the problem code. */
+async function viaHandler(post: (a: string, b: unknown) => Promise<Response>, action: string, body: unknown) {
+  const response = await post(action, body);
+  const data = (await response.json()) as Record<string, unknown>;
+  return response.ok ? { ok: data } : { problem: data.code };
+}
+
+async function viaChecker(call: () => Promise<unknown>) {
+  try {
+    return { ok: JSON.parse(JSON.stringify(await call())) as Record<string, unknown> };
+  } catch (error) {
+    if (error instanceof CheckerError) return { problem: error.problem.code };
+    throw error;
+  }
+}
+
+const POLICIES: Readonly<Record<string, AttemptPolicy>> = {
+  practice: PRACTICE_POLICY,
+  'practice, 2 checks': { ...PRACTICE_POLICY, maxChecks: 2 },
+  test: TEST_POLICY,
+  'test, reveal nothing': { ...TEST_POLICY, reveal: 'nothing' },
+  'test, pass mark': { ...TEST_POLICY, reveal: 'answers', passMark: 0.75 },
+  review: { ...TEST_POLICY, mode: 'review' },
+};
+
+describe('the same answers as localChecker, for every fixture, policy and grading case', () => {
+  const valid = fixtures.filter((f) => f.valid);
+
+  it.each(valid.map((f) => [f.id, f] as const))('%s', async (_, fixture) => {
+    const key = await keyOf(fixture);
+    for (const [name, policy] of Object.entries(POLICIES)) {
+      const attempts = createMemoryAttemptStore();
+      const attempt = await attempts.create({ key, policy });
+      const handler = createGradingHandler({ engine, attempts, now: () => NOW });
+      const post = (action: string, body: unknown) =>
+        handler(
+          new Request(`${BASE}/${attempt.id}/${action}`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(body),
+          }),
+        );
+      const local: Checker = localChecker(engine, key, policy);
+      const cases = await Promise.all(fixture.grading.map(resolveCase));
+      for (const c of cases.filter((x) => x.wellFormed)) {
+        const request = { answers: c.answers, ...c.options };
+        expect(await viaHandler(post, 'check', request), `${name}: check ${c.name}`).toEqual(
+          await viaChecker(() => local.check(request)),
+        );
+      }
+      const last = cases.find((x) => x.wellFormed)?.answers ?? {};
+      const fromHandler = await viaHandler(post, 'submit', { answers: last });
+      const fromLocal = await viaChecker(() => local.submit({ answers: last }));
+      const stamp = (r: { ok?: Record<string, unknown> }) => (r.ok ? { ...r.ok, submittedAt: 'stamp' } : r);
+      expect(stamp(fromHandler), `${name}: submit`).toEqual(stamp(fromLocal));
+      expect(await viaHandler(post, 'submit', { answers: last }), `${name}: second submit`).toEqual(
+        await viaChecker(() => local.submit({ answers: last })),
+      );
+    }
+  });
+});

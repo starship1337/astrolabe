@@ -16,10 +16,12 @@
     "lint": "biome check . && node scripts/check-logical-css.mjs && node scripts/check-boundaries.mjs",
     "fix": "biome check --write .",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
-    "e2e": "pnpm --filter @astrolabe/sandbox run e2e"
+    "e2e": "node --run build:examples && tsc -p e2e && playwright test -c e2e/playwright.config.ts",
+    "build:examples": "tsc -b packages/server packages/cdn && cd packages/tokens && node --run build:assets && cd ../cdn && node --run build:assets"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
+    "@playwright/test": "catalog:",
     "@types/node": "catalog:",
     "@vitest/browser-playwright": "catalog:",
     "axe-core": "catalog:",

@@ -1,0 +1,171 @@
+// HTML + backend with plain Node (no framework). The exercise is compiled once at startup and its answer key stays
+// in this process; the browser gets the public view, and checks and submits go through @astrolabe/server.
+//
+//   GET  /?mode=practice|test              a new attempt and a page with <astl-player>
+//   GET  /v/<viewHash>.html                the view (immutable: its name is its hash)
+//   GET  /astrolabe-player.js, /astrolabe.css   from @astrolabe/cdn
+//   POST /api/attempts/<id>/check|submit   grading protocol 1
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { Readable } from 'node:stream';
+import { fileURLToPath } from 'node:url';
+import { PRACTICE_POLICY, TEST_POLICY } from '@astrolabe/core';
+import { createEngine } from '@astrolabe/engine';
+import { choiceDefinition } from '@astrolabe/interactions/choice/definition';
+import { gapDefinition } from '@astrolabe/interactions/gap/definition';
+import { createGradingHandler, createMemoryAttemptStore } from '@astrolabe/server';
+
+/** For trying the example only. Real servers set ASTL_SECRET (16+ bytes) and keep it: it decides every view. */
+const DEV_SECRET = 'astrolabe-example-dev-secret';
+const POLICIES = { practice: PRACTICE_POLICY, test: TEST_POLICY };
+const MODES = { practice: 'Ćwiczenie', test: 'Sprawdzian' };
+const cdn = new URL('./dist/', import.meta.resolve('@astrolabe/cdn/package.json'));
+const ASSETS = {
+  '/astrolabe-player.js': 'text/javascript; charset=utf-8',
+  '/astrolabe-player.js.map': 'application/json',
+  '/astrolabe.css': 'text/css; charset=utf-8',
+};
+
+// Node <-> Fetch: the grading handler speaks the standard Request/Response, so it runs unchanged on Workers or Deno.
+function toRequest(req) {
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(req.headers)) {
+    if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value);
+  }
+  // The body is streamed as it arrives; the handler stops reading at its size limit.
+  return new Request(new URL(req.url, 'http://localhost'), {
+    method: req.method,
+    headers,
+    body: req.method === 'GET' || req.method === 'HEAD' ? undefined : Readable.toWeb(req),
+    duplex: 'half',
+  });
+}
+
+async function send(res, response) {
+  res.writeHead(response.status, Object.fromEntries(response.headers));
+  res.end(Buffer.from(await response.arrayBuffer()));
+}
+
+function reply(res, status, body, headers = {}) {
+  res.writeHead(status, { 'content-type': 'text/plain; charset=utf-8', ...headers });
+  res.end(body);
+}
+
+const escapeHtml = (text) =>
+  String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+function page({ title, name, names, mode, viewHash, attemptId }) {
+  const link = (m) => {
+    const query = new URLSearchParams({ ...(names.length > 1 ? { exercise: name } : {}), mode: m });
+    return `<a href="/?${query}"${m === mode ? ' aria-current="page"' : ''}>${MODES[m]}</a>`;
+  };
+  return `<!doctype html>
+<html lang="pl" data-theme="auto">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>${escapeHtml(title)}</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/astrolabe.css" />
+    <style>
+      astl-player:not(:defined) { visibility: hidden; }
+      body { margin: 0; background: var(--astl-canvas); color: var(--astl-ink); font-family: var(--astl-font-body); line-height: 1.5; }
+      main { box-sizing: border-box; max-inline-size: 760px; margin-inline: auto; padding-block: 32px 48px; }
+      header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-inline: 16px; }
+      h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; }
+      header p { flex-basis: 100%; margin: 0; color: var(--astl-ink-muted); }
+      nav { display: flex; gap: 8px; }
+      nav a { display: inline-flex; align-items: center; min-block-size: 44px; padding-inline: 16px; border: 2px solid var(--astl-outline); border-radius: 8px; background: var(--astl-surface); color: var(--astl-ink); font-weight: 600; text-decoration: none; }
+      nav a[aria-current="page"] { border-color: var(--astl-accent); background: var(--astl-accent); color: var(--astl-on-accent); }
+      nav a:focus-visible { outline: 3px solid var(--astl-focus); outline-offset: 2px; }
+    </style>
+    <script type="module" src="/astrolabe-player.js"></script>
+    <script type="module">
+      // The page tells the player which buttons to show; the server enforces the policy either way.
+      document.querySelector('astl-player').policy = ${JSON.stringify(POLICIES[mode])};
+    </script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>${escapeHtml(title)}</h1>
+        <nav aria-label="Tryb">${Object.keys(MODES).map(link).join('')}</nav>${names.length > 1 ? `\n        <p>${escapeHtml(name)}</p>` : ''}
+      </header>
+      <astl-player locale="pl" src="/v/${viewHash}.html" integrity="${viewHash}" endpoint="/api/attempts/${attemptId}"></astl-player>
+    </main>
+  </body>
+</html>
+`;
+}
+
+/**
+ * Compiles `exercises` (name -> source; the name is the compile salt) and returns a node:http request listener.
+ * The first exercise is the one at `/`; others are at `/?exercise=<name>`.
+ */
+export async function createApp({ exercises, secret, title = 'Zwierzęta i liczby' }) {
+  const engine = createEngine({ interactions: [gapDefinition, choiceDefinition], secret });
+  const compiled = new Map();
+  const views = new Map();
+  for (const [name, source] of Object.entries(exercises)) {
+    const result = await engine.compile(source, { salt: name });
+    if (!result.ok)
+      throw new Error(`${name}: ${result.issues.map((i) => engine.describe(i, 'en')).join(' ')}`);
+    compiled.set(name, result);
+    views.set(result.viewHash, result.view);
+  }
+  const names = [...compiled.keys()];
+  const attempts = createMemoryAttemptStore();
+  const grading = createGradingHandler({ engine, attempts });
+
+  return async (req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    try {
+      if (url.pathname.startsWith('/api/attempts/')) return await send(res, await grading(toRequest(req)));
+      if (req.method !== 'GET' && req.method !== 'HEAD')
+        return reply(res, 405, 'Method not allowed', { allow: 'GET' });
+      if (url.pathname === '/') {
+        const name = url.searchParams.get('exercise') ?? names[0];
+        const version = compiled.get(name);
+        if (version === undefined) return reply(res, 404, 'Unknown exercise');
+        const mode = url.searchParams.get('mode') === 'test' ? 'test' : 'practice';
+        // One attempt per page load; a real host would tie it to the signed-in student.
+        const attempt = await attempts.create({ key: version.key, policy: POLICIES[mode] });
+        const html = page({ title, name, names, mode, viewHash: version.viewHash, attemptId: attempt.id });
+        return reply(res, 200, html, {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'no-store',
+        });
+      }
+      const view = /^\/v\/([0-9a-f]{64})\.html$/.exec(url.pathname);
+      if (view !== null && views.has(view[1])) {
+        return reply(res, 200, views.get(view[1]), {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'public, max-age=31536000, immutable',
+        });
+      }
+      if (Object.hasOwn(ASSETS, url.pathname)) {
+        const body = await readFile(new URL(`.${url.pathname}`, cdn));
+        return reply(res, 200, body, { 'content-type': ASSETS[url.pathname], 'cache-control': 'no-cache' });
+      }
+      return reply(res, 404, 'Not found');
+    } catch (error) {
+      console.error(error);
+      return reply(res, 500, 'Internal server error');
+    }
+  };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (!existsSync(new URL('astrolabe-player.js', cdn))) {
+    console.error('Build the bundles first: corepack pnpm build:examples (in the repository root).');
+    process.exit(1);
+  }
+  const source = await readFile(new URL('./exercise.html', import.meta.url), 'utf8');
+  const app = await createApp({
+    exercises: { exercise: source },
+    secret: process.env.ASTL_SECRET ?? DEV_SECRET,
+  });
+  const port = Number(process.env.PORT ?? 8787);
+  createServer(app).listen(port, () => console.log(`Astrolabe example: http://localhost:${port}/`));
+}

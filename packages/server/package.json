@@ -21,5 +21,8 @@
   "dependencies": {
     "@astrolabe/core": "workspace:*",
     "@astrolabe/engine": "workspace:*"
+  },
+  "devDependencies": {
+    "@astrolabe/player": "workspace:*"
   }
 }

@@ -1,0 +1,178 @@
+/**
+ * Driving `<astl-player>` like a student (keyboard only) and checking what it shows. Playwright's CSS locators pierce
+ * open shadow roots, so `player.locator('.score')` reaches into the player and its elements.
+ */
+import { mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { expect, type Locator, type Page } from '@playwright/test';
+import type { Answers, GroupVerdict } from '../../packages/core/dist/index.js';
+import { SHOTS_DIR } from './env.js';
+import { type Play, scoreText, ui } from './exercise.js';
+
+export const LABELS = {
+  check: ui('action.check'),
+  submit: ui('action.submit'),
+  confirm: ui('confirm.submit'),
+  next: ui('nav.next'),
+  previous: ui('nav.previous'),
+} as const;
+
+export const player = (page: Page): Locator => page.locator('astl-player');
+
+/** Waits until the view is mounted (state `ready`, or `active` when progress was restored). */
+export async function waitReady(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const state = (document.querySelector('astl-player') as { state?: string } | null)?.state;
+    return state === 'ready' || state === 'active';
+  });
+}
+
+interface Focus {
+  readonly kind: 'gap' | 'radio' | 'checkbox' | 'button' | 'other' | 'none';
+  /** id of the interaction element around the control. */
+  readonly host: string;
+  readonly value: string;
+  readonly checked: boolean;
+  readonly text: string;
+}
+
+/** The focused control, looking through shadow roots. */
+export function focused(page: Page): Promise<Focus> {
+  return page.evaluate((): Focus => {
+    let el = document.activeElement;
+    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+    const none: Focus = { kind: 'none', host: '', value: '', checked: false, text: '' };
+    if (el === null || el === document.body) return none;
+    const root = el.getRootNode();
+    const host = root instanceof ShadowRoot ? root.host : null;
+    const base = { ...none, host: host?.id ?? '', text: (el.textContent ?? '').replace(/\s+/g, ' ').trim() };
+    if (el instanceof HTMLInputElement) {
+      if (host?.localName === 'astl-gap') return { ...base, kind: 'gap', value: el.value };
+      if (el.type === 'radio' || el.type === 'checkbox') {
+        return { ...base, kind: el.type, value: el.value, checked: el.checked };
+      }
+    }
+    return { ...base, kind: el instanceof HTMLButtonElement ? 'button' : 'other' };
+  });
+}
+
+async function pickRadio(page: Page, option: string): Promise<void> {
+  for (let i = 0; i < 13; i++) {
+    const focus = await focused(page);
+    if (focus.value === option) {
+      if (!focus.checked) await page.keyboard.press('Space');
+      return;
+    }
+    await page.keyboard.press('ArrowDown');
+  }
+  throw new Error(`option ${option} cannot be reached with the arrow keys`);
+}
+
+/**
+ * Enters `answers` with the keyboard only, from the top of the page: Tab to each control, type into gaps, arrow keys
+ * in radio groups, Space on checkboxes, Enter on "Dalej" while answers on later pages are left, and finally Enter
+ * on the `action` button. Slot ids: a gap or single choice is its element id, a ticked option is its option id.
+ */
+export async function solveByKeyboard(page: Page, answers: Answers, action: string): Promise<void> {
+  const pending = new Map(Object.entries(answers));
+  for (let step = 0; step < 400; step++) {
+    await page.keyboard.press('Tab');
+    const focus = await focused(page);
+    const value = pending.get(focus.kind === 'checkbox' ? focus.value : focus.host);
+    if (focus.kind === 'gap' && value !== undefined) {
+      await page.keyboard.type(value);
+      pending.delete(focus.host);
+    } else if (focus.kind === 'radio' && value !== undefined) {
+      await pickRadio(page, value);
+      pending.delete(focus.host);
+    } else if (focus.kind === 'checkbox' && value !== undefined) {
+      if (!focus.checked) await page.keyboard.press('Space');
+      pending.delete(focus.value);
+    } else if (focus.kind === 'button' && focus.text === action && pending.size === 0) {
+      await page.keyboard.press('Enter');
+      return;
+    } else if (focus.kind === 'button' && focus.text === LABELS.next && pending.size > 0) {
+      await page.keyboard.press('Enter');
+    } else if (focus.kind === 'button' && focus.text === action) {
+      throw new Error(`reached "${action}" with answers left: ${[...pending.keys()].join(', ')}`);
+    }
+  }
+  throw new Error(`"${action}" never got the focus`);
+}
+
+/** After "Oddaj" with empty answers the player asks first: confirm with the keyboard. */
+export async function confirmSubmit(page: Page): Promise<void> {
+  if (!(await player(page).locator('.confirm').isVisible())) return;
+  for (let step = 0; step < 5; step++) {
+    await page.keyboard.press('Tab');
+    if ((await focused(page)).text === LABELS.confirm) {
+      await page.keyboard.press('Enter');
+      return;
+    }
+  }
+  throw new Error(`"${LABELS.confirm}" never got the focus`);
+}
+
+/** The verdict an interaction element shows: icon + word (`verdict.*`) in a `[data-verdict]` wrapper. */
+export async function expectVerdict(page: Page, element: string, verdict: GroupVerdict): Promise<Locator> {
+  const shown = player(page).locator(`[id="${element}"] .astl-verdict[data-verdict="${verdict}"]`).last();
+  await expect(shown, `${element}: ${verdict}`).toHaveText(ui(`verdict.${verdict}`));
+  await expect(shown.locator('svg.astl-verdict-icon')).toHaveCount(1);
+  return shown;
+}
+
+/** Score, verdict counts, every expected group verdict, and the announcement in the live region. */
+export async function expectResult(page: Page, play: Play): Promise<void> {
+  const root = player(page);
+  const { score, max } = play.expect;
+  await expect(root.locator('.result .score')).toHaveText(scoreText({ score, max }));
+  const counts = play.result.counts;
+  const shown = (['correct', 'partial', 'incorrect', 'empty'] as const).filter((v) => counts[v] > 0);
+  await expect(root.locator('.result .counts li')).toHaveText(
+    shown.map((v) => ui('result.count', { verdict: ui(`verdict.${v}`), count: counts[v] })),
+  );
+  for (const [group, verdict] of Object.entries(play.verdicts)) await expectVerdict(page, group, verdict);
+  await expect(root.locator('.live')).toContainText(
+    ui('result.announce', { score: scoreText({ score, max }) }),
+  );
+}
+
+const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+
+/** axe-core (WCAG 2.x A and AA rules and best practices) over the whole page: no serious or critical violations. */
+export async function expectNoSeriousViolations(page: Page): Promise<void> {
+  if (!(await page.evaluate(() => 'axe' in window))) await page.addScriptTag({ path: axePath });
+  const violations = await page.evaluate(async () => {
+    const axe = (window as unknown as { axe: { run: (context: Document) => Promise<AxeResults> } }).axe;
+    interface AxeResults {
+      violations: {
+        id: string;
+        impact: string | null;
+        nodes: { target: unknown[]; failureSummary?: string }[];
+      }[];
+    }
+    const results = await axe.run(document);
+    return results.violations
+      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .map(
+        (v) =>
+          `${v.id}: ${v.nodes.map((n) => `${JSON.stringify(n.target)} ${n.failureSummary ?? ''}`).join(' | ')}`,
+      );
+  });
+  expect(violations).toEqual([]);
+}
+
+/** Full-page screenshots at desktop and phone sizes, for review by eye. */
+export async function screenshots(page: Page, name: string): Promise<void> {
+  mkdirSync(SHOTS_DIR, { recursive: true });
+  const size = page.viewportSize();
+  for (const [width, height] of [
+    [1280, 800],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.screenshot({ path: join(SHOTS_DIR, `${name}-${width}x${height}.png`), fullPage: true });
+  }
+  if (size !== null) await page.setViewportSize(size);
+}

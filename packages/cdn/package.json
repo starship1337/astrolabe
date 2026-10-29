@@ -4,13 +4,24 @@
   "description": "Prebuilt browser bundles: astrolabe.js (HTML with answers, grades in the browser) and astrolabe-player.js (views graded by a server).",
   "license": "Apache-2.0",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/astrolabe.js",
+    "./dist/astrolabe-player.js",
+    "./src/astrolabe.ts",
+    "./src/astrolabe-player.ts"
+  ],
   "exports": {
     ".": {
-      "@astrolabe/source": "./src/index.ts",
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+      "@astrolabe/source": "./src/astrolabe.ts",
+      "types": "./dist/astrolabe.d.ts",
+      "default": "./dist/astrolabe.js"
     },
+    "./player": {
+      "@astrolabe/source": "./src/astrolabe-player.ts",
+      "types": "./dist/astrolabe-player.d.ts",
+      "default": "./dist/astrolabe-player.js"
+    },
+    "./dist/*": "./dist/*",
     "./package.json": "./package.json"
   },
   "files": [
@@ -18,15 +29,15 @@
     "src",
     "!src/**/*.test.ts"
   ],
+  "scripts": {
+    "build:assets": "vite build && vite build --mode player && node scripts/check-player-bundle.mjs"
+  },
   "dependencies": {
     "@astrolabe/core": "workspace:*",
     "@astrolabe/engine": "workspace:*",
     "@astrolabe/player": "workspace:*",
     "@astrolabe/interactions": "workspace:*",
     "@astrolabe/tokens": "workspace:*"
-  },
-  "scripts": {
-    "build:assets": "vite build"
   },
   "devDependencies": {
     "vite": "catalog:"

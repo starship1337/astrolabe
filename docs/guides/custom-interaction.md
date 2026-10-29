@@ -99,5 +99,14 @@ createAuthoring({ engine, descriptors: [gapEditor, choiceEditor, yesNoEditor] })
 
 ## 6. Prove it
 
-Add `fixtures/<case>/source.html` and run `astl conformance` to generate and check the view, key and grading
-goldens; the leak probe fails the run if a private value reaches the view.
+Add `fixtures/<case>/source.html` and a hand-written `grading.json`, then run the conformance runner to generate and
+check the view, key and metadata goldens and the grading cases; the leak probe fails the run if a private value
+reaches the view. `astl conformance [dir]` registers the built-in interactions only, so run your own through
+`@astrolabe/devkit`:
+
+```ts
+import { CONFORMANCE_SECRET, runConformance } from '@astrolabe/devkit';
+
+const engine = createEngine({ interactions: [gapDefinition, choiceDefinition, yesNoDefinition], secret: CONFORMANCE_SECRET });
+const outcomes = await runConformance('src/yes-no/fixtures', engine, { update: false });
+```

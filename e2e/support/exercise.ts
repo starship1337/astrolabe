@@ -1,0 +1,122 @@
+/**
+ * What the tests know about an exercise, computed in Node: it is compiled exactly as the page (astrolabe.js) or the
+ * server does it, with the same secret and salt, so opaque ids, keys and grades match the browser's.
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  type AnswerKey,
+  type Answers,
+  createI18n,
+  type Engine,
+  type GradeResult,
+  type GroupVerdict,
+  type MessageParams,
+  roundScore,
+} from '../../packages/core/dist/index.js';
+import { createEngine, type RefResolver, refResolver } from '../../packages/engine/dist/index.js';
+import { choiceDefinition } from '../../packages/interactions/dist/choice/definition.js';
+import { gapDefinition } from '../../packages/interactions/dist/gap/definition.js';
+import { type Fixture, repoRoot } from './fixtures.mjs';
+
+/** = IN_BROWSER_SECRET of packages/cdn/src/astrolabe.ts; astrolabe.js uses it with the page path as salt. */
+export const IN_BROWSER_SECRET = 'astrolabe-in-browser-key';
+
+const engines = new Map<string, Engine>();
+
+export function engineFor(secret: string): Engine {
+  let engine = engines.get(secret);
+  if (engine === undefined) {
+    engine = createEngine({ interactions: [gapDefinition, choiceDefinition], secret });
+    engines.set(secret, engine);
+  }
+  return engine;
+}
+
+export interface Exercise {
+  readonly source: string;
+  readonly view: string;
+  readonly key: AnswerKey;
+  readonly engine: Engine;
+  /** Fixture refs (`g1`, `q1/a`, `page:p1`) to the opaque ids of this compile. */
+  readonly resolve: RefResolver;
+}
+
+export async function compileExercise(source: string, secret: string, salt: string): Promise<Exercise> {
+  const engine = engineFor(secret);
+  const result = await engine.compile(source, { salt });
+  if (!result.ok) throw new Error(`does not compile: ${result.issues.map((i) => i.code).join(', ')}`);
+  return { source, view: result.view, key: result.key, engine, resolve: refResolver(secret, salt) };
+}
+
+/** A grading case as a student can enter it with the keyboard. */
+export interface Play {
+  readonly name: string;
+  /** What the player sends: typed text, the picked option of a single choice, `true` for each ticked option. */
+  readonly answers: Answers;
+  /** Opaque group ids to the verdicts grading.json expects. */
+  readonly verdicts: Readonly<Record<string, GroupVerdict>>;
+  readonly expect: { readonly score: number; readonly max: number; readonly correct: boolean };
+  /** The engine's full result for `answers` (counts for the result summary). */
+  readonly result: GradeResult;
+}
+
+/**
+ * The grading cases a player can reproduce: whole-attempt cases whose answers are strings a student can type or
+ * pick. Flag values other than `true` mean "not ticked", which is what a player sends for them anyway.
+ */
+export async function playableCases(fixture: Fixture, exercise: Exercise): Promise<Play[]> {
+  const plays: Play[] = [];
+  next: for (const c of fixture.grading) {
+    if (c.page !== undefined) continue;
+    const answers: Record<string, string> = {};
+    for (const [ref, value] of Object.entries(c.answers)) {
+      if (typeof value !== 'string' || value.length > 500 || /[\t\n\r]/.test(value)) continue next;
+      const id = await exercise.resolve(ref);
+      const kind = exercise.key.slots[id]?.kind;
+      if (kind === 'flag') {
+        if (value === 'true') answers[id] = value;
+      } else if (kind === 'choice') {
+        if (!value.startsWith('@')) continue next;
+        answers[id] = await exercise.resolve(value.slice(1));
+      } else if (kind !== undefined && value !== '') {
+        answers[id] = value;
+      }
+    }
+    const verdicts: Record<string, GroupVerdict> = {};
+    for (const [ref, verdict] of Object.entries(c.expect.verdicts ?? {})) {
+      verdicts[await exercise.resolve(ref)] = verdict as GroupVerdict;
+    }
+    const result = exercise.engine.grade(exercise.key, answers);
+    plays.push({ name: c.name, answers, verdicts, expect: c.expect, result });
+  }
+  return plays;
+}
+
+const catalog = (path: string): Record<string, string> =>
+  JSON.parse(readFileSync(join(repoRoot, path), 'utf8')) as Record<string, string>;
+
+const i18n = createI18n({
+  catalogs: [
+    { namespace: 'astl.player', locale: 'pl', messages: catalog('packages/player/src/messages/pl.json') },
+    {
+      namespace: 'astl.gap',
+      locale: 'pl',
+      messages: catalog('packages/interactions/src/gap/messages/pl.json'),
+    },
+    {
+      namespace: 'astl.choice',
+      locale: 'pl',
+      messages: catalog('packages/interactions/src/choice/messages/pl.json'),
+    },
+  ],
+});
+
+/** A Polish UI string of the player (or of `namespace`), as the player formats it. */
+export function ui(key: string, params?: MessageParams, namespace = 'astl.player'): string {
+  return i18n.t('pl', namespace, key, params);
+}
+
+export function scoreText(result: { readonly score: number; readonly max: number }): string {
+  return ui('result.score', { score: roundScore(result.score), max: roundScore(result.max) });
+}

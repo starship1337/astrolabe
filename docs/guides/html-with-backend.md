@@ -57,8 +57,26 @@ app.post('/api/attempts/:id/*', (c) => grading(c.req.raw));
 ```
 
 The handler reads the attempt id from the path segment before `/check` or `/submit`, refuses `check` under a test
-policy (`403 check_not_allowed`), counts practice checks, accepts one submit (`409 attempt_closed` after it) and
-returns only what the policy reveals. Plug your own storage in by implementing `AttemptStore`.
+policy (`403 check_not_allowed`), counts practice checks against `maxChecks` (`403 checks_exhausted`), closes checks
+at the policy's deadline, accepts one submit (`409 attempt_closed` after it; a submit up to 30 seconds after the
+deadline still counts, because the player hands in when its countdown ends) and returns only what the policy reveals.
+It accepts `Content-Type: application/json` bodies of at most 256 KiB only, and every response is `no-store`.
+
+Plug your own storage in by implementing `AttemptStore` (an `AttemptRecord` is `{ id, key, policy, checksUsed,
+submitted, createdAt }`):
+
+```ts
+interface AttemptStore {
+  get(id: string): Promise<AttemptRecord | null>;
+  /** Count one check and return the record after counting. */
+  recordCheck(id: string): Promise<AttemptRecord | null>;
+  /** Close the attempt; false when it was already submitted. */
+  recordSubmit(id: string, submission: { answers: Answers; response: SubmitResponse }): Promise<boolean>;
+}
+```
+
+Make both writes atomic per attempt (for example `UPDATE ... RETURNING`, or an update conditional on `submitted =
+false`), so parallel requests can neither exceed `maxChecks` nor submit twice.
 
 Not on JavaScript? Store the key as JSON and port `grade` (about 200 lines); the conformance fixtures in
 `packages/interactions/src/*/fixtures` tell you when your port is right.
