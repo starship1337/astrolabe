@@ -1,7 +1,8 @@
 /**
- * Authoring contracts, independent of any WYSIWYG editor. Astrolabe ships no editor engine: hosts plug in the one
- * they like (TipTap, ProseMirror, CKEditor, Lexical, a plain textarea) by implementing EditorAdapter. The authoring
- * kit (`@astrolabe/editor`) builds inspectors, insert menus, issue lists and previews on top of this contract.
+ * Authoring contracts, independent of any WYSIWYG editor. These contracts and the authoring kit (`@astrolabe/editor`)
+ * need no editor engine; `@astrolabe/editor-tiptap` brings TipTap as the default, and any other editor (ProseMirror,
+ * CKEditor, Lexical, a plain textarea) plugs in by implementing EditorAdapter. The kit builds inspectors, insert
+ * menus, issue lists and previews on top of this contract.
  */
 import type { MessageCatalog } from './i18n/types.js';
 import type { ComponentManifest } from './manifest.js';
