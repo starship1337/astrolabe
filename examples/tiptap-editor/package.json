@@ -1,7 +1,7 @@
 {
   "name": "@astrolabe/example-tiptap-editor",
   "private": true,
-  "description": "A TipTap 3 integration of the authoring kit (an example, not a package): nodes derived from the manifests, an EditorAdapter and the kit elements.",
+  "description": "<astl-editor> from @astrolabe/editor-tiptap with every built-in component: TipTap, the insert menu, the inspector, the issues and the preview.",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
@@ -10,14 +10,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@astrolabe/core": "workspace:*",
-    "@astrolabe/editor": "workspace:*",
-    "@astrolabe/engine": "workspace:*",
     "@astrolabe/components": "workspace:*",
-    "@astrolabe/tokens": "workspace:*",
-    "@tiptap/core": "catalog:",
-    "@tiptap/pm": "catalog:",
-    "@tiptap/starter-kit": "catalog:"
+    "@astrolabe/editor-tiptap": "workspace:*",
+    "@astrolabe/tokens": "workspace:*"
   },
   "devDependencies": {
     "vite": "catalog:"

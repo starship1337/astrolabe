@@ -1,10 +1,10 @@
-import { type Issue, PRACTICE_POLICY } from '@astrolabe/core';
+import { type Issue, PlayerEvent, PRACTICE_POLICY } from '@astrolabe/core';
 import { type AstlPlayer, definePlayer } from '@astrolabe/player';
 import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'lit';
 import type { Authoring } from '../authoring.js';
 import { AuthoringElement } from './base.js';
 import { issueStyles, renderIssues } from './issue-list.js';
-import { kitStyles } from './styles.js';
+import { inheritTokens, kitStyles } from './styles.js';
 
 type PreviewState = 'idle' | 'loading' | 'ready' | 'invalid' | 'failed';
 
@@ -14,12 +14,13 @@ const registered = new WeakSet<Authoring>();
 /**
  * `<astl-preview>`: a button that compiles the current source with a throw-away salt and plays it in `<astl-player>`
  * with local grading and the authoring's style templates, the way a student sees it. Invalid sources show their
- * errors instead.
+ * errors instead. Tokens set on the preview reach the player; the player's events stay inside.
  */
 export class AstlPreview extends AuthoringElement {
   static override styles: CSSResultGroup = [
     kitStyles,
     issueStyles,
+    inheritTokens('astl-player'),
     css`
       .bar {
         display: flex;
@@ -42,6 +43,14 @@ export class AstlPreview extends AuthoringElement {
   #issues: readonly Issue[] = [];
   #stale = false;
   #generation = 0;
+
+  protected override createRenderRoot(): HTMLElement | DocumentFragment {
+    const root = super.createRenderRoot();
+    // A preview attempt is not a student's: its player events (results, answers, state) never reach the host page.
+    for (const type of Object.values(PlayerEvent))
+      root.addEventListener(type, (event) => event.stopPropagation());
+    return root;
+  }
 
   /** `idle`, `loading`, `ready`, `invalid` (errors shown) or `failed`. */
   get state(): PreviewState {

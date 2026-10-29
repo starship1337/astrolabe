@@ -1,6 +1,16 @@
 import { visuallyHidden } from '@astrolabe/player';
-import { tokensCss } from '@astrolabe/tokens';
-import { type CSSResultGroup, css, unsafeCSS } from 'lit';
+import { tokens, tokensCss } from '@astrolabe/tokens';
+import { type CSSResult, type CSSResultGroup, css, unsafeCSS } from 'lit';
+
+/**
+ * Every token as `inherit` on `selector`, for elements that redeclare the tokens on their own `:host` (the player): a
+ * rule from the outer tree wins over `:host`, so tokens set on the kit element reach them.
+ */
+export function inheritTokens(selector: string): CSSResult {
+  const names = [tokens.scale, tokens.themes.light, tokens.themeScale.light].flatMap(Object.keys);
+  const lines = ['color-scheme: inherit;', ...names.map((name) => `--astl-${name}: inherit;`)];
+  return unsafeCSS(`${selector} {\n${lines.join('\n')}\n}`);
+}
 
 /** Shared look of the kit elements: a card, native controls with 44px targets, visible focus. Tokens only. */
 export const kitStyles: CSSResultGroup = [
@@ -84,6 +94,12 @@ export const kitStyles: CSSResultGroup = [
     button.primary:hover:not(:disabled) {
       background: var(--astl-accent);
       text-decoration: underline;
+    }
+    /* Disabled (no editor yet), the primary button must not look pressable. */
+    button.primary:disabled {
+      border-color: var(--astl-line);
+      background: var(--astl-surface);
+      color: var(--astl-ink-muted);
     }
     input:not([type='checkbox'], [type='radio']),
     select {

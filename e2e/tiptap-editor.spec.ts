@@ -1,0 +1,105 @@
+/**
+ * examples/tiptap-editor, built for production: `<astl-editor>` with its TipTap surface. An author inserts a gap,
+ * answers it and tries the exercise in the preview; under the strict CSP of the security checklist the editor works
+ * with no violation, and TipTap adds no `<style>` element; a TipTap chunk that fails to load is reported in place.
+ */
+import { expect, type Page, test } from '@playwright/test';
+import { TIPTAP_ORIGIN } from './support/env.js';
+import { scoreText } from './support/exercise.js';
+import { LABELS } from './support/player.js';
+
+/** The same string as in apps/docs/src/content/docs/guides/security.md and csp.spec.ts. */
+const POLICY =
+  "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'self'";
+
+const editor = (page: Page) => page.locator('astl-editor');
+const surface = (page: Page) => editor(page).getByRole('textbox', { name: 'Exercise content' });
+
+async function strictPolicy(page: Page): Promise<void> {
+  await page.route(`${TIPTAP_ORIGIN}/`, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': POLICY } });
+  });
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { cspViolations: string[] }).cspViolations = seen;
+    document.addEventListener('securitypolicyviolation', (event) =>
+      seen.push(`${event.effectiveDirective}: ${event.blockedURI || 'inline'}`),
+    );
+  });
+}
+
+/** Puts the cursor at the end of a paragraph of the surface, inserts a gap there and gives it `answer`. */
+async function insertGap(page: Page, paragraph: string, answer: string): Promise<void> {
+  await surface(page).getByText(paragraph).click();
+  await page.keyboard.press('End');
+  await editor(page)
+    .getByRole('button', { name: /^Gap\b/ })
+    .click();
+  await expect(editor(page).locator('astl-inspector h2')).toHaveText('Gap gap-2');
+  await editor(page).getByRole('textbox', { name: 'Answer', exact: true }).fill(answer);
+  await expect(surface(page).locator('.astl-chip').nth(1)).toHaveText(`[${answer}]`);
+}
+
+test('Given the TipTap example, When an author inserts a gap, answers it and previews, Then the page has the new source and the student view grades it', async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+  await page.goto(`${TIPTAP_ORIGIN}/`);
+  await expect(surface(page)).toBeVisible();
+  // TipTap comes in its own chunk, after the page's entry.
+  expect(requests.filter((path) => /\/assets\/surface-[\w-]+\.js$/.test(path))).toHaveLength(1);
+  await expect(editor(page).locator('.astl-page-label')).toHaveValue('Animals');
+  await insertGap(page, 'A mole lives underground', 'lake');
+  await expect(page.locator('#source-out')).toContainText('<astl-gap id="gap-2" answer="lake"></astl-gap>');
+  await expect(editor(page).locator('astl-issues .summary')).toHaveText('No errors or warnings.');
+
+  await editor(page).getByRole('button', { name: 'Preview', exact: true }).click();
+  const player = editor(page).locator('astl-preview astl-player');
+  await expect(player.locator('astl-gap')).toHaveCount(2);
+  await player.locator('astl-gap input').nth(0).fill('grey');
+  await player.locator('astl-gap input').nth(1).fill('lake');
+  await player.getByRole('button', { name: LABELS.check }).click();
+  await expect(player.locator('.result .score')).toHaveText(scoreText({ score: 2, max: 2 }));
+});
+
+test('Given the strict CSP of the security checklist, When an author edits and previews in the TipTap example, Then there is no policy violation and no <style> element', async ({
+  page,
+}) => {
+  await strictPolicy(page);
+  await page.goto(`${TIPTAP_ORIGIN}/`);
+  await expect(surface(page)).toBeVisible();
+  await insertGap(page, 'A mole lives underground', 'lake');
+  await editor(page).getByRole('button', { name: 'Preview', exact: true }).click();
+  const player = editor(page).locator('astl-preview astl-player');
+  await expect(player.getByRole('button', { name: LABELS.check })).toBeVisible();
+  // The surface is styled by its adopted sheet: the page title field keeps its 44px target.
+  const label = editor(page).locator('.astl-page-label');
+  expect((await label.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect(await page.locator('style').count()).toBe(0);
+  expect(await page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)).toEqual(
+    [],
+  );
+});
+
+test('Given a slow and then failing TipTap chunk (a deploy replaced it), Then the editor says it is loading, then that it could not load, and the kit waits', async ({
+  page,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/assets/surface-*.js', async (route) => {
+    await held;
+    await route.abort();
+  });
+  await page.goto(`${TIPTAP_ORIGIN}/`);
+  const status = editor(page).locator('.status');
+  await expect(status).toHaveText('Loading the editor…');
+  await expect(status).toHaveAttribute('role', 'status');
+  release();
+  await expect(status).toHaveText('The editor could not be loaded. Reload the page to try again.');
+  await expect(editor(page).getByRole('button', { name: /^Gap\b/ })).toBeDisabled();
+  await expect(surface(page)).toHaveCount(0);
+});

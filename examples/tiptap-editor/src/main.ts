@@ -1,87 +1,33 @@
-/**
- * TipTap 3 with the Astrolabe authoring kit: nodes from the manifests (nodes.ts), an EditorAdapter (adapter.ts) and
- * the kit elements around the editor. English UI (`locale: 'pl'` switches it to Polish).
- */
-
+/** `<astl-editor>` with every built-in component: TipTap, the insert menu, the inspector, the issues and the preview. */
 import { builtInDefinitions } from '@astrolabe/components/definitions';
 import { builtInEditors } from '@astrolabe/components/editors';
 import { builtInElements } from '@astrolabe/components/elements';
-import { createAuthoring, defineAuthoringElements } from '@astrolabe/editor';
-import { createEngine } from '@astrolabe/engine';
+import { defineEditor } from '@astrolabe/editor-tiptap';
 import { builtInStyleTemplates, tokensCss } from '@astrolabe/tokens';
-import { Editor } from '@tiptap/core';
-import { StarterKit } from '@tiptap/starter-kit';
-import { createTiptapAdapter } from './adapter.js';
-import { componentNodes, docNode, pageNode } from './nodes.js';
 import './style.css';
 
-const START = `<astl-doc lang="en"><astl-page id="animals" label="Animals">
+defineEditor({
+  components: builtInDefinitions,
+  editors: builtInEditors,
+  elements: builtInElements,
+  styleTemplates: builtInStyleTemplates,
+});
+
+// The page's own layout uses the tokens too: an adopted sheet, which a strict CSP allows.
+const page = new CSSStyleSheet();
+page.replaceSync(tokensCss(':root'));
+document.adoptedStyleSheets = [...document.adoptedStyleSheets, page];
+
+const editor = document.querySelector('astl-editor');
+const out = document.querySelector('#source-out');
+if (editor === null || out === null) throw new Error('astl-editor or #source-out is missing');
+editor.value = `<astl-doc lang="en"><astl-page id="animals" label="Animals">
 <p>An elephant is <astl-gap id="gap-1" answer="grey"><astl-alt>gray</astl-alt></astl-gap>.</p>
 <p>A mole lives underground, and an otter lives by the river.</p>
 </astl-page></astl-doc>`;
-
-const tokens = document.createElement('style');
-tokens.textContent = tokensCss(':root');
-document.head.prepend(tokens);
-
-// The preview compiles in the browser, so this is not a secret: it only keeps preview ids apart from published ones.
-// The built-in style templates: the inspector offers them per element and for the whole exercise, the preview shows them.
-const styleTemplates = builtInStyleTemplates;
-const engine = createEngine({
-  components: builtInDefinitions,
-  secret: 'editor-preview-only-key',
-  styleTemplates,
-});
-const authoring = createAuthoring({
-  engine,
-  descriptors: builtInEditors,
-  elements: builtInElements,
-  locale: 'en',
-  styleTemplates,
-});
-const label = (tag: string) => {
-  const descriptor = authoring.descriptor(tag);
-  return descriptor === null ? tag : authoring.t(descriptor.manifest.messages, descriptor.label);
-};
-
-const mount = document.querySelector('#editor');
-if (mount === null) throw new Error('#editor is missing');
-const editor = new Editor({
-  element: mount,
-  extensions: [
-    // Only what the content format allows: no code blocks, rules, links or a trailing paragraph outside the pages.
-    StarterKit.configure({
-      document: false,
-      codeBlock: false,
-      horizontalRule: false,
-      link: false,
-      trailingNode: false,
-      heading: { levels: [2, 3, 4] },
-    }),
-    docNode,
-    pageNode('Page title'),
-    ...componentNodes(engine.manifests, label),
-  ],
-  editorProps: {
-    attributes: { 'aria-label': 'Exercise content', role: 'textbox', 'aria-multiline': 'true' },
-  },
-});
-
-const adapter = createTiptapAdapter(editor, engine.manifests);
-adapter.setSource(START);
-// Start with the cursor before the last full stop (the end of the last paragraph is two positions before the end
-// of the document: one for the paragraph, one for the page), where a gap fits.
-editor.commands.setTextSelection(editor.state.doc.content.size - 3);
-
-defineAuthoringElements();
-for (const el of document.querySelectorAll('astl-insert-menu, astl-inspector, astl-issues, astl-preview')) {
-  Object.assign(el, { authoring, adapter });
-}
-
-// What the adapter hands to the kit: the content format, serialised on every change.
-const out = document.querySelector('#source-out');
+// What the editor hands to the host: the content format, after every change.
 const show = () => {
-  if (out !== null) out.textContent = adapter.getSource();
+  out.textContent = editor.value;
 };
-adapter.onChange(show);
+editor.addEventListener('astl-editor-change', show);
 show();

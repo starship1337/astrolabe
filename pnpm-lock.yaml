@@ -404,27 +404,12 @@ importers:
       '@astrolabe/components':
         specifier: workspace:*
         version: link:../../packages/components
-      '@astrolabe/core':
+      '@astrolabe/editor-tiptap':
         specifier: workspace:*
-        version: link:../../packages/core
-      '@astrolabe/editor':
-        specifier: workspace:*
-        version: link:../../packages/editor
-      '@astrolabe/engine':
-        specifier: workspace:*
-        version: link:../../packages/engine
+        version: link:../../packages/editor-tiptap
       '@astrolabe/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
-      '@tiptap/core':
-        specifier: 'catalog:'
-        version: 3.32.0(@tiptap/pm@3.32.0)
-      '@tiptap/pm':
-        specifier: 'catalog:'
-        version: 3.32.0
-      '@tiptap/starter-kit':
-        specifier: 'catalog:'
-        version: 3.32.0
     devDependencies:
       vite:
         specifier: 'catalog:'
@@ -505,6 +490,36 @@ importers:
       '@astrolabe/tokens':
         specifier: workspace:*
         version: link:../tokens
+      lit:
+        specifier: 'catalog:'
+        version: 3.3.3
+
+  packages/editor-tiptap:
+    dependencies:
+      '@astrolabe/core':
+        specifier: workspace:*
+        version: link:../core
+      '@astrolabe/editor':
+        specifier: workspace:*
+        version: link:../editor
+      '@astrolabe/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@astrolabe/player':
+        specifier: workspace:*
+        version: link:../player
+      '@astrolabe/tokens':
+        specifier: workspace:*
+        version: link:../tokens
+      '@tiptap/core':
+        specifier: 'catalog:'
+        version: 3.32.0(@tiptap/pm@3.32.0)
+      '@tiptap/pm':
+        specifier: 'catalog:'
+        version: 3.32.0
+      '@tiptap/starter-kit':
+        specifier: 'catalog:'
+        version: 3.32.0
       lit:
         specifier: 'catalog:'
         version: 3.3.3

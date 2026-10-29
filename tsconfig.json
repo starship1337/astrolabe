@@ -20,6 +20,9 @@
       "path": "packages/editor"
     },
     {
+      "path": "packages/editor-tiptap"
+    },
+    {
       "path": "packages/components"
     },
     {

@@ -30,5 +30,9 @@
   "preview.loading": "Preparing the preview…",
   "preview.stale": "The document changed after this preview. Refresh it to see the changes.",
   "preview.invalid": "{count, plural, one {Fix this error to see the preview:} other {Fix these # errors to see the preview:}}",
-  "preview.failed": "The preview could not be shown."
+  "preview.failed": "The preview could not be shown.",
+  "surface.label": "Exercise content",
+  "surface.pageTitle": "Page title",
+  "surface.loading": "Loading the editor…",
+  "surface.failed": "The editor could not be loaded. Reload the page to try again."
 }
