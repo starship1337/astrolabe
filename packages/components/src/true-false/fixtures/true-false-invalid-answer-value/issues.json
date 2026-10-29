@@ -1,0 +1,17 @@
+[
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-true-false#tf1 > astl-statement#s1"
+  },
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-true-false#tf1 > astl-statement#s2"
+  },
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-true-false#tf1 > astl-statement#s3"
+  }
+]

@@ -52,6 +52,8 @@ export interface ElementCase {
   readonly labels: (t: Translate, number: number) => readonly string[];
   /** Keys that change an answer once Tab has moved focus into the element (`userEvent.keyboard` syntax). */
   readonly editKeys: string;
+  /** Progress units: one per slot (e.g. statements), else one for the whole element. */
+  readonly unitsPerSlot?: boolean;
 }
 
 /** What an element shows besides its solution, which decides where solutions appear. */

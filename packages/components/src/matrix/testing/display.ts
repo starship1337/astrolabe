@@ -63,7 +63,24 @@ export interface ChoiceShown {
   readonly options: readonly OptionShown[];
 }
 
-export type Shown = GapShown | ChoiceShown;
+export interface StatementShown {
+  /** The statement's slot id (its radios' `name`). */
+  readonly id: string;
+  /** The checked value, `true` or `false`, or null. */
+  readonly picked: string | null;
+  readonly locked: boolean;
+  readonly verdict: VerdictShown | null;
+  /** The "Correct answer: ..." line. */
+  readonly solution: string | null;
+}
+
+export interface TrueFalseShown {
+  readonly kind: 'true-false';
+  readonly group: VerdictShown | null;
+  readonly statements: readonly StatementShown[];
+}
+
+export type Shown = GapShown | ChoiceShown | TrueFalseShown;
 
 /** What one element should show. */
 export interface ElementState {
@@ -124,17 +141,35 @@ export function readShown(element: PlayerElement, component: ComponentModel): Sh
         : null,
     };
   }
-  const group = root.querySelector<HTMLElement>('.group-verdict');
+  const line = root.querySelector<HTMLElement>('.group-verdict');
+  const group =
+    line === null
+      ? null
+      : verdictShown(
+          line.querySelector<HTMLElement>('.astl-verdict'),
+          line,
+          (el) => getComputedStyle(el).borderInlineStartStyle,
+        );
+  if (component.kind === 'true-false') {
+    return {
+      kind: 'true-false',
+      group,
+      statements: [...root.querySelectorAll<HTMLElement>('[part~="statement"]')].map((row) => {
+        const radios = [...row.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+        const mark = row.querySelector('[part~="solution"]');
+        return {
+          id: radios[0]?.name ?? '',
+          picked: radios.find((r) => r.checked)?.value ?? null,
+          locked: radios.length > 0 && radios.every((r) => r.disabled),
+          verdict: verdictShown(row.querySelector<HTMLElement>('.astl-verdict'), row, borderOf),
+          solution: isVisible(mark) ? text(mark) : null,
+        };
+      }),
+    };
+  }
   return {
     kind: 'choice',
-    group:
-      group === null
-        ? null
-        : verdictShown(
-            group.querySelector<HTMLElement>('.astl-verdict'),
-            group,
-            (el) => getComputedStyle(el).borderInlineStartStyle,
-          ),
+    group,
     options: [...root.querySelectorAll<HTMLElement>('[part~="option"]')].map((row) => {
       const input = row.querySelector('input') as HTMLInputElement;
       const mark = row.querySelector('.mark');
@@ -180,6 +215,30 @@ export function expectedShown(
       verdict: verdictExpected(verdict, t),
       ariaInvalid: verdict === 'incorrect' ? 'true' : null,
       solution: answer === undefined ? null : { text: answer, label: t('ui.solution', { answer }) },
+    };
+  }
+  if (component.kind === 'true-false') {
+    const statements = component.slots.map((id) => {
+      const value = answers[id];
+      const picked = value !== undefined && component.options.includes(value) ? value : null;
+      const right = solution?.[id];
+      // Verdicts only on answered statements; a solution line wherever the answer does not show "correct".
+      const verdict = picked === null ? null : (feedback?.slots[id] ?? null);
+      const answer = right !== undefined && component.options.includes(right) && verdict !== 'correct';
+      return {
+        id,
+        picked,
+        locked: state.disabled,
+        verdict: verdictExpected(verdict, t),
+        solution: answer ? t('ui.solution', { answer: t(`ui.${right}`) }) : null,
+      };
+    });
+    // A single statement showing its verdict has no block line repeating it.
+    const repeated = statements.length === 1 && statements[0]?.verdict !== null;
+    return {
+      kind: 'true-false',
+      group: repeated ? null : verdictExpected(feedback?.group, t),
+      statements,
     };
   }
   const multiple = component.kind === 'multiple';

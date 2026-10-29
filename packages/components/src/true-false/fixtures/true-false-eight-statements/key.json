@@ -1,0 +1,90 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "1ce4fd3e58a2126d65755132cdd0d55572b57d420e8d3466f1ef1e8f9f93197e",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kuop56at7tfjoqy4u": {
+      "kind": "choice",
+      "group": "kqczvhdbazcbbxewi",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "true"
+      }
+    },
+    "kdl5ewzfhnvs3bull": {
+      "kind": "choice",
+      "group": "kqczvhdbazcbbxewi",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "false"
+      }
+    },
+    "kiukgqhkxm5wscxlf": {
+      "kind": "choice",
+      "group": "kqczvhdbazcbbxewi",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "true"
+      }
+    },
+    "kyuh4qbj6cmchenvx": {
+      "kind": "choice",
+      "group": "kqczvhdbazcbbxewi",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "false"
+      }
+    },
+    "kg4dtgvaewqnmzkg2": {
+      "kind": "choice",
+      "group": "kqczvhdbazcbbxewi",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "true"
+      }
+    },
+    "kl2mmumvkxvjti7so": {
+      "kind": "choice",
+      "group": "kqczvhdbazcbbxewi",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "false"
+      }
+    },
+    "kek4hybgq6efevicb": {
+      "kind": "choice",
+      "group": "kqczvhdbazcbbxewi",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "true"
+      }
+    },
+    "kj2bs542wgd2a2db2": {
+      "kind": "choice",
+      "group": "kqczvhdbazcbbxewi",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "false"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kqczvhdbazcbbxewi",
+      "rule": "proportional",
+      "points": 8,
+      "slots": [
+        "kuop56at7tfjoqy4u",
+        "kdl5ewzfhnvs3bull",
+        "kiukgqhkxm5wscxlf",
+        "kyuh4qbj6cmchenvx",
+        "kg4dtgvaewqnmzkg2",
+        "kl2mmumvkxvjti7so",
+        "kek4hybgq6efevicb",
+        "kj2bs542wgd2a2db2"
+      ],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

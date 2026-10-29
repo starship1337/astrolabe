@@ -1,0 +1,7 @@
+[
+  {
+    "code": "TRUE_FALSE_STATEMENT_DUPLICATE",
+    "severity": "warning",
+    "path": "astl-doc > astl-true-false#birds > astl-statement#again"
+  }
+]

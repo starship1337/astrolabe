@@ -1,0 +1,37 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "space": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "space/orbit": "true", "space/moon": "false", "space/mars": "true" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "space": "correct" } }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "space/orbit": "false", "space/moon": "true", "space/mars": "false" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "space": "incorrect" } }
+  },
+  {
+    "name": "one wrong is wrong: all or nothing",
+    "answers": { "space/orbit": "true", "space/moon": "true", "space/mars": "true" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "space": "incorrect" } }
+  },
+  {
+    "name": "a blank statement is not false: two right answers and a blank are not all correct",
+    "answers": { "space/orbit": "true", "space/moon": "false" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "space": "incorrect" } }
+  },
+  {
+    "name": "an answer other than true or false is wrong",
+    "answers": { "space/orbit": "TRUE", "space/moon": "false", "space/mars": "true" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "space": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "space/orbit": true, "space/moon": ["false"], "space/mars": null },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "space": "empty" } }
+  }
+]

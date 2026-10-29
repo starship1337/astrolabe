@@ -1,0 +1,64 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 8, "correct": false, "verdicts": { "facts": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "facts/s1": "true",
+      "facts/s2": "false",
+      "facts/s3": "true",
+      "facts/s4": "false",
+      "facts/s5": "true",
+      "facts/s6": "false",
+      "facts/s7": "true",
+      "facts/s8": "false"
+    },
+    "expect": { "score": 8, "max": 8, "correct": true, "verdicts": { "facts": "correct" } }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "facts/s1": "false",
+      "facts/s2": "true",
+      "facts/s3": "false",
+      "facts/s4": "true",
+      "facts/s5": "false",
+      "facts/s6": "true",
+      "facts/s7": "false",
+      "facts/s8": "true"
+    },
+    "expect": { "score": 0, "max": 8, "correct": false, "verdicts": { "facts": "incorrect" } }
+  },
+  {
+    "name": "half right: a point for each right statement",
+    "answers": {
+      "facts/s1": "true",
+      "facts/s2": "false",
+      "facts/s3": "true",
+      "facts/s4": "false",
+      "facts/s5": "false",
+      "facts/s6": "true",
+      "facts/s7": "false",
+      "facts/s8": "true"
+    },
+    "expect": { "score": 4, "max": 8, "correct": false, "verdicts": { "facts": "partial" } }
+  },
+  {
+    "name": "blank statements are not false: only the true ones marked give 4, not 8",
+    "answers": { "facts/s1": "true", "facts/s3": "true", "facts/s5": "true", "facts/s7": "true" },
+    "expect": { "score": 4, "max": 8, "correct": false, "verdicts": { "facts": "partial" } }
+  },
+  {
+    "name": "three right, one wrong, four blank",
+    "answers": { "facts/s1": "true", "facts/s2": "false", "facts/s3": "true", "facts/s4": "true" },
+    "expect": { "score": 3, "max": 8, "correct": false, "verdicts": { "facts": "partial" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "facts/s1": 1, "facts/s2": false, "facts/s3": { "value": "true" } },
+    "expect": { "score": 0, "max": 8, "correct": false, "verdicts": { "facts": "empty" } }
+  }
+]

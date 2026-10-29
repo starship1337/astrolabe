@@ -1,0 +1,27 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "birds": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "birds/fly": "false", "birds/eggs": "true", "birds/again": "false" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "birds": "correct" } }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "birds/fly": "true", "birds/eggs": "false", "birds/again": "true" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "birds": "incorrect" } }
+  },
+  {
+    "name": "the copy grades on its own",
+    "answers": { "birds/fly": "false", "birds/eggs": "true", "birds/again": "true" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "birds": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "birds/fly": false },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "birds": "empty" } }
+  }
+]

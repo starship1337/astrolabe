@@ -141,13 +141,19 @@ function expectCaseGrade(model: FixtureModel, plan: AnswerPlan, result: GradeRes
   }
 }
 
-/** Components that show no answer for a plan (what the player counts as empty before a submit). */
-function emptyComponents(model: FixtureModel, plan: AnswerPlan): number {
-  return model.components.filter((i) => {
-    if (i.kind === 'gap') return (plan.sent[i.id] ?? '').trim() === '';
-    if (i.kind === 'single') return plan.picked[i.id] === undefined;
-    return !i.slots.some((s) => plan.ticked.includes(s));
-  }).length;
+/**
+ * Units that show no answer for a plan (what the player counts as empty before a submit): one per component, one per
+ * statement of a true/false block.
+ */
+function emptyUnits(model: FixtureModel, plan: AnswerPlan): number {
+  let empty = 0;
+  for (const i of model.components) {
+    if (i.kind === 'true-false') empty += i.slots.filter((s) => plan.picked[s] === undefined).length;
+    else if (i.kind === 'gap') empty += (plan.sent[i.id] ?? '').trim() === '' ? 1 : 0;
+    else if (i.kind === 'single') empty += plan.picked[i.id] === undefined ? 1 : 0;
+    else empty += i.slots.some((s) => plan.ticked.includes(s)) ? 0 : 1;
+  }
+  return empty;
 }
 
 /** Answers the plan and presses Check with the keyboard; returns the response and the announcement. */
@@ -194,9 +200,13 @@ async function editFirst(
     await settle(mounted);
     return { component, slot: component.id };
   }
-  await press([component.kind === 'single' && first.checked ? 'ArrowDown' : 'Space']);
+  const radios = component.kind === 'single' || component.kind === 'true-false';
+  await press([radios && first.checked ? 'ArrowDown' : 'Space']);
   await settle(mounted);
-  return { component, slot: component.kind === 'single' ? component.id : first.value };
+  // A single choice answers with its id, a statement with its radios' name, a ticked option with its own id.
+  const slot =
+    component.kind === 'single' ? component.id : component.kind === 'true-false' ? first.name : first.value;
+  return { component, slot };
 }
 
 export interface MatrixOptions {
@@ -355,7 +365,7 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
         const policy: AttemptPolicy = { ...TEST_POLICY, reveal: 'answers' };
         const mounted = await mountPlayer(model, { ...options, policy });
         expectTexts(mounted, t, locale);
-        const empty = emptyComponents(model, plan);
+        const empty = emptyUnits(model, plan);
         const result = nextResult(mounted);
         let response: SubmitResponse | undefined;
         const announcement = await announced(mounted, async () => {

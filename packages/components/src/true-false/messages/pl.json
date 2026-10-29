@@ -1,0 +1,20 @@
+{
+  "TRUE_FALSE_STATEMENT_EMPTY": "Prawda czy fałsz {id}: zdanie {statement} jest puste.",
+  "TRUE_FALSE_STATEMENT_DUPLICATE": "Prawda czy fałsz {id}: dwa zdania brzmią „{text}”.",
+  "ui.hint": "{count, plural, one {Oceń zdanie: prawda czy fałsz} few {Oceń każde zdanie: prawda czy fałsz} many {Oceń każde zdanie: prawda czy fałsz} other {Oceń każde zdanie: prawda czy fałsz}}",
+  "ui.true": "Prawda",
+  "ui.false": "Fałsz",
+  "ui.solution": "Poprawna odpowiedź: {answer}",
+  "editor.label": "Prawda czy fałsz",
+  "editor.description": "Uczeń zaznacza przy każdym zdaniu prawdę albo fałsz.",
+  "editor.answers": "Poprawne odpowiedzi",
+  "editor.value.answer.true": "Prawda",
+  "editor.value.answer.false": "Fałsz",
+  "editor.scoring": "Punktacja",
+  "editor.value.scoring.all": "Wszystko albo nic",
+  "editor.value.scoring.per-statement": "Punkty za każde zdanie",
+  "editor.points": "Punkty",
+  "template.prompt": "Wpisz polecenie",
+  "template.statement1": "Wpisz prawdziwe zdanie",
+  "template.statement2": "Wpisz fałszywe zdanie"
+}

@@ -156,12 +156,27 @@ export function expectTexts(mounted: Mounted, t: Translators, locale: string): v
     }
     const hint = shadow.querySelector('.hint');
     expect(visible(hint) && text(hint), `${at} hint`).toBe(
-      it(component.kind === 'multiple' ? 'ui.multiple' : 'ui.single'),
+      component.kind === 'true-false'
+        ? it('ui.hint', { count: component.slots.length })
+        : it(component.kind === 'multiple' ? 'ui.multiple' : 'ui.single'),
     );
     const prompt = element.querySelector(':scope > astl-prompt');
     if (prompt !== null) expect(visible(prompt) && text(prompt) !== '', `${at} prompt visible`).toBe(true);
-    for (const option of element.querySelectorAll(':scope > astl-option')) {
-      expect(visible(option) && text(option) !== '', `${at} option ${option.id} visible`).toBe(true);
+    for (const option of element.querySelectorAll(':scope > astl-option, :scope > astl-statement')) {
+      expect(visible(option) && text(option) !== '', `${at} ${option.localName} ${option.id} visible`).toBe(
+        true,
+      );
+    }
+    if (component.kind === 'true-false') {
+      // Every statement offers "True" then "False", in the UI locale (aria-hidden width keepers left out).
+      const read = (el: Element) => {
+        const copy = el.cloneNode(true) as Element;
+        for (const node of copy.querySelectorAll('[aria-hidden="true"]')) node.remove();
+        return text(copy);
+      };
+      const labels = [...shadow.querySelectorAll('[part~="option"]')].map(read);
+      const pair = component.options.map((value) => it(`ui.${value}`));
+      expect(labels, `${at} labels`).toEqual(component.slots.flatMap(() => pair));
     }
   }
 }
@@ -273,13 +288,35 @@ const overlap = (a: DOMRect, b: DOMRect) =>
 
 /**
  * The parts of one component never cover each other: a gap's input, verdict icon and solution; an option's control,
- * text, solution mark and verdict icon; a choice's question, options and group verdict.
+ * text, solution mark and verdict icon; a choice's question, options and group verdict; a statement's text, its two
+ * options and its verdict and solution line.
  */
 export function expectNoOverlap(shadow: ShadowRoot, component: ComponentModel, where: string): void {
   const part = (name: string, el: Element | null): [string, DOMRect[]] => [
     name,
     visible(el) && !hidden(el) ? [...el.getClientRects()] : [],
   ];
+  if (component.kind === 'true-false') {
+    const sets = [
+      [
+        part('question', shadow.querySelector('legend')),
+        part('statements', shadow.querySelector('.statements')),
+        part('group verdict', shadow.querySelector('.group-verdict')),
+      ],
+      ...[...shadow.querySelectorAll('[part~="statement"]')].map((row, index) => {
+        const [yes, no] = [...row.querySelectorAll('[part~="option"]')];
+        return [
+          part(`statement ${index + 1} text`, row.querySelector('.text')),
+          part(`statement ${index + 1} first option`, yes ?? null),
+          part(`statement ${index + 1} second option`, no ?? null),
+          part(`statement ${index + 1} verdict`, row.querySelector('.astl-verdict')),
+          part(`statement ${index + 1} solution`, row.querySelector('[part~="solution"]')),
+        ];
+      }),
+    ];
+    for (const set of sets) expectApart(set, where);
+    return;
+  }
   const sets: [string, DOMRect[]][][] =
     component.kind === 'gap'
       ? [
@@ -302,12 +339,15 @@ export function expectNoOverlap(shadow: ShadowRoot, component: ComponentModel, w
             part(`option ${index + 1} verdict icon`, row.querySelector('.astl-verdict .astl-verdict-icon')),
           ]),
         ];
-  for (const set of sets) {
-    for (const [i, [nameA, rectsA]] of set.entries()) {
-      for (const [nameB, rectsB] of set.slice(i + 1)) {
-        const area = Math.max(0, ...rectsA.flatMap((a) => rectsB.map((b) => overlap(a, b))));
-        expect(area, `${where}: ${nameA} overlaps ${nameB}`).toBeLessThanOrEqual(1);
-      }
+  for (const set of sets) expectApart(set, where);
+}
+
+/** No two named parts of a set cover each other by more than a pixel. */
+function expectApart(set: readonly [string, DOMRect[]][], where: string): void {
+  for (const [i, [nameA, rectsA]] of set.entries()) {
+    for (const [nameB, rectsB] of set.slice(i + 1)) {
+      const area = Math.max(0, ...rectsA.flatMap((a) => rectsB.map((b) => overlap(a, b))));
+      expect(area, `${where}: ${nameA} overlaps ${nameB}`).toBeLessThanOrEqual(1);
     }
   }
 }
