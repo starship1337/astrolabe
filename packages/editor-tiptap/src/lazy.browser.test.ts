@@ -19,8 +19,8 @@ observer.observe({ type: 'resource', buffered: true });
 
 const TIPTAP = /@tiptap|prosemirror|\/editor-tiptap\/src\/(surface|nodes|adapter|tiptap)\.ts/;
 const tiptapRequests = async () => {
-  // Time for an import() to start, then every entry so far.
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  // An entry appears when its fetch ends: time for an import() to start and finish (the control takes far less).
+  await new Promise((resolve) => setTimeout(resolve, 1000));
   for (const entry of observer.takeRecords()) requested.push(entry.name);
   return requested.filter((url) => TIPTAP.test(url));
 };
@@ -45,6 +45,21 @@ function textarea(): HTMLTextAreaElement {
   el.value = '<astl-doc lang="en"><p>A dog.</p></astl-doc>';
   return el;
 }
+
+// First in this file: nothing is defined yet.
+it('with an adapter set before the element is defined (as frameworks do), requests no TipTap module', async () => {
+  // The host's editor sits elsewhere on the page: no slot="surface" child tells the element anything.
+  const source = document.body.appendChild(textarea());
+  const editor = document.createElement('astl-editor') as AstlEditor;
+  editor.adapter = createTextareaAdapter(source);
+  document.body.append(editor);
+  defineEditor(builtIns);
+  await settled(editor);
+  expect(editor.adapter).not.toBeNull();
+  expect(editor.value).toBe(source.value);
+  expect(editor.querySelector('.astl-surface')).toBeNull();
+  expect(await tiptapRequests()).toEqual([]);
+});
 
 it('with a slot="surface" child and the adapter set later, requests no TipTap module', async () => {
   const source = textarea();

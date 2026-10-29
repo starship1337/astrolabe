@@ -286,6 +286,13 @@ describe('components', () => {
     await preview.refresh();
     expect(preview.state).toBe('ready');
   });
+
+  it('takes the property in the attribute form too, a space-separated string', async () => {
+    const { editor } = await mountEditor({ value: SOURCE });
+    (editor as unknown as { components: string }).components = 'astl-gap  astl-order';
+    await settled(editor);
+    expect(menuTags(editor)).toEqual(['astl-gap', 'astl-order']);
+  });
 });
 
 describe('value', () => {
@@ -318,11 +325,16 @@ describe('value', () => {
     expect(editor.querySelectorAll('.astl-surface')).toHaveLength(1);
   });
 
-  it('undo never empties the loaded document', async () => {
+  it('undoes edits, but never back past the loaded document', async () => {
     const { editor } = await mountEditor({ value: DATASETS.en.source });
     const loaded = editor.value;
-    surface(editor)?.focus();
-    await userEvent.keyboard('{Control>}z{/Control}');
+    await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
+    await userEvent.keyboard('{End}!');
+    expect(editor.value).not.toBe(loaded);
+    // The platform's shortcut (Cmd+Z on macOS, Ctrl+Z elsewhere): the edit goes, then nothing more.
+    await userEvent.keyboard('{ControlOrMeta>}z{/ControlOrMeta}');
+    expect(editor.value).toBe(loaded);
+    await userEvent.keyboard('{ControlOrMeta>}z{/ControlOrMeta}');
     expect(editor.value).toBe(loaded);
   });
 });
@@ -344,6 +356,27 @@ describe('adapter', () => {
     textarea.dispatchEvent(new Event('select'));
     await userEvent.click(root(kit(editor).menu).querySelector('[data-tag="astl-gap"]') as HTMLElement);
     expect(textarea.value).toContain('Plain<astl-gap id="gap-1" answer=""></astl-gap>.');
+  });
+
+  it('brings the built-in surface back, with its document, when the adapter is set to null', async () => {
+    const { editor } = await mountEditor({ value: DATASETS.en.source });
+    const loaded = editor.value;
+    const first = surface(editor);
+    editor.adapter = null;
+    await ready(editor);
+    expect(surface(editor)).not.toBe(first);
+    expect(editor.querySelectorAll('.astl-surface')).toHaveLength(1);
+    expect(editor.value).toBe(loaded);
+    expect(root(kit(editor).menu).querySelector('button')?.disabled).toBe(false);
+  });
+
+  it('keeps its surface, cursor and history when defineEditor registers nothing new', async () => {
+    const { editor } = await mountEditor({ value: DATASETS.en.source });
+    const editing = surface(editor);
+    defineEditor(builtIns);
+    defineEditor({ components: builtInDefinitions, editors: builtInEditors, elements: [] });
+    await settled(editor);
+    expect(surface(editor)).toBe(editing);
   });
 });
 

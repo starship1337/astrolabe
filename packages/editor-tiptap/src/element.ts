@@ -132,6 +132,18 @@ export function register(options: DefineEditorOptions): void {
     profile: { ...before.profile, ...options.profile },
     urlPolicy: options.urlPolicy ?? before.urlPolicy,
   };
+  // Nothing new (the same objects again): connected editors keep their surface, cursor and undo history.
+  const maps = ['components', 'editors', 'elements', 'styleTemplates', 'slotKinds'] as const;
+  const profile = (p: Lists['profile']) => JSON.stringify(Object.entries(p).sort());
+  if (
+    registered !== null &&
+    maps.every((list) => lists[list].size === before[list].size) &&
+    lists.catalogs.length === before.catalogs.length &&
+    lists.urlPolicy === before.urlPolicy &&
+    profile(lists.profile) === profile(before.profile)
+  ) {
+    return;
+  }
   // The engine and the kit check definitions and descriptors now, not when an editor first renders.
   const engine = engineOf(lists, [...lists.components.values()]);
   createAuthoring({ engine, descriptors: [...lists.editors.values()], locale: 'en' });
@@ -184,8 +196,9 @@ export class AstlEditor extends LitElement {
   /** `light`, `dark`, `hc` or `auto` (the system's light or dark), passed on as `data-theme`. */
   declare theme: ThemeSetting | null;
   /**
-   * The editor the kit drives. Default: TipTap, on a surface this element creates when it connects without an adapter
-   * and without a `slot="surface"` child. Setting another adapter swaps the editor.
+   * The editor the kit drives. Default: TipTap, on a surface this element creates when it first renders without an
+   * adapter and without a `slot="surface"` child. Setting another adapter swaps the editor; null brings the TipTap
+   * surface back (with its document), unless a `slot="surface"` child is there.
    */
   declare adapter: EditorAdapter | null;
 
@@ -229,7 +242,9 @@ export class AstlEditor extends LitElement {
   get authoring(): Authoring {
     const r = current();
     const locale = this.#uiLocale(r);
-    const allowed = this.components;
+    // The property also takes the attribute's form, a space-separated string.
+    const given = this.components as readonly string[] | string | null;
+    const allowed = typeof given === 'string' ? given.split(/\s+/).filter((tag) => tag !== '') : given;
     const key = `${r.version}\n${locale}\n${allowed === null ? '*' : allowed.join(' ')}`;
     if (this.#authoring?.key !== key) this.#authoring = { key, authoring: authoringFor(r, locale, allowed) };
     return this.#authoring.authoring;
@@ -238,8 +253,9 @@ export class AstlEditor extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     connected.add(this);
-    this.#builtIn ??= this.adapter === null && this.querySelector(':scope > [slot="surface"]') === null;
-    if (this.#builtIn) void this.#open();
+    // Back in the document: the built-in surface again. The first decision waits for the first update, when Lit has
+    // applied the properties set before the element was defined (an `adapter`).
+    if (this.#builtIn === true) void this.#open();
     this.#subscribe();
   }
 
@@ -260,7 +276,8 @@ export class AstlEditor extends LitElement {
     if (changed.has('theme')) this.dataset.theme = this.#theme();
     const surface = this.#surface;
     if (surface !== null && this.adapter !== surface.adapter) {
-      // Another editor plugged in: the built-in one goes for good.
+      // Another editor plugged in, or none (null): the built-in one goes, keeping its document for a comeback.
+      if (this.adapter === null) this.#pending = surface.adapter.getSource();
       surface.destroy();
       this.#surface = null;
     }
@@ -268,6 +285,9 @@ export class AstlEditor extends LitElement {
       this.#builtIn = false;
       if (this.#pending !== null) this.adapter.setSource(this.#pending);
       this.#pending = null;
+    } else if (this.adapter === null && this.#surface === null) {
+      // The first update, or the host took its editor away: the built-in surface, unless one is in the slot.
+      if (this.isConnected && (this.#builtIn === null || changed.has('adapter'))) this.#decide();
     } else if (this.#surface !== null && surfaces !== null && this.#surface.authoring !== this.authoring) {
       // Other labels or other types: the same document in a new editor.
       const source = this.#surface.adapter.getSource();
@@ -281,6 +301,16 @@ export class AstlEditor extends LitElement {
   protected override updated(changed: PropertyValues<this>): void {
     // The preview reads its theme when it renders.
     if (changed.has('theme')) this.renderRoot.querySelector<LitElement>('astl-preview')?.requestUpdate();
+  }
+
+  #decide(): void {
+    // An element the HTML parser is still filling may not have its slot="surface" child yet.
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => this.requestUpdate('adapter'), { once: true });
+      return;
+    }
+    this.#builtIn = this.querySelector(':scope > [slot="surface"]') === null;
+    if (this.#builtIn) void this.#open();
   }
 
   async #open(): Promise<void> {

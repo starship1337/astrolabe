@@ -25,7 +25,8 @@ export function defineEditor(options: DefineEditorOptions): void {
   const existing = registry.get(TAG);
   if (existing !== undefined && existing !== AstlEditor)
     throw new Error(`<${TAG}> is already defined by another class`);
-  register(options);
+  // The kit first: if it throws, nothing is registered.
   defineAuthoringElements(registry);
+  register(options);
   if (existing === undefined) registry.define(TAG, AstlEditor);
 }
