@@ -9,7 +9,7 @@ export type SlotId = string;
 
 export type Answers = Readonly<Record<SlotId, string>>;
 
-/** Longest accepted answer per slot. Longer values are treated as unanswered by the engine and rejected by servers. */
+/** Longest accepted answer per slot. Longer values count as unanswered (engine, servers, protocol 1). */
 export const MAX_ANSWER_LENGTH = 500;
 
 /** Most slots one request may carry. */
