@@ -4,7 +4,7 @@
  * both modes, the dark scheme gets the templates' dark values, and the high contrast theme gets none.
  */
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { builtInStyleTemplates } from '../packages/tokens/dist/index.js';
+import { builtInStyleTemplates, tokens } from '../packages/tokens/dist/index.js';
 import { FIXTURES_ORIGIN, STATIC_ORIGIN } from './support/env.js';
 import { player, waitReady } from './support/player.js';
 
@@ -60,6 +60,6 @@ test('Given the high contrast theme, Then no template applies', async ({ page })
   await player(page).evaluate((el) => el.setAttribute('theme', 'hc'));
   await expect(player(page)).toHaveAttribute('data-theme', 'hc');
   const root = player(page).locator('.root');
-  expect(await token(root, 'canvas')).toBe('#ffffff');
-  expect(await token(choices(page).first(), 'accent')).toBe('#000000');
+  expect(await token(root, 'canvas')).toBe(tokens.themes.hc.canvas);
+  expect(await token(choices(page).first(), 'accent')).toBe(tokens.themes.hc.accent);
 });
