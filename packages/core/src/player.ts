@@ -1,0 +1,106 @@
+/**
+ * Player element contract. Every interaction element (built-in or third-party, Lit or not) implements
+ * PlayerElementApi; `<astl-player>` talks to elements only through it. No DOM types here on purpose:
+ * the player package intersects it with HTMLElement.
+ */
+import type { Answers, SlotId } from './answers.js';
+import type { MessageParams } from './i18n/types.js';
+import type { JsonValue } from './json.js';
+import type { GroupVerdict, SlotVerdict, Solution } from './result.js';
+
+export interface ElementFeedback {
+  /** Verdicts for this element's slots that the student may see. */
+  readonly slots: Readonly<Record<SlotId, SlotVerdict>>;
+  /** Verdict of the element's scoring group; null when ungraded. */
+  readonly group: GroupVerdict | null;
+}
+
+export interface Units {
+  readonly answered: number;
+  readonly total: number;
+}
+
+/** What the player gives each element when it mounts the view. */
+export interface ElementContext {
+  /** UI locale for labels and announcements (not the content language). */
+  readonly locale: string;
+  /** Formats a message from the element type's namespace in the UI locale. */
+  t(key: string, params?: MessageParams): string;
+  /** Polite announcement through the player's single live region. */
+  announce(message: string): void;
+  /** 1-based position among numbered elements (inline questions), for labels such as "Gap 3". 0 = not numbered. */
+  readonly number: number;
+  /** Per-attempt seed for UI shuffles; null = keep the view order. */
+  readonly seed: string | null;
+}
+
+export interface PlayerElementApi {
+  /** Slot ids this element answers, in reading order. Stable after the element connects. */
+  readonly slotIds: readonly SlotId[];
+  /** Answered slots only. */
+  getAnswers(): Answers;
+  /** Unknown ids are ignored; `''` clears a slot. Does not fire a change event. */
+  setAnswers(answers: Answers): void;
+  /** Shows verdicts; null clears them. Editing a slot clears its own verdict. */
+  feedback: ElementFeedback | null;
+  /** Shows the correct answers next to the student's; null hides them. */
+  solution: Solution | null;
+  disabled: boolean;
+  /** Progress units, e.g. 3 of 5 cards placed. */
+  units(): Units;
+  /** Called by the player once, before the first render. Elements must work with a default context too. */
+  attach(context: ElementContext): void;
+  /** Non-answer UI state worth restoring after a reload. */
+  getUiState?(): JsonValue;
+  setUiState?(state: JsonValue): void;
+}
+
+/** DOM events. All bubble and are composed (they cross shadow roots). */
+export const PlayerEvent = {
+  /** From an element when the student changes an answer. Detail: ChangeDetail. */
+  change: 'astl-change',
+  /** From `<astl-player>` when the view is mounted and elements are attached. */
+  ready: 'astl-ready',
+  /** Page changed. Detail: PageDetail. */
+  page: 'astl-page',
+  /** Attempt state changed. Detail: StateDetail. */
+  state: 'astl-state',
+  /** A check or submit finished. Detail: the CheckResponse or SubmitResponse. */
+  result: 'astl-result',
+  /** Snapshot to persist (debounced). Detail: Snapshot. */
+  snapshot: 'astl-snapshot',
+  /** Loading or grading failed. Detail: ErrorDetail. */
+  error: 'astl-error',
+} as const;
+
+export interface ChangeDetail {
+  /** Changed slots only; `''` = cleared. */
+  readonly answers: Answers;
+}
+
+export interface PageDetail {
+  readonly index: number;
+  readonly count: number;
+  /** View page id. */
+  readonly id: string;
+}
+
+export type AttemptState =
+  | 'loading'
+  | 'ready'
+  | 'active'
+  | 'checking'
+  | 'submitting'
+  | 'submitted'
+  | 'review'
+  | 'error';
+
+export interface StateDetail {
+  readonly state: AttemptState;
+  readonly previous: AttemptState;
+}
+
+export interface ErrorDetail {
+  readonly code: string;
+  readonly message: string;
+}

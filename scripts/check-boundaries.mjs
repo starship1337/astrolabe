@@ -1,0 +1,68 @@
+// Dependency rules from AGENTS.md that TypeScript cannot express. Exits 1 on any violation.
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+
+const root = new URL('..', import.meta.url).pathname;
+const WYSIWYG = /^(@tiptap\/|prosemirror-|@ckeditor\/|ckeditor|lexical|@lexical\/|quill|slate|@editorjs\/)/;
+const IMPORT =
+  /(?:^|[\s;])(?:import|export)\s[^'"`]*?from\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)|^\s*import\s*['"]([^'"]+)['"]/gm;
+
+function files(dir) {
+  const out = [];
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (name === 'node_modules' || name === 'dist' || name === 'fixtures') continue;
+    if (statSync(p).isDirectory()) out.push(...files(p));
+    else if (/\.ts$/.test(name) && !/\.test\.ts$/.test(name)) out.push(p);
+  }
+  return out;
+}
+
+const problems = [];
+const report = (file, msg) => problems.push(`${relative(root, file)}: ${msg}`);
+
+for (const pkg of readdirSync(join(root, 'packages'))) {
+  const pj = JSON.parse(readFileSync(join(root, 'packages', pkg, 'package.json'), 'utf8'));
+  for (const dep of Object.keys({ ...pj.dependencies, ...pj.peerDependencies })) {
+    if (WYSIWYG.test(dep))
+      report(join(root, 'packages', pkg, 'package.json'), `ships a WYSIWYG engine (${dep})`);
+  }
+  for (const file of files(join(root, 'packages', pkg, 'src'))) {
+    const src = readFileSync(file, 'utf8');
+    const rel = relative(join(root, 'packages', pkg, 'src'), file)
+      .split(sep)
+      .join('/');
+    for (const m of src.matchAll(IMPORT)) {
+      const spec = m[1] ?? m[2] ?? m[3];
+      const bare = !spec.startsWith('.');
+      if (WYSIWYG.test(spec)) report(file, `imports a WYSIWYG engine (${spec})`);
+      if (pkg === 'core' && bare) report(file, `core must not import anything (${spec})`);
+      if (spec.startsWith('node:') && pkg !== 'devkit')
+        report(file, `Node built-in outside devkit (${spec})`);
+      if (pkg === 'player' && (spec.startsWith('@astrolabe/engine') || /definition(\.js)?$/.test(spec))) {
+        report(file, `player must not import answer logic (${spec})`);
+      }
+      if (pkg === 'interactions') {
+        const base = rel.split('/').pop();
+        if (
+          base === 'element.ts' &&
+          (spec.startsWith('@astrolabe/engine') || /definition(\.js)?$/.test(spec))
+        ) {
+          report(file, `element must not import answer logic (${spec})`);
+        }
+        if (base === 'definition.ts' && /^@astrolabe\/(player|editor)/.test(spec)) {
+          report(file, `definition must not import player or editor (${spec})`);
+        }
+        if (base === 'editor.ts' && bare && spec !== '@astrolabe/core') {
+          report(file, `editor descriptor may import only @astrolabe/core (${spec})`);
+        }
+      }
+    }
+  }
+}
+
+if (problems.length > 0) {
+  console.error(`Boundary violations:\n${problems.map((p) => `  ${p}`).join('\n')}`);
+  process.exit(1);
+}
+console.log('boundaries ok');

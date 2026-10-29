@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import { isAnswers, MAX_ANSWER_COUNT } from './answers.js';
+import { directionOf, isOpaqueId, isSourceId, LANGUAGE_TAG_PATTERN } from './format.js';
+import { allAttributes, type InteractionManifest } from './manifest.js';
+import { isAttemptPolicy, PRACTICE_POLICY, TEST_POLICY } from './policy.js';
+import { groupMax } from './scoring.js';
+import { isSnapshot } from './snapshot.js';
+
+describe('id grammar', () => {
+  it('accepts author ids and rejects the rest', () => {
+    for (const id of ['g1', 'Q-2', 'page_1', 'a'.repeat(64)]) expect(isSourceId(id)).toBe(true);
+    for (const id of ['', '1g', 'g/1', 'g#1', 'ż', 'a'.repeat(65)]) expect(isSourceId(id)).toBe(false);
+  });
+
+  it('recognises opaque ids', () => {
+    expect(isOpaqueId('kabcdefghijklmnop')).toBe(true);
+    expect(isOpaqueId('kABCDEFGHIJKLMNOP')).toBe(false);
+    expect(isOpaqueId('g1')).toBe(false);
+  });
+});
+
+describe('directionOf', () => {
+  it('derives direction from language and script', () => {
+    expect(directionOf('ar')).toBe('rtl');
+    expect(directionOf('he-IL')).toBe('rtl');
+    expect(directionOf('pl')).toBe('ltr');
+    expect(directionOf('uk')).toBe('ltr');
+    expect(directionOf('az-Arab')).toBe('rtl');
+    expect(directionOf('ku-Latn')).toBe('ltr');
+    expect(LANGUAGE_TAG_PATTERN.test('pl-PL')).toBe(true);
+    expect(LANGUAGE_TAG_PATTERN.test('polish!')).toBe(false);
+  });
+});
+
+describe('guards', () => {
+  it('accepts only string answers', () => {
+    expect(isAnswers({ k1: 'ssak', k2: '' })).toBe(true);
+    expect(isAnswers({ k1: 1 })).toBe(false);
+    expect(isAnswers(['x'])).toBe(false);
+    expect(isAnswers(null)).toBe(false);
+    const many = Object.fromEntries(Array.from({ length: MAX_ANSWER_COUNT + 1 }, (_, i) => [`k${i}`, 'x']));
+    expect(isAnswers(many)).toBe(false);
+  });
+
+  it('validates policies', () => {
+    expect(isAttemptPolicy(PRACTICE_POLICY)).toBe(true);
+    expect(isAttemptPolicy(TEST_POLICY)).toBe(true);
+    expect(isAttemptPolicy({ ...TEST_POLICY, passMark: 2 })).toBe(false);
+    expect(isAttemptPolicy({ ...TEST_POLICY, deadline: 'soon' })).toBe(false);
+  });
+
+  it('validates snapshots', () => {
+    const snap = {
+      format: 1,
+      viewHash: null,
+      answers: {},
+      page: 0,
+      checks: 0,
+      submitted: false,
+      ui: {},
+      savedAt: '2026-10-29T08:00:00Z',
+    };
+    expect(isSnapshot(snap)).toBe(true);
+    expect(isSnapshot({ ...snap, page: -1 })).toBe(false);
+    expect(isSnapshot({ ...snap, format: 2 })).toBe(false);
+  });
+});
+
+describe('manifest helpers', () => {
+  it('puts common attributes first and adds scoring only for graded types', () => {
+    const base = {
+      tag: 'x-demo',
+      version: 1,
+      display: 'block',
+      children: [],
+      slotKinds: [],
+      issues: [],
+      messages: 'x.demo',
+      a11y: { pattern: 'group', keys: [] },
+      cssParts: [],
+      attributes: [{ name: 'size', type: 'integer', visibility: 'public' }],
+    } as const;
+    const graded: InteractionManifest = {
+      ...base,
+      graded: true,
+      scoring: { default: 'all', modes: { all: 'all-correct' } },
+    };
+    const ungraded: InteractionManifest = { ...base, graded: false, scoring: null };
+    expect(allAttributes(graded).map((a) => a.name)).toEqual(['id', 'v', 'scoring', 'points', 'size']);
+    expect(allAttributes(ungraded).map((a) => a.name)).toEqual(['id', 'v', 'size']);
+  });
+
+  it('computes group maxima per rule', () => {
+    expect(groupMax('all-correct', 2, 5)).toBe(2);
+    expect(groupMax('per-slot', 2, 5)).toBe(10);
+    expect(groupMax('proportional', 2, 5)).toBe(2);
+  });
+});

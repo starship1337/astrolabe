@@ -1,0 +1,27 @@
+{
+  "name": "@astrolabe/interactions",
+  "version": "0.0.0",
+  "description": "Built-in Astrolabe interactions. One folder per type: manifest, definition (engine), element (player), editor, messages, fixtures.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./*": {
+      "@astrolabe/source": "./src/*.ts",
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "dependencies": {
+    "@astrolabe/core": "workspace:*",
+    "@astrolabe/engine": "workspace:*",
+    "@astrolabe/player": "workspace:*",
+    "lit": "catalog:"
+  }
+}

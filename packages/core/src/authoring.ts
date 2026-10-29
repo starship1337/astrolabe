@@ -1,0 +1,95 @@
+/**
+ * Authoring contracts, independent of any WYSIWYG editor. Astrolabe ships no editor engine: hosts plug in the one
+ * they like (TipTap, ProseMirror, CKEditor, Lexical, a plain textarea) by implementing EditorAdapter. The authoring
+ * kit (`@astrolabe/editor`) builds inspectors, insert menus, issue lists and previews on top of this contract.
+ */
+import type { InteractionManifest } from './manifest.js';
+
+/**
+ * How authors create and edit one interaction type. Plain data, so it can also feed agent tools and docs.
+ * Message keys are looked up in the manifest's `messages` namespace.
+ */
+export interface EditorDescriptor {
+  readonly manifest: InteractionManifest;
+  /** Message key of the menu label, e.g. `editor.label`. */
+  readonly label: string;
+  /** Message key of a one-line description for insert menus. */
+  readonly description: string;
+  /** Icon name in the host's icon set (Phosphor names recommended), e.g. `text-t`. */
+  readonly icon: string;
+  /** Prefix for generated ids: `gap` gives `gap-1`, `gap-2`, ... */
+  readonly idPrefix: string;
+  /**
+   * Source HTML that insert menus add. Placeholders: `{{id}}` = a fresh unique id, `{{t:key}}` = a message from the
+   * manifest's namespace in the author's UI locale (escaped). Local child ids (option ids) stay as written.
+   */
+  readonly template: string;
+  /** Inspector fields. Absent = derived from the manifest by the authoring kit. */
+  readonly fields?: readonly InspectorField[];
+}
+
+/**
+ * One inspector control:
+ * - `attribute`: an attribute of the element (control picked from the AttributeSpec type);
+ * - `text-list`: repeated private text children (e.g. accepted alternatives `<astl-alt>`);
+ * - `child-flag`: a boolean attribute on each child of a tag, listed by the child's text (e.g. which options are
+ *   correct).
+ * Rich content (prompts, option texts) is edited in the WYSIWYG itself.
+ */
+export type InspectorField =
+  | {
+      readonly kind: 'attribute';
+      /** Attribute name, e.g. `answer`. */
+      readonly name: string;
+      /** Message key of the label. */
+      readonly label: string;
+      /** Message key of help text, optional. */
+      readonly help?: string;
+    }
+  | {
+      readonly kind: 'text-list';
+      /** Child tag, e.g. `astl-alt`. */
+      readonly tag: string;
+      readonly label: string;
+      readonly help?: string;
+    }
+  | {
+      readonly kind: 'child-flag';
+      /** Child tag, e.g. `astl-option`. */
+      readonly tag: string;
+      /** Boolean attribute on the child, e.g. `correct`. */
+      readonly attribute: string;
+      readonly label: string;
+      readonly help?: string;
+    };
+
+/** The interaction the cursor is in, by source id. */
+export interface EditorSelection {
+  readonly id: string;
+  readonly tag: string;
+}
+
+/**
+ * What a WYSIWYG integration must provide so the authoring kit can drive it. Everything is in source HTML
+ * (the `<astl-doc>` format), so an adapter is free to use any internal model.
+ */
+export interface EditorAdapter {
+  /** The whole document as source HTML. */
+  getSource(): string;
+  /** Replaces the whole document. */
+  setSource(source: string): void;
+  /** Inserts a source snippet (an instantiated template) at the cursor. */
+  insert(html: string): void;
+  /** Source HTML of one interaction element, or null when the id is not in the document. */
+  getElement(id: string): string | null;
+  /** Replaces one interaction element in place (inspector edits); the rest of the document is untouched. */
+  replaceElement(id: string, html: string): void;
+  /** The interaction at the cursor, or null. */
+  getSelection(): EditorSelection | null;
+  /** Moves the cursor to an element by source id (an interaction or a page) and focuses the editor. */
+  select(id: string): void;
+  /** Subscribe to document changes. Returns an unsubscribe function. */
+  onChange(listener: () => void): () => void;
+  /** Subscribe to selection changes. Returns an unsubscribe function. */
+  onSelectionChange(listener: (selection: EditorSelection | null) => void): () => void;
+}

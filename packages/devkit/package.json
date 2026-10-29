@@ -1,0 +1,32 @@
+{
+  "name": "@astrolabe/devkit",
+  "version": "0.0.0",
+  "description": "astl CLI: validate, compile and run conformance fixtures.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@astrolabe/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "bin": {
+    "astl": "./dist/cli.js"
+  },
+  "dependencies": {
+    "@astrolabe/core": "workspace:*",
+    "@astrolabe/engine": "workspace:*",
+    "@astrolabe/interactions": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:"
+  }
+}

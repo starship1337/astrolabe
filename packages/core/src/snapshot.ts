@@ -1,0 +1,40 @@
+/**
+ * Snapshot: everything needed to restore an attempt in the player after a reload. Hosts store it
+ * (localStorage, server draft); the player emits it and accepts it back.
+ */
+import { type Answers, isAnswers } from './answers.js';
+import type { JsonValue } from './json.js';
+
+export const SNAPSHOT_FORMAT = 1;
+
+export interface Snapshot {
+  readonly format: typeof SNAPSHOT_FORMAT;
+  /** View the snapshot was taken on. A player ignores snapshots of another view. */
+  readonly viewHash: string | null;
+  readonly answers: Answers;
+  /** 0-based page index. */
+  readonly page: number;
+  readonly checks: number;
+  readonly submitted: boolean;
+  /** Non-answer UI state per element id (e.g. a flashcard index). */
+  readonly ui: Readonly<Record<string, JsonValue>>;
+  /** ISO 8601. */
+  readonly savedAt: string;
+}
+
+export function isSnapshot(value: unknown): value is Snapshot {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Partial<Snapshot>;
+  return (
+    v.format === SNAPSHOT_FORMAT &&
+    (v.viewHash === null || typeof v.viewHash === 'string') &&
+    isAnswers(v.answers) &&
+    Number.isInteger(v.page) &&
+    (v.page ?? -1) >= 0 &&
+    Number.isInteger(v.checks) &&
+    typeof v.submitted === 'boolean' &&
+    typeof v.ui === 'object' &&
+    v.ui !== null &&
+    typeof v.savedAt === 'string'
+  );
+}

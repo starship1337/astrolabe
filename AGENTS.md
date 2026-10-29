@@ -1,0 +1,83 @@
+# AGENTS.md
+
+Rules for anyone (human or AI agent) changing this repository. Read before writing code.
+
+## What this is
+
+Astrolabe is an open-source (Apache-2.0) TypeScript library for interactive exercises: an isomorphic engine
+(validate, compile, grade), a player (`<astl-player>`), an editor-agnostic authoring kit, a grading endpoint, built-in
+interactions and a CLI. It must stay generic: anyone can build a product around it, with or without a backend and
+with any WYSIWYG editor.
+
+## Packages and the dependency rule
+
+| Package | Owns | May depend on |
+|---|---|---|
+| `core` | contracts (types), id grammar, i18n runtime | nothing |
+| `engine` | parse, sanitise, validate, compile, grade, slot kinds, profiles, `kit` for definitions, `localChecker` | core, parse5 |
+| `server` | Fetch-API grading endpoint (protocol 1) | core, engine |
+| `tokens` | `--astl-*` CSS tokens and themes | nothing |
+| `player` | `<astl-player>`, element base classes, attempt controller, `httpChecker`, a11y helpers | core, tokens, lit |
+| `editor` | authoring kit over `EditorAdapter`: ids, templates, inspector, issues, insert menu, preview, source adapter | core, engine, player, tokens, lit |
+| `interactions` | built-ins, one folder per type | core, engine (definitions), player (elements) |
+| `devkit` | `astl` CLI | core, engine, interactions |
+| `cdn` | browser bundles for `<script>` use | everything above except server, devkit |
+
+Hard rules (checked by `scripts/check-boundaries.mjs`):
+
+- `core` imports nothing. Every contract lives in `core`.
+- Nothing in `player` or in any `<type>/element.ts` imports `engine` or a `definition.ts`: the student bundle has no
+  answer logic.
+- `<type>/definition.ts` never imports `player` or `editor`; `<type>/editor.ts` imports only `core` and its manifest.
+- No package ships a WYSIWYG engine (no TipTap, ProseMirror, CKEditor, Lexical). Integrations live in `examples/`.
+- Core code never names an interaction type. Adding an interaction changes zero files outside its folder (plus the
+  host's registration list).
+- No Node built-ins (`node:*`) outside `devkit` and tests: engine and server run on Workers, Deno and Bun too.
+
+## Interaction folder (`packages/interactions/src/<type>/`)
+
+| File | Contents |
+|---|---|
+| `manifest.ts` | the InteractionManifest: the only per-type schema |
+| `definition.ts` | InteractionDefinition (engine side): validate, slots, toView |
+| `element.ts` | the custom element (player side), implements PlayerElementApi |
+| `editor.ts` | EditorDescriptor: label, icon, template, inspector fields (data only) |
+| `messages/<locale>.json` | ICU MessageFormat 1 strings: issue codes, `ui.*`, `editor.*`, `template.*` keys |
+| `messages.ts` | the catalogs as `MessageCatalog[]` |
+| `fixtures/<case>/` | `source.html`, `view.html`, `key.json`, `meta.json`, `issues.json`, `grading.json` |
+
+## Conventions
+
+- TypeScript strict, `isolatedDeclarations`, ESM, `.js` extensions in relative imports. Biome formats and lints.
+- Lit elements: no decorators. Use `static properties` and `declare` fields, set defaults in the constructor
+  (class fields would shadow Lit's reactive accessors).
+- Strings: never hardcode UI text. Messages are ICU MF1 with semantic keys; English and Polish are complete;
+  plural messages cover every category of their locale (Polish: one, few, many, other).
+- Two language axes: UI locale (labels, issues, announcements) and content `lang` (exercise text, grading).
+- CSS: logical properties only (`margin-inline-start`, never `margin-left`); tokens only, no raw colours outside
+  `tokens`; respect `prefers-reduced-motion` and `forced-colors`.
+- a11y: WCAG 2.2 AA. Native controls first, one live region per player, visible focus, 44px targets, verdicts never by
+  colour alone (icon + text + border style).
+- Issues are codes + params; never English sentences in code.
+- Comments explain why, not what. No em dash characters; use "-".
+
+## Definition of done
+
+1. `pnpm check` is green (Biome, boundaries, logical CSS, TypeScript build, tests in Node and Chromium).
+2. New behaviour has tests at the right level: unit (engine, profiles, i18n), component (elements in a real browser,
+   with axe), e2e (examples), conformance (fixtures).
+3. Docs and examples updated when a public API changes.
+
+## Original work
+
+Do not copy code, tests or fixtures from other projects. Work from this repository's specs
+(`docs/`, `packages/core`) only.
+
+## Commands
+
+```bash
+corepack pnpm install      # pnpm version is pinned in package.json
+pnpm build                 # tsc -b + asset builds
+pnpm test                  # Vitest: node + browser (Chromium via Playwright)
+pnpm check                 # everything CI runs
+```

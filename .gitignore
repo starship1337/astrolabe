@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+test-results/
+playwright-report/
+.vitest-attachments/
+__screenshots__/
+.DS_Store
+*.log

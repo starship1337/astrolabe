@@ -1,0 +1,32 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "packages/core"
+    },
+    {
+      "path": "packages/engine"
+    },
+    {
+      "path": "packages/server"
+    },
+    {
+      "path": "packages/tokens"
+    },
+    {
+      "path": "packages/player"
+    },
+    {
+      "path": "packages/editor"
+    },
+    {
+      "path": "packages/interactions"
+    },
+    {
+      "path": "packages/devkit"
+    },
+    {
+      "path": "packages/cdn"
+    }
+  ]
+}

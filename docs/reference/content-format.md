@@ -1,0 +1,192 @@
+# Content format 1
+
+An Astrolabe exercise is HTML: one `<astl-doc>` root, optional pages, rich text and interaction elements. Authors (and
+agents) write the **source**, which contains the answers. The engine compiles it into a public **view** without
+answers, a private **answer key** and public **metadata**.
+
+```html
+<astl-doc lang="pl">
+  <astl-page id="warm-up" label="Rozgrzewka">
+    <p>Lis to <astl-gap id="g1" answer="ssak"><astl-alt>ssaki</astl-alt></astl-gap>.</p>
+    <astl-choice id="q1" multiple>
+      <astl-prompt>Które zwierzęta są ssakami?</astl-prompt>
+      <astl-option id="a" correct>Wydra</astl-option>
+      <astl-option id="b">Pstrąg</astl-option>
+      <astl-option id="c" correct>Kret</astl-option>
+    </astl-choice>
+  </astl-page>
+  <astl-page id="numbers" label="Liczby">
+    <p>Połowa to <astl-gap id="g2" type="number" answer="0.5"></astl-gap>.</p>
+  </astl-page>
+</astl-doc>
+```
+
+The same file works in both usage modes: paste it into a page with `astrolabe.js` and it grades in the browser
+(answers visible in the page source), or compile it on a server and ship only the view (see the guides).
+
+## Document
+
+| Element | Attributes | Content |
+|---|---|---|
+| `<astl-doc>` | `lang` (required, BCP 47), `format` (optional, `1`), `dir` (optional, `ltr` / `rtl`; default from `lang`) | `<astl-page>` elements only, or flow content (= one implicit page) |
+| `<astl-page>` | `id` (required), `label` (optional, shown as the page heading) | flow content; pages do not nest |
+
+- Exactly one `<astl-doc>`; whitespace and comments around it are ignored.
+- Do not mix pages and loose content at the top level (`DOC_MIXED_PAGES`).
+- `lang` is required (`DOC_LANG_MISSING`). Text in another language goes in `<span lang="en">`.
+
+## Ids
+
+- Pattern `[A-Za-z][A-Za-z0-9_-]{0,63}`, unique in the document (`ID_INVALID`, `ID_DUPLICATE`).
+- Pages and interactions need an id. Child ids (such as option ids) are local to their interaction and unique
+  inside it.
+- Editors assign ids; the engine never invents them, so answer keys stay stable across edits.
+- Views never contain source ids: every id becomes an opaque id (`k` + 16 base32 characters) derived with
+  HMAC-SHA-256 from the host secret, the compile salt and the source id.
+
+## Rich text
+
+| Kind | Elements |
+|---|---|
+| Blocks | `p`, `h2`, `h3`, `h4`, `ul`, `ol`, `li`, `blockquote` |
+| Inline | `strong`, `em`, `b`, `i`, `u`, `s`, `sub`, `sup`, `code`, `mark`, `span`, `a`, `br` |
+
+- Allowed attributes on every element above: `lang`, `dir` (`ltr`, `rtl`, `auto`). Also `href` on `a` (checked by the
+  URL policy: `http:`, `https:`, `mailto:` by default) and `start` on `ol`.
+- Removed together with their content (warning `ELEMENT_REMOVED`): `script`, `style`, `template`, `iframe`,
+  `object`, `embed`, `noscript`, `svg`, `math`, `img`, `video`, `audio`, `form`, `input`, `select`, `textarea`,
+  `button`.
+- Other HTML elements are unwrapped: the element goes, its content stays (warning `ELEMENT_REMOVED`).
+- Unknown custom elements (a tag with a hyphen that no registered interaction declares) are errors
+  (`ELEMENT_UNKNOWN`): a typo or a missing interaction must not be silently dropped.
+- Other attributes (`class`, `style`, `on*`, `data-*`, ...) are removed (warning `ATTRIBUTE_REMOVED`).
+- Comments are removed.
+
+## Interactions
+
+Every interaction is a custom element declared by an **InteractionManifest** (`@astrolabe/core`). The manifest lists
+its attributes, children, scoring modes and issue codes; this page summarises the built-ins.
+
+Common attributes:
+
+| Attribute | Visibility | Meaning |
+|---|---|---|
+| `id` | public (opaque in the view) | required |
+| `v` | public | element format version; optional in sources (default 1), always written in views |
+| `scoring` | private | scoring mode, one of the manifest's modes; default = the manifest's default |
+| `points` | private | number from 0.01 to 1000, default 1 |
+
+Placement:
+
+- Inline interactions (`display: inline`, e.g. `astl-gap`) sit inside text: `p`, `h2`-`h4`, `li`, `blockquote` or an
+  inline element. Not inside `a`. Not directly inside a page (`PLACEMENT_INVALID`).
+- Block interactions (`display: block`, e.g. `astl-choice`) are direct children of a page (or of the document when it
+  has no pages).
+- Interactions never nest (`INTERACTION_NESTED`).
+
+Visibility, as declared in the manifest:
+
+- **public**: kept in the view;
+- **private**: only in the answer key; never in the view;
+- **derived**: computed by the compiler for the view (authors cannot set it).
+
+### `astl-gap` (inline)
+
+The student types a word or a number.
+
+| Attribute | Type | Visibility | Default | Meaning |
+|---|---|---|---|---|
+| `answer` | string | private | required | expected answer, shown as the solution |
+| `type` | `text` \| `number` | public | `text` | |
+| `case` | `insensitive` \| `sensitive` | private | `insensitive` | capital letters matter |
+| `marks` | `strict` \| `fold` | private | `strict` | `fold` ignores diacritics (ą = a, ł = l) |
+| `tolerance` | number >= 0 | private | 0 | number gaps: accepted distance |
+| `width` | integer 1-40 | private | | input width in characters |
+| `size` | integer | derived | | `width`, else the longest answer rounded up to 4, 8, 12, 20 or 40 |
+
+Children: `<astl-alt>` (0-20, private, text): more accepted answers.
+
+- Text gaps compare with the normalisation profile: NFC, trimmed and collapsed spaces, edge punctuation ignored,
+  typographic quotes and dashes folded, case per `case`, diacritics per `marks`. With the defaults `żółw` does not
+  accept `zolw`, and `Ssak.` accepts `ssak`.
+- Number gaps accept `.` and, for languages that write a decimal comma (`pl`, `de`, `fr`, `uk`, ...), `,` as the
+  decimal separator; spaces may group thousands. `0,5` is correct for `answer="0.5"` in a Polish document.
+- Slot: one `text` or `number` slot. Scoring modes: `all` (all-correct).
+- Issues: `GAP_ANSWER_MISSING`, `GAP_NUMBER_INVALID`, `GAP_ALT_EMPTY`, `GAP_ALT_DUPLICATE` (warning),
+  `GAP_TOLERANCE_TEXT` (warning).
+
+### `astl-choice` (block)
+
+A closed question: one answer (radio buttons) or several (`multiple`, checkboxes).
+
+| Attribute | Type | Visibility | Default | Meaning |
+|---|---|---|---|---|
+| `multiple` | boolean | public | false | several answers can be correct |
+| `shuffle` | boolean | public | false | options are permuted at compile time (keyed) and per attempt when the policy has a seed |
+
+Children:
+
+- `<astl-prompt>` (0-1, public, inline content): the question;
+- `<astl-option id correct>` (2-12, public, inline content): `id` local to the choice, `correct` private boolean.
+
+- Single choice: one `choice` slot whose answer is the opaque id of the picked option. Exactly one option must be
+  correct (`CHOICE_SINGLE_MANY_CORRECT`).
+- Multiple choice: one `flag` slot per option (answer `"true"` when selected). At least one correct option.
+- Scoring modes: `all` (all-correct, default) and `per-option` (proportional).
+- Issues: `CHOICE_CORRECT_MISSING`, `CHOICE_SINGLE_MANY_CORRECT`, `CHOICE_ALL_CORRECT` (warning),
+  `CHOICE_OPTION_EMPTY`, `CHOICE_OPTION_DUPLICATE` (warning), `CHOICE_PROMPT_EMPTY` (warning).
+
+## Scoring
+
+Each graded interaction is one scoring group. With n slots, c of them correct and P points:
+
+| Rule | Max | Score | Feedback |
+|---|---|---|---|
+| `all-correct` | P | P when c = n, else 0 | group verdict only, never which slot is wrong |
+| `per-slot` | P x n | P x c | per slot |
+| `proportional` | P | P x c / n (exact) | per slot |
+
+Selection slots (flags): an unselected option gets no verdict, and a group with nothing selected scores 0 with
+verdict `empty`. A slot is unanswered when its answer is missing, empty or longer than 500 characters.
+
+## View
+
+The compiled view is what students download. For the example above (ids shortened):
+
+```html
+<astl-doc format="1" lang="pl" dir="ltr">
+<astl-page id="k7q2..." label="Rozgrzewka">
+    <p>Lis to <astl-gap id="kd3f..." v="1" size="8"></astl-gap>.</p>
+    <astl-choice id="kx91..." v="1" multiple><astl-prompt>Które zwierzęta są ssakami?</astl-prompt><astl-option id="ka0b...">Wydra</astl-option><astl-option id="k55c...">Pstrąg</astl-option><astl-option id="kr2m...">Kret</astl-option></astl-choice>
+</astl-page>
+...
+</astl-doc>
+```
+
+- Pages are always explicit, with opaque ids; `format`, `lang` and `dir` are always written.
+- Private attributes and children are gone, derived attributes are added, `v` is written on every interaction.
+- The view is deterministic for (source, secret, salt): the same input gives byte-identical output and the same
+  `viewHash` (SHA-256), so views can be cached forever under `/v/{viewHash}.html`.
+
+## Answer key
+
+```json
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "3b1f...",
+  "pages": ["k7q2...", "k0p1..."],
+  "slots": {
+    "kd3f...": { "kind": "text", "group": "kd3f...", "page": "k7q2...",
+                 "key": { "accept": ["ssak", "ssaki"], "profile": { "form": "NFC", "space": "collapse", "case": "insensitive", "marks": "strict", "punctuation": "ignore-edge", "quotes": "fold" } } },
+    "ka0b...": { "kind": "flag", "group": "kx91...", "page": "k7q2...", "key": { "correct": true } }
+  },
+  "groups": [
+    { "id": "kd3f...", "rule": "all-correct", "points": 1, "slots": ["kd3f..."], "page": "k7q2..." },
+    { "id": "kx91...", "rule": "all-correct", "points": 1, "slots": ["ka0b...", "k55c...", "kr2m..."], "page": "k7q2..." }
+  ]
+}
+```
+
+Keys are immutable once published: the normalisation profile is stored inside each text key, so a key grades the
+same way forever.
