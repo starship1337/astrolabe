@@ -171,9 +171,12 @@ export class GapElement extends SingleSlotElement {
     const lang = this.contentLang;
     const chars = this.numberAttribute('size') ?? DEFAULT_CHARS;
     const length = [...this.value].length;
-    // Fallback growth: size (or cols) follows the answer's length in code points, capped like the CSS.
+    // Fallback growth without field-sizing: the input's size follows the answer's length in code points, capped like
+    // the CSS (a resizable input only by the line). The locked textarea wraps, so in both variants its columns stay
+    // within 40 and its rows follow them; a wider resizable textarea would get one row for several lines of text.
     const cap = this.stringAttribute('variant') === 'resizable' ? MAX_LENGTH : MAX_CHARS;
-    const grown = Math.min(cap, Math.max(chars, length + 1));
+    const typed = Math.min(cap, Math.max(chars, length + 1));
+    const grown = Math.min(MAX_CHARS, Math.max(chars, length + 1));
     const common = {
       lang: lang === '' ? undefined : lang,
       describedBy: describedBy === '' ? undefined : describedBy,
@@ -200,7 +203,7 @@ export class GapElement extends SingleSlotElement {
           data-verdict=${ifDefined(verdict ?? undefined)}
           type="text"
           inputmode=${ifDefined(this.stringAttribute('type') === 'number' ? 'decimal' : undefined)}
-          size=${this.#fit ? chars : grown}
+          size=${this.#fit ? chars : typed}
           maxlength=${MAX_LENGTH}
           lang=${ifDefined(common.lang)}
           spellcheck="false"

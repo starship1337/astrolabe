@@ -298,6 +298,22 @@ describe('astl-gap variants', () => {
     expect(new Set(widths).size).toBe(1);
   });
 
+  it('resizable without field-sizing shows a long locked answer in full, on as many rows as it needs', async () => {
+    installTokens();
+    const supports = vi.spyOn(CSS, 'supports').mockReturnValue(false);
+    const gap = await mount(`<astl-gap id="${ID}" v="1" size="8" variant="resizable"></astl-gap>`, polish());
+    supports.mockRestore();
+    (gap.parentElement as HTMLElement).style.inlineSize = '900px';
+    gap.setAnswers({
+      [ID]: 'the quick brown fox jumps over the lazy dog, then naps in the warm afternoon sun',
+    });
+    gap.disabled = true;
+    await gap.updateComplete;
+    const field = inputOf(gap) as unknown as HTMLTextAreaElement;
+    expect([field.localName, field.cols, field.rows]).toEqual(['textarea', 40, 2]);
+    expect(field.scrollHeight).toBeLessThanOrEqual(field.clientHeight + 1);
+  });
+
   it('resizable falls back to a size that follows the answer past 40 without field-sizing support', async () => {
     installTokens();
     const supports = vi.spyOn(CSS, 'supports').mockReturnValue(false);
