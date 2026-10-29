@@ -1,4 +1,4 @@
-// Serves the repository root (examples load ../../packages/cdn/dist/*), for the e2e suite and for trying the static
+// Serves the repository root (examples load ../../packages/astrolabe/dist/cdn/*), for the e2e suite and for trying the static
 // example by hand, plus one generated page per fixture at /e2e/fixtures/<type>/<name>.html: the fixture source pasted
 // inside <astl-player locale="en">, the way an author writes a page for HTML with answers. `?locale=pl` sets
 // another UI locale (the page path, and so the compile salt, stays the same).
@@ -27,7 +27,7 @@ function fixturePage(fixture, locale) {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${fixture.id}</title>
     <link rel="icon" href="data:," />
-    <script type="module" src="/packages/cdn/dist/astrolabe.js"></script>
+    <script type="module" src="/packages/astrolabe/dist/cdn/astrolabe.js"></script>
     <style>
       astl-player:not(:defined) { visibility: hidden; }
       body { margin: 0; background: #f3f4f6; color: #16191d; font-family: system-ui, sans-serif; }

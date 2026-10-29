@@ -3,13 +3,14 @@
 //
 //   GET  /?mode=practice|test              a new attempt and a page with <astl-player> (mode: a demo switch)
 //   GET  /v/<viewHash>.html                the view (immutable: its name is its hash)
-//   GET  /astrolabe-player.js, /astrolabe.css   from @astrolabe/cdn
+//   GET  /astrolabe-player.js, /chunks/*.js, /astrolabe.css   the files of astrolabe's dist/cdn/
 //   POST /api/attempts/<id>/check|submit   grading protocol 1
 
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { extname } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { builtInDefinitions } from '@astrolabe/components/definitions';
@@ -19,12 +20,21 @@ import { createGradingHandler, createMemoryAttemptStore } from '@astrolabe/serve
 
 const POLICIES = { practice: PRACTICE_POLICY, test: TEST_POLICY };
 const MODES = { practice: 'Practice', test: 'Test' };
-const cdn = new URL('./dist/', import.meta.resolve('@astrolabe/cdn/package.json'));
-const ASSETS = {
-  '/astrolabe-player.js': 'text/javascript; charset=utf-8',
-  '/astrolabe-player.js.map': 'application/json',
-  '/astrolabe.css': 'text/css; charset=utf-8',
+const cdn = new URL('./dist/cdn/', import.meta.resolve('astrolabe/package.json'));
+/** Served from dist/cdn/: the bundles, their chunks (the player loads each element's chunk on first use), the tokens. */
+const ASSET_TYPES = {
+  '.js': 'text/javascript; charset=utf-8',
+  '.map': 'application/json',
+  '.css': 'text/css; charset=utf-8',
 };
+
+/** The file of dist/cdn/ at this URL path, or null (another type, a directory, or a path that leaves the folder). */
+async function cdnFile(pathname) {
+  if (!Object.hasOwn(ASSET_TYPES, extname(pathname))) return null;
+  const file = new URL(`.${pathname}`, cdn);
+  if (!file.href.startsWith(cdn.href)) return null;
+  return (await stat(file).catch(() => null))?.isFile() ? file : null;
+}
 
 // Node <-> Fetch: the grading handler speaks the standard Request/Response, so it runs unchanged on Workers or Deno.
 function toRequest(req) {
@@ -152,9 +162,12 @@ export async function createApp({ exercises, secret, title = 'Animals and number
           'cache-control': 'public, max-age=31536000, immutable',
         });
       }
-      if (Object.hasOwn(ASSETS, url.pathname)) {
-        const body = await readFile(new URL(`.${url.pathname}`, cdn));
-        return reply(res, 200, body, { 'content-type': ASSETS[url.pathname], 'cache-control': 'no-cache' });
+      const asset = await cdnFile(url.pathname);
+      if (asset !== null) {
+        return reply(res, 200, await readFile(asset), {
+          'content-type': ASSET_TYPES[extname(url.pathname)],
+          'cache-control': 'no-cache',
+        });
       }
       return reply(res, 404, 'Not found');
     } catch (error) {

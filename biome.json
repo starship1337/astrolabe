@@ -29,7 +29,8 @@
         "packages/player/src/**",
         "packages/editor/src/**",
         "packages/tokens/src/**",
-        "packages/components/src/**"
+        "packages/components/src/**",
+        "packages/astrolabe/src/**"
       ],
       "linter": { "rules": { "correctness": { "noNodejsModules": "error" } } }
     },

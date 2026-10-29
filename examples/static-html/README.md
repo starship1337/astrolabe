@@ -11,7 +11,7 @@ To switch to Polish, set `locale="pl"` on `<astl-player>` for the UI and `lang="
 
 ## Open it
 
-The page loads the bundles from `packages/cdn/dist`, so build them once and serve the repository root over HTTP (module
+The page loads the bundles from `packages/astrolabe/dist/cdn`, so build them once and serve the repository root over HTTP (module
 scripts do not load from `file://`, and the in-browser compiler needs WebCrypto, which browsers offer on `localhost`
 and `https:` only):
 

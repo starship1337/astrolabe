@@ -42,6 +42,29 @@ for (const pkg of readdirSync(join(root, 'packages'))) {
       if (pkg === 'player' && (spec.startsWith('@astrolabe/engine') || /definition(\.js)?$/.test(spec))) {
         report(file, `player must not import answer logic (${spec})`);
       }
+      if (pkg === 'astrolabe') {
+        if (spec.startsWith('@astrolabe/devkit'))
+          report(file, `the umbrella must not import the devkit (${spec})`);
+        // The student path: what astrolabe-player.js is built from.
+        if (
+          (rel === 'player.ts' || rel === 'bundles/astrolabe-player.ts') &&
+          (/^@astrolabe\/(engine|server|editor)/.test(spec) ||
+            /(^|\/)(engine|server|definitions?|editors?)(\.js)?$/.test(spec))
+        ) {
+          report(
+            file,
+            `the player entry must not import the engine, server, definitions or editor (${spec})`,
+          );
+        }
+        // Servers import these: no DOM code.
+        if (
+          (rel === 'engine.ts' || rel === 'server.ts') &&
+          (/^(@astrolabe\/(player|editor)|lit(\/|$)|@lit\/)/.test(spec) ||
+            /(^|\/)(player|elements?)(\.js)?$/.test(spec))
+        ) {
+          report(file, `the engine and server entries must not import DOM code (${spec})`);
+        }
+      }
       if (pkg === 'components') {
         const base = rel.split('/').pop();
         // The list files (`elements.ts`, `definitions.ts`) follow the rules of what they list.

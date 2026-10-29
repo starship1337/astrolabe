@@ -71,12 +71,12 @@ button.
 
 To style your own page with the same tokens:
 
-- With the script-tag bundles, link `astrolabe.css` from `@astrolabe/cdn`. It sets the tokens on `:root` and on
+- With the script-tag bundles, link `astrolabe.css` from `astrolabe` (`dist/cdn/`). It sets the tokens on `:root` and on
   `.astl-theme`, with the same `data-theme` values:
 
   ```html
   <html data-theme="auto">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@astrolabe/cdn@0.1/dist/astrolabe.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/astrolabe@0.1/dist/cdn/astrolabe.css" />
   ```
 
 - With a bundler, write the stylesheet for any selector with `tokensCss` from `@astrolabe/tokens`, as the authoring

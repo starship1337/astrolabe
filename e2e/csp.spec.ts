@@ -16,7 +16,7 @@ const PAGE = `<!doctype html>
   <head>
     <meta charset="utf-8" />
     <title>Strict CSP</title>
-    <script type="module" src="/packages/cdn/dist/astrolabe.js"></script>
+    <script type="module" src="/packages/astrolabe/dist/cdn/astrolabe.js"></script>
   </head>
   <body>
     <astl-player locale="en">

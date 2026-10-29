@@ -17,7 +17,7 @@ Astrolabe has two usage modes. Both play the same exercise source; only where gr
 | Good for | homework pages, blogs, quick practice | tests, anything with stakes |
 
 <Aside title="Before the first release">
-The packages are not on npm yet. Run `pnpm build` in the repository: it writes the bundles to `packages/cdn/dist/`,
+The packages are not on npm yet. Run `pnpm build` in the repository: it writes the bundles to `packages/astrolabe/dist/cdn/`,
 and the examples load them from there. The CDN URLs below are where they will be published.
 </Aside>
 
@@ -91,7 +91,7 @@ and submits. This is how `examples/node-server` does it.
 3. Serve the view (cache it forever under its hash) and a page with the player bundle, which contains no engine:
 
    ```html title="exercise page"
-   <script type="module" src="https://cdn.jsdelivr.net/npm/@astrolabe/cdn@0.1/dist/astrolabe-player.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/npm/astrolabe@0.1/dist/cdn/astrolabe-player.js"></script>
    <astl-player locale="en" src="/v/3b1f....html" integrity="3b1f..." endpoint="/api/attempts/123"></astl-player>
    ```
 

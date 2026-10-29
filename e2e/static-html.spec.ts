@@ -19,6 +19,8 @@ import {
 } from './support/player.js';
 
 const PATH = '/examples/static-html/index.html';
+/** The bundle folder: astrolabe.js, its chunks and astrolabe.css. */
+const CDN = '/packages/astrolabe/dist/cdn/';
 const html = readFileSync(join(repoRoot, 'examples/static-html/index.html'), 'utf8');
 const source = /<astl-doc[\s\S]*?<\/astl-doc>/.exec(html)?.[0] ?? '';
 // astrolabe.js compiles with its public secret and the page path as salt: the same ids as in the browser.
@@ -38,13 +40,14 @@ test('Given the static page, When a student types "Gray", ticks options and pres
   tab.on('request', (request) => requests.push(new URL(request.url()).pathname));
   await tab.goto(STATIC_ORIGIN + PATH);
   await waitReady(tab);
-  expect(requests.sort()).toEqual([
-    '/examples/static-html/index.html',
-    '/packages/cdn/dist/astrolabe.css',
-    '/packages/cdn/dist/astrolabe.js',
-  ]);
+  const files = requests.filter((path) => path !== PATH);
+  expect(
+    files.filter((path) => !path.startsWith(CDN)),
+    'only files under dist/cdn/',
+  ).toEqual([]);
+  expect(files).toEqual(expect.arrayContaining([`${CDN}astrolabe.js`, `${CDN}astrolabe.css`]));
+  const ready = requests.length;
   await expectNoSeriousViolations(tab);
-  requests.length = 0;
 
   const answers = {
     // The alternative answer, capitalised: accepted (case does not matter by default).
@@ -78,7 +81,7 @@ test('Given the static page, When a student types "Gray", ticks options and pres
   await expect(player(tab).locator('.live')).toHaveText(announcement);
   await expect(player(tab).locator('.live')).toHaveAttribute('aria-live', 'polite');
 
-  expect(requests, 'graded in the browser').toEqual([]);
+  expect(requests.slice(ready), 'nothing after ready: every chunk loaded, graded in the browser').toEqual([]);
   await expectNoSeriousViolations(tab);
   await screenshots(tab, 'static-html-checked');
 });

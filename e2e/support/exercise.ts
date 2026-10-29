@@ -20,7 +20,7 @@ import {
 import { createEngine, parseHtml, type RefResolver, refResolver } from '../../packages/engine/dist/index.js';
 import { type Fixture, repoRoot } from './fixtures.mjs';
 
-/** = IN_BROWSER_SECRET of packages/cdn/src/astrolabe.ts; astrolabe.js uses it with the page path as salt. */
+/** = IN_BROWSER_SECRET of packages/astrolabe/src/engine.ts; astrolabe.js uses it with the page path as salt. */
 export const IN_BROWSER_SECRET = 'astrolabe-in-browser-key';
 
 const engines = new Map<string, Engine>();

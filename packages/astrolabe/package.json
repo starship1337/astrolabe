@@ -1,0 +1,48 @@
+{
+  "name": "astrolabe",
+  "version": "0.0.0",
+  "description": "Astrolabe with everything on by default: the engine, player and server entries wired with the built-in components and looks, plus the script-tag bundles in dist/cdn/ (astrolabe.js grades in the browser, astrolabe-player.js plays views graded by a server).",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": [
+    "./dist/cdn/**",
+    "./src/bundles/**"
+  ],
+  "exports": {
+    "./engine": {
+      "@astrolabe/source": "./src/engine.ts",
+      "types": "./dist/engine.d.ts",
+      "default": "./dist/engine.js"
+    },
+    "./player": {
+      "@astrolabe/source": "./src/player.ts",
+      "types": "./dist/player.d.ts",
+      "default": "./dist/player.js"
+    },
+    "./server": {
+      "@astrolabe/source": "./src/server.ts",
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "scripts": {
+    "build:assets": "vite build && node scripts/check-bundles.mjs"
+  },
+  "dependencies": {
+    "@astrolabe/components": "workspace:*",
+    "@astrolabe/core": "workspace:*",
+    "@astrolabe/engine": "workspace:*",
+    "@astrolabe/player": "workspace:*",
+    "@astrolabe/server": "workspace:*",
+    "@astrolabe/tokens": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "catalog:"
+  }
+}

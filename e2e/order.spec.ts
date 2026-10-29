@@ -128,7 +128,7 @@ test('Given a page that keeps progress, When a student reloads a partly ordered 
 }) => {
   const source = readFixture('order', 'order-basic').source;
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Order persist</title>
-    <script type="module" src="/packages/cdn/dist/astrolabe.js"></script></head>
+    <script type="module" src="/packages/astrolabe/dist/cdn/astrolabe.js"></script></head>
     <body><astl-player locale="en" persist>${source}</astl-player></body></html>`;
   await page.route(`${STATIC_ORIGIN}/order-persist.html`, (route) =>
     route.fulfill({ status: 200, headers: { 'content-type': 'text/html; charset=utf-8' }, body: html }),

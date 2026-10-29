@@ -169,7 +169,7 @@ export default {
 ## 3. Play
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/@astrolabe/cdn@0.1/dist/astrolabe-player.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/astrolabe@0.1/dist/cdn/astrolabe-player.js"></script>
 <astl-player locale="en" src="https://cdn.example.com/v/3b1f....html" integrity="3b1f..."
              endpoint="/api/attempts/123"></astl-player>
 ```
