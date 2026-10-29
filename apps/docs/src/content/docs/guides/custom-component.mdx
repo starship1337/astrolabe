@@ -63,6 +63,10 @@ uniform over the orders that differ from the source order; for two items that is
 Report type-specific problems with `context.report('CODE', params, { severity })` in `validate`, and list every code
 in the manifest's `issues` with a message per locale.
 
+Components that work together (a drop and its word bank) meet through ids. In `validate`, `context.find(id)` gives
+another component of the same page, sanitised as its own definition sees it, also when it comes later in the source.
+In `slots` and `toView`, `ctx.opaqueOf(id, localId)` gives the opaque ids that component's view carries.
+
 ## 4. Element: player side
 
 <Code code={element} lang="ts" title="yes-no/element.ts" />
