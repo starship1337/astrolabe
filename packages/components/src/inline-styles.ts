@@ -22,8 +22,8 @@ export const inlineStyles: CSSResultGroup = [
       outline-offset: var(--astl-focus-offset);
     }
   `,
-  // The field and its verdict icon never part. The control looks like a text field; wrapped (a read-only textarea)
-  // inside the field, whose nowrap would otherwise reach it, and as tall as its lines (no input minimum).
+  // The field and its verdict icon never part. The control looks like a text field. A read-only textarea wraps its
+  // answer (the field's nowrap would otherwise reach it) and is as tall as its lines (no input minimum).
   css`
     .field {
       white-space: nowrap;
