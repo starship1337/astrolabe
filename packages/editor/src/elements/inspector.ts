@@ -26,8 +26,9 @@ const checkedOf = (event: Event) => (event.target as HTMLInputElement).checked;
 
 /**
  * `<astl-inspector>`: a form for the component at the cursor (answers, alternatives, correct options, scoring,
- * points). Every edit goes through `authoring.update` and `adapter.replaceElement`, so the editor stays the source of
- * truth.
+ * points, variant, look), or, with the cursor outside every component, the document's own settings (its look).
+ * Every edit goes through `authoring.update` and the adapter (`replaceElement`, or `setSource` for the document), so
+ * the editor stays the source of truth.
  */
 export class AstlInspector extends AuthoringElement {
   static override styles: CSSResultGroup = [
@@ -95,18 +96,27 @@ export class AstlInspector extends AuthoringElement {
 
   /** Source id of the element shown: edits go to it. */
   #shown: string | null = null;
+  /** The document's settings are shown: edits go to the start tag of `<astl-doc>`. */
+  #document = false;
   #model: InspectorModel | null = null;
   #focus: PendingFocus | null = null;
 
-  /** The inspector model on screen, or null. */
+  /** The inspector model on screen (a component's, or the document's), or null. */
   get model(): InspectorModel | null {
     return this.#model;
   }
 
   #apply(change: InspectorChange): void {
     const { authoring, adapter } = this;
+    if (authoring === null || adapter === null) return;
+    if (this.#document) {
+      const source = adapter.getSource();
+      const next = authoring.update(source, change);
+      if (next !== source) adapter.setSource(next);
+      return;
+    }
     const id = this.#shown;
-    if (authoring === null || adapter === null || id === null) return;
+    if (id === null) return;
     const current = adapter.getElement(id);
     if (current === null) return;
     const next = authoring.update(current, change);
@@ -317,8 +327,12 @@ export class AstlInspector extends AuthoringElement {
     const selection = adapter?.getSelection() ?? null;
     const source = selection === null || adapter === null ? null : adapter.getElement(selection.id);
     const model = source === null ? null : authoring.inspect(source);
+    // Outside every component: the document's own settings, under the hint.
+    const document =
+      selection === null && adapter !== null ? authoring.inspectDocument(adapter.getSource()) : null;
     this.#shown = model === null ? null : (selection?.id ?? null);
-    this.#model = model;
+    this.#document = model === null && document !== null;
+    this.#model = model ?? document;
     const { lang, dir } = this.ui;
     let body: TemplateResult;
     if (model === null) {
@@ -327,7 +341,12 @@ export class AstlInspector extends AuthoringElement {
           ? this.t('inspector.unsupported', { tag: selection.tag })
           : this.t('inspector.empty');
       body = html`<h2 class="title" id="title" part="title">${this.t('inspector.title')}</h2>
-        <p class="note">${note}</p>`;
+        <p class="note">${note}</p>
+        ${
+          document === null
+            ? nothing
+            : html`<div class="fields" data-tag=${document.tag}>${document.fields.map((f, i) => this.#field(f, i))}</div>`
+        }`;
     } else {
       body = html`<h2 class="title" id="title" part="title">
           ${model.label} ${model.id === null ? nothing : html`<span class="id">${model.id}</span>`}

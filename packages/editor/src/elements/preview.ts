@@ -13,7 +13,8 @@ const registered = new WeakSet<Authoring>();
 
 /**
  * `<astl-preview>`: a button that compiles the current source with a throw-away salt and plays it in `<astl-player>`
- * with local grading, the way a student sees it. Invalid sources show their errors instead.
+ * with local grading and the authoring's style templates, the way a student sees it. Invalid sources show their
+ * errors instead.
  */
 export class AstlPreview extends AuthoringElement {
   static override styles: CSSResultGroup = [
@@ -60,7 +61,7 @@ export class AstlPreview extends AuthoringElement {
     this.#stale = false;
     try {
       if (!registered.has(authoring)) {
-        definePlayer({ elements: authoring.elements });
+        definePlayer({ elements: authoring.elements, styleTemplates: authoring.styleTemplates });
         registered.add(authoring);
       }
       this.#set('loading');

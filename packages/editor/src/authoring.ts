@@ -16,12 +16,15 @@ import {
   type MessageParams,
   type Node,
   PAGE_TAG,
+  STYLE_TEMPLATE_ATTRIBUTE,
+  type StyleScope,
+  type StyleTemplate,
   type ValidationReport,
 } from '@astrolabe/core';
 import { engineMessages, type LocalChecker, localChecker, parseHtml } from '@astrolabe/engine';
 import type { ElementRegistration } from '@astrolabe/player';
 import { type InspectorChange, updateElement } from './edit.js';
-import { type InspectorModel, inspectorModel } from './inspect.js';
+import { type InspectorModel, type InspectorOption, inspectorModel, styleTemplateField } from './inspect.js';
 import { EDITOR_NAMESPACE, editorMessages } from './messages.js';
 import { applyEdits, type Edit, escapeHtml, scanRanges, usedIds } from './scan.js';
 
@@ -35,6 +38,11 @@ export interface AuthoringOptions {
   readonly locale: string;
   /** More or overriding catalogs (any namespace), e.g. another UI locale. */
   readonly catalogs?: readonly MessageCatalog[];
+  /**
+   * Style templates authors can pick (register the same ones with the engine and the player): the inspector offers
+   * them per component and for the whole document, labelled from their catalogs; `<astl-preview>` renders them.
+   */
+  readonly styleTemplates?: readonly StyleTemplate[];
 }
 
 export interface OutlineComponent {
@@ -81,6 +89,7 @@ export interface Authoring {
   readonly locale: string;
   readonly descriptors: readonly EditorDescriptor[];
   readonly elements: readonly ElementRegistration[];
+  readonly styleTemplates: readonly StyleTemplate[];
   /** The descriptor of a component tag, or null. */
   descriptor(tag: string): EditorDescriptor | null;
   /** A message in the authoring locale: kit (`astl.editor`), descriptor, engine and extra catalogs. */
@@ -93,6 +102,12 @@ export interface Authoring {
   instantiate(tag: string, source: string): string;
   /** The inspector model of one component element (source HTML), or null for elements it does not know. */
   inspect(elementHtml: string): InspectorModel | null;
+  /**
+   * The document's own settings (its style template) as an inspector model for `<astl-doc>`, or null when the source
+   * has no `<astl-doc>` root or there is nothing to set. Apply its changes with `update(source, change)`: the first
+   * element of the source is the document, so only its start tag changes.
+   */
+  inspectDocument(source: string): InspectorModel | null;
   /** The element HTML with one inspector change applied; everything else stays byte-identical. */
   update(elementHtml: string, change: InspectorChange): string;
   validate(source: string): ValidationReport;
@@ -154,11 +169,13 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     }
     byTag.set(tag, descriptor);
   }
+  const styleTemplates = options.styleTemplates ?? [];
   const i18n = createI18n({
     catalogs: [
       ...editorMessages,
       ...engineMessages,
       ...options.descriptors.flatMap((d) => d.messages ?? []),
+      ...styleTemplates.flatMap((template) => template.catalogs ?? []),
       ...(options.catalogs ?? []),
     ],
   });
@@ -175,7 +192,23 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     },
     unset: t(EDITOR_NAMESPACE, 'inspector.unset'),
     untitled: (n: number) => t(EDITOR_NAMESPACE, 'inspector.untitled', { n }),
+    variant: t(EDITOR_NAMESPACE, 'inspector.variant'),
+    styleTemplate: t(EDITOR_NAMESPACE, 'inspector.styleTemplate'),
+    sameAsDocument: t(EDITOR_NAMESPACE, 'inspector.styleTemplate.inherit'),
   });
+
+  /** Templates usable at `scope` (and for `tag` at the component scope), labelled in the authoring locale. */
+  const templateOptions = (scope: StyleScope, tag?: string): InspectorOption[] =>
+    styleTemplates
+      .filter(
+        (template) =>
+          template.scopes.includes(scope) &&
+          (tag === undefined || template.components === undefined || template.components.includes(tag)),
+      )
+      .map((template) => {
+        const label = t(template.messages, 'label');
+        return { value: template.name, label: label === 'label' ? template.name : label };
+      });
 
   const labelOf = (tag: string): string => {
     const descriptor = byTag.get(tag);
@@ -240,6 +273,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     locale,
     descriptors: [...byTag.values()],
     elements: options.elements ?? [],
+    styleTemplates,
     descriptor: (tag) => byTag.get(tag) ?? null,
     t,
     instantiate(tag, source) {
@@ -256,7 +290,23 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       if (el === null) return null;
       const manifest = manifestOf(el.tag);
       if (manifest === null) return null;
-      return inspectorModel(el, manifest, byTag.get(el.tag) ?? null, textsFor(manifest));
+      const templates = templateOptions('component', el.tag);
+      return inspectorModel(el, manifest, byTag.get(el.tag) ?? null, textsFor(manifest), templates);
+    },
+    inspectDocument(source) {
+      const root = firstElement(parseHtml(source));
+      if (root === null || root.tag !== DOC_TAG) return null;
+      const templates = templateOptions('document');
+      if (templates.length === 0 && !Object.hasOwn(root.attrs, STYLE_TEMPLATE_ATTRIBUTE)) return null;
+      const label = t(EDITOR_NAMESPACE, 'inspector.documentStyle');
+      const unset = t(EDITOR_NAMESPACE, 'inspector.styleTemplate.default');
+      return {
+        tag: DOC_TAG,
+        id: null,
+        label: t(EDITOR_NAMESPACE, 'inspector.document'),
+        icon: null,
+        fields: [styleTemplateField(root, label, unset, templates)],
+      };
     },
     update: updateElement,
     validate: (source) => engine.validate(source),

@@ -1,6 +1,8 @@
 /**
  * Inspector models: what an inspector shows for one component element. Fields come from the EditorDescriptor, or
- * are derived from the manifest; controls follow the AttributeSpec types. Plain data, so any UI can render them.
+ * are derived from the manifest; controls follow the AttributeSpec types. Every component also gets `variant` (when
+ * its manifest has variants) and `style-template` (when templates are offered for it), after those fields. Plain
+ * data, so any UI can render them.
  */
 import {
   type AttributeSpec,
@@ -10,6 +12,7 @@ import {
   type EditorDescriptor,
   type ElementNode,
   type InspectorField,
+  STYLE_TEMPLATE_ATTRIBUTE,
   textContent,
 } from '@astrolabe/core';
 
@@ -105,7 +108,7 @@ export interface InspectorModel {
   readonly fields: readonly InspectorFieldModel[];
 }
 
-/** Texts the model needs: messages of the manifest namespace (with a fallback) and two kit strings. */
+/** Texts the model needs: messages of the manifest namespace (with a fallback) and kit strings. */
 export interface InspectTexts {
   /** A message of the manifest's namespace, or `fallback` when the catalogs lack it. */
   readonly message: (key: string, fallback: string) => string;
@@ -113,6 +116,11 @@ export interface InspectTexts {
   readonly unset: string;
   /** Placeholder label of an empty child, `n` from 1. */
   readonly untitled: (n: number) => string;
+  /** Kit labels of the variant and style template fields, used when the manifest's catalogs have none. */
+  readonly variant: string;
+  readonly styleTemplate: string;
+  /** The style template option that writes nothing: the look around the element. */
+  readonly sameAsDocument: string;
 }
 
 const own = (el: ElementNode, name: string): string | null =>
@@ -177,11 +185,12 @@ function attributeModel(
   manifest: ComponentManifest,
   field: Extract<InspectorField, { kind: 'attribute' }>,
   texts: InspectTexts,
+  fallbackLabel: string = field.name,
 ): InspectorFieldModel | null {
   const spec = allAttributes(manifest).find((s) => s.name === field.name);
   if (spec === undefined) return null;
   const name = spec.name;
-  const label = texts.message(field.label, name);
+  const label = texts.message(field.label, fallbackLabel);
   const help = field.help === undefined ? null : texts.message(field.help, '');
   const base = { kind: 'attribute' as const, name, label, help: help === '' ? null : help };
   const written = own(el, name);
@@ -246,19 +255,72 @@ function fieldModel(
   }
 }
 
-/** The inspector model of a parsed component element. */
+/**
+ * A `style-template` select: `unset` (writes nothing), then the offered templates; a written value that is not
+ * offered stays visible, so it can be seen and removed.
+ */
+export function styleTemplateField(
+  el: ElementNode,
+  label: string,
+  unset: string,
+  templates: readonly InspectorOption[],
+): SelectFieldModel {
+  const value = own(el, STYLE_TEMPLATE_ATTRIBUTE) ?? '';
+  const options = [{ value: '', label: unset }, ...templates];
+  if (!options.some((o) => o.value === value)) options.push({ value, label: value });
+  return {
+    kind: 'attribute',
+    control: 'select',
+    name: STYLE_TEMPLATE_ATTRIBUTE,
+    label,
+    help: null,
+    value,
+    options,
+  };
+}
+
+/** The fields every component gets after its own: `variant` and `style-template` (unless already listed). */
+function commonFields(
+  el: ElementNode,
+  manifest: ComponentManifest,
+  listed: readonly InspectorFieldModel[],
+  texts: InspectTexts,
+  templates: readonly InspectorOption[],
+): InspectorFieldModel[] {
+  const has = (name: string) => listed.some((f) => f.kind === 'attribute' && f.name === name);
+  const out: InspectorFieldModel[] = [];
+  if (manifest.variants !== null && !has('variant')) {
+    const field = { kind: 'attribute', name: 'variant', label: 'editor.variant' } as const;
+    const variant = attributeModel(el, manifest, field, texts, texts.variant);
+    if (variant !== null) out.push(variant);
+  }
+  const written = own(el, STYLE_TEMPLATE_ATTRIBUTE) !== null;
+  if ((templates.length > 0 || written) && !has(STYLE_TEMPLATE_ATTRIBUTE)) {
+    const label = texts.message(`editor.${STYLE_TEMPLATE_ATTRIBUTE}`, texts.styleTemplate);
+    out.push(styleTemplateField(el, label, texts.sameAsDocument, templates));
+  }
+  return out;
+}
+
+/**
+ * The inspector model of a parsed component element. `templates`: the style templates offered for its tag at the
+ * component scope, labelled.
+ */
 export function inspectorModel(
   el: ElementNode,
   manifest: ComponentManifest,
   descriptor: EditorDescriptor | null,
   texts: InspectTexts,
+  templates: readonly InspectorOption[] = [],
 ): InspectorModel {
-  const fields = descriptor?.fields ?? deriveFields(manifest);
+  const fields = (descriptor?.fields ?? deriveFields(manifest)).flatMap(
+    (f) => fieldModel(el, manifest, f, texts) ?? [],
+  );
   return {
     tag: el.tag,
     id: own(el, 'id'),
     label: descriptor === null ? el.tag : texts.message(descriptor.label, el.tag),
     icon: descriptor?.icon ?? null,
-    fields: fields.flatMap((f) => fieldModel(el, manifest, f, texts) ?? []),
+    fields: [...fields, ...commonFields(el, manifest, fields, texts, templates)],
   };
 }

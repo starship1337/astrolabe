@@ -14,6 +14,7 @@ import {
   fixtures,
   resolveCase,
 } from '../../components/src/testing/fixtures.js';
+import { builtInStyleTemplates } from '../../tokens/src/index.js';
 import { createAuthoring } from './authoring.js';
 import type { InspectorChange } from './edit.js';
 import type { InspectorFieldModel } from './inspect.js';
@@ -23,8 +24,9 @@ const engine = conformanceEngine();
 // Pinned to the fixture salt, so previews equal the goldens and grading refs resolve (the kit's own salt is random).
 const pinned: Engine = { ...engine, compile: (source) => engine.compile(source, { salt: CONFORMANCE_SALT }) };
 const descriptors = builtInEditors;
-const pl = createAuthoring({ engine: pinned, descriptors, locale: 'pl' });
-const en = createAuthoring({ engine: pinned, descriptors, locale: 'en' });
+const styleTemplates = builtInStyleTemplates;
+const pl = createAuthoring({ engine: pinned, descriptors, locale: 'pl', styleTemplates });
+const en = createAuthoring({ engine: pinned, descriptors, locale: 'en', styleTemplates });
 const registered = new Set(engine.manifests.map((m) => m.tag));
 
 function parsedComponents(nodes: readonly Node[], out: ElementNode[] = []): ElementNode[] {
@@ -112,7 +114,14 @@ describe.each(fixtures)('$id', (fixture) => {
       const model = pl.inspect(html);
       const descriptor = pl.descriptor(scanned.tag);
       expect(model?.id).toBe(scanned.id);
-      expect(model?.fields.length).toBe(descriptor?.fields?.length);
+      // The descriptor's fields, then the variant (types with variants) and the look (templates are offered).
+      const key = (f: { kind: string; name?: string; tag?: string }) =>
+        f.kind === 'attribute' ? f.name : f.tag;
+      expect(model?.fields.map(key)).toEqual([
+        ...(descriptor?.fields ?? []).map(key),
+        ...(descriptor?.manifest.variants ? ['variant'] : []),
+        'style-template',
+      ]);
       for (const field of model?.fields ?? []) {
         const at = `${fixture.id} ${scanned.id} ${field.kind === 'attribute' ? field.name : field.tag}`;
         const kids = (tag: string) => el.children.filter((c): c is ElementNode => isElement(c, tag));
