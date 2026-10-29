@@ -2,7 +2,7 @@
  * Leak scan for grading responses (test-only, excluded from the build): finds answer-key data in a JSON body that the
  * student's own request does not already reveal. Shared by the server contract test and the e2e suite.
  */
-import type { AnswerKey, Answers } from '@astrolabe/core';
+import { type AnswerKey, type Answers, isOpaqueId } from '@astrolabe/core';
 
 /** What must never reach a student before a revealing submit. */
 export interface KeySecrets {
@@ -19,7 +19,9 @@ export function keySecrets(key: AnswerKey): KeySecrets {
     const data = slot.key as Readonly<Record<string, unknown>>;
     if (Array.isArray(data.accept))
       texts.push(...data.accept.filter((a): a is string => typeof a === 'string'));
-    if (typeof data.correct === 'string') correctOptions.push(data.correct);
+    // Fixed public values (`true` / `false` of a statement) are offered to everyone: only their pairing with a slot
+    // is secret, and that travels only in solutions, which `findLeaks` reports by field.
+    if (typeof data.correct === 'string' && isOpaqueId(data.correct)) correctOptions.push(data.correct);
     if (data.correct === true) correctOptions.push(id);
   }
   return { texts, correctOptions };
@@ -57,6 +59,8 @@ export function findLeaks(body: string, secrets: KeySecrets, options: LeakOption
   };
   const walk = (value: unknown, path: string): void => {
     if (path === 'solution' && options.solution) return;
+    // A solution outside a revealing submit, whatever its values look like.
+    if (path === 'solution' && value !== null) leaks.push('solution: outside a revealing submit');
     if (typeof value === 'string') scan(value, path);
     else if (Array.isArray(value)) {
       for (const [i, item] of value.entries()) walk(item, `${path}[${i}]`);

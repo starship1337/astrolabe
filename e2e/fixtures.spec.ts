@@ -132,6 +132,17 @@ for (const fixture of fixtures.filter((f) => f.valid && f.name.includes('-rtl-')
       const hint = (await choices.nth(i).getAttribute('multiple')) === null ? 'ui.single' : 'ui.multiple';
       await expect(choices.nth(i).locator('.hint')).toHaveText(ui(hint, {}, 'astl.choice', 'pl'));
     }
+    const blocks = player(page).locator('.canvas astl-true-false');
+    for (let i = 0; i < (await blocks.count()); i++) {
+      const count = await blocks.nth(i).locator('astl-statement').count();
+      const tf = (key: string, params = {}) => ui(key, params, 'astl.true-false', 'pl');
+      await expect(blocks.nth(i).locator('.hint')).toHaveText(tf('ui.hint', { count }));
+      for (const value of ['true', 'false']) {
+        await expect(blocks.nth(i).getByRole('radio', { name: tf(`ui.${value}`), exact: true })).toHaveCount(
+          count,
+        );
+      }
+    }
     if (play === undefined) throw new Error('no partly correct case');
     await solveByKeyboard(page, play.answers, pl.check, pl.next);
     await expectResult(page, play, 'pl');

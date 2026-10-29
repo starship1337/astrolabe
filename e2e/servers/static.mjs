@@ -17,7 +17,7 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
 };
-const FIXTURE_PAGE = /^\/e2e\/fixtures\/([a-z]+)\/([a-z0-9-]+)\.html$/;
+const FIXTURE_PAGE = /^\/e2e\/fixtures\/([a-z][a-z0-9-]*)\/([a-z0-9-]+)\.html$/;
 
 function fixturePage(fixture, locale) {
   return `<!doctype html>

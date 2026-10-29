@@ -38,6 +38,8 @@ interface Focus {
   readonly kind: 'gap' | 'radio' | 'checkbox' | 'button' | 'other' | 'none';
   /** id of the component element around the control. */
   readonly host: string;
+  /** The control's `name`: its radio group (a true/false block names each statement's pair by the statement). */
+  readonly name: string;
   readonly value: string;
   readonly checked: boolean;
   readonly text: string;
@@ -48,7 +50,7 @@ export function focused(page: Page): Promise<Focus> {
   return page.evaluate((): Focus => {
     let el = document.activeElement;
     while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
-    const none: Focus = { kind: 'none', host: '', value: '', checked: false, text: '' };
+    const none: Focus = { kind: 'none', host: '', name: '', value: '', checked: false, text: '' };
     if (el === null || el === document.body) return none;
     const root = el.getRootNode();
     const host = root instanceof ShadowRoot ? root.host : null;
@@ -56,7 +58,7 @@ export function focused(page: Page): Promise<Focus> {
     if (el instanceof HTMLInputElement) {
       if (host?.localName === 'astl-gap') return { ...base, kind: 'gap', value: el.value };
       if (el.type === 'radio' || el.type === 'checkbox') {
-        return { ...base, kind: el.type, value: el.value, checked: el.checked };
+        return { ...base, kind: el.type, name: el.name, value: el.value, checked: el.checked };
       }
     }
     return { ...base, kind: el instanceof HTMLButtonElement ? 'button' : 'other' };
@@ -78,7 +80,8 @@ async function pickRadio(page: Page, option: string): Promise<void> {
 /**
  * Enters `answers` with the keyboard only, from the top of the page: Tab to each control, type into gaps, arrow keys
  * in radio groups, Space on checkboxes, Enter on "Dalej" while answers on later pages are left, and finally Enter
- * on the `action` button. Slot ids: a gap or single choice is its element id, a ticked option is its option id.
+ * on the `action` button. Slot ids: a gap or single choice is its element id, a ticked option is its option id, a
+ * true/false statement is the name of its radio pair.
  */
 export async function solveByKeyboard(
   page: Page,
@@ -90,13 +93,19 @@ export async function solveByKeyboard(
   for (let step = 0; step < 400; step++) {
     await page.keyboard.press('Tab');
     const focus = await focused(page);
-    const value = pending.get(focus.kind === 'checkbox' ? focus.value : focus.host);
+    const slot =
+      focus.kind === 'checkbox'
+        ? focus.value
+        : focus.kind === 'radio' && !pending.has(focus.host)
+          ? focus.name
+          : focus.host;
+    const value = pending.get(slot);
     if (focus.kind === 'gap' && value !== undefined) {
       await page.keyboard.type(value);
-      pending.delete(focus.host);
+      pending.delete(slot);
     } else if (focus.kind === 'radio' && value !== undefined) {
       await pickRadio(page, value);
-      pending.delete(focus.host);
+      pending.delete(slot);
     } else if (focus.kind === 'checkbox' && value !== undefined) {
       if (!focus.checked) await page.keyboard.press('Space');
       pending.delete(focus.value);
