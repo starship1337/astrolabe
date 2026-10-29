@@ -14,9 +14,10 @@ import {
   type GradeResult,
   type GroupVerdict,
   type MessageParams,
+  type Node,
   roundScore,
 } from '../../packages/core/dist/index.js';
-import { createEngine, type RefResolver, refResolver } from '../../packages/engine/dist/index.js';
+import { createEngine, parseHtml, type RefResolver, refResolver } from '../../packages/engine/dist/index.js';
 import { type Fixture, repoRoot } from './fixtures.mjs';
 
 /** = IN_BROWSER_SECRET of packages/cdn/src/astrolabe.ts; astrolabe.js uses it with the page path as salt. */
@@ -61,9 +62,30 @@ export interface Play {
   readonly result: GradeResult;
 }
 
+/** Order lists of a view: the element (and scoring group) id and the item ids in view order. */
+function ordersOf(view: string): { readonly id: string; readonly items: readonly string[] }[] {
+  const out: { id: string; items: string[] }[] = [];
+  const walk = (nodes: readonly Node[]): void => {
+    for (const node of nodes) {
+      if (node.type !== 'element') continue;
+      if (node.tag !== 'astl-order') walk(node.children);
+      else
+        out.push({
+          id: node.attrs.id ?? '',
+          items: node.children.flatMap((c) =>
+            c.type === 'element' && c.tag === 'astl-item' ? [c.attrs.id ?? ''] : [],
+          ),
+        });
+    }
+  };
+  walk(parseHtml(view));
+  return out;
+}
+
 /**
  * The grading cases a player can reproduce: whole-attempt cases whose answers are strings a student can type or
- * pick. Flag values other than `true` mean "not ticked", which is what a player sends for them anyway.
+ * pick. Flag values other than `true` mean "not ticked", which is what a player sends for them anyway. An order list
+ * sends a complete arrangement of its items, or nothing.
  */
 export async function playableCases(fixture: Fixture, exercise: Exercise): Promise<Play[]> {
   const plays: Play[] = [];
@@ -83,6 +105,13 @@ export async function playableCases(fixture: Fixture, exercise: Exercise): Promi
         answers[id] = value;
       }
     }
+    // Order slots are the items, answered with their 1-based positions: all of them, each its own, or none.
+    for (const order of ordersOf(exercise.view)) {
+      const placed = order.items.map((item) => answers[item] ?? '');
+      const wanted = order.items.map((_, k) => String(k + 1));
+      const complete = [...placed].sort().join() === [...wanted].sort().join();
+      if (placed.some((position) => position !== '') && !complete) continue next;
+    }
     const verdicts: Record<string, GroupVerdict> = {};
     for (const [ref, verdict] of Object.entries(c.expect.verdicts ?? {})) {
       verdicts[await exercise.resolve(ref)] = verdict as GroupVerdict;
@@ -100,6 +129,7 @@ const CATALOGS = [
   ['astl.player', 'packages/player/src/messages'],
   ['astl.gap', 'packages/components/src/gap/messages'],
   ['astl.choice', 'packages/components/src/choice/messages'],
+  ['astl.order', 'packages/components/src/order/messages'],
 ] as const;
 
 const i18n = createI18n({

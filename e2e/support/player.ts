@@ -35,7 +35,7 @@ export async function waitReady(page: Page): Promise<void> {
 }
 
 interface Focus {
-  readonly kind: 'gap' | 'radio' | 'checkbox' | 'button' | 'other' | 'none';
+  readonly kind: 'gap' | 'radio' | 'checkbox' | 'order' | 'button' | 'other' | 'none';
   /** id of the component element around the control. */
   readonly host: string;
   readonly value: string;
@@ -59,8 +59,64 @@ export function focused(page: Page): Promise<Focus> {
         return { ...base, kind: el.type, value: el.value, checked: el.checked };
       }
     }
+    if (host?.localName === 'astl-order') return { ...base, kind: 'order' };
     return { ...base, kind: el instanceof HTMLButtonElement ? 'button' : 'other' };
   });
+}
+
+/**
+ * Arranges an order list with the keyboard, from its focused item: for each position in turn, arrows move the focus
+ * to the item that belongs there, Space picks it up, arrows move it into place, Space puts it down. When nothing has
+ * to move, one item is put down where it is, so the list counts as answered.
+ */
+async function arrangeOrder(
+  page: Page,
+  host: string,
+  target: (slot: string) => string | undefined,
+): Promise<string[]> {
+  const order = player(page).locator(`.canvas astl-order[id="${host}"]`);
+  const state = () =>
+    order.evaluate((el) => {
+      const root = el.shadowRoot as ShadowRoot;
+      const buttons = [...root.querySelectorAll<HTMLButtonElement>('button.item')];
+      const horizontal = el.getAttribute('variant') === 'horizontal';
+      const rtl = getComputedStyle(el).direction === 'rtl';
+      return {
+        slots: [...(el as unknown as { slotIds: readonly string[] }).slotIds],
+        items: buttons.map((b) => b.dataset.item ?? ''),
+        focus: buttons.findIndex((b) => b === root.activeElement),
+        back: horizontal ? (rtl ? 'ArrowRight' : 'ArrowLeft') : 'ArrowUp',
+        forward: horizontal ? (rtl ? 'ArrowLeft' : 'ArrowRight') : 'ArrowDown',
+      };
+    });
+  const start = await state();
+  // Slots are the items, answers their 1-based positions.
+  const wanted: string[] = [];
+  for (const slot of start.slots) {
+    const position = target(slot);
+    if (position !== undefined) wanted[Number(position) - 1] = slot;
+  }
+  if (wanted.length === 0) return [];
+  let moved = false;
+  for (const [k, item] of wanted.entries()) {
+    const now = await state();
+    const from = now.items.indexOf(item ?? '');
+    if (from < 0) throw new Error(`${host}: item ${item} is not shown`);
+    if (from === k) continue;
+    for (let at = now.focus; at < from; at++) await page.keyboard.press(now.forward);
+    for (let at = now.focus; at > from; at--) await page.keyboard.press(now.back);
+    await page.keyboard.press('Space');
+    for (let at = from; at > k; at--) await page.keyboard.press(now.back);
+    await page.keyboard.press('Space');
+    moved = true;
+  }
+  if (!moved) {
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Space');
+  }
+  const done = await state();
+  expect(done.items, `${host}: arranged`).toEqual(wanted);
+  return start.slots;
 }
 
 async function pickRadio(page: Page, option: string): Promise<void> {
@@ -77,8 +133,9 @@ async function pickRadio(page: Page, option: string): Promise<void> {
 
 /**
  * Enters `answers` with the keyboard only, from the top of the page: Tab to each control, type into gaps, arrow keys
- * in radio groups, Space on checkboxes, Enter on "Dalej" while answers on later pages are left, and finally Enter
- * on the `action` button. Slot ids: a gap or single choice is its element id, a ticked option is its option id.
+ * in radio groups, Space on checkboxes, Space and arrows in order lists, Enter on "Dalej" while answers on later
+ * pages are left, and finally Enter on the `action` button. Slot ids: a gap or single choice is its element id, a
+ * ticked option is its option id, an order item is its item id (answered with its 1-based position).
  */
 export async function solveByKeyboard(
   page: Page,
@@ -100,6 +157,8 @@ export async function solveByKeyboard(
     } else if (focus.kind === 'checkbox' && value !== undefined) {
       if (!focus.checked) await page.keyboard.press('Space');
       pending.delete(focus.value);
+    } else if (focus.kind === 'order') {
+      for (const slot of await arrangeOrder(page, focus.host, (s) => pending.get(s))) pending.delete(slot);
     } else if (focus.kind === 'button' && focus.text === action && pending.size === 0) {
       await page.keyboard.press('Enter');
       return;
