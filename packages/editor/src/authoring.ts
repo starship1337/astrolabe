@@ -23,7 +23,7 @@ import {
   type ValidationReport,
 } from '@astrolabe/core';
 import { engineMessages, type LocalChecker, localChecker, parseHtml } from '@astrolabe/engine';
-import type { ElementRegistration } from '@astrolabe/player';
+import type { ElementEntry } from '@astrolabe/player';
 import { type InspectorChange, updateElement } from './edit.js';
 import { type InspectorModel, type InspectorOption, inspectorModel, styleTemplateField } from './inspect.js';
 import { EDITOR_NAMESPACE, editorMessages } from './messages.js';
@@ -33,8 +33,8 @@ export interface AuthoringOptions {
   readonly engine: Engine;
   /** One per component type authors can insert and inspect. Each tag must be registered in the engine. */
   readonly descriptors: readonly EditorDescriptor[];
-  /** Player elements for `<astl-preview>`. */
-  readonly elements?: readonly ElementRegistration[];
+  /** Player elements for `<astl-preview>`, eager or lazy. */
+  readonly elements?: readonly ElementEntry[];
   /** The author's UI locale: labels, issues, template texts. */
   readonly locale: string;
   /** More or overriding catalogs (any namespace), e.g. another UI locale. */
@@ -89,7 +89,7 @@ export interface Authoring {
   readonly engine: Engine;
   readonly locale: string;
   readonly descriptors: readonly EditorDescriptor[];
-  readonly elements: readonly ElementRegistration[];
+  readonly elements: readonly ElementEntry[];
   readonly styleTemplates: readonly StyleTemplate[];
   /** The descriptor of a component tag, or null. */
   descriptor(tag: string): EditorDescriptor | null;

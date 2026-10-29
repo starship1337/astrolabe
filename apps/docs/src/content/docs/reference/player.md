@@ -17,13 +17,13 @@ definePlayer({ elements: builtInElements }); // or only some, e.g. [gapElement]
 
 | `definePlayer` option | Type | Meaning |
 |---|---|---|
-| `elements` | `ElementRegistration[]` | component elements (`{ manifest, element, messages }`), defined under their manifest tags |
+| `elements` | `ElementEntry[]` | component elements: a registration (`{ manifest, element, messages }`) is defined under its manifest tag right away; a `LazyElement` (`{ tag, load }`) is imported the first time a view contains its tag, and a load that fails shows `load_failed` (the next view tries again) |
 | `catalogs` | `MessageCatalog[]` | more or overriding messages, for example another UI locale |
 | `styleTemplates` | `StyleTemplate[]` | named looks that `style-template` picks on `<astl-doc>`, a component or the player: [Style templates](/guides/style-templates/) |
 | `compileSource` | `SourceCompiler` | turns a light-DOM source into a view and a checker (HTML with answers); `astrolabe.js` registers one |
 | `registry` | `CustomElementRegistry` | default: the global `customElements` |
 
-Calling it again is safe: a tag already defined by the same class is skipped, a tag defined by another class throws.
+Calling it again is safe: a tag already defined by the same class, or a lazy element with the same `load`, is skipped; a tag taken by another class, another loader or the other kind of entry throws.
 
 ## What it plays
 
@@ -106,7 +106,7 @@ catalog.
 |---|---|
 | `invalid_request`, `unauthorized`, `check_not_allowed`, `checks_exhausted`, `not_found`, `method_not_allowed`, `attempt_closed`, `payload_too_large`, `internal_error` | a problem from the checker: the [grading protocol](/reference/protocol/#errors) codes |
 | `no_checker` | there is nothing to grade with (no `checker`, no `endpoint`, no compiled source) |
-| `load_failed` | `src` could not be fetched |
+| `load_failed` | `src` could not be fetched, or a lazy element the view uses did not load |
 | `view_invalid` | the view is not one `<astl-doc>` |
 | `integrity_mismatch` | the fetched view does not match `integrity` |
 | `source_needs_compiler` | a source with answers is in the light DOM, but no `compileSource` is registered (use `astrolabe.js`) |

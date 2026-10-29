@@ -124,11 +124,10 @@ function cleanComponent(
 }
 
 /**
- * Parses a view into an inert fragment (template content: no scripts run, nothing loads, no elements upgrade) and
- * cleans it. Views are engine output; the cleaning is defence in depth against a tampered or hand-edited view:
- * the content format's allow-list (`@astrolabe/core` content.ts) plus each registered component's manifest.
+ * Parses a view into an inert fragment (template content: no scripts run, nothing loads, no elements upgrade) that
+ * holds one `<astl-doc>`. Not cleaned yet: the manifests of its lazy elements may still have to load.
  */
-export function parseView(view: string, manifests: ReadonlyMap<string, ComponentManifest>): DocumentFragment {
+export function readView(view: string): DocumentFragment {
   const template = document.createElement('template');
   template.innerHTML = view;
   const roots = Array.from(template.content.children);
@@ -136,7 +135,32 @@ export function parseView(view: string, manifests: ReadonlyMap<string, Component
   if (roots.length !== 1 || doc === undefined || doc.localName !== DOC_TAG)
     throw new LoadError('view_invalid');
   for (const node of Array.from(template.content.childNodes)) if (node !== doc) node.remove();
+  return template.content;
+}
+
+/** The custom element tags in a read view: the lazy elements to load before it is cleaned. */
+export function viewTags(fragment: DocumentFragment): Set<string> {
+  return new Set(
+    Array.from(fragment.querySelectorAll('*'), (el) => el.localName).filter((tag) => tag.includes('-')),
+  );
+}
+
+/**
+ * Cleans a read view in place. Views are engine output; the cleaning is defence in depth against a tampered or
+ * hand-edited view: the content format's allow-list (`@astrolabe/core` content.ts) plus each registered component's
+ * manifest.
+ */
+export function cleanView(
+  fragment: DocumentFragment,
+  manifests: ReadonlyMap<string, ComponentManifest>,
+): DocumentFragment {
+  const doc = fragment.firstElementChild as Element;
   keepAttributes(doc, DOC_ATTRIBUTES);
   cleanContent(doc, manifests, false);
-  return template.content;
+  return fragment;
+}
+
+/** `readView` and `cleanView` in one step, for views whose elements are all loaded. */
+export function parseView(view: string, manifests: ReadonlyMap<string, ComponentManifest>): DocumentFragment {
+  return cleanView(readView(view), manifests);
 }

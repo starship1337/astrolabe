@@ -15,4 +15,4 @@ export { AstlElement, SingleSlotElement, seededShuffle } from './element/base.js
 export { PLAYER_NAMESPACE, playerMessages } from './messages.js';
 export type { LoadInput } from './player/player.js';
 export { AstlPlayer } from './player/player.js';
-export type { ElementRegistration } from './runtime.js';
+export type { ElementEntry, ElementRegistration, LazyElement } from './runtime.js';

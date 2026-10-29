@@ -17,7 +17,7 @@ agent tools).
 |---|---|---|
 | `engine` | `Engine` | validates and compiles; give it a throw-away secret such as `'editor-preview-only-key'` |
 | `descriptors` | `EditorDescriptor[]` | one per component authors can insert and inspect; each tag must be registered in the engine |
-| `elements` | `ElementRegistration[]` | player elements for `<astl-preview>` |
+| `elements` | `ElementEntry[]` | player elements for `<astl-preview>`, eager or lazy |
 | `locale` | `string` | the author's UI locale: labels, issues, template texts |
 | `catalogs` | `MessageCatalog[]` | more or overriding messages (any namespace), for example another locale |
 | `styleTemplates` | `StyleTemplate[]` | looks the inspector offers per component and for the document, rendered by `<astl-preview>` ([Style templates](/guides/style-templates/)); the inspector also offers each type's [variants](/guides/variants-and-versions/#variants) |

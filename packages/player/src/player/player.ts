@@ -48,10 +48,10 @@ import { announce, verdictIcon } from '../a11y.js';
 import { type AttemptChange, AttemptController } from '../attempt/controller.js';
 import { httpChecker } from '../checker/http.js';
 import { elementTranslator, PLAYER_NAMESPACE, playerMessages } from '../messages.js';
-import { runtime } from '../runtime.js';
+import { loadElements, runtime } from '../runtime.js';
 import { playerStyles } from './styles.js';
-import { styleTemplateSheet } from './templates.js';
-import { isView, LoadError, parseView, sha256Hex } from './view.js';
+import { refreshStyleTemplateSheet, styleTemplateSheet } from './templates.js';
+import { cleanView, isView, LoadError, readView, sha256Hex, viewTags } from './view.js';
 
 type PlayerElement = HTMLElement & PlayerElementApi;
 
@@ -701,8 +701,19 @@ export class AstlPlayer extends LitElement {
     snapshotOverride: Snapshot | null | undefined,
   ): Promise<void> {
     await this.updateComplete;
-    const fragment = parseView(
-      view,
+    const fragment = readView(view);
+    try {
+      await loadElements(viewTags(fragment));
+    } catch (error) {
+      // A missing chunk (offline, a new deployment) fails the whole view: without it, its questions would show as
+      // notices and grade as unanswered. The cause is for the developer.
+      console.error(error);
+      throw new LoadError('load_failed');
+    }
+    if (generation !== this.#generation) return;
+    refreshStyleTemplateSheet();
+    cleanView(
+      fragment,
       new Map([...runtime.elements].map(([tag, registration]) => [tag, registration.manifest])),
     );
     const viewHash = await sha256Hex(view).catch(() => null);
