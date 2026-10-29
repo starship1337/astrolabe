@@ -13,7 +13,7 @@
  * `renderHTML` writes the real `<astl-*>` tags (that is what `getSource()` serialises). The editing surface uses node
  * views instead, so no `<astl-*>` custom element is ever created inside the editor (the preview defines them).
  */
-import type { ChildSpec, ComponentManifest } from '@astrolabe/core';
+import { type ChildSpec, CONTENT_ATTRIBUTES, type ComponentManifest } from '@astrolabe/core';
 import { type Authoring, EDITOR_NAMESPACE } from '@astrolabe/editor';
 import { Extension, type Extensions, Mark, Node } from '@tiptap/core';
 import type { DOMOutputSpec } from '@tiptap/pm/model';
@@ -284,17 +284,33 @@ export const docNode: Node = Node.create({
   }),
 });
 
-/** Inline formatting of the content format that StarterKit has no mark for, with every attribute kept. */
+/**
+ * `lang` and `dir`, the only attributes the content format allows on rich text: the content language of a paragraph
+ * or a phrase. Marks have no node views, so ProseMirror renders their attributes into the live editing DOM; nothing
+ * else (an `onclick` in pasted HTML) may get there.
+ */
+const languageAttributes = Object.fromEntries(
+  [...CONTENT_ATTRIBUTES].map((name) => [
+    name,
+    {
+      default: null,
+      parseHTML: (el: HTMLElement) => el.getAttribute(name),
+      renderHTML: (attrs: Record<string, unknown>) => (attrs[name] ? { [name]: attrs[name] } : {}),
+    },
+  ]),
+);
+
+/** Inline formatting of the content format that StarterKit has no mark for. */
 const formatMarks = ['sub', 'sup', 'mark', 'span'].map((tag) =>
   Mark.create({
     name: tag === 'span' ? 'textSpan' : tag,
-    addAttributes: () => sourceAttributes,
+    addAttributes: () => languageAttributes,
     parseHTML: () => [{ tag }],
-    renderHTML: ({ mark }) => [tag, { ...mark.attrs.attributes }, 0],
+    renderHTML: ({ HTMLAttributes }) => [tag, HTMLAttributes, 0],
   }),
 );
 
-/** `lang` and `dir` on the formatting StarterKit adds: the content language of a paragraph or a phrase. */
+/** The same on the formatting StarterKit adds. */
 const contentAttributes = Extension.create({
   name: 'astlContentAttributes',
   addGlobalAttributes: () => [
@@ -313,16 +329,7 @@ const contentAttributes = Extension.create({
         'code',
         'link',
       ],
-      attributes: Object.fromEntries(
-        ['lang', 'dir'].map((name) => [
-          name,
-          {
-            default: null,
-            parseHTML: (el: HTMLElement) => el.getAttribute(name),
-            renderHTML: (attrs: Record<string, unknown>) => (attrs[name] ? { [name]: attrs[name] } : {}),
-          },
-        ]),
-      ),
+      attributes: languageAttributes,
     },
   ],
 });

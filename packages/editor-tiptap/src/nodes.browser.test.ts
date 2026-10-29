@@ -143,6 +143,19 @@ describe('every manifest shape', () => {
     expect(editor.view.dom.querySelector('astl-gap, astl-select, test-poll, test-quiz')).toBeNull();
   });
 
+  it('lets no attribute outside the content format into the editing DOM, loaded or pasted', () => {
+    const { adapter, editor } = open();
+    const unsafe =
+      '<p>A <span lang="de" onclick="window.hit = 1" style="position: fixed">Hund</span>, H<sub onmouseover="x()">2</sub>O, <mark class="m">m</mark>.</p>';
+    adapter.setSource(`<astl-doc lang="en">${unsafe}</astl-doc>`);
+    editor.commands.insertContent(unsafe);
+    const dom = editor.view.dom;
+    expect(dom.querySelector('[onclick], [onmouseover], [style], mark[class]')).toBeNull();
+    expect(dom.querySelectorAll('span[lang="de"]')).toHaveLength(2);
+    expect(adapter.getSource()).not.toMatch(/onclick|onmouseover|style=|class=/);
+    expect(adapter.getSource()).toContain('<span lang="de">Hund</span>');
+  });
+
   it('keeps the formatting and the content languages the content format allows', () => {
     const source =
       '<astl-doc lang="pl" style-template="notebook"><h2 lang="en">Water</h2><p>H<sub>2</sub>O, m/s<sup>2</sup>, <mark>uwaga</mark>, ' +
