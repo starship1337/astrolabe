@@ -480,6 +480,9 @@ importers:
       '@astrolabe/engine':
         specifier: workspace:*
         version: link:../engine
+      '@astrolabe/tokens':
+        specifier: workspace:*
+        version: link:../tokens
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

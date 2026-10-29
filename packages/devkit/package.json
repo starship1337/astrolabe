@@ -24,7 +24,8 @@
   "dependencies": {
     "@astrolabe/core": "workspace:*",
     "@astrolabe/engine": "workspace:*",
-    "@astrolabe/components": "workspace:*"
+    "@astrolabe/components": "workspace:*",
+    "@astrolabe/tokens": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:"

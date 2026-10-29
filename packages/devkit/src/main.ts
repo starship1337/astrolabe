@@ -10,6 +10,7 @@ import { type ParseArgsConfig, parseArgs } from 'node:util';
 import { builtInDefinitions } from '@astrolabe/components/definitions';
 import type { Engine, Issue } from '@astrolabe/core';
 import { createEngine } from '@astrolabe/engine';
+import { builtInStyleTemplates } from '@astrolabe/tokens';
 import { CONFORMANCE_SECRET, runConformance } from './conformance.js';
 import { documentsIn } from './sources.js';
 
@@ -42,9 +43,9 @@ Commands:
                the ones that differ.
 `;
 
-/** The built-in components, as the CLI registers them. */
+/** The built-in components and style templates, as the CLI registers them. */
 export function builtInEngine(secret: string): Engine {
-  return createEngine({ components: builtInDefinitions, secret });
+  return createEngine({ components: builtInDefinitions, secret, styleTemplates: builtInStyleTemplates });
 }
 
 /** POSIX message locale (`pl_PL.UTF-8` -> `pl-PL`); English for `C`, `POSIX` or nothing. */
