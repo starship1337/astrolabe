@@ -10,7 +10,12 @@ import { playerMessages } from '@astrolabe/player';
 import axe from 'axe-core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { CHOICE_DATASETS, describeElementMatrix } from '../../../player/src/testing/index.js';
+import {
+  CHOICE_DATASETS,
+  describeElementMatrix,
+  mountDataset,
+  settle,
+} from '../../../player/src/testing/index.js';
 import { ChoiceElement, choiceElement } from './element.js';
 import { choiceManifest } from './manifest.js';
 import { choiceMessages } from './messages.js';
@@ -270,6 +275,61 @@ describe('astl-choice, accessibility and registration', () => {
     });
     const [en, pl] = choiceMessages as [MessageCatalog, MessageCatalog];
     expect(compareCatalogs(en, pl)).toEqual([]);
+  });
+});
+
+describe('astl-choice locked and selected', () => {
+  it('paints locked controls at full contrast and marks selection with a bar and bold text in hc', async () => {
+    const dataset = CHOICE_DATASETS.find((d) => d.name === 'multiple') as (typeof CHOICE_DATASETS)[number];
+    const mounted = await mountDataset(dataset, {
+      registrations: [choiceElement],
+      locale: 'pl',
+      theme: 'hc',
+    });
+    const [choice] = mounted.elements;
+    const [cased] = dataset.elements;
+    if (choice === undefined || cased === undefined) throw new Error('no choice');
+    const picked = cased.slotIds[0] as string;
+    choice.setAnswers({ [picked]: 'true' });
+    choice.disabled = true;
+    await settle(mounted.elements);
+    const root = choice.shadowRoot as ShadowRoot;
+    const style = (el: Element | null, pseudo?: string) => getComputedStyle(el as Element, pseudo);
+    const checked = root.querySelector('input:checked');
+    const unchecked = root.querySelector('input:not(:checked)');
+    expect([style(checked).backgroundColor, style(checked).borderBlockStartColor]).toEqual([
+      'rgb(0, 0, 0)',
+      'rgb(0, 0, 0)',
+    ]);
+    expect([style(unchecked).backgroundColor, style(unchecked).borderBlockStartColor]).toEqual([
+      'rgb(255, 255, 255)',
+      'rgb(0, 0, 0)',
+    ]);
+    expect((checked as HTMLInputElement).disabled).toBe(true);
+    const selected = root.querySelector('[part~="option"][data-selected]');
+    const other = root.querySelector('[part~="option"]:not([data-selected])');
+    expect([style(selected, '::before').inlineSize, style(selected).borderBlockStartStyle]).toEqual([
+      '6px',
+      'solid',
+    ]);
+    expect(style(other, '::before').content).toBe('none');
+    expect(style(selected?.querySelector('.text') ?? null).fontWeight).toBe('700');
+  });
+
+  it('shows one indicator on a correct pick: its verdict, not also the solution mark', async () => {
+    const choice = await mount(view(' multiple'));
+    choice.setAnswers({ [A]: 'true', [B]: 'true' });
+    choice.feedback = { slots: { [A]: 'correct', [B]: 'incorrect' }, group: 'partial' };
+    choice.solution = { [A]: 'true', [C]: 'true' };
+    await choice.updateComplete;
+    const rows = [...root(choice).querySelectorAll<HTMLElement>('[part~="option"]')];
+    expect(
+      rows.map((row) => [row.querySelector('[part~="solution"]') !== null, row.dataset.verdict ?? null]),
+    ).toEqual([
+      [false, 'correct'],
+      [false, 'incorrect'],
+      [true, null],
+    ]);
   });
 });
 

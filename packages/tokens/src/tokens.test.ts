@@ -55,12 +55,12 @@ describe('contrast', () => {
   });
 
   it('gives hc non-colour selection cues and keeps light and dark as they are', () => {
-    expect(tokens.themeScale.hc).toEqual({ 'selected-ring': '2px', 'selected-weight': '700' });
+    expect(tokens.themeScale.hc).toEqual({ 'selected-bar': '6px', 'selected-weight': '700' });
     for (const theme of ['light', 'dark'] as const)
-      expect(tokens.themeScale[theme]['selected-ring']).toBe('0px');
+      expect(tokens.themeScale[theme]['selected-bar']).toBe('0px');
     const css = tokensCss('.x');
     const hcBlock = css.slice(css.indexOf('.x[data-theme="hc"] {'));
-    expect(hcBlock.slice(0, hcBlock.indexOf('}'))).toContain('--astl-selected-ring: 2px;');
+    expect(hcBlock.slice(0, hcBlock.indexOf('}'))).toContain('--astl-selected-bar: 6px;');
   });
 
   it('defines every colour in every theme and in forced colours', () => {

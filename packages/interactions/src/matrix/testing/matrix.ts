@@ -125,6 +125,8 @@ async function expectShown(
  * the whole document here: the player's Check grades everything.
  */
 function expectCaseGrade(model: FixtureModel, plan: AnswerPlan, result: GradeResult): void {
+  // Values the elements rejected were never sent: the case (engine semantics for raw answers) no longer applies.
+  if (plan.rejected.length > 0) return;
   expect(result, 'the UI answers grade like the case answers').toEqual(
     engine.grade(model.key, plan.resolved.answers),
   );
@@ -394,8 +396,7 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
         const expected = expectedSummary(response as SubmitResponse, t.player);
         expect(readSummary(mounted.root), 'result summary').toEqual(expected.summary);
         expect(announcement, 'live region').toBe(expected.announcement);
-        // Gap widths next to a shown solution: open BUG, pinned in layout.browser.test.ts.
-        await everyPage(mounted, 'solution', true, { restWidths: false });
+        await everyPage(mounted, 'solution', true);
         document.body.replaceChildren();
 
         for (const reveal of ['score', 'nothing'] as const) {

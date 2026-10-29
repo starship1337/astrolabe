@@ -54,6 +54,8 @@ export class ChoiceElement extends AstlElement {
       :host {
         display: block;
         margin-block: 0 var(--astl-space-5);
+        /* Where the option text starts: label padding, control, gap. The solution mark lines up with it. */
+        --astl-choice-indent: calc(2 * var(--astl-space-3) + 1.25rem);
       }
       :host([hidden]) {
         display: none;
@@ -82,27 +84,39 @@ export class ChoiceElement extends AstlElement {
         flex-direction: column;
         gap: var(--astl-space-2);
       }
+      /*
+       * Row 1: the label (control + text) and the option's verdict icon, on the first line of the text.
+       * Row 2: the solution mark, under the text. Nothing wraps against the border.
+       */
       .option {
+        position: relative;
         box-sizing: border-box;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--astl-space-2);
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: 'label verdict' 'mark mark';
+        align-items: start;
+        column-gap: var(--astl-space-2);
         padding-inline-end: var(--astl-space-3);
         border: var(--astl-outline-width) solid var(--astl-line);
         border-radius: var(--astl-radius-m);
         background: var(--astl-surface);
+        overflow: clip;
       }
       /*
-       * Selected: the theme's fill, plus (hc) a gap and an inner ring and bold text from the selected-* tokens, so
-       * selection shows without the native mark and without colour.
+       * Selected: the theme's fill; in hc also a bar at the inline start and bold text (selected-* tokens), so
+       * selection shows without the control mark and without colour, and never looks like a verdict border.
        */
       .option[data-selected] {
         border-color: var(--astl-selected);
         background: var(--astl-selected-soft);
-        box-shadow:
-          inset 0 0 0 var(--astl-selected-ring) var(--astl-selected-soft),
-          inset 0 0 0 calc(2 * var(--astl-selected-ring)) var(--astl-selected);
+      }
+      .option[data-selected]::before {
+        content: '';
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        inline-size: var(--astl-selected-bar);
+        background: var(--astl-selected);
       }
       .option[data-selected] .text {
         font-weight: var(--astl-selected-weight);
@@ -116,22 +130,58 @@ export class ChoiceElement extends AstlElement {
         outline-offset: var(--astl-focus-offset);
       }
       label {
-        flex: 1 1 12rem;
+        grid-area: label;
+        box-sizing: border-box;
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: var(--astl-space-3);
         min-block-size: var(--astl-target-min);
         padding-block: var(--astl-space-2);
         padding-inline-start: var(--astl-space-3);
         cursor: pointer;
       }
+      /*
+       * Painted controls: crisp in every theme, also when locked (a disabled native control fades out), and centred
+       * on the first line of the option text, not on the whole text.
+       */
       input {
+        appearance: none;
         flex: none;
+        box-sizing: border-box;
+        display: grid;
+        place-content: center;
         inline-size: 1.25rem;
         block-size: 1.25rem;
         margin: 0;
-        accent-color: var(--astl-accent);
+        margin-block-start: calc((1lh - 1.25rem) / 2);
+        border: var(--astl-outline-width) solid var(--astl-outline);
+        border-radius: var(--astl-radius-s);
+        background: var(--astl-surface);
+        color: var(--astl-on-accent);
+        font: inherit;
+        line-height: inherit;
         cursor: inherit;
+      }
+      input[type='radio'] {
+        border-radius: 50%;
+      }
+      input:checked {
+        border-color: var(--astl-accent);
+        background: var(--astl-accent);
+      }
+      input[type='checkbox']:checked::before {
+        content: '';
+        inline-size: 0.8rem;
+        block-size: 0.8rem;
+        background: currentColor;
+        clip-path: polygon(12% 50%, 0 63%, 38% 100%, 100% 22%, 86% 9%, 38% 72%);
+      }
+      input[type='radio']:checked::before {
+        content: '';
+        inline-size: 0.5rem;
+        block-size: 0.5rem;
+        border-radius: 50%;
+        background: currentColor;
       }
       input:focus-visible {
         outline: none;
@@ -140,8 +190,24 @@ export class ChoiceElement extends AstlElement {
       input:disabled + .text {
         cursor: default;
       }
+      @media (forced-colors: active) {
+        input {
+          appearance: auto;
+        }
+      }
       .text {
         flex: 1;
+        min-inline-size: 0;
+      }
+      .option > .astl-verdict {
+        grid-area: verdict;
+        block-size: 1lh;
+        margin-block-start: var(--astl-space-2);
+      }
+      .mark-row {
+        grid-area: mark;
+        padding-block-end: var(--astl-space-2);
+        padding-inline-start: var(--astl-choice-indent);
       }
       .mark {
         display: inline-flex;
@@ -217,10 +283,11 @@ export class ChoiceElement extends AstlElement {
   protected override render(): TemplateResult {
     const multiple = this.multiple;
     const group = this.groupVerdict;
+    const ui = this.uiLanguage;
     return html`<fieldset part="choice">
       <legend part="prompt">
         <slot class="prompt-slot"></slot>
-        <span class="hint">${this.t(multiple ? 'ui.multiple' : 'ui.single')}</span>
+        <span class="hint" lang=${ui.lang}><bdi>${this.t(multiple ? 'ui.multiple' : 'ui.single')}</bdi></span>
       </legend>
       <div class="options">
         ${repeat(
@@ -233,7 +300,7 @@ export class ChoiceElement extends AstlElement {
         group === null
           ? nothing
           : html`<p class="group-verdict" part="verdict" data-verdict=${group}>
-              ${renderVerdict(group, (key, params) => this.t(key, params))}
+              ${renderVerdict(group, (key, params) => this.t(key, params), ui)}
             </p>`
       }
     </fieldset>`;
@@ -245,7 +312,10 @@ export class ChoiceElement extends AstlElement {
     const solution = this.solution;
     const correct =
       solution !== null && (multiple ? solution[id] === FLAG_SELECTED : solution[this.id] === id);
-    const describedBy = [verdict === null ? '' : `verdict-${index}`, correct ? `solution-${index}` : '']
+    // One clear indicator: a correct pick already shows its "correct" verdict, so it needs no solution mark.
+    const mark = correct && verdict !== 'correct';
+    const ui = this.uiLanguage;
+    const describedBy = [verdict === null ? '' : `verdict-${index}`, mark ? `solution-${index}` : '']
       .filter((ref) => ref !== '')
       .join(' ');
     return html`<div
@@ -269,20 +339,23 @@ export class ChoiceElement extends AstlElement {
         <span class="text"><slot data-option=${id}></slot></span>
       </label>
       ${
-        correct
-          ? html`<span class="mark" part="solution" id="solution-${index}"
-              >${verdictIcon('correct')}<span>${this.t('ui.solutionMark')}</span></span
-            >`
-          : nothing
-      }
-      ${
         verdict === null
           ? nothing
           : renderVerdict(verdict, (key, params) => this.t(key, params), {
               hiddenWord: true,
               id: `verdict-${index}`,
               part: 'verdict',
+              ...ui,
             })
+      }
+      ${
+        mark
+          ? html`<div class="mark-row">
+              <span class="mark" part="solution" id="solution-${index}" lang=${ui.lang} dir=${ui.dir}
+                >${verdictIcon('correct')}<span>${this.t('ui.solutionMark')}</span></span
+              >
+            </div>`
+          : nothing
       }
     </div>`;
   }

@@ -40,11 +40,10 @@ describe('answers set through the API are the answers the elements show', () => 
     });
   }
 
-  // BUG: `<astl-player>.setAnswers` keeps values its elements reject (an unknown option id, a flag other than
-  // "true"): the choice shows nothing selected, yet the value is checked and handed in, and a single choice with
-  // nothing selected is graded "incorrect" instead of "empty".
+  // Values the elements reject (an unknown option id, a flag other than "true") are dropped, so a single choice
+  // with nothing selected is graded "empty", not "incorrect".
   for (const { name, model, plan } of cases.filter((c) => c.rejected)) {
-    it.fails(`${name}: setAnswers`, async () => {
+    it(`${name}: setAnswers drops what the elements reject`, async () => {
       const mounted = await mountPlayer(model, { locale: 'en', theme: 'light', width: 768 });
       mounted.player.setAnswers(plan.programmatic);
       await settle(mounted);
@@ -52,11 +51,11 @@ describe('answers set through the API are the answers the elements show', () => 
     });
   }
 
-  // BUG: the same through snapshot restore: a snapshot without a view hash (accepted by any view) restores values
+  // The same through snapshot restore: a snapshot without a view hash (accepted by any view) cannot restore values
   // the elements cannot show, e.g. option ids of an earlier compilation.
   const stale = cases.find((c) => c.rejected);
   if (stale !== undefined) {
-    it.fails(`${stale.name}: snapshot restore`, async () => {
+    it(`${stale.name}: snapshot restore drops what the elements reject`, async () => {
       const snapshot: Snapshot = {
         format: 1,
         viewHash: null,

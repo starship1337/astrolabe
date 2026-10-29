@@ -1,4 +1,18 @@
-import { DOC_TAG, isOpaqueId } from '@astrolabe/core';
+import {
+  allAttributes,
+  BLOCK_TAGS,
+  CONTENT_ATTRIBUTES,
+  DOC_ATTRIBUTES,
+  DOC_TAG,
+  INLINE_TAGS,
+  type InteractionManifest,
+  isOpaqueId,
+  isSafeUrl,
+  PAGE_ATTRIBUTES,
+  PAGE_TAG,
+  REMOVED_WITH_CONTENT,
+  TAG_ATTRIBUTES,
+} from '@astrolabe/core';
 
 /** A load failure with a message code (`error.<code>` in the player catalog). */
 export class LoadError extends Error {
@@ -26,14 +40,106 @@ export function isView(doc: Element): boolean {
     .every((el) => isOpaqueId(el.id));
 }
 
+/** Attributes an unknown custom element keeps: enough for the "unsupported" notice. */
+const UNKNOWN_ATTRIBUTES: readonly string[] = ['id', 'v', 'lang', 'dir'];
+
+const NONE: ReadonlySet<string> = new Set();
+const HREF: ReadonlySet<string> = new Set(['href']);
+
+/** Removes every attribute not in `allowed`, and URL attributes whose URL is not safe. */
+function keepAttributes(el: Element, allowed: Iterable<string>, urls: ReadonlySet<string> = NONE): void {
+  const names = new Set(allowed);
+  for (const { name, value } of Array.from(el.attributes)) {
+    if (!names.has(name) || (urls.has(name) && !isSafeUrl(value))) el.removeAttribute(name);
+  }
+}
+
 /**
- * Parses a view into an inert fragment (template content: no scripts run, no elements upgrade).
- * Views are trusted engine output; the only check is that there is exactly one `<astl-doc>`.
+ * Rich text and interactions, recursively. `inline` content (an option, a prompt) keeps inline tags only.
+ * Dangerous elements go with their content; other unknown HTML is unwrapped; unknown custom elements stay (with no
+ * content) so the player can show its "unsupported" notice in their place.
  */
-export function parseView(view: string): DocumentFragment {
+function cleanContent(
+  parent: Element,
+  manifests: ReadonlyMap<string, InteractionManifest>,
+  inline: boolean,
+): void {
+  for (const node of Array.from(parent.childNodes)) {
+    if (node.nodeType === Node.TEXT_NODE) continue;
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      node.remove();
+      continue;
+    }
+    const el = node as Element;
+    const tag = el.localName;
+    if (REMOVED_WITH_CONTENT.has(tag)) {
+      el.remove();
+    } else if (tag === PAGE_TAG && !inline) {
+      keepAttributes(el, PAGE_ATTRIBUTES);
+      cleanContent(el, manifests, false);
+    } else if (INLINE_TAGS.has(tag) || (BLOCK_TAGS.has(tag) && !inline)) {
+      keepAttributes(el, [...CONTENT_ATTRIBUTES, ...(TAG_ATTRIBUTES[tag] ?? [])], tag === 'a' ? HREF : NONE);
+      cleanContent(el, manifests, inline);
+    } else if (manifests.has(tag) && !inline) {
+      cleanInteraction(el, manifests.get(tag) as InteractionManifest, manifests);
+    } else if (tag.includes('-') && tag !== DOC_TAG && tag !== PAGE_TAG) {
+      keepAttributes(el, UNKNOWN_ATTRIBUTES);
+      el.replaceChildren();
+    } else {
+      cleanContent(el, manifests, inline);
+      el.replaceWith(...Array.from(el.childNodes));
+    }
+  }
+}
+
+/** An interaction keeps `id`, `v` and its public and derived attributes, and only its declared public children. */
+function cleanInteraction(
+  el: Element,
+  manifest: InteractionManifest,
+  manifests: ReadonlyMap<string, InteractionManifest>,
+): void {
+  const attributes = allAttributes(manifest).filter((a) => a.visibility !== 'private');
+  keepAttributes(
+    el,
+    attributes.map((a) => a.name),
+    new Set(attributes.filter((a) => a.type === 'url').map((a) => a.name)),
+  );
+  for (const node of Array.from(el.childNodes)) {
+    if (node.nodeType === Node.TEXT_NODE) continue;
+    const child = node as Element;
+    const spec = manifest.children.find((c) => c.tag === child.localName && c.visibility === 'public');
+    if (node.nodeType !== Node.ELEMENT_NODE || spec === undefined) {
+      node.remove();
+      continue;
+    }
+    const childAttributes = spec.attributes.filter((a) => a.visibility !== 'private');
+    keepAttributes(
+      child,
+      childAttributes.map((a) => a.name),
+      new Set(childAttributes.filter((a) => a.type === 'url').map((a) => a.name)),
+    );
+    if (spec.content === 'text') child.textContent = child.textContent ?? '';
+    else cleanContent(child, manifests, true);
+  }
+}
+
+/**
+ * Parses a view into an inert fragment (template content: no scripts run, nothing loads, no elements upgrade) and
+ * cleans it. Views are engine output; the cleaning is defence in depth against a tampered or hand-edited view:
+ * the content format's allow-list (`@astrolabe/core` content.ts) plus each registered interaction's manifest.
+ */
+export function parseView(
+  view: string,
+  manifests: ReadonlyMap<string, InteractionManifest>,
+): DocumentFragment {
   const template = document.createElement('template');
   template.innerHTML = view;
   const roots = Array.from(template.content.children);
-  if (roots.length !== 1 || roots[0]?.localName !== DOC_TAG) throw new LoadError('view_invalid');
+  const doc = roots[0];
+  if (roots.length !== 1 || doc === undefined || doc.localName !== DOC_TAG)
+    throw new LoadError('view_invalid');
+  for (const node of Array.from(template.content.childNodes)) if (node !== doc) node.remove();
+  keepAttributes(doc, DOC_ATTRIBUTES);
+  cleanContent(doc, manifests, false);
   return template.content;
 }

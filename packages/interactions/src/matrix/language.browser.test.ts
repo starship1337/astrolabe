@@ -39,7 +39,12 @@ describe('UI strings inside interactions carry the UI locale', () => {
       policy: PRACTICE_POLICY,
     });
     expect(languageOfText(mounted.root.querySelector('.footer button') as Element)).toBe('pl');
-    expect(languageOfText(mounted.root.querySelector('.astl-page-heading') as Element)).toBe('pl');
+    // A single page without a label gets no generated heading; when one is generated (several pages), it carries
+    // the UI locale: checked for every page in checks.ts (expectTexts).
+    const heading = mounted.root.querySelector('.astl-page-heading');
+    if (mounted.model.pages.length === 1 && mounted.model.pages[0]?.label === null)
+      expect(heading).toBeNull();
+    else expect(languageOfText(heading as Element)).toBe('pl');
   });
 
   it('gap solution sentences do (pl UI, Arabic content)', async () => {
@@ -51,9 +56,8 @@ describe('UI strings inside interactions carry the UI locale', () => {
     expect(sentences.map(languageOfText)).toEqual(sentences.map(() => 'pl'));
   });
 
-  // BUG: gap verdict words ("Dobrze", "Jeszcze nie", read through aria-describedby) have no lang: in an Arabic
-  // exercise with a Polish UI they inherit lang="ar".
-  it.fails('gap verdict words do (pl UI, Arabic content)', async () => {
+  // Gap verdict words ("Dobrze", "Jeszcze nie", read through aria-describedby) carry the UI lang, not "ar".
+  it('gap verdict words do (pl UI, Arabic content)', async () => {
     const mounted = await submitted(get('gap-rtl-arabic'));
     const words = [...mounted.elements.values()].flatMap((el) => [
       ...(el.shadowRoot?.querySelectorAll('.astl-verdict > span') ?? []),
@@ -62,9 +66,8 @@ describe('UI strings inside interactions carry the UI locale', () => {
     expect(words.map(languageOfText)).toEqual(words.map(() => 'pl'));
   });
 
-  // BUG: choice hints ("Wybierz jedną odpowiedź"), verdict words and "poprawna odpowiedź" marks have no lang or dir:
-  // in an Arabic exercise with a Polish UI they inherit lang="ar" and dir="rtl".
-  it.fails('choice hints, verdict words and solution marks do (pl UI, Arabic content)', async () => {
+  // Choice hints ("Wybierz jedną odpowiedź"), verdict words and "poprawna odpowiedź" marks carry the UI lang and dir.
+  it('choice hints, verdict words and solution marks do (pl UI, Arabic content)', async () => {
     const mounted = await submitted(get('choice-rtl-arabic'));
     const strings = [...mounted.elements.values()].flatMap((el) => uiStrings(el.shadowRoot as ShadowRoot));
     expect(strings.length).toBeGreaterThan(0);

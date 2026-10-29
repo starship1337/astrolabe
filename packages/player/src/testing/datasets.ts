@@ -43,12 +43,21 @@ export interface ElementCase {
   readonly verdicts: Readonly<Partial<Record<VerdictState, VerdictCase>>>;
   /** This element's part of a revealing submit. */
   readonly solution: Solution;
-  /** Visible text of each `[part~="solution"]` node while the solution shows, in order. */
-  readonly solutionTexts: (t: Translate) => readonly string[];
+  /**
+   * Visible text of each `[part~="solution"]` node while the solution shows, in order. Solutions only correct what
+   * needs correcting: none on a correct gap, no mark on a correct pick that shows its "correct" verdict.
+   */
+  readonly solutionTexts: (t: Translate, shown: SolutionContext) => readonly string[];
   /** Labels the element must render in the UI locale (`number` = its position among inline elements). */
   readonly labels: (t: Translate, number: number) => readonly string[];
   /** Keys that change an answer once Tab has moved focus into the element (`userEvent.keyboard` syntax). */
   readonly editKeys: string;
+}
+
+/** What an element shows besides its solution, which decides where solutions appear. */
+export interface SolutionContext {
+  readonly answers: Answers;
+  readonly feedback: ElementFeedback | null;
 }
 
 export interface Dataset {
@@ -127,7 +136,8 @@ export function gapDataset(
         empty: { answers: {}, feedback: { slots: {}, group: 'empty' } },
       },
       solution: { [id]: solution },
-      solutionTexts: () => [solution],
+      solutionTexts: (_t, shown) =>
+        (shown.feedback?.slots[id] ?? shown.feedback?.group) === 'correct' ? [] : [solution],
       labels: (t, number) => [number > 0 ? t('ui.label', { n: number }) : t('ui.labelPlain')],
       editKeys: 'x',
     });
@@ -200,7 +210,10 @@ export function choiceDataset(
           empty: { answers: {}, feedback: { slots: {}, group: 'empty' } },
         },
         solution: flags(correct),
-        solutionTexts: (t) => correct.map(() => mark(t)),
+        solutionTexts: (t, shown) =>
+          correct
+            .filter((o) => !(shown.answers[o] === FLAG_SELECTED && shown.feedback?.slots[o] === 'correct'))
+            .map(() => mark(t)),
         labels: (t) => [t('ui.multiple')],
         editKeys: ' ',
       });
@@ -221,7 +234,7 @@ export function choiceDataset(
           empty: { answers: {}, feedback: { slots: {}, group: 'empty' } },
         },
         solution: { [id]: firstCorrect },
-        solutionTexts: (t) => [mark(t)],
+        solutionTexts: (t, shown) => (shown.feedback?.slots[id] === 'correct' ? [] : [mark(t)]),
         labels: (t) => [t('ui.single')],
         editKeys: '{ArrowDown}',
       });

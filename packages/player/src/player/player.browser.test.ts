@@ -169,8 +169,9 @@ const $ = <T extends Element = HTMLElement>(player: AstlPlayer, selector: string
 const $$ = <T extends Element = HTMLElement>(player: AstlPlayer, selector: string) => [
   ...shadow(player).querySelectorAll<T>(selector),
 ];
+// A gap's text field: an <input> while editable, a <textarea readonly> when locked (both are part "input").
 const gapInput = (player: AstlPlayer, gap: string) =>
-  $(player, `astl-gap[id="${gap}"]`)?.shadowRoot?.querySelector('input') as HTMLInputElement;
+  $(player, `astl-gap[id="${gap}"]`)?.shadowRoot?.querySelector('[part~="input"]') as HTMLInputElement;
 const choiceInputs = (player: AstlPlayer, choice: string) => [
   ...($(player, `astl-choice[id="${choice}"]`)?.shadowRoot?.querySelectorAll<HTMLInputElement>('input') ??
     []),
@@ -634,7 +635,8 @@ describe('<astl-player> content handling', () => {
   it('keeps an RTL view right to left while the UI stays Polish', async () => {
     const view =
       `<astl-doc format="1" lang="ar" dir="rtl"><astl-page id="${PAGE1}">` +
-      `<p>القط <astl-gap id="${G1}" v="1"></astl-gap>.</p></astl-page></astl-doc>`;
+      `<p>القط <astl-gap id="${G1}" v="1"></astl-gap>.</p></astl-page>` +
+      `<astl-page id="${PAGE2}"><p>الكلب <astl-gap id="${G2}" v="1"></astl-gap>.</p></astl-page></astl-doc>`;
     const player = await mount({ view });
     const doc = $(player, 'astl-doc') as HTMLElement;
     expect(getComputedStyle(doc.querySelector('p') as HTMLElement).direction).toBe('rtl');
@@ -709,6 +711,77 @@ describe('<astl-player> content handling', () => {
       'Plik zadania nie przeszedł weryfikacji, więc nie został otwarty.',
     );
     expect($$(bad, 'astl-gap')).toHaveLength(0);
+  });
+
+  it('refuses src when the integrity attribute is present but empty', async () => {
+    const player = document.createElement('astl-player');
+    player.setAttribute('locale', 'pl');
+    player.setAttribute('src', URL.createObjectURL(new Blob([VIEW], { type: 'text/html' })));
+    player.setAttribute('integrity', '');
+    const error = once<ErrorDetail>(player, 'astl-error');
+    document.body.append(player);
+    expect((await error).code).toBe('integrity_mismatch');
+    expect($$(player, 'astl-gap')).toHaveLength(0);
+  });
+
+  it('cleans a tampered view before mounting: no scripts, handlers, styles, unsafe links or answers', async () => {
+    const flag = window as unknown as { pwned: number };
+    flag.pwned = 0;
+    const run = 'window.pwned++';
+    const tampered =
+      `<astl-doc format="1" lang="pl" dir="ltr" onload="${run}" style="display:none">` +
+      `<astl-page id="${PAGE1}" label="Strona" onclick="${run}" class="x">` +
+      `<p onclick="${run}" style="color:red" data-x="1">Lis to <astl-gap id="${G1}" v="1" size="8" answer="ssak" ` +
+      `onfocus="${run}" style="display:none"><astl-alt>ssaki</astl-alt><img src="x" onerror="${run}"></astl-gap>. ` +
+      `<img src="x" onerror="${run}"><script>${run}</script>` +
+      `<a href="javascript:${run}" style="color:red">zły</a> <a href="https://example.com/" target="_blank">dobry</a> ` +
+      `<font color="red">stary</font><iframe src="https://example.com/"></iframe></p>` +
+      `<astl-choice id="${S}" v="1" onclick="${run}"><astl-prompt onclick="${run}">Kto <em onmouseover="${run}">pływa</em>?` +
+      `<script>${run}</script></astl-prompt><astl-option id="${SA}" correct onclick="${run}">Pstrąg</astl-option>` +
+      `<astl-option id="${SB}">Kret</astl-option><svg><script>${run}</script></svg></astl-choice>` +
+      `<x-widget id="${id('widget')}" v="1" onclick="${run}" style="color:red"><img src="x" onerror="${run}"></x-widget>` +
+      `<style>* { display: none }</style></astl-page></astl-doc>`;
+    const player = await mount({ view: tampered, attributes: { theme: 'light' } });
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(flag.pwned).toBe(0);
+    const canvas = $(player, '.canvas') as HTMLElement;
+    expect(canvas.querySelectorAll('img, script, style, iframe, svg, font, astl-alt')).toHaveLength(0);
+    const names = (el: Element | null) => [...(el?.attributes ?? [])].map((a) => a.name).sort();
+    expect(names(canvas.querySelector('astl-doc'))).toEqual(['dir', 'format', 'lang']);
+    expect(names(canvas.querySelector('astl-page'))).toEqual(['id', 'label']);
+    expect(names(canvas.querySelector('p'))).toEqual([]);
+    expect(names(canvas.querySelector('astl-gap'))).toEqual(['id', 'size', 'v']);
+    expect(names(canvas.querySelector('astl-choice'))).toEqual(['id', 'v']);
+    expect(names(canvas.querySelector('astl-prompt'))).toEqual([]);
+    expect(names(canvas.querySelector('astl-prompt em'))).toEqual([]);
+    expect([...canvas.querySelectorAll('astl-option')].map(names)).toEqual([['id'], ['id']]);
+    const links = [...canvas.querySelectorAll('a')];
+    expect(links.map(names)).toEqual([[], ['href']]);
+    expect(canvas.textContent).toContain('stary');
+    // The unknown element becomes the notice; the rest still works.
+    expect($$(player, '[role="note"]')).toHaveLength(1);
+    player.setAnswers({ [G1]: 'ssak', [S]: SA });
+    expect(player.getAnswers()).toEqual({ [G1]: 'ssak', [S]: SA });
+    // A link whose unsafe href was removed is plain text; a real link keeps the link colour.
+    const accent = tokens.themes.light.accent;
+    const rgb = `rgb(${[1, 3, 5].map((i) => Number.parseInt(accent.slice(i, i + 2), 16)).join(', ')})`;
+    expect(getComputedStyle(links[0] as HTMLElement).color).not.toBe(rgb);
+    expect(getComputedStyle(links[1] as HTMLElement).color).toBe(rgb);
+  });
+
+  it('gives a single page without a label no generated heading and uses the canvas as focus target', async () => {
+    const view =
+      `<astl-doc format="1" lang="pl" dir="ltr"><astl-page id="${PAGE1}"><h2>Rozgrzewka</h2>` +
+      `<p>Lis to <astl-gap id="${G1}" v="1"></astl-gap>.</p></astl-page></astl-doc>`;
+    const player = await mount({ view });
+    expect($(player, '.astl-page-heading')).toBeNull();
+    expect($$(player, '.canvas h2').map((h) => h.textContent)).toEqual(['Rozgrzewka']);
+    player.setAnswers({ [G1]: 'ryba' });
+    await player.check();
+    await player.updateComplete;
+    button(player, 'Zacznij od nowa')?.click();
+    await player.updateComplete;
+    expect(deepActive()).toBe($(player, '.canvas'));
   });
 
   it('rejects load() for something that is not a view', async () => {

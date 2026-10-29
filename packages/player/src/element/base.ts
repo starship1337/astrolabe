@@ -9,6 +9,8 @@ import {
   allAttributes,
   type ChangeDetail,
   createI18n,
+  type Direction,
+  directionOf,
   type ElementContext,
   type ElementFeedback,
   type GroupVerdict,
@@ -127,6 +129,12 @@ export abstract class AstlElement extends LitElement implements PlayerElementApi
 
   protected announce(message: string): void {
     this.context.announce(message);
+  }
+
+  /** UI language and direction (the context locale), for UI strings rendered inside content. */
+  protected get uiLanguage(): { readonly lang: string; readonly dir: Direction } {
+    const lang = this.context.locale;
+    return { lang, dir: directionOf(lang) };
   }
 
   /** Content language at this element (closest `lang`), for inputs and spell checking. */

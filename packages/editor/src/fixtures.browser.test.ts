@@ -149,6 +149,13 @@ describe.each(fixtures)('$id', (fixture) => {
           if (c.page !== undefined || !resolved.wellFormed) continue;
           player.reset();
           player.setAnswers(resolved.answers);
+          // The player keeps what its elements show: a value they reject (an option text for an option id) is never
+          // sent, so such a case is the node suite's (engine semantics), not the preview's.
+          const kept = player.getAnswers();
+          const sendable = Object.entries(resolved.answers as Readonly<Record<string, string>>).every(
+            ([slot, value]) => value === '' || kept[slot] === value,
+          );
+          if (!sendable) continue;
           const response = await player.check();
           expect(response?.result, c.name).toMatchObject({
             score: c.expect.score,

@@ -107,7 +107,8 @@ function verdictShown(
 export function readShown(element: PlayerElement, interaction: InteractionModel): Shown {
   const root = element.shadowRoot as ShadowRoot;
   if (interaction.kind === 'gap') {
-    const input = root.querySelector('input') as HTMLInputElement;
+    // Editable an <input>, locked a <textarea readonly> (it wraps, so a long answer shows in full): part "input".
+    const input = root.querySelector('[part~="input"]') as HTMLInputElement | HTMLTextAreaElement;
     const solution = root.querySelector('[part~="solution"]');
     return {
       kind: 'gap',
@@ -170,7 +171,8 @@ export function expectedShown(
   const { answers, feedback, solution } = state;
   if (interaction.kind === 'gap') {
     const verdict = feedback?.slots[interaction.id] ?? feedback?.group ?? null;
-    const answer = solution?.[interaction.id];
+    // A solution corrects wrong and empty answers only: none next to a correct one.
+    const answer = verdict === 'correct' ? undefined : solution?.[interaction.id];
     return {
       kind: 'gap',
       value: answers[interaction.id] ?? '',
@@ -189,12 +191,14 @@ export function expectedShown(
       const checked = multiple ? answers[id] === FLAG_SELECTED : answers[interaction.id] === id;
       const correct =
         solution !== null && (multiple ? solution[id] === FLAG_SELECTED : solution[slot] === id);
+      // One indicator per option: a correct pick shows its "correct" verdict, not also the solution mark.
+      const verdict = checked ? (feedback?.slots[slot] ?? null) : null;
       return {
         id,
         checked,
         locked: state.disabled,
-        verdict: checked ? verdictExpected(feedback?.slots[slot], t) : null,
-        solution: correct ? t('ui.solutionMark') : null,
+        verdict: verdictExpected(verdict, t),
+        solution: correct && verdict !== 'correct' ? t('ui.solutionMark') : null,
       };
     }),
   };

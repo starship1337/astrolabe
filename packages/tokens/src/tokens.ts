@@ -60,7 +60,7 @@ export type ScaleToken =
   | 'duration-normal';
 
 /** Non-colour values that change with the theme. */
-export type ThemeScaleToken = 'selected-ring' | 'selected-weight';
+export type ThemeScaleToken = 'selected-bar' | 'selected-weight';
 
 export type TokenName = ColorToken | ScaleToken | ThemeScaleToken;
 
@@ -70,8 +70,8 @@ export interface Tokens {
   /** Theme-independent tokens: type, space, radii, widths, durations. */
   readonly scale: Readonly<Record<ScaleToken, string>>;
   /**
-   * Theme-dependent non-colour cues. `hc` marks selected items with an inner ring and bold text, so selection never
-   * depends on a native control mark or on colour alone.
+   * Theme-dependent non-colour cues. `hc` marks selected items with a bar at their inline start and bold text, so
+   * selection never depends on a native control mark or on colour alone (and never looks like a verdict border).
    */
   readonly themeScale: Readonly<Record<Theme, Readonly<Record<ThemeScaleToken, string>>>>;
   /** Colours per theme. `hc` is black on white: every text pair reaches 7:1. */
@@ -112,9 +112,9 @@ export const tokens: Tokens = {
     'duration-normal': '200ms',
   },
   themeScale: {
-    light: { 'selected-ring': '0px', 'selected-weight': 'normal' },
-    dark: { 'selected-ring': '0px', 'selected-weight': 'normal' },
-    hc: { 'selected-ring': '2px', 'selected-weight': '700' },
+    light: { 'selected-bar': '0px', 'selected-weight': 'normal' },
+    dark: { 'selected-bar': '0px', 'selected-weight': 'normal' },
+    hc: { 'selected-bar': '6px', 'selected-weight': '700' },
   },
   themes: {
     light: {

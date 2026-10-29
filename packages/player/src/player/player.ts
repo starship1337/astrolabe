@@ -155,7 +155,8 @@ export class AstlPlayer extends LitElement {
   #unsubscribe: (() => void) | null = null;
   #mounted: Mounted[] = [];
   #pages: HTMLElement[] = [];
-  #headings: HTMLElement[] = [];
+  /** Page headings, null where a page has none (a single page without a label). */
+  #headings: (HTMLElement | null)[] = [];
   #sourceChecker: Checker | null = null;
   #endpointChecker: { readonly endpoint: string; readonly checker: Checker } | null = null;
   #loadError: string | null = null;
@@ -273,14 +274,27 @@ export class AstlPlayer extends LitElement {
     return this.#controller?.answers ?? {};
   }
 
-  /** Sets answers programmatically (`''` clears); no change events from elements. */
+  /**
+   * Sets answers programmatically (`''` clears); no change events from elements. The attempt keeps what the
+   * elements accept (an unknown option id or a flag other than "true" is dropped), so what is checked and handed
+   * in is always what the student sees.
+   */
   setAnswers(answers: Answers): void {
-    const changed = this.#controller?.setAnswers(answers) ?? {};
+    const controller = this.#controller;
+    if (controller === null || controller.readOnly) return;
+    const accepted: Record<string, string> = {};
+    const touched: PlayerElement[] = [];
     for (const { element } of this.#mounted) {
-      const own = pick(changed, element.slotIds);
+      const own = pick(answers, element.slotIds);
       if (Object.keys(own).length === 0) continue;
       element.setAnswers(own);
-      element.feedback = null;
+      const shown = element.getAnswers();
+      for (const id of element.slotIds) accepted[id] = shown[id] ?? '';
+      touched.push(element);
+    }
+    const changed = controller.setAnswers(accepted);
+    for (const element of touched) {
+      if (element.slotIds.some((id) => id in changed)) element.feedback = null;
     }
     this.requestUpdate();
   }
@@ -347,7 +361,7 @@ export class AstlPlayer extends LitElement {
           : html`<div class="problem-details" part="problem-details" role="alert">${this.#loadDetails}</div>`
       }
       ${controller === null ? nothing : this.#renderHeader(controller, t)}
-      <div class="canvas" part="canvas" ?hidden=${controller === null}></div>
+      <div class="canvas" part="canvas" tabindex="-1" ?hidden=${controller === null}></div>
       ${controller === null ? nothing : this.#renderResult(controller, t)}
       ${this.#problem === null ? nothing : html`<p class="problem">${this.#errorMessage(t, this.#problem)}</p>`}
       ${controller === null ? nothing : this.#renderFooter(controller, t)}
@@ -615,7 +629,7 @@ export class AstlPlayer extends LitElement {
       return;
     }
     if (generation !== this.#generation) return;
-    if (this.integrity) {
+    if (this.integrity !== null) {
       const actual = await sha256Hex(text).catch(() => null);
       if (generation !== this.#generation) return;
       if (actual === null || actual !== this.integrity.trim().toLowerCase())
@@ -664,7 +678,10 @@ export class AstlPlayer extends LitElement {
     snapshotOverride: Snapshot | null | undefined,
   ): Promise<void> {
     await this.updateComplete;
-    const fragment = parseView(view);
+    const fragment = parseView(
+      view,
+      new Map([...runtime.elements].map(([tag, registration]) => [tag, registration.manifest])),
+    );
     const viewHash = await sha256Hex(view).catch(() => null);
     if (generation !== this.#generation) return;
     const locale = this.#uiLocale();
@@ -688,7 +705,10 @@ export class AstlPlayer extends LitElement {
       return note;
     });
 
+    // A single page without a label gets no "Page 1" heading on top of its own content (the canvas is the focus
+    // target then); labelled pages and pages of a multi-page view always have one.
     const headings = pages.map((page, index) => {
+      if (pages.length === 1 && !page.getAttribute('label')) return null;
       const heading = document.createElement('h2');
       heading.className = 'astl-page-heading';
       heading.tabIndex = -1;
@@ -725,8 +745,19 @@ export class AstlPlayer extends LitElement {
     if (canvas === null) throw new LoadError('view_invalid');
     canvas.replaceChildren(content);
 
-    const snapshot =
+    const candidate =
       snapshotOverride !== undefined ? snapshotOverride : (this.snapshot ?? this.#storedSnapshot(viewHash));
+    let snapshot = AttemptController.restorable(candidate, viewHash);
+    if (snapshot !== null) {
+      // A restored answer is what the elements accept (e.g. option ids of an earlier compilation are dropped).
+      const accepted: Record<string, string> = {};
+      for (const { element } of mounted) {
+        const own = pick(snapshot.answers, element.slotIds);
+        if (Object.keys(own).length > 0) element.setAnswers(own);
+        Object.assign(accepted, pick(element.getAnswers(), element.slotIds));
+      }
+      snapshot = { ...snapshot, answers: accepted };
+    }
     const controller = new AttemptController({
       policy: this.policy,
       checker: this.#checkerProxy,
@@ -744,10 +775,7 @@ export class AstlPlayer extends LitElement {
     this.#viewHash = viewHash;
     this.#mountedLocale = locale;
 
-    const answers = controller.answers;
     for (const { element } of mounted) {
-      const own = pick(answers, element.slotIds);
-      if (Object.keys(own).length > 0) element.setAnswers(own);
       const ui = controller.restored ? snapshot?.ui[element.id] : undefined;
       if (ui !== undefined) element.setUiState?.(ui);
       element.disabled = controller.readOnly;
@@ -866,7 +894,7 @@ export class AstlPlayer extends LitElement {
     this.#pages.forEach((page, i) => {
       if (page.localName === 'astl-page') page.hidden = i !== index;
     });
-    if (focus) this.#headings[index]?.focus();
+    if (focus) (this.#headings[index] ?? this.#query('.canvas'))?.focus();
   }
 
   #setState(state: AttemptState): void {

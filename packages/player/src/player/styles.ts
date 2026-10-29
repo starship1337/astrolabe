@@ -146,6 +146,13 @@ export const playerStyles: CSSResultGroup = [
       font-family: var(--astl-font-display);
       line-height: 1.25;
     }
+    /* The card's padding is the space at its edges: no extra margin above a page's first block or below its last. */
+    .canvas astl-page > :first-child {
+      margin-block-start: 0;
+    }
+    .canvas astl-page > :last-child {
+      margin-block-end: 0;
+    }
     /* After the content headings and more specific than them: the page heading opens the card, no space above. */
     .canvas .astl-page-heading {
       margin-block: 0 var(--astl-space-4);
@@ -154,7 +161,8 @@ export const playerStyles: CSSResultGroup = [
     .canvas :where(ul, ol) {
       padding-inline-start: var(--astl-space-5);
     }
-    .canvas a {
+    /* Only real links look like links (a sanitised link without a safe href is plain text). */
+    .canvas a[href] {
       color: var(--astl-accent);
     }
     .canvas code {

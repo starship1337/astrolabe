@@ -99,11 +99,12 @@ export function expectElementInvariants(
   // Solution.
   const solutions = [...root.querySelectorAll('[part~="solution"]')];
   if (expectation.solution === null) expect(solutions, `${at} no solution`).toHaveLength(0);
-  else expect(solutions.map(visibleText), `${at} solution`).toEqual(elementCase.solutionTexts(t));
+  else
+    expect(solutions.map(visibleText), `${at} solution`).toEqual(elementCase.solutionTexts(t, expectation));
 
   // Disabled: text stays readable and focusable (readonly), choices are disabled.
   expect(element.disabled, `${at} disabled`).toBe(expectation.disabled);
-  for (const input of root.querySelectorAll('input')) {
+  for (const input of root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')) {
     const locked = input.type === 'radio' || input.type === 'checkbox' ? input.disabled : input.readOnly;
     expect(locked, `${at} ${input.type} locked`).toBe(expectation.disabled);
   }
@@ -161,10 +162,13 @@ function selectionShape(row: Element): string {
   const style = getComputedStyle(row);
   const shadow = shadowShape(style.boxShadow);
   const text = row.querySelector('slot')?.parentElement ?? row;
+  const bar = getComputedStyle(row, '::before');
+  const marker = bar.content === 'none' || bar.content === 'normal' ? '0px' : bar.inlineSize;
   return [
     style.borderBlockStartWidth,
     style.borderInlineStartWidth,
     shadow,
+    marker,
     getComputedStyle(text).fontWeight,
   ].join('|');
 }

@@ -65,7 +65,12 @@ export interface AnswerPlan {
   readonly programmatic: Answers;
   /** Slots whose malformed value was dropped. */
   readonly dropped: readonly string[];
-  /** What the player must send: everything above except the dropped values. */
+  /**
+   * Programmatic values the elements reject (an unknown option id, a flag other than "true"): the player keeps what
+   * its elements show, so these are never sent.
+   */
+  readonly rejected: readonly string[];
+  /** What the player must send: everything above except the dropped and rejected values. */
   readonly sent: Answers;
   /** Group ids per verdict the case grades to (whole document). */
   readonly verdicts: Readonly<Record<string, GroupVerdict>>;
@@ -155,7 +160,12 @@ function planOf(
     else if (interaction.kind === 'multiple' && value === FLAG_SELECTED) ticked.push(slot);
     else programmatic[slot] = value;
   }
-  const sent: Record<string, string> = { ...typed, ...picked, ...programmatic };
+  // Gaps show any string (an overlong one too); choices show only option ids and "true" flags.
+  const rejected = Object.keys(programmatic).filter((slot) => owner(slot)?.kind !== 'gap');
+  const accepted = Object.fromEntries(
+    Object.entries(programmatic).filter(([slot]) => !rejected.includes(slot)),
+  );
+  const sent: Record<string, string> = { ...typed, ...picked, ...accepted };
   for (const option of ticked) sent[option] = FLAG_SELECTED;
   const result = conformanceEngine().grade(compilation.key, sent);
   return {
@@ -167,6 +177,7 @@ function planOf(
     ticked,
     programmatic,
     dropped,
+    rejected,
     sent,
     verdicts: Object.fromEntries(result.groups.map((g) => [g.id, g.verdict])),
   };

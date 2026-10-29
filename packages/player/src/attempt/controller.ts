@@ -111,6 +111,12 @@ export class AttemptController {
     else this.#state = 'ready';
   }
 
+  /** The snapshot when it is valid and belongs to the view (`viewHash` null or equal), else null. */
+  static restorable(snapshot: unknown, viewHash: string | null): Snapshot | null {
+    if (!isSnapshot(snapshot)) return null;
+    return snapshot.viewHash === null || snapshot.viewHash === viewHash ? snapshot : null;
+  }
+
   get state(): AttemptState {
     return this.#state;
   }
@@ -336,8 +342,7 @@ export class AttemptController {
   }
 
   #restorable(snapshot: Snapshot | null): Snapshot | null {
-    if (!isSnapshot(snapshot)) return null;
-    return snapshot.viewHash === null || snapshot.viewHash === this.viewHash ? snapshot : null;
+    return AttemptController.restorable(snapshot, this.viewHash);
   }
 
   #setState(state: AttemptState): void {

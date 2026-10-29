@@ -51,7 +51,8 @@ async function mount(markup: string, context?: ElementContext): Promise<GapEleme
   return gap;
 }
 
-const inputOf = (gap: GapElement) => gap.shadowRoot?.querySelector('input') as HTMLInputElement;
+// The text field: an <input> while editable, a <textarea readonly> when locked (both are part "input").
+const inputOf = (gap: GapElement) => gap.shadowRoot?.querySelector('[part~="input"]') as HTMLInputElement;
 
 function changes(gap: GapElement): ChangeDetail[] {
   const seen: ChangeDetail[] = [];
@@ -63,7 +64,8 @@ describe('astl-gap', () => {
   it('renders an input in running text with the content language and no typing aids', async () => {
     const gap = await mount(`Lis to <astl-gap id="${ID}" v="1" size="8"></astl-gap>.`);
     const input = inputOf(gap);
-    expect(getComputedStyle(gap).display).toBe('inline-block');
+    // Inline: part of the sentence, so widths refer to the line and a following full stop stays attached.
+    expect(getComputedStyle(gap).display).toBe('inline');
     expect(input.type).toBe('text');
     expect(input.size).toBe(8);
     expect(input.lang).toBe('pl');
@@ -250,6 +252,53 @@ describe('astl-gap width', () => {
     gap.setAnswers({ [ID]: 'x'.repeat(80) });
     await gap.updateComplete;
     expect(input.size).toBe(40);
+  });
+});
+
+describe('astl-gap locked answers and solutions', () => {
+  it('shows a locked answer written on a line, in full and wrapped, not as a box to type in', async () => {
+    installTokens();
+    const gap = await mount(`<astl-gap id="${ID}" v="1" size="4"></astl-gap>`, polish());
+    const line = gap.parentElement as HTMLElement;
+    line.style.inlineSize = '200px';
+    gap.setAnswers({ [ID]: 'the quick brown fox jumps over the lazy dog' });
+    gap.disabled = true;
+    await gap.updateComplete;
+    const field = inputOf(gap);
+    expect([field.localName, field.readOnly, field.value]).toEqual([
+      'textarea',
+      true,
+      'the quick brown fox jumps over the lazy dog',
+    ]);
+    const style = getComputedStyle(field);
+    expect([style.borderInlineStartColor, style.backgroundColor, style.borderBlockEndStyle]).toEqual([
+      'rgba(0, 0, 0, 0)',
+      'rgba(0, 0, 0, 0)',
+      'solid',
+    ]);
+    expect(field.scrollWidth).toBeLessThanOrEqual(field.clientWidth);
+    expect(field.scrollHeight).toBeLessThanOrEqual(field.clientHeight + 1);
+    expect(field.getBoundingClientRect().width).toBeLessThanOrEqual(200);
+    expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+  });
+
+  it('shows the solution for a wrong or empty answer, never next to a correct one', async () => {
+    const gap = await mount(`<astl-gap id="${ID}" v="1"></astl-gap>`, polish());
+    const solution = () =>
+      gap.shadowRoot?.querySelector('[part~="solution"] [aria-hidden="true"]')?.textContent;
+    gap.solution = { [ID]: 'ssak' };
+    gap.setAnswers({ [ID]: 'ssak' });
+    gap.feedback = { slots: { [ID]: 'correct' }, group: 'correct' };
+    await gap.updateComplete;
+    expect(solution()).toBeUndefined();
+    gap.setAnswers({ [ID]: 'ryba' });
+    gap.feedback = { slots: { [ID]: 'incorrect' }, group: 'incorrect' };
+    await gap.updateComplete;
+    expect(solution()).toBe('ssak');
+    gap.setAnswers({ [ID]: '' });
+    gap.feedback = { slots: {}, group: 'empty' };
+    await gap.updateComplete;
+    expect(solution()).toBe('ssak');
   });
 });
 

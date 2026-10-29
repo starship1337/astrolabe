@@ -12,7 +12,7 @@ import { live } from 'lit/directives/live.js';
 import { gapManifest } from './manifest.js';
 import { gapMessages } from './messages.js';
 
-/** Widest gap, in characters: the input grows with the answer up to this, and never past the line. */
+/** Widest gap, in characters: the field grows with the answer up to this, and never past the line. */
 const MAX_CHARS = 40;
 
 /** Default width when a view has no `size` (views always write it). */
@@ -26,7 +26,13 @@ const SIZE_RULES = unsafeCSS(
   ).join('\n'),
 );
 
-/** `<astl-gap>`: a text input inside running text. One slot, the element id. */
+/** U+2060: keeps the text right after the gap (a full stop, a comma) on the gap's line. */
+const WORD_JOINER = '⁠';
+
+/**
+ * `<astl-gap>`: a text field inside running text. One slot, the element id. Editable it is an `<input>`; read-only
+ * (review, handed in) it is a `<textarea readonly>` so a long answer wraps and shows in full.
+ */
 export class GapElement extends SingleSlotElement {
   static override manifest: InteractionManifest = gapManifest;
   static override messages: readonly MessageCatalog[] = gapMessages;
@@ -40,31 +46,38 @@ export class GapElement extends SingleSlotElement {
     verdictStyles,
     css`
       /*
-       * At rest the gap is \`size\` characters wide (no jumps while a short answer is typed); it grows with the answer
-       * up to 40 characters and never past the line. The minimum sits on the host, whose percentage refers to the
-       * line, so a narrow column still wins.
+       * Inline, so the field is part of the sentence: widths in percent refer to the line, the solution wraps like
+       * text and a following full stop stays attached.
        */
       :host {
         --astl-gap-chars: ${DEFAULT_CHARS};
         --astl-gap-edges: calc(2 * var(--astl-space-2, 0px) + 2 * var(--astl-outline-width, 0px));
-        display: inline-block;
-        max-inline-size: 100%;
-        min-inline-size: min(calc(var(--astl-gap-chars) * 1ch + var(--astl-gap-edges)), 100%);
+        --astl-gap-icon: 0px;
+        /* Room for the punctuation after the gap, so a full-line gap keeps its full stop. */
+        --astl-gap-tail: 1ch;
+        display: inline;
       }
       :host([hidden]) {
         display: none;
       }
-      .gap {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--astl-space-1);
+      /* The field and its verdict icon never part. */
+      .field {
+        white-space: nowrap;
       }
-      input {
+      .field.verdict {
+        --astl-gap-icon: calc(1.1em + var(--astl-space-1));
+      }
+      .control {
         box-sizing: border-box;
-        flex: 1 1 auto;
-        min-inline-size: 0;
-        max-inline-size: min(100%, calc(${MAX_CHARS}ch + var(--astl-gap-edges)));
+        /* At rest: size characters, also next to a solution. Grows with the answer up to 40, never past the line. */
+        min-inline-size: min(
+          calc(var(--astl-gap-chars) * 1ch + var(--astl-gap-edges)),
+          calc(100% - var(--astl-gap-icon) - var(--astl-gap-tail))
+        );
+        max-inline-size: min(
+          calc(${MAX_CHARS}ch + var(--astl-gap-edges)),
+          calc(100% - var(--astl-gap-icon) - var(--astl-gap-tail))
+        );
         min-block-size: 1.75em;
         margin: 0;
         padding-block: 0;
@@ -75,35 +88,60 @@ export class GapElement extends SingleSlotElement {
         color: var(--astl-ink);
         font: inherit;
         line-height: 1.4;
+        vertical-align: baseline;
       }
-      input:focus-visible {
+      /* Sized by its content where supported; elsewhere size and cols follow the answer (see render). */
+      .control.fit {
+        field-sizing: content;
+      }
+      /* Wraps inside the field (the nowrap of .field would otherwise reach the textarea). */
+      textarea.control {
+        overflow: hidden;
+        resize: none;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        /*
+         * The text after the gap (a full stop) follows the answer's last line. As tall as its lines (no input
+         * minimum), so a one-line answer sits on the sentence's baseline.
+         */
+        vertical-align: bottom;
+        min-block-size: 0;
+      }
+      .control:focus-visible {
         outline: var(--astl-focus-width) solid var(--astl-focus);
         outline-offset: var(--astl-focus-offset);
       }
-      /* Sized by its content where supported; elsewhere the size attribute follows the answer (see render). */
-      input.fit {
-        field-sizing: content;
-      }
-      input[readonly] {
+      /* Read-only without verdicts (review): an answer written on a line, plainly not a box to type in. */
+      .control[readonly] {
         cursor: default;
       }
-      input[data-verdict] {
+      .control[readonly]:not([data-verdict]) {
+        border-color: transparent;
+        border-block-end-color: var(--astl-outline);
+        border-radius: 0;
+        background: transparent;
+      }
+      .control[data-verdict] {
         border-color: var(--astl-verdict-color);
         border-style: var(--astl-verdict-border);
         background: var(--astl-verdict-soft);
       }
-      input[data-verdict='partial'] {
+      .control[data-verdict='partial'] {
         border-width: var(--astl-focus-width);
       }
-      .astl-verdict {
-        flex: none;
+      /* The spacing is padding, so the icon's box is exactly the room the field leaves for it. */
+      .field > .astl-verdict {
+        padding-inline-start: var(--astl-space-1);
+        vertical-align: middle;
       }
+      /* No end padding: the full stop after the gap follows the solution directly. */
       .solution {
-        overflow-wrap: anywhere;
-        padding-inline: var(--astl-space-1);
+        margin-inline-start: var(--astl-space-1);
+        padding-inline: var(--astl-space-1) 0;
         border-block-end: var(--astl-outline-width) solid var(--astl-success);
         color: var(--astl-ink);
         font-weight: 600;
+        overflow-wrap: anywhere;
       }
     `,
     SIZE_RULES,
@@ -114,53 +152,80 @@ export class GapElement extends SingleSlotElement {
 
   protected override render(): TemplateResult {
     const verdict = this.verdict;
-    const solution = this.solutionValue;
-    const { number, locale } = this.context;
+    // A correct answer needs no correction: the solution shows for wrong and empty slots only.
+    const solution = verdict === 'correct' ? null : this.solutionValue;
+    const { number } = this.context;
+    const ui = this.uiLanguage;
     const label = number > 0 ? this.t('ui.label', { n: number }) : this.t('ui.labelPlain');
     const describedBy = [verdict === null ? '' : 'verdict', solution === null ? '' : 'solution']
       .filter((id) => id !== '')
       .join(' ');
     const lang = this.contentLang;
     const chars = this.numberAttribute('size') ?? DEFAULT_CHARS;
-    // Fallback growth: a size attribute that follows the answer's length (code points), capped like the CSS.
-    const size = this.#fit ? chars : Math.min(MAX_CHARS, Math.max(chars, [...this.value].length + 1));
-    return html`<span class="gap" part="gap"
-        ><input
+    const length = [...this.value].length;
+    // Fallback growth: size (or cols) follows the answer's length in code points, capped like the CSS.
+    const grown = Math.min(MAX_CHARS, Math.max(chars, length + 1));
+    const common = {
+      lang: lang === '' ? undefined : lang,
+      describedBy: describedBy === '' ? undefined : describedBy,
+    };
+    const control = this.disabled
+      ? html`<textarea
           part="input"
-          class=${this.#fit ? 'fit' : nothing}
+          class=${this.#fit ? 'control fit' : 'control'}
+          data-verdict=${ifDefined(verdict ?? undefined)}
+          rows=${this.#fit ? 1 : Math.max(1, Math.ceil(length / grown))}
+          cols=${this.#fit ? chars : grown}
+          maxlength="500"
+          lang=${ifDefined(common.lang)}
+          spellcheck="false"
+          readonly
+          aria-label=${label}
+          aria-invalid=${verdict === 'incorrect' ? 'true' : nothing}
+          aria-describedby=${ifDefined(common.describedBy)}
+          .value=${live(this.value)}
+        ></textarea>`
+      : html`<input
+          part="input"
+          class=${this.#fit ? 'control fit' : 'control'}
           data-verdict=${ifDefined(verdict ?? undefined)}
           type="text"
           inputmode=${ifDefined(this.stringAttribute('type') === 'number' ? 'decimal' : undefined)}
-          size=${size}
+          size=${this.#fit ? chars : grown}
           maxlength="500"
-          lang=${ifDefined(lang === '' ? undefined : lang)}
+          lang=${ifDefined(common.lang)}
           spellcheck="false"
           autocomplete="off"
           autocapitalize="off"
           autocorrect="off"
           aria-label=${label}
           aria-invalid=${verdict === 'incorrect' ? 'true' : nothing}
-          aria-describedby=${describedBy === '' ? nothing : describedBy}
-          ?readonly=${this.disabled}
+          aria-describedby=${ifDefined(common.describedBy)}
           .value=${live(this.value)}
           @input=${(event: Event) => this.updateValue((event.target as HTMLInputElement).value)}
-        />${
-          verdict === null
-            ? nothing
-            : renderVerdict(verdict, (key, params) => this.t(key, params), {
-                hiddenWord: true,
-                id: 'verdict',
-                part: 'verdict',
-              })
-        }${
+        />`;
+    return html`<span class="gap" part="gap"
+        ><span class=${verdict === null ? 'field' : 'field verdict'}
+          >${control}${
+            verdict === null
+              ? nothing
+              : renderVerdict(verdict, (key, params) => this.t(key, params), {
+                  hiddenWord: true,
+                  id: 'verdict',
+                  part: 'verdict',
+                  lang: ui.lang,
+                  dir: ui.dir,
+                })
+          }</span
+        >${
           solution === null
             ? nothing
             : html`<span class="solution" part="solution" id="solution"
-                ><span class="astl-vh" lang=${locale}>${this.t('ui.solution', { answer: solution })}</span
+                ><span class="astl-vh" lang=${ui.lang} dir=${ui.dir}>${this.t('ui.solution', { answer: solution })}</span
                 ><span aria-hidden="true">${solution}</span></span
               >`
         }</span
-      >`;
+      >${WORD_JOINER}`;
   }
 }
 

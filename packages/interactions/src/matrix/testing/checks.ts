@@ -128,13 +128,20 @@ export function expectTexts(mounted: Mounted, t: Translators, locale: string): v
   }
 
   const pageElement = pageElements(mounted)[page] as HTMLElement;
-  const heading = pageElement.querySelector(':scope > .astl-page-heading') as HTMLElement;
+  const heading = pageElement.querySelector<HTMLElement>(':scope > .astl-page-heading');
   const label = model.pages[page]?.label ?? null;
-  expect(visible(heading), 'page heading visible').toBe(true);
-  expect(text(heading), 'page heading').toBe(label ?? t.player('page.heading', { n: page + 1 }));
-  expect(languageOfText(heading), 'page heading language').toBe(
-    label === null ? locale : model.metadata.lang,
-  );
+  if (model.pages.length === 1 && label === null) {
+    // A single page without a label: no generated "Page 1" heading on top of the content's own headings.
+    expect(heading, 'no generated heading on a single unlabelled page').toBeNull();
+  } else if (heading !== null) {
+    expect(visible(heading), 'page heading visible').toBe(true);
+    expect(text(heading), 'page heading').toBe(label ?? t.player('page.heading', { n: page + 1 }));
+    expect(languageOfText(heading), 'page heading language').toBe(
+      label === null ? locale : model.metadata.lang,
+    );
+  } else {
+    expect(heading, 'page heading').not.toBeNull();
+  }
 
   for (const interaction of model.pages[page]?.interactions ?? []) {
     const element = mounted.elements.get(interaction.id) as HTMLElement;
@@ -174,7 +181,10 @@ export function expectContentLanguage(mounted: Mounted): void {
   for (const interaction of model.interactions.filter((i) => i.kind === 'gap')) {
     const element = mounted.elements.get(interaction.id) as HTMLElement;
     const lang = element.closest('[lang]')?.getAttribute('lang');
-    expect(element.shadowRoot?.querySelector('input')?.lang, `gap ${interaction.id} input lang`).toBe(lang);
+    expect(
+      element.shadowRoot?.querySelector<HTMLElement>('[part~="input"]')?.lang,
+      `gap ${interaction.id} input lang`,
+    ).toBe(lang);
   }
 }
 
@@ -246,7 +256,7 @@ function expectRestWidth(
   where: string,
 ): void {
   const rest = mounted.restWidths.get(interaction.id);
-  const input = shadow.querySelector('input');
+  const input = shadow.querySelector('[part~="input"]');
   if (rest === undefined || rest === 0 || !visible(input)) return;
   const icon = shadow.querySelector('.astl-verdict');
   const gap = Number.parseFloat(getComputedStyle(shadow.querySelector('.gap') as Element).columnGap) || 0;
@@ -274,7 +284,7 @@ export function expectNoOverlap(shadow: ShadowRoot, interaction: InteractionMode
     interaction.kind === 'gap'
       ? [
           [
-            part('input', shadow.querySelector('input')),
+            part('input', shadow.querySelector('[part~="input"]')),
             part('verdict icon', shadow.querySelector('.astl-verdict .astl-verdict-icon')),
             part('solution', shadow.querySelector('[part~="solution"]')),
           ],

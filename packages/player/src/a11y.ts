@@ -82,12 +82,22 @@ export interface VerdictOptions {
   readonly id?: string;
   /** `part` name of the wrapper. */
   readonly part?: string;
+  /**
+   * UI language and direction of the word. Pass the context locale: the word is UI text, and inside content of
+   * another language it would otherwise be read with the content's voice and bidi rules.
+   */
+  readonly lang?: string;
+  readonly dir?: 'ltr' | 'rtl';
 }
 
 /** Icon + word (`verdict.*` messages, e.g. "Dobrze", "Jeszcze nie") inside a `[data-verdict]` wrapper. */
 export function renderVerdict(verdict: Verdict, t: Translate, options: VerdictOptions = {}): TemplateResult {
   return html`<span class="astl-verdict" data-verdict=${verdict} part=${ifDefined(options.part)}
-    >${verdictIcon(verdict)}<span class=${options.hiddenWord ? 'astl-vh' : 'astl-verdict-word'} id=${ifDefined(options.id)}
+    >${verdictIcon(verdict)}<span
+      class=${options.hiddenWord ? 'astl-vh' : 'astl-verdict-word'}
+      id=${ifDefined(options.id)}
+      lang=${ifDefined(options.lang)}
+      dir=${ifDefined(options.dir)}
       >${t(`verdict.${verdict}`)}</span
     ></span
   >`;
