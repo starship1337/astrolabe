@@ -4,6 +4,7 @@
  */
 import {
   allAttributes,
+  DEFAULT_PROFILE,
   DOC_TAG,
   type ElementNode,
   type InteractionDefinition,
@@ -319,7 +320,7 @@ const elementsOf = (nodes: readonly Node[]) => nodes.filter((n): n is ElementNod
 
 describe('sanitiser', () => {
   it('never keeps a disallowed tag, attribute, event handler or script URL, even after a re-parse', async () => {
-    const options = { definitions: byTag, urlPolicy };
+    const options = { definitions: byTag, urlPolicy, profile: DEFAULT_PROFILE };
     await fc.assert(
       fc.asyncProperty(sourceDoc, async (source) => {
         const analysis = analyse(source, options);

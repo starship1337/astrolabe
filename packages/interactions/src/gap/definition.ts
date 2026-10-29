@@ -1,11 +1,10 @@
-import {
-  type CompileContext,
-  DEFAULT_PROFILE,
-  type ElementNode,
-  type InteractionDefinition,
-  type NormalisationProfile,
-  type SlotSpec,
-  type ValidateContext,
+import type {
+  CompileContext,
+  ElementNode,
+  InteractionDefinition,
+  NormalisationProfile,
+  SlotSpec,
+  ValidateContext,
 } from '@astrolabe/core';
 import { kit, normalise, parseNumber } from '@astrolabe/engine';
 import { gapManifest } from './manifest.js';
@@ -36,7 +35,7 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
   const id = kit.stringAttr(el, 'id') ?? '';
   const number = isNumberGap(el);
   const answer = kit.stringAttr(el, 'answer') ?? '';
-  const profile = profileOf(el, DEFAULT_PROFILE);
+  const profile = profileOf(el, ctx.profile);
   /** How an accepted answer compares; null for a value of a number gap that is not a number. */
   const comparable = (value: string): string | null => {
     if (!number) return normalise(value, profile, ctx.lang);

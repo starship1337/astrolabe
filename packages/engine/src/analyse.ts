@@ -22,6 +22,7 @@ import {
   LANGUAGE_TAG_PATTERN,
   MAX_SOURCE_LENGTH,
   type Node,
+  type NormalisationProfile,
   PAGE_TAG,
   type Severity,
   SUPPORTED_FORMATS,
@@ -143,6 +144,7 @@ export interface Analysis {
 export interface AnalyseOptions {
   readonly definitions: ReadonlyMap<string, InteractionDefinition>;
   readonly urlPolicy: UrlPolicy;
+  readonly profile: NormalisationProfile;
 }
 
 export function analyse(source: string, options: AnalyseOptions): Analysis {
@@ -582,7 +584,7 @@ class Analyser {
       const order = this.order++;
       if (child.type === 'text') {
         if (!isHtmlWhitespace(child.value)) {
-          this.add(EngineIssue.CHILD_UNEXPECTED, { tag, child: '#text' }, { ...host, order });
+          this.add(EngineIssue.CHILD_UNEXPECTED, { tag, child: 'text' }, { ...host, order });
         }
         continue;
       }
@@ -648,6 +650,7 @@ class Analyser {
     const manifest = definition.manifest;
     definition.validate(node, {
       lang,
+      profile: this.options.profile,
       report: (code, params = {}, options = {}) => {
         if (!manifest.issues.includes(code)) {
           throw new Error(

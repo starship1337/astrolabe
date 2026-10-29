@@ -17,7 +17,7 @@
   "ATTRIBUTE_REMOVED": "Attribute {attribute} is not allowed on element {tag} and was removed.",
   "ATTRIBUTE_INVALID": "Attribute {attribute} on element {tag} has an invalid value: “{value}”.",
   "ATTRIBUTE_REQUIRED": "Element {tag} needs the {attribute} attribute.",
-  "CHILD_UNEXPECTED": "Element {tag} contains content it does not accept ({child}). Remove it or move it out.",
+  "CHILD_UNEXPECTED": "{child, select, text {Element {tag} contains loose text it does not accept. Remove it or put it inside an allowed child element.} other {Element {tag} does not accept <{child}>. Remove it or move it out.}}",
   "CHILD_COUNT": "Element {tag} {count, plural, =0 {has no {child} elements} one {has # {child} element} other {has # {child} elements}}, but {max, select, -1 {needs at least {min}} 1 {{min, select, 1 {needs exactly 1} other {allows at most 1}}} other {{min, select, 0 {allows at most {max}} other {needs {min} to {max}}}}}.",
   "PLACEMENT_INVALID": "Element {tag} cannot be placed here. Put inline elements inside text (a paragraph, heading or list item) and block elements directly on a page.",
   "INTERACTION_NESTED": "Element {tag} cannot be placed inside element {parent}. Move it out.",

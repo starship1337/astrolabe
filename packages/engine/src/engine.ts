@@ -140,7 +140,7 @@ export function createEngine(options: EngineOptions): Engine {
       ...(options.catalogs ?? []),
     ],
   });
-  const analyseOptions = { definitions, urlPolicy };
+  const analyseOptions = { definitions, urlPolicy, profile };
 
   return {
     manifests: registered.map((d) => d.manifest),

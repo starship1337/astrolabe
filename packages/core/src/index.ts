@@ -66,6 +66,7 @@ export type {
   ErrorDetail,
   PageDetail,
   PlayerElementApi,
+  ReadyDetail,
   StateDetail,
   Units,
 } from './player.js';

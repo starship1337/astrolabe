@@ -30,7 +30,7 @@ export interface VerdictCounts {
 }
 
 export interface GradeResult extends Score {
-  /** True when every group is correct. */
+  /** True when every included group is correct; false when no group is included (empty key or unknown page). */
   readonly correct: boolean;
   /**
    * Per-slot verdicts the student may see: answered slots only, selected flags only, and nothing for slots of

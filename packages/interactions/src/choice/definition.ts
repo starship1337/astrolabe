@@ -1,6 +1,5 @@
 import {
   type CompileContext,
-  DEFAULT_PROFILE,
   type ElementNode,
   type InteractionDefinition,
   isElement,
@@ -46,7 +45,7 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
       ctx.report('CHOICE_OPTION_EMPTY', { id, option: optionId(option) }, { child: option });
       continue;
     }
-    const normal = normalise(label, DEFAULT_PROFILE, ctx.lang);
+    const normal = normalise(label, ctx.profile, ctx.lang);
     if (seen.has(normal)) {
       ctx.report('CHOICE_OPTION_DUPLICATE', { id, text: label }, { severity: 'warning', child: option });
     }

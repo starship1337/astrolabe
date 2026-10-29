@@ -17,7 +17,7 @@
   "ATTRIBUTE_REMOVED": "Atrybut {attribute} jest niedozwolony w elemencie {tag} i został usunięty.",
   "ATTRIBUTE_INVALID": "Atrybut {attribute} w elemencie {tag} ma niepoprawną wartość: „{value}”.",
   "ATTRIBUTE_REQUIRED": "Element {tag} wymaga atrybutu {attribute}.",
-  "CHILD_UNEXPECTED": "Element {tag} zawiera treść, której nie przyjmuje ({child}). Usuń ją albo przenieś poza ten element.",
+  "CHILD_UNEXPECTED": "{child, select, text {Element {tag} zawiera luźny tekst, którego nie przyjmuje. Usuń go albo umieść w dozwolonym elemencie.} other {Element {tag} nie przyjmuje <{child}>. Usuń go albo przenieś poza ten element.}}",
   "CHILD_COUNT": "Element {tag} {count, plural, =0 {nie zawiera żadnego elementu {child}} one {zawiera # element {child}} few {zawiera # elementy {child}} many {zawiera # elementów {child}} other {zawiera # elementu {child}}}, a {max, select, -1 {musi mieć co najmniej {min}} 1 {{min, select, 1 {musi mieć dokładnie 1} other {może mieć najwyżej 1}}} other {{min, select, 0 {może mieć najwyżej {max}} other {musi mieć od {min} do {max}}}}}.",
   "PLACEMENT_INVALID": "Elementu {tag} nie można tu umieścić. Elementy w tekście wstawiaj do akapitu, nagłówka lub punktu listy, a elementy blokowe bezpośrednio na stronę.",
   "INTERACTION_NESTED": "Elementu {tag} nie można umieścić wewnątrz elementu {parent}. Przenieś go na zewnątrz.",

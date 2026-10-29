@@ -14,7 +14,10 @@ export interface IssueLocation {
   readonly element: string | null;
   /** Tag of the element the issue is about, or null for the document. */
   readonly tag: string | null;
-  /** Readable path from the root, e.g. `astl-doc > astl-page#p1 > p[2] > astl-gap#g1`. */
+  /**
+   * Readable path from the root, e.g. `astl-doc > astl-page#p1 > p[2] > astl-gap#g1`. Empty for issues raised before
+   * the document could be parsed (SOURCE_TOO_LARGE, DOC_ROOT_INVALID), whose `tag` is null.
+   */
   readonly path: string;
 }
 

@@ -62,7 +62,7 @@ export interface PlayerElementApi {
 export const PlayerEvent = {
   /** From an element when the student changes an answer. Detail: ChangeDetail. */
   change: 'astl-change',
-  /** From `<astl-player>` when the view is mounted and elements are attached. */
+  /** From `<astl-player>` when the view is mounted and elements are attached. Detail: ReadyDetail. */
   ready: 'astl-ready',
   /** Page changed. Detail: PageDetail. */
   page: 'astl-page',
@@ -75,6 +75,15 @@ export const PlayerEvent = {
   /** Loading or grading failed. Detail: ErrorDetail. */
   error: 'astl-error',
 } as const;
+
+/** Detail of `astl-ready`. */
+export interface ReadyDetail {
+  readonly viewHash: string;
+  /** Number of pages. */
+  readonly pages: number;
+  /** Number of slots across all registered elements. */
+  readonly slots: number;
+}
 
 export interface ChangeDetail {
   /** Changed slots only; `''` = cleared. */

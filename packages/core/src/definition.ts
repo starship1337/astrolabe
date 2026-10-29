@@ -14,6 +14,8 @@ import type { NormalisationProfile } from './slots.js';
 export interface ValidateContext {
   /** Content language at this element (nearest `lang`, else the document's). */
   readonly lang: string;
+  /** Engine-wide text comparison defaults (for duplicate checks); definitions apply their own attributes on top. */
+  readonly profile: NormalisationProfile;
   /**
    * Reports an issue on the current element, or on one of its children (for a precise path).
    * `code` must be listed in the manifest's `issues`. Default severity: `error`.
