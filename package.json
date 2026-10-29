@@ -7,7 +7,7 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "build": "tsc -b && pnpm -r --if-present run build:assets",
+    "build": "tsc -b && node scripts/run-all.mjs build:assets",
     "clean": "tsc -b --clean",
     "typecheck": "tsc -b && tsc -p tsconfig.tests.json",
     "test": "vitest run",
@@ -15,9 +15,9 @@
     "test:browser": "vitest run --project browser",
     "lint": "biome check . && node scripts/check-logical-css.mjs && node scripts/check-boundaries.mjs",
     "fix": "biome check --write .",
-    "check": "pnpm lint && pnpm typecheck && pnpm test",
-    "e2e": "node --run build:examples && tsc -p e2e && playwright test -c e2e/playwright.config.ts",
-    "build:examples": "tsc -b packages/server packages/cdn && cd packages/tokens && node --run build:assets && cd ../cdn && node --run build:assets"
+    "check": "node --run lint && node --run typecheck && node --run test",
+    "e2e": "node --run build && tsc -p e2e && playwright test -c e2e/playwright.config.ts",
+    "build:examples": "node --run build"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
