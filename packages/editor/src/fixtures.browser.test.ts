@@ -113,20 +113,28 @@ describe.each(fixtures)('$id', (fixture) => {
             at,
           ).toEqual(field.children.map((c) => [c.label, c.checked]));
         } else if (field.kind === 'child-choice') {
-          // One radio group per child, named by the child's text, with the value it has checked.
-          const groups = [...shadow.querySelectorAll(`fieldset[data-tag="${field.tag}"] fieldset.choice`)];
-          expect(
-            groups.map((g) => [
-              text(g.querySelector('legend')),
-              g.querySelector<HTMLInputElement>('input:checked')?.value ?? '',
-            ]),
-            at,
-          ).toEqual(
-            field.children.map((c) => [
-              c.label,
-              field.options.some((o) => o.value === c.value) ? c.value : '',
-            ]),
-          );
+          if (field.control === 'radios') {
+            // One radio group per child, named by the child's text, with the value it has checked.
+            const groups = [...shadow.querySelectorAll(`fieldset[data-tag="${field.tag}"] fieldset.choice`)];
+            expect(
+              groups.map((g) => [
+                text(g.querySelector('legend')),
+                g.querySelector<HTMLInputElement>('input:checked')?.value ?? '',
+              ]),
+              at,
+            ).toEqual(
+              field.children.map((c) => [c.label, c.options.some((o) => o.value === c.value) ? c.value : '']),
+            );
+          } else {
+            // One select per child, labelled by the child's text, showing the value its source has.
+            const selects = [
+              ...shadow.querySelectorAll<HTMLSelectElement>(`fieldset[data-tag="${field.tag}"] select`),
+            ];
+            expect(
+              selects.map((s) => [text(shadow.querySelector(`label[for="${s.id}"]`)), s.value]),
+              at,
+            ).toEqual(field.children.map((c) => [c.label, c.value]));
+          }
         } else {
           const control = shadow.querySelector<HTMLInputElement & HTMLSelectElement>(
             `[data-name="${field.name}"]`,

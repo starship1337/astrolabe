@@ -1,0 +1,92 @@
+[
+  {
+    "name": "nothing sorted",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "weather": "empty"
+      }
+    }
+  },
+  {
+    "name": "every card in its group",
+    "answers": {
+      "weather/desert": "@weather/hot",
+      "weather/glacier": "@weather/cold",
+      "weather/volcano": "@weather/hot",
+      "weather/iceberg": "@weather/cold"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "weather": "correct"
+      }
+    }
+  },
+  {
+    "name": "every card in a wrong group",
+    "answers": {
+      "weather/desert": "@weather/cold",
+      "weather/glacier": "@weather/hot",
+      "weather/volcano": "@weather/cold",
+      "weather/iceberg": "@weather/hot"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "weather": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one of each",
+    "answers": {
+      "weather/desert": "@weather/hot",
+      "weather/iceberg": "@weather/cold"
+    },
+    "expect": {
+      "score": 0.5,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "weather": "partial"
+      }
+    }
+  },
+  {
+    "name": "a group id the view does not have counts as wrong",
+    "answers": {
+      "weather/desert": "kaaaaaaaaaaaaaaaa"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "weather": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "weather/desert": 7,
+      "weather/glacier": null
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "weather": "empty"
+      }
+    }
+  }
+]

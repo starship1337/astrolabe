@@ -45,6 +45,15 @@ const TRUE_FALSE = `<astl-doc lang="pl">
   </astl-true-false>
 </astl-doc>`;
 
+const CATEGORISE = `<astl-doc lang="pl">
+  <astl-categorise id="c1">
+    <astl-category id="ptaki">Ptaki</astl-category>
+    <astl-category id="ryby">Ryby</astl-category>
+    <astl-card id="a" category="ptaki">Wróbel</astl-card>
+    <astl-card id="b">Pstrąg</astl-card>
+  </astl-categorise>
+</astl-doc>`;
+
 afterEach(() => {
   document.body.replaceChildren();
 });
@@ -272,6 +281,8 @@ describe('<astl-inspector>', () => {
     const shown = () =>
       [0, 1].map((s) => (radio(s, 'true').checked ? 'true' : radio(s, 'false').checked ? 'false' : ''));
     expect(text(field().querySelector('legend'))).toBe('Poprawne odpowiedzi');
+    // Enum values: radios, no select.
+    expect(field().querySelector('select')).toBeNull();
     expect([...field().querySelectorAll('fieldset.choice > legend')].map(text)).toEqual([
       'Ziemia krąży wokół Słońca.',
       'Księżyc jest planetą.',
@@ -308,6 +319,43 @@ describe('<astl-inspector>', () => {
       'Punkty za każde zdanie',
     ]);
     expectTargets(root(kit.inspector), 'true/false inspector');
+    expectNoOverflow(kit);
+    await expectNoSeriousViolations(kit.inspector);
+  });
+
+  it('edits a categorise: the group of each card, picked by the names of the groups', async () => {
+    const kit = await mountKit(CATEGORISE, { authoring: pl });
+    await caretAt(kit, 'Wróbel');
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Sortowanie do grup c1');
+    const fieldset = root(kit.inspector).querySelector('fieldset[data-tag="astl-card"]') as HTMLElement;
+    expect(text(fieldset.querySelector('legend'))).toBe('Grupa każdej karty');
+    // Ids of other children: a select per card, no radios.
+    expect(fieldset.querySelector('input[type="radio"]')).toBeNull();
+    const selects = [...fieldset.querySelectorAll<HTMLSelectElement>('select')];
+    const label = (s: HTMLSelectElement) => text(fieldset.querySelector(`label[for="${s.id}"]`));
+    expect(selects.map((s) => [label(s), s.value])).toEqual([
+      ['Wróbel', 'ptaki'],
+      ['Pstrąg', ''],
+    ]);
+    expect([...(selects[0] as HTMLSelectElement).options].map((o) => [o.value, o.text])).toEqual([
+      ['ptaki', 'Ptaki'],
+      ['ryby', 'Ryby'],
+    ]);
+    // An unset group offers "not set" until one is picked.
+    expect([...(selects[1] as HTMLSelectElement).options].map((o) => o.value)).toEqual(['', 'ptaki', 'ryby']);
+    await userEvent.selectOptions(selects[1] as HTMLSelectElement, 'ryby');
+    expect(kit.adapter.getElement('c1')).toContain('<astl-card id="b" category="ryby">Pstrąg</astl-card>');
+    await settle(kit);
+    await userEvent.selectOptions(
+      root(kit.inspector).querySelectorAll<HTMLSelectElement>(
+        'fieldset[data-tag="astl-card"] select',
+      )[0] as HTMLSelectElement,
+      'ryby',
+    );
+    expect(kit.adapter.getElement('c1')).toContain('<astl-card id="a" category="ryby">Wróbel</astl-card>');
+    await userEvent.selectOptions(control(kit, 'scoring') as HTMLSelectElement, 'all');
+    expect(kit.adapter.getElement('c1')).toMatch(/^<astl-categorise id="c1" scoring="all">/);
+    expectTargets(root(kit.inspector), 'categorise inspector');
     expectNoOverflow(kit);
     await expectNoSeriousViolations(kit.inspector);
   });

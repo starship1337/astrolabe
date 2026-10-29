@@ -203,6 +203,13 @@ export type CanvasStop =
       /** A native select (dropdown) or a combobox input (search). */
       readonly control: HTMLSelectElement | HTMLInputElement;
     }
+  | {
+      /** A categorise: every card is a stop; the script enters on the first and works through the pile. */
+      readonly kind: 'cards';
+      readonly component: ComponentModel;
+      readonly control: HTMLButtonElement;
+      readonly cards: readonly HTMLButtonElement[];
+    }
   | { readonly kind: 'link'; readonly control: HTMLElement };
 
 /** The editable control of a select element: its native select or its combobox input; null while locked. */
@@ -212,7 +219,7 @@ export const selectControlOf = (element: Element): HTMLSelectElement | HTMLInput
 /**
  * Tab stops of one page in DOM order, from the structure (also for hidden pages): a gap's input, one stop per
  * radio group (the checked radio, else the first; a true/false block has one group per statement), every checkbox,
- * a select's control, links with an href.
+ * a select's control, a categorise's cards, links with an href.
  */
 export function canvasStops(mounted: Mounted, page: number): CanvasStop[] {
   const pageElement = pageElements(mounted)[page];
@@ -224,7 +231,13 @@ export function canvasStops(mounted: Mounted, page: number): CanvasStop[] {
       const component = byId.get(child.id);
       if (component !== undefined && mounted.elements.get(child.id) === child) {
         const inputs = inputsOf(child).filter((input) => !input.disabled);
-        if (component.kind === 'gap') {
+        if (component.kind === 'categorise') {
+          const cards = [
+            ...(child.shadowRoot?.querySelectorAll<HTMLButtonElement>('button.card-button') ?? []),
+          ].filter((card) => !card.disabled);
+          const [first] = cards;
+          if (first) stops.push({ kind: 'cards', component, control: first, cards });
+        } else if (component.kind === 'gap') {
           const [input] = inputs;
           if (input) stops.push({ kind: 'gap', component, control: input });
         } else if (component.kind === 'single') {
@@ -263,7 +276,9 @@ export function tabStops(mounted: Mounted): HTMLElement[] {
   const footer = [...mounted.root.querySelectorAll<HTMLButtonElement>('.footer button')].filter(
     (b) => visible(b) && !b.disabled,
   );
-  const canvas = canvasStops(mounted, mounted.player.page).map((s) => s.control);
+  const canvas = canvasStops(mounted, mounted.player.page).flatMap((s): HTMLElement[] =>
+    s.kind === 'cards' ? [...s.cards] : [s.control],
+  );
   return [...header, ...canvas, ...footer];
 }
 
@@ -274,6 +289,8 @@ export function stopName(mounted: Mounted, target: Element): string {
   const root = target.getRootNode();
   if (root instanceof ShadowRoot && root !== mounted.root) {
     const host = root.host;
+    const card = (target as HTMLElement).dataset.card;
+    if (card !== undefined) return `card#${card}`;
     const input = target as HTMLInputElement;
     // A radio group is named by its host and its `name` (one group per statement in a true/false block).
     if (input.type === 'radio') return `radios#${host.id}/${input.name}`;
@@ -350,9 +367,38 @@ function actions(stop: CanvasStop, plan: AnswerPlan): Step[] {
       // Dropdown: type-ahead with the whole text. Search: typing an option's text answers with that option.
       return stop.control.localName === 'select' ? [{ keys: label }] : [{ text: label }];
     }
+    case 'cards':
+      return cardActions(stop, plan);
     case 'link':
       return [];
   }
+}
+
+/**
+ * Sorts a categorise from its first card: Space, ArrowDown to the category (the first one is one step from the
+ * unsorted area), Enter; focus then moves on to the next unsorted card, so a card the plan leaves unsorted is
+ * passed with Tab. At the end Tab goes on to the last card of the element, so the script's next Tab leaves it.
+ */
+function cardActions(stop: Extract<CanvasStop, { kind: 'cards' }>, plan: AnswerPlan): Step[] {
+  const pile = stop.cards.map((card) => card.dataset.card ?? '');
+  const categories = stop.component.categories;
+  const placed = categories.map(() => 0);
+  const steps: Step[] = [];
+  /** Category of the last card when it was placed (focus stays on it there), else -1. */
+  let end = -1;
+  pile.forEach((id, i) => {
+    const category = categories.indexOf(plan.placed[id] ?? '');
+    const last = i === pile.length - 1;
+    if (category < 0) {
+      if (!last) steps.push('Tab');
+      return;
+    }
+    steps.push('Space', ...Array.from({ length: category + 1 }, () => 'ArrowDown' as const), 'Enter');
+    placed[category] = (placed[category] ?? 0) + 1;
+    if (last) end = category;
+  });
+  const after = placed.slice(end + 1).reduce((sum, n) => sum + n, 0);
+  return [...steps, ...tabs(after)];
 }
 
 /**

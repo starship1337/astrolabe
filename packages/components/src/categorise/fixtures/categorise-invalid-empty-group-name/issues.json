@@ -1,0 +1,7 @@
+[
+  {
+    "code": "CATEGORISE_CATEGORY_EMPTY",
+    "severity": "error",
+    "path": "astl-doc > astl-categorise#sort > astl-category#fish"
+  }
+]

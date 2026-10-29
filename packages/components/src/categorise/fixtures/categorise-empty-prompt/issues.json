@@ -1,0 +1,7 @@
+[
+  {
+    "code": "CATEGORISE_PROMPT_EMPTY",
+    "severity": "warning",
+    "path": "astl-doc > astl-categorise#weather > astl-prompt[1]"
+  }
+]

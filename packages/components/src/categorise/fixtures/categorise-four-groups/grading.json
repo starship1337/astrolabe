@@ -1,0 +1,137 @@
+[
+  {
+    "name": "nothing sorted",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "continents": "empty"
+      }
+    }
+  },
+  {
+    "name": "every card in its group",
+    "answers": {
+      "continents/poland": "@continents/europe",
+      "continents/spain": "@continents/europe",
+      "continents/norway": "@continents/europe",
+      "continents/japan": "@continents/asia",
+      "continents/india": "@continents/asia",
+      "continents/vietnam": "@continents/asia",
+      "continents/kenya": "@continents/africa",
+      "continents/egypt": "@continents/africa",
+      "continents/ghana": "@continents/africa",
+      "continents/brazil": "@continents/america",
+      "continents/peru": "@continents/america",
+      "continents/chile": "@continents/america"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "continents": "correct"
+      }
+    }
+  },
+  {
+    "name": "every card in a wrong group",
+    "answers": {
+      "continents/poland": "@continents/asia",
+      "continents/spain": "@continents/asia",
+      "continents/norway": "@continents/asia",
+      "continents/japan": "@continents/africa",
+      "continents/india": "@continents/africa",
+      "continents/vietnam": "@continents/africa",
+      "continents/kenya": "@continents/america",
+      "continents/egypt": "@continents/america",
+      "continents/ghana": "@continents/america",
+      "continents/brazil": "@continents/europe",
+      "continents/peru": "@continents/europe",
+      "continents/chile": "@continents/europe"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "continents": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "nine of twelve right",
+    "answers": {
+      "continents/poland": "@continents/europe",
+      "continents/spain": "@continents/europe",
+      "continents/norway": "@continents/europe",
+      "continents/japan": "@continents/asia",
+      "continents/india": "@continents/asia",
+      "continents/vietnam": "@continents/africa",
+      "continents/kenya": "@continents/africa",
+      "continents/egypt": "@continents/asia",
+      "continents/ghana": "@continents/africa",
+      "continents/brazil": "@continents/america",
+      "continents/peru": "@continents/america",
+      "continents/chile": "@continents/europe"
+    },
+    "expect": {
+      "score": 3,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "continents": "partial"
+      }
+    }
+  },
+  {
+    "name": "half of the cards sorted, all right",
+    "answers": {
+      "continents/poland": "@continents/europe",
+      "continents/spain": "@continents/europe",
+      "continents/japan": "@continents/asia",
+      "continents/india": "@continents/asia",
+      "continents/kenya": "@continents/africa",
+      "continents/brazil": "@continents/america"
+    },
+    "expect": {
+      "score": 2,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "continents": "partial"
+      }
+    }
+  },
+  {
+    "name": "a group id the view does not have counts as wrong",
+    "answers": {
+      "continents/poland": "kaaaaaaaaaaaaaaaa"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "continents": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "continents/poland": 7,
+      "continents/spain": null
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "continents": "empty"
+      }
+    }
+  }
+]

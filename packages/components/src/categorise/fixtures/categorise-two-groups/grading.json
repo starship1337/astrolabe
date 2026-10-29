@@ -1,0 +1,108 @@
+[
+  {
+    "name": "nothing sorted",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "parity": "empty"
+      }
+    }
+  },
+  {
+    "name": "every card in its group",
+    "answers": {
+      "parity/n2": "@parity/even",
+      "parity/n7": "@parity/odd",
+      "parity/n10": "@parity/even",
+      "parity/n13": "@parity/odd"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "parity": "correct"
+      }
+    }
+  },
+  {
+    "name": "every card in a wrong group",
+    "answers": {
+      "parity/n2": "@parity/odd",
+      "parity/n7": "@parity/even",
+      "parity/n10": "@parity/odd",
+      "parity/n13": "@parity/even"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "parity": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "three of four right is not enough",
+    "answers": {
+      "parity/n2": "@parity/even",
+      "parity/n7": "@parity/odd",
+      "parity/n10": "@parity/even",
+      "parity/n13": "@parity/even"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "parity": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one card sorted, right",
+    "answers": {
+      "parity/n2": "@parity/even"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "parity": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "a group id the view does not have counts as wrong",
+    "answers": {
+      "parity/n2": "kaaaaaaaaaaaaaaaa"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "parity": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "parity/n2": 7,
+      "parity/n7": null
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "parity": "empty"
+      }
+    }
+  }
+]

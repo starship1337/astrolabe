@@ -26,9 +26,9 @@ const inputValue = (event: Event) => (event.target as HTMLInputElement | HTMLSel
 const checkedOf = (event: Event) => (event.target as HTMLInputElement).checked;
 
 /**
- * `<astl-inspector>`: a form for the component at the cursor (answers, alternatives, correct options, scoring,
- * points). Every edit goes through `authoring.update` and `adapter.replaceElement`, so the editor stays the source of
- * truth.
+ * `<astl-inspector>`: a form for the component at the cursor (answers, alternatives, correct options, whether each
+ * statement is true, the category of each card, scoring, points). Every edit goes through `authoring.update` and
+ * `adapter.replaceElement`, so the editor stays the source of truth.
  */
 export class AstlInspector extends AuthoringElement {
   static override styles: CSSResultGroup = [
@@ -66,6 +66,16 @@ export class AstlInspector extends AuthoringElement {
         min-block-size: var(--astl-target-min);
         cursor: pointer;
       }
+      /* One child of a child-choice field with a select: its text above the select. */
+      .pick {
+        display: flex;
+        flex-direction: column;
+        gap: var(--astl-space-1);
+        margin-block-start: var(--astl-space-1);
+      }
+      .pick label {
+        font-weight: 400;
+      }
       .item {
         display: flex;
         gap: var(--astl-space-2);
@@ -80,7 +90,7 @@ export class AstlInspector extends AuthoringElement {
       fieldset > button {
         align-self: flex-start;
       }
-      /* One child of a child-choice field: its text, then the values side by side. */
+      /* One child of a child-choice field with radios: its text, then the values side by side. */
       .choice > legend {
         font-weight: 400;
       }
@@ -301,36 +311,48 @@ export class AstlInspector extends AuthoringElement {
     </fieldset>`;
   }
 
-  /** One radio group per child, named by the child's text (e.g. True / False for each statement). */
+  /**
+   * One control per child, named by the child's text: a radio group of the attribute's values (e.g. True / False for
+   * each statement), or a select of the ids of other children (e.g. the group of each card).
+   */
   #childChoices(field: ChildChoiceFieldModel, i: number): TemplateResult {
+    const choose = (index: number, value: string | null) =>
+      this.#apply({ kind: 'child-choice', tag: field.tag, attribute: field.attribute, index, value });
     return html`<fieldset data-tag=${field.tag} aria-describedby=${ifDefined(this.#describedBy(field, i))}>
       <legend>${field.label}</legend>
       ${this.#help(field, i)}
-      ${field.children.map(
-        (child) => html`<fieldset class="choice" data-index=${child.index}>
-          <legend dir="auto">${child.label}</legend>
-          <div class="values">
-            ${field.options.map(
-              (option) => html`<label class="check">
-                <input
-                  type="radio"
-                  name="choice-${i}-${child.index}"
-                  value=${option.value}
-                  .checked=${live(child.value === option.value)}
-                  @change=${() =>
-                    this.#apply({
-                      kind: 'child-choice',
-                      tag: field.tag,
-                      attribute: field.attribute,
-                      index: child.index,
-                      value: option.value,
-                    })}
-                />
-                <span>${option.label}</span>
-              </label>`,
-            )}
-          </div>
-        </fieldset>`,
+      ${field.children.map((child) =>
+        field.control === 'radios'
+          ? html`<fieldset class="choice" data-index=${child.index}>
+              <legend dir="auto">${child.label}</legend>
+              <div class="values">
+                ${child.options.map(
+                  (option) => html`<label class="check">
+                    <input
+                      type="radio"
+                      name="choice-${i}-${child.index}"
+                      value=${option.value}
+                      .checked=${live(child.value === option.value)}
+                      @change=${() => choose(child.index, option.value)}
+                    />
+                    <span>${option.label}</span>
+                  </label>`,
+                )}
+              </div>
+            </fieldset>`
+          : html`<div class="pick">
+              <label for="field-${i}-${child.index}" dir="auto">${child.label}</label>
+              <select
+                id="field-${i}-${child.index}"
+                data-index=${child.index}
+                @change=${(event: Event) => choose(child.index, inputValue(event) || null)}
+              >
+                ${child.options.map(
+                  (option) =>
+                    html`<option value=${option.value} .selected=${live(option.value === child.value)}>${option.label}</option>`,
+                )}
+              </select>
+            </div>`,
       )}
     </fieldset>`;
   }

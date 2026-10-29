@@ -144,12 +144,13 @@ function expectCaseGrade(model: FixtureModel, plan: AnswerPlan, result: GradeRes
 
 /**
  * Units that show no answer for a plan (what the player counts as empty before a submit): one per component, one per
- * statement of a true/false block.
+ * statement of a true/false block, one per card of a categorise.
  */
 function emptyUnits(model: FixtureModel, plan: AnswerPlan): number {
   let empty = 0;
   for (const i of model.components) {
     if (i.kind === 'true-false') empty += i.slots.filter((s) => plan.picked[s] === undefined).length;
+    else if (i.kind === 'categorise') empty += i.slots.filter((s) => plan.placed[s] === undefined).length;
     else if (i.kind === 'gap') empty += (plan.sent[i.id] ?? '').trim() === '' ? 1 : 0;
     else if (i.kind === 'single' || i.kind === 'select') empty += plan.picked[i.id] === undefined ? 1 : 0;
     else empty += i.slots.some((s) => plan.ticked.includes(s)) ? 0 : 1;
@@ -204,6 +205,17 @@ async function editFirst(
     await press([step]);
     await settle(mounted);
     return { component, slot: component.id };
+  }
+  if (component.kind === 'categorise') {
+    // Pick the first card, choose the next zone, put it there.
+    const card = elementOf(mounted, component).shadowRoot?.querySelector<HTMLButtonElement>(
+      'button.card-button',
+    );
+    if (!card) throw new Error(`${component.id} has no card`);
+    card.focus();
+    await press(['Space', 'ArrowDown', 'Enter']);
+    await settle(mounted);
+    return { component, slot: card.dataset.card ?? '' };
   }
   const [first] = inputsOf(elementOf(mounted, component));
   if (first === undefined) throw new Error(`${component.id} has no input`);

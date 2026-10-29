@@ -1,0 +1,7 @@
+[
+  {
+    "code": "CATEGORISE_CARD_DUPLICATE",
+    "severity": "warning",
+    "path": "astl-doc > astl-categorise#litery > astl-card#a2"
+  }
+]

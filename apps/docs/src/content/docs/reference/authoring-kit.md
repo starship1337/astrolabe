@@ -47,8 +47,9 @@ type InspectorChange =
 
 Inspector fields come from the `EditorDescriptor` (or from the manifest when it has no `fields`); controls follow
 the attribute types: `text`, `number` with `min`, `max` and `step`, `checkbox`, `select` with translated options from
-`editor.value.<attribute>.<value>`, `text-list`, `child-flag` and `child-choice`. Each component's
-[reference page](/reference/components/) lists its fields.
+`editor.value.<attribute>.<value>`, `text-list`, `child-flag` and `child-choice` (radios of the enum values, or with
+`options: '<tag>'` a select of the ids of those children). Each component's [reference page](/reference/components/)
+lists its fields.
 
 ## Elements
 

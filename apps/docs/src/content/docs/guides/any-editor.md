@@ -91,7 +91,8 @@ native controls, the `--astl-*` tokens (override them on the elements) and `::pa
 `inspect(html)` returns `{ tag, id, label, icon, fields }`. Each field is plain data: an attribute control (`text`,
 `number` with min, max and step, `checkbox`, `select` with translated options from `editor.value.<attribute>.<value>`),
 a `text-list` (accepted alternatives), `child-flag`s (which options are correct, each labelled by its text) or
-`child-choice`s (one value of an enum attribute per child, e.g. whether each statement is true or false).
+`child-choice`s (one value of an enum attribute per child, e.g. whether each statement is true or false; with
+`options`, the id of another child, e.g. the group of each card).
 `update(html, change)` applies one change and leaves everything else byte-identical:
 
 ```ts

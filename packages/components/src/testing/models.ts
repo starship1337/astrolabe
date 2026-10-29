@@ -27,14 +27,16 @@ import {
 /**
  * `select`: one option picked from a drop-down or a search list inside text (answered like a single choice).
  * `true-false`: one radio pair per statement, each answered `true` or `false`.
+ * `categorise`: cards sorted into groups, each card answered with the id of its group.
  */
-export type ComponentKind = 'gap' | 'single' | 'multiple' | 'select' | 'true-false';
+export type ComponentKind = 'gap' | 'single' | 'multiple' | 'select' | 'true-false' | 'categorise';
 
 /** Kinds by tag; any other component is a choice, single or `multiple`. */
 const KINDS: Readonly<Record<string, ComponentKind>> = {
   'astl-gap': 'gap',
   'astl-select': 'select',
   'astl-true-false': 'true-false',
+  'astl-categorise': 'categorise',
 };
 
 /** The values every true/false statement offers, in the order its radios show them. */
@@ -53,6 +55,8 @@ export interface ComponentModel {
   readonly options: readonly string[];
   /** Option texts in view order, whitespace collapsed (choices and selects). */
   readonly labels: readonly string[];
+  /** Category ids in view order (categorise only); its slots are its cards, in view order. */
+  readonly categories: readonly string[];
   /** Position among inline components of the document (1-based), as the player numbers them; 0 = block. */
   readonly number: number;
 }
@@ -65,8 +69,9 @@ export interface PageModel {
 }
 
 /**
- * How a grading case reaches the player. Gaps are typed, options are picked or ticked; strings the UI cannot
- * produce (longer than MAX_ANSWER_LENGTH, unknown option ids, flags other than `"true"`) go through `setAnswers`;
+ * How a grading case reaches the player. Gaps are typed, options are picked or ticked, cards are put into
+ * categories; strings the UI cannot produce (longer than MAX_ANSWER_LENGTH, unknown option or category ids, flags
+ * other than `"true"`) go through `setAnswers`;
  * values that are not strings cannot leave a player at all and count as unanswered, so they are dropped.
  */
 export interface AnswerPlan {
@@ -82,6 +87,8 @@ export interface AnswerPlan {
   readonly picked: Readonly<Record<string, string>>;
   /** Option ids ticked in multiple choices. */
   readonly ticked: readonly string[];
+  /** Card id to the category id it is put in (categorise). */
+  readonly placed: Readonly<Record<string, string>>;
   readonly programmatic: Answers;
   /** Slots whose malformed value was dropped. */
   readonly dropped: readonly string[];
@@ -134,9 +141,9 @@ function componentsOf(compilation: Compilation): { pages: PageModel[]; component
   const pages = pageNodes.map((page, index): PageModel => {
     const found = elementsIn(page.children, (el) => displays.has(el.tag)).map((el): ComponentModel => {
       const id = el.attrs.id ?? '';
-      const optionNodes = el.children.filter(
-        (n): n is ElementNode => n.type === 'element' && n.tag === 'astl-option',
-      );
+      const childrenOf = (tag: string) =>
+        el.children.filter((n): n is ElementNode => n.type === 'element' && n.tag === tag);
+      const optionNodes = childrenOf('astl-option');
       const kind: ComponentKind =
         KINDS[el.tag] ?? (Object.hasOwn(el.attrs, 'multiple') ? 'multiple' : 'single');
       return {
@@ -147,6 +154,7 @@ function componentsOf(compilation: Compilation): { pages: PageModel[]; component
         slots: groups.get(id) ?? [],
         options: kind === 'true-false' ? TRUE_FALSE_VALUES : optionNodes.map((o) => o.attrs.id ?? ''),
         labels: optionNodes.map((o) => textContent(o).replace(/\s+/g, ' ').trim()),
+        categories: childrenOf('astl-category').map((o) => o.attrs.id ?? ''),
         number: displays.get(el.tag) === 'inline' ? ++inline : 0,
       };
     });
@@ -166,6 +174,7 @@ function planOf(
   const typed: Record<string, string> = {};
   const picked: Record<string, string> = {};
   const ticked: string[] = [];
+  const placed: Record<string, string> = {};
   const programmatic: Record<string, string> = {};
   const dropped: string[] = [];
   const owner = (slot: string) => components.find((i) => i.slots.includes(slot));
@@ -183,15 +192,16 @@ function planOf(
     )
       picked[slot] = value;
     else if (component.kind === 'multiple' && value === FLAG_SELECTED) ticked.push(slot);
+    else if (component.kind === 'categorise' && component.categories.includes(value)) placed[slot] = value;
     else programmatic[slot] = value;
   }
   // Gaps show any string (an overlong one too); choices show only option ids and "true" flags, statements only
-  // "true" and "false".
+  // "true" and "false", cards only category ids.
   const rejected = Object.keys(programmatic).filter((slot) => owner(slot)?.kind !== 'gap');
   const accepted = Object.fromEntries(
     Object.entries(programmatic).filter(([slot]) => !rejected.includes(slot)),
   );
-  const sent: Record<string, string> = { ...typed, ...picked, ...accepted };
+  const sent: Record<string, string> = { ...typed, ...picked, ...placed, ...accepted };
   for (const option of ticked) sent[option] = FLAG_SELECTED;
   const result = conformanceEngine().grade(compilation.key, sent);
   return {
@@ -201,6 +211,7 @@ function planOf(
     typed,
     picked,
     ticked,
+    placed,
     programmatic,
     dropped,
     rejected,

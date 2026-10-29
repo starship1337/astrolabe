@@ -1,0 +1,134 @@
+[
+  {
+    "name": "nothing sorted",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "animals": "empty"
+      }
+    }
+  },
+  {
+    "name": "every card in its group",
+    "answers": {
+      "animals/sparrow": "@animals/birds",
+      "animals/eagle": "@animals/birds",
+      "animals/trout": "@animals/fish",
+      "animals/shark": "@animals/fish",
+      "animals/whale": "@animals/mammals",
+      "animals/bat": "@animals/mammals"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "animals": "correct"
+      }
+    }
+  },
+  {
+    "name": "every card in a wrong group",
+    "answers": {
+      "animals/sparrow": "@animals/fish",
+      "animals/eagle": "@animals/fish",
+      "animals/trout": "@animals/mammals",
+      "animals/shark": "@animals/mammals",
+      "animals/whale": "@animals/birds",
+      "animals/bat": "@animals/birds"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "animals": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the usual mistakes: the whale with the fish, the bat with the birds",
+    "answers": {
+      "animals/sparrow": "@animals/birds",
+      "animals/eagle": "@animals/birds",
+      "animals/trout": "@animals/fish",
+      "animals/shark": "@animals/fish",
+      "animals/whale": "@animals/fish",
+      "animals/bat": "@animals/birds"
+    },
+    "expect": {
+      "score": 0.666667,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "animals": "partial"
+      }
+    }
+  },
+  {
+    "name": "two cards sorted, both right",
+    "answers": {
+      "animals/sparrow": "@animals/birds",
+      "animals/bat": "@animals/mammals"
+    },
+    "expect": {
+      "score": 0.333333,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "animals": "partial"
+      }
+    }
+  },
+  {
+    "name": "half right",
+    "answers": {
+      "animals/sparrow": "@animals/birds",
+      "animals/eagle": "@animals/birds",
+      "animals/trout": "@animals/fish",
+      "animals/shark": "@animals/mammals",
+      "animals/whale": "@animals/fish",
+      "animals/bat": "@animals/birds"
+    },
+    "expect": {
+      "score": 0.5,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "animals": "partial"
+      }
+    }
+  },
+  {
+    "name": "a group id the view does not have counts as wrong",
+    "answers": {
+      "animals/sparrow": "kaaaaaaaaaaaaaaaa"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "animals": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "animals/sparrow": 7,
+      "animals/eagle": null
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "animals": "empty"
+      }
+    }
+  }
+]

@@ -37,8 +37,9 @@ export interface EditorDescriptor {
  * - `text-list`: repeated private text children (e.g. accepted alternatives `<astl-alt>`);
  * - `child-flag`: a boolean attribute on each child of a tag, listed by the child's text (e.g. which options are
  *   correct);
- * - `child-choice`: an enum attribute on each child of a tag, listed by the child's text with one choice of the
- *   attribute's values each (e.g. whether each statement is true or false).
+ * - `child-choice`: one value of an attribute on each child of a tag, listed by the child's text: one of the
+ *   attribute's enum values (e.g. whether each statement is true or false), or with `options`, the id of a child of
+ *   another tag (e.g. the category of each card).
  * Rich content (prompts, option texts) is edited in the WYSIWYG itself.
  */
 export type InspectorField =
@@ -69,10 +70,16 @@ export type InspectorField =
     }
   | {
       readonly kind: 'child-choice';
-      /** Child tag, e.g. `astl-statement`. */
+      /** Child tag, e.g. `astl-statement` or `astl-card`. */
       readonly tag: string;
-      /** Enum attribute on the child, e.g. `answer`; its values are the choices (`editor.value.<name>.<value>`). */
+      /** Attribute on each child, e.g. `answer` or `category`. */
       readonly attribute: string;
+      /**
+       * Where the choices come from. Absent: the attribute's enum values (`editor.value.<attribute>.<value>`, e.g.
+       * true / false of each statement). A child tag: the ids of the element's children with that tag, listed by their
+       * text (e.g. `astl-category` for the category of each card).
+       */
+      readonly options?: string;
       readonly label: string;
       readonly help?: string;
     };

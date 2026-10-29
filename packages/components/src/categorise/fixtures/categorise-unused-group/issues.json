@@ -1,0 +1,7 @@
+[
+  {
+    "code": "CATEGORISE_CATEGORY_UNUSED",
+    "severity": "warning",
+    "path": "astl-doc > astl-categorise#planets > astl-category#dwarf"
+  }
+]

@@ -66,6 +66,17 @@ describe('UI strings inside components carry the UI locale', () => {
     expect(words.map(languageOfText)).toEqual(words.map(() => 'pl'));
   });
 
+  // Categorise hints, zone names of the UI ("Karty do posortowania"), notes, verdict words and "Poprawna grupa:".
+  it('categorise hints, notes, verdict words and solution labels do (pl UI, Arabic content)', async () => {
+    const mounted = await submitted(get('categorise-rtl-arabic'));
+    const strings = [...mounted.elements.values()].flatMap((el) => {
+      const root = el.shadowRoot as ShadowRoot;
+      return [...uiStrings(root), ...root.querySelectorAll('[part~="unsorted"] > .label > span, .note')];
+    });
+    expect(strings.length).toBeGreaterThan(3);
+    expect(strings.map(languageOfText)).toEqual(strings.map(() => 'pl'));
+  });
+
   // Choice hints ("Wybierz jedną odpowiedź"), verdict words and "poprawna odpowiedź" marks carry the UI lang and dir.
   it('choice hints, verdict words and solution marks do (pl UI, Arabic content)', async () => {
     const mounted = await submitted(get('choice-rtl-arabic'));

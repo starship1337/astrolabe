@@ -144,6 +144,34 @@ describe.each(fixtures)('$id', (fixture) => {
             field.children.map((c) => c.value),
             at,
           ).toEqual(kids(field.tag).map((c) => c.attrs[field.attribute] ?? ''));
+          // Enum source: every child offers the attribute's values, as radios. Child source: every child can pick any
+          // option child by its id in a select, and shows what its source says.
+          const spec = inspectorFields(manifest, descriptor).find(
+            (f) => f.kind === 'child-choice' && f.tag === field.tag && f.attribute === field.attribute,
+          );
+          const source = spec?.kind === 'child-choice' ? spec.options : undefined;
+          if (source === undefined) {
+            const values = manifest.children
+              .find((c) => c.tag === field.tag)
+              ?.attributes.find((a) => a.name === field.attribute)?.values;
+            expect(field.control, at).toBe('radios');
+            for (const child of field.children) {
+              expect(
+                child.options.map((o) => o.value),
+                at,
+              ).toEqual(values);
+            }
+          } else {
+            const options = kids(source).map((c) => c.attrs.id);
+            expect(field.control, at).toBe('select');
+            expect(options.length, at).toBeGreaterThan(0);
+            for (const child of field.children) {
+              expect(
+                child.options.map((o) => o.value),
+                at,
+              ).toEqual(expect.arrayContaining([child.value, ...options]));
+            }
+          }
         } else if (field.control === 'checkbox') {
           expect(field.checked, at).toBe(Object.hasOwn(el.attrs, field.name));
         } else if (Object.hasOwn(el.attrs, field.name)) {
@@ -203,6 +231,8 @@ describe.each(fixtures)('$id', (fixture) => {
           const root = parseHtml(html).find((n): n is ElementNode => isElement(n));
           const kids = root?.children.filter((c): c is ElementNode => isElement(c, field.tag)) ?? [];
           for (const child of field.children) {
+            // Another value it offers ("not set" aside), else one it does not.
+            const other = child.options.find((o) => o.value !== '' && o.value !== child.value)?.value ?? 'x';
             const choose = (h: string, value: string | null) =>
               pl.update(h, {
                 kind: 'child-choice',
@@ -211,12 +241,13 @@ describe.each(fixtures)('$id', (fixture) => {
                 index: child.index,
                 value,
               });
-            const other = field.options.find((o) => o.value !== child.value)?.value ?? null;
             const changed = choose(html, other);
-            const shown = pl.inspect(changed)?.fields.find((f) => f.kind === 'child-choice');
-            expect(shown?.kind === 'child-choice' && shown.children[child.index]?.value, at).toBe(
-              other ?? '',
-            );
+            const shown = pl
+              .inspect(changed)
+              ?.fields.find(
+                (f) => f.kind === 'child-choice' && f.tag === field.tag && f.attribute === field.attribute,
+              );
+            expect(shown?.kind === 'child-choice' && shown.children[child.index]?.value, at).toBe(other);
             expect(parse(choose(changed, writtenOn(kids[child.index], field.attribute))), at).toBe(
               parse(html),
             );

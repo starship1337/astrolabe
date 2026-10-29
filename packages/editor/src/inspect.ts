@@ -93,16 +93,22 @@ export interface ChildChoiceModel {
   readonly id: string | null;
   /** The child's text, or a placeholder when it is empty. */
   readonly label: string;
-  /** The written value; '' when absent. A value outside `options` matches no choice. */
+  /** The written value; '' when absent. */
   readonly value: string;
+  /**
+   * The choices of this child. Enum source: the attribute's values, the same for every child (an absent or unknown
+   * value matches none). Child source: each option child's id with its text, plus the "not set" option when the
+   * value is absent and the written value itself when it names no option (so the control shows what the source says).
+   */
+  readonly options: readonly InspectorOption[];
 }
 
 export interface ChildChoiceFieldModel extends FieldTexts {
   readonly kind: 'child-choice';
   readonly tag: string;
   readonly attribute: string;
-  /** The attribute's values, offered to every child. */
-  readonly options: readonly InspectorOption[];
+  /** Radios for the enum values of the attribute, a select for the ids of other children (`options`). */
+  readonly control: 'radios' | 'select';
   readonly children: readonly ChildChoiceModel[];
 }
 
@@ -280,26 +286,20 @@ function fieldModel(
         })),
       };
     case 'child-choice': {
-      const spec = manifest.children
-        .find((c) => c.tag === field.tag)
-        ?.attributes.find((a) => a.name === field.attribute);
-      if (spec?.type !== 'enum') return null;
+      const source = choiceSource(el, manifest, field, texts);
+      if (source === null) return null;
       return {
         kind: 'child-choice',
         tag: field.tag,
         attribute: field.attribute,
         label: texts.message(field.label, `${field.tag} ${field.attribute}`),
         help,
-        options: (spec.values ?? []).map((value) => ({
-          value,
-          label: texts.message(`editor.value.${spec.name}.${value}`, value),
-        })),
-        children: childElements(el, field.tag).map((child, index) => ({
-          index,
-          id: own(child, 'id'),
-          label: childLabel(child, index, texts),
-          value: own(child, field.attribute) ?? '',
-        })),
+        control: source.control,
+        children: childElements(el, field.tag).map((child, index) => {
+          const value = own(child, field.attribute) ?? '';
+          const options = source.options(value);
+          return { index, id: own(child, 'id'), label: childLabel(child, index, texts), value, options };
+        }),
       };
     }
   }
@@ -308,6 +308,44 @@ function fieldModel(
 /** A child listed by its text, or a numbered placeholder when it has none. */
 function childLabel(child: ElementNode, index: number, texts: InspectTexts): string {
   return textContent(child).replace(/\s+/g, ' ').trim() || texts.untitled(index + 1);
+}
+
+/**
+ * Where a child choice gets its choices. Without `options`: the attribute's enum values as radios, labelled by
+ * `editor.value.<attribute>.<value>` (null when the attribute is no enum). With `options`, a child tag: the ids of
+ * those children by their text, as a select that offers "not set" while the value is absent and keeps a written
+ * value that names no option.
+ */
+function choiceSource(
+  el: ElementNode,
+  manifest: ComponentManifest,
+  field: Extract<InspectorField, { kind: 'child-choice' }>,
+  texts: InspectTexts,
+): { readonly control: 'radios' | 'select'; readonly options: (value: string) => InspectorOption[] } | null {
+  if (field.options === undefined) {
+    const spec = manifest.children
+      .find((c) => c.tag === field.tag)
+      ?.attributes.find((a) => a.name === field.attribute);
+    if (spec?.type !== 'enum') return null;
+    const values = (spec.values ?? []).map((value) => ({
+      value,
+      label: texts.message(`editor.value.${spec.name}.${value}`, value),
+    }));
+    return { control: 'radios', options: () => values };
+  }
+  const choices = childElements(el, field.options).flatMap((option, index): InspectorOption[] => {
+    const id = own(option, 'id');
+    return id === null || id === '' ? [] : [{ value: id, label: childLabel(option, index, texts) }];
+  });
+  return {
+    control: 'select',
+    options: (value) =>
+      value === ''
+        ? [{ value: '', label: texts.unset }, ...choices]
+        : choices.some((o) => o.value === value)
+          ? choices
+          : [...choices, { value, label: value }],
+  };
 }
 
 /** The inspector model of a parsed component element. */

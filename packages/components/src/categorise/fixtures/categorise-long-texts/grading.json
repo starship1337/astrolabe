@@ -1,0 +1,97 @@
+[
+  {
+    "name": "nothing sorted",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "facts": "empty"
+      }
+    }
+  },
+  {
+    "name": "every card in its group",
+    "answers": {
+      "facts/boil": "@facts/fact",
+      "facts/vistula": "@facts/fact",
+      "facts/holidays": "@facts/opinion",
+      "facts/books": "@facts/opinion",
+      "facts/word": "@facts/fact"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "facts": "correct"
+      }
+    }
+  },
+  {
+    "name": "every card in a wrong group",
+    "answers": {
+      "facts/boil": "@facts/opinion",
+      "facts/vistula": "@facts/opinion",
+      "facts/holidays": "@facts/fact",
+      "facts/books": "@facts/fact",
+      "facts/word": "@facts/opinion"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "facts": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the opinions sorted as facts",
+    "answers": {
+      "facts/boil": "@facts/fact",
+      "facts/vistula": "@facts/fact",
+      "facts/holidays": "@facts/fact",
+      "facts/books": "@facts/fact",
+      "facts/word": "@facts/fact"
+    },
+    "expect": {
+      "score": 1.2,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "facts": "partial"
+      }
+    }
+  },
+  {
+    "name": "a group id the view does not have counts as wrong",
+    "answers": {
+      "facts/boil": "kaaaaaaaaaaaaaaaa"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "facts": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "facts/boil": 7,
+      "facts/vistula": null
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "facts": "empty"
+      }
+    }
+  }
+]

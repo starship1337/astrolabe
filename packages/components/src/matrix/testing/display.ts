@@ -1,6 +1,7 @@
 /**
  * What a student sees, read from the DOM, and what they should see, derived from engine results: verdict word, icon
- * and border style per element and per option, `aria-invalid`, solutions, locks, and the player's result summary.
+ * and border style per element, per option and per card, `aria-invalid`, solutions, the zone of each card, locks,
+ * and the player's result summary.
  * Comparing the two as plain objects gives one readable diff per element. Test-only (excluded from the build).
  */
 import {
@@ -91,7 +92,24 @@ export interface SelectShown {
   readonly solution: { readonly text: string; readonly label: string } | null;
 }
 
-export type Shown = GapShown | ChoiceShown | SelectShown | TrueFalseShown;
+export interface CardShown {
+  readonly id: string;
+  /** Category id of the zone the card is in; '' = the unsorted area. */
+  readonly zone: string;
+  readonly locked: boolean;
+  readonly verdict: VerdictShown | null;
+  /** The solution mark: the category it names and its label. */
+  readonly solution: { readonly category: string; readonly label: string } | null;
+}
+
+export interface CategoriseShown {
+  readonly kind: 'categorise';
+  readonly group: VerdictShown | null;
+  /** By card id (the order inside a zone is the placement order, not graded). */
+  readonly cards: readonly CardShown[];
+}
+
+export type Shown = GapShown | ChoiceShown | SelectShown | TrueFalseShown | CategoriseShown;
 
 /** What one element should show. */
 export interface ElementState {
@@ -132,8 +150,41 @@ function verdictShown(
   };
 }
 
+const byId = <T extends { readonly id: string }>(a: T, b: T) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+function groupShown(root: ShadowRoot): VerdictShown | null {
+  const group = root.querySelector<HTMLElement>('.group-verdict');
+  return group === null
+    ? null
+    : verdictShown(
+        group.querySelector<HTMLElement>('.astl-verdict'),
+        group,
+        (el) => getComputedStyle(el).borderInlineStartStyle,
+      );
+}
+
 export function readShown(element: PlayerElement, component: ComponentModel): Shown {
   const root = element.shadowRoot as ShadowRoot;
+  if (component.kind === 'categorise') {
+    return {
+      kind: 'categorise',
+      group: groupShown(root),
+      cards: [...root.querySelectorAll<HTMLElement>('[part~="card"]')]
+        .map((card) => {
+          const mark = card.querySelector<HTMLElement>('[part~="solution"]');
+          return {
+            id: card.dataset.card ?? '',
+            zone: card.closest<HTMLElement>('[data-zone]')?.dataset.zone ?? '',
+            locked: (card.querySelector('button') as HTMLButtonElement).disabled,
+            verdict: verdictShown(card.querySelector<HTMLElement>('.astl-verdict'), card, borderOf),
+            solution: isVisible(mark)
+              ? { category: mark?.dataset.category ?? '', label: text(mark?.querySelector(':scope > span')) }
+              : null,
+          };
+        })
+        .sort(byId),
+    };
+  }
   if (component.kind === 'gap') {
     // Editable an <input>, locked a <textarea readonly> (it wraps, so a long answer shows in full): part "input".
     const input = root.querySelector('[part~="input"]') as HTMLInputElement | HTMLTextAreaElement;
@@ -179,15 +230,7 @@ export function readShown(element: PlayerElement, component: ComponentModel): Sh
         : null,
     };
   }
-  const line = root.querySelector<HTMLElement>('.group-verdict');
-  const group =
-    line === null
-      ? null
-      : verdictShown(
-          line.querySelector<HTMLElement>('.astl-verdict'),
-          line,
-          (el) => getComputedStyle(el).borderInlineStartStyle,
-        );
+  const group = groupShown(root);
   if (component.kind === 'true-false') {
     return {
       kind: 'true-false',
@@ -294,6 +337,30 @@ export function expectedShown(
       kind: 'true-false',
       group: repeated ? null : verdictExpected(feedback?.group, t),
       statements,
+    };
+  }
+  if (component.kind === 'categorise') {
+    return {
+      kind: 'categorise',
+      group: verdictExpected(feedback?.group, t),
+      cards: component.slots
+        .map((id) => {
+          const answer = answers[id] ?? '';
+          const zone = component.categories.includes(answer) ? answer : '';
+          const correct = solution?.[id];
+          return {
+            id,
+            zone,
+            locked: state.disabled,
+            verdict: verdictExpected(zone === '' ? null : feedback?.slots[id], t),
+            // A card in its own category needs no mark: its place (or its verdict) says it.
+            solution:
+              correct === undefined || correct === zone
+                ? null
+                : { category: correct, label: t('ui.solution') },
+          };
+        })
+        .sort(byId),
     };
   }
   const multiple = component.kind === 'multiple';

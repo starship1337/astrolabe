@@ -42,8 +42,18 @@ describe.each(builtInEditors)('descriptor $manifest.tag', (descriptor) => {
       if (field.kind === 'child-choice') {
         const child = descriptor.manifest.children.find((c) => c.tag === field.tag);
         const spec = child?.attributes.find((a) => a.name === field.attribute);
-        expect(spec?.type, `${field.tag} ${field.attribute}`).toBe('enum');
-        for (const value of spec?.values ?? []) keys.add(`editor.value.${field.attribute}.${value}`);
+        expect(spec, `${field.tag} ${field.attribute}`).toBeDefined();
+        if (field.options === undefined) {
+          // Enum values are labelled from the catalogs.
+          expect(spec?.type, `${field.tag} ${field.attribute}`).toBe('enum');
+          for (const value of spec?.values ?? []) keys.add(`editor.value.${field.attribute}.${value}`);
+        } else {
+          // Other children are listed by their own text.
+          expect(
+            descriptor.manifest.children.map((c) => c.tag),
+            `${field.tag} ${field.attribute}`,
+          ).toContain(field.options);
+        }
       }
       if (field.kind !== 'attribute') continue;
       const spec = specs.find((s) => s.name === field.name);

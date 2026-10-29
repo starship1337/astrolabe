@@ -52,7 +52,10 @@ export async function compileExercise(source: string, secret: string, salt: stri
 /** A grading case as a student can enter it with the keyboard. */
 export interface Play {
   readonly name: string;
-  /** What the player sends: typed text, the picked option of a single choice, `true` for each ticked option. */
+  /**
+   * What the player sends: typed text, the picked option of a single choice, `true` for each ticked option, the
+   * category of each sorted card.
+   */
   readonly answers: Answers;
   /** Opaque group ids to the verdicts grading.json expects. */
   readonly verdicts: Readonly<Record<string, GroupVerdict>>;
@@ -107,6 +110,7 @@ const CATALOGS = [
   ['astl.choice', 'packages/components/src/choice/messages'],
   ['astl.select', 'packages/components/src/select/messages'],
   ['astl.true-false', 'packages/components/src/true-false/messages'],
+  ['astl.categorise', 'packages/components/src/categorise/messages'],
 ] as const;
 
 const i18n = createI18n({

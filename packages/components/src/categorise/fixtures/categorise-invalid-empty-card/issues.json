@@ -1,0 +1,7 @@
+[
+  {
+    "code": "CATEGORISE_CARD_EMPTY",
+    "severity": "error",
+    "path": "astl-doc > astl-categorise#sort > astl-card#blank"
+  }
+]
