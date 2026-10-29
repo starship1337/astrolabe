@@ -52,18 +52,15 @@ interface EditorAdapter {
 ```ts
 import { createEngine } from '@astrolabe/engine';
 import { createAuthoring, createTextareaAdapter, defineAuthoringElements } from '@astrolabe/editor';
-import { choiceDefinition } from '@astrolabe/components/choice/definition';
-import { choiceEditor } from '@astrolabe/components/choice/editor';
-import { choiceElement } from '@astrolabe/components/choice/element';
-import { gapDefinition } from '@astrolabe/components/gap/definition';
-import { gapEditor } from '@astrolabe/components/gap/editor';
-import { gapElement } from '@astrolabe/components/gap/element';
+import { builtInDefinitions } from '@astrolabe/components/definitions';
+import { builtInEditors } from '@astrolabe/components/editors';
+import { builtInElements } from '@astrolabe/components/elements';
 
-const engine = createEngine({ components: [gapDefinition, choiceDefinition], secret: 'editor-preview-only-key' });
+const engine = createEngine({ components: builtInDefinitions, secret: 'editor-preview-only-key' });
 const authoring = createAuthoring({
   engine,
-  descriptors: [gapEditor, choiceEditor],
-  elements: [gapElement, choiceElement], // for the preview
+  descriptors: builtInEditors,
+  elements: builtInElements, // for the preview
   locale: 'en',
 });
 

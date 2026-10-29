@@ -81,16 +81,14 @@ The bundle is a thin wrapper. With a bundler:
 ```ts
 import { createEngine, localChecker } from '@astrolabe/engine';
 import { definePlayer } from '@astrolabe/player';
-import { gapDefinition } from '@astrolabe/components/gap/definition';
-import { gapElement } from '@astrolabe/components/gap/element';
-import { choiceDefinition } from '@astrolabe/components/choice/definition';
-import { choiceElement } from '@astrolabe/components/choice/element';
+import { builtInDefinitions } from '@astrolabe/components/definitions';
+import { builtInElements } from '@astrolabe/components/elements';
 
 // Answers are public in this mode, so a fixed secret is fine and keeps ids stable across reloads.
-const engine = createEngine({ components: [gapDefinition, choiceDefinition], secret: 'astrolabe-in-browser-key' });
+const engine = createEngine({ components: builtInDefinitions, secret: 'astrolabe-in-browser-key' });
 
 definePlayer({
-  elements: [gapElement, choiceElement],
+  elements: builtInElements,
   async compileSource(source) {
     const result = await engine.compile(source, { salt: location.pathname });
     if (!result.ok) {

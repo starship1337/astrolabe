@@ -79,12 +79,12 @@ logic. Keep them accessible: [Accessibility](/guides/accessibility/#in-your-own-
 ## 6. Register
 
 ```ts
-createEngine({ components: [gapDefinition, choiceDefinition, yesNoDefinition], secret });
-definePlayer({ elements: [gapElement, choiceElement, yesNoElement] });
+createEngine({ components: [...builtInDefinitions, yesNoDefinition], secret });
+definePlayer({ elements: [...builtInElements, yesNoElement] });
 createAuthoring({
   engine,
-  descriptors: [gapEditor, choiceEditor, yesNoEditor],
-  elements: [gapElement, choiceElement, yesNoElement],
+  descriptors: [...builtInEditors, yesNoEditor],
+  elements: [...builtInElements, yesNoElement],
   locale: 'en',
 });
 ```
@@ -99,7 +99,7 @@ reaches the view. `astl conformance [dir]` registers the built-in components onl
 ```ts
 import { CONFORMANCE_SECRET, runConformance } from '@astrolabe/devkit';
 
-const engine = createEngine({ components: [gapDefinition, choiceDefinition, yesNoDefinition], secret: CONFORMANCE_SECRET });
+const engine = createEngine({ components: [...builtInDefinitions, yesNoDefinition], secret: CONFORMANCE_SECRET });
 const outcomes = await runConformance('src/yes-no/fixtures', engine, { update: false });
 ```
 

@@ -61,11 +61,10 @@ and submits. This is how `examples/node-server` does it.
 
    ```ts title="server.ts"
    import { createEngine } from '@astrolabe/engine';
-   import { choiceDefinition } from '@astrolabe/components/choice/definition';
-   import { gapDefinition } from '@astrolabe/components/gap/definition';
+   import { builtInDefinitions } from '@astrolabe/components/definitions';
 
    const engine = createEngine({
-     components: [gapDefinition, choiceDefinition],
+     components: builtInDefinitions,
      secret: process.env.ASTL_SECRET!, // at least 16 bytes, stable: it decides every view
    });
 

@@ -10,10 +10,9 @@ Define it once with the elements you use (`astrolabe.js` and `astrolabe-player.j
 
 ```ts
 import { definePlayer } from '@astrolabe/player';
-import { choiceElement } from '@astrolabe/components/choice/element';
-import { gapElement } from '@astrolabe/components/gap/element';
+import { builtInElements } from '@astrolabe/components/elements';
 
-definePlayer({ elements: [gapElement, choiceElement] });
+definePlayer({ elements: builtInElements }); // or only some, e.g. [gapElement]
 ```
 
 | `definePlayer` option | Type | Meaning |

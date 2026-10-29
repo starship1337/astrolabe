@@ -22,11 +22,10 @@ answers to two JSON endpoints and gets verdicts back. Nothing in the browser can
 
 ```ts
 import { createEngine } from '@astrolabe/engine';
-import { choiceDefinition } from '@astrolabe/components/choice/definition';
-import { gapDefinition } from '@astrolabe/components/gap/definition';
+import { builtInDefinitions } from '@astrolabe/components/definitions';
 
 const engine = createEngine({
-  components: [gapDefinition, choiceDefinition],
+  components: builtInDefinitions, // or only some, e.g. [gapDefinition]
   secret: process.env.ASTL_SECRET!, // >= 16 bytes; keep it stable, it determines every view
 });
 
@@ -145,8 +144,7 @@ own `AttemptStore`.
 
 ```ts
 import { createEngine } from '@astrolabe/engine';
-import { choiceDefinition } from '@astrolabe/components/choice/definition';
-import { gapDefinition } from '@astrolabe/components/gap/definition';
+import { builtInDefinitions } from '@astrolabe/components/definitions';
 import { createGradingHandler, createMemoryAttemptStore, type GradingHandler } from '@astrolabe/server';
 
 let grading: GradingHandler | undefined;
@@ -156,7 +154,7 @@ export default {
     const api = /^\/api\/attempts\/([^/]+)\/([^/]+)$/.exec(new URL(request.url).pathname);
     if (api === null) return new Response('Not found', { status: 404 });
     grading ??= createGradingHandler({
-      engine: createEngine({ components: [gapDefinition, choiceDefinition], secret: env.ASTL_SECRET }),
+      engine: createEngine({ components: builtInDefinitions, secret: env.ASTL_SECRET }),
       attempts: createMemoryAttemptStore(), // per isolate only: replace with a durable AttemptStore
     });
     // Authorise first: does the signed-in student own attempt api[1]?

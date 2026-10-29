@@ -32,10 +32,9 @@ it for Node, Deno, Bun and Workers.
 
 ```ts
 import { createEngine } from '@astrolabe/engine';
-import { gapDefinition } from '@astrolabe/components/gap/definition';
-import { choiceDefinition } from '@astrolabe/components/choice/definition';
+import { builtInDefinitions } from '@astrolabe/components/definitions';
 
-const engine = createEngine({ components: [gapDefinition, choiceDefinition], secret: process.env.ASTL_SECRET! });
+const engine = createEngine({ components: builtInDefinitions, secret: process.env.ASTL_SECRET! });
 const compiled = await engine.compile(source, { salt: 'exercise-42' });
 // compiled.view -> public HTML for <astl-player>, compiled.key -> keep private, grade with engine.grade(key, answers)
 ```
