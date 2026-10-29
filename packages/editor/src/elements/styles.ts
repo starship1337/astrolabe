@@ -121,6 +121,14 @@ export const kitStyles: CSSResultGroup = [
       button.primary {
         border-color: ButtonText;
       }
+      /*
+       * The Canvas backplate forced colours draw behind text would hide the HighlightText label on the Highlight fill;
+       * the button uses only system colours here, so it keeps its own. Disabled, it stays forced: its muted label
+       * would not read on the fill.
+       */
+      button.primary:not(:disabled) {
+        forced-color-adjust: none;
+      }
     }
   `,
 ];

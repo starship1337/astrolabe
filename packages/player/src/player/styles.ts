@@ -295,5 +295,15 @@ export const playerStyles: CSSResultGroup = [
       outline: var(--astl-focus-width) solid var(--astl-focus);
       outline-offset: var(--astl-focus-offset);
     }
+    /*
+     * Forced colours draw a Canvas backplate behind text, which hides a HighlightText label on a Highlight fill. The
+     * filled controls use only system colours there (the forced tokens), so they keep their own.
+     */
+    @media (forced-colors: active) {
+      .button.primary,
+      .segment[aria-current='step'] {
+        forced-color-adjust: none;
+      }
+    }
   `,
 ];
