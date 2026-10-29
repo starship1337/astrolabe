@@ -1,0 +1,49 @@
+/** `<astl-preview>` as a boundary: tokens set on it reach its player, and the player's events stay inside. */
+import { PlayerEvent } from '@astrolabe/core';
+import type { AstlPlayer } from '@astrolabe/player';
+import { tokens } from '@astrolabe/tokens';
+import { afterEach, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { authoringFor, mountKit, root } from './testing/kit.js';
+
+const SOURCE =
+  '<astl-doc lang="en"><p>A young dog is a <astl-gap id="g1" answer="puppy"></astl-gap>.</p></astl-doc>';
+const en = authoringFor('en');
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+it('forwards the tokens set on the preview to its player', async () => {
+  const kit = await mountKit(SOURCE, { authoring: en });
+  const accent = tokens.themes.dark.accent;
+  kit.preview.style.setProperty('--astl-accent', accent);
+  await kit.preview.refresh();
+  const player = kit.preview.player as AstlPlayer;
+  expect(
+    getComputedStyle(root(player).querySelector('.root') as Element)
+      .getPropertyValue('--astl-accent')
+      .trim(),
+  ).toBe(accent);
+});
+
+it('keeps the player events of a preview attempt inside the preview', async () => {
+  const kit = await mountKit(SOURCE, { authoring: en });
+  const seen: string[] = [];
+  for (const type of Object.values(PlayerEvent)) {
+    document.addEventListener(type, () => seen.push(type));
+    kit.preview.addEventListener(type, () => seen.push(`preview ${type}`));
+  }
+  await kit.preview.refresh();
+  const player = kit.preview.player as AstlPlayer;
+  const gap = root(player).querySelector('astl-gap') as HTMLElement;
+  await userEvent.click(root(gap).querySelector('input') as HTMLInputElement);
+  await userEvent.keyboard('puppy');
+  expect((await player.check())?.result).toMatchObject({ score: 1, max: 1 });
+  expect(seen).toEqual([]);
+  // Inside, the player still hears its own elements and reports to listeners on it.
+  const results: unknown[] = [];
+  player.addEventListener(PlayerEvent.result, (event) => results.push((event as CustomEvent).detail));
+  await player.check();
+  expect(results).toHaveLength(1);
+});

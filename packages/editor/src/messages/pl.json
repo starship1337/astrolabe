@@ -30,5 +30,9 @@
   "preview.loading": "Przygotowuję podgląd…",
   "preview.stale": "Dokument zmienił się po tym podglądzie. Odśwież go, aby zobaczyć zmiany.",
   "preview.invalid": "{count, plural, one {Popraw ten błąd, aby zobaczyć podgląd:} few {Popraw te # błędy, aby zobaczyć podgląd:} many {Popraw tych # błędów, aby zobaczyć podgląd:} other {Popraw te # błędu, aby zobaczyć podgląd:}}",
-  "preview.failed": "Nie udało się pokazać podglądu."
+  "preview.failed": "Nie udało się pokazać podglądu.",
+  "surface.label": "Treść ćwiczenia",
+  "surface.pageTitle": "Tytuł strony",
+  "surface.loading": "Wczytuję edytor…",
+  "surface.failed": "Nie udało się wczytać edytora. Odśwież stronę, aby spróbować ponownie."
 }
