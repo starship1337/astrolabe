@@ -1,8 +1,10 @@
 import type { EditorDescriptor } from '@astrolabe/core';
 import { gapManifest } from './manifest.js';
+import { gapMessages } from './messages.js';
 
 export const gapEditor: EditorDescriptor = {
   manifest: gapManifest,
+  messages: gapMessages,
   label: 'editor.label',
   description: 'editor.description',
   icon: 'text-t',

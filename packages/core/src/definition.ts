@@ -5,6 +5,7 @@
  */
 import type { ElementNode } from './ast.js';
 import type { Direction } from './format.js';
+import type { MessageCatalog } from './i18n/types.js';
 import type { IssueParams, Severity } from './issues.js';
 import type { JsonObject } from './json.js';
 import type { InteractionManifest } from './manifest.js';
@@ -31,10 +32,11 @@ export interface CompileContext {
    */
   opaque(localId?: string): string;
   /**
-   * Keyed permutation seeded per element. With `avoidOriginal`, a list of 2+ distinct items never comes back in
-   * source order (use it when the source order is the answer, e.g. ordering tasks).
+   * Keyed permutation, a pure function of (element seed, `salt`, item count): calling it twice gives the same order,
+   * so `slots` and `toView` agree. With `avoidOriginal`, 2+ items never come back in source order (use it when the
+   * source order is the answer, e.g. ordering tasks). Use different salts for independent permutations.
    */
-  permute<T>(items: readonly T[], options?: { avoidOriginal?: boolean }): T[];
+  permute<T>(items: readonly T[], options?: { avoidOriginal?: boolean; salt?: string }): T[];
 }
 
 /** One graded unit produced by an element. `key` must satisfy the registered SlotKind's `isKey`. */
@@ -47,6 +49,8 @@ export interface SlotSpec {
 
 export interface InteractionDefinition {
   readonly manifest: InteractionManifest;
+  /** Catalogs of the manifest's namespace; the engine uses them to describe this type's issues. */
+  readonly messages?: readonly MessageCatalog[];
   /**
    * Type-specific checks on a sanitised element. The engine has already checked everything the manifest says
    * (attribute types, enums, required attributes, child tags and counts, `id`).

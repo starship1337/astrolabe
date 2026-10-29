@@ -1,8 +1,10 @@
 import type { EditorDescriptor } from '@astrolabe/core';
 import { choiceManifest } from './manifest.js';
+import { choiceMessages } from './messages.js';
 
 export const choiceEditor: EditorDescriptor = {
   manifest: choiceManifest,
+  messages: choiceMessages,
   label: 'editor.label',
   description: 'editor.description',
   icon: 'list-checks',

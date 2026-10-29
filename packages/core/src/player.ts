@@ -24,7 +24,10 @@ export interface Units {
 export interface ElementContext {
   /** UI locale for labels and announcements (not the content language). */
   readonly locale: string;
-  /** Formats a message from the element type's namespace in the UI locale. */
+  /**
+   * Formats a message in the UI locale from the element type's namespace, falling back to the shared `astl.player`
+   * namespace (verdict words such as `verdict.correct`, generic labels).
+   */
   t(key: string, params?: MessageParams): string;
   /** Polite announcement through the player's single live region. */
   announce(message: string): void;

@@ -3,6 +3,7 @@
  * they like (TipTap, ProseMirror, CKEditor, Lexical, a plain textarea) by implementing EditorAdapter. The authoring
  * kit (`@astrolabe/editor`) builds inspectors, insert menus, issue lists and previews on top of this contract.
  */
+import type { MessageCatalog } from './i18n/types.js';
 import type { InteractionManifest } from './manifest.js';
 
 /**
@@ -11,6 +12,8 @@ import type { InteractionManifest } from './manifest.js';
  */
 export interface EditorDescriptor {
   readonly manifest: InteractionManifest;
+  /** Catalogs of the manifest's namespace (labels, help texts, template texts). */
+  readonly messages?: readonly MessageCatalog[];
   /** Message key of the menu label, e.g. `editor.label`. */
   readonly label: string;
   /** Message key of a one-line description for insert menus. */
