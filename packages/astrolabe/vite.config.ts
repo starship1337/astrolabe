@@ -19,16 +19,31 @@ function tokensStylesheet(): Plugin {
   };
 }
 
-/** What both bundles share: the player, its contracts, tokens and Lit, and the umbrella's player entry. */
+/**
+ * What both bundles share: the player with its contracts and tokens, the lazy element list and the umbrella's player
+ * entry, plus what they import (Lit). Lit directives only elements use stay with the elements.
+ */
 const RUNTIME =
-  /[\\/](?:packages[\\/](?:core|player|tokens)[\\/]src|node_modules[\\/](?:lit|lit-html|lit-element|@lit[\\/]reactive-element))[\\/]|[\\/]packages[\\/](?:astrolabe[\\/]src[\\/]player|components[\\/]src[\\/]elements)\.ts$/;
+  /[\\/]packages[\\/](?:(?:core|player|tokens)[\\/]src[\\/]|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
 
-/** `chunks/<folder>-[hash].js` for a component element, `chunks/[name]-[hash].js` for the rest. */
-function chunkFileName(chunk: { readonly facadeModuleId: string | null }): string {
-  const folder = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/.exec(
-    chunk.facadeModuleId ?? '',
-  );
-  return `chunks/${folder?.[1] ?? '[name]'}-[hash].js`;
+const ELEMENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/;
+const COMPONENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]/;
+
+/**
+ * `chunks/gap-[hash].js` for a component's element, `chunks/gap-manifest-[hash].js` for its manifest and catalogs
+ * (shared with the engine in astrolabe.js), `chunks/[name]-[hash].js` for the rest.
+ */
+function chunkFileName(chunk: {
+  readonly facadeModuleId: string | null;
+  readonly moduleIds: readonly string[];
+}): string {
+  const element = ELEMENT.exec(chunk.facadeModuleId ?? '')?.[1];
+  if (element !== undefined) return `chunks/${element}-[hash].js`;
+  const folders = new Set(chunk.moduleIds.map((id) => COMPONENT.exec(id)?.[1]));
+  const [folder] = folders;
+  return folders.size === 1 && folder !== undefined
+    ? `chunks/${folder}-manifest-[hash].js`
+    : 'chunks/[name]-[hash].js';
 }
 
 export default defineConfig({

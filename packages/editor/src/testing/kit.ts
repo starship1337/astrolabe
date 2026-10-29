@@ -2,6 +2,7 @@
 
 import type { Engine } from '@astrolabe/core';
 import { createEngine } from '@astrolabe/engine';
+import type { ElementRegistration } from '@astrolabe/player';
 import type { Theme } from '@astrolabe/tokens';
 import { expect } from 'vitest';
 import { builtInDefinitions } from '../../../components/src/definitions.js';
@@ -17,6 +18,10 @@ import type { AstlPreview } from '../elements/preview.js';
 import { createTextareaAdapter, type TextareaAdapter } from '../textarea.js';
 
 export const SECRET = 'editor-preview-only-key';
+/** Every built-in element, loaded up front for the previews. */
+export const elements: readonly ElementRegistration[] = await Promise.all(
+  builtInElements.map((entry) => entry.load()),
+);
 export const engine: Engine = createEngine({
   components: builtInDefinitions,
   secret: SECRET,
@@ -26,7 +31,7 @@ export function authoringFor(locale: string, withEngine: Engine = engine): Autho
   return createAuthoring({
     engine: withEngine,
     descriptors: builtInEditors,
-    elements: builtInElements,
+    elements,
     locale,
   });
 }

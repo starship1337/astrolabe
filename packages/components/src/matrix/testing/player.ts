@@ -24,7 +24,10 @@ import { conformanceEngine } from '../../testing/fixtures.js';
 import type { AnswerPlan, ComponentModel, FixtureModel } from '../../testing/models.js';
 import { type Key, press, type Step, tabs } from './keyboard.js';
 
-export const registrations: readonly ElementRegistration[] = builtInElements;
+/** Every built-in element, loaded up front: the matrix checks them all. */
+export const registrations: readonly ElementRegistration[] = await Promise.all(
+  builtInElements.map((entry) => entry.load()),
+);
 
 export type PlayerElement = HTMLElement & PlayerElementApi;
 

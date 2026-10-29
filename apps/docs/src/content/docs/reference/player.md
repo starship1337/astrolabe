@@ -17,7 +17,7 @@ definePlayer({ elements: builtInElements }); // or only some, e.g. [gapElement]
 
 | `definePlayer` option | Type | Meaning |
 |---|---|---|
-| `elements` | `ElementEntry[]` | component elements: a registration (`{ manifest, element, messages }`) is defined under its manifest tag right away; a `LazyElement` (`{ tag, load }`) is imported the first time a view contains its tag, and a load that fails shows `load_failed` (the next view tries again) |
+| `elements` | `ElementEntry[]` | component elements: a registration (`{ manifest, element, messages }`) is defined under its manifest tag right away; a `LazyElement` (`{ tag, load }`) is imported the first time a view contains its tag, and a load that fails shows `load_failed` (the next view tries again). The built-ins are lazy. |
 | `catalogs` | `MessageCatalog[]` | more or overriding messages, for example another UI locale |
 | `styleTemplates` | `StyleTemplate[]` | named looks that `style-template` picks on `<astl-doc>`, a component or the player: [Style templates](/guides/style-templates/) |
 | `compileSource` | `SourceCompiler` | turns a light-DOM source into a view and a checker (HTML with answers); `astrolabe.js` registers one |

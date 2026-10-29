@@ -1,9 +1,10 @@
 /**
- * The Content Security Policy recommended in the docs' security checklist: astrolabe.js (the player, the elements
- * and the engine) works under it, with no inline script, no inline style and no eval.
+ * The Content Security Policy recommended in the docs' security checklist: both bundles work under it, with no inline
+ * script, no inline style and no eval. Their element chunks load with dynamic import(), which `script-src 'self'`
+ * covers: same origin, from the bundle folder.
  */
-import { expect, test } from '@playwright/test';
-import { STATIC_ORIGIN } from './support/env.js';
+import { expect, type Page, test } from '@playwright/test';
+import { FIXTURES_ORIGIN, STATIC_ORIGIN } from './support/env.js';
 import { scoreText } from './support/exercise.js';
 import { LABELS, player, waitReady } from './support/player.js';
 
@@ -32,14 +33,13 @@ const PAGE = `<!doctype html>
   </body>
 </html>`;
 
-test('Given the strict CSP of the security checklist, When a student answers and presses "Check", Then astrolabe.js grades with no policy violation', async ({
-  page,
-}) => {
-  await page.route(`${STATIC_ORIGIN}/strict-csp.html`, (route) =>
+/** Serves `body` at `url` under the policy, and records violations and script requests (path only). */
+async function strict(page: Page, url: string, body: string): Promise<{ readonly scripts: string[] }> {
+  await page.route(url, (route) =>
     route.fulfill({
       status: 200,
       headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': POLICY },
-      body: PAGE,
+      body,
     }),
   );
   await page.addInitScript(() => {
@@ -49,6 +49,21 @@ test('Given the strict CSP of the security checklist, When a student answers and
       seen.push(`${event.effectiveDirective}: ${event.blockedURI || 'inline'}`),
     );
   });
+  const scripts: string[] = [];
+  page.on('request', (request) => {
+    const target = new URL(request.url());
+    if (target.pathname.endsWith('.js')) scripts.push(`${target.origin}${target.pathname}`);
+  });
+  return { scripts };
+}
+
+const violations = (page: Page) =>
+  page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations);
+
+test('Given the strict CSP of the security checklist, When a student answers and presses "Check", Then astrolabe.js loads its element chunks and grades with no policy violation', async ({
+  page,
+}) => {
+  const { scripts } = await strict(page, `${STATIC_ORIGIN}/strict-csp.html`, PAGE);
   await page.goto(`${STATIC_ORIGIN}/strict-csp.html`);
   await waitReady(page);
   await player(page).locator('astl-gap input').fill('grey');
@@ -60,7 +75,35 @@ test('Given the strict CSP of the security checklist, When a student answers and
     'min-block-size',
     'auto',
   );
-  expect(await page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)).toEqual(
-    [],
-  );
+  const cdn = `${STATIC_ORIGIN}/packages/astrolabe/dist/cdn/`;
+  expect(scripts.every((script) => script.startsWith(cdn))).toBe(true);
+  for (const chunk of ['chunks/runtime-', 'chunks/gap-', 'chunks/choice-']) {
+    expect(
+      scripts.some((script) => script.startsWith(cdn + chunk)),
+      chunk,
+    ).toBe(true);
+  }
+  expect(await violations(page)).toEqual([]);
+});
+
+test('Given the strict CSP and a backend, When a student checks an answer, Then astrolabe-player.js loads its element chunks and grades through the endpoint with no policy violation', async ({
+  page,
+}) => {
+  // A real attempt of the fixture backend; its page carries an inline script, so this page has the player only.
+  const backend = await (
+    await page.request.get(`${FIXTURES_ORIGIN}/?exercise=gap/gap-basic&mode=practice`)
+  ).text();
+  const element = /<astl-player [^>]*><\/astl-player>/.exec(backend)?.[0];
+  expect(element).toBeDefined();
+  const body = `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>Strict CSP, backend</title>
+    <script type="module" src="/astrolabe-player.js"></script></head><body>${element}</body></html>`;
+  const { scripts } = await strict(page, `${FIXTURES_ORIGIN}/strict-csp.html`, body);
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  await player(page).locator('astl-gap input').first().fill('Paris');
+  await player(page).getByRole('button', { name: LABELS.check }).click();
+  await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 4 }));
+  expect(scripts.every((script) => script.startsWith(`${FIXTURES_ORIGIN}/`))).toBe(true);
+  expect(scripts.some((script) => script.startsWith(`${FIXTURES_ORIGIN}/chunks/gap-`))).toBe(true);
+  expect(await violations(page)).toEqual([]);
 });

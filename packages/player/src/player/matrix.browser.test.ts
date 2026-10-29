@@ -25,7 +25,7 @@ import {
   VERDICT_STATES,
 } from '../testing/index.js';
 
-const registrations = builtInElements;
+const registrations = await Promise.all(builtInElements.map((entry) => entry.load()));
 const tags = new Set(registrations.map((r) => r.manifest.tag));
 const datasets = [...GAP_DATASETS, ...CHOICE_DATASETS];
 const views = (['pl', 'uk'] as const).map((lang) =>

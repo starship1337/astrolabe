@@ -1,20 +1,16 @@
 /**
- * The built-in player elements, for `definePlayer({ elements: builtInElements })`. Player side only: nothing here may
- * import the engine or a definition (the student bundle carries no answer logic).
+ * The built-in player elements, for `definePlayer({ elements: builtInElements })`. Lazy: a type's element (with its
+ * manifest and catalogs) is imported the first time a view contains its tag, so a page loads only the types it plays.
+ * Eager users load them all: `await Promise.all(builtInElements.map((e) => e.load()))`. Player side only: nothing
+ * here may import the engine or a definition, and no element statically.
  */
-import type { ElementRegistration } from '@astrolabe/player';
-import { categoriseElement } from './categorise/element.js';
-import { choiceElement } from './choice/element.js';
-import { gapElement } from './gap/element.js';
-import { orderElement } from './order/element.js';
-import { selectElement } from './select/element.js';
-import { trueFalseElement } from './true-false/element.js';
+import type { LazyElement } from '@astrolabe/player';
 
-export const builtInElements: readonly ElementRegistration[] = [
-  gapElement,
-  choiceElement,
-  selectElement,
-  trueFalseElement,
-  orderElement,
-  categoriseElement,
+export const builtInElements: readonly LazyElement[] = [
+  { tag: 'astl-gap', load: async () => (await import('./gap/element.js')).gapElement },
+  { tag: 'astl-choice', load: async () => (await import('./choice/element.js')).choiceElement },
+  { tag: 'astl-select', load: async () => (await import('./select/element.js')).selectElement },
+  { tag: 'astl-true-false', load: async () => (await import('./true-false/element.js')).trueFalseElement },
+  { tag: 'astl-order', load: async () => (await import('./order/element.js')).orderElement },
+  { tag: 'astl-categorise', load: async () => (await import('./categorise/element.js')).categoriseElement },
 ];

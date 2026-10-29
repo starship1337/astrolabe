@@ -65,14 +65,21 @@ for (const pkg of readdirSync(join(root, 'packages'))) {
           report(file, `the engine and server entries must not import DOM code (${spec})`);
         }
       }
+      // The student path loads elements lazily: an element module is imported with import() only.
+      const studentPath =
+        (pkg === 'components' && rel === 'elements.ts') ||
+        (pkg === 'astrolabe' && (rel === 'player.ts' || rel.startsWith('bundles/')));
+      if (studentPath && m[2] === undefined && /(^|\/)element(\.js)?$/.test(spec)) {
+        report(file, `the student path must not import an element statically (${spec})`);
+      }
       if (pkg === 'components') {
         const base = rel.split('/').pop();
         // The list files (`elements.ts`, `definitions.ts`) follow the rules of what they list.
         if (
           (base === 'element.ts' || base === 'elements.ts') &&
-          (spec.startsWith('@astrolabe/engine') || /definitions?(\.js)?$/.test(spec))
+          (/^@astrolabe\/(engine|server|editor)/.test(spec) || /definitions?(\.js)?$/.test(spec))
         ) {
-          report(file, `element must not import answer logic (${spec})`);
+          report(file, `element must not import answer logic, the server or the editor (${spec})`);
         }
         if (
           (base === 'definition.ts' || base === 'definitions.ts') &&
