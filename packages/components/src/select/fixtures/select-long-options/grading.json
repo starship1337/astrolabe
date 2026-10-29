@@ -1,0 +1,49 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "photo": "empty", "cycle": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "photo": "@photo/sugar", "cycle": "@cycle/rain" },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": { "photo": "correct", "cycle": "correct" }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "photo": "@photo/rain", "cycle": "@cycle/sugar" },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "photo": "incorrect", "cycle": "incorrect" }
+    }
+  },
+  {
+    "name": "one right, one wrong",
+    "answers": { "photo": "@photo/digest", "cycle": "@cycle/rain" },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "photo": "incorrect", "cycle": "correct" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "photo": true, "cycle": ["@cycle/rain"] },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "photo": "empty", "cycle": "empty" } }
+  },
+  {
+    "name": "overlong answers count as unanswered",
+    "answers": {
+      "photo": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "photo": "empty", "cycle": "empty" } }
+  }
+]

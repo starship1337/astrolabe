@@ -1,0 +1,44 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "seven": "empty", "nine": "empty" } }
+  },
+  {
+    "name": "all correct: shuffled options keep their ids",
+    "answers": { "seven": "@seven/prime", "nine": "@nine/square" },
+    "expect": { "score": 2, "max": 2, "correct": true, "verdicts": { "seven": "correct", "nine": "correct" } }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "seven": "@seven/even", "nine": "@nine/fraction" },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "seven": "incorrect", "nine": "incorrect" }
+    }
+  },
+  {
+    "name": "one right, one wrong",
+    "answers": { "seven": "@seven/square", "nine": "@nine/square" },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "seven": "incorrect", "nine": "correct" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "seven": false, "nine": ["@nine/square"] },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "seven": "empty", "nine": "empty" } }
+  },
+  {
+    "name": "overlong answers count as unanswered",
+    "answers": {
+      "nine": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "seven": "empty", "nine": "empty" } }
+  }
+]

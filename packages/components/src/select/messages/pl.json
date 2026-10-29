@@ -1,0 +1,23 @@
+{
+  "SELECT_CORRECT_MISSING": "Lista rozwijana {id} nie ma poprawnej odpowiedzi.",
+  "SELECT_MANY_CORRECT": "Lista rozwijana {id} przyjmuje jedną odpowiedź, a poprawnych jest {count}. Zaznacz jedną.",
+  "SELECT_OPTION_EMPTY": "Lista rozwijana {id}: odpowiedź {option} jest pusta.",
+  "SELECT_OPTION_DUPLICATE": "Lista rozwijana {id}: dwie odpowiedzi brzmią „{text}”, więc uczeń ich nie odróżni.",
+  "ui.label": "Wybór {n}",
+  "ui.labelPlain": "Wybór",
+  "ui.choose": "Wybierz…",
+  "ui.solution": "Poprawna odpowiedź: {answer}",
+  "ui.results": "{count, plural, =0 {Brak pasujących odpowiedzi} one {# pasująca odpowiedź} few {# pasujące odpowiedzi} many {# pasujących odpowiedzi} other {# pasującej odpowiedzi}}",
+  "editor.label": "Lista rozwijana",
+  "editor.description": "Uczeń wybiera jedną odpowiedź z listy w tekście.",
+  "editor.correctOption": "Poprawna odpowiedź",
+  "editor.correctOptionHelp": "Zaznacz dokładnie jedną odpowiedź.",
+  "editor.shuffle": "Mieszaj kolejność odpowiedzi",
+  "editor.points": "Punkty",
+  "editor.variant": "Wariant",
+  "editor.value.variant.dropdown": "Lista rozwijana",
+  "editor.value.variant.search": "Lista z wyszukiwaniem",
+  "template.option1": "poprawna odpowiedź",
+  "template.option2": "błędna odpowiedź",
+  "template.option3": "inna błędna odpowiedź"
+}

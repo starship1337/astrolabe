@@ -1,0 +1,7 @@
+[
+  {
+    "code": "SELECT_MANY_CORRECT",
+    "severity": "error",
+    "path": "astl-doc > p[1] > astl-select#otter"
+  }
+]

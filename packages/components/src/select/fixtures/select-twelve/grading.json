@@ -1,0 +1,39 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "s1": "empty", "s2": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "s1": "@s1/mammal", "s2": "@s2/arachnid" },
+    "expect": { "score": 2, "max": 2, "correct": true, "verdicts": { "s1": "correct", "s2": "correct" } }
+  },
+  {
+    "name": "all wrong: the last and the first option",
+    "answers": { "s1": "@s1/worm", "s2": "@s2/amphibian" },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "s1": "incorrect", "s2": "incorrect" } }
+  },
+  {
+    "name": "search right, dropdown wrong",
+    "answers": { "s1": "@s1/mammal", "s2": "@s2/insect" },
+    "expect": { "score": 1, "max": 2, "correct": false, "verdicts": { "s1": "correct", "s2": "incorrect" } }
+  },
+  {
+    "name": "only the dropdown answered",
+    "answers": { "s2": "@s2/arachnid" },
+    "expect": { "score": 1, "max": 2, "correct": false, "verdicts": { "s1": "empty", "s2": "correct" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "s1": 7, "s2": null },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "s1": "empty", "s2": "empty" } }
+  },
+  {
+    "name": "overlong answers count as unanswered",
+    "answers": {
+      "s2": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "s1": "empty", "s2": "empty" } }
+  }
+]

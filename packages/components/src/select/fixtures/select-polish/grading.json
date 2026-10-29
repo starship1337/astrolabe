@@ -1,0 +1,74 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "skorupa": "empty", "kolce": "empty", "gromada": "empty" }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": { "skorupa": "@skorupa/zolw", "kolce": "@kolce/jez", "gromada": "@gromada/ssak" },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": { "skorupa": "correct", "kolce": "correct", "gromada": "correct" }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "skorupa": "@skorupa/zaba", "kolce": "@kolce/waz", "gromada": "@gromada/plaz" },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "skorupa": "incorrect", "kolce": "incorrect", "gromada": "incorrect" }
+    }
+  },
+  {
+    "name": "two right, one wrong",
+    "answers": { "skorupa": "@skorupa/zolw", "kolce": "@kolce/los", "gromada": "@gromada/ssak" },
+    "expect": {
+      "score": 2,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "skorupa": "correct", "kolce": "incorrect", "gromada": "correct" }
+    }
+  },
+  {
+    "name": "the text without diacritics is not an option id",
+    "answers": { "skorupa": "zolw" },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "skorupa": "incorrect", "kolce": "empty", "gromada": "empty" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "skorupa": { "zolw": true }, "gromada": 1 },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "skorupa": "empty", "kolce": "empty", "gromada": "empty" }
+    }
+  },
+  {
+    "name": "overlong answers count as unanswered",
+    "answers": {
+      "kolce": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "skorupa": "empty", "kolce": "empty", "gromada": "empty" }
+    }
+  }
+]

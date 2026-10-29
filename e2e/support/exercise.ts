@@ -100,6 +100,7 @@ const CATALOGS = [
   ['astl.player', 'packages/player/src/messages'],
   ['astl.gap', 'packages/components/src/gap/messages'],
   ['astl.choice', 'packages/components/src/choice/messages'],
+  ['astl.select', 'packages/components/src/select/messages'],
 ] as const;
 
 const i18n = createI18n({

@@ -1,0 +1,7 @@
+[
+  {
+    "code": "SELECT_CORRECT_MISSING",
+    "severity": "error",
+    "path": "astl-doc > p[1] > astl-select#otter"
+  }
+]

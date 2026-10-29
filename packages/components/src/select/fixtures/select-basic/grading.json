@@ -1,0 +1,59 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "otter": "empty", "trout": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "otter": "@otter/mammal", "trout": "@trout/fish" },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": { "otter": "correct", "trout": "correct" }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "otter": "@otter/fish", "trout": "@trout/bird" },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "otter": "incorrect", "trout": "incorrect" }
+    }
+  },
+  {
+    "name": "one right, one wrong",
+    "answers": { "otter": "@otter/mammal", "trout": "@trout/mammal" },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "otter": "correct", "trout": "incorrect" }
+    }
+  },
+  {
+    "name": "an option text is not an option id",
+    "answers": { "otter": "mammal", "trout": "fish" },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "otter": "incorrect", "trout": "incorrect" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "otter": ["@otter/mammal"], "trout": { "id": "fish" } },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "otter": "empty", "trout": "empty" } }
+  },
+  {
+    "name": "overlong answers count as unanswered",
+    "answers": {
+      "otter": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "otter": "empty", "trout": "empty" } }
+  }
+]
