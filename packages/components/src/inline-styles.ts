@@ -1,0 +1,84 @@
+/**
+ * Shared CSS of the built-in fields in running text (`display: 'inline'`); question blocks take `block-styles.ts`
+ * (why two files, and why an element lists these after its own rules: see there).
+ */
+import { verdictStyles, visuallyHidden } from '@astrolabe/player';
+import { type CSSResultGroup, css } from 'lit';
+
+export const inlineStyles: CSSResultGroup = [
+  visuallyHidden,
+  verdictStyles,
+  // Inline, so the field is part of the sentence: widths in percent refer to the line, the solution wraps like text
+  // and a following full stop stays attached. `hidden` hides it; the focused control shows the focus ring.
+  css`
+    :host {
+      display: inline;
+    }
+    :host([hidden]) {
+      display: none;
+    }
+    :focus-visible {
+      outline: var(--astl-focus-width) solid var(--astl-focus);
+      outline-offset: var(--astl-focus-offset);
+    }
+  `,
+  // The field and its verdict icon never part. The control looks like a text field; wrapped (a read-only textarea)
+  // inside the field, whose nowrap would otherwise reach it, and as tall as its lines (no input minimum).
+  css`
+    .field {
+      white-space: nowrap;
+    }
+    .control {
+      box-sizing: border-box;
+      min-block-size: 1.75em;
+      margin: 0;
+      padding-block: 0;
+      border: var(--astl-outline-width) solid var(--astl-outline);
+      border-radius: var(--astl-radius-s);
+      background: var(--astl-surface);
+      color: var(--astl-ink);
+      font: inherit;
+      line-height: 1.4;
+      vertical-align: baseline;
+    }
+    textarea.control {
+      min-block-size: 0;
+      resize: none;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  `,
+  // Read-only without verdicts (review): an answer written on a line, plainly not a box to type in or pick from.
+  css`
+    .control[readonly] {
+      cursor: default;
+    }
+    .control[readonly]:not([data-verdict]) {
+      border-color: transparent;
+      border-block-end-color: var(--astl-outline);
+      border-radius: 0;
+      background: transparent;
+    }
+    .control[data-verdict] {
+      border-color: var(--astl-verdict-color);
+      border-style: var(--astl-verdict-border);
+      background: var(--astl-verdict-soft);
+    }
+  `,
+  // The verdict icon's spacing is padding, so its box is exactly the room the field leaves for it. No end padding on
+  // the solution: the full stop after the field follows it directly.
+  css`
+    .field > .astl-verdict {
+      padding-inline-start: var(--astl-space-1);
+      vertical-align: middle;
+    }
+    .solution {
+      margin-inline-start: var(--astl-space-1);
+      padding-inline: var(--astl-space-1) 0;
+      border-block-end: var(--astl-outline-width) solid var(--astl-success);
+      color: var(--astl-ink);
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+  `,
+];

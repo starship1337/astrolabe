@@ -1,12 +1,5 @@
 import type { Answers, ComponentManifest, MessageCatalog, SlotVerdict, Units } from '@astrolabe/core';
-import {
-  AstlElement,
-  type ElementRegistration,
-  renderVerdict,
-  verdictIcon,
-  verdictStyles,
-  visuallyHidden,
-} from '@astrolabe/player';
+import { AstlElement, type ElementRegistration, renderVerdict, verdictIcon } from '@astrolabe/player';
 import { PickAndPlace, RovingFocus } from '@astrolabe/player/interaction';
 import {
   type CSSResultGroup,
@@ -19,6 +12,7 @@ import {
   type TemplateResult,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { blockStyles } from '../block-styles.js';
 import { orderManifest } from './manifest.js';
 import { orderMessages } from './messages.js';
 
@@ -73,28 +67,6 @@ export class OrderElement extends AstlElement {
 
   // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
   static override styles: CSSResultGroup = [
-    visuallyHidden,
-    verdictStyles,
-    css`
-      :host {
-        display: block;
-        margin-block: 0 var(--astl-space-5);
-      }
-      :host([hidden]) {
-        display: none;
-      }
-      fieldset {
-        min-inline-size: 0;
-        margin: 0;
-        padding: 0;
-        border: 0;
-      }
-      legend {
-        margin-block-end: var(--astl-space-3);
-        padding: 0;
-        font-weight: 600;
-      }
-    `,
     // Read by young students: UI size, never smaller. The task hint and the "choose its new place" hint share one
     // cell, so picking an item up never moves the list (under a finger or a pointer).
     css`
@@ -182,14 +154,6 @@ export class OrderElement extends AstlElement {
       .lifting .row:not([data-lifted]):has(.item:hover) {
         border-color: var(--astl-selected);
       }
-      .row[data-verdict] {
-        border-color: var(--astl-verdict-color);
-        border-style: var(--astl-verdict-border);
-      }
-      .row:has(.item:focus-visible) {
-        outline: var(--astl-focus-width) solid var(--astl-focus);
-        outline-offset: var(--astl-focus-offset);
-      }
       .item {
         flex: 1 1 auto;
         box-sizing: border-box;
@@ -206,12 +170,8 @@ export class OrderElement extends AstlElement {
         background: none;
         color: inherit;
         font: inherit;
-        line-height: inherit;
         text-align: start;
         cursor: grab;
-      }
-      .item:focus-visible {
-        outline: none;
       }
       .item:disabled {
         cursor: default;
@@ -266,9 +226,6 @@ export class OrderElement extends AstlElement {
       }
       .group-verdict {
         margin-block: var(--astl-space-3) 0;
-        padding-block: var(--astl-space-1);
-        padding-inline: var(--astl-space-3);
-        border-inline-start: var(--astl-focus-width) var(--astl-verdict-border) var(--astl-verdict-color);
       }
       .solution {
         margin-block-start: var(--astl-space-3);
@@ -311,6 +268,7 @@ export class OrderElement extends AstlElement {
         }
       }
     `,
+    blockStyles,
   ];
 
   /** The student's arrangement, item ids by position; null until they first put an item down (unanswered). */
@@ -464,7 +422,7 @@ export class OrderElement extends AstlElement {
     const describedBy = [`position-${k}`, verdict === null ? '' : `verdict-${k}`, 'instructions']
       .filter((ref) => ref !== '')
       .join(' ');
-    return html`<li class="row" part="item" data-verdict=${ifDefined(verdict ?? undefined)} ?data-lifted=${lifted}>
+    return html`<li class="row astl-box astl-ring" part="item" data-verdict=${ifDefined(verdict ?? undefined)} ?data-lifted=${lifted}>
       <button
         type="button"
         class="item"

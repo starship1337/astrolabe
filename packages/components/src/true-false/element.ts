@@ -1,11 +1,5 @@
 import type { Answers, ComponentManifest, MessageCatalog, Units } from '@astrolabe/core';
-import {
-  AstlElement,
-  type ElementRegistration,
-  renderVerdict,
-  verdictIcon,
-  verdictStyles,
-} from '@astrolabe/player';
+import { AstlElement, type ElementRegistration, renderVerdict, verdictIcon } from '@astrolabe/player';
 import {
   type CSSResultGroup,
   css,
@@ -18,6 +12,7 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
+import { blockStyles } from '../block-styles.js';
 import { trueFalseManifest } from './manifest.js';
 import { trueFalseMessages } from './messages.js';
 
@@ -48,37 +43,10 @@ export class TrueFalseElement extends AstlElement {
 
   // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
   static override styles: CSSResultGroup = [
-    verdictStyles,
     // The rows follow the width the block gets, not the viewport (players sit in any layout).
     css`
       :host {
-        display: block;
-        margin-block: 0 var(--astl-space-5);
         container-type: inline-size;
-      }
-      :host([hidden]) {
-        display: none;
-      }
-      fieldset {
-        min-inline-size: 0;
-        margin: 0;
-        padding: 0;
-        border: 0;
-      }
-      legend {
-        margin-block-end: var(--astl-space-3);
-        padding: 0;
-        font-weight: 600;
-      }
-    `,
-    // Read by young students: UI size, never smaller.
-    css`
-      .hint {
-        display: block;
-        margin-block-start: var(--astl-space-1);
-        color: var(--astl-ink-muted);
-        font-size: var(--astl-size-ui);
-        font-weight: 400;
       }
       .statements {
         display: flex;
@@ -100,10 +68,6 @@ export class TrueFalseElement extends AstlElement {
         border: var(--astl-outline-width) solid var(--astl-line);
         border-radius: var(--astl-radius-m);
         background: var(--astl-surface);
-      }
-      .statement[data-verdict] {
-        border-color: var(--astl-verdict-color);
-        border-style: var(--astl-verdict-border);
       }
       .text {
         min-inline-size: 0;
@@ -152,10 +116,6 @@ export class TrueFalseElement extends AstlElement {
         inline-size: var(--astl-selected-bar);
         background: var(--astl-selected);
       }
-      .option:has(input:focus-visible) {
-        outline: var(--astl-focus-width) solid var(--astl-focus);
-        outline-offset: var(--astl-focus-offset);
-      }
     `,
     // The label keeps the width of its selected form (bold in hc): an aria-hidden copy in that weight shares its grid
     // cell, so a pick never widens its pair out of line with the other rows.
@@ -203,9 +163,6 @@ export class TrueFalseElement extends AstlElement {
         border-radius: 50%;
         background: currentColor;
       }
-      input:focus-visible {
-        outline: none;
-      }
       @media (forced-colors: active) {
         input {
           appearance: auto;
@@ -228,11 +185,9 @@ export class TrueFalseElement extends AstlElement {
       }
       .group-verdict {
         margin-block: var(--astl-space-3) 0;
-        padding-block: var(--astl-space-1);
-        padding-inline: var(--astl-space-3);
-        border-inline-start: var(--astl-focus-width) var(--astl-verdict-border) var(--astl-verdict-color);
       }
     `,
+    blockStyles,
   ];
 
   /** Answers by statement id. */
@@ -323,12 +278,12 @@ export class TrueFalseElement extends AstlElement {
     ]
       .filter((ref) => ref !== '')
       .join(' ');
-    return html`<div class="statement" part="statement" data-verdict=${ifDefined(verdict ?? undefined)}>
+    return html`<div class="statement astl-box" part="statement" data-verdict=${ifDefined(verdict ?? undefined)}>
       <span class="text" id="text-${index}"><slot data-statement=${id}></slot></span>
       <div class="pair" role="radiogroup" aria-labelledby="text-${index}">
         ${VALUES.map((value) => {
           const label = this.t(`ui.${value}`);
-          return html`<label class="option" part="option" ?data-selected=${picked === value}>
+          return html`<label class="option astl-ring" part="option" ?data-selected=${picked === value}>
             <input
               part="control"
               type="radio"

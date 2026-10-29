@@ -1,14 +1,9 @@
 import type { ComponentManifest, MessageCatalog } from '@astrolabe/core';
-import {
-  type ElementRegistration,
-  renderVerdict,
-  SingleSlotElement,
-  verdictStyles,
-  visuallyHidden,
-} from '@astrolabe/player';
+import { type ElementRegistration, renderVerdict, SingleSlotElement } from '@astrolabe/player';
 import { type CSSResultGroup, css, html, LitElement, nothing, type TemplateResult, unsafeCSS } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
+import { inlineStyles } from '../inline-styles.js';
 import { gapManifest } from './manifest.js';
 import { gapMessages } from './messages.js';
 
@@ -47,27 +42,14 @@ export class GapElement extends SingleSlotElement {
 
   // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
   static override styles: CSSResultGroup = [
-    visuallyHidden,
-    verdictStyles,
-    // Inline, so the field is part of the sentence: widths in percent refer to the line, the solution wraps like text
-    // and a following full stop stays attached. The tail is room for the punctuation after the gap, so a full-line
-    // gap keeps its full stop.
+    // The tail is room for the punctuation after the gap, so a full-line gap keeps its full stop; the icon is the room
+    // the verdict icon takes in the field.
     css`
       :host {
         --astl-gap-chars: ${DEFAULT_CHARS};
         --astl-gap-edges: calc(2 * var(--astl-space-2, 0px) + 2 * var(--astl-outline-width, 0px));
         --astl-gap-icon: 0px;
         --astl-gap-tail: 1ch;
-        display: inline;
-      }
-      :host([hidden]) {
-        display: none;
-      }
-    `,
-    // The field and its verdict icon never part.
-    css`
-      .field {
-        white-space: nowrap;
       }
       .field.verdict {
         --astl-gap-icon: calc(1.1em + var(--astl-space-1));
@@ -76,7 +58,6 @@ export class GapElement extends SingleSlotElement {
     // At rest: size characters, also next to a solution. Grows with the answer up to 40, never past the line.
     css`
       .control {
-        box-sizing: border-box;
         min-inline-size: min(
           calc(var(--astl-gap-chars) * 1ch + var(--astl-gap-edges)),
           calc(100% - var(--astl-gap-icon) - var(--astl-gap-tail))
@@ -85,17 +66,7 @@ export class GapElement extends SingleSlotElement {
           calc(${MAX_CHARS}ch + var(--astl-gap-edges)),
           calc(100% - var(--astl-gap-icon) - var(--astl-gap-tail))
         );
-        min-block-size: 1.75em;
-        margin: 0;
-        padding-block: 0;
         padding-inline: var(--astl-space-2);
-        border: var(--astl-outline-width) solid var(--astl-outline);
-        border-radius: var(--astl-radius-s);
-        background: var(--astl-surface);
-        color: var(--astl-ink);
-        font: inherit;
-        line-height: 1.4;
-        vertical-align: baseline;
       }
     `,
     // Resizable: no 40-character cap, the line is the limit.
@@ -110,62 +81,19 @@ export class GapElement extends SingleSlotElement {
         field-sizing: content;
       }
     `,
-    // Wraps inside the field (the nowrap of .field would otherwise reach the textarea). The text after the gap (a full
-    // stop) follows the answer's last line; as tall as its lines (no input minimum), so a one-line answer sits on the
-    // sentence's baseline.
+    // The text after the gap (a full stop) follows the answer's last line. Partial (a double border) takes the focus
+    // width, so both of its lines show.
     css`
       textarea.control {
         overflow: hidden;
-        resize: none;
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
         vertical-align: bottom;
-        min-block-size: 0;
-      }
-      .control:focus-visible {
-        outline: var(--astl-focus-width) solid var(--astl-focus);
-        outline-offset: var(--astl-focus-offset);
-      }
-    `,
-    // Read-only without verdicts (review): an answer written on a line, plainly not a box to type in.
-    css`
-      .control[readonly] {
-        cursor: default;
-      }
-      .control[readonly]:not([data-verdict]) {
-        border-color: transparent;
-        border-block-end-color: var(--astl-outline);
-        border-radius: 0;
-        background: transparent;
-      }
-      .control[data-verdict] {
-        border-color: var(--astl-verdict-color);
-        border-style: var(--astl-verdict-border);
-        background: var(--astl-verdict-soft);
       }
       .control[data-verdict='partial'] {
         border-width: var(--astl-focus-width);
       }
     `,
-    // The spacing is padding, so the icon's box is exactly the room the field leaves for it.
-    css`
-      .field > .astl-verdict {
-        padding-inline-start: var(--astl-space-1);
-        vertical-align: middle;
-      }
-    `,
-    // No end padding: the full stop after the gap follows the solution directly.
-    css`
-      .solution {
-        margin-inline-start: var(--astl-space-1);
-        padding-inline: var(--astl-space-1) 0;
-        border-block-end: var(--astl-outline-width) solid var(--astl-success);
-        color: var(--astl-ink);
-        font-weight: 600;
-        overflow-wrap: anywhere;
-      }
-    `,
     SIZE_RULES,
+    inlineStyles,
   ];
 
   /** `field-sizing: content` support, checked per element so tests can take the fallback path. */

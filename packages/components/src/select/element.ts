@@ -1,11 +1,5 @@
 import type { Answers, ComponentManifest, GroupVerdict, MessageCatalog } from '@astrolabe/core';
-import {
-  type ElementRegistration,
-  renderVerdict,
-  SingleSlotElement,
-  verdictStyles,
-  visuallyHidden,
-} from '@astrolabe/player';
+import { type ElementRegistration, renderVerdict, SingleSlotElement } from '@astrolabe/player';
 import {
   type CSSResultGroup,
   css,
@@ -19,6 +13,7 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
+import { inlineStyles } from '../inline-styles.js';
 import { selectManifest } from './manifest.js';
 import { selectMessages } from './messages.js';
 
@@ -108,27 +103,14 @@ export class SelectElement extends SingleSlotElement {
 
   // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
   static override styles: CSSResultGroup = [
-    visuallyHidden,
-    verdictStyles,
-    // Inline, so the select is part of the sentence and a following full stop stays attached. The tail is room for the
-    // punctuation after the select, so a full-line select keeps its full stop; the indicator is the chevron or
-    // magnifier at the inline end, and the end padding keeps text clear of it.
+    // The tail is room for the punctuation after the select, so a full-line select keeps its full stop; the indicator
+    // is the chevron or magnifier at the inline end, and the end padding keeps text clear of it.
     css`
       :host {
         --astl-select-icon: 0px;
         --astl-select-tail: 1ch;
         --astl-select-indicator: 1em;
         --astl-select-pad-end: calc(2 * var(--astl-space-2) + var(--astl-select-indicator));
-        display: inline;
-      }
-      :host([hidden]) {
-        display: none;
-      }
-    `,
-    // The field and its verdict icon never part.
-    css`
-      .field {
-        white-space: nowrap;
       }
       .field.verdict {
         --astl-select-icon: calc(1.1em + var(--astl-space-1));
@@ -161,30 +143,15 @@ export class SelectElement extends SingleSlotElement {
     // Size containment: the control takes the cell's width and never widens it, so only the sizer counts.
     css`
       .control {
-        box-sizing: border-box;
         contain: inline-size;
         inline-size: 100%;
         min-inline-size: 0;
-        min-block-size: 1.75em;
-        margin: 0;
-        padding-block: 0;
         padding-inline: var(--astl-space-2) var(--astl-select-pad-end);
-        border: var(--astl-outline-width) solid var(--astl-outline);
-        border-radius: var(--astl-radius-s);
-        background: var(--astl-surface);
-        color: var(--astl-ink);
-        font: inherit;
-        line-height: 1.4;
         text-overflow: ellipsis;
-        vertical-align: baseline;
       }
       select.control {
         appearance: none;
         cursor: pointer;
-      }
-      .control:focus-visible {
-        outline: var(--astl-focus-width) solid var(--astl-focus);
-        outline-offset: var(--astl-focus-offset);
       }
       .indicator {
         justify-self: end;
@@ -196,47 +163,23 @@ export class SelectElement extends SingleSlotElement {
         pointer-events: none;
       }
     `,
-    // Locked: wraps inside the field (the nowrap of .field would otherwise reach it) and is as tall as its lines, so
-    // one line sits on the sentence's baseline and the text after it (a full stop) follows the last line, as after a
-    // gap. Without field-sizing, a long answer scrolls instead.
+    // Locked: as tall as its lines, so one line sits on the sentence's baseline and the text after it (a full stop)
+    // follows the last line, as after a gap. Without field-sizing, a long answer scrolls instead.
     css`
       .box.locked {
         vertical-align: bottom;
       }
       textarea.control {
-        min-block-size: 0;
         padding-inline-end: var(--astl-space-2);
         overflow-y: auto;
-        resize: none;
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-        cursor: default;
       }
       textarea.control.fit {
         field-sizing: content;
         overflow-y: hidden;
       }
     `,
-    // Read-only without verdicts (review): an answer written on a line, plainly not a box to pick from.
+    // Search: the list of options under the field.
     css`
-      .control[readonly]:not([data-verdict]) {
-        border-color: transparent;
-        border-block-end-color: var(--astl-outline);
-        border-radius: 0;
-        background: transparent;
-      }
-      .control[data-verdict] {
-        border-color: var(--astl-verdict-color);
-        border-style: var(--astl-verdict-border);
-        background: var(--astl-verdict-soft);
-      }
-    `,
-    // The spacing is padding, so the icon's box is exactly the room the field leaves for it.
-    css`
-      .field > .astl-verdict {
-        padding-inline-start: var(--astl-space-1);
-        vertical-align: middle;
-      }
       .listbox {
         position: absolute;
         z-index: 2;
@@ -289,17 +232,7 @@ export class SelectElement extends SingleSlotElement {
         visibility: hidden;
       }
     `,
-    // No end padding: the full stop after the select follows the solution directly.
-    css`
-      .solution {
-        margin-inline-start: var(--astl-space-1);
-        padding-inline: var(--astl-space-1) 0;
-        border-block-end: var(--astl-outline-width) solid var(--astl-success);
-        color: var(--astl-ink);
-        font-weight: 600;
-        overflow-wrap: anywhere;
-      }
-    `,
+    inlineStyles,
   ];
 
   /** Search: the text the student is typing; null shows the picked option. */

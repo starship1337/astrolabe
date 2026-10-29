@@ -1,12 +1,5 @@
 import type { Answers, ComponentManifest, JsonValue, MessageCatalog, Units } from '@astrolabe/core';
-import {
-  AstlElement,
-  type ElementRegistration,
-  renderVerdict,
-  verdictIcon,
-  verdictStyles,
-  visuallyHidden,
-} from '@astrolabe/player';
+import { AstlElement, type ElementRegistration, renderVerdict, verdictIcon } from '@astrolabe/player';
 import { PickAndPlace, type PickMoment } from '@astrolabe/player/interaction';
 import {
   type CSSResultGroup,
@@ -19,6 +12,7 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
+import { blockStyles } from '../block-styles.js';
 import { categoriseManifest } from './manifest.js';
 import { categoriseMessages } from './messages.js';
 
@@ -70,39 +64,15 @@ export class CategoriseElement extends AstlElement {
 
   // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
   static override styles: CSSResultGroup = [
-    visuallyHidden,
-    verdictStyles,
+    // A column whose gaps space its parts, so the group verdict line has no margin of its own.
     css`
-      :host {
-        display: block;
-        margin-block: 0 var(--astl-space-5);
-      }
-      :host([hidden]) {
-        display: none;
-      }
       fieldset {
         display: flex;
         flex-direction: column;
         gap: var(--astl-space-3);
-        min-inline-size: 0;
-        margin: 0;
-        padding: 0;
-        border: 0;
       }
-      legend {
-        margin-block-end: var(--astl-space-3);
-        padding: 0;
-        font-weight: 600;
-      }
-    `,
-    // Read by young students: UI size, never smaller.
-    css`
-      .hint {
-        display: block;
-        margin-block-start: var(--astl-space-1);
-        color: var(--astl-ink-muted);
-        font-size: var(--astl-size-ui);
-        font-weight: 400;
+      .group-verdict {
+        margin-block: 0;
       }
     `,
     // Trays: tinted, solid edges (dashed, dotted and double borders are the verdict language). A tap target while a
@@ -184,10 +154,6 @@ export class CategoriseElement extends AstlElement {
       .card:has(.card-button:hover:not(:disabled)) {
         background: var(--astl-accent-soft);
       }
-      .card:has(.card-button:focus-visible) {
-        outline: var(--astl-focus-width) solid var(--astl-focus);
-        outline-offset: var(--astl-focus-offset);
-      }
     `,
     // Picked: lifted with a solid shadow edge, the move icon and the theme's selection fill; in hc also a bar at the
     // inline start and bold text (selected-* tokens). Never by colour alone, never like a verdict border.
@@ -219,10 +185,6 @@ export class CategoriseElement extends AstlElement {
     css`
       .card:not([data-verdict]):has(.card-button:disabled) {
         border-color: var(--astl-line);
-      }
-      .card[data-verdict] {
-        border-color: var(--astl-verdict-color);
-        border-style: var(--astl-verdict-border);
       }
     `,
     // Touches on a card scroll and zoom as usual (touch-action); a long press starts a drag (see LONG_PRESS).
@@ -259,9 +221,6 @@ export class CategoriseElement extends AstlElement {
     css`
       .card-button:disabled {
         cursor: default;
-      }
-      .card-button:focus-visible {
-        outline: none;
       }
       .text {
         min-inline-size: 0;
@@ -316,16 +275,6 @@ export class CategoriseElement extends AstlElement {
         background: var(--astl-accent);
         color: var(--astl-on-accent);
       }
-      .drop:focus-visible {
-        outline: var(--astl-focus-width) solid var(--astl-focus);
-        outline-offset: var(--astl-focus-offset);
-      }
-      .group-verdict {
-        margin-block: 0;
-        padding-block: var(--astl-space-1);
-        padding-inline: var(--astl-space-3);
-        border-inline-start: var(--astl-focus-width) var(--astl-verdict-border) var(--astl-verdict-color);
-      }
       @media (prefers-reduced-motion: reduce) {
         .card {
           transition: none;
@@ -341,6 +290,7 @@ export class CategoriseElement extends AstlElement {
         }
       }
     `,
+    blockStyles,
   ];
 
   /** Card id to category id, in placement order: a zone shows its cards in the order they were put there. */
@@ -535,7 +485,7 @@ export class CategoriseElement extends AstlElement {
       .join(' ');
     const content = this.contentLang;
     return html`<div
-      class="card"
+      class="card astl-box astl-ring"
       part="card"
       data-card=${id}
       data-verdict=${ifDefined(verdict ?? undefined)}

@@ -5,14 +5,7 @@ import {
   type MessageCatalog,
   type Units,
 } from '@astrolabe/core';
-import {
-  AstlElement,
-  type ElementRegistration,
-  renderVerdict,
-  verdictIcon,
-  verdictStyles,
-  visuallyHidden,
-} from '@astrolabe/player';
+import { AstlElement, type ElementRegistration, renderVerdict, verdictIcon } from '@astrolabe/player';
 import {
   type CSSResultGroup,
   css,
@@ -25,6 +18,7 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
+import { blockStyles } from '../block-styles.js';
 import { choiceManifest } from './manifest.js';
 import { choiceMessages } from './messages.js';
 
@@ -49,38 +43,10 @@ export class ChoiceElement extends AstlElement {
 
   // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
   static override styles: CSSResultGroup = [
-    visuallyHidden,
-    verdictStyles,
     // The indent is where the option text starts (label padding, control, gap): the solution mark lines up with it.
     css`
       :host {
-        display: block;
-        margin-block: 0 var(--astl-space-5);
         --astl-choice-indent: calc(2 * var(--astl-space-3) + 1.25rem);
-      }
-      :host([hidden]) {
-        display: none;
-      }
-      fieldset {
-        min-inline-size: 0;
-        margin: 0;
-        padding: 0;
-        border: 0;
-      }
-      legend {
-        margin-block-end: var(--astl-space-3);
-        padding: 0;
-        font-weight: 600;
-      }
-    `,
-    // Read by young students: UI size, never smaller.
-    css`
-      .hint {
-        display: block;
-        margin-block-start: var(--astl-space-1);
-        color: var(--astl-ink-muted);
-        font-size: var(--astl-size-ui);
-        font-weight: 400;
       }
       .options {
         display: flex;
@@ -151,14 +117,6 @@ export class ChoiceElement extends AstlElement {
       .option[data-selected] .text {
         font-weight: var(--astl-selected-weight);
       }
-      .option[data-verdict] {
-        border-color: var(--astl-verdict-color);
-        border-style: var(--astl-verdict-border);
-      }
-      .option:has(input:focus-visible) {
-        outline: var(--astl-focus-width) solid var(--astl-focus);
-        outline-offset: var(--astl-focus-offset);
-      }
       label {
         grid-area: label;
         box-sizing: border-box;
@@ -190,7 +148,6 @@ export class ChoiceElement extends AstlElement {
         background: var(--astl-surface);
         color: var(--astl-on-accent);
         font: inherit;
-        line-height: inherit;
         cursor: inherit;
       }
       input[type='radio'] {
@@ -213,9 +170,6 @@ export class ChoiceElement extends AstlElement {
         block-size: 0.5rem;
         border-radius: 50%;
         background: currentColor;
-      }
-      input:focus-visible {
-        outline: none;
       }
       input:disabled,
       input:disabled + .text {
@@ -250,11 +204,9 @@ export class ChoiceElement extends AstlElement {
       }
       .group-verdict {
         margin-block: var(--astl-space-3) 0;
-        padding-block: var(--astl-space-1);
-        padding-inline: var(--astl-space-3);
-        border-inline-start: var(--astl-focus-width) var(--astl-verdict-border) var(--astl-verdict-color);
       }
     `,
+    blockStyles,
   ];
 
   /** Picked option ids. */
@@ -350,7 +302,7 @@ export class ChoiceElement extends AstlElement {
       .filter((ref) => ref !== '')
       .join(' ');
     return html`<div
-      class="option"
+      class="option astl-box astl-ring"
       part="option"
       data-verdict=${ifDefined(verdict ?? undefined)}
       ?data-selected=${checked}
