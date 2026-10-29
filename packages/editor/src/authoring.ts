@@ -9,6 +9,7 @@ import {
   type EditorDescriptor,
   type ElementNode,
   type Engine,
+  element,
   type Issue,
   isElement,
   isSourceId,
@@ -26,7 +27,7 @@ import type { ElementRegistration } from '@astrolabe/player';
 import { type InspectorChange, updateElement } from './edit.js';
 import { type InspectorModel, type InspectorOption, inspectorModel, styleTemplateField } from './inspect.js';
 import { EDITOR_NAMESPACE, editorMessages } from './messages.js';
-import { applyEdits, type Edit, escapeHtml, scanRanges, usedIds } from './scan.js';
+import { applyEdits, attributeValue, type Edit, escapeHtml, scanRanges, tokenize, usedIds } from './scan.js';
 
 export interface AuthoringOptions {
   readonly engine: Engine;
@@ -294,10 +295,13 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       return inspectorModel(el, manifest, byTag.get(el.tag) ?? null, textsFor(manifest), templates);
     },
     inspectDocument(source) {
-      const root = firstElement(parseHtml(source));
-      if (root === null || root.tag !== DOC_TAG) return null;
+      // The scanner, as `update` uses it: the document is the first start tag (and no full parse per keystroke).
+      const start = tokenize(source).find((tag) => tag.type === 'start');
+      if (start?.name !== DOC_TAG) return null;
+      const written = attributeValue(start, STYLE_TEMPLATE_ATTRIBUTE);
       const templates = templateOptions('document');
-      if (templates.length === 0 && !Object.hasOwn(root.attrs, STYLE_TEMPLATE_ATTRIBUTE)) return null;
+      if (templates.length === 0 && written === null) return null;
+      const root = element(DOC_TAG, written === null ? {} : { [STYLE_TEMPLATE_ATTRIBUTE]: written });
       const label = t(EDITOR_NAMESPACE, 'inspector.documentStyle');
       const unset = t(EDITOR_NAMESPACE, 'inspector.styleTemplate.default');
       return {
