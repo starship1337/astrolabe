@@ -10,7 +10,7 @@ import { gapMessages } from './messages.js';
 /** Widest `inline` gap, in characters: the field grows with the answer up to this, and never past the line. */
 const MAX_CHARS = 40;
 
-/** Longest answer the field takes; a `resizable` gap may grow to it (the line still caps the width). */
+/** Longest answer the field takes. */
 const MAX_LENGTH = 500;
 
 /** Default width when a view has no `size` (views always write it). */
@@ -55,7 +55,8 @@ export class GapElement extends SingleSlotElement {
         --astl-gap-icon: calc(1.1em + var(--astl-space-1));
       }
     `,
-    // At rest: size characters, also next to a solution. Grows with the answer up to 40, never past the line.
+    // At rest: size characters, also next to a solution. Grows with the answer (field-sizing) up to 40, never past the
+    // line; browsers without field-sizing keep the width of the size and cols attributes.
     css`
       .control {
         min-inline-size: min(
@@ -67,18 +68,13 @@ export class GapElement extends SingleSlotElement {
           calc(100% - var(--astl-gap-icon) - var(--astl-gap-tail))
         );
         padding-inline: var(--astl-space-2);
+        field-sizing: content;
       }
     `,
     // Resizable: no 40-character cap, the line is the limit.
     css`
       :host([variant='resizable']) .control {
         max-inline-size: calc(100% - var(--astl-gap-icon) - var(--astl-gap-tail));
-      }
-    `,
-    // Sized by its content where supported; elsewhere size and cols follow the answer (see render).
-    css`
-      .control.fit {
-        field-sizing: content;
       }
     `,
     // The text after the gap (a full stop) follows the answer's last line. Partial (a double border) takes the focus
@@ -96,9 +92,6 @@ export class GapElement extends SingleSlotElement {
     inlineStyles,
   ];
 
-  /** `field-sizing: content` support, checked per element so tests can take the fallback path. */
-  readonly #fit: boolean = typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'content');
-
   protected override render(): TemplateResult {
     const verdict = this.verdict;
     // A correct answer needs no correction: the solution shows for wrong and empty slots only.
@@ -109,26 +102,16 @@ export class GapElement extends SingleSlotElement {
     const describedBy = [verdict === null ? '' : 'verdict', solution === null ? '' : 'solution']
       .filter((id) => id !== '')
       .join(' ');
-    const lang = this.contentLang;
+    // What both controls carry (no attribute for an empty value).
+    const common = { lang: this.contentLang || undefined, describedBy: describedBy || undefined };
     const chars = this.numberAttribute('size') ?? DEFAULT_CHARS;
-    const length = [...this.value].length;
-    // Fallback growth without field-sizing: the input's size follows the answer's length in code points, capped like
-    // the CSS (a resizable input only by the line). The locked textarea wraps, so in both variants its columns stay
-    // within 40 and its rows follow them; a wider resizable textarea would get one row for several lines of text.
-    const cap = this.stringAttribute('variant') === 'resizable' ? MAX_LENGTH : MAX_CHARS;
-    const typed = Math.min(cap, Math.max(chars, length + 1));
-    const grown = Math.min(MAX_CHARS, Math.max(chars, length + 1));
-    const common = {
-      lang: lang === '' ? undefined : lang,
-      describedBy: describedBy === '' ? undefined : describedBy,
-    };
     const control = this.disabled
       ? html`<textarea
           part="input"
-          class=${this.#fit ? 'control fit' : 'control'}
+          class="control"
           data-verdict=${ifDefined(verdict ?? undefined)}
-          rows=${this.#fit ? 1 : Math.max(1, Math.ceil(length / grown))}
-          cols=${this.#fit ? chars : grown}
+          rows="1"
+          cols=${chars}
           maxlength=${MAX_LENGTH}
           lang=${ifDefined(common.lang)}
           spellcheck="false"
@@ -140,11 +123,11 @@ export class GapElement extends SingleSlotElement {
         ></textarea>`
       : html`<input
           part="input"
-          class=${this.#fit ? 'control fit' : 'control'}
+          class="control"
           data-verdict=${ifDefined(verdict ?? undefined)}
           type="text"
           inputmode=${ifDefined(this.stringAttribute('type') === 'number' ? 'decimal' : undefined)}
-          size=${this.#fit ? chars : typed}
+          size=${chars}
           maxlength=${MAX_LENGTH}
           lang=${ifDefined(common.lang)}
           spellcheck="false"

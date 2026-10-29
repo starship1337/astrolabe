@@ -163,19 +163,16 @@ export class SelectElement extends SingleSlotElement {
         pointer-events: none;
       }
     `,
-    // Locked: as tall as its lines, so one line sits on the sentence's baseline and the text after it (a full stop)
-    // follows the last line, as after a gap. Without field-sizing, a long answer scrolls instead.
+    // Locked: as tall as its lines (field-sizing), so one line sits on the sentence's baseline and the text after it
+    // (a full stop) follows the last line, as after a gap.
     css`
       .box.locked {
         vertical-align: bottom;
       }
       textarea.control {
         padding-inline-end: var(--astl-space-2);
-        overflow-y: auto;
-      }
-      textarea.control.fit {
-        field-sizing: content;
         overflow-y: hidden;
+        field-sizing: content;
       }
     `,
     // Search: the list of options under the field.
@@ -241,9 +238,6 @@ export class SelectElement extends SingleSlotElement {
   declare protected expanded: boolean;
   /** Search: index of the option with visual focus in the filtered list; -1 = none. */
   declare protected active: number;
-
-  /** `field-sizing: content` support, checked per element so tests can take the fallback path. */
-  readonly #fit: boolean = typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'content');
 
   constructor() {
     super();
@@ -430,7 +424,7 @@ export class SelectElement extends SingleSlotElement {
     const picked = options.find((option) => option.id === this.value);
     return html`<textarea
       part="control"
-      class=${this.#fit ? 'control fit' : 'control'}
+      class="control"
       data-verdict=${ifDefined(common.verdict ?? undefined)}
       rows="1"
       cols="1"

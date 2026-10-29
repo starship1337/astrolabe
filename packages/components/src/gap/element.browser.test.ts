@@ -8,7 +8,7 @@ import {
 } from '@astrolabe/core';
 import { playerMessages } from '@astrolabe/player';
 import axe from 'axe-core';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { describeElementMatrix, GAP_DATASETS, installTokens } from '../../../player/src/testing/index.js';
 import { GapElement, gapElement } from './element.js';
@@ -237,22 +237,6 @@ describe('astl-gap width', () => {
     expect(width(gap)).toBeLessThanOrEqual(200);
     expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
   });
-
-  it('falls back to a size attribute that follows the answer without field-sizing support', async () => {
-    installTokens();
-    const supports = vi.spyOn(CSS, 'supports').mockReturnValue(false);
-    const gap = await mount(`<astl-gap id="${ID}" v="1" size="4"></astl-gap>`, polish());
-    supports.mockRestore();
-    const input = inputOf(gap);
-    expect([input.classList.contains('fit'), input.size]).toEqual([false, 4]);
-    input.focus();
-    await userEvent.keyboard('pstrąg');
-    expect(input.size).toBe(7);
-    expect(input.scrollWidth).toBeLessThanOrEqual(input.clientWidth);
-    gap.setAnswers({ [ID]: 'x'.repeat(80) });
-    await gap.updateComplete;
-    expect(input.size).toBe(40);
-  });
 });
 
 describe('astl-gap variants', () => {
@@ -296,32 +280,6 @@ describe('astl-gap variants', () => {
       widths.push(width(inputOf(gap)));
     }
     expect(new Set(widths).size).toBe(1);
-  });
-
-  it('resizable without field-sizing shows a long locked answer in full, on as many rows as it needs', async () => {
-    installTokens();
-    const supports = vi.spyOn(CSS, 'supports').mockReturnValue(false);
-    const gap = await mount(`<astl-gap id="${ID}" v="1" size="8" variant="resizable"></astl-gap>`, polish());
-    supports.mockRestore();
-    (gap.parentElement as HTMLElement).style.inlineSize = '900px';
-    gap.setAnswers({
-      [ID]: 'the quick brown fox jumps over the lazy dog, then naps in the warm afternoon sun',
-    });
-    gap.disabled = true;
-    await gap.updateComplete;
-    const field = inputOf(gap) as unknown as HTMLTextAreaElement;
-    expect([field.localName, field.cols, field.rows]).toEqual(['textarea', 40, 2]);
-    expect(field.scrollHeight).toBeLessThanOrEqual(field.clientHeight + 1);
-  });
-
-  it('resizable falls back to a size that follows the answer past 40 without field-sizing support', async () => {
-    installTokens();
-    const supports = vi.spyOn(CSS, 'supports').mockReturnValue(false);
-    const gap = await mount(`<astl-gap id="${ID}" v="1" size="4" variant="resizable"></astl-gap>`, polish());
-    supports.mockRestore();
-    gap.setAnswers({ [ID]: 'x'.repeat(80) });
-    await gap.updateComplete;
-    expect(inputOf(gap).size).toBe(81);
   });
 });
 
