@@ -1,8 +1,8 @@
 /**
- * `<astl-order>` in the real bundle (astrolabe.js, HTML with answers), the way a student meets it: keyboard-only solves
- * of the list and of a right-to-left row with every move announced, a reload that keeps a partly ordered list, two
- * taps (mouse and touch) instead of dragging, dragging with a mouse and with a finger on the grip, and axe while an
- * item is picked up. Every valid order fixture is also solved by keyboard in fixtures.spec.ts.
+ * `<astl-order>` in the real bundle (astrolabe.js, HTML with answers), the way a student meets it: a keyboard-only solve
+ * of the list with every move announced, a reload that keeps a partly ordered list, two taps (mouse and touch) instead
+ * of dragging, dragging with a mouse and with a finger on the grip, and axe while an item is picked up. Every valid
+ * order fixture is also solved by keyboard in fixtures.spec.ts.
  */
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { STATIC_ORIGIN } from './support/env.js';
@@ -12,7 +12,6 @@ import {
   expectNoSeriousViolations,
   focused,
   LABELS,
-  labels,
   player,
   screenshots,
   waitReady,
@@ -122,41 +121,6 @@ test('Given the bread list, When a keyboard user picks up a step, moves it and p
   await expect(order.locator('.items > .row[data-verdict="correct"]')).toHaveCount(5);
   await expectNoSeriousViolations(page);
   await screenshots(page, 'order-basic-solved');
-});
-
-test('Given Arabic lists and a Polish UI, When a keyboard user moves a word in the row, Then ArrowLeft goes forward, Escape puts it back and both lists grade correct', async ({
-  page,
-}) => {
-  const pl = labels('pl');
-  await page.goto(`${STATIC_ORIGIN}${pagePath('order-rtl-arabic')}?locale=pl`);
-  await waitReady(page);
-  const [steps = [], words = []] = correctOrders('order-rtl-arabic');
-  const row = list(page, 1);
-  await expect(row.locator('.hint')).toHaveText(t('ui.hint', { count: 5 }, 'pl'));
-  await expect(row.locator('.hints')).toHaveAttribute('lang', 'pl');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  expect(await row.evaluate((el) => getComputedStyle(el).direction)).toBe('rtl');
-  const first = (await state(row)).texts[0] ?? '';
-  await page.keyboard.press('Space');
-  await page.keyboard.press('ArrowLeft');
-  await expect(live(page)).toHaveText(t('ui.moved', { item: first, position: 2, count: 5 }, 'pl'));
-  expect((await state(row)).texts[1]).toBe(first);
-  await page.keyboard.press('Escape');
-  await expect(live(page)).toHaveText(t('ui.cancelled', { item: first, position: 1, count: 5 }, 'pl'));
-  expect((await state(row)).texts[0]).toBe(first);
-  // The first item sits at the inline start: the right edge in RTL.
-  const boxes = await row
-    .locator('.items > .row')
-    .evaluateAll((rows) => rows.map((r) => r.getBoundingClientRect().right));
-  expect((boxes[0] ?? 0) > (boxes[1] ?? 0)).toBe(true);
-  await arrange(page, row, words);
-  await page.keyboard.press('Shift+Tab');
-  await arrange(page, list(page, 0), steps);
-  await press(page, pl.check);
-  await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 2, max: 2 }, 'pl'));
-  await expectNoSeriousViolations(page);
-  await screenshots(page, 'order-rtl-arabic-solved');
 });
 
 test('Given a page that keeps progress, When a student reloads a partly ordered list, Then the same order comes back and grades the same', async ({

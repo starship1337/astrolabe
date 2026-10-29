@@ -83,8 +83,8 @@ Two language settings never mix:
 - The **content language** is the author's language: `lang` on `<astl-doc>` (or on any element inside). It decides
   grading (a decimal comma in Polish, Turkish dotless i, diacritics) and how screen readers pronounce the text.
 
-An Arabic exercise can have a Polish UI: the content is right to left with `lang="ar"`, the buttons are Polish and
-left to right. See [Internationalisation](/guides/i18n/).
+An English exercise can have a Polish UI: the text is graded and pronounced as English (`lang="en"`), the buttons and
+verdict words are Polish. See [Internationalisation](/guides/i18n/).
 
 ## Opaque ids
 

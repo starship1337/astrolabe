@@ -170,7 +170,7 @@ export async function placeCard(page: Page, category: string): Promise<void> {
 
 /**
  * Key presses carrying `text`, one per character, through CDP: what a native select's type-ahead reads.
- * `keyboard.type` sends characters outside the US layout (ż, ق) as committed text, which type-ahead never sees.
+ * `keyboard.type` sends characters outside the US layout (ż, ł) as committed text, which type-ahead never sees.
  */
 export async function typeAhead(page: Page, text: string): Promise<void> {
   const session = await page.context().newCDPSession(page);

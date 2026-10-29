@@ -117,7 +117,6 @@ export function gapDataset(
     readonly markup: string;
     readonly gaps: readonly GapSpec[];
     readonly lang?: string;
-    readonly dir?: 'ltr' | 'rtl';
   },
 ): Dataset {
   const elements: ElementCase[] = [];
@@ -152,7 +151,7 @@ export function gapDataset(
   });
   if (index !== options.gaps.length)
     throw new Error(`${name}: ${options.gaps.length - index} gaps without a placeholder`);
-  return { name, lang: options.lang ?? 'pl', dir: options.dir ?? 'ltr', markup, elements, seed: null };
+  return { name, lang: options.lang ?? 'pl', dir: 'ltr', markup, elements, seed: null };
 }
 
 // Choices
@@ -174,7 +173,6 @@ export function choiceDataset(
   options: {
     readonly choices: readonly ChoiceSpec[];
     readonly lang?: string;
-    readonly dir?: 'ltr' | 'rtl';
     readonly seed?: string | null;
   },
 ): Dataset {
@@ -257,7 +255,7 @@ export function choiceDataset(
   return {
     name,
     lang: options.lang ?? 'pl',
-    dir: options.dir ?? 'ltr',
+    dir: 'ltr',
     markup: blocks.join('\n'),
     elements,
     seed,
@@ -328,21 +326,9 @@ export const GAP_DATASETS: readonly Dataset[] = [
     markup: '<p>Столиця України це {{gap}}.</p>',
     gaps: [{ answer: 'Київ', wrong: 'Львів', size: 8 }],
   }),
-  gapDataset('Arabic RTL', {
-    lang: 'ar',
-    dir: 'rtl',
-    markup: '<p>عاصمة مصر هي {{gap}}.</p>',
-    gaps: [{ answer: 'القاهرة', wrong: 'الإسكندرية', size: 12 }],
-  }),
   gapDataset('resizable', {
     markup: '<p>Kto rano wstaje, {{gap}}.</p>',
     gaps: [{ answer: 'temu Pan Bóg daje', wrong: 'ten się nie wyśpi', size: 8, variant: 'resizable' }],
-  }),
-  gapDataset('resizable, Arabic RTL', {
-    lang: 'ar',
-    dir: 'rtl',
-    markup: '<p>{{gap}} هي عاصمة مصر.</p>',
-    gaps: [{ answer: 'القاهرة', wrong: 'الإسكندرية', size: 4, variant: 'resizable' }],
   }),
 ];
 
@@ -431,21 +417,6 @@ export const CHOICE_DATASETS: readonly Dataset[] = [
       },
     ],
   }),
-  choiceDataset('Arabic RTL', {
-    lang: 'ar',
-    dir: 'rtl',
-    choices: [
-      {
-        prompt: 'أي حيوان من الثدييات؟',
-        options: [{ html: 'سمك السلمون' }, { html: 'الخلد', correct: true }],
-      },
-      {
-        prompt: 'اختر الثدييات.',
-        multiple: true,
-        options: [{ html: 'القط', correct: true }, { html: 'السمكة' }, { html: 'الحصان', correct: true }],
-      },
-    ],
-  }),
   choiceDataset('cards', {
     choices: [{ prompt: 'Które zwierzę jest ssakiem?', variant: 'cards', options: ANIMALS.slice(1, 4) }],
   }),
@@ -460,17 +431,6 @@ export const CHOICE_DATASETS: readonly Dataset[] = [
           { html: LONG[1] ?? '' },
           { html: LONG[2] ?? '', correct: true },
         ],
-      },
-    ],
-  }),
-  choiceDataset('cards, Arabic RTL', {
-    lang: 'ar',
-    dir: 'rtl',
-    choices: [
-      {
-        prompt: 'أي حيوان من الثدييات؟',
-        variant: 'cards',
-        options: [{ html: 'سمك السلمون' }, { html: 'الخلد', correct: true }, { html: 'الحمامة' }],
       },
     ],
   }),

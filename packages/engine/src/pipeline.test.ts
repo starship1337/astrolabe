@@ -452,13 +452,13 @@ describe('sanitiser', () => {
 
 describe('compile', () => {
   it('writes the document, an implicit page and opaque ids', async () => {
-    const result = await compiled(doc(`\n<p>One ${GAP}</p>\n`, 'lang="ar"'));
+    const result = await compiled(doc(`\n<p>One ${GAP}</p>\n`, 'lang="he"'));
     expect(result.view).toMatch(
-      /^<astl-doc format="1" lang="ar" dir="rtl"><astl-page id="k[a-z2-7]{16}">\n<p>One <x-blank id="k[a-z2-7]{16}" v="2" size="8"><\/x-blank><\/p>\n<\/astl-page><\/astl-doc>$/,
+      /^<astl-doc format="1" lang="he" dir="rtl"><astl-page id="k[a-z2-7]{16}">\n<p>One <x-blank id="k[a-z2-7]{16}" v="2" size="8"><\/x-blank><\/p>\n<\/astl-page><\/astl-doc>$/,
     );
     expect(result.key.pages).toHaveLength(1);
     expect(result.metadata).toMatchObject({
-      lang: 'ar',
+      lang: 'he',
       dir: 'rtl',
       pages: [{ label: null, slots: 1, maxScore: 1 }],
     });
@@ -468,11 +468,11 @@ describe('compile', () => {
     const result = await compiled(
       doc(
         `<astl-page id="pg1" label="One" lang="en" dir="ltr"><p>${GAP}</p></astl-page>\n<astl-page id="pg2">${PICK}</astl-page>`,
-        'lang="ar" dir="ltr"',
+        'lang="pl" dir="ltr"',
       ),
     );
     expect(result.view).toMatch(
-      /^<astl-doc format="1" lang="ar" dir="ltr"><astl-page id="k[a-z2-7]{16}" label="One" lang="en" dir="ltr">/,
+      /^<astl-doc format="1" lang="pl" dir="ltr"><astl-page id="k[a-z2-7]{16}" label="One" lang="en" dir="ltr">/,
     );
     expect(result.view).toContain('</astl-page>\n<astl-page id="');
     const [one, two] = result.key.pages;

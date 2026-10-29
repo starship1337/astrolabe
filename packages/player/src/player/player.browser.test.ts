@@ -632,53 +632,6 @@ describe('<astl-player> content handling', () => {
     expect(checker.checks[0]?.answers).toEqual({ [G1]: 'ssak' });
   });
 
-  it('keeps an RTL view right to left while the UI stays Polish', async () => {
-    const view =
-      `<astl-doc format="1" lang="ar" dir="rtl"><astl-page id="${PAGE1}">` +
-      `<p>القط <astl-gap id="${G1}" v="1"></astl-gap>.</p></astl-page>` +
-      `<astl-page id="${PAGE2}"><p>الكلب <astl-gap id="${G2}" v="1"></astl-gap>.</p></astl-page></astl-doc>`;
-    const player = await mount({ view });
-    const doc = $(player, 'astl-doc') as HTMLElement;
-    expect(getComputedStyle(doc.querySelector('p') as HTMLElement).direction).toBe('rtl');
-    const root = $(player, '.root') as HTMLElement;
-    expect(root.lang).toBe('pl');
-    expect(getComputedStyle(root).direction).toBe('ltr');
-    expect(getComputedStyle($(player, '.footer') as HTMLElement).direction).toBe('ltr');
-    expect(button(player, 'Sprawdź')).not.toBeNull();
-    expect(gapInput(player, G1).lang).toBe('ar');
-    expect(gapInput(player, G1).getAttribute('aria-label')).toBe('Luka 1');
-    // The generated heading starts where the Arabic text starts (right), its words stay Polish, left to right.
-    const heading = $(player, '.astl-page-heading') as HTMLElement;
-    const generated = heading.querySelector('bdi') as HTMLElement;
-    expect([
-      heading.textContent,
-      heading.lang,
-      heading.hasAttribute('dir'),
-      getComputedStyle(heading).direction,
-    ]).toEqual(['Strona 1', 'pl', false, 'rtl']);
-    expect(getComputedStyle(generated).direction).toBe('ltr');
-    const box = heading.getBoundingClientRect();
-    const text = generated.getBoundingClientRect();
-    expect(box.right - text.right).toBeLessThan(2);
-    expect(text.left - box.left).toBeGreaterThan(20);
-  });
-
-  it('gives an authored page label the content language and direction', async () => {
-    const view =
-      `<astl-doc format="1" lang="ar" dir="rtl"><astl-page id="${PAGE1}" label="الصفحة الأولى">` +
-      `<p>القط <astl-gap id="${G1}" v="1"></astl-gap>.</p></astl-page></astl-doc>`;
-    const player = await mount({ view });
-    const heading = $(player, '.astl-page-heading') as HTMLElement;
-    expect(heading.textContent).toBe('الصفحة الأولى');
-    expect([
-      heading.hasAttribute('lang'),
-      heading.hasAttribute('dir'),
-      heading.querySelector('span'),
-    ]).toEqual([false, false, null]);
-    expect(heading.closest('[lang]')?.getAttribute('lang')).toBe('ar');
-    expect(getComputedStyle(heading).direction).toBe('rtl');
-  });
-
   it('loads src and verifies integrity before mounting', async () => {
     const bytes = new TextEncoder().encode(VIEW);
     const digest = await crypto.subtle.digest('SHA-256', bytes);

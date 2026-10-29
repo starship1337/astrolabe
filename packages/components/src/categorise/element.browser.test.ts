@@ -1,7 +1,7 @@
 /**
  * `<astl-categorise>` in a real browser. Table-driven over every categorise fixture (compiled view, engine verdicts
  * and solution) x state x theme, in Polish and English; then the three ways to move a card (keyboard, pointer drag,
- * tap and tap), announcements, restore, RTL, reduced motion and the picked look.
+ * tap and tap), announcements, restore, reduced motion and the picked look.
  */
 import {
   type Answers,
@@ -411,21 +411,13 @@ describe('keyboard pick and place (UI pl, content en)', () => {
     expect(deepActiveElement()).toBe(button(m, id as string));
   });
 
-  it('flips left and right in right-to-left content', async () => {
-    for (const [name, next] of [
-      ['categorise-animals', 'ArrowRight'],
-      ['categorise-rtl-arabic', 'ArrowLeft'],
-    ] as const) {
-      const m = await mount(byName(name), { locale: 'pl' });
-      const [first] = m.component.slots;
-      button(m, first as string).focus();
-      await press(['Space', next]);
-      await settled(m);
-      expect(m.root.querySelector<HTMLElement>('[data-target]')?.dataset.zone, name).toBe(
-        m.component.categories[0],
-      );
-      document.body.replaceChildren();
-    }
+  it('moves a picked card on to the first category with ArrowRight', async () => {
+    const m = await mount(byName('categorise-animals'), { locale: 'pl' });
+    const [first] = m.component.slots;
+    button(m, first as string).focus();
+    await press(['Space', 'ArrowRight']);
+    await settled(m);
+    expect(m.root.querySelector<HTMLElement>('[data-target]')?.dataset.zone).toBe(m.component.categories[0]);
   });
 
   it('puts the card down where it was when focus leaves the task', async () => {

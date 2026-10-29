@@ -22,7 +22,6 @@ import {
   tabInto,
 } from '../../../player/src/testing/index.js';
 import { choiceManifest } from '../choice/manifest.js';
-import { languageOfText } from '../matrix/testing/checks.js';
 import { SelectElement, selectElement } from './element.js';
 import { selectManifest } from './manifest.js';
 import { selectMessages } from './messages.js';
@@ -44,7 +43,6 @@ function selectDataset(
     readonly markup: string;
     readonly selects: readonly SelectSpec[];
     readonly lang?: string;
-    readonly dir?: 'ltr' | 'rtl';
     readonly seed?: string | null;
   },
 ): Dataset {
@@ -89,7 +87,7 @@ function selectDataset(
   });
   if (index !== options.selects.length)
     throw new Error(`${name}: ${options.selects.length - index} selects without a placeholder`);
-  return { name, lang: options.lang ?? 'pl', dir: options.dir ?? 'ltr', markup, elements, seed };
+  return { name, lang: options.lang ?? 'pl', dir: 'ltr', markup, elements, seed };
 }
 
 const CLASSES = [
@@ -153,15 +151,6 @@ const SELECT_DATASETS: readonly Dataset[] = [
     selects: [
       { options: ANIMALS_PL, correct: 4, variant: 'search' },
       { options: ANIMALS_PL, correct: 0 },
-    ],
-  }),
-  selectDataset('Arabic RTL', {
-    lang: 'ar',
-    dir: 'rtl',
-    markup: '<p>القطة من {{select}}</p><p>عاصمة مصر هي {{select}}.</p>',
-    selects: [
-      { options: ['الطيور', 'الأسماك', 'الثدييات'], correct: 2, variant: 'search' },
-      { options: ['الإسكندرية', 'القاهرة', 'الجيزة'], correct: 1 },
     ],
   }),
   selectDataset('shuffle, seed A', {
@@ -596,29 +585,6 @@ describe('astl-select locked (review, handed in)', () => {
     await select.updateComplete;
     expect(root(select).querySelector('[part~="solution"]')).toBeNull();
     expect(getComputedStyle(control(select)).borderBlockStartStyle).toBe('solid');
-  });
-});
-
-describe('astl-select, two language axes', () => {
-  it('says its UI strings in the UI locale inside content of another language (pl UI, Arabic content)', async () => {
-    const { select } = await mount(['القاهرة', 'الجيزة'], { lang: 'ar', locale: 'pl' });
-    const placeholder = (control(select) as HTMLSelectElement).options[0];
-    expect([placeholder?.textContent, placeholder?.lang, control(select).lang]).toEqual([
-      'Wybierz…',
-      'pl',
-      'ar',
-    ]);
-    select.setAnswers({ [ID]: idOf('الجيزة') });
-    select.feedback = { slots: { [ID]: 'incorrect' }, group: 'incorrect' };
-    select.solution = { [ID]: idOf('القاهرة') };
-    select.disabled = true;
-    await select.updateComplete;
-    const strings = [...root(select).querySelectorAll('.astl-verdict > span, .solution > .astl-vh')];
-    expect(strings.map((s) => [s.textContent, languageOfText(s)])).toEqual([
-      ['Jeszcze nie', 'pl'],
-      ['Poprawna odpowiedź: القاهرة', 'pl'],
-    ]);
-    expect(languageOfText(control(select))).toBe('ar');
   });
 });
 

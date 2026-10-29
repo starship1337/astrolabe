@@ -2,8 +2,8 @@
  * Every fixture as a dataset, in both usage modes. For each valid fixture and each grading case a student can
  * reproduce: a generated static page (HTML with answers) and a backend attempt (HTML + backend), solved with the
  * keyboard only, checked, and compared with grading.json (score, group verdicts with word and icon, counts, live
- * region), with axe on the result and, for the backend, a leak scan of every response. Plus test mode per fixture,
- * RTL content with Polish chrome, and every invalid fixture's issues reaching the author.
+ * region), with axe on the result and, for the backend, a leak scan of every response. Plus test mode per fixture
+ * and every invalid fixture's issues reaching the author.
  */
 import { expect, test } from '@playwright/test';
 import { E2E_SECRET, FIXTURES_ORIGIN, STATIC_ORIGIN } from './support/env.js';
@@ -15,9 +15,7 @@ import {
   expectNoSeriousViolations,
   expectResult,
   LABELS,
-  labels,
   player,
-  screenshots,
   solveByKeyboard,
   waitReady,
 } from './support/player.js';
@@ -101,59 +99,6 @@ for (const fixture of fixtures.filter((f) => f.valid)) {
       expect(await again.json()).toMatchObject({ code: 'attempt_closed' });
       expectNoKeyData(await exchanges(), remote, 'score');
     });
-  });
-}
-
-for (const fixture of fixtures.filter((f) => f.valid && f.name.includes('-rtl-'))) {
-  const local = await compileExercise(fixture.source, IN_BROWSER_SECRET, staticPath(fixture));
-  const play = (await playableCases(fixture, local)).find((p) => !p.expect.correct && p.result.score > 0);
-
-  // The examples default to English: here the UI is switched to Polish (locale="pl"), so the page checks three
-  // independent axes at once: Arabic content (rtl), a Polish UI (ltr) and an English page around it.
-  test(`${fixture.id}: RTL content with Polish chrome`, async ({ page }) => {
-    const pl = labels('pl');
-    await page.goto(`${STATIC_ORIGIN}${staticPath(fixture)}?locale=pl`);
-    await waitReady(page);
-    const root = player(page).locator('.root');
-    await expect(root).toHaveAttribute('lang', 'pl');
-    await expect(root).toHaveAttribute('dir', 'ltr');
-    // The mounted view (the light-DOM source stays in the page, unrendered).
-    const doc = player(page).locator('.canvas astl-doc');
-    await expect(doc).toHaveAttribute('dir', 'rtl');
-    await expect(doc).toHaveAttribute('lang', 'ar');
-    expect(await doc.evaluate((el) => getComputedStyle(el).direction)).toBe('rtl');
-    await expect(player(page).getByRole('button', { name: pl.check })).toBeVisible();
-    const gaps = player(page).locator('.canvas astl-gap input');
-    for (let i = 0; i < (await gaps.count()); i++) {
-      await expect(gaps.nth(i)).toHaveAttribute('aria-label', ui('ui.label', { n: i + 1 }, 'astl.gap', 'pl'));
-    }
-    const choices = player(page).locator('.canvas astl-choice');
-    for (let i = 0; i < (await choices.count()); i++) {
-      const hint = (await choices.nth(i).getAttribute('multiple')) === null ? 'ui.single' : 'ui.multiple';
-      await expect(choices.nth(i).locator('.hint')).toHaveText(ui(hint, {}, 'astl.choice', 'pl'));
-    }
-    const blocks = player(page).locator('.canvas astl-true-false');
-    for (let i = 0; i < (await blocks.count()); i++) {
-      const count = await blocks.nth(i).locator('astl-statement').count();
-      const tf = (key: string, params = {}) => ui(key, params, 'astl.true-false', 'pl');
-      await expect(blocks.nth(i).locator('.hint')).toHaveText(tf('ui.hint', { count }));
-      for (const value of ['true', 'false']) {
-        await expect(blocks.nth(i).getByRole('radio', { name: tf(`ui.${value}`), exact: true })).toHaveCount(
-          count,
-        );
-      }
-    }
-    const selects = player(page).locator('.canvas astl-select [part~="control"]');
-    for (let i = 0; i < (await selects.count()); i++) {
-      await expect(selects.nth(i)).toHaveAttribute(
-        'aria-label',
-        ui('ui.label', { n: i + 1 }, 'astl.select', 'pl'),
-      );
-    }
-    if (play === undefined) throw new Error('no partly correct case');
-    await solveByKeyboard(page, play.answers, pl.check, pl.next);
-    await expectResult(page, play, 'pl');
-    await screenshots(page, `rtl-${fixture.name}`);
   });
 }
 

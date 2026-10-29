@@ -28,7 +28,7 @@ import {
 const registrations = builtInElements;
 const tags = new Set(registrations.map((r) => r.manifest.tag));
 const datasets = [...GAP_DATASETS, ...CHOICE_DATASETS];
-const views = (['pl', 'uk', 'ar'] as const).map((lang) =>
+const views = (['pl', 'uk'] as const).map((lang) =>
   combine(
     datasets.filter((d) => d.lang === lang),
     { perPage: 4 },

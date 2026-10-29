@@ -58,6 +58,7 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
 - Strings: never hardcode UI text. Messages are ICU MF1 with semantic keys; English and Polish are complete;
   plural messages cover every category of their locale (Polish: one, few, many, other).
 - Two language axes: UI locale (labels, issues, announcements) and content `lang` (exercise text, grading).
+- UI and content languages: Polish and English (other languages only as hidden robustness data in tests).
 - CSS: logical properties only (`margin-inline-start`, never `margin-left`); tokens only, no raw colours outside
   `tokens`; respect `prefers-reduced-motion` and `forced-colors`.
 - a11y: WCAG 2.2 AA. Native controls first, one live region per player, visible focus, 44px targets, verdicts never by
@@ -78,7 +79,8 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
 
 - Fixtures (`packages/components/src/<type>/fixtures/<type>-<case>/`) are the shared datasets for every level:
   engine goldens and grading cases, element and player rendering, the authoring kit, e2e. Add a dataset before you
-  add a test, and make datasets varied (content length, formatting, languages, RTL, option counts, scoring modes).
+  add a test, and make datasets varied (content length, formatting, Polish and English content, option counts,
+  scoring modes).
 - Component tests are table-driven: every dataset x state (pristine, answered, feedback, solution, disabled, edited)
   x theme (light, dark, high contrast) x locale (pl, en), with invariant checks (answers round trip, verdict word +
   icon + border style, no overflow at 320px, target sizes, visible focus, axe 0 serious/critical).

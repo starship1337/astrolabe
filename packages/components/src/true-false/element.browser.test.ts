@@ -43,7 +43,7 @@ const flip = (value: Value): Value => (value === 'true' ? 'false' : 'true');
 
 function trueFalseDataset(
   name: string,
-  options: { readonly blocks: readonly BlockSpec[]; readonly lang?: string; readonly dir?: 'ltr' | 'rtl' },
+  options: { readonly blocks: readonly BlockSpec[]; readonly lang?: string },
 ): Dataset {
   const elements: ElementCase[] = [];
   const blocks = options.blocks.map((spec, b) => {
@@ -112,7 +112,7 @@ function trueFalseDataset(
   return {
     name,
     lang: options.lang ?? 'pl',
-    dir: options.dir ?? 'ltr',
+    dir: 'ltr',
     markup: blocks.join('\n'),
     elements,
     seed: null,
@@ -207,21 +207,6 @@ const TRUE_FALSE_DATASETS: readonly Dataset[] = [
         statements: [
           { html: 'Київ - столиця України.', answer: 'true' },
           { html: 'Кріт - це риба.', answer: 'false' },
-        ],
-      },
-    ],
-  }),
-  trueFalseDataset('Arabic RTL', {
-    lang: 'ar',
-    dir: 'rtl',
-    blocks: [
-      {
-        prompt: 'هل هذه الجمل صحيحة أم خاطئة؟',
-        rule: 'proportional',
-        statements: [
-          { html: 'الشمس نجم.', answer: 'true' },
-          { html: 'للعنكبوت ست أرجل.', answer: 'false' },
-          { html: 'كلمة <span lang="en">cat</span> تعني قطة.', answer: 'true' },
         ],
       },
     ],
@@ -511,7 +496,6 @@ describe('astl-true-false', () => {
 
 describe('astl-true-false layout', () => {
   const dataset = TRUE_FALSE_DATASETS[0] as Dataset;
-  const arabic = TRUE_FALSE_DATASETS.find((d) => d.dir === 'rtl') as Dataset;
   const boxes = async (
     data: Dataset,
     width: number,
@@ -570,17 +554,6 @@ describe('astl-true-false layout', () => {
       shown.map((s) => [Math.round(s.pair.left), Math.round(s.pair.width)].join(' '));
     expect(new Set(geometry(picked)).size).toBe(1);
     expect(geometry(picked)).toEqual(geometry(pristine));
-  });
-
-  it('mirrors both layouts in right-to-left content', async () => {
-    for (const { text, pair, options } of await boxes(arabic, 1280)) {
-      expect(pair.right).toBeLessThan(text.left);
-      // "True" comes first in reading order: on the right.
-      expect((options[0] as DOMRect).left).toBeGreaterThan((options[1] as DOMRect).left);
-    }
-    document.body.replaceChildren();
-    for (const { text, pair } of await boxes(arabic, 390))
-      expect(pair.top).toBeGreaterThanOrEqual(text.bottom);
   });
 });
 

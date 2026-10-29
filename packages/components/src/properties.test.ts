@@ -162,7 +162,7 @@ const document = fc
       fc.constant(items),
       fc.uniqueArray(sourceId, { minLength: items.length + pages, maxLength: items.length + pages }),
       fc.constant(pages),
-      fc.constantFrom('en', 'pl', 'ar', 'tr', 'uk', 'de'),
+      fc.constantFrom('en', 'pl', 'tr', 'uk', 'de'),
       fc.string({ maxLength: 8 }),
     ),
   )

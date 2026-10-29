@@ -33,7 +33,7 @@ The same file works in both usage modes: paste it into a page with `astrolabe.js
 
 | Element | Attributes | Content |
 |---|---|---|
-| `<astl-doc>` | `lang` (required, BCP 47), `format` (optional, `1`), `dir` (optional, `ltr` / `rtl`; default from `lang`) | `<astl-page>` elements only, or flow content (= one implicit page) |
+| `<astl-doc>` | `lang` (required, BCP 47), `format` (optional, `1`), `dir` (optional, as in HTML but without `auto`; default from `lang`) | `<astl-page>` elements only, or flow content (= one implicit page) |
 | `<astl-page>` | `id` (required), `label` (optional, shown as the page heading) | flow content; pages do not nest |
 
 - Exactly one `<astl-doc>`; whitespace and comments around it are ignored.
@@ -61,8 +61,8 @@ The same file works in both usage modes: paste it into a page with `astrolabe.js
 | Blocks | `p`, `h2`, `h3`, `h4`, `ul`, `ol`, `li`, `blockquote` |
 | Inline | `strong`, `em`, `b`, `i`, `u`, `s`, `sub`, `sup`, `code`, `mark`, `span`, `a`, `br` |
 
-- Allowed attributes on every element above: `lang`, `dir` (`ltr`, `rtl`, `auto`). Also `href` on `a` (checked by the
-  URL policy: `http:`, `https:`, `mailto:` by default) and `start` on `ol`.
+- Allowed attributes on every element above: `lang`, `dir` (as in HTML). Also `href` on `a` (checked by the URL
+  policy: `http:`, `https:`, `mailto:` by default) and `start` on `ol`.
 - Removed together with their content (warning `ELEMENT_REMOVED`): `script`, `style`, `template`, `iframe`,
   `object`, `embed`, `noscript`, `svg`, `math`, `img`, `video`, `audio`, `form`, `input`, `select`, `textarea`,
   `button`.

@@ -88,8 +88,8 @@ give a whole exercise or one component a named look:
 - **Contracts first.** Every boundary is a TypeScript interface in `@astrolabe/core`; implementations are swappable.
 - **One schema per component.** The manifest drives sanitising, validation, the view, the player and the editor.
 - **Answers never leak by accident.** Views carry no answers, ids are opaque, results carry no key data.
-- **Accessible and multilingual from day one.** WCAG 2.2 AA, keyboard alternatives, RTL, ICU plurals; the UI language
-  and the content language are separate.
+- **Accessible and multilingual from day one.** WCAG 2.2 AA, keyboard alternatives, ICU plurals; the UI language and
+  the content language are separate.
 - **No lock-in.** No WYSIWYG engine, no framework, no backend is required.
 
 ## Develop

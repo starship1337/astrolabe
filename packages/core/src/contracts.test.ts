@@ -22,11 +22,9 @@ describe('id grammar', () => {
 
 describe('directionOf', () => {
   it('derives direction from language and script', () => {
-    expect(directionOf('ar')).toBe('rtl');
     expect(directionOf('he-IL')).toBe('rtl');
     expect(directionOf('pl')).toBe('ltr');
     expect(directionOf('uk')).toBe('ltr');
-    expect(directionOf('az-Arab')).toBe('rtl');
     expect(directionOf('ku-Latn')).toBe('ltr');
     expect(LANGUAGE_TAG_PATTERN.test('pl-PL')).toBe(true);
     expect(LANGUAGE_TAG_PATTERN.test('polish!')).toBe(false);

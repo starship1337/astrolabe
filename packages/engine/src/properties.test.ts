@@ -484,21 +484,7 @@ const anyText = fc.oneof(
   fc.string({ unit: 'binary', maxLength: 24 }),
   fc.array(fc.constantFrom(...TRICKY), { maxLength: 14 }).map((a) => a.join('')),
 );
-const anyLang = fc.constantFrom(
-  'en',
-  'tr',
-  'az',
-  'lt',
-  'pl',
-  'de',
-  'el',
-  'uk',
-  'ar',
-  'und',
-  'en-12',
-  'x',
-  '',
-);
+const anyLang = fc.constantFrom('en', 'tr', 'az', 'lt', 'pl', 'de', 'el', 'uk', 'und', 'en-12', 'x', '');
 
 describe('normalise', () => {
   it('is idempotent and never throws, for every profile', () => {
@@ -547,7 +533,7 @@ describe('parseNumber', () => {
 
   it('reads back the numbers solutions show', () => {
     fc.assert(
-      fc.property(decimal, fc.constantFrom('pl', 'de', 'en', 'uk', 'ar'), (value, lang) => {
+      fc.property(decimal, fc.constantFrom('pl', 'de', 'en', 'uk'), (value, lang) => {
         expect(parseNumber(formatNumber(value, lang), lang)).toBe(value);
       }),
       runs(500),

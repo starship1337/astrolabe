@@ -66,15 +66,12 @@ function context(locale: string, announced: string[]): ElementContext {
   };
 }
 
-async function mount(
-  markup: string,
-  options: { locale?: string; lang?: string; dir?: 'ltr' | 'rtl'; width?: number } = {},
-): Promise<Mounted> {
+async function mount(markup: string, options: { locale?: string; width?: number } = {}): Promise<Mounted> {
   installTokens();
   const host = document.createElement('div');
   host.className = 'astl-test-canvas astl-theme';
-  host.lang = options.lang ?? 'en';
-  host.dir = options.dir ?? 'ltr';
+  host.lang = 'en';
+  host.dir = 'ltr';
   host.style.inlineSize = `${options.width ?? 480}px`;
   host.innerHTML = markup;
   const order = host.querySelector('astl-order') as OrderElement;
@@ -420,35 +417,6 @@ describe('astl-order, horizontal row', () => {
     ]);
   });
 
-  it('follows the reading direction in right-to-left text: the first item at the right, ArrowLeft moves on', async () => {
-    const words = [
-      [IDS[0], 'ذهب'],
-      [IDS[1], 'الولد'],
-      [IDS[2], 'إلى'],
-    ] as const;
-    const { order, announced } = await mount(view(' variant="horizontal"', words), {
-      lang: 'ar',
-      dir: 'rtl',
-      locale: 'pl',
-    });
-    const [first, second] = rows(order).map((r) => r.getBoundingClientRect());
-    expect((first?.right ?? 0) > (second?.right ?? 0)).toBe(true);
-    await userEvent.tab();
-    await keys(order, ' ', '{ArrowLeft}');
-    expect(texts(order)).toEqual(['الولد', 'ذهب', 'إلى']);
-    await keys(order, '{ArrowRight}', '{ArrowRight}', ' ');
-    expect(texts(order)).toEqual(['ذهب', 'الولد', 'إلى']);
-    expect(announced).toEqual([
-      'Podniesiono „ذهب”, pozycja 1 z 3.',
-      'Przeniesiono „ذهب” na pozycję 2 z 3.',
-      'Przeniesiono „ذهب” na pozycję 1 z 3.',
-      'Odłożono „ذهب” na pozycji 1 z 3.',
-    ]);
-    // UI strings carry the UI language inside Arabic content.
-    const ui = ['.hint', '.moving', '#instructions', '#position-0'].map((s) => root(order).querySelector(s));
-    expect(ui.map((el) => el?.closest('[lang]')?.getAttribute('lang'))).toEqual(['pl', 'pl', 'pl', 'pl']);
-  });
-
   it('does not move with Up and Down in a row (they are the list keys)', async () => {
     const { order, announced } = await mount(view(' variant="horizontal"'));
     await userEvent.tab();
@@ -581,8 +549,7 @@ describe('astl-order in the player', () => {
 });
 
 describe('table-driven: fixture datasets x states x themes, pl and en', () => {
-  it('covers every valid order fixture: both variants, 3 (the smallest), 5 and 10 items, RTL', () => {
-    expect(datasets.map((d) => d.name)).toContain('order-rtl-arabic');
+  it('covers every valid order fixture: both variants, 3 (the smallest), 5 and 10 items', () => {
     const sizes = new Set(datasets.flatMap((d) => d.elements.map((e) => e.slotIds.length)));
     for (const n of [3, 5, 10]) expect(sizes.has(n)).toBe(true);
     expect(Math.min(...sizes)).toBe(3);

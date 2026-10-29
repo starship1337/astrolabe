@@ -42,8 +42,8 @@ verdict colours reach 3:1. The [token reference](/reference/tokens/#contrast) li
 `forced-colors: active` the player uses system colours; under `prefers-reduced-motion: reduce` it does not animate.
 
 **Two languages.** The chrome (buttons, counters, announcements) carries the UI locale in `lang` and `dir`; the
-exercise keeps its own `lang` and `dir`. A verdict word inside an Arabic exercise with a Polish UI is marked as
-Polish, so screen readers read each part with the right voice and text runs in the right direction.
+exercise keeps its own `lang` and `dir`. A verdict word inside an English exercise with a Polish UI is marked as
+Polish, so screen readers read each part with the right voice.
 
 **Reflow.** Nothing overflows at 320 CSS pixels; long answers in gaps wrap when they are shown read-only.
 
@@ -69,12 +69,12 @@ above.
   full, and keep it focusable when it can be long.
 - **Targets and focus.** Use `--astl-target-min` for every target and keep the focus ring visible
   (`--astl-focus`, `--astl-focus-width`, `--astl-focus-offset`).
-- **Logical CSS and tokens only.** `margin-inline-start`, not `margin-left`, so right-to-left content works; colours
-  from tokens, so themes and forced colours work.
+- **Logical CSS and tokens only.** `margin-inline-start`, not `margin-left`, so the layout follows `dir`; colours from
+  tokens, so themes and forced colours work.
 - **Describe the pattern.** Fill `a11y` in the manifest with the ARIA pattern and the keys that operate it; the
   generated reference shows them to everyone who uses your component.
-- **Test it like the built-ins.** Add fixtures in several languages (one right to left), render them in every state
-  and theme, and run axe, a keyboard walk-through and a 320-pixel overflow check.
+- **Test it like the built-ins.** Add fixtures in several languages, render them in every state and theme, and run
+  axe, a keyboard walk-through and a 320-pixel overflow check.
 
 The [custom component guide](/guides/custom-component/) has a complete element that follows these rules.
 

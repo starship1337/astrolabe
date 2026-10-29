@@ -16,3 +16,5 @@ answers and conformance fixtures, all implemented from this repository's specs.
 - The implementation is openly licensable (Apache-2.0).
 - One isomorphic engine grades in the browser and on the server, one manifest per type is the only schema, formats
   are versioned, i18n and RTL are there from day one, pages are first-class.
+- Amended 2026-10-29: UI and content languages are Polish and English; right-to-left languages are out of
+  scope for now.

@@ -1,5 +1,4 @@
-/** Starting points of the playground. The right-to-left one is a conformance fixture, so it is reviewed content. */
-import arabicGaps from '../../../../packages/components/src/gap/fixtures/gap-rtl-arabic/source.html?raw';
+/** Starting points of the playground. */
 import { firstExercise, staticExercise } from './examples.js';
 
 export interface Starter {
@@ -36,7 +35,6 @@ export const STARTERS: readonly Starter[] = [
 </astl-doc>`,
   },
   { id: 'pages', source: staticExercise },
-  { id: 'rtl', source: arabicGaps.trim() },
   {
     id: 'invalid',
     source: `<astl-doc lang="en">

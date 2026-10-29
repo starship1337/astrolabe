@@ -54,7 +54,7 @@ const RTL_LANGUAGES: ReadonlySet<string> = new Set([
   'yi',
 ]);
 
-/** Writing direction for a BCP 47 tag, e.g. `ar` -> `rtl`, `pl-PL` -> `ltr`. Script subtags win (`az-Arab`). */
+/** Writing direction for a BCP 47 tag, e.g. `he` -> `rtl`, `pl-PL` -> `ltr`. Script subtags win (`az-Arab`). */
 export function directionOf(lang: string): Direction {
   const parts = lang.toLowerCase().split('-');
   if (parts.includes('arab') || parts.includes('hebr') || parts.includes('thaa') || parts.includes('syrc'))
