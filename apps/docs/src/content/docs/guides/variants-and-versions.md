@@ -85,4 +85,4 @@ Each component page lists its variants with their labels: [`<astl-gap>`](/refere
    tests cover it, and keep the variant out of `validate`, `slots` and anything else that decides grading.
 
 Variants belong to the component and its author: how it works for the student. A look for a whole exercise or for one
-element, made by the host, is a [style template](/guides/style-templates/) instead; it can restyle any variant.
+element, made by the host, is a [look](/guides/looks/) (a style template) instead; it can restyle any variant.

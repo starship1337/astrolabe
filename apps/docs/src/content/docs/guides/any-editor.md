@@ -5,19 +5,23 @@ sidebar:
   label: Any WYSIWYG editor
 ---
 
-Astrolabe ships no editor engine. `@astrolabe/editor` is an **authoring kit** that works with the editor you already
-use (TipTap, ProseMirror, CKEditor, Lexical, Quill, a plain textarea, your own) through one small interface,
-`EditorAdapter`. The kit gives you the Astrolabe-specific parts: an insert menu, an inspector for answers and settings,
-a live issues list and a preview that grades.
+The Astrolabe-specific parts of an editor are an **authoring kit**: an insert menu, an inspector for answers and
+settings, a live issues list and a preview that grades. It works with the editor you already use (TipTap,
+ProseMirror, CKEditor, Lexical, Quill, a plain textarea, your own) through one small interface, `EditorAdapter`.
+
+- [`<astl-editor>`](/reference/editor/) is the kit around a surface, ready to use: TipTap by default, or your editor
+  in its `slot="surface"` with your adapter in `adapter`, and then TipTap is never loaded.
+- `@astrolabe/editor` has the kit's pieces, for a layout of your own: `createAuthoring` and the four elements. It
+  contains no WYSIWYG engine; only `@astrolabe/editor-tiptap` imports TipTap.
 
 ```
  your editor (TipTap, CKEditor, textarea, ...)
         |  implements EditorAdapter: getSource / setSource / insert / getElement / replaceElement / select / events
         v
- @astrolabe/editor:  <astl-insert-menu>  <astl-inspector>  <astl-issues>  <astl-preview>
+ <astl-editor adapter>, or the kit elements:  <astl-insert-menu>  <astl-inspector>  <astl-issues>  <astl-preview>
         |                createAuthoring({ engine, descriptors, ... })
         v
- @astrolabe/engine (validate, compile)       @astrolabe/player (preview)
+ the engine (validate, compile)       the player (preview)
 ```
 
 ## The adapter contract
@@ -40,6 +44,30 @@ interface EditorAdapter {
 ```
 
 ## Quick start with the built-in textarea adapter
+
+`<astl-editor>` with a textarea in its surface slot, as in `examples/editor-textarea`:
+
+```html
+<astl-editor>
+  <label slot="surface" for="source">Source (HTML)</label>
+  <textarea slot="surface" id="source" rows="20"></textarea>
+</astl-editor>
+```
+
+```ts
+import { createTextareaAdapter, defineEditor } from 'astrolabe/editor';
+
+defineEditor(); // every built-in; nothing is defined on import
+const editor = document.querySelector('astl-editor')!;
+editor.adapter = createTextareaAdapter(editor.querySelector('textarea')!);
+```
+
+Your own editor plugs in the same way: its element in `slot="surface"`, your adapter in `adapter`.
+
+### The pieces on their own
+
+For a layout of your own, place the four kit elements yourself and give each the same `authoring` and `adapter`. With
+the `@astrolabe/*` packages, every list is explicit:
 
 ```html
 <textarea id="source" rows="20" cols="80"></textarea>
@@ -122,18 +150,21 @@ the element it replaces. Change events fire on `input` and after the adapter's o
 4. Fire `onChange` after every document change and `onSelectionChange` when the cursor enters or leaves an
    component.
 
-A complete TipTap integration (about 400 lines with comments, not shipped as a package) is in
-`examples/tiptap-editor` in the repository ([what it shows](/examples/tiptap/)); the textarea version is in
-`examples/editor-textarea` and runs on the [authoring kit example](/examples/authoring-kit/) page. Every option,
-method and element: [Authoring kit reference](/reference/authoring-kit/).
+The TipTap integration is the package `@astrolabe/editor-tiptap`: `<astl-editor>` uses it, and its `/tiptap` entry
+has the extensions and the adapter for a TipTap editor of your own ([how it maps the manifests](/examples/tiptap/)).
+The textarea version is `examples/editor-textarea`, live on the [authoring kit example](/examples/authoring-kit/)
+page. Every option, method and element: [Editor](/reference/editor/) and the
+[authoring kit reference](/reference/authoring-kit/).
 
 ## Secrets
 
-The authoring kit runs the engine in the author's browser (live validation, preview), so give that engine a
-throw-away secret such as `'editor-preview-only-key'`, never your production secret. Publishing compiles on your
-server with the real secret; preview views and keys never need to match published ones.
+The authoring kit runs the engine in the author's browser (live validation, preview). `<astl-editor>` gives its
+engine a random secret per page. With the pieces on their own, give that engine a throw-away secret such as
+`'editor-preview-only-key'`, never your production secret. Publishing compiles on your server with the real secret;
+preview views and keys never need to match published ones.
 
 ## Publishing
 
-The kit never publishes. When the author saves, take `adapter.getSource()`, run `engine.validate` (or compile on your
-server) and store it. A source with zero errors compiles; warnings are advice.
+The kit never publishes. When the author saves, take the source (`editor.value`, or `adapter.getSource()`), validate
+it (`editor.authoring.validate`, `engine.validate`, or compile on your server) and store it. A source with zero errors
+compiles; warnings are advice.

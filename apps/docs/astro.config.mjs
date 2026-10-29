@@ -16,6 +16,11 @@ const site = process.env.ASTL_DOCS_SITE ?? 'http://localhost:4321';
 
 export default defineConfig({
   site,
+  // The theming and style template guides became one page.
+  redirects: {
+    '/guides/theming/': '/guides/looks/',
+    '/guides/style-templates/': '/guides/looks/',
+  },
   // No image transformations are needed, so the build never loads a native image library.
   image: { service: passthroughImageService() },
   // Text stays as written: no curly quotes inside messages and attribute values such as format="1", and no dashes
@@ -51,8 +56,7 @@ export default defineConfig({
             'guides/html-with-backend',
             'guides/any-editor',
             'guides/custom-component',
-            'guides/theming',
-            'guides/style-templates',
+            'guides/looks',
             'guides/variants-and-versions',
             'guides/accessibility',
             'guides/i18n',
@@ -66,6 +70,7 @@ export default defineConfig({
             'reference/protocol',
             'reference/contracts',
             'reference/player',
+            'reference/editor',
             'reference/authoring-kit',
             'reference/server',
             'reference/cli',
@@ -95,6 +100,8 @@ export default defineConfig({
             './api/server.ts',
             './api/player.ts',
             './api/editor.ts',
+            './api/editor-tiptap.ts',
+            './api/editor-tiptap-tiptap.ts',
             './api/tokens.ts',
           ],
           tsconfig: './api/tsconfig.json',

@@ -31,6 +31,25 @@ export const firstExercise = `<astl-doc lang="en">
   </astl-choice>
 </astl-doc>`;
 
+/** An exercise for comparing the looks: a heading, a gap and a closed question. */
+export const looksExercise = `<astl-doc lang="en">
+  <h2>Animals</h2>
+  <p>An elephant is <astl-gap id="g1" answer="grey"><astl-alt>gray</astl-alt></astl-gap>.</p>
+  <astl-choice id="q1">
+    <astl-prompt>How many legs does a spider have?</astl-prompt>
+    <astl-option id="a" correct>Eight</astl-option>
+    <astl-option id="b">Six</astl-option>
+    <astl-option id="c">Ten</astl-option>
+  </astl-choice>
+</astl-doc>`;
+
+/** `exercise` in a look: `style-template` after the other attributes of its `<astl-doc>`; null: the default look. */
+export function inLook(exercise: string, look: string | null): string {
+  return look === null
+    ? exercise
+    : exercise.replace(/<astl-doc([^>]*)>/, `<astl-doc$1 style-template="${look}">`);
+}
+
 /** A page around an exercise, as an author writes it for HTML with answers. */
 export function pageWith(exercise: string, attributes = 'locale="en"'): string {
   const body = exercise

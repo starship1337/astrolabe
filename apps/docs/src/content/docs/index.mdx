@@ -49,9 +49,9 @@ the answers on the server.
 ## Build on it
 
 <CardGrid>
-  <Card title="Any WYSIWYG editor" icon="pencil">
-    The authoring kit adds an insert menu, an inspector, live issues and a preview to the editor you already use,
-    through one small adapter. [Start here](/guides/any-editor/).
+  <Card title="An editor, or yours" icon="pencil">
+    `<astl-editor>` adds an insert menu, an inspector, live issues and a preview to TipTap, or to the editor you
+    already use through one small adapter. [Start here](/reference/editor/).
   </Card>
   <Card title="Your own components" icon="puzzle">
     A component is one folder: a manifest, a definition, an element, an editor descriptor and messages. Nothing in
@@ -63,15 +63,16 @@ the answers on the server.
 
 | Package | What it does |
 |---|---|
+| `astrolabe` | Everything on by default: `astrolabe/engine`, `/player`, `/editor` and `/server` with every built-in, and the script-tag bundles in `dist/cdn/` (`astrolabe.js` grades in the browser, `astrolabe-player.js` plays views graded by a server, `astrolabe-editor.js` is the editor). |
 | `@astrolabe/core` | Contracts (TypeScript interfaces) and the i18n runtime. No dependencies. |
 | `@astrolabe/engine` | Parse, sanitise, validate, compile (view, answer key, metadata) and grade. Runs in browsers, Node, Deno, Bun and Workers. |
 | `@astrolabe/server` | The grading endpoint (check and submit) on the standard Fetch API. |
 | `@astrolabe/player` | `<astl-player>`: pages, practice and test modes, snapshots, accessible chrome. No answer logic. |
-| `@astrolabe/editor` | The authoring kit for any WYSIWYG editor: insert menu, inspector, issues, preview and a textarea adapter. |
-| `@astrolabe/components` | The built-in components, `<astl-gap>` and `<astl-choice>`, one folder per type. |
-| `@astrolabe/tokens` | Neutral `--astl-*` design tokens with light, dark and high-contrast themes. |
+| `@astrolabe/editor` | The authoring kit for any WYSIWYG editor: insert menu, inspector, issues, preview and a textarea adapter. No WYSIWYG engine. |
+| `@astrolabe/editor-tiptap` | `<astl-editor>`: the kit around a TipTap surface, loaded only when no other editor is plugged in. |
+| `@astrolabe/components` | The six built-in components, one folder per type. |
+| `@astrolabe/tokens` | Neutral `--astl-*` design tokens with light, dark and high-contrast themes, and the built-in looks `playful` and `notebook`. |
 | `@astrolabe/devkit` | The `astl` CLI: validate, compile, conformance. |
-| `astrolabe` | Script-tag bundles in `dist/cdn/`: `astrolabe.js` (grades in the browser) and `astrolabe-player.js` (server grading). |
 
 ## Principles
 
@@ -82,4 +83,4 @@ the answers on the server.
 - **Answers never leak by accident.** Views carry no answers, ids are opaque, results carry no key data.
 - **Accessible and multilingual from day one.** WCAG 2.2 AA, keyboard alternatives, ICU plurals; the UI language and
   the content language are separate.
-- **No lock-in.** No WYSIWYG engine, no framework and no backend is required.
+- **No lock-in.** No framework and no backend is required, and TipTap only loads when no other editor is plugged in.

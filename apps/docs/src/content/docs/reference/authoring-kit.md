@@ -20,13 +20,13 @@ agent tools).
 | `elements` | `ElementEntry[]` | player elements for `<astl-preview>`, eager or lazy |
 | `locale` | `string` | the author's UI locale: labels, issues, template texts |
 | `catalogs` | `MessageCatalog[]` | more or overriding messages (any namespace), for example another locale |
-| `styleTemplates` | `StyleTemplate[]` | looks the inspector offers per component and for the document, rendered by `<astl-preview>` ([Style templates](/guides/style-templates/)); the inspector also offers each type's [variants](/guides/variants-and-versions/#variants) |
+| `styleTemplates` | `StyleTemplate[]` | looks the inspector offers per component and for the document, rendered by `<astl-preview>` ([Looks](/guides/looks/)); the inspector also offers each type's [variants](/guides/variants-and-versions/#variants) |
 
 | Member | Returns | Meaning |
 |---|---|---|
 | `instantiate(tag, source)` | `string` | the descriptor's template with a fresh id: `<idPrefix>-<n>`, the smallest n `source` does not use; `{{t:key}}` becomes an escaped message |
 | `inspect(elementHtml)` | `InspectorModel \| null` | the inspector model of one component element: `{ tag, id, label, icon, fields }` |
-| `inspectDocument(source)` | `InspectorModel \| null` | the look of the whole exercise: a `style-template` field for `<astl-doc>`; `null` when no template allows the document scope and none is written ([style templates](/guides/style-templates/)) |
+| `inspectDocument(source)` | `InspectorModel \| null` | the look of the whole exercise: a `style-template` field for `<astl-doc>`; `null` when no template allows the document scope and none is written ([Looks](/guides/looks/#pick-a-look)) |
 | `update(elementHtml, change)` | `string` | the element with one `InspectorChange` applied; everything else stays byte-identical |
 | `validate(source)` | `ValidationReport` | `{ ok, issues }` from the engine |
 | `describe(issue)` | `string` | an issue as a sentence in the authoring locale |
@@ -67,7 +67,7 @@ Call `defineAuthoringElements()` once (nothing is defined on import), then give 
 
 All four use native controls, the `--astl-*` tokens (override them on the elements), `data-theme` for the theme, and
 the parts `root` and `title` (plus `button`, `icon` and `player` where they have them). See
-[Theming](/guides/theming/).
+[Looks](/guides/looks/#override-tokens-with-css).
 
 ## Adapters
 

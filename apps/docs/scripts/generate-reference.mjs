@@ -306,7 +306,7 @@ const GUIDES = {
   variant:
     'The presentation variant (see Variants below): it changes how the element looks and behaves for the student, never how it grades. More: [Variants and versions](/guides/variants-and-versions/).',
   'style-template':
-    "A look by name, from the style templates the host registers (the `component` scope); it wins over the document's. More: [Style templates](/guides/style-templates/).",
+    "A look by name, from the style templates the host registers (the `component` scope); it wins over the document's. More: [Looks](/guides/looks/).",
 };
 
 function attributeRows(item) {
@@ -492,7 +492,7 @@ function componentPage(item, slugOf) {
     '',
     '## Style templates',
     '',
-    `Authors pick a look for one element with \`style-template\`; it wins over the document's. Built-in templates for ${tagOf(manifest.tag)}: ${usable.length === 0 ? 'none' : usable.map((t) => `[${code(t.name)}](/reference/style-templates/#${t.name})`).join(', ')}. More: [Style templates](/guides/style-templates/).`,
+    `Authors pick a look for one element with \`style-template\`; it wins over the document's. Built-in templates for ${tagOf(manifest.tag)}: ${usable.length === 0 ? 'none' : usable.map((t) => `[${code(t.name)}](/reference/style-templates/#${t.name})`).join(', ')}. More: [Looks](/guides/looks/).`,
   );
   if (parted.length > 0) {
     out.push(
@@ -534,7 +534,7 @@ function componentPage(item, slugOf) {
     '',
     '## CSS parts',
     '',
-    `${codes(manifest.cssParts)}. How to reach them: [Theming](/guides/theming/#parts).`,
+    `${codes(manifest.cssParts)}. How to reach them: [Looks](/guides/looks/#parts).`,
     '',
     '## Editor descriptor',
     '',
@@ -750,7 +750,7 @@ function tokensPage() {
       },
       'packages/tokens/src/tokens.ts',
     ),
-    'Every value is a CSS custom property `--astl-<name>`. The player and the authoring kit carry them inside their shadow roots; override any of them on the element itself to brand it. How: [Theming](/guides/theming/).',
+    'Every value is a CSS custom property `--astl-<name>`. The player and the authoring kit carry them inside their shadow roots; override any of them on the element itself to brand it. How: [Looks](/guides/looks/#override-tokens-with-css).',
     '',
     'Generated from `packages/tokens/src/tokens.ts`. The contrast ratios are computed here with the WCAG 2 formula; the token tests enforce the same minimums.',
     '',
@@ -867,7 +867,7 @@ function styleTemplatesPage() {
     ),
     `import LivePlayer from '${live}';`,
     '',
-    'The looks in `builtInStyleTemplates` from `@astrolabe/tokens`. Both CDN bundles register them; with a bundler, pass them to `definePlayer`, `createEngine` and `createAuthoring`. Authors pick one with `style-template` on `<astl-doc>` or on a component. How templates work and how to write your own: [Style templates](/guides/style-templates/).',
+    'The looks in `builtInStyleTemplates`, next to the default look (no template). The script-tag bundles register them, and so do `definePlayer()`, `createEngine()` and `defineEditor()` of the `astrolabe` package; with the `@astrolabe/*` packages, pass them to `definePlayer`, `createEngine` and `createAuthoring`. Authors pick one with `style-template` on `<astl-doc>` or on a component. How looks work and how to write your own: [Looks](/guides/looks/).',
     '',
     'Generated from `packages/tokens/src/built-in-templates.ts`. Every template passes `checkStyleTemplate` (computed again below with the WCAG 2 formula): text pairs at least 4.5:1 and borders, focus rings and verdict colours at least 3:1, in light and in dark, also when any template is used on a component inside a document with any other. None of them applies in the high contrast theme or under forced colours.',
     '',

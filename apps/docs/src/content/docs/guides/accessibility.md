@@ -81,5 +81,5 @@ The [custom component guide](/guides/custom-component/) has a complete element t
 ## In your page and theme
 
 - Keep the player's region free of fixed overlays and keep the page zoomable.
-- When you change tokens, keep the contrast pairs (see [Theming](/guides/theming/#tokens)).
+- When you change tokens, keep the contrast pairs (see [Looks](/guides/looks/#override-tokens-with-css)).
 - Set `locale` on `<astl-player>` to the reader's language, and `lang` on `<astl-doc>` to the exercise's language.
