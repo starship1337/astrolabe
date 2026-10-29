@@ -53,6 +53,13 @@ import {
 const engine = conformanceEngine();
 
 /**
+ * Typing every grading case, editing and restoring do not depend on the theme or the width, so they run once per UI
+ * locale at this width in the light theme. Every combination still renders, plays the mixed plan (every state on
+ * screen) and hands in, which is where themes and widths matter.
+ */
+const REFERENCE_WIDTH = 768;
+
+/**
  * Shows every page in turn (through the API), runs `check` on each component there and then `onPage`, and returns
  * to the page it started on.
  */
@@ -214,6 +221,7 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
     describe.each(combinations)(`$locale UI, $theme theme, ${width}px`, ({ locale, theme }) => {
       const t = translators(locale);
       const options = { locale, theme, width };
+      const reference = width === REFERENCE_WIDTH && theme === 'light';
 
       it('renders: upgraded, key slot order, texts, layout, Tab order with focus rings, lang/dir, axe', async () => {
         const mounted = await mountPlayer(model, options);
@@ -232,119 +240,126 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
         await expectFocusWalk(mounted);
       });
 
-      it.each(model.plans)('grades "$name" typed with the keyboard as engine.grade says', async (plan) => {
-        const mounted = await mountPlayer(model, options);
-        const states = plan === model.mixed;
-        const { response, announcement } = await answerAndCheck(mounted, plan, { theme, states });
+      it.each(reference ? model.plans : [model.mixed])(
+        'grades "$name" typed with the keyboard as engine.grade says',
+        async (plan) => {
+          const mounted = await mountPlayer(model, options);
+          const states = plan === model.mixed;
+          const { response, announcement } = await answerAndCheck(mounted, plan, { theme, states });
 
-        expect(
-          mounted.checks.map((c) => c.answers),
-          'sent once, exactly the planned answers',
-        ).toEqual([plan.sent]);
-        const result = engine.grade(model.key, plan.sent);
-        expect(response.result, 'the checker graded with the engine').toEqual(result);
-        expectCaseGrade(model, plan, result);
-
-        const shown = { answers: plan.sent, result, solution: null, disabled: false };
-        await expectShown(mounted, t, shown, 'feedback');
-        const expected = expectedSummary(response, t.player);
-        expect(readSummary(mounted.root), 'result summary').toEqual(expected.summary);
-        expect(announcement, 'live region').toBe(expected.announcement);
-        await everyPage(mounted, 'feedback', states);
-
-        // Editing a slot clears its own verdict (and the group verdict); every other element keeps its verdicts.
-        const edited = await editFirst(mounted);
-        // Ungraded components only: nothing to edit (the summary was checked above).
-        if (edited === null) return;
-        const answers = mounted.player.getAnswers();
-        expect(
-          edited.slots.length > 0 && edited.slots.every((s) => (answers[s] ?? '') !== (plan.sent[s] ?? '')),
-          'the edit reached the player',
-        ).toBe(true);
-        await eachPage(mounted, (component, element) => {
-          const feedback = feedbackOf(component, result);
-          const own =
-            component === edited.component
-              ? {
-                  slots: Object.fromEntries(
-                    Object.entries(feedback.slots).filter(([id]) => !edited.slots.includes(id)),
-                  ),
-                  group: null,
-                }
-              : feedback;
-          const state = { answers, feedback: own, solution: null, disabled: false };
           expect(
-            component.driver.read(element, component),
-            `after the edit: <${component.tag}#${component.id}>`,
-          ).toEqual(component.driver.expected(component, state, t.of(component)));
-        });
-        expect(readSummary(mounted.root), 'the summary stays until the next check').toEqual(expected.summary);
-      });
+            mounted.checks.map((c) => c.answers),
+            'sent once, exactly the planned answers',
+          ).toEqual([plan.sent]);
+          const result = engine.grade(model.key, plan.sent);
+          expect(response.result, 'the checker graded with the engine').toEqual(result);
+          expectCaseGrade(model, plan, result);
 
-      it('restores a snapshot: same answers and page, checkable again; persist does the same', async () => {
-        const plan = model.mixed;
-        const first = await mountPlayer(model, options);
-        const checked = await answerAndCheck(first, plan, { theme });
-        const snapshot = first.player.getSnapshot() as Snapshot;
-        expect(snapshot, 'snapshot').toMatchObject({
-          format: 1,
-          viewHash: model.viewHash,
-          answers: plan.sent,
-          page: model.pages.length - 1,
-          checks: 1,
-          submitted: false,
-        });
-        document.body.replaceChildren();
+          const shown = { answers: plan.sent, result, solution: null, disabled: false };
+          await expectShown(mounted, t, shown, 'feedback');
+          const expected = expectedSummary(response, t.player);
+          expect(readSummary(mounted.root), 'result summary').toEqual(expected.summary);
+          expect(announcement, 'live region').toBe(expected.announcement);
+          await everyPage(mounted, 'feedback', states);
 
-        const second = await mountPlayer(model, { ...options, snapshot });
-        expect(second.player.getAnswers(), 'restored answers').toEqual(plan.sent);
-        expect([second.player.page, second.player.state], 'restored page and state').toEqual([
-          snapshot.page,
-          'active',
-        ]);
-        await expectShown(
-          second,
-          t,
-          { answers: plan.sent, result: null, solution: null, disabled: false },
-          'restored',
-        );
-        const result = nextResult(second);
-        let response: CheckResponse | undefined;
-        const announcement = await announced(second, async () => {
-          second.root.querySelector<HTMLElement>('.actions .primary')?.focus();
-          await press(['Enter']);
-          response = (await result) as CheckResponse;
-          await settle(second);
-        });
-        expect(
-          second.checks.map((c) => c.answers),
-          'checked again with the restored answers',
-        ).toEqual([plan.sent]);
-        expect(response?.result, 'same result as before the reload').toEqual(checked.response.result);
-        const graded = engine.grade(model.key, plan.sent);
-        await expectShown(
-          second,
-          t,
-          { answers: plan.sent, result: graded, solution: null, disabled: false },
-          'rechecked',
-        );
-        expect(announcement, 'live region').toBe(
-          expectedSummary(response as CheckResponse, t.player).announcement,
-        );
-        document.body.replaceChildren();
+          // Editing a slot clears its own verdict (and the group verdict); every other element keeps its verdicts.
+          const edited = await editFirst(mounted);
+          // Ungraded components only: nothing to edit (the summary was checked above).
+          if (edited === null) return;
+          const answers = mounted.player.getAnswers();
+          expect(
+            edited.slots.length > 0 && edited.slots.every((s) => (answers[s] ?? '') !== (plan.sent[s] ?? '')),
+            'the edit reached the player',
+          ).toBe(true);
+          await eachPage(mounted, (component, element) => {
+            const feedback = feedbackOf(component, result);
+            const own =
+              component === edited.component
+                ? {
+                    slots: Object.fromEntries(
+                      Object.entries(feedback.slots).filter(([id]) => !edited.slots.includes(id)),
+                    ),
+                    group: null,
+                  }
+                : feedback;
+            const state = { answers, feedback: own, solution: null, disabled: false };
+            expect(
+              component.driver.read(element, component),
+              `after the edit: <${component.tag}#${component.id}>`,
+            ).toEqual(component.driver.expected(component, state, t.of(component)));
+          });
+          expect(readSummary(mounted.root), 'the summary stays until the next check').toEqual(
+            expected.summary,
+          );
+        },
+      );
 
-        const key = `astl:snapshot:${model.viewHash}`;
-        localStorage.removeItem(key);
-        const stored = await mountPlayer(model, { ...options, persist: true });
-        await enterAnswers(stored, plan, false);
-        document.body.replaceChildren(); // disconnecting flushes the pending snapshot
-        const reloaded = await mountPlayer(model, { ...options, persist: true });
-        expect([reloaded.player.getAnswers(), reloaded.player.page], 'persisted answers and page').toEqual([
-          plan.sent,
-          model.pages.length - 1,
-        ]);
-        localStorage.removeItem(key);
-      });
+      if (reference) {
+        it('restores a snapshot: same answers and page, checkable again; persist does the same', async () => {
+          const plan = model.mixed;
+          const first = await mountPlayer(model, options);
+          const checked = await answerAndCheck(first, plan, { theme });
+          const snapshot = first.player.getSnapshot() as Snapshot;
+          expect(snapshot, 'snapshot').toMatchObject({
+            format: 1,
+            viewHash: model.viewHash,
+            answers: plan.sent,
+            page: model.pages.length - 1,
+            checks: 1,
+            submitted: false,
+          });
+          document.body.replaceChildren();
+
+          const second = await mountPlayer(model, { ...options, snapshot });
+          expect(second.player.getAnswers(), 'restored answers').toEqual(plan.sent);
+          expect([second.player.page, second.player.state], 'restored page and state').toEqual([
+            snapshot.page,
+            'active',
+          ]);
+          await expectShown(
+            second,
+            t,
+            { answers: plan.sent, result: null, solution: null, disabled: false },
+            'restored',
+          );
+          const result = nextResult(second);
+          let response: CheckResponse | undefined;
+          const announcement = await announced(second, async () => {
+            second.root.querySelector<HTMLElement>('.actions .primary')?.focus();
+            await press(['Enter']);
+            response = (await result) as CheckResponse;
+            await settle(second);
+          });
+          expect(
+            second.checks.map((c) => c.answers),
+            'checked again with the restored answers',
+          ).toEqual([plan.sent]);
+          expect(response?.result, 'same result as before the reload').toEqual(checked.response.result);
+          const graded = engine.grade(model.key, plan.sent);
+          await expectShown(
+            second,
+            t,
+            { answers: plan.sent, result: graded, solution: null, disabled: false },
+            'rechecked',
+          );
+          expect(announcement, 'live region').toBe(
+            expectedSummary(response as CheckResponse, t.player).announcement,
+          );
+          document.body.replaceChildren();
+
+          const key = `astl:snapshot:${model.viewHash}`;
+          localStorage.removeItem(key);
+          const stored = await mountPlayer(model, { ...options, persist: true });
+          await enterAnswers(stored, plan, false);
+          document.body.replaceChildren(); // disconnecting flushes the pending snapshot
+          const reloaded = await mountPlayer(model, { ...options, persist: true });
+          expect([reloaded.player.getAnswers(), reloaded.player.page], 'persisted answers and page').toEqual([
+            plan.sent,
+            model.pages.length - 1,
+          ]);
+          localStorage.removeItem(key);
+        });
+      }
 
       it('hands in under a test policy: locked, verdicts and the engine solution; score-only and silent reveals', async () => {
         const plan = model.mixed;
