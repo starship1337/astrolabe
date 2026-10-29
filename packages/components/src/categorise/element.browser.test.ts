@@ -28,17 +28,21 @@ import {
   TEST_THEMES,
   uiTranslator,
 } from '../../../player/src/testing/index.js';
-import { feedbackOf, VERDICT_BORDER } from '../matrix/testing/display.js';
+import { feedbackOf } from '../matrix/testing/display.js';
 import { press } from '../matrix/testing/keyboard.js';
+import { VERDICT_BORDER } from '../testing/driver.js';
 import { conformanceEngine } from '../testing/fixtures.js';
-import { type AnswerPlan, type ComponentModel, type FixtureModel, fixtureModels } from '../testing/models.js';
+import { type AnswerPlan, type FixtureModel, fixtureModels } from '../testing/models.js';
 import { CategoriseElement, categoriseElement } from './element.js';
 import { categoriseManifest } from './manifest.js';
 import { categoriseMessages } from './messages.js';
+import type { CategoriseComponent } from './testing/driver.js';
 
 const engine = conformanceEngine();
 const registrations = [categoriseElement];
-const models = (await fixtureModels()).filter((m) => m.components.some((c) => c.kind === 'categorise'));
+const models = (await fixtureModels()).filter((m) =>
+  m.components.some((c) => c.tag === categoriseManifest.tag),
+);
 const byName = (name: string) => models.find((m) => m.name === name) as FixtureModel;
 const t = (locale: string): Translate => uiTranslator(registrations, locale, categoriseManifest.messages);
 
@@ -56,7 +60,7 @@ afterEach(async () => {
 
 interface Mounted {
   readonly model: FixtureModel;
-  readonly component: ComponentModel;
+  readonly component: CategoriseComponent;
   readonly element: CategoriseElement;
   readonly root: ShadowRoot;
   readonly container: HTMLElement;
@@ -99,7 +103,7 @@ async function mount(
   container.append(element);
   document.body.append(start, container);
   await element.updateComplete;
-  const component = model.components.find((c) => c.kind === 'categorise') as ComponentModel;
+  const component = model.components.find((c) => c.tag === categoriseManifest.tag) as CategoriseComponent;
   return {
     model,
     component,
@@ -150,8 +154,10 @@ function richest(model: FixtureModel): AnswerPlan {
   const playable = model.plans.filter(
     (p) => p.resolved.wellFormed && p.case.page === undefined && Object.keys(p.programmatic).length === 0,
   );
+  const cards = model.components.filter((c) => c.tag === categoriseManifest.tag).flatMap((c) => c.slots);
   const rank = (p: AnswerPlan) =>
-    new Set(Object.values(engine.grade(model.key, p.sent).slots)).size * 100 + Object.keys(p.placed).length;
+    new Set(Object.values(engine.grade(model.key, p.sent).slots)).size * 100 +
+    cards.filter((card) => p.sent[card] !== undefined).length;
   return playable.reduce((best, p) => (rank(p) > rank(best) ? p : best));
 }
 
@@ -236,7 +242,7 @@ function expectShown(m: Mounted, expectation: Expectation, tr: Translate, at: st
 const STATES = ['pristine', 'answered', 'feedback', 'solution', 'disabled', 'edited'] as const;
 
 describe.each(models)('table: $name', (model) => {
-  const component = model.components.find((c) => c.kind === 'categorise') as ComponentModel;
+  const component = model.components.find((c) => c.tag === categoriseManifest.tag) as CategoriseComponent;
   const plan = richest(model);
   const result = engine.grade(model.key, plan.sent);
   const feedback = feedbackOf(component, result);

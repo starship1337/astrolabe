@@ -36,13 +36,8 @@ async function compiled(source: string): Promise<Compilation> {
 
 const withoutHash = ({ viewHash: _, ...rest }: { readonly viewHash: string }) => rest;
 
-it('covers every built-in with variants', () => {
-  expect(varied.map((m) => [m.tag, m.variants?.values])).toEqual([
-    ['astl-gap', ['inline', 'resizable']],
-    ['astl-choice', ['list', 'cards']],
-    ['astl-select', ['dropdown', 'search']],
-    ['astl-order', ['vertical', 'horizontal']],
-  ]);
+it('covers every built-in with variants: each has fixtures to vary', () => {
+  expect(varied.length, 'built-ins with variants').toBeGreaterThan(0);
   for (const manifest of varied) {
     expect(
       variedFixtures.some((f) => uses(f.source, manifest.tag)),

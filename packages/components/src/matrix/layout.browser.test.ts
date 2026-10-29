@@ -113,7 +113,8 @@ describe(`layout at ${WIDTH}px`, () => {
   it('a gap keeps its rest width when its solution shows', async () => {
     for (const model of models.filter((m) => m.name.startsWith('gap-'))) {
       const rest = await pristine(model.name);
-      const widths = new Map([...rest.restWidths]);
+      // What the gap driver measures at rest: each input's width.
+      const widths = new Map([...rest.atRest] as [string, number][]);
       document.body.replaceChildren();
       const mounted = await handedIn(model.name);
       for (const [id, width] of widths) {
