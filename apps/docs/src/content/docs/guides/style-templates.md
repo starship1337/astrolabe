@@ -29,8 +29,12 @@ Authors write `style-template` on `<astl-doc>` for the whole exercise, or on one
   timer, buttons, result). A component's template styles that element and everything inside it. Tokens a component
   template does not set come from the document's template.
 - **Themes.** Templates have light and dark values; with `theme="auto"` they follow `prefers-color-scheme` like the
-  themes do. In `theme="hc"` and under `forced-colors: active` nothing of a template applies, so readers who need high
-  contrast always get it.
+  themes do (a value set for light only never reaches a dark system). In `theme="hc"` and under
+  `forced-colors: active` nothing of a template applies, so readers who need high contrast always get it, and under
+  `prefers-reduced-motion: reduce` durations stay zero whatever a template sets.
+- **Templates win over host tokens.** A template's values apply inside the player, over `--astl-*` values the host
+  sets on `<astl-player>` itself ([Theming](/guides/theming/)). To adjust a built-in look, register your own template
+  under another name.
 - **Unknown names are ignored.** A name the player does not know, or a template not made for that place (a
   component-only template on `<astl-doc>`, a template limited to other tags), changes nothing. The engine reports it as
   the warning `STYLE_TEMPLATE_UNKNOWN` with `{ name, tag }` and keeps the attribute in the view, so a player that knows
@@ -117,8 +121,8 @@ Rules the player enforces:
   `::part()` rule from outside beats the component's own styles, so borders, outlines, colours, display and text size
   stay with the component: they carry the verdict border styles, focus rings, selection and contrast. Other
   properties are dropped.
-- **Values must be safe:** a value with `{`, `}`, `;`, `<`, `>`, a backslash, a comment opener or unbalanced quotes is
-  dropped, so a template can never break the stylesheet around it.
+- **Values must be safe:** a value with `{`, `}`, `;`, `<`, `>`, a backslash, a line break, a comment opener, an
+  unclosed quote or unbalanced `( )` or `[ ]` is dropped, so a template can never break the stylesheet around it.
 - Write part values with tokens (`var(--astl-line)`), so they follow the theme.
 
 Colours: a template may set a few colour tokens, as above, or the whole scheme, as the built-ins do. The colours it
@@ -129,7 +133,9 @@ around it, where the component paints none; the check below covers both.
 
 `checkStyleTemplate` from `@astrolabe/tokens` returns the problems of a template (an empty list when it is fine): the
 name, version, scopes, component tags, messages, token names, unsafe values, colours that are not `#rgb` or `#rrggbb`
-(their contrast cannot be checked), part properties and names, and contrast. Every text pair must reach 4.5:1 and every
+(their contrast cannot be checked), part properties and names, accessible minimums (`--astl-target-min` at least 44px,
+`--astl-focus-width` 2px, `--astl-outline-width` 1px and text sizes 14px, written in px or rem), and contrast. Every
+text pair must reach 4.5:1 and every
 border, focus ring and verdict colour 3:1, in light and in dark (the pairs are on the [Design tokens](/reference/tokens/#contrast)
 page); component templates are also checked against the backgrounds around them.
 
