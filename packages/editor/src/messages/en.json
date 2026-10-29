@@ -32,6 +32,10 @@
   "preview.failed": "The preview could not be shown.",
   "surface.label": "Exercise content",
   "surface.pageTitle": "Page title",
+  "surface.picture.alt": "Picture: {alt}",
+  "surface.picture.decorative": "Picture, decorative (no alt text)",
+  "surface.picture.noAlt": "Picture without alt text",
+  "surface.picture.blocked": "(not shown: the URL policy does not allow its address)",
   "surface.loading": "Loading the editor…",
   "surface.failed": "The editor could not be loaded. Reload the page to try again."
 }

@@ -275,6 +275,12 @@ describe('generic issues', () => {
     [EngineIssue.COMPONENT_NESTED, doc(`<x-pick id="p1">${PICK}<x-item id="a">A</x-item></x-pick>`), {}],
     [EngineIssue.URL_BLOCKED, doc(`<p><a href="javascript:alert(1)">x</a>${GAP}</p>`), {}],
     [EngineIssue.URL_BLOCKED, doc(`<p><a href="/relative">x</a>${GAP}</p>`), {}],
+    [EngineIssue.IMG_ALT_MISSING, doc(`<p><img src="https://x.org/a.png">${GAP}</p>`), { tag: 'img' }],
+    [
+      EngineIssue.FIGURE_INVALID,
+      doc(`<figure><img src="https://x.org/a.png" alt=""><p>x</p></figure><p>${GAP}</p>`),
+      { tag: 'figure', path: 'astl-doc > figure[1]' },
+    ],
     [
       EngineIssue.SCORING_MODE_INVALID,
       doc('<p><x-blank id="b1" answer="c" scoring="most"></x-blank></p>'),
@@ -394,19 +400,19 @@ describe('sanitiser', () => {
     const result = await compiled(
       doc(
         '<div class="box"><p style="color:red" onclick="x()">A <font>b</font> ' +
-          '<script>steal()</script><img src="x.png"><a href="javascript:x()" title="t">c</a>' +
+          '<script>steal()</script><video src="x.mp4">v</video><a href="javascript:x()" title="t">c</a>' +
           `<!-- note -->${GAP}</p></div>`,
       ),
     );
     expect(result.view).toContain('<p>A b <a>c</a><x-blank');
-    expect(result.view).not.toMatch(/script|img|style|onclick|title|font|div|note/);
+    expect(result.view).not.toMatch(/script|video|style|onclick|title|font|div|note/);
     expect(result.issues.map((i) => `${i.code}:${i.at.tag}`)).toEqual([
       'ELEMENT_REMOVED:div',
       'ATTRIBUTE_REMOVED:p',
       'ATTRIBUTE_REMOVED:p',
       'ELEMENT_REMOVED:font',
       'ELEMENT_REMOVED:script',
-      'ELEMENT_REMOVED:img',
+      'ELEMENT_REMOVED:video',
       'URL_BLOCKED:a',
       'ATTRIBUTE_REMOVED:a',
     ]);
@@ -447,6 +453,140 @@ describe('sanitiser', () => {
     expect(result.view).toMatch(
       /<x-pick id="k[a-z2-7]{16}" v="1"><x-label>Q<\/x-label><x-item id="k[a-z2-7]{16}">A<\/x-item><\/x-pick>/,
     );
+  });
+});
+
+describe('pictures', () => {
+  const SRC = 'https://assets.example.org/a.png';
+  const issuesOf = (source: string) =>
+    engine.validate(source).issues.map((i) => `${i.code}:${i.severity}:${i.at.tag}`);
+
+  it('keeps src, alt, width, height, lang and dir on a picture in text and in inline children, nothing else', async () => {
+    const picture =
+      `<img src="${SRC}" alt="A mole" width="120" height="80" lang="en" ` +
+      'loading="eager" decoding="sync" srcset="b.png 2x" class="x" title="t" onerror="x()">';
+    const result = await compiled(
+      doc(
+        `<h2>${picture}</h2><p>${picture} digs. ${GAP}</p>` +
+          `<x-pick id="p1"><x-label>${picture}</x-label><x-item id="a" right>${picture} Mole</x-item></x-pick>`,
+      ),
+    );
+    const kept = `<img src="${SRC}" alt="A mole" width="120" height="80" lang="en">`;
+    expect(result.view.split(kept)).toHaveLength(5);
+    expect(result.view).not.toMatch(/loading|decoding|srcset|class|title|onerror/);
+    expect(new Set(result.issues.map((i) => `${i.code}:${i.at.tag}`))).toEqual(
+      new Set(['ATTRIBUTE_REMOVED:img']),
+    );
+  });
+
+  it('takes alt="" as a decorative picture, and needs alt and src otherwise', () => {
+    expect(issuesOf(doc(`<p><img src="${SRC}" alt="">${GAP}</p>`))).toEqual([]);
+    expect(issuesOf(doc(`<p><img src="${SRC}">${GAP}</p>`))).toEqual(['IMG_ALT_MISSING:error:img']);
+    for (const missing of ['<img alt="A mole">', '<img src="" alt="A mole">', '<img src="  " alt="x">']) {
+      expect(issuesOf(doc(`<p>${missing}${GAP}</p>`)), missing).toEqual(['ATTRIBUTE_REQUIRED:error:img']);
+    }
+  });
+
+  it('puts the address through the URL policy: a blocked picture is an error, a blocked link a warning', () => {
+    for (const src of ['javascript:alert(1)', 'data:image/png;base64,AAAA', '/relative.png', 'mole.png']) {
+      const issues = engine.validate(doc(`<p><img src="${src}" alt="x">${GAP}</p>`)).issues;
+      expect(
+        issues.map((i) => [i.code, i.severity, i.params]),
+        src,
+      ).toEqual([['URL_BLOCKED', 'error', { url: src, tag: 'img' }]]);
+    }
+    expect(issuesOf(doc(`<p><a href="/x">x</a>${GAP}</p>`))).toEqual(['URL_BLOCKED:warning:a']);
+    expect(
+      engine.describe(find(doc(`<p><img src="x.png" alt="">${GAP}</p>`), 'URL_BLOCKED') as Issue, 'en'),
+    ).toBe(
+      'The picture address “x.png” is not allowed, so the picture cannot be shown. Use an address the ' +
+        "exercise's URL policy accepts (by default https: or http:).",
+    );
+  });
+
+  it('accepts what a custom URL policy allows, with the tag and the attribute', async () => {
+    const seen: string[] = [];
+    const assets = createEngine({
+      components: [blank],
+      secret: SECRET,
+      urlPolicy: (url, { tag, attribute }) => {
+        seen.push(`${tag}@${attribute}`);
+        return tag === 'img' && attribute === 'src' && url.startsWith('/assets/');
+      },
+    });
+    const result = await assets.compile(doc(`<p><img src="/assets/mole.png" alt="A mole">${GAP}</p>`));
+    expect(result.ok && result.view).toContain('<img src="/assets/mole.png" alt="A mole">');
+    expect(seen).toContain('img@src');
+  });
+
+  it('needs positive integers for width and height', () => {
+    for (const value of ['0', '-3', '1.5', 'x', '']) {
+      expect(issuesOf(doc(`<p><img src="${SRC}" alt="" width="${value}">${GAP}</p>`)), value).toEqual([
+        'ATTRIBUTE_INVALID:error:img',
+      ]);
+    }
+  });
+
+  it('drops pictures from text-only children', async () => {
+    const result = await compiled(
+      doc(`<p><x-blank id="b1" answer="cat"><x-alt>kitty<img src="${SRC}" alt="k"></x-alt></x-blank></p>`),
+    );
+    expect(result.view).not.toContain('<img');
+    expect(result.issues.map((i) => `${i.code}:${i.at.tag}`)).toEqual(['ELEMENT_REMOVED:img']);
+  });
+
+  it('keeps a figure on a page with one picture and a caption before or after it, rich text and gaps included', async () => {
+    const figure = (inside: string) => `<figure lang="en">${inside}</figure>`;
+    const picture = `<img src="${SRC}" alt="A mole">`;
+    const caption = `<figcaption>A <em>mole</em> is ${GAP.replace('b1', 'b2')}.</figcaption>`;
+    const result = await compiled(
+      `<astl-doc lang="en"><astl-page id="p">${figure(`${picture}${caption}`)}${figure(`\n  ${picture}\n`)}` +
+        `<p>${GAP}</p></astl-page><astl-page id="q">${figure(`<figcaption>First</figcaption>${picture}`)}</astl-page></astl-doc>`,
+    );
+    expect(result.issues).toEqual([]);
+    expect(result.view).toContain(
+      `<figure lang="en"><img src="${SRC}" alt="A mole"><figcaption>A <em>mole</em> is <x-blank`,
+    );
+    expect(result.metadata.elements).toEqual({ 'x-blank': 2 });
+  });
+
+  it('reports a figure without exactly one picture, with a second caption or other content', () => {
+    const picture = `<img src="${SRC}" alt="">`;
+    for (const inside of [
+      '',
+      '<figcaption>Only a caption</figcaption>',
+      `${picture}${picture}`,
+      `${picture}<figcaption>a</figcaption><figcaption>b</figcaption>`,
+      `${picture}<p>More</p>`,
+      `${picture} loose text`,
+    ]) {
+      expect(issuesOf(doc(`<figure>${inside}</figure><p>${GAP}</p>`)), inside).toContain(
+        'FIGURE_INVALID:error:figure',
+      );
+    }
+  });
+
+  it('places a figure directly on a page; unwraps it in inline children, and a caption outside a figure', async () => {
+    const figure = `<figure><img src="${SRC}" alt="A mole"><figcaption>Mole</figcaption></figure>`;
+    expect(issuesOf(doc(`<ul><li>${figure}</li></ul><p>${GAP}</p>`))).toEqual([
+      'PLACEMENT_INVALID:error:figure',
+    ]);
+    expect(issuesOf(doc(`<blockquote>${figure}</blockquote><p>${GAP}</p>`))).toEqual([
+      'PLACEMENT_INVALID:error:figure',
+    ]);
+    const unwrapped = await compiled(
+      doc(
+        `<x-pick id="p1"><x-item id="a" right>${figure}</x-item></x-pick>` +
+          `<ul><li><figcaption>Loose</figcaption> ${GAP}</li></ul>`,
+      ),
+    );
+    expect(unwrapped.view).toContain(`"><img src="${SRC}" alt="A mole">Mole</x-item>`);
+    expect(unwrapped.view).toContain('<li>Loose <x-blank');
+    expect(unwrapped.issues.map((i) => `${i.code}:${i.at.tag}`)).toEqual([
+      'ELEMENT_REMOVED:figure',
+      'ELEMENT_REMOVED:figcaption',
+      'ELEMENT_REMOVED:figcaption',
+    ]);
   });
 });
 

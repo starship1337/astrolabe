@@ -41,8 +41,9 @@ const BUDGETS = {
   // open answers belong in the first load too.
   firstLoad: { raw: 96 * KIB, gzip: 32 * KIB },
   element: { raw: 32 * KIB, gzip: 10 * KIB },
-  // The measured first load (with the engine for live issues and the preview) rounded up to the next 10 KiB.
-  editorFirstLoad: { raw: 380 * KIB, gzip: 120 * KIB },
+  // The measured first load (with the engine for live issues and the preview) rounded up to the next 10 KiB. 380 / 120
+  // until pictures came to the engine, the kit and the surface.
+  editorFirstLoad: { raw: 390 * KIB, gzip: 120 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

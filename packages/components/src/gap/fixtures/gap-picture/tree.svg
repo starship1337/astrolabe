@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200">
+  <title>An apple tree with a bird</title>
+  <rect width="320" height="200" fill="#dcecf7"/>
+  <rect y="150" width="320" height="50" fill="#9ccc7a"/>
+  <rect x="148" y="92" width="24" height="66" rx="6" fill="#7a5233"/>
+  <path d="M160 112 L124 84 M160 104 L196 78" stroke="#7a5233" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="160" cy="66" r="48" fill="#4f9a45"/>
+  <circle cx="118" cy="82" r="30" fill="#5aa94f"/>
+  <circle cx="204" cy="80" r="32" fill="#5aa94f"/>
+  <circle cx="138" cy="58" r="6" fill="#d9483b"/>
+  <circle cx="186" cy="92" r="6" fill="#d9483b"/>
+  <circle cx="150" cy="96" r="6" fill="#d9483b"/>
+  <ellipse cx="222" cy="58" rx="12" ry="9" fill="#6b4a2b"/>
+  <circle cx="232" cy="52" r="6" fill="#6b4a2b"/>
+  <path d="M237 52 L244 54 L237 56 Z" fill="#e8a33c"/>
+  <ellipse cx="226" cy="62" rx="6" ry="4" fill="#d9603b"/>
+</svg>

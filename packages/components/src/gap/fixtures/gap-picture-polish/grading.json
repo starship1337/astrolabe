@@ -1,0 +1,86 @@
+[
+  {
+    "name": "puste",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "po-zimie": "empty",
+        "po-wiosnie": "empty",
+        "liscie": "empty"
+      }
+    }
+  },
+  {
+    "name": "wszystko dobrze, z drugą przyjętą odpowiedzią",
+    "answers": {
+      "po-zimie": "Wiosna",
+      "po-wiosnie": "lato",
+      "liscie": "na jesieni"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "po-zimie": "correct",
+        "po-wiosnie": "correct",
+        "liscie": "correct"
+      }
+    }
+  },
+  {
+    "name": "wszystko źle: polskie znaki się liczą",
+    "answers": {
+      "po-zimie": "lato",
+      "po-wiosnie": "zima",
+      "liscie": "jesienia"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "po-zimie": "incorrect",
+        "po-wiosnie": "incorrect",
+        "liscie": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "częściowo",
+    "answers": {
+      "liscie": "jesienią"
+    },
+    "expect": {
+      "score": 1,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "po-zimie": "empty",
+        "po-wiosnie": "empty",
+        "liscie": "correct"
+      }
+    }
+  },
+  {
+    "name": "nieprawidłowe odpowiedzi liczą się jako brak odpowiedzi",
+    "answers": {
+      "po-zimie": false,
+      "po-wiosnie": { "value": "lato" },
+      "liscie": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "po-zimie": "empty",
+        "po-wiosnie": "empty",
+        "liscie": "empty"
+      }
+    }
+  }
+]

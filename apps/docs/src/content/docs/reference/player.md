@@ -21,6 +21,7 @@ definePlayer({ elements: builtInElements }); // or only some, e.g. [gapElement]
 | `catalogs` | `MessageCatalog[]`: more or overriding messages, for example another UI locale |
 | `styleTemplates` | `StyleTemplate[]`: named looks that `style-template` picks on `<astl-doc>`, a component or the player: [Looks](/guides/looks/) |
 | `compileSource` | `SourceCompiler`: turns a light-DOM source into a view and a checker (HTML with answers); `astrolabe.js` registers one |
+| `urlPolicy` | `UrlPolicy`: which links, pictures and `url` attributes of a view stay; the engine's policy, or the player removes what it kept. Default `isSafeUrl`; one policy per page, the last call that passes one sets it ([URLs](/guides/security/#urls-links-and-pictures)) |
 | `registry` | `CustomElementRegistry`: where the elements are defined. Default: the global `customElements` |
 
 Calling it again is safe: a tag already defined by the same class, or a lazy element with the same `load`, is skipped; a tag taken by another class, another loader or the other kind of entry throws.

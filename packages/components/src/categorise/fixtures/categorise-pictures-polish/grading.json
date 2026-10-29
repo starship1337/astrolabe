@@ -1,0 +1,63 @@
+[
+  {
+    "name": "nic nie przypisano",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "temperatura": "empty"
+      }
+    }
+  },
+  {
+    "name": "wszystko na swoim miejscu",
+    "answers": {
+      "temperatura/slonce": "@temperatura/cieple",
+      "temperatura/ognisko": "@temperatura/cieple",
+      "temperatura/snieg": "@temperatura/zimne",
+      "temperatura/sopel": "@temperatura/zimne"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "temperatura": "correct"
+      }
+    }
+  },
+  {
+    "name": "wszystko w złej grupie",
+    "answers": {
+      "temperatura/slonce": "@temperatura/zimne",
+      "temperatura/ognisko": "@temperatura/zimne",
+      "temperatura/snieg": "@temperatura/cieple",
+      "temperatura/sopel": "@temperatura/cieple"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "temperatura": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "nieprawidłowe odpowiedzi liczą się jako brak odpowiedzi",
+    "answers": {
+      "temperatura/slonce": 7,
+      "temperatura/snieg": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "temperatura": "empty"
+      }
+    }
+  }
+]

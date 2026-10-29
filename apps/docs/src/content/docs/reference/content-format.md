@@ -58,19 +58,52 @@ The same file works in both usage modes: paste it into a page with `astrolabe.js
 
 | Kind | Elements |
 |---|---|
-| Blocks | `p`, `h2`, `h3`, `h4`, `ul`, `ol`, `li`, `blockquote` |
-| Inline | `strong`, `em`, `b`, `i`, `u`, `s`, `sub`, `sup`, `code`, `mark`, `span`, `a`, `br` |
+| Blocks | `p`, `h2`, `h3`, `h4`, `ul`, `ol`, `li`, `blockquote`, `figure` (with `figcaption`) |
+| Inline | `strong`, `em`, `b`, `i`, `u`, `s`, `sub`, `sup`, `code`, `mark`, `span`, `a`, `br`, `img` |
 
 - Allowed attributes on every element above: `lang`, `dir` (as in HTML). Also `href` on `a` (checked by the URL
-  policy: `http:`, `https:`, `mailto:` by default) and `start` on `ol`.
+  policy: `http:`, `https:`, `mailto:` by default), `start` on `ol` and the picture attributes on `img` (below).
 - Removed together with their content (warning `ELEMENT_REMOVED`): `script`, `style`, `template`, `iframe`,
-  `object`, `embed`, `noscript`, `svg`, `math`, `img`, `video`, `audio`, `form`, `input`, `select`, `textarea`,
-  `button`.
+  `object`, `embed`, `noscript`, `svg`, `math`, `video`, `audio`, `form`, `input`, `select`, `textarea`,
+  `button`. Video and audio come as components.
 - Other HTML elements are unwrapped: the element goes, its content stays (warning `ELEMENT_REMOVED`).
 - Unknown custom elements (a tag with a hyphen that no registered component declares) are errors
   (`ELEMENT_UNKNOWN`): a typo or a missing component must not be silently dropped.
 - Other attributes (`class`, `style`, `on*`, `data-*`, ...) are removed (warning `ATTRIBUTE_REMOVED`).
 - Comments are removed.
+
+### Pictures
+
+```html
+<figure>
+  <img src="https://assets.example.org/tree.svg" alt="An old apple tree in a meadow" width="320" height="200">
+  <figcaption>Many animals live in and around <strong>trees</strong>.</figcaption>
+</figure>
+<p><img src="https://assets.example.org/robin.svg" alt="A robin" width="72" height="48"> A robin lays its eggs in a
+  <astl-gap id="robin" answer="nest"></astl-gap>.</p>
+```
+
+- `<img>` is inline: it sits in text, headings, list items, links and captions, and in the rich children of
+  components (prompts, options, cards), so they can show pictures. Text-only children (accepted alternatives) drop
+  it (`ELEMENT_REMOVED`).
+- `src` is required and goes through the URL policy. A missing address (`ATTRIBUTE_REQUIRED`) or one the policy
+  blocks (`URL_BLOCKED`, an error here, a warning for links) stops the compile: a picture without its address cannot
+  be shown. The default policy accepts absolute `http:` and `https:` addresses; relative paths need a
+  [wider policy](/guides/security/#urls-links-and-pictures).
+- `alt` is required (`IMG_ALT_MISSING`): describe what the picture shows, without giving an answer away. `alt=""`
+  marks a decorative picture, which screen readers skip.
+- `width` and `height` are optional positive integers (`ATTRIBUTE_INVALID` otherwise): the space in pixels the
+  picture takes while it loads. It scales down to the width of the column and keeps its aspect ratio.
+- Nothing else stays: `srcset`, `loading`, `title`, `class`, `style` and event handlers are removed
+  (`ATTRIBUTE_REMOVED`). The player adds `loading="lazy"` and `decoding="async"`.
+- `<figure>` is a block for a picture with a caption: directly on a page (or in the document), like a block
+  component (`PLACEMENT_INVALID` elsewhere). It holds exactly one `<img>` and at most one `<figcaption>`, before or
+  after it, and nothing else (`FIGURE_INVALID`). In a prompt, an option or a card a figure is unwrapped
+  (`ELEMENT_REMOVED`): use an `<img>` there, the option's text is its caption.
+- `<figcaption>` holds rich inline text, inline components included (a gap in a caption). Outside a figure it is
+  unwrapped.
+- In HTML with answers the browser may fetch the pictures of the source as the page loads, before the engine checks
+  them: the source is part of the page.
 
 ## Components
 

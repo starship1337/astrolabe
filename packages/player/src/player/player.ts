@@ -715,6 +715,7 @@ export class AstlPlayer extends LitElement {
     cleanView(
       fragment,
       new Map([...runtime.elements].map(([tag, registration]) => [tag, registration.manifest])),
+      runtime.urlPolicy,
     );
     const viewHash = await sha256Hex(view).catch(() => null);
     if (generation !== this.#generation) return;

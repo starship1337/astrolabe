@@ -32,6 +32,10 @@
   "preview.failed": "Nie udało się pokazać podglądu.",
   "surface.label": "Treść ćwiczenia",
   "surface.pageTitle": "Tytuł strony",
+  "surface.picture.alt": "Obrazek: {alt}",
+  "surface.picture.decorative": "Obrazek ozdobny (bez tekstu alternatywnego)",
+  "surface.picture.noAlt": "Obrazek bez tekstu alternatywnego",
+  "surface.picture.blocked": "(niepokazany: polityka adresów nie pozwala na jego adres)",
   "surface.loading": "Wczytuję edytor…",
   "surface.failed": "Nie udało się wczytać edytora. Odśwież stronę, aby spróbować ponownie."
 }

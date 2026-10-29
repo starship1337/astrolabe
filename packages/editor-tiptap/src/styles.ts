@@ -271,6 +271,38 @@ const surfaceStyles: CSSResult = css`
     outline: var(--astl-focus-width) solid var(--astl-focus);
     outline-offset: var(--astl-focus-offset);
   }
+
+  .astl-surface .astl-picture {
+    display: inline-flex;
+    flex-direction: column;
+    gap: var(--astl-space-1);
+    max-inline-size: 100%;
+    vertical-align: middle;
+    cursor: pointer;
+  }
+  .astl-surface .astl-picture img {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+  .astl-surface .astl-picture-alt {
+    color: var(--astl-ink-muted);
+    font-size: var(--astl-size-small);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .astl-surface .astl-figure {
+    margin-block: 0 var(--astl-space-3);
+    margin-inline: 0;
+  }
+  .astl-surface .astl-figure .astl-picture {
+    display: flex;
+  }
+  .astl-surface .astl-figure figcaption {
+    margin-block: var(--astl-space-1);
+    padding-inline-start: var(--astl-space-2);
+    border-inline-start: var(--astl-outline-width) solid var(--astl-line);
+    font-size: var(--astl-size-small);
+  }
 `;
 
 /** Adopts the surface stylesheet into the document or shadow root holding `node`, once. */

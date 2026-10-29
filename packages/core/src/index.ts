@@ -9,8 +9,10 @@ export type { AnswerKey, Compilation, KeySlot, Metadata, PageMetadata } from './
 export { isAnswerKey, KEY_FORMAT_VERSION } from './compiled.js';
 export {
   BLOCK_TAGS,
+  CAPTION_TAG,
   CONTENT_ATTRIBUTES,
   DOC_ATTRIBUTES,
+  FIGURE_TAG,
   INLINE_TAGS,
   isSafeUrl,
   MAX_ATTRIBUTES_PER_ELEMENT,
@@ -18,6 +20,7 @@ export {
   PAGE_ATTRIBUTES,
   REMOVED_WITH_CONTENT,
   TAG_ATTRIBUTES,
+  URL_ATTRIBUTES,
 } from './content.js';
 export type { CompileContext, ComponentDefinition, SlotSpec, ValidateContext } from './definition.js';
 export type {

@@ -1,0 +1,82 @@
+[
+  {
+    "name": "nothing sorted",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "shapes": "empty"
+      }
+    }
+  },
+  {
+    "name": "every card in its group",
+    "answers": {
+      "shapes/circle": "@shapes/curved",
+      "shapes/oval": "@shapes/curved",
+      "shapes/square": "@shapes/straight",
+      "shapes/triangle": "@shapes/straight",
+      "shapes/hexagon": "@shapes/straight"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "shapes": "correct"
+      }
+    }
+  },
+  {
+    "name": "every card in the other group",
+    "answers": {
+      "shapes/circle": "@shapes/straight",
+      "shapes/oval": "@shapes/straight",
+      "shapes/square": "@shapes/curved",
+      "shapes/triangle": "@shapes/curved",
+      "shapes/hexagon": "@shapes/curved"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "shapes": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one card left in the tray: per card, four of five",
+    "answers": {
+      "shapes/circle": "@shapes/curved",
+      "shapes/oval": "@shapes/curved",
+      "shapes/square": "@shapes/straight",
+      "shapes/triangle": "@shapes/straight"
+    },
+    "expect": {
+      "score": 0.8,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "shapes": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "shapes/circle": ["@shapes/curved"],
+      "shapes/square": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "shapes": "empty"
+      }
+    }
+  }
+]

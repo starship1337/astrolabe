@@ -1,10 +1,12 @@
 import {
   allAttributes,
   BLOCK_TAGS,
+  CAPTION_TAG,
   CONTENT_ATTRIBUTES,
   type ComponentManifest,
   DOC_ATTRIBUTES,
   DOC_TAG,
+  FIGURE_TAG,
   INLINE_TAGS,
   isOpaqueId,
   isSafeUrl,
@@ -12,6 +14,8 @@ import {
   PAGE_TAG,
   REMOVED_WITH_CONTENT,
   TAG_ATTRIBUTES,
+  URL_ATTRIBUTES,
+  type UrlPolicy,
 } from '@astrolabe/core';
 
 /** A load failure with a message code (`error.<code>` in the player catalog). */
@@ -44,13 +48,62 @@ export function isView(doc: Element): boolean {
 const UNKNOWN_ATTRIBUTES: readonly string[] = ['id', 'v', 'lang', 'dir'];
 
 const NONE: ReadonlySet<string> = new Set();
-const HREF: ReadonlySet<string> = new Set(['href']);
+const POSITIVE_INTEGER = /^[1-9]\d*$/;
 
-/** Removes every attribute not in `allowed`, and URL attributes whose URL is not safe. */
-function keepAttributes(el: Element, allowed: Iterable<string>, urls: ReadonlySet<string> = NONE): void {
+/** What a cleaning pass needs: the manifests of the registered elements and the URL policy. */
+interface Cleaning {
+  readonly manifests: ReadonlyMap<string, ComponentManifest>;
+  readonly urlPolicy: UrlPolicy;
+}
+
+/** Removes every attribute not in `allowed`, and URL attributes whose URL the policy blocks. */
+function keepAttributes(
+  el: Element,
+  allowed: Iterable<string>,
+  policy: UrlPolicy = isSafeUrl,
+  urls: ReadonlySet<string> = NONE,
+): void {
   const names = new Set(allowed);
+  const tag = el.localName;
   for (const { name, value } of Array.from(el.attributes)) {
-    if (!names.has(name) || (urls.has(name) && !isSafeUrl(value))) el.removeAttribute(name);
+    if (!names.has(name) || (urls.has(name) && !policy(value, { tag, attribute: name }))) {
+      el.removeAttribute(name);
+    }
+  }
+}
+
+/**
+ * A picture keeps `src` (when the policy allows it), `alt`, and `width` and `height` when they are positive integers;
+ * one without `src` or `alt` is removed. The player adds lazy loading and asynchronous decoding: they are never
+ * authored. Returns false when the picture is gone.
+ */
+function cleanPicture(el: Element, policy: UrlPolicy): boolean {
+  keepAttributes(el, [...CONTENT_ATTRIBUTES, ...(TAG_ATTRIBUTES.img ?? [])], policy, new Set(['src']));
+  for (const name of ['width', 'height']) {
+    if (!POSITIVE_INTEGER.test(el.getAttribute(name) ?? '1')) el.removeAttribute(name);
+  }
+  if (!el.getAttribute('src') || !el.hasAttribute('alt')) {
+    el.remove();
+    return false;
+  }
+  el.replaceChildren();
+  el.setAttribute('loading', 'lazy');
+  el.setAttribute('decoding', 'async');
+  return true;
+}
+
+/** A figure keeps its picture and its caption (rich inline text), nothing else. */
+function cleanFigure(el: Element, cleaning: Cleaning): void {
+  keepAttributes(el, CONTENT_ATTRIBUTES);
+  for (const node of Array.from(el.childNodes)) {
+    if (node.nodeType === Node.TEXT_NODE) continue;
+    const child = node as Element;
+    if (node.nodeType !== Node.ELEMENT_NODE) node.remove();
+    else if (child.localName === 'img') cleanPicture(child, cleaning.urlPolicy);
+    else if (child.localName === CAPTION_TAG) {
+      keepAttributes(child, CONTENT_ATTRIBUTES);
+      cleanContent(child, cleaning, true);
+    } else child.remove();
   }
 }
 
@@ -59,11 +112,8 @@ function keepAttributes(el: Element, allowed: Iterable<string>, urls: ReadonlySe
  * Dangerous elements go with their content; other unknown HTML is unwrapped; unknown custom elements stay (with no
  * content) so the player can show its "unsupported" notice in their place.
  */
-function cleanContent(
-  parent: Element,
-  manifests: ReadonlyMap<string, ComponentManifest>,
-  inline: boolean,
-): void {
+function cleanContent(parent: Element, cleaning: Cleaning, inline: boolean): void {
+  const { manifests, urlPolicy } = cleaning;
   for (const node of Array.from(parent.childNodes)) {
     if (node.nodeType === Node.TEXT_NODE) continue;
     if (node.nodeType !== Node.ELEMENT_NODE) {
@@ -76,32 +126,35 @@ function cleanContent(
       el.remove();
     } else if (tag === PAGE_TAG && !inline) {
       keepAttributes(el, PAGE_ATTRIBUTES);
-      cleanContent(el, manifests, false);
+      cleanContent(el, cleaning, false);
+    } else if (tag === 'img') {
+      cleanPicture(el, urlPolicy);
+    } else if (tag === FIGURE_TAG && !inline) {
+      cleanFigure(el, cleaning);
     } else if (INLINE_TAGS.has(tag) || (BLOCK_TAGS.has(tag) && !inline)) {
-      keepAttributes(el, [...CONTENT_ATTRIBUTES, ...(TAG_ATTRIBUTES[tag] ?? [])], tag === 'a' ? HREF : NONE);
-      cleanContent(el, manifests, inline);
+      const url = URL_ATTRIBUTES[tag];
+      const allowed = [...CONTENT_ATTRIBUTES, ...(TAG_ATTRIBUTES[tag] ?? [])];
+      keepAttributes(el, allowed, urlPolicy, url === undefined ? NONE : new Set([url]));
+      cleanContent(el, cleaning, inline);
     } else if (manifests.has(tag) && !inline) {
-      cleanComponent(el, manifests.get(tag) as ComponentManifest, manifests);
+      cleanComponent(el, manifests.get(tag) as ComponentManifest, cleaning);
     } else if (tag.includes('-') && tag !== DOC_TAG && tag !== PAGE_TAG) {
       keepAttributes(el, UNKNOWN_ATTRIBUTES);
       el.replaceChildren();
     } else {
-      cleanContent(el, manifests, inline);
+      cleanContent(el, cleaning, inline);
       el.replaceWith(...Array.from(el.childNodes));
     }
   }
 }
 
 /** A component keeps `id`, `v` and its public and derived attributes, and only its declared public children. */
-function cleanComponent(
-  el: Element,
-  manifest: ComponentManifest,
-  manifests: ReadonlyMap<string, ComponentManifest>,
-): void {
+function cleanComponent(el: Element, manifest: ComponentManifest, cleaning: Cleaning): void {
   const attributes = allAttributes(manifest).filter((a) => a.visibility !== 'private');
   keepAttributes(
     el,
     attributes.map((a) => a.name),
+    cleaning.urlPolicy,
     new Set(attributes.filter((a) => a.type === 'url').map((a) => a.name)),
   );
   for (const node of Array.from(el.childNodes)) {
@@ -116,10 +169,11 @@ function cleanComponent(
     keepAttributes(
       child,
       childAttributes.map((a) => a.name),
+      cleaning.urlPolicy,
       new Set(childAttributes.filter((a) => a.type === 'url').map((a) => a.name)),
     );
     if (spec.content === 'text') child.textContent = child.textContent ?? '';
-    else cleanContent(child, manifests, true);
+    else cleanContent(child, cleaning, true);
   }
 }
 
@@ -147,20 +201,25 @@ export function viewTags(fragment: DocumentFragment): Set<string> {
 
 /**
  * Cleans a read view in place. Views are engine output; the cleaning is defence in depth against a tampered or
- * hand-edited view: the content format's allow-list (`@astrolabe/core` content.ts) plus each registered component's
- * manifest.
+ * hand-edited view: the content format's allow-list (`@astrolabe/core` content.ts), each registered component's
+ * manifest and the URL policy (the engine's, so the URLs it kept stay).
  */
 export function cleanView(
   fragment: DocumentFragment,
   manifests: ReadonlyMap<string, ComponentManifest>,
+  urlPolicy: UrlPolicy = isSafeUrl,
 ): DocumentFragment {
   const doc = fragment.firstElementChild as Element;
   keepAttributes(doc, DOC_ATTRIBUTES);
-  cleanContent(doc, manifests, false);
+  cleanContent(doc, { manifests, urlPolicy }, false);
   return fragment;
 }
 
 /** `readView` and `cleanView` in one step, for views whose elements are all loaded. */
-export function parseView(view: string, manifests: ReadonlyMap<string, ComponentManifest>): DocumentFragment {
-  return cleanView(readView(view), manifests);
+export function parseView(
+  view: string,
+  manifests: ReadonlyMap<string, ComponentManifest>,
+  urlPolicy: UrlPolicy = isSafeUrl,
+): DocumentFragment {
+  return cleanView(readView(view), manifests, urlPolicy);
 }

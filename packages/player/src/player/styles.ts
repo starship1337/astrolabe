@@ -178,6 +178,23 @@ export const playerStyles: CSSResultGroup = [
       padding-inline-start: var(--astl-space-4);
       border-inline-start: var(--astl-outline-width) solid var(--astl-line);
     }
+    .canvas img {
+      max-inline-size: 100%;
+      block-size: auto;
+      vertical-align: middle;
+    }
+    .canvas figure {
+      margin-block: 0 var(--astl-space-4);
+      margin-inline: 0;
+    }
+    .canvas figure img {
+      display: block;
+    }
+    .canvas figcaption {
+      margin-block-start: var(--astl-space-2);
+      color: var(--astl-ink-muted);
+      font-size: var(--astl-size-small);
+    }
     .astl-notice {
       display: inline-block;
       margin-block: var(--astl-space-1);

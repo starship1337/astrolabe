@@ -13,7 +13,16 @@
  * `renderHTML` writes the real `<astl-*>` tags (that is what `getSource()` serialises). The editing surface uses node
  * views instead, so no `<astl-*>` custom element is ever created inside the editor (the preview defines them).
  */
-import { type ChildSpec, CONTENT_ATTRIBUTES, type ComponentManifest, isSourceId } from '@astrolabe/core';
+import {
+  CAPTION_TAG,
+  type ChildSpec,
+  CONTENT_ATTRIBUTES,
+  type ComponentManifest,
+  FIGURE_TAG,
+  isSourceId,
+  type MessageParams,
+  TAG_ATTRIBUTES,
+} from '@astrolabe/core';
 import { type Authoring, EDITOR_NAMESPACE } from '@astrolabe/editor';
 import { Extension, type Extensions, Mark, Node } from '@tiptap/core';
 import type { DOMOutputSpec, Node as PMNode } from '@tiptap/pm/model';
@@ -228,6 +237,150 @@ export function componentNodes(
       blockNode(m, label(m.tag)),
       ...fresh.map((c) => (c.content === 'inline' ? childNode(c) : atomNode(c.tag, null, '', 'child'))),
     ];
+  });
+}
+
+/** What a picture keeps: the attributes the content format allows on `img`, as written; nothing else is data. */
+const PICTURE_ATTRIBUTES: ReadonlySet<string> = new Set([
+  ...(TAG_ATTRIBUTES.img ?? []),
+  ...CONTENT_ATTRIBUTES,
+]);
+
+const only =
+  (names: ReadonlySet<string>) =>
+  (el: Element | null): Attributes =>
+    el === null
+      ? {}
+      : Object.fromEntries(Object.entries(attributesOf(el)).filter(([name]) => names.has(name)));
+
+const pictureAttributesOf = only(PICTURE_ATTRIBUTES);
+const languageOf = only(CONTENT_ATTRIBUTES);
+
+const SIZE = /^[1-9]\d*$/;
+
+/**
+ * A picture as the surface shows it: the image, only when the URL policy allows its address, above a line with its
+ * alt text, so a sighted author sees what a screen reader reads. The image itself is presentational there: the line
+ * says it for screen readers too, decorative pictures included.
+ */
+function pictureView(authoring: Authoring, tag: 'span' | 'div') {
+  const dom = document.createElement(tag);
+  dom.className = 'astl-picture';
+  dom.contentEditable = 'false';
+  const img = document.createElement('img');
+  img.alt = '';
+  img.draggable = false;
+  const label = dom.appendChild(document.createElement('span'));
+  label.className = 'astl-picture-alt';
+  const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
+  const render = (attributes: Attributes) => {
+    const src = attributes.src ?? '';
+    const shown = src.trim() !== '' && authoring.urlPolicy(src, { tag: 'img', attribute: 'src' });
+    if (shown) {
+      img.src = src;
+      for (const name of ['width', 'height']) {
+        const value = attributes[name] ?? '';
+        if (SIZE.test(value)) img.setAttribute(name, value);
+        else img.removeAttribute(name);
+      }
+      dom.prepend(img);
+    } else img.remove();
+    const alt = attributes.alt;
+    const text =
+      alt === undefined
+        ? t('surface.picture.noAlt')
+        : alt === ''
+          ? t('surface.picture.decorative')
+          : t('surface.picture.alt', { alt });
+    label.textContent = shown ? text : `${text} ${t('surface.picture.blocked')}`;
+  };
+  return { dom, render };
+}
+
+/** A picture in text, a prompt or an option: an inline atom keeping the picture's attributes as data. */
+function pictureNode(authoring: Authoring): Node {
+  return Node.create({
+    name: 'astlPicture',
+    group: 'inline',
+    inline: true,
+    atom: true,
+    selectable: true,
+    draggable: true,
+    addAttributes: () => ({ attributes: { default: {}, rendered: false, parseHTML: pictureAttributesOf } }),
+    parseHTML: () => [{ tag: 'img' }],
+    renderHTML: ({ node }) => ['img', { ...node.attrs.attributes }],
+    addNodeView:
+      () =>
+      ({ node }) => {
+        const view = pictureView(authoring, 'span');
+        view.render(node.attrs.attributes as Attributes);
+        return {
+          dom: view.dom,
+          update: updater('astlPicture', (attrs) => view.render(attrs.attributes as Attributes)),
+        };
+      },
+  });
+}
+
+/**
+ * A figure: a block whose editable content is its caption, with its picture's attributes as data (`picture`), the
+ * attributes of the figure and of the caption as written, and whether the caption comes first. An empty caption is
+ * left out of the source.
+ */
+function figureNode(authoring: Authoring): Node {
+  const caption = (el: HTMLElement) => el.querySelector<HTMLElement>(`:scope > ${CAPTION_TAG}`);
+  return Node.create({
+    name: 'astlFigure',
+    group: 'block',
+    content: 'inline*',
+    defining: true,
+    isolating: true,
+    addAttributes: () => ({
+      attributes: { default: {}, rendered: false, parseHTML: languageOf },
+      picture: {
+        default: {},
+        rendered: false,
+        parseHTML: (el: HTMLElement) => pictureAttributesOf(el.querySelector(':scope > img')),
+      },
+      caption: { default: {}, rendered: false, parseHTML: (el: HTMLElement) => languageOf(caption(el)) },
+      captionFirst: {
+        default: false,
+        rendered: false,
+        parseHTML: (el: HTMLElement) => el.firstElementChild?.localName === CAPTION_TAG,
+      },
+    }),
+    parseHTML: () => [
+      {
+        tag: FIGURE_TAG,
+        contentElement: (el) => caption(el) ?? el.ownerDocument.createElement(CAPTION_TAG),
+      },
+    ],
+    renderHTML: ({ node }) => {
+      const img: DOMOutputSpec = ['img', { ...node.attrs.picture }];
+      if (node.content.size === 0) return [FIGURE_TAG, { ...node.attrs.attributes }, img];
+      const text: DOMOutputSpec = [CAPTION_TAG, { ...node.attrs.caption }, 0];
+      return [
+        FIGURE_TAG,
+        { ...node.attrs.attributes },
+        ...(node.attrs.captionFirst ? [text, img] : [img, text]),
+      ];
+    },
+    addNodeView:
+      () =>
+      ({ node }) => {
+        const dom = document.createElement(FIGURE_TAG);
+        dom.className = 'astl-figure';
+        const picture = pictureView(authoring, 'div');
+        const contentDOM = document.createElement(CAPTION_TAG);
+        dom.append(...(node.attrs.captionFirst ? [contentDOM, picture.dom] : [picture.dom, contentDOM]));
+        picture.render(node.attrs.picture as Attributes);
+        return {
+          dom,
+          contentDOM,
+          update: updater('astlFigure', (attrs) => picture.render(attrs.picture as Attributes)),
+          ignoreMutation: (m) => picture.dom.contains(m.target),
+        };
+      },
   });
 }
 
@@ -537,8 +690,9 @@ const contentAttributes = Extension.create({
 /**
  * The TipTap extensions of the content format, for `new Editor({ extensions })`: StarterKit restricted to the rich
  * text the format allows (no code blocks, rules or trailing paragraph; headings 2 to 4; links with `href` only), the
- * formatting it adds (`sub`, `sup`, `mark`, `span`, `lang` and `dir`), the document, pages and a node for every type
- * of `manifests` (default: the authoring's), labelled in the authoring locale.
+ * formatting it adds (`sub`, `sup`, `mark`, `span`, `lang` and `dir`), pictures and figures (shown only when the
+ * authoring's URL policy allows their address), the document, pages and a node for every type of `manifests`
+ * (default: the authoring's), labelled in the authoring locale.
  */
 export function astrolabeExtensions(
   authoring: Authoring,
@@ -563,6 +717,8 @@ export function astrolabeExtensions(
     contentAttributes,
     docNode,
     pageNode(authoring.t(EDITOR_NAMESPACE, 'surface.pageTitle')),
+    pictureNode(authoring),
+    figureNode(authoring),
     ...componentNodes(manifests, label),
     childrenExtension(manifests),
     pastedIdsExtension(authoring, manifests),

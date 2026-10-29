@@ -198,8 +198,28 @@ describe('view guard for third-party definitions', () => {
     ],
     [
       'an <img onerror> in the prompt',
-      withPrompt(element('img', { src: 'x', onerror: 'alert(1)' })),
-      /writes <img>/,
+      withPrompt(element('img', { src: 'https://x.org/a.png', alt: '', onerror: 'alert(1)' })),
+      /writes the event handler onerror on <img>/,
+    ],
+    [
+      'a picture with a blocked address in the prompt',
+      withPrompt(element('img', { src: 'javascript:alert(1)', alt: '' })),
+      /writes a blocked URL in src on <img>/,
+    ],
+    [
+      'a picture without alt in the prompt',
+      withPrompt(element('img', { src: 'https://x.org/a.png' })),
+      /writes <img> without src or alt/,
+    ],
+    [
+      'a figure in the prompt',
+      withPrompt(element('figure', {}, [element('img', { src: 'https://x.org/a.png', alt: '' })])),
+      /writes <figure> inside <x-prompt>/,
+    ],
+    [
+      'the answer in the alt text of a picture',
+      withPrompt(element('img', { src: 'https://x.org/a.png', alt: 'a cat' })),
+      /private data \(@answer\)/,
     ],
     [
       'a javascript: URL in a url attribute',

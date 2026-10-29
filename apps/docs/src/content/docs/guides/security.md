@@ -78,11 +78,47 @@ each item says why it matters.
   the source compiles. Sources are limited before parsing: 1,000,000 characters (`SOURCE_TOO_LARGE`), 256 attributes
   on one element (`SOURCE_TOO_COMPLEX`) and 100 levels of nesting (`SOURCE_TOO_DEEP`), so no input makes the parser
   slow.
-- **Links.** The default URL policy keeps `http:`, `https:` and `mailto:` links only; pass `urlPolicy` to
-  `createEngine` to narrow it (for example to your own domains).
 - **Third-party components.** The engine checks every component's view against its manifest and fails the
   compile when a private value would reach the view. Review a definition before you register it all the same: it
   runs with your secret.
+
+### URLs: links and pictures
+
+One `UrlPolicy` decides which addresses stay: links (`a[href]`), pictures (`img[src]`) and the `url` attributes of
+components. Give the same policy to the engine, the player and the editor, or the player removes what the engine
+kept:
+
+```ts
+import { isSafeUrl, type UrlPolicy } from 'astrolabe/engine';
+
+// Pictures from one asset host only; links as by default.
+const urlPolicy: UrlPolicy = (url, { tag, attribute }) =>
+  tag === 'img' && attribute === 'src' ? url.startsWith('https://assets.example.org/') : isSafeUrl(url);
+
+createEngine({ secret, urlPolicy }); // the server that compiles (astrolabe/server)
+definePlayer({ urlPolicy }); // every page with <astl-player> (astrolabe/player)
+defineEditor({ urlPolicy }); // the authoring page: issues, the surface and the preview (astrolabe/editor)
+```
+
+- The default, `isSafeUrl`, keeps absolute `http:`, `https:` and `mailto:` addresses (tabs and line breaks
+  ignored, as browsers do), so no `javascript:` or `data:` address reaches a student.
+- **One asset host** (above) is the safest wider policy: a view cannot make students' browsers load pictures from
+  anywhere else (no tracking pixels of a third party), and your CSP can name that host in `img-src`.
+- **Relative paths** (`/assets/tree.svg`) resolve against the page that plays the view, not the one the author
+  wrote it on: allow them only when every page that plays your views serves the same paths, and only the paths you
+  serve (never `//host/...`, which is another host):
+
+  ```ts
+  const urlPolicy: UrlPolicy = (url, { tag }) => isSafeUrl(url) || (tag === 'img' && /^\/assets\/[\w./-]+$/.test(url));
+  ```
+
+- Never allow `data:`, `blob:` or `javascript:` addresses: the policy is the only check an address gets.
+- A page holds one player policy: the last `definePlayer` call that passes one sets it, and the preview of
+  `<astl-editor>` passes the editor's. Use one policy per page.
+- With a script-tag bundle, set it from your own module that imports the bundle, so it runs before the player reads
+  the page: `import { createEngine, createSourceCompiler, definePlayer, IN_BROWSER_SECRET } from '.../astrolabe.js'`,
+  then `definePlayer({ urlPolicy, compileSource: createSourceCompiler(createEngine({ secret: IN_BROWSER_SECRET,
+  urlPolicy })) })`.
 
 ## Reporting
 

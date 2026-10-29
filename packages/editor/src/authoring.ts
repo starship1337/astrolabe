@@ -12,6 +12,7 @@ import {
   element,
   type Issue,
   isElement,
+  isSafeUrl,
   isSourceId,
   type MessageCatalog,
   type MessageParams,
@@ -20,6 +21,7 @@ import {
   STYLE_TEMPLATE_ATTRIBUTE,
   type StyleScope,
   type StyleTemplate,
+  type UrlPolicy,
   type ValidationReport,
 } from '@astrolabe/core';
 import { engineMessages, type LocalChecker, localChecker, parseHtml } from '@astrolabe/engine';
@@ -44,6 +46,11 @@ export interface AuthoringOptions {
    * them per component and for the whole document, labelled from their catalogs; `<astl-preview>` renders them.
    */
   readonly styleTemplates?: readonly StyleTemplate[];
+  /**
+   * The engine's URL policy (`createEngine({ urlPolicy })`): the preview's player cleans with it and editors check
+   * picture addresses with it before they show them. Default `isSafeUrl`.
+   */
+  readonly urlPolicy?: UrlPolicy;
 }
 
 export interface OutlineComponent {
@@ -91,6 +98,7 @@ export interface Authoring {
   readonly descriptors: readonly EditorDescriptor[];
   readonly elements: readonly ElementEntry[];
   readonly styleTemplates: readonly StyleTemplate[];
+  readonly urlPolicy: UrlPolicy;
   /** The descriptor of a component tag, or null. */
   descriptor(tag: string): EditorDescriptor | null;
   /** A message in the authoring locale: kit (`astl.editor`), descriptor, engine and extra catalogs. */
@@ -275,6 +283,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     descriptors: [...byTag.values()],
     elements: options.elements ?? [],
     styleTemplates,
+    urlPolicy: options.urlPolicy ?? isSafeUrl,
     descriptor: (tag) => byTag.get(tag) ?? null,
     t,
     instantiate(tag, source) {

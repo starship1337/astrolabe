@@ -139,6 +139,8 @@ const TAGS = [
   'mi',
   'img',
   'image',
+  'figure',
+  'figcaption',
   'video',
   'audio',
   'form',
@@ -179,6 +181,11 @@ const attrName = fc.constantFrom(
   'onerror',
   'ONLOAD',
   'src',
+  'alt',
+  'width',
+  'height',
+  'loading',
+  'srcset',
   'srcdoc',
   'data-x',
   'answer',
@@ -281,13 +288,15 @@ function violations(root: ElementNode, view: boolean): string[] {
   const allowed = (el: ElementNode, names: readonly string[]) => {
     for (const [name, value] of Object.entries(el.attrs)) {
       if (!names.includes(name) || /^on/i.test(name)) out.push(`${el.tag}@${name}`);
-      if (name === 'href' && !urlPolicy(value)) out.push(`${el.tag}@href=${value}`);
+      if ((name === 'href' || (el.tag === 'img' && name === 'src')) && !urlPolicy(value))
+        out.push(`${el.tag}@${name}=${value}`);
     }
   };
   const walk = (
     el: ElementNode,
     parent: ComponentManifest | null,
     content: 'flow' | 'inline' | 'text',
+    inFigure = false,
   ): void => {
     const def = byTag.get(el.tag);
     const spec = parent?.children.find((c) => c.tag === el.tag);
@@ -312,7 +321,11 @@ function violations(root: ElementNode, view: boolean): string[] {
         'dir',
         ...(el.tag === 'a' ? ['href'] : []),
         ...(el.tag === 'ol' ? ['start'] : []),
+        ...(el.tag === 'img' ? ['src', 'alt', 'width', 'height'] : []),
       ]);
+    } else if (el.tag === 'figure' || (el.tag === 'figcaption' && inFigure)) {
+      if (content !== 'flow') out.push(`${el.tag} in ${content}`);
+      allowed(el, ['lang', 'dir']);
     } else {
       out.push(`tag ${el.tag}`);
     }
@@ -323,7 +336,9 @@ function violations(root: ElementNode, view: boolean): string[] {
         if (childSpec === undefined) out.push(`undeclared child ${child.tag}`);
         walk(child, def.manifest, childSpec?.content ?? 'text');
       } else {
-        walk(child, parent, content);
+        // A caption holds inline text.
+        const inner = el.tag === 'figcaption' ? 'inline' : content;
+        walk(child, parent, inner, el.tag === 'figure');
       }
     }
   };
@@ -348,7 +363,7 @@ describe('sanitiser', () => {
         const compiled = await engine.compile(source);
         if (!compiled.ok) throw new Error('validate and compile disagree');
         for (const el of elementsOf(parseHtml(compiled.view))) expect(violations(el, true)).toEqual([]);
-        expect(compiled.view).not.toMatch(/<(script|style|iframe|object|embed|svg|math|img|form|input)\b/i);
+        expect(compiled.view).not.toMatch(/<(script|style|iframe|object|embed|svg|math|form|input)\b/i);
       }),
       runs(500),
     );

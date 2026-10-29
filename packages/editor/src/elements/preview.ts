@@ -70,7 +70,11 @@ export class AstlPreview extends AuthoringElement {
     this.#stale = false;
     try {
       if (!registered.has(authoring)) {
-        definePlayer({ elements: authoring.elements, styleTemplates: authoring.styleTemplates });
+        definePlayer({
+          elements: authoring.elements,
+          styleTemplates: authoring.styleTemplates,
+          urlPolicy: authoring.urlPolicy,
+        });
         registered.add(authoring);
       }
       this.#set('loading');

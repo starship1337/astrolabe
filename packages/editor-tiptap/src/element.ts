@@ -163,6 +163,7 @@ function authoringFor(r: Registered, locale: string, allowed: readonly string[] 
     locale,
     catalogs: r.catalogs,
     styleTemplates: [...r.styleTemplates.values()],
+    ...(r.urlPolicy === null ? {} : { urlPolicy: r.urlPolicy }),
   });
 }
 

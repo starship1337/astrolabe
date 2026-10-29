@@ -22,6 +22,7 @@ agent tools).
 | `locale` | `string` | the author's UI locale: labels, issues, template texts |
 | `catalogs` | `MessageCatalog[]` | more or overriding messages (any namespace), for example another locale |
 | `styleTemplates` | `StyleTemplate[]` | looks the inspector offers per component and for the document, rendered by `<astl-preview>` ([Looks](/guides/looks/)); the inspector also offers each type's [variants](/guides/variants-and-versions/#variants) |
+| `urlPolicy` | `UrlPolicy` | the engine's URL policy: `<astl-preview>` plays with it and editors show only pictures it allows. Default `isSafeUrl` ([URLs](/guides/security/#urls-links-and-pictures)) |
 
 | Member | Returns | Meaning |
 |---|---|---|
