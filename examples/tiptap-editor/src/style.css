@@ -185,6 +185,31 @@ body {
   color: var(--astl-success);
 }
 
+/* Statements of a true/false block: one per line, marked with their answer by a glyph (true, false, none yet). */
+.tiptap astl-statement {
+  display: block;
+  padding-block: var(--astl-space-1);
+  padding-inline-start: var(--astl-space-5);
+}
+
+.tiptap astl-statement::before {
+  content: "?";
+  display: inline-block;
+  inline-size: var(--astl-space-5);
+  margin-inline-start: calc(-1 * var(--astl-space-5));
+  color: var(--astl-ink-muted);
+}
+
+.tiptap astl-statement[answer="true"]::before {
+  content: "\2713";
+  color: var(--astl-success);
+}
+
+.tiptap astl-statement[answer="false"]::before {
+  content: "\2717";
+  color: var(--astl-danger);
+}
+
 /* The selected node (a chip or a block) gets the focus ring. */
 .tiptap .ProseMirror-selectednode {
   outline: var(--astl-focus-width) solid var(--astl-focus);

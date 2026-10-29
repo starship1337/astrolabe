@@ -4,6 +4,7 @@ import { live } from 'lit/directives/live.js';
 import type { InspectorChange } from '../edit.js';
 import type {
   CheckboxFieldModel,
+  ChildChoiceFieldModel,
   ChildFlagFieldModel,
   InspectorFieldModel,
   InspectorModel,
@@ -78,6 +79,15 @@ export class AstlInspector extends AuthoringElement {
       }
       fieldset > button {
         align-self: flex-start;
+      }
+      /* One child of a child-choice field: its text, then the values side by side. */
+      .choice > legend {
+        font-weight: 400;
+      }
+      .choice > .values {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: var(--astl-space-4);
       }
       .help {
         margin: 0;
@@ -291,12 +301,48 @@ export class AstlInspector extends AuthoringElement {
     </fieldset>`;
   }
 
+  /** One radio group per child, named by the child's text (e.g. True / False for each statement). */
+  #childChoices(field: ChildChoiceFieldModel, i: number): TemplateResult {
+    return html`<fieldset data-tag=${field.tag} aria-describedby=${ifDefined(this.#describedBy(field, i))}>
+      <legend>${field.label}</legend>
+      ${this.#help(field, i)}
+      ${field.children.map(
+        (child) => html`<fieldset class="choice" data-index=${child.index}>
+          <legend dir="auto">${child.label}</legend>
+          <div class="values">
+            ${field.options.map(
+              (option) => html`<label class="check">
+                <input
+                  type="radio"
+                  name="choice-${i}-${child.index}"
+                  value=${option.value}
+                  .checked=${live(child.value === option.value)}
+                  @change=${() =>
+                    this.#apply({
+                      kind: 'child-choice',
+                      tag: field.tag,
+                      attribute: field.attribute,
+                      index: child.index,
+                      value: option.value,
+                    })}
+                />
+                <span>${option.label}</span>
+              </label>`,
+            )}
+          </div>
+        </fieldset>`,
+      )}
+    </fieldset>`;
+  }
+
   #field(field: InspectorFieldModel, i: number): TemplateResult {
     switch (field.kind) {
       case 'text-list':
         return this.#textList(field, i);
       case 'child-flag':
         return this.#childFlags(field, i);
+      case 'child-choice':
+        return this.#childChoices(field, i);
       case 'attribute':
         switch (field.control) {
           case 'text':

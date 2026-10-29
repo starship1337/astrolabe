@@ -37,6 +37,14 @@ const CHOICE = `<astl-doc lang="pl">
   </astl-choice>
 </astl-doc>`;
 
+const TRUE_FALSE = `<astl-doc lang="pl">
+  <astl-true-false id="tf1">
+    <astl-prompt>Prawda czy fałsz?</astl-prompt>
+    <astl-statement id="s1" answer="true">Ziemia krąży wokół Słońca.</astl-statement>
+    <astl-statement id="s2">Księżyc jest planetą.</astl-statement>
+  </astl-true-false>
+</astl-doc>`;
+
 afterEach(() => {
   document.body.replaceChildren();
 });
@@ -130,13 +138,20 @@ describe('<astl-insert-menu>', () => {
     const kit = await mountKit(START, { authoring: pl });
     const buttons = [...root(kit.menu).querySelectorAll('button')];
     expect(text(root(kit.menu).querySelector('h2'))).toBe('Wstaw');
-    expect(buttons.map((b) => b.dataset.tag)).toEqual(['astl-gap', 'astl-choice']);
-    expect(buttons.map((b) => text(b.querySelector('.label')))).toEqual(['Luka:', 'Pytanie zamknięte:']);
+    // One button per built-in descriptor, in list order; the first two checked by name.
+    expect(buttons.map((b) => b.dataset.tag)).toEqual(pl.descriptors.map((d) => d.manifest.tag));
+    expect(buttons.map((b) => text(b.querySelector('.label')))).toEqual(
+      pl.descriptors.map((d) => `${pl.t(d.manifest.messages, d.label)}:`),
+    );
+    expect(buttons.slice(0, 2).map((b) => text(b.querySelector('.label')))).toEqual([
+      'Luka:',
+      'Pytanie zamknięte:',
+    ]);
     expect(text(buttons[0])).toBe('Luka: Uczeń wpisuje słowo lub liczbę.');
     expect(text(buttons[0]?.querySelector('.description'))).toBe('Uczeń wpisuje słowo lub liczbę.');
     expect(buttons[1]?.querySelector('[part="icon"]')?.getAttribute('data-icon')).toBe('list-checks');
     const english = await mountKit(START, { authoring: en });
-    expect([...root(english.menu).querySelectorAll('.label')].map(text)).toEqual([
+    expect([...root(english.menu).querySelectorAll('.label')].map(text).slice(0, 2)).toEqual([
       'Gap:',
       'Closed question:',
     ]);
@@ -241,6 +256,59 @@ describe('<astl-inspector>', () => {
     await settle(kit);
     expect((control(kit, 'scoring') as HTMLSelectElement).value).toBe('per-option');
     expectTargets(root(kit.inspector), 'choice inspector');
+    await expectNoSeriousViolations(kit.inspector);
+  });
+
+  it('edits a true/false block: a True / False choice per statement, named by its text; scoring', async () => {
+    const kit = await mountKit(TRUE_FALSE, { authoring: pl });
+    await caretAt(kit, 'Ziemia');
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Prawda czy fałsz tf1');
+    const field = () =>
+      root(kit.inspector).querySelector('fieldset[data-tag="astl-statement"]') as HTMLElement;
+    const radio = (statement: number, value: string) =>
+      field()
+        .querySelectorAll('fieldset.choice')
+        [statement]?.querySelector(`input[value="${value}"]`) as HTMLInputElement;
+    const shown = () =>
+      [0, 1].map((s) => (radio(s, 'true').checked ? 'true' : radio(s, 'false').checked ? 'false' : ''));
+    expect(text(field().querySelector('legend'))).toBe('Poprawne odpowiedzi');
+    expect([...field().querySelectorAll('fieldset.choice > legend')].map(text)).toEqual([
+      'Ziemia krąży wokół Słońca.',
+      'Księżyc jest planetą.',
+    ]);
+    expect([text(radio(0, 'true').closest('label')), text(radio(0, 'false').closest('label'))]).toEqual([
+      'Prawda',
+      'Fałsz',
+    ]);
+    // Compact radios side by side, each value on one line (not the full-width text-input look).
+    for (const value of ['true', 'false']) {
+      const control = radio(0, value);
+      const box = control.getBoundingClientRect();
+      expect([Math.round(box.width), Math.round(box.height)], value).toEqual([20, 20]);
+      expect(control.closest('label')?.querySelector('span')?.getClientRects().length, value).toBe(1);
+    }
+    expect(radio(0, 'false').getBoundingClientRect().top).toBe(radio(0, 'true').getBoundingClientRect().top);
+    // The second statement has no answer yet: neither radio is checked.
+    expect(shown()).toEqual(['true', '']);
+    await userEvent.click(radio(1, 'false'));
+    expect(kit.adapter.getElement('tf1')).toContain(
+      '<astl-statement id="s2" answer="false">Księżyc jest planetą.</astl-statement>',
+    );
+    await settle(kit);
+    // Arrow keys move within one statement's pair.
+    radio(0, 'true').focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(kit.adapter.getElement('tf1')).toContain('<astl-statement id="s1" answer="false">');
+    await settle(kit);
+    expect(shown()).toEqual(['false', 'false']);
+    await userEvent.selectOptions(control(kit, 'scoring') as HTMLSelectElement, 'per-statement');
+    expect(kit.adapter.getElement('tf1')).toMatch(/^<astl-true-false id="tf1" scoring="per-statement">/);
+    expect([...(control(kit, 'scoring') as HTMLSelectElement).options].map((o) => o.text)).toEqual([
+      'Wszystko albo nic',
+      'Punkty za każde zdanie',
+    ]);
+    expectTargets(root(kit.inspector), 'true/false inspector');
+    expectNoOverflow(kit);
     await expectNoSeriousViolations(kit.inspector);
   });
 

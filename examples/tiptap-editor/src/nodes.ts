@@ -126,16 +126,22 @@ function childNode(tag: string): Node {
   });
 }
 
-/** Nodes for every manifest the generic mapping covers; `label` names a type in the UI. */
+/**
+ * Nodes for every manifest the generic mapping covers; `label` names a type in the UI. A child tag several blocks
+ * share (`astl-prompt`) becomes one node: TipTap needs unique node names.
+ */
 export function componentNodes(
   manifests: readonly ComponentManifest[],
   label: (tag: string) => string,
 ): Node[] {
+  const children = new Set<string>();
   return manifests.flatMap((m) => {
     const rich = m.children.filter((c) => c.content === 'inline').map((c) => c.tag);
     if (m.display === 'inline' && rich.length === 0) return [atomNode(m, label(m.tag))];
     if (m.display === 'block' && rich.length > 0) {
-      return [blockNode(m, label(m.tag), rich.map(nodeName)), ...rich.map(childNode)];
+      const fresh = rich.filter((tag) => !children.has(tag));
+      for (const tag of fresh) children.add(tag);
+      return [blockNode(m, label(m.tag), rich.map(nodeName)), ...fresh.map(childNode)];
     }
     return []; // Other shapes need a mapping of their own.
   });

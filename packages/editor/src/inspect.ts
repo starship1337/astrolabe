@@ -87,13 +87,33 @@ export interface ChildFlagFieldModel extends FieldTexts {
   readonly children: readonly ChildFlagModel[];
 }
 
+export interface ChildChoiceModel {
+  /** Position among the children with this tag, from 0 (what `child-choice` changes use). */
+  readonly index: number;
+  readonly id: string | null;
+  /** The child's text, or a placeholder when it is empty. */
+  readonly label: string;
+  /** The written value; '' when absent. A value outside `options` matches no choice. */
+  readonly value: string;
+}
+
+export interface ChildChoiceFieldModel extends FieldTexts {
+  readonly kind: 'child-choice';
+  readonly tag: string;
+  readonly attribute: string;
+  /** The attribute's values, offered to every child. */
+  readonly options: readonly InspectorOption[];
+  readonly children: readonly ChildChoiceModel[];
+}
+
 export type InspectorFieldModel =
   | TextFieldModel
   | NumberFieldModel
   | CheckboxFieldModel
   | SelectFieldModel
   | TextListFieldModel
-  | ChildFlagFieldModel;
+  | ChildFlagFieldModel
+  | ChildChoiceFieldModel;
 
 export interface InspectorModel {
   readonly tag: string;
@@ -120,7 +140,8 @@ const own = (el: ElementNode, name: string): string | null =>
 
 /**
  * Fields for a manifest without descriptor fields: type attributes, then private text children (text lists),
- * boolean child attributes (child flags), then scoring and points. `id`, `v` and derived attributes are left out.
+ * boolean and enum child attributes (child flags, child choices), then scoring and points. `id`, `v` and derived
+ * attributes are left out.
  */
 export function deriveFields(manifest: ComponentManifest): InspectorField[] {
   const attribute = (spec: AttributeSpec): InspectorField => ({
@@ -138,10 +159,10 @@ export function deriveFields(manifest: ComponentManifest): InspectorField[] {
       .map((c): InspectorField => ({ kind: 'text-list', tag: c.tag, label: `editor.${c.tag}` })),
     ...manifest.children.flatMap((c) =>
       c.attributes
-        .filter((a) => a.type === 'boolean' && editable(a))
+        .filter((a) => (a.type === 'boolean' || a.type === 'enum') && editable(a))
         .map(
           (a): InspectorField => ({
-            kind: 'child-flag',
+            kind: a.type === 'boolean' ? 'child-flag' : 'child-choice',
             tag: c.tag,
             attribute: a.name,
             label: `editor.${c.tag}.${a.name}`,
@@ -239,11 +260,39 @@ function fieldModel(
         children: childElements(el, field.tag).map((child, index) => ({
           index,
           id: own(child, 'id'),
-          label: textContent(child).replace(/\s+/g, ' ').trim() || texts.untitled(index + 1),
+          label: childLabel(child, index, texts),
           checked: own(child, field.attribute) !== null,
         })),
       };
+    case 'child-choice': {
+      const spec = manifest.children
+        .find((c) => c.tag === field.tag)
+        ?.attributes.find((a) => a.name === field.attribute);
+      if (spec?.type !== 'enum') return null;
+      return {
+        kind: 'child-choice',
+        tag: field.tag,
+        attribute: field.attribute,
+        label: texts.message(field.label, `${field.tag} ${field.attribute}`),
+        help,
+        options: (spec.values ?? []).map((value) => ({
+          value,
+          label: texts.message(`editor.value.${spec.name}.${value}`, value),
+        })),
+        children: childElements(el, field.tag).map((child, index) => ({
+          index,
+          id: own(child, 'id'),
+          label: childLabel(child, index, texts),
+          value: own(child, field.attribute) ?? '',
+        })),
+      };
+    }
   }
+}
+
+/** A child listed by its text, or a numbered placeholder when it has none. */
+function childLabel(child: ElementNode, index: number, texts: InspectTexts): string {
+  return textContent(child).replace(/\s+/g, ' ').trim() || texts.untitled(index + 1);
 }
 
 /** The inspector model of a parsed component element. */

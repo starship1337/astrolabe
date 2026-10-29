@@ -23,7 +23,10 @@ import {
   resolveCase,
 } from './fixtures.js';
 
-export type ComponentKind = 'gap' | 'single' | 'multiple';
+export type ComponentKind = 'gap' | 'single' | 'multiple' | 'true-false';
+
+/** The values every true/false statement offers, in the order its radios show them. */
+export const TRUE_FALSE_VALUES: readonly string[] = ['true', 'false'];
 
 export interface ComponentModel {
   /** Opaque element id, also the id of its scoring group. */
@@ -32,9 +35,9 @@ export interface ComponentModel {
   readonly kind: ComponentKind;
   /** 0-based page index. */
   readonly page: number;
-  /** Slots of the element's key group, in order. */
+  /** Slots of the element's key group, in order (a true/false block: one per statement). */
   readonly slots: readonly string[];
-  /** Option ids in view order (choices only). */
+  /** Option ids in view order (choices), or the values of each statement (true/false). */
   readonly options: readonly string[];
   /** Position among inline components of the document (1-based), as the player numbers them; 0 = block. */
   readonly number: number;
@@ -58,7 +61,7 @@ export interface AnswerPlan {
   readonly resolved: ResolvedCase;
   /** Gap id to typed text. */
   readonly typed: Readonly<Record<string, string>>;
-  /** Single choice id to the option id picked. */
+  /** Radio slots to the value picked: a single choice id to an option id, a statement id to `true` or `false`. */
   readonly picked: Readonly<Record<string, string>>;
   /** Option ids ticked in multiple choices. */
   readonly ticked: readonly string[];
@@ -114,11 +117,20 @@ function componentsOf(compilation: Compilation): { pages: PageModel[]; component
   const pages = pageNodes.map((page, index): PageModel => {
     const found = elementsIn(page.children, (el) => displays.has(el.tag)).map((el): ComponentModel => {
       const id = el.attrs.id ?? '';
-      const options = el.children
-        .filter((n): n is ElementNode => n.type === 'element' && n.tag === 'astl-option')
-        .map((o) => o.attrs.id ?? '');
       const kind: ComponentKind =
-        el.tag === 'astl-gap' ? 'gap' : Object.hasOwn(el.attrs, 'multiple') ? 'multiple' : 'single';
+        el.tag === 'astl-gap'
+          ? 'gap'
+          : el.tag === 'astl-true-false'
+            ? 'true-false'
+            : Object.hasOwn(el.attrs, 'multiple')
+              ? 'multiple'
+              : 'single';
+      const options =
+        kind === 'true-false'
+          ? TRUE_FALSE_VALUES
+          : el.children
+              .filter((n): n is ElementNode => n.type === 'element' && n.tag === 'astl-option')
+              .map((o) => o.attrs.id ?? '');
       return {
         id,
         tag: el.tag,
@@ -156,11 +168,16 @@ function planOf(
     }
     if (value === '') continue;
     if (component.kind === 'gap' && value.length <= MAX_ANSWER_LENGTH) typed[slot] = value;
-    else if (component.kind === 'single' && component.options.includes(value)) picked[slot] = value;
+    else if (
+      (component.kind === 'single' || component.kind === 'true-false') &&
+      component.options.includes(value)
+    )
+      picked[slot] = value;
     else if (component.kind === 'multiple' && value === FLAG_SELECTED) ticked.push(slot);
     else programmatic[slot] = value;
   }
-  // Gaps show any string (an overlong one too); choices show only option ids and "true" flags.
+  // Gaps show any string (an overlong one too); choices show only option ids and "true" flags, statements only
+  // "true" and "false".
   const rejected = Object.keys(programmatic).filter((slot) => owner(slot)?.kind !== 'gap');
   const accepted = Object.fromEntries(
     Object.entries(programmatic).filter(([slot]) => !rejected.includes(slot)),
@@ -195,9 +212,11 @@ async function modelOf(fixture: Fixture): Promise<FixtureModel> {
   const { pages, components } = componentsOf(compilation);
   const plans: AnswerPlan[] = [];
   for (const c of fixture.grading) plans.push(planOf(c, await resolveCase(c), components, compilation));
-  // Most informative first: more different verdicts, then a wrong answer among them, then more answers.
+  // Most informative first: more different verdicts (of groups and of the slots students see, e.g. right and wrong
+  // statements in one block), then a wrong answer among them, then more answers.
   const score = (p: AnswerPlan) => {
-    const verdicts = Object.values(p.verdicts);
+    const slots = Object.values(conformanceEngine().grade(compilation.key, p.sent).slots);
+    const verdicts = [...Object.values(p.verdicts), ...slots];
     return (
       new Set(verdicts).size * 1000 + (verdicts.includes('incorrect') ? 500 : 0) + Object.keys(p.sent).length
     );

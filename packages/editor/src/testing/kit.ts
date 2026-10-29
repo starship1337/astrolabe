@@ -117,7 +117,10 @@ export function expectTargets(shadow: ParentNode, at: string): void {
     expect(box.height, `${at} button height`).toBeGreaterThanOrEqual(44);
     expect(box.width, `${at} button width`).toBeGreaterThanOrEqual(44);
   }
-  for (const control of shadow.querySelectorAll('input:not([type="checkbox"]), select, label.check')) {
+  // Checkboxes and radios are reached through their 44px `label.check`.
+  for (const control of shadow.querySelectorAll(
+    'input:not([type="checkbox"], [type="radio"]), select, label.check',
+  )) {
     if (visible(control))
       expect(control.getBoundingClientRect().height, `${at} ${control.localName}`).toBeGreaterThanOrEqual(44);
   }

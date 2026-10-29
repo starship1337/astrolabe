@@ -61,9 +61,13 @@ export interface Play {
   readonly result: GradeResult;
 }
 
+/** The answers of a true/false statement: the fixed values its radios send, not opaque option ids. */
+const STATEMENT_VALUES: ReadonlySet<string> = new Set(['true', 'false']);
+
 /**
  * The grading cases a player can reproduce: whole-attempt cases whose answers are strings a student can type or
- * pick. Flag values other than `true` mean "not ticked", which is what a player sends for them anyway.
+ * pick (choice answers are option refs `@q1/b`, or `true` / `false` for statements). Flag values other than `true`
+ * mean "not ticked", which is what a player sends for them anyway.
  */
 export async function playableCases(fixture: Fixture, exercise: Exercise): Promise<Play[]> {
   const plays: Play[] = [];
@@ -77,8 +81,9 @@ export async function playableCases(fixture: Fixture, exercise: Exercise): Promi
       if (kind === 'flag') {
         if (value === 'true') answers[id] = value;
       } else if (kind === 'choice') {
-        if (!value.startsWith('@')) continue next;
-        answers[id] = await exercise.resolve(value.slice(1));
+        if (value.startsWith('@')) answers[id] = await exercise.resolve(value.slice(1));
+        else if (STATEMENT_VALUES.has(value)) answers[id] = value;
+        else continue next;
       } else if (kind !== undefined && value !== '') {
         answers[id] = value;
       }
@@ -100,6 +105,7 @@ const CATALOGS = [
   ['astl.player', 'packages/player/src/messages'],
   ['astl.gap', 'packages/components/src/gap/messages'],
   ['astl.choice', 'packages/components/src/choice/messages'],
+  ['astl.true-false', 'packages/components/src/true-false/messages'],
 ] as const;
 
 const i18n = createI18n({

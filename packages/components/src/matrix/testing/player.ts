@@ -186,6 +186,8 @@ export type CanvasStop =
   | {
       readonly kind: 'radios';
       readonly component: ComponentModel;
+      /** The slot the group answers: a single choice's id, or a statement of a true/false block. */
+      readonly slot: string;
       readonly control: HTMLInputElement;
       readonly radios: readonly HTMLInputElement[];
     }
@@ -199,7 +201,8 @@ export type CanvasStop =
 
 /**
  * Tab stops of one page in DOM order, from the structure (also for hidden pages): a gap's input, one stop per
- * radio group (the checked radio, else the first), every checkbox, links with an href.
+ * radio group (the checked radio, else the first; a true/false block has one group per statement), every checkbox,
+ * links with an href.
  */
 export function canvasStops(mounted: Mounted, page: number): CanvasStop[] {
   const pageElement = pageElements(mounted)[page];
@@ -216,7 +219,13 @@ export function canvasStops(mounted: Mounted, page: number): CanvasStop[] {
           if (input) stops.push({ kind: 'gap', component, control: input });
         } else if (component.kind === 'single') {
           const control = inputs.find((r) => r.checked) ?? inputs[0];
-          if (control) stops.push({ kind: 'radios', component, control, radios: inputs });
+          if (control) stops.push({ kind: 'radios', component, slot: component.id, control, radios: inputs });
+        } else if (component.kind === 'true-false') {
+          for (const slot of component.slots) {
+            const radios = inputs.filter((r) => r.name === slot);
+            const control = radios.find((r) => r.checked) ?? radios[0];
+            if (control) stops.push({ kind: 'radios', component, slot, control, radios });
+          }
         } else {
           for (const input of inputs)
             stops.push({ kind: 'checkbox', component, option: input.value, control: input });
@@ -253,7 +262,8 @@ export function stopName(mounted: Mounted, target: Element): string {
   if (root instanceof ShadowRoot && root !== mounted.root) {
     const host = root.host;
     const input = target as HTMLInputElement;
-    if (input.type === 'radio') return `radios#${host.id}`;
+    // A radio group is named by its host and its `name` (one group per statement in a true/false block).
+    if (input.type === 'radio') return `radios#${host.id}/${input.name}`;
     if (input.type === 'checkbox') return `checkbox#${input.value}`;
     return `${host.localName}#${host.id}`;
   }
@@ -310,7 +320,7 @@ function actions(stop: CanvasStop, plan: AnswerPlan): Step[] {
       return text === undefined ? [] : [{ text }];
     }
     case 'radios': {
-      const option = plan.picked[stop.component.id];
+      const option = plan.picked[stop.slot];
       if (option === undefined) return [];
       const index = stop.radios.findIndex((r) => r.value === option);
       if (index < 0) throw new Error(`option ${option} is not rendered`);

@@ -107,6 +107,22 @@ it('the leak scan finds key data: key slots, solutions, accepted answers and uns
   ).toEqual([]);
 });
 
+it('treats fixed public answer values (true/false statements) as public, and still finds their solutions', async () => {
+  const key = await keyOf(fixtures.find((f) => f.id === 'true-false/true-false-basic') as Fixture);
+  const secrets = keySecrets(key);
+  expect(secrets.correctOptions).toEqual([]);
+  const solution = JSON.stringify({
+    result: null,
+    solution: engine.solution(key),
+    passed: null,
+    submittedAt: '',
+  });
+  expect(findLeaks(solution, secrets)).toContain('solution: outside a revealing submit');
+  expect(findLeaks(solution, secrets, { solution: true })).toEqual([]);
+  const graded = engine.grade(key, Object.fromEntries(Object.keys(key.slots).map((id) => [id, 'true'])));
+  expect(findLeaks(JSON.stringify({ result: graded, solution: null }), secrets)).toEqual([]);
+});
+
 describe.each(fixtures.filter((f) => f.valid).map((f) => [f.id, f] as const))('%s', (_, fixture) => {
   it('practice: every grading case checks to its expected score and verdicts, then submit reveals', async () => {
     const key = await keyOf(fixture);

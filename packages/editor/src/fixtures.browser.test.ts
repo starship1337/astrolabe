@@ -112,6 +112,21 @@ describe.each(fixtures)('$id', (fixture) => {
             boxes.map((b) => [text(b.closest('label')), b.checked]),
             at,
           ).toEqual(field.children.map((c) => [c.label, c.checked]));
+        } else if (field.kind === 'child-choice') {
+          // One radio group per child, named by the child's text, with the value it has checked.
+          const groups = [...shadow.querySelectorAll(`fieldset[data-tag="${field.tag}"] fieldset.choice`)];
+          expect(
+            groups.map((g) => [
+              text(g.querySelector('legend')),
+              g.querySelector<HTMLInputElement>('input:checked')?.value ?? '',
+            ]),
+            at,
+          ).toEqual(
+            field.children.map((c) => [
+              c.label,
+              field.options.some((o) => o.value === c.value) ? c.value : '',
+            ]),
+          );
         } else {
           const control = shadow.querySelector<HTMLInputElement & HTMLSelectElement>(
             `[data-name="${field.name}"]`,

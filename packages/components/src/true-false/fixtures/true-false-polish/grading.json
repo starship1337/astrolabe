@@ -1,0 +1,52 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "zwierzeta": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "zwierzeta/jez": "true",
+      "zwierzeta/wieloryb": "false",
+      "zwierzeta/kot": "true",
+      "zwierzeta/zolw": "false"
+    },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "zwierzeta": "correct" } }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "zwierzeta/jez": "false",
+      "zwierzeta/wieloryb": "true",
+      "zwierzeta/kot": "false",
+      "zwierzeta/zolw": "true"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "zwierzeta": "incorrect" } }
+  },
+  {
+    "name": "three right and one wrong is wrong: all or nothing",
+    "answers": {
+      "zwierzeta/jez": "true",
+      "zwierzeta/wieloryb": "true",
+      "zwierzeta/kot": "true",
+      "zwierzeta/zolw": "false"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "zwierzeta": "incorrect" } }
+  },
+  {
+    "name": "a Polish word is not an answer",
+    "answers": {
+      "zwierzeta/jez": "prawda",
+      "zwierzeta/wieloryb": "fałsz",
+      "zwierzeta/kot": "true",
+      "zwierzeta/zolw": "false"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "zwierzeta": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "zwierzeta/jez": 0, "zwierzeta/wieloryb": null },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "zwierzeta": "empty" } }
+  }
+]

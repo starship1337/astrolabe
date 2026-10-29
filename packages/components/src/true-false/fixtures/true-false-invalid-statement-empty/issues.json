@@ -1,0 +1,12 @@
+[
+  {
+    "code": "TRUE_FALSE_STATEMENT_EMPTY",
+    "severity": "error",
+    "path": "astl-doc > astl-true-false#tf1 > astl-statement#s2"
+  },
+  {
+    "code": "TRUE_FALSE_STATEMENT_EMPTY",
+    "severity": "error",
+    "path": "astl-doc > astl-true-false#tf1 > astl-statement#s3"
+  }
+]

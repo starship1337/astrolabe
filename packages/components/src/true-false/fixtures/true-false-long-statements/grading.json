@@ -1,0 +1,27 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "rivers": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "rivers/otter": "true", "rivers/trout": "false", "rivers/baikal": "true" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "rivers": "correct" } }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "rivers/otter": "false", "rivers/trout": "true", "rivers/baikal": "false" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "rivers": "incorrect" } }
+  },
+  {
+    "name": "two of three right",
+    "answers": { "rivers/otter": "true", "rivers/trout": "true", "rivers/baikal": "true" },
+    "expect": { "score": 0.666667, "max": 1, "correct": false, "verdicts": { "rivers": "partial" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "rivers/otter": ["true"] },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "rivers": "empty" } }
+  }
+]

@@ -1,0 +1,20 @@
+{
+  "TRUE_FALSE_STATEMENT_EMPTY": "True or false {id}: statement {statement} is empty.",
+  "TRUE_FALSE_STATEMENT_DUPLICATE": "True or false {id}: two statements say “{text}”.",
+  "ui.hint": "{count, plural, one {Is the statement true or false?} other {Decide for each statement: true or false}}",
+  "ui.true": "True",
+  "ui.false": "False",
+  "ui.solution": "Correct answer: {answer}",
+  "editor.label": "True or false",
+  "editor.description": "The student marks each statement true or false.",
+  "editor.answers": "Correct answers",
+  "editor.value.answer.true": "True",
+  "editor.value.answer.false": "False",
+  "editor.scoring": "Scoring",
+  "editor.value.scoring.all": "All or nothing",
+  "editor.value.scoring.per-statement": "Points for each statement",
+  "editor.points": "Points",
+  "template.prompt": "Type the instruction",
+  "template.statement1": "Type a true statement",
+  "template.statement2": "Type a false statement"
+}

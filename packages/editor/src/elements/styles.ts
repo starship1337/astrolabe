@@ -85,7 +85,7 @@ export const kitStyles: CSSResultGroup = [
       background: var(--astl-accent);
       text-decoration: underline;
     }
-    input:not([type='checkbox']),
+    input:not([type='checkbox'], [type='radio']),
     select {
       box-sizing: border-box;
       inline-size: 100%;
@@ -100,7 +100,8 @@ export const kitStyles: CSSResultGroup = [
       color: var(--astl-ink);
       font: inherit;
     }
-    input[type='checkbox'] {
+    input[type='checkbox'],
+    input[type='radio'] {
       flex: none;
       inline-size: 1.25rem;
       block-size: 1.25rem;

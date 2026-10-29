@@ -1,0 +1,29 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "water": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "water/boil": "false" },
+    "expect": { "score": 2, "max": 2, "correct": true, "verdicts": { "water": "correct" } }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "water/boil": "true" },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "water": "incorrect" } }
+  },
+  {
+    "name": "cleared is unanswered",
+    "answers": { "water/boil": "" },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "water": "empty" } }
+  },
+  {
+    "name": "overlong answers count as unanswered",
+    "answers": {
+      "water/boil": "falsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalsefalse"
+    },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "water": "empty" } }
+  }
+]

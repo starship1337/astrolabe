@@ -47,6 +47,10 @@ const parse = (html: string) =>
       : value,
   );
 
+/** An attribute as written on an element, or null when it is absent. */
+const writtenOn = (el: ElementNode | undefined, name: string): string | null =>
+  el !== undefined && Object.hasOwn(el.attrs, name) ? (el.attrs[name] ?? '') : null;
+
 /** The change that writes back what the field already shows (absent stays absent). */
 function sameChange(field: InspectorFieldModel, el: ElementNode): InspectorChange[] {
   const written = (name: string) => (Object.hasOwn(el.attrs, name) ? (el.attrs[name] ?? '') : null);
@@ -61,6 +65,16 @@ function sameChange(field: InspectorFieldModel, el: ElementNode): InspectorChang
         index: c.index,
         value: c.checked,
       }));
+    case 'child-choice': {
+      const kids = el.children.filter((c): c is ElementNode => isElement(c, field.tag));
+      return field.children.map((c) => ({
+        kind: 'child-choice',
+        tag: field.tag,
+        attribute: field.attribute,
+        index: c.index,
+        value: writtenOn(kids[c.index], field.attribute),
+      }));
+    }
     case 'attribute':
       return [
         {
@@ -123,6 +137,11 @@ describe.each(fixtures)('$id', (fixture) => {
             field.children.map((c) => c.checked),
             at,
           ).toEqual(kids(field.tag).map((c) => Object.hasOwn(c.attrs, field.attribute)));
+        } else if (field.kind === 'child-choice') {
+          expect(
+            field.children.map((c) => c.value),
+            at,
+          ).toEqual(kids(field.tag).map((c) => c.attrs[field.attribute] ?? ''));
         } else if (field.control === 'checkbox') {
           expect(field.checked, at).toBe(Object.hasOwn(el.attrs, field.name));
         } else if (Object.hasOwn(el.attrs, field.name)) {
@@ -178,6 +197,28 @@ describe.each(fixtures)('$id', (fixture) => {
             );
             expect(parse(flag(flipped, child.checked)), at).toBe(parse(html));
           }
+        } else if (field.kind === 'child-choice') {
+          const root = parseHtml(html).find((n): n is ElementNode => isElement(n));
+          const kids = root?.children.filter((c): c is ElementNode => isElement(c, field.tag)) ?? [];
+          for (const child of field.children) {
+            const choose = (h: string, value: string | null) =>
+              pl.update(h, {
+                kind: 'child-choice',
+                tag: field.tag,
+                attribute: field.attribute,
+                index: child.index,
+                value,
+              });
+            const other = field.options.find((o) => o.value !== child.value)?.value ?? null;
+            const changed = choose(html, other);
+            const shown = pl.inspect(changed)?.fields.find((f) => f.kind === 'child-choice');
+            expect(shown?.kind === 'child-choice' && shown.children[child.index]?.value, at).toBe(
+              other ?? '',
+            );
+            expect(parse(choose(changed, writtenOn(kids[child.index], field.attribute))), at).toBe(
+              parse(html),
+            );
+          }
         } else if (field.control === 'checkbox') {
           const set = (h: string, value: boolean) =>
             pl.update(h, { kind: 'attribute', name: field.name, value });
@@ -226,7 +267,8 @@ describe.each(fixtures)('$id', (fixture) => {
         .every((e) => e.id),
     ).toBe(true);
     // Only ids were added: removing them again gives the stripped source.
-    expect(filled.replace(/ id="(page|gap|choice)-\d+"/g, '')).toBe(stripped);
+    const prefixes = ['page', ...descriptors.map((d) => d.idPrefix)].join('|');
+    expect(filled.replace(new RegExp(` id="(${prefixes})-\\d+"`, 'g'), '')).toBe(stripped);
   });
 
   it('outlines pages and components with the issue totals of validation', () => {

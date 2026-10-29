@@ -56,8 +56,12 @@ export function expectElementInvariants(
   const { t } = options;
 
   expect(element.getAnswers(), `${at} getAnswers`).toEqual(expectation.answers);
-  const answered = elementCase.slotIds.some((id) => (expectation.answers[id] ?? '').trim() !== '');
-  expect(element.units(), `${at} units`).toEqual({ answered: answered ? 1 : 0, total: 1 });
+  const answered = elementCase.slotIds.filter((id) => (expectation.answers[id] ?? '').trim() !== '').length;
+  expect(element.units(), `${at} units`).toEqual(
+    elementCase.unitsPerSlot
+      ? { answered, total: elementCase.slotIds.length }
+      : { answered: answered > 0 ? 1 : 0, total: 1 },
+  );
   if (options.ordered ?? true)
     expect([...element.slotIds], `${at} slotIds`).toEqual([...elementCase.slotIds]);
   else expect([...element.slotIds].sort(), `${at} slotIds`).toEqual([...elementCase.slotIds].sort());

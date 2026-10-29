@@ -36,7 +36,9 @@ export interface EditorDescriptor {
  * - `attribute`: an attribute of the element (control picked from the AttributeSpec type);
  * - `text-list`: repeated private text children (e.g. accepted alternatives `<astl-alt>`);
  * - `child-flag`: a boolean attribute on each child of a tag, listed by the child's text (e.g. which options are
- *   correct).
+ *   correct);
+ * - `child-choice`: an enum attribute on each child of a tag, listed by the child's text with one choice of the
+ *   attribute's values each (e.g. whether each statement is true or false).
  * Rich content (prompts, option texts) is edited in the WYSIWYG itself.
  */
 export type InspectorField =
@@ -61,6 +63,15 @@ export type InspectorField =
       /** Child tag, e.g. `astl-option`. */
       readonly tag: string;
       /** Boolean attribute on the child, e.g. `correct`. */
+      readonly attribute: string;
+      readonly label: string;
+      readonly help?: string;
+    }
+  | {
+      readonly kind: 'child-choice';
+      /** Child tag, e.g. `astl-statement`. */
+      readonly tag: string;
+      /** Enum attribute on the child, e.g. `answer`; its values are the choices (`editor.value.<name>.<value>`). */
       readonly attribute: string;
       readonly label: string;
       readonly help?: string;

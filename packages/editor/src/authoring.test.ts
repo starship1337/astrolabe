@@ -5,6 +5,8 @@ import { choiceDefinition } from '../../components/src/choice/definition.js';
 import { choiceEditor } from '../../components/src/choice/editor.js';
 import { gapDefinition } from '../../components/src/gap/definition.js';
 import { gapEditor } from '../../components/src/gap/editor.js';
+import { trueFalseDefinition } from '../../components/src/true-false/definition.js';
+import { trueFalseEditor } from '../../components/src/true-false/editor.js';
 import { type Authoring, createAuthoring } from './authoring.js';
 import type { InspectorChange } from './edit.js';
 import type { InspectorFieldModel, InspectorModel } from './inspect.js';
@@ -360,6 +362,61 @@ describe('update', () => {
     expect(field(model, 'type')).toMatchObject({ value: 'number' });
     expect(field(model, 'points')).toMatchObject({ value: '2.5' });
     expect(field(model, 'astl-alt')).toMatchObject({ values: ['koty', 'kotek'] });
+  });
+});
+
+describe('child choices', () => {
+  const tfEngine = createEngine({ components: [trueFalseDefinition], secret: SECRET });
+  const tf = createAuthoring({ engine: tfEngine, descriptors: [trueFalseEditor], locale: 'pl' });
+  const TF =
+    '<astl-true-false id="tf1"><astl-statement id="s1" answer="true">Ryby pływają.</astl-statement>' +
+    '<astl-statement id="s2" answer="maybe"> </astl-statement><astl-statement id="s3">Koty szczekają.</astl-statement>' +
+    '</astl-true-false>';
+  const choose = (html: string, index: number, value: string | null) =>
+    tf.update(html, { kind: 'child-choice', tag: 'astl-statement', attribute: 'answer', index, value });
+
+  it('lists every child by its text with the value written on it and the enum values to pick from', () => {
+    expect(field(tf.inspect(TF), 'astl-statement')).toMatchObject({
+      kind: 'child-choice',
+      attribute: 'answer',
+      label: 'Poprawne odpowiedzi',
+      help: null,
+      options: [
+        { value: 'true', label: 'Prawda' },
+        { value: 'false', label: 'Fałsz' },
+      ],
+      children: [
+        { index: 0, id: 's1', label: 'Ryby pływają.', value: 'true' },
+        { index: 1, id: 's2', label: 'Element 2 (pusty)', value: 'maybe' },
+        { index: 2, id: 's3', label: 'Koty szczekają.', value: '' },
+      ],
+    });
+  });
+
+  it('sets, adds and removes the attribute of one child by index, in place', () => {
+    expect(choose(TF, 0, 'false')).toBe(TF.replace('id="s1" answer="true"', 'id="s1" answer="false"'));
+    expect(choose(TF, 2, 'false')).toBe(
+      TF.replace('<astl-statement id="s3">', '<astl-statement id="s3" answer="false">'),
+    );
+    expect(choose(TF, 0, null)).toBe(TF.replace(' answer="true"', ''));
+    expect(choose(choose(TF, 0, 'false'), 0, 'true')).toBe(TF);
+    expect(choose(TF, 0, 'true')).toBe(TF);
+    expect(choose(TF, 9, 'true')).toBe(TF);
+  });
+
+  it('derives a child choice for an enum attribute of a child', () => {
+    const derived = createAuthoring({
+      engine: tfEngine,
+      descriptors: [{ ...trueFalseEditor, fields: undefined } as unknown as typeof trueFalseEditor],
+      locale: 'pl',
+    });
+    expect(derived.inspect(TF)?.fields.map((f) => [f.kind, f.kind === 'attribute' ? f.name : f.tag])).toEqual(
+      [
+        ['child-choice', 'astl-statement'],
+        ['attribute', 'scoring'],
+        ['attribute', 'points'],
+      ],
+    );
   });
 });
 
