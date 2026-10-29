@@ -36,6 +36,8 @@ interface ZonesHost extends Host<string> {
 
 interface ListHost extends Host<number> {
   order: string[];
+  /** The order as shown: with the picked item at its target. */
+  readonly shown: string[];
 }
 
 let hosts = 0;
