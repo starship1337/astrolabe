@@ -70,12 +70,18 @@ export function percent(values: Readonly<Record<string, number>>): Record<string
   return Object.fromEntries(Object.entries(values).map(([name, value]) => [`--${name}`, `${value}%`]));
 }
 
+/** `item` centred on the point (`x`, `y` in percent of the picture) and kept inside the picture: see `.slide`. */
+export function renderSlide(x: number, y: number, item: TemplateResult): TemplateResult {
+  return html`<div class="slide" style=${styleMap(percent({ x, y }))}><div class="lane">${item}</div></div>`;
+}
+
 // `.box` covers a zone (`--x`, `--y` its corner, `--w`, `--h` its size). `.point` centres an item of the size `--size`
-// on the point `--x`, `--y`, kept inside the picture near its
-// edges. `.slide` puts an item of any size over a point and keeps it inside the picture: at x % it moves back by x % of
-// its own width, so its left edge stays at or right of 0 and its right edge at or left of 100 %, and it still covers
-// the point; the move is in whole pixels, so the item keeps its size to the pixel. The picture fills the box: it is
-// drawn as the box has it, so places in percent stay true.
+// on the point `--x`, `--y`, kept inside the picture near its edges. `.slide` centres an item of any size on the point
+// `--x`, `--y` and keeps it inside the picture, so it still covers the point. Laid out, not moved: a column across
+// the picture's height holds a row across its width, which holds the item; in each, a spacer before or after takes
+// twice the point's distance from the middle, and auto margins centre what is left over the point. An item too big
+// for that shrinks the spacer instead, so it stops at the picture's edge. Neither the column nor the row takes the
+// pointer. The picture fills the box: it is drawn as the box has it, so places in percent stay true.
 export const pictureStyles: CSSResultGroup = css`
   .picture {
     position: relative;
@@ -107,11 +113,44 @@ export const pictureStyles: CSSResultGroup = css`
     inset-block-start: clamp(calc(var(--size) / 2), var(--y), calc(100% - var(--size) / 2));
     translate: -50% -50%;
   }
+  .slide,
+  .lane {
+    display: flex;
+    pointer-events: none;
+  }
   .slide {
     position: absolute;
-    inset-inline-start: var(--x);
-    inset-block-start: var(--y);
+    inset: 0;
+    flex-direction: column;
+  }
+  .slide::before,
+  .slide::after,
+  .lane::before,
+  .lane::after {
+    content: '';
+    flex-grow: 0;
+    flex-shrink: 1;
+  }
+  .slide::before {
+    flex-basis: max(0%, calc(2 * var(--y) - 100%));
+  }
+  .slide::after {
+    flex-basis: max(0%, calc(100% - 2 * var(--y)));
+  }
+  .lane::before {
+    flex-basis: max(0%, calc(2 * var(--x) - 100%));
+  }
+  .lane::after {
+    flex-basis: max(0%, calc(100% - 2 * var(--x)));
+  }
+  .lane {
+    flex: none;
+    margin-block: auto;
+  }
+  .lane > * {
+    flex: none;
     max-inline-size: 100%;
-    translate: round(calc(-1 * var(--x)), 1px) round(calc(-1 * var(--y)), 1px);
+    margin-inline: auto;
+    pointer-events: auto;
   }
 `;

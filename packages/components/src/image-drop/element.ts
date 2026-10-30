@@ -17,7 +17,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { blockStyles } from '../block-styles.js';
 import { centreOf, readRegion } from '../picture.js';
-import { aspectOf, percent, pictureStyles, renderPicture } from '../picture-view.js';
+import { aspectOf, percent, pictureStyles, renderPicture, renderSlide } from '../picture-view.js';
 import { imageDropManifest } from './manifest.js';
 import { imageDropUiMessages } from './ui-messages.js';
 
@@ -462,7 +462,10 @@ export class ImageDropElement extends AstlElement {
     // A zone waiting for a label may target the label this one holds.
     const holdsTarget =
       label !== undefined && pick.picked !== null && this.#isZone(pick.picked) && pick.target === label;
-    return html`<div class="spot slide" data-palette=${(i % 8) + 1} style=${styleMap(percent({ x, y }))}>
+    return renderSlide(
+      x,
+      y,
+      html`<div class="spot" data-palette=${(i % 8) + 1}>
       <span
         class="chip zone astl-box astl-ring"
         data-zone=${id}
@@ -498,7 +501,8 @@ export class ImageDropElement extends AstlElement {
               <bdi lang=${ifDefined(content === '' ? undefined : content)}>${textOf(mark)}</bdi></span
             >`
       }
-    </div>`;
+    </div>`,
+    );
   }
 
   protected override updated(): void {

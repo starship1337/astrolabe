@@ -188,6 +188,32 @@ describe('pointer and touch', () => {
   });
 });
 
+describe('placement', () => {
+  it("centres a zone's button on its zone, and keeps it inside the picture near an edge", async () => {
+    const m = await mount('image-drop-polish');
+    for (const n of [1, 2, 3]) {
+      const chip = (m.zone(n).closest('.chip') as HTMLElement).getBoundingClientRect();
+      const frame = m.frame(n).getBoundingClientRect();
+      // The move is in whole pixels: the centres meet within one.
+      expect(Math.abs(chip.x + chip.width / 2 - (frame.x + frame.width / 2))).toBeLessThanOrEqual(1);
+      expect(Math.abs(chip.y + chip.height / 2 - (frame.y + frame.height / 2))).toBeLessThanOrEqual(1);
+    }
+    document.body.replaceChildren();
+    // A narrow picture: the first zone's button, with its label, needs more room than there is left of the zone's
+    // centre, so it starts at the picture's edge and still covers the centre.
+    const narrow = await mount('image-drop-letters', { width: 280 });
+    narrow.element.setAnswers({ [narrow.zoneId(1)]: narrow.labelId('A') });
+    await narrow.settle();
+    const picture = (narrow.root.querySelector('.picture') as HTMLElement).getBoundingClientRect();
+    const chip = (narrow.zone(1).closest('.chip') as HTMLElement).getBoundingClientRect();
+    const frame = narrow.frame(1).getBoundingClientRect();
+    const centre = frame.x + frame.width / 2;
+    expect(centre - chip.width / 2).toBeLessThan(picture.x);
+    expect(Math.abs(chip.x - picture.x)).toBeLessThanOrEqual(1);
+    expect(chip.right).toBeGreaterThan(centre);
+  });
+});
+
 describe('names and roles', () => {
   it('names the tray, groups the zones under the alt text, and names each zone by number, label and what it holds', async () => {
     const m = await mount('image-drop-pictures', { locale: 'en' });
