@@ -15,7 +15,9 @@ const POLICY =
 const ASSETS = 'https://assets.astrolabe.test/';
 const SERVED = '/packages/components/src/';
 
-const pictures = allFixtures().filter((f) => f.valid && f.source.includes(ASSETS));
+/** A picture on the asset host (media files and posters there are e2e/media.spec.ts's). */
+const PICTURE = /\ssrc="https:\/\/assets\.astrolabe\.test\/[^"]+\.(?:svg|png|jpe?g|gif|webp|avif)"/;
+const pictures = allFixtures().filter((f) => f.valid && PICTURE.test(f.source));
 
 const pageWith = (source: string, scripts: readonly string[]) => `<!doctype html>
 <html lang="en">
