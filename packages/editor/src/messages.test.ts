@@ -82,12 +82,6 @@ describe.each([...builtInEditors, ...testEditors, pictureZonesEditor])(
             ).toContain(field.options);
           }
         }
-        if (field.kind === 'child-number') {
-          const spec = descriptor.manifest.children
-            .find((c) => c.tag === field.tag)
-            ?.attributes.find((a) => a.name === field.attribute);
-          expect(['integer', 'number'], `${field.tag} ${field.attribute}`).toContain(spec?.type);
-        }
         if (field.kind === 'picture-regions' || field.kind === 'picture-points') {
           // The picture is a url attribute of the element; zones and pins are children with the attributes they write.
           expect(specs.find((s) => s.name === field.src)?.type, field.src).toBe('url');

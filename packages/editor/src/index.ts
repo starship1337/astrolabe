@@ -26,7 +26,6 @@ export type {
   ChildChoiceModel,
   ChildFlagFieldModel,
   ChildFlagModel,
-  ChildNumberFieldModel,
   ChildTextFieldModel,
   ChildTextModel,
   InspectorFieldModel,

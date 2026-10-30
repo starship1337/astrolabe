@@ -13,8 +13,6 @@
   "editor.description": "The student sorts cards into groups.",
   "editor.cardCategories": "Group of each card",
   "editor.cardCategoriesHelp": "Each card belongs to exactly one group.",
-  "editor.palette": "Colour of each group",
-  "editor.paletteHelp": "The number of its colour in the group palette, 1 to 8. Without one, a group takes the next free colour.",
   "editor.scoring": "Scoring",
   "editor.scoringHelp": "With points for each card, every card in its group counts.",
   "editor.value.scoring.all": "All or nothing",

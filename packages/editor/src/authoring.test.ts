@@ -586,42 +586,6 @@ describe('child texts', () => {
   });
 });
 
-describe('child numbers', () => {
-  const CATEGORISE =
-    '<astl-categorise id="c"><astl-category id="b" palette="3">Birds</astl-category><astl-category id="f">Fish</astl-category>' +
-    '<astl-card id="s" category="b">Sparrow</astl-card><astl-card id="t" category="f">Trout</astl-card></astl-categorise>';
-  const write = (index: number, value: string | null) =>
-    en.update(CATEGORISE, {
-      kind: 'child-attributes',
-      tag: 'astl-category',
-      index,
-      attributes: { palette: value },
-    });
-
-  it('lists every child by its text with the number written on it and the bounds of the attribute', () => {
-    expect(field(en.inspect(CATEGORISE), 'astl-category')).toMatchObject({
-      kind: 'child-number',
-      attribute: 'palette',
-      label: 'Colour of each group',
-      min: 1,
-      max: 8,
-      step: '1',
-      children: [
-        { index: 0, id: 'b', label: 'Birds', value: '3' },
-        { index: 1, id: 'f', label: 'Fish', value: '' },
-      ],
-    });
-  });
-
-  it('writes, changes and removes the number of one child by index, in place', () => {
-    expect(write(1, '5')).toBe(
-      CATEGORISE.replace('<astl-category id="f">', '<astl-category id="f" palette="5">'),
-    );
-    expect(write(0, '8')).toBe(CATEGORISE.replace('palette="3"', 'palette="8"'));
-    expect(write(0, null)).toBe(CATEGORISE.replace(' palette="3"', ''));
-  });
-});
-
 describe('choices from another element of the document', () => {
   const kit = createAuthoring({
     engine: createEngine({ components: [dropDefinition, wordBankDefinition], secret: SECRET }),

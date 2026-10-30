@@ -76,12 +76,11 @@ Inspector fields come from the `EditorDescriptor` (or from the manifest when it 
 the attribute types: `text`, `number` with `min`, `max` and `step`, `checkbox`, `select` with translated options from
 `editor.value.<attribute>.<value>`, `text-list`, `child-flag`, `child-text` (a text input per child for a free-text
 attribute, e.g. the word each clue of a word search hides; an empty input removes it, through a `child-attributes`
-change), `child-number` (the same with a number field in the attribute's bounds, e.g. the palette slot of each group)
-and `child-choice` (radios of the enum values, or with `options: '<tag>'` a select of the ids of those children).
-An `attribute` field with `options: { from, tag }` is a select of the ids of the `tag` children of the element whose
-id is in the attribute `from`, by their text (a drop's answer among the words of its bank `bank`); without the
-document or that element it keeps its own control. Each component's [reference page](/reference/components/) lists
-its fields.
+change) and `child-choice` (radios of the enum values, or with `options: '<tag>'` a select of the ids of those
+children). An `attribute` field with `options: { from, tag }` is a select of the ids of the `tag` children of the
+element whose id is in the attribute `from`, by their text (a drop's answer among the words of its bank `bank`);
+without the document or that element it keeps its own control. Each component's
+[reference page](/reference/components/) lists its fields.
 
 Two field kinds are for components with a picture (`<astl-picture-field>` draws them):
 

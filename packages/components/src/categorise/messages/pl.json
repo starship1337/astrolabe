@@ -13,8 +13,6 @@
   "editor.description": "Uczeń przyporządkowuje karty do grup.",
   "editor.cardCategories": "Grupa każdej karty",
   "editor.cardCategoriesHelp": "Każda karta należy do dokładnie jednej grupy.",
-  "editor.palette": "Kolor każdej grupy",
-  "editor.paletteHelp": "Numer jej koloru w palecie grup, od 1 do 8. Bez numeru grupa dostaje następny wolny kolor.",
   "editor.scoring": "Punktacja",
   "editor.scoringHelp": "Przy punktach za każdą kartę liczy się każda karta we właściwej grupie.",
   "editor.value.scoring.all": "Wszystko albo nic",

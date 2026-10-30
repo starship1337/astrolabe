@@ -113,8 +113,8 @@ describe.each(fixtures)('$id', (fixture) => {
             boxes.map((b) => [text(b.closest('label')), b.checked]),
             at,
           ).toEqual(field.children.map((c) => [c.label, c.checked]));
-        } else if (field.kind === 'child-text' || field.kind === 'child-number') {
-          // One text or number input per child, labelled by the child's text, showing the value its source has.
+        } else if (field.kind === 'child-text') {
+          // One text input per child, labelled by the child's text, showing the value its source has.
           const inputs = [
             ...shadow.querySelectorAll<HTMLInputElement>(`fieldset[data-tag="${field.tag}"] input`),
           ];

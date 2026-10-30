@@ -6,7 +6,6 @@ import type {
   CheckboxFieldModel,
   ChildChoiceFieldModel,
   ChildFlagFieldModel,
-  ChildNumberFieldModel,
   ChildTextFieldModel,
   InspectorFieldModel,
   InspectorModel,
@@ -330,40 +329,31 @@ export class AstlInspector extends AuthoringElement {
     </fieldset>`;
   }
 
-  /**
-   * An input per child, labelled by the child's text: free text as typed (e.g. the word each clue hides), or a number
-   * committed on change like the number fields (e.g. the palette slot of each group); empty removes the value.
-   */
-  #childValues(field: ChildTextFieldModel | ChildNumberFieldModel, i: number): TemplateResult {
-    const number = field.kind === 'child-number' ? field : null;
+  /** A text input per child, labelled by the child's text (e.g. the word each clue hides); empty removes the value. */
+  #childTexts(field: ChildTextFieldModel, i: number): TemplateResult {
     return html`<fieldset data-tag=${field.tag} aria-describedby=${ifDefined(this.#describedBy(field, i))}>
       <legend>${field.label}</legend>
       ${this.#help(field, i)}
-      ${field.children.map((child) => {
-        const commit = (event: Event) =>
-          this.#apply({
-            kind: 'child-attributes',
-            tag: field.tag,
-            index: child.index,
-            attributes: { [field.attribute]: inputValue(event) || null },
-          });
-        return html`<div class="pick">
+      ${field.children.map(
+        (child) => html`<div class="pick">
           <label for="field-${i}-${child.index}" dir="auto">${child.label}</label>
           <input
             id="field-${i}-${child.index}"
-            type=${number === null ? 'text' : 'number'}
-            dir=${ifDefined(number === null ? 'auto' : undefined)}
+            type="text"
+            dir="auto"
             autocomplete="off"
             data-index=${child.index}
-            min=${ifDefined(number?.min ?? undefined)}
-            max=${ifDefined(number?.max ?? undefined)}
-            step=${ifDefined(number?.step)}
             .value=${live(child.value)}
-            @input=${number === null ? commit : nothing}
-            @change=${number === null ? nothing : commit}
+            @input=${(event: Event) =>
+              this.#apply({
+                kind: 'child-attributes',
+                tag: field.tag,
+                index: child.index,
+                attributes: { [field.attribute]: inputValue(event) || null },
+              })}
           />
-        </div>`;
-      })}
+        </div>`,
+      )}
     </fieldset>`;
   }
 
@@ -428,8 +418,7 @@ export class AstlInspector extends AuthoringElement {
       case 'child-flag':
         return this.#childFlags(field, i);
       case 'child-text':
-      case 'child-number':
-        return this.#childValues(field, i);
+        return this.#childTexts(field, i);
       case 'child-choice':
         return this.#childChoices(field, i);
       case 'attribute':
