@@ -117,43 +117,34 @@ function random(seed: number): () => number {
   };
 }
 
-/** Whether `word` reads from cell (r, c) one step per letter; free cells (null) never match. */
-function reads(cells: Cells, word: Letters, r: number, c: number, [dr, dc]: Step): boolean {
+/**
+ * Whether `word` lies along a line from cell (r, c), one step per letter, inside the grid: on equal letters only, or
+ * with `free` also on free cells (where it could be placed).
+ */
+function along(cells: Cells, word: Letters, r: number, c: number, [dr, dc]: Step, free = false): boolean {
   const n = word.length - 1;
-  const inside = (row: number, column: number) =>
-    row >= 0 && column >= 0 && row < cells.length && column < cells.length;
+  const inside = (...values: number[]) => values.every((v) => v >= 0 && v < cells.length);
   return (
-    inside(r, c) &&
-    inside(r + dr * n, c + dc * n) &&
-    word.every((ch, k) => cells[r + dr * k]?.[c + dc * k] === ch)
-  );
-}
-
-/** How many lines (rows, columns, diagonals, either way) read `word`; a palindrome reads twice on one line. */
-function occurrences(cells: Cells, word: Letters): number {
-  let found = 0;
-  cells.forEach((row, r) => {
-    row.forEach((ch, c) => {
-      if (ch === word[0]) for (const step of EVERY_STEP) if (reads(cells, word, r, c, step)) found++;
-    });
-  });
-  return reversed(word) === word.join('') ? found / 2 : found;
-}
-
-const once = (cells: Cells, words: readonly Letters[]) => words.every((w) => occurrences(cells, w) === 1);
-
-/** Whether `word` can start at (r, c) going `step`: inside the grid, overlapping only equal letters. */
-function fitsAt(cells: Cells, word: Letters, r: number, c: number, [dr, dc]: Step): boolean {
-  const n = word.length - 1;
-  const end = (v: number) => v >= 0 && v < cells.length;
-  return (
-    end(r + dr * n) &&
-    end(c + dc * n) &&
+    inside(r, c, r + dr * n, c + dc * n) &&
     word.every((ch, k) => {
       const cell = cells[r + dr * k]?.[c + dc * k];
-      return cell === null || cell === ch;
+      return cell === ch || (free && cell === null);
     })
   );
+}
+
+/** Whether every word reads exactly once: in one line (row, column, diagonal), in either direction. */
+function once(cells: Cells, words: readonly Letters[]): boolean {
+  return words.every((word) => {
+    let found = 0;
+    cells.forEach((row, r) => {
+      row.forEach((ch, c) => {
+        if (ch === word[0]) for (const step of EVERY_STEP) if (along(cells, word, r, c, step)) found++;
+      });
+    });
+    // A palindrome reads twice along its line.
+    return found === (reversed(word) === word.join('') ? 2 : 1);
+  });
 }
 
 /**
@@ -172,7 +163,7 @@ function fill(
       word.some(
         (ch, k) =>
           ch === rows[r]?.[c] &&
-          EVERY_STEP.some((step) => reads(rows, word, r - step[0] * k, c - step[1] * k, step)),
+          EVERY_STEP.some((step) => along(rows, word, r - step[0] * k, c - step[1] * k, step)),
       ),
     );
   for (const [r, row] of rows.entries()) {
@@ -209,7 +200,7 @@ function generate({ words, size, steps, seed }: Puzzle): Grid | null {
       const fits: [number, number, Step][] = [];
       for (let r = 0; r < size; r++) {
         for (let c = 0; c < size; c++)
-          for (const step of steps) if (fitsAt(cells, word, r, c, step)) fits.push([r, c, step]);
+          for (const step of steps) if (along(cells, word, r, c, step, true)) fits.push([r, c, step]);
       }
       const [r, c, [dr, dc]] = fits[Math.floor(next() * fits.length)] ?? [0, 0, [0, 0]];
       if (fits.length === 0) return false;
@@ -240,7 +231,7 @@ function gridOf(el: ElementNode, lang: string): Grid | null {
 
 function compiledGrid(el: ElementNode, ctx: CompileContext): Grid {
   const grid = gridOf(el, ctx.lang);
-  if (grid === null) throw new Error(`Component definition astl-word-search: ${localId(el)} has no grid`);
+  if (grid === null) throw new Error(`astl-word-search ${localId(el)}: no grid`);
   return grid;
 }
 
@@ -248,34 +239,30 @@ function compiledGrid(el: ElementNode, ctx: CompileContext): Grid {
 function validate(el: ElementNode, ctx: ValidateContext): void {
   const id = localId(el);
   const max = kit.intAttr(el, 'size') ?? MAX_SIZE;
-  /** No error so far: then the generator decides whether the words fit. */
-  let valid = true;
-  const error = (code: string, params: Record<string, string | number>, child: ElementNode) => {
-    ctx.report(code, { id, ...params }, { child });
-    valid = false;
-  };
+  const entries = kit.children(el, 'astl-word');
   const words: { readonly letters: Letters; readonly written: string; readonly child: ElementNode }[] = [];
   const seen = new Set<string>();
-  for (const entry of kit.children(el, 'astl-word')) {
-    const shown = label(entry);
-    const written = wordOf(entry);
-    const letters = lettersOf(written, ctx.lang);
+  for (const child of entries) {
+    const shown = label(child);
+    const word = wordOf(child);
+    const letters = lettersOf(word, ctx.lang);
     // Students press entries (a clue, a found word): a link inside one is nested interactive content.
-    if (hasLink(entry)) error('WORD_SEARCH_LINK', { text: shown || localId(entry) }, entry);
-    if (kit.stringAttr(entry, 'word') !== null && !shows(entry))
-      error('WORD_SEARCH_CLUE_EMPTY', { word: written }, entry);
-    if (written === '') error('WORD_SEARCH_WORD_EMPTY', { word: localId(entry) }, entry);
+    if (hasLink(child)) ctx.report('WORD_SEARCH_LINK', { id, text: shown || localId(child) }, { child });
+    if (kit.stringAttr(child, 'word') !== null && !shows(child))
+      ctx.report('WORD_SEARCH_CLUE_EMPTY', { id, word }, { child });
+    if (word === '') ctx.report('WORD_SEARCH_WORD_EMPTY', { id, word: localId(child) }, { child });
     else if (!letters.every((ch) => LETTER.test(ch)))
-      error('WORD_SEARCH_WORD_LETTERS', { word: written }, entry);
+      ctx.report('WORD_SEARCH_WORD_LETTERS', { id, word }, { child });
     else if (letters.length < 2 || letters.length > max)
-      error('WORD_SEARCH_WORD_LENGTH', { word: written, max }, entry);
-    else if (seen.has(letters.join(''))) error('WORD_SEARCH_WORD_DUPLICATE', { word: written }, entry);
+      ctx.report('WORD_SEARCH_WORD_LENGTH', { id, word, max }, { child });
+    else if (seen.has(letters.join(''))) ctx.report('WORD_SEARCH_WORD_DUPLICATE', { id, word }, { child });
     else {
       seen.add(letters.join(''));
-      words.push({ letters, written, child: entry });
+      words.push({ letters, written: word, child });
     }
   }
   // A word inside another (either way) would be found twice; reported on the shorter one (the later one of a pair).
+  let inside = false;
   for (const [i, a] of words.entries()) {
     const word = a.letters.join('');
     const other = words.find(
@@ -284,10 +271,12 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
         (b.letters.length > a.letters.length || j < i) &&
         (b.letters.join('').includes(word) || reversed(b.letters).includes(word)),
     );
-    if (other !== undefined)
-      error('WORD_SEARCH_WORD_INSIDE', { word: a.written, other: other.written }, a.child);
+    if (other === undefined) continue;
+    ctx.report('WORD_SEARCH_WORD_INSIDE', { id, word: a.written, other: other.written }, { child: a.child });
+    inside = true;
   }
-  if (valid && gridOf(el, ctx.lang) === null)
+  // Only words the grid can hold are worth generating: then whether they fit is the generator's to say.
+  if (words.length === entries.length && !inside && gridOf(el, ctx.lang) === null)
     ctx.report('WORD_SEARCH_NO_FIT', { id, size: puzzleOf(el, ctx.lang).size });
 
   for (const prompt of kit.children(el, 'astl-prompt')) {

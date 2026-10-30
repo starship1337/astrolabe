@@ -67,7 +67,7 @@ export const wordSearchManifest: ComponentManifest = {
   messages: 'astl.word-search',
   a11y: {
     pattern:
-      'grid with one tab stop: the arrow keys move between letters, Enter or Space marks the first and then the last letter of a word, Escape cancels; or drag across a word, or tap its first and last letter. Then a list of the words: a found word is a button that releases it; a clue is a toggle button, pressed before marking its word',
+      'grid with one tab stop: Enter or Space on the first and the last letter (or a drag, or two taps), Escape cancels; a list of buttons, clues as toggle buttons',
     keys: [
       'Tab',
       'ArrowUp',
