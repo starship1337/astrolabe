@@ -1,6 +1,7 @@
 /** Browser test helpers for `<astl-editor>` (test-only, excluded from the build). */
 import type { AstlInsertMenu, AstlInspector, AstlIssues, AstlPreview } from '@astrolabe/editor';
 import { builtInStyleTemplates, type Theme } from '@astrolabe/tokens';
+import type { Editor } from '@tiptap/core';
 import { expect } from 'vitest';
 import { builtInDefinitions } from '../../../components/src/definitions.js';
 import { builtInEditors } from '../../../components/src/editors.js';
@@ -84,6 +85,46 @@ export function kit(editor: AstlEditor): {
 /** The TipTap editing surface (the contenteditable), or null. */
 export function surface(editor: AstlEditor): HTMLElement | null {
   return editor.querySelector<HTMLElement>('.astl-surface .ProseMirror');
+}
+
+/** The TipTap editor behind the surface (TipTap keeps it on its editing element). */
+function tiptap(editor: AstlEditor): Editor {
+  const editing = surface(editor) as (HTMLElement & { editor?: Editor }) | null;
+  if (editing?.editor === undefined) throw new Error('no TipTap surface');
+  return editing.editor;
+}
+
+/** Selects the surface's text from the start of `from` to the end of `to` (default: `from` alone). */
+export function selectText(editor: AstlEditor, from: string, to: string = from): void {
+  const { state } = tiptap(editor);
+  const at = (needle: string, end: boolean) => {
+    let pos = -1;
+    state.doc.descendants((node, offset) => {
+      const index = node.isText ? (node.text ?? '').indexOf(needle) : -1;
+      if (pos === -1 && index !== -1) pos = offset + index + (end ? needle.length : 0);
+      return pos === -1;
+    });
+    if (pos === -1) throw new Error(`no "${needle}" in the surface`);
+    return pos;
+  };
+  tiptap(editor).commands.setTextSelection({ from: at(from, false), to: at(to, true) });
+}
+
+/**
+ * Selects the first node of a component type (by its tag) as a whole, and focuses the surface. The node name is
+ * `nodeName(tag)`, spelled out: this module must not load TipTap (lazy.browser.test.ts imports it).
+ */
+export function selectNode(editor: AstlEditor, tag: string): void {
+  const name = tag.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase());
+  let at = -1;
+  tiptap(editor).state.doc.descendants((node, pos) => {
+    if (at === -1 && node.type.name === name) at = pos;
+    return at === -1;
+  });
+  if (at === -1) throw new Error(`no <${tag}> in the surface`);
+  tiptap(editor).commands.setNodeSelection(at);
+  // ProseMirror's own focus is immediate; TipTap's focus command waits for an animation frame.
+  tiptap(editor).view.focus();
 }
 
 /** No horizontal scrolling: the column, the editor, the surface and every kit card. */

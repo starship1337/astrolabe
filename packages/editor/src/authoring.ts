@@ -280,8 +280,8 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
   const salt = sessionSalt();
 
   const textsFor = (manifest: ComponentManifest) => ({
-    message: (key: string, fallback: string) => {
-      const message = t(manifest.messages, key);
+    message: (key: string, fallback: string, params?: MessageParams) => {
+      const message = t(manifest.messages, key, params);
       return message === key ? fallback : message;
     },
     unset: t(EDITOR_NAMESPACE, 'inspector.unset'),

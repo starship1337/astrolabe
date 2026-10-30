@@ -78,8 +78,9 @@ function attributeEdits(source: string, tag: TagToken, name: string, value: stri
   return [{ start: at, end: at, text: ` ${text}` }];
 }
 
+/** The children with `tag` in document order, wherever they are in the element (as the inspector lists them). */
 function childrenOf(root: ElementRange, tag: string): ElementRange[] {
-  return root.children.filter((c) => c.name === tag);
+  return root.children.flatMap((c) => (c.name === tag ? [c] : childrenOf(c, tag)));
 }
 
 /** Text of an element as the HTML parser reads it. */

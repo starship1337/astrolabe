@@ -8,6 +8,9 @@
  *   (prompt, options) are editable. Child attributes (an option's `correct`) are kept on the child nodes; text
  *   children are kept as data in small atoms, like the children of an inline atom.
  * - `display: 'block'` without rich children: a block atom, kept as data like an inline atom.
+ * - `content: 'flow'` (a callout, a passage to select words in): a block whose rich content (paragraphs, lists,
+ *   figures) is editable, and whose inline children (the words) are marks over its text. Removing the block keeps its
+ *   text; the `astlWrap` command marks words (`EditorDescriptor.wrap`).
  * - `<astl-page>`: a top-level node with an editable label; `<astl-doc lang style-template>` are document attributes.
  *
  * `renderHTML` writes the real `<astl-*>` tags (that is what `getSource()` serialises). The editing surface uses node
@@ -19,6 +22,7 @@ import {
   CONTENT_ATTRIBUTES,
   type ComponentManifest,
   childTagConflict,
+  type EditorWrap,
   FIGURE_TAG,
   isSourceId,
   type MessageParams,
@@ -33,7 +37,7 @@ import {
   pictureSize,
 } from '@astrolabe/editor';
 import { type Editor, Extension, type Extensions, Mark, Node } from '@tiptap/core';
-import type { DOMOutputSpec, Node as PMNode } from '@tiptap/pm/model';
+import type { DOMOutputSpec, Mark as PMMark, Node as PMNode } from '@tiptap/pm/model';
 import { type EditorState, NodeSelection, Plugin, type Transaction } from '@tiptap/pm/state';
 import { StarterKit } from '@tiptap/starter-kit';
 
@@ -369,7 +373,21 @@ function atomNode(
   });
 }
 
-/** A block with rich children, framed and labelled in the editor, with its picture when it has picture fields. */
+/** What a rich block (`content: 'flow'`) holds: the blocks of the content format, never a component. */
+const FLOW_NODES: readonly string[] = [
+  'paragraph',
+  'heading',
+  'bulletList',
+  'orderedList',
+  'blockquote',
+  'astlFigure',
+];
+const FLOW = `(${FLOW_NODES.join(' | ')})+`;
+
+/**
+ * A block with rich children, or with rich content (`content: 'flow'`), framed and labelled in the editor, with its
+ * picture when it has picture fields.
+ */
 function blockNode(manifest: ComponentManifest, label: string, pictures?: PictureView): Node {
   const name = nodeName(manifest.tag);
   const tags = new Map(manifest.children.map((c) => [nodeName(c.tag), c.tag]));
@@ -384,7 +402,8 @@ function blockNode(manifest: ComponentManifest, label: string, pictures?: Pictur
   return Node.create({
     name,
     group: 'block',
-    content: `(${manifest.children.map((c) => nodeName(c.tag)).join(' | ')})+`,
+    content:
+      manifest.content === 'flow' ? FLOW : `(${manifest.children.map((c) => nodeName(c.tag)).join(' | ')})+`,
     defining: true,
     isolating: true,
     addAttributes: () => sourceAttributes,
@@ -443,16 +462,43 @@ function childNode(child: ChildSpec): Node {
 }
 
 /**
- * Nodes for every manifest; `label` names a type in the UI, `pictures` shows the picture of a type with picture
- * fields. A child tag several blocks share (`astl-prompt`) becomes one node: TipTap needs unique node names. That node
- * is built from the first block's spec, so it throws for a tag two manifests declare differently (see
- * `childTagConflict`) and for one two rich blocks give different content.
+ * An inline child of a rich block (a word to select): a mark over its text, written as its tag in the source and kept
+ * outside formatting (one element for a word in bold). The surface shows it as a plain span (no custom element, no
+ * source attributes), `data-flagged` while one of its boolean attributes is set (a correct word).
+ */
+function childMark(child: ChildSpec): Mark {
+  const flags = child.attributes.filter((a) => a.type === 'boolean').map((a) => a.name);
+  return Mark.create({
+    name: nodeName(child.tag),
+    priority: 200,
+    // Text typed right after a word is not part of it.
+    inclusive: false,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [{ tag: child.tag }],
+    renderHTML: ({ mark }) => [child.tag, { ...mark.attrs.attributes }, 0],
+    addMarkView:
+      () =>
+      ({ mark }) => {
+        const dom = document.createElement('span');
+        dom.className = 'astl-mark';
+        if (flags.some((flag) => Object.hasOwn(mark.attrs.attributes, flag))) dom.dataset.flagged = '';
+        return { dom, contentDOM: dom };
+      },
+  });
+}
+
+/**
+ * Nodes for every manifest, and marks for the inline children of rich blocks; `label` names a type in the UI,
+ * `pictures` shows the picture of a type with picture fields. A child tag several blocks share (`astl-prompt`) becomes
+ * one node (or mark): TipTap needs unique names. It is built from the first block's spec, so it throws for a tag two
+ * manifests declare differently (see `childTagConflict`) and for one two blocks give different content (or one keeps
+ * as a node, another as a mark).
  */
 export function componentNodes(
   manifests: readonly ComponentManifest[],
   label: (tag: string) => string,
   pictures?: PictureView,
-): Node[] {
+): (Node | Mark)[] {
   const clash = (first: string, second: string, tag: string): never => {
     throw new TypeError(
       `Component manifests ${first} and ${second} declare the child ${tag} differently: one editor node cannot hold both`,
@@ -460,25 +506,29 @@ export function componentNodes(
   };
   const conflict = childTagConflict(manifests);
   if (conflict !== null) clash(...conflict.components, conflict.tag);
-  /** Child nodes by tag: the block that made each one, and its content. */
-  const children = new Map<string, { readonly block: string; readonly content: ChildSpec['content'] }>();
+  /** Child nodes and marks by tag: the block that made each one, and its content (`mark` for an inline child). */
+  const children = new Map<string, { readonly block: string; readonly content: string }>();
   return manifests.flatMap((m) => {
-    const rich = m.children.some((c) => c.content === 'inline');
+    const flow = m.content === 'flow';
+    const rich = flow || m.children.some((c) => c.content === 'inline');
     if (m.display === 'inline') return [atomNode(m.tag, m, label(m.tag), 'inline')];
     if (!rich) return [atomNode(m.tag, m, label(m.tag), 'block', pictures)];
     for (const c of m.children) {
+      const content = flow ? 'mark' : c.content;
       const made = children.get(c.tag);
-      if (made === undefined) children.set(c.tag, { block: m.tag, content: c.content });
-      else if (made.content !== c.content) clash(made.block, m.tag, c.tag);
+      if (made === undefined) children.set(c.tag, { block: m.tag, content });
+      else if (made.content !== content) clash(made.block, m.tag, c.tag);
     }
     const fresh = m.children.filter((c) => children.get(c.tag)?.block === m.tag);
     const zones = new Set(pictures?.layers(m.tag).map((layer) => layer.tag));
     return [
       blockNode(m, label(m.tag), pictures),
       ...fresh.map((c) =>
-        c.content === 'inline'
-          ? childNode(c)
-          : atomNode(c.tag, null, '', zones.has(c.tag) ? 'zone' : 'child'),
+        flow
+          ? childMark(c)
+          : c.content === 'inline'
+            ? childNode(c)
+            : atomNode(c.tag, null, '', zones.has(c.tag) ? 'zone' : 'child'),
       ),
     ];
   });
@@ -812,7 +862,10 @@ function uniqueLocalIds(
 function childrenExtension(manifests: readonly ComponentManifest[]): Extension {
   const blocks = new Map(
     manifests
-      .filter((m) => m.display === 'block' && m.children.some((c) => c.content === 'inline'))
+      .filter(
+        (m) =>
+          m.display === 'block' && m.content !== 'flow' && m.children.some((c) => c.content === 'inline'),
+      )
       .map((m) => [nodeName(m.tag), m]),
   );
   return Extension.create({
@@ -843,6 +896,239 @@ function childrenExtension(manifests: readonly ComponentManifest[]): Extension {
       new Plugin({
         appendTransaction: (transactions, _, state) =>
           transactions.some((tr) => tr.docChanged) ? uniqueLocalIds(blocks, state) : null,
+      }),
+    ],
+  });
+}
+
+declare module '@tiptap/core' {
+  interface Commands<ReturnType> {
+    astlWrap: {
+      /** Runs the `wrap` command of the type `tag` (`EditorDescriptor.wrap`) on the selection. */
+      astlWrap: (tag: string) => ReturnType;
+    };
+  }
+}
+
+/** One inline child in the text: the stretch of text one mark covers. */
+interface Run {
+  readonly from: number;
+  to: number;
+  readonly mark: PMMark;
+}
+
+/** The marks named `names` in the text of `node` (at `pos`), one run per child, in order; captions left out. */
+function runsIn(node: PMNode, pos: number, names: ReadonlySet<string>): Run[] {
+  const runs: Run[] = [];
+  const last = new Map<string, Run>();
+  node.descendants((child, offset) => {
+    if (child.type.name === 'astlFigure') return false;
+    if (!child.isText) return true;
+    const from = pos + 1 + offset;
+    for (const mark of child.marks) {
+      if (!names.has(mark.type.name)) continue;
+      const run = last.get(mark.type.name);
+      if (run !== undefined && run.to === from && run.mark.eq(mark)) run.to = from + child.nodeSize;
+      else {
+        const next = { from, to: from + child.nodeSize, mark };
+        runs.push(next);
+        last.set(mark.type.name, next);
+      }
+    }
+    return false;
+  });
+  return runs;
+}
+
+const markId = (mark: PMMark): string => (mark.attrs.attributes as Attributes).id ?? '';
+
+/** `<prefix>-<n>` with the smallest n not in `taken`, which takes it. */
+function freshId(prefix: string, taken: Set<string>): string {
+  let n = 1;
+  while (taken.has(`${prefix}-${n}`)) n++;
+  taken.add(`${prefix}-${n}`);
+  return `${prefix}-${n}`;
+}
+
+/**
+ * The inline children of rich blocks after any change: only in a block whose type declares them, never in a caption
+ * (removed elsewhere, so removing a block keeps its text and nothing else), each with an id of its own: one without
+ * an id gets one, and a copy of another (pasted, or split by Enter) gets a fresh one and none of its private
+ * attributes.
+ */
+function tidyInlineChildren(
+  state: EditorState,
+  blocks: ReadonlyMap<string, ComponentManifest>,
+  marks: ReadonlySet<string>,
+): Transaction | null {
+  const tr = state.tr;
+  /** Removes the inline-child marks of a text node at `pos` other than `own` ones (all of them in a caption). */
+  const strays = (text: PMNode, pos: number, own: ReadonlySet<string>, parent: PMNode | null) => {
+    for (const mark of text.marks) {
+      const name = mark.type.name;
+      if (marks.has(name) && (!own.has(name) || parent?.type.name === 'astlFigure')) {
+        tr.removeMark(pos, pos + text.nodeSize, mark.type);
+      }
+    }
+  };
+  const none = new Set<string>();
+  state.doc.descendants((node, pos, parent) => {
+    const manifest = blocks.get(node.type.name);
+    if (manifest === undefined) {
+      if (node.isText) strays(node, pos, none, parent);
+      return true;
+    }
+    const own = new Map(manifest.children.map((c) => [nodeName(c.tag), c]));
+    const names = new Set(own.keys());
+    node.descendants((child, offset, inner) => {
+      if (child.isText) strays(child, pos + 1 + offset, names, inner);
+      return true;
+    });
+    const runs = runsIn(node, pos, names);
+    const taken = new Set(runs.map((run) => markId(run.mark)));
+    const seen = new Set<string>();
+    for (const run of runs) {
+      const spec = own.get(run.mark.type.name);
+      const id = markId(run.mark);
+      if (spec === undefined || !spec.attributes.some((a) => a.name === 'id')) continue;
+      if (id !== '' && !seen.has(id)) {
+        seen.add(id);
+        continue;
+      }
+      const attributes = run.mark.attrs.attributes as Attributes;
+      const kept = Object.entries(attributes).filter(
+        ([name]) =>
+          name !== 'id' &&
+          (id === '' || spec.attributes.find((a) => a.name === name)?.visibility !== 'private'),
+      );
+      const fresh = freshId(spec.tag.replace(/^astl-/, ''), taken);
+      seen.add(fresh);
+      const next = run.mark.type.create({ attributes: { id: fresh, ...Object.fromEntries(kept) } });
+      tr.removeMark(run.from, run.to, run.mark).addMark(run.from, run.to, next);
+    }
+    return false;
+  });
+  return tr.docChanged ? tr : null;
+}
+
+/** A word: letters, digits and marks, with an apostrophe or a hyphen inside (`don't`, `biało-czerwony`). */
+const WORD = /[\p{L}\p{N}\p{M}]+(?:['’-][\p{L}\p{N}\p{M}]+)*/gu;
+
+/**
+ * The `wrap` command (`EditorDescriptor.wrap`) of a rich block `manifest` on the selection: the whole words it touches
+ * (the word at the cursor when it is collapsed; an inline child counts as one word). When every one is already a
+ * child, it removes them, keeping the text; otherwise it makes each other word a child (a fresh id and the command's
+ * attributes), first putting the blocks around them in a block of the type (a fresh id, joined to one right before or
+ * after) unless they are in one. Nothing happens in another component, or across a component or a page. Returns
+ * whether `tr` changed.
+ */
+function wrapWords(
+  state: EditorState,
+  tr: Transaction,
+  manifest: ComponentManifest,
+  wrap: EditorWrap,
+  idPrefix: string,
+  components: ReadonlySet<string>,
+): boolean {
+  const type = state.schema.nodes[nodeName(manifest.tag)];
+  const markType = state.schema.marks[nodeName(wrap.child)];
+  if (type === undefined || markType === undefined) return false;
+  const { from, to, $from, $to } = state.selection;
+  let inside = false;
+  for (let depth = $from.depth; depth > 0; depth--) {
+    const node = $from.node(depth);
+    if (node.type === type) {
+      inside = to <= $from.end(depth);
+      break;
+    }
+    if (components.has(node.type.name)) return false;
+  }
+  const names = new Set([markType.name]);
+  const words: { readonly from: number; readonly to: number; readonly marked: boolean }[] = [];
+  state.doc.nodesBetween(from, to, (node, pos) => {
+    if (!node.isTextblock || node.type.name === 'astlFigure') return !node.isTextblock;
+    const runs = runsIn(node, pos, names);
+    const text = node.textBetween(0, node.content.size, undefined, '￼');
+    for (const match of text.matchAll(WORD)) {
+      const start = pos + 1 + match.index;
+      const end = start + match[0].length;
+      if (from === to ? start > from || end < from : start >= to || end <= from) continue;
+      const run = runs.find((r) => r.from < end && r.to > start);
+      if (run === undefined) words.push({ from: start, to: end, marked: false });
+      else if (!words.some((w) => w.from === run.from))
+        words.push({ from: run.from, to: run.to, marked: true });
+    }
+    return false;
+  });
+  if (words.length === 0) return false;
+  if (words.every((w) => w.marked)) {
+    for (const word of words) tr.removeMark(word.from, word.to, markType);
+    return true;
+  }
+  let block: number | null = null;
+  if (!inside) {
+    const range = $from.blockRange($to, (node) => node.type.name === 'doc' || node.type.name === 'astlPage');
+    if (range === null) return false;
+    for (let i = range.startIndex; i < range.endIndex; i++) {
+      if (!FLOW_NODES.includes(range.parent.child(i).type.name)) return false;
+    }
+    tr.wrap(range, [{ type, attrs: { attributes: { id: freshId(idPrefix, idsIn(state.doc)) } } }]);
+    block = range.start;
+  }
+  const taken = new Set<string>();
+  state.doc.descendants((node) => {
+    for (const mark of node.marks) if (mark.type === markType) taken.add(markId(mark));
+    return true;
+  });
+  const prefix = wrap.child.replace(/^astl-/, '');
+  for (const word of words) {
+    if (word.marked) continue;
+    const attributes = { id: freshId(prefix, taken), ...wrap.attributes };
+    tr.addMark(tr.mapping.map(word.from), tr.mapping.map(word.to), markType.create({ attributes }));
+  }
+  if (block !== null) {
+    const end = block + (tr.doc.nodeAt(block)?.nodeSize ?? 0);
+    if (tr.doc.resolve(end).nodeAfter?.type === type) tr.join(end);
+    if (tr.doc.resolve(block).nodeBefore?.type === type) tr.join(block);
+  }
+  return true;
+}
+
+/**
+ * Rich blocks (`content: 'flow'`): their inline children stay where they may (`tidyInlineChildren`); Delete or
+ * Backspace on a selected block removes the block and keeps its content; `astlWrap` runs a descriptor's `wrap`.
+ */
+function richBlocksExtension(authoring: Authoring, manifests: readonly ComponentManifest[]): Extension {
+  const blocks = new Map(manifests.filter((m) => m.content === 'flow').map((m) => [nodeName(m.tag), m]));
+  const marks = new Set([...blocks.values()].flatMap((m) => m.children.map((c) => nodeName(c.tag))));
+  const components = new Set(manifests.map((m) => nodeName(m.tag)));
+  const unwrap = ({ editor }: { editor: Editor }): boolean => {
+    const { selection } = editor.state;
+    if (!(selection instanceof NodeSelection) || !blocks.has(selection.node.type.name)) return false;
+    const tr = editor.state.tr.replaceWith(selection.from, selection.to, selection.node.content);
+    editor.view.dispatch(tr.scrollIntoView());
+    return true;
+  };
+  return Extension.create({
+    name: 'astlRichBlocks',
+    priority: 1000,
+    addKeyboardShortcuts: () => ({ Backspace: unwrap, Delete: unwrap }),
+    addCommands: () => ({
+      astlWrap:
+        (tag: string) =>
+        ({ state, tr }) => {
+          const descriptor = authoring.descriptor(tag);
+          const manifest = blocks.get(nodeName(tag));
+          if (descriptor?.wrap === undefined || manifest === undefined) return false;
+          return wrapWords(state, tr, manifest, descriptor.wrap, descriptor.idPrefix, components);
+        },
+    }),
+    addProseMirrorPlugins: () => [
+      new Plugin({
+        appendTransaction: (transactions, _, state) =>
+          marks.size > 0 && transactions.some((tr) => tr.docChanged)
+            ? tidyInlineChildren(state, blocks, marks)
+            : null,
       }),
     ],
   });
@@ -1060,7 +1346,7 @@ const contentAttributes = Extension.create({
  * text the format allows (no code blocks, rules or trailing paragraph; headings 2 to 4; links with `href` only), the
  * formatting it adds (`sub`, `sup`, `mark`, `span`, `lang` and `dir`), pictures and figures (shown only when the
  * authoring's URL policy allows their address), the document, pages and a node for every type of `manifests`
- * (default: the authoring's), labelled in the authoring locale.
+ * (default: the authoring's), labelled in the authoring locale, with the `astlWrap` command of rich blocks.
  */
 export function astrolabeExtensions(
   authoring: Authoring,
@@ -1091,6 +1377,7 @@ export function astrolabeExtensions(
     figureNode(authoring, hooks),
     ...componentNodes(manifests, label, zonesView(authoring)),
     childrenExtension(manifests),
+    richBlocksExtension(authoring, manifests),
     pastedIdsExtension(authoring, manifests, hooks),
   ];
 }

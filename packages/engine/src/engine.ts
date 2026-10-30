@@ -47,6 +47,9 @@ function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<strin
   }
   if (!Number.isInteger(manifest.version) || manifest.version < 1) bad('version must be a positive integer');
   if (manifest.display !== 'inline' && manifest.display !== 'block') bad('display must be inline or block');
+  if (manifest.content !== undefined && (manifest.content !== 'flow' || manifest.display !== 'block')) {
+    bad('content must be absent, or "flow" on a block');
+  }
   if (manifest.graded !== (manifest.scoring !== null)) bad('graded types need scoring, ungraded types none');
   if (manifest.variants !== null) {
     const { default: fallback, values } = manifest.variants;

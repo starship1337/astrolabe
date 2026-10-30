@@ -1,0 +1,7 @@
+[
+  {
+    "code": "MARK_WORDS_ALL_CORRECT",
+    "severity": "warning",
+    "path": "astl-doc > astl-mark-words#colours"
+  }
+]

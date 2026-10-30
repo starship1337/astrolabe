@@ -32,6 +32,7 @@ import {
   type CSSResultGroup,
   html,
   LitElement,
+  nothing,
   type PropertyDeclarations,
   type PropertyValues,
   type TemplateResult,
@@ -418,8 +419,27 @@ export class AstlEditor extends LitElement {
         ? 'surface.loading'
         : this.#notice;
     const lang = authoring.locale;
+    // A button per command on the selection (`EditorDescriptor.wrap`), when the editor runs them. Pressing one keeps
+    // the editor's focus and selection.
+    const wraps =
+      adapter?.wrap === undefined ? [] : authoring.descriptors.filter((d) => d.wrap !== undefined);
     return html`<div class="layout">
       <div class="surface" part="surface">
+        ${
+          wraps.length === 0
+            ? nothing
+            : html`<div class="tools" part="tools" lang=${lang} dir=${directionOf(lang)}>
+              ${wraps.map(
+                (d) => html`<button
+                  type="button"
+                  @mousedown=${(event: Event) => event.preventDefault()}
+                  @click=${() => this.adapter?.wrap?.(d.manifest.tag)}
+                >
+                  ${authoring.t(d.manifest.messages, d.wrap?.label ?? '')}
+                </button>`,
+              )}
+            </div>`
+        }
         <slot name="surface"></slot>
         <p class="status" role="status" lang=${lang} dir=${directionOf(lang)} ?hidden=${waiting === null}>
           ${waiting === null ? '' : authoring.t(EDITOR_NAMESPACE, waiting)}

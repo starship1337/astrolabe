@@ -72,11 +72,12 @@ async function shown(page: Page) {
   return Promise.all(
     images.map((image) =>
       image.evaluate((img: HTMLImageElement) => {
-        // The canvas around the picture, also from inside an element's shadow root (a picture type draws its own).
+        // The canvas around the picture, also from a component's shadow root (a passage shows a copy of its text).
         let canvas: Element | null = null;
-        for (let node: Node | null = img; node !== null && canvas === null; ) {
-          if (node instanceof Element && node.matches('.canvas')) canvas = node;
-          node = node instanceof ShadowRoot ? node.host : node.parentNode;
+        for (let at: Element | null = img; canvas === null && at !== null; ) {
+          canvas = at.closest('.canvas');
+          const root = at.getRootNode();
+          at = root instanceof ShadowRoot ? root.host : null;
         }
         return {
           path: new URL(img.src).pathname,

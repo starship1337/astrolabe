@@ -49,6 +49,26 @@ export const editorStyles: CSSResultGroup = [
       inline-size: 100%;
       max-inline-size: 100%;
     }
+    .tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--astl-space-2);
+    }
+    .tools button {
+      min-block-size: var(--astl-target-min);
+      min-inline-size: var(--astl-target-min);
+      padding-inline: var(--astl-space-3);
+      border: var(--astl-outline-width) solid var(--astl-outline);
+      border-radius: var(--astl-radius-m);
+      background: var(--astl-surface);
+      color: var(--astl-ink);
+      font: inherit;
+      cursor: pointer;
+    }
+    .tools button:focus-visible {
+      outline: var(--astl-focus-width) solid var(--astl-focus);
+      outline-offset: var(--astl-focus-offset);
+    }
     .status {
       margin: 0;
       padding: var(--astl-space-4);
@@ -265,6 +285,15 @@ const baseSurfaceStyles: CSSResult = css`
     inline-size: fit-content;
     margin-block: var(--astl-space-1);
     overflow-wrap: anywhere;
+  }
+
+  /* An inline child of a rich block (a word to select): underlined; filled while its flag is set (a correct word). */
+  .astl-surface .astl-mark {
+    border-block-end: var(--astl-outline-width) dashed var(--astl-ink-muted);
+  }
+  .astl-surface .astl-mark[data-flagged] {
+    border-block-end: var(--astl-outline-width) solid var(--astl-accent);
+    background: var(--astl-accent-soft);
   }
 
   /* The selected atom or block gets the focus ring. */

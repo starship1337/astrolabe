@@ -8,10 +8,10 @@ import {
   type AttributeSpec,
   allAttributes,
   type ComponentManifest,
-  childElements,
   type EditorDescriptor,
   type ElementNode,
   type InspectorField,
+  type MessageParams,
   type Node,
   STYLE_TEMPLATE_ATTRIBUTE,
   textContent,
@@ -215,7 +215,7 @@ export interface InspectorModel {
 /** Texts the model needs: messages of the manifest namespace (with a fallback) and kit strings. */
 export interface InspectTexts {
   /** A message of the manifest's namespace, or `fallback` when the catalogs lack it. */
-  readonly message: (key: string, fallback: string) => string;
+  readonly message: (key: string, fallback: string, params?: MessageParams) => string;
   /** Label of the empty option of a select without a default. */
   readonly unset: string;
   /** Placeholder label of an empty child, `n` from 1. */
@@ -232,6 +232,13 @@ export interface InspectTexts {
 
 const own = (el: ElementNode, name: string): string | null =>
   Object.hasOwn(el.attrs, name) ? (el.attrs[name] ?? '') : null;
+
+/**
+ * The children with `tag` in document order, wherever they are in the element: a rich block's inline children sit in
+ * its text (`updateElement` counts them the same way).
+ */
+const childrenOf = (el: ElementNode, tag: string): ElementNode[] =>
+  el.children.flatMap((n) => (n.type !== 'element' ? [] : n.tag === tag ? [n] : childrenOf(n, tag)));
 
 /**
  * Fields for a manifest without descriptor fields: type attributes, then private text children (text lists),
@@ -366,23 +373,29 @@ function fieldModel(
         tag: field.tag,
         label: texts.message(field.label, field.tag),
         help,
-        values: childElements(el, field.tag).map(textContent),
+        values: childrenOf(el, field.tag).map(textContent),
         max: manifest.children.find((c) => c.tag === field.tag)?.max ?? null,
       };
-    case 'child-flag':
+    case 'child-flag': {
+      const children = childrenOf(el, field.tag).map((child, index) => ({
+        index,
+        id: own(child, 'id'),
+        label: childLabel(child, index),
+        checked: own(child, field.attribute) !== null,
+      }));
+      // How many children there are and how many have the flag, for messages that say so ("2 of 3 correct").
+      const counts = { count: children.length, checked: children.filter((c) => c.checked).length };
+      const fallback = `${field.tag} ${field.attribute}`;
+      const described = field.help === undefined ? null : texts.message(field.help, '', counts) || null;
       return {
         kind: 'child-flag',
         tag: field.tag,
         attribute: field.attribute,
-        label: texts.message(field.label, `${field.tag} ${field.attribute}`),
-        help,
-        children: childElements(el, field.tag).map((child, index) => ({
-          index,
-          id: own(child, 'id'),
-          label: childLabel(child, index),
-          checked: own(child, field.attribute) !== null,
-        })),
+        label: texts.message(field.label, fallback, counts),
+        help: described,
+        children,
       };
+    }
     case 'child-text':
       return {
         kind: 'child-text',
@@ -390,7 +403,7 @@ function fieldModel(
         attribute: field.attribute,
         label: texts.message(field.label, `${field.tag} ${field.attribute}`),
         help,
-        children: childElements(el, field.tag).map((child, index) => ({
+        children: childrenOf(el, field.tag).map((child, index) => ({
           index,
           id: own(child, 'id'),
           label: childLabel(child, index),
@@ -407,7 +420,7 @@ function fieldModel(
         label: texts.message(field.label, `${field.tag} ${field.attribute}`),
         help,
         control: source.control,
-        children: childElements(el, field.tag).map((child, index) => {
+        children: childrenOf(el, field.tag).map((child, index) => {
           const value = own(child, field.attribute) ?? '';
           const options = source.options(value);
           return { index, id: own(child, 'id'), label: childLabel(child, index), value, options };
@@ -424,7 +437,7 @@ function fieldModel(
         srcAttribute: field.src,
         src: own(el, field.src) ?? '',
       };
-      const children = childElements(el, field.tag);
+      const children = childrenOf(el, field.tag);
       if (field.kind === 'picture-points') {
         return {
           ...base,
@@ -531,7 +544,7 @@ function choiceSource(
     }));
     return { control: 'radios', options: () => values };
   }
-  const choices = childElements(el, field.options).flatMap((option, index): InspectorOption[] => {
+  const choices = childrenOf(el, field.options).flatMap((option, index): InspectorOption[] => {
     const id = own(option, 'id');
     return id === null || id === '' ? [] : [{ value: id, label: labelOf(option, index, texts) }];
   });

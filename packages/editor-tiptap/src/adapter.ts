@@ -162,6 +162,11 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       editor.on('update', run);
       return () => editor.off('update', run);
     },
+    wrap(tag) {
+      const changed = editor.commands.astlWrap(tag);
+      editor.view.focus();
+      return changed;
+    },
     onSelectionChange(listener) {
       let last = selection();
       const run = () => {

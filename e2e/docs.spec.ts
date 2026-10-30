@@ -1,12 +1,33 @@
 /**
  * The docs site (apps/docs, built by `pnpm e2e`): live examples grade in the page, the generated reference covers
- * every manifest, the playground works in English and Polish, llms.txt carries the format and the protocol, search
- * finds issue codes, and at 1280 px no table on any page is wider than its content column.
+ * every manifest (component pages, the overview, the element tables of the content format), README.md and llms.txt
+ * match the manifests, the playground works in English and Polish, llms.txt carries the format and the protocol,
+ * search finds issue codes, no table on any page is wider than its content column at 1280 px, and at 390 px tables
+ * stack their rows and no page scrolls sideways.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
-import { allAttributes, type ComponentManifest, EngineIssue } from '../packages/core/dist/index.js';
+import { expect, type Page, test } from '@playwright/test';
+import {
+  allAttributes,
+  BLOCK_TAGS,
+  CAPTION_TAG,
+  type ComponentManifest,
+  type EditorDescriptor,
+  EngineIssue,
+  FIGURE_TAG,
+  INLINE_TAGS,
+} from '../packages/core/dist/index.js';
 import { DOCS_ORIGIN } from './support/env.js';
 import { scoreText, ui } from './support/exercise.js';
 import { repoRoot } from './support/fixtures.mjs';
@@ -29,6 +50,17 @@ async function manifestOf(type: string): Promise<ComponentManifest> {
   );
   if (manifest === undefined) throw new Error(`${type}: no manifest export`);
   return manifest;
+}
+
+/** The type's editor descriptor, or null for a type without one. */
+async function editorOf(type: string): Promise<EditorDescriptor | null> {
+  if (!existsSync(join(componentsSrc, type, 'editor.ts'))) return null;
+  const module = (await import(`../packages/components/dist/${type}/editor.js`)) as Record<string, unknown>;
+  const editor = Object.values(module).find(
+    (value): value is EditorDescriptor => typeof (value as EditorDescriptor | null)?.template === 'string',
+  );
+  if (editor === undefined) throw new Error(`${type}: no editor descriptor export`);
+  return editor;
 }
 
 const whitespace = (text: string) => text.replace(/\s+/g, ' ').trim();
@@ -86,33 +118,150 @@ test('Given the custom component guide, Then its <acme-yes-no> example plays and
 });
 
 for (const type of types) {
-  test(`Given the generated page of ${type}, Then it lists every attribute, child, scoring mode, issue code with its English and Polish message, key and part`, async ({
+  test(`Given the generated page of ${type}, Then it lists every attribute, child, variant, scoring mode, slot kind, issue code and starter with its English and Polish text, key and part, and plays a fixture`, async ({
     page,
   }) => {
     const manifest = await manifestOf(type);
+    const editor = await editorOf(type);
     const en = catalog(`packages/components/src/${type}/messages/en.json`);
     const pl = catalog(`packages/components/src/${type}/messages/pl.json`);
+    /** A message in English and in Polish. */
+    const both = (key: string | undefined) =>
+      key === undefined
+        ? []
+        : [en[key] ?? `${key}: no English message`, pl[key] ?? `${key}: no Polish message`];
     await page.goto(docs(`/reference/components/${manifest.tag}/`));
     await expect(page.locator('h1')).toHaveText(`<${manifest.tag}>`);
     const text = await page.locator('main').innerText();
     const expected = [
       ...allAttributes(manifest).map((a) => a.name),
       ...manifest.children.map((c) => `<${c.tag}>`),
+      ...(manifest.variants?.values ?? []),
       ...Object.keys(manifest.scoring?.modes ?? {}),
       ...manifest.slotKinds,
       ...manifest.a11y.keys,
       ...manifest.cssParts,
-      ...manifest.issues.flatMap((code) => [
-        code,
-        en[code] ?? `${code}: no English message`,
-        pl[code] ?? `${code}: no Polish message`,
-      ]),
+      ...manifest.issues.flatMap((code) => [code, ...both(code)]),
+      // Starters: the type's insert menu entry and its named starters, with names and descriptions.
+      ...both(editor?.label),
+      ...both(editor?.description),
+      ...(editor?.templates ?? []).flatMap((t) => [t.id, ...both(t.label), ...both(t.description)]),
     ];
     expect(expected.filter((item) => !text.includes(item))).toEqual([]);
+    // A type that wraps rich content says what it holds and where its children sit.
+    if (manifest.content === 'flow') {
+      // The text from the heading to the next one.
+      const rich = await page.locator('h2#rich-content').evaluate((heading) => {
+        let text = '';
+        let node = heading.closest('.sl-heading-wrapper') ?? heading;
+        for (
+          node = node.nextElementSibling as Element;
+          node !== null;
+          node = node.nextElementSibling as Element
+        ) {
+          if (node.matches('h2, .level-h2')) break;
+          text += node.textContent;
+        }
+        return text;
+      });
+      for (const item of [
+        EngineIssue.PAGE_NESTED,
+        EngineIssue.COMPONENT_NESTED,
+        ...manifest.children.map((c) => `<${c.tag}>`),
+      ])
+        expect(rich).toContain(item);
+    } else await expect(page.locator('h2#rich-content')).toHaveCount(0);
     // The live example from a fixture is on the page and plays.
     await expect(page.locator('astl-player[data-docs-live]')).toHaveJSProperty('state', 'ready');
   });
 }
+
+test('Given the components overview, Then one table lists every component with its description, grading and variants, linked to its page', async ({
+  page,
+}) => {
+  await page.goto(docs('/reference/components/'));
+  const table = page.locator('main table');
+  await expect(table).toHaveCount(1);
+  await expect(table.locator('tbody tr')).toHaveCount(types.length);
+  for (const type of types) {
+    const manifest = await manifestOf(type);
+    const editor = await editorOf(type);
+    const row = table.locator('tbody tr', {
+      has: page.locator(`a[href="/reference/components/${manifest.tag}/"]`),
+    });
+    await expect(row).toContainText(manifest.graded ? 'yes' : 'no');
+    for (const variant of manifest.variants?.values ?? []) await expect(row).toContainText(variant);
+    if (editor !== null)
+      await expect(row).toContainText(
+        catalog(`packages/components/src/${type}/messages/en.json`)[editor.description] ?? editor.description,
+      );
+  }
+});
+
+test('Given the content format page, Then it lists every rich text element and every component and child element of the manifests, each component linked to its page', async ({
+  page,
+}) => {
+  await page.goto(docs('/reference/content-format/'));
+  const text = await page.locator('main').innerText();
+  const elements = [...BLOCK_TAGS, ...INLINE_TAGS, FIGURE_TAG, CAPTION_TAG];
+  for (const type of types) {
+    const manifest = await manifestOf(type);
+    await expect(page.locator(`main a[href="/reference/components/${manifest.tag}/"]`).first()).toBeVisible();
+    elements.push(`<${manifest.tag}>`, ...manifest.children.map((c) => `<${c.tag}>`));
+  }
+  expect(elements.filter((item) => !text.includes(item))).toEqual([]);
+  // The rules the brief names: pictures, figures, rich blocks and where everything may sit.
+  for (const heading of ['Pictures', 'Elements', 'Slot kinds'])
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+  for (const rule of ['--astl-picture-display', "content: 'flow'", 'PLACEMENT_INVALID', 'FIGURE_INVALID'])
+    expect(text).toContain(rule);
+});
+
+/** Runs the summaries script (README.md and llms.txt from the manifests) and returns its exit code and output. */
+function summaries(...args: string[]) {
+  const run = spawnSync(process.execPath, [join(repoRoot, 'apps/docs/scripts/summaries.mjs'), ...args], {
+    encoding: 'utf8',
+  });
+  return { status: run.status, output: `${run.stdout}${run.stderr}` };
+}
+
+test('Given README.md and llms.txt, Then they match the manifests; When the README table or llms.txt goes stale, Then the check fails and the fix rewrites only the generated section', async () => {
+  expect(summaries('--check')).toEqual({ status: 0, output: '' });
+  const llms = readFileSync(join(repoRoot, 'llms.txt'), 'utf8');
+  for (const type of types) expect(llms).toContain(`<${(await manifestOf(type)).tag}>`);
+
+  const root = mkdtempSync(join(tmpdir(), 'astl-summaries-'));
+  try {
+    const readme = readFileSync(join(repoRoot, 'README.md'), 'utf8');
+    const start = readme.indexOf('<!-- components:start');
+    const end = readme.indexOf('<!-- components:end -->');
+    expect(start).toBeGreaterThan(0);
+    // A component without its row, and no llms.txt at all.
+    const stale = readme.replace(/\n\| `astl-gap`[^\n]*/, '');
+    expect(stale).not.toBe(readme);
+    writeFileSync(join(root, 'README.md'), stale);
+    const check = summaries('--check', '--root', root);
+    expect(check.status).toBe(1);
+    expect(check.output).toContain('README.md and llms.txt');
+    expect(check.output).toContain('pnpm fix');
+
+    expect(summaries('--root', root).status).toBe(0);
+    const fixed = readFileSync(join(root, 'README.md'), 'utf8');
+    expect(fixed).toBe(readme);
+    expect(fixed.slice(0, start)).toBe(stale.slice(0, start));
+    expect(fixed.slice(fixed.indexOf('<!-- components:end -->'))).toBe(readme.slice(end));
+    expect(readFileSync(join(root, 'llms.txt'), 'utf8')).toBe(llms);
+
+    // Without its markers the README cannot be updated: the script says so.
+    copyFileSync(join(repoRoot, 'llms.txt'), join(root, 'llms.txt'));
+    writeFileSync(join(root, 'README.md'), readme.replace('<!-- components:end -->', ''));
+    const unmarked = summaries('--check', '--root', root);
+    expect(unmarked.status).toBe(1);
+    expect(unmarked.output).toContain('components:end');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test('Given the issue codes page, Then every engine and component issue code is there with a severity and both messages', async ({
   page,
@@ -193,6 +342,10 @@ test('Given an agent, When it fetches /llms.txt and /llms-full.txt, Then it gets
     'PlayerElementApi',
   ])
     expect(full).toContain(text);
+  // The set of every component page, linked from /llms.txt.
+  expect(summary).toContain('/_llms-txt/components.txt');
+  const components = await (await request.get(docs('/_llms-txt/components.txt'))).text();
+  for (const type of types) expect(components).toContain(`<${(await manifestOf(type)).tag}>`);
 });
 
 test('Given the search, When a reader looks for SOURCE_TOO_DEEP, Then the issue codes page is among the results', async ({
@@ -206,24 +359,51 @@ test('Given the search, When a reader looks for SOURCE_TOO_DEEP, Then the issue 
   await expect(page.locator('.pagefind-ui__result-title', { hasText: 'Issue codes' })).toBeVisible();
 });
 
+/** Tables wider than their content column: they scroll sideways in their own box (Starlight makes them so). */
+function wideTables(page: Page): Promise<string[]> {
+  return page.locator('.sl-markdown-content table').evaluateAll((tables) =>
+    tables
+      .filter((table) => {
+        const column = table.closest('.sl-markdown-content') as HTMLElement;
+        return table.scrollWidth > Math.min(table.clientWidth, column.clientWidth) + 1;
+      })
+      .map((table) => {
+        const head = [...table.querySelectorAll('th')].map((th) => th.textContent?.trim()).join(' | ');
+        return `${head}: ${table.scrollWidth} px in ${table.clientWidth} px`;
+      }),
+  );
+}
+
+test('Given a table on a phone (390 px), Then its rows stack, each cell after the first starts with its column name, and screen readers still get a table', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(docs('/reference/components/'));
+  const table = page.getByRole('table');
+  await expect(table.getByRole('columnheader')).toHaveText(['Element', 'Description', 'Graded', 'Variants']);
+  const cells = table.getByRole('row').nth(1).getByRole('cell');
+  expect(
+    await cells.evaluateAll((list) =>
+      list.map((cell) => [getComputedStyle(cell).display, getComputedStyle(cell, '::before').content]),
+    ),
+  ).toEqual([
+    ['block', 'none'],
+    ['block', '"Description: " / ""'],
+    ['block', '"Graded: " / ""'],
+    ['block', '"Variants: " / ""'],
+  ]);
+});
+
 for (const path of pages) {
-  test(`Given the page ${path} at 1280 px, Then no table is wider than its content column`, async ({
+  test(`Given the page ${path}, Then at 1280 px no table is wider than its content column, and at 390 px neither a table nor the page scrolls sideways`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(docs(path));
-    // A table that does not fit scrolls sideways inside its own box (Starlight makes tables scroll containers).
-    const wide = await page.locator('.sl-markdown-content table').evaluateAll((tables) =>
-      tables
-        .filter((table) => {
-          const column = table.closest('.sl-markdown-content') as HTMLElement;
-          return table.scrollWidth > Math.min(table.clientWidth, column.clientWidth) + 1;
-        })
-        .map((table) => {
-          const head = [...table.querySelectorAll('th')].map((th) => th.textContent?.trim()).join(' | ');
-          return `${head}: ${table.scrollWidth} px in ${table.clientWidth} px`;
-        }),
-    );
-    expect(wide).toEqual([]);
+    expect(await wideTables(page)).toEqual([]);
+    // Phones: tables stack their rows (src/styles/docs.css).
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await wideTables(page)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 }

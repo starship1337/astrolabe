@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200">
+  <title>A pond with a frog and a dragonfly</title>
+  <rect width="320" height="200" fill="#dff1f7"/>
+  <rect y="120" width="320" height="80" fill="#9fd2e3"/>
+  <ellipse cx="160" cy="160" rx="120" ry="26" fill="#6fb6d0"/>
+  <ellipse cx="150" cy="158" rx="40" ry="10" fill="#4c9a4f"/>
+  <ellipse cx="150" cy="146" rx="16" ry="11" fill="#5fae4a"/>
+  <circle cx="142" cy="138" r="4" fill="#ffffff"/>
+  <circle cx="158" cy="138" r="4" fill="#ffffff"/>
+  <circle cx="142" cy="138" r="2" fill="#1d1d1d"/>
+  <circle cx="158" cy="138" r="2" fill="#1d1d1d"/>
+  <path d="M220 70 L270 70" stroke="#2f6fbf" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="236" cy="62" rx="12" ry="5" fill="#a9c9ef" opacity="0.8"/>
+  <ellipse cx="254" cy="62" rx="12" ry="5" fill="#a9c9ef" opacity="0.8"/>
+  <circle cx="272" cy="70" r="4" fill="#2f6fbf"/>
+  <path d="M30 120 C40 80 50 80 56 120" stroke="#5f8f3a" stroke-width="4" fill="none"/>
+  <path d="M286 120 C292 90 300 86 304 120" stroke="#5f8f3a" stroke-width="4" fill="none"/>
+</svg>

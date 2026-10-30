@@ -1,0 +1,7 @@
+[
+  {
+    "code": "ID_DUPLICATE",
+    "severity": "error",
+    "path": "astl-doc > astl-mark-words#twice > p[1] > astl-mark-word#veg"
+  }
+]

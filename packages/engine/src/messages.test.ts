@@ -35,6 +35,7 @@ const PARAMS: Record<string, string[]> = {
   ATTRIBUTE_INVALID: ['attribute', 'tag', 'type', 'value', 'values'],
   ATTRIBUTE_REQUIRED: ['attribute', 'tag'],
   CHILD_UNEXPECTED: ['child', 'tag'],
+  CHILD_OUTSIDE: ['child', 'parents'],
   CHILD_COUNT: ['child', 'count', 'max', 'min', 'tag'],
   PLACEMENT_INVALID: ['tag'],
   COMPONENT_NESTED: ['parent', 'tag'],
