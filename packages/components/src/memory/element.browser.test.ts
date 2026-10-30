@@ -5,7 +5,13 @@
  * player, pairs left unchecked until Check and a restored attempt that cannot use a card twice. The brief's Gherkin
  * scenarios are marked.
  */
-import { type Answers, type ChangeDetail, PlayerEvent, SNAPSHOT_FORMAT } from '@astrolabe/core';
+import {
+  type Answers,
+  type ChangeDetail,
+  PlayerEvent,
+  SNAPSHOT_FORMAT,
+  type Snapshot,
+} from '@astrolabe/core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import {
@@ -376,7 +382,7 @@ describe('in a player', () => {
     const model = byName('memory-animal-sounds');
     const [first, second] = (model.components[0] as { slots: readonly string[] }).slots as [string, string];
     const right = model.key.slots[first]?.key.correct as string;
-    const snapshot = {
+    const snapshot: Snapshot = {
       format: SNAPSHOT_FORMAT,
       viewHash: model.viewHash,
       answers: { [first]: right, [second]: right },

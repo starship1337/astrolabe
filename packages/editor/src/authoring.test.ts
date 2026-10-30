@@ -467,7 +467,6 @@ describe('update', () => {
       ],
     });
   });
-  });
 
   it('round-trips through inspect', () => {
     const changes: InspectorChange[] = [
