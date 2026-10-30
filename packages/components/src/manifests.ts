@@ -4,6 +4,7 @@ import { categoriseManifest } from './categorise/manifest.js';
 import { choiceManifest } from './choice/manifest.js';
 import { dropManifest } from './drop/manifest.js';
 import { gapManifest } from './gap/manifest.js';
+import { hotspotManifest } from './hotspot/manifest.js';
 import { matchManifest } from './match/manifest.js';
 import { orderManifest } from './order/manifest.js';
 import { selectManifest } from './select/manifest.js';
@@ -22,4 +23,5 @@ export const builtInManifests: readonly ComponentManifest[] = [
   wordBankManifest,
   dropManifest,
   wordSearchManifest,
+  hotspotManifest,
 ];

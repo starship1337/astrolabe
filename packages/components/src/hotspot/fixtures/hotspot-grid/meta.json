@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "dir": "ltr",
+  "viewHash": "3df650647c02ffc9431d565f0b85915719d0ac35db9229829c160c56b54b6d99",
+  "pages": [
+    {
+      "id": "kirsohxtztmigmruo",
+      "label": "Gwiazdki na planszy",
+      "slots": 30,
+      "maxScore": 7
+    }
+  ],
+  "elements": {
+    "astl-hotspot": 1
+  },
+  "slots": 30,
+  "open": [],
+  "groups": 1,
+  "maxScore": 7,
+  "words": 5,
+  "extra": {}
+}

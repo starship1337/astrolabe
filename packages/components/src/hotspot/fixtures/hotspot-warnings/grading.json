@@ -1,0 +1,22 @@
+[
+  {
+    "name": "nothing picked",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "flags": "empty" } }
+  },
+  {
+    "name": "both flags",
+    "answers": { "flags/left": "true", "flags/right": "true" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "flags": "correct" } }
+  },
+  {
+    "name": "one flag: all or nothing",
+    "answers": { "flags/right": "true" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "flags": "incorrect" } }
+  },
+  {
+    "name": "malformed: an object for a flag",
+    "answers": { "flags/left": { "picked": true } },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "flags": "empty" } }
+  }
+]

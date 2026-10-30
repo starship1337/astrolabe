@@ -33,8 +33,11 @@ export function within(host: Element, node: Node | null): boolean {
   return false;
 }
 
-/** Presses Tab until focus is inside `target`; returns the focused element. */
-export async function tabInto(target: Element, limit = 60): Promise<Element> {
+/**
+ * Presses Tab until focus is inside `target`; returns the focused element. The default limit leaves room for an
+ * inspector with a picture field: seven controls for each of up to 30 zones.
+ */
+export async function tabInto(target: Element, limit = 300): Promise<Element> {
   for (let i = 0; i < limit; i++) {
     await userEvent.tab();
     const active = deepActiveElement();

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 480 400" width="480" height="400">
+  <title>A board of thirty squares, some with a star and the rest with a dot</title>
+  <defs>
+    <rect id="cell" width="72" height="72" rx="8" fill="#ffffff" stroke="#9aa3ad" stroke-width="2"/>
+    <polygon id="star" points="36,10 43,28 62,28 47,40 53,60 36,48 19,60 25,40 10,28 29,28" fill="#e8a33c"/>
+    <circle id="dot" cx="36" cy="36" r="10" fill="#5c6470"/>
+  </defs>
+  <rect width="480" height="400" fill="#eef4f8"/>
+  <g transform="translate(4.8 4)"><use xlink:href="#cell"/><use xlink:href="#star"/></g>
+  <g transform="translate(84 4)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(163.2 4)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(242.4 4)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(321.6 4)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(400.8 4)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(4.8 82.4)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(84 82.4)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(163.2 82.4)"><use xlink:href="#cell"/><use xlink:href="#star"/></g>
+  <g transform="translate(242.4 82.4)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(321.6 82.4)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(400.8 82.4)"><use xlink:href="#cell"/><use xlink:href="#star"/></g>
+  <g transform="translate(4.8 160.8)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(84 160.8)"><use xlink:href="#cell"/><use xlink:href="#star"/></g>
+  <g transform="translate(163.2 160.8)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(242.4 160.8)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(321.6 160.8)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(400.8 160.8)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(4.8 239.2)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(84 239.2)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(163.2 239.2)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(242.4 239.2)"><use xlink:href="#cell"/><use xlink:href="#star"/></g>
+  <g transform="translate(321.6 239.2)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(400.8 239.2)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(4.8 317.6)"><use xlink:href="#cell"/><use xlink:href="#star"/></g>
+  <g transform="translate(84 317.6)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(163.2 317.6)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(242.4 317.6)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+  <g transform="translate(321.6 317.6)"><use xlink:href="#cell"/><use xlink:href="#star"/></g>
+  <g transform="translate(400.8 317.6)"><use xlink:href="#cell"/><use xlink:href="#dot"/></g>
+</svg>

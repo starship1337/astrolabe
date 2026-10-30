@@ -4,6 +4,7 @@ import { categoriseEditor } from './categorise/editor.js';
 import { choiceEditor } from './choice/editor.js';
 import { dropEditor } from './drop/editor.js';
 import { gapEditor } from './gap/editor.js';
+import { hotspotEditor } from './hotspot/editor.js';
 import { matchEditor } from './match/editor.js';
 import { orderEditor } from './order/editor.js';
 import { selectEditor } from './select/editor.js';
@@ -22,4 +23,5 @@ export const builtInEditors: readonly EditorDescriptor[] = [
   wordBankEditor,
   dropEditor,
   wordSearchEditor,
+  hotspotEditor,
 ];
