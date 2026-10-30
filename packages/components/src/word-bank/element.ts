@@ -1,7 +1,7 @@
 import type { Answers, ComponentManifest, MessageCatalog, Units } from '@astrolabe/core';
 import { AstlElement, type ElementRegistration } from '@astrolabe/player';
 import { PickAndPlace, type PickMoment } from '@astrolabe/player/interaction';
-import { type CSSResultGroup, css, html, LitElement, nothing, type TemplateResult } from 'lit';
+import { type CSSResultGroup, css, html, LitElement, nothing, svg, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { blockStyles } from '../block-styles.js';
 import { wordBankManifest } from './manifest.js';
@@ -12,6 +12,12 @@ const BANK = '';
 
 /** A touch held this long (ms) without moving starts a drag; a touch that moves sooner scrolls, a short one taps. */
 const LONG_PRESS = 250;
+
+/**
+ * Marks the picked word next to its other cues (lift, fill, `aria-pressed`), also where forced colours drop fills and
+ * shadows: four arrows, "this word moves", as on a picked card of `astl-categorise`.
+ */
+const MOVE_ICON = svg`<path d="M10 2.5v15M2.5 10h15M10 2.5 7.5 5M10 2.5 12.5 5M10 17.5 7.5 15M10 17.5 12.5 15M2.5 10 5 7.5M2.5 10 5 12.5M17.5 10 15 7.5M17.5 10 15 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 /** What the bank asks of its gaps (`<astl-drop>` with its id as `bank`; the two folders never import each other). */
 interface Drop extends HTMLElement {
@@ -104,6 +110,12 @@ export class WordBankElement extends AstlElement {
       }
       .chip:has(button:disabled) {
         border-color: var(--astl-line);
+      }
+      .move {
+        flex: none;
+        inline-size: 1.1em;
+        block-size: 1.1em;
+        color: var(--astl-selected);
       }
     `,
     // Placed (a bank without reuse): crossed out on a quieter chip, as students cross out the words they used on paper
@@ -295,7 +307,11 @@ export class WordBankElement extends AstlElement {
         @pointerdown=${(event: PointerEvent) => pick.pointerdown(event, id)}
         @touchmove=${pick.touchmove}
       >
-        <slot data-word=${id}></slot>
+        ${
+          pick.picked === id
+            ? html`<svg class="move" viewBox="0 0 20 20" aria-hidden="true" focusable="false">${MOVE_ICON}</svg>`
+            : nothing
+        }<slot data-word=${id}></slot>
       </button>
       ${
         holder === undefined
