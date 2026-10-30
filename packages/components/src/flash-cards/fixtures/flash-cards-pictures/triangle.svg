@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <title>A triangle</title>
+  <rect width="96" height="96" rx="14" fill="#e9f1fb"/>
+  <path d="M48 16 L82 78 L14 78 Z" fill="#2f6fb5"/>
+</svg>

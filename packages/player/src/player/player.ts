@@ -451,6 +451,8 @@ export class AstlPlayer extends LitElement {
     const passed = 'passed' in response ? response.passed : null;
     const scored = result !== null && this.#scored(result);
     const teacher = this.#teacherText(t, response);
+    // Nothing graded and nothing for the teacher (flash cards alone): practice only, instead of a score.
+    const practice = result !== null && !scored && teacher === null;
     return html`<section class="result" part="result" tabindex="-1" aria-labelledby="result-title">
       <h2 class="result-title" id="result-title">${t('result.title')}</h2>
       ${
@@ -470,14 +472,15 @@ export class AstlPlayer extends LitElement {
                 : nothing
             }
               ${teacher === null ? nothing : html`<p class="teacher">${teacher}</p>`}
+              ${practice ? html`<p class="practice">${t('result.practice')}</p>` : nothing}
               ${passed === null || !scored ? nothing : html`<p class="passed">${t(passed ? 'result.passed' : 'result.notPassed')}</p>`}`
       }
     </section>`;
   }
 
-  /** Whether a result has a score to show: something graded, or nothing at all for the teacher. */
+  /** Whether a result has a score to show: something graded. */
   #scored(result: GradeResult): boolean {
-    return result.max > 0 || this.#openAnswers().slots === 0;
+    return result.max > 0;
   }
 
   /**
@@ -635,6 +638,7 @@ export class AstlPlayer extends LitElement {
     }
     const teacher = this.#teacherText(t, response);
     if (teacher !== null) parts.push(teacher);
+    else if (!scored) parts.push(t('result.practice'));
     const passed = 'passed' in response ? response.passed : null;
     if (passed !== null && scored) parts.push(t(passed ? 'result.passed' : 'result.notPassed'));
     return parts.join(' ');

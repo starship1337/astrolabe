@@ -1,0 +1,55 @@
+[
+  {
+    "name": "300 characters, handed in first: stored for the teacher, never graded",
+    "answers": {
+      "garden": "I would grow tomatoes, beans and sunflowers. Tomatoes and beans give us food for the school kitchen, and sunflowers are tall and bright, so the garden looks happy. Bees like them too. In autumn we could dry the seeds and give them to the next class, so the garden keeps growing every year. Great fun."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "2000 characters: the most an open answer takes",
+    "answers": {
+      "garden": "I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings "
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "garden": 300
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "2001 characters count as unanswered",
+    "answers": {
+      "garden": "I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings in the garden. I like long walks by the river and quiet mornings i"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

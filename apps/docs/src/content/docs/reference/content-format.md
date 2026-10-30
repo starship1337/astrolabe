@@ -219,7 +219,8 @@ long answer) still has answers: its `open` slots are stored with the attempt for
   teacher's view can pick these answers out of a submission.
 - The player never counts an empty open answer in the hand-in confirmation. After a hand-in, a result with nothing
   graded says the answers went to the teacher (no score); with graded parts too, the score covers those and a line
-  says how many answers go to the teacher. A check says answers for the teacher are not checked.
+  says how many answers go to the teacher. A check says answers for the teacher are not checked. With nothing graded
+  and no open answers either (flash cards alone), a check or a hand-in says it is practice only, instead of a score.
 
 ## View
 

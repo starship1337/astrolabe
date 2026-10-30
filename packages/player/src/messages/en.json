@@ -23,6 +23,7 @@
   "result.teacher.sent": "Your answers were sent to your teacher.",
   "result.teacher.count": "{count, plural, =0 {No answer goes to your teacher to mark.} one {# answer goes to your teacher to mark.} other {# answers go to your teacher to mark.}}",
   "result.teacher.unchecked": "Answers for your teacher are not checked here.",
+  "result.practice": "Practice only: nothing here is scored.",
   "result.announce": "Result: {score}.",
   "result.countAnnounce": "{verdict}: {count}.",
   "verdict.correct": "Correct",
