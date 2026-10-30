@@ -1,0 +1,20 @@
+{
+  "LONG_ANSWER_PROMPT_MISSING": "Long answer {id} has no question: the box needs one as its label.",
+  "LONG_ANSWER_LIMITS": "Long answer {id} asks for at least {min} characters but takes at most {max}.",
+  "editor.label": "Long answer",
+  "editor.description": "The student writes an answer in their own words, and the teacher marks it.",
+  "editor.rows": "Lines in the box",
+  "editor.rowsHelp": "One line makes a single-line answer.",
+  "editor.minlength": "Fewest characters",
+  "editor.minlengthHelp": "The student sees how many more to write.",
+  "editor.maxlength": "Most characters",
+  "editor.maxlengthHelp": "The box takes no more. Without a number: 2000.",
+  "editor.placeholder": "Hint in the empty box",
+  "editor.template.write": "Write your answer",
+  "editor.template.write.description": "A question answered in a few sentences, read by the teacher",
+  "template.prompt": "Type the question",
+  "template.write.title": "Write your answer",
+  "template.write.instruction": "Answer in a few full sentences. Your teacher will read your answer.",
+  "template.write.question": "Which book did you enjoy most this year, and why?",
+  "template.write.placeholder": "The book I enjoyed most was"
+}

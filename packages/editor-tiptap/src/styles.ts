@@ -264,6 +264,7 @@ const baseSurfaceStyles: CSSResult = css`
     display: block;
     inline-size: fit-content;
     margin-block: var(--astl-space-1);
+    overflow-wrap: anywhere;
   }
 
   /* The selected atom or block gets the focus ring. */

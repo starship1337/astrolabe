@@ -3,9 +3,12 @@ import type { ComponentManifest } from '@astrolabe/core';
 import { categoriseManifest } from './categorise/manifest.js';
 import { choiceManifest } from './choice/manifest.js';
 import { dropManifest } from './drop/manifest.js';
+import { flashCardsManifest } from './flash-cards/manifest.js';
 import { gapManifest } from './gap/manifest.js';
 import { hotspotManifest } from './hotspot/manifest.js';
+import { longAnswerManifest } from './long-answer/manifest.js';
 import { matchManifest } from './match/manifest.js';
+import { memoryManifest } from './memory/manifest.js';
 import { orderManifest } from './order/manifest.js';
 import { selectManifest } from './select/manifest.js';
 import { trueFalseManifest } from './true-false/manifest.js';
@@ -23,5 +26,8 @@ export const builtInManifests: readonly ComponentManifest[] = [
   wordBankManifest,
   dropManifest,
   wordSearchManifest,
+  memoryManifest,
+  flashCardsManifest,
+  longAnswerManifest,
   hotspotManifest,
 ];

@@ -1,0 +1,7 @@
+[
+  {
+    "code": "FLASH_CARDS_FRONT_LINK",
+    "severity": "error",
+    "path": "astl-doc > astl-flash-cards#planets > astl-front[2]"
+  }
+]

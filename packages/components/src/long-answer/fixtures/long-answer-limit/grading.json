@@ -1,0 +1,46 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "exactly at the limit: 200 characters",
+    "answers": {
+      "postcard": "Dear Sam, on Saturday we went to the lake and I swam for the first time without help. On Sunday it rained, so we baked a lemon cake and played chess. I lost twice! See you soon, Alex. Dear Sam, on Sat"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "shorter than the minimum: stored all the same",
+    "answers": {
+      "postcard": "Dear Sam, it was fun!"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "postcard": {
+        "text": "Hi"
+      }
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

@@ -1,0 +1,7 @@
+[
+  {
+    "code": "LONG_ANSWER_PROMPT_MISSING",
+    "severity": "error",
+    "path": "astl-doc > astl-long-answer#empty > astl-prompt[1]"
+  }
+]

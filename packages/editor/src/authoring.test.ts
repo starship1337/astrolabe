@@ -7,15 +7,12 @@ import { choiceDefinition } from '../../components/src/choice/definition.js';
 import { choiceEditor } from '../../components/src/choice/editor.js';
 import { gapDefinition } from '../../components/src/gap/definition.js';
 import { gapEditor } from '../../components/src/gap/editor.js';
+import { longAnswerDefinition } from '../../components/src/long-answer/definition.js';
+import { longAnswerEditor } from '../../components/src/long-answer/editor.js';
 import { trueFalseDefinition } from '../../components/src/true-false/definition.js';
 import { trueFalseEditor } from '../../components/src/true-false/editor.js';
 import { wordSearchDefinition } from '../../components/src/word-search/definition.js';
 import { wordSearchEditor } from '../../components/src/word-search/editor.js';
-import {
-  OPEN_ANSWER_TAG,
-  openAnswerDefinition,
-  openAnswerEditor,
-} from '../../player/src/testing/components/open-answer/component.js';
 import { type Authoring, createAuthoring, pictureHtml, pictureSize } from './authoring.js';
 import type { InspectorChange } from './edit.js';
 import type { InspectorFieldModel, InspectorModel } from './inspect.js';
@@ -451,6 +448,25 @@ describe('update', () => {
     expect(choose(html, 7, 'b')).toBe(html);
   });
 
+  it('lists a child that is only a picture by its alt text, a decorative one as empty', () => {
+    const picture = (alt: string) => `<img src="https://assets.example.org/bird.svg" alt="${alt}">`;
+    const html =
+      `<astl-categorise id="c"><astl-category id="b">${picture('A bird')}</astl-category>` +
+      `<astl-category id="f">${picture('')}</astl-category>` +
+      `<astl-card id="s" category="b">${picture('A small bird')} sparrow</astl-card></astl-categorise>`;
+    expect(field(en.inspect(html), 'astl-card')).toMatchObject({
+      children: [
+        {
+          label: 'A small bird sparrow',
+          options: [
+            { value: 'b', label: 'A bird' },
+            { value: 'f', label: 'Item 2 (empty)' },
+          ],
+        },
+      ],
+    });
+  });
+
   it('round-trips through inspect', () => {
     const changes: InspectorChange[] = [
       { kind: 'attribute', name: 'answer', value: 'kot' },
@@ -841,61 +857,69 @@ describe('variant and style templates', () => {
 });
 
 describe('named starters', () => {
-  const starters = (locale: string, descriptor = openAnswerEditor) =>
+  // The long answer's own starter, "Write your answer": texts in an attribute (the placeholder) and in elements.
+  const LONG = 'astl-long-answer';
+  const starters = (locale: string, descriptor = longAnswerEditor) =>
     createAuthoring({
-      engine: createEngine({ components: [gapDefinition, openAnswerDefinition], secret: SECRET }),
+      engine: createEngine({ components: [gapDefinition, longAnswerDefinition], secret: SECRET }),
       descriptors: [gapEditor, descriptor],
       locale,
     });
 
   it('lists the named starters of a type, none for a type without or an unknown tag', () => {
     const kit = starters('pl');
-    expect(kit.templates(OPEN_ANSWER_TAG).map((template) => template.id)).toEqual(['reflection', 'opinion']);
-    expect(starters('pl', { ...openAnswerEditor, templates: [] }).templates(OPEN_ANSWER_TAG)).toEqual([]);
+    expect(kit.templates(LONG).map((template) => template.id)).toEqual(['write-your-answer']);
+    expect(starters('pl', { ...longAnswerEditor, templates: [] }).templates(LONG)).toEqual([]);
     expect(kit.templates('astl-nope')).toEqual([]);
   });
 
   it('instantiates a starter with a fresh id and its texts in the UI locale; the default stays the default', () => {
-    const doc = '<astl-doc lang="pl"><test-open-answer id="open-1"></test-open-answer></astl-doc>';
-    expect(starters('pl').instantiate(OPEN_ANSWER_TAG, doc, 'reflection')).toBe(
-      '<h3>Refleksja</h3><test-open-answer id="open-2"><test-prompt>Czego dziś się nauczyłeś i co jest jeszcze niejasne?</test-prompt></test-open-answer>',
+    const doc = '<astl-doc lang="pl"><astl-long-answer id="answer-1"></astl-long-answer></astl-doc>';
+    expect(starters('pl').instantiate(LONG, doc, 'write-your-answer')).toBe(
+      '<h3>Napisz odpowiedź</h3><p>Odpowiedz kilkoma pełnymi zdaniami. Twoją odpowiedź przeczyta nauczyciel.</p>' +
+        '<astl-long-answer id="answer-2" rows="6" minlength="100" maxlength="800" placeholder="Najbardziej podobała mi się książka">' +
+        '<astl-prompt>Która książka najbardziej Ci się podobała w tym roku i dlaczego?</astl-prompt></astl-long-answer>',
     );
-    expect(starters('en').instantiate(OPEN_ANSWER_TAG, '', 'opinion')).toBe(
-      '<test-open-answer id="open-1"><test-prompt>Do you agree? Give two reasons.</test-prompt></test-open-answer>',
+    expect(starters('en').instantiate(LONG, '', 'write-your-answer')).toContain(
+      '<astl-long-answer id="answer-1" rows="6" minlength="100" maxlength="800" placeholder="The book I enjoyed most was">',
     );
-    expect(starters('pl').instantiate(OPEN_ANSWER_TAG, '')).toBe(
-      '<test-open-answer id="open-1"><test-prompt>Napisz odpowiedź w kilku zdaniach.</test-prompt></test-open-answer>',
+    expect(starters('pl').instantiate(LONG, '')).toBe(
+      '<astl-long-answer id="answer-1"><astl-prompt>Wpisz pytanie</astl-prompt></astl-long-answer>',
     );
   });
 
-  it('escapes starter texts', () => {
+  it('escapes starter texts, in elements and in attributes', () => {
     const kit = createAuthoring({
-      engine: createEngine({ components: [openAnswerDefinition], secret: SECRET }),
-      descriptors: [openAnswerEditor],
+      engine: createEngine({ components: [longAnswerDefinition], secret: SECRET }),
+      descriptors: [longAnswerEditor],
       locale: 'pl',
       catalogs: [
-        { namespace: 'test.open-answer', locale: 'pl', messages: { 'template.opinion': '<b>"x" & y</b>' } },
+        {
+          namespace: 'astl.long-answer',
+          locale: 'pl',
+          messages: { 'template.write.question': '<b>"x" & y</b>', 'template.write.placeholder': '"a" <b>' },
+        },
       ],
     });
-    expect(kit.instantiate(OPEN_ANSWER_TAG, '', 'opinion')).toContain(
-      '<test-prompt>&lt;b&gt;&quot;x&quot; &amp; y&lt;/b&gt;</test-prompt>',
-    );
+    const html = kit.instantiate(LONG, '', 'write-your-answer');
+    expect(html).toContain('<astl-prompt>&lt;b&gt;&quot;x&quot; &amp; y&lt;/b&gt;</astl-prompt>');
+    expect(html).toContain('placeholder="&quot;a&quot; &lt;b&gt;"');
   });
 
   it('throws for a starter the type does not have', () => {
-    expect(() => starters('pl').instantiate(OPEN_ANSWER_TAG, '', 'nope')).toThrow(/has no template "nope"/);
-    expect(() => starters('pl').instantiate('astl-gap', '', 'reflection')).toThrow(/has no template/);
+    expect(() => starters('pl').instantiate(LONG, '', 'nope')).toThrow(/has no template "nope"/);
+    expect(() => starters('pl').instantiate('astl-gap', '', 'write-your-answer')).toThrow(/has no template/);
   });
 
   it('refuses starter ids that are not distinct kebab-case names', () => {
     const named = (...ids: string[]) => ({
-      ...openAnswerEditor,
-      templates: ids.map((id) => ({ id, label: 'editor.label', template: openAnswerEditor.template })),
+      ...longAnswerEditor,
+      templates: ids.map((id) => ({ id, label: 'editor.label', template: longAnswerEditor.template })),
     });
     expect(() => starters('pl', named('Two words'))).toThrow(/template ids must be distinct kebab-case/);
     expect(() => starters('pl', named('same', 'same'))).toThrow(/template ids must be distinct kebab-case/);
     expect(() => starters('pl', named('-dash'))).toThrow(/template ids/);
-    expect(starters('pl', named('one', 'two-2')).templates(OPEN_ANSWER_TAG)).toHaveLength(2);
+    expect(starters('pl', named('one', 'two-2')).templates(LONG)).toHaveLength(2);
   });
 });
 

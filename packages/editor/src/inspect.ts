@@ -12,6 +12,7 @@ import {
   type EditorDescriptor,
   type ElementNode,
   type InspectorField,
+  type Node,
   STYLE_TEMPLATE_ATTRIBUTE,
   textContent,
 } from '@astrolabe/core';
@@ -483,9 +484,17 @@ export function pointsOf(value: string | null): (readonly [number, number])[] {
     });
 }
 
+/** Text with the alt text of its pictures, as a screen reader reads it: a child may be only a picture (a card). */
+const said = (node: Node): string =>
+  node.type === 'text'
+    ? node.value
+    : node.tag === 'img'
+      ? ` ${node.attrs.alt ?? ''} `
+      : node.children.map(said).join('');
+
 /**
- * A child listed by its text, or a numbered placeholder when it has none. A zone or a pin of a picture field (`picture`)
- * has no text: it is listed by its label, else as that field numbers it ("Zone 2").
+ * A child listed by what it says, or a numbered placeholder when it says nothing. A zone or a pin of a picture field
+ * (`picture`) says nothing: it is listed by its label, else as that field numbers it ("Zone 2").
  */
 function labelOf(
   child: ElementNode,
@@ -493,7 +502,7 @@ function labelOf(
   texts: InspectTexts,
   picture?: 'picture-regions' | 'picture-points',
 ): string {
-  const text = textContent(child).replace(/\s+/g, ' ').trim();
+  const text = said(child).replace(/\s+/g, ' ').trim();
   if (text !== '' || picture === undefined) return text || texts.untitled(index + 1);
   const label = (own(child, 'label') ?? '').replace(/\s+/g, ' ').trim();
   return label || (picture === 'picture-regions' ? texts.region(index + 1) : texts.point(index + 1));

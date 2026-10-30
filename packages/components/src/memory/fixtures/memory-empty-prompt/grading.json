@@ -1,0 +1,22 @@
+[
+  {
+    "name": "nothing paired",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "opposites": "empty" } }
+  },
+  {
+    "name": "both words with their opposites",
+    "answers": { "opposites/hot": "@opposites/cold", "opposites/up": "@opposites/down" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "opposites": "correct" } }
+  },
+  {
+    "name": "the opposites swapped",
+    "answers": { "opposites/hot": "@opposites/down", "opposites/up": "@opposites/cold" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "opposites": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "opposites/hot": "@opposites/cold", "opposites/up": ["@opposites/down"] },
+    "expect": { "score": 0.5, "max": 1, "correct": false, "verdicts": { "opposites": "partial" } }
+  }
+]

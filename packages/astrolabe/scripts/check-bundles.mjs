@@ -8,6 +8,9 @@
 //   when an <astl-editor> creates its own surface, never for one with another editor.
 // - No chunk imports an entry: a page that loads astrolabe.js?v=2 would get a second instance of it.
 // - Elements are lazy: no entry loads an element.ts up front, each built-in has its own chunk.
+// - Element chunks carry their type's student strings only (messages/ui/<locale>.json), never the authoring catalog
+//   (messages/<locale>.json: issue codes, editor and template keys). astrolabe.js reaches the authoring catalogs
+//   through the definitions, otherwise the marker is stale.
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), and what each element
 //   adds to the player's.
 // Prints raw and gzip sizes. Exits 1 on a problem.
@@ -35,14 +38,16 @@ const ANSWER_TEXTS = [
 ];
 /** A component's element module: lazy, never in a first load. */
 const ELEMENT = /\/components\/src\/([a-z][a-z0-9-]*)\/element\.ts$/;
+/** A component's authoring catalog: the student strings are in messages/ui/ instead. */
+const AUTHORING_CATALOG = /\/components\/src\/[a-z][a-z0-9-]*\/messages\/[^/]+\.json$/;
 const KIB = 1024;
 const BUDGETS = {
   // 90 / 30 until 2026-10-29: the group palette took the player to 29.9 KiB gzip, and pictures, the URL policy and
   // open answers belong in the first load too.
   firstLoad: { raw: 96 * KIB, gzip: 32 * KIB },
-  // 32 / 10 until 2026-10-30, and back to it once a type's catalogs split the student's ui.* messages from the
-  // authoring ones (issue codes, editor and template keys), which every element chunk carries but students never use.
-  element: { raw: 36 * KIB, gzip: 11 * KIB },
+  // 36 / 11 for a day (2026-10-30), while every element chunk carried its type's whole catalog; since the split it
+  // carries only the student's ui.* messages.
+  element: { raw: 32 * KIB, gzip: 10 * KIB },
   // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
   // about 8 KiB raw / 2.5 KiB gzip each, so its budget grows per type. The fixed part is the measured rest rounded up
   // to the next 10 KiB raw and 2 KiB gzip: 320 / 102 until pictures, open answers, named starters, the picture
@@ -154,6 +159,17 @@ const elements = Object.entries(manifest).filter(
   ([, chunk]) => chunk.isDynamicEntry && ELEMENT.test(`/${chunk.src}`),
 );
 if (elements.length === 0) problems.push('no element chunks: the built-in elements are not lazy');
+const authoringCatalogs = (keys) =>
+  files(keys)
+    .flatMap(sourcesOf)
+    .filter((s) => AUTHORING_CATALOG.test(s));
+for (const [key, chunk] of elements) {
+  const reached = authoringCatalogs(closure(key, false));
+  if (reached.length > 0) problems.push(`${chunk.file} carries authoring messages: ${reached.join(', ')}`);
+}
+if (authoringCatalogs(closure(full, true)).length === 0) {
+  problems.push('astrolabe.js reaches no authoring catalog: update the check');
+}
 
 const over = (what, { raw, gzip }, budget) => {
   if (raw > budget.raw || gzip > budget.gzip) {

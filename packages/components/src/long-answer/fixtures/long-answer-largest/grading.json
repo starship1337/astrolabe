@@ -1,0 +1,33 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "the whole essay: 2000 characters",
+    "answers": {
+      "essay": "One day I would like to visit Iceland. I want to see the geysers, the black beaches and the northern lights dancing over the snow. One day I would like to visit Iceland. I want to see the geysers, the black beaches and the northern lights dancing over the snow. One day I would like to visit Iceland. I want to see the geysers, the black beaches and the northern lights dancing over the snow. One day I would like to visit Iceland. I want to see the geysers, the black beaches and the northern lights dancing over the snow. One day I would like to visit Iceland. I want to see the geysers, the black beaches and the northern lights dancing over the snow. One day I would like to visit Iceland. I want to see the geysers, the black beaches and the northern lights dancing over the snow. One day I would like to visit Iceland. I want to see the geysers, the black beaches and the northern lights dancing over the snow. One day I would like to visit Iceland. I want to see the geysers, the black beaches and the northern lights dancing over the snow. One day I would like to visit Iceland. I want to see the geysers, the black beaches and the northern lights dancing over the snow. One day I would like to visit Iceland. I want to see the geysers, the black beaches and the northern lights dancing over the snow. One day I would like to visit Iceland. I want to see the geysers, the black beaches and the northern lights dancing over the snow. One day I would like to visit Iceland. I want to see the geysers, the black beaches and the northern lights dancing over the snow. One day I would like to visit Iceland. I want to see the geysers, the black beaches and the northern lights dancing over the snow. One day I would like to visit Iceland. I want to see the geysers, the black beaches and the northern lights dancing over the snow. One day I would like to visit Iceland. I want to see the geysers, the black beaches and the northern lights dancing over the snow. One day I would like to visit Icela"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "essay": 2000
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

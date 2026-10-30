@@ -40,7 +40,7 @@ const PICTURE_ATTRIBUTES = {
   'picture-points': ['id', 'x', 'y', 'label'],
 };
 
-// The built-ins, and the test-only descriptors: named starters (open answer) and picture fields.
+// The built-ins (with their named starters), and the test-only descriptors (picture fields).
 describe.each([...builtInEditors, ...testEditors, pictureZonesEditor])(
   'descriptor $manifest.tag',
   (descriptor) => {

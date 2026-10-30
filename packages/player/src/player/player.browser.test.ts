@@ -689,9 +689,9 @@ describe('<astl-player> content handling', () => {
       `<img src="x" onerror="${run}"><script>${run}</script>` +
       `<a href="javascript:${run}" style="color:red">zły</a> <a href="https://example.com/" target="_blank">dobry</a> ` +
       `<font color="red">stary</font><iframe src="https://example.com/"></iframe></p>` +
-      `<astl-choice id="${S}" v="1" onclick="${run}"><astl-prompt onclick="${run}">Kto <em onmouseover="${run}">pływa</em>?` +
+      `<astl-choice id="${S}" v="1" lang="pl" onclick="${run}"><astl-prompt onclick="${run}">Kto <em onmouseover="${run}">pływa</em>?` +
       `<script>${run}</script></astl-prompt><astl-option id="${SA}" correct onclick="${run}">Pstrąg</astl-option>` +
-      `<astl-option id="${SB}">Kret</astl-option><svg><script>${run}</script></svg></astl-choice>` +
+      `<astl-option id="${SB}" lang="en" dir="ltr">Mole</astl-option><svg><script>${run}</script></svg></astl-choice>` +
       `<x-widget id="${id('widget')}" v="1" onclick="${run}" style="color:red"><img src="x" onerror="${run}"></x-widget>` +
       `<style>* { display: none }</style></astl-page></astl-doc>`;
     const player = await mount({ view: tampered, attributes: { theme: 'light' } });
@@ -704,10 +704,11 @@ describe('<astl-player> content handling', () => {
     expect(names(canvas.querySelector('astl-page'))).toEqual(['id', 'label']);
     expect(names(canvas.querySelector('p'))).toEqual([]);
     expect(names(canvas.querySelector('astl-gap'))).toEqual(['id', 'size', 'v']);
-    expect(names(canvas.querySelector('astl-choice'))).toEqual(['id', 'v']);
+    // Components and their children keep their content language.
+    expect(names(canvas.querySelector('astl-choice'))).toEqual(['id', 'lang', 'v']);
     expect(names(canvas.querySelector('astl-prompt'))).toEqual([]);
     expect(names(canvas.querySelector('astl-prompt em'))).toEqual([]);
-    expect([...canvas.querySelectorAll('astl-option')].map(names)).toEqual([['id'], ['id']]);
+    expect([...canvas.querySelectorAll('astl-option')].map(names)).toEqual([['id'], ['dir', 'id', 'lang']]);
     const links = [...canvas.querySelectorAll('a')];
     expect(links.map(names)).toEqual([[], ['href']]);
     expect(canvas.textContent).toContain('stary');

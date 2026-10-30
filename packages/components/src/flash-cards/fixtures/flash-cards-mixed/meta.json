@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "lang": "en",
+  "dir": "ltr",
+  "viewHash": "4f00dd28f793048017821880c5d2c41cd4abb43deffc1454e33b9303505e3c8f",
+  "pages": [
+    {
+      "id": "kyjoolwceqfv5xwu3",
+      "label": "Learn",
+      "slots": 0,
+      "maxScore": 0
+    },
+    {
+      "id": "kzryd4gkm7binznlq",
+      "label": "Check yourself",
+      "slots": 2,
+      "maxScore": 2
+    }
+  ],
+  "elements": {
+    "astl-flash-cards": 1,
+    "astl-gap": 2
+  },
+  "slots": 2,
+  "open": [],
+  "groups": 2,
+  "maxScore": 2,
+  "words": 37,
+  "extra": {}
+}

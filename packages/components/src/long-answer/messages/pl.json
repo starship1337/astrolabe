@@ -1,0 +1,20 @@
+{
+  "LONG_ANSWER_PROMPT_MISSING": "Długa odpowiedź {id} nie ma pytania, a pole potrzebuje go jako etykiety.",
+  "LONG_ANSWER_LIMITS": "Długa odpowiedź {id} wymaga co najmniej {min} znaków, a przyjmuje najwyżej {max}.",
+  "editor.label": "Długa odpowiedź",
+  "editor.description": "Uczeń odpowiada własnymi słowami, a ocenia nauczyciel.",
+  "editor.rows": "Wiersze pola",
+  "editor.rowsHelp": "Jeden wiersz daje odpowiedź w jednej linii.",
+  "editor.minlength": "Najmniej znaków",
+  "editor.minlengthHelp": "Uczeń widzi, ile jeszcze ma napisać.",
+  "editor.maxlength": "Najwięcej znaków",
+  "editor.maxlengthHelp": "Pole nie przyjmie więcej. Bez liczby: 2000.",
+  "editor.placeholder": "Podpowiedź w pustym polu",
+  "editor.template.write": "Napisz odpowiedź",
+  "editor.template.write.description": "Pytanie, na które uczeń odpowiada kilkoma zdaniami, a czyta je nauczyciel",
+  "template.prompt": "Wpisz pytanie",
+  "template.write.title": "Napisz odpowiedź",
+  "template.write.instruction": "Odpowiedz kilkoma pełnymi zdaniami. Twoją odpowiedź przeczyta nauczyciel.",
+  "template.write.question": "Która książka najbardziej Ci się podobała w tym roku i dlaczego?",
+  "template.write.placeholder": "Najbardziej podobała mi się książka"
+}

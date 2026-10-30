@@ -1,0 +1,79 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "closest": "empty",
+        "biggest": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct: the cards add nothing to the score",
+    "answers": {
+      "closest": "Mercury",
+      "biggest": "Jupiter"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "closest": "correct",
+        "biggest": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "closest": "Mars",
+      "biggest": "Saturn"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "closest": "incorrect",
+        "biggest": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one right",
+    "answers": {
+      "closest": "mercury",
+      "biggest": "Saturn"
+    },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "closest": "correct",
+        "biggest": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "closest": 1,
+      "biggest": ["Jupiter"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "closest": "empty",
+        "biggest": "empty"
+      }
+    }
+  }
+]

@@ -415,7 +415,8 @@ describe.each(fixtures)('$id', (fixture) => {
     it('shows the blocking issues instead of a preview', async () => {
       const result = await pl.preview(source);
       expect(result.ok).toBe(false);
-      expect(result.issues.map((i) => i.code)).toEqual(
+      // The blocking ones: warnings (a document of flash cards alone has nothing graded) come along.
+      expect(result.issues.filter((i) => i.severity === 'error').map((i) => i.code)).toEqual(
         fixture.issues.filter((i) => i.severity === 'error').map((i) => i.code),
       );
     });

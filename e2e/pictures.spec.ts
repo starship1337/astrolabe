@@ -52,24 +52,32 @@ async function strict(page: Page, path: string, body: string): Promise<string> {
 const violations = (page: Page) =>
   page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations);
 
-/** Every picture of the canvas, once loaded: its address, size and what the player set. */
+/**
+ * Every picture the canvas renders, once loaded: its address, size and what the player set. Rendered ones only (with
+ * a box): a flash card renders one side at a time, and the pictures of the other sides only once they are turned to;
+ * a memory card's face is rendered but hidden until the student turns it, and it loads all the same.
+ */
 async function shown(page: Page) {
-  const canvas = player(page).locator('.canvas');
-  const images = canvas.locator('img');
-  await expect(images.first()).toBeVisible();
-  for (const img of await images.all()) {
+  const all = player(page).locator('.canvas').locator('img');
+  const rendered = () => all.evaluateAll((list) => list.map((el) => el.getClientRects().length > 0));
+  await expect.poll(async () => (await rendered()).some(Boolean)).toBe(true);
+  const flags = await rendered();
+  const images = (await all.all()).filter((_, i) => flags[i]);
+  for (const img of images) {
     await img.scrollIntoViewIfNeeded();
     await expect
       .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0))
       .toBe(true);
   }
-  return images.evaluateAll((list: HTMLImageElement[]) =>
-    list.map((img) => ({
-      path: new URL(img.src).pathname,
-      loading: img.getAttribute('loading'),
-      decoding: img.getAttribute('decoding'),
-      fits: img.getBoundingClientRect().width <= (img.closest('.canvas')?.clientWidth ?? 0),
-    })),
+  return Promise.all(
+    images.map((image) =>
+      image.evaluate((img: HTMLImageElement) => ({
+        path: new URL(img.src).pathname,
+        loading: img.getAttribute('loading'),
+        decoding: img.getAttribute('decoding'),
+        fits: img.getBoundingClientRect().width <= (img.closest('.canvas')?.clientWidth ?? 0),
+      })),
+    ),
   );
 }
 

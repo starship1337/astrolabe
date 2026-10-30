@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80">
+  <title>An apple</title>
+  <rect width="80" height="80" rx="10" fill="#eef2f7"/>
+  <path d="M40 24c-4-6-9-7-12-6" fill="none" stroke="#6b4a2b" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="40" cy="47" r="21" fill="#c8312b"/>
+  <ellipse cx="32" cy="40" rx="5" ry="7" fill="#e86a5f"/>
+</svg>

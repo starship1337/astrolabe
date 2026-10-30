@@ -14,7 +14,7 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { blockStyles } from '../block-styles.js';
 import { orderManifest } from './manifest.js';
-import { orderMessages } from './messages.js';
+import { orderUiMessages } from './ui-messages.js';
 
 /** px around an item's middle that already count as its middle while dragging. */
 const MIDDLE_SLACK = 2;
@@ -55,7 +55,7 @@ function arrangementOf(positions: ReadonlyMap<string, string>, items: readonly s
  */
 export class OrderElement extends AstlElement {
   static override manifest: ComponentManifest = orderManifest;
-  static override messages: readonly MessageCatalog[] = orderMessages;
+  static override messages: readonly MessageCatalog[] = orderUiMessages;
   static override shadowRootOptions: ShadowRootInit = {
     ...LitElement.shadowRootOptions,
     slotAssignment: 'manual',
@@ -527,5 +527,5 @@ export class OrderElement extends AstlElement {
 export const orderElement: ElementRegistration = {
   manifest: orderManifest,
   element: OrderElement,
-  messages: orderMessages,
+  messages: orderUiMessages,
 };

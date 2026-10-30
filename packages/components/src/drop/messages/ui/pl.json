@@ -1,0 +1,7 @@
+{
+  "ui.name": "Luka {n}",
+  "ui.namePlain": "Luka",
+  "ui.label": "{name}: {word}",
+  "ui.labelEmpty": "{name}, pusta",
+  "ui.solution": "Poprawna odpowiedź: {answer}"
+}

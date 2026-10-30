@@ -1,0 +1,18 @@
+{
+  "ui.hint": "Turn one card from set A and one from set B. If they belong together, confirm the pair.",
+  "ui.set.a": "A",
+  "ui.set.b": "B",
+  "ui.card": "Card {number}, set {set}",
+  "ui.cardUp": "Card {number}, set {set}, {state}:",
+  "ui.paired": "pair {number}",
+  "ui.notPaired": "not paired",
+  "ui.confirm": "Confirm",
+  "ui.turnBack": "Turn back",
+  "ui.solution": "Correct pair:",
+  "ui.announce.turn": "{card}: {label}",
+  "ui.announce.decide": "{card}: {label}. Do the two cards belong together? Confirm the pair, or turn the cards back.",
+  "ui.announce.down": "{card} is face down again.",
+  "ui.announce.back": "Both cards are face down again.",
+  "ui.announce.pair": "Pair {number}: “{a}” and “{b}”. Pairs: {paired} of {total}.",
+  "ui.announce.unpair": "Pair {number} undone: “{a}” and “{b}” are face down again. Pairs: {paired} of {total}."
+}

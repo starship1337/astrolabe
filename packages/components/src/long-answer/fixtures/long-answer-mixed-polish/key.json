@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "de2a83aa22aa120a2b9b75f1b6d8472ab433186959e83bf1c73cc0530c757d89",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "k7y7lrugiy66zesas": {
+      "kind": "text",
+      "group": "k7y7lrugiy66zesas",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["Wisła"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kd6u4kjqvybctihhn": {
+      "kind": "open",
+      "group": "kd6u4kjqvybctihhn",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {}
+    }
+  },
+  "groups": [
+    {
+      "id": "k7y7lrugiy66zesas",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["k7y7lrugiy66zesas"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}
