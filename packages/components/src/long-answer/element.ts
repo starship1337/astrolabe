@@ -127,6 +127,8 @@ export class LongAnswerElement extends SingleSlotElement {
     this.updateValue(value);
     clearTimeout(this.#pause);
     this.#pause = setTimeout(() => {
+      // Handed in meanwhile (a deadline): the player's result is what to hear.
+      if (this.disabled) return;
       const { counter, hint } = this.#notes();
       this.announce(hint === null ? counter : `${counter} ${hint}`);
     }, PAUSE_MS);

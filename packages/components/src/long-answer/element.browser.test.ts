@@ -114,7 +114,7 @@ describe('the counter and the hint', () => {
     expect(hint(box)).toBeNull();
   });
 
-  it('are announced politely once typing pauses, never on every key, and not after leaving the box', async () => {
+  it('are announced politely once typing pauses, never on every key, nor after leaving the box or a hand-in', async () => {
     const { player, boxes } = await mount('long-answer/long-answer-pages');
     const box = boxes[0] as HTMLTextAreaElement;
     box.focus();
@@ -129,6 +129,12 @@ describe('the counter and the hint', () => {
     // A pause after the student has left the box says nothing.
     await userEvent.keyboard('s');
     box.blur();
+    vi.advanceTimersByTime(2000);
+    expect(live(player)).toBe('5 of 2,000 characters');
+    // Nor one that ends after the answers were handed in (a deadline while typing): the result is what to hear.
+    box.focus();
+    await userEvent.keyboard('!');
+    (shadowOf(box).host as HTMLElement & { disabled: boolean }).disabled = true;
     vi.advanceTimersByTime(2000);
     expect(live(player)).toBe('5 of 2,000 characters');
   });
