@@ -96,14 +96,27 @@ catalogs and tokens), the TypeScript API, live examples and a playground. `pnpm 
 
 ## Components
 
-| Tag | What the student does | Variants |
-|---|---|---|
-| `astl-gap` (inline) | Types a word or a number in the text. | `inline` (default), `resizable` |
-| `astl-choice` | Picks one answer or several. | `list` (default), `cards` |
-| `astl-select` (inline) | Picks one answer from a list inside the text. | `dropdown` (default), `search` |
-| `astl-true-false` | Marks each statement true or false. | none |
-| `astl-order` | Puts items in the right order. | `vertical` (default), `horizontal` |
-| `astl-categorise` | Sorts cards into groups. | none |
+<!-- components:start: generated from the manifests by apps/docs/scripts/summaries.mjs; run `pnpm fix` after changing a component -->
+
+| Tag | Description | Graded | Variants |
+|---|---|---|---|
+| `astl-gap` (inline) | The student types a word or a number. | yes | `inline` (default), `resizable` |
+| `astl-choice` | The student picks one answer or several. | yes | `list` (default), `cards` |
+| `astl-select` (inline) | The student picks one answer inside the text: from a drop-down list, a list with search or buttons. | yes | `dropdown` (default), `search`, `buttons` |
+| `astl-true-false` | The student marks each statement true or false. | yes | none |
+| `astl-order` | The student puts items in the right order. Write them in the correct order: students get them shuffled. | yes | `vertical` (default), `horizontal` |
+| `astl-categorise` | The student sorts cards into groups. | yes | none |
+| `astl-match` | The student matches each row with one column, in a grid or by joining lines. | yes | `grid` (default), `lines` |
+| `astl-word-bank` | Words the student puts into the gaps of the text. | no | none |
+| `astl-drop` (inline) | The student puts a word from a word bank into the text. | yes | none |
+| `astl-word-search` | Hidden words in a grid of letters. | yes | none |
+| `astl-memory` | The student turns two cards at a time and finds the pairs. | yes | none |
+| `astl-flash-cards` | Cards to learn from: the student turns each one over. Nothing is graded. | no | none |
+| `astl-long-answer` | The student writes an answer in their own words, and the teacher marks it. | no: answers for the teacher | none |
+| `astl-mark-words` | The student selects words in a text: highlights them or crosses them out. | yes | `highlight` (default), `strike` |
+| `astl-callout` | A tip, information or a warning in a box beside the exercise. | no | none |
+
+<!-- components:end -->
 
 Variants change the presentation only, never the grading. Three looks ship: the default look, `playful` and
 `notebook`; a look (or one of your own) styles a whole exercise or one component:

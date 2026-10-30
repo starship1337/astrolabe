@@ -42,7 +42,8 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
   Lexical). Other integrations live in `examples/` or with the host.
 - Core code never names a component type. Adding a component changes zero files outside its folder, plus one line
   in each built-in list (`packages/components/src/{definitions,elements,editors,manifests}.ts`); hosts and tests take
-  the lists from there.
+  the lists from there. Then `pnpm fix` regenerates the README components table and `llms.txt` from the manifests
+  (`pnpm lint` fails while they are stale).
 - Variants (`manifest.variants`, the `variant` attribute) change presentation only, never grading: every variant of a
   source grades the same. Style templates are host-registered token and `::part()` overrides, off in `hc` and forced
   colours.
