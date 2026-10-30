@@ -1,0 +1,12 @@
+[
+  {
+    "code": "NO_COMPONENTS",
+    "severity": "warning",
+    "path": "astl-doc"
+  },
+  {
+    "code": "FLASH_CARDS_UNPAIRED",
+    "severity": "error",
+    "path": "astl-doc > astl-flash-cards#days"
+  }
+]

@@ -1,0 +1,17 @@
+[
+  {
+    "code": "NO_COMPONENTS",
+    "severity": "warning",
+    "path": "astl-doc"
+  },
+  {
+    "code": "CHILD_COUNT",
+    "severity": "error",
+    "path": "astl-doc > astl-flash-cards#deck"
+  },
+  {
+    "code": "CHILD_COUNT",
+    "severity": "error",
+    "path": "astl-doc > astl-flash-cards#deck"
+  }
+]

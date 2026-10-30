@@ -1,0 +1,12 @@
+[
+  {
+    "code": "NO_COMPONENTS",
+    "severity": "warning",
+    "path": "astl-doc"
+  },
+  {
+    "code": "FLASH_CARDS_FRONT_EMPTY",
+    "severity": "error",
+    "path": "astl-doc > astl-flash-cards#shapes > astl-front[1]"
+  }
+]

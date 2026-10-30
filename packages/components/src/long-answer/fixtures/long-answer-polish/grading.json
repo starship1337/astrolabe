@@ -1,0 +1,55 @@
+[
+  {
+    "name": "puste",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "napisane: trafia do nauczyciela, bez punktów",
+    "answers": {
+      "wycieczka": "Najbardziej zapamiętałem wąską ścieżkę między sosnami i żółte grzyby pod paprociami. Pani pokazała nam mrowisko większe niż plecak, a potem słuchaliśmy dzięcioła. Wróciłem zmęczony, ale bardzo szczęśliwy."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "krócej niż minimum: też trafia do nauczyciela",
+    "answers": {
+      "wycieczka": "Było zimno, ale fajnie."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "dłużej niż limit autora: zapisane tak, jak zostało ustawione",
+    "answers": {
+      "wycieczka": "Las był cichy, a wiatr szumiał w koronach drzew. Las był cichy, a wiatr szumiał w koronach drzew. Las był cichy, a wiatr szumiał w koronach drzew. Las był cichy, a wiatr szumiał w koronach drzew. Las był cichy, a wiatr szumiał w koronach drzew. Las był cichy, a wiatr szumiał w koronach drzew. Las był cichy, a wiatr szumiał w koronach drzew. Las był cichy, a wiatr szumiał w koronach drzew. Las był cichy, a wiatr szumiał w koronach drzew. Las był cichy, a wiatr szumiał w koronach drzew. Las był cichy, a wiatr szumiał w koronach drzew. Las był cichy, a wiatr szumiał w koronach drzew. Las był cichy, a wiatr szumiał w koronach drzew. Las był cichy, a wiatr szumiał w koronach drzew. Las był cichy,"
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "błędne wartości liczą się jako brak odpowiedzi",
+    "answers": {
+      "wycieczka": ["las"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]
