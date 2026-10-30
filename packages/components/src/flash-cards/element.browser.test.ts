@@ -128,10 +128,13 @@ describe('names and languages', () => {
     expect(shown(grouped)).toEqual(['Karta 1 z 3, tył: Paryż', 'astl-back', 'Paryż']);
   });
 
-  it('says the UI words in the UI locale, and a back keeps its own language', async () => {
+  it('says the UI words in the UI locale, and the content keeps its own language', async () => {
     const deck = await mount('flash-cards/flash-cards-polish', 'en');
     expect(card(deck).lang).toBe('en');
     expect(text(deck.root.querySelector('[part~="side"]'))).toBe('Card 1 of 5, front');
+    // A front without a lang of its own is laid out (and hyphenated) in the content's language, not the button's.
+    const front = card(deck).querySelector('slot')?.assignedElements()[0] as Element;
+    expect(getComputedStyle(front).getPropertyValue('-webkit-locale')).toBe('"pl"');
     card(deck).click();
     await updated(deck);
     const back = card(deck).querySelector('slot')?.assignedElements()[0];
