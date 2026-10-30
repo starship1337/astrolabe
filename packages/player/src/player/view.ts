@@ -155,12 +155,15 @@ function cleanContent(parent: Element, cleaning: Cleaning, inline: boolean, comp
   }
 }
 
-/** A component keeps `id`, `v` and its public and derived attributes, and only its declared public children. */
+/**
+ * A component keeps `id`, `v`, its public and derived attributes and its content language (`lang`, `dir`), and only
+ * its declared public children, each with its public attributes and content language.
+ */
 function cleanComponent(el: Element, manifest: ComponentManifest, cleaning: Cleaning): void {
   const attributes = allAttributes(manifest).filter((a) => a.visibility !== 'private');
   keepAttributes(
     el,
-    attributes.map((a) => a.name),
+    [...CONTENT_ATTRIBUTES, ...attributes.map((a) => a.name)],
     cleaning.urlPolicy,
     new Set(attributes.filter((a) => a.type === 'url').map((a) => a.name)),
   );
@@ -175,7 +178,7 @@ function cleanComponent(el: Element, manifest: ComponentManifest, cleaning: Clea
     const childAttributes = spec.attributes.filter((a) => a.visibility !== 'private');
     keepAttributes(
       child,
-      childAttributes.map((a) => a.name),
+      [...CONTENT_ATTRIBUTES, ...childAttributes.map((a) => a.name)],
       cleaning.urlPolicy,
       new Set(childAttributes.filter((a) => a.type === 'url').map((a) => a.name)),
     );
