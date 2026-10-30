@@ -6,5 +6,12 @@
   "ui.namePlain": "Luka",
   "ui.label": "{name}: {word}",
   "ui.labelEmpty": "{name}, pusta",
-  "ui.solution": "Poprawna odpowiedź: {answer}"
+  "ui.solution": "Poprawna odpowiedź: {answer}",
+  "editor.label": "Luka na słowo",
+  "editor.description": "Uczeń wstawia do tekstu słowo z banku słów.",
+  "editor.answer": "Poprawne słowo",
+  "editor.answerHelp": "Identyfikator słowa z banku słów, na przykład a.",
+  "editor.bank": "Bank słów",
+  "editor.bankHelp": "Identyfikator banku słów na tej samej stronie.",
+  "editor.points": "Punkty"
 }

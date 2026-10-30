@@ -19,5 +19,14 @@
   "ui.announce.back": "“{word}” is back in the word bank.",
   "ui.announce.stay": "“{word}” stays in the word bank.",
   "ui.announce.stayGap": "“{word}” stays in gap {n}.",
-  "ui.announce.stayEmpty": "Gap {n} stays empty."
+  "ui.announce.stayEmpty": "Gap {n} stays empty.",
+  "editor.label": "Word bank",
+  "editor.description": "Words the student puts into the gaps of the text.",
+  "editor.distractors": "Distractors",
+  "editor.distractorsHelp": "Words no gap expects. Students see them like the others.",
+  "editor.reuse": "One word for several gaps",
+  "editor.reuseHelp": "Without it, a word fills one gap at a time.",
+  "template.word1": "first word",
+  "template.word2": "second word",
+  "template.word3": "extra word"
 }

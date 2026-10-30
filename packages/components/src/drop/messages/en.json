@@ -6,5 +6,12 @@
   "ui.namePlain": "Gap",
   "ui.label": "{name}: {word}",
   "ui.labelEmpty": "{name}, empty",
-  "ui.solution": "Correct answer: {answer}"
+  "ui.solution": "Correct answer: {answer}",
+  "editor.label": "Gap for a word",
+  "editor.description": "The student puts a word from a word bank into the text.",
+  "editor.answer": "Correct word",
+  "editor.answerHelp": "The id of a word in its word bank, such as a.",
+  "editor.bank": "Word bank",
+  "editor.bankHelp": "The id of a word bank on the same page.",
+  "editor.points": "Points"
 }

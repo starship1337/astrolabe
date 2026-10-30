@@ -19,5 +19,14 @@
   "ui.announce.back": "Słowo „{word}” wróciło do banku słów.",
   "ui.announce.stay": "„{word}” zostaje w banku słów.",
   "ui.announce.stayGap": "„{word}” zostaje w luce {n}.",
-  "ui.announce.stayEmpty": "Luka {n} zostaje pusta."
+  "ui.announce.stayEmpty": "Luka {n} zostaje pusta.",
+  "editor.label": "Bank słów",
+  "editor.description": "Słowa, które uczeń wstawia do luk w tekście.",
+  "editor.distractors": "Dystraktory",
+  "editor.distractorsHelp": "Słowa, których nie oczekuje żadna luka. Uczniowie widzą je tak jak pozostałe.",
+  "editor.reuse": "Jedno słowo do kilku luk",
+  "editor.reuseHelp": "Bez tego słowo wypełnia naraz tylko jedną lukę.",
+  "template.word1": "pierwsze słowo",
+  "template.word2": "drugie słowo",
+  "template.word3": "dodatkowe słowo"
 }
