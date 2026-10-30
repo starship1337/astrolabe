@@ -37,6 +37,7 @@ question with several answers has one `flag` slot per option. Answers are string
 | `text`, `number` | what the student typed |
 | `choice` | the opaque id of the picked option |
 | `flag` | `"true"` when selected, absent otherwise |
+| `letter` | one letter of a crossword square, compared in capitals of the content language |
 | `open` | what the student wrote: stored with the attempt for the teacher, never graded |
 
 An answer is at most 500 characters, 2000 for an `open` slot, counted in Unicode code points (a Polish letter counts
@@ -47,8 +48,9 @@ the maximum. Ungraded types (`graded: false`) add nothing to it: they have no sl
 `open` slots (a long answer). Open slots are in the key (in no scoring group) and listed in `Metadata.open`; they get
 no verdict, the hand-in confirmation never counts them as empty, and the result says the answers went to the teacher.
 
-Each graded component forms one **scoring group** with a rule. Authors pick a mode with the `scoring` attribute;
-each component maps its modes to one of three rules:
+Each graded component forms one **scoring group** with a rule, or one group per part when its definition grades it in
+parts (a crossword's words; a square where two words cross counts in both). Authors pick a mode with the `scoring`
+attribute; each component maps its modes to one of three rules:
 
 | Rule | Score with n slots, c correct, P points |
 |---|---|

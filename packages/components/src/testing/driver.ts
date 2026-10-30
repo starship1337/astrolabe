@@ -23,7 +23,7 @@ export type PlayerElement = HTMLElement & PlayerElementApi;
 
 /** What every component model has, whatever its type. */
 export interface ComponentBase {
-  /** Opaque element id, also the id of its scoring group. */
+  /** Opaque element id, also the id of its scoring group (unless it is graded in parts, see `groups`). */
   readonly id: string;
   readonly tag: string;
   /** 0-based page index. */
@@ -35,6 +35,8 @@ export interface ComponentBase {
   readonly slots: readonly string[];
   /** Position among inline components of the document (1-based), as the player numbers them; 0 = block. */
   readonly number: number;
+  /** The ids of the groups an element graded in parts is split into (a crossword's words); none for one group. */
+  readonly groups: readonly string[];
 }
 
 /** One element of a view: the shared fields, what its driver's `model` adds, and the driver. */

@@ -61,6 +61,14 @@ export interface SlotSpec {
   readonly key: JsonObject;
 }
 
+/** A scoring group of an element graded in parts (see `ComponentDefinition.groups`). */
+export interface GroupSpec {
+  /** Opaque group id, from `context.opaque(localId)`: never the element's own id or one of its slot ids. */
+  readonly id: string;
+  /** Some of the element's slot ids, in reading order. A slot may sit in several groups (a crossword's crossing). */
+  readonly slots: readonly string[];
+}
+
 export interface ComponentDefinition {
   readonly manifest: ComponentManifest;
   /** Catalogs of the manifest's namespace; the engine uses them to describe this type's issues. */
@@ -70,8 +78,20 @@ export interface ComponentDefinition {
    * (attribute types, enums, required attributes, child tags and counts, `id`).
    */
   validate(element: ElementNode, context: ValidateContext): void;
+  /**
+   * Local ids of slots that no child stands for (a crossword's cells), read from the valid element. Each gets an
+   * opaque id as a child's id does: `context.opaque(localId)`, fixture ref `<id>/<localId>`. Start them with a digit,
+   * so they never meet a child's id (source ids start with a letter). Absent: the children's ids only.
+   */
+  localIds?(element: ElementNode): readonly string[];
   /** Slots with their private keys, in reading order. Called only for valid elements. */
   slots(element: ElementNode, context: CompileContext): readonly SlotSpec[];
+  /**
+   * The scoring groups of an element graded in parts (a crossword's words): each scores by the rule of the
+   * element's scoring mode and gets its points, and together they hold every slot. Null or absent: one group, with
+   * the element's id, of all its slots. Called for valid graded elements only, after `slots`.
+   */
+  groups?(element: ElementNode, context: CompileContext): readonly GroupSpec[] | null;
   /**
    * The public view element. Must not contain private attributes or private children; the engine enforces the
    * manifest allow-list afterwards and fails the compile if a private value would leak.

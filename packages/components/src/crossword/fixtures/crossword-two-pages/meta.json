@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "dir": "ltr",
+  "viewHash": "59d43c648785bd5759985e2eb5eb0cafb3b32305f2d103dfa5543917b2785540",
+  "pages": [
+    {
+      "id": "klcvurhcr5tjsq5ne",
+      "label": "Owoce",
+      "slots": 8,
+      "maxScore": 2
+    },
+    {
+      "id": "k4dmnlalczvfpfzy6",
+      "label": "Warzywa",
+      "slots": 7,
+      "maxScore": 7
+    }
+  ],
+  "elements": {
+    "astl-crossword": 2
+  },
+  "slots": 15,
+  "open": [],
+  "groups": 3,
+  "maxScore": 9,
+  "words": 35,
+  "extra": {}
+}

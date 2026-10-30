@@ -111,6 +111,7 @@ catalogs and tokens), the TypeScript API, live examples and a playground. `pnpm 
 | `astl-drop` (inline) | The student puts a word from a word bank into the text. | yes | none |
 | `astl-word-search` | Hidden words in a grid of letters. | yes | none |
 | `astl-memory` | The student turns two cards at a time and finds the pairs. | yes | none |
+| `astl-crossword` | Words that cross in a grid of squares, with numbered clues. | yes | none |
 | `astl-flash-cards` | Cards to learn from: the student turns each one over. Nothing is graded. | no | none |
 | `astl-long-answer` | The student writes an answer in their own words, and the teacher marks it. | no: answers for the teacher | none |
 | `astl-mark-words` | The student selects words in a text: highlights them or crosses them out. | yes | `highlight` (default), `strike` |

@@ -38,6 +38,13 @@ export type FlagKey = {
   readonly correct: boolean;
 };
 
+export type LetterKey = {
+  /** One letter (one code point) in NFC capitals, as the cell shows it. */
+  readonly letter: string;
+  /** The language capitals are made in (Turkish i and İ). */
+  readonly lang: string;
+};
+
 const PROFILE_VALUES: { readonly [K in keyof NormalisationProfile]: readonly NormalisationProfile[K][] } = {
   form: ['NFC', 'NFKC'],
   space: ['strict', 'collapse'],
@@ -146,6 +153,38 @@ export const flagSlot: SlotKind<FlagKey> = {
   },
 };
 
+function upperCase(value: string, lang: string): string {
+  try {
+    return value.toLocaleUpperCase(lang);
+  } catch {
+    // A malformed language tag in a stored key must not break grading.
+    return value.toUpperCase();
+  }
+}
+
+/**
+ * One letter in a square (a crossword cell): the answer in NFC capitals of the key's language, spaces around it
+ * ignored, equals the key's letter. Anything longer is wrong.
+ */
+export const letterSlot: SlotKind<LetterKey> = {
+  kind: 'letter',
+  selection: false,
+  isKey(key: JsonObject): key is LetterKey {
+    return (
+      hasExactly(key, ['letter', 'lang']) &&
+      typeof key.letter === 'string' &&
+      [...key.letter].length === 1 &&
+      typeof key.lang === 'string'
+    );
+  },
+  isCorrect(key: LetterKey, answer: string): boolean {
+    return upperCase(answer.trim().normalize('NFC'), key.lang).normalize('NFC') === key.letter;
+  },
+  solution(key: LetterKey): string {
+    return key.letter;
+  },
+};
+
 export type OpenKey = Record<string, never>;
 
 /**
@@ -168,5 +207,6 @@ export const BUILT_IN_SLOT_KINDS: readonly SlotKind[] = [
   numberSlot,
   choiceSlot,
   flagSlot,
+  letterSlot,
   openSlot,
 ];

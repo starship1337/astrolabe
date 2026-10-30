@@ -1,0 +1,154 @@
+[
+  {
+    "name": "nic nie wpisano",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 14,
+      "correct": false,
+      "verdicts": {
+        "krzyzowka": "empty"
+      }
+    }
+  },
+  {
+    "name": "wszystkie litery dobrze, małymi literami",
+    "answers": {
+      "krzyzowka/0-0": "j",
+      "krzyzowka/0-1": "e",
+      "krzyzowka/0-2": "ż",
+      "krzyzowka/1-2": "ó",
+      "krzyzowka/2-2": "ł",
+      "krzyzowka/3-2": "w",
+      "krzyzowka/2-3": "ó",
+      "krzyzowka/2-4": "d",
+      "krzyzowka/2-5": "ź",
+      "krzyzowka/3-5": "r",
+      "krzyzowka/4-5": "ó",
+      "krzyzowka/5-5": "d",
+      "krzyzowka/6-5": "ł",
+      "krzyzowka/7-5": "o"
+    },
+    "expect": {
+      "score": 14,
+      "max": 14,
+      "correct": true,
+      "verdicts": {
+        "krzyzowka": "correct"
+      }
+    }
+  },
+  {
+    "name": "litery bez znaków diakrytycznych są złe",
+    "answers": {
+      "krzyzowka/0-0": "J",
+      "krzyzowka/0-1": "E",
+      "krzyzowka/0-2": "Z",
+      "krzyzowka/1-2": "O",
+      "krzyzowka/2-2": "L",
+      "krzyzowka/3-2": "W",
+      "krzyzowka/2-3": "O",
+      "krzyzowka/2-4": "D",
+      "krzyzowka/2-5": "Z",
+      "krzyzowka/3-5": "R",
+      "krzyzowka/4-5": "O",
+      "krzyzowka/5-5": "D",
+      "krzyzowka/6-5": "L",
+      "krzyzowka/7-5": "O"
+    },
+    "expect": {
+      "score": 7,
+      "max": 14,
+      "correct": false,
+      "verdicts": {
+        "krzyzowka": "partial"
+      }
+    }
+  },
+  {
+    "name": "litery rozłożone na znak i kreskę liczą się",
+    "answers": {
+      "krzyzowka/0-0": "j",
+      "krzyzowka/0-1": "e",
+      "krzyzowka/0-2": "ż",
+      "krzyzowka/1-2": "ó",
+      "krzyzowka/2-2": "ł",
+      "krzyzowka/3-2": "w",
+      "krzyzowka/2-3": "ó",
+      "krzyzowka/2-4": "d",
+      "krzyzowka/2-5": "ź",
+      "krzyzowka/3-5": "r",
+      "krzyzowka/4-5": "ó",
+      "krzyzowka/5-5": "d",
+      "krzyzowka/6-5": "ł",
+      "krzyzowka/7-5": "o"
+    },
+    "expect": {
+      "score": 14,
+      "max": 14,
+      "correct": true,
+      "verdicts": {
+        "krzyzowka": "correct"
+      }
+    }
+  },
+  {
+    "name": "tylko pierwsze hasło",
+    "answers": {
+      "krzyzowka/0-0": "J",
+      "krzyzowka/0-1": "E",
+      "krzyzowka/0-2": "Ż"
+    },
+    "expect": {
+      "score": 3,
+      "max": 14,
+      "correct": false,
+      "verdicts": {
+        "krzyzowka": "partial"
+      }
+    }
+  },
+  {
+    "name": "wszystko źle",
+    "answers": {
+      "krzyzowka/0-0": "X",
+      "krzyzowka/0-1": "X",
+      "krzyzowka/0-2": "X",
+      "krzyzowka/1-2": "X",
+      "krzyzowka/2-2": "X",
+      "krzyzowka/2-3": "X",
+      "krzyzowka/2-4": "X",
+      "krzyzowka/2-5": "X",
+      "krzyzowka/3-2": "X",
+      "krzyzowka/3-5": "X",
+      "krzyzowka/4-5": "X",
+      "krzyzowka/5-5": "X",
+      "krzyzowka/6-5": "X",
+      "krzyzowka/7-5": "X"
+    },
+    "expect": {
+      "score": 0,
+      "max": 14,
+      "correct": false,
+      "verdicts": {
+        "krzyzowka": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "błędne odpowiedzi liczą się jako puste",
+    "answers": {
+      "krzyzowka/0-0": null,
+      "krzyzowka/0-1": "e",
+      "krzyzowka/0-2": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 1,
+      "max": 14,
+      "correct": false,
+      "verdicts": {
+        "krzyzowka": "partial"
+      }
+    }
+  }
+]

@@ -3,6 +3,7 @@ import type { ComponentManifest } from '@astrolabe/core';
 import { calloutManifest } from './callout/manifest.js';
 import { categoriseManifest } from './categorise/manifest.js';
 import { choiceManifest } from './choice/manifest.js';
+import { crosswordManifest } from './crossword/manifest.js';
 import { dropManifest } from './drop/manifest.js';
 import { flashCardsManifest } from './flash-cards/manifest.js';
 import { gapManifest } from './gap/manifest.js';
@@ -28,6 +29,7 @@ export const builtInManifests: readonly ComponentManifest[] = [
   dropManifest,
   wordSearchManifest,
   memoryManifest,
+  crosswordManifest,
   flashCardsManifest,
   longAnswerManifest,
   markWordsManifest,

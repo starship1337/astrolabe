@@ -1,0 +1,142 @@
+[
+  {
+    "name": "nic nie wpisano",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 9,
+      "correct": false,
+      "verdicts": {
+        "owocowa/kiwi": "empty",
+        "owocowa/kokos": "empty",
+        "warzywna": "empty"
+      }
+    }
+  },
+  {
+    "name": "obie krzyżówki dobrze",
+    "answers": {
+      "owocowa/0-0": "K",
+      "owocowa/0-1": "I",
+      "owocowa/0-2": "W",
+      "owocowa/0-3": "I",
+      "owocowa/1-0": "O",
+      "owocowa/2-0": "K",
+      "owocowa/3-0": "O",
+      "owocowa/4-0": "S",
+      "warzywna/0-0": "b",
+      "warzywna/0-1": "ó",
+      "warzywna/0-2": "b",
+      "warzywna/1-0": "u",
+      "warzywna/2-0": "r",
+      "warzywna/3-0": "a",
+      "warzywna/4-0": "k"
+    },
+    "expect": {
+      "score": 9,
+      "max": 9,
+      "correct": true,
+      "verdicts": {
+        "owocowa/kiwi": "correct",
+        "owocowa/kokos": "correct",
+        "warzywna": "correct"
+      }
+    }
+  },
+  {
+    "name": "tylko owoce",
+    "answers": {
+      "owocowa/0-0": "K",
+      "owocowa/0-1": "I",
+      "owocowa/0-2": "W",
+      "owocowa/0-3": "I",
+      "owocowa/1-0": "O",
+      "owocowa/2-0": "K",
+      "owocowa/3-0": "O",
+      "owocowa/4-0": "S"
+    },
+    "expect": {
+      "score": 2,
+      "max": 9,
+      "correct": false,
+      "verdicts": {
+        "owocowa/kiwi": "correct",
+        "owocowa/kokos": "correct",
+        "warzywna": "empty"
+      }
+    }
+  },
+  {
+    "name": "sprawdzenie strony z warzywami",
+    "page": "page:warzywa",
+    "answers": {
+      "owocowa/0-0": "K",
+      "owocowa/0-1": "I",
+      "owocowa/0-2": "W",
+      "owocowa/0-3": "I",
+      "owocowa/1-0": "O",
+      "owocowa/2-0": "K",
+      "owocowa/3-0": "O",
+      "owocowa/4-0": "S",
+      "warzywna/0-0": "B",
+      "warzywna/0-1": "Ó",
+      "warzywna/0-2": "B"
+    },
+    "expect": {
+      "score": 3,
+      "max": 7,
+      "correct": false,
+      "verdicts": {
+        "warzywna": "partial"
+      }
+    }
+  },
+  {
+    "name": "wszystko źle",
+    "answers": {
+      "owocowa/0-0": "X",
+      "owocowa/0-1": "X",
+      "owocowa/0-2": "X",
+      "owocowa/0-3": "X",
+      "owocowa/1-0": "X",
+      "owocowa/2-0": "X",
+      "owocowa/3-0": "X",
+      "owocowa/4-0": "X",
+      "warzywna/0-0": "X",
+      "warzywna/0-1": "X",
+      "warzywna/0-2": "X",
+      "warzywna/1-0": "X",
+      "warzywna/2-0": "X",
+      "warzywna/3-0": "X",
+      "warzywna/4-0": "X"
+    },
+    "expect": {
+      "score": 0,
+      "max": 9,
+      "correct": false,
+      "verdicts": {
+        "owocowa/kiwi": "incorrect",
+        "owocowa/kokos": "incorrect",
+        "warzywna": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "błędne odpowiedzi liczą się jako puste",
+    "answers": {
+      "owocowa/0-0": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "warzywna/0-0": 2,
+      "warzywna/0-1": "ó"
+    },
+    "expect": {
+      "score": 1,
+      "max": 9,
+      "correct": false,
+      "verdicts": {
+        "owocowa/kiwi": "empty",
+        "owocowa/kokos": "empty",
+        "warzywna": "partial"
+      }
+    }
+  }
+]

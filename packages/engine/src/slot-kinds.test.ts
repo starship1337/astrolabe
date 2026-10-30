@@ -1,6 +1,6 @@
 import { DEFAULT_PROFILE, type JsonObject } from '@astrolabe/core';
 import { describe, expect, it } from 'vitest';
-import { choiceSlot, flagSlot, numberSlot, openSlot, textSlot } from './slot-kinds.js';
+import { choiceSlot, flagSlot, letterSlot, numberSlot, openSlot, textSlot } from './slot-kinds.js';
 
 const ctx = { lang: 'pl' };
 const profile = { ...DEFAULT_PROFILE };
@@ -85,6 +85,36 @@ describe('flag slot', () => {
   });
 });
 
+describe('letter slot', () => {
+  const key = { letter: 'Ż', lang: 'pl' };
+
+  it('validates keys strictly: one code point and a language', () => {
+    expect(letterSlot.isKey(key)).toBe(true);
+    for (const k of [
+      { letter: '', lang: 'pl' },
+      { letter: 'AB', lang: 'pl' },
+      { letter: 1, lang: 'pl' },
+      { letter: 'A' },
+      { letter: 'A', lang: 'pl', more: 1 },
+    ] as JsonObject[])
+      expect(letterSlot.isKey(k), JSON.stringify(k)).toBe(false);
+    // A letter outside the BMP is one code point (two UTF-16 units).
+    expect(letterSlot.isKey({ letter: '𝔸', lang: 'en' })).toBe(true);
+  });
+
+  it('compares one letter in capitals of the key language, decomposed or not, spaces ignored', () => {
+    expect(letterSlot.isCorrect(key, 'ż', ctx)).toBe(true);
+    expect(letterSlot.isCorrect(key, ' Ż ', ctx)).toBe(true);
+    expect(letterSlot.isCorrect(key, 'ż', ctx)).toBe(true);
+    expect(letterSlot.isCorrect(key, 'z', ctx)).toBe(false);
+    expect(letterSlot.isCorrect(key, 'żż', ctx)).toBe(false);
+    expect(letterSlot.isCorrect({ letter: 'İ', lang: 'tr' }, 'i', ctx)).toBe(true);
+    expect(letterSlot.isCorrect({ letter: 'I', lang: 'en' }, 'i', ctx)).toBe(true);
+    expect(letterSlot.isCorrect({ letter: 'A', lang: 'not a tag!' }, 'a', ctx)).toBe(true);
+    expect(letterSlot.solution(key)).toBe('Ż');
+  });
+});
+
 describe('open slot', () => {
   it('is never graded: an empty key, no correct answer, no solution', () => {
     expect([openSlot.kind, openSlot.graded, openSlot.selection]).toEqual(['open', false, false]);
@@ -92,7 +122,8 @@ describe('open slot', () => {
     expect(openSlot.isKey({ accept: ['x'] } as JsonObject)).toBe(false);
     expect(openSlot.isCorrect({}, 'anything', ctx)).toBe(false);
     expect(openSlot.solution({})).toBe('');
-    expect([textSlot, numberSlot, choiceSlot, flagSlot].map((k) => k.graded ?? true)).toEqual([
+    expect([textSlot, numberSlot, choiceSlot, flagSlot, letterSlot].map((k) => k.graded ?? true)).toEqual([
+      true,
       true,
       true,
       true,

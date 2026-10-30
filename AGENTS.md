@@ -112,8 +112,8 @@ translator translates both files of a locale. `components/src/elements.browser.t
   `alt`, `alt=""` for decoration; block `figure` directly on a page) and components. A block with
   `content: 'flow'` (a callout, a passage to mark words in) wraps rich content, and its declared children are inline
   children in that text. One `UrlPolicy` for the engine, the player and the editor.
-- Slot kinds: `text`, `number`, `choice`, `flag` are graded; `open` (`SlotKind.graded: false`) is stored for the
-  teacher, never graded, at most 2000 code points (500 for the others), and only ungraded types produce it.
+- Slot kinds: `text`, `number`, `choice`, `flag`, `letter` are graded; `open` (`SlotKind.graded: false`) is stored
+  for the teacher, never graded, at most 2000 code points (500 for the others), and only ungraded types produce it.
 - Comments explain why, not what. No em dash characters; use "-".
 
 ## Definition of done

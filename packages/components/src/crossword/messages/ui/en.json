@@ -1,0 +1,13 @@
+{
+  "ui.hint": "Write one letter in each square. Press a clue to go to its word.",
+  "ui.instructions": "A letter moves on along the word. The arrow keys move, Space turns to the other direction, Tab or Enter goes to the next clue.",
+  "ui.grid": "Crossword, {rows, plural, one {# row} other {# rows}}, {columns, plural, one {# column} other {# columns}}",
+  "ui.cell": "{number} {direction, select, across {across} other {down}}, letter {position} of {length}",
+  "ui.current": "{number} {direction, select, across {across} other {down}}, {length, plural, one {# letter} other {# letters}}: {clue}",
+  "ui.clues": "Clues",
+  "ui.across": "Across",
+  "ui.down": "Down",
+  "ui.length": "({length, plural, one {# letter} other {# letters}})",
+  "ui.crossing": "crosses the current word",
+  "ui.solution": "Correct answer: {answer}"
+}

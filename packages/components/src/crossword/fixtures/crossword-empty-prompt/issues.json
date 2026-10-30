@@ -1,0 +1,7 @@
+[
+  {
+    "code": "CROSSWORD_PROMPT_EMPTY",
+    "severity": "warning",
+    "path": "astl-doc > astl-crossword#blue > astl-prompt[1]"
+  }
+]

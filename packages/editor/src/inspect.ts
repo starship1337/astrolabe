@@ -133,6 +133,47 @@ export interface ChildChoiceFieldModel extends FieldTexts {
   readonly children: readonly ChildChoiceModel[];
 }
 
+/** A column of a `child-table` field: one child attribute, its control picked by the attribute's type. */
+export interface ChildTableColumnModel {
+  readonly attribute: string;
+  /** Translated label. */
+  readonly label: string;
+  readonly control: 'text' | 'number' | 'select';
+  /** The choices of a select: the enum's values (a row whose value is none of them shows it, or "not set"). */
+  readonly options: readonly InspectorOption[];
+  readonly min: number | null;
+  readonly max: number | null;
+  /** `1` for integers. */
+  readonly step: 'any' | '1';
+  /** A required attribute is written empty rather than removed. */
+  readonly required: boolean;
+}
+
+export interface ChildTableRowModel {
+  /** Position among the children with this tag, from 0 (what `child-attributes` and `child-remove` use). */
+  readonly index: number;
+  readonly id: string | null;
+  /** The child's text, or a placeholder when it is empty. */
+  readonly label: string;
+  /** The written value of each column, '' when absent. */
+  readonly values: readonly string[];
+}
+
+export interface ChildTableFieldModel extends FieldTexts {
+  readonly kind: 'child-table';
+  readonly tag: string;
+  readonly columns: readonly ChildTableColumnModel[];
+  readonly rows: readonly ChildTableRowModel[];
+  /**
+   * The attributes of a new row (`child-add`): a fresh local id, `<tag without astl->-<n>`, and for each required
+   * attribute its first enum value, its minimum or ''.
+   */
+  readonly added: Readonly<Record<string, string>>;
+  /** The manifest's bounds on the number of children; null = unbounded. */
+  readonly min: number;
+  readonly max: number | null;
+}
+
 /** One zone of a `picture-regions` field, in percent of the picture (absent or invalid numbers read as 0). */
 export interface PictureRegionModel {
   /** Position among the children with the field's tag, from 0 (what `child-*` changes use). */
@@ -185,6 +226,7 @@ export type InspectorFieldModel =
   | ChildFlagFieldModel
   | ChildTextFieldModel
   | ChildChoiceFieldModel
+  | ChildTableFieldModel
   | PictureRegionsFieldModel
   | PicturePointsFieldModel;
 
@@ -387,6 +429,8 @@ function fieldModel(
         }),
       };
     }
+    case 'child-table':
+      return childTable(el, manifest, field, texts, help);
     case 'picture-regions':
     case 'picture-points': {
       const base = {
@@ -432,6 +476,63 @@ function fieldModel(
       };
     }
   }
+}
+
+function childTable(
+  el: ElementNode,
+  manifest: ComponentManifest,
+  field: Extract<InspectorField, { kind: 'child-table' }>,
+  texts: InspectTexts,
+  help: string | null,
+): ChildTableFieldModel | null {
+  const spec = manifest.children.find((c) => c.tag === field.tag);
+  if (spec === undefined) return null;
+  const columns = field.columns.flatMap((column): ChildTableColumnModel[] => {
+    const attr = spec.attributes.find((a) => a.name === column.attribute);
+    if (attr === undefined) return [];
+    const number = attr.type === 'integer' || attr.type === 'number';
+    return [
+      {
+        attribute: attr.name,
+        label: texts.message(column.label, attr.name),
+        control: attr.type === 'enum' ? 'select' : number ? 'number' : 'text',
+        options: (attr.values ?? []).map((value) => ({
+          value,
+          label: texts.message(`editor.value.${attr.name}.${value}`, value),
+        })),
+        min: attr.min ?? null,
+        max: attr.max ?? null,
+        step: attr.type === 'integer' ? '1' : 'any',
+        required: attr.required === true,
+      },
+    ];
+  });
+  const children = childrenOf(el, field.tag);
+  const prefix = field.tag.replace(/^astl-/, '');
+  const taken = new Set(children.map((child) => own(child, 'id')));
+  let n = children.length + 1;
+  while (taken.has(`${prefix}-${n}`)) n++;
+  const added: Record<string, string> = { id: `${prefix}-${n}` };
+  for (const attr of spec.attributes) {
+    if (attr.required !== true || attr.name === 'id') continue;
+    added[attr.name] = attr.values?.[0] ?? (attr.min === undefined ? '' : String(attr.min));
+  }
+  return {
+    kind: 'child-table',
+    tag: field.tag,
+    label: texts.message(field.label, field.tag),
+    help,
+    columns,
+    rows: children.map((child, index) => ({
+      index,
+      id: own(child, 'id'),
+      label: childLabel(child, index, texts),
+      values: columns.map((c) => own(child, c.attribute) ?? ''),
+    })),
+    added,
+    min: spec.min,
+    max: spec.max,
+  };
 }
 
 /** A coordinate in percent: a number from 0 to 100 (anything else reads as 0; out-of-range values are clamped). */

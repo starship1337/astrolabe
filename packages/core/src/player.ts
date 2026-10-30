@@ -12,8 +12,10 @@ import type { GroupVerdict, SlotVerdict, Solution } from './result.js';
 export interface ElementFeedback {
   /** Verdicts for this element's slots that the student may see. */
   readonly slots: Readonly<Record<SlotId, SlotVerdict>>;
-  /** Verdict of the element's scoring group; null when ungraded. */
+  /** Verdict of the element's scoring group; null when ungraded or graded in parts. */
   readonly group: GroupVerdict | null;
+  /** Verdicts of the groups an element graded in parts names in `groupIds` (a crossword's words), by group id. */
+  readonly groups?: Readonly<Record<string, GroupVerdict>>;
 }
 
 export interface Units {
@@ -41,6 +43,11 @@ export interface ElementContext {
 export interface PlayerElementApi {
   /** Slot ids this element answers, in reading order. Stable after the element connects. */
   readonly slotIds: readonly SlotId[];
+  /**
+   * The ids of the groups an element may be graded in (`ComponentDefinition.groups`), as its view names them: the
+   * player passes their verdicts in `feedback.groups`. Absent: one group, the element's id.
+   */
+  readonly groupIds?: readonly string[];
   /** Answered slots only. */
   getAnswers(): Answers;
   /** Unknown ids are ignored; `''` clears a slot. Does not fire a change event. */

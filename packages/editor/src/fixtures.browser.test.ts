@@ -144,6 +144,18 @@ describe.each(fixtures)('$id', (fixture) => {
               at,
             ).toEqual(field.children.map((c) => [c.label, c.value]));
           }
+        } else if (field.kind === 'child-table') {
+          // A row per child, named by the child's text, with a control per column showing its value.
+          const rows = [...shadow.querySelectorAll(`fieldset[data-tag="${field.tag}"] fieldset.row`)];
+          expect(
+            rows.map((r) => [
+              text(r.querySelector('legend')),
+              [...r.querySelectorAll<HTMLInputElement & HTMLSelectElement>('[data-name]')].map(
+                (c) => c.value,
+              ),
+            ]),
+            at,
+          ).toEqual(field.rows.map((r) => [r.label, r.values]));
         } else if (field.kind === 'picture-regions' || field.kind === 'picture-points') {
           // Drawn by <astl-picture-field> (packages/editor/src/pictures.browser.test.ts has the details).
           const drawn = [...shadow.querySelectorAll('astl-picture-field')].map((picture) =>

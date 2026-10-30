@@ -60,7 +60,7 @@ every string ships your issue and editor texts to every student. One catalog per
 
 <Code code={definition} lang="ts" title="yes-no/definition.ts" />
 
-Reuse a built-in slot kind (`text`, `number`, `choice`, `flag`) or register your own `SlotKind` with
+Reuse a built-in slot kind (`text`, `number`, `choice`, `flag`, `letter`) or register your own `SlotKind` with
 `createEngine({ slotKinds })`. Here a `choice` slot holds the correct answer, `yes` or `no`, and the element answers
 with the same strings. A type whose answers the teacher reads instead (a long answer) is `graded: false` with
 `scoring: null` and `slotKinds: ['open']`, and its `slots()` returns `{ id, kind: 'open', key: {} }`: the answer is
@@ -76,6 +76,12 @@ uniform over the orders that differ from the source order; for two items that is
 
 Report type-specific problems with `context.report('CODE', params, { severity })` in `validate`, and list every code
 in the manifest's `issues` with a message per locale.
+
+Slot ids come from `ctx.opaque(localId)`, and local ids from the children's `id` attributes. A slot that no child
+stands for (a crossword's square) needs `localIds(element)`: the definition lists them (start them with a digit, so
+they never meet a child's id) and each gets an opaque id like a child's. A component graded in parts returns its
+groups from `groups(element, ctx)`, each `{ id: ctx.opaque(localId), slots }` with the component's rule and points;
+its element lists those ids in `groupIds`, and the player passes their verdicts in `feedback.groups`.
 
 Components that work together (a drop and its word bank) meet through ids. In `validate`, `context.find(id)` gives
 another component of the same page, sanitised as its own definition sees it, also when it comes later in the source.
