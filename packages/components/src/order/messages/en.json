@@ -19,6 +19,7 @@
   "template.item3": "Third step",
   "template.cycle.label": "Ordering",
   "template.cycle.description": "Four stages of a life cycle to put in order",
+  "template.cycle.heading": "From egg to butterfly",
   "template.cycle.instruction": "Put the stages in the order they happen.",
   "template.cycle.prompt": "The life of a butterfly",
   "template.cycle.item1": "An egg on a leaf",

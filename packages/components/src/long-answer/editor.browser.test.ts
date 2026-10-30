@@ -79,7 +79,7 @@ describe('long answer in the authoring kit', () => {
     await caretAt(kit, '</astl-doc>');
     (root(kit.menu).querySelector('[data-template="write-your-answer"]') as HTMLElement).click();
     expect(kit.textarea.value).toContain(
-      '<h3>Write your answer</h3><p>Answer in a few full sentences. Your teacher will read your answer.</p>' +
+      '<h3>My favourite book</h3><p>Answer in a few full sentences. Your teacher will read your answer.</p>' +
         '<astl-long-answer id="answer-1" rows="6" minlength="100" maxlength="800" placeholder="The book I enjoyed most was">' +
         '<astl-prompt>Which book did you enjoy most this year, and why?</astl-prompt></astl-long-answer>',
     );

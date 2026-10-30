@@ -21,7 +21,7 @@ export const orderEditor: EditorDescriptor = {
       label: 'template.cycle.label',
       description: 'template.cycle.description',
       template:
-        '<h3>{{t:template.cycle.label}}</h3><p>{{t:template.cycle.instruction}}</p>' +
+        '<h3>{{t:template.cycle.heading}}</h3><p>{{t:template.cycle.instruction}}</p>' +
         '<astl-order id="{{id}}"><astl-prompt>{{t:template.cycle.prompt}}</astl-prompt>' +
         '<astl-item id="a">{{t:template.cycle.item1}}</astl-item>' +
         '<astl-item id="b">{{t:template.cycle.item2}}</astl-item>' +

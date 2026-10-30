@@ -28,6 +28,7 @@
   "template.label2": "Second label",
   "template.drag.label": "Drag labels onto the picture",
   "template.drag.description": "Three zones on a picture and four labels, one of them extra",
+  "template.drag.heading": "Top, middle and bottom",
   "template.drag.instruction": "Look at the picture and the labels below it.",
   "template.drag.prompt": "Put each label on the right zone.",
   "template.drag.label1": "Top",

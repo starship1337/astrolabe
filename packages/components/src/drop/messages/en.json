@@ -5,7 +5,7 @@
   "editor.label": "Word gap",
   "editor.description": "The student puts a word from a word bank into the text.",
   "editor.answer": "Correct word",
-  "editor.answerHelp": "The id of the right word in the word bank, for example “a”.",
+  "editor.answerHelp": "The word of its word bank that goes here. Without the bank: the id of the word, for example “a”.",
   "editor.bank": "Word bank",
   "editor.bankHelp": "The id of a word bank on the same page.",
   "editor.points": "Points"

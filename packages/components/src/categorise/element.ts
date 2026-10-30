@@ -14,6 +14,7 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { blockStyles } from '../block-styles.js';
+import { chipStyles } from '../chip-styles.js';
 import { categoriseManifest } from './manifest.js';
 import { categoriseUiMessages } from './ui-messages.js';
 
@@ -152,108 +153,32 @@ export class CategoriseElement extends AstlElement {
         gap: var(--astl-space-2);
       }
     `,
-    // Row 1: the card button and its verdict icon. Row 2: the solution mark. The box carries the border, the verdict
-    // style and the focus ring; the button inside is the target.
+    // A card is a chip (chipStyles: its box, button, pick and drag): row 1, the button and its verdict icon; row 2, the
+    // solution mark. Picked: in hc also bold text (selected-weight). Locked (review, handed in): a quieter edge, the
+    // text at full contrast; a verdict keeps its colour. A long press starts a drag (see LONG_PRESS).
     css`
       .card {
-        position: relative;
         box-sizing: border-box;
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas: 'button verdict' 'mark mark';
         align-items: start;
-        max-inline-size: 100%;
-        border: var(--astl-outline-width) solid var(--astl-outline);
-        border-radius: var(--astl-radius-m);
-        background: var(--astl-surface-raised);
-        color: var(--astl-ink);
-        transition:
-          translate var(--astl-duration-fast),
-          box-shadow var(--astl-duration-fast);
       }
       .groups .card {
         border-color: var(--astl-group);
       }
-      .card:has(.card-button:hover:not(:disabled)) {
-        background: var(--astl-accent-soft);
-      }
-    `,
-    // Picked: lifted with a solid shadow edge, the move icon and the theme's selection fill; in hc also a bar at the
-    // inline start and bold text (selected-* tokens). Never by colour alone, never like a verdict border.
-    css`
-      .card[data-picked] {
-        border-color: var(--astl-selected);
-        background: var(--astl-selected-soft);
-        box-shadow: 0 var(--astl-space-1) 0 0 var(--astl-selected);
-        translate: 0 calc(-1 * var(--astl-space-1));
-      }
-      .card[data-picked]::before {
-        content: '';
-        position: absolute;
-        inset-block: 0;
-        inset-inline-start: 0;
-        inline-size: var(--astl-selected-bar);
-        background: var(--astl-selected);
-      }
       .card[data-picked] .text {
         font-weight: var(--astl-selected-weight);
       }
-      .card[data-dragging] {
-        z-index: 1;
-        box-shadow: 0 var(--astl-space-1) 0 0 var(--astl-outline);
-        transition: none;
-      }
-    `,
-    // Locked (review, handed in): a quieter edge, the text at full contrast. A verdict keeps its colour.
-    css`
       .card:not([data-verdict]):has(.card-button:disabled) {
         border-color: var(--astl-line);
       }
-    `,
-    // Touches on a card scroll and zoom as usual (touch-action); a long press starts a drag (see LONG_PRESS).
-    css`
       .card-button {
         grid-area: button;
-        box-sizing: border-box;
-        display: flex;
-        align-items: center;
-        gap: var(--astl-space-2);
-        min-inline-size: var(--astl-target-min);
-        min-block-size: var(--astl-target-min);
-        margin: 0;
-        padding-block: var(--astl-space-2);
-        padding-inline: var(--astl-space-3);
-        border: 0;
-        border-radius: inherit;
-        background: transparent;
-        color: inherit;
-        font: inherit;
-        line-height: 1.4;
-        text-align: start;
-        cursor: grab;
-        touch-action: manipulation;
-        user-select: none;
-        -webkit-user-select: none;
-        -webkit-touch-callout: none;
-      }
-      .card[data-dragging] .card-button {
-        cursor: grabbing;
-      }
-    `,
-    // Locked cards stay at full contrast (review and handed-in tests are read, not faded).
-    css`
-      .card-button:disabled {
-        cursor: default;
       }
       .text {
         min-inline-size: 0;
         overflow-wrap: anywhere;
-      }
-      .move {
-        flex: none;
-        inline-size: 1.1em;
-        block-size: 1.1em;
-        color: var(--astl-selected);
       }
       .card > .astl-verdict {
         grid-area: verdict;
@@ -298,11 +223,6 @@ export class CategoriseElement extends AstlElement {
         background: var(--astl-accent);
         color: var(--astl-on-accent);
       }
-      @media (prefers-reduced-motion: reduce) {
-        .card {
-          transition: none;
-        }
-      }
     `,
     // System colours draw a backplate behind text: a filled button would hide its label.
     css`
@@ -321,6 +241,7 @@ export class CategoriseElement extends AstlElement {
           `[data-palette='${i + 1}']{--astl-group:var(--astl-palette-${i + 1});--astl-group-soft:var(--astl-palette-${i + 1}-soft)}`,
       ).join(''),
     ),
+    chipStyles,
     blockStyles,
   ];
 
@@ -518,7 +439,7 @@ export class CategoriseElement extends AstlElement {
       .join(' ');
     const content = this.contentLang;
     return html`<div
-      class="card astl-box astl-ring"
+      class="card chip astl-box astl-ring"
       part="card"
       data-card=${id}
       data-verdict=${ifDefined(verdict ?? undefined)}

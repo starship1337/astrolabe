@@ -1,8 +1,8 @@
 /**
  * The built-ins' named starters (`EditorDescriptor.templates`) in the authoring kit, in Polish and English: the grouped
  * insert menu lists each under "Exercises"; pressed into an empty document it inserts a whole exercise (a level-3
- * heading, an instruction, the content) that validates without issues, its components get fresh ids and the
- * inspector, and the preview plays it.
+ * heading that names its topic, an instruction, the content) that validates without issues, its components get fresh
+ * ids and the inspector, and the preview plays it.
  */
 import type { AstlPlayer } from '@astrolabe/player';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -82,6 +82,11 @@ describe.each(['pl', 'en'])('starters in %s', (locale) => {
       // A starter of pages (Watch, then answer) opens its first page with them.
       expect(written).toMatch(/<astl-doc lang="[a-z]+">\n(?:<astl-page [^>]*>)?<h3>[^<]+<\/h3><p>[^<]+<\/p>/);
       expect(written).not.toContain('{{');
+      // The heading names the topic of the sample (as "Animal homes"), never the starter or its type.
+      const heading = text(new DOMParser().parseFromString(written, 'text/html').querySelector('h3'));
+      for (const name of [t(template.label), t(descriptor.label)]) {
+        expect(heading.toLocaleLowerCase(locale)).not.toContain(name.toLocaleLowerCase(locale));
+      }
       expect(engine.validate(written).issues).toEqual([]);
       const ids = [...written.matchAll(new RegExp(`<${tag} id="([^"]+)"`, 'g'))].map((m) => m[1] ?? '');
       expect(ids).toEqual(ids.map((_, i) => `${descriptor.idPrefix}-${i + 1}`));

@@ -7,12 +7,16 @@ import { choiceDefinition } from '../../components/src/choice/definition.js';
 import { choiceEditor } from '../../components/src/choice/editor.js';
 import { crosswordDefinition } from '../../components/src/crossword/definition.js';
 import { crosswordEditor } from '../../components/src/crossword/editor.js';
+import { dropDefinition } from '../../components/src/drop/definition.js';
+import { dropEditor } from '../../components/src/drop/editor.js';
 import { gapDefinition } from '../../components/src/gap/definition.js';
 import { gapEditor } from '../../components/src/gap/editor.js';
 import { longAnswerDefinition } from '../../components/src/long-answer/definition.js';
 import { longAnswerEditor } from '../../components/src/long-answer/editor.js';
 import { trueFalseDefinition } from '../../components/src/true-false/definition.js';
 import { trueFalseEditor } from '../../components/src/true-false/editor.js';
+import { wordBankDefinition } from '../../components/src/word-bank/definition.js';
+import { wordBankEditor } from '../../components/src/word-bank/editor.js';
 import { wordSearchDefinition } from '../../components/src/word-search/definition.js';
 import { wordSearchEditor } from '../../components/src/word-search/editor.js';
 import { type Authoring, createAuthoring, pictureHtml, pictureSize } from './authoring.js';
@@ -469,6 +473,23 @@ describe('update', () => {
     });
   });
 
+  it('lists the groups of a categorise as a table with the palette slot of each, a number from 1 to 8', () => {
+    const html =
+      '<astl-categorise id="c"><astl-category id="b" palette="3">Birds</astl-category><astl-category id="f">Fish</astl-category>' +
+      '<astl-card id="s" category="b">Sparrow</astl-card><astl-card id="t" category="f">Trout</astl-card></astl-categorise>';
+    expect(field(en.inspect(html), 'astl-category')).toMatchObject({
+      kind: 'child-table',
+      label: 'Groups',
+      columns: [{ attribute: 'palette', label: 'Colour', control: 'number', min: 1, max: 8, step: '1' }],
+      rows: [
+        { index: 0, id: 'b', label: 'Birds', values: ['3'] },
+        { index: 1, id: 'f', label: 'Fish', values: [''] },
+      ],
+      min: 2,
+      max: 6,
+    });
+  });
+
   it('round-trips through inspect', () => {
     const changes: InspectorChange[] = [
       { kind: 'attribute', name: 'answer', value: 'kot' },
@@ -581,6 +602,50 @@ describe('child texts', () => {
     expect(write(write(WS, 2, 'x'), 2, null)).toBe(WS);
     expect(write(WS, 1, 'dog')).toBe(WS);
     expect(write(WS, 7, 'x')).toBe(WS);
+  });
+});
+
+describe('choices from another element of the document', () => {
+  const kit = createAuthoring({
+    engine: createEngine({ components: [dropDefinition, wordBankDefinition], secret: SECRET }),
+    descriptors: [dropEditor, wordBankEditor],
+    locale: 'en',
+  });
+  const DROP = '<astl-drop id="d1" answer="b" bank="bank-1"></astl-drop>';
+  const DOC =
+    `<astl-doc lang="en"><p>The Sun is a ${DROP}.</p><astl-word-bank id="bank-1"><astl-word id="a">star</astl-word>` +
+    '<astl-word id="b"><em>planet</em></astl-word><astl-word id="c"> </astl-word></astl-word-bank></astl-doc>';
+  const answer = (html: string, source?: string) => field(kit.inspect(html, source), 'answer');
+
+  it('lists the words of the bank the drop names, by their text, when the document is given', () => {
+    const words = [
+      { value: 'a', label: 'star' },
+      { value: 'b', label: 'planet' },
+      { value: 'c', label: 'Item 3 (empty)' },
+    ];
+    expect(answer(DROP, DOC)).toMatchObject({
+      kind: 'attribute',
+      control: 'select',
+      name: 'answer',
+      label: 'Correct word',
+      value: 'b',
+      options: words,
+    });
+    // Not set yet: "not set" first. A word the bank does not have stays visible, so it can be seen and changed.
+    expect(answer(DROP.replace(' answer="b"', ''), DOC)).toMatchObject({
+      value: '',
+      options: [{ value: '', label: '(not set)' }, ...words],
+    });
+    expect(answer(DROP.replace('answer="b"', 'answer="moon"'), DOC)).toMatchObject({
+      value: 'moon',
+      options: [...words, { value: 'moon', label: 'moon' }],
+    });
+  });
+
+  it('keeps the text field without the document or without the bank it names', () => {
+    expect(answer(DROP)).toMatchObject({ control: 'text', value: 'b' });
+    expect(answer(DROP.replace('bank-1', 'bank-2'), DOC)).toMatchObject({ control: 'text', value: 'b' });
+    expect(answer(DROP.replace(' bank="bank-1"', ''), DOC)).toMatchObject({ control: 'text', value: 'b' });
   });
 });
 
@@ -940,7 +1005,7 @@ describe('named starters', () => {
   it('instantiates a starter with a fresh id and its texts in the UI locale; the default stays the default', () => {
     const doc = '<astl-doc lang="pl"><astl-long-answer id="answer-1"></astl-long-answer></astl-doc>';
     expect(starters('pl').instantiate(LONG, doc, 'write-your-answer')).toBe(
-      '<h3>Napisz odpowiedź</h3><p>Odpowiedz kilkoma pełnymi zdaniami. Twoją odpowiedź przeczyta nauczyciel.</p>' +
+      '<h3>Moja ulubiona książka</h3><p>Odpowiedz kilkoma pełnymi zdaniami. Twoją odpowiedź przeczyta nauczyciel.</p>' +
         '<astl-long-answer id="answer-2" rows="6" minlength="100" maxlength="800" placeholder="Najbardziej podobała mi się książka">' +
         '<astl-prompt>Która książka najbardziej Ci się podobała w tym roku i dlaczego?</astl-prompt></astl-long-answer>',
     );

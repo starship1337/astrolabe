@@ -28,6 +28,7 @@
   "editor.points": "Points",
   "template.fill.label": "Fill the gaps",
   "template.fill.description": "A sentence with two words to type in",
+  "template.fill.heading": "Spiders and insects",
   "template.fill.instruction": "Type the missing words.",
   "template.fill.start": "A spider has",
   "template.fill.answer1": "eight",

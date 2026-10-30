@@ -4,6 +4,7 @@ import { PickAndPlace, type PickMoment } from '@astrolabe/player/interaction';
 import { type CSSResultGroup, css, html, LitElement, nothing, svg, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { blockStyles } from '../block-styles.js';
+import { chipStyles } from '../chip-styles.js';
 import { wordBankManifest } from './manifest.js';
 import { wordBankUiMessages } from './ui-messages.js';
 
@@ -53,9 +54,8 @@ export class WordBankElement extends AstlElement {
   // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
   static override styles: CSSResultGroup = [
     // Words in a wrapping row on a tinted tray (solid edges: dashed, dotted and double borders are the verdict
-    // language). A chip carries the border and the ring; its button is the target. Touches scroll and zoom as usual on
-    // a word (touch-action); a long press starts a drag (see LONG_PRESS). Locked (review, handed in): a quieter edge,
-    // the text at full contrast.
+    // language), each a chip (chipStyles: its box, button, pick and drag); a long press starts a drag (see
+    // LONG_PRESS). A long word wraps in its chip. Locked (review, handed in): a quieter edge, the text at full contrast.
     css`
       .words {
         display: flex;
@@ -66,62 +66,18 @@ export class WordBankElement extends AstlElement {
         border-radius: var(--astl-radius-l);
         background: var(--astl-canvas);
       }
-      .chip {
-        position: relative;
-        max-inline-size: 100%;
-        border: var(--astl-outline-width) solid var(--astl-outline);
-        border-radius: var(--astl-radius-m);
-        background: var(--astl-surface-raised);
-        color: var(--astl-ink);
-        transition:
-          translate var(--astl-duration-fast),
-          box-shadow var(--astl-duration-fast);
-      }
-      .chip:has(button:hover:not(:disabled)) {
-        background: var(--astl-accent-soft);
-      }
       button {
-        box-sizing: border-box;
-        display: flex;
-        align-items: center;
-        gap: var(--astl-space-2);
         max-inline-size: 100%;
-        min-inline-size: var(--astl-target-min);
-        min-block-size: var(--astl-target-min);
-        margin: 0;
-        padding-block: var(--astl-space-2);
-        padding-inline: var(--astl-space-3);
-        border: 0;
-        border-radius: inherit;
-        background: transparent;
-        color: inherit;
-        font: inherit;
-        line-height: 1.4;
-        text-align: start;
         overflow-wrap: anywhere;
-        cursor: grab;
-        touch-action: manipulation;
-        user-select: none;
-        -webkit-user-select: none;
-        -webkit-touch-callout: none;
-      }
-      button:disabled {
-        cursor: default;
       }
       .chip:has(button:disabled) {
         border-color: var(--astl-line);
       }
-      .move {
-        flex: none;
-        inline-size: 1.1em;
-        block-size: 1.1em;
-        color: var(--astl-selected);
-      }
     `,
     // Placed (a bank without reuse): crossed out on a quieter chip, as students cross out the words they used on paper
-    // (a tick would read as a verdict). Picked: lifted with a solid shadow edge and the theme's selection fill; in hc
-    // also a bar at the inline start and bold text (selected-* tokens). The word a gap waiting for one would take (the
-    // arrow keys' target): a doubled edge, which forced colours keep.
+    // (a tick would read as a verdict). Picked: in hc also bold text (selected-weight), at full contrast when placed
+    // too. The word a gap waiting for one would take (the arrow keys' target): a doubled edge, which forced colours
+    // keep. Dragged: no pointer target, so what is under it counts.
     css`
       .chip[data-placed] {
         border-color: var(--astl-line);
@@ -130,20 +86,8 @@ export class WordBankElement extends AstlElement {
         text-decoration: line-through;
       }
       .chip[data-picked] {
-        border-color: var(--astl-selected);
-        background: var(--astl-selected-soft);
         color: var(--astl-ink);
-        box-shadow: 0 var(--astl-space-1) 0 0 var(--astl-selected);
-        translate: 0 calc(-1 * var(--astl-space-1));
         font-weight: var(--astl-selected-weight);
-      }
-      .chip[data-picked]::before {
-        content: '';
-        position: absolute;
-        inset-block: 0;
-        inset-inline-start: 0;
-        inline-size: var(--astl-selected-bar);
-        background: var(--astl-selected);
       }
       .chip[data-target] {
         border-color: var(--astl-accent);
@@ -152,20 +96,10 @@ export class WordBankElement extends AstlElement {
         background: var(--astl-accent-soft);
       }
       .chip[data-dragging] {
-        z-index: 1;
-        box-shadow: 0 var(--astl-space-1) 0 0 var(--astl-outline);
-        transition: none;
         pointer-events: none;
       }
-      .chip[data-dragging] button {
-        cursor: grabbing;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .chip {
-          transition: none;
-        }
-      }
     `,
+    chipStyles,
     blockStyles,
   ];
 

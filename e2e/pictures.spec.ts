@@ -1,9 +1,10 @@
 /**
  * Pictures under the strict Content Security Policy of the security checklist (`img-src 'self'`), and the URL policy.
- * The picture fixtures name their images on `https://assets.astrolabe.test/` (an address the default policy accepts,
- * which never resolves); the images are files of the fixture folders, so a page here serves them same-origin.
+ * The picture fixtures name their images on `FIXTURE_ASSETS` (an address the default policy accepts, which never
+ * resolves); the images are files of the fixture folders, so a page here serves them same-origin.
  */
 import { expect, type Page, test } from '@playwright/test';
+import { FIXTURE_ASSETS } from '../packages/components/src/testing/assets.js';
 import { STATIC_ORIGIN } from './support/env.js';
 import { engineFor, IN_BROWSER_SECRET, scoreText, ui } from './support/exercise.js';
 import { allFixtures } from './support/fixtures.mjs';
@@ -12,11 +13,12 @@ import { LABELS, player, waitReady } from './support/player.js';
 /** The same string as in apps/docs/src/content/docs/guides/security.md. */
 const POLICY =
   "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'self'";
-const ASSETS = 'https://assets.astrolabe.test/';
 const SERVED = '/packages/components/src/';
 
 /** A picture on the asset host (media files and posters there are e2e/media.spec.ts's). */
-const PICTURE = /\ssrc="https:\/\/assets\.astrolabe\.test\/[^"]+\.(?:svg|png|jpe?g|gif|webp|avif)"/;
+const PICTURE = new RegExp(
+  `\\ssrc="${FIXTURE_ASSETS.replaceAll('.', '\\.')}[^"]+\\.(?:svg|png|jpe?g|gif|webp|avif)"`,
+);
 const pictures = allFixtures().filter((f) => f.valid && PICTURE.test(f.source));
 
 const pageWith = (source: string, scripts: readonly string[]) => `<!doctype html>
@@ -99,7 +101,7 @@ for (const fixture of pictures) {
     page,
   }) => {
     // The page's own address for the images: absolute, so the default URL policy keeps it.
-    const source = fixture.source.replaceAll(ASSETS, `${STATIC_ORIGIN}${SERVED}`);
+    const source = fixture.source.replaceAll(FIXTURE_ASSETS, `${STATIC_ORIGIN}${SERVED}`);
     const url = await strict(page, `/pictures/${fixture.type}/${fixture.name}.html`, pageWith(source, [CDN]));
     await page.goto(url);
     await waitReady(page);
@@ -118,7 +120,7 @@ test.describe('the URL policy', () => {
   const fixture = pictures.find((f) => f.id === 'gap/gap-picture');
   if (fixture === undefined) throw new Error('gap/gap-picture is missing');
   // What a host that serves its own pictures writes: paths on its origin.
-  const relative = fixture.source.replaceAll(ASSETS, SERVED);
+  const relative = fixture.source.replaceAll(FIXTURE_ASSETS, SERVED);
 
   test('Given the default policy, When a source names its pictures by relative paths, Then the author gets the URL_BLOCKED errors', async ({
     page,

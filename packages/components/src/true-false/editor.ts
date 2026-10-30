@@ -19,7 +19,7 @@ export const trueFalseEditor: EditorDescriptor = {
       label: 'template.tf.label',
       description: 'template.tf.description',
       template:
-        '<h3>{{t:template.tf.label}}</h3><p>{{t:template.tf.instruction}}</p><astl-true-false id="{{id}}">' +
+        '<h3>{{t:template.tf.heading}}</h3><p>{{t:template.tf.instruction}}</p><astl-true-false id="{{id}}">' +
         '<astl-statement id="s1" answer="true">{{t:template.tf.statement1}}</astl-statement>' +
         '<astl-statement id="s2" answer="false">{{t:template.tf.statement2}}</astl-statement>' +
         '<astl-statement id="s3" answer="true">{{t:template.tf.statement3}}</astl-statement></astl-true-false>',

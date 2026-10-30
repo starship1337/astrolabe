@@ -19,6 +19,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { blockStyles } from '../block-styles.js';
+import { optionStyles } from '../option-styles.js';
 import { choiceManifest } from './manifest.js';
 import { choiceUiMessages } from './ui-messages.js';
 
@@ -110,21 +111,8 @@ export class ChoiceElement extends AstlElement {
         }
       }
     `,
-    // Selected: the theme's fill; in hc also a bar at the inline start and bold text (selected-* tokens), so selection
-    // shows without the control mark and without colour, and never looks like a verdict border.
+    // Selected: the fill and the bar of optionStyles; in hc also bold text (selected-weight).
     css`
-      .option[data-selected] {
-        border-color: var(--astl-selected);
-        background: var(--astl-selected-soft);
-      }
-      .option[data-selected]::before {
-        content: '';
-        position: absolute;
-        inset-block: 0;
-        inset-inline-start: 0;
-        inline-size: var(--astl-selected-bar);
-        background: var(--astl-selected);
-      }
       .option[data-selected] .text {
         font-weight: var(--astl-selected-weight);
       }
@@ -140,33 +128,15 @@ export class ChoiceElement extends AstlElement {
         cursor: pointer;
       }
     `,
-    // Painted controls: crisp in every theme, also when locked (a disabled native control fades out), and centred on
-    // the first line of the option text, not on the whole text. The radius is capped: however round a theme or
-    // template makes corners, a checkbox never turns into a radio's circle.
+    // The painted controls of optionStyles, centred on the first line of the option text, not on the whole text, and
+    // checkboxes. Their radius is capped: however round a theme or template makes corners, a checkbox never turns into
+    // a radio's circle.
     css`
-      input {
-        appearance: none;
-        flex: none;
-        box-sizing: border-box;
-        display: grid;
-        place-content: center;
-        inline-size: 1.25rem;
-        block-size: 1.25rem;
-        margin: 0;
+      .option input {
         margin-block-start: calc((1lh - 1.25rem) / 2);
-        border: var(--astl-outline-width) solid var(--astl-outline);
+      }
+      input[type='checkbox'] {
         border-radius: min(var(--astl-radius-s), 0.375rem);
-        background: var(--astl-surface);
-        color: var(--astl-on-accent);
-        font: inherit;
-        cursor: inherit;
-      }
-      input[type='radio'] {
-        border-radius: 50%;
-      }
-      input:checked {
-        border-color: var(--astl-accent);
-        background: var(--astl-accent);
       }
       input[type='checkbox']:checked::before {
         content: '';
@@ -175,21 +145,9 @@ export class ChoiceElement extends AstlElement {
         background: currentColor;
         clip-path: polygon(12% 50%, 0 63%, 38% 100%, 100% 22%, 86% 9%, 38% 72%);
       }
-      input[type='radio']:checked::before {
-        content: '';
-        inline-size: 0.5rem;
-        block-size: 0.5rem;
-        border-radius: 50%;
-        background: currentColor;
-      }
       input:disabled,
       input:disabled + .text {
         cursor: default;
-      }
-      @media (forced-colors: active) {
-        input {
-          appearance: auto;
-        }
       }
       .text {
         flex: 1;
@@ -217,6 +175,7 @@ export class ChoiceElement extends AstlElement {
         margin-block: var(--astl-space-3) 0;
       }
     `,
+    optionStyles,
     blockStyles,
   ];
 

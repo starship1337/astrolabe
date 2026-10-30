@@ -21,7 +21,7 @@ export const imageLabelEditor: EditorDescriptor = {
       label: 'template.label.label',
       description: 'template.label.description',
       template:
-        '<h3>{{t:template.label.label}}</h3><p>{{t:template.label.instruction}}</p>' +
+        '<h3>{{t:template.label.heading}}</h3><p>{{t:template.label.instruction}}</p>' +
         '<astl-image-label id="{{id}}"><astl-prompt>{{t:template.label.prompt}}</astl-prompt>' +
         '<astl-image-label-pin id="p1" x="50" y="15" label="{{t:template.label.top}}"></astl-image-label-pin>' +
         '<astl-image-label-pin id="p2" x="50" y="50" label="{{t:template.label.centre}}" alternatives="{{t:template.label.centreAlternative}}"></astl-image-label-pin>' +

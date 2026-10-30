@@ -28,6 +28,7 @@
   "template.label2": "Drugi podpis",
   "template.drag.label": "Przeciągnij podpisy na obrazek",
   "template.drag.description": "Trzy strefy na obrazku i cztery podpisy, w tym jeden dodatkowy",
+  "template.drag.heading": "Góra, środek i dół",
   "template.drag.instruction": "Przyjrzyj się obrazkowi i podpisom pod nim.",
   "template.drag.prompt": "Umieść każdy podpis we właściwej strefie.",
   "template.drag.label1": "Góra",

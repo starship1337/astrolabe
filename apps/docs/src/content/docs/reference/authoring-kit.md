@@ -30,7 +30,7 @@ agent tools).
 | `instantiate(tag, source)` | `string` | the descriptor's template with a fresh id: `<idPrefix>-<n>`, the smallest n `source` does not use; `{{t:key}}` becomes an escaped message; other components written without an id get fresh ones too; an element of a type with a `companion` and that attribute empty names the first such element of the template, else of `source` (or the one `withCompanion` adds). A third argument, the id of a named starter, instantiates that starter instead. Throws for an unknown tag or starter |
 | `withCompanion(tag, source)` | `string \| null` | for a descriptor with a `companion` (`{ tag, attribute }`, a gap and its word bank): `source` with that tag's template at the end of the document when it has no such element yet; else `null`. `<astl-insert-menu>` applies it after inserting a default template and keeps the new element selected |
 | `templates(tag)` | `EditorTemplate[]` | the [named starters](#named-starters) of a type (its descriptor's `templates`), none without |
-| `inspect(elementHtml)` | `InspectorModel \| null` | the inspector model of one component element: `{ tag, id, label, icon, fields }` |
+| `inspect(elementHtml, source?)` | `InspectorModel \| null` | the inspector model of one component element: `{ tag, id, label, icon, fields }`; with the whole document `source`, fields offer what other elements hold (a drop lists the words of its bank) |
 | `inspectDocument(source)` | `InspectorModel \| null` | the look of the whole exercise: a `style-template` field for `<astl-doc>`; `null` when no template allows the document scope and none is written ([Looks](/guides/looks/#pick-a-look)) |
 | `update(elementHtml, change)` | `string` | the element with one `InspectorChange` applied; everything else stays byte-identical |
 | `validate(source)` | `ValidationReport` | `{ ok, issues }` from the engine |
@@ -79,8 +79,10 @@ attribute, e.g. the word each clue of a word search hides; an empty input remove
 change), `child-choice` (radios of the enum values, or with `options: '<tag>'` a select of the ids of those
 children) and `child-table` (`{ kind: 'child-table', tag, columns: [{ attribute, label }], label, help? }`: a row per
 child, named by its text, with a text, number or select control per column, Remove per row and Add, through
-`child-attributes`, `child-remove` and `child-add` changes; a crossword's words). Each component's
-[reference page](/reference/components/) lists its fields.
+`child-attributes`, `child-remove` and `child-add` changes; a crossword's words). An `attribute` field with
+`options: { from, tag }` is a select of the ids of the `tag` children of the element whose id is in the attribute
+`from`, by their text (a drop's answer among the words of its bank `bank`); without the document or that element it
+keeps its own control. Each component's [reference page](/reference/components/) lists its fields.
 
 Two field options are for media:
 

@@ -189,8 +189,12 @@ export interface Authoring {
    * document (in the last page), when it has no such element yet; else null.
    */
   withCompanion(tag: string, source: string): string | null;
-  /** The inspector model of one component element (source HTML), or null for elements it does not know. */
-  inspect(elementHtml: string): InspectorModel | null;
+  /**
+   * The inspector model of one component element (source HTML), or null for elements it does not know. With the
+   * whole document (`source`), fields offer what other elements hold (the words of the bank a drop takes its words
+   * from); without it they show the attribute's own control.
+   */
+  inspect(elementHtml: string, source?: string): InspectorModel | null;
   /**
    * The document's own settings (its style template) as an inspector model for `<astl-doc>`, or null when the source
    * has no `<astl-doc>` root or there is nothing to set. Apply its changes with `update(source, change)`: the first
@@ -444,13 +448,19 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       const at = into.endTag?.start ?? into.end;
       return applyEdits(source, [{ start: at, end: at, text: instantiate(companion.tag, source) }]);
     },
-    inspect(elementHtml) {
+    inspect(elementHtml, source) {
       const el = firstElement(parseHtml(elementHtml));
       if (el === null) return null;
       const manifest = manifestOf(el.tag);
       if (manifest === null) return null;
       const templates = templateOptions('component', el.tag);
-      return inspectorModel(el, manifest, byTag.get(el.tag) ?? null, textsFor(manifest), templates);
+      // Another component of the document, scanned and parsed only when a field asks for it.
+      const find = (id: string): ElementNode | null => {
+        if (source === undefined || id === '') return null;
+        const at = scanElements(source).find((e) => e.id === id);
+        return at === undefined ? null : firstElement(parseHtml(source.slice(at.start, at.end)));
+      };
+      return inspectorModel(el, manifest, byTag.get(el.tag) ?? null, textsFor(manifest), templates, find);
     },
     inspectDocument(source) {
       // The scanner, as `update` uses it: the document is the first start tag (and no full parse per keystroke).

@@ -28,6 +28,7 @@
   "template.place2": "Prawa połowa",
   "template.find.label": "Znajdź na obrazku",
   "template.find.description": "Obrazek z pięcioma miejscami do wskazania, z których trzy są właściwe",
+  "template.find.heading": "Rogi i środek",
   "template.find.instruction": "Przyjrzyj się uważnie obrazkowi.",
   "template.find.prompt": "Wskaż wszystkie miejsca, które pasują do zadania.",
   "template.find.topLeft": "Lewy górny róg",

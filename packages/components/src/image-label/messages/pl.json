@@ -25,6 +25,7 @@
   "template.answer2": "Druga nazwa",
   "template.label.label": "Podpisz obrazek",
   "template.label.description": "Trzy pinezki do podpisania, jedna z dwoma przyjmowanymi zapisami",
+  "template.label.heading": "Trzy części obrazka",
   "template.label.instruction": "Przyjrzyj się ponumerowanym pinezkom na obrazku.",
   "template.label.prompt": "Wpisz, co pokazuje każda pinezka.",
   "template.label.top": "Góra",

@@ -23,7 +23,7 @@ export const categoriseEditor: EditorDescriptor = {
       label: 'template.sort.label',
       description: 'template.sort.description',
       template:
-        '<h3>{{t:template.sort.label}}</h3><p>{{t:template.sort.instruction}}</p>' +
+        '<h3>{{t:template.sort.heading}}</h3><p>{{t:template.sort.instruction}}</p>' +
         '<astl-categorise id="{{id}}"><astl-prompt>{{t:template.sort.prompt}}</astl-prompt>' +
         '<astl-category id="a">{{t:template.sort.groupA}}</astl-category>' +
         '<astl-category id="b">{{t:template.sort.groupB}}</astl-category>' +
@@ -41,6 +41,14 @@ export const categoriseEditor: EditorDescriptor = {
       options: 'astl-category',
       label: 'editor.cardCategories',
       help: 'editor.cardCategoriesHelp',
+    },
+    // The groups as rows, with the palette slot (1 to 8) of each.
+    {
+      kind: 'child-table',
+      tag: 'astl-category',
+      columns: [{ attribute: 'palette', label: 'editor.palette' }],
+      label: 'editor.groups',
+      help: 'editor.groupsHelp',
     },
     { kind: 'attribute', name: 'scoring', label: 'editor.scoring', help: 'editor.scoringHelp' },
     { kind: 'attribute', name: 'points', label: 'editor.points' },

@@ -75,7 +75,7 @@ describe('a starter with gaps and their word bank (drag-words)', () => {
     const source = `<astl-doc lang="en"><p>The <astl-drop id="drop-1" answer="cat" bank="words"></astl-drop> sleeps.</p>${BANK}</astl-doc>`;
     const html = en.instantiate('astl-word-bank', source, 'drag-words');
     expect(html).toBe(
-      '<h3>Drag words into gaps</h3><p>Put the right word in each gap. One word is extra.</p>' +
+      '<h3>The Sun and the Moon</h3><p>Put the right word in each gap. One word is extra.</p>' +
         '<astl-word-bank id="bank-1"><astl-word id="a">star</astl-word><astl-word id="b">Earth</astl-word>' +
         '<astl-word id="c" distractor>planet</astl-word></astl-word-bank>' +
         '<p>The Sun is a <astl-drop id="drop-2" answer="a" bank="bank-1"></astl-drop>, and the Moon goes round the ' +

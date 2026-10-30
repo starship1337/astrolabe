@@ -25,6 +25,7 @@
   "template.answer2": "Second name",
   "template.label.label": "Label the picture",
   "template.label.description": "Three pins to name, one of them with two accepted spellings",
+  "template.label.heading": "Three parts of the picture",
   "template.label.instruction": "Look at the numbered pins on the picture.",
   "template.label.prompt": "Write what each pin shows.",
   "template.label.top": "Top",

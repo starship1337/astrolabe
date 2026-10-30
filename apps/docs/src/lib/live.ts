@@ -3,6 +3,7 @@
  * with an `<astl-doc>` source inside is compiled in the browser and graded with `localChecker`; nothing leaves the
  * page. One call per page: it registers the player for every element the page plays.
  */
+import { FIXTURE_ASSETS } from '@astrolabe/components/testing/assets';
 import type { ComponentDefinition } from '@astrolabe/core';
 import { createEngine, localChecker } from '@astrolabe/engine';
 import { type AstlPlayer, definePlayer, type ElementRegistration } from '@astrolabe/player';
@@ -13,10 +14,9 @@ import { followSiteTheme } from './theme.js';
 export const IN_BROWSER_SECRET = 'astrolabe-in-browser-key';
 
 /**
- * Fixtures name their pictures and media on `https://assets.astrolabe.test/<type>/fixtures/<case>/<file>`, an address
- * that never resolves (see e2e/pictures.spec.ts): the files sit in the fixture folders. The component pages play
- * fixtures, so those addresses become this site's copies, which Vite bundles (never inlined: the URL policy refuses
- * `data:` addresses).
+ * Fixtures name their pictures and media on `${FIXTURE_ASSETS}<type>/fixtures/<case>/<file>`, an address that never
+ * resolves: the files sit in the fixture folders. The component pages play fixtures, so those addresses become this
+ * site's copies, which Vite bundles (never inlined: the URL policy refuses `data:` addresses).
  */
 const fixtureFiles = import.meta.glob<string>(
   '../../../../packages/components/src/*/fixtures/*/*.{svg,png,jpg,jpeg,gif,webp,avif,mp3,ogg,wav,mp4,webm,vtt}',
@@ -31,8 +31,10 @@ const fixtureAssets = new Map(
 
 /** The source with every fixture asset address on this site; other addresses stay as written. */
 function withSiteAssets(source: string): string {
-  return source.replace(/https:\/\/assets\.astrolabe\.test\/([^"'\s<>]+)/g, (address, path: string) => {
-    const url = fixtureAssets.get(path);
+  return source.replace(/https:\/\/[^"'\s<>]+/g, (address) => {
+    const url = address.startsWith(FIXTURE_ASSETS)
+      ? fixtureAssets.get(address.slice(FIXTURE_ASSETS.length))
+      : undefined;
     return url === undefined ? address : new URL(url, location.href).href;
   });
 }

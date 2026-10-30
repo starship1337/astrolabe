@@ -32,6 +32,6 @@
   "template.word1": "HORSE",
   "template.word2": "GOAT",
   "template.word3": "DUCK",
-  "template.title": "Animal word search",
+  "template.title": "Hidden animals",
   "template.instruction": "The letters hide three animals. Find them all."
 }

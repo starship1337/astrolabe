@@ -21,7 +21,7 @@ export const hotspotEditor: EditorDescriptor = {
       label: 'template.find.label',
       description: 'template.find.description',
       template:
-        '<h3>{{t:template.find.label}}</h3><p>{{t:template.find.instruction}}</p>' +
+        '<h3>{{t:template.find.heading}}</h3><p>{{t:template.find.instruction}}</p>' +
         '<astl-hotspot id="{{id}}" multiple><astl-prompt>{{t:template.find.prompt}}</astl-prompt>' +
         '<astl-hotspot-region id="r1" x="4" y="6" width="22" height="26" label="{{t:template.find.topLeft}}" correct></astl-hotspot-region>' +
         '<astl-hotspot-region id="r2" shape="circle" x="85" y="18" r="10" label="{{t:template.find.topRight}}"></astl-hotspot-region>' +

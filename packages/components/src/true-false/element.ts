@@ -13,6 +13,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { blockStyles } from '../block-styles.js';
+import { optionStyles } from '../option-styles.js';
 import { trueFalseManifest } from './manifest.js';
 import { trueFalseUiMessages } from './ui-messages.js';
 
@@ -101,8 +102,7 @@ export class TrueFalseElement extends AstlElement {
         text-align: end;
       }
     `,
-    // Selected: the theme's fill; in hc also a bar at the inline start and bold text (selected-* tokens), so the pick
-    // shows without the control mark and without colour, and never looks like a verdict border.
+    // Selected: the fill and the bar of optionStyles; in hc also bold text (selected-weight).
     css`
       .option {
         position: relative;
@@ -121,17 +121,7 @@ export class TrueFalseElement extends AstlElement {
         overflow: clip;
       }
       .option[data-selected] {
-        border-color: var(--astl-selected);
-        background: var(--astl-selected-soft);
         font-weight: var(--astl-selected-weight);
-      }
-      .option[data-selected]::before {
-        content: '';
-        position: absolute;
-        inset-block: 0;
-        inset-inline-start: 0;
-        inline-size: var(--astl-selected-bar);
-        background: var(--astl-selected);
       }
     `,
     // The label keeps the width of its selected form (bold in hc): an aria-hidden copy in that weight shares its grid
@@ -151,40 +141,8 @@ export class TrueFalseElement extends AstlElement {
         cursor: default;
       }
     `,
-    // Painted radios: crisp in every theme, also when locked (a disabled native control fades out).
+    // Under the pair: the verdict and the solution.
     css`
-      input {
-        appearance: none;
-        flex: none;
-        box-sizing: border-box;
-        display: grid;
-        place-content: center;
-        inline-size: 1.25rem;
-        block-size: 1.25rem;
-        margin: 0;
-        border: var(--astl-outline-width) solid var(--astl-outline);
-        border-radius: 50%;
-        background: var(--astl-surface);
-        color: var(--astl-on-accent);
-        font: inherit;
-        cursor: inherit;
-      }
-      input:checked {
-        border-color: var(--astl-accent);
-        background: var(--astl-accent);
-      }
-      input:checked::before {
-        content: '';
-        inline-size: 0.5rem;
-        block-size: 0.5rem;
-        border-radius: 50%;
-        background: currentColor;
-      }
-      @media (forced-colors: active) {
-        input {
-          appearance: auto;
-        }
-      }
       .note {
         grid-column: 1 / -1;
         display: flex;
@@ -204,6 +162,7 @@ export class TrueFalseElement extends AstlElement {
         margin-block: var(--astl-space-3) 0;
       }
     `,
+    optionStyles,
     blockStyles,
   ];
 

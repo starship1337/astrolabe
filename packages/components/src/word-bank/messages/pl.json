@@ -13,6 +13,7 @@
   "template.word3": "dodatkowe słowo",
   "editor.template.dragWords": "Przeciągnij słowa do luk",
   "editor.template.dragWords.description": "Zdanie z dwiema lukami i bankiem trzech słów, z których jedno jest zbędne.",
+  "template.dragWords.heading": "Słońce i Księżyc",
   "template.dragWords.instruction": "Wstaw w każdą lukę właściwe słowo. Jedno słowo jest zbędne.",
   "template.dragWords.answer1": "gwiazda",
   "template.dragWords.answer2": "Ziemi",

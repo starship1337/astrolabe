@@ -19,6 +19,7 @@
   "template.item3": "Trzeci krok",
   "template.cycle.label": "Ułóż po kolei",
   "template.cycle.description": "Cztery etapy życia do ułożenia po kolei",
+  "template.cycle.heading": "Od jaja do motyla",
   "template.cycle.instruction": "Ułóż etapy w kolejności, w jakiej następują.",
   "template.cycle.prompt": "Życie motyla",
   "template.cycle.item1": "Jajo na liściu",

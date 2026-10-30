@@ -115,6 +115,12 @@ export type InspectorField =
        * `accept`, e.g. `video/mp4,video/webm`). Absent, or without an upload, the address is typed.
        */
       readonly accept?: string;
+      /**
+       * Choices from another element of the document, in a select: the ids of the `tag` children of the element whose
+       * id is in this element's attribute `from`, listed by their text (e.g. the words of the bank a drop takes its
+       * words from). Without the document or that element, the attribute's own control.
+       */
+      readonly options?: { readonly from: string; readonly tag: string };
     }
   | {
       readonly kind: 'text-list';

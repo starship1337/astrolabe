@@ -91,7 +91,8 @@ describe.each(fixtures)('$id', (fixture) => {
       const id = el.id ?? '';
       kit.adapter.select(id);
       await kit.inspector.updateComplete;
-      const model = authoring.inspect(fixture.source.slice(el.start, el.end));
+      // With the document, as the inspector reads it: a drop lists the words of its bank.
+      const model = authoring.inspect(fixture.source.slice(el.start, el.end), fixture.source);
       const shadow = root(kit.inspector);
       expect(text(shadow.querySelector('h2')), id).toBe(`${model?.label} ${id}`);
       for (const field of model?.fields ?? []) {

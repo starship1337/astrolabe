@@ -107,6 +107,13 @@ describe.each([...builtInEditors, ...testEditors, pictureZonesEditor])(
         if (field.kind !== 'attribute') continue;
         const spec = specs.find((s) => s.name === field.name);
         expect(spec, field.name).toBeDefined();
+        // Choices from another element: an attribute of this one names it.
+        if (field.options !== undefined) {
+          expect(
+            specs.map((s) => s.name),
+            field.name,
+          ).toContain(field.options.from);
+        }
         const values =
           field.name === 'scoring'
             ? Object.keys(descriptor.manifest.scoring?.modes ?? {})

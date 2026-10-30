@@ -22,6 +22,7 @@
   "template.statement2": "Type a false statement",
   "template.tf.label": "True or false",
   "template.tf.description": "Three statements to mark true or false",
+  "template.tf.heading": "Nature around us",
   "template.tf.instruction": "Decide whether each sentence is true.",
   "template.tf.statement1": "The Sun is a star.",
   "template.tf.statement2": "Whales are fish.",

@@ -13,7 +13,7 @@
   "editor.template.write": "Napisz odpowiedź",
   "editor.template.write.description": "Pytanie, na które uczeń odpowiada kilkoma zdaniami, a czyta je nauczyciel",
   "template.prompt": "Wpisz pytanie",
-  "template.write.title": "Napisz odpowiedź",
+  "template.write.title": "Moja ulubiona książka",
   "template.write.instruction": "Odpowiedz kilkoma pełnymi zdaniami. Twoją odpowiedź przeczyta nauczyciel.",
   "template.write.question": "Która książka najbardziej Ci się podobała w tym roku i dlaczego?",
   "template.write.placeholder": "Najbardziej podobała mi się książka"

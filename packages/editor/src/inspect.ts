@@ -347,6 +347,7 @@ function attributeModel(
   field: Extract<InspectorField, { kind: 'attribute' }>,
   texts: InspectTexts,
   fallbackLabel: string = field.name,
+  find: (id: string) => ElementNode | null = () => null,
 ): InspectorFieldModel | null {
   const spec = allAttributes(manifest).find((s) => s.name === field.name);
   if (spec === undefined) return null;
@@ -356,6 +357,17 @@ function attributeModel(
   const base = { kind: 'attribute' as const, name, label, help: help === '' ? null : help };
   const written = own(el, name);
   const required = spec.required === true;
+  // What another element of the document holds (the words of a drop's bank), when the document has it.
+  const from = field.options === undefined ? null : find(own(el, field.options.from) ?? '');
+  if (from !== null && field.options !== undefined) {
+    const value = written ?? '';
+    return {
+      ...base,
+      control: 'select',
+      value,
+      options: childOptions(from, field.options.tag, texts)(value),
+    };
+  }
   const isScoring = name === 'scoring' && manifest.scoring !== null;
   if (spec.type === 'enum' || isScoring) {
     const options = selectOptions(manifest, spec, texts);
@@ -406,6 +418,7 @@ function fieldModel(
   field: InspectorField,
   texts: InspectTexts,
   fields: readonly InspectorField[] = [field],
+  find: (id: string) => ElementNode | null = () => null,
 ): InspectorFieldModel | null {
   const help = field.help === undefined ? null : texts.message(field.help, '') || null;
   // Zones and pins have no text: other fields list them as their picture field numbers them.
@@ -413,7 +426,7 @@ function fieldModel(
   const childLabel = (child: ElementNode, index: number): string => labelOf(child, index, texts, picture);
   switch (field.kind) {
     case 'attribute':
-      return attributeModel(el, manifest, field, texts);
+      return attributeModel(el, manifest, field, texts, field.name, find);
     case 'text-list':
       return {
         kind: 'text-list',
@@ -629,10 +642,30 @@ function labelOf(
 }
 
 /**
+ * The ids of the `tag` children of `parent` by their text, as the options of a select showing `value`: "not set"
+ * first while the value is absent, and a written value that names none kept at the end.
+ */
+function childOptions(
+  parent: ElementNode,
+  tag: string,
+  texts: InspectTexts,
+): (value: string) => InspectorOption[] {
+  const choices = childrenOf(parent, tag).flatMap((option, index): InspectorOption[] => {
+    const id = own(option, 'id');
+    return id === null || id === '' ? [] : [{ value: id, label: labelOf(option, index, texts) }];
+  });
+  return (value) =>
+    value === ''
+      ? [{ value: '', label: texts.unset }, ...choices]
+      : choices.some((o) => o.value === value)
+        ? choices
+        : [...choices, { value, label: value }];
+}
+
+/**
  * Where a child choice gets its choices. Without `options`: the attribute's enum values as radios, labelled by
  * `editor.value.<attribute>.<value>` (null when the attribute is no enum). With `options`, a child tag: the ids of
- * those children by their text, as a select that offers "not set" while the value is absent and keeps a written
- * value that names no option.
+ * those children by their text, in a select.
  */
 function choiceSource(
   el: ElementNode,
@@ -651,19 +684,7 @@ function choiceSource(
     }));
     return { control: 'radios', options: () => values };
   }
-  const choices = childrenOf(el, field.options).flatMap((option, index): InspectorOption[] => {
-    const id = own(option, 'id');
-    return id === null || id === '' ? [] : [{ value: id, label: labelOf(option, index, texts) }];
-  });
-  return {
-    control: 'select',
-    options: (value) =>
-      value === ''
-        ? [{ value: '', label: texts.unset }, ...choices]
-        : choices.some((o) => o.value === value)
-          ? choices
-          : [...choices, { value, label: value }],
-  };
+  return { control: 'select', options: childOptions(el, field.options, texts) };
 }
 
 /**
@@ -715,7 +736,8 @@ function commonFields(
 
 /**
  * The inspector model of a parsed component element. `templates`: the style templates offered for its tag at the
- * component scope, labelled.
+ * component scope, labelled. `find`: another element of the document by its id, for the fields that offer what it
+ * holds (none by default).
  */
 export function inspectorModel(
   el: ElementNode,
@@ -723,9 +745,10 @@ export function inspectorModel(
   descriptor: EditorDescriptor | null,
   texts: InspectTexts,
   templates: readonly InspectorOption[] = [],
+  find: (id: string) => ElementNode | null = () => null,
 ): InspectorModel {
   const declared = descriptor?.fields ?? deriveFields(manifest);
-  const fields = declared.flatMap((f) => fieldModel(el, manifest, f, texts, declared) ?? []);
+  const fields = declared.flatMap((f) => fieldModel(el, manifest, f, texts, declared, find) ?? []);
   return {
     tag: el.tag,
     id: own(el, 'id'),

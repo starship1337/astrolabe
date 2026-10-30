@@ -20,7 +20,7 @@ export const choiceEditor: EditorDescriptor = {
       label: 'template.choice.label',
       description: 'template.choice.description',
       template:
-        '<h3>{{t:template.choice.label}}</h3><p>{{t:template.choice.instruction}}</p>' +
+        '<h3>{{t:template.choice.heading}}</h3><p>{{t:template.choice.instruction}}</p>' +
         '<astl-choice id="{{id}}"><astl-prompt>{{t:template.choice.prompt}}</astl-prompt>' +
         '<astl-option id="a">{{t:template.choice.option1}}</astl-option>' +
         '<astl-option id="b" correct>{{t:template.choice.option2}}</astl-option>' +

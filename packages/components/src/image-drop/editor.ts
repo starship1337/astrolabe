@@ -22,7 +22,7 @@ export const imageDropEditor: EditorDescriptor = {
       label: 'template.drag.label',
       description: 'template.drag.description',
       template:
-        '<h3>{{t:template.drag.label}}</h3><p>{{t:template.drag.instruction}}</p>' +
+        '<h3>{{t:template.drag.heading}}</h3><p>{{t:template.drag.instruction}}</p>' +
         '<astl-image-drop id="{{id}}"><astl-prompt>{{t:template.drag.prompt}}</astl-prompt>' +
         '<astl-image-drop-zone id="z1" x="20" y="5" width="60" height="25" answer="l1"></astl-image-drop-zone>' +
         '<astl-image-drop-zone id="z2" x="20" y="37.5" width="60" height="25" answer="l2"></astl-image-drop-zone>' +

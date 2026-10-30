@@ -2,11 +2,12 @@
  * Video and audio under the strict Content Security Policy of the security checklist, with what media need on top:
  * `media-src` for files and `frame-src` for the players of YouTube and Vimeo. A provider video loads nothing from its
  * provider before Play, then only its privacy-friendly player (stubbed here: no request leaves the machine). The
- * fixtures name their media on `https://assets.astrolabe.test/`; here they are the fixture folders' files, served on
+ * fixtures name their media on `FIXTURE_ASSETS`; here they are the fixture folders' files, served on
  * the page's origin with their media types.
  */
 import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
+import { FIXTURE_ASSETS } from '../packages/components/src/testing/assets.js';
 import { STATIC_ORIGIN } from './support/env.js';
 import { readFixture, repoRoot } from './support/fixtures.mjs';
 import { focused, player, screenshots, waitReady } from './support/player.js';
@@ -15,7 +16,6 @@ const CHECKLIST =
   "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'self'";
 /** The same, plus what the reference of `<astl-video>` and `<astl-audio>` asks for. */
 const MEDIA = `${CHECKLIST}; media-src 'self'; frame-src https://www.youtube-nocookie.com https://player.vimeo.com`;
-const ASSETS = 'https://assets.astrolabe.test/';
 const SERVED = '/packages/components/src/';
 const CDN = '/packages/astrolabe/dist/cdn/astrolabe.js';
 const PLAYERS = /^https:\/\/(?:www\.youtube-nocookie\.com|player\.vimeo\.com)\//;
@@ -137,7 +137,7 @@ test('Given a video file with captions and an audio with a transcript under the 
 }) => {
   const fixtures = ['video-file', 'audio-basic'].map((name) => readFixture(name.split('-')[0] ?? '', name));
   const source = fixtures
-    .map((f) => f.source.replaceAll(ASSETS, `${STATIC_ORIGIN}${SERVED}`))
+    .map((f) => f.source.replaceAll(FIXTURE_ASSETS, `${STATIC_ORIGIN}${SERVED}`))
     .join('')
     // One document: the second source's root goes.
     .replace(/<\/astl-doc>\s*<astl-doc lang="en">/, '');
