@@ -1,0 +1,77 @@
+[
+  {
+    "name": "nothing paired",
+    "answers": {},
+    "expect": { "score": 0, "max": 3, "correct": false, "verdicts": { "numbers": "empty" } }
+  },
+  {
+    "name": "every number with its word",
+    "answers": {
+      "numbers/n1": "@numbers/w1",
+      "numbers/n2": "@numbers/w2",
+      "numbers/n3": "@numbers/w3",
+      "numbers/n4": "@numbers/w4",
+      "numbers/n5": "@numbers/w5",
+      "numbers/n6": "@numbers/w6",
+      "numbers/n7": "@numbers/w7",
+      "numbers/n8": "@numbers/w8",
+      "numbers/n9": "@numbers/w9",
+      "numbers/n10": "@numbers/w10",
+      "numbers/n11": "@numbers/w11",
+      "numbers/n12": "@numbers/w12",
+      "numbers/n13": "@numbers/w13",
+      "numbers/n14": "@numbers/w14",
+      "numbers/n15": "@numbers/w15"
+    },
+    "expect": { "score": 3, "max": 3, "correct": true, "verdicts": { "numbers": "correct" } }
+  },
+  {
+    "name": "every number with the word of the next one",
+    "answers": {
+      "numbers/n1": "@numbers/w2",
+      "numbers/n2": "@numbers/w3",
+      "numbers/n3": "@numbers/w4",
+      "numbers/n4": "@numbers/w5",
+      "numbers/n5": "@numbers/w6",
+      "numbers/n6": "@numbers/w7",
+      "numbers/n7": "@numbers/w8",
+      "numbers/n8": "@numbers/w9",
+      "numbers/n9": "@numbers/w10",
+      "numbers/n10": "@numbers/w11",
+      "numbers/n11": "@numbers/w12",
+      "numbers/n12": "@numbers/w13",
+      "numbers/n13": "@numbers/w14",
+      "numbers/n14": "@numbers/w15",
+      "numbers/n15": "@numbers/w1"
+    },
+    "expect": { "score": 0, "max": 3, "correct": false, "verdicts": { "numbers": "incorrect" } }
+  },
+  {
+    "name": "ten right, 11 and 12 swapped, three not paired",
+    "answers": {
+      "numbers/n1": "@numbers/w1",
+      "numbers/n2": "@numbers/w2",
+      "numbers/n3": "@numbers/w3",
+      "numbers/n4": "@numbers/w4",
+      "numbers/n5": "@numbers/w5",
+      "numbers/n6": "@numbers/w6",
+      "numbers/n7": "@numbers/w7",
+      "numbers/n8": "@numbers/w8",
+      "numbers/n9": "@numbers/w9",
+      "numbers/n10": "@numbers/w10",
+      "numbers/n11": "@numbers/w12",
+      "numbers/n12": "@numbers/w11"
+    },
+    "expect": { "score": 2, "max": 3, "correct": false, "verdicts": { "numbers": "partial" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "numbers/n1": 1,
+      "numbers/n2": "@numbers/w2",
+      "numbers/n3": { "id": "w3" },
+      "numbers/n4": null
+    },
+    "expect": { "score": 0.2, "max": 3, "correct": false, "verdicts": { "numbers": "partial" } }
+  }
+]
