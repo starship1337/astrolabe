@@ -94,7 +94,8 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
   (its border shows `data-verdict`) and `astl-ring` (it draws the focus ring of its control). Own rules never restate
   shared ones; refine one only with a more specific selector.
 - Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 96 KiB raw /
-  32 KiB gzip, each element chunk at most 32 / 10 KiB.
+  32 KiB gzip, each element chunk at most 36 / 11 KiB (32 / 10 again once catalogs split student and authoring
+  messages), the editor's first load 320 + 10 KiB raw and 102 + 3 KiB gzip per built-in type.
 - Issues are codes + params; never English sentences in code.
 - Comments explain why, not what. No em dash characters; use "-".
 

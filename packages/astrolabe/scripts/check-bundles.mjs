@@ -40,7 +40,9 @@ const BUDGETS = {
   // 90 / 30 until 2026-10-29: the group palette took the player to 29.9 KiB gzip, and pictures, the URL policy and
   // open answers belong in the first load too.
   firstLoad: { raw: 96 * KIB, gzip: 32 * KIB },
-  element: { raw: 32 * KIB, gzip: 10 * KIB },
+  // 32 / 10 until 2026-10-30, and back to it once a type's catalogs split the student's ui.* messages from the
+  // authoring ones (issue codes, editor and template keys), which every element chunk carries but students never use.
+  element: { raw: 36 * KIB, gzip: 11 * KIB },
   // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
   // about 8 KiB raw / 2.5 KiB gzip each, so its budget grows per type; the rest stays fixed (380 / 120 for six types,
   // the measured first load rounded up to the next 10 KiB).
