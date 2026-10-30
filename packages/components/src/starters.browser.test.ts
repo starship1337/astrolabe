@@ -58,7 +58,8 @@ describe.each(['pl', 'en'])('starters in %s', (locale) => {
       await settle(kit);
 
       const written = kit.adapter.getSource();
-      expect(written).toMatch(/<astl-doc lang="[a-z]+">\n<h3>[^<]+<\/h3><p>[^<]+<\/p>/);
+      // A starter of pages (Watch, then answer) opens its first page with them.
+      expect(written).toMatch(/<astl-doc lang="[a-z]+">\n(?:<astl-page [^>]*>)?<h3>[^<]+<\/h3><p>[^<]+<\/p>/);
       expect(written).not.toContain('{{');
       expect(engine.validate(written).issues).toEqual([]);
       const ids = [...written.matchAll(new RegExp(`<${tag} id="([^"]+)"`, 'g'))].map((m) => m[1] ?? '');

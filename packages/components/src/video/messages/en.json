@@ -22,5 +22,15 @@
   "editor.captionsHelp": "Shown by default, for students who cannot hear the video.",
   "editor.captionsLang": "Language of the captions",
   "editor.captionsLangHelp": "A language tag such as en or pl. Empty means English.",
-  "template.label": "Title of the video"
+  "template.label": "Title of the video",
+  "editor.template.watch": "Watch, then answer",
+  "editor.template.watch.description": "Two pages: a video with a tip, then a sentence with a gap",
+  "template.watch.watch": "Watch",
+  "template.watch.answer": "Answer",
+  "template.watch.title": "Watch, then answer",
+  "template.watch.instruction": "Watch the video, then go to the next page and complete the sentence.",
+  "template.watch.tip": "You can watch the video as many times as you like.",
+  "template.watch.label": "How bees make honey",
+  "template.watch.sentence": "Bees make honey from the nectar of",
+  "template.watch.gap": "flowers"
 }

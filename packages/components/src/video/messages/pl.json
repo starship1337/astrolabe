@@ -22,5 +22,15 @@
   "editor.captionsHelp": "Widoczne domyślnie, dla uczniów, którzy nie słyszą filmu.",
   "editor.captionsLang": "Język napisów",
   "editor.captionsLangHelp": "Kod języka, na przykład pl lub en. Puste pole oznacza angielski.",
-  "template.label": "Tytuł filmu"
+  "template.label": "Tytuł filmu",
+  "editor.template.watch": "Obejrzyj i odpowiedz",
+  "editor.template.watch.description": "Dwie strony: film ze wskazówką, a potem zdanie z luką",
+  "template.watch.watch": "Obejrzyj",
+  "template.watch.answer": "Odpowiedz",
+  "template.watch.title": "Obejrzyj i odpowiedz",
+  "template.watch.instruction": "Obejrzyj film, a potem przejdź na następną stronę i uzupełnij zdanie.",
+  "template.watch.tip": "Możesz obejrzeć film tyle razy, ile chcesz.",
+  "template.watch.label": "Jak pszczoły robią miód",
+  "template.watch.sentence": "Pszczoły robią miód z nektaru",
+  "template.watch.gap": "kwiatów"
 }

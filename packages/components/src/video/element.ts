@@ -60,8 +60,8 @@ export class VideoElement extends AstlElement {
         background: var(--astl-surface-raised);
       }
     `,
-    // The Play button stands where the provider's player will: a frame with a large play sign, the word and what
-    // pressing it loads.
+    // The Play button stands where the provider's player will: a frame with a large play sign and the word; what
+    // it loads is said under it (its description, outside it: the name of a button holds all its visible text).
     css`
       .facade {
         display: flex;
@@ -94,6 +94,7 @@ export class VideoElement extends AstlElement {
         font-weight: 600;
       }
       .loads {
+        margin-block: var(--astl-space-2) 0;
         color: var(--astl-ink-muted);
         font-size: var(--astl-size-ui);
       }
@@ -175,24 +176,26 @@ export class VideoElement extends AstlElement {
     const ui = this.uiLanguage;
     // Named "Play" and the title, described by what it loads. UI text in the UI language; the title keeps its own.
     return html`<button
-      type="button"
-      class="frame facade"
-      part="play"
-      lang=${ui.lang}
-      dir=${ui.dir}
-      aria-labelledby="play title"
-      aria-describedby="loads"
-      @click=${() => {
-        this.playing = true;
-      }}
-    >
-      <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-        <circle cx="32" cy="32" r="32"></circle>
-        <path d="M25 19v26l21-13z"></path>
-      </svg>
-      <span class="play" id="play">${this.t('ui.play')}</span>
-      <span class="loads" id="loads">${this.t('ui.loads', { provider })}</span>
-    </button>`;
+        type="button"
+        class="frame facade"
+        part="play"
+        lang=${ui.lang}
+        dir=${ui.dir}
+        aria-labelledby="play title"
+        aria-describedby="loads"
+        @click=${() => {
+          this.playing = true;
+        }}
+      >
+        <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+          <circle cx="32" cy="32" r="32"></circle>
+          <path d="M25 19v26l21-13z"></path>
+        </svg>
+        <span class="play" id="play">${this.t('ui.play')}</span>
+      </button>
+      <p class="loads" id="loads" lang=${ui.lang} dir=${ui.dir} aria-hidden="true">
+        ${this.t('ui.loads', { provider })}
+      </p>`;
   }
 
   protected override updated(changed: PropertyValues): void {

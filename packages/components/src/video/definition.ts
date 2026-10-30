@@ -84,7 +84,8 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
   const providers = PROVIDERS.filter((name) => (kit.stringAttr(el, name) ?? '').trim() !== '');
   const [provider] = providers;
   // Two providers, or a provider with a file's attributes: name the first two.
-  const clash: readonly string[] = providers.length > 1 ? providers : provider === undefined ? [] : [...files, provider];
+  const clash: readonly string[] =
+    providers.length > 1 ? providers : provider === undefined ? [] : [...files, provider];
   if (clash.length > 1) {
     ctx.report('VIDEO_SOURCE_BOTH', { id, first: clash[0] ?? '', second: clash.at(-1) ?? '' });
   } else if (provider !== undefined) {
