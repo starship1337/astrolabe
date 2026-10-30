@@ -51,9 +51,12 @@ try {
   for (const width of widths) {
     for (const theme of themes) {
       const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
-      // The picture fixtures name their images on an address that never resolves; they are files of the fixture folders.
+      // The picture and media fixtures name their files on an address that never resolves; they are files of the
+      // fixture folders, found by the path alone (a query, such as a video's `?part=1`, names no file).
       await page.route(`${FIXTURE_ASSETS}**`, (route) =>
-        route.fulfill({ path: join(components, route.request().url().slice(FIXTURE_ASSETS.length)) }),
+        route.fulfill({
+          path: join(components, decodeURIComponent(new URL(route.request().url()).pathname)),
+        }),
       );
       const errors = [];
       page.on('pageerror', (error) => errors.push(error.message));
