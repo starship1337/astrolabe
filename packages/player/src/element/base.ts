@@ -22,10 +22,11 @@ import {
   type SlotId,
   type SlotVerdict,
   type Solution,
+  type Translate,
   type Units,
 } from '@astrolabe/core';
-import { LitElement, type PropertyDeclarations } from 'lit';
-import { announce, documentLiveRegion } from '../a11y.js';
+import { html, LitElement, nothing, type PropertyDeclarations, type TemplateResult } from 'lit';
+import { announce, documentLiveRegion, renderVerdict, type VerdictOptions } from '../a11y.js';
 import { elementTranslator, PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 
 function defaultContext(type: typeof AstlElement): ElementContext {
@@ -89,12 +90,16 @@ export abstract class AstlElement extends LitElement implements PlayerElementApi
   declare solution: Solution | null;
   declare disabled: boolean;
   #context: ElementContext | null = null;
+  /** `t` as a value, for `renderVerdict`. */
+  readonly #t: Translate = (key, params) => this.t(key, params);
 
   constructor() {
     super();
     this.feedback = null;
     this.solution = null;
     this.disabled = false;
+    // A controller runs after every render, before the element's own `updated()`, which need not call super.
+    this.addController({ hostUpdated: () => this.#assignSlots() });
   }
 
   /**
@@ -165,6 +170,53 @@ export abstract class AstlElement extends LitElement implements PlayerElementApi
 
   protected get groupVerdict(): GroupVerdict | null {
     return this.feedback?.group ?? null;
+  }
+
+  /** A verdict's icon and word (`renderVerdict`) in the UI language, as part `verdict`; nothing without a verdict. */
+  protected renderVerdict(
+    verdict: GroupVerdict | null,
+    options: VerdictOptions = {},
+  ): TemplateResult | typeof nothing {
+    return verdict === null
+      ? nothing
+      : renderVerdict(verdict, this.#t, { part: 'verdict', ...this.uiLanguage, ...options });
+  }
+
+  /** The group verdict line of a block (`p.group-verdict`, part `verdict`); nothing without a verdict. */
+  protected renderGroupVerdict(
+    verdict: GroupVerdict | null = this.groupVerdict,
+  ): TemplateResult | typeof nothing {
+    return verdict === null
+      ? nothing
+      : html`<p class="group-verdict" part="verdict" data-verdict=${verdict}>
+          ${renderVerdict(verdict, this.#t, this.uiLanguage)}
+        </p>`;
+  }
+
+  /** The light-DOM children with this tag and an id, in view order. */
+  protected childElements(tag: string): HTMLElement[] {
+    return Array.from(this.children).filter(
+      (child): child is HTMLElement => child.localName === tag && child.id !== '',
+    );
+  }
+
+  /**
+   * Manual slot assignment (a shadow root with `slotAssignment: 'manual'`): the light DOM is projected as it is, never
+   * moved or rewritten. `<slot data-tag="astl-prompt">` shows the first child with that tag; any other
+   * `<slot data-<name>="<id>">` (`data-option`, `data-card`) the child with that id (child ids are unique in an element).
+   */
+  #assignSlots(): void {
+    const root = this.shadowRoot;
+    if (root?.slotAssignment !== 'manual') return;
+    const children = Array.from(this.children);
+    for (const slot of root.querySelectorAll('slot')) {
+      const { tag, ...named } = slot.dataset;
+      const [id] = Object.values(named);
+      const child = children.find((c) =>
+        tag === undefined ? id !== '' && c.id === id : c.localName === tag,
+      );
+      slot.assign(...(child === undefined ? [] : [child]));
+    }
   }
 
   /** `items` in view order, or shuffled per attempt when the context has a seed (stable per seed and id). */

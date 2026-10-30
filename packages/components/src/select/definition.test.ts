@@ -272,10 +272,10 @@ describe('select messages', () => {
     const [issue] = engine.validate(select('', option('a', 'A', true) + option('b', 'B', true))).issues;
     if (issue === undefined) throw new Error('no issue');
     expect(engine.describe(issue, 'pl')).toBe(
-      'Lista rozwijana s1 przyjmuje jedną odpowiedź, a poprawnych jest 2. Zaznacz jedną.',
+      'Wybór s1 przyjmuje jedną odpowiedź, a poprawnych jest 2. Zaznacz jedną.',
     );
     expect(engine.describe(issue, 'en')).toBe(
-      'Drop-down list s1 takes one answer, but 2 options are marked correct. Mark one.',
+      'Choice s1 takes one answer, but 2 options are marked correct. Mark one.',
     );
   });
 });

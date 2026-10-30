@@ -10,6 +10,18 @@ export const gapEditor: EditorDescriptor = {
   icon: 'text-t',
   idPrefix: 'gap',
   template: '<astl-gap id="{{id}}" answer=""></astl-gap>',
+  templates: [
+    {
+      id: 'fill-the-gaps',
+      label: 'template.fill.label',
+      description: 'template.fill.description',
+      template:
+        '<h3>{{t:template.fill.label}}</h3><p>{{t:template.fill.instruction}}</p>' +
+        '<p>{{t:template.fill.start}} <astl-gap id="{{id}}" answer="{{t:template.fill.answer1}}"></astl-gap> ' +
+        '{{t:template.fill.middle}} <astl-gap answer="{{t:template.fill.answer2}}"></astl-gap>' +
+        '{{t:template.fill.end}}</p>',
+    },
+  ],
   fields: [
     { kind: 'attribute', name: 'answer', label: 'editor.answer' },
     { kind: 'text-list', tag: 'astl-alt', label: 'editor.alternatives', help: 'editor.alternativesHelp' },

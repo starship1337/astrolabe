@@ -114,6 +114,45 @@ describe('choice validation', () => {
   });
 });
 
+describe('choice pictures in options', () => {
+  const picture = (alt: string) => `<img src="https://assets.example.org/cat.svg" alt="${alt}">`;
+  const codes = (body: string) => found('', body).map((i) => i.code);
+
+  it('counts a picture with alt text as an option, named by its alt text', () => {
+    expect(codes(option('a', picture('Kot'), true) + option('b', `${picture('')} Pies`))).toEqual([]);
+  });
+
+  it('needs alt text on a picture that is the whole option', () => {
+    expect(found('', option('a', picture(''), true) + option('b', 'Pies'))).toEqual([
+      {
+        code: 'CHOICE_OPTION_ALT_EMPTY',
+        severity: 'error',
+        tag: 'astl-option',
+        params: { id: 'q1', option: 'a' },
+      },
+    ]);
+    // Text-free content without a picture is still just empty.
+    expect(codes(option('a', '<em> </em>', true) + option('b', 'Pies'))).toEqual(['CHOICE_OPTION_EMPTY']);
+  });
+
+  it('compares options as students perceive them: two pictures with the same alt look alike', () => {
+    expect(codes(option('a', picture('Kot'), true) + option('b', ` kot `))).toEqual([
+      'CHOICE_OPTION_DUPLICATE',
+    ]);
+  });
+
+  it('describes the alt issue in English and Polish', () => {
+    const issue = engine.validate(choice('', option('a', picture(''), true) + option('b', 'B'))).issues[0];
+    if (issue === undefined) throw new Error('no issue');
+    expect(engine.describe(issue, 'en')).toBe(
+      'Question q1: option a shows only a picture, and its alt text is empty. Describe the picture in its alt text, so every student can tell the options apart.',
+    );
+    expect(engine.describe(issue, 'pl')).toBe(
+      'Pytanie q1: odpowiedź a to sam obrazek z pustym tekstem alternatywnym. Opisz obrazek w tekście alternatywnym, żeby każdy uczeń odróżnił odpowiedzi.',
+    );
+  });
+});
+
 describe('choice slots and view', () => {
   it('grades a single choice with one choice slot keyed by the opaque option id', async () => {
     const result = await compile(

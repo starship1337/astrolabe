@@ -7,6 +7,7 @@ import {
   type GroupVerdict,
   type MessageCatalog,
   PlayerEvent,
+  type Translate,
 } from '@astrolabe/core';
 import { playerMessages } from '@astrolabe/player';
 import axe from 'axe-core';
@@ -16,6 +17,7 @@ import {
   type Dataset,
   describeElementMatrix,
   type ElementCase,
+  expectNoSeriousViolations,
   installTokens,
   mountDataset,
   opaqueId,
@@ -37,6 +39,8 @@ interface BlockSpec {
   readonly statements: readonly { readonly html: string; readonly answer: Value }[];
   /** `proportional` (the `per-statement` mode) gives a verdict per statement and `partial`. */
   readonly rule?: 'all-correct' | 'proportional';
+  /** The author's names of the true and the false button. */
+  readonly names?: readonly [string, string];
 }
 
 const flip = (value: Value): Value => (value === 'true' ? 'false' : 'true');
@@ -49,6 +53,8 @@ function trueFalseDataset(
   const blocks = options.blocks.map((spec, b) => {
     const id = opaqueId(`${name}/true-false/${b}`);
     const ids = spec.statements.map((_, s) => opaqueId(`${name}/true-false/${b}/statement/${s}`));
+    /** What the button of `value` says: the author's name, else the UI's. */
+    const nameOf = (t: Translate, value: Value) => spec.names?.[value === 'true' ? 0 : 1] ?? t(`ui.${value}`);
     const right: Record<string, Value> = {};
     ids.forEach((sid, s) => {
       right[sid] = spec.statements[s]?.answer ?? 'true';
@@ -97,8 +103,14 @@ function trueFalseDataset(
       solutionTexts: (t, shown) =>
         ids
           .filter((sid) => !((shown.answers[sid] ?? '') !== '' && shown.feedback?.slots[sid] === 'correct'))
-          .map((sid) => t('ui.solution', { answer: t(`ui.${right[sid]}`) })),
-      labels: (t) => [t('ui.hint', { count: ids.length }), t('ui.true'), t('ui.false')],
+          .map((sid) => t('ui.solution', { answer: nameOf(t, right[sid] ?? 'true') })),
+      labels: (t) => {
+        const [yes, no] = [nameOf(t, 'true'), nameOf(t, 'false')];
+        const hint = spec.names
+          ? t('ui.hintNamed', { count: ids.length, yes, no })
+          : t('ui.hint', { count: ids.length });
+        return [hint, yes, no];
+      },
       // Tab lands on the checked radio of the first pair (or its first radio); ArrowDown checks the other one.
       editKeys: '{ArrowDown}',
       unitsPerSlot: true,
@@ -107,7 +119,8 @@ function trueFalseDataset(
     const statements = spec.statements.map(
       (statement, s) => `<astl-statement id="${ids[s]}">${statement.html}</astl-statement>`,
     );
-    return `<astl-true-false id="${id}" v="1">${prompt}${statements.join('')}</astl-true-false>`;
+    const names = spec.names ? ` true-label="${spec.names[0]}" false-label="${spec.names[1]}"` : '';
+    return `<astl-true-false id="${id}" v="1"${names}>${prompt}${statements.join('')}</astl-true-false>`;
   });
   return {
     name,
@@ -207,6 +220,27 @@ const TRUE_FALSE_DATASETS: readonly Dataset[] = [
         statements: [
           { html: 'Київ - столиця України.', answer: 'true' },
           { html: 'Кріт - це риба.', answer: 'false' },
+        ],
+      },
+    ],
+  }),
+  trueFalseDataset('the author names the buttons', {
+    blocks: [
+      {
+        prompt: 'Czy te zwierzęta składają jaja?',
+        names: ['Tak', 'Nie'],
+        statements: [
+          { html: 'Kura', answer: 'true' },
+          { html: 'Krowa', answer: 'false' },
+        ],
+      },
+      {
+        prompt: 'Fakt czy opinia?',
+        names: ['To fakt, który da się sprawdzić', 'To tylko czyjaś opinia'],
+        rule: 'proportional',
+        statements: [
+          { html: 'Pająk ma osiem nóg.', answer: 'true' },
+          { html: 'Pająki są straszne.', answer: 'false' },
         ],
       },
     ],
@@ -311,13 +345,13 @@ describe('astl-true-false', () => {
     expect(element.innerHTML).toBe(before);
   });
 
-  it('names the block by its prompt, each pair by its statement and each radio True or False', async () => {
+  it('names the block by its prompt, each pair by its number and statement and each radio True or False', async () => {
     const element = await mount();
     expect(page.getByRole('group', { name: /Czy te zdania są prawdziwe\?/ }).element()).toBe(
       root(element).querySelector('fieldset'),
     );
     for (const [i, text] of TEXTS.entries()) {
-      const group = page.getByRole('radiogroup', { name: text }).element();
+      const group = page.getByRole('radiogroup', { name: `${i + 1} ${text}` }).element();
       expect(group).toBe(rows(element)[i]?.querySelector('[role="radiogroup"]'));
       expect([...group.querySelectorAll('input')].map((r) => r.value)).toEqual(['true', 'false']);
     }
@@ -494,6 +528,82 @@ describe('astl-true-false', () => {
   });
 });
 
+describe('astl-true-false, numbers and the button names', () => {
+  const named = (attributes: string) => view().replace('v="1"', `v="1"${attributes}`);
+  const labels = (element: TrueFalseElement) =>
+    [...root(element).querySelectorAll('.label')].map((label) => [
+      label.querySelector(':not(.sizer)')?.textContent,
+      label.getAttribute('lang'),
+    ]);
+
+  it('numbers the statements when there are several, before the text that names each pair', async () => {
+    const element = await mount();
+    expect(rows(element).map((row) => row.querySelector('.text .number')?.textContent)).toEqual([
+      '1',
+      '2',
+      '3',
+    ]);
+    document.body.replaceChildren();
+    const one = await mount(
+      view().replace(/<astl-statement id="k55c.*<\/astl-true-false>/, '</astl-true-false>'),
+    );
+    expect(one.slotIds).toEqual([S1]);
+    expect(root(one).querySelector('.number')).toBeNull();
+    expect(page.getByRole('radiogroup', { name: TEXTS[0] ?? '' }).element()).not.toBeNull();
+  });
+
+  it('wraps a long statement under its own text, not under the number', async () => {
+    const element = await mount(
+      view().replace(TEXTS[0] ?? '', `${TEXTS[0]} ${'Bardzo długie zdanie. '.repeat(8)}`),
+    );
+    element.style.inlineSize = '20rem';
+    await element.updateComplete;
+    const [number, text] = [...(rows(element)[0]?.querySelectorAll('.text > *') ?? [])].map((el) =>
+      el.getBoundingClientRect(),
+    );
+    expect(text?.height ?? 0).toBeGreaterThan(3 * (number?.height ?? 0));
+    expect(text?.left ?? 0).toBeGreaterThanOrEqual(number?.right ?? 0);
+  });
+
+  it('Given a true-false with labels "Tak" and "Nie", Then each statement shows "Tak" and "Nie" buttons, in the content language', async () => {
+    const element = await mount(named(' true-label="Tak" false-label="Nie"'));
+    expect(page.getByRole('radio', { name: 'Tak' }).elements()).toHaveLength(3);
+    expect(page.getByRole('radio', { name: 'Nie' }).elements()).toHaveLength(3);
+    expect(labels(element)).toEqual(
+      Array.from({ length: 3 }, () => [
+        ['Tak', null],
+        ['Nie', null],
+      ]).flat(),
+    );
+    expect(root(element).querySelector('.hint')?.textContent).toBe(
+      'Przy każdym zdaniu wybierz „Tak” albo „Nie”.',
+    );
+    // The answers stay true and false: grading does not change.
+    const seen = changes(element);
+    await userEvent.click(page.getByRole('radio', { name: 'Nie' }).first());
+    expect(seen).toEqual([{ answers: { [S1]: 'false' } }]);
+    element.feedback = { slots: { [S1]: 'incorrect' }, group: 'incorrect' };
+    element.solution = { [S1]: 'true', [S2]: 'false', [S3]: 'true' };
+    await element.updateComplete;
+    expect(rows(element)[0]?.querySelector('[part="solution"]')?.textContent?.trim()).toBe(
+      'Poprawna odpowiedź: Tak',
+    );
+    await expectNoSeriousViolations(document.body);
+  });
+
+  it('says True and False in the UI language unless both names are given', async () => {
+    for (const attributes of [' true-label="Tak"', ' true-label=" " false-label="Nie"', '']) {
+      const element = await mount(named(attributes));
+      expect(labels(element).slice(0, 2), attributes).toEqual([
+        ['Prawda', 'pl'],
+        ['Fałsz', 'pl'],
+      ]);
+      expect(root(element).querySelector('.hint')?.textContent).toBe('Oceń każde zdanie: prawda czy fałsz');
+      document.body.replaceChildren();
+    }
+  });
+});
+
 describe('astl-true-false layout', () => {
   const dataset = TRUE_FALSE_DATASETS[0] as Dataset;
   const boxes = async (
@@ -538,6 +648,29 @@ describe('astl-true-false layout', () => {
       expect(pair.bottom).toBeGreaterThan(text.top);
     }
     expect(new Set(shown.map((s) => Math.round(s.pair.left))).size).toBe(1);
+  });
+
+  it('gives a pair at most half the row, so the statement keeps the rest when the author names the buttons at length', async () => {
+    const long = trueFalseDataset('long button names', {
+      blocks: [
+        {
+          prompt: null,
+          names: ['Prawda dla każdego zwierzęcia z listy', 'Fałsz dla co najmniej jednego z nich'],
+          statements: [
+            { html: 'Mają kręgosłup, czaszkę i serce, które pompuje krew.', answer: 'true' },
+            { html: 'Oddychają płucami.', answer: 'false' },
+          ],
+        },
+      ],
+    });
+    for (const width of [700, 1280]) {
+      for (const { row, text, pair } of await boxes(long, width)) {
+        expect(pair.width, `${width}px`).toBeLessThanOrEqual(row.width / 2);
+        expect(pair.left, `${width}px`).toBeGreaterThan(text.right);
+        expect(text.width, `${width}px`).toBeGreaterThan(row.width / 3);
+      }
+      document.body.replaceChildren();
+    }
   });
 
   it('keeps the pairs in line when picks turn bold (hc): labels keep the width of their bold form', async () => {

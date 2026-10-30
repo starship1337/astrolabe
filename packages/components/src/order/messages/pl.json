@@ -25,5 +25,13 @@
   "template.prompt": "Ułóż kroki we właściwej kolejności.",
   "template.item1": "Pierwszy krok",
   "template.item2": "Drugi krok",
-  "template.item3": "Trzeci krok"
+  "template.item3": "Trzeci krok",
+  "template.cycle.label": "Ułóż po kolei",
+  "template.cycle.description": "Cztery etapy życia do ułożenia po kolei",
+  "template.cycle.instruction": "Ułóż etapy w kolejności, w jakiej następują.",
+  "template.cycle.prompt": "Życie motyla",
+  "template.cycle.item1": "Jajo na liściu",
+  "template.cycle.item2": "Gąsienica",
+  "template.cycle.item3": "Poczwarka",
+  "template.cycle.item4": "Motyl"
 }

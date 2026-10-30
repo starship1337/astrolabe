@@ -69,6 +69,27 @@ export function text(el: ElementNode): string {
 }
 
 /**
+ * What an element says to a student: its text with each picture's `alt` in its place (screen readers read it out),
+ * whitespace runs collapsed, trimmed. Empty when there is no text and every picture is decorative (`alt=""`), so
+ * definitions can tell an option or a card that shows only a picture from an empty one.
+ */
+export function label(el: ElementNode): string {
+  const parts: string[] = [];
+  const visit = (node: Node): void => {
+    if (node.type === 'text') parts.push(node.value);
+    else if (node.tag === 'img') parts.push(` ${node.attrs.alt ?? ''} `);
+    else for (const child of node.children) visit(child);
+  };
+  visit(el);
+  return parts.join('').replace(/\s+/gu, ' ').trim();
+}
+
+/** Whether the element shows a picture (an `img` anywhere inside it). */
+export function hasPicture(el: ElementNode): boolean {
+  return el.children.some((n) => n.type === 'element' && (n.tag === 'img' || hasPicture(n)));
+}
+
+/**
  * The generic public view of an element: `id` (opaque) and `v` (manifest version) first, then the public attributes
  * as written plus `lang` and `dir`; private attributes and private children are dropped; public children keep their
  * public attributes (local `id`-typed values become opaque ids) and their sanitised content. Definitions add derived

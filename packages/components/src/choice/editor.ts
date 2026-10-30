@@ -14,6 +14,19 @@ export const choiceEditor: EditorDescriptor = {
     '<astl-option id="a" correct>{{t:template.option1}}</astl-option>' +
     '<astl-option id="b">{{t:template.option2}}</astl-option>' +
     '<astl-option id="c">{{t:template.option3}}</astl-option></astl-choice>',
+  templates: [
+    {
+      id: 'multiple-choice',
+      label: 'template.choice.label',
+      description: 'template.choice.description',
+      template:
+        '<h3>{{t:template.choice.label}}</h3><p>{{t:template.choice.instruction}}</p>' +
+        '<astl-choice id="{{id}}"><astl-prompt>{{t:template.choice.prompt}}</astl-prompt>' +
+        '<astl-option id="a">{{t:template.choice.option1}}</astl-option>' +
+        '<astl-option id="b" correct>{{t:template.choice.option2}}</astl-option>' +
+        '<astl-option id="c">{{t:template.choice.option3}}</astl-option></astl-choice>',
+    },
+  ],
   fields: [
     { kind: 'child-flag', tag: 'astl-option', attribute: 'correct', label: 'editor.correctOptions' },
     { kind: 'attribute', name: 'multiple', label: 'editor.multiple' },

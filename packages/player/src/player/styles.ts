@@ -191,7 +191,12 @@ export const playerStyles: CSSResultGroup = [
       padding-inline-start: var(--astl-space-4);
       border-inline-start: var(--astl-outline-width) solid var(--astl-line);
     }
+  `,
+  // A component puts the pictures of a child on lines of their own (a card's picture above its label) by setting
+  // --astl-picture-display: block on that child from its shadow root: its own CSS cannot reach the pictures inside.
+  css`
     .canvas img {
+      display: var(--astl-picture-display, inline);
       max-inline-size: 100%;
       block-size: auto;
       vertical-align: middle;

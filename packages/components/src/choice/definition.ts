@@ -40,9 +40,13 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
 
   const seen = new Set<string>();
   for (const option of options) {
-    const label = kit.text(option).replace(/\s+/gu, ' ').trim();
+    // A picture names an option by its alt text, as a screen reader reads it: a picture-only option needs one.
+    const label = kit.label(option);
     if (label === '') {
-      ctx.report('CHOICE_OPTION_EMPTY', { id, option: optionId(option) }, { child: option });
+      // Literal codes, so the docs can tell each one's severity.
+      if (kit.hasPicture(option))
+        ctx.report('CHOICE_OPTION_ALT_EMPTY', { id, option: optionId(option) }, { child: option });
+      else ctx.report('CHOICE_OPTION_EMPTY', { id, option: optionId(option) }, { child: option });
       continue;
     }
     const normal = normalise(label, ctx.profile, ctx.lang);

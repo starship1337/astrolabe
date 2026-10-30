@@ -514,6 +514,8 @@ describe('child choices', () => {
     });
     expect(derived.inspect(TF)?.fields.map((f) => [f.kind, f.kind === 'attribute' ? f.name : f.tag])).toEqual(
       [
+        ['attribute', 'true-label'],
+        ['attribute', 'false-label'],
         ['child-choice', 'astl-statement'],
         ['attribute', 'scoring'],
         ['attribute', 'points'],
@@ -808,7 +810,7 @@ describe('named starters', () => {
   it('lists the named starters of a type, none for a type without or an unknown tag', () => {
     const kit = starters('pl');
     expect(kit.templates(OPEN_ANSWER_TAG).map((template) => template.id)).toEqual(['reflection', 'opinion']);
-    expect(kit.templates('astl-gap')).toEqual([]);
+    expect(starters('pl', { ...openAnswerEditor, templates: [] }).templates(OPEN_ANSWER_TAG)).toEqual([]);
     expect(kit.templates('astl-nope')).toEqual([]);
   });
 

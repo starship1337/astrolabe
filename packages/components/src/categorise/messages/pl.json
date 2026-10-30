@@ -4,6 +4,7 @@
   "CATEGORISE_CATEGORY_UNUSED": "Sortowanie {id}: żadna karta nie należy do grupy „{category}”.",
   "CATEGORISE_CARD_CATEGORY_UNKNOWN": "Sortowanie {id}: karta „{card}” należy do „{category}”, ale żadna grupa nie ma takiego identyfikatora.",
   "CATEGORISE_CARD_EMPTY": "Sortowanie {id}: karta {card} jest pusta.",
+  "CATEGORISE_CARD_ALT_EMPTY": "Sortowanie {id}: karta {card} to sam obrazek z pustym tekstem alternatywnym. Opisz obrazek w tekście alternatywnym, żeby każdy uczeń wiedział, co jest na karcie.",
   "CATEGORISE_CARD_DUPLICATE": "Sortowanie {id}: dwie karty brzmią „{text}”.",
   "CATEGORISE_CARD_AMBIGUOUS": "Sortowanie {id}: dwie karty brzmią „{text}”, ale należą do różnych grup, więc uczniowie nie wiedzą, gdzie położyć każdą z nich.",
   "CATEGORISE_CARD_LINK": "Sortowanie {id}: karta „{card}” zawiera link. Karty są przyciskami, więc link w karcie nie zadziała. Usuń link.",
@@ -36,5 +37,15 @@
   "template.cardA1": "Pierwsza karta do grupy A",
   "template.cardA2": "Druga karta do grupy A",
   "template.cardB1": "Pierwsza karta do grupy B",
-  "template.cardB2": "Druga karta do grupy B"
+  "template.cardB2": "Druga karta do grupy B",
+  "template.sort.label": "Posortuj do grup",
+  "template.sort.description": "Dwie grupy i cztery karty do posortowania",
+  "template.sort.instruction": "Włóż każdą kartę do grupy, do której pasuje.",
+  "template.sort.prompt": "Owoc czy warzywo?",
+  "template.sort.groupA": "Owoce",
+  "template.sort.groupB": "Warzywa",
+  "template.sort.card1": "Jabłko",
+  "template.sort.card2": "Marchewka",
+  "template.sort.card3": "Gruszka",
+  "template.sort.card4": "Ziemniak"
 }

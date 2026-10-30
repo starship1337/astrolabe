@@ -2,7 +2,8 @@
  * <astl-select> end to end, keyboard only, in the page a static HTML author writes (fixture select-twelve: a search
  * list with 12 options and a dropdown): typing filters the search list and the live region says how many options are
  * left, arrows and Enter pick, type-ahead answers the dropdown, and the same answers grade the same when the search
- * list is turned into a dropdown.
+ * list is turned into a dropdown. Fixture select-buttons: the arrow keys pick a button, and the attempt grades as the
+ * same source with dropdowns does.
  */
 import { expect, type Page, test } from '@playwright/test';
 import { typeAhead } from '../packages/components/src/testing/e2e.js';
@@ -35,15 +36,37 @@ async function tabToSelect(page: Page): Promise<void> {
   throw new Error('no select got the focus');
 }
 
-async function serveDropdownPage(page: Page): Promise<void> {
-  const original = await (await page.request.get(STATIC_ORIGIN + PATH)).text();
-  await page.route(STATIC_ORIGIN + DROPDOWN_PATH, (route) =>
+/** Serves `twinPath`: the page at `path` with the fixture's `source` replaced by `twin`. */
+async function serveTwin(
+  page: Page,
+  path: string,
+  twinPath: string,
+  source: string,
+  twin: string,
+): Promise<void> {
+  const original = await (await page.request.get(STATIC_ORIGIN + path)).text();
+  await page.route(STATIC_ORIGIN + twinPath, (route) =>
     route.fulfill({
       status: 200,
       headers: { 'content-type': 'text/html; charset=utf-8' },
-      body: original.replace(fixture.source, dropdownSource),
+      body: original.replace(source, twin),
     }),
   );
+}
+
+/** Tabs to "Check" and presses it; returns the score line and the verdict of the first select. */
+async function check(
+  page: Page,
+): Promise<{ readonly score: string | null; readonly verdict: string | null }> {
+  for (let i = 0; i < 20 && (await focused(page)).text !== LABELS.check; i++)
+    await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  const score = player(page).locator('.result .score');
+  await expect(score).toBeVisible();
+  return {
+    score: await score.textContent(),
+    verdict: await player(page).locator('astl-select .astl-verdict').first().getAttribute('data-verdict'),
+  };
 }
 
 test('Given <astl-select id="s1" variant="search"> with 12 options, When the student types "mam", Then only matching options remain, the count is announced, and arrows and Enter pick', async ({
@@ -86,7 +109,7 @@ test('Given <astl-select id="s1" variant="search"> with 12 options, When the stu
 test('Given the same exercise with variant="dropdown", Then every grading case a student can enter grades identically in both variants', async ({
   page,
 }) => {
-  await serveDropdownPage(page);
+  await serveTwin(page, PATH, DROPDOWN_PATH, fixture.source, dropdownSource);
   const search = await compileExercise(fixture.source, IN_BROWSER_SECRET, PATH);
   const dropdown = await compileExercise(dropdownSource, IN_BROWSER_SECRET, DROPDOWN_PATH);
   const searchPlays = await playableCases(fixture, search);
@@ -125,4 +148,40 @@ test('Given Polish content, When the student types "zolw" in the search list, Th
   await page.keyboard.press('Tab');
   await expect(select.locator('input')).toHaveValue('żółw');
   await expectNoSeriousViolations(page);
+});
+
+test('Given "The cat sat on the [mat / hat]" in the buttons variant, When a keyboard student presses Tab, then ArrowRight, Then "hat" is picked, and the attempt grades the same as the dropdown variant of the same source', async ({
+  page,
+}) => {
+  const buttons = readFixture('select', 'select-buttons');
+  const path = '/e2e/fixtures/select/select-buttons.html';
+  const twinPath = '/e2e/fixtures/select/select-buttons-dropdown.html';
+  const twin = buttons.source.replaceAll('variant="buttons"', 'variant="dropdown"');
+  await serveTwin(page, path, twinPath, buttons.source, twin);
+
+  await page.goto(STATIC_ORIGIN + path);
+  await waitReady(page);
+  await tabToSelect(page);
+  // The mounted select (the player's light DOM keeps the inert source copy).
+  const cat = player(page).locator('[role="radiogroup"]').first();
+  const radios = cat.locator('input[type="radio"]');
+  await expect(cat).toHaveAttribute('aria-label', ui('ui.label', { n: 1 }, 'astl.select'));
+  await expect(radios.first()).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(radios.nth(1)).toBeFocused();
+  await expect(radios.nth(1)).toBeChecked();
+  await expect(cat.locator('label:has(input:checked)')).toHaveText('hat');
+  await expectNoSeriousViolations(page);
+  const picked = await check(page);
+  expect(picked).toEqual({ score: scoreText({ score: 0, max: 2 }), verdict: 'incorrect' });
+  await screenshots(page, 'select-buttons-checked');
+
+  await page.goto(STATIC_ORIGIN + twinPath);
+  await waitReady(page);
+  await tabToSelect(page);
+  await typeAhead(page, 'hat');
+  await expect(player(page).locator('astl-select select').first().locator('option:checked')).toHaveText(
+    'hat',
+  );
+  expect(await check(page)).toEqual(picked);
 });

@@ -170,6 +170,56 @@ describe('categorise validation', () => {
   });
 });
 
+describe('categorise palette and pictures', () => {
+  const picture = (alt: string) => `<img src="https://assets.example.org/eagle.svg" alt="${alt}">`;
+  const codes = (body: string) => found('', body).map((i) => i.code);
+  const palette = (slot: string) =>
+    `<astl-category id="birds" palette="${slot}">Birds</astl-category>${category('fish', 'Fish')}`;
+
+  it('counts a picture with alt text as a card, and compares cards as students perceive them', () => {
+    expect(codes(BIRDS_FISH + card('a', 'birds', picture('Eagle')) + card('b', 'fish', 'Trout'))).toEqual([]);
+    // A picture named "Trout" and the word "Trout" look alike to a student.
+    expect(codes(BIRDS_FISH + card('a', 'birds', picture('Trout')) + card('b', 'fish', 'Trout'))).toEqual([
+      'CATEGORISE_CARD_AMBIGUOUS',
+    ]);
+  });
+
+  it('needs alt text on a picture that is the whole card', () => {
+    expect(found('', BIRDS_FISH + card('a', 'birds', picture('')) + card('b', 'fish', 'Trout'))).toEqual([
+      {
+        code: 'CATEGORISE_CARD_ALT_EMPTY',
+        severity: 'error',
+        tag: 'astl-card',
+        params: { id: 'c1', card: 'a' },
+      },
+    ]);
+  });
+
+  it('takes a palette slot from 1 to 8 on a group, and keeps it in the view', async () => {
+    for (const slot of ['1', '8'])
+      expect(codes(palette(slot) + card('a', 'birds', 'A') + card('b', 'fish', 'B'))).toEqual([]);
+    for (const slot of ['0', '9', '2.5', 'blue'])
+      expect(codes(palette(slot) + card('a', 'birds', 'A') + card('b', 'fish', 'B')), slot).toEqual([
+        'ATTRIBUTE_INVALID',
+      ]);
+    const { view } = await compile('', palette('3') + card('a', 'birds', 'A') + card('b', 'fish', 'B'));
+    expect(view).toMatch(/<astl-category id="k[a-z2-7]{16}" palette="3">Birds<\/astl-category>/);
+  });
+
+  it('describes the alt issue in English and Polish', () => {
+    const issue = engine.validate(
+      task('', BIRDS_FISH + card('a', 'birds', picture('')) + card('b', 'fish', 'B')),
+    ).issues[0];
+    if (issue === undefined) throw new Error('no issue');
+    expect(engine.describe(issue, 'en')).toBe(
+      'Sorting task c1: card a shows only a picture, and its alt text is empty. Describe the picture in its alt text, so every student can tell what the card shows.',
+    );
+    expect(engine.describe(issue, 'pl')).toBe(
+      'Sortowanie c1: karta a to sam obrazek z pustym tekstem alternatywnym. Opisz obrazek w tekście alternatywnym, żeby każdy uczeń wiedział, co jest na karcie.',
+    );
+  });
+});
+
 describe('categorise slots and view', () => {
   const ANIMALS =
     category('birds', 'Birds') +

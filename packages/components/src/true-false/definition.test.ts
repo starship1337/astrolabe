@@ -72,6 +72,74 @@ describe('true-false validation', () => {
   });
 });
 
+describe('true-false button names', () => {
+  const long = 'x'.repeat(41);
+  it.each([
+    ['one name alone', ' true-label="Yes"', 'TRUE_FALSE_LABEL_ALONE', {}],
+    ['the other name alone', ' false-label="No"', 'TRUE_FALSE_LABEL_ALONE', {}],
+    ['an empty name', ' true-label=" " false-label="No"', 'TRUE_FALSE_LABEL_EMPTY', {}],
+    [
+      'a name over 40 characters',
+      ` true-label="${long}" false-label="No"`,
+      'TRUE_FALSE_LABEL_TOO_LONG',
+      { max: 40 },
+    ],
+    [
+      'the same name twice (case and edge punctuation aside)',
+      ' true-label="Yes" false-label="yes."',
+      'TRUE_FALSE_LABEL_SAME',
+      { text: 'Yes' },
+    ],
+  ])('reports %s', (_name, attrs, code, params) => {
+    expect(found(attrs, TWO)).toEqual([
+      { code, severity: 'error', tag: 'astl-true-false', params: { id: 'tf1', ...params } },
+    ]);
+  });
+
+  it('accepts both names, up to 40 characters each, and keeps them in the view', async () => {
+    const forty = 'y'.repeat(40);
+    expect(codes(` true-label="${forty}" false-label="Nie"`, TWO)).toEqual([]);
+    const result = await compile(' true-label="Tak" false-label="Nie"', TWO);
+    expect(result.view).toMatch(
+      /<astl-true-false id="k[a-z2-7]{16}" v="1" true-label="Tak" false-label="Nie">/,
+    );
+  });
+
+  it('Given a true-false with labels "Tak" and "Nie", Then grading is unchanged', async () => {
+    const plain = await compile('', TWO);
+    const named = await compile(' true-label="Tak" false-label="Nie"', TWO);
+    expect(named.key.slots).toEqual(plain.key.slots);
+    expect(named.key.groups).toEqual(plain.key.groups);
+    const [s1, s2] = plain.statementIds as [string, string];
+    for (const answers of [
+      {},
+      { [s1]: 'true' },
+      { [s1]: 'false', [s2]: 'false' },
+      { [s1]: 'Tak', [s2]: 'Nie' },
+    ]) {
+      expect(engine.grade(named.key, answers)).toEqual(engine.grade(plain.key, answers));
+    }
+  });
+
+  it('describes the name issues in English and Polish', () => {
+    const issue = (attrs: string) => {
+      const found = engine.validate(block(attrs, TWO)).issues[0];
+      if (found === undefined) throw new Error(`no issue for ${attrs}`);
+      return found;
+    };
+    const tooLong = issue(` true-label="${long}" false-label="No"`);
+    expect(engine.describe(tooLong, 'en')).toBe(
+      'True or false tf1: a button name is longer than 40 characters. Shorten it.',
+    );
+    expect(engine.describe(tooLong, 'pl')).toBe(
+      'Prawda czy fałsz tf1: nazwa przycisku ma więcej niż 40 znaków. Skróć ją.',
+    );
+    expect(engine.describe(issue(' false-label="No"'), 'pl')).toBe(
+      'Prawda czy fałsz tf1: tylko jeden przycisk ma własną nazwę. Nazwij oba przyciski albo żaden.',
+    );
+  });
+});
+
 describe('true-false slots and view', () => {
   it('grades one choice slot per statement, keyed true or false, in reading order', async () => {
     const result = await compile(' points="3"', `<astl-prompt>Decide.</astl-prompt>${TWO}`);

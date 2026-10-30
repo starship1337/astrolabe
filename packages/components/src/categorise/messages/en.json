@@ -4,6 +4,7 @@
   "CATEGORISE_CATEGORY_UNUSED": "Sorting task {id}: no card belongs to the group “{category}”.",
   "CATEGORISE_CARD_CATEGORY_UNKNOWN": "Sorting task {id}: the card “{card}” belongs to “{category}”, but no group has that id.",
   "CATEGORISE_CARD_EMPTY": "Sorting task {id}: card {card} is empty.",
+  "CATEGORISE_CARD_ALT_EMPTY": "Sorting task {id}: card {card} shows only a picture, and its alt text is empty. Describe the picture in its alt text, so every student can tell what the card shows.",
   "CATEGORISE_CARD_DUPLICATE": "Sorting task {id}: two cards say “{text}”.",
   "CATEGORISE_CARD_AMBIGUOUS": "Sorting task {id}: two cards say “{text}” but belong to different groups, so students cannot tell where each goes.",
   "CATEGORISE_CARD_LINK": "Sorting task {id}: the card “{card}” contains a link. Cards are buttons, so a link inside one cannot work. Remove the link.",
@@ -36,5 +37,15 @@
   "template.cardA1": "First card for group A",
   "template.cardA2": "Second card for group A",
   "template.cardB1": "First card for group B",
-  "template.cardB2": "Second card for group B"
+  "template.cardB2": "Second card for group B",
+  "template.sort.label": "Sort into groups",
+  "template.sort.description": "Two groups and four cards to sort",
+  "template.sort.instruction": "Put each card in the group it belongs to.",
+  "template.sort.prompt": "Fruit or vegetable?",
+  "template.sort.groupA": "Fruit",
+  "template.sort.groupB": "Vegetables",
+  "template.sort.card1": "Apple",
+  "template.sort.card2": "Carrot",
+  "template.sort.card3": "Pear",
+  "template.sort.card4": "Potato"
 }

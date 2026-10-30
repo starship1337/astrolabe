@@ -218,12 +218,15 @@ export function verdictExpected(verdict: GroupVerdict | null | undefined, t: Tra
   };
 }
 
-/** Every light DOM child of `element` with one of `tags` is visible and not empty (prompts, options...). */
+/**
+ * Every light DOM child of `element` with one of `tags` is visible and not empty (prompts, options...): it has text,
+ * or a picture with alt text (an option that shows only a picture).
+ */
 export function shownChildren(element: Element, ...tags: readonly string[]): Check[] {
   const selector = tags.map((tag) => `:scope > ${tag}`).join(', ');
   return [...element.querySelectorAll(selector)].map((child) => [
     `${child.localName} ${child.id} visible`,
-    isVisible(child) && text(child) !== '',
+    isVisible(child) && (text(child) !== '' || child.querySelector('img:not([alt=""])') !== null),
     true,
   ]);
 }

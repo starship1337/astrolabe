@@ -28,5 +28,13 @@
   "editor.variant": "Field",
   "editor.value.variant.inline": "Word-sized, grows up to 40 characters",
   "editor.value.variant.resizable": "Grows with the answer up to the whole line",
-  "editor.points": "Points"
+  "editor.points": "Points",
+  "template.fill.label": "Fill the gaps",
+  "template.fill.description": "A sentence with two words to type in",
+  "template.fill.instruction": "Type the missing words.",
+  "template.fill.start": "A spider has",
+  "template.fill.answer1": "eight",
+  "template.fill.middle": "legs, and an insect has",
+  "template.fill.answer2": "six",
+  "template.fill.end": "."
 }
