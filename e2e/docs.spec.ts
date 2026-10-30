@@ -18,6 +18,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
+import { builtInManifests } from '../packages/components/dist/manifests.js';
 import {
   allAttributes,
   BLOCK_TAGS,
@@ -85,6 +86,51 @@ test('Given the landing page, When a visitor solves the live exercise and presse
     ui('result.announce', { score: scoreText({ score: 2, max: 2 }) }),
   );
   expect([...origins]).toEqual([DOCS_ORIGIN]);
+});
+
+test('Given the landing page, Then the number of components in the hero is the number of built-in manifests', async ({
+  page,
+}) => {
+  await page.goto(docs('/'));
+  const tagline = await page.locator('.hero .tagline').innerText();
+  expect(Number(/^(\d+) components\b/.exec(tagline)?.[1])).toBe(builtInManifests.length);
+});
+
+test('Given the landing page, Then its grid links every built-in component to its page, and every link answers 200', async ({
+  page,
+}) => {
+  await page.goto(docs('/'));
+  const links = await page
+    .locator('.docs-components a.docs-card')
+    .evaluateAll((cards) => cards.map((card) => card.getAttribute('href') ?? ''));
+  expect(links.toSorted()).toEqual(builtInManifests.map((m) => `/reference/components/${m.tag}/`).toSorted());
+  for (const link of links) expect((await page.request.get(docs(link))).status(), link).toBe(200);
+});
+
+test('Given the landing page on a phone (390 px), Then no element is wider than the screen or sticks out of it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(docs('/'));
+  const outside = await page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const scrolls = (el: Element) => getComputedStyle(el).overflowX !== 'visible';
+    const found: string[] = [];
+    for (const el of document.body.querySelectorAll('*')) {
+      const box = el.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) continue;
+      // Inside a box that scrolls or clips sideways (a code block), what lies beyond the edge is not on the page.
+      let inScroller = false;
+      for (let up = el.parentElement; up !== null && up !== document.body; up = up.parentElement) {
+        if (scrolls(up)) inScroller = true;
+      }
+      const sticksOut = box.left < -1 || box.right > width + 1;
+      if (box.width > width + 1 || (sticksOut && !inScroller))
+        found.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')}: ${box.left} to ${box.right}`);
+    }
+    return found;
+  });
+  expect(outside).toEqual([]);
 });
 
 test('Given the quick start, Then its snippet is the static-html example, and its live copy grades 3 of 5 for the first page', async ({
