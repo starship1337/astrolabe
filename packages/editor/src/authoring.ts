@@ -167,8 +167,9 @@ export interface Authoring {
   t(namespace: string, key: string, params?: MessageParams): string;
   /**
    * The descriptor's template, or its named starter `templateId`, ready to insert into `source`: `{{id}}` becomes
-   * `<idPrefix>-<n>` with the smallest n whose id `source` does not use, `{{t:key}}` an escaped message of the
-   * manifest namespace. Throws for a tag without a descriptor or an unknown starter.
+   * `<idPrefix>-<n>` with the smallest n whose id `source` does not use, each `{{id:<n>}}` the next such id,
+   * `{{t:key}}` an escaped message of the manifest namespace. Throws for a tag without a descriptor or an unknown
+   * starter.
    */
   instantiate(tag: string, source: string, templateId?: string): string;
   /** The inspector model of one component element (source HTML), or null for elements it does not know. */
@@ -362,11 +363,22 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       const named = templateId === undefined ? null : descriptor.templates?.find((x) => x.id === templateId);
       if (named === undefined)
         throw new TypeError(`Editor descriptor <${tag}> has no template "${templateId}"`);
-      const id = freshId(descriptor.idPrefix, usedIds(source));
+      // `{{id}}` and each `{{id:<n>}}` (more components of the type in one starter) get their own fresh id.
+      const used = usedIds(source);
+      const ids = new Map<string, string>();
       const namespace = descriptor.manifest.messages;
       return (named?.template ?? descriptor.template)
         .replace(/\{\{t:([^}]+)\}\}/g, (_, key: string) => escapeHtml(t(namespace, key.trim())))
-        .replace(/\{\{id\}\}/g, id);
+        .replace(/\{\{id(?::(\d+))?\}\}/g, (_, n: string | undefined) => {
+          const key = n ?? '1';
+          let id = ids.get(key);
+          if (id === undefined) {
+            id = freshId(descriptor.idPrefix, used);
+            used.add(id);
+            ids.set(key, id);
+          }
+          return id;
+        });
     },
     inspect(elementHtml) {
       const el = firstElement(parseHtml(elementHtml));

@@ -846,6 +846,24 @@ describe('named starters', () => {
     expect(() => starters('pl').instantiate('astl-gap', '', 'reflection')).toThrow(/has no template/);
   });
 
+  it('gives each further component of a starter ({{id:2}}, {{id:3}}) its own fresh id', () => {
+    const two = {
+      ...openAnswerEditor,
+      templates: [
+        {
+          id: 'two',
+          label: 'editor.label',
+          template: '<p id="{{id}}"></p><p id="{{id:2}}"></p><p id="{{id:3}}" data-again="{{id:2}}"></p>',
+        },
+      ],
+    };
+    const prefix = openAnswerEditor.idPrefix;
+    const source = `<astl-doc lang="pl"><p id="${prefix}-1"></p><p id="${prefix}-3"></p></astl-doc>`;
+    expect(starters('pl', two).instantiate(OPEN_ANSWER_TAG, source, 'two')).toBe(
+      `<p id="${prefix}-2"></p><p id="${prefix}-4"></p><p id="${prefix}-5" data-again="${prefix}-4"></p>`,
+    );
+  });
+
   it('refuses starter ids that are not distinct kebab-case names', () => {
     const named = (...ids: string[]) => ({
       ...openAnswerEditor,

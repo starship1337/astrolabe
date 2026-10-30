@@ -47,7 +47,10 @@ export interface EditorTemplate {
   readonly description?: string;
   /** Icon name; default: the descriptor's. */
   readonly icon?: string;
-  /** Source HTML with the placeholders of `EditorDescriptor.template` (one `{{id}}`, texts as `{{t:key}}`). */
+  /**
+   * Source HTML with the placeholders of `EditorDescriptor.template` (one `{{id}}`, texts as `{{t:key}}`); further
+   * components of the type in the same starter take `{{id:2}}`, `{{id:3}}`, ..., each a fresh id of its own.
+   */
   readonly template: string;
 }
 
