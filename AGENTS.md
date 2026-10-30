@@ -96,6 +96,8 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
 - Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 96 KiB raw /
   32 KiB gzip, each element chunk at most 36 / 11 KiB (32 / 10 again once catalogs split student and authoring
   messages), the editor's first load 320 + 10 KiB raw and 102 + 3 KiB gzip per built-in type.
+- A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found
+  mid-run, it makes Vite reload the browser and test files fail to import.
 - Issues are codes + params; never English sentences in code.
 - Content format 1 (`@astrolabe/core` content.ts): rich text, pictures (inline `img` with `src` and a required
   `alt`, `alt=""` for decoration; block `figure` directly on a page) and components. One `UrlPolicy` for the engine,
