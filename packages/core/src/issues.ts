@@ -58,6 +58,8 @@ export const EngineIssue = {
   ATTRIBUTE_INVALID: 'ATTRIBUTE_INVALID',
   ATTRIBUTE_REQUIRED: 'ATTRIBUTE_REQUIRED',
   CHILD_UNEXPECTED: 'CHILD_UNEXPECTED',
+  /** A child tag of a registered component outside that component (a word to select outside its passage). */
+  CHILD_OUTSIDE: 'CHILD_OUTSIDE',
   CHILD_COUNT: 'CHILD_COUNT',
   PLACEMENT_INVALID: 'PLACEMENT_INVALID',
   COMPONENT_NESTED: 'COMPONENT_NESTED',
