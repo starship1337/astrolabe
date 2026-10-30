@@ -99,7 +99,7 @@ export const playerStyles: CSSResultGroup = [
       cursor: pointer;
     }
   `,
-  // Answered state by shape: a check for a fully answered page, a half circle for a partly answered one.
+  // Answered state by shape: a full circle for a fully answered page, a half full one for a partly answered one.
   css`
     .segment-icon {
       flex: none;
@@ -304,15 +304,22 @@ export const playerStyles: CSSResultGroup = [
       text-decoration: underline;
     }
   `,
-  // Unavailable: a quiet solid edge and muted text. Never dashed: dashed means "not yet" in verdicts.
+  // Unavailable, as the authoring kit draws it: a dashed edge and no fill, so it shows without colour too (in hc the
+  // line and muted colours are as dark as the enabled ones). A button is never an answer box, so the dashed edge
+  // never reads as a verdict.
   css`
     .button:disabled,
     .button[aria-disabled='true'] {
       border-color: var(--astl-line);
-      background: var(--astl-surface);
+      border-style: dashed;
+      background: transparent;
       color: var(--astl-ink-muted);
       text-decoration: none;
       cursor: not-allowed;
+    }
+    .practice-only {
+      margin-block: 0;
+      color: var(--astl-ink-muted);
     }
     .confirm {
       display: flex;

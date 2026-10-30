@@ -122,10 +122,14 @@ export function expectElementInvariants(
 
 const visible = (el: Element) => el.getClientRects().length > 0;
 
-/** Dashed, dotted and double borders are the verdict language: no other box may use them. */
+/**
+ * Dashed, dotted and double borders are the verdict language: no other box may use them, except an unavailable
+ * button, dashed as the authoring kit draws it (a button is never an answer box).
+ */
 export function expectVerdictBordersOnly(root: ParentNode, at = 'borders'): void {
   for (const el of root.querySelectorAll('*')) {
     if (!visible(el) || el.closest('[data-verdict]') !== null) continue;
+    if (el.matches('button:disabled, button[aria-disabled="true"]')) continue;
     const odd = borderStyles(el).filter(
       (style) => style !== 'none' && style !== 'solid' && style !== 'hidden',
     );

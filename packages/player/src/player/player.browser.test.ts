@@ -241,6 +241,24 @@ describe('<astl-player> mounting', () => {
     expect(shadow(player).querySelector('slot')).toBeNull();
   });
 
+  it('marks answered pages by how full they are, never with a verdict glyph', async () => {
+    const player = await mount();
+    const segment = () => $$(player, 'nav ol button')[0];
+    expect(segment()?.querySelector('.segment-icon')).toBeNull();
+    player.setAnswers({ [G1]: 'lis' });
+    await player.updateComplete;
+    expect(segment()?.querySelector<SVGElement>('.segment-icon')?.dataset.icon).toBe('partial');
+    expect(segment()?.querySelector('.astl-vh')?.textContent).toBe('Strona 1, częściowo uzupełniona');
+    player.setAnswers({ [S]: SA });
+    await player.updateComplete;
+    expect(segment()?.querySelector<SVGElement>('.segment-icon')?.dataset.icon).toBe('done');
+    // The shapes of the verdict icons (a tick, a half circle split down the middle, a cross, a dashed ring).
+    const verdictShapes = ['M4 10.5l4 4 8-9', 'M10 3a7 7 0 0 0 0 14z', 'M5.5 5.5l9 9m0-9l-9 9'];
+    const shapes = $$(player, 'nav .segment-icon path').map((p) => p.getAttribute('d'));
+    expect(shapes.filter((d) => verdictShapes.includes(d ?? ''))).toEqual([]);
+    expect($$(player, 'nav .segment-icon circle[stroke-dasharray]')).toHaveLength(0);
+  });
+
   it('emits ready and state events and bubbles them out of the shadow root', async () => {
     const states = record<StateDetail>(document, 'astl-state');
     const ready = once<ReadyDetail>(document, 'astl-ready');
@@ -309,24 +327,33 @@ describe('<astl-player> practice', () => {
     expect(deepActive()?.textContent).toBe('Rozgrzewka');
   });
 
-  it('shows unavailable buttons with a quiet solid edge and muted text, never dashed', async () => {
-    const player = await mount({
-      policy: { ...PRACTICE_POLICY, maxChecks: 1 },
-      attributes: { theme: 'light' },
-    });
-    await player.check();
-    await player.updateComplete;
-    const back = button(player, 'Wstecz') as HTMLButtonElement;
-    const check = button(player, 'Sprawdź') as HTMLButtonElement;
-    expect(back.disabled).toBe(true);
-    expect(check.getAttribute('aria-disabled')).toBe('true');
+  it('shows unavailable buttons as the kit does: dashed, muted, no fill, unlike enabled ones also in hc', async () => {
     const rgb = (hex: string) =>
       `rgb(${[1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
-    const { line, 'ink-muted': muted } = tokens.themes.light;
-    for (const unavailable of [back, check]) {
-      const style = getComputedStyle(unavailable);
-      expect([style.borderBlockStartStyle, style.borderInlineStartStyle]).toEqual(['solid', 'solid']);
-      expect([style.borderBlockStartColor, style.color]).toEqual([rgb(line), rgb(muted)]);
+    for (const theme of ['light', 'hc'] as const) {
+      const player = await mount({ policy: { ...PRACTICE_POLICY, maxChecks: 1 }, attributes: { theme } });
+      await player.check();
+      await player.updateComplete;
+      const back = button(player, 'Wstecz') as HTMLButtonElement;
+      const next = button(player, 'Dalej') as HTMLButtonElement;
+      const check = button(player, 'Sprawdź') as HTMLButtonElement;
+      expect(back.disabled, theme).toBe(true);
+      expect(check.getAttribute('aria-disabled'), theme).toBe('true');
+      const { line, 'ink-muted': muted } = tokens.themes[theme];
+      for (const unavailable of [back, check]) {
+        const style = getComputedStyle(unavailable);
+        expect([style.borderBlockStartStyle, style.borderInlineStartStyle], theme).toEqual([
+          'dashed',
+          'dashed',
+        ]);
+        expect([style.borderBlockStartColor, style.color, style.backgroundColor], theme).toEqual([
+          rgb(line),
+          rgb(muted),
+          'rgba(0, 0, 0, 0)',
+        ]);
+      }
+      expect(getComputedStyle(next).borderBlockStartStyle, theme).toBe('solid');
+      document.body.replaceChildren();
     }
   });
 

@@ -147,6 +147,19 @@ export async function expectResult(page: Page, play: Play, locale = 'en'): Promi
   );
 }
 
+/** Nothing to answer in practice: no Check and no Start over, and the practice-only line from the start. */
+export async function expectPracticeOnly(page: Page, locale = 'en'): Promise<void> {
+  const root = player(page);
+  const t = labels(locale);
+  await expect(root.locator('.footer .practice-only')).toHaveText(
+    ui('result.practice', {}, 'astl.player', locale),
+  );
+  await expect(root.getByRole('button', { name: t.check })).toHaveCount(0);
+  await expect(root.getByRole('button', { name: ui('action.reset', {}, 'astl.player', locale) })).toHaveCount(
+    0,
+  );
+}
+
 const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 
 /** axe-core (WCAG 2.x A and AA rules and best practices) over the whole page: no serious or critical violations. */

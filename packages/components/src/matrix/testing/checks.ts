@@ -117,8 +117,17 @@ export function expectTexts(mounted: Mounted, t: Translators, locale: string): v
   expect([rootBox.lang, rootBox.dir], 'chrome lang and dir').toEqual([locale, directionOf(locale)]);
 
   const buttons = [...root.querySelectorAll<HTMLButtonElement>('.footer button')].map(text);
-  if (mounted.player.policy.mode === 'practice')
+  const answerable = Object.keys(model.key.slots).length > 0;
+  if (mounted.player.policy.mode === 'practice' && answerable)
     expect(buttons, 'footer').toContain(t.player('action.check'));
+  if (mounted.player.policy.mode === 'practice' && !answerable) {
+    // Nothing to answer: practice only, said from the start, with nothing to check or start over.
+    expect(buttons, 'footer').not.toContain(t.player('action.check'));
+    expect(buttons, 'footer').not.toContain(t.player('action.reset'));
+    expect(text(root.querySelector('.footer .practice-only')), 'practice-only line').toBe(
+      t.player('result.practice'),
+    );
+  }
   if (mounted.player.policy.mode === 'test') expect(buttons, 'footer').toContain(t.player('action.submit'));
   if (model.pages.length > 1) {
     expect(text(root.querySelector('.counter')), 'page counter').toBe(
