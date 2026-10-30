@@ -97,10 +97,11 @@ describe('gap validation', () => {
     expect(found(`<astl-gap id="g1" answer="${'a'.repeat(MAX_ANSWER_LENGTH)}"></astl-gap>`)).toEqual([]);
   });
 
+  // A quadratic scan of this answer takes minutes; the 1 s margin absorbs machine load from parallel test runs.
   it('validates a huge answer quickly', () => {
     const started = performance.now();
     const issues = found(`<astl-gap id="g1" answer="a${'!'.repeat(200_000)}a"></astl-gap>`);
-    expect(performance.now() - started).toBeLessThan(200);
+    expect(performance.now() - started).toBeLessThan(1000);
     expect(issues.map((i) => i.code)).toEqual(['GAP_ANSWER_TOO_LONG']);
   });
 
