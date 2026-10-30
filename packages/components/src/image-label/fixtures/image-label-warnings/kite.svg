@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300">
+  <title>A kite with its tail in the sky</title>
+  <rect width="300" height="300" fill="#bfe6ff"/>
+  <polygon points="150,30 220,110 150,200 80,110" fill="#e86aa6"/>
+  <path d="M150 200 Q170 230 140 250 Q110 270 140 290" fill="none" stroke="#5c6470" stroke-width="3"/>
+</svg>

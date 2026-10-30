@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 400" width="360" height="400">
+  <title>A simple map of a country by the sea, with a river and three cities marked by dots</title>
+  <rect width="360" height="400" fill="#5aa6e0"/>
+  <path d="M20 70 Q120 40 200 55 Q280 70 340 50 L345 380 Q200 395 30 375 Z" fill="#a9d88f"/>
+  <path d="M215 370 Q190 320 215 280 Q245 230 235 190 Q225 140 200 70" fill="none" stroke="#3c7fd0" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="200" cy="72" r="9" fill="#d9483b" stroke="#ffffff" stroke-width="3"/>
+  <circle cx="242" cy="196" r="9" fill="#d9483b" stroke="#ffffff" stroke-width="3"/>
+  <circle cx="208" cy="330" r="9" fill="#d9483b" stroke="#ffffff" stroke-width="3"/>
+</svg>

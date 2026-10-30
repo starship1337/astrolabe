@@ -1,0 +1,12 @@
+[
+  {
+    "code": "IMAGE_LABEL_PROMPT_EMPTY",
+    "severity": "warning",
+    "path": "astl-doc > astl-image-label#kite > astl-prompt[1]"
+  },
+  {
+    "code": "IMAGE_LABEL_ANSWER_DUPLICATE",
+    "severity": "warning",
+    "path": "astl-doc > astl-image-label#kite > astl-image-label-pin#body"
+  }
+]

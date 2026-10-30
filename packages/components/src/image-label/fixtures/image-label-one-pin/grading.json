@@ -1,0 +1,70 @@
+[
+  {
+    "name": "nothing written",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "sky": "empty"
+      }
+    }
+  },
+  {
+    "name": "the sun, in small letters",
+    "answers": {
+      "sky/sun": "the sun"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "sky": "correct"
+      }
+    }
+  },
+  {
+    "name": "Sun with a full stop",
+    "answers": {
+      "sky/sun": "Sun."
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "sky": "correct"
+      }
+    }
+  },
+  {
+    "name": "the Moon",
+    "answers": {
+      "sky/sun": "Moon"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "sky": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed: an overlong answer",
+    "answers": {
+      "sky/sun": "SunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSunSun"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "sky": "empty"
+      }
+    }
+  }
+]

@@ -7,6 +7,7 @@ import { flashCardsEditor } from './flash-cards/editor.js';
 import { gapEditor } from './gap/editor.js';
 import { hotspotEditor } from './hotspot/editor.js';
 import { imageDropEditor } from './image-drop/editor.js';
+import { imageLabelEditor } from './image-label/editor.js';
 import { longAnswerEditor } from './long-answer/editor.js';
 import { matchEditor } from './match/editor.js';
 import { memoryEditor } from './memory/editor.js';
@@ -32,4 +33,5 @@ export const builtInEditors: readonly EditorDescriptor[] = [
   longAnswerEditor,
   hotspotEditor,
   imageDropEditor,
+  imageLabelEditor,
 ];

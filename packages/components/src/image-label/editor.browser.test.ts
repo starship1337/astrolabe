@@ -1,0 +1,104 @@
+/**
+ * Authoring a labelled picture: the starter "Label the picture" after the picture dialog, a pin placed with a click,
+ * the other accepted answers listed by each pin's answer, capital letters, and the preview playing the result.
+ */
+import type { AstlPlayer } from '@astrolabe/player';
+import { afterEach, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { root, text, waitFor } from '../../../editor/src/testing/kit.js';
+import type { AstlEditor } from '../../../editor-tiptap/src/element.js';
+import { kit, mountEditor, settled, surface } from '../../../editor-tiptap/src/testing/editor.js';
+import { centre, click } from '../testing/pointer.js';
+
+const PICTURE = new URL(
+  '/packages/components/src/image-label/fixtures/image-label-compass/compass.svg',
+  location.href,
+).href;
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+const issueCodes = (editor: AstlEditor) =>
+  [...root(kit(editor).issues).querySelectorAll<HTMLElement>('.issue')].map((i) => i.dataset.code);
+
+it('inserts the starter "Label the picture" with its picture, places a pin, edits answers and previews it', async () => {
+  const { editor } = await mountEditor({
+    attributes: { locale: 'en' },
+    value: '<astl-doc lang="en"><p>Compass.</p></astl-doc>',
+  });
+  const { menu, inspector, preview } = kit(editor);
+  await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
+  await userEvent.click(
+    root(menu).querySelector(
+      '[aria-labelledby="group-exercises"] [data-template="label-the-picture"]',
+    ) as HTMLElement,
+  );
+  const dialog = await waitFor(() =>
+    root(menu).querySelector('astl-picture-dialog')?.shadowRoot?.querySelector('dialog[open]'),
+  );
+  const [address, alt] = [
+    ...dialog.querySelectorAll<HTMLInputElement>('input[type="url"], input[type="text"]'),
+  ];
+  await userEvent.fill(address as HTMLInputElement, PICTURE);
+  await userEvent.fill(alt as HTMLInputElement, 'A compass rose');
+  await userEvent.click(dialog.querySelector('button[type="submit"]') as HTMLElement);
+  await settled(editor);
+  expect(editor.value).toContain(
+    `<astl-image-label id="image-label-1" src="${PICTURE}" alt="A compass rose">`,
+  );
+  expect(editor.value).toContain('label="Centre" alternatives="Center"');
+  await waitFor(() => issueCodes(editor).length === 0);
+  // The surface numbers the three pins on the picture.
+  expect([...(surface(editor)?.querySelectorAll('.astl-zone-pin') ?? [])].map(text)).toEqual(['1', '2', '3']);
+
+  await userEvent.click(surface(editor)?.querySelector('.astl-child') as HTMLElement);
+  await settled(editor);
+  expect(text(root(inspector).querySelector('h2'))).toBe('Label the picture image-label-1');
+  // Other accepted answers, listed by each pin's answer.
+  const others = [
+    ...root(inspector).querySelectorAll<HTMLInputElement>('fieldset[data-tag="astl-image-label-pin"] input'),
+  ];
+  expect(others.map((input) => text(root(inspector).querySelector(`label[for="${input.id}"]`)))).toEqual([
+    'Top',
+    'Centre',
+    'Bottom',
+  ]);
+  expect(others.map((input) => input.value)).toEqual(['', 'Center', '']);
+  await userEvent.fill(others[0] as HTMLInputElement, 'Up|North');
+  others[0]?.dispatchEvent(new Event('change'));
+  await waitFor(() => editor.value.includes('label="Top" alternatives="Up|North"'));
+
+  // A click on the picture places a fourth pin.
+  const field = root(inspector).querySelector('astl-picture-field') as HTMLElement;
+  const canvas = root(field).querySelector('.canvas') as HTMLElement;
+  canvas.scrollIntoView({ block: 'center' });
+  await click(centre(canvas, canvas.getBoundingClientRect().width / 4, 0));
+  await waitFor(() =>
+    /<astl-image-label-pin id="image-label-pin-1" x="7\d(\.\d)?" y="\d+(\.\d)?" label="Pin 4">/.test(
+      editor.value,
+    ),
+  );
+
+  await userEvent.selectOptions(
+    root(inspector).querySelector<HTMLSelectElement>('select[data-name="case"]') as HTMLSelectElement,
+    'sensitive',
+  );
+  await waitFor(() => editor.value.includes('case="sensitive"'));
+
+  await userEvent.click(root(preview).querySelector('button') as HTMLElement);
+  await waitFor(() => preview.state === 'ready');
+  const player = preview.player as AstlPlayer;
+  const pins = [
+    ...(root(player).querySelector('astl-image-label')?.querySelectorAll('astl-image-label-pin') ?? []),
+  ];
+  player.setAnswers({
+    [pins[0]?.id ?? '']: 'North',
+    [pins[1]?.id ?? '']: 'Center',
+    [pins[2]?.id ?? '']: 'Bottom',
+    [pins[3]?.id ?? '']: 'pin 4',
+  });
+  const response = await player.check();
+  // Capital letters matter now: "pin 4" is not "Pin 4".
+  expect(response?.result).toMatchObject({ score: 0.75, max: 1, correct: false });
+});

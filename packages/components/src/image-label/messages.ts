@@ -1,0 +1,16 @@
+import type { MessageCatalog } from '@astrolabe/core';
+import en from './messages/en.json' with { type: 'json' };
+import pl from './messages/pl.json' with { type: 'json' };
+import uiEn from './messages/ui/en.json' with { type: 'json' };
+import uiPl from './messages/ui/pl.json' with { type: 'json' };
+
+const namespace = 'astl.image-label';
+
+/**
+ * Every string, one catalog per locale: the student's (`ui.*`) and the authoring ones (issue codes, `editor.*`,
+ * `template.*`), for the definition and the editor. The element takes `imageLabelUiMessages` only.
+ */
+export const imageLabelMessages: readonly MessageCatalog[] = [
+  { namespace, locale: 'en', messages: { ...uiEn, ...en } },
+  { namespace, locale: 'pl', messages: { ...uiPl, ...pl } },
+];

@@ -7,6 +7,7 @@ import { flashCardsManifest } from './flash-cards/manifest.js';
 import { gapManifest } from './gap/manifest.js';
 import { hotspotManifest } from './hotspot/manifest.js';
 import { imageDropManifest } from './image-drop/manifest.js';
+import { imageLabelManifest } from './image-label/manifest.js';
 import { longAnswerManifest } from './long-answer/manifest.js';
 import { matchManifest } from './match/manifest.js';
 import { memoryManifest } from './memory/manifest.js';
@@ -32,4 +33,5 @@ export const builtInManifests: readonly ComponentManifest[] = [
   longAnswerManifest,
   hotspotManifest,
   imageDropManifest,
+  imageLabelManifest,
 ];

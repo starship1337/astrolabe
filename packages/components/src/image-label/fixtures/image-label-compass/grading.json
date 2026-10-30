@@ -1,0 +1,79 @@
+[
+  {
+    "name": "nothing written",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "compass": "empty"
+      }
+    }
+  },
+  {
+    "name": "every point, two by their letters",
+    "answers": {
+      "compass/north": "North",
+      "compass/east": "E",
+      "compass/south": "South",
+      "compass/west": "W"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "compass": "correct"
+      }
+    }
+  },
+  {
+    "name": "every point without a capital letter",
+    "answers": {
+      "compass/north": "north",
+      "compass/east": "east",
+      "compass/south": "south",
+      "compass/west": "west"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "compass": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "three right, west without a capital: all or nothing",
+    "answers": {
+      "compass/north": "North",
+      "compass/east": "East",
+      "compass/south": "South",
+      "compass/west": "west"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "compass": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed: a list for north",
+    "answers": {
+      "compass/north": ["North"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "compass": "empty"
+      }
+    }
+  }
+]

@@ -1,0 +1,85 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "492adb6cc7330294ba91d9ea8c019c11d9da2f3242971ab4b3fe3eb20be9a109",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "knfeqqv6zjjvpvto3": {
+      "kind": "text",
+      "group": "kh5cnsbcbvvwqh6un",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["North", "N"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "sensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kbla7anomexndcngp": {
+      "kind": "text",
+      "group": "kh5cnsbcbvvwqh6un",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["East", "E"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "sensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "k22sjijs5o52bedrt": {
+      "kind": "text",
+      "group": "kh5cnsbcbvvwqh6un",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["South", "S"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "sensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kx673vvehqjldxbg7": {
+      "kind": "text",
+      "group": "kh5cnsbcbvvwqh6un",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["West", "W"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "sensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kh5cnsbcbvvwqh6un",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["knfeqqv6zjjvpvto3", "kbla7anomexndcngp", "k22sjijs5o52bedrt", "kx673vvehqjldxbg7"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}
