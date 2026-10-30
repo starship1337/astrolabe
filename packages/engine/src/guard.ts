@@ -6,9 +6,12 @@
 import {
   type AttributeSpec,
   allAttributes,
+  BLOCK_TAGS,
+  CAPTION_TAG,
   CONTENT_ATTRIBUTES,
   type ComponentManifest,
   type ElementNode,
+  FIGURE_TAG,
   INLINE_TAGS,
   isOpaqueId,
   LANGUAGE_TAG_PATTERN,
@@ -30,8 +33,8 @@ const DIRECTIONS: ReadonlySet<string> = new Set(['ltr', 'rtl', 'auto']);
 /**
  * Throws (a definition bug) unless `view` is an allowed public view of the sanitised `source`: `id` and `v` first,
  * public and derived attributes only, declared public children only, rich inline text only inside `inline`
- * children, text only where allowed, no event handlers, URLs through the URL policy, opaque ids only, and none of
- * the element's private values.
+ * children (a rich block: rich content with its declared children in it), text only where allowed, no event
+ * handlers, URLs through the URL policy, opaque ids only, and none of the element's private values.
  */
 export function guardView(
   view: ElementNode,
@@ -55,11 +58,7 @@ export function guardView(
     }
   };
   checkAttributes(view, allAttributes(manifest), 2);
-  for (const child of view.children) {
-    if (child.type === 'text') {
-      if (!isHtmlWhitespace(child.value)) fail('writes text directly inside the element');
-      continue;
-    }
+  const checkChild = (child: ElementNode): void => {
     const spec = manifest.children.find((c) => c.tag === child.tag);
     if (spec === undefined) fail(`writes <${child.tag}>, which is not a declared child`);
     else if (spec.visibility === 'private') fail(`keeps the private child <${child.tag}>`);
@@ -69,9 +68,19 @@ export function guardView(
         if (child.children.some((n) => n.type === 'element'))
           fail(`writes elements inside text-only <${child.tag}>`);
       } else {
-        const problem = inlineProblem(child.children, ctx.urlPolicy);
+        const problem = contentProblem(child.children, ctx.urlPolicy);
         if (problem !== null) fail(`${problem} inside <${child.tag}>`);
       }
+    }
+  };
+  if (manifest.content === 'flow') {
+    // Rich content as the sanitiser keeps it, with the declared children as the only custom elements.
+    const problem = contentProblem(view.children, ctx.urlPolicy, { manifest, child: checkChild });
+    if (problem !== null) fail(problem);
+  } else {
+    for (const child of view.children) {
+      if (child.type === 'element') checkChild(child);
+      else if (!isHtmlWhitespace(child.value)) fail('writes text directly inside the element');
     }
   }
   const [leak] = findLeaks(source, view, manifest);
@@ -104,11 +113,31 @@ function attributeProblem(
   return null;
 }
 
-/** The rich-text inline allow-list, as the sanitiser applies it (a picture keeps its `src` and `alt`). */
-function inlineProblem(nodes: readonly Node[], urlPolicy: UrlPolicy): string | null {
+/** A rich block's content: its type and how to check one of its declared (inline) children. */
+interface Flow {
+  readonly manifest: ComponentManifest;
+  readonly child: (el: ElementNode) => void;
+}
+
+/**
+ * The rich-text allow-list as the sanitiser applies it (a picture keeps its `src` and `alt`): inline tags, and in a
+ * rich block's content (`flow`) also its declared children and, outside inline tags, blocks and figures.
+ */
+function contentProblem(
+  nodes: readonly Node[],
+  urlPolicy: UrlPolicy,
+  flow?: Flow,
+  blocks: boolean = flow !== undefined,
+): string | null {
   for (const node of nodes) {
     if (node.type === 'text') continue;
-    if (!INLINE_TAGS.has(node.tag)) return `writes <${node.tag}>`;
+    if (flow?.manifest.children.some((c) => c.tag === node.tag)) {
+      flow.child(node);
+      continue;
+    }
+    const inline = INLINE_TAGS.has(node.tag);
+    const block = BLOCK_TAGS.has(node.tag) || node.tag === FIGURE_TAG || node.tag === CAPTION_TAG;
+    if (!inline && !(blocks && block)) return `writes <${node.tag}>`;
     const extra = Object.hasOwn(TAG_ATTRIBUTES, node.tag) ? (TAG_ATTRIBUTES[node.tag] ?? []) : [];
     for (const [name, value] of Object.entries(node.attrs)) {
       if (/^on/i.test(name)) return `writes the event handler ${name} on <${node.tag}>`;
@@ -124,7 +153,7 @@ function inlineProblem(nodes: readonly Node[], urlPolicy: UrlPolicy): string | n
     if (node.tag === 'img' && !(Object.hasOwn(node.attrs, 'src') && Object.hasOwn(node.attrs, 'alt'))) {
       return 'writes <img> without src or alt';
     }
-    const nested = inlineProblem(node.children, urlPolicy);
+    const nested = contentProblem(node.children, urlPolicy, flow, blocks && !inline);
     if (nested !== null) return nested;
   }
   return null;
@@ -166,7 +195,7 @@ export function findLeaks(
   }
   const viewText = wordsOf([view]);
   const viewValues = freeTextValues(view, manifest);
-  const publicText = wordsOf(source.children.filter((c) => isPublicChild(c, manifest)));
+  const publicText = wordsOf(publicContent(source, manifest));
   const publicValues = freeTextValues(source, manifest, true);
   for (const { what, value } of secretValues(source, manifest)) {
     const inValues = viewValues.includes(value) && !publicValues.includes(value);
@@ -176,10 +205,21 @@ export function findLeaks(
   return findings;
 }
 
-function isPublicChild(node: Node, manifest: ComponentManifest): boolean {
-  return (
-    node.type === 'element' && manifest.children.some((c) => c.tag === node.tag && c.visibility === 'public')
-  );
+const isChild = (node: Node, manifest: ComponentManifest, visibility: 'public' | 'private'): boolean =>
+  node.type === 'element' && manifest.children.some((c) => c.tag === node.tag && c.visibility === visibility);
+
+/** What the author wrote for students: the public children, or a rich block's content without private children. */
+function publicContent(source: ElementNode, manifest: ComponentManifest): Node[] {
+  if (manifest.content !== 'flow') return source.children.filter((c) => isChild(c, manifest, 'public'));
+  const strip = (nodes: readonly Node[]): Node[] =>
+    nodes.flatMap((n): Node[] =>
+      n.type === 'text'
+        ? [n]
+        : isChild(n, manifest, 'private')
+          ? []
+          : [{ ...n, children: strip(n.children) }],
+    );
+  return strip(source.children);
 }
 
 /** Element descendants, without recursion. */
@@ -258,8 +298,8 @@ function secretValues(el: ElementNode, manifest: ComponentManifest): { what: str
   for (const spec of manifest.attributes) {
     if (secret(spec) && Object.hasOwn(el.attrs, spec.name)) add(`@${spec.name}`, el.attrs[spec.name]);
   }
-  for (const child of el.children) {
-    if (child.type !== 'element') continue;
+  // Anywhere inside: a rich block's children sit in its text.
+  for (const child of descendants(el)) {
     const spec = manifest.children.find((c) => c.tag === child.tag);
     if (spec === undefined) continue;
     if (spec.visibility === 'private') add(child.tag, wordsOf(child.children));

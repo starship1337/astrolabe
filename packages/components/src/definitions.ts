@@ -5,12 +5,14 @@
  */
 import type { ComponentDefinition } from '@astrolabe/core';
 import { audioDefinition } from './audio/definition.js';
+import { calloutDefinition } from './callout/definition.js';
 import { categoriseDefinition } from './categorise/definition.js';
 import { choiceDefinition } from './choice/definition.js';
 import { dropDefinition } from './drop/definition.js';
 import { flashCardsDefinition } from './flash-cards/definition.js';
 import { gapDefinition } from './gap/definition.js';
 import { longAnswerDefinition } from './long-answer/definition.js';
+import { markWordsDefinition } from './mark-words/definition.js';
 import { matchDefinition } from './match/definition.js';
 import { memoryDefinition } from './memory/definition.js';
 import { orderDefinition } from './order/definition.js';
@@ -34,6 +36,8 @@ export const builtInDefinitions: readonly ComponentDefinition[] = [
   memoryDefinition,
   flashCardsDefinition,
   longAnswerDefinition,
+  markWordsDefinition,
+  calloutDefinition,
   videoDefinition,
   audioDefinition,
 ];

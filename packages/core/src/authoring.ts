@@ -41,6 +41,23 @@ export interface EditorDescriptor {
    * adds that tag's template at the end of the document when it has none.
    */
   readonly companion?: { readonly tag: string; readonly attribute: string };
+  /** A command on the author's selection, for a type that holds rich content (`content: 'flow'`). */
+  readonly wrap?: EditorWrap;
+}
+
+/**
+ * Wraps the selected words in an inline child (`Mark word`): the editor puts each selected word in a new `child`
+ * element (a fresh local id, `attributes` as given) and the blocks around them in an element of this type when they
+ * are in none (with a fresh id, joined to one right before or after); on words already in the child it removes the
+ * child, keeping the text. Editors offer it as a button labelled `label` (`EditorAdapter.wrap`).
+ */
+export interface EditorWrap {
+  /** Message key of the button label. */
+  readonly label: string;
+  /** The inline child tag, one of the manifest's children. */
+  readonly child: string;
+  /** Attributes of a new child besides its id, e.g. `{ correct: '' }` for a boolean. */
+  readonly attributes?: Readonly<Record<string, string>>;
 }
 
 /** A named starter of a type, inserted like its default template. */
@@ -65,7 +82,7 @@ export interface EditorTemplate {
  * - `attribute`: an attribute of the element (control picked from the AttributeSpec type);
  * - `text-list`: repeated private text children (e.g. accepted alternatives `<astl-alt>`);
  * - `child-flag`: a boolean attribute on each child of a tag, listed by the child's text (e.g. which options are
- *   correct);
+ *   correct); its label and help messages get `count` (children) and `checked` (children with the flag);
  * - `child-text`: a free-text attribute on each child of a tag, listed by the child's text (e.g. the word each clue
  *   hides); an empty value removes the attribute;
  * - `child-choice`: one value of an attribute on each child of a tag, listed by the child's text: one of the
@@ -78,7 +95,8 @@ export interface EditorTemplate {
  *   mirrors: x of its width from the left edge, y of its height from the top.
  * - `picture-points`: pins on the picture, one child of `tag` each: `id`, `x` and `y` (percent) and `label`.
  * Both show the picture of the element's `url` attribute `src`, which they set by upload or address.
- * Rich content (prompts, option texts) is edited in the WYSIWYG itself.
+ * Rich content (prompts, option texts) is edited in the WYSIWYG itself. The children of a tag are found anywhere in
+ * the element, so the inline children of a type with rich content (`content: 'flow'`) are listed too.
  */
 export type InspectorField =
   | {
@@ -167,4 +185,9 @@ export interface EditorAdapter {
   onChange(listener: () => void): () => void;
   /** Subscribe to selection changes. Returns an unsubscribe function. */
   onSelectionChange(listener: (selection: EditorSelection | null) => void): () => void;
+  /**
+   * Runs the `wrap` command of the type `tag` (`EditorDescriptor.wrap`) on the selection and focuses the editor;
+   * returns whether the document changed. Absent: the editor offers no such command.
+   */
+  wrap?(tag: string): boolean;
 }

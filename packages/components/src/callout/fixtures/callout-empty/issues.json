@@ -1,0 +1,7 @@
+[
+  {
+    "code": "CALLOUT_EMPTY",
+    "severity": "warning",
+    "path": "astl-doc > astl-callout#empty"
+  }
+]

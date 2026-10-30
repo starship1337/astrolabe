@@ -1,0 +1,7 @@
+[
+  {
+    "code": "CHILD_UNEXPECTED",
+    "severity": "error",
+    "path": "astl-doc > astl-mark-words#zagniezdzone > p[1] > astl-mark-word#las > astl-mark-word#drzewo"
+  }
+]

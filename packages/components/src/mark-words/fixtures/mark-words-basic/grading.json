@@ -1,0 +1,32 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "river": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "river/fox": "true", "river/heron": "true" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "river": "correct" } }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "river/stream": "true", "river/mill": "true" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "river": "incorrect" } }
+  },
+  {
+    "name": "one animal missing: all or nothing",
+    "answers": { "river/fox": "true" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "river": "incorrect" } }
+  },
+  {
+    "name": "one word too many",
+    "answers": { "river/fox": "true", "river/heron": "true", "river/mill": "true" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "river": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "river/fox": true, "river/heron": 1 },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "river": "empty" } }
+  }
+]
