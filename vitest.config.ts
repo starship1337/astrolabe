@@ -15,6 +15,7 @@ export default defineConfig({
       'lit/directives/if-defined.js',
       'lit/directives/live.js',
       'lit/directives/repeat.js',
+      'lit/directives/style-map.js',
       'axe-core',
       '@tiptap/core',
       '@tiptap/pm/model',
