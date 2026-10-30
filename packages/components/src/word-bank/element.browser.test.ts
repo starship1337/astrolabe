@@ -321,6 +321,31 @@ describe('pointer', () => {
     ]);
   });
 
+  it('a dragged word follows the pointer; dropped on plain text it stays where it was', async () => {
+    const m = await mount('word-bank-basic', { locale: 'en' });
+    // The instruction above the bank: plain text, no gap.
+    const sentence = m.banks[0]?.previousElementSibling as HTMLElement;
+    m.drops[0]?.setAnswers({ [m.drops[0].id]: wordId(m, 'kot') });
+    await settle(m);
+    const a = point(gap(m, 0));
+    await mouse('mouseMoved', a);
+    await mouse('mousePressed', a);
+    await cdp().send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: a.x + 40,
+      y: a.y + 30,
+      button: 'left',
+      buttons: 1,
+    });
+    await settle(m);
+    expect([gap(m, 0).hasAttribute('data-dragging'), gap(m, 0).style.translate]).toEqual([true, '40px 30px']);
+    await mouse('mouseReleased', point(sentence));
+    await settle(m);
+    // The placed word dragged from the bank (no reuse: it is still there) onto text stays in its gap too.
+    await drag(m, word(m, 'kot'), sentence);
+    expect([held(m), m.changes]).toEqual([['kot', ''], []]);
+  });
+
   it('a touch drags after a long press; a short one taps', async () => {
     const m = await mount('word-bank-basic', { locale: 'en', width: 390 });
     const from = point(word(m, 'kot'));

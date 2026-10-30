@@ -80,7 +80,9 @@ export class DropElement extends SingleSlotElement {
       }
     `,
     // Waiting for a word: the selection look (border, fill, weight), never a verdict border. Where a picked word
-    // would go (the arrow keys' target, or under a dragged word): a doubled edge, which forced colours keep.
+    // would go (the arrow keys' target, or under a dragged word): a doubled edge, which forced colours keep. Its word
+    // dragged on (the bank moves the `chip` with the pointer): lifted, and no pointer target, so what is under it
+    // counts.
     css`
       .control[aria-pressed='true'] {
         border-width: var(--astl-focus-width);
@@ -99,6 +101,7 @@ export class DropElement extends SingleSlotElement {
         z-index: 1;
         box-shadow: 0 var(--astl-space-1) 0 0 var(--astl-outline);
         transition: none;
+        pointer-events: none;
       }
       @media (prefers-reduced-motion: reduce) {
         .control {
@@ -168,7 +171,7 @@ export class DropElement extends SingleSlotElement {
     return html`<span class=${verdict === null ? 'field' : 'field verdict'}
         ><button
           type="button"
-          class="control"
+          class="control chip"
           part="drop"
           data-word=${this.value}
           data-verdict=${ifDefined(verdict ?? undefined)}

@@ -143,6 +143,7 @@ export class WordBankElement extends AstlElement {
         z-index: 1;
         box-shadow: 0 var(--astl-space-1) 0 0 var(--astl-outline);
         transition: none;
+        pointer-events: none;
       }
       .chip[data-dragging] button {
         cursor: grabbing;
@@ -164,11 +165,12 @@ export class WordBankElement extends AstlElement {
         ? [BANK, ...this.drops.map((drop) => drop.id)]
         : [item, ...this.words.map((word) => word.id)],
     current: (item) => (this.#drop(item) === undefined ? (this.#holder(item)?.id ?? BANK) : item),
-    // Hit testing, not boxes: a gap in a line is taller than its inline host's box. Every element under the point
-    // counts, so the dragged word itself does not hide the gap below it.
-    at: (x, y) => {
+    // Hit testing, not boxes: a gap in a line is taller than its inline host's box. A dragged word takes no pointer
+    // events (see the styles), so what is under it counts, and never the gap it is dragged from.
+    at: (x, y, item) => {
       const hits = (this.getRootNode() as Document | ShadowRoot).elementsFromPoint(x, y);
-      return this.drops.find((drop) => hits.includes(drop))?.id ?? (hits.includes(this) ? BANK : null);
+      const drop = this.drops.find((d) => d.id !== item && hits.includes(d));
+      return drop?.id ?? (hits.includes(this) ? BANK : null);
     },
     commit: (item, to) => this.#commit(item, to),
     say: (moment, item, to) => this.#message(moment, item, to),
