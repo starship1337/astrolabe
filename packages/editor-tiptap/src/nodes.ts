@@ -280,7 +280,8 @@ function pictureView(authoring: Authoring, tag: 'span' | 'div', edit: (() => voi
   label.className = 'astl-picture-alt';
   const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
   if (edit !== null) {
-    // For the pointer; from the keyboard, Enter on the picture (or in its caption) does the same.
+    // For the pointer (shown once a picture in text is selected: a click selects it; always in a figure); from the
+    // keyboard, Enter on the picture (or in its caption) does the same.
     const button = dom.appendChild(document.createElement('button'));
     button.type = 'button';
     button.className = 'astl-picture-edit';

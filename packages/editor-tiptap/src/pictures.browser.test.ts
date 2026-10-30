@@ -131,12 +131,15 @@ describe('without an upload', () => {
       `<figure><img src="${SRC}" alt="Old"><figcaption>Caption</figcaption></figure></astl-doc>`;
     const { editor } = await mountEditor({ value });
     const dialog = dialogOf(editor);
-    // Right before the picture, the arrow selects it.
+    // A picture in text shows its Edit button once selected; right before it, the arrow selects it.
+    const inline = surface(editor)?.querySelector('p .astl-picture-edit') as HTMLElement;
+    expect(getComputedStyle(inline).display).toBe('none');
     await caretAfter(editor, 'A ');
     await userEvent.keyboard('{ArrowRight}');
     expect(
       surface(editor)?.querySelector('.ProseMirror-selectednode')?.classList.contains('astl-picture'),
     ).toBe(true);
+    expect(getComputedStyle(inline).display).not.toBe('none');
     await userEvent.keyboard('{Enter}');
     await waitFor(() => nativeOf(dialog).open);
     expect(text(root(dialog).querySelector('h2'))).toBe(t(editor, 'picture.editTitle'));

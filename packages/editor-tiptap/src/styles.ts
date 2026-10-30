@@ -291,6 +291,14 @@ const surfaceStyles: CSSResult = css`
     overflow-wrap: anywhere;
   }
   .astl-surface .astl-picture-edit {
+    display: none;
+  }
+  .astl-surface .astl-picture.ProseMirror-selectednode .astl-picture-edit,
+  .astl-surface .astl-figure .astl-picture-edit {
+    display: inline-flex;
+    align-items: center;
+  }
+  .astl-surface .astl-picture-edit {
     align-self: flex-start;
     min-block-size: var(--astl-target-min);
     min-inline-size: var(--astl-target-min);
