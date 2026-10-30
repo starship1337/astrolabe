@@ -13,7 +13,6 @@
   "editor.columns": "Columns",
   "editor.words": "Words",
   "editor.wordsHelp": "Each word starts in a row and a column counted from 0 and runs across or down. Write its clue in the exercise.",
-  "editor.clue": "Clue",
   "editor.answer": "Answer",
   "editor.row": "Row",
   "editor.column": "Column",
