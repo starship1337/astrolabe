@@ -31,7 +31,17 @@ import type { ElementEntry } from '@astrolabe/player';
 import { type InspectorChange, updateElement } from './edit.js';
 import { type InspectorModel, type InspectorOption, inspectorModel, styleTemplateField } from './inspect.js';
 import { EDITOR_NAMESPACE, editorMessages } from './messages.js';
-import { applyEdits, attributeValue, type Edit, escapeHtml, scanRanges, tokenize, usedIds } from './scan.js';
+import {
+  applyEdits,
+  attributeValue,
+  type Edit,
+  elementTree,
+  escapeHtml,
+  scanElements,
+  scanRanges,
+  tokenize,
+  usedIds,
+} from './scan.js';
 
 export interface AuthoringOptions {
   readonly engine: Engine;
@@ -168,9 +178,16 @@ export interface Authoring {
   /**
    * The descriptor's template, or its named starter `templateId`, ready to insert into `source`: `{{id}}` becomes
    * `<idPrefix>-<n>` with the smallest n whose id `source` does not use, `{{t:key}}` an escaped message of the
-   * manifest namespace. Throws for a tag without a descriptor or an unknown starter.
+   * manifest namespace, and other components written without an id get fresh ones too. An element of a type with a
+   * `companion` and an empty attribute names the first such element of the template, else of `source`, else the one
+   * `withCompanion` adds. Throws for a tag without a descriptor or an unknown starter.
    */
   instantiate(tag: string, source: string, templateId?: string): string;
+  /**
+   * `source` (with an inserted `tag` element) and the template of the descriptor's `companion` at the end of the
+   * document (in the last page), when it has no such element yet; else null.
+   */
+  withCompanion(tag: string, source: string): string | null;
   /** The inspector model of one component element (source HTML), or null for elements it does not know. */
   inspect(elementHtml: string): InspectorModel | null;
   /**
@@ -200,7 +217,7 @@ function sessionSalt(): string {
 
 const TEMPLATE_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
-function freshId(prefix: string, used: Set<string>): string {
+function freshId(prefix: string, used: ReadonlySet<string>): string {
   for (let n = 1; ; n++) {
     const id = `${prefix}-${n}`;
     if (!used.has(id)) return id;
@@ -345,6 +362,63 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     return { pages, ...count(issues, () => true) };
   };
 
+  /** `source` with fresh ids, none of them in `used` (which takes them), on pages and components without one. */
+  function withIds(source: string, used: Set<string>): string {
+    const edits: Edit[] = [];
+    for (const { tag, id, range } of scanRanges(source)) {
+      if (id !== null && id.trim() !== '') continue;
+      if (tag !== PAGE_TAG && !registered.has(tag)) continue;
+      const prefix = tag === PAGE_TAG ? 'page' : (byTag.get(tag)?.idPrefix ?? tag.replace(/^astl-/, ''));
+      const fresh = freshId(isSourceId(`${prefix}-1`) ? prefix : 'item', used);
+      used.add(fresh);
+      const written = range.startTag.attributes.find((a) => a.name === 'id');
+      const at = range.startTag.start + 1 + tag.length;
+      edits.push(
+        written === undefined
+          ? { start: at, end: at, text: ` id="${fresh}"` }
+          : { start: written.start, end: written.end, text: `id="${fresh}"` },
+      );
+    }
+    return applyEdits(source, edits);
+  }
+
+  /**
+   * `html` (to insert into `source`) where each element of a type with a `companion` whose attribute is empty names
+   * one: the first of `html` (a starter brings its own), else of `source`, else the one `withCompanion` adds.
+   */
+  function linkCompanions(html: string, source: string, used: ReadonlySet<string>): string {
+    const edits: Edit[] = [];
+    for (const { tag, range } of scanRanges(html)) {
+      const companion = byTag.get(tag)?.companion;
+      const other = companion === undefined ? undefined : byTag.get(companion.tag);
+      if (companion === undefined || other === undefined) continue;
+      if (attributeValue(range.startTag, companion.attribute)) continue;
+      const first = (within: string) => scanElements(within).find((e) => e.tag === companion.tag && e.id)?.id;
+      const value = first(html) ?? first(source) ?? freshId(other.idPrefix, used);
+      const own = html.slice(range.start, range.end);
+      const text = updateElement(own, { kind: 'attribute', name: companion.attribute, value });
+      edits.push({ start: range.start, end: range.end, text });
+    }
+    return applyEdits(html, edits);
+  }
+
+  function instantiate(tag: string, source: string, templateId?: string): string {
+    const descriptor = byTag.get(tag);
+    if (descriptor === undefined) throw new TypeError(`No editor descriptor for <${tag}>`);
+    const named = templateId === undefined ? null : descriptor.templates?.find((x) => x.id === templateId);
+    if (named === undefined)
+      throw new TypeError(`Editor descriptor <${tag}> has no template "${templateId}"`);
+    const used = usedIds(source);
+    const id = freshId(descriptor.idPrefix, used);
+    const namespace = descriptor.manifest.messages;
+    const html = (named?.template ?? descriptor.template)
+      .replace(/\{\{t:([^}]+)\}\}/g, (_, key: string) => escapeHtml(t(namespace, key.trim())))
+      .replace(/\{\{id\}\}/g, id);
+    for (const written of usedIds(html)) used.add(written);
+    // A starter can hold more components (gaps and their word bank): those it writes without an id get fresh ones.
+    return linkCompanions(withIds(html, used), source, used);
+  }
+
   return {
     engine,
     locale,
@@ -356,17 +430,16 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     descriptor: (tag) => byTag.get(tag) ?? null,
     templates: (tag) => byTag.get(tag)?.templates ?? [],
     t,
-    instantiate(tag, source, templateId) {
-      const descriptor = byTag.get(tag);
-      if (descriptor === undefined) throw new TypeError(`No editor descriptor for <${tag}>`);
-      const named = templateId === undefined ? null : descriptor.templates?.find((x) => x.id === templateId);
-      if (named === undefined)
-        throw new TypeError(`Editor descriptor <${tag}> has no template "${templateId}"`);
-      const id = freshId(descriptor.idPrefix, usedIds(source));
-      const namespace = descriptor.manifest.messages;
-      return (named?.template ?? descriptor.template)
-        .replace(/\{\{t:([^}]+)\}\}/g, (_, key: string) => escapeHtml(t(namespace, key.trim())))
-        .replace(/\{\{id\}\}/g, id);
+    instantiate,
+    withCompanion(tag, source) {
+      const companion = byTag.get(tag)?.companion;
+      if (companion === undefined || !byTag.has(companion.tag)) return null;
+      if (scanElements(source).some((e) => e.tag === companion.tag)) return null;
+      const doc = elementTree(source).find((range) => range.name === DOC_TAG);
+      if (doc === undefined) return null;
+      const into = doc.children.filter((range) => range.name === PAGE_TAG).at(-1) ?? doc;
+      const at = into.endTag?.start ?? into.end;
+      return applyEdits(source, [{ start: at, end: at, text: instantiate(companion.tag, source) }]);
     },
     inspect(elementHtml) {
       const el = firstElement(parseHtml(elementHtml));
@@ -400,25 +473,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       const own = t(issue.namespace, issue.code, issue.params);
       return own === issue.code ? engine.describe(issue, locale) : own;
     },
-    assignIds(source) {
-      const used = usedIds(source);
-      const edits: Edit[] = [];
-      for (const { tag, id, range } of scanRanges(source)) {
-        if (id !== null && id.trim() !== '') continue;
-        if (tag !== PAGE_TAG && !registered.has(tag)) continue;
-        const prefix = tag === PAGE_TAG ? 'page' : (byTag.get(tag)?.idPrefix ?? tag.replace(/^astl-/, ''));
-        const fresh = freshId(isSourceId(`${prefix}-1`) ? prefix : 'item', used);
-        used.add(fresh);
-        const written = range.startTag.attributes.find((a) => a.name === 'id');
-        const at = range.startTag.start + 1 + tag.length;
-        edits.push(
-          written === undefined
-            ? { start: at, end: at, text: ` id="${fresh}"` }
-            : { start: written.start, end: written.end, text: `id="${fresh}"` },
-        );
-      }
-      return applyEdits(source, edits);
-    },
+    assignIds: (source) => withIds(source, usedIds(source)),
     outline,
     async preview(source) {
       const result = await engine.compile(source, { salt });

@@ -795,3 +795,219 @@ describe('PickAndPlace: live preview (a list)', () => {
     expect([host.order.join(''), host.announced]).toEqual(['abdec', ['pick a 0 0', 'put c 4 2']]);
   });
 });
+
+interface PartsHost extends Host<string> {
+  readonly placed: Map<string, string>;
+  /** `tap(event)` of every click on a slot. */
+  readonly taps: boolean[];
+}
+
+/**
+ * Cards `a`, `b`, `c` in a bank (the host); slots `x` and `y` are elements of their own outside it, its parts (like the
+ * gaps of a word bank). A slot's button holds its card: a press drags it, a click puts the picked card there.
+ */
+function parts(options: Partial<PickAndPlaceOptions<string>> = {}): string {
+  const tag = `x-bank-${++hosts}`;
+  const slotTag = `x-slot-${hosts}`;
+  const slots = () => [...document.querySelectorAll<LitElement & { key: string }>(slotTag)];
+  const inside = (el: Element, x: number, y: number) => {
+    const r = el.getBoundingClientRect();
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  };
+  customElements.define(
+    tag,
+    class extends LitElement {
+      static override properties: PropertyDeclarations = { disabled: { type: Boolean } };
+      declare disabled: boolean;
+      readonly announced: string[] = [];
+      readonly context = { announce: (message: string) => this.announced.push(message) };
+      readonly placed = new Map<string, string>();
+      readonly taps: boolean[] = [];
+      readonly pick: PickAndPlace<string> = new PickAndPlace<string>(this, {
+        destinations: () => ZONES,
+        current: (item) => this.placed.get(item) ?? '',
+        at: (x, y) => slots().find((slot) => inside(slot, x, y))?.key ?? (inside(this, x, y) ? '' : null),
+        commit: (item, key) => {
+          this.placed.set(item, key);
+          for (const slot of slots()) slot.requestUpdate();
+        },
+        say,
+        box: '.card',
+        hold: 400,
+        parts: slots,
+        ...options,
+      });
+
+      constructor() {
+        super();
+        this.disabled = false;
+      }
+
+      protected override render(): TemplateResult {
+        const pick = this.pick;
+        return html`${STYLES}${ITEMS.filter((item) => !this.placed.get(item)).map(
+          (item) => html`<span class="card"
+            ><button
+              type="button"
+              data-item=${item}
+              aria-pressed=${pick.picked === item ? 'true' : 'false'}
+              @click=${(e: MouseEvent) => pick.click(e, item)}
+              @keydown=${(e: KeyboardEvent) => pick.keydown(e, item)}
+              @pointerdown=${(e: PointerEvent) => pick.pointerdown(e, item)}
+            >
+              ${item}
+            </button></span
+          >`,
+        )}`;
+      }
+    },
+  );
+  customElements.define(
+    slotTag,
+    class extends LitElement {
+      get key(): string {
+        return this.dataset.key ?? '';
+      }
+
+      protected override render(): TemplateResult {
+        const host = document.querySelector(tag) as PartsHost;
+        const item = [...host.placed].find(([, key]) => key === this.key)?.[0];
+        const pick = host.pick;
+        return html`${STYLES}<span class="card"
+          ><button
+            type="button"
+            data-key=${this.key}
+            @click=${(e: MouseEvent) => {
+              host.taps.push(pick.tap(e));
+              if (pick.picked !== null) pick.put(this.key);
+            }}
+            @pointerdown=${(e: PointerEvent) => item && pick.pointerdown(e, item)}
+            @touchmove=${pick.touchmove}
+          >
+            ${item ?? 'empty'}
+          </button></span
+        >`;
+      }
+    },
+  );
+  return tag;
+}
+
+async function mountParts(options: Partial<PickAndPlaceOptions<string>> = {}): Promise<PartsHost> {
+  const tag = parts(options);
+  const host = await mount<PartsHost>(tag);
+  for (const key of ['x', 'y']) {
+    const slot = document.createElement(tag.replace('x-bank-', 'x-slot-')) as LitElement;
+    slot.dataset.key = key;
+    slot.style.cssText = 'display: inline-block; margin: 60px 40px;';
+    document.body.append(slot);
+    await slot.updateComplete;
+  }
+  return host;
+}
+
+const slotButton = (key: string) =>
+  [...document.querySelectorAll<LitElement>('[data-key]')]
+    .find((slot) => slot.dataset.key === key)
+    ?.shadowRoot?.querySelector('button') as HTMLButtonElement;
+
+const renderSlots = () => {
+  for (const slot of document.querySelectorAll<LitElement>('[data-key]')) slot.requestUpdate();
+};
+
+describe('PickAndPlace: parts outside the host', () => {
+  it('focus moving to a part keeps the pick; from a part to anything else puts it back', async () => {
+    const host = await mountParts();
+    button(host, 'a').focus();
+    await userEvent.keyboard(' ');
+    slotButton('x').focus();
+    slotButton('y').focus();
+    await settle(host);
+    expect(host.pick.picked).toBe('a');
+    await userEvent.keyboard('{Enter}');
+    await settle(host);
+    expect([[...host.placed], host.announced]).toEqual([[['a', 'y']], ['pick a - -', 'put a y -']]);
+    button(host, 'b').focus();
+    await userEvent.keyboard(' ');
+    slotButton('x').focus();
+    outside().focus();
+    await settle(host);
+    expect([host.pick.picked, host.announced.at(-1)]).toEqual([null, 'pick b - -']);
+  });
+
+  it('Escape works with the focus on a part; a press on a part keeps the pick, one elsewhere ends it', async () => {
+    const host = await mountParts();
+    button(host, 'a').focus();
+    await userEvent.keyboard(' ');
+    slotButton('x').focus();
+    await userEvent.keyboard('{Escape}');
+    await settle(host);
+    expect([host.pick.picked, host.announced]).toEqual([null, ['pick a - -', 'cancel a - -']]);
+    await tap(point(button(host, 'b')));
+    await tap(point(slotButton('x')));
+    await settle(host);
+    expect([...host.placed]).toEqual([['b', 'x']]);
+    await tap(point(button(host, 'c')));
+    await tap(point(elsewhere()));
+    await settle(host);
+    expect([host.pick.picked, host.announced.at(-1)]).toEqual([null, 'pick c - -']);
+  });
+
+  it('a card in a part drags to another part and back to the host; the click a drag brings is no tap', async () => {
+    const host = await mountParts();
+    host.placed.set('a', 'x');
+    renderSlots();
+    await settle(host);
+    await drag(slotButton('x'), point(slotButton('y')), false);
+    const box = slotButton('x').parentElement as HTMLElement;
+    expect([host.pick.dragging, box.style.translate !== '']).toEqual(['a', true]);
+    await mouse('mouseReleased', point(slotButton('y')));
+    await settle(host);
+    expect([[...host.placed], host.announced, box.style.translate]).toEqual([
+      [['a', 'y']],
+      ['put a y x'],
+      '',
+    ]);
+    await tap(point(slotButton('x')));
+    expect(host.taps).toEqual([false, true]);
+    await drag(slotButton('y'), point(button(host, 'b')));
+    await settle(host);
+    expect([[...host.placed], host.announced.at(-1)]).toEqual([[['a', '']], 'put a - y']);
+  });
+
+  it('a touch on a card in a part drags it after the long press', async () => {
+    const host = await mountParts();
+    host.placed.set('b', 'x');
+    renderSlots();
+    await settle(host);
+    const from = point(slotButton('x'));
+    const to = point(slotButton('y'));
+    await touch('touchStart', from);
+    await expect.poll(() => host.pick.dragging, { interval: 20 }).toBe('b');
+    for (const f of [0.3, 0.7, 1])
+      await touch('touchMove', { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f });
+    await touch('touchEnd');
+    await settle(host);
+    expect([[...host.placed], host.announced]).toEqual([[['b', 'y']], ['put b y x']]);
+  });
+
+  it('a touch drag brings no click: the next tap, on an empty part that is not pressed, is a tap', async () => {
+    const host = await mountParts();
+    host.placed.set('b', 'x');
+    renderSlots();
+    await settle(host);
+    const from = point(slotButton('x'));
+    const to = point(slotButton('y'));
+    await touch('touchStart', from);
+    await expect.poll(() => host.pick.dragging, { interval: 20 }).toBe('b');
+    for (const f of [0.3, 0.7, 1])
+      await touch('touchMove', { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f });
+    await touch('touchEnd');
+    await settle(host);
+    expect([...host.placed]).toEqual([['b', 'y']]);
+    await touch('touchStart', point(slotButton('x')));
+    await touch('touchEnd');
+    await settle(host);
+    expect(host.taps).toEqual([true]);
+  });
+});

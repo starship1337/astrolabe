@@ -1,0 +1,111 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "kto": "empty",
+        "kot": "empty",
+        "pewnie": "empty",
+        "kiedy": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "kto": "@dlugie/konstantynopolitanka",
+      "kot": "@dlugie/wiekowego",
+      "pewnie": "@dlugie/najprawdopodobniej",
+      "kiedy": "@dlugie/noca"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "kto": "correct",
+        "kot": "correct",
+        "pewnie": "correct",
+        "kiedy": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "kto": "@dlugie/wiekowego",
+      "kot": "@dlugie/najprawdopodobniej",
+      "pewnie": "@dlugie/noca",
+      "kiedy": "@dlugie/przeciw"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "kto": "incorrect",
+        "kot": "incorrect",
+        "pewnie": "incorrect",
+        "kiedy": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "a word's text is not its id",
+    "answers": {
+      "kto": "najprawdopodobniej"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "kto": "incorrect",
+        "kot": "empty",
+        "pewnie": "empty",
+        "kiedy": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "kto": ["@dlugie/konstantynopolitanka"],
+      "kiedy": {
+        "id": "noca"
+      }
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "kto": "empty",
+        "kot": "empty",
+        "pewnie": "empty",
+        "kiedy": "empty"
+      }
+    }
+  },
+  {
+    "name": "overlong answers count as unanswered",
+    "answers": {
+      "kto": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "kto": "empty",
+        "kot": "empty",
+        "pewnie": "empty",
+        "kiedy": "empty"
+      }
+    }
+  }
+]

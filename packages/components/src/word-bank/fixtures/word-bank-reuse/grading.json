@@ -1,0 +1,120 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "plants": "empty",
+        "animals": "empty",
+        "food": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "plants": "@needs/water",
+      "animals": "@needs/water",
+      "food": "@needs/food"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "plants": "correct",
+        "animals": "correct",
+        "food": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "plants": "@needs/sand",
+      "animals": "@needs/food",
+      "food": "@needs/sand"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "plants": "incorrect",
+        "animals": "incorrect",
+        "food": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one right, one wrong, one empty",
+    "answers": {
+      "plants": "@needs/water",
+      "animals": "@needs/sand"
+    },
+    "expect": {
+      "score": 1,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "plants": "correct",
+        "animals": "incorrect",
+        "food": "empty"
+      }
+    }
+  },
+  {
+    "name": "a word's text is not its id",
+    "answers": {
+      "plants": "water"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "plants": "incorrect",
+        "animals": "empty",
+        "food": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "plants": ["@needs/water"],
+      "food": {
+        "id": "food"
+      }
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "plants": "empty",
+        "animals": "empty",
+        "food": "empty"
+      }
+    }
+  },
+  {
+    "name": "overlong answers count as unanswered",
+    "answers": {
+      "plants": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "plants": "empty",
+        "animals": "empty",
+        "food": "empty"
+      }
+    }
+  }
+]

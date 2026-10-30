@@ -1,0 +1,7 @@
+[
+  {
+    "code": "DROP_ANSWER_DISTRACTOR",
+    "severity": "warning",
+    "path": "astl-doc > p[1] > astl-drop#smak"
+  }
+]

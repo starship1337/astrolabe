@@ -191,6 +191,10 @@ class Analyser {
   private readonly found: { readonly order: number; readonly issue: Issue }[] = [];
   private readonly ids = new Set<string>();
   private readonly components = new Map<ElementNode, ComponentRecord>();
+  /** Components by source id (the first of duplicates), for `ValidateContext.find`. */
+  private readonly bySource = new Map<string, ComponentRecord>();
+  /** Definition checks, run once the whole document is read so `find` sees components that come later. */
+  private readonly checks: (() => void)[] = [];
   private order = 0;
   private errors = 0;
   /** Components with something to answer: graded ones, and ungraded ones with open slots. */
@@ -283,6 +287,7 @@ class Analyser {
 
     if (!explicit && !hasContent(children)) this.add(EngineIssue.DOC_EMPTY, {}, doc);
     else if (this.answerable === 0) this.add(EngineIssue.NO_COMPONENTS, {}, doc, 'warning');
+    for (const check of this.checks) check();
 
     return this.result({
       root: element(DOC_TAG, attrs, children),
@@ -558,16 +563,21 @@ class Analyser {
     }
 
     const node = element(tag, attrs, children);
-    if (this.errors === errorsBefore) this.runDefinition(definition, node, language.lang, where, childPlaces);
+    if (this.errors === errorsBefore) {
+      const page = scope.pageIndex;
+      this.checks.push(() => this.runDefinition(definition, node, language.lang, where, childPlaces, page));
+    }
     if (id !== undefined) {
-      this.components.set(node, {
+      const record: ComponentRecord = {
         definition,
         element: node,
         sourceId: id,
         page: scope.pageIndex,
         ...language,
         localIds: [...localIds],
-      });
+      };
+      this.components.set(node, record);
+      if (!this.bySource.has(id)) this.bySource.set(id, record);
     }
     return node;
   }
@@ -677,11 +687,16 @@ class Analyser {
     lang: string,
     where: Where,
     childPlaces: ReadonlyMap<ElementNode, Where>,
+    page: number,
   ): void {
     const manifest = definition.manifest;
     definition.validate(node, {
       lang,
       profile: this.options.profile,
+      find: (id) => {
+        const record = this.bySource.get(id);
+        return record?.page === page ? record.element : undefined;
+      },
       report: (code, params = {}, options = {}) => {
         if (!manifest.issues.includes(code)) {
           throw new Error(

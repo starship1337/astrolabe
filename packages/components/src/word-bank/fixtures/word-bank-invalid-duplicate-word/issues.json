@@ -1,0 +1,7 @@
+[
+  {
+    "code": "WORD_BANK_WORD_DUPLICATE",
+    "severity": "error",
+    "path": "astl-doc > astl-word-bank#pets > astl-word#cat2"
+  }
+]
