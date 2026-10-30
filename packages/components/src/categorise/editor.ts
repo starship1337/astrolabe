@@ -23,7 +23,7 @@ export const categoriseEditor: EditorDescriptor = {
       label: 'template.sort.label',
       description: 'template.sort.description',
       template:
-        '<h3>{{t:template.sort.label}}</h3><p>{{t:template.sort.instruction}}</p>' +
+        '<h3>{{t:template.sort.heading}}</h3><p>{{t:template.sort.instruction}}</p>' +
         '<astl-categorise id="{{id}}"><astl-prompt>{{t:template.sort.prompt}}</astl-prompt>' +
         '<astl-category id="a">{{t:template.sort.groupA}}</astl-category>' +
         '<astl-category id="b">{{t:template.sort.groupB}}</astl-category>' +

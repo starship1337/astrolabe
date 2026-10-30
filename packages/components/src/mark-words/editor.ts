@@ -22,7 +22,7 @@ export const markWordsEditor: EditorDescriptor = {
       label: 'template.select.label',
       description: 'template.select.description',
       template:
-        '<h3>{{t:template.select.label}}</h3><p>{{t:template.select.instruction}}</p>' +
+        '<h3>{{t:template.select.heading}}</h3><p>{{t:template.select.instruction}}</p>' +
         `<astl-mark-words id="{{id}}"><p>{{t:template.select.before}} ${word('w1', 'select.word1', true)} ` +
         `{{t:template.select.middle}} ${word('w2', 'select.word2')} {{t:template.select.and}} ` +
         `${word('w3', 'select.word3', true)} {{t:template.select.after}}</p></astl-mark-words>`,
@@ -33,7 +33,7 @@ export const markWordsEditor: EditorDescriptor = {
       description: 'template.odd.description',
       icon: 'strikethrough',
       template:
-        '<h3>{{t:template.odd.label}}</h3><p>{{t:template.odd.instruction}}</p>' +
+        '<h3>{{t:template.odd.heading}}</h3><p>{{t:template.odd.instruction}}</p>' +
         `<astl-mark-words id="{{id}}" variant="strike">${line('a', 3)}${line('b', 4)}${line('c', 2)}</astl-mark-words>`,
     },
   ],

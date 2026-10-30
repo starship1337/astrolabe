@@ -13,6 +13,7 @@
   "template.word3": "extra word",
   "editor.template.dragWords": "Drag words into gaps",
   "editor.template.dragWords.description": "A sentence with two gaps and a bank of three words, one of them extra.",
+  "template.dragWords.heading": "The Sun and the Moon",
   "template.dragWords.instruction": "Put the right word in each gap. One word is extra.",
   "template.dragWords.answer1": "star",
   "template.dragWords.answer2": "Earth",

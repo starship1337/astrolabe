@@ -247,7 +247,7 @@ describe('<astl-insert-menu>', () => {
     expect(text(starter.querySelector('.description'))).toBe('Trzy zwierzęta do znalezienia w siatce liter');
     starter.click();
     expect(kit.textarea.value).toContain(
-      '<h3>Wykreślanka ze zwierzętami</h3><p>W literach ukryły się trzy zwierzęta. Znajdź je wszystkie.</p>' +
+      '<h3>Ukryte zwierzęta</h3><p>W literach ukryły się trzy zwierzęta. Znajdź je wszystkie.</p>' +
         '<astl-word-search id="word-search-1" right down down-right><astl-search-word id="w1">KOŃ</astl-search-word>' +
         '<astl-search-word id="w2">KOZA</astl-search-word><astl-search-word id="w3">KACZKA</astl-search-word></astl-word-search>',
     );

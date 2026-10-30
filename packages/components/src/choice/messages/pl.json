@@ -25,6 +25,7 @@
   "template.option3": "Inna błędna odpowiedź",
   "template.choice.label": "Test wyboru",
   "template.choice.description": "Pytanie z trzema odpowiedziami, z których jedna jest poprawna",
+  "template.choice.heading": "Układ Słoneczny",
   "template.choice.instruction": "Przeczytaj pytanie i wybierz poprawną odpowiedź.",
   "template.choice.prompt": "Która planeta jest najbliżej Słońca?",
   "template.choice.option1": "Wenus",

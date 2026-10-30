@@ -21,7 +21,7 @@ export const wordBankEditor: EditorDescriptor = {
       label: 'editor.template.dragWords',
       description: 'editor.template.dragWords.description',
       template:
-        '<h3>{{t:editor.template.dragWords}}</h3><p>{{t:template.dragWords.instruction}}</p>' +
+        '<h3>{{t:template.dragWords.heading}}</h3><p>{{t:template.dragWords.instruction}}</p>' +
         '<astl-word-bank id="{{id}}"><astl-word id="a">{{t:template.dragWords.answer1}}</astl-word>' +
         '<astl-word id="b">{{t:template.dragWords.answer2}}</astl-word>' +
         '<astl-word id="c" distractor>{{t:template.dragWords.distractor}}</astl-word></astl-word-bank>' +

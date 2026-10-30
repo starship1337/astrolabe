@@ -13,7 +13,7 @@
   "editor.template.write": "Write your answer",
   "editor.template.write.description": "A question answered in a few sentences, read by the teacher",
   "template.prompt": "Type the question",
-  "template.write.title": "Write your answer",
+  "template.write.title": "My favourite book",
   "template.write.instruction": "Answer in a few full sentences. Your teacher will read your answer.",
   "template.write.question": "Which book did you enjoy most this year, and why?",
   "template.write.placeholder": "The book I enjoyed most was"

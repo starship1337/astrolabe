@@ -27,6 +27,7 @@
   "template.cardB2": "Second card for group B",
   "template.sort.label": "Sort into groups",
   "template.sort.description": "Two groups and four cards to sort",
+  "template.sort.heading": "Fruit and vegetables",
   "template.sort.instruction": "Put each card in the group it belongs to.",
   "template.sort.prompt": "Fruit or vegetable?",
   "template.sort.groupA": "Fruit",

@@ -876,7 +876,7 @@ describe('named starters', () => {
   it('instantiates a starter with a fresh id and its texts in the UI locale; the default stays the default', () => {
     const doc = '<astl-doc lang="pl"><astl-long-answer id="answer-1"></astl-long-answer></astl-doc>';
     expect(starters('pl').instantiate(LONG, doc, 'write-your-answer')).toBe(
-      '<h3>Napisz odpowiedź</h3><p>Odpowiedz kilkoma pełnymi zdaniami. Twoją odpowiedź przeczyta nauczyciel.</p>' +
+      '<h3>Moja ulubiona książka</h3><p>Odpowiedz kilkoma pełnymi zdaniami. Twoją odpowiedź przeczyta nauczyciel.</p>' +
         '<astl-long-answer id="answer-2" rows="6" minlength="100" maxlength="800" placeholder="Najbardziej podobała mi się książka">' +
         '<astl-prompt>Która książka najbardziej Ci się podobała w tym roku i dlaczego?</astl-prompt></astl-long-answer>',
     );
