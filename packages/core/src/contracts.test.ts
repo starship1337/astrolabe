@@ -8,7 +8,14 @@ import {
   maxAnswerLength,
 } from './answers.js';
 import { directionOf, isOpaqueId, isSourceId, LANGUAGE_TAG_PATTERN } from './format.js';
-import { allAttributes, type ComponentManifest } from './manifest.js';
+import {
+  type AttributeSpec,
+  allAttributes,
+  type ChildSpec,
+  type ComponentManifest,
+  childTagConflict,
+  sameChildSpec,
+} from './manifest.js';
 import { isAttemptPolicy, PRACTICE_POLICY, TEST_POLICY } from './policy.js';
 import { groupMax } from './scoring.js';
 import { isSnapshot } from './snapshot.js';
@@ -145,6 +152,61 @@ describe('manifest helpers', () => {
       values: ['list', 'cards'],
       default: 'list',
     });
+  });
+
+  it('lets types share a child tag only with the same attributes and visibility', () => {
+    const id: AttributeSpec = { name: 'id', type: 'id', visibility: 'public', required: true };
+    const child: ChildSpec = {
+      tag: 'x-item',
+      visibility: 'public',
+      content: 'inline',
+      min: 1,
+      max: null,
+      attributes: [id, { name: 'correct', type: 'boolean', visibility: 'private' }],
+    };
+    const owner = (tag: string, spec: ChildSpec): ComponentManifest => ({
+      tag,
+      version: 1,
+      display: 'block',
+      graded: false,
+      attributes: [],
+      children: [spec],
+      scoring: null,
+      variants: null,
+      slotKinds: [],
+      issues: [],
+      messages: tag,
+      a11y: { pattern: 'group', keys: [] },
+      cssParts: [],
+    });
+    // Counts and content may differ (a select's options are plain text); attribute and key order do not matter.
+    const same: ChildSpec = {
+      ...child,
+      content: 'text',
+      min: 0,
+      max: 3,
+      attributes: [
+        { visibility: 'private', type: 'boolean', name: 'correct' },
+        { required: true, visibility: 'public', type: 'id', name: 'id' },
+      ],
+    };
+    expect(sameChildSpec(child, same)).toBe(true);
+    expect(childTagConflict([owner('x-a', child), owner('x-b', same)])).toBeNull();
+
+    for (const other of [
+      { ...child, visibility: 'private' },
+      { ...child, attributes: [id] },
+      { ...child, attributes: [id, { name: 'correct', type: 'string', visibility: 'private' }] },
+    ] satisfies ChildSpec[]) {
+      expect(sameChildSpec(child, other), JSON.stringify(other)).toBe(false);
+      expect(childTagConflict([owner('x-a', child), owner('x-b', other)])).toEqual({
+        tag: 'x-item',
+        components: ['x-a', 'x-b'],
+      });
+    }
+    expect(
+      childTagConflict([owner('x-a', child), owner('x-b', { ...child, tag: 'x-other', attributes: [] })]),
+    ).toBeNull();
   });
 
   it('accepts kebab-case style template names of 1 to 40 characters', () => {

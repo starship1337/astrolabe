@@ -35,6 +35,7 @@ afterEach(() => {
 const control = (editor: AstlEditor, name: string) =>
   root(kit(editor).inspector).querySelector<HTMLInputElement & HTMLSelectElement>(`[data-name="${name}"]`);
 const heading = (el: HTMLElement) => text(root(el).querySelector('h2'));
+/** The tags of the menu's component buttons (named starters carry `data-template` too). */
 const menuTags = (editor: AstlEditor) =>
   [...root(kit(editor).menu).querySelectorAll<HTMLElement>('button[data-tag]:not([data-template])')].map(
     (b) => b.dataset.tag,

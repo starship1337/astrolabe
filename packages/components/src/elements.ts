@@ -16,4 +16,5 @@ export const builtInElements: readonly LazyElement[] = [
   { tag: 'astl-match', load: async () => (await import('./match/element.js')).matchElement },
   { tag: 'astl-word-bank', load: async () => (await import('./word-bank/element.js')).wordBankElement },
   { tag: 'astl-drop', load: async () => (await import('./drop/element.js')).dropElement },
+  { tag: 'astl-word-search', load: async () => (await import('./word-search/element.js')).wordSearchElement },
 ];

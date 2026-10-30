@@ -6,6 +6,7 @@ import type {
   CheckboxFieldModel,
   ChildChoiceFieldModel,
   ChildFlagFieldModel,
+  ChildTextFieldModel,
   InspectorFieldModel,
   InspectorModel,
   NumberFieldModel,
@@ -328,6 +329,34 @@ export class AstlInspector extends AuthoringElement {
     </fieldset>`;
   }
 
+  /** A text input per child, labelled by the child's text (e.g. the word each clue hides); empty removes the value. */
+  #childTexts(field: ChildTextFieldModel, i: number): TemplateResult {
+    return html`<fieldset data-tag=${field.tag} aria-describedby=${ifDefined(this.#describedBy(field, i))}>
+      <legend>${field.label}</legend>
+      ${this.#help(field, i)}
+      ${field.children.map(
+        (child) => html`<div class="pick">
+          <label for="field-${i}-${child.index}" dir="auto">${child.label}</label>
+          <input
+            id="field-${i}-${child.index}"
+            type="text"
+            dir="auto"
+            autocomplete="off"
+            data-index=${child.index}
+            .value=${live(child.value)}
+            @input=${(event: Event) =>
+              this.#apply({
+                kind: 'child-attributes',
+                tag: field.tag,
+                index: child.index,
+                attributes: { [field.attribute]: inputValue(event) || null },
+              })}
+          />
+        </div>`,
+      )}
+    </fieldset>`;
+  }
+
   /**
    * One control per child, named by the child's text: a radio group of the attribute's values (e.g. True / False for
    * each statement), or a select of the ids of other children (e.g. the group of each card).
@@ -388,6 +417,8 @@ export class AstlInspector extends AuthoringElement {
         return this.#textList(field, i);
       case 'child-flag':
         return this.#childFlags(field, i);
+      case 'child-text':
+        return this.#childTexts(field, i);
       case 'child-choice':
         return this.#childChoices(field, i);
       case 'attribute':

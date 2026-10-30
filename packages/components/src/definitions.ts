@@ -13,6 +13,7 @@ import { orderDefinition } from './order/definition.js';
 import { selectDefinition } from './select/definition.js';
 import { trueFalseDefinition } from './true-false/definition.js';
 import { wordBankDefinition } from './word-bank/definition.js';
+import { wordSearchDefinition } from './word-search/definition.js';
 
 export const builtInDefinitions: readonly ComponentDefinition[] = [
   gapDefinition,
@@ -24,4 +25,5 @@ export const builtInDefinitions: readonly ComponentDefinition[] = [
   matchDefinition,
   wordBankDefinition,
   dropDefinition,
+  wordSearchDefinition,
 ];

@@ -1,0 +1,118 @@
+[
+  {
+    "name": "nothing marked",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "compass": "empty"
+      }
+    }
+  },
+  {
+    "name": "every word marked from its first letter",
+    "answers": {
+      "compass/north": "r5c4-r9c4",
+      "compass/south": "r6c10-r2c10",
+      "compass/east": "r2c1-r5c1",
+      "compass/west": "r10c2-r10c5",
+      "compass/radar": "r2c9-r2c5",
+      "compass/level": "r8c6-r8c10"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "compass": "correct"
+      }
+    }
+  },
+  {
+    "name": "every word marked from its last letter",
+    "answers": {
+      "compass/north": "r9c4-r5c4",
+      "compass/south": "r2c10-r6c10",
+      "compass/east": "r5c1-r2c1",
+      "compass/west": "r10c5-r10c2",
+      "compass/radar": "r2c5-r2c9",
+      "compass/level": "r8c10-r8c6"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "compass": "correct"
+      }
+    }
+  },
+  {
+    "name": "some words marked, the others not yet",
+    "answers": {
+      "compass/north": "r5c4-r9c4",
+      "compass/south": "r6c10-r2c10",
+      "compass/east": "r2c1-r5c1"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "compass": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "every line in the wrong place",
+    "answers": {
+      "compass/north": "r1c1-r1c2",
+      "compass/south": "r1c1-r1c2",
+      "compass/east": "r1c1-r1c2",
+      "compass/west": "r1c1-r1c2",
+      "compass/radar": "r1c1-r1c2",
+      "compass/level": "r1c1-r1c2"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "compass": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one word right, one line wrong",
+    "answers": {
+      "compass/north": "r9c4-r5c4",
+      "compass/south": "r1c1-r1c2"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "compass": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as not marked",
+    "answers": {
+      "compass/north": "r5c4-r9c4",
+      "compass/south": 42,
+      "compass/east": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "compass": "incorrect"
+      }
+    }
+  }
+]

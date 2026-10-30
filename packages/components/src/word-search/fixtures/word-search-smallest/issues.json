@@ -1,0 +1,7 @@
+[
+  {
+    "code": "WORD_SEARCH_PROMPT_EMPTY",
+    "severity": "warning",
+    "path": "astl-doc > astl-word-search#tiny > astl-prompt[1]"
+  }
+]
