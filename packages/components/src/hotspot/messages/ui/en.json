@@ -3,5 +3,6 @@
   "ui.multiple": "Pick every right place in the picture.",
   "ui.instructions": "Space picks a place, and picks it again to undo.",
   "ui.area": "Area {n}",
-  "ui.solution": "Right place"
+  "ui.solution": "Right place",
+  "ui.missed": "missed"
 }

@@ -263,7 +263,7 @@ export class SelectElement extends SingleSlotElement {
         border-radius: var(--astl-radius-m);
         background: var(--astl-surface);
         overflow: clip;
-        overflow-wrap: break-word;
+        overflow-wrap: anywhere;
         hyphens: auto;
         cursor: pointer;
       }

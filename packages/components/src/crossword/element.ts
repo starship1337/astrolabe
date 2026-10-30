@@ -6,7 +6,7 @@ import type {
   SlotVerdict,
   Units,
 } from '@astrolabe/core';
-import { AstlElement, type ElementRegistration } from '@astrolabe/player';
+import { AstlElement, type ElementRegistration, verdictIcon } from '@astrolabe/player';
 import { arrowDelta, RovingFocus } from '@astrolabe/player/interaction';
 import {
   type CSSResultGroup,
@@ -75,8 +75,11 @@ export class CrosswordElement extends AstlElement {
   };
 
   static override styles: CSSResultGroup = [
-    // Squares of 36 to 44 px share the room of the field (a container); a grid wider than that scrolls in it, so no
-    // square drops below the text entry minimum. The padding keeps the focus ring of edge squares inside.
+    // Squares of 36 to 44 px share the room of the field (a container); a grid wider than that scrolls in it, with a
+    // cue (below), so no square drops below the text entry minimum and its number stays at the smallest text size.
+    // Targets: squares touch, so the WCAG 2.5.8 spacing exception cannot apply and each square must reach the 24 px
+    // minimum itself; at 36 px they do, with room for the number and the letter. The padding keeps the focus ring of
+    // edge squares inside.
     css`
       .board {
         --astl-cw-edge: calc(var(--astl-focus-width) + var(--astl-focus-offset));
@@ -90,8 +93,6 @@ export class CrosswordElement extends AstlElement {
         min-inline-size: 0;
         max-inline-size: 100%;
         container-type: inline-size;
-        overflow-x: auto;
-        scrollbar-color: var(--astl-outline) transparent;
       }
       .grid {
         --astl-cw-cell: clamp(2.25rem, (100cqi - 2 * var(--astl-cw-edge)) / var(--astl-cw-columns), 2.75rem);
@@ -111,6 +112,7 @@ export class CrosswordElement extends AstlElement {
       }
       .cell[data-word] {
         background: var(--astl-selected-soft);
+        box-shadow: inset 0 0 0 calc(var(--astl-selected-bar) / 2) var(--astl-selected);
       }
       .cell[data-verdict] {
         z-index: 1;
@@ -151,9 +153,24 @@ export class CrosswordElement extends AstlElement {
         font-size: var(--astl-size-small);
       }
       .cell > .astl-verdict {
-        inset-block-start: 2px;
-        inset-inline-end: 2px;
-        font-size: 0.625rem;
+        inset-block-start: 1px;
+        inset-inline-end: 1px;
+        font-size: 0.875rem;
+      }
+    `,
+    // A grid wider than its field scrolls sideways, and shows it: a shadow at each edge that has more to scroll to
+    // (scroll shadows: covers that move with the content over shadows that stay with the field).
+    css`
+      .field {
+        overflow-x: auto;
+        background:
+          linear-gradient(to right, var(--astl-surface) 40%, transparent) left / 2rem 100% no-repeat local,
+          linear-gradient(to left, var(--astl-surface) 40%, transparent) right / 2rem 100% no-repeat local,
+          radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--astl-ink) 35%, transparent), transparent)
+            left / 0.75rem 100% no-repeat scroll,
+          radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--astl-ink) 35%, transparent), transparent)
+            right / 0.75rem 100% no-repeat scroll;
+        scrollbar-color: var(--astl-outline) transparent;
       }
     `,
     // The current clue sits above the grid; in the list the current clue is marked like a picked item (a bar and a
@@ -164,6 +181,7 @@ export class CrosswordElement extends AstlElement {
         padding-block: var(--astl-space-2);
         padding-inline: var(--astl-space-3);
         border-inline-start: var(--astl-focus-width) solid var(--astl-selected);
+        border-radius: var(--astl-radius-m);
         background: var(--astl-selected-soft);
         font-weight: 600;
       }
@@ -207,7 +225,7 @@ export class CrosswordElement extends AstlElement {
         background: var(--astl-selected);
       }
       .entry[data-crossing] {
-        border-color: var(--astl-line);
+        border-color: var(--astl-outline);
       }
       .entry > button {
         flex: 1 1 12rem;
@@ -233,6 +251,7 @@ export class CrosswordElement extends AstlElement {
       .entry .text {
         min-inline-size: 0;
         overflow-wrap: anywhere;
+        hyphens: auto;
       }
       .entry .length {
         color: var(--astl-ink-muted);
@@ -241,14 +260,10 @@ export class CrosswordElement extends AstlElement {
       .entry > .astl-verdict {
         padding-inline-end: var(--astl-space-3);
       }
-      .solution {
+      .entry > .astl-solution {
         flex-basis: 100%;
-        margin: 0;
         padding-inline: var(--astl-space-3);
         padding-block-end: var(--astl-space-2);
-        color: var(--astl-success);
-        font-size: var(--astl-size-small);
-        font-weight: 600;
       }
       .group-verdict {
         margin-block: var(--astl-space-3) 0;
@@ -390,7 +405,7 @@ export class CrosswordElement extends AstlElement {
     const ways = this.#layoutNow.through.get(i) ?? {};
     const word = ways[this.direction] ?? ways[other(this.direction)];
     const start = [ways.across, ways.down].find((w) => w?.squares[0] === i);
-    const verdict = this.#squareVerdict(i, ways);
+    const verdict = this.#squareVerdict(i);
     const name = word === undefined ? '' : this.#squareName(word, i);
     return html`<span
       class="cell astl-box astl-ring"
@@ -455,8 +470,9 @@ export class CrosswordElement extends AstlElement {
       ${
         solution === null
           ? nothing
-          : html`<p class="solution" part="solution" id="solution-${index}" lang=${ui.lang} dir=${ui.dir}>
-              ${this.t('ui.solution', { answer: solution })}
+          : html`<p class="astl-solution" part="solution" id="solution-${index}" lang=${ui.lang} dir=${ui.dir}>
+              ${verdictIcon('correct')}<span class="astl-solution-label">${this.t('ui.solution')}</span>
+              <bdi lang=${ifDefined(this.contentLang || undefined)}>${solution}</bdi>
             </p>`
       }
     </li>`;
@@ -566,16 +582,14 @@ export class CrosswordElement extends AstlElement {
     return word.squares.every((sq) => feedback.slots[this.#slot(sq)] === 'correct') ? 'correct' : 'incorrect';
   }
 
-  /** A filled square's own verdict (`letter`), else its words': right when one of them is, wrong when one is. */
-  #squareVerdict(square: number, ways: Partial<Record<Direction, Word>>): SlotVerdict | null {
+  /**
+   * A filled square's own verdict (`letter`); a word's verdict (`word`) shows at its clue only, so a wrong word never
+   * marks its right letters, nor a crossing square, wrong.
+   */
+  #squareVerdict(square: number): SlotVerdict | null {
     const slot = this.#slot(square);
     if (!this.letters.has(slot)) return null;
-    const own = this.slotVerdict(slot);
-    if (own !== null) return own;
-    const verdicts = [ways.across, ways.down].map((w) =>
-      w === undefined ? undefined : this.feedback?.groups?.[w.id],
-    );
-    return verdicts.includes('correct') ? 'correct' : verdicts.includes('incorrect') ? 'incorrect' : null;
+    return this.slotVerdict(slot);
   }
 
   /** The correct word when the student's letters differ from it. */

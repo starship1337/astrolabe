@@ -139,7 +139,8 @@ export const driver: ComponentDriver<HotspotModel, readonly string[]> = {
           marker: checked,
           verdict: verdictExpected(checked ? feedback?.slots[id] : null, t),
           // A right place left unpicked; a picked one has its marker.
-          solution: solution?.[id] === FLAG_SELECTED && !checked ? t('ui.solution') : null,
+          solution:
+            solution?.[id] === FLAG_SELECTED && !checked ? `${t('ui.solution')}, ${t('ui.missed')}` : null,
         };
       }),
     };

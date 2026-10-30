@@ -77,8 +77,9 @@ export class WordSearchElement extends AstlElement {
   };
 
   static override styles: CSSResultGroup = [
-    // The grid gets up to 44px a letter and shrinks with the room it has (a container), down to letters of the
-    // smallest readable size; the list sits beside it when there is room, else below.
+    // The grid gets up to 44px a letter and shrinks with the room it has (a container), down to 24 px a letter (the
+    // WCAG 2.5.8 minimum target: letters touch, so each must be the minimum itself); a wider grid scrolls sideways in
+    // its field, with a cue (below). The list sits beside it when there is room, else below.
     css`
       .board {
         display: flex;
@@ -92,7 +93,7 @@ export class WordSearchElement extends AstlElement {
         container-type: inline-size;
       }
       .paper {
-        --astl-ws-cell: min(var(--astl-target-min), 100cqi / var(--astl-ws-size));
+        --astl-ws-cell: max(1.5rem, min(var(--astl-target-min), 100cqi / var(--astl-ws-size)));
         position: relative;
         inline-size: calc(var(--astl-ws-cell) * var(--astl-ws-size));
       }
@@ -134,6 +135,21 @@ export class WordSearchElement extends AstlElement {
         font-size: var(--astl-size-ui);
       }
     `,
+    // A grid wider than its field scrolls sideways, and shows it: a shadow at each edge that has more to scroll to
+    // (scroll shadows: covers that move with the content over shadows that stay with the field).
+    css`
+      .field {
+        overflow-x: auto;
+        background:
+          linear-gradient(to right, var(--astl-surface) 40%, transparent) left / 2rem 100% no-repeat local,
+          linear-gradient(to left, var(--astl-surface) 40%, transparent) right / 2rem 100% no-repeat local,
+          radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--astl-ink) 35%, transparent), transparent)
+            left / 0.75rem 100% no-repeat scroll,
+          radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--astl-ink) 35%, transparent), transparent)
+            right / 0.75rem 100% no-repeat scroll;
+        scrollbar-color: var(--astl-outline) transparent;
+      }
+    `,
     // Forced colours drop box shadows: the first letter gets an outline there (a focus ring wins over it).
     css`
       @media (forced-colors: active) {
@@ -143,8 +159,10 @@ export class WordSearchElement extends AstlElement {
         }
       }
     `,
-    // Strokes lie under the letters, in grid units (one cell = 1): found words and marked clues in their palette
-    // slot, the line being made in the selection colour, solutions as a dot behind each letter.
+    // Strokes lie under the letters, in grid units (one cell = 1): a found word or a marked clue is a loop around its
+    // letters, an edge in its palette slot (3:1 on the page in every theme) round a fill of that slot's soft colour (the
+    // letters read on it); the line being made the same in the selection colour; a solution a ring in the success
+    // colour behind each letter.
     css`
       .lines {
         position: absolute;
@@ -157,17 +175,23 @@ export class WordSearchElement extends AstlElement {
       }
       .lines line {
         stroke: var(--astl-ws-ink);
-        stroke-width: 0.72;
+        stroke-width: 0.76;
         stroke-linecap: round;
-        stroke-opacity: 0.35;
+      }
+      .lines .fill {
+        stroke: var(--astl-ws-soft);
+        stroke-width: 0.6;
       }
       .lines .draft {
         stroke: var(--astl-selected);
-        stroke-opacity: 0.3;
+      }
+      .lines .draft.fill {
+        stroke: var(--astl-selected-soft);
       }
       .lines circle {
-        fill: var(--astl-success);
-        fill-opacity: 0.35;
+        fill: var(--astl-success-soft);
+        stroke: var(--astl-success);
+        stroke-width: 0.08;
       }
     `,
     css`
@@ -186,12 +210,12 @@ export class WordSearchElement extends AstlElement {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        border: var(--astl-outline-width) solid var(--astl-line);
+        border: var(--astl-outline-width) solid var(--astl-outline);
         border-radius: var(--astl-radius-m);
         background: var(--astl-surface);
         overflow: clip;
       }
-      .entry:has(> [data-clue], > .mark) {
+      .entry:has(> [data-clue], > .astl-solution) {
         grid-column: 1 / -1;
       }
       .entry > button {
@@ -217,6 +241,7 @@ export class WordSearchElement extends AstlElement {
       .text {
         min-inline-size: 0;
         overflow-wrap: anywhere;
+        hyphens: auto;
       }
       .sign {
         flex: none;
@@ -248,20 +273,10 @@ export class WordSearchElement extends AstlElement {
         margin-inline-start: auto;
         padding-inline-end: var(--astl-space-3);
       }
-      .mark {
+      .entry > .astl-solution {
         flex-basis: 100%;
         padding-inline: var(--astl-space-3);
         padding-block-end: var(--astl-space-2);
-        color: var(--astl-success);
-        font-size: var(--astl-size-small);
-        font-weight: 600;
-      }
-      .mark > svg {
-        margin-inline-end: var(--astl-space-1);
-        vertical-align: text-bottom;
-      }
-      .mark > span {
-        color: var(--astl-ink);
       }
       .group-verdict {
         margin-block: var(--astl-space-3) 0;
@@ -365,6 +380,7 @@ export class WordSearchElement extends AstlElement {
               aria-label=${this.t('ui.grid', { size })}
               aria-describedby="instructions"
               aria-disabled=${this.disabled ? 'true' : nothing}
+              tabindex=${this.disabled ? '0' : nothing}
               @pointerdown=${this.#down}
               @pointermove=${this.#move}
               @pointerup=${this.#up}
@@ -411,7 +427,10 @@ export class WordSearchElement extends AstlElement {
   #renderEntry(entry: Entry, i: number): TemplateResult {
     const ui = this.uiLanguage;
     const line = this.lines.get(entry.id);
-    const verdict = (line === undefined ? null : this.slotVerdict(entry.id)) ?? undefined;
+    // Marked one by one, a word not found shows "no answer" (dotted), as in every type.
+    const marked = Object.keys(this.feedback?.slots ?? {}).length > 0;
+    const verdict =
+      (line === undefined ? (marked ? 'empty' : null) : this.slotVerdict(entry.id)) ?? undefined;
     const correct = this.solution?.[entry.id];
     const solution =
       correct === undefined || (line !== undefined && sameLine(line, correct)) ? null : correct;
@@ -436,7 +455,7 @@ export class WordSearchElement extends AstlElement {
         @click=${() => this.#pressEntry(entry)}
       >
         <span class="sign" aria-hidden="true"
-          >${line === undefined ? nothing : entry.clue ? html`<svg viewBox="0 0 20 20">${MARKED}</svg>` : verdictIcon('correct')}</span
+          >${line === undefined ? nothing : html`<svg viewBox="0 0 20 20">${MARKED}</svg>`}</span
         ><span class="text"><slot data-item=${entry.id}></slot></span
         ><span class="astl-vh" lang=${ui.lang} dir=${ui.dir}>, ${this.t(state)}</span>
       </button>
@@ -466,8 +485,8 @@ export class WordSearchElement extends AstlElement {
       toRow: toRow + 1,
       toColumn: toColumn + 1,
     };
-    return html`<span class="mark" part="solution" id="solution-${i}" data-span=${span} lang=${ui.lang} dir=${ui.dir}
-      >${verdictIcon('correct')}<span>${this.t('ui.solution', params)}</span></span
+    return html`<p class="astl-solution" part="solution" id="solution-${i}" data-span=${span} lang=${ui.lang} dir=${ui.dir}
+      >${verdictIcon('correct')}<span class="astl-solution-label">${this.t('ui.solution', params)}</span></p
     >`;
   }
 
@@ -477,12 +496,14 @@ export class WordSearchElement extends AstlElement {
       const ends = parseSpan(span);
       if (ends === null) return nothing;
       const [[r1, c1], [r2, c2]] = ends;
-      return svg`<line class=${kind} data-span=${span} data-item=${ifDefined(entry)} data-palette=${ifDefined(palette)} x1=${c1 + 0.5} y1=${r1 + 0.5} x2=${c2 + 0.5} y2=${r2 + 0.5}></line>`;
+      const ends2 = { x1: c1 + 0.5, y1: r1 + 0.5, x2: c2 + 0.5, y2: r2 + 0.5 };
+      // The edge, then the fill over it: a loop round the letters.
+      return svg`<line class=${kind} data-span=${span} data-item=${ifDefined(entry)} data-palette=${ifDefined(palette)} x1=${ends2.x1} y1=${ends2.y1} x2=${ends2.x2} y2=${ends2.y2}></line><line class="${kind} fill" data-palette=${ifDefined(palette)} x1=${ends2.x1} y1=${ends2.y1} x2=${ends2.x2} y2=${ends2.y2}></line>`;
     };
     // A solution is a dot behind each of its letters: a pattern apart from the strokes students draw.
     const dots = (span: string) =>
       svg`<g class="solution" data-span=${span}>${this.#cells(span).map(
-        ([r, c]) => svg`<circle cx=${c + 0.5} cy=${r + 0.5} r="0.36"></circle>`,
+        ([r, c]) => svg`<circle cx=${c + 0.5} cy=${r + 0.5} r="0.4"></circle>`,
       )}</g>`;
     const entries = this.#entries;
     const press = this.#press;

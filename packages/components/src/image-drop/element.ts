@@ -26,6 +26,9 @@ const TRAY = '';
 /** A touch held this long (ms) without moving starts a drag; a touch that moves sooner scrolls, a short one taps. */
 const LONG_PRESS = 250;
 
+/** The minimum target, px (`--astl-target-min`): a zone's chip is at least two wide and one high. */
+const TARGET = 44;
+
 /** Marks the picked label next to its other cues (lift, fill, `aria-pressed`): four arrows, "this label moves". */
 const MOVE_ICON = svg`<path d="M10 2.5v15M2.5 10h15M10 2.5 7.5 5M10 2.5 12.5 5M10 17.5 7.5 15M10 17.5 12.5 15M2.5 10 5 7.5M2.5 10 5 12.5M17.5 10 15 7.5M17.5 10 15 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
@@ -57,6 +60,7 @@ export class ImageDropElement extends AstlElement {
   static override properties: PropertyDeclarations = {
     placed: { state: true },
     loaded: { state: true },
+    compact: { state: true },
   };
 
   // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
@@ -194,19 +198,50 @@ export class ImageDropElement extends AstlElement {
         }
       }
     `,
-    // A zone: its frame on the picture in its palette colour (a soft fill so the picture shows through), and its
-    // button over its centre, kept inside the picture, with the zone's number and the label it holds.
+    // A zone: its frame on the picture in its palette colour, with a halo of the surface colour on both sides so it
+    // shows on light and dark pictures in every theme, and no fill (a dark theme's fill would muddy the picture); its
+    // button over its centre, kept inside the picture, with the zone's number and the label it holds. A frame holding
+    // a label leaves the edge to the label's chip (two edges would read as the double border of a partial verdict).
+    // Compact (a zone smaller than a chip, see #small): the frame shows the zone's number, and the buttons stand in a
+    // numbered list under the picture, as the fields of astl-image-label do.
     css`
       .frame {
         box-sizing: border-box;
+        display: grid;
+        place-items: center;
         border: calc(2 * var(--astl-outline-width)) solid var(--astl-group);
         border-radius: var(--astl-radius-s);
-        background: color-mix(in srgb, var(--astl-group-soft) 40%, transparent);
+        box-shadow:
+          0 0 0 var(--astl-outline-width) var(--astl-surface),
+          inset 0 0 0 var(--astl-outline-width) var(--astl-surface);
         touch-action: manipulation;
+      }
+      .frame[data-held] {
+        border-color: transparent;
+        box-shadow: none;
+      }
+      .zones {
+        display: flex;
+        flex-direction: column;
+        gap: var(--astl-space-2);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .zones .spot {
+        align-items: flex-start;
+      }
+      .slide .astl-solution {
+        padding-inline: var(--astl-space-1);
+        border-radius: var(--astl-radius-s);
+        background: var(--astl-surface);
       }
       .frame[data-target],
       .frame[data-over] {
         background: color-mix(in srgb, var(--astl-accent-soft) 60%, transparent);
+      }
+      .frame > .number {
+        box-shadow: 0 0 0 var(--astl-outline-width) var(--astl-surface);
       }
       .spot {
         z-index: 100;
@@ -235,22 +270,7 @@ export class ImageDropElement extends AstlElement {
       .zone > .astl-verdict {
         padding-inline-end: var(--astl-space-2);
       }
-      .mark {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--astl-space-1);
-        max-inline-size: 100%;
-        padding-inline: var(--astl-space-1);
-        border-block-end: var(--astl-outline-width) solid var(--astl-success);
-        background: var(--astl-surface);
-        color: var(--astl-success);
-        font-size: var(--astl-size-small);
-        font-weight: 600;
-        overflow-wrap: anywhere;
-      }
-      .mark bdi {
-        color: var(--astl-ink);
-      }
+
       @media (forced-colors: active) {
         .frame {
           border-color: CanvasText;
@@ -277,6 +297,9 @@ export class ImageDropElement extends AstlElement {
 
   /** Zone id to the id of the label on it. */
   declare protected placed: ReadonlyMap<string, string>;
+  /** A zone is smaller than a chip: the buttons stand in a list under the picture (see #small). */
+  declare protected compact: boolean;
+  #observer: ResizeObserver | null = null;
   /** The loaded picture's width over its height; null until it loads. */
   declare protected loaded: number | null;
   /** What to focus after the next render: a label that took a moved one's place in the tray, or a zone. */
@@ -302,6 +325,48 @@ export class ImageDropElement extends AstlElement {
     super();
     this.placed = new Map();
     this.loaded = null;
+    this.compact = false;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // A new width (or a first one: an element rendered on a hidden page has none) may make a zone smaller or larger
+    // than a chip.
+    this.#observer ??= new ResizeObserver(() => {
+      if (this.#small() !== this.compact) this.requestUpdate();
+    });
+    this.#observer.observe(this);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#observer?.disconnect();
+  }
+
+  protected override willUpdate(): void {
+    const compact = this.#small();
+    if (compact === this.compact) return;
+    // The zone buttons move between the picture and the list: the one with the focus keeps it.
+    const focused = (this.renderRoot as ShadowRoot).activeElement;
+    if (focused instanceof HTMLElement)
+      this.#focusAfter ??= focused.dataset.zone ?? focused.dataset.label ?? null;
+    this.compact = compact;
+  }
+
+  /**
+   * Whether a zone is smaller than a chip (two targets wide, one high, for the zone's number and a label): its chip
+   * would cover the picture around it and the next zone, so the buttons go to a list under the picture. Decided
+   * before rendering, from the element's width (the picture's) and the zones in percent, so it never flips after a
+   * render (a flip would replace the buttons under the keyboard).
+   */
+  #small(): boolean {
+    const width = this.clientWidth;
+    if (width === 0) return this.compact;
+    const height = width / aspectOf(this, this.loaded);
+    return this.zones.some((zone) => {
+      const region = readRegion((name) => zone.getAttribute(name));
+      return (width * region.width) / 100 < 2 * TARGET || (height * region.height) / 100 < TARGET + 8;
+    });
   }
 
   get zones(): readonly HTMLElement[] {
@@ -387,10 +452,17 @@ export class ImageDropElement extends AstlElement {
         },
         [
           ...zones.map((zone, i) => this.#renderFrame(zone, i, tapped(zone.id))),
-          ...zones.map((zone, i) => this.#renderZone(zone, i, tapped(zone.id))),
+          ...(this.compact ? [] : zones.map((zone, i) => this.#renderZone(zone, i, tapped(zone.id)))),
         ],
         { role: 'group', label: this.getAttribute('alt') ?? '' },
       )}
+      ${
+        this.compact
+          ? html`<ol class="zones" part="zones">
+              ${zones.map((zone, i) => html`<li>${this.#renderSpot(zone, i, tapped(zone.id))}</li>`)}
+            </ol>`
+          : nothing
+      }
       ${this.renderGroupVerdict()}
     </fieldset>`;
   }
@@ -436,20 +508,29 @@ export class ImageDropElement extends AstlElement {
       data-palette=${(i % 8) + 1}
       ?data-target=${target}
       ?data-over=${pick.dragging !== null && pick.over === zone.id}
+      ?data-held=${!this.compact && this.placed.has(zone.id)}
       ${styles(percent({ x: region.x, y: region.y, w: region.width, h: region.height }))}
-    ></div>`;
+    >${this.compact ? html`<span class="number" aria-hidden="true">${i + 1}</span>` : nothing}</div>`;
   }
 
+  /** A zone's button over its centre on the picture, kept inside the picture. */
   #renderZone(zone: HTMLElement, i: number, target: boolean): TemplateResult {
+    const [x, y] = centreOf(readRegion((name) => zone.getAttribute(name)));
+    return renderSlide(x, y, this.#renderSpot(zone, i, target));
+  }
+
+  /** A zone's button (its number and the label it holds) and its solution line. */
+  #renderSpot(zone: HTMLElement, i: number, target: boolean): TemplateResult {
     const ui = this.uiLanguage;
     const pick = this.#pick;
     const id = zone.id;
     const label = this.placed.get(id);
-    const verdict = label === undefined ? null : this.slotVerdict(id);
+    // Where zones are marked one by one, an empty one shows "no answer" (dotted), as in every type.
+    const marked = Object.keys(this.feedback?.slots ?? {}).length > 0;
+    const verdict = label === undefined ? (marked ? 'empty' : null) : this.slotVerdict(id);
     const correct = this.solution?.[id];
     // One clear indicator: a zone with its right label needs no solution mark.
     const mark = correct !== undefined && correct !== label ? this.#label(correct) : undefined;
-    const [x, y] = centreOf(readRegion((name) => zone.getAttribute(name)));
     const describedBy = [
       this.disabled ? '' : 'instructions',
       verdict === null ? '' : `verdict-${i}`,
@@ -461,10 +542,7 @@ export class ImageDropElement extends AstlElement {
     // A zone waiting for a label may target the label this one holds.
     const holdsTarget =
       label !== undefined && pick.picked !== null && this.#isZone(pick.picked) && pick.target === label;
-    return renderSlide(
-      x,
-      y,
-      html`<div class="spot" data-palette=${(i % 8) + 1}>
+    return html`<div class="spot" data-palette=${(i % 8) + 1}>
       <span
         class="chip zone astl-box astl-ring"
         data-zone=${id}
@@ -495,13 +573,12 @@ export class ImageDropElement extends AstlElement {
         mark === undefined
           ? nothing
           : // A UI sentence around a content text: it reads in the UI's direction, the label keeps its language.
-            html`<span class="mark" part="solution" id="solution-${i}" data-label=${mark.id} lang=${ui.lang} dir=${ui.dir}
-              >${verdictIcon('correct')}<span class="astl-vh">${this.t('ui.solution')}</span>
-              <bdi lang=${ifDefined(content === '' ? undefined : content)}>${textOf(mark)}</bdi></span
-            >`
+            html`<p class="astl-solution" part="solution" id="solution-${i}" data-label=${mark.id} lang=${ui.lang} dir=${ui.dir}>
+              ${verdictIcon('correct')}<span class="astl-solution-label">${this.t('ui.solution')}</span>
+              <bdi lang=${ifDefined(content === '' ? undefined : content)}>${textOf(mark)}</bdi>
+            </p>`
       }
-    </div>`,
-    );
+    </div>`;
   }
 
   protected override updated(): void {

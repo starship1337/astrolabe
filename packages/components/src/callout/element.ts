@@ -40,6 +40,7 @@ export class CalloutElement extends AstlElement {
         --astl-callout-soft: var(--astl-warning-soft);
       }
       .callout {
+        hyphens: auto;
         padding: var(--astl-space-3) var(--astl-space-4);
         border: var(--astl-outline-width) solid var(--astl-callout);
         border-inline-start-width: var(--astl-space-2);

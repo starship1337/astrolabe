@@ -62,8 +62,13 @@ export const inlineStyles: CSSResultGroup = [
       }
     }
   `,
-  // Read-only without verdicts (review): an answer written on a line, plainly not a box to type in or pick from.
+  // A placeholder in the muted ink, as in every field. Read-only without verdicts (review): an answer written on a
+  // line, plainly not a box to type in or pick from.
   css`
+    .control::placeholder {
+      color: var(--astl-ink-muted);
+      opacity: 1;
+    }
     .control[readonly] {
       cursor: default;
     }
@@ -92,7 +97,7 @@ export const inlineStyles: CSSResultGroup = [
       margin-inline-start: var(--astl-space-1);
       color: var(--astl-ink);
       font-weight: 600;
-      overflow-wrap: break-word;
+      overflow-wrap: anywhere;
       hyphens: auto;
     }
     .solution > .astl-verdict-icon {

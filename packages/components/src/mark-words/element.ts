@@ -125,7 +125,7 @@ export class MarkWordsElement extends AstlElement {
         border-radius: var(--astl-radius-s);
         line-height: 1.4;
         white-space: normal;
-        overflow-wrap: break-word;
+        overflow-wrap: anywhere;
         hyphens: auto;
         cursor: pointer;
       }
@@ -138,7 +138,7 @@ export class MarkWordsElement extends AstlElement {
         background: var(--astl-selected-soft);
         font-weight: var(--astl-selected-weight);
       }
-      :host([variant='strike']) .word[data-picked] {
+      :host([variant='strike']) .word[data-picked]:not([data-verdict]) {
         background: none;
         color: var(--astl-ink-muted);
       }

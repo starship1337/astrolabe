@@ -56,7 +56,7 @@ export class DropElement extends SingleSlotElement {
         padding-inline: var(--astl-space-2);
         border-radius: var(--astl-radius-m);
         white-space: normal;
-        overflow-wrap: break-word;
+        overflow-wrap: anywhere;
         hyphens: auto;
         cursor: pointer;
         touch-action: manipulation;

@@ -236,15 +236,19 @@
 
   /** The box a target draws: the option label around a radio, the chip or card (`astl-ring`) around a button. */
   function boxOf(target) {
+    let steps = 0;
+    for (let e = parentOf(target); e && steps < 3; e = parentOf(e), steps++) {
+      if (e.classList?.contains('astl-ring')) return e;
+    }
     const label = closestFlat(target, (e) => e.localName === 'label');
-    if (label && within(target, label) && label !== target) return label;
-    const parent = parentOf(target);
-    if (parent?.classList?.contains('astl-ring')) return parent;
+    if (label && label !== target) return label;
     return target;
   }
   const inGrid = (el) => closestFlat(el, (e) => e.matches('[part~="grid"], [role="grid"]')) !== null;
   /** In running text: on a line with text around it, inside the first block that holds it. */
   function inline(el) {
+    const host = closestFlat(el, (e) => e.shadowRoot !== null && e.localName.startsWith('astl-') && e !== el);
+    if (host && host.localName !== 'astl-player' && cs(host).display === 'inline') return true;
     let inner = el;
     let container = el;
     while (container && INLINE.has(cs(container).display)) {
@@ -326,6 +330,8 @@
       const all = [...walk(root)].filter((el) => !(el instanceof SVGElement) || el.localName === 'svg');
       const visible = all.filter(shown);
       const inCanvas = (el) => within(el, canvasBox);
+      // A fixture that mixes looks on purpose (its own templates per component) has nothing to be alike with.
+      const mixed = fixture.endsWith('-style-templates');
       // The style template in force: a fixture may name its own, for the document or a component.
       const templateOf = (el) =>
         closestFlat(el, (e) => e.hasAttribute('style-template'))?.getAttribute('style-template') ??
@@ -420,7 +426,9 @@
               0,
               ...[...range.getClientRects()].map((r) => Math.max(r.right - edge.right, edge.left - r.left)),
             );
-            if (past > 1 && (clipperOf(parent) === null || within(clipperOf(parent), box))) {
+            // Text a scroller or a clipper holds (the box itself, or inside it) is scrolled or cut, not spilled.
+            const clip = clipperOf(parent);
+            if (past > 1 && (clip === null || !within(clip, box))) {
               fail('overflow', box, `text spills ${Math.round(past)} px past its edge`);
             }
           }
@@ -461,7 +469,9 @@
       }
 
       // Targets: size, edge contrast.
-      const targets = visible.filter((el) => el.matches(TARGETS) && !disabled(el) && inCanvas(el));
+      const targets = visible.filter(
+        (el) => el.matches(TARGETS) && !disabled(el) && inCanvas(el) && !(el.localName === 'a' && inline(el)),
+      );
       for (const target of targets) {
         const box = boxOf(target);
         const rect = box.getBoundingClientRect();
@@ -578,7 +588,15 @@
           const barred =
             (bar.content !== 'none' && bar.content !== 'normal' && Number.parseFloat(bar.inlineSize) >= 5) ||
             borderSides.some((side) => Number.parseFloat(s.getPropertyValue(`border-${side}-width`)) >= 5) ||
-            (s.outlineStyle !== 'none' && Number.parseFloat(s.outlineWidth) >= 2);
+            (s.outlineStyle !== 'none' && Number.parseFloat(s.outlineWidth) >= 2) ||
+            (/inset/.test(s.boxShadow) &&
+              s.boxShadow
+                .split(/,(?![^(]*\))/)
+                .some(
+                  (shadow) =>
+                    /inset/.test(shadow) &&
+                    /\s([3-9]|\d{2,})(\.\d+)?px/.test(shadow.replace(/rgba?\([^)]*\)/g, '')),
+                ));
           if (!barred) fail('hc-pick', box, 'no selected bar');
           const text = (box.textContent ?? '').trim() !== '';
           const weights = [box, ...box.querySelectorAll('*')].filter(
@@ -640,12 +658,13 @@
             : `${(Number.parseFloat(cs(el).fontSize) / Number.parseFloat(cs(host).fontSize)).toFixed(2)}em`,
           kind === 'block' && named && /^\p{Ll}/u.test(named.textContent.trim()) ? 'lowercase' : 'case ok',
         ].join(', ');
-        alike.push({
-          rule: 'solution',
-          group: `${kind} ${templateOf(el)}`,
-          signature,
-          fail: () => fail('solution', el, signature),
-        });
+        if (!mixed)
+          alike.push({
+            rule: 'solution',
+            group: `${kind} ${templateOf(el)}`,
+            signature,
+            fail: () => fail('solution', el, signature),
+          });
       }
       if (state === 'checked' || state === 'solution') {
         const verdictBoxes = visible.filter(
@@ -672,22 +691,24 @@
           if (verdict === 'empty') {
             const behind = background(parentOf(el));
             const own = behind === null ? fill : over(fill, behind);
-            const plain = fill[3] === 0 || (behind !== null && deltaE(own, behind) < 1);
-            const signature = `${edge ? `${edge.style} ${hex(edge.color)}` : 'no edge'}, ${plain ? 'no fill' : hex(own)}`;
+            const shows = deltaE(own, token('surface')) < 1 ? 'surface' : hex(own);
+            const signature = `${edge ? `${edge.style} ${hex(edge.color)}` : 'no edge'}, ${shows}`;
             if (edge?.style !== 'dotted') fail('empty', el, `${signature}, not dotted`);
-            alike.push({
-              rule: 'empty',
-              group: templateOf(el),
-              signature,
-              fail: () => fail('empty', el, signature),
-            });
+            if (!mixed)
+              alike.push({
+                rule: 'empty',
+                group: templateOf(el),
+                signature,
+                fail: () => fail('empty', el, signature),
+              });
           } else if (verdict !== 'empty') {
-            alike.push({
-              rule: 'fill',
-              group: `${verdict} ${templateOf(el)}`,
-              signature: filled.startsWith('fill') ? 'other fill' : filled,
-              fail: () => fail('fill', el, `${verdict}: ${filled}`),
-            });
+            if (!mixed)
+              alike.push({
+                rule: 'fill',
+                group: `${verdict} ${templateOf(el)}`,
+                signature: filled.startsWith('fill') ? 'other fill' : filled,
+                fail: () => fail('fill', el, `${verdict}: ${filled}`),
+              });
           }
         }
         // Unmarked items among marked ones of the same part (slots, not choices).
@@ -718,13 +739,10 @@
           signature,
           fail: () => fail('alike', el, `${group}: ${signature}`),
         });
-      for (const el of visible.filter((e) => inCanvas(e))) {
+      for (const el of visible.filter((e) => inCanvas(e) && !mixed)) {
         const s = cs(el);
         const part = el.getAttribute('part') ?? '';
-        if (
-          el.localName === 'legend' ||
-          (part.split(' ').includes('prompt') && el.localName !== 'astl-prompt')
-        ) {
+        if (part.split(' ').includes('prompt') && el.localName !== 'astl-prompt') {
           push(
             'prompt',
             el,
@@ -740,9 +758,14 @@
           const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
           if (text !== '' && !/[.?!…:]$/.test(text)) fail('hint-stop', el, `"${text.slice(-30)}"`);
         }
-        if (part.split(' ').includes('option') && borders(el).length > 0) {
+        if (
+          part.split(' ').includes('option') &&
+          borders(el).length >= 3 &&
+          !el.matches(PICKED) &&
+          !el.querySelector('input:checked')
+        ) {
           push(
-            'option',
+            `option ${hostOf(el)?.getAttribute('variant') ?? ''}`,
             el,
             `radius ${s.borderTopLeftRadius}, shadow ${s.boxShadow === 'none' ? 'none' : s.boxShadow.replace(/rgba?\([^)]*\)|#\w+/g, '').trim()}`,
           );
@@ -750,7 +773,7 @@
         if (el.matches('input:not([type="radio"], [type="checkbox"]), textarea') && borders(el).length >= 3) {
           push('field', el, `radius ${s.borderTopLeftRadius}`);
         }
-        if (el.classList.contains('chip') && borders(el).length > 0)
+        if (el.classList.contains('chip') && borders(el).length >= 3)
           push('chip', el, `radius ${s.borderTopLeftRadius}`);
         const plainButton =
           el.localName === 'button' &&

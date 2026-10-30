@@ -5,7 +5,7 @@ import {
   type MessageCatalog,
   type Units,
 } from '@astrolabe/core';
-import { AstlElement, type ElementRegistration, verdictIcon } from '@astrolabe/player';
+import { AstlElement, type ElementRegistration } from '@astrolabe/player';
 import {
   type CSSResultGroup,
   css,
@@ -120,10 +120,18 @@ export class HotspotElement extends AstlElement {
         stroke: var(--astl-success);
         stroke-width: var(--astl-focus-width);
       }
+      .region[data-solution]:not([data-picked]) .shape {
+        stroke-dasharray: 2 4;
+        stroke-linecap: round;
+      }
+      .region[data-solution] svg {
+        filter: drop-shadow(0 0 1px var(--astl-surface)) drop-shadow(0 0 1px var(--astl-surface));
+      }
     `,
     // A marker at a picked area's centre: a ring with a dot (a shape, never colour alone), or the verdict icon in a
-    // ring of the verdict's colour and style. The solution mark of a right place left unpicked: the success tick in
-    // a solid ring. Neither takes the pointer: a press goes to the area below.
+    // ring of the verdict's colour and style. A right place left unpicked (missed) looks apart from a found one: its
+    // outline dotted (above), no tick, and its own word on a label. Neither takes the pointer: a press goes to the area
+    // below. Both sit on the surface colour with a halo, so they show on light and dark pictures.
     css`
       .marker,
       .mark {
@@ -155,8 +163,19 @@ export class HotspotElement extends AstlElement {
         block-size: 1rem;
       }
       .mark {
+        inline-size: auto;
+        padding-inline: var(--astl-space-2);
+        border-width: var(--astl-outline-width);
         border-color: var(--astl-success);
-        color: var(--astl-success);
+        border-radius: var(--astl-radius-pill);
+        color: var(--astl-ink);
+        font-size: var(--astl-size-small);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .marker,
+      .mark {
+        box-shadow: 0 0 0 var(--astl-outline-width) var(--astl-surface);
       }
       @media (forced-colors: active) {
         .shape {
@@ -346,8 +365,8 @@ export class HotspotElement extends AstlElement {
     if (!this.#solutionMark(id)) return nothing;
     const ui = this.uiLanguage;
     return html`<span class="mark point" part="solution" data-mark=${id} ${styles(percent({ x, y }))}
-      >${verdictIcon('correct')}<span class="astl-vh" id="solution-${index}" lang=${ui.lang} dir=${ui.dir}
-        >${this.t('ui.solution')}</span
+      ><span id="solution-${index}" lang=${ui.lang} dir=${ui.dir}
+        ><span class="astl-vh">${this.t('ui.solution')}, </span>${this.t('ui.missed')}</span
       ></span
     >`;
   }

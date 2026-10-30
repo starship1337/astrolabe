@@ -367,9 +367,11 @@ describe('in a player', () => {
     expect(shown(3, 'down')).toEqual(['empty', 'No answer', 'dotted']);
     expect(element.feedback?.group).toBeNull();
     expect(Object.keys(element.feedback?.groups ?? {})).toHaveLength(4);
-    // The squares of a right word are right; the shared T is right too, as its across word is.
-    expect(input(m, 2).parentElement?.dataset.verdict).toBe('correct');
-    expect(input(m, 7).parentElement?.dataset.verdict).toBe('incorrect');
+    // Word scoring marks words at their clues only: no square carries a word's verdict, so a right letter in a wrong
+    // word (or a square two words share) is never marked wrong.
+    expect(input(m, 2).parentElement?.dataset.verdict).toBeUndefined();
+    expect(input(m, 7).parentElement?.dataset.verdict).toBeUndefined();
+    expect(m.root.querySelectorAll('.cell .astl-verdict')).toHaveLength(0);
     expect(m.root.querySelector('.group-verdict')).toBeNull();
 
     // An edit drops the verdicts of the words: they no longer say what the grid holds.

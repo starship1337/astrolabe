@@ -145,7 +145,7 @@ export const driver: ComponentDriver<ImageDropModel, Readonly<Record<string, str
             locked: button.disabled,
             verdict: verdictShown(chip.querySelector<HTMLElement>('.astl-verdict'), chip),
             solution: isVisible(mark)
-              ? { label: mark.dataset.label ?? '', text: text(mark.querySelector('.astl-vh')) }
+              ? { label: mark.dataset.label ?? '', text: text(mark.querySelector('.astl-solution-label')) }
               : null,
           };
         })
@@ -174,7 +174,15 @@ export const driver: ComponentDriver<ImageDropModel, Readonly<Record<string, str
             name: t(key, params),
             label,
             locked: state.disabled,
-            verdict: verdictExpected(label === '' ? null : feedback?.slots[id], t),
+            // Marked one by one, an empty zone shows "no answer".
+            verdict: verdictExpected(
+              label === ''
+                ? Object.keys(feedback?.slots ?? {}).length > 0
+                  ? 'empty'
+                  : null
+                : feedback?.slots[id],
+              t,
+            ),
             // A zone with its right label needs no mark.
             solution:
               correct !== undefined && correct !== label ? { label: correct, text: t('ui.solution') } : null,

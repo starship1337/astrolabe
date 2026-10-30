@@ -82,7 +82,7 @@ export class WordBankElement extends AstlElement {
       }
       button {
         max-inline-size: 100%;
-        overflow-wrap: break-word;
+        overflow-wrap: anywhere;
       }
       .chip:has(button:disabled) {
         border-color: var(--astl-line);

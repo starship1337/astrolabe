@@ -44,7 +44,7 @@ export class LongAnswerElement extends SingleSlotElement {
         padding-block: 0;
         padding-inline: var(--astl-space-3);
         border: var(--astl-outline-width) solid var(--astl-outline);
-        border-radius: var(--astl-radius-m);
+        border-radius: var(--astl-radius-s);
         background: var(--astl-surface);
         color: var(--astl-ink);
         font: inherit;

@@ -232,8 +232,9 @@ export function expectTargetSizes(root: ParentNode, at = 'targets'): void {
   for (const target of root.querySelectorAll('button, label, [part~="option"]')) {
     if (!visible(target)) continue;
     const box = target.getBoundingClientRect();
-    expect(box.height, `${at} ${target.localName} height`).toBeGreaterThanOrEqual(min);
-    if (target.localName === 'button') expect(box.width, `${at} button width`).toBeGreaterThanOrEqual(44);
+    // Within a hundredth of a pixel: layout on fractional pixels rounds.
+    expect(box.height, `${at} ${target.localName} height`).toBeGreaterThanOrEqual(min - 0.01);
+    if (target.localName === 'button') expect(box.width, `${at} button width`).toBeGreaterThanOrEqual(43.99);
   }
 }
 

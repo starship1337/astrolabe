@@ -78,7 +78,7 @@ export const blockStyles: CSSResultGroup = [
       font-size: var(--astl-size-ui);
       font-weight: 600;
       line-height: 1.4;
-      overflow-wrap: break-word;
+      overflow-wrap: anywhere;
       hyphens: auto;
     }
     .astl-solution > .astl-verdict-icon {
