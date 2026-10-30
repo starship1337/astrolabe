@@ -1,0 +1,186 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 10,
+      "correct": false,
+      "verdicts": {
+        "j1": "empty",
+        "j2": "empty",
+        "j3": "empty",
+        "j4": "empty",
+        "j5": "empty",
+        "z1": "empty",
+        "z2": "empty",
+        "w1": "empty",
+        "w2": "empty",
+        "w3": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "j1": "@roku/zolkna",
+      "j2": "@roku/opadaja",
+      "j3": "@roku/zbieraja",
+      "j4": "@roku/odlatuja",
+      "j5": "@roku/zasypiaja",
+      "z1": "@roku/zamarzaja",
+      "z2": "@roku/pokrywa",
+      "w1": "@roku/kwitna",
+      "w2": "@roku/wracaja",
+      "w3": "@roku/buduja"
+    },
+    "expect": {
+      "score": 10,
+      "max": 10,
+      "correct": true,
+      "verdicts": {
+        "j1": "correct",
+        "j2": "correct",
+        "j3": "correct",
+        "j4": "correct",
+        "j5": "correct",
+        "z1": "correct",
+        "z2": "correct",
+        "w1": "correct",
+        "w2": "correct",
+        "w3": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "j1": "@roku/rosna",
+      "j2": "@roku/plywaja",
+      "j3": "@roku/szczekaja",
+      "j4": "@roku/swieca",
+      "j5": "@roku/topnieja",
+      "z1": "@roku/spiewaja",
+      "z2": "@roku/biegaja",
+      "w1": "@roku/lataja",
+      "w2": "@roku/kopia",
+      "w3": "@roku/pieka"
+    },
+    "expect": {
+      "score": 0,
+      "max": 10,
+      "correct": false,
+      "verdicts": {
+        "j1": "incorrect",
+        "j2": "incorrect",
+        "j3": "incorrect",
+        "j4": "incorrect",
+        "j5": "incorrect",
+        "z1": "incorrect",
+        "z2": "incorrect",
+        "w1": "incorrect",
+        "w2": "incorrect",
+        "w3": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "autumn right, the rest empty",
+    "answers": {
+      "j1": "@roku/zolkna",
+      "j2": "@roku/opadaja",
+      "j3": "@roku/zbieraja",
+      "j4": "@roku/odlatuja",
+      "j5": "@roku/zasypiaja"
+    },
+    "expect": {
+      "score": 5,
+      "max": 10,
+      "correct": false,
+      "verdicts": {
+        "j1": "correct",
+        "j2": "correct",
+        "j3": "correct",
+        "j4": "correct",
+        "j5": "correct",
+        "z1": "empty",
+        "z2": "empty",
+        "w1": "empty",
+        "w2": "empty",
+        "w3": "empty"
+      }
+    }
+  },
+  {
+    "name": "a word's text is not its id",
+    "answers": {
+      "j1": "żółkną"
+    },
+    "expect": {
+      "score": 0,
+      "max": 10,
+      "correct": false,
+      "verdicts": {
+        "j1": "incorrect",
+        "j2": "empty",
+        "j3": "empty",
+        "j4": "empty",
+        "j5": "empty",
+        "z1": "empty",
+        "z2": "empty",
+        "w1": "empty",
+        "w2": "empty",
+        "w3": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "j1": ["@roku/zolkna"],
+      "w3": {
+        "id": "buduja"
+      }
+    },
+    "expect": {
+      "score": 0,
+      "max": 10,
+      "correct": false,
+      "verdicts": {
+        "j1": "empty",
+        "j2": "empty",
+        "j3": "empty",
+        "j4": "empty",
+        "j5": "empty",
+        "z1": "empty",
+        "z2": "empty",
+        "w1": "empty",
+        "w2": "empty",
+        "w3": "empty"
+      }
+    }
+  },
+  {
+    "name": "overlong answers count as unanswered",
+    "answers": {
+      "j1": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 10,
+      "correct": false,
+      "verdicts": {
+        "j1": "empty",
+        "j2": "empty",
+        "j3": "empty",
+        "j4": "empty",
+        "j5": "empty",
+        "z1": "empty",
+        "z2": "empty",
+        "w1": "empty",
+        "w2": "empty",
+        "w3": "empty"
+      }
+    }
+  }
+]

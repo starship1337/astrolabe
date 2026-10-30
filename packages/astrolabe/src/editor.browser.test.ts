@@ -50,7 +50,6 @@ it('with no options offers every built-in and look, and on a textarea surface re
   await settled(editor);
 
   const { menu } = kit(editor);
-  // The component buttons; named starters carry `data-template` too.
   const buttons = [...root(menu).querySelectorAll<HTMLElement>('button[data-tag]:not([data-template])')];
   expect(buttons.map((button) => button.dataset.tag)).toEqual(builtInManifests.map((m) => m.tag));
   expect(editor.authoring.styleTemplates).toEqual(builtInStyleTemplates);

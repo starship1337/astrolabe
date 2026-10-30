@@ -6,11 +6,13 @@
 import type { ComponentDefinition } from '@astrolabe/core';
 import { categoriseDefinition } from './categorise/definition.js';
 import { choiceDefinition } from './choice/definition.js';
+import { dropDefinition } from './drop/definition.js';
 import { gapDefinition } from './gap/definition.js';
 import { matchDefinition } from './match/definition.js';
 import { orderDefinition } from './order/definition.js';
 import { selectDefinition } from './select/definition.js';
 import { trueFalseDefinition } from './true-false/definition.js';
+import { wordBankDefinition } from './word-bank/definition.js';
 import { wordSearchDefinition } from './word-search/definition.js';
 
 export const builtInDefinitions: readonly ComponentDefinition[] = [
@@ -21,5 +23,7 @@ export const builtInDefinitions: readonly ComponentDefinition[] = [
   orderDefinition,
   categoriseDefinition,
   matchDefinition,
+  wordBankDefinition,
+  dropDefinition,
   wordSearchDefinition,
 ];

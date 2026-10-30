@@ -46,9 +46,8 @@ const BUDGETS = {
   // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
   // about 8 KiB raw / 2.5 KiB gzip each, so its budget grows per type. The fixed part is the measured rest rounded up
   // to the next 10 KiB raw and 2 KiB gzip: 320 / 102 until pictures, open answers, named starters, the picture
-  // dialog and the picture fields came to the engine, the player and the kit (2026-10-30). The gzip part is 113 since
-  // the word search (a grid generator and clues: 15 KiB raw / 5.2 KiB gzip of its own) and the child-text field.
-  editorFirstLoad: (types) => ({ raw: (360 + 10 * types) * KIB, gzip: (113 + 3 * types) * KIB }),
+  // dialog and the picture fields came to the engine, the player and the kit (2026-10-30).
+  editorFirstLoad: (types) => ({ raw: (360 + 10 * types) * KIB, gzip: (112 + 3 * types) * KIB }),
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
