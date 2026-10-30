@@ -95,6 +95,8 @@ astl-player:not(:defined) {
   }
   .sl-markdown-content table:not(:where(.not-content *)) td:first-child {
     color: var(--sl-color-white);
+  }
+  .sl-markdown-content table:not(:where(.not-content *)) td:first-child::first-line {
     font-weight: 600;
   }
   .sl-markdown-content table:not(:where(.not-content *)) td + td {
