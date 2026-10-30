@@ -36,8 +36,9 @@ export interface EditorDescriptor {
   /** Inspector fields. Absent = derived from the manifest by the authoring kit. */
   readonly fields?: readonly InspectorField[];
   /**
-   * The element this type works with, such as the word bank of a gap: an insert writes into `attribute` the id of the
-   * first `tag` element of the document, and adds that tag's template at the end of the document when it has none.
+   * The element this type works with, such as the word bank of a gap: an insert writes into an empty `attribute` the
+   * id of the first `tag` element of the inserted template (a starter that brings one), else of the document, and
+   * adds that tag's template at the end of the document when it has none.
    */
   readonly companion?: { readonly tag: string; readonly attribute: string };
 }
@@ -52,7 +53,10 @@ export interface EditorTemplate {
   readonly description?: string;
   /** Icon name; default: the descriptor's. */
   readonly icon?: string;
-  /** Source HTML with the placeholders of `EditorDescriptor.template` (one `{{id}}`, texts as `{{t:key}}`). */
+  /**
+   * Source HTML with the placeholders of `EditorDescriptor.template` (one `{{id}}`, texts as `{{t:key}}`). Other
+   * components in it (the gaps of a word bank) are written without an id: each insert gives them fresh ones.
+   */
   readonly template: string;
 }
 
