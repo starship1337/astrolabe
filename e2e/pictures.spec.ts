@@ -52,11 +52,14 @@ async function strict(page: Page, path: string, body: string): Promise<string> {
 const violations = (page: Page) =>
   page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations);
 
-/** Every picture of the canvas, once loaded: its address, size and what the player set. */
+/**
+ * Every picture of the canvas, once loaded: its address, size and what the player set. Pictures may be hidden until
+ * the student shows them (the face of a memory card), so they are waited for in the page, not on screen.
+ */
 async function shown(page: Page) {
   const canvas = player(page).locator('.canvas');
   const images = canvas.locator('img');
-  await expect(images.first()).toBeVisible();
+  await expect(images.first()).toBeAttached();
   for (const img of await images.all()) {
     await img.scrollIntoViewIfNeeded();
     await expect
