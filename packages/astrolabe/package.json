@@ -3,6 +3,14 @@
   "version": "0.0.0",
   "description": "Astrolabe with everything on by default: the engine, player, editor and server entries wired with the built-in components and looks, plus the script-tag bundles in dist/cdn/ (astrolabe.js grades in the browser, astrolabe-player.js plays views graded by a server, astrolabe-editor.js is the exercise editor).",
   "license": "Apache-2.0",
+  "author": "The Astrolabe Authors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/starship1337/astrolabe.git",
+    "directory": "packages/astrolabe"
+  },
+  "homepage": "https://astrolabe.starship.education",
+  "bugs": "https://github.com/starship1337/astrolabe/issues",
   "type": "module",
   "sideEffects": [
     "./dist/cdn/**",

@@ -3,6 +3,14 @@
   "version": "0.0.0",
   "description": "Isomorphic Astrolabe engine: parse, sanitise, validate, compile (view + answer key + metadata) and grade.",
   "license": "Apache-2.0",
+  "author": "The Astrolabe Authors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/starship1337/astrolabe.git",
+    "directory": "packages/engine"
+  },
+  "homepage": "https://astrolabe.starship.education",
+  "bugs": "https://github.com/starship1337/astrolabe/issues",
   "type": "module",
   "sideEffects": false,
   "exports": {

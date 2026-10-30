@@ -1,0 +1,82 @@
+# The whole suite: the browser tests in 4 shards, e2e and check:visual. Nightly when main has a commit since the
+# last green run, and on demand. The quick checks are in ci.yml.
+name: full
+
+on:
+  schedule:
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: full-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.changed.outputs.run }}
+    steps:
+      - id: changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=""
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            last=$(gh run list -R "$GITHUB_REPOSITORY" --workflow full.yml --branch main --status success \
+              --limit 1 --json headSha --jq '.[0].headSha // ""')
+          fi
+          if [ "$last" = "$GITHUB_SHA" ]; then echo "run=false"; else echo "run=true"; fi >> "$GITHUB_OUTPUT"
+
+  browser:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          browsers: 'true'
+      - run: pnpm exec vitest run --project browser --shard=${{ matrix.shard }}/4
+
+  e2e:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          browsers: 'true'
+      - run: node --run e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results-${{ github.run_id }}
+          path: test-results
+          retention-days: 7
+          if-no-files-found: ignore
+          overwrite: true
+
+  visual:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          browsers: 'true'
+      - run: node --run check:visual

@@ -23,7 +23,8 @@ All commands: see the table in [README.md](README.md#develop).
 ## Before you open a pull request
 
 - Read [AGENTS.md](AGENTS.md): package boundaries, conventions and the definition of done apply to everyone.
-- Add tests at the right level and keep `pnpm check` green.
+- Add tests at the right level and keep `pnpm check` green. Pull requests run the quick CI checks; the browser
+  tests, e2e and `pnpm check:visual` run nightly (`full.yml`), so run them locally first.
 - New dependencies need a one-line reason in the PR, an exact version in `pnpm-workspace.yaml` and a release older
   than 14 days.
 - Write original work only. Do not paste code from other projects whose licence you cannot sign off under the DCO.

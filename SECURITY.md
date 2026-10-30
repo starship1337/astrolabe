@@ -1,7 +1,8 @@
 # Security
 
-Report vulnerabilities privately: use GitHub private vulnerability reporting on the repository (enabled when it is
-published), or contact the maintainer directly. Please include a reproduction. We aim to answer within 7 days.
+Report vulnerabilities privately: use GitHub private vulnerability reporting on the repository (enabled when the
+repository is public), or contact the maintainer directly. Please include a reproduction. We aim to answer within 7
+days.
 
 Most relevant classes for this project:
 

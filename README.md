@@ -1,5 +1,8 @@
 # Astrolabe
 
+[![ci](https://github.com/starship1337/astrolabe/actions/workflows/ci.yml/badge.svg)](https://github.com/starship1337/astrolabe/actions/workflows/ci.yml)
+Documentation: <https://astrolabe.starship.education>
+
 Open-source TypeScript building blocks for interactive exercises: gaps, closed questions and more, with pages,
 practice and test modes, accessible web components, Polish and English out of the box.
 

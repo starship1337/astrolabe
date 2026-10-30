@@ -1,0 +1,28 @@
+name: setup
+description: pnpm (from packageManager), Node 24 and the workspace install; optionally Playwright's Chromium.
+inputs:
+  browsers:
+    description: Install Playwright's Chromium and its system libraries.
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        cache: pnpm
+    - shell: bash
+      run: pnpm install --frozen-lockfile
+    - id: playwright
+      if: inputs.browsers == 'true'
+      shell: bash
+      run: echo "version=$(pnpm exec playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+    - if: inputs.browsers == 'true'
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+    - if: inputs.browsers == 'true'
+      shell: bash
+      run: pnpm exec playwright install --with-deps chromium chromium-headless-shell

@@ -3,6 +3,14 @@
   "version": "0.0.0",
   "description": "Fetch-API grading endpoint for Astrolabe (check and submit) that runs on Node, Deno, Bun and Workers.",
   "license": "Apache-2.0",
+  "author": "The Astrolabe Authors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/starship1337/astrolabe.git",
+    "directory": "packages/server"
+  },
+  "homepage": "https://astrolabe.starship.education",
+  "bugs": "https://github.com/starship1337/astrolabe/issues",
   "type": "module",
   "sideEffects": false,
   "exports": {
