@@ -34,6 +34,8 @@ export interface SummaryShown {
   readonly counts: readonly { readonly verdict: string; readonly text: string; readonly icon: boolean }[];
   /** The line about answers for the teacher (open slots), if any. */
   readonly teacher: string | null;
+  /** The practice-only line: nothing graded and nothing for the teacher. */
+  readonly practice: string | null;
   readonly passed: string | null;
   /** The "handed in, results later" text when nothing is revealed. */
   readonly later: string | null;
@@ -44,6 +46,7 @@ export function readSummary(root: ShadowRoot): SummaryShown | null {
   if (section === null) return null;
   const score = section.querySelector('.score');
   const teacher = section.querySelector('.teacher');
+  const practice = section.querySelector('.practice');
   return {
     title: text(section.querySelector('.result-title')),
     score: score === null ? null : text(score),
@@ -53,8 +56,9 @@ export function readSummary(root: ShadowRoot): SummaryShown | null {
       icon: isVisible(li.querySelector('svg')),
     })),
     teacher: teacher === null ? null : text(teacher),
+    practice: practice === null ? null : text(practice),
     passed: section.querySelector('.passed') ? text(section.querySelector('.passed')) : null,
-    later: score === null && teacher === null ? text(section.querySelector('p')) : null,
+    later: score === null && teacher === null && practice === null ? text(section.querySelector('p')) : null,
   };
 }
 
@@ -73,7 +77,8 @@ export function openAnswersOf(open: readonly string[], answers: Answers): OpenAn
 
 /**
  * The summary and the live-region announcement the player chrome shows for a response, in its UI locale. With open
- * slots, a line about the teacher's answers; with nothing graded beside them, no score.
+ * slots, a line about the teacher's answers; with nothing graded beside them, no score; with nothing graded and no
+ * open slots, the practice-only line instead of a score.
  */
 export function expectedSummary(
   response: CheckResponse | SubmitResponse,
@@ -85,11 +90,19 @@ export function expectedSummary(
   if (result === null) {
     const later = `${t('result.submitted')} ${t('result.later')}`;
     return {
-      summary: { title: t('result.title'), score: null, counts: [], teacher: null, passed: null, later },
+      summary: {
+        title: t('result.title'),
+        score: null,
+        counts: [],
+        teacher: null,
+        practice: null,
+        passed: null,
+        later,
+      },
       announcement: later,
     };
   }
-  const scored = result.max > 0 || open.slots === 0;
+  const scored = result.max > 0;
   const passedText = passed === null || !scored ? null : t(passed ? 'result.passed' : 'result.notPassed');
   const teacher =
     open.slots === 0
@@ -99,11 +112,13 @@ export function expectedSummary(
         : result.max === 0
           ? t('result.teacher.sent')
           : t('result.teacher.count', { count: open.answered });
+  const practice = scored || open.slots > 0 ? null : t('result.practice');
   const shown = scored ? VERDICTS.filter((v) => result.counts[v] > 0) : [];
   const announcement = [
     ...(scored ? [t('result.announce', { score: scoreText(t, result) })] : []),
     ...shown.map((v) => t('result.countAnnounce', { verdict: t(`verdict.${v}`), count: result.counts[v] })),
     ...(teacher === null ? [] : [teacher]),
+    ...(practice === null ? [] : [practice]),
     ...(passedText === null ? [] : [passedText]),
   ].join(' ');
   return {
@@ -116,6 +131,7 @@ export function expectedSummary(
         icon: true,
       })),
       teacher,
+      practice,
       passed: passedText,
       later: null,
     },

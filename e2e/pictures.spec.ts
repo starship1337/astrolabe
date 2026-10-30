@@ -52,10 +52,13 @@ async function strict(page: Page, path: string, body: string): Promise<string> {
 const violations = (page: Page) =>
   page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations);
 
-/** Every picture of the canvas, once loaded: its address, size and what the player set. */
+/**
+ * Every picture the canvas shows, once loaded: its address, size and what the player set. Shown ones only: a flash
+ * card shows one side at a time, and the pictures of the other sides are not rendered until they are turned to.
+ */
 async function shown(page: Page) {
   const canvas = player(page).locator('.canvas');
-  const images = canvas.locator('img');
+  const images = canvas.locator('img').filter({ visible: true });
   await expect(images.first()).toBeVisible();
   for (const img of await images.all()) {
     await img.scrollIntoViewIfNeeded();

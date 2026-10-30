@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "fdc93c9893491f9defbf4e664164d28fd7a384a6c1f56512dd8470a1ade7ad5f",
+  "pages": ["kvdsl44v23ozhvl2k", "kplalrttowkwptbdt"],
+  "slots": {
+    "k2b4mmc7r5vfn77c7": {
+      "kind": "open",
+      "group": "k2b4mmc7r5vfn77c7",
+      "page": "kvdsl44v23ozhvl2k",
+      "key": {}
+    },
+    "k5eg6wctomp2e626f": {
+      "kind": "open",
+      "group": "k5eg6wctomp2e626f",
+      "page": "kplalrttowkwptbdt",
+      "key": {}
+    }
+  },
+  "groups": []
+}

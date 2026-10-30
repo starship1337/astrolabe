@@ -573,8 +573,8 @@ describe('the same answers as localChecker, for every fixture, policy and gradin
   });
 });
 
-describe('open answers (the test-only open-answer component)', () => {
-  const fixture = getFixture('open-answer/open-answer-mixed-polish');
+describe('open answers (the built-in long answer)', () => {
+  const fixture = getFixture('long-answer/long-answer-mixed-polish');
 
   it('stores open answers up to 2000 code points with the submission, grades only the rest, drops longer ones', async () => {
     const key = await keyOf(fixture);
@@ -592,13 +592,13 @@ describe('open answers (the test-only open-answer component)', () => {
         stored: (await memory.submission(attempt.id))?.answers,
       };
     };
-    const capital = await resolveRef('stolica');
-    const city = await resolveRef('miasto');
+    const capital = await resolveRef('rzeka');
+    const city = await resolveRef('dlaczego');
     // 2000 code points in 4000 UTF-16 units: the limit counts code points.
     const essay = '🌳'.repeat(2000);
-    const kept = await submit({ [capital]: 'Warszawa', [city]: essay });
+    const kept = await submit({ [capital]: 'Wisła', [city]: essay });
     expect([kept.result.score, kept.result.max, kept.result.slots]).toEqual([1, 1, { [capital]: 'correct' }]);
-    expect(kept.stored).toEqual({ [capital]: 'Warszawa', [city]: essay });
+    expect(kept.stored).toEqual({ [capital]: 'Wisła', [city]: essay });
     const dropped = await submit({ [capital]: 'W'.repeat(501), [city]: `${essay}!` });
     expect([dropped.result.score, dropped.result.counts.empty]).toEqual([0, 1]);
     expect(dropped.stored).toEqual({});

@@ -178,6 +178,8 @@ describe('malformed keys', () => {
       { ...good, groups: [{ ...good.groups[0], slots: ['missing'] }] },
       { ...good, slots: { ...good.slots, g1: { ...good.slots.g1, kind: 'unknown' } } },
       { ...good, slots: { ...good.slots, g1: { ...good.slots.g1, key: { accept: [] } } } },
+      // A scoring group naming an open slot: open answers are stored for the teacher, never graded.
+      { ...good, slots: { ...good.slots, g1: { kind: 'open', group: 'G', page: P1, key: {} } } },
     ];
     for (const key of broken) {
       expect(() => engine.grade(key as AnswerKey, {})).toThrow(TypeError);
