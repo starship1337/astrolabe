@@ -5,12 +5,16 @@ import { categoriseDefinition } from '../../components/src/categorise/definition
 import { categoriseEditor } from '../../components/src/categorise/editor.js';
 import { choiceDefinition } from '../../components/src/choice/definition.js';
 import { choiceEditor } from '../../components/src/choice/editor.js';
+import { dropDefinition } from '../../components/src/drop/definition.js';
+import { dropEditor } from '../../components/src/drop/editor.js';
 import { gapDefinition } from '../../components/src/gap/definition.js';
 import { gapEditor } from '../../components/src/gap/editor.js';
 import { longAnswerDefinition } from '../../components/src/long-answer/definition.js';
 import { longAnswerEditor } from '../../components/src/long-answer/editor.js';
 import { trueFalseDefinition } from '../../components/src/true-false/definition.js';
 import { trueFalseEditor } from '../../components/src/true-false/editor.js';
+import { wordBankDefinition } from '../../components/src/word-bank/definition.js';
+import { wordBankEditor } from '../../components/src/word-bank/editor.js';
 import { wordSearchDefinition } from '../../components/src/word-search/definition.js';
 import { wordSearchEditor } from '../../components/src/word-search/editor.js';
 import { type Authoring, createAuthoring, pictureHtml, pictureSize } from './authoring.js';
@@ -615,6 +619,50 @@ describe('child numbers', () => {
     );
     expect(write(0, '8')).toBe(CATEGORISE.replace('palette="3"', 'palette="8"'));
     expect(write(0, null)).toBe(CATEGORISE.replace(' palette="3"', ''));
+  });
+});
+
+describe('choices from another element of the document', () => {
+  const kit = createAuthoring({
+    engine: createEngine({ components: [dropDefinition, wordBankDefinition], secret: SECRET }),
+    descriptors: [dropEditor, wordBankEditor],
+    locale: 'en',
+  });
+  const DROP = '<astl-drop id="d1" answer="b" bank="bank-1"></astl-drop>';
+  const DOC =
+    `<astl-doc lang="en"><p>The Sun is a ${DROP}.</p><astl-word-bank id="bank-1"><astl-word id="a">star</astl-word>` +
+    '<astl-word id="b"><em>planet</em></astl-word><astl-word id="c"> </astl-word></astl-word-bank></astl-doc>';
+  const answer = (html: string, source?: string) => field(kit.inspect(html, source), 'answer');
+
+  it('lists the words of the bank the drop names, by their text, when the document is given', () => {
+    const words = [
+      { value: 'a', label: 'star' },
+      { value: 'b', label: 'planet' },
+      { value: 'c', label: 'Item 3 (empty)' },
+    ];
+    expect(answer(DROP, DOC)).toMatchObject({
+      kind: 'attribute',
+      control: 'select',
+      name: 'answer',
+      label: 'Correct word',
+      value: 'b',
+      options: words,
+    });
+    // Not set yet: "not set" first. A word the bank does not have stays visible, so it can be seen and changed.
+    expect(answer(DROP.replace(' answer="b"', ''), DOC)).toMatchObject({
+      value: '',
+      options: [{ value: '', label: '(not set)' }, ...words],
+    });
+    expect(answer(DROP.replace('answer="b"', 'answer="moon"'), DOC)).toMatchObject({
+      value: 'moon',
+      options: [...words, { value: 'moon', label: 'moon' }],
+    });
+  });
+
+  it('keeps the text field without the document or without the bank it names', () => {
+    expect(answer(DROP)).toMatchObject({ control: 'text', value: 'b' });
+    expect(answer(DROP.replace('bank-1', 'bank-2'), DOC)).toMatchObject({ control: 'text', value: 'b' });
+    expect(answer(DROP.replace(' bank="bank-1"', ''), DOC)).toMatchObject({ control: 'text', value: 'b' });
   });
 });
 

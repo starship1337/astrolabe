@@ -104,7 +104,7 @@ for (const el of document.querySelectorAll('astl-insert-menu, astl-inspector, as
 
 | Piece | What it does |
 |---|---|
-| `createAuthoring(options)` | Pure helpers (no DOM): `instantiate(tag, source, templateId?)` (the template, or a named starter, with a fresh id: `<idPrefix>-<n>`, the smallest n the source does not use), `templates(tag)` (named starters), `inspect(html)` (inspector model), `update(html, change)`, `validate(source)`, `describe(issue)`, `assignIds(source)`, `outline(source)`, `preview(source)`, `t(namespace, key)` |
+| `createAuthoring(options)` | Pure helpers (no DOM): `instantiate(tag, source, templateId?)` (the template, or a named starter, with a fresh id: `<idPrefix>-<n>`, the smallest n the source does not use), `templates(tag)` (named starters), `inspect(html, source?)` (inspector model; with the document, a drop lists the words of its bank), `update(html, change)`, `validate(source)`, `describe(issue)`, `assignIds(source)`, `outline(source)`, `preview(source)`, `t(namespace, key)` |
 | `<astl-insert-menu>` | Named groups: "Components" (one button per type: label, icon name, description from its descriptor), "Exercises" (named starters) and "Content" ("Picture", through `<astl-picture-dialog>`: upload with `uploadAsset` or an address, alt text, caption); a press inserts at the cursor |
 | `<astl-inspector>` | Form for the component at the cursor: answers, alternatives, which options are correct, scoring, points, zones and pins on a picture. Fields come from the `EditorDescriptor` (or the manifest), controls from the attribute types |
 | `<astl-issues>` | Live validation in the UI language (300 ms after the last change), errors first; selecting an issue calls `adapter.select(id)` |
@@ -120,12 +120,13 @@ which uploads it with `uploadAsset` and asks for the alt text, then insert `pict
 
 ### Inspector models and changes
 
-`inspect(html)` returns `{ tag, id, label, icon, fields }`. Each field is plain data: an attribute control (`text`,
-`number` with min, max and step, `checkbox`, `select` with translated options from `editor.value.<attribute>.<value>`),
-a `text-list` (accepted alternatives), `child-flag`s (which options are correct, each labelled by its text),
-`child-text`s (a free-text attribute per child, e.g. the word each clue hides), `child-number`s (a number per child,
-e.g. the palette slot of each group) or `child-choice`s (one value of an enum attribute per child, e.g. whether each
-statement is true or false; with `options`, the id of another child, e.g. the group of each card).
+`inspect(html, source?)` returns `{ tag, id, label, icon, fields }`. Each field is plain data: an attribute control
+(`text`, `number` with min, max and step, `checkbox`, `select` with translated options from
+`editor.value.<attribute>.<value>`, or with the document a select of what another element holds, e.g. the words of a
+drop's bank), a `text-list` (accepted alternatives), `child-flag`s (which options are correct, each labelled by its
+text), `child-text`s (a free-text attribute per child, e.g. the word each clue hides), `child-number`s (a number per
+child, e.g. the palette slot of each group) or `child-choice`s (one value of an enum attribute per child, e.g. whether
+each statement is true or false; with `options`, the id of another child, e.g. the group of each card).
 `update(html, change)` applies one change and leaves everything else byte-identical:
 
 ```ts

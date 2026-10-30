@@ -5,7 +5,7 @@
   "editor.label": "Luka na słowo",
   "editor.description": "Uczeń wstawia do tekstu słowo z banku słów.",
   "editor.answer": "Poprawne słowo",
-  "editor.answerHelp": "Identyfikator właściwego słowa z banku słów, na przykład „a”.",
+  "editor.answerHelp": "Słowo z banku słów, które pasuje w to miejsce. Bez banku: identyfikator słowa, na przykład „a”.",
   "editor.bank": "Bank słów",
   "editor.bankHelp": "Identyfikator banku słów na tej samej stronie.",
   "editor.points": "Punkty"

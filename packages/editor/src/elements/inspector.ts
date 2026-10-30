@@ -451,7 +451,8 @@ export class AstlInspector extends AuthoringElement {
     if (authoring === null) return nothing;
     const selection = adapter?.getSelection() ?? null;
     const source = selection === null || adapter === null ? null : adapter.getElement(selection.id);
-    const model = source === null ? null : authoring.inspect(source);
+    // With the document: a field may list what another element holds (the words of a drop's bank).
+    const model = source === null ? null : authoring.inspect(source, adapter?.getSource());
     // Outside every component: the document's own settings, under the hint.
     const document =
       selection === null && adapter !== null ? authoring.inspectDocument(adapter.getSource()) : null;

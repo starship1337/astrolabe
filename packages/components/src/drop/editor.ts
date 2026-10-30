@@ -13,7 +13,13 @@ export const dropEditor: EditorDescriptor = {
   template: '<astl-drop id="{{id}}" answer="a" bank=""></astl-drop>',
   companion: { tag: 'astl-word-bank', attribute: 'bank' },
   fields: [
-    { kind: 'attribute', name: 'answer', label: 'editor.answer', help: 'editor.answerHelp' },
+    {
+      kind: 'attribute',
+      name: 'answer',
+      label: 'editor.answer',
+      help: 'editor.answerHelp',
+      options: { from: 'bank', tag: 'astl-word' },
+    },
     { kind: 'attribute', name: 'bank', label: 'editor.bank', help: 'editor.bankHelp' },
     { kind: 'attribute', name: 'points', label: 'editor.points' },
   ],

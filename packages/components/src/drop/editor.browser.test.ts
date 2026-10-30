@@ -1,7 +1,8 @@
 /**
  * Authoring gaps for words in `<astl-editor>` (TipTap): the first gap brings its word bank at the end of the
- * document, the inspectors of the gap and of the bank, an edit there, and the preview playing the result; the
- * starter "Drag words into gaps" from the Exercises group, edited and previewed the same way.
+ * document, the inspectors of the gap (its answer picked among the bank's words) and of the bank, an edit there, and
+ * the preview playing the result; the starter "Drag words into gaps" from the Exercises group, edited and previewed
+ * the same way.
  */
 import type { AstlPlayer } from '@astrolabe/player';
 import { afterEach, expect, it } from 'vitest';
@@ -33,10 +34,16 @@ it('inserts a gap for a word with its bank, inspects both, edits the gap and pre
   expect(heading(inspector)).toBe('Luka na słowo drop-1');
   await waitFor(() => issueCodes(editor).length === 0);
 
-  // The gap expects the second word instead.
-  const answer = root(inspector).querySelector<HTMLInputElement>('[data-name="answer"]') as HTMLInputElement;
-  await userEvent.clear(answer);
-  await userEvent.type(answer, 'b');
+  // The gap expects the second word instead, picked by its text among the words of its bank.
+  const answer = root(inspector).querySelector<HTMLSelectElement>(
+    'select[data-name="answer"]',
+  ) as HTMLSelectElement;
+  expect([...answer.options].map((o) => [o.value, o.text])).toEqual([
+    ['a', 'pierwsze słowo'],
+    ['b', 'drugie słowo'],
+    ['c', 'dodatkowe słowo'],
+  ]);
+  await userEvent.selectOptions(answer, 'b');
   await waitFor(() => editor.value.includes('<astl-drop id="drop-1" answer="b" bank="bank-1"></astl-drop>'));
 
   // The bank's inspector: distractor flags per word and the reuse switch.
