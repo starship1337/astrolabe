@@ -21,6 +21,12 @@ export interface ValidateContext {
    * `code` must be listed in the manifest's `issues`. Default severity: `error`.
    */
   report(code: string, params?: IssueParams, options?: { severity?: Severity; child?: ElementNode }): void;
+  /**
+   * Another component on the same page, by source id, sanitised as its own definition sees it (a drop names its word
+   * bank); undefined when the page has none. Pages are played one at a time, so elements that work together share a
+   * page. Definitions run once the whole document is read, so the element may come later in the source.
+   */
+  find(id: string): ElementNode | undefined;
 }
 
 export interface CompileContext {
@@ -33,6 +39,12 @@ export interface CompileContext {
    * Deterministic for (secret, salt, element id, local id), so recompiling gives the same view.
    */
   opaque(localId?: string): string;
+  /**
+   * The opaque id of another component (by source id) or of a source id local to it, as that component's view writes
+   * it: what a drop's view and key need of its word bank. Throws for an id `validate` did not check (no such component,
+   * or no such local id).
+   */
+  opaqueOf(id: string, localId?: string): string;
   /**
    * Keyed permutation, a pure function of (element seed, `salt`, item count): calling it twice gives the same order,
    * so `slots` and `toView` agree. With `avoidOriginal`, 2+ items never come back in source order (use it when the

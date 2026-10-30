@@ -1,0 +1,95 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "ma": "empty",
+        "spi": "empty",
+        "gdzie": "empty",
+        "caly": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "ma": "ma",
+      "spi": "@kot/spi",
+      "gdzie": "@gdzie/kanapie",
+      "caly": "@kot/caly"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "ma": "correct",
+        "spi": "correct",
+        "gdzie": "correct",
+        "caly": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "ma": "nie ma",
+      "spi": "@kot/caly",
+      "gdzie": "@gdzie/suficie",
+      "caly": "@kot/biega"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "ma": "incorrect",
+        "spi": "incorrect",
+        "gdzie": "incorrect",
+        "caly": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the gaps right, the drops wrong",
+    "answers": {
+      "ma": "ma",
+      "spi": "@kot/biega",
+      "gdzie": "@gdzie/kanapie",
+      "caly": "@kot/spi"
+    },
+    "expect": {
+      "score": 2,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "ma": "correct",
+        "spi": "incorrect",
+        "gdzie": "correct",
+        "caly": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "ma": 1,
+      "spi": ["@kot/spi"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "ma": "empty",
+        "spi": "empty",
+        "gdzie": "empty",
+        "caly": "empty"
+      }
+    }
+  }
+]

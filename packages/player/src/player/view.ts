@@ -156,8 +156,8 @@ function cleanContent(parent: Element, cleaning: Cleaning, inline: boolean, comp
 }
 
 /**
- * A component keeps `id`, `v`, its public and derived attributes and its content language (`lang`, `dir`), and only
- * its declared public children, each with its public attributes and content language.
+ * A component keeps `id`, `v`, `lang`, `dir` and its public and derived attributes, and only its declared public
+ * children (with `lang`, `dir` and their own public attributes): the engine's view keeps a component's language.
  */
 function cleanComponent(el: Element, manifest: ComponentManifest, cleaning: Cleaning): void {
   const attributes = allAttributes(manifest).filter((a) => a.visibility !== 'private');

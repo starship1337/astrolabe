@@ -1,0 +1,118 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "hot": "empty",
+        "big": "empty",
+        "mice": "empty",
+        "children": "empty",
+        "geese": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "hot": "@opposites/a",
+      "big": "@opposites/b",
+      "mice": "@plurals/a",
+      "children": "@plurals/b",
+      "geese": "@plurals/c"
+    },
+    "expect": {
+      "score": 5,
+      "max": 5,
+      "correct": true,
+      "verdicts": {
+        "hot": "correct",
+        "big": "correct",
+        "mice": "correct",
+        "children": "correct",
+        "geese": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "hot": "@opposites/b",
+      "big": "@opposites/c",
+      "mice": "@plurals/d",
+      "children": "@plurals/a",
+      "geese": "@plurals/b"
+    },
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "hot": "incorrect",
+        "big": "incorrect",
+        "mice": "incorrect",
+        "children": "incorrect",
+        "geese": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "opposites right, plurals left",
+    "answers": {
+      "hot": "@opposites/a",
+      "big": "@opposites/b"
+    },
+    "expect": {
+      "score": 2,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "hot": "correct",
+        "big": "correct",
+        "mice": "empty",
+        "children": "empty",
+        "geese": "empty"
+      }
+    }
+  },
+  {
+    "name": "a word's text is not its id",
+    "answers": {
+      "hot": "cold"
+    },
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "hot": "incorrect",
+        "big": "empty",
+        "mice": "empty",
+        "children": "empty",
+        "geese": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "hot": null,
+      "geese": ["@plurals/c"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "hot": "empty",
+        "big": "empty",
+        "mice": "empty",
+        "children": "empty",
+        "geese": "empty"
+      }
+    }
+  }
+]

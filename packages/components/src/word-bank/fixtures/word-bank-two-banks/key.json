@@ -1,0 +1,85 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "b637197d70cf7cae34e65616d3905e10cad6949074c5ec59586db8d5000f52b9",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kammzl5nbv6i63dpq": {
+      "kind": "choice",
+      "group": "kammzl5nbv6i63dpq",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "kw4yrokqu3xi2kazd"
+      }
+    },
+    "ki6phyawkrsj5glr5": {
+      "kind": "choice",
+      "group": "ki6phyawkrsj5glr5",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "kvw5zv7j7rxoog2h7"
+      }
+    },
+    "k4bjnsrbpqlgcchv4": {
+      "kind": "choice",
+      "group": "k4bjnsrbpqlgcchv4",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "krqt7ewv2t7pu7wjv"
+      }
+    },
+    "k64eeqkhmiofhi2rg": {
+      "kind": "choice",
+      "group": "k64eeqkhmiofhi2rg",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "kgj25mn5ryxhrvvdc"
+      }
+    },
+    "khyvrepi2ndzrpdio": {
+      "kind": "choice",
+      "group": "khyvrepi2ndzrpdio",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "kbujvvvgalclrbybf"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kammzl5nbv6i63dpq",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kammzl5nbv6i63dpq"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "ki6phyawkrsj5glr5",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["ki6phyawkrsj5glr5"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "k4bjnsrbpqlgcchv4",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["k4bjnsrbpqlgcchv4"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "k64eeqkhmiofhi2rg",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["k64eeqkhmiofhi2rg"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "khyvrepi2ndzrpdio",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["khyvrepi2ndzrpdio"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

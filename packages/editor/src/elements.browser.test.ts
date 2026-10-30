@@ -163,7 +163,7 @@ describe('<astl-insert-menu>', () => {
     // Named groups: components, the built-ins' named starters, then content.
     expect([...root(kit.menu).querySelectorAll('[role="group"] > h3')].map(text)).toEqual([
       'Elementy',
-      ...(pl.descriptors.some((d) => (d.templates ?? []).length > 0) ? ['Ćwiczenia'] : []),
+      'Ćwiczenia',
       'Treść',
     ]);
     // One button per built-in, in list order, each labelled from its own catalog; the first two checked by name.

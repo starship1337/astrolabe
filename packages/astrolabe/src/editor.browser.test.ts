@@ -50,7 +50,6 @@ it('with no options offers every built-in and look, and on a textarea surface re
   await settled(editor);
 
   const { menu } = kit(editor);
-  // One button per type (the named starters, under Exercises, are left out).
   const buttons = [...root(menu).querySelectorAll<HTMLElement>('button[data-tag]:not([data-template])')];
   expect(buttons.map((button) => button.dataset.tag)).toEqual(builtInManifests.map((m) => m.tag));
   expect(editor.authoring.styleTemplates).toEqual(builtInStyleTemplates);
