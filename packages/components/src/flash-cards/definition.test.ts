@@ -63,6 +63,22 @@ describe('flash cards validation', () => {
     expect(found(deck(card(`<img src="${PICTURE}" alt=""> the Moon`, 'Księżyc')))).toEqual([]);
   });
 
+  it('reports a link in a front, nested or not: a card is a button', () => {
+    for (const front of [
+      '<a href="https://example.org/">a link</a>',
+      'a <em><a href="https://example.org/">link</a></em>',
+    ]) {
+      expect(found(deck(card('one', 'a') + card(front, 'b')))).toEqual([
+        {
+          code: 'FLASH_CARDS_FRONT_LINK',
+          severity: 'error',
+          path: 'astl-doc > astl-flash-cards#fc > astl-front[2]',
+          params: { id: 'fc', card: 2 },
+        },
+      ]);
+    }
+  });
+
   it('reports an empty back, by card number', () => {
     expect(found(deck(card('one', '  ') + card('two', 'b')))).toEqual([
       {

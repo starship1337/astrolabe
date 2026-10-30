@@ -9,6 +9,9 @@ const says = (nodes: readonly Node[]): boolean =>
     n.type === 'text' ? n.value.trim() !== '' : n.tag === 'img' ? !!n.attrs.alt?.trim() : says(n.children),
   );
 
+const hasLink = (nodes: readonly Node[]): boolean =>
+  nodes.some((n) => n.type === 'element' && (n.tag === 'a' || hasLink(n.children)));
+
 function validate(el: ElementNode, ctx: ValidateContext): void {
   const id = kit.stringAttr(el, 'id') ?? '';
   const fronts = kit.children(el, 'astl-front');
@@ -18,6 +21,8 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
   }
   fronts.forEach((front, i) => {
     if (!says(front.children)) ctx.report('FLASH_CARDS_FRONT_EMPTY', { id, card: i + 1 }, { child: front });
+    // A card is a button: a link inside it is nested interactive content, and a click would follow it and turn the card.
+    if (hasLink(front.children)) ctx.report('FLASH_CARDS_FRONT_LINK', { id, card: i + 1 }, { child: front });
   });
   backs.forEach((back, i) => {
     if (kit.text(back).trim() === '')

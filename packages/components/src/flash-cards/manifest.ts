@@ -19,7 +19,12 @@ export const flashCardsManifest: ComponentManifest = {
   scoring: null,
   variants: null,
   slotKinds: [],
-  issues: ['FLASH_CARDS_UNPAIRED', 'FLASH_CARDS_FRONT_EMPTY', 'FLASH_CARDS_BACK_EMPTY'],
+  issues: [
+    'FLASH_CARDS_UNPAIRED',
+    'FLASH_CARDS_FRONT_EMPTY',
+    'FLASH_CARDS_FRONT_LINK',
+    'FLASH_CARDS_BACK_EMPTY',
+  ],
   messages: 'astl.flash-cards',
   a11y: {
     pattern:
