@@ -119,6 +119,9 @@ export async function expectResult(page: Page, play: Play, locale = 'en'): Promi
   const t = (key: string, params?: Record<string, string | number>) => ui(key, params, 'astl.player', locale);
   const score = scoreText(play.expect, locale);
   const scored = play.expect.max > 0;
+  // The response first: a result without a score (open answers alone) has no score to wait for, and the attempt's
+  // state, read below, is final only once the result is shown.
+  await expect(root.locator('.result')).toBeVisible();
   await expect(root.locator('.result .score')).toHaveText(scored ? [score] : []);
   const counts = play.result.counts;
   const shown = (['correct', 'partial', 'incorrect', 'empty'] as const).filter((v) => counts[v] > 0);
