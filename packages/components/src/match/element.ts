@@ -457,10 +457,14 @@ export class MatchElement extends AstlElement {
     return { answered: this.joined.size, total: this.rows.length };
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.#observer?.observe(this);
+  }
+
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.#observer?.disconnect();
-    this.#observer = null;
   }
 
   protected override render(): TemplateResult {
