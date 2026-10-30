@@ -119,6 +119,8 @@ catalogs and tokens), the TypeScript API, live examples and a playground. `pnpm 
 | `astl-hotspot` | The student picks the right places on a picture. | yes | none |
 | `astl-image-drop` | The student puts labels on the zones of a picture. | yes | none |
 | `astl-image-label` | The student writes a name for each pin on a picture. | yes | none |
+| `astl-video` | A video file, or a YouTube or Vimeo video that loads only when the student presses Play. | no | none |
+| `astl-audio` | A sound in the browser's player, with an optional title and transcript. | no | none |
 
 <!-- components:end -->
 
