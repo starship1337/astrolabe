@@ -1,42 +1,25 @@
 // Writes the generated reference pages into src/content/docs/reference/generated/ (gitignored), before every
 // `astro dev` and `astro build`:
 //   - one page per component in packages/components/src/<type>/ (manifest, catalogs, editor descriptor, a live
-//     example from a fixture), found by folder, so a new component gets its page without editing the docs;
+//     example from a fixture), found by folder, so a new component gets its page without editing the docs, and the
+//     overview with one row per component;
+//   - the element tables of the content format page: rich text from @astrolabe/core, and every component and child
+//     element from the manifests, as `_*.md` partials (Starlight makes no page of a file starting with `_`);
 //   - every engine and component issue code with severity, params and each locale's message;
 //   - every design token per theme, with swatches and the contrast ratios the themes guarantee;
 //   - every built-in style template: labels, scopes, tokens and colours with swatches, parts, contrast, a live example.
-// The packages are loaded from their TypeScript sources ("@astrolabe/source" condition) through Vite's module runner.
-// Severities are not data in the manifests, so they are read from the code that reports each issue.
+// The packages are loaded from their TypeScript sources (workspace.mjs). Severities are not data in the manifests, so
+// they are read from the code that reports each issue.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { defaultServerConditions, runnerImport } from 'vite';
+import { docsRoot, load, repoRoot } from './workspace.mjs';
 
-const docsRoot = fileURLToPath(new URL('..', import.meta.url));
-const repoRoot = join(docsRoot, '../..');
 const componentsSrc = join(repoRoot, 'packages/components/src');
 const engineSrc = join(repoRoot, 'packages/engine/src');
 const outDir = join(docsRoot, 'src/content/docs/reference/generated');
 const componentsDir = join(docsRoot, 'src/components');
 const SCRIPT = 'apps/docs/scripts/generate-reference.mjs';
-
-const source = '@astrolabe/source';
-// runnerImport loads into its own "inline" environment, which externalises every bare import by default (Node would
-// then load the packages' dist/). The workspace packages are transformed from their sources instead.
-const runnerConfig = {
-  configFile: false,
-  logLevel: 'error',
-  root: docsRoot,
-  environments: {
-    inline: { resolve: { noExternal: [/^@astrolabe\//], conditions: [source, ...defaultServerConditions] } },
-  },
-};
-
-/** A workspace module from its TypeScript sources. */
-async function load(specifier) {
-  return (await runnerImport(specifier, runnerConfig)).module;
-}
 
 // Shapes of the exports we look for, so no export name is hard-coded.
 const isObject = (value) => typeof value === 'object' && value !== null;
@@ -199,6 +182,31 @@ function reportedSeverities(files, kind) {
   return found;
 }
 
+/**
+ * The fixture a component page plays: valid (no `-invalid-` in its name), in English, without issues (a warning is a
+ * poor example), without pictures in its text (the page itself would load their test addresses, which never resolve;
+ * a component's own `src` is loaded by the player, which live.ts points at this site's copies), the one named
+ * `<type>-basic` first. Each wish gives way when no fixture meets it.
+ */
+function exampleFixture(type, dir) {
+  if (!existsSync(dir)) return null;
+  const read = (name, file) => readFileSync(join(dir, name, file), 'utf8');
+  const ranked = readdirSync(dir)
+    .filter((name) => !name.includes('-invalid-') && existsSync(join(dir, name, 'source.html')))
+    .map((name) => {
+      const source = read(name, 'source.html').trim();
+      const issues = existsSync(join(dir, name, 'issues.json')) ? JSON.parse(read(name, 'issues.json')) : [];
+      const rank =
+        (/<astl-doc[^>]*\slang="en"/.test(source) ? 0 : 8) +
+        (issues.length === 0 ? 0 : 4) +
+        (/<img\b/.test(source) ? 2 : 0) +
+        (name === `${type}-basic` ? 0 : 1);
+      return { name, source, rank };
+    })
+    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
+  return ranked[0] ?? null;
+}
+
 function severityOf(severities, issue, owner) {
   const set = severities.get(issue);
   if (set === undefined || set.has('unknown')) {
@@ -236,15 +244,6 @@ for (const type of types) {
         `${type} editor descriptor`,
       )
     : null;
-  const fixtureDir = join(dir, 'fixtures');
-  const fixtures = existsSync(fixtureDir)
-    ? readdirSync(fixtureDir)
-        .sort()
-        .filter((name) => !name.includes('-invalid-') && existsSync(join(fixtureDir, name, 'source.html')))
-        .map((name) => ({ name, source: readFileSync(join(fixtureDir, name, 'source.html'), 'utf8').trim() }))
-    : [];
-  // The first valid English fixture, else the first valid one: the live example of the page.
-  const fixture = fixtures.find((f) => /<astl-doc[^>]*\slang="en"/.test(f.source)) ?? fixtures[0] ?? null;
   const severities = reportedSeverities(tsFiles(dir), 'component');
   components.push({
     type,
@@ -252,7 +251,7 @@ for (const type of types) {
     manifest,
     catalogs,
     editor,
-    fixture,
+    fixture: exampleFixture(type, join(dir, 'fixtures')),
     severities,
     comments: manifestComments(join(dir, 'manifest.ts')),
   });
@@ -369,19 +368,15 @@ function attributeRows(item) {
 function childRows(item) {
   const { manifest, comments } = item;
   return manifest.children.map((child) => {
-    const count =
-      child.max === null
-        ? `${child.min} or more`
-        : child.min === child.max
-          ? `${child.min}`
-          : `${child.min} to ${child.max}`;
     const attributes = child.attributes.map(
       (a) => `${code(a.name)} (${a.type}, ${a.visibility}${a.required ? ', required' : ''})`,
     );
     return [
-      [tagOf(child.tag), `${child.visibility}, ${child.content} content`, `${count} per element`].join(
-        '<br />',
-      ),
+      [
+        tagOf(child.tag),
+        `${child.visibility}, ${child.content} content`,
+        `${countOf(child)} per element${manifest.content === 'flow' ? ', inline in the text' : ''}`,
+      ].join('<br />'),
       [
         cell(comments.children.get(child.tag) ?? '', true),
         attributes.length === 0 ? '' : `Attributes: ${attributes.join(', ')}.`,
@@ -399,8 +394,129 @@ const RULES = {
   proportional: 'proportional: points times the share of correct slots',
 };
 
+/** A document-level issue code by name; fails the build when the engine no longer has it. */
+function engineIssue(name) {
+  const issue = core.EngineIssue[name];
+  if (issue === undefined) throw new Error(`${SCRIPT}: the engine has no issue ${name}`);
+  return code(issue);
+}
+
+const countOf = (child) =>
+  child.max === null
+    ? `${child.min} or more`
+    : child.min === child.max
+      ? `${child.min}`
+      : `${child.min} to ${child.max}`;
+
+/** What the type grades, for the property table and the overview. */
+function gradedText(manifest) {
+  if (manifest.graded) return 'yes';
+  return manifest.slotKinds.length === 0
+    ? 'no: nothing to answer'
+    : `no: its answers (${codes(manifest.slotKinds)}) are stored for the teacher`;
+}
+
+/** The element's message in each locale of its catalogs, as `<strong>label</strong><br />description`. */
+function entryInLocales(messages, label, description) {
+  return [...messages.keys()].map((locale) => {
+    const m = messages.get(locale) ?? {};
+    const text = (key) => cell(m[key] ?? '(missing)', true);
+    return `<span lang="${locale}"><strong>${text(label)}</strong>${description === undefined ? '' : `<br />${text(description)}`}</span>`;
+  });
+}
+
+function liveExample(item, out) {
+  const { fixture } = item;
+  out.push('## Live example', '');
+  if (fixture === null) {
+    out.push('No valid fixture yet.', '');
+    return;
+  }
+  out.push(
+    `The fixture \`${fixture.name}\`, played with the English UI and graded in the browser. Try it, then press "Check".`,
+    '',
+    `<LivePlayer source={${JSON.stringify(fixture.source)}} />`,
+    '',
+    '```html',
+    fixture.source,
+    '```',
+    '',
+  );
+}
+
+/** For a type with `content: 'flow'`: what it holds and where its children sit. */
+function richContent(item, messages, out) {
+  const { manifest, editor } = item;
+  if (manifest.content !== 'flow') return;
+  const en = messages.get('en') ?? {};
+  out.push(
+    '## Rich content',
+    '',
+    `${tagOf(manifest.tag)} wraps rich content as a page holds it: the blocks ${codes([...core.BLOCK_TAGS])}, pictures with a caption (${code(core.FIGURE_TAG)}), inline formatting and pictures (${code('img')}); see [Rich text](/reference/content-format/#rich-text). No pages (${engineIssue('PAGE_NESTED')}) and no components (${engineIssue('COMPONENT_NESTED')}) inside it.`,
+    '',
+  );
+  if (manifest.children.length === 0)
+    out.push('It declares no children: the rich content is all it holds.', '');
+  for (const child of manifest.children) {
+    out.push(
+      `${tagOf(child.tag)} is an inline child of that text: it sits where an inline component may sit (${engineIssue('PLACEMENT_INVALID')} elsewhere, also directly in ${tagOf(manifest.tag)}), never inside another one, and ${countOf(child)} of them count wherever they are in the text. Outside ${tagOf(manifest.tag)} it is an error (${engineIssue('CHILD_OUTSIDE')}).`,
+      '',
+    );
+  }
+  const wrap = editor?.wrap;
+  if (wrap !== undefined) {
+    const attributes = Object.entries(wrap.attributes ?? {}).map(([name, value]) =>
+      value === '' ? name : `${name}="${value}"`,
+    );
+    out.push(
+      `In the editor, "${cell(en[wrap.label] ?? wrap.label, true)}" (${code(wrap.label)}) wraps each selected word in a new ${code(`<${[wrap.child, ...attributes].join(' ')}>`)} with a fresh id, and the blocks around them in ${tagOf(manifest.tag)} when they are in none; on words already in ${tagOf(wrap.child)} it takes the element away and keeps the text.`,
+      '',
+    );
+  }
+}
+
+/** The insert menu entries of the type (its default template and named starters) in every locale. */
+function starters(item, messages, out) {
+  const { manifest, editor } = item;
+  out.push('## Starters', '');
+  if (editor === null) {
+    out.push('No editor descriptor: authors write this element in the source.', '');
+    return;
+  }
+  const named = editor.templates ?? [];
+  out.push(
+    `The insert menu lists ${tagOf(manifest.tag)} under "Components", where it inserts the default template${named.length === 0 ? '. It has no named starters.' : ', and its named starters under "Exercises": whole exercises with sample text in the author\'s language.'}`,
+    '',
+    table(
+      ['Entry', ...[...messages.keys()].map(localeName)],
+      [
+        ['Components', ...entryInLocales(messages, editor.label, editor.description)],
+        ...named.map((starter) => [
+          `Exercises: ${code(starter.id)}`,
+          ...entryInLocales(messages, starter.label, starter.description),
+        ]),
+      ],
+    ),
+    '',
+    '<details>',
+    `<summary>Templates of ${manifest.tag}</summary>`,
+    '',
+    "As the descriptor writes them: `{{id}}` becomes a fresh id, `{{t:key}}` a message in the author's locale.",
+    '',
+    'Default template:',
+    '',
+    '```html',
+    editor.template,
+    '```',
+    '',
+  );
+  for (const starter of named)
+    out.push(`Named starter ${code(starter.id)}:`, '', '```html', starter.template, '```', '');
+  out.push('</details>', '');
+}
+
 function componentPage(item, slugOf) {
-  const { type, manifest, catalogs, editor, fixture, severities, comments } = item;
+  const { type, manifest, catalogs, editor, severities, comments } = item;
   const messages = byLocale(catalogs, manifest.messages);
   const en = messages.get('en') ?? {};
   const pagePath = join(outDir, 'components', `${manifest.tag}.mdx`);
@@ -428,44 +544,39 @@ function componentPage(item, slugOf) {
         ['Tag', tagOf(manifest.tag)],
         [
           'Display',
-          manifest.display === 'inline' ? '`inline`: sits inside text' : '`block`: stands between paragraphs',
+          manifest.display === 'inline'
+            ? '`inline`: sits inside text'
+            : `\`block\`: stands between paragraphs${manifest.content === 'flow' ? ' and wraps rich content ([below](#rich-content))' : ''}`,
         ],
-        ['Graded', manifest.graded ? 'yes' : 'no'],
+        ['Graded', gradedText(manifest)],
+        [
+          'Slot kinds',
+          `${codes(manifest.slotKinds)} ([what they mean](/reference/content-format/#slot-kinds))`,
+        ],
         ['Element version (`v`)', String(manifest.version)],
-        ['Slot kinds', codes(manifest.slotKinds)],
         ['Message namespace', code(manifest.messages)],
         ['Editor label', editor ? cell(en[editor.label] ?? editor.label, true) : 'no editor descriptor'],
       ],
     ),
     '',
+  ];
+  liveExample(item, out);
+  out.push(
     '## Attributes',
     '',
-    'Visibility: `public` attributes stay in the view, `private` ones exist only in the answer key, `derived` ones are written by the compiler.',
+    'Visibility: `public` attributes stay in the view, `private` ones exist only in the answer key (students never get them), `derived` ones are written by the compiler.',
     '',
     table(['Attribute', 'Meaning'], attributeRows(item)),
     '',
     '## Children',
     '',
-    manifest.children.length === 0 ? 'No child elements.' : table(['Child', 'Meaning'], childRows(item)),
+    manifest.children.length === 0
+      ? `No child elements${manifest.content === 'flow' ? ' besides its rich content' : ''}.`
+      : table(['Child', 'Meaning'], childRows(item)),
     '',
-    '## Scoring',
-    '',
-  ];
-  if (manifest.scoring === null) out.push('Not graded: no slots and no scoring.');
-  else {
-    out.push(
-      `Pick a mode with the \`scoring\` attribute. Default: ${code(manifest.scoring.default)}. Rules: see [Scoring](/reference/content-format/#scoring).`,
-      '',
-      table(
-        ['Mode', 'Rule'],
-        Object.entries(manifest.scoring.modes).map(([mode, rule]) => [
-          code(mode) + (mode === manifest.scoring.default ? ' (default)' : ''),
-          cell(RULES[rule] ?? rule, true),
-        ]),
-      ),
-    );
-  }
-  out.push('', `Slot kinds it produces: ${codes(manifest.slotKinds)}.`, '', '## Variants', '');
+  );
+  richContent(item, messages, out);
+  out.push('## Variants', '');
   if (manifest.variants === null) out.push('One presentation: this component has no variants.');
   else {
     const { default: fallback, values } = manifest.variants;
@@ -486,26 +597,26 @@ function componentPage(item, slugOf) {
       ),
     );
   }
-  const usable = templatesFor(manifest.tag);
-  const parted = usable.filter((t) => t.parts?.[manifest.tag] !== undefined);
-  out.push(
-    '',
-    '## Style templates',
-    '',
-    `Authors pick a look for one element with \`style-template\`; it wins over the document's. Built-in templates for ${tagOf(manifest.tag)}: ${usable.length === 0 ? 'none' : usable.map((t) => `[${code(t.name)}](/reference/style-templates/#${t.name})`).join(', ')}. More: [Looks](/guides/looks/).`,
-  );
-  if (parted.length > 0) {
+  out.push('', '## Scoring', '');
+  if (manifest.scoring === null) {
     out.push(
+      manifest.slotKinds.length === 0
+        ? 'Not graded: no slots and no scoring.'
+        : `Not graded: its ${codes(manifest.slotKinds)} slots are stored with the attempt for the teacher, get no verdict and add nothing to the maximum ([Open answers](/reference/content-format/#open-answers)).`,
+    );
+  } else {
+    out.push(
+      `Pick a mode with the \`scoring\` attribute. Default: ${code(manifest.scoring.default)}. Rules: see [Scoring](/reference/content-format/#scoring).`,
       '',
       table(
-        ['Template', 'Parts it restyles'],
-        parted.map((t) => [
-          code(t.name),
-          Object.entries(t.parts[manifest.tag])
-            .map(([part, declarations]) => `${code(part)}: ${codes(Object.keys(declarations))}`)
-            .join('<br />'),
+        ['Mode', 'Rule'],
+        Object.entries(manifest.scoring.modes).map(([mode, rule]) => [
+          code(mode) + (mode === manifest.scoring.default ? ' (default)' : ''),
+          cell(RULES[rule] ?? rule, true),
         ]),
       ),
+      '',
+      `Slot kinds it produces: ${codes(manifest.slotKinds)}.`,
     );
   }
   out.push('', '## Issue codes', '');
@@ -523,22 +634,43 @@ function componentPage(item, slugOf) {
       table(head, rows),
     );
   }
+  out.push('');
+  starters(item, messages, out);
   out.push(
-    '',
     '## Accessibility',
     '',
     `- Pattern: ${cell(manifest.a11y.pattern, true)}.`,
-    `- Keys: ${manifest.a11y.keys.map((k) => `<kbd>${cell(k, true)}</kbd>`).join(', ')}.`,
+    manifest.a11y.keys.length === 0
+      ? '- Keys: none.'
+      : `- Keys: ${manifest.a11y.keys.map((k) => `<kbd>${cell(k, true)}</kbd>`).join(', ')}.`,
     '',
     'What every element must keep: [Accessibility](/guides/accessibility/).',
     '',
-    '## CSS parts',
-    '',
-    `${codes(manifest.cssParts)}. How to reach them: [Looks](/guides/looks/#parts).`,
-    '',
-    '## Editor descriptor',
-    '',
   );
+  const usable = templatesFor(manifest.tag);
+  const parted = usable.filter((t) => t.parts?.[manifest.tag] !== undefined);
+  out.push(
+    '## Looks',
+    '',
+    `CSS parts: ${codes(manifest.cssParts)}. How to reach them: [Looks](/guides/looks/#parts).`,
+    '',
+    `Authors pick a look for one element with \`style-template\`; it wins over the document's. Built-in templates for ${tagOf(manifest.tag)}: ${usable.length === 0 ? 'none' : usable.map((t) => `[${code(t.name)}](/reference/style-templates/#${t.name})`).join(', ')}.`,
+  );
+  if (parted.length > 0) {
+    out.push(
+      '',
+      table(
+        ['Template', 'Parts it restyles'],
+        parted.map((t) => [
+          code(t.name),
+          Object.entries(t.parts[manifest.tag])
+            .map(([part, declarations]) => `${code(part)}: ${codes(Object.keys(declarations))}`)
+            .join('<br />'),
+        ]),
+      ),
+    );
+  }
+  out.push('', '## Editor', '');
   if (editor === null) out.push('No editor descriptor: authors write this element in the source.');
   else {
     out.push(
@@ -555,31 +687,18 @@ function componentPage(item, slugOf) {
             'Id prefix',
             `${code(editor.idPrefix)}: new elements get ${code(`${editor.idPrefix}-1`)}, ${code(`${editor.idPrefix}-2`)}, ...`,
           ],
+          ...(editor.companion === undefined
+            ? []
+            : [
+                [
+                  'Works with',
+                  `${tagOf(editor.companion.tag)}: an insert fills an empty ${code(editor.companion.attribute)} with the id of the first ${tagOf(editor.companion.tag)} (of the starter, else of the document) and adds one at the end of the document when it has none`,
+                ],
+              ]),
         ],
       ),
       '',
-      "Template (`{{id}}` becomes a fresh id, `{{t:key}}` a message in the author's locale):",
-      '',
-      '```html',
-      editor.template,
-      '```',
-      '',
     );
-    // Named starters (`templates`): the insert menu lists them under "Exercises", next to the default above.
-    for (const starter of editor.templates ?? []) {
-      const description =
-        starter.description === undefined
-          ? ''
-          : ` ${cell(en[starter.description] ?? starter.description, true)}`;
-      out.push(
-        `Named starter ${code(starter.id)}, "${cell(en[starter.label] ?? starter.label, true)}" (${code(starter.label)}).${description}`,
-        '',
-        '```html',
-        starter.template,
-        '```',
-        '',
-      );
-    }
     if (editor.fields === undefined)
       out.push('Inspector fields: derived from the manifest by the authoring kit.');
     else {
@@ -604,19 +723,6 @@ function componentPage(item, slugOf) {
       );
     }
   }
-  out.push('', '## Live example', '');
-  if (fixture === null) out.push('No valid fixture yet.');
-  else {
-    out.push(
-      `The fixture \`${fixture.name}\`, played with the English UI and graded in the browser. Try it, then press "Check".`,
-      '',
-      '```html',
-      fixture.source,
-      '```',
-      '',
-      `<LivePlayer source={${JSON.stringify(fixture.source)}} />`,
-    );
-  }
   const locales = [...messages.keys()];
   out.push(
     '',
@@ -637,23 +743,23 @@ function componentPage(item, slugOf) {
   write(pagePath, out.join('\n'));
 }
 
+const componentLink = (manifest, slugOf) => `[${tagOf(manifest.tag)}](/${slugOf(manifest.tag)}/)`;
+
 function componentsIndex(slugOf) {
-  const link = (manifest) => `[${tagOf(manifest.tag)}](/${slugOf(manifest.tag)}/)`;
-  const what = components.map(({ manifest, editor, catalogs, comments }) => {
+  const rows = components.map(({ manifest, editor, catalogs, comments }) => {
     const en = byLocale(catalogs, manifest.messages).get('en') ?? {};
+    const variants = manifest.variants;
     return [
-      link(manifest),
-      manifest.display,
+      `${componentLink(manifest, slugOf)}<br />${manifest.display}${manifest.content === 'flow' ? ', rich content' : ''}`,
       cell(editor ? (en[editor.description] ?? '') : (comments.manifest ?? ''), true),
+      manifest.graded
+        ? `yes: ${codes(manifest.slotKinds)}<br />scoring ${codes(Object.keys(manifest.scoring?.modes ?? {}))}`
+        : gradedText(manifest),
+      variants === null
+        ? 'none'
+        : variants.values.map((v) => code(v) + (v === variants.default ? ' (default)' : '')).join(', '),
     ];
   });
-  const grading = components.map(({ manifest }) => [
-    link(manifest),
-    manifest.graded ? 'yes' : 'no',
-    codes(manifest.slotKinds),
-    manifest.scoring ? codes(Object.keys(manifest.scoring.modes)) : 'none',
-    manifest.variants ? codes(manifest.variants.values) : 'none',
-  ]);
   write(
     join(outDir, 'components', 'index.mdx'),
     [
@@ -661,22 +767,122 @@ function componentsIndex(slugOf) {
         {
           title: 'Components',
           description:
-            'Every built-in component: attributes, children, scoring, issue codes, accessibility and parts.',
+            'Every built-in component: what it does, how it is graded and its variants, with a page each: attributes, children, scoring, issue codes, starters, accessibility and parts.',
           slug: 'reference/components',
           sidebar: { label: 'Overview', order: 0 },
         },
         'packages/components/src/*/',
       ),
-      'One page per component folder in `packages/components/src/`, generated from its manifest, message catalogs, editor descriptor and fixtures. A new component gets its page on the next build.',
+      `${components.length} components, one page per component folder in \`packages/components/src/\`, generated from its manifest, message catalogs, editor descriptor and fixtures. A new component gets its row and its page on the next build.`,
       '',
-      // Two tables rather than one of seven columns, which would be wider than the content column.
-      table(['Element', 'Display', 'What the student does'], what),
+      table(['Element', 'Description', 'Graded', 'Variants'], rows),
       '',
-      'How each one is graded, and its variants:',
-      '',
-      table(['Element', 'Graded', 'Slot kinds', 'Scoring modes', 'Variants'], grading),
+      'Inline components sit inside text; block components stand between paragraphs, and those with rich content wrap paragraphs, lists and pictures of their own. Variants change the presentation only, never the grading. Where each element may sit: [Content format](/reference/content-format/#components).',
       '',
       'To add one: [Write your own component](/guides/custom-component/).',
+    ].join('\n'),
+  );
+}
+
+// The element tables of the content format page.
+
+function contentFormatPartials(slugOf) {
+  const from = (what) =>
+    `---\n# Generated by ${SCRIPT} from ${what}. Do not edit: run \`pnpm docs:build\` or \`pnpm dev:docs\`.\n---\n`;
+  const attributesOf = (tags) =>
+    tags
+      .filter((tag) => core.TAG_ATTRIBUTES[tag] !== undefined)
+      .map((tag) => `${codes(core.TAG_ATTRIBUTES[tag])} on ${code(tag)}`)
+      .join('; ') || 'none';
+  const blocks = [...core.BLOCK_TAGS];
+  const inline = [...core.INLINE_TAGS];
+  write(
+    join(outDir, '_rich-text.md'),
+    [
+      from('@astrolabe/core (content.ts)'),
+      table(
+        ['Kind', 'Elements', 'Attributes'],
+        [
+          ['Blocks', codes(blocks), attributesOf(blocks)],
+          [
+            'Picture with a caption (a block)',
+            `${code(core.FIGURE_TAG)}: one ${code('img')} and at most one ${code(core.CAPTION_TAG)}`,
+            'none',
+          ],
+          ['Inline', codes(inline), attributesOf(inline)],
+        ],
+      ),
+      '',
+      `Every element above also takes ${codes([...core.CONTENT_ATTRIBUTES])} (as in HTML).`,
+    ].join('\n'),
+  );
+
+  write(
+    join(outDir, '_common-attributes.md'),
+    [
+      from('@astrolabe/core (manifest.ts)'),
+      table(
+        ['Attribute', 'Visibility', 'Meaning'],
+        [
+          ...core.COMMON_ATTRIBUTES.map((spec) => [spec, 'every component']),
+          ...core.SCORING_ATTRIBUTES.map((spec) => [spec, 'graded components']),
+        ].map(([spec, who]) => [
+          code(spec.name),
+          `${spec.visibility}${spec.required ? ', required' : ''}`,
+          [cell(commonComments.attributes.get(spec.name) ?? GUIDES[spec.name] ?? '', false), `On ${who}.`]
+            .filter(Boolean)
+            .join(' '),
+        ]),
+      ),
+    ].join('\n'),
+  );
+
+  const link = (manifest) => componentLink(manifest, slugOf);
+  const holds = (manifest) => {
+    const children = manifest.children.map((child) => tagOf(child.tag)).join(', ');
+    if (manifest.content === 'flow')
+      return `rich content${children === '' ? '' : `, with ${children} inline in its text`}`;
+    return children === '' ? 'no children' : children;
+  };
+  const owners = Map.groupBy(
+    components.flatMap(({ manifest }) => manifest.children.map((child) => ({ manifest, child }))),
+    ({ child }) => child.tag,
+  );
+  write(
+    join(outDir, '_elements.md'),
+    [
+      from('the component manifests in packages/components/src/*/'),
+      table(
+        ['Component', 'Display', 'Holds'],
+        components.map(({ manifest }) => [
+          link(manifest),
+          manifest.display === 'inline' ? 'inline: in text' : 'block: directly on a page',
+          holds(manifest),
+        ]),
+      ),
+      '',
+      'Their children, which never stand on their own:',
+      '',
+      table(
+        ['Child', 'Inside', 'Visibility', 'Attributes'],
+        [...owners]
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([tag, list]) => [
+            tagOf(tag),
+            list
+              .map(
+                ({ manifest, child }) =>
+                  `${link(manifest)}: ${countOf(child)}, ${child.content === 'text' ? 'plain text' : 'inline content'}${manifest.content === 'flow' ? ', anywhere in its text' : ''}`,
+              )
+              .join('<br />'),
+            list[0].child.visibility,
+            list[0].child.attributes.length === 0
+              ? 'none'
+              : list[0].child.attributes
+                  .map((a) => `${code(a.name)} (${a.visibility}${a.required ? ', required' : ''})`)
+                  .join(', '),
+          ]),
+      ),
     ].join('\n'),
   );
 }
@@ -1015,9 +1221,10 @@ rmSync(outDir, { recursive: true, force: true });
 const slugOf = (tag) => `reference/components/${tag}`;
 for (const item of components) componentPage(item, slugOf);
 componentsIndex(slugOf);
+contentFormatPartials(slugOf);
 issueCodesPage();
 tokensPage();
 styleTemplatesPage();
 console.log(
-  `generate-reference: ${components.length} components (${components.map((i) => i.manifest.tag).join(', ')}), issue codes, tokens, ${tokensModule.builtInStyleTemplates.length} style templates -> ${relative(repoRoot, outDir)}`,
+  `generate-reference: ${components.length} components (${components.map((i) => i.manifest.tag).join(', ')}), content format tables, issue codes, tokens, ${tokensModule.builtInStyleTemplates.length} style templates -> ${relative(repoRoot, outDir)}`,
 );
