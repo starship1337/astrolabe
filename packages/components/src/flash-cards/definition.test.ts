@@ -11,12 +11,10 @@ const doc = (body: string, lang = 'en') => `<astl-doc lang="${lang}">${body}</as
 const deck = (children: string) => `<astl-flash-cards id="fc">${children}</astl-flash-cards>`;
 const card = (front: string, back: string) =>
   `<astl-front>${front}</astl-front><astl-back>${back}</astl-back>`;
-/** Issues other than the document's NO_COMPONENTS warning (a document of flash cards alone has nothing graded). */
 const found = (body: string) =>
   engine
     .validate(doc(body))
-    .issues.filter((i) => i.code !== 'NO_COMPONENTS')
-    .map((i) => ({ code: i.code, severity: i.severity, path: i.at.path, params: i.params }));
+    .issues.map((i) => ({ code: i.code, severity: i.severity, path: i.at.path, params: i.params }));
 
 describe('flash cards validation', () => {
   it('pairs the n-th front with the n-th back, interleaved or not, and reports a count that differs', () => {
@@ -111,10 +109,8 @@ describe('flash cards validation', () => {
     ).toEqual(['ATTRIBUTE_REMOVED warning']);
   });
 
-  it('warns that a document of flash cards alone has nothing graded (it is practice only)', () => {
-    expect(engine.validate(doc(deck(card('one', 'a')))).issues.map((i) => `${i.code} ${i.severity}`)).toEqual(
-      ['NO_COMPONENTS warning'],
-    );
+  it('makes a document of flash cards alone a practice-only exercise, with no NO_COMPONENTS warning', () => {
+    expect(engine.validate(doc(deck(card('one', 'a')))).issues).toEqual([]);
   });
 });
 

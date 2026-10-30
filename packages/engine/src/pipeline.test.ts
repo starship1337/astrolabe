@@ -183,7 +183,6 @@ describe('generic issues', () => {
     [EngineIssue.DOC_EMPTY, doc('<script>x</script>'), {}],
     [EngineIssue.DOC_MIXED_PAGES, doc(`<p>loose</p><astl-page id="pg">${PICK}</astl-page>`), {}],
     [EngineIssue.NO_COMPONENTS, doc('<p>Only text.</p>'), {}],
-    [EngineIssue.NO_COMPONENTS, doc('<x-note id="n1"><x-text>Ungraded</x-text></x-note>'), {}],
     [
       EngineIssue.PAGE_EMPTY,
       doc(`<astl-page id="pg1"> </astl-page><astl-page id="pg2">${PICK}</astl-page>`),
@@ -379,6 +378,21 @@ describe('generic issues', () => {
     const rogue: ComponentDefinition = { ...blank, validate: (_el, ctx) => ctx.report('NOT_LISTED') };
     const e = createEngine({ components: [rogue], secret: SECRET });
     expect(() => e.validate(doc(`<p>${GAP}</p>`))).toThrow(/x-blank.*NOT_LISTED/);
+  });
+});
+
+describe('NO_COMPONENTS', () => {
+  it('warns about a document without components, never about one whose components are all ungraded', async () => {
+    expect(codes(doc('<p>Only text.</p>'))).toEqual(['NO_COMPONENTS']);
+    // Ungraded components alone, with nothing to answer: a practice-only exercise, compiled with a maximum of 0.
+    const practice = doc('<x-note id="n1"><x-text>Learn this first.</x-text></x-note>');
+    expect(engine.validate(practice).issues).toEqual([]);
+    const result = await compiled(practice);
+    expect([result.key.groups, result.key.slots, result.metadata.maxScore]).toEqual([[], {}, 0]);
+    // A misplaced component is still a component: its own issue says what is wrong.
+    expect(codes(doc('<p>A note: <x-note id="n1"><x-text>In text</x-text></x-note></p>'))).toEqual([
+      'PLACEMENT_INVALID',
+    ]);
   });
 });
 
@@ -832,9 +846,8 @@ describe('open slots', () => {
     expect([page.score, page.max, page.counts.total]).toEqual([0, 0, 0]);
   });
 
-  it('counts an open-only exercise as something to answer (no NO_COMPONENTS)', () => {
+  it('counts an open-only exercise as an exercise (no NO_COMPONENTS)', () => {
     expect(open.validate(doc(ESSAY)).issues).toEqual([]);
-    expect(codes(doc('<x-note id="n1"><x-text>Note</x-text></x-note>'))).toEqual(['NO_COMPONENTS']);
   });
 
   it('pairs graded types with graded slot kinds and ungraded types with ungraded ones', () => {
