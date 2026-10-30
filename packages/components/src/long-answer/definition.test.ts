@@ -30,10 +30,16 @@ describe('long answer validation', () => {
   ])('reports %s: the box needs the prompt as its label', (_name, body) => {
     expect(found(body)).toEqual([
       {
-        code: 'LONG_ANSWER_PROMPT_EMPTY',
+        code: 'LONG_ANSWER_PROMPT_MISSING',
         severity: 'error',
         path: 'astl-doc > astl-long-answer#la > astl-prompt[1]',
       },
+    ]);
+  });
+
+  it('reports a missing prompt on the element (the prompt spec is the one every type shares: optional)', () => {
+    expect(found('<astl-long-answer id="la"></astl-long-answer>')).toEqual([
+      { code: 'LONG_ANSWER_PROMPT_MISSING', severity: 'error', path: 'astl-doc > astl-long-answer#la' },
     ]);
   });
 
@@ -66,7 +72,6 @@ describe('long answer validation', () => {
     }
     expect(codes(answer(' rows="1"'))).toEqual([]);
     expect(codes(answer(' rows="20"'))).toEqual([]);
-    expect(codes('<astl-long-answer id="la"></astl-long-answer>')).toEqual(['CHILD_COUNT error']);
     expect(
       codes(
         '<astl-long-answer id="la"><astl-prompt>A</astl-prompt><astl-prompt>B</astl-prompt></astl-long-answer>',

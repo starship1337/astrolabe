@@ -1,5 +1,5 @@
 {
-  "LONG_ANSWER_PROMPT_EMPTY": "Długa odpowiedź {id} ma puste pytanie, a pole potrzebuje go jako etykiety.",
+  "LONG_ANSWER_PROMPT_MISSING": "Długa odpowiedź {id} nie ma pytania, a pole potrzebuje go jako etykiety.",
   "LONG_ANSWER_LIMITS": "Długa odpowiedź {id} wymaga co najmniej {min} znaków, a przyjmuje najwyżej {max}.",
   "ui.count": "{count} z {max, plural, one {# znaku} few {# znaków} many {# znaków} other {# znaku}}",
   "ui.full": "Osiągnięto limit {max, plural, one {# znaku} few {# znaków} many {# znaków} other {# znaku}}.",

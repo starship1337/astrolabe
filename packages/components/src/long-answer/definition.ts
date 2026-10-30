@@ -17,9 +17,10 @@ const says = (nodes: readonly Node[]): boolean =>
 
 function validate(el: ElementNode, ctx: ValidateContext): void {
   const id = kit.stringAttr(el, 'id') ?? '';
-  for (const prompt of kit.children(el, 'astl-prompt')) {
-    if (!says(prompt.children)) ctx.report('LONG_ANSWER_PROMPT_EMPTY', { id }, { child: prompt });
-  }
+  // The prompt is the label of the box: without one, or with one that says nothing, the box has no name.
+  const prompt = kit.children(el, 'astl-prompt')[0];
+  if (prompt === undefined) ctx.report('LONG_ANSWER_PROMPT_MISSING', { id });
+  else if (!says(prompt.children)) ctx.report('LONG_ANSWER_PROMPT_MISSING', { id }, { child: prompt });
   const min = kit.intAttr(el, 'minlength');
   const max = kit.intAttr(el, 'maxlength');
   if (min !== null && max !== null && min > max) ctx.report('LONG_ANSWER_LIMITS', { id, min, max });

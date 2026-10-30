@@ -21,13 +21,13 @@ export const longAnswerManifest: ComponentManifest = {
     { name: 'placeholder', type: 'string', visibility: 'public' },
   ],
   children: [
-    /** The question: the label of the box. */
-    { tag: 'astl-prompt', visibility: 'public', content: 'inline', min: 1, max: 1, attributes: [] },
+    /** The question: the label of the box. Required (LONG_ANSWER_PROMPT_MISSING); the spec is the shared prompt's. */
+    { tag: 'astl-prompt', visibility: 'public', content: 'inline', min: 0, max: 1, attributes: [] },
   ],
   scoring: null,
   variants: null,
   slotKinds: ['open'],
-  issues: ['LONG_ANSWER_PROMPT_EMPTY', 'LONG_ANSWER_LIMITS'],
+  issues: ['LONG_ANSWER_PROMPT_MISSING', 'LONG_ANSWER_LIMITS'],
   messages: 'astl.long-answer',
   a11y: {
     pattern: 'multi-line textbox labelled by the prompt and described by its character counter',

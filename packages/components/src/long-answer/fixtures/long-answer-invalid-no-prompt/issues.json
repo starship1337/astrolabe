@@ -1,6 +1,6 @@
 [
   {
-    "code": "CHILD_COUNT",
+    "code": "LONG_ANSWER_PROMPT_MISSING",
     "severity": "error",
     "path": "astl-doc > astl-long-answer#friend"
   }

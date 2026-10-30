@@ -1,5 +1,5 @@
 {
-  "LONG_ANSWER_PROMPT_EMPTY": "Long answer {id} has an empty question: the box needs it as its label.",
+  "LONG_ANSWER_PROMPT_MISSING": "Long answer {id} has no question: the box needs one as its label.",
   "LONG_ANSWER_LIMITS": "Long answer {id} asks for at least {min} characters but takes at most {max}.",
   "ui.count": "{count} of {max, plural, one {# character} other {# characters}}",
   "ui.full": "The limit of {max, plural, one {# character} other {# characters}} is reached.",
