@@ -330,8 +330,10 @@
       const all = [...walk(root)].filter((el) => !(el instanceof SVGElement) || el.localName === 'svg');
       const visible = all.filter(shown);
       const inCanvas = (el) => within(el, canvasBox);
-      // A fixture that mixes looks on purpose (its own templates per component) has nothing to be alike with.
-      const mixed = fixture.endsWith('-style-templates');
+      // A fixture that names its own looks (for the document or its components) has nothing to be alike with.
+      const mixed =
+        root.querySelector('.root[data-style-template]') !== null ||
+        canvasBox.querySelector('[style-template]') !== null;
       // The style template in force: a fixture may name its own, for the document or a component.
       const templateOf = (el) =>
         closestFlat(el, (e) => e.hasAttribute('style-template'))?.getAttribute('style-template') ??
@@ -512,7 +514,8 @@
         for (let j = i + 1; j < boxes.length; j++) {
           const [a, b] = [boxes[i], boxes[j]];
           if (within(a, b) || within(b, a)) continue;
-          if (a.dataset.zone !== undefined && a.dataset.zone === b.dataset.zone) continue;
+          const zoneOf = (el) => closestFlat(el, (e) => e.dataset?.zone !== undefined)?.dataset.zone;
+          if (zoneOf(a) !== undefined && zoneOf(a) === zoneOf(b)) continue;
           const touch = rects[i].some((r) =>
             rects[j].some(
               (q) =>
@@ -633,7 +636,8 @@
       }
 
       // Solution lines, verdict boxes and empty slots: collected for the whole page.
-      for (const el of visible.filter((e) => e.matches('[part~="solution"]') && inCanvas(e))) {
+      // Lines only: a mark on a picture (a hotspot's point) is no line.
+      for (const el of visible.filter((e) => e.matches('[part~="solution"]:not(.point)') && inCanvas(e))) {
         const host = hostOf(el);
         const kind = host && cs(host).display === 'inline' ? 'inline' : 'block';
         const icon = [...el.querySelectorAll('svg')].find(shown);
@@ -790,7 +794,7 @@
         }
       }
       for (const el of root.querySelectorAll('.footer .button, .footer button')) {
-        if (!shown(el)) continue;
+        if (!shown(el) || mixed) continue;
         push('button', el, `${cs(el).fontSize} ${cs(el).fontWeight} radius ${cs(el).borderTopLeftRadius}`);
       }
 
