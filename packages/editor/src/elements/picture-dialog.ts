@@ -55,11 +55,23 @@ export class AstlPictureDialog extends AuthoringElement {
         gap: var(--astl-space-1);
         font-weight: 600;
       }
+      label input {
+        font-weight: 400;
+      }
       label.check {
         flex-direction: row;
         align-items: center;
         min-block-size: var(--astl-target-min);
         font-weight: 400;
+      }
+      .upload {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .upload :is(.note, .error),
+      .messages :is(.note, .error) {
+        margin-block-start: var(--astl-space-2);
       }
       .preview {
         display: block;
@@ -93,8 +105,13 @@ export class AstlPictureDialog extends AuthoringElement {
   #caption = '';
   #width: number | undefined;
   #height: number | undefined;
+  /** What the last submit found wrong, shown by the buttons. */
   #message: Message = null;
+  /** How the upload goes, shown by its button. */
+  #uploadMessage: Message = null;
   #busy = false;
+  /** Bumped by every upload and every `ask`: an upload that finishes after either is dropped. */
+  #uploads = 0;
 
   /** Opens the dialog. Resolves with the picture's fields, or null when the author cancels. */
   async ask(request: PictureRequest = {}): Promise<PictureFields | null> {
@@ -109,6 +126,9 @@ export class AstlPictureDialog extends AuthoringElement {
     this.#width = current?.width;
     this.#height = current?.height;
     this.#message = null;
+    this.#uploadMessage = null;
+    this.#busy = false;
+    this.#uploads++;
     this.requestUpdate();
     await this.updateComplete;
     const result = new Promise<PictureFields | null>((resolve) => {
@@ -139,26 +159,36 @@ export class AstlPictureDialog extends AuthoringElement {
   async #upload(file: File): Promise<void> {
     const upload = this.authoring?.uploadAsset ?? null;
     if (upload === null) return;
+    const id = ++this.#uploads;
     this.#busy = true;
-    this.#message = { key: 'picture.uploading', error: false };
+    this.#uploadMessage = { key: 'picture.uploading', error: false };
     this.requestUpdate();
+    let message: Message;
     try {
       const asset = await upload(file);
-      const src = typeof asset?.src === 'string' ? asset.src : '';
+      if (id !== this.#uploads) return;
+      const src = typeof asset?.src === 'string' ? asset.src.trim() : '';
       if (!this.#allowed(src)) {
-        this.#message = { key: 'picture.uploadBlocked', error: true };
+        message = { key: 'picture.uploadBlocked', error: true };
       } else {
         this.#src = src;
         this.#width = size(asset.width);
         this.#height = size(asset.height);
-        this.#message = { key: 'picture.uploaded', error: false };
+        message = { key: 'picture.uploaded', error: false };
       }
     } catch {
-      this.#message = { key: 'picture.uploadFailed', error: true };
-    } finally {
-      this.#busy = false;
-      this.requestUpdate();
+      if (id !== this.#uploads) return;
+      message = { key: 'picture.uploadFailed', error: true };
     }
+    this.#busy = false;
+    this.#uploadMessage = message;
+    this.requestUpdate();
+  }
+
+  /** A polite status, or an alert for an error: both regions are always there, so screen readers hear the change. */
+  #live(message: Message): TemplateResult {
+    return html`<div role="status">${message !== null && !message.error ? html`<p class="note">${this.t(message.key)}</p>` : nothing}</div>
+      <div role="alert">${message?.error ? html`<p class="error">${this.t(message.key)}</p>` : nothing}</div>`;
   }
 
   #submit(event: Event): void {
@@ -202,18 +232,29 @@ export class AstlPictureDialog extends AuthoringElement {
         <h2 class="title" id="picture-title">${this.t(this.#editing ? 'picture.editTitle' : 'picture.title')}</h2>
         ${
           upload
-            ? html`<label>
-                ${this.t('picture.file')}
+            ? html`<div class="upload">
+                <button
+                  type="button"
+                  part="button"
+                  ?disabled=${this.#busy}
+                  @click=${() => this.renderRoot.querySelector<HTMLInputElement>('input[type="file"]')?.click()}
+                >
+                  ${this.t('picture.file')}
+                </button>
                 <input
                   type="file"
                   accept="image/*"
-                  ?disabled=${this.#busy}
+                  hidden
                   @change=${(event: Event) => {
-                    const file = (event.target as HTMLInputElement).files?.[0];
+                    const input = event.target as HTMLInputElement;
+                    const file = input.files?.[0];
+                    // Picking the same file again uploads it again.
+                    input.value = '';
                     if (file !== undefined) void this.#upload(file);
                   }}
                 />
-              </label>`
+                ${this.#live(this.#uploadMessage)}
+              </div>`
             : html`<p class="note">${this.t('picture.urlOnly')}</p>`
         }
         <label>
@@ -270,8 +311,7 @@ export class AstlPictureDialog extends AuthoringElement {
               </label>`
             : nothing
         }
-        <div role="status">${message !== null && !message.error ? html`<p class="note">${this.t(message.key)}</p>` : nothing}</div>
-        <div role="alert">${message?.error ? html`<p class="error">${this.t(message.key)}</p>` : nothing}</div>
+        <div class="messages">${this.#live(message)}</div>
         <div class="actions">
           <button type="button" part="button" @click=${() => this.#finish(null)}>${this.t('picture.cancel')}</button>
           <button type="submit" class="primary" part="button" ?disabled=${this.#busy}>

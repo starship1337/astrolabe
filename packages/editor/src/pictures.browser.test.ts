@@ -306,9 +306,18 @@ describe('picture-regions and picture-points fields', () => {
     const kit = await mountKit(source(), { authoring });
     let { zones } = await inspect(kit);
     expect(notes(zones)).not.toContain(en.t(EDITOR_NAMESPACE, 'picture.urlOnly'));
-    expect(root(zones).querySelector('input[type="file"]')?.closest('label')?.textContent).toContain(
-      en.t(EDITOR_NAMESPACE, 'picture.file'),
-    );
+    // A button in the UI language opens the browser's file picker (the native control speaks the browser's).
+    const button = root(zones).querySelector('.upload button') as HTMLButtonElement;
+    expect(text(button)).toBe(en.t(EDITOR_NAMESPACE, 'picture.file'));
+    const input = root(zones).querySelector('input[type="file"]') as HTMLInputElement;
+    expect([input.hidden, input.accept]).toEqual([true, 'image/*']);
+    let opened = 0;
+    input.addEventListener('click', (event) => {
+      opened++;
+      event.preventDefault();
+    });
+    button.click();
+    expect(opened).toBe(1);
     const pick = (field: Field) => {
       const input = root(field).querySelector('input[type="file"]') as HTMLInputElement;
       const transfer = new DataTransfer();
@@ -330,6 +339,29 @@ describe('picture-regions and picture-points fields', () => {
     expect(text(root(zones).querySelector('[role="status"]'))).toBe(
       en.t(EDITOR_NAMESPACE, 'picture.uploaded'),
     );
+  });
+
+  it('writes a late upload on the element it was for, though the cursor moved to another one', async () => {
+    let finish: (src: string) => void = () => undefined;
+    const authoring = authoringWithTests('pl', {
+      uploadAsset: () => new Promise((resolve) => (finish = (src) => resolve({ src }))),
+    });
+    const second = '<test-picture-zones id="z2"></test-picture-zones>';
+    const kit = await mountKit(source().replace('</astl-page>', `${second}\n  </astl-page>`), { authoring });
+    const { zones } = await inspect(kit);
+    const input = root(zones).querySelector('input[type="file"]') as HTMLInputElement;
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(['x'], 'map.png', { type: 'image/png' }));
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change'));
+    kit.adapter.select('z2');
+    await settle(kit);
+    finish('https://cdn.example.org/late.png');
+    await waitFor(() => kit.adapter.getElement('z1')?.includes('late.png'));
+    expect(kit.adapter.getElement('z2')).toBe(second);
+    const [shown] = [...root(kit.inspector).querySelectorAll<Field>('astl-picture-field')];
+    await shown?.updateComplete;
+    expect(text(root(shown as Field).querySelector('[role="status"]'))).toBe('');
   });
 });
 

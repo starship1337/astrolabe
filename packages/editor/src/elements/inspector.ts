@@ -14,6 +14,7 @@ import type {
   TextListFieldModel,
 } from '../inspect.js';
 import { AuthoringElement } from './base.js';
+import type { FieldChange } from './picture-field.js';
 import { inheritTokens, kitStyles } from './styles.js';
 
 /** A control to focus after the next render (text list rows come and go). */
@@ -128,7 +129,8 @@ export class AstlInspector extends AuthoringElement {
     return this.#model;
   }
 
-  #apply(change: InspectorChange): void {
+  /** Applies a change to the element shown, or to the element `id` (a picture field's late upload). */
+  #apply(change: InspectorChange, id: string | null = this.#shown): void {
     const { authoring, adapter } = this;
     if (authoring === null || adapter === null) return;
     if (this.#document) {
@@ -137,7 +139,6 @@ export class AstlInspector extends AuthoringElement {
       if (next !== source) adapter.setSource(next);
       return;
     }
-    const id = this.#shown;
     if (id === null) return;
     const current = adapter.getElement(id);
     if (current === null) return;
@@ -376,7 +377,8 @@ export class AstlInspector extends AuthoringElement {
         return html`<astl-picture-field
           .field=${field}
           .authoring=${this.authoring}
-          @astl-field-change=${(event: CustomEvent<InspectorChange>) => this.#apply(event.detail)}
+          .element=${this.#shown}
+          @astl-field-change=${(event: CustomEvent<FieldChange>) => this.#apply(event.detail.change, event.detail.element)}
         ></astl-picture-field>`;
       case 'text-list':
         return this.#textList(field, i);

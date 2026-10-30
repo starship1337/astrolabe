@@ -7,6 +7,7 @@ import {
   LitElement,
   nothing,
   type PropertyDeclarations,
+  type PropertyValues,
   type SVGTemplateResult,
   svg,
   type TemplateResult,
@@ -23,8 +24,14 @@ import type {
 import { EDITOR_NAMESPACE } from '../messages.js';
 import { kitStyles } from './styles.js';
 
-/** Fired with an InspectorChange for the inspector to apply. */
+/** Fired with a FieldChange for the inspector to apply. */
 export const FIELD_CHANGE = 'astl-field-change';
+
+/** A change of the field, and the source id of the element it is for (an upload may end after the cursor moved). */
+export interface FieldChange {
+  readonly change: InspectorChange;
+  readonly element: string | null;
+}
 
 type Field = PictureRegionsFieldModel | PicturePointsFieldModel;
 type Shape = PictureRegionModel['shape'];
@@ -89,6 +96,7 @@ export class AstlPictureField extends LitElement {
   static override properties: PropertyDeclarations = {
     field: { attribute: false },
     authoring: { attribute: false },
+    element: { attribute: false },
   };
 
   static override styles: CSSResultGroup = [
@@ -139,7 +147,7 @@ export class AstlPictureField extends LitElement {
       }
       .shape {
         fill: var(--soft);
-        fill-opacity: 0.55;
+        fill-opacity: 0.4;
         stroke: var(--line);
         stroke-width: 2;
         vector-effect: non-scaling-stroke;
@@ -199,6 +207,22 @@ export class AstlPictureField extends LitElement {
         grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
         gap: var(--astl-space-2);
       }
+      .numbers label {
+        justify-content: flex-end;
+      }
+      .upload {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .upload :is(.note, .error) {
+        margin-block-start: var(--astl-space-2);
+      }
+      .error {
+        padding: var(--astl-space-2);
+        border-inline-start: var(--astl-space-1) solid var(--astl-danger);
+        background: var(--astl-danger-soft);
+      }
       .vertex {
         display: flex;
         flex-wrap: wrap;
@@ -231,6 +255,8 @@ export class AstlPictureField extends LitElement {
 
   declare field: Field | null;
   declare authoring: Authoring | null;
+  /** The source id of the element the field belongs to (the inspector sets it). */
+  declare element: string | null;
 
   /** A zone being drawn: where the pointer went down and where it is, in percent. */
   #draft: { readonly x0: number; readonly y0: number; x1: number; y1: number } | null = null;
@@ -242,14 +268,20 @@ export class AstlPictureField extends LitElement {
     super();
     this.field = null;
     this.authoring = null;
+    this.element = null;
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    // Another element's field: an upload message was about the one before.
+    if (changed.has('element') && changed.get('element') !== undefined) this.#status = null;
   }
 
   #t(key: string, params?: MessageParams): string {
     return this.authoring?.t(EDITOR_NAMESPACE, key, params) ?? key;
   }
 
-  #change(change: InspectorChange): void {
-    this.dispatchEvent(new CustomEvent<InspectorChange>(FIELD_CHANGE, { detail: change }));
+  #change(change: InspectorChange, element: string | null = this.element): void {
+    this.dispatchEvent(new CustomEvent<FieldChange>(FIELD_CHANGE, { detail: { change, element } }));
   }
 
   #allowed(src: string): boolean {
@@ -292,19 +324,25 @@ export class AstlPictureField extends LitElement {
   async #upload(field: Field, file: File): Promise<void> {
     const upload = this.authoring?.uploadAsset ?? null;
     if (upload === null) return;
+    // The address goes to the element of this field, wherever the cursor is when the upload ends.
+    const element = this.element;
     this.#status = { key: 'picture.uploading', error: false };
     this.requestUpdate();
+    let status: { readonly key: string; readonly error: boolean };
     try {
       const asset = await upload(file);
-      if (typeof asset?.src !== 'string' || !this.#allowed(asset.src)) {
-        this.#status = { key: 'picture.uploadBlocked', error: true };
+      const src = typeof asset?.src === 'string' ? asset.src.trim() : '';
+      if (!this.#allowed(src)) {
+        status = { key: 'picture.uploadBlocked', error: true };
       } else {
-        this.#status = { key: 'picture.uploaded', error: false };
-        this.#change({ kind: 'attribute', name: field.srcAttribute, value: asset.src });
+        status = { key: 'picture.uploaded', error: false };
+        this.#change({ kind: 'attribute', name: field.srcAttribute, value: src }, element);
       }
     } catch {
-      this.#status = { key: 'picture.uploadFailed', error: true };
+      status = { key: 'picture.uploadFailed', error: true };
     }
+    // Said where it happened only: the field may show another element by now.
+    this.#status = this.element === element ? status : null;
     this.requestUpdate();
   }
 
@@ -575,21 +613,29 @@ export class AstlPictureField extends LitElement {
       </label>
       ${
         upload
-          ? html`<label>
-              ${this.#t('picture.file')}
+          ? html`<div class="upload">
+              <button
+                type="button"
+                @click=${() => this.renderRoot.querySelector<HTMLInputElement>('input[type="file"]')?.click()}
+              >
+                ${this.#t('picture.file')}
+              </button>
               <input
                 type="file"
                 accept="image/*"
+                hidden
                 @change=${(event: Event) => {
-                  const file = (event.target as HTMLInputElement).files?.[0];
+                  const input = event.target as HTMLInputElement;
+                  const file = input.files?.[0];
+                  input.value = '';
                   if (file !== undefined) void this.#upload(field, file);
                 }}
               />
-            </label>`
+              <div role="status">${status !== null && !status.error ? html`<p class="note">${this.#t(status.key)}</p>` : nothing}</div>
+              <div role="alert">${status?.error ? html`<p class="error">${this.#t(status.key)}</p>` : nothing}</div>
+            </div>`
           : html`<p class="note">${this.#t('picture.urlOnly')}</p>`
       }
-      <div role="status">${status !== null && !status.error ? html`<p class="note">${this.#t(status.key)}</p>` : nothing}</div>
-      <div role="alert">${status?.error ? html`<p class="note">${this.#t(status.key)}</p>` : nothing}</div>
       ${this.#canvas(field)}
       <p class="note">${this.#t(regions ? 'field.regions.draw' : 'field.points.place')}</p>
       <ol class="items">

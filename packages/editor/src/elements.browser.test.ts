@@ -7,6 +7,7 @@ import { expectNoSeriousViolations } from '../../player/src/testing/invariants.j
 import { defineAuthoringElements } from './define.js';
 import { AstlInspector } from './elements/inspector.js';
 import { type AstlIssues, VALIDATION_DELAY_MS } from './elements/issues.js';
+import type { AstlPictureDialog } from './elements/picture-dialog.js';
 import { EDITOR_NAMESPACE } from './messages.js';
 import {
   authoringFor,
@@ -279,7 +280,7 @@ describe('<astl-insert-menu>', () => {
       const pressed = kit.menu.insertPicture();
       await waitFor(() => native().open);
       if (close === 'button') {
-        const cancel = root(dialog).querySelector('button[type="button"]') as HTMLButtonElement;
+        const cancel = root(dialog).querySelector('.actions button[type="button"]') as HTMLButtonElement;
         expect(text(cancel)).toBe('Anuluj');
         cancel.click();
       } else {
@@ -289,6 +290,34 @@ describe('<astl-insert-menu>', () => {
       expect(native().open, close).toBe(false);
     }
     expect(kit.textarea.value).toBe(before);
+  });
+
+  it('drops an upload that ends after its dialog was cancelled and opened again', async () => {
+    const finishes: ((src: string) => void)[] = [];
+    const authoring = starters('pl', {
+      uploadAsset: () => new Promise((resolve) => finishes.push((src) => resolve({ src }))),
+    });
+    const kit = await mountKit(START, { authoring });
+    const dialog = root(kit.menu).querySelector('astl-picture-dialog') as AstlPictureDialog;
+    const cancel = () =>
+      (root(dialog).querySelector('.actions button[type="button"]') as HTMLButtonElement).click();
+    const first = dialog.ask({ file: new File(['x'], 'a.png', { type: 'image/png' }) });
+    await waitFor(() => finishes.length === 1);
+    expect(text(root(dialog).querySelector('.upload [role="status"]'))).toBe(
+      pl.t(EDITOR_NAMESPACE, 'picture.uploading'),
+    );
+    cancel();
+    expect(await first).toBeNull();
+    const second = dialog.ask();
+    await waitFor(() => root(dialog).querySelector('dialog')?.open);
+    finishes[0]?.('https://cdn.example.org/old.png');
+    await delay(50);
+    await dialog.updateComplete;
+    expect((root(dialog).querySelector('input[type="url"]') as HTMLInputElement).value).toBe('');
+    expect(text(root(dialog).querySelector('.upload [role="status"]'))).toBe('');
+    expect((root(dialog).querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBe(false);
+    cancel();
+    expect(await second).toBeNull();
   });
 
   it('uploads the file picked in the picture dialog with the host hook, and refuses a result the URL policy blocks', async () => {

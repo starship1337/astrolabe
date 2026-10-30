@@ -216,7 +216,7 @@ describe('with an upload', () => {
     const dialog = dialogOf(editor);
     await waitFor(() => nativeOf(dialog).open);
     await waitFor(() => (root(dialog).querySelector('input[type="url"]') as HTMLInputElement).value === SRC);
-    await userEvent.click(root(dialog).querySelector('button[type="button"]') as HTMLElement);
+    await userEvent.click(root(dialog).querySelector('.actions button[type="button"]') as HTMLElement);
     await waitFor(() => !nativeOf(dialog).open);
     await settled(editor);
     expect(editor.value).toBe(before);

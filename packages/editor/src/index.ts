@@ -17,7 +17,8 @@ export { AstlInspector } from './elements/inspector.js';
 export { AstlIssues } from './elements/issues.js';
 export type { PictureRequest } from './elements/picture-dialog.js';
 export { AstlPictureDialog } from './elements/picture-dialog.js';
-export { AstlPictureField } from './elements/picture-field.js';
+export type { FieldChange } from './elements/picture-field.js';
+export { AstlPictureField, FIELD_CHANGE } from './elements/picture-field.js';
 export { AstlPreview } from './elements/preview.js';
 export type {
   CheckboxFieldModel,
