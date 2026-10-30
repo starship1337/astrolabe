@@ -15,13 +15,14 @@ import { createEngine, parseHtml } from '@astrolabe/engine';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { builtInDefinitions } from '../definitions.js';
-import { conformanceEngine } from '../testing/fixtures.js';
+import { conformanceEngine, getFixture } from '../testing/fixtures.js';
 import { wordSearchManifest } from './manifest.js';
 import { wordSearchMessages } from './messages.js';
 import { type Cell, lineCells, parseSpan } from './span.js';
 
 const engine = conformanceEngine();
 const DASH = String.fromCodePoint(0x2014);
+const textOf = (el: ElementNode) => el.children.map((n) => (n.type === 'text' ? n.value : '')).join('');
 const SEED = Number(process.env.FC_SEED ?? 20261030);
 /** Row and column steps by direction attribute. */
 const STEPS: Readonly<Record<string, string>> = {
@@ -400,6 +401,27 @@ function sourceOf(p: Puzzle): string {
 }
 
 const runs = (numRuns: number) => ({ seed: SEED, numRuns });
+
+describe('word search generator', () => {
+  it('[author] given 8 words and the default directions, the same source always gives the same grid, every word once', async () => {
+    const source = getFixture('word-search/word-search-polish').source;
+    const other = createEngine({ components: builtInDefinitions, secret: 'another-secret-of-the-host' });
+    const compiled = await Promise.all([
+      compile(source, 'a'),
+      compile(source, 'b'),
+      compile(source, 'c', other),
+    ]);
+    expect(new Set(compiled.map((c) => c.el.attrs.grid)).size).toBe(1);
+    const [first] = compiled;
+    expect(first?.entries).toHaveLength(8);
+    for (const entry of first?.entries ?? []) expect(count(first?.rows ?? [], textOf(entry))).toBe(1);
+    // Only the default directions: right, down and down-right.
+    for (const [span] of first?.spans ?? []) {
+      const [[r1, c1], [r2, c2]] = parseSpan(span as string) as readonly [Cell, Cell];
+      expect([Math.sign(r2 - r1), Math.sign(c2 - c1)].join()).toMatch(/^(0,1|1,0|1,1)$/);
+    }
+  });
+});
 
 describe('word search generator (properties)', () => {
   it('[author] the same source always gives the same grid, and validation and compilation agree on "fits"', async () => {
