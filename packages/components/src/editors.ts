@@ -5,6 +5,7 @@ import { choiceEditor } from './choice/editor.js';
 import { dropEditor } from './drop/editor.js';
 import { gapEditor } from './gap/editor.js';
 import { matchEditor } from './match/editor.js';
+import { memoryEditor } from './memory/editor.js';
 import { orderEditor } from './order/editor.js';
 import { selectEditor } from './select/editor.js';
 import { trueFalseEditor } from './true-false/editor.js';
@@ -20,4 +21,5 @@ export const builtInEditors: readonly EditorDescriptor[] = [
   matchEditor,
   wordBankEditor,
   dropEditor,
+  memoryEditor,
 ];
