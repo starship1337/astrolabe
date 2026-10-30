@@ -115,6 +115,8 @@ catalogs and tokens), the TypeScript API, live examples and a playground. `pnpm 
 | `astl-long-answer` | The student writes an answer in their own words, and the teacher marks it. | no: answers for the teacher | none |
 | `astl-mark-words` | The student selects words in a text: highlights them or crosses them out. | yes | `highlight` (default), `strike` |
 | `astl-callout` | A tip, information or a warning in a box beside the exercise. | no | none |
+| `astl-video` | A video file, or a YouTube or Vimeo video that loads only when the student presses Play. | no | none |
+| `astl-audio` | A sound in the browser's player, with an optional title and transcript. | no | none |
 
 <!-- components:end -->
 

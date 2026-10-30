@@ -1,7 +1,7 @@
 {
   "AUDIO_TRANSCRIPT_EMPTY": "Nagranie {id} ma pustą transkrypcję. Wpisz, co słychać w nagraniu, albo usuń transkrypcję.",
   "editor.label": "Nagranie",
-  "editor.description": "Dźwięk w odtwarzaczu przeglądarki, z opcjonalnym tytułem i transkrypcją",
+  "editor.description": "Dźwięk w odtwarzaczu przeglądarki, z opcjonalnym tytułem i transkrypcją.",
   "editor.title": "Tytuł (opcjonalnie)",
   "editor.titleHelp": "Widoczny nad odtwarzaczem. Nazywa też odtwarzacz dla czytników ekranu.",
   "editor.src": "Plik dźwiękowy",
