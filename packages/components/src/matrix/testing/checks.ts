@@ -264,7 +264,8 @@ export function expectNoOverlap(sets: readonly PartSet[], where: string): void {
 
 /**
  * Tabs from the start button through every page and checks the walk: it visits the expected stops in DOM order
- * (page segments, controls, enabled footer buttons) and every stop shows a focus ring of at least 2px.
+ * (page segments, controls, enabled footer buttons) and every stop shows a focus ring of at least 2px that leaves the
+ * text after its component readable.
  */
 export async function expectFocusWalk(mounted: Mounted): Promise<void> {
   const pages = mounted.model.pages.length;
@@ -285,6 +286,9 @@ export async function expectFocusWalk(mounted: Mounted): Promise<void> {
     ).toEqual(expected);
     for (const record of records.slice(0, -1)) {
       expect(record.ring, `page ${page + 1}: focus ring on ${record.name}`).toBeGreaterThanOrEqual(2);
+      expect(record.covers, `page ${page + 1}: focus ring on ${record.name} over the text after it`).toBe(
+        false,
+      );
     }
   }
   if (mounted.player.page !== 0) {

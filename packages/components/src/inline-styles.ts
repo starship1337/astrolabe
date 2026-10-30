@@ -9,7 +9,9 @@ export const inlineStyles: CSSResultGroup = [
   visuallyHidden,
   verdictStyles,
   // Inline, so the field is part of the sentence: widths in percent refer to the line, the solution wraps like text
-  // and a following full stop stays attached. `hidden` hides it; the focused control shows the focus ring.
+  // and a following full stop stays attached. `hidden` hides it. The focused control shows the focus ring inside its
+  // edge: outside, it would cover the full stop right after the field and the lines above and below, and room for it
+  // would move the text.
   css`
     :host {
       display: inline;
@@ -19,7 +21,7 @@ export const inlineStyles: CSSResultGroup = [
     }
     :focus-visible {
       outline: var(--astl-focus-width) solid var(--astl-focus);
-      outline-offset: var(--astl-focus-offset);
+      outline-offset: calc(-1 * var(--astl-focus-width));
     }
   `,
   // The field and its verdict icon never part. The control looks like a text field. A read-only textarea wraps its

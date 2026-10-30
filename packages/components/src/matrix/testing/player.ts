@@ -254,6 +254,39 @@ export interface FocusRecord {
   readonly name: string;
   /** Focus ring width (outline or box-shadow spread) when focus arrived. */
   readonly ring: number;
+  /** Whether the ring covers the text right after its component (the full stop after a gap). */
+  readonly covers: boolean;
+}
+
+/**
+ * Whether an outline on `target` or on a box around it in its shadow root covers the first character of the text
+ * right after the component: a field in running text has the punctuation right after it.
+ */
+function ringCoversText(target: Element): boolean {
+  const root = target.getRootNode();
+  if (!(root instanceof ShadowRoot)) return false;
+  const next = root.host.nextSibling;
+  const at = next?.nodeType === Node.TEXT_NODE ? (next.textContent ?? '').search(/\S/) : -1;
+  if (next === null || at < 0) return false;
+  const range = document.createRange();
+  range.setStart(next, at);
+  range.setEnd(next, at + 1);
+  const char = range.getBoundingClientRect();
+  for (let el: Element | null = target; el !== null; el = el.parentElement) {
+    const style = getComputedStyle(el);
+    if (style.outlineStyle === 'none') continue;
+    const reach = Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth);
+    const box = el.getBoundingClientRect();
+    if (
+      box.right + reach > char.left &&
+      box.left - reach < char.right &&
+      box.bottom + reach > char.top &&
+      box.top - reach < char.bottom
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -267,7 +300,11 @@ export function recordFocus(mounted: Mounted): { readonly records: FocusRecord[]
     const target = event.composedPath()[0];
     if (!(target instanceof Element) || target === last) return;
     last = target;
-    records.push({ name: stopName(mounted, target), ring: focusRingWidth(target) });
+    records.push({
+      name: stopName(mounted, target),
+      ring: focusRingWidth(target),
+      covers: ringCoversText(target),
+    });
   };
   const roots: (Document | ShadowRoot)[] = [
     document,
