@@ -127,17 +127,21 @@ export function selectNode(editor: AstlEditor, tag: string): void {
   tiptap(editor).view.focus();
 }
 
-/** No horizontal scrolling: the column, the editor, the surface and every kit card. */
-export function expectNoOverflow(mounted: Mounted): void {
+/**
+ * No horizontal scrolling: the column, the editor, the surface and every kit card. `name` (a fixture's id, say)
+ * starts every message, for loops that load one source after another.
+ */
+export function expectNoOverflow(mounted: Mounted, name?: string): void {
   const { editor, column } = mounted;
-  expect(column.scrollWidth, 'column overflow').toBeLessThanOrEqual(column.clientWidth);
-  expect(editor.scrollWidth, 'editor overflow').toBeLessThanOrEqual(editor.clientWidth);
+  const say = (what: string) => (name === undefined ? what : `${name}: ${what}`);
+  expect(column.scrollWidth, say('column overflow')).toBeLessThanOrEqual(column.clientWidth);
+  expect(editor.scrollWidth, say('editor overflow')).toBeLessThanOrEqual(editor.clientWidth);
   const editing = surface(editor);
   if (editing !== null)
-    expect(editing.scrollWidth, 'surface overflow').toBeLessThanOrEqual(editing.clientWidth);
+    expect(editing.scrollWidth, say('surface overflow')).toBeLessThanOrEqual(editing.clientWidth);
   for (const el of Object.values(kit(editor))) {
     const card = root(el).querySelector('.kit');
     if (card !== null)
-      expect(card.scrollWidth, `<${el.localName}> overflow`).toBeLessThanOrEqual(card.clientWidth);
+      expect(card.scrollWidth, say(`<${el.localName}> overflow`)).toBeLessThanOrEqual(card.clientWidth);
   }
 }
