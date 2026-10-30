@@ -71,12 +71,20 @@ async function shown(page: Page) {
   }
   return Promise.all(
     images.map((image) =>
-      image.evaluate((img: HTMLImageElement) => ({
-        path: new URL(img.src).pathname,
-        loading: img.getAttribute('loading'),
-        decoding: img.getAttribute('decoding'),
-        fits: img.getBoundingClientRect().width <= (img.closest('.canvas')?.clientWidth ?? 0),
-      })),
+      image.evaluate((img: HTMLImageElement) => {
+        // The canvas around the picture, also from inside an element's shadow root (a picture type draws its own).
+        let canvas: Element | null = null;
+        for (let node: Node | null = img; node !== null && canvas === null; ) {
+          if (node instanceof Element && node.matches('.canvas')) canvas = node;
+          node = node instanceof ShadowRoot ? node.host : node.parentNode;
+        }
+        return {
+          path: new URL(img.src).pathname,
+          loading: img.getAttribute('loading'),
+          decoding: img.getAttribute('decoding'),
+          fits: img.getBoundingClientRect().width <= (canvas?.clientWidth ?? 0),
+        };
+      }),
     ),
   );
 }
