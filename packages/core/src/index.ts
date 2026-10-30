@@ -39,7 +39,13 @@ export {
   TAG_ATTRIBUTES,
   URL_ATTRIBUTES,
 } from './content.js';
-export type { CompileContext, ComponentDefinition, SlotSpec, ValidateContext } from './definition.js';
+export type {
+  CompileContext,
+  ComponentDefinition,
+  GroupSpec,
+  SlotSpec,
+  ValidateContext,
+} from './definition.js';
 export type {
   CompileOptions,
   CompileResult,

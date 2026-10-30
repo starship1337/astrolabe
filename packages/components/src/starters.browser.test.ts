@@ -6,13 +6,15 @@
  */
 import type { AstlPlayer } from '@astrolabe/player';
 import { afterEach, describe, expect, it } from 'vitest';
-import { authoringFor, engine, mountKit, root, settle } from '../../editor/src/testing/kit.js';
+import { authoringFor, engine, mountKit, root, settle, waitFor } from '../../editor/src/testing/kit.js';
 import { builtInEditors } from './editors.js';
 
 const starters = builtInEditors.flatMap((descriptor) =>
   (descriptor.templates ?? []).map((template) => ({ descriptor, template, tag: descriptor.manifest.tag })),
 );
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+/** A picture the test server serves (the URL policy needs an absolute http address). */
+const PICTURE = new URL('/packages/components/src/gap/fixtures/gap-picture/tree.svg', location.href).href;
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -56,6 +58,25 @@ describe.each(['pl', 'en'])('starters in %s', (locale) => {
       expect(shown(button?.querySelector('.description'))).toBe(t(template.description ?? ''));
       button?.click();
       await settle(kit);
+      // A type whose zones or pins sit on a picture asks for the picture first: give it one and its alt text.
+      if (descriptor.fields?.some((f) => f.kind === 'picture-regions' || f.kind === 'picture-points')) {
+        const dialog = await waitFor(() =>
+          root(kit.menu).querySelector('astl-picture-dialog')?.shadowRoot?.querySelector('dialog[open]'),
+        );
+        const [address, alt] = [
+          ...dialog.querySelectorAll<HTMLInputElement>('input[type="url"], input[type="text"]'),
+        ];
+        for (const [input, value] of [
+          [address, PICTURE],
+          [alt, 'A picture'],
+        ] as const) {
+          if (input === undefined) throw new Error('no picture field');
+          input.value = value;
+          input.dispatchEvent(new Event('input'));
+        }
+        dialog.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+        await settle(kit);
+      }
 
       const written = kit.adapter.getSource();
       // A starter of pages (Watch, then answer) opens its first page with them.

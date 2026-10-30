@@ -1,0 +1,85 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "740685047c84ef12e6ba31c22457fd0544cbc5b268fad5fd7e8cebc0af5161ce",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kkjmwfduvq4fo72db": {
+      "kind": "text",
+      "group": "kjpbrcyu6y4qwtute",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["the cloud of ash and gas above the volcano", "ash cloud", "ash"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "km2yfjzwf6qmpthag": {
+      "kind": "text",
+      "group": "kjpbrcyu6y4qwtute",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["the vent, the opening at the top", "vent", "crater"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "ka4p2ocjmvjtljbkt": {
+      "kind": "text",
+      "group": "kjpbrcyu6y4qwtute",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["the lava flowing down the side of the volcano", "lava"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kxbdz2db5deafdcvh": {
+      "kind": "text",
+      "group": "kjpbrcyu6y4qwtute",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["the magma chamber, where molten rock gathers deep underground", "magma chamber", "magma"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kjpbrcyu6y4qwtute",
+      "rule": "proportional",
+      "points": 1,
+      "slots": ["kkjmwfduvq4fo72db", "km2yfjzwf6qmpthag", "ka4p2ocjmvjtljbkt", "kxbdz2db5deafdcvh"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

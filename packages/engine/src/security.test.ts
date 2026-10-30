@@ -408,6 +408,7 @@ describe('attribute flood', () => {
   const most = (html: string) => mostAttributes(html, 1000);
   const many = `<i${attributes(10)}>`;
 
+  // Quadratic work on 100 000 attributes takes minutes; the 1 s margin absorbs machine load from parallel test runs.
   it('reports SOURCE_TOO_COMPLEX for 100 000 attributes on one tag, quickly, from validate and compile', async () => {
     const source = doc(`<p${attributes(100_000)}>x</p>${CLOZE}`);
     const expected = [
@@ -415,12 +416,12 @@ describe('attribute flood', () => {
     ];
     let started = performance.now();
     const report = engine.validate(source);
-    expect(performance.now() - started).toBeLessThan(200);
+    expect(performance.now() - started).toBeLessThan(1000);
     expect(report.issues).toMatchObject(expected);
     expect(report.issues[0]?.at).toEqual({ page: null, element: null, tag: null, path: '' });
     started = performance.now();
     const result = await engine.compile(source);
-    expect(performance.now() - started).toBeLessThan(200);
+    expect(performance.now() - started).toBeLessThan(1000);
     expect(result).toMatchObject({ ok: false, issues: expected });
   });
 

@@ -35,9 +35,10 @@ export function within(host: Element, node: Node | null): boolean {
 
 /**
  * Presses Tab until focus is inside `target`; returns the focused element. The default limit passes a long inspector
- * on the way (a deck of 50 flash cards lists 50 backs, each with a Remove button).
+ * on the way (a deck of 50 flash cards lists 50 backs, each with a Remove button; a picture field lists seven
+ * controls for each of up to 30 zones).
  */
-export async function tabInto(target: Element, limit = 250): Promise<Element> {
+export async function tabInto(target: Element, limit = 300): Promise<Element> {
   for (let i = 0; i < limit; i++) {
     await userEvent.tab();
     const active = deepActiveElement();

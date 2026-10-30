@@ -132,6 +132,7 @@ zero (the server stays authoritative).
 ## Element contract
 
 Component elements talk to the player only through `PlayerElementApi` (`@astrolabe/core`): `slotIds`,
-`getAnswers()`, `setAnswers()`, `feedback`, `solution`, `disabled`, `units()` and `attach(context)`. The base classes
+`getAnswers()`, `setAnswers()`, `feedback`, `solution`, `disabled`, `units()` and `attach(context)`; an element graded
+in parts also lists its `groupIds` and gets their verdicts in `feedback.groups`. The base classes
 `AstlElement` and `SingleSlotElement` in `@astrolabe/player` implement most of it; see
 [Write your own component](/guides/custom-component/) and the [API reference](/reference/api/astrolabe/player/).

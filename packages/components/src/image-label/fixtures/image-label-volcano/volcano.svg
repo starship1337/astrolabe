@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" width="480" height="360">
+  <title>A cut through a volcano: a cloud of ash above it, lava down its side and a chamber of magma deep below</title>
+  <rect width="480" height="360" fill="#dcefff"/>
+  <rect y="230" width="480" height="130" fill="#b07f4f"/>
+  <polygon points="90,230 210,70 270,70 390,230" fill="#8c6b4f"/>
+  <path d="M232 70 Q245 140 300 180 Q330 205 345 230" fill="none" stroke="#e8573c" stroke-width="12" stroke-linecap="round"/>
+  <rect x="232" y="70" width="16" height="230" fill="#e8573c"/>
+  <ellipse cx="240" cy="315" rx="90" ry="30" fill="#d9483b"/>
+  <g fill="#9aa3ad">
+    <circle cx="225" cy="40" r="22"/>
+    <circle cx="255" cy="30" r="26"/>
+    <circle cx="285" cy="42" r="20"/>
+  </g>
+</svg>

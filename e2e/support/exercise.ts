@@ -74,10 +74,8 @@ export interface Play {
 
 /** Slot ids of the key that no scoring group holds: the open slots, stored for the teacher. */
 export function openSlotsOf(key: AnswerKey): string[] {
-  const grouped = new Set(key.groups.map((g) => g.id));
-  return Object.entries(key.slots)
-    .filter(([, slot]) => !grouped.has(slot.group))
-    .map(([id]) => id);
+  const grouped = new Set(key.groups.flatMap((g) => g.slots));
+  return Object.keys(key.slots).filter((id) => !grouped.has(id));
 }
 
 /** The component elements of a view with their slots in the key: their group's, or their open slots. */

@@ -36,6 +36,7 @@ export type {
   PicturePointsFieldModel,
   PictureRegionModel,
   PictureRegionsFieldModel,
+  PictureShape,
   SelectFieldModel,
   TextFieldModel,
   TextListFieldModel,

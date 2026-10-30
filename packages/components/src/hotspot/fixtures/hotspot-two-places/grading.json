@@ -1,0 +1,56 @@
+[
+  {
+    "name": "nothing picked",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "sky": "empty"
+      }
+    }
+  },
+  {
+    "name": "the day",
+    "answers": {
+      "sky/day": "true"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "sky": "correct"
+      }
+    }
+  },
+  {
+    "name": "the night",
+    "answers": {
+      "sky/night": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "sky": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed: an overlong flag",
+    "answers": {
+      "sky/day": "truetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetruetrue"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "sky": "empty"
+      }
+    }
+  }
+]

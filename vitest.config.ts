@@ -12,6 +12,7 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       'lit',
+      'lit/directive.js',
       'lit/directives/if-defined.js',
       'lit/directives/live.js',
       'lit/directives/repeat.js',

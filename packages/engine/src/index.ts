@@ -6,6 +6,6 @@ export { createEngine } from './engine.js';
 export { parseHtml, serializeHtml } from './html.js';
 export * as kit from './kit/index.js';
 export { engineMessages } from './messages.js';
-export type { ChoiceKey, FlagKey, NumberKey, ProfileData, TextKey } from './slot-kinds.js';
-export { choiceSlot, flagSlot, numberSlot, textSlot } from './slot-kinds.js';
+export type { ChoiceKey, FlagKey, LetterKey, NumberKey, ProfileData, TextKey } from './slot-kinds.js';
+export { choiceSlot, flagSlot, letterSlot, numberSlot, textSlot } from './slot-kinds.js';
 export { normalise, parseNumber } from './text.js';

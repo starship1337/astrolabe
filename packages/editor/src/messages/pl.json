@@ -24,6 +24,7 @@
   "picture.srcMissing": "Podaj adres obrazka albo go wgraj.",
   "picture.srcBlocked": "Polityka adresów nie pozwala na ten adres.",
   "picture.altMissing": "Opisz obrazek albo oznacz go jako ozdobny.",
+  "picture.altRequired": "Opisz obrazek: uczniowie, którzy go nie widzą, potrzebują tekstu alternatywnego do zadania.",
   "picture.pasteRefused": "Ten edytor nie ma wgrywania, więc nie można wkleić ani upuścić pliku obrazka. Dodaj go przez Wstaw, Obrazek, podając adres.",
   "field.picture.src": "Adres obrazka (URL)",
   "field.regions.draw": "Przeciągnij po obrazku, aby narysować strefę, albo dodaj ją i wpisz jej liczby.",

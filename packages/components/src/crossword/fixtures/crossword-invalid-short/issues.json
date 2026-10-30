@@ -1,0 +1,7 @@
+[
+  {
+    "code": "CROSSWORD_ANSWER_SHORT",
+    "severity": "error",
+    "path": "astl-doc > astl-crossword#litery > astl-crossword-word#i"
+  }
+]

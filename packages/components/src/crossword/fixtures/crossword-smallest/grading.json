@@ -1,0 +1,117 @@
+[
+  {
+    "name": "nothing written",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "tiny/up": "empty",
+        "tiny/us": "empty"
+      }
+    }
+  },
+  {
+    "name": "every square right",
+    "answers": {
+      "tiny/0-0": "U",
+      "tiny/0-1": "P",
+      "tiny/1-0": "S"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "tiny/up": "correct",
+        "tiny/us": "correct"
+      }
+    }
+  },
+  {
+    "name": "small letters count as capitals",
+    "answers": {
+      "tiny/0-0": "u",
+      "tiny/0-1": "p",
+      "tiny/1-0": "s"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "tiny/up": "correct",
+        "tiny/us": "correct"
+      }
+    }
+  },
+  {
+    "name": "every square wrong",
+    "answers": {
+      "tiny/0-0": "Z",
+      "tiny/0-1": "Z",
+      "tiny/1-0": "Z"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "tiny/up": "incorrect",
+        "tiny/us": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "across right, down wrong",
+    "answers": {
+      "tiny/0-0": "U",
+      "tiny/0-1": "P",
+      "tiny/1-0": "X"
+    },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "tiny/up": "correct",
+        "tiny/us": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "two letters in a square are wrong",
+    "answers": {
+      "tiny/0-0": "UU",
+      "tiny/0-1": "P",
+      "tiny/1-0": "S"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "tiny/up": "incorrect",
+        "tiny/us": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as empty",
+    "answers": {
+      "tiny/0-0": 42,
+      "tiny/0-1": "P",
+      "tiny/1-0": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "tiny/up": "incorrect",
+        "tiny/us": "empty"
+      }
+    }
+  }
+]

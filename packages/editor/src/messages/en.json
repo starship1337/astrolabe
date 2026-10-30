@@ -24,6 +24,7 @@
   "picture.srcMissing": "Give the picture's address, or upload it.",
   "picture.srcBlocked": "The URL policy does not allow this address.",
   "picture.altMissing": "Describe the picture, or mark it as decorative.",
+  "picture.altRequired": "Describe the picture: students who cannot see it need its alt text for the task.",
   "picture.pasteRefused": "This editor has no upload, so a picture file cannot be pasted or dropped. Add it with Insert, Picture, by its address.",
   "field.picture.src": "Picture address (URL)",
   "field.regions.draw": "Drag on the picture to draw a zone, or add one and type its numbers.",

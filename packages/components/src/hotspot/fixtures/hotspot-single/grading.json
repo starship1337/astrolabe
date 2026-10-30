@@ -1,0 +1,27 @@
+[
+  {
+    "name": "nothing picked",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "garden": "empty" } }
+  },
+  {
+    "name": "the pond",
+    "answers": { "garden/pond": "true" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "garden": "correct" } }
+  },
+  {
+    "name": "the tree",
+    "answers": { "garden/tree": "true" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "garden": "incorrect" } }
+  },
+  {
+    "name": "the pond, the tree cleared",
+    "answers": { "garden/pond": "true", "garden/tree": "" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "garden": "correct" } }
+  },
+  {
+    "name": "malformed: a number for the pond",
+    "answers": { "garden/pond": 1 },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "garden": "empty" } }
+  }
+]

@@ -1,0 +1,378 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "d7dce78d885497d6c27b1dc9e391c6181672f89362f4b7938b2c6a35dd856d4d",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kratwrgvq24iah64b": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["czerwony"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kebx5rnxq3bsh3mwn": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["pomarańczowy", "oranżowy"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "k6wdxi2cnvviblif7": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["żółty"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kgmx4p7vfaq73hhap": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["zielony"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kmascmfq2jjxm7gto": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["niebieski"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kagmoppo3genww42x": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["fioletowy"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "ky7guzkrg5lwx6hwz": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["różowy"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "k44537ohnm2ip7pdd": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["brązowy"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kt2edume6v6gvyhyf": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["czarny"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kh6inctjxe2rideyt": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["biały"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kr6l7fm6pmwden365": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["szary"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kpu4gn5cpg4yokxuo": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["granatowy", "ciemnoniebieski"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kqqdvboy7ekis7gx3": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["błękitny", "jasnoniebieski"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kpnb3ji5fucsiupsc": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["turkusowy"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kw7yrsfel2gfixp2s": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["bordowy", "burgundowy"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kv55mf3prodh2z7k6": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["beżowy"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kphwkl73rb3wbooou": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["złoty"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kwlxy67ttusknqcso": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["oliwkowy"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kcaixvw2qmclipiza": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["limonkowy", "jasnozielony"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "k3grbsjsikj6cukxa": {
+      "kind": "text",
+      "group": "kha6rms3liidvng5x",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["łososiowy"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kha6rms3liidvng5x",
+      "rule": "proportional",
+      "points": 5,
+      "slots": [
+        "kratwrgvq24iah64b",
+        "kebx5rnxq3bsh3mwn",
+        "k6wdxi2cnvviblif7",
+        "kgmx4p7vfaq73hhap",
+        "kmascmfq2jjxm7gto",
+        "kagmoppo3genww42x",
+        "ky7guzkrg5lwx6hwz",
+        "k44537ohnm2ip7pdd",
+        "kt2edume6v6gvyhyf",
+        "kh6inctjxe2rideyt",
+        "kr6l7fm6pmwden365",
+        "kpu4gn5cpg4yokxuo",
+        "kqqdvboy7ekis7gx3",
+        "kpnb3ji5fucsiupsc",
+        "kw7yrsfel2gfixp2s",
+        "kv55mf3prodh2z7k6",
+        "kphwkl73rb3wbooou",
+        "kwlxy67ttusknqcso",
+        "kcaixvw2qmclipiza",
+        "k3grbsjsikj6cukxa"
+      ],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

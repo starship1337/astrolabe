@@ -88,6 +88,9 @@ export interface EditorTemplate {
  * - `child-choice`: one value of an attribute on each child of a tag, listed by the child's text: one of the
  *   attribute's enum values (e.g. whether each statement is true or false), or with `options`, the id of a child of
  *   another tag (e.g. the category of each card).
+ * - `child-table`: the children of a tag as rows, each listed by its text, with a control for each of `columns` (by
+ *   the attribute's type: text, number or a select of its enum values) and a button that removes it; a button adds a
+ *   row, a child with a fresh local id and a first value for each required attribute (e.g. a crossword's words).
  * - `picture-regions`: zones on the element's picture, one child of `tag` each, drawn with a pointer or typed in
  *   number fields. A zone has `id` (local), `shape` (`rect`, `circle` or `polygon`), `x` and `y` (rect: its top-left
  *   corner; circle: its centre), `width` and `height` (rect), `r` (circle, a share of the width), `points`
@@ -143,6 +146,15 @@ export type InspectorField =
        * text (e.g. `astl-category` for the category of each card).
        */
       readonly options?: string;
+      readonly label: string;
+      readonly help?: string;
+    }
+  | {
+      readonly kind: 'child-table';
+      /** Child tag, e.g. `astl-crossword-word`. */
+      readonly tag: string;
+      /** The child's attributes edited in each row, in order, each with the message key of its label. */
+      readonly columns: readonly { readonly attribute: string; readonly label: string }[];
       readonly label: string;
       readonly help?: string;
     }

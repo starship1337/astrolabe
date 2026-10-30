@@ -1,0 +1,150 @@
+[
+  {
+    "name": "nic nie wpisano",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "kolory": "empty"
+      }
+    }
+  },
+  {
+    "name": "wszystkie kolory",
+    "answers": {
+      "kolory/k1": "czerwony",
+      "kolory/k2": "pomarańczowy",
+      "kolory/k3": "żółty",
+      "kolory/k4": "zielony",
+      "kolory/k5": "niebieski",
+      "kolory/k6": "fioletowy",
+      "kolory/k7": "różowy",
+      "kolory/k8": "brązowy",
+      "kolory/k9": "czarny",
+      "kolory/k10": "biały",
+      "kolory/k11": "szary",
+      "kolory/k12": "granatowy",
+      "kolory/k13": "błękitny",
+      "kolory/k14": "turkusowy",
+      "kolory/k15": "bordowy",
+      "kolory/k16": "beżowy",
+      "kolory/k17": "złoty",
+      "kolory/k18": "oliwkowy",
+      "kolory/k19": "limonkowy",
+      "kolory/k20": "łososiowy"
+    },
+    "expect": {
+      "score": 5,
+      "max": 5,
+      "correct": true,
+      "verdicts": {
+        "kolory": "correct"
+      }
+    }
+  },
+  {
+    "name": "inne nazwy, wielkimi literami",
+    "answers": {
+      "kolory/k1": "CZERWONY",
+      "kolory/k2": "ORANŻOWY",
+      "kolory/k3": "ŻÓŁTY",
+      "kolory/k4": "ZIELONY",
+      "kolory/k5": "NIEBIESKI",
+      "kolory/k6": "FIOLETOWY",
+      "kolory/k7": "RÓŻOWY",
+      "kolory/k8": "BRĄZOWY",
+      "kolory/k9": "CZARNY",
+      "kolory/k10": "BIAŁY",
+      "kolory/k11": "SZARY",
+      "kolory/k12": "CIEMNONIEBIESKI",
+      "kolory/k13": "JASNONIEBIESKI",
+      "kolory/k14": "TURKUSOWY",
+      "kolory/k15": "BURGUNDOWY",
+      "kolory/k16": "BEŻOWY",
+      "kolory/k17": "ZŁOTY",
+      "kolory/k18": "OLIWKOWY",
+      "kolory/k19": "JASNOZIELONY",
+      "kolory/k20": "ŁOSOSIOWY"
+    },
+    "expect": {
+      "score": 5,
+      "max": 5,
+      "correct": true,
+      "verdicts": {
+        "kolory": "correct"
+      }
+    }
+  },
+  {
+    "name": "nazwy po angielsku",
+    "answers": {
+      "kolory/k1": "red",
+      "kolory/k2": "orange",
+      "kolory/k3": "yellow",
+      "kolory/k4": "green",
+      "kolory/k5": "blue",
+      "kolory/k6": "purple",
+      "kolory/k7": "pink",
+      "kolory/k8": "brown",
+      "kolory/k9": "black",
+      "kolory/k10": "white",
+      "kolory/k11": "grey",
+      "kolory/k12": "navy",
+      "kolory/k13": "sky",
+      "kolory/k14": "turquoise",
+      "kolory/k15": "maroon",
+      "kolory/k16": "beige",
+      "kolory/k17": "gold",
+      "kolory/k18": "olive",
+      "kolory/k19": "lime",
+      "kolory/k20": "salmon"
+    },
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "kolory": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "dziesięć pierwszych",
+    "answers": {
+      "kolory/k1": "czerwony",
+      "kolory/k2": "pomarańczowy",
+      "kolory/k3": "żółty",
+      "kolory/k4": "zielony",
+      "kolory/k5": "niebieski",
+      "kolory/k6": "fioletowy",
+      "kolory/k7": "różowy",
+      "kolory/k8": "brązowy",
+      "kolory/k9": "czarny",
+      "kolory/k10": "biały"
+    },
+    "expect": {
+      "score": 2.5,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "kolory": "partial"
+      }
+    }
+  },
+  {
+    "name": "błędna postać: null",
+    "answers": {
+      "kolory/k1": null
+    },
+    "expect": {
+      "score": 0,
+      "max": 5,
+      "correct": false,
+      "verdicts": {
+        "kolory": "empty"
+      }
+    }
+  }
+]

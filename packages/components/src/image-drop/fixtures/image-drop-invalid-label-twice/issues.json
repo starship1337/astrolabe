@@ -1,0 +1,7 @@
+[
+  {
+    "code": "IMAGE_DROP_LABEL_TWICE",
+    "severity": "error",
+    "path": "astl-doc > astl-image-drop#d > astl-image-drop-zone#b"
+  }
+]

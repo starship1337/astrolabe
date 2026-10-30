@@ -1,0 +1,58 @@
+[
+  {
+    "name": "nothing placed",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "night": "empty"
+      }
+    }
+  },
+  {
+    "name": "the Moon and the star",
+    "answers": {
+      "night/left": "@night/moon",
+      "night/right": "@night/star"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "night": "correct"
+      }
+    }
+  },
+  {
+    "name": "swapped",
+    "answers": {
+      "night/left": "@night/star",
+      "night/right": "@night/moon"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "night": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed: a number",
+    "answers": {
+      "night/left": 3
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "night": "empty"
+      }
+    }
+  }
+]

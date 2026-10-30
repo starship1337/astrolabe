@@ -1,0 +1,12 @@
+[
+  {
+    "code": "HOTSPOT_REGION_OUTSIDE",
+    "severity": "error",
+    "path": "astl-doc > astl-hotspot#garden > astl-hotspot-region#tree"
+  },
+  {
+    "code": "HOTSPOT_REGION_OUTSIDE",
+    "severity": "error",
+    "path": "astl-doc > astl-hotspot#garden > astl-hotspot-region#pond"
+  }
+]

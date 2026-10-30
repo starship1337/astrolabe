@@ -1,0 +1,7 @@
+[
+  {
+    "code": "IMAGE_DROP_PROMPT_EMPTY",
+    "severity": "warning",
+    "path": "astl-doc > astl-image-drop#night > astl-prompt[1]"
+  }
+]

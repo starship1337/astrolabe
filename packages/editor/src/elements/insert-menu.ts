@@ -1,6 +1,6 @@
 import type { EditorDescriptor, EditorTemplate } from '@astrolabe/core';
 import { type CSSResultGroup, css, html, nothing, svg, type TemplateResult } from 'lit';
-import { pictureHtml } from '../authoring.js';
+import { type Authoring, type PictureFields, pictureHtml } from '../authoring.js';
 import { scanElements } from '../scan.js';
 import { AuthoringElement } from './base.js';
 import type { AstlPictureDialog } from './picture-dialog.js';
@@ -14,6 +14,42 @@ const GLYPHS = {
 };
 
 type Glyph = keyof typeof GLYPHS;
+
+/** The attribute with the picture of a type whose zones or pins sit on one (its picture field's `src`), or null. */
+function pictureAttribute(descriptor: EditorDescriptor): string | null {
+  for (const field of descriptor.fields ?? []) {
+    if (field.kind === 'picture-regions' || field.kind === 'picture-points') return field.src;
+  }
+  return null;
+}
+
+/**
+ * `source` with `picture` on its first element of `tag`: the address in `attribute`, and the alt text and size where
+ * the type takes `alt`, `width` and `height`. The rest stays as written.
+ */
+function withPicture(
+  authoring: Authoring,
+  source: string,
+  tag: string,
+  attribute: string,
+  picture: PictureFields,
+): string {
+  const found = scanElements(source).find((e) => e.tag === tag);
+  const manifest = authoring.descriptor(tag)?.manifest;
+  if (found === undefined || manifest === undefined) return source;
+  const takes = (name: string) => manifest.attributes.some((a) => a.name === name);
+  const values: [string, string | undefined][] = [
+    [attribute, picture.src],
+    ['alt', takes('alt') ? picture.alt : undefined],
+    ['width', takes('width') ? picture.width?.toString() : undefined],
+    ['height', takes('height') ? picture.height?.toString() : undefined],
+  ];
+  let element = source.slice(found.start, found.end);
+  for (const [name, value] of values) {
+    if (value !== undefined) element = authoring.update(element, { kind: 'attribute', name, value });
+  }
+  return source.slice(0, found.start) + element + source.slice(found.end);
+}
 
 /**
  * `<astl-insert-menu>`: what authors can add, in named groups: "Components" (each type with its default template),
@@ -63,14 +99,21 @@ export class AstlInsertMenu extends AuthoringElement {
   ];
 
   /**
-   * Inserts a new element of `tag` at the cursor: its default template, or the named starter `template`. An element
-   * whose companion the document lacks brings it at the end (the word bank of a first gap); the cursor stays on the
-   * new element. Returns its source HTML, or null without authoring or adapter.
+   * Inserts a new element of `tag` at the cursor: its default template, or the named starter `template`; with
+   * `picture`, the element takes it (a type whose zones or pins sit on a picture: its picture field's address, its
+   * alt text and size). An element whose companion the document lacks brings it at the end (the word bank of a first
+   * gap); the cursor stays on the new element. Returns its source HTML, or null without authoring or adapter.
    */
-  insert(tag: string, template?: string): string | null {
+  insert(tag: string, template?: string, picture?: PictureFields): string | null {
     const { authoring, adapter } = this;
     if (authoring === null || adapter === null) return null;
-    const source = authoring.instantiate(tag, adapter.getSource(), template);
+    const instantiated = authoring.instantiate(tag, adapter.getSource(), template);
+    const descriptor = authoring.descriptor(tag);
+    const attribute = descriptor === null ? null : pictureAttribute(descriptor);
+    const source =
+      picture === undefined || attribute === null
+        ? instantiated
+        : withPicture(authoring, instantiated, tag, attribute, picture);
     adapter.insert(source);
     const next = template === undefined ? authoring.withCompanion(tag, adapter.getSource()) : null;
     const id = scanElements(source)[0]?.id;
@@ -79,6 +122,23 @@ export class AstlInsertMenu extends AuthoringElement {
       if (id) adapter.select(id);
     }
     return source;
+  }
+
+  /**
+   * A press on a component or exercise button. A type whose zones or pins sit on a picture asks for the picture first
+   * (an upload or an address, and its alt text, which it needs): no template can name a picture that loads on every
+   * host, so none ever shows a broken one. Cancelling inserts nothing.
+   */
+  async #press(tag: string, template?: string): Promise<void> {
+    const descriptor = this.authoring?.descriptor(tag) ?? null;
+    const attribute = descriptor === null ? null : pictureAttribute(descriptor);
+    if (attribute === null) {
+      this.insert(tag, template);
+      return;
+    }
+    const dialog = this.renderRoot.querySelector<AstlPictureDialog>('astl-picture-dialog');
+    const picture = await dialog?.ask({ caption: false, altRequired: true, target: { tag, attribute } });
+    if (picture !== undefined && picture !== null) this.insert(tag, template, picture);
   }
 
   /** Asks for a picture in the dialog and inserts it at the cursor. Resolves with its HTML, or null when cancelled. */
@@ -145,7 +205,7 @@ export class AstlInsertMenu extends AuthoringElement {
         messages(d)(d.label),
         messages(d)(d.description),
         { tag: d.manifest.tag },
-        () => this.insert(d.manifest.tag),
+        () => void this.#press(d.manifest.tag),
       ),
     );
     const exercises = authoring.descriptors.flatMap((d) =>
@@ -158,7 +218,7 @@ export class AstlInsertMenu extends AuthoringElement {
           t(template.label),
           description,
           { tag: d.manifest.tag, template: template.id },
-          () => this.insert(d.manifest.tag, template.id),
+          () => void this.#press(d.manifest.tag, template.id),
         );
       }),
     );

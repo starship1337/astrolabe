@@ -25,7 +25,11 @@ export function feedbackOf(component: ComponentModel, result: GradeResult): Elem
     const verdict = result.slots[id];
     if (verdict !== undefined) slots[id] = verdict;
   }
-  return { slots, group: result.groups.find((g) => g.id === component.id)?.verdict ?? null };
+  const group = result.groups.find((g) => g.id === component.id)?.verdict ?? null;
+  if (component.groups.length === 0) return { slots, group };
+  // Graded in parts: the verdicts of its groups, as the player gives them.
+  const parts = result.groups.filter((g) => component.groups.includes(g.id));
+  return { slots, group, groups: Object.fromEntries(parts.map((g) => [g.id, g.verdict])) };
 }
 
 export interface SummaryShown {

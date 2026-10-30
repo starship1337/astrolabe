@@ -1,0 +1,78 @@
+[
+  {
+    "name": "nothing placed",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "plant": "empty"
+      }
+    }
+  },
+  {
+    "name": "every part named",
+    "answers": {
+      "plant/z-flower": "@plant/flower",
+      "plant/z-leaf": "@plant/leaf",
+      "plant/z-stem": "@plant/stem",
+      "plant/z-roots": "@plant/roots"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "plant": "correct"
+      }
+    }
+  },
+  {
+    "name": "every label one zone off",
+    "answers": {
+      "plant/z-flower": "@plant/leaf",
+      "plant/z-leaf": "@plant/stem",
+      "plant/z-stem": "@plant/roots",
+      "plant/z-roots": "@plant/flower"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "plant": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "three right, the stem left empty: all or nothing",
+    "answers": {
+      "plant/z-flower": "@plant/flower",
+      "plant/z-leaf": "@plant/leaf",
+      "plant/z-roots": "@plant/roots"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "plant": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed: a list for the flower",
+    "answers": {
+      "plant/z-flower": ["@plant/flower"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "plant": "empty"
+      }
+    }
+  }
+]

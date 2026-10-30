@@ -64,6 +64,7 @@ Answers are strings only:
 | `text`, `number` | what the student typed |
 | `choice` | opaque id of the picked option |
 | `flag` | `"true"` when selected; absent otherwise |
+| `letter` | one letter (a crossword square); compared in capitals of the content language |
 | `open` | what the student wrote, for the teacher; never graded |
 
 A missing key, `""` or a value longer than its slot kind allows counts as unanswered: 500 characters, 2000 for an

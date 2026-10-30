@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Budynek z dachem i drzwiami</title>
+  <rect width="64" height="64" rx="8" fill="#f6efe6"/>
+  <path d="M12 30 L32 12 L52 30 Z" fill="#c2452d"/>
+  <rect x="17" y="30" width="30" height="24" fill="#e8c27a"/>
+  <rect x="28" y="40" width="8" height="14" fill="#7a4a24"/>
+</svg>

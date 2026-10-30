@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+  <title>A garden with a tree, a pond and a small house</title>
+  <rect width="400" height="300" fill="#dcefff"/>
+  <rect y="150" width="400" height="150" fill="#9fd48a"/>
+  <rect x="62" y="150" width="16" height="80" fill="#8a5a33"/>
+  <circle cx="70" cy="115" r="45" fill="#3f9b4a"/>
+  <circle cx="230" cy="220" r="50" fill="#5aa6e0"/>
+  <ellipse cx="215" cy="210" rx="12" ry="6" fill="#3f9b4a"/>
+  <polygon points="290,170 340,120 390,170" fill="#c9503f"/>
+  <rect x="295" y="170" width="90" height="80" fill="#f3e0b5"/>
+  <rect x="330" y="205" width="22" height="45" fill="#8a5a33"/>
+</svg>

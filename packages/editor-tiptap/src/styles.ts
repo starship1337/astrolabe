@@ -93,7 +93,7 @@ export const editorStyles: CSSResultGroup = [
  * The surface's own stylesheet, adopted by the document (or shadow root) that holds `<astl-editor>`, since the surface
  * lives in the light DOM. Generic: it styles atoms, blocks and pages, never a component type.
  */
-const surfaceStyles: CSSResult = css`
+const baseSurfaceStyles: CSSResult = css`
   .astl-surface {
     display: block;
     min-inline-size: 0;
@@ -355,6 +355,89 @@ const surfaceStyles: CSSResult = css`
     font-size: var(--astl-size-small);
   }
 `;
+
+// A block with picture fields shows its picture with the zones and pins numbered on it, in the palette colour of their
+// number, as the inspector's picture field draws them; a flag's zones solid, the others dashed. The picture never
+// mirrors (coordinates count from its left edge).
+const zoneStyles = css`
+  .astl-surface .astl-zones {
+    display: flex;
+    flex-direction: column;
+    gap: var(--astl-space-1);
+    margin-block-start: var(--astl-space-2);
+    max-inline-size: 32rem;
+    user-select: none;
+  }
+  .astl-surface .astl-zones-frame {
+    position: relative;
+    direction: ltr;
+    border: var(--astl-outline-width) solid var(--astl-line);
+    background: var(--astl-canvas);
+  }
+  .astl-surface .astl-zones-frame img,
+  .astl-surface .astl-zones-frame svg {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .astl-surface .astl-zones-frame svg {
+    overflow: visible;
+  }
+  .astl-surface .astl-zone {
+    fill: var(--soft);
+    fill-opacity: 0.4;
+    stroke: var(--line);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+  .astl-surface .astl-zone-dashed {
+    fill-opacity: 0.15;
+    stroke-dasharray: 6 4;
+  }
+  .astl-surface .astl-zone-badge {
+    position: absolute;
+    inset-inline-start: var(--x);
+    inset-block-start: var(--y);
+    translate: -50% -50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-inline-size: 1.5rem;
+    block-size: 1.5rem;
+    padding-inline: var(--astl-space-1);
+    border: var(--astl-outline-width) solid var(--line);
+    border-radius: 999px;
+    background: var(--astl-surface);
+    color: var(--astl-ink);
+    font-size: var(--astl-size-small);
+    font-weight: 700;
+  }
+  .astl-surface .astl-zone-pin {
+    border-width: calc(2 * var(--astl-outline-width));
+  }
+  @media (forced-colors: active) {
+    .astl-surface .astl-zone {
+      fill: none;
+      stroke: CanvasText;
+    }
+    .astl-surface .astl-zone-badge {
+      border-color: CanvasText;
+    }
+  }
+`;
+
+/** The palette slot of a zone's number: `c1` to `c8`. */
+const zonePalette = unsafeCSS(
+  Array.from(
+    { length: 8 },
+    (_, i) =>
+      `.astl-surface .astl-zones .c${i + 1}{--line:var(--astl-palette-${i + 1});--soft:var(--astl-palette-${i + 1}-soft)}`,
+  ).join(''),
+);
+
+const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${zoneStyles}${zonePalette}`;
 
 /** Adopts the surface stylesheet into the document or shadow root holding `node`, once. */
 export function adoptSurfaceStyles(node: Node): void {

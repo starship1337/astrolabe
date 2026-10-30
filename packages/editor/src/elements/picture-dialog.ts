@@ -13,6 +13,10 @@ export interface PictureRequest {
   readonly caption?: boolean;
   /** Whether `current` is decorative; default: when its alt text is empty. */
   readonly decorative?: boolean;
+  /** The picture carries the task (a component's): its alt text is required, with no decorative choice. */
+  readonly altRequired?: boolean;
+  /** The element and attribute the address is for, as the URL policy is asked; default `img` and `src`. */
+  readonly target?: { readonly tag: string; readonly attribute: string };
 }
 
 type Message = { readonly key: string; readonly error: boolean } | null;
@@ -98,6 +102,8 @@ export class AstlPictureDialog extends AuthoringElement {
   #resolve: ((fields: PictureFields | null) => void) | null = null;
   #editing = false;
   #withCaption = true;
+  #altRequired = false;
+  #target: { readonly tag: string; readonly attribute: string } = { tag: 'img', attribute: 'src' };
   #src = '';
   #alt = '';
   #decorative = false;
@@ -123,9 +129,11 @@ export class AstlPictureDialog extends AuthoringElement {
     const current = request.current;
     this.#editing = current !== undefined;
     this.#withCaption = request.caption ?? !this.#editing;
+    this.#altRequired = request.altRequired ?? false;
+    this.#target = request.target ?? { tag: 'img', attribute: 'src' };
     this.#src = current?.src ?? '';
     this.#alt = current?.alt ?? '';
-    this.#decorative = request.decorative ?? current?.alt === '';
+    this.#decorative = !this.#altRequired && (request.decorative ?? current?.alt === '');
     this.#caption = current?.caption ?? '';
     this.#width = current?.width;
     this.#height = current?.height;
@@ -167,7 +175,7 @@ export class AstlPictureDialog extends AuthoringElement {
 
   #allowed(src: string): boolean {
     const policy = this.authoring?.urlPolicy;
-    return src.trim() !== '' && policy !== undefined && policy(src, { tag: 'img', attribute: 'src' });
+    return src.trim() !== '' && policy !== undefined && policy(src, this.#target);
   }
 
   async #upload(file: File): Promise<void> {
@@ -216,8 +224,9 @@ export class AstlPictureDialog extends AuthoringElement {
     const alt = this.#alt.trim();
     if (src === '') this.#message = { key: 'picture.srcMissing', error: true };
     else if (!this.#allowed(src)) this.#message = { key: 'picture.srcBlocked', error: true };
-    else if (!this.#decorative && alt === '') this.#message = { key: 'picture.altMissing', error: true };
-    else {
+    else if (!this.#decorative && alt === '') {
+      this.#message = { key: this.#altRequired ? 'picture.altRequired' : 'picture.altMissing', error: true };
+    } else {
       const caption = this.#withCaption ? this.#caption.trim() : '';
       this.#finish({
         src,
@@ -312,17 +321,21 @@ export class AstlPictureDialog extends AuthoringElement {
           />
         </label>
         <p class="note" id="alt-help">${this.t('picture.altHelp')}</p>
-        <label class="check">
-          <input
-            type="checkbox"
-            .checked=${this.#decorative}
-            @change=${(event: Event) => {
-              this.#decorative = (event.target as HTMLInputElement).checked;
-              this.requestUpdate();
-            }}
-          />
-          ${this.t('picture.decorative')}
-        </label>
+        ${
+          this.#altRequired
+            ? nothing
+            : html`<label class="check">
+                <input
+                  type="checkbox"
+                  .checked=${this.#decorative}
+                  @change=${(event: Event) => {
+                    this.#decorative = (event.target as HTMLInputElement).checked;
+                    this.requestUpdate();
+                  }}
+                />
+                ${this.t('picture.decorative')}
+              </label>`
+        }
         ${
           this.#withCaption
             ? html`<label>
