@@ -72,8 +72,9 @@ export class FlashCardsElement extends AstlElement {
         gap: var(--astl-space-2);
       }
     `,
-    // The card: its position and side in a corner, the side's content in the middle, larger. The back is told apart by
-    // the words and the accent border, and by its fill where the theme has one.
+    // The card: its position and side in a corner, the side's content in the middle, larger, as running text (its
+    // formatting and pictures flow inline, centred). The back is told apart by the words and the accent border, and by
+    // its fill where the theme has one.
     css`
       .card {
         display: flex;
@@ -101,12 +102,6 @@ export class FlashCardsElement extends AstlElement {
         place-items: center;
         font-size: 1.5rem;
         overflow-wrap: anywhere;
-      }
-      ::slotted(*) {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: var(--astl-space-2);
       }
     `,
     blockStyles,
