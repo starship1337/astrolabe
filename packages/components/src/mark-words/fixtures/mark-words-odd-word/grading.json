@@ -1,0 +1,40 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 3, "correct": false, "verdicts": { "odd": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "odd/a3": "true", "odd/b2": "true", "odd/c1": "true" },
+    "expect": { "score": 3, "max": 3, "correct": true, "verdicts": { "odd": "correct" } }
+  },
+  {
+    "name": "all wrong: every word but the odd ones",
+    "answers": {
+      "odd/a1": "true",
+      "odd/a2": "true",
+      "odd/a4": "true",
+      "odd/b1": "true",
+      "odd/b3": "true",
+      "odd/b4": "true",
+      "odd/c2": "true",
+      "odd/c3": "true",
+      "odd/c4": "true"
+    },
+    "expect": { "score": 0, "max": 3, "correct": false, "verdicts": { "odd": "incorrect" } }
+  },
+  {
+    "name": "one word per line, the last one wrong",
+    "answers": { "odd/a3": "true", "odd/b2": "true", "odd/c2": "true" },
+    "expect": { "score": 2.5, "max": 3, "correct": false, "verdicts": { "odd": "partial" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "odd/a3": true,
+      "odd/b2": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": { "score": 0, "max": 3, "correct": false, "verdicts": { "odd": "empty" } }
+  }
+]

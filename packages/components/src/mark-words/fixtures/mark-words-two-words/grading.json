@@ -1,0 +1,27 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "dwa": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "dwa/spi": "true" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "dwa": "correct" } }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "dwa/kanapie": "true" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "dwa": "incorrect" } }
+  },
+  {
+    "name": "a flag other than true selects nothing",
+    "answers": { "dwa/spi": "false" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "dwa": "empty" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "dwa/spi": true },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "dwa": "empty" } }
+  }
+]

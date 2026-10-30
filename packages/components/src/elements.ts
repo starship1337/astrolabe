@@ -19,4 +19,5 @@ export const builtInElements: readonly LazyElement[] = [
   { tag: 'astl-word-search', load: async () => (await import('./word-search/element.js')).wordSearchElement },
   { tag: 'astl-flash-cards', load: async () => (await import('./flash-cards/element.js')).flashCardsElement },
   { tag: 'astl-long-answer', load: async () => (await import('./long-answer/element.js')).longAnswerElement },
+  { tag: 'astl-mark-words', load: async () => (await import('./mark-words/element.js')).markWordsElement },
 ];

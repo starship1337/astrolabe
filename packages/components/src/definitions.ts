@@ -10,6 +10,7 @@ import { dropDefinition } from './drop/definition.js';
 import { flashCardsDefinition } from './flash-cards/definition.js';
 import { gapDefinition } from './gap/definition.js';
 import { longAnswerDefinition } from './long-answer/definition.js';
+import { markWordsDefinition } from './mark-words/definition.js';
 import { matchDefinition } from './match/definition.js';
 import { orderDefinition } from './order/definition.js';
 import { selectDefinition } from './select/definition.js';
@@ -30,4 +31,5 @@ export const builtInDefinitions: readonly ComponentDefinition[] = [
   wordSearchDefinition,
   flashCardsDefinition,
   longAnswerDefinition,
+  markWordsDefinition,
 ];

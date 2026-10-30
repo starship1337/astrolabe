@@ -6,6 +6,7 @@ import { dropEditor } from './drop/editor.js';
 import { flashCardsEditor } from './flash-cards/editor.js';
 import { gapEditor } from './gap/editor.js';
 import { longAnswerEditor } from './long-answer/editor.js';
+import { markWordsEditor } from './mark-words/editor.js';
 import { matchEditor } from './match/editor.js';
 import { orderEditor } from './order/editor.js';
 import { selectEditor } from './select/editor.js';
@@ -26,4 +27,5 @@ export const builtInEditors: readonly EditorDescriptor[] = [
   wordSearchEditor,
   flashCardsEditor,
   longAnswerEditor,
+  markWordsEditor,
 ];

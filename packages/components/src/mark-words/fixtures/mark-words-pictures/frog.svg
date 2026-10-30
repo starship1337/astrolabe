@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <title>A frog</title>
+  <rect width="48" height="48" rx="8" fill="#eaf6e4"/>
+  <ellipse cx="24" cy="30" rx="16" ry="11" fill="#5fae4a"/>
+  <circle cx="16" cy="18" r="6" fill="#5fae4a"/>
+  <circle cx="32" cy="18" r="6" fill="#5fae4a"/>
+  <circle cx="16" cy="18" r="3" fill="#ffffff"/>
+  <circle cx="32" cy="18" r="3" fill="#ffffff"/>
+  <circle cx="16" cy="18" r="1.5" fill="#1d1d1d"/>
+  <circle cx="32" cy="18" r="1.5" fill="#1d1d1d"/>
+  <path d="M17 33 Q24 37 31 33" stroke="#2e5a23" stroke-width="2" fill="none" stroke-linecap="round"/>
+</svg>

@@ -6,6 +6,7 @@ import { dropManifest } from './drop/manifest.js';
 import { flashCardsManifest } from './flash-cards/manifest.js';
 import { gapManifest } from './gap/manifest.js';
 import { longAnswerManifest } from './long-answer/manifest.js';
+import { markWordsManifest } from './mark-words/manifest.js';
 import { matchManifest } from './match/manifest.js';
 import { orderManifest } from './order/manifest.js';
 import { selectManifest } from './select/manifest.js';
@@ -26,4 +27,5 @@ export const builtInManifests: readonly ComponentManifest[] = [
   wordSearchManifest,
   flashCardsManifest,
   longAnswerManifest,
+  markWordsManifest,
 ];

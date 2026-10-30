@@ -1,0 +1,178 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 10,
+      "correct": false,
+      "verdicts": {
+        "numbers": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "numbers/n2": "true",
+      "numbers/n4": "true",
+      "numbers/n6": "true",
+      "numbers/n8": "true",
+      "numbers/n10": "true",
+      "numbers/n12": "true",
+      "numbers/n14": "true",
+      "numbers/n16": "true",
+      "numbers/n18": "true",
+      "numbers/n20": "true",
+      "numbers/n22": "true",
+      "numbers/n24": "true",
+      "numbers/n26": "true",
+      "numbers/n28": "true",
+      "numbers/n30": "true",
+      "numbers/n32": "true",
+      "numbers/n34": "true",
+      "numbers/n36": "true",
+      "numbers/n38": "true",
+      "numbers/n40": "true",
+      "numbers/n42": "true",
+      "numbers/n44": "true",
+      "numbers/n46": "true",
+      "numbers/n48": "true",
+      "numbers/n50": "true",
+      "numbers/n52": "true",
+      "numbers/n54": "true",
+      "numbers/n56": "true",
+      "numbers/n58": "true",
+      "numbers/n60": "true",
+      "numbers/n62": "true",
+      "numbers/n64": "true",
+      "numbers/n66": "true",
+      "numbers/n68": "true",
+      "numbers/n70": "true",
+      "numbers/n72": "true",
+      "numbers/n74": "true",
+      "numbers/n76": "true",
+      "numbers/n78": "true",
+      "numbers/n80": "true",
+      "numbers/n82": "true",
+      "numbers/n84": "true",
+      "numbers/n86": "true",
+      "numbers/n88": "true",
+      "numbers/n90": "true",
+      "numbers/n92": "true",
+      "numbers/n94": "true",
+      "numbers/n96": "true",
+      "numbers/n98": "true",
+      "numbers/n100": "true"
+    },
+    "expect": {
+      "score": 10,
+      "max": 10,
+      "correct": true,
+      "verdicts": {
+        "numbers": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "numbers/n1": "true",
+      "numbers/n3": "true",
+      "numbers/n5": "true",
+      "numbers/n7": "true",
+      "numbers/n9": "true",
+      "numbers/n11": "true",
+      "numbers/n13": "true",
+      "numbers/n15": "true",
+      "numbers/n17": "true",
+      "numbers/n19": "true",
+      "numbers/n21": "true",
+      "numbers/n23": "true",
+      "numbers/n25": "true",
+      "numbers/n27": "true",
+      "numbers/n29": "true",
+      "numbers/n31": "true",
+      "numbers/n33": "true",
+      "numbers/n35": "true",
+      "numbers/n37": "true",
+      "numbers/n39": "true",
+      "numbers/n41": "true",
+      "numbers/n43": "true",
+      "numbers/n45": "true",
+      "numbers/n47": "true",
+      "numbers/n49": "true",
+      "numbers/n51": "true",
+      "numbers/n53": "true",
+      "numbers/n55": "true",
+      "numbers/n57": "true",
+      "numbers/n59": "true",
+      "numbers/n61": "true",
+      "numbers/n63": "true",
+      "numbers/n65": "true",
+      "numbers/n67": "true",
+      "numbers/n69": "true",
+      "numbers/n71": "true",
+      "numbers/n73": "true",
+      "numbers/n75": "true",
+      "numbers/n77": "true",
+      "numbers/n79": "true",
+      "numbers/n81": "true",
+      "numbers/n83": "true",
+      "numbers/n85": "true",
+      "numbers/n87": "true",
+      "numbers/n89": "true",
+      "numbers/n91": "true",
+      "numbers/n93": "true",
+      "numbers/n95": "true",
+      "numbers/n97": "true",
+      "numbers/n99": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 10,
+      "correct": false,
+      "verdicts": {
+        "numbers": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the first line selected",
+    "answers": {
+      "numbers/n1": "true",
+      "numbers/n2": "true",
+      "numbers/n3": "true",
+      "numbers/n4": "true",
+      "numbers/n5": "true",
+      "numbers/n6": "true",
+      "numbers/n7": "true",
+      "numbers/n8": "true",
+      "numbers/n9": "true",
+      "numbers/n10": "true"
+    },
+    "expect": {
+      "score": 5,
+      "max": 10,
+      "correct": false,
+      "verdicts": {
+        "numbers": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "numbers/n2": true,
+      "numbers/n4": 4
+    },
+    "expect": {
+      "score": 0,
+      "max": 10,
+      "correct": false,
+      "verdicts": {
+        "numbers": "empty"
+      }
+    }
+  }
+]
