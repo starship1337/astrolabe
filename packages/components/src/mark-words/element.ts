@@ -18,7 +18,7 @@ import {
 } from 'lit';
 import { blockStyles } from '../block-styles.js';
 import { markWordsManifest } from './manifest.js';
-import { markWordsMessages } from './messages.js';
+import { markWordsUiMessages } from './ui-messages.js';
 
 const WORD = 'astl-mark-word';
 
@@ -39,7 +39,7 @@ interface Copy {
  */
 export class MarkWordsElement extends AstlElement {
   static override manifest: ComponentManifest = markWordsManifest;
-  static override messages: readonly MessageCatalog[] = markWordsMessages;
+  static override messages: readonly MessageCatalog[] = markWordsUiMessages;
 
   static override properties: PropertyDeclarations = {
     selected: { state: true },
@@ -294,5 +294,5 @@ export class MarkWordsElement extends AstlElement {
 export const markWordsElement: ElementRegistration = {
   manifest: markWordsManifest,
   element: MarkWordsElement,
-  messages: markWordsMessages,
+  messages: markWordsUiMessages,
 };
