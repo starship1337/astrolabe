@@ -366,40 +366,28 @@ export class AstlInspector extends AuthoringElement {
         values.length === 0
           ? nothing
           : html`<ul role="list">
-            ${values.map(
-              (value, j) => html`<li class="item">
-                ${
-                  field.multiline
-                    ? html`<textarea
-                        dir="auto"
-                        data-field=${i}
-                        data-item=${j}
-                        aria-label=${this.t('inspector.item', { label: field.label, n: j + 1 })}
-                        aria-describedby=${ifDefined(this.#describedBy(field, i))}
-                        .value=${live(value)}
-                        @input=${(event: Event) => set(values.map((v, k) => (k === j ? inputValue(event) : v)))}
-                      ></textarea>`
-                    : html`<input
-                        type="text"
-                        dir="auto"
-                        autocomplete="off"
-                        data-field=${i}
-                        data-item=${j}
-                        aria-label=${this.t('inspector.item', { label: field.label, n: j + 1 })}
-                        aria-describedby=${ifDefined(this.#describedBy(field, i))}
-                        .value=${live(value)}
-                        @input=${(event: Event) => set(values.map((v, k) => (k === j ? inputValue(event) : v)))}
-                      />`
-                }
-                <button
-                  type="button"
-                  aria-label=${this.t('inspector.removeItem', { label: field.label, n: j + 1 })}
-                  @click=${() => remove(j)}
-                >
-                  ${this.t('inspector.remove')}
-                </button>
-              </li>`,
-            )}
+            ${values.map((value, j) => {
+              const name = this.t('inspector.item', { label: field.label, n: j + 1 });
+              const described = ifDefined(this.#describedBy(field, i));
+              const write = (event: Event) => set(values.map((v, k) => (k === j ? inputValue(event) : v)));
+              // A multi-line value (a transcript) in a text area that keeps its line breaks.
+              return html`<li class="item">
+                  ${
+                    field.multiline
+                      ? html`<textarea dir="auto" data-field=${i} data-item=${j} aria-label=${name}
+                          aria-describedby=${described} .value=${live(value)} @input=${write}></textarea>`
+                      : html`<input type="text" dir="auto" autocomplete="off" data-field=${i} data-item=${j}
+                          aria-label=${name} aria-describedby=${described} .value=${live(value)} @input=${write} />`
+                  }
+                  <button
+                    type="button"
+                    aria-label=${this.t('inspector.removeItem', { label: field.label, n: j + 1 })}
+                    @click=${() => remove(j)}
+                  >
+                    ${this.t('inspector.remove')}
+                  </button>
+                </li>`;
+            })}
           </ul>`
       }
       <button type="button" data-field=${i} data-add ?disabled=${full} @click=${add}>${this.t('inspector.add')}</button>
