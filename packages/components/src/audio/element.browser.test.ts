@@ -56,7 +56,7 @@ describe('an audio', () => {
       audio.controls,
       audio.preload,
       root.querySelectorAll('button, input, [tabindex]').length,
-    ]).toEqual([true, 'none', 0]);
+    ]).toEqual([true, 'metadata', 0]);
     await expectNoSeriousViolations(mounted.host);
     await userEvent.keyboard('{Enter}');
     expect(details.open).toBe(false);

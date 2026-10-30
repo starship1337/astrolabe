@@ -1,15 +1,15 @@
 /**
  * The fixture matrix driver of `<astl-audio>` (see testing/driver.ts): nothing to answer, and the same in every
- * state. Chromium's controls of a media element that has loaded nothing (`preload="none"`) are three Tab stops, the
- * element itself and two of its own (the walk sees the element once); then the transcript's summary, closed.
+ * state. The browser's player has Tab stops of its own in Chromium, more once the file's metadata loaded (the walk
+ * sees the element once; the fixtures' media hosts do not resolve here); then the transcript's summary, closed.
  * Test-only.
  */
 import { type ElementNode, textContent } from '@astrolabe/core';
 import { type ComponentDriver, isVisible, tabs, text } from '../../testing/driver.js';
 import { audioManifest } from '../manifest.js';
 
-/** Tab stops of the browser's controls of a media element with nothing loaded. */
-const NATIVE_STOPS = 3;
+/** Tab stops of Chromium's audio controls: with the file's metadata, and when it failed to load. */
+const NATIVE_STOPS = { loaded: 6, failed: 2 } as const;
 
 interface Model {
   readonly label: string;
@@ -42,8 +42,9 @@ export const driver: ComponentDriver<Model, never> = {
   emptyUnits: () => 0,
   stops(element) {
     const player = element.shadowRoot?.querySelector('audio') as HTMLAudioElement;
+    const count = player.readyState > 0 ? NATIVE_STOPS.loaded : NATIVE_STOPS.failed;
     const summary = summaryOf(element);
-    return [...Array.from({ length: NATIVE_STOPS }, () => player), ...(summary === null ? [] : [summary])];
+    return [...Array.from({ length: count }, () => player), ...(summary === null ? [] : [summary])];
   },
   answer: (element, component) => tabs(driver.stops(element, component).length),
   read(element): Shown {
@@ -64,7 +65,7 @@ export const driver: ComponentDriver<Model, never> = {
   },
   expected: (component): Shown => ({
     title: component.label === '' ? null : component.label,
-    player: { name: component.label, controls: true, preload: 'none' },
+    player: { name: component.label, controls: true, preload: 'metadata' },
     transcript: component.transcript === null ? null : { lines: component.transcript, open: false },
   }),
   texts(element, component, t) {

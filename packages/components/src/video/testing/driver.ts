@@ -1,16 +1,16 @@
 /**
  * The fixture matrix driver of `<astl-video>` (see testing/driver.ts): nothing to answer, and the same in every
- * state. A file is the browser's player: Chromium's controls of a media element that has loaded nothing
- * (`preload="none"`) are three Tab stops, the element itself and two of its own, which focus events do not tell
- * apart (the walk sees the element once). A provider video is its Play button: the matrix never presses it, so
- * nothing loads from the provider. Test-only.
+ * state. A file is the browser's player, whose Tab stops in Chromium are the element itself and, once the file's
+ * metadata loaded, its own controls, which focus events do not tell apart (the walk sees the element once; the
+ * fixtures' media hosts do not resolve here, so the element is all). A provider video is its Play button: the matrix
+ * never presses it, so nothing loads from the provider. Test-only.
  */
 import type { ElementNode } from '@astrolabe/core';
 import { type ComponentDriver, isVisible, tabs, text } from '../../testing/driver.js';
 import { videoManifest } from '../manifest.js';
 
-/** Tab stops of the browser's controls of a media element with nothing loaded. */
-const NATIVE_STOPS = 3;
+/** Tab stops of Chromium's video controls: with the file's metadata, and when it failed to load. */
+const NATIVE_STOPS = { loaded: 7, failed: 1 } as const;
 
 interface Model {
   readonly label: string;
@@ -52,8 +52,9 @@ export const driver: ComponentDriver<Model, never> = {
   emptyUnits: () => 0,
   stops(element, component) {
     if (component.provider !== null) return [playOf(element) as HTMLButtonElement];
-    const player = playerOf(element) as HTMLElement;
-    return Array.from({ length: NATIVE_STOPS }, () => player);
+    const player = playerOf(element) as HTMLVideoElement;
+    const count = player.readyState > 0 ? NATIVE_STOPS.loaded : NATIVE_STOPS.failed;
+    return Array.from({ length: count }, () => player);
   },
   answer: (element, component) => tabs(driver.stops(element, component).length),
   read(element): Shown {
@@ -89,7 +90,7 @@ export const driver: ComponentDriver<Model, never> = {
         : {
             name: component.label,
             controls: true,
-            preload: 'none',
+            preload: 'metadata',
             captions: component.captions === null ? null : `captions ${component.captions} default=true`,
           };
     return { title: component.label, control, frames: 0 };

@@ -73,7 +73,7 @@ export class AudioElement extends AstlElement {
       <audio
         part="player"
         controls
-        preload="none"
+        preload="metadata"
         src=${ifDefined(this.stringAttribute('src') ?? undefined)}
         aria-labelledby=${ifDefined(label === '' ? undefined : 'title')}
       ></audio>

@@ -141,7 +141,7 @@ export class VideoElement extends AstlElement {
       class="frame"
       part="player"
       controls
-      preload="none"
+      preload="metadata"
       src=${ifDefined(this.stringAttribute('src') ?? undefined)}
       poster=${ifDefined(this.stringAttribute('poster') ?? undefined)}
       crossorigin=${ifDefined(captions === null ? undefined : 'anonymous')}

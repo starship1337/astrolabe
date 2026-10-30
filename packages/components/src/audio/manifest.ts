@@ -13,7 +13,7 @@ export const audioManifest: ComponentManifest = {
   attributes: [
     /** The title, shown above the player: it also names the player. */
     { name: 'label', type: 'string', visibility: 'public' },
-    /** The sound file, in a format browsers play (mp3 plays in all of them). Nothing of it downloads before Play. */
+    /** The sound file, in a format browsers play (mp3 plays in all of them). Before Play only its metadata loads. */
     { name: 'src', type: 'url', visibility: 'public', required: true },
   ],
   children: [

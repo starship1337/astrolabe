@@ -15,7 +15,7 @@ export const videoManifest: ComponentManifest = {
   attributes: [
     /** The title, shown above the video: it also names the player and the Play button. */
     { name: 'label', type: 'string', visibility: 'public', required: true },
-    /** A video file, mp4 or webm, in the browser's player. Nothing of it downloads before Play. */
+    /** A video file, mp4 or webm, in the browser's player. Before Play only its metadata loads (its length). */
     { name: 'src', type: 'url', visibility: 'public' },
     /** A picture the file's player shows before it plays. */
     { name: 'poster', type: 'url', visibility: 'public' },

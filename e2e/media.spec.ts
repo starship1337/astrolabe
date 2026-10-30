@@ -142,8 +142,9 @@ test('Given a video file with captions and an audio with a transcript under the 
     // One document: the second source's root goes.
     .replace(/<\/astl-doc>\s*<astl-doc lang="en">/, '');
   const asked = await mediaPage(page, '/media/files.html', source);
-  // Nothing of the media downloads before Play; the poster is a picture.
-  expect(asked.filter((url) => /\.(webm|mp3)$/.test(url))).toEqual([]);
+  // Before Play the players load the files' metadata (their length), from the page's origin.
+  const audio = player(page).locator('.canvas astl-audio audio');
+  await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => a.readyState)).toBeGreaterThan(0);
 
   await tabTo(page, 'video-player');
   await page.keyboard.press('Space');

@@ -120,7 +120,7 @@ describe('a YouTube or Vimeo video', () => {
 });
 
 describe('a video file', () => {
-  it("plays in the browser's player, labelled by the title, loading nothing before Play, captions on", async () => {
+  it("plays in the browser's player, labelled by the title, loading only its metadata before Play, captions on", async () => {
     const mounted = await open('video-file');
     const [ramp] = videos(mounted) as [HTMLElement];
     const video = shadow(ramp).querySelector('video') as HTMLVideoElement;
@@ -130,18 +130,14 @@ describe('a video file', () => {
       poster: video.poster,
       crossorigin: video.getAttribute('crossorigin'),
       name: text(shadow(ramp).getElementById(video.getAttribute('aria-labelledby') ?? '')),
-      // Nothing fetched or loading: no data, no resource picked yet.
-      loaded:
-        video.readyState !== 0 ||
-        video.networkState === HTMLMediaElement.NETWORK_LOADING ||
-        video.currentSrc !== '',
+      autoplay: video.autoplay,
     }).toEqual({
       controls: true,
-      preload: 'none',
+      preload: 'metadata',
       poster: 'https://assets.astrolabe.test/video/fixtures/video-file/ramp.svg',
       crossorigin: 'anonymous',
       name: 'A ball rolls down a ramp',
-      loaded: false,
+      autoplay: false,
     });
     const track = video.querySelector('track') as HTMLTrackElement;
     expect([track.kind, track.srclang, track.label, track.default]).toEqual([
