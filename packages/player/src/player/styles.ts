@@ -246,7 +246,8 @@ export const playerStyles: CSSResultGroup = [
       list-style: none;
     }
     .passed,
-    .teacher {
+    .teacher,
+    .practice {
       margin-block: var(--astl-space-2) 0;
       font-weight: 600;
     }

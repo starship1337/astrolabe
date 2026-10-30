@@ -23,6 +23,7 @@
   "result.teacher.sent": "Twoje odpowiedzi trafiły do nauczyciela.",
   "result.teacher.count": "{count, plural, =0 {Żadna odpowiedź nie trafia do nauczyciela do oceny.} one {# odpowiedź trafia do nauczyciela do oceny.} few {# odpowiedzi trafiają do nauczyciela do oceny.} many {# odpowiedzi trafia do nauczyciela do oceny.} other {# odpowiedzi trafia do nauczyciela do oceny.}}",
   "result.teacher.unchecked": "Odpowiedzi dla nauczyciela nie są tu sprawdzane.",
+  "result.practice": "Tylko do ćwiczeń: nic tu nie jest oceniane.",
   "result.announce": "Wynik: {score}.",
   "result.countAnnounce": "{verdict}: {count}.",
   "verdict.correct": "Dobrze",
