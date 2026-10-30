@@ -232,6 +232,279 @@ astl-player:not(:defined) {
   }
 }
 
+/*
+ * Landing: the hero is a hull band from edge to edge, one surface with the top bar. Its spread shadow paints the band
+ * beside the content column and over the panel's top padding (1.5rem); a shadow never makes the page scroll sideways.
+ * The text sits on plain hull, the mark in its orbit beside it (under it on phones).
+ */
+[data-has-hero] .header {
+  --sl-color-hairline-shade: var(--docs-hull);
+}
+.hero {
+  padding-block: 1.5rem 3rem;
+  background-color: var(--docs-hull);
+  box-shadow: 0 0 0 100vmax var(--docs-hull);
+  clip-path: inset(-1.5rem -100vmax 0);
+}
+.hero > .hero-html {
+  order: 2;
+  inline-size: min(64%, 15rem);
+}
+.hero h1 {
+  font-family: var(--docs-font-display);
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.17;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+.hero .tagline {
+  font-size: 1.125rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+/* Phones: the two buttons on one row, the two links on the next (the empty line between takes two half gaps). */
+@media (max-width: 29.99rem) {
+  .hero .actions {
+    gap: 0.5rem 1.5rem;
+  }
+  .hero .actions::before {
+    content: "";
+    flex-basis: 100%;
+    order: 1;
+  }
+  .hero .actions > .minimal {
+    order: 2;
+  }
+}
+.hero .sl-link-button {
+  min-block-size: 2.75rem;
+  border-width: 2px;
+  border-radius: 0.875rem;
+  font-weight: 700;
+}
+.hero .sl-link-button.primary {
+  border-color: var(--docs-press);
+  background: var(--docs-thruster);
+  color: var(--docs-on-thruster);
+  box-shadow: 0 4px 0 var(--docs-press);
+}
+.hero .sl-link-button.primary:hover {
+  background: var(--docs-thruster-strong);
+  color: var(--docs-on-thruster);
+}
+.hero .sl-link-button.primary:active {
+  translate: 0 2px;
+  box-shadow: none;
+}
+.hero .sl-link-button.secondary {
+  border-color: var(--docs-on-hull-muted);
+  color: var(--docs-on-hull);
+}
+.hero .sl-link-button.secondary:hover {
+  border-color: var(--docs-on-hull);
+}
+.hero .sl-link-button.minimal {
+  color: var(--docs-on-hull);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+.hero .sl-link-button.minimal:hover {
+  text-decoration-thickness: 2px;
+}
+@media (min-width: 47.5rem) {
+  .hero h1 {
+    font-size: 3.25rem;
+    line-height: 1.115;
+    letter-spacing: -0.01em;
+  }
+  .hero .tagline {
+    font-size: 1.25rem;
+  }
+}
+@media (min-width: 50rem) {
+  .hero {
+    padding-block: clamp(2.5rem, 1rem + 6vmin, 5rem) clamp(3rem, 1.5rem + 7vmin, 6rem);
+  }
+  .hero > .hero-html {
+    inline-size: min(100%, 25rem);
+  }
+}
+
+/* The mark in its orbit: hull colours in both themes; the stars of the rete turn once in three minutes. */
+.docs-orbit {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  color: var(--docs-glow);
+}
+.docs-orbit-ring {
+  fill: none;
+  stroke: var(--docs-hull-line);
+  stroke-width: 1.5;
+}
+.docs-orbit-dotted {
+  stroke: var(--docs-on-hull-muted);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 0 11;
+  opacity: 0.55;
+}
+.docs-orbit-star,
+.docs-mark-star {
+  fill: var(--docs-star);
+}
+.docs-orbit-dot {
+  fill: var(--docs-on-hull-muted);
+}
+.docs-orbit-mark {
+  overflow: visible;
+  color: var(--docs-on-hull);
+}
+/* The glow: a blurred copy of the mark's lines (an SVG filter: a CSS one would tint the whole picture's box). */
+.docs-mark-glow {
+  color: var(--docs-glow);
+  opacity: 0.85;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .docs-orbit-rete {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    animation: docs-rete-turn 180s linear infinite;
+  }
+}
+@keyframes docs-rete-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* Landing sections on the canvas: display titles, room between sections, calm cards. */
+[data-has-hero] .sl-markdown-content h2 {
+  font-family: var(--docs-font-display);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+[data-has-hero] .sl-markdown-content .sl-heading-wrapper.level-h2:not(:first-child) {
+  margin-block-start: 3.5rem;
+}
+@media (min-width: 47.5rem) {
+  [data-has-hero] .sl-markdown-content h2 {
+    font-size: 1.625rem;
+  }
+  [data-has-hero] .sl-markdown-content .sl-heading-wrapper.level-h2:not(:first-child) {
+    margin-block-start: 4rem;
+  }
+}
+[data-has-hero] .card {
+  --sl-card-border: var(--docs-ion);
+  --sl-card-bg: var(--docs-ion-soft);
+  border-color: var(--docs-line);
+  border-radius: 0.875rem;
+  background-color: var(--docs-surface);
+}
+[data-has-hero] .card .title {
+  font-family: var(--docs-font-display);
+  font-size: 1.1875rem;
+}
+[data-has-hero] .card .icon {
+  box-sizing: content-box;
+  padding: 0.3em;
+  border: 0;
+  border-radius: 0.5rem;
+  color: var(--docs-ion);
+}
+@media (min-width: 72rem) {
+  .docs-why .card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .docs-why .card {
+    padding: 1.5rem;
+  }
+}
+
+/* Every component: a group's name and line beside (on phones above) its cards, each card a link to the page. */
+.docs-components {
+  display: grid;
+  gap: 2.5rem;
+}
+.sl-markdown-content .docs-components {
+  margin-block-start: 2rem;
+}
+.docs-group {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 64rem) {
+  .docs-group {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+  }
+}
+.docs-group-head h3 {
+  margin: 0;
+  color: var(--sl-color-white);
+  font-family: var(--docs-font-display);
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.26;
+}
+.docs-group-head p {
+  margin: 0.375rem 0 0;
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+  line-height: 1.5;
+}
+.docs-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.docs-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  box-sizing: border-box;
+  block-size: 100%;
+  padding: 0.875rem 1rem 1rem;
+  border: 1px solid var(--docs-edge);
+  border-radius: 0.875rem;
+  background: var(--docs-surface);
+  text-decoration: none;
+}
+.docs-card:hover {
+  border-color: var(--docs-ion);
+  box-shadow: inset 0 0 0 1px var(--docs-ion);
+}
+.docs-card:focus-visible {
+  outline: 3px solid var(--docs-ion);
+  outline-offset: 2px;
+}
+.docs-card-title {
+  color: var(--sl-color-white);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.docs-card-tag {
+  color: var(--docs-ion);
+  font-family: var(--__sl-font-mono);
+  font-size: var(--sl-text-xs);
+  overflow-wrap: anywhere;
+}
+.docs-card-text {
+  margin-block-start: 0.25rem;
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+  line-height: 1.45;
+}
+
 /* Identifiers in the first column of reference tables (attributes, codes, tokens) stay on one line. */
 @media (min-width: 50rem) {
   .sl-markdown-content td:first-child code {

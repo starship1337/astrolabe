@@ -4,20 +4,64 @@ title: Astrolabe
 head:
   - tag: title
     content: Astrolabe
-description: Open-source TypeScript building blocks for interactive exercises. Write HTML with answers, play it in an accessible player, grade it in the browser or on your server.
+description: Interactive exercises in plain HTML. Open-source TypeScript building blocks with built-in components, an accessible player and an editor; grade in the browser or on your server.
 template: splash
 hero:
-  tagline: Open-source TypeScript building blocks for interactive exercises. Write HTML with answers, play it in an accessible player, and grade it in the browser or on your server.
+  title: Interactive exercises in plain HTML
+  # The number is checked against the built-in manifests (e2e/docs.spec.ts).
+  tagline: 21 components, an accessible player and an editor. Polish and English out of the box.
+  # The mark in its orbit: decoration (the header names the site). Colours and the slow turn of the stars are in
+  # src/styles/docs.css; the stars stand still under prefers-reduced-motion.
+  image:
+    html: |
+      <svg class="docs-orbit" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+        <defs>
+          <radialGradient id="docs-orbit-glow">
+            <stop offset="0" stop-color="currentColor" stop-opacity="0.5" />
+            <stop offset="1" stop-color="currentColor" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <circle class="docs-orbit-glow" cx="200" cy="200" r="170" fill="url(#docs-orbit-glow)" />
+        <circle class="docs-orbit-ring" cx="200" cy="200" r="150" />
+        <circle class="docs-orbit-ring docs-orbit-dotted" cx="200" cy="200" r="186" />
+        <g class="docs-orbit-rete">
+          <path class="docs-orbit-star" d="M107 29.9Q109.7 36.2 116 38.9Q109.7 41.6 107 47.9Q104.3 41.6 98 38.9Q104.3 36.2 107 29.9Z" />
+          <path class="docs-orbit-star" d="M329.9 269Q331.7 273.2 335.9 275Q331.7 276.8 329.9 281Q328.1 276.8 323.9 275Q328.1 273.2 329.9 269Z" />
+          <path class="docs-orbit-star" d="M25.2 258.6Q26.7 262.1 30.2 263.6Q26.7 265.1 25.2 268.6Q23.7 265.1 20.2 263.6Q23.7 262.1 25.2 258.6Z" />
+          <circle class="docs-orbit-dot" cx="374.8" cy="136.4" r="2.5" />
+          <circle class="docs-orbit-dot" cx="248.1" cy="379.7" r="2" />
+          <circle class="docs-orbit-dot" cx="59" cy="148.7" r="2.5" />
+          <circle class="docs-orbit-dot" cx="238.8" cy="55.1" r="2" />
+          <circle class="docs-orbit-dot" cx="148.7" cy="341" r="1.6" />
+        </g>
+        <svg class="docs-orbit-mark" x="97.5" y="62.5" width="240" height="240" viewBox="0 0 24 24">
+          <filter id="docs-mark-blur" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="0.9" />
+          </filter>
+          <use class="docs-mark-glow" href="#docs-mark-lines" filter="url(#docs-mark-blur)" />
+          <g id="docs-mark-lines" fill="none" stroke="currentColor">
+            <circle cx="10.25" cy="13.75" r="7.75" stroke-width="2" />
+            <path d="M6 13.9 9.25 17.15 19.9 6.5" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+          <path class="docs-mark-star" d="M19.9 3.3Q20.86 5.54 23.1 6.5Q20.86 7.46 19.9 9.7Q18.94 7.46 16.7 6.5Q18.94 5.54 19.9 3.3Z" />
+        </svg>
+      </svg>
   actions:
     - text: Quick start
       link: /start/quick-start/
-      icon: right-arrow
-    - text: Open the playground
+    - text: Try it
+      link: '#try-it'
+      variant: secondary
+    - text: Playground
       link: /playground/
+      variant: minimal
+    - text: Components
+      link: /reference/components/
       variant: minimal
 ---
 
 import { Card, CardGrid, Code } from '@astrojs/starlight/components';
+import ComponentGrid from '../../components/ComponentGrid.astro';
 import LivePlayer from '../../components/LivePlayer.astro';
 import { firstExercise } from '../../lib/examples.ts';
 
@@ -37,6 +81,12 @@ The source is plain HTML with the answers in it: `answer` on the gap, `correct` 
 into a public view without answers and a private answer key, so the same file also works with a backend that keeps
 the answers on the server.
 
+## Every component
+
+Each one is an HTML element with its own page: attributes, scoring, issue codes, starters and a live example.
+
+<ComponentGrid />
+
 ## Two ways to use it
 
 <CardGrid>
@@ -50,12 +100,42 @@ the answers on the server.
   </Card>
 </CardGrid>
 
+## Why Astrolabe
+
+<div class="docs-why">
+  <CardGrid>
+    <Card title="Accessible by default" icon="approve-check">
+      WCAG 2.2 AA. Every component works with the keyboard, and a verdict always shows an icon and a word, never
+      colour alone. [Accessibility](/guides/accessibility/).
+    </Card>
+    <Card title="Answers stay out of views" icon="seti:lock">
+      The engine splits a source into a view without answers and a private answer key, with opaque ids.
+      [Security](/guides/security/).
+    </Card>
+    <Card title="Loads on first use" icon="rocket">
+      The player loads a component's code when a page first uses it: a page with only gaps downloads only the gap.
+    </Card>
+    <Card title="Three looks, your tokens" icon="star">
+      The default look, `playful` and `notebook`, or your own `--astl-*` tokens and style templates.
+      [Looks](/guides/looks/).
+    </Card>
+    <Card title="TipTap or your editor" icon="pencil">
+      `<astl-editor>` brings TipTap. The authoring kit also plugs into the editor you already have.
+      [Any editor](/guides/any-editor/).
+    </Card>
+    <Card title="Polish and English" icon="translate">
+      Every string in both, with real plural forms. The interface language and the content language are set apart.
+      [Languages](/guides/i18n/).
+    </Card>
+  </CardGrid>
+</div>
+
 ## Build on it
 
 <CardGrid>
-  <Card title="An editor, or yours" icon="pencil">
-    `<astl-editor>` adds an insert menu, an inspector, live issues and a preview to TipTap, or to the editor you
-    already use through one small adapter. [Start here](/reference/editor/).
+  <Card title="Checks in your pipeline" icon="setting">
+    The `astl` CLI validates and compiles exercises and runs the conformance suite, and `/llms.txt` gives agents
+    the format. [The CLI](/reference/cli/).
   </Card>
   <Card title="Your own components" icon="puzzle">
     A component is one folder: a manifest, a definition, an element, an editor descriptor and messages. Nothing in
@@ -74,17 +154,14 @@ the answers on the server.
 | `@astrolabe/player` | `<astl-player>`: pages, practice and test modes, snapshots, accessible chrome. No answer logic. |
 | `@astrolabe/editor` | The authoring kit for any WYSIWYG editor: insert menu, inspector, issues, preview and a textarea adapter. No WYSIWYG engine. |
 | `@astrolabe/editor-tiptap` | `<astl-editor>`: the kit around a TipTap surface, loaded only when no other editor is plugged in. |
-| `@astrolabe/components` | The six built-in components, one folder per type. |
+| `@astrolabe/components` | Every built-in component, one folder per type. |
 | `@astrolabe/tokens` | Neutral `--astl-*` design tokens with light, dark and high-contrast themes, and the built-in looks `playful` and `notebook`. |
 | `@astrolabe/devkit` | The `astl` CLI: validate, compile, conformance. |
 
 ## Principles
 
-- **Contracts first.** Every boundary is a TypeScript interface in `@astrolabe/core`; implementations are
-  swappable. See [Contracts](/reference/contracts/).
-- **One schema per component.** The manifest drives sanitising, validation, the view, the player, the editor and
-  the [generated reference](/reference/components/).
-- **Answers never leak by accident.** Views carry no answers, ids are opaque, results carry no key data.
-- **Accessible and multilingual from day one.** WCAG 2.2 AA, keyboard alternatives, ICU plurals; the UI language and
-  the content language are separate.
-- **No lock-in.** No framework and no backend is required, and TipTap only loads when no other editor is plugged in.
+- **Contracts first.** Every boundary is a TypeScript interface in `@astrolabe/core`, so each part can be swapped.
+  [Contracts](/reference/contracts/).
+- **One schema per component.** The manifest drives validation, the view, the player, the editor and the
+  [reference](/reference/components/).
+- **No lock-in.** No framework and no backend required; any editor through one adapter.
