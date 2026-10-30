@@ -24,7 +24,7 @@ import { blockStyles } from '../block-styles.js';
 import { areaOf, boundsOf, centreOf, type Region, readRegion } from '../picture.js';
 import { aspectOf, percent, pictureStyles, renderPicture } from '../picture-view.js';
 import { hotspotManifest } from './manifest.js';
-import { hotspotMessages } from './messages.js';
+import { hotspotUiMessages } from './ui-messages.js';
 
 interface Area {
   readonly el: HTMLElement;
@@ -56,7 +56,7 @@ function shapeOf({ region }: Area, aspect: number): SVGTemplateResult {
  */
 export class HotspotElement extends AstlElement {
   static override manifest: ComponentManifest = hotspotManifest;
-  static override messages: readonly MessageCatalog[] = hotspotMessages;
+  static override messages: readonly MessageCatalog[] = hotspotUiMessages;
   static override shadowRootOptions: ShadowRootInit = {
     ...LitElement.shadowRootOptions,
     slotAssignment: 'manual',
@@ -372,5 +372,5 @@ export class HotspotElement extends AstlElement {
 export const hotspotElement: ElementRegistration = {
   manifest: hotspotManifest,
   element: HotspotElement,
-  messages: hotspotMessages,
+  messages: hotspotUiMessages,
 };

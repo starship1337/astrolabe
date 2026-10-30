@@ -1,0 +1,7 @@
+{
+  "ui.single": "Wskaż właściwe miejsce na obrazku.",
+  "ui.multiple": "Wskaż wszystkie właściwe miejsca na obrazku.",
+  "ui.instructions": "Spacja zaznacza miejsce, a ponowne naciśnięcie cofa wybór.",
+  "ui.area": "Obszar {n}",
+  "ui.solution": "Właściwe miejsce"
+}
