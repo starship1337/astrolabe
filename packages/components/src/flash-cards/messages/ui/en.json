@@ -1,0 +1,7 @@
+{
+  "ui.card": "Card {n} of {total}, {side, select, back {back} other {front}}",
+  "ui.name": "{card}: {text}",
+  "ui.hint": "{total, plural, one {Press the card to turn it over.} other {Press the card to turn it over. The arrow keys move to the next or previous card.}}",
+  "ui.previous": "Previous card",
+  "ui.next": "Next card"
+}
