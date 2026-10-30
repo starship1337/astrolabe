@@ -11,7 +11,9 @@ export const dropManifest: ComponentManifest = {
   display: 'inline',
   graded: true,
   attributes: [
+    /** The id of the correct word in the bank. */
     { name: 'answer', type: 'string', visibility: 'private', required: true },
+    /** The id of the word bank, on the same page, the gap takes its words from; the view carries its opaque id. */
     { name: 'bank', type: 'string', visibility: 'public', required: true },
   ],
   children: [],
