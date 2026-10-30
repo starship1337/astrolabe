@@ -18,6 +18,7 @@ import {
   type ChildSpec,
   CONTENT_ATTRIBUTES,
   type ComponentManifest,
+  childTagConflict,
   FIGURE_TAG,
   isSourceId,
   type MessageParams,
@@ -227,19 +228,32 @@ function childNode(child: ChildSpec): Node {
 
 /**
  * Nodes for every manifest; `label` names a type in the UI. A child tag several blocks share (`astl-prompt`) becomes
- * one node: TipTap needs unique node names.
+ * one node: TipTap needs unique node names. That node is built from the first block's spec, so it throws for a tag two
+ * manifests declare differently (see `childTagConflict`) and for one two rich blocks give different content.
  */
 export function componentNodes(
   manifests: readonly ComponentManifest[],
   label: (tag: string) => string,
 ): Node[] {
-  const children = new Set<string>();
+  const clash = (first: string, second: string, tag: string): never => {
+    throw new TypeError(
+      `Component manifests ${first} and ${second} declare the child ${tag} differently: one editor node cannot hold both`,
+    );
+  };
+  const conflict = childTagConflict(manifests);
+  if (conflict !== null) clash(...conflict.components, conflict.tag);
+  /** Child nodes by tag: the block that made each one, and its content. */
+  const children = new Map<string, { readonly block: string; readonly content: ChildSpec['content'] }>();
   return manifests.flatMap((m) => {
     const rich = m.children.some((c) => c.content === 'inline');
     if (m.display === 'inline') return [atomNode(m.tag, m, label(m.tag), 'inline')];
     if (!rich) return [atomNode(m.tag, m, label(m.tag), 'block')];
-    const fresh = m.children.filter((c) => !children.has(c.tag));
-    for (const c of fresh) children.add(c.tag);
+    for (const c of m.children) {
+      const made = children.get(c.tag);
+      if (made === undefined) children.set(c.tag, { block: m.tag, content: c.content });
+      else if (made.content !== c.content) clash(made.block, m.tag, c.tag);
+    }
+    const fresh = m.children.filter((c) => children.get(c.tag)?.block === m.tag);
     return [
       blockNode(m, label(m.tag)),
       ...fresh.map((c) => (c.content === 'inline' ? childNode(c) : atomNode(c.tag, null, '', 'child'))),
