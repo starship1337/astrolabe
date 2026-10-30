@@ -357,6 +357,9 @@ describe('pointer', () => {
     await touch('touchEnd');
     await settle(m);
     expect(held(m)).toEqual(['', 'kot']);
+    // That release brings no click: the next short touch, on the empty gap 1, taps it and it waits for a word.
+    await tap(m, gap(m, 0));
+    expect(gap(m, 0).getAttribute('aria-pressed')).toBe('true');
   });
 });
 
@@ -382,6 +385,21 @@ describe('two banks', () => {
     drop.setAnswers({ [drop.id]: wordId(m, 'mice', 1) });
     await settle(m);
     expect([drop.getAnswers(), held(m)[2]]).toEqual([{ [drop.id]: wordId(m, 'mice', 1) }, 'mice']);
+  });
+
+  it('answers set from outside forget a waiting gap, as a pick is forgotten', async () => {
+    const m = await mount('word-bank-basic', { locale: 'en' });
+    const drop = m.drops[0] as DropElement;
+    gap(m, 0).focus();
+    await keys(m, 'Enter');
+    expect(m.banks[0]?.pick.picked).toBe(drop.id);
+    drop.setAnswers({ [drop.id]: wordId(m, 'mysz') });
+    await settle(m);
+    expect([m.banks[0]?.pick.picked, held(m)[0], gap(m, 0).getAttribute('aria-pressed')]).toEqual([
+      null,
+      'mysz',
+      'false',
+    ]);
   });
 });
 

@@ -21,6 +21,7 @@ interface Bank extends HTMLElement {
     readonly dragging: string | null;
     keydown(event: KeyboardEvent, item: string): boolean;
     pointerdown(event: PointerEvent, item: string): void;
+    reset(): void;
     readonly touchmove: AddEventListenerOptions & EventListenerObject;
   };
   activate(drop: DropElement, event: MouseEvent): void;
@@ -136,7 +137,8 @@ export class DropElement extends SingleSlotElement {
     const value = answers[this.id];
     if (value === undefined) return;
     this.value = this.#word(value) === undefined ? '' : value;
-    this.bank?.requestUpdate();
+    // The player sets answers on the gaps only (the bank has no slots): a pick or a wait of the bank goes with them.
+    this.bank?.pick.reset();
   }
 
   #word(id: string): HTMLElement | undefined {
