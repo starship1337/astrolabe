@@ -104,7 +104,8 @@ export class ImageLabelElement extends AstlElement {
         }
       }
     `,
-    // A field per pin: its number, the field and its verdict icon on one line, the solution under it.
+    // A field per pin: its number, the field and its verdict icon on one line, the solution under it. The icon's
+    // column is kept in every row, so all fields end on one line and none shrinks when the answers are checked.
     css`
       .answers {
         display: flex;
@@ -115,13 +116,13 @@ export class ImageLabelElement extends AstlElement {
         list-style: none;
       }
       .row {
-        display: flex;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) 1.1em;
         align-items: center;
         gap: var(--astl-space-2);
         min-block-size: var(--astl-target-min);
       }
       .number {
-        flex: none;
         display: grid;
         place-items: center;
         min-inline-size: 2rem;
@@ -132,8 +133,7 @@ export class ImageLabelElement extends AstlElement {
       }
       .control {
         box-sizing: border-box;
-        flex: 1;
-        min-inline-size: 0;
+        inline-size: 100%;
         min-block-size: var(--astl-target-min);
         margin: 0;
         padding-inline: var(--astl-space-2);

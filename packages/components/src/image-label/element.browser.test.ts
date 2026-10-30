@@ -122,5 +122,8 @@ describe('Gherkin: [student] label the pins', () => {
     expect(verdict?.textContent?.trim()).toBe('Dobrze');
     expect(input.getAttribute('data-verdict')).toBe('correct');
     expect(getComputedStyle(input).borderStyle).toBe('solid');
+    // The empty fields have no verdict icon, and still end where the checked one does.
+    const ends = [...root.querySelectorAll('input')].map((field) => field.getBoundingClientRect().right);
+    expect(new Set(ends).size).toBe(1);
   });
 });
