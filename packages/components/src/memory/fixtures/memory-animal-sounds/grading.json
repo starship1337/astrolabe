@@ -1,0 +1,57 @@
+[
+  {
+    "name": "nothing paired",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "sounds": "empty" } }
+  },
+  {
+    "name": "every animal with its sound",
+    "answers": {
+      "sounds/dog": "@sounds/woof",
+      "sounds/cat": "@sounds/meow",
+      "sounds/cow": "@sounds/moo",
+      "sounds/duck": "@sounds/quack"
+    },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "sounds": "correct" } }
+  },
+  {
+    "name": "two pairs right, the cow and the duck swapped",
+    "answers": {
+      "sounds/dog": "@sounds/woof",
+      "sounds/cat": "@sounds/meow",
+      "sounds/cow": "@sounds/quack",
+      "sounds/duck": "@sounds/moo"
+    },
+    "expect": { "score": 0.5, "max": 1, "correct": false, "verdicts": { "sounds": "partial" } }
+  },
+  {
+    "name": "every animal with a wrong sound",
+    "answers": {
+      "sounds/dog": "@sounds/meow",
+      "sounds/cat": "@sounds/moo",
+      "sounds/cow": "@sounds/quack",
+      "sounds/duck": "@sounds/woof"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "sounds": "incorrect" } }
+  },
+  {
+    "name": "one pair made, and it is right",
+    "answers": { "sounds/dog": "@sounds/woof" },
+    "expect": { "score": 0.25, "max": 1, "correct": false, "verdicts": { "sounds": "partial" } }
+  },
+  {
+    "name": "two animals with the same sound: the key grades both, a player keeps only the first pair",
+    "answers": { "sounds/dog": "@sounds/woof", "sounds/cat": "@sounds/woof" },
+    "expect": { "score": 0.25, "max": 1, "correct": false, "verdicts": { "sounds": "partial" } }
+  },
+  {
+    "name": "an animal paired with another animal",
+    "answers": { "sounds/dog": "@sounds/cat" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "sounds": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "sounds/dog": 1, "sounds/cat": "@sounds/meow", "sounds/cow": { "id": "moo" } },
+    "expect": { "score": 0.25, "max": 1, "correct": false, "verdicts": { "sounds": "partial" } }
+  }
+]

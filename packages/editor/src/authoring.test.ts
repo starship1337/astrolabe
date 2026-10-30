@@ -448,6 +448,25 @@ describe('update', () => {
     expect(choose(html, 7, 'b')).toBe(html);
   });
 
+  it('lists a child that is only a picture by its alt text, a decorative one as empty', () => {
+    const picture = (alt: string) => `<img src="https://assets.example.org/bird.svg" alt="${alt}">`;
+    const html =
+      `<astl-categorise id="c"><astl-category id="b">${picture('A bird')}</astl-category>` +
+      `<astl-category id="f">${picture('')}</astl-category>` +
+      `<astl-card id="s" category="b">${picture('A small bird')} sparrow</astl-card></astl-categorise>`;
+    expect(field(en.inspect(html), 'astl-card')).toMatchObject({
+      children: [
+        {
+          label: 'A small bird sparrow',
+          options: [
+            { value: 'b', label: 'A bird' },
+            { value: 'f', label: 'Item 2 (empty)' },
+          ],
+        },
+      ],
+    });
+  });
+
   it('round-trips through inspect', () => {
     const changes: InspectorChange[] = [
       { kind: 'attribute', name: 'answer', value: 'kot' },
