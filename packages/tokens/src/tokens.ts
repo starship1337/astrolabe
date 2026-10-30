@@ -124,7 +124,8 @@ export type ScaleToken =
   | 'focus-offset'
   | 'target-min'
   | 'duration-fast'
-  | 'duration-normal';
+  | 'duration-normal'
+  | 'separator-display';
 
 /** Non-colour values that change with the theme. */
 export type ThemeScaleToken = 'selected-bar' | 'selected-weight';
@@ -177,6 +178,8 @@ export const tokens: Tokens = {
     'target-min': '44px',
     'duration-fast': '120ms',
     'duration-normal': '200ms',
+    // `inline` shows the separator between options laid out as words (a select's buttons: "mat / hat"); looks set it.
+    'separator-display': 'none',
   },
   themeScale: {
     light: { 'selected-bar': '0px', 'selected-weight': 'normal' },

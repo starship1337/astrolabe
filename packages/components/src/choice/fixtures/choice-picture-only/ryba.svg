@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <title>Ryba</title>
+  <rect width="96" height="96" rx="14" fill="#e4f3f6"/>
+  <path d="M70 48 L88 32 L88 64 Z" fill="#2f7d8f"/>
+  <ellipse cx="44" cy="48" rx="30" ry="18" fill="#3e98ab"/>
+  <circle cx="30" cy="44" r="4" fill="#0f2a31"/>
+  <path d="M52 34 C56 42 56 54 52 62" fill="none" stroke="#2f7d8f" stroke-width="3" stroke-linecap="round"/>
+</svg>

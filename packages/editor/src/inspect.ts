@@ -91,6 +91,23 @@ export interface ChildFlagFieldModel extends FieldTexts {
   readonly children: readonly ChildFlagModel[];
 }
 
+export interface ChildTextModel {
+  /** Position among the children with this tag, from 0 (what `child-attributes` changes use). */
+  readonly index: number;
+  readonly id: string | null;
+  /** The child's text, or a placeholder when it is empty. */
+  readonly label: string;
+  /** The written value; '' when absent. */
+  readonly value: string;
+}
+
+export interface ChildTextFieldModel extends FieldTexts {
+  readonly kind: 'child-text';
+  readonly tag: string;
+  readonly attribute: string;
+  readonly children: readonly ChildTextModel[];
+}
+
 export interface ChildChoiceModel {
   /** Position among the children with this tag, from 0 (what `child-choice` changes use). */
   readonly index: number;
@@ -166,6 +183,7 @@ export type InspectorFieldModel =
   | SelectFieldModel
   | TextListFieldModel
   | ChildFlagFieldModel
+  | ChildTextFieldModel
   | ChildChoiceFieldModel
   | PictureRegionsFieldModel
   | PicturePointsFieldModel;
@@ -323,6 +341,20 @@ function fieldModel(
           id: own(child, 'id'),
           label: childLabel(child, index, texts),
           checked: own(child, field.attribute) !== null,
+        })),
+      };
+    case 'child-text':
+      return {
+        kind: 'child-text',
+        tag: field.tag,
+        attribute: field.attribute,
+        label: texts.message(field.label, `${field.tag} ${field.attribute}`),
+        help,
+        children: childElements(el, field.tag).map((child, index) => ({
+          index,
+          id: own(child, 'id'),
+          label: childLabel(child, index, texts),
+          value: own(child, field.attribute) ?? '',
         })),
       };
     case 'child-choice': {

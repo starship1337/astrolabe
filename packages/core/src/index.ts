@@ -89,7 +89,14 @@ export type {
   VariantSpec,
   Visibility,
 } from './manifest.js';
-export { allAttributes, COMMON_ATTRIBUTES, SCORING_ATTRIBUTES, variantAttribute } from './manifest.js';
+export {
+  allAttributes,
+  COMMON_ATTRIBUTES,
+  childTagConflict,
+  SCORING_ATTRIBUTES,
+  sameChildSpec,
+  variantAttribute,
+} from './manifest.js';
 export type {
   AttemptState,
   ChangeDetail,

@@ -118,6 +118,8 @@ const notebook: StyleTemplateShape = {
     'radius-s': '2px',
     'radius-m': '3px',
     'radius-l': '4px',
+    // Printed exercises separate the words to choose from: "mat / hat".
+    'separator-display': 'inline',
   },
   light: {
     canvas: '#ece5d4',

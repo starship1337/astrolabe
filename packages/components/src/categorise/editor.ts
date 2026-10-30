@@ -17,6 +17,22 @@ export const categoriseEditor: EditorDescriptor = {
     '<astl-card id="a2" category="a">{{t:template.cardA2}}</astl-card>' +
     '<astl-card id="b1" category="b">{{t:template.cardB1}}</astl-card>' +
     '<astl-card id="b2" category="b">{{t:template.cardB2}}</astl-card></astl-categorise>',
+  templates: [
+    {
+      id: 'sort-into-groups',
+      label: 'template.sort.label',
+      description: 'template.sort.description',
+      template:
+        '<h3>{{t:template.sort.label}}</h3><p>{{t:template.sort.instruction}}</p>' +
+        '<astl-categorise id="{{id}}"><astl-prompt>{{t:template.sort.prompt}}</astl-prompt>' +
+        '<astl-category id="a">{{t:template.sort.groupA}}</astl-category>' +
+        '<astl-category id="b">{{t:template.sort.groupB}}</astl-category>' +
+        '<astl-card id="a1" category="a">{{t:template.sort.card1}}</astl-card>' +
+        '<astl-card id="b1" category="b">{{t:template.sort.card2}}</astl-card>' +
+        '<astl-card id="a2" category="a">{{t:template.sort.card3}}</astl-card>' +
+        '<astl-card id="b2" category="b">{{t:template.sort.card4}}</astl-card></astl-categorise>',
+    },
+  ],
   fields: [
     {
       kind: 'child-choice',

@@ -25,5 +25,13 @@
   "template.prompt": "Put the steps in the right order.",
   "template.item1": "First step",
   "template.item2": "Second step",
-  "template.item3": "Third step"
+  "template.item3": "Third step",
+  "template.cycle.label": "Ordering",
+  "template.cycle.description": "Four stages of a life cycle to put in order",
+  "template.cycle.instruction": "Put the stages in the order they happen.",
+  "template.cycle.prompt": "The life of a butterfly",
+  "template.cycle.item1": "An egg on a leaf",
+  "template.cycle.item2": "A caterpillar",
+  "template.cycle.item3": "A chrysalis",
+  "template.cycle.item4": "A butterfly"
 }

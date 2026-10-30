@@ -144,6 +144,35 @@ describe('every manifest shape', () => {
     expect(roundTrip(source, manifests)).toBe(source);
   });
 
+  it('maps a child tag several types share to one node, and refuses one they declare differently', () => {
+    // Content may differ where no node is shared: the children of an atom, like the options of a select.
+    const twin = shape('test-exam', 'block', [['test-question', 'inline']]);
+    const hint = shape('test-hint', 'inline', [['test-question', 'text']]);
+    const source =
+      '<astl-doc lang="en"><test-quiz id="q1"><test-question id="q">Why?</test-question></test-quiz>' +
+      '<test-exam id="e1"><test-question id="q">How?</test-question></test-exam>' +
+      '<p>A <test-hint id="h1"><test-question id="q">Who?</test-question></test-hint>.</p></astl-doc>';
+    expect(roundTrip(source, [...manifests, twin, hint])).toBe(source);
+
+    const note = { name: 'note', type: 'string', visibility: 'private' } as const;
+    const noted: ComponentManifest = {
+      ...twin,
+      children: twin.children.map((c) => ({ ...c, attributes: [...c.attributes, note] })),
+    };
+    const richKey = shape('test-exam', 'block', [
+      ['test-question', 'inline'],
+      ['test-key', 'inline'],
+    ]);
+    for (const [other, child] of [
+      [noted, 'test-question'],
+      [richKey, 'test-key'],
+    ] as const) {
+      expect(() => astrolabeExtensions(authoring, [...manifests, other])).toThrow(
+        new RegExp(`^Component manifests test-quiz and test-exam declare the child ${child} differently`),
+      );
+    }
+  });
+
   it('shows an atom by its main attribute, its child elements, or its text', () => {
     const { adapter, editor } = open(manifests);
     adapter.setSource(

@@ -83,6 +83,7 @@ describe('tokensCss', () => {
     }
     expect(css).toContain('--astl-size-content: 1.1875rem;');
     expect(css).toContain('--astl-target-min: 44px;');
+    expect(css).toContain('--astl-separator-display: none;');
   });
 
   it('writes theme blocks, auto, forced colours and reduced motion', () => {

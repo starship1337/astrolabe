@@ -9,6 +9,8 @@ import { gapDefinition } from '../../components/src/gap/definition.js';
 import { gapEditor } from '../../components/src/gap/editor.js';
 import { trueFalseDefinition } from '../../components/src/true-false/definition.js';
 import { trueFalseEditor } from '../../components/src/true-false/editor.js';
+import { wordSearchDefinition } from '../../components/src/word-search/definition.js';
+import { wordSearchEditor } from '../../components/src/word-search/editor.js';
 import {
   OPEN_ANSWER_TAG,
   openAnswerDefinition,
@@ -533,12 +535,53 @@ describe('child choices', () => {
     });
     expect(derived.inspect(TF)?.fields.map((f) => [f.kind, f.kind === 'attribute' ? f.name : f.tag])).toEqual(
       [
+        ['attribute', 'true-label'],
+        ['attribute', 'false-label'],
         ['child-choice', 'astl-statement'],
         ['attribute', 'scoring'],
         ['attribute', 'points'],
       ],
     );
     expect(field(derived.inspect(TF), 'astl-statement')).toMatchObject({ control: 'radios' });
+  });
+});
+
+describe('child texts', () => {
+  const wsEngine = createEngine({ components: [wordSearchDefinition], secret: SECRET });
+  const ws = createAuthoring({ engine: wsEngine, descriptors: [wordSearchEditor], locale: 'en' });
+  const WS =
+    '<astl-word-search id="ws"><astl-search-word id="a">cat</astl-search-word><astl-search-word id="b" word="dog">It <em>barks</em></astl-search-word>' +
+    '<astl-search-word id="c"> </astl-search-word></astl-word-search>';
+  const write = (html: string, index: number, value: string | null) =>
+    ws.update(html, {
+      kind: 'child-attributes',
+      tag: 'astl-search-word',
+      index,
+      attributes: { word: value },
+    });
+
+  it('lists every child by its text with the free text written on it', () => {
+    expect(field(ws.inspect(WS), 'astl-search-word')).toMatchObject({
+      kind: 'child-text',
+      attribute: 'word',
+      label: 'Hidden words of clues',
+      children: [
+        { index: 0, id: 'a', label: 'cat', value: '' },
+        { index: 1, id: 'b', label: 'It barks', value: 'dog' },
+        { index: 2, id: 'c', label: 'Item 3 (empty)', value: '' },
+      ],
+    });
+  });
+
+  it('writes, changes and removes the attribute of one child by index, in place', () => {
+    expect(write(WS, 0, 'cat')).toBe(
+      WS.replace('<astl-search-word id="a">', '<astl-search-word id="a" word="cat">'),
+    );
+    expect(write(WS, 1, 'puppy')).toBe(WS.replace('word="dog"', 'word="puppy"'));
+    expect(write(WS, 1, null)).toBe(WS.replace(' word="dog"', ''));
+    expect(write(write(WS, 2, 'x'), 2, null)).toBe(WS);
+    expect(write(WS, 1, 'dog')).toBe(WS);
+    expect(write(WS, 7, 'x')).toBe(WS);
   });
 });
 
@@ -827,7 +870,7 @@ describe('named starters', () => {
   it('lists the named starters of a type, none for a type without or an unknown tag', () => {
     const kit = starters('pl');
     expect(kit.templates(OPEN_ANSWER_TAG).map((template) => template.id)).toEqual(['reflection', 'opinion']);
-    expect(kit.templates('astl-gap')).toEqual([]);
+    expect(starters('pl', { ...openAnswerEditor, templates: [] }).templates(OPEN_ANSWER_TAG)).toEqual([]);
     expect(kit.templates('astl-nope')).toEqual([]);
   });
 

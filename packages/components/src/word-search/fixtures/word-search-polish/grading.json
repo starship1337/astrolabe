@@ -1,0 +1,125 @@
+[
+  {
+    "name": "nothing marked",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zwierzeta": "empty"
+      }
+    }
+  },
+  {
+    "name": "every word marked from its first letter",
+    "answers": {
+      "zwierzeta/kot": "r7c5-r9c7",
+      "zwierzeta/pies": "r4c9-r7c9",
+      "zwierzeta/mysz": "r5c1-r8c4",
+      "zwierzeta/krowa": "r3c1-r3c5",
+      "zwierzeta/kon": "r7c6-r9c6",
+      "zwierzeta/koza": "r1c7-r4c7",
+      "zwierzeta/zaba": "r9c2-r9c5",
+      "zwierzeta/swinia": "r5c2-r5c7"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "zwierzeta": "correct"
+      }
+    }
+  },
+  {
+    "name": "every word marked from its last letter",
+    "answers": {
+      "zwierzeta/kot": "r9c7-r7c5",
+      "zwierzeta/pies": "r7c9-r4c9",
+      "zwierzeta/mysz": "r8c4-r5c1",
+      "zwierzeta/krowa": "r3c5-r3c1",
+      "zwierzeta/kon": "r9c6-r7c6",
+      "zwierzeta/koza": "r4c7-r1c7",
+      "zwierzeta/zaba": "r9c5-r9c2",
+      "zwierzeta/swinia": "r5c7-r5c2"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "zwierzeta": "correct"
+      }
+    }
+  },
+  {
+    "name": "some words marked, the others not yet",
+    "answers": {
+      "zwierzeta/kot": "r7c5-r9c7",
+      "zwierzeta/pies": "r4c9-r7c9",
+      "zwierzeta/mysz": "r5c1-r8c4",
+      "zwierzeta/krowa": "r3c1-r3c5"
+    },
+    "expect": {
+      "score": 0.5,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zwierzeta": "partial"
+      }
+    }
+  },
+  {
+    "name": "every line in the wrong place",
+    "answers": {
+      "zwierzeta/kot": "r1c1-r1c2",
+      "zwierzeta/pies": "r1c1-r1c2",
+      "zwierzeta/mysz": "r1c1-r1c2",
+      "zwierzeta/krowa": "r1c1-r1c2",
+      "zwierzeta/kon": "r1c1-r1c2",
+      "zwierzeta/koza": "r1c1-r1c2",
+      "zwierzeta/zaba": "r1c1-r1c2",
+      "zwierzeta/swinia": "r1c1-r1c2"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zwierzeta": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one word right, one line wrong",
+    "answers": {
+      "zwierzeta/kot": "r9c7-r7c5",
+      "zwierzeta/pies": "r1c1-r1c2"
+    },
+    "expect": {
+      "score": 0.125,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zwierzeta": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as not marked",
+    "answers": {
+      "zwierzeta/kot": "r7c5-r9c7",
+      "zwierzeta/pies": 42,
+      "zwierzeta/mysz": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0.125,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zwierzeta": "partial"
+      }
+    }
+  }
+]

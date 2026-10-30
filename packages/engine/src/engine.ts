@@ -9,6 +9,7 @@ import {
   type CompileResult,
   type ComponentDefinition,
   type ComponentManifest,
+  childTagConflict,
   createI18n,
   DEFAULT_PROFILE,
   DOC_TAG,
@@ -150,8 +151,9 @@ function checkedSecret(secret: unknown): Uint8Array<ArrayBuffer> {
 
 /**
  * Creates an engine. Throws a TypeError for a secret under 16 bytes, a tag, slot kind or style template registered
- * twice, a manifest slot kind that is not registered, or a manifest that fails its sanity checks. Without a secret
- * it validates, grades, solves and describes, and `compile` throws a TypeError.
+ * twice, a manifest slot kind that is not registered, a child tag two manifests declare differently, or a manifest
+ * that fails its sanity checks. Without a secret it validates, grades, solves and describes, and `compile` throws a
+ * TypeError.
  */
 export function createEngine(options: EngineOptions): Engine {
   const secret = options.secret === undefined ? null : checkedSecret(options.secret);
@@ -179,6 +181,14 @@ export function createEngine(options: EngineOptions): Engine {
         );
       }
     }
+  }
+  // One child tag, one meaning: types share a child tag (`astl-prompt`) only with the same attributes and visibility.
+  const conflict = childTagConflict([...definitions.values()].map((d) => d.manifest));
+  if (conflict !== null) {
+    const [first, second] = conflict.components;
+    throw new TypeError(
+      `Component manifests ${first} and ${second} declare the child ${conflict.tag} differently: a shared child tag needs the same attributes and visibility`,
+    );
   }
 
   const profile = resolveProfile(options.profile);

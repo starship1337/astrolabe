@@ -1,0 +1,99 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "cat": "empty",
+        "dog": "empty",
+        "mouse": "empty",
+        "horse": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct: English gaps in a Polish lesson, one Polish gap",
+    "answers": {
+      "cat": "Cat",
+      "dog": "dog",
+      "mouse": "mouse",
+      "horse": "koń"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "cat": "correct",
+        "dog": "correct",
+        "mouse": "correct",
+        "horse": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong: the Polish words in the English gaps",
+    "answers": {
+      "cat": "kot",
+      "dog": "pies",
+      "mouse": "mysz",
+      "horse": "horse"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "cat": "incorrect",
+        "dog": "incorrect",
+        "mouse": "incorrect",
+        "horse": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "mixed: one Polish word left in an English gap",
+    "answers": {
+      "cat": "cat",
+      "dog": "pies",
+      "mouse": "mouse",
+      "horse": "koń"
+    },
+    "expect": {
+      "score": 3,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "cat": "correct",
+        "dog": "incorrect",
+        "mouse": "correct",
+        "horse": "correct"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "cat": ["cat"],
+      "dog": {
+        "text": "dog"
+      },
+      "mouse": 7,
+      "horse": true
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "cat": "empty",
+        "dog": "empty",
+        "mouse": "empty",
+        "horse": "empty"
+      }
+    }
+  }
+]

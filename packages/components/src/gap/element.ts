@@ -1,5 +1,5 @@
 import type { ComponentManifest, MessageCatalog } from '@astrolabe/core';
-import { type ElementRegistration, renderVerdict, SingleSlotElement } from '@astrolabe/player';
+import { type ElementRegistration, SingleSlotElement } from '@astrolabe/player';
 import { type CSSResultGroup, css, html, LitElement, nothing, type TemplateResult, unsafeCSS } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
@@ -142,17 +142,7 @@ export class GapElement extends SingleSlotElement {
         />`;
     return html`<span class="gap" part="gap"
         ><span class=${verdict === null ? 'field' : 'field verdict'}
-          >${control}${
-            verdict === null
-              ? nothing
-              : renderVerdict(verdict, (key, params) => this.t(key, params), {
-                  hiddenWord: true,
-                  id: 'verdict',
-                  part: 'verdict',
-                  lang: ui.lang,
-                  dir: ui.dir,
-                })
-          }</span
+          >${control}${this.renderVerdict(verdict, { hiddenWord: true, id: 'verdict' })}</span
         >${
           solution === null
             ? nothing
