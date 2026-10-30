@@ -462,7 +462,8 @@ export class CrosswordElement extends AstlElement {
       >
         <span class="num">${word.number}</span>
         <span class="text"
-          ><slot data-word=${word.id}></slot> <span class="length">${this.t('ui.length', { length: word.squares.length })}</span></span
+          ><span lang=${ifDefined(this.contentLang || undefined)}><slot data-word=${word.id}></slot></span>
+          <span class="length">${this.t('ui.length', { length: word.squares.length })}</span></span
         >
         ${crossing ? html`<span class="astl-vh">, ${this.t('ui.crossing')}</span>` : nothing}
       </button>

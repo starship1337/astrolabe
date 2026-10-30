@@ -59,7 +59,7 @@ export class WordBankElement extends AstlElement {
     // (see LONG_PRESS). A long word hyphenates in its chip. Locked (review, handed in): a quieter edge, the text at full
     // contrast.
     css`
-      fieldset {
+      .tray {
         display: flex;
         flex-direction: column;
         gap: var(--astl-space-2);
@@ -215,7 +215,7 @@ export class WordBankElement extends AstlElement {
     const holders = new Map(
       this.reuse ? [] : [...this.drops].reverse().map((drop) => [drop.word, drop] as const),
     );
-    return html`<fieldset part="word-bank">
+    return html`<fieldset class="tray" part="word-bank">
       <legend part="label" lang=${ui.lang} dir=${ui.dir}>
         <bdi>${this.t('ui.label')}</bdi><span class="hint" part="hint"><bdi>${hint}</bdi></span>
       </legend>
