@@ -73,6 +73,8 @@ export class MemoryElement extends AstlElement {
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
         gap: var(--astl-space-5) var(--astl-space-3);
         padding-block-start: var(--astl-space-3);
+        overflow-wrap: anywhere;
+        hyphens: auto;
       }
       .card {
         position: relative;
@@ -126,7 +128,6 @@ export class MemoryElement extends AstlElement {
         place-content: center;
         min-inline-size: 0;
         text-align: center;
-        overflow-wrap: anywhere;
       }
       .back {
         color: var(--astl-accent);
