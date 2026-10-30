@@ -63,7 +63,7 @@ export class LongAnswerElement extends SingleSlotElement {
         font-size: var(--astl-size-ui);
       }
       .notes p {
-        margin: 0;
+        margin-block: 0;
       }
       .counter {
         margin-inline-start: auto;

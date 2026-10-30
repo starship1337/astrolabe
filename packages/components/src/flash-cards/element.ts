@@ -68,7 +68,6 @@ export class FlashCardsElement extends AstlElement {
       }
       .nav {
         display: flex;
-        flex-wrap: wrap;
         justify-content: space-between;
         gap: var(--astl-space-2);
       }
