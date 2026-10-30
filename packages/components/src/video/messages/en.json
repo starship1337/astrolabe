@@ -15,7 +15,7 @@
   "editor.vimeo": "Vimeo link",
   "editor.vimeoHelp": "Paste the link of a Vimeo video, or its id; students get the id only. It plays without tracking once the student presses Play.",
   "editor.src": "Video file (mp4 or webm)",
-  "editor.srcHelp": "Its address, or upload it. A video is a file or a YouTube or Vimeo link, never both.",
+  "editor.srcHelp": "A video is a file or a YouTube or Vimeo link, never both.",
   "editor.poster": "Poster (optional)",
   "editor.posterHelp": "A picture shown before the file plays.",
   "editor.captions": "Captions (WebVTT file)",

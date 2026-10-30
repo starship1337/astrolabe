@@ -15,7 +15,7 @@
   "editor.vimeo": "Link do Vimeo",
   "editor.vimeoHelp": "Wklej link do filmu z Vimeo albo jego identyfikator; uczniowie dostają tylko identyfikator. Film odtwarza się bez śledzenia, gdy uczeń naciśnie Odtwórz.",
   "editor.src": "Plik wideo (mp4 lub webm)",
-  "editor.srcHelp": "Jego adres albo plik do przesłania. Film to plik albo link do YouTube lub Vimeo, nigdy jedno i drugie.",
+  "editor.srcHelp": "Film to plik albo link do YouTube lub Vimeo, nigdy jedno i drugie.",
   "editor.poster": "Obraz zastępczy (opcjonalnie)",
   "editor.posterHelp": "Obrazek widoczny, zanim plik zacznie się odtwarzać.",
   "editor.captions": "Napisy (plik WebVTT)",

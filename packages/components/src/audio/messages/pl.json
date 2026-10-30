@@ -5,7 +5,7 @@
   "editor.title": "Tytuł (opcjonalnie)",
   "editor.titleHelp": "Widoczny nad odtwarzaczem. Nazywa też odtwarzacz dla czytników ekranu.",
   "editor.src": "Plik dźwiękowy",
-  "editor.srcHelp": "Jego adres albo plik do przesłania. Plik mp3 odtwarza się w każdej przeglądarce.",
+  "editor.srcHelp": "Plik mp3 odtwarza się w każdej przeglądarce.",
   "editor.transcript": "Transkrypcja",
   "editor.transcriptHelp": "To, co słychać, jako zwykły tekst: każdy wiersz zostaje wierszem. Uczniowie otwierają ją pod odtwarzaczem.",
   "template.label": "Tytuł nagrania",

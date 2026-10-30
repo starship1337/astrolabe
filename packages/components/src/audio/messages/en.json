@@ -5,7 +5,7 @@
   "editor.title": "Title (optional)",
   "editor.titleHelp": "Shown above the player. It also names the player for screen readers.",
   "editor.src": "Sound file",
-  "editor.srcHelp": "Its address, or upload it. An mp3 file plays in every browser.",
+  "editor.srcHelp": "An mp3 file plays in every browser.",
   "editor.transcript": "Transcript",
   "editor.transcriptHelp": "What is said, as plain text: each line stays a line. Students open it under the player.",
   "template.label": "Title of the recording",
