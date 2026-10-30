@@ -1,10 +1,16 @@
 import type { MessageCatalog } from '@astrolabe/core';
 import en from './messages/en.json' with { type: 'json' };
 import pl from './messages/pl.json' with { type: 'json' };
+import uiEn from './messages/ui/en.json' with { type: 'json' };
+import uiPl from './messages/ui/pl.json' with { type: 'json' };
 
 const namespace = 'astl.match';
 
+/**
+ * Every string, one catalog per locale: the student's (`ui.*`) and the authoring ones (issue codes, `editor.*`,
+ * `template.*`), for the definition and the editor. The element takes `matchUiMessages` only.
+ */
 export const matchMessages: readonly MessageCatalog[] = [
-  { namespace, locale: 'en', messages: en },
-  { namespace, locale: 'pl', messages: pl },
+  { namespace, locale: 'en', messages: { ...uiEn, ...en } },
+  { namespace, locale: 'pl', messages: { ...uiPl, ...pl } },
 ];

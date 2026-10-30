@@ -1,0 +1,18 @@
+{
+  "ui.hint": "Odkryj jedną kartę z zestawu A i jedną z zestawu B. Jeśli pasują do siebie, potwierdź parę.",
+  "ui.set.a": "A",
+  "ui.set.b": "B",
+  "ui.card": "Karta {number}, zestaw {set}",
+  "ui.cardUp": "Karta {number}, zestaw {set}, {state}:",
+  "ui.paired": "para {number}",
+  "ui.notPaired": "bez pary",
+  "ui.confirm": "Potwierdź",
+  "ui.turnBack": "Zakryj",
+  "ui.solution": "Poprawna para:",
+  "ui.announce.turn": "{card}: {label}",
+  "ui.announce.decide": "{card}: {label}. Czy te dwie karty pasują do siebie? Potwierdź parę albo zakryj karty.",
+  "ui.announce.down": "{card} jest znowu zakryta.",
+  "ui.announce.back": "Obie karty są znowu zakryte.",
+  "ui.announce.pair": "Para {number}: „{a}” i „{b}”. Pary: {paired} z {total}.",
+  "ui.announce.unpair": "Para {number} rozdzielona: „{a}” i „{b}” są znowu zakryte. Pary: {paired} z {total}."
+}

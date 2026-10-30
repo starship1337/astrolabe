@@ -1,9 +1,6 @@
 {
   "LONG_ANSWER_PROMPT_MISSING": "Długa odpowiedź {id} nie ma pytania, a pole potrzebuje go jako etykiety.",
   "LONG_ANSWER_LIMITS": "Długa odpowiedź {id} wymaga co najmniej {min} znaków, a przyjmuje najwyżej {max}.",
-  "ui.count": "{count} z {max, plural, one {# znaku} few {# znaków} many {# znaków} other {# znaku}}",
-  "ui.full": "Osiągnięto limit {max, plural, one {# znaku} few {# znaków} many {# znaków} other {# znaku}}.",
-  "ui.more": "{count, plural, one {Napisz jeszcze co najmniej # znak.} few {Napisz jeszcze co najmniej # znaki.} many {Napisz jeszcze co najmniej # znaków.} other {Napisz jeszcze co najmniej # znaku.}}",
   "editor.label": "Długa odpowiedź",
   "editor.description": "Uczeń odpowiada własnymi słowami, a ocenia nauczyciel.",
   "editor.rows": "Wiersze pola",

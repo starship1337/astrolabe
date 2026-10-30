@@ -26,7 +26,7 @@ import {
 } from '../../../player/src/testing/index.js';
 import { TrueFalseElement, trueFalseElement } from './element.js';
 import { trueFalseManifest } from './manifest.js';
-import { trueFalseMessages } from './messages.js';
+import { trueFalseUiMessages } from './ui-messages.js';
 
 // Datasets: hand-written views (what the compiler would produce) with everything the state appliers and invariants
 // of the player's test kit need. The compiled fixtures run in the component matrix and e2e.
@@ -270,7 +270,7 @@ afterEach(() => {
 });
 
 function polish(overrides: Partial<ElementContext> = {}): ElementContext {
-  const i18n = createI18n({ catalogs: [...playerMessages, ...trueFalseMessages] });
+  const i18n = createI18n({ catalogs: [...playerMessages, ...trueFalseUiMessages] });
   return {
     locale: 'pl',
     t: (key, params) => {
@@ -521,9 +521,9 @@ describe('astl-true-false', () => {
     expect(trueFalseElement).toEqual({
       manifest: trueFalseManifest,
       element: TrueFalseElement,
-      messages: trueFalseMessages,
+      messages: trueFalseUiMessages,
     });
-    const [en, pl] = trueFalseMessages as [MessageCatalog, MessageCatalog];
+    const [en, pl] = trueFalseUiMessages as [MessageCatalog, MessageCatalog];
     expect(compareCatalogs(en, pl)).toEqual([]);
   });
 });

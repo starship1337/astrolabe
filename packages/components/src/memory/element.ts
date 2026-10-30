@@ -14,7 +14,7 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { blockStyles } from '../block-styles.js';
 import { memoryManifest } from './manifest.js';
-import { memoryMessages } from './messages.js';
+import { memoryUiMessages } from './ui-messages.js';
 
 type Side = 'a' | 'b';
 /** A set A card and the set B card paired with it. */
@@ -52,7 +52,7 @@ function placed(pairs: readonly (Pair | null)[], pair: Pair): (Pair | null)[] {
  */
 export class MemoryElement extends AstlElement {
   static override manifest: ComponentManifest = memoryManifest;
-  static override messages: readonly MessageCatalog[] = memoryMessages;
+  static override messages: readonly MessageCatalog[] = memoryUiMessages;
   static override shadowRootOptions: ShadowRootInit = {
     ...LitElement.shadowRootOptions,
     slotAssignment: 'manual',
@@ -447,5 +447,5 @@ export class MemoryElement extends AstlElement {
 export const memoryElement: ElementRegistration = {
   manifest: memoryManifest,
   element: MemoryElement,
-  messages: memoryMessages,
+  messages: memoryUiMessages,
 };
