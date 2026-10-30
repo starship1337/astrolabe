@@ -201,8 +201,8 @@ describe('<astl-insert-menu>', () => {
 
   it('lists named starters under Exercises and inserts the one pressed, en and pl', async () => {
     for (const [authoring, titles, label] of [
-      [starters('pl'), ['Elementy', 'Ćwiczenia', 'Treść'], 'Refleksja'],
-      [starters('en'), ['Components', 'Exercises', 'Content'], 'Reflection'],
+      [pl, ['Elementy', 'Ćwiczenia', 'Treść'], 'Napisz odpowiedź'],
+      [en, ['Components', 'Exercises', 'Content'], 'Write your answer'],
     ] as const) {
       const kit = await mountKit(START, { authoring });
       const groups = [...root(kit.menu).querySelectorAll<HTMLElement>('[role="group"]')];
@@ -212,11 +212,13 @@ describe('<astl-insert-menu>', () => {
           group.querySelector('h3'),
         );
       }
-      const exercise = root(kit.menu).querySelector<HTMLButtonElement>('[data-template="reflection"]');
+      const exercise = root(kit.menu).querySelector<HTMLButtonElement>('[data-template="write-your-answer"]');
       expect(text(exercise?.querySelector('.label'))).toBe(`${label}:`);
       await caretAt(kit, '</astl-page>');
       exercise?.click();
-      expect(kit.textarea.value).toContain('<test-open-answer id="open-1"><test-prompt>');
+      expect(kit.textarea.value).toContain(
+        '<astl-long-answer id="answer-1" rows="6" minlength="100" maxlength="800"',
+      );
       expectTargets(root(kit.menu), 'menu');
       await expectNoSeriousViolations(kit.menu);
       document.body.replaceChildren();

@@ -39,7 +39,7 @@ export function authoringFor(locale: string, withEngine: Engine = engine): Autho
   });
 }
 
-/** The built-ins and the test-only types with their editors: named starters, picture fields. */
+/** The built-ins and the test-only types with their editors (picture fields). */
 export function authoringWithTests(locale: string, options: Partial<AuthoringOptions> = {}): Authoring {
   return createAuthoring({
     engine: createEngine({
