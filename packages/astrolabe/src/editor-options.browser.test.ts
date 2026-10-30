@@ -47,7 +47,7 @@ afterEach(() => {
 const definitions = (...tags: string[]) => builtInDefinitions.filter((d) => tags.includes(d.manifest.tag));
 const tagOf = (element: ElementEntry) => ('load' in element ? element.tag : element.manifest.tag);
 const menuTags = (editor: AstlEditor) =>
-  [...root(kit(editor).menu).querySelectorAll<HTMLElement>('button[data-tag]')].map(
+  [...root(kit(editor).menu).querySelectorAll<HTMLElement>('button[data-tag]:not([data-template])')].map(
     (button) => button.dataset.tag,
   );
 const codes = (editor: AstlEditor, source: string) =>
