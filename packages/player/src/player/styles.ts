@@ -1,6 +1,61 @@
 import { tokensCss } from '@astrolabe/tokens';
-import { type CSSResultGroup, css, unsafeCSS } from 'lit';
+import { type CSSResult, type CSSResultGroup, css, unsafeCSS } from 'lit';
 import { verdictStyles, visuallyHidden } from '../a11y.js';
+
+/**
+ * Rich text as the canvas shows it: the space between blocks, headings, lists, quotes, links (only real ones: a
+ * sanitised link without a safe href is plain text), code, highlights, pictures and captions. Nest it in the rule of
+ * what holds the text, as the canvas does (`.canvas { ${...} }`); a
+ * component that shows a copy of rich content in its shadow root (a passage to mark words in) does the same. A
+ * component puts the pictures of a child on lines of their own (a card's picture above its label) by setting
+ * --astl-picture-display: block on that child from its shadow root: its own CSS cannot reach the pictures inside.
+ */
+export const richTextStyles: CSSResult = css`
+  :where(p, ul, ol, blockquote, figure) {
+    margin-block: 0 var(--astl-space-4);
+  }
+  :where(h2, h3, h4) {
+    margin-block: var(--astl-space-5) var(--astl-space-3);
+    font-family: var(--astl-font-display);
+    line-height: 1.25;
+  }
+  :where(ul, ol) {
+    padding-inline-start: var(--astl-space-5);
+  }
+  a[href] {
+    color: var(--astl-accent);
+  }
+  code {
+    font-family: var(--astl-font-mono);
+    font-size: 0.9em;
+  }
+  mark {
+    background: var(--astl-warning-soft);
+    color: var(--astl-ink);
+  }
+  blockquote {
+    margin-inline: 0;
+    padding-inline-start: var(--astl-space-4);
+    border-inline-start: var(--astl-outline-width) solid var(--astl-line);
+  }
+  img {
+    display: var(--astl-picture-display, inline);
+    max-inline-size: 100%;
+    block-size: auto;
+    vertical-align: middle;
+  }
+  figure {
+    margin-inline: 0;
+  }
+  figure img {
+    display: block;
+  }
+  figcaption {
+    margin-block-start: var(--astl-space-2);
+    color: var(--astl-ink-muted);
+    font-size: var(--astl-size-small);
+  }
+`;
 
 export const playerStyles: CSSResultGroup = [
   // Tokens sit on :host so host pages can override any --astl-* property on <astl-player> itself.
@@ -125,7 +180,7 @@ export const playerStyles: CSSResultGroup = [
       font-weight: 400;
     }
   `,
-  // The card's edge keeps it visible where surface and canvas are the same colour (hc).
+  // The card and its rich text. The card's edge keeps it visible where surface and canvas are the same colour (hc).
   css`
     .canvas {
       border: var(--astl-outline-width) solid var(--astl-line);
@@ -136,6 +191,7 @@ export const playerStyles: CSSResultGroup = [
       font-size: var(--astl-size-content);
       line-height: var(--astl-line-height-content);
       overflow-wrap: break-word;
+      ${richTextStyles}
     }
     .canvas[hidden],
     astl-page[hidden] {
@@ -144,14 +200,6 @@ export const playerStyles: CSSResultGroup = [
     astl-doc,
     astl-page {
       display: block;
-    }
-    .canvas :where(p, ul, ol, blockquote) {
-      margin-block: 0 var(--astl-space-4);
-    }
-    .canvas :where(h2, h3, h4) {
-      margin-block: var(--astl-space-5) var(--astl-space-3);
-      font-family: var(--astl-font-display);
-      line-height: 1.25;
     }
   `,
   // The card's padding is the space at its edges: no extra margin above a page's first block or below its last.
@@ -168,50 +216,6 @@ export const playerStyles: CSSResultGroup = [
     .canvas .astl-page-heading {
       margin-block: 0 var(--astl-space-4);
       font-size: 1.3em;
-    }
-    .canvas :where(ul, ol) {
-      padding-inline-start: var(--astl-space-5);
-    }
-  `,
-  // Only real links look like links (a sanitised link without a safe href is plain text).
-  css`
-    .canvas a[href] {
-      color: var(--astl-accent);
-    }
-    .canvas code {
-      font-family: var(--astl-font-mono);
-      font-size: 0.9em;
-    }
-    .canvas mark {
-      background: var(--astl-warning-soft);
-      color: var(--astl-ink);
-    }
-    .canvas blockquote {
-      margin-inline: 0;
-      padding-inline-start: var(--astl-space-4);
-      border-inline-start: var(--astl-outline-width) solid var(--astl-line);
-    }
-  `,
-  // A component puts the pictures of a child on lines of their own (a card's picture above its label) by setting
-  // --astl-picture-display: block on that child from its shadow root: its own CSS cannot reach the pictures inside.
-  css`
-    .canvas img {
-      display: var(--astl-picture-display, inline);
-      max-inline-size: 100%;
-      block-size: auto;
-      vertical-align: middle;
-    }
-    .canvas figure {
-      margin-block: 0 var(--astl-space-4);
-      margin-inline: 0;
-    }
-    .canvas figure img {
-      display: block;
-    }
-    .canvas figcaption {
-      margin-block-start: var(--astl-space-2);
-      color: var(--astl-ink-muted);
-      font-size: var(--astl-size-small);
     }
     .astl-notice {
       display: inline-block;

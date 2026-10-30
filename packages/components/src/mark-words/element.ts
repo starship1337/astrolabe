@@ -5,7 +5,7 @@ import {
   type MessageCatalog,
   type Units,
 } from '@astrolabe/core';
-import { AstlElement, type ElementRegistration, verdictIcon } from '@astrolabe/player';
+import { AstlElement, type ElementRegistration, richTextStyles, verdictIcon } from '@astrolabe/player';
 import { RovingFocus } from '@astrolabe/player/interaction';
 import {
   type CSSResultGroup,
@@ -45,7 +45,8 @@ export class MarkWordsElement extends AstlElement {
     selected: { state: true },
   };
 
-  // Rich text the player styles in its canvas, here in the shadow root, where its copy is shown.
+  // The player's rich text (richTextStyles) on the copy in the shadow root, with lines far enough apart that the word
+  // chips never touch, and closer blocks than on a page.
   static override styles: CSSResultGroup = [
     css`
       .hint {
@@ -55,14 +56,13 @@ export class MarkWordsElement extends AstlElement {
       }
       .text {
         line-height: 2.2;
+        ${richTextStyles}
       }
       .text :where(p, ul, ol, blockquote, figure) {
         margin-block: 0 var(--astl-space-3);
       }
       .text :where(h2, h3, h4) {
         margin-block: var(--astl-space-4) var(--astl-space-2);
-        font-family: var(--astl-font-display);
-        line-height: 1.25;
       }
       .text > :first-child {
         margin-block-start: 0;
@@ -70,41 +70,8 @@ export class MarkWordsElement extends AstlElement {
       .text > :last-child {
         margin-block-end: 0;
       }
-      .text :where(ul, ol) {
-        padding-inline-start: var(--astl-space-5);
-      }
-      .text blockquote {
-        margin-inline: 0;
-        padding-inline-start: var(--astl-space-4);
-        border-inline-start: var(--astl-outline-width) solid var(--astl-line);
-      }
-      .text img {
-        max-inline-size: 100%;
-        block-size: auto;
-        vertical-align: middle;
-      }
       .text figure {
-        margin-inline: 0;
         line-height: var(--astl-line-height-content);
-      }
-      .text figure img {
-        display: block;
-      }
-      .text figcaption {
-        margin-block-start: var(--astl-space-2);
-        color: var(--astl-ink-muted);
-        font-size: var(--astl-size-small);
-      }
-      .text a[href] {
-        color: var(--astl-accent);
-      }
-      .text code {
-        font-family: var(--astl-font-mono);
-        font-size: 0.9em;
-      }
-      .text mark {
-        background: var(--astl-warning-soft);
-        color: var(--astl-ink);
       }
     `,
     // A word is a chip that moves to the next line whole (a long one wraps inside it), with its verdict icon, at
