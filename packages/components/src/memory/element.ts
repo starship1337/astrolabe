@@ -338,7 +338,14 @@ export class MemoryElement extends AstlElement {
     const correct = side === 'a' ? this.solution?.[id] : undefined;
     const answer = correct === pair?.[1] ? undefined : this.cards.find((c) => c.id === correct);
     const refs = [verdict && `verdict-${i}`, answer && `solution-${i}`].filter(Boolean).join(' ');
-    const name = this.#name(card, i);
+    // Face up, the face follows the name: "Card 3, set A, pair 1:" then what the card shows.
+    const name = up
+      ? this.t('ui.cardUp', {
+          number: i + 1,
+          set: this.t(`ui.set.${side}`),
+          state: pair === null ? this.t('ui.notPaired') : this.t('ui.paired', { number }),
+        })
+      : this.#name(card, i);
     return html`<div
       class="card astl-box astl-ring"
       part="card"
@@ -358,17 +365,10 @@ export class MemoryElement extends AstlElement {
         @click=${() => this.#press(card, i)}
         @keydown=${(event: KeyboardEvent) => this.#roving.keydown(event, i)}
       >
-        <span class="astl-vh" lang=${ui.lang} dir=${ui.dir}>${name}${up ? ', ' : ''}</span>
+        <span class="astl-vh" lang=${ui.lang} dir=${ui.dir}>${name}</span>
         <span class="back" part="back" aria-hidden="true" lang=${ui.lang}>${this.t(`ui.set.${side}`)}</span>
         <span class="face" part="face"><slot data-item=${id}></slot></span>
         ${pair === null ? nothing : html`<span class="number" part="number" aria-hidden="true">${number}</span>`}
-        ${
-          up
-            ? html`<span class="astl-vh" lang=${ui.lang} dir=${ui.dir}
-                >, ${pair === null ? this.t('ui.notPaired') : this.t('ui.paired', { number })}</span
-              >`
-            : nothing
-        }
       </button>
       ${
         verdict === undefined

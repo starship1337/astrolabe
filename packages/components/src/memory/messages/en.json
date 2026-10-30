@@ -10,6 +10,7 @@
   "ui.set.a": "A",
   "ui.set.b": "B",
   "ui.card": "Card {number}, set {set}",
+  "ui.cardUp": "Card {number}, set {set}, {state}:",
   "ui.paired": "pair {number}",
   "ui.notPaired": "not paired",
   "ui.confirm": "Confirm",
