@@ -1,7 +1,9 @@
 // The visual check (`pnpm check:visual`): every valid fixture of the gallery in every state, measured in the DOM and
 // its computed styles (no screenshots), in the default look across the matrix's pairwise widths, themes and UI
 // locales, and in the playful and notebook looks. The rules are in visual-rules.js (--rules lists them); accepted
-// exceptions in check-visual-allow.mjs. Prints one line per failure and exits 1 when any is left.
+// exceptions in check-visual-allow.mjs. Prints one line per failure and exits 1 when any is left, and a notice per
+// content language this browser cannot hyphenate (headless Chromium on Linux has no Polish dictionary): `word-break`
+// does not judge words in `hyphens: auto` boxes of such a language, which a reader's browser would hyphenate.
 //
 //   node check-visual.mjs [--fixture <name>] [--look default|playful|notebook] [--rule <name>] [--rules]
 import { join } from 'node:path';
@@ -56,6 +58,8 @@ const allowed = (failure) =>
 const gallery = await startGallery();
 let failures = [];
 let excused = 0;
+/** Per language this browser cannot hyphenate, the words `word-break` did not judge (over every run). */
+const unjudged = new Map();
 try {
   if (values.rules) {
     const page = await gallery.browser.newPage();
@@ -82,8 +86,11 @@ try {
       await page.addScriptTag({ path: rulesScript });
       // Media metadata and captions load lazily: give them a moment before they are judged.
       await page.waitForTimeout(500);
-      const found = await page.evaluate(() => window.astlVisualCheck());
+      const { failures: found, unhyphenated } = await page.evaluate(() => window.astlVisualCheck());
       await page.close();
+      for (const [lang, words] of Object.entries(unhyphenated)) {
+        unjudged.set(lang, (unjudged.get(lang) ?? 0) + words);
+      }
       const lines = found
         .filter((f) => values.rule === '' || f.rule === values.rule)
         .map((f) => ({ ...f, look: run.look, theme: run.theme, width: run.width, locale: run.locale }));
@@ -108,6 +115,11 @@ for (const f of failures) {
     [f.rule, f.type, f.fixture, f.state, f.look, f.theme, `${f.width}px`, f.locale, f.element, f.detail].join(
       '  ',
     ),
+  );
+}
+for (const [lang, words] of [...unjudged].sort()) {
+  console.log(
+    `notice  word-break  this browser cannot hyphenate lang ${lang}: ${words} broken words in hyphens: auto boxes not judged`,
   );
 }
 const counts = Object.entries(Object.groupBy(failures, (f) => f.rule)).map(
