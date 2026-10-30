@@ -61,6 +61,14 @@ attribute; each component maps its modes to one of three rules:
 Groups get a verdict (`correct`, `partial`, `incorrect` or `empty`); slots get `correct` or `incorrect` when the
 student may see them. Results never contain key data, and solutions travel only when the policy reveals them.
 
+What the student sees follows the rule:
+
+- **`all-correct`** shows the group verdict only, after a check and with the solution alike: a mark on each item would
+  tell which ones are wrong, and the task is to get all of them right. The solution shows the right answers without
+  marking the student's.
+- **`per-slot` and `proportional`** mark each item (a row, a statement, a card, a zone, a word): right, wrong, or, left
+  unanswered, "no answer" in the dotted empty style, the same in every type, next to the marked ones.
+
 ## Policies
 
 An **attempt policy** says how one attempt may be played. Practice and tests are policies over the same content,
