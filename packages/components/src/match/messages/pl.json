@@ -10,7 +10,7 @@
   "ui.hint.grid": "Zaznacz jedną odpowiedź w każdym wierszu.",
   "ui.hint.lines": "Połącz każdy element z jego parą.",
   "ui.option": "{row}: {column}",
-  "ui.solution": "Poprawna odpowiedź: {column}",
+  "ui.solution": "Poprawna odpowiedź:",
   "ui.instructions": "Naciśnij element, a potem jego parę. Możesz też wybrać parę strzałkami i nacisnąć Enter. Delete usuwa linię, Escape anuluje.",
   "ui.joined": "połączono z: {names}",
   "ui.notJoined": "bez połączenia",
