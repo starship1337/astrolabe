@@ -1,0 +1,108 @@
+[
+  {
+    "name": "nothing marked",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "dlugie": "empty"
+      }
+    }
+  },
+  {
+    "name": "every word marked from its first letter",
+    "answers": {
+      "dlugie/dziecko": "r2c4-r13c4",
+      "dlugie/ksiazki": "r3c12-r12c12",
+      "dlugie/deszcz": "r7c5-r13c11"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "dlugie": "correct"
+      }
+    }
+  },
+  {
+    "name": "every word marked from its last letter",
+    "answers": {
+      "dlugie/dziecko": "r13c4-r2c4",
+      "dlugie/ksiazki": "r12c12-r3c12",
+      "dlugie/deszcz": "r13c11-r7c5"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "dlugie": "correct"
+      }
+    }
+  },
+  {
+    "name": "some words marked, the others not yet",
+    "answers": {
+      "dlugie/dziecko": "r2c4-r13c4",
+      "dlugie/ksiazki": "r3c12-r12c12"
+    },
+    "expect": {
+      "score": 0.666667,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "dlugie": "partial"
+      }
+    }
+  },
+  {
+    "name": "every line in the wrong place",
+    "answers": {
+      "dlugie/dziecko": "r1c1-r1c2",
+      "dlugie/ksiazki": "r1c1-r1c2",
+      "dlugie/deszcz": "r1c1-r1c2"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "dlugie": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one word right, one line wrong",
+    "answers": {
+      "dlugie/dziecko": "r13c4-r2c4",
+      "dlugie/ksiazki": "r1c1-r1c2"
+    },
+    "expect": {
+      "score": 0.333333,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "dlugie": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as not marked",
+    "answers": {
+      "dlugie/dziecko": "r2c4-r13c4",
+      "dlugie/ksiazki": 42,
+      "dlugie/deszcz": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0.333333,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "dlugie": "partial"
+      }
+    }
+  }
+]

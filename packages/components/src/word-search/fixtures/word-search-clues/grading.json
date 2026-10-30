@@ -1,0 +1,111 @@
+[
+  {
+    "name": "nothing marked",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zagadki": "empty"
+      }
+    }
+  },
+  {
+    "name": "every word marked from its first letter",
+    "answers": {
+      "zagadki/kot": "r2c5-r4c5",
+      "zagadki/pies": "r1c2-r4c2",
+      "zagadki/mysz": "r2c6-r5c6",
+      "zagadki/krowa": "r5c1-r5c5"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "zagadki": "correct"
+      }
+    }
+  },
+  {
+    "name": "every word marked from its last letter",
+    "answers": {
+      "zagadki/kot": "r4c5-r2c5",
+      "zagadki/pies": "r4c2-r1c2",
+      "zagadki/mysz": "r5c6-r2c6",
+      "zagadki/krowa": "r5c5-r5c1"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "zagadki": "correct"
+      }
+    }
+  },
+  {
+    "name": "some words marked, the others not yet",
+    "answers": {
+      "zagadki/kot": "r2c5-r4c5",
+      "zagadki/pies": "r1c2-r4c2"
+    },
+    "expect": {
+      "score": 0.5,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zagadki": "partial"
+      }
+    }
+  },
+  {
+    "name": "every line in the wrong place",
+    "answers": {
+      "zagadki/kot": "r1c1-r1c2",
+      "zagadki/pies": "r1c1-r1c2",
+      "zagadki/mysz": "r1c1-r1c2",
+      "zagadki/krowa": "r1c1-r1c2"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zagadki": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one word right, one line wrong",
+    "answers": {
+      "zagadki/kot": "r4c5-r2c5",
+      "zagadki/pies": "r1c1-r1c2"
+    },
+    "expect": {
+      "score": 0.25,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zagadki": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as not marked",
+    "answers": {
+      "zagadki/kot": "r2c5-r4c5",
+      "zagadki/pies": 42,
+      "zagadki/mysz": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0.25,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zagadki": "partial"
+      }
+    }
+  }
+]

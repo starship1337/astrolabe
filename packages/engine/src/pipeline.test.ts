@@ -1,4 +1,5 @@
 import {
+  type ChildSpec,
   type CompileContext,
   type ComponentDefinition,
   type ComponentManifest,
@@ -941,6 +942,25 @@ describe('createEngine', () => {
       expect(make({ components: [bad] }), bad.manifest.tag).toThrow(TypeError);
     }
     expect(make({ profile: { case: 'upper' as 'sensitive' } })).toThrow(TypeError);
+  });
+
+  it('lets types share a child tag only with the same attributes and visibility', () => {
+    const alt = blankManifest.children[0] as ChildSpec;
+    // One child tag, one meaning; counts and content are each type's own (a select's options are plain text).
+    for (const same of [
+      { ...alt, min: 1, max: null },
+      { ...alt, content: 'inline' },
+    ] satisfies ChildSpec[]) {
+      expect(make({ components: [blank, manifest({ tag: 'x-blank2', children: [same] })] })).not.toThrow();
+    }
+    for (const other of [
+      { ...alt, visibility: 'public' },
+      { ...alt, attributes: [{ name: 'lang-hint', type: 'string', visibility: 'public' }] },
+    ] satisfies ChildSpec[]) {
+      expect(make({ components: [blank, manifest({ tag: 'x-blank2', children: [other] })] })).toThrow(
+        /^Component manifests x-blank and x-blank2 declare the child x-alt differently/,
+      );
+    }
   });
 
   it('grades with a registered custom slot kind', async () => {

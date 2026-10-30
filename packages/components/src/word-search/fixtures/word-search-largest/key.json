@@ -1,0 +1,378 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "038954f6310be8aaa578402938310ea54977dfedd231832722061d1852ec22c8",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kr6wsv75376yaumsg": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r20c10-r20c17", "r20c17-r20c10"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "ktcuprmgagu4cmppe": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r14c6-r20c6", "r20c6-r14c6"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "ktzhdlmvfefp4hsol": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r10c16-r17c16", "r17c16-r10c16"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kye5f237mi5gfuxyj": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r10c20-r16c20", "r16c20-r10c20"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kkecepkhpwsht6juv": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r1c14-r1c20", "r1c20-r1c14"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "klrvpv6pbder4jo2g": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r7c12-r13c12", "r13c12-r7c12"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kr5sibehfxeuwxv5r": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r6c5-r6c12", "r6c12-r6c5"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "k7f3skiqfufownjf5": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r11c4-r11c11", "r11c11-r11c4"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kiby2jwyjrn5yunta": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r15c5-r20c5", "r20c5-r15c5"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "ki3f2xxxbnc55rd64": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r4c11-r9c16", "r9c16-r4c11"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kgazhrn3ouqpdmyzc": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r2c12-r2c17", "r2c17-r2c12"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kaos6p6cxgqubph3v": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r14c4-r19c4", "r19c4-r14c4"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kkrgztndk354uf3us": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r2c2-r7c2", "r7c2-r2c2"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "k5phzajigz3kpmsae": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r13c3-r13c8", "r13c8-r13c3"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "k6czfwem4az7ygpyi": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r13c9-r18c14", "r18c14-r13c9"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "ka7wvs5riwnhw24vr": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r12c2-r12c7", "r12c7-r12c2"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kqebt4ptfhkgj7t7n": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r14c5-r19c10", "r19c10-r14c5"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kpspje4smzklugwes": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r2c18-r7c18", "r7c18-r2c18"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "ku47wswgev6x6tgv5": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r14c12-r19c17", "r19c17-r14c12"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kq2a4u473vz2qh5zk": {
+      "kind": "text",
+      "group": "k54kzywto22cu3xyf",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r1c19-r20c19", "r20c19-r1c19"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "k54kzywto22cu3xyf",
+      "rule": "proportional",
+      "points": 1,
+      "slots": [
+        "kr6wsv75376yaumsg",
+        "ktcuprmgagu4cmppe",
+        "ktzhdlmvfefp4hsol",
+        "kye5f237mi5gfuxyj",
+        "kkecepkhpwsht6juv",
+        "klrvpv6pbder4jo2g",
+        "kr5sibehfxeuwxv5r",
+        "k7f3skiqfufownjf5",
+        "kiby2jwyjrn5yunta",
+        "ki3f2xxxbnc55rd64",
+        "kgazhrn3ouqpdmyzc",
+        "kaos6p6cxgqubph3v",
+        "kkrgztndk354uf3us",
+        "k5phzajigz3kpmsae",
+        "k6czfwem4az7ygpyi",
+        "ka7wvs5riwnhw24vr",
+        "kqebt4ptfhkgj7t7n",
+        "kpspje4smzklugwes",
+        "ku47wswgev6x6tgv5",
+        "kq2a4u473vz2qh5zk"
+      ],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

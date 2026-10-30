@@ -141,3 +141,40 @@ export function allAttributes(manifest: ComponentManifest): readonly AttributeSp
   const variant = manifest.variants === null ? [] : [variantAttribute(manifest.variants)];
   return [...COMMON_ATTRIBUTES, ...scoring, ...variant, ...manifest.attributes];
 }
+
+/** JSON with object keys sorted, so equal specs compare equal whatever order their keys are written in. */
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v !== null && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : v,
+  );
+}
+
+/**
+ * Whether two child specs may share a tag: the same visibility and attributes (in any order), so the tag carries the
+ * same data and keeps the same things private in every type that declares it (`astl-prompt`, `astl-option`). Content
+ * and counts are each type's own: a select's options are plain text, a choice's options rich.
+ */
+export function sameChildSpec(a: ChildSpec, b: ChildSpec): boolean {
+  const attributes = (spec: ChildSpec) =>
+    canonical([...spec.attributes].sort((x, y) => (x.name < y.name ? -1 : x.name > y.name ? 1 : 0)));
+  return a.visibility === b.visibility && attributes(a) === attributes(b);
+}
+
+/** A child tag two of the manifests declare with specs that differ (see `sameChildSpec`), or null when none does. */
+export function childTagConflict(
+  manifests: readonly ComponentManifest[],
+): { readonly tag: string; readonly components: readonly [string, string] } | null {
+  const first = new Map<string, { readonly component: string; readonly spec: ChildSpec }>();
+  for (const manifest of manifests) {
+    for (const child of manifest.children) {
+      const seen = first.get(child.tag);
+      if (seen === undefined) first.set(child.tag, { component: manifest.tag, spec: child });
+      else if (!sameChildSpec(seen.spec, child)) {
+        return { tag: child.tag, components: [seen.component, manifest.tag] };
+      }
+    }
+  }
+  return null;
+}

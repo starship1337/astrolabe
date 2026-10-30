@@ -48,7 +48,9 @@ const BUDGETS = {
   // to the next 10 KiB raw and 2 KiB gzip: 320 / 102 until pictures, open answers, named starters, the picture
   // dialog and the picture fields came to the engine, the player and the kit; 360 raw until the six built-ins got
   // their named starters (sample text in en and pl, 2026-10-30).
-  editorFirstLoad: (types) => ({ raw: (370 + 10 * types) * KIB, gzip: (112 + 3 * types) * KIB }),
+  // Per type: 10 KiB raw and 3.5 KiB gzip, the measured average of match, word bank, drop and word search (9.6 /
+  // 3.25; word search alone 15.4 / 5.6 with its generator) with a little room; 3 gzip until 2026-10-30.
+  editorFirstLoad: (types) => ({ raw: (370 + 10 * types) * KIB, gzip: (112 + 3.5 * types) * KIB }),
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

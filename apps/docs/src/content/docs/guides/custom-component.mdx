@@ -34,6 +34,8 @@ end of the page.
 
 Visibility decides what the browser may see: `private` attributes and children exist only in the answer key. The
 built-ins have a generated reference page each, made from their manifests: [components](/reference/components/).
+A child tag means one thing in every type: types may share one (`astl-prompt`) only with the same attributes and
+visibility, and `createEngine` throws otherwise, so give your own children your own prefix.
 
 ## 2. Messages
 
