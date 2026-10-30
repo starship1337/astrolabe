@@ -14,10 +14,9 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
-import { styleMap } from 'lit/directives/style-map.js';
 import { blockStyles } from '../block-styles.js';
 import { centreOf, readRegion } from '../picture.js';
-import { aspectOf, percent, pictureStyles, renderPicture, renderSlide } from '../picture-view.js';
+import { aspectOf, percent, pictureStyles, renderPicture, renderSlide, styles } from '../picture-view.js';
 import { imageDropManifest } from './manifest.js';
 import { imageDropUiMessages } from './ui-messages.js';
 
@@ -437,7 +436,7 @@ export class ImageDropElement extends AstlElement {
       data-palette=${(i % 8) + 1}
       ?data-target=${target}
       ?data-over=${pick.dragging !== null && pick.over === zone.id}
-      style=${styleMap(percent({ x: region.x, y: region.y, w: region.width, h: region.height }))}
+      ${styles(percent({ x: region.x, y: region.y, w: region.width, h: region.height }))}
     ></div>`;
   }
 

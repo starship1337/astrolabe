@@ -12,9 +12,8 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
-import { styleMap } from 'lit/directives/style-map.js';
 import { blockStyles } from '../block-styles.js';
-import { aspectOf, percent, pictureStyles, renderPicture } from '../picture-view.js';
+import { aspectOf, percent, pictureStyles, renderPicture, styles } from '../picture-view.js';
 import { imageLabelManifest } from './manifest.js';
 import { imageLabelUiMessages } from './ui-messages.js';
 
@@ -235,7 +234,7 @@ export class ImageLabelElement extends AstlElement {
               aria-hidden="true"
               data-pin=${pin.id}
               ?data-active=${this.active === pin.id}
-              style=${styleMap(percent({ x: Number(pin.getAttribute('x')) || 0, y: Number(pin.getAttribute('y')) || 0 }))}
+              ${styles(percent({ x: Number(pin.getAttribute('x')) || 0, y: Number(pin.getAttribute('y')) || 0 }))}
               @click=${() => this.renderRoot.querySelector<HTMLInputElement>(`input[data-pin="${CSS.escape(pin.id)}"]`)?.focus()}
               >${i + 1}</span
             >`,

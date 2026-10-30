@@ -19,10 +19,9 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
-import { styleMap } from 'lit/directives/style-map.js';
 import { blockStyles } from '../block-styles.js';
 import { areaOf, boundsOf, centreOf, type Region, readRegion } from '../picture.js';
-import { aspectOf, percent, pictureStyles, renderPicture } from '../picture-view.js';
+import { aspectOf, percent, pictureStyles, renderPicture, styles } from '../picture-view.js';
 import { hotspotManifest } from './manifest.js';
 import { hotspotUiMessages } from './ui-messages.js';
 
@@ -291,7 +290,7 @@ export class HotspotElement extends AstlElement {
       ?data-picked=${checked}
       ?data-solution=${solution}
       ?data-locked=${this.disabled}
-      style=${styleMap({ ...place, zIndex: String(layer) })}
+      ${styles({ ...place, 'z-index': String(layer) })}
       @click=${() => this.#toggle(id)}
     >
       <input
@@ -336,7 +335,7 @@ export class HotspotElement extends AstlElement {
         part="marker"
         data-marker=${id}
         data-verdict=${ifDefined(verdict ?? undefined)}
-        style=${styleMap(percent({ x, y }))}
+        ${styles(percent({ x, y }))}
         >${
           verdict === null
             ? html`<span class="dot"></span>`
@@ -346,7 +345,7 @@ export class HotspotElement extends AstlElement {
     }
     if (!this.#solutionMark(id)) return nothing;
     const ui = this.uiLanguage;
-    return html`<span class="mark point" part="solution" data-mark=${id} style=${styleMap(percent({ x, y }))}
+    return html`<span class="mark point" part="solution" data-mark=${id} ${styles(percent({ x, y }))}
       >${verdictIcon('correct')}<span class="astl-vh" id="solution-${index}" lang=${ui.lang} dir=${ui.dir}
         >${this.t('ui.solution')}</span
       ></span

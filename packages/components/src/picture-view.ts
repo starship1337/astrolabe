@@ -6,8 +6,48 @@
  * The box takes the picture's aspect ratio: as loaded, else from the element's `width` and `height`, else 4:3 until it
  * loads. So the layout never waits for the picture, and places stay where they belong if it fails to load.
  */
-import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'lit';
-import { styleMap } from 'lit/directives/style-map.js';
+import { type CSSResultGroup, css, html, noChange, nothing, type TemplateResult } from 'lit';
+import {
+  Directive,
+  type DirectiveResult,
+  directive,
+  type ElementPart,
+  type PartInfo,
+  PartType,
+} from 'lit/directive.js';
+
+type Styles = Readonly<Record<string, string>>;
+
+/**
+ * Sets CSS properties (hyphenated names, `--x` too) on the element it sits on, always through the CSSOM. Lit's
+ * `styleMap` writes its first render as a `style` attribute, which a strict Content Security Policy blocks
+ * (`style-src-attr`). On a change it sets only what changed, and removes what is gone.
+ */
+class StylesDirective extends Directive {
+  #last: Styles = {};
+
+  constructor(part: PartInfo) {
+    super(part);
+    if (part.type !== PartType.ELEMENT)
+      throw new Error('styles() belongs on an element, not in an attribute or text');
+  }
+
+  render(_styles: Styles): unknown {
+    return noChange;
+  }
+
+  override update(part: ElementPart, [styles]: [Styles]): unknown {
+    const { style } = part.element as HTMLElement;
+    for (const name of Object.keys(this.#last)) if (!Object.hasOwn(styles, name)) style.removeProperty(name);
+    for (const [name, value] of Object.entries(styles))
+      if (this.#last[name] !== value) style.setProperty(name, value);
+    this.#last = { ...styles };
+    return noChange;
+  }
+}
+
+/** The CSS properties of an element, set through the CSSOM (see `StylesDirective`): `<span ${styles({...})}>`. */
+export const styles: (styles: Styles) => DirectiveResult = directive(StylesDirective);
 
 /** The picture's width over its height (see above); `loaded` is the aspect of the loaded picture, if any. */
 export function aspectOf(host: Element, loaded: number | null): number {
@@ -20,8 +60,7 @@ export function aspectOf(host: Element, loaded: number | null): number {
 /**
  * The picture's box with `content` on it. The picture loads as pictures in content do: lazily, decoded off the main
  * thread, and with no referrer (its host learns nothing of the page). `loaded` gets its aspect once it is there. The
- * box never mirrors (coordinates count from the left edge), and its own CSS sizes are set through the CSSOM, which a
- * strict Content Security Policy allows (a style attribute it would block).
+ * box never mirrors (coordinates count from the left edge), and its shape is set through the CSSOM (`styles`).
  */
 export function renderPicture(
   host: Element,
@@ -43,7 +82,7 @@ export function renderPicture(
     role=${attributes.role ?? nothing}
     aria-label=${attributes.label ?? nothing}
     aria-describedby=${attributes.describedBy ?? nothing}
-    style=${styleMap({ aspectRatio: String(aspect) })}
+    ${styles({ 'aspect-ratio': String(aspect) })}
   >
     ${
       src === ''
@@ -65,14 +104,14 @@ export function renderPicture(
   </div>`;
 }
 
-/** CSS variables in percent of the picture, for `styleMap`: `{ x: 10 }` gives `--x: 10%`. */
+/** CSS variables in percent of the picture, for `styles`: `{ x: 10 }` gives `--x: 10%`. */
 export function percent(values: Readonly<Record<string, number>>): Record<string, string> {
   return Object.fromEntries(Object.entries(values).map(([name, value]) => [`--${name}`, `${value}%`]));
 }
 
 /** `item` centred on the point (`x`, `y` in percent of the picture) and kept inside the picture: see `.slide`. */
 export function renderSlide(x: number, y: number, item: TemplateResult): TemplateResult {
-  return html`<div class="slide" style=${styleMap(percent({ x, y }))}><div class="lane">${item}</div></div>`;
+  return html`<div class="slide" ${styles(percent({ x, y }))}><div class="lane">${item}</div></div>`;
 }
 
 // `.box` covers a zone (`--x`, `--y` its corner, `--w`, `--h` its size). `.point` centres an item of the size `--size`
