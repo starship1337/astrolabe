@@ -63,6 +63,13 @@ export function children(el: ElementNode, tag: string): ElementNode[] {
   return childElements(el, tag);
 }
 
+/** Elements with the given tag anywhere inside `el`, in document order: the inline children of a rich block. */
+export function descendants(el: ElementNode, tag: string): ElementNode[] {
+  return el.children.flatMap((n) =>
+    n.type !== 'element' ? [] : n.tag === tag ? [n, ...descendants(n, tag)] : descendants(n, tag),
+  );
+}
+
 /** Text of an element and its descendants, as written. */
 export function text(el: ElementNode): string {
   return textContent(el);
@@ -92,7 +99,8 @@ export function hasPicture(el: ElementNode): boolean {
 /**
  * The generic public view of an element: `id` (opaque) and `v` (manifest version) first, then the public attributes
  * as written plus `lang` and `dir`; private attributes and private children are dropped; public children keep their
- * public attributes (local `id`-typed values become opaque ids) and their sanitised content. Definitions add derived
+ * public attributes (local `id`-typed values become opaque ids) and their sanitised content. A rich block
+ * (`content: 'flow'`) keeps its content, with the same rules for the children in it. Definitions add derived
  * attributes or reorder children on top of it.
  */
 export function publicView(el: ElementNode, manifest: ComponentManifest, ctx: CompileContext): ElementNode {
@@ -107,13 +115,15 @@ export function publicView(el: ElementNode, manifest: ComponentManifest, ctx: Co
     const spec = specs.find((s) => s.name === name);
     if (spec?.visibility === 'public') attrs[name] = spec.type === 'id' ? ctx.opaque(value) : value;
   }
-  const kids: Node[] = [];
-  for (const child of el.children) {
-    if (child.type !== 'element') continue;
-    const spec = manifest.children.find((c) => c.tag === child.tag);
-    if (spec?.visibility === 'public') kids.push(publicChild(child, spec, ctx));
-  }
-  return element(manifest.tag, attrs, kids);
+  const flow = manifest.content === 'flow';
+  const content = (nodes: readonly Node[]): Node[] =>
+    nodes.flatMap((child): Node[] => {
+      if (child.type !== 'element') return flow ? [child] : [];
+      const spec = manifest.children.find((c) => c.tag === child.tag);
+      if (spec !== undefined) return spec.visibility === 'public' ? [publicChild(child, spec, ctx)] : [];
+      return flow ? [element(child.tag, child.attrs, content(child.children))] : [];
+    });
+  return element(manifest.tag, attrs, content(el.children));
 }
 
 function publicChild(child: ElementNode, spec: ChildSpec, ctx: CompileContext): ElementNode {

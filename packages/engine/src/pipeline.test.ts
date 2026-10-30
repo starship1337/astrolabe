@@ -252,6 +252,22 @@ describe('generic issues', () => {
       doc('<x-pick id="p1"><x-label><x-item id="a">A</x-item></x-label><x-item id="b">B</x-item></x-pick>'),
       {},
     ],
+    // Another type's child, directly in a component: known, not accepted there.
+    [
+      EngineIssue.CHILD_UNEXPECTED,
+      doc('<x-note id="n1"><x-text>T</x-text><x-item id="a">A</x-item></x-note>'),
+      { tag: 'x-item', element: 'n1' },
+    ],
+    [
+      EngineIssue.CHILD_OUTSIDE,
+      doc(`<p>${GAP} and a loose <x-item id="a">A</x-item></p>`),
+      { tag: 'x-item', element: null, path: 'astl-doc > p[1] > x-item#a' },
+    ],
+    [
+      EngineIssue.CHILD_OUTSIDE,
+      doc('<x-note id="n1"><x-text>T <x-item id="a">A</x-item></x-text></x-note>'),
+      { tag: 'x-item', element: 'n1' },
+    ],
     [EngineIssue.CHILD_COUNT, doc('<x-pick id="p1"><x-label>Q</x-label></x-pick>'), { tag: 'x-pick' }],
     [
       EngineIssue.CHILD_COUNT,

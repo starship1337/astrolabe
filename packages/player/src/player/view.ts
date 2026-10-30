@@ -1,7 +1,9 @@
 import {
+  type AttributeSpec,
   allAttributes,
   BLOCK_TAGS,
   CAPTION_TAG,
+  type ChildSpec,
   CONTENT_ATTRIBUTES,
   type ComponentManifest,
   DOC_ATTRIBUTES,
@@ -94,8 +96,11 @@ function cleanPicture(el: Element, policy: UrlPolicy): boolean {
   return true;
 }
 
-/** A figure keeps its picture and its caption (rich inline text, and inline components), nothing else. */
-function cleanFigure(el: Element, cleaning: Cleaning): void {
+/**
+ * A figure keeps its picture and its caption (rich inline text, and inline components unless it is inside one),
+ * nothing else.
+ */
+function cleanFigure(el: Element, cleaning: Cleaning, components: boolean): void {
   keepAttributes(el, CONTENT_ATTRIBUTES);
   for (const node of Array.from(el.childNodes)) {
     if (node.nodeType === Node.TEXT_NODE) continue;
@@ -104,18 +109,24 @@ function cleanFigure(el: Element, cleaning: Cleaning): void {
     else if (child.localName === 'img') cleanPicture(child, cleaning.urlPolicy);
     else if (child.localName === CAPTION_TAG) {
       keepAttributes(child, CONTENT_ATTRIBUTES);
-      cleanContent(child, cleaning, true, true);
+      cleanContent(child, cleaning, true, components);
     } else child.remove();
   }
 }
 
 /**
  * Rich text and components, recursively. `inline` content (an option, a prompt) keeps inline tags only, and with
- * `components` (a caption) inline components too. Dangerous elements go with their content; other unknown HTML is
- * unwrapped; unknown custom elements stay (with no content) so the player can show its "unsupported" notice in their
- * place.
+ * `components` (a caption) inline components too. The content of a rich block (`host`) keeps blocks and the host's
+ * public children. Dangerous elements go with their content; other unknown HTML is unwrapped; unknown custom elements
+ * stay (with no content) so the player can show its "unsupported" notice in their place.
  */
-function cleanContent(parent: Element, cleaning: Cleaning, inline: boolean, components = !inline): void {
+function cleanContent(
+  parent: Element,
+  cleaning: Cleaning,
+  inline: boolean,
+  components = !inline,
+  host?: ComponentManifest,
+): void {
   const { manifests, urlPolicy } = cleaning;
   for (const node of Array.from(parent.childNodes)) {
     if (node.nodeType === Node.TEXT_NODE) continue;
@@ -125,20 +136,23 @@ function cleanContent(parent: Element, cleaning: Cleaning, inline: boolean, comp
     }
     const el = node as Element;
     const tag = el.localName;
+    const spec = host && publicChild(host, tag);
     if (REMOVED_WITH_CONTENT.has(tag)) {
       el.remove();
-    } else if (tag === PAGE_TAG && !inline) {
+    } else if (tag === PAGE_TAG && components && !inline) {
       keepAttributes(el, PAGE_ATTRIBUTES);
       cleanContent(el, cleaning, false);
     } else if (tag === 'img') {
       cleanPicture(el, urlPolicy);
     } else if (tag === FIGURE_TAG && !inline) {
-      cleanFigure(el, cleaning);
+      cleanFigure(el, cleaning, components);
     } else if (INLINE_TAGS.has(tag) || (BLOCK_TAGS.has(tag) && !inline)) {
       const url = URL_ATTRIBUTES[tag];
       const allowed = [...CONTENT_ATTRIBUTES, ...(TAG_ATTRIBUTES[tag] ?? [])];
       keepAttributes(el, allowed, urlPolicy, url === undefined ? NONE : new Set([url]));
-      cleanContent(el, cleaning, inline, components);
+      cleanContent(el, cleaning, inline, components, host);
+    } else if (spec) {
+      cleanChild(el, spec, cleaning);
     } else if (
       components &&
       manifests.has(tag) &&
@@ -149,41 +163,48 @@ function cleanContent(parent: Element, cleaning: Cleaning, inline: boolean, comp
       keepAttributes(el, UNKNOWN_ATTRIBUTES);
       el.replaceChildren();
     } else {
-      cleanContent(el, cleaning, inline, components);
+      cleanContent(el, cleaning, inline, components, host);
       el.replaceWith(...Array.from(el.childNodes));
     }
   }
 }
 
-/**
- * A component keeps `id`, `v`, `lang`, `dir` and its public and derived attributes, and only its declared public
- * children (with `lang`, `dir` and their own public attributes): the engine's view keeps a component's language.
- */
-function cleanComponent(el: Element, manifest: ComponentManifest, cleaning: Cleaning): void {
-  const attributes = allAttributes(manifest).filter((a) => a.visibility !== 'private');
+const publicChild = (manifest: ComponentManifest, tag: string): ChildSpec | undefined =>
+  manifest.children.find((c) => c.tag === tag && c.visibility === 'public');
+
+/** Keeps `lang`, `dir` and the public and derived attributes of `specs`, URLs only where the policy allows them. */
+function keepPublic(el: Element, specs: readonly AttributeSpec[], cleaning: Cleaning): void {
+  const kept = specs.filter((a) => a.visibility !== 'private');
   keepAttributes(
     el,
-    [...CONTENT_ATTRIBUTES, ...attributes.map((a) => a.name)],
+    [...CONTENT_ATTRIBUTES, ...kept.map((a) => a.name)],
     cleaning.urlPolicy,
-    new Set(attributes.filter((a) => a.type === 'url').map((a) => a.name)),
+    new Set(kept.filter((a) => a.type === 'url').map((a) => a.name)),
   );
+}
+
+/** A declared public child: its public attributes, and its text or rich inline content. */
+function cleanChild(child: Element, spec: ChildSpec, cleaning: Cleaning): void {
+  keepPublic(child, spec.attributes, cleaning);
+  if (spec.content === 'text') child.textContent = child.textContent ?? '';
+  else cleanContent(child, cleaning, true);
+}
+
+/**
+ * A component keeps `id`, `v`, `lang`, `dir` and its public and derived attributes (the engine's view keeps a
+ * component's language), and its declared public children; a rich block also keeps its rich content around them.
+ */
+function cleanComponent(el: Element, manifest: ComponentManifest, cleaning: Cleaning): void {
+  keepPublic(el, allAttributes(manifest), cleaning);
+  if (manifest.content === 'flow') {
+    cleanContent(el, cleaning, false, false, manifest);
+    return;
+  }
   for (const node of Array.from(el.childNodes)) {
     if (node.nodeType === Node.TEXT_NODE) continue;
-    const child = node as Element;
-    const spec = manifest.children.find((c) => c.tag === child.localName && c.visibility === 'public');
-    if (node.nodeType !== Node.ELEMENT_NODE || spec === undefined) {
-      node.remove();
-      continue;
-    }
-    const childAttributes = spec.attributes.filter((a) => a.visibility !== 'private');
-    keepAttributes(
-      child,
-      [...CONTENT_ATTRIBUTES, ...childAttributes.map((a) => a.name)],
-      cleaning.urlPolicy,
-      new Set(childAttributes.filter((a) => a.type === 'url').map((a) => a.name)),
-    );
-    if (spec.content === 'text') child.textContent = child.textContent ?? '';
-    else cleanContent(child, cleaning, true);
+    const spec = publicChild(manifest, (node as Element).localName);
+    if (node.nodeType !== Node.ELEMENT_NODE || spec === undefined) node.remove();
+    else cleanChild(node as Element, spec, cleaning);
   }
 }
 

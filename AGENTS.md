@@ -88,7 +88,8 @@ translator translates both files of a locale. `components/src/elements.browser.t
 - UI and content languages: Polish and English (other languages only as hidden robustness data in tests).
 - CSS: logical properties only (`margin-inline-start`, never `margin-left`); tokens only, no raw colours outside
   `tokens`; respect `prefers-reduced-motion` and `forced-colors`.
-- a11y: WCAG 2.2 AA. Native controls first, one live region per player, visible focus, 44px targets, verdicts never by
+- a11y: WCAG 2.2 AA. Native controls first, one live region per player, visible focus, 44px targets (a target inside
+  running text, such as a gap or a marked word, at least 24 px: the WCAG 2.5.8 inline exception), verdicts never by
   colour alone (icon + text + border style).
 - Elements that move things or keep a roving tab stop use `@astrolabe/player/interaction` (`PickAndPlace`,
   `RovingFocus`, `arrowDelta`), not handlers of their own.
@@ -107,8 +108,9 @@ translator translates both files of a locale. `components/src/elements.browser.t
   mid-run, it makes Vite reload the browser and test files fail to import.
 - Issues are codes + params; never English sentences in code.
 - Content format 1 (`@astrolabe/core` content.ts): rich text, pictures (inline `img` with `src` and a required
-  `alt`, `alt=""` for decoration; block `figure` directly on a page) and components. One `UrlPolicy` for the engine,
-  the player and the editor.
+  `alt`, `alt=""` for decoration; block `figure` directly on a page) and components. A block with
+  `content: 'flow'` (a callout, a passage to mark words in) wraps rich content, and its declared children are inline
+  children in that text. One `UrlPolicy` for the engine, the player and the editor.
 - Slot kinds: `text`, `number`, `choice`, `flag` are graded; `open` (`SlotKind.graded: false`) is stored for the
   teacher, never graded, at most 2000 code points (500 for the others), and only ungraded types produce it.
 - Comments explain why, not what. No em dash characters; use "-".

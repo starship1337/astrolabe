@@ -51,6 +51,10 @@ const parse = (html: string) =>
       : value,
   );
 
+/** The children with `tag` wherever they are in the element (a rich block's sit in its text), as inspectors list them. */
+const childrenWith = (el: ElementNode, tag: string): ElementNode[] =>
+  el.children.flatMap((n) => (!isElement(n) ? [] : n.tag === tag ? [n] : childrenWith(n, tag)));
+
 /** An attribute as written on an element, or null when it is absent. */
 const writtenOn = (el: ElementNode | undefined, name: string): string | null =>
   el !== undefined && Object.hasOwn(el.attrs, name) ? (el.attrs[name] ?? '') : null;
@@ -70,7 +74,7 @@ function sameChange(field: InspectorFieldModel, el: ElementNode): InspectorChang
         value: c.checked,
       }));
     case 'child-text': {
-      const kids = el.children.filter((c): c is ElementNode => isElement(c, field.tag));
+      const kids = childrenWith(el, field.tag);
       return field.children.map((c) => ({
         kind: 'child-attributes',
         tag: field.tag,
@@ -79,7 +83,7 @@ function sameChange(field: InspectorFieldModel, el: ElementNode): InspectorChang
       }));
     }
     case 'child-choice': {
-      const kids = el.children.filter((c): c is ElementNode => isElement(c, field.tag));
+      const kids = childrenWith(el, field.tag);
       return field.children.map((c) => ({
         kind: 'child-choice',
         tag: field.tag,
@@ -174,7 +178,7 @@ describe.each(fixtures)('$id', (fixture) => {
       ]);
       for (const field of model?.fields ?? []) {
         const at = `${fixture.id} ${scanned.id} ${field.kind === 'attribute' ? field.name : field.tag}`;
-        const kids = (tag: string) => el.children.filter((c): c is ElementNode => isElement(c, tag));
+        const kids = (tag: string) => childrenWith(el, tag);
         if (field.kind === 'text-list') {
           expect(field.values, at).toEqual(kids(field.tag).map(textContent));
         } else if (field.kind === 'child-flag') {

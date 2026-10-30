@@ -1,0 +1,7 @@
+[
+  {
+    "code": "CHILD_OUTSIDE",
+    "severity": "error",
+    "path": "astl-doc > p[1] > astl-mark-word#lost"
+  }
+]

@@ -130,6 +130,13 @@ Placement:
 - Block components (`display: block`, e.g. `astl-choice`) are direct children of a page (or of the document when it
   has no pages).
 - Components never nest (`COMPONENT_NESTED`).
+- A rich block (a manifest with `content: 'flow'`: a callout, a passage to select words in) wraps rich content as a
+  page holds it: paragraphs, headings, lists, quotes, figures, formatting and pictures, but no pages (`PAGE_NESTED`)
+  and no components. Its declared children are inline children of that text (the words to select): they sit where
+  an inline component may (`PLACEMENT_INVALID` elsewhere, also directly in the block), never inside one another,
+  and their `min` and `max` count them wherever they are.
+- A child element outside every component that declares it is an error (`CHILD_OUTSIDE`); in another component's
+  children it is not accepted (`CHILD_UNEXPECTED`).
 
 Visibility, as declared in the manifest:
 

@@ -1,0 +1,7 @@
+[
+  {
+    "code": "MARK_WORDS_WORD_EMPTY",
+    "severity": "error",
+    "path": "astl-doc > astl-mark-words#empty-word > p[1] > astl-mark-word#blank"
+  }
+]

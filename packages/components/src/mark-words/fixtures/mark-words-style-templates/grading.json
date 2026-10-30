@@ -1,0 +1,52 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "fruit": "empty", "colours": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "fruit/apple": "true", "fruit/plum": "true", "colours/tuesday": "true" },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": { "fruit": "correct", "colours": "correct" }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "fruit/spoon": "true",
+      "colours/red": "true",
+      "colours/yellow": "true",
+      "colours/violet": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "fruit": "incorrect", "colours": "incorrect" }
+    }
+  },
+  {
+    "name": "the fruit right, a colour crossed out too",
+    "answers": {
+      "fruit/apple": "true",
+      "fruit/plum": "true",
+      "colours/tuesday": "true",
+      "colours/red": "true"
+    },
+    "expect": {
+      "score": 1.75,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "fruit": "correct", "colours": "partial" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "fruit/apple": true, "colours/tuesday": 0 },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "fruit": "empty", "colours": "empty" } }
+  }
+]
