@@ -160,6 +160,10 @@ export class AstlPictureField extends LitElement {
         stroke-width: 2;
         vector-effect: non-scaling-stroke;
       }
+      .shape.unflagged {
+        fill-opacity: 0.15;
+        stroke-dasharray: 6 4;
+      }
       .draft {
         fill: none;
         stroke: var(--astl-ink);
@@ -326,10 +330,12 @@ export class AstlPictureField extends LitElement {
     const height = at?.height ?? 20;
     const x = at === undefined ? 10 : at.x;
     const y = at === undefined ? 10 : at.y;
+    // A zone that takes no other shape is written without one.
+    const shape: Record<string, string> = field.shapes.length > 1 ? { shape: 'rect' } : {};
     this.#change({
       kind: 'child-add',
       tag: field.tag,
-      attributes: { id, shape: 'rect', x: num(x), y: num(y), width: num(width), height: num(height) },
+      attributes: { id, ...shape, x: num(x), y: num(y), width: num(width), height: num(height) },
     });
   }
 
@@ -408,8 +414,10 @@ export class AstlPictureField extends LitElement {
     this.requestUpdate();
   }
 
-  #shape(region: PictureRegionModel): SVGTemplateResult {
-    const cls = `shape ${slot(region.index)}`;
+  /** A zone in its palette colour: solid, or dashed without the field's flag (a wrong place among right ones). */
+  #shape(field: PictureRegionsFieldModel, region: PictureRegionModel): SVGTemplateResult {
+    const unflagged = field.flag !== null && !region.flagged;
+    const cls = `shape ${slot(region.index)}${unflagged ? ' unflagged' : ''}`;
     if (region.shape === 'circle') {
       return svg`<ellipse class=${cls} cx=${region.x} cy=${region.y} rx=${region.r} ry=${region.r * this.#aspect}></ellipse>`;
     }
@@ -431,7 +439,7 @@ export class AstlPictureField extends LitElement {
   #canvas(field: Field): TemplateResult {
     const draft = this.#draft;
     const shown = this.#allowed(field, field.src);
-    const shapes = field.kind === 'picture-regions' ? field.regions.map((r) => this.#shape(r)) : [];
+    const shapes = field.kind === 'picture-regions' ? field.regions.map((r) => this.#shape(field, r)) : [];
     const badges =
       field.kind === 'picture-regions'
         ? field.regions.map((r) => this.#badge(r.index, anchorOf(r), false))
@@ -545,17 +553,22 @@ export class AstlPictureField extends LitElement {
     return html`<li data-index=${region.index}>
       <fieldset>
         <legend><span class="swatch ${slot(region.index)}" aria-hidden="true">${n}</span>${this.#t('field.region', { n })}</legend>
-        <label>
-          ${this.#t('field.shape')}
-          <select
-            @change=${(event: Event) => set(reshaped(region, (event.target as HTMLSelectElement).value as Shape))}
-          >
-            ${(['rect', 'circle', 'polygon'] as const).map(
-              (shape) =>
-                html`<option value=${shape} ?selected=${shape === region.shape}>${this.#t(`field.shape.${shape}`)}</option>`,
-            )}
-          </select>
-        </label>
+        ${
+          // Only zones that take more than one shape choose theirs.
+          field.shapes.length > 1
+            ? html`<label>
+                ${this.#t('field.shape')}
+                <select
+                  @change=${(event: Event) => set(reshaped(region, (event.target as HTMLSelectElement).value as Shape))}
+                >
+                  ${field.shapes.map(
+                    (shape) =>
+                      html`<option value=${shape} ?selected=${shape === region.shape}>${this.#t(`field.shape.${shape}`)}</option>`,
+                  )}
+                </select>
+              </label>`
+            : nothing
+        }
         ${numbers.length > 0 ? html`<div class="numbers">${numbers}</div>` : nothing}
         ${
           region.shape === 'polygon'

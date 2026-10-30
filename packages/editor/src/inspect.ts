@@ -132,12 +132,14 @@ export interface ChildChoiceFieldModel extends FieldTexts {
   readonly children: readonly ChildChoiceModel[];
 }
 
+export type PictureShape = 'rect' | 'circle' | 'polygon';
+
 /** One zone of a `picture-regions` field, in percent of the picture (absent or invalid numbers read as 0). */
 export interface PictureRegionModel {
   /** Position among the children with the field's tag, from 0 (what `child-*` changes use). */
   readonly index: number;
   readonly id: string;
-  readonly shape: 'rect' | 'circle' | 'polygon';
+  readonly shape: PictureShape;
   readonly x: number;
   readonly y: number;
   readonly width: number;
@@ -145,6 +147,8 @@ export interface PictureRegionModel {
   readonly r: number;
   readonly points: readonly (readonly [number, number])[];
   readonly label: string;
+  /** Whether the zone has the field's `flag` (a right place): drawn solid, the others dashed. */
+  readonly flagged: boolean;
 }
 
 /** One pin of a `picture-points` field, in percent of the picture. */
@@ -167,6 +171,16 @@ interface PictureFieldBase extends FieldTexts {
 
 export interface PictureRegionsFieldModel extends PictureFieldBase {
   readonly kind: 'picture-regions';
+  /**
+   * The shapes a zone may take: the values of the child's `shape` enum, or rectangles only when it has no `shape`
+   * (then no `shape` is written).
+   */
+  readonly shapes: readonly PictureShape[];
+  /**
+   * The boolean attribute of a `child-flag` field on the same child tag (a hotspot's right places), whose zones are
+   * drawn solid and the others dashed; null without one (every zone solid).
+   */
+  readonly flag: string | null;
   readonly regions: readonly PictureRegionModel[];
 }
 
@@ -205,6 +219,9 @@ export interface InspectTexts {
   readonly unset: string;
   /** Placeholder label of an empty child, `n` from 1. */
   readonly untitled: (n: number) => string;
+  /** How picture fields number their zones and pins ("Zone 2", "Pin 2"), for a child of theirs without a label. */
+  readonly region: (n: number) => string;
+  readonly point: (n: number) => string;
   /** Kit labels of the variant and style template fields, used when the manifest's catalogs have none. */
   readonly variant: string;
   readonly styleTemplate: string;
@@ -309,13 +326,36 @@ function attributeModel(
   return { ...base, control: 'text', value: written ?? '', required };
 }
 
+/** The kinds of picture field among `fields`, by the child tag of their zones or pins. */
+function pictureTags(
+  fields: readonly InspectorField[],
+): ReadonlyMap<string, 'picture-regions' | 'picture-points'> {
+  return new Map(
+    fields.flatMap((f) =>
+      f.kind === 'picture-regions' || f.kind === 'picture-points' ? [[f.tag, f.kind]] : [],
+    ),
+  );
+}
+
+/** The shapes the zones of `tag` take: their `shape` enum's values, or rectangles only without one. */
+function shapesOf(manifest: ComponentManifest, tag: string): PictureShape[] {
+  const spec = manifest.children.find((c) => c.tag === tag)?.attributes.find((a) => a.name === 'shape');
+  if (spec === undefined) return ['rect'];
+  const shapes = (['rect', 'circle', 'polygon'] as const).filter((shape) => spec.values?.includes(shape));
+  return shapes.length > 0 ? shapes : ['rect'];
+}
+
 function fieldModel(
   el: ElementNode,
   manifest: ComponentManifest,
   field: InspectorField,
   texts: InspectTexts,
+  fields: readonly InspectorField[] = [field],
 ): InspectorFieldModel | null {
   const help = field.help === undefined ? null : texts.message(field.help, '') || null;
+  // Zones and pins have no text: other fields list them as their picture field numbers them.
+  const picture = 'tag' in field ? pictureTags(fields).get(field.tag) : undefined;
+  const childLabel = (child: ElementNode, index: number): string => labelOf(child, index, texts, picture);
   switch (field.kind) {
     case 'attribute':
       return attributeModel(el, manifest, field, texts);
@@ -338,7 +378,7 @@ function fieldModel(
         children: childElements(el, field.tag).map((child, index) => ({
           index,
           id: own(child, 'id'),
-          label: childLabel(child, index, texts),
+          label: childLabel(child, index),
           checked: own(child, field.attribute) !== null,
         })),
       };
@@ -352,7 +392,7 @@ function fieldModel(
         children: childElements(el, field.tag).map((child, index) => ({
           index,
           id: own(child, 'id'),
-          label: childLabel(child, index, texts),
+          label: childLabel(child, index),
           value: own(child, field.attribute) ?? '',
         })),
       };
@@ -369,7 +409,7 @@ function fieldModel(
         children: childElements(el, field.tag).map((child, index) => {
           const value = own(child, field.attribute) ?? '';
           const options = source.options(value);
-          return { index, id: own(child, 'id'), label: childLabel(child, index, texts), value, options };
+          return { index, id: own(child, 'id'), label: childLabel(child, index), value, options };
         }),
       };
     }
@@ -397,9 +437,13 @@ function fieldModel(
           })),
         };
       }
+      const flag = fields.find((f) => f.kind === 'child-flag' && f.tag === field.tag);
+      const flagName = flag !== undefined && 'attribute' in flag ? flag.attribute : null;
       return {
         ...base,
         kind: 'picture-regions',
+        shapes: shapesOf(manifest, field.tag),
+        flag: flagName,
         regions: children.map((child, index) => {
           const shape = own(child, 'shape');
           return {
@@ -413,6 +457,7 @@ function fieldModel(
             r: percent(own(child, 'r')),
             points: pointsOf(own(child, 'points')),
             label: own(child, 'label') ?? '',
+            flagged: flagName !== null && own(child, flagName) !== null,
           };
         }),
       };
@@ -438,9 +483,20 @@ export function pointsOf(value: string | null): (readonly [number, number])[] {
     });
 }
 
-/** A child listed by its text, or a numbered placeholder when it has none. */
-function childLabel(child: ElementNode, index: number, texts: InspectTexts): string {
-  return textContent(child).replace(/\s+/g, ' ').trim() || texts.untitled(index + 1);
+/**
+ * A child listed by its text, or a numbered placeholder when it has none. A zone or a pin of a picture field (`picture`)
+ * has no text: it is listed by its label, else as that field numbers it ("Zone 2").
+ */
+function labelOf(
+  child: ElementNode,
+  index: number,
+  texts: InspectTexts,
+  picture?: 'picture-regions' | 'picture-points',
+): string {
+  const text = textContent(child).replace(/\s+/g, ' ').trim();
+  if (text !== '' || picture === undefined) return text || texts.untitled(index + 1);
+  const label = (own(child, 'label') ?? '').replace(/\s+/g, ' ').trim();
+  return label || (picture === 'picture-regions' ? texts.region(index + 1) : texts.point(index + 1));
 }
 
 /**
@@ -468,7 +524,7 @@ function choiceSource(
   }
   const choices = childElements(el, field.options).flatMap((option, index): InspectorOption[] => {
     const id = own(option, 'id');
-    return id === null || id === '' ? [] : [{ value: id, label: childLabel(option, index, texts) }];
+    return id === null || id === '' ? [] : [{ value: id, label: labelOf(option, index, texts) }];
   });
   return {
     control: 'select',
@@ -539,9 +595,8 @@ export function inspectorModel(
   texts: InspectTexts,
   templates: readonly InspectorOption[] = [],
 ): InspectorModel {
-  const fields = (descriptor?.fields ?? deriveFields(manifest)).flatMap(
-    (f) => fieldModel(el, manifest, f, texts) ?? [],
-  );
+  const declared = descriptor?.fields ?? deriveFields(manifest);
+  const fields = declared.flatMap((f) => fieldModel(el, manifest, f, texts, declared) ?? []);
   return {
     tag: el.tag,
     id: own(el, 'id'),
