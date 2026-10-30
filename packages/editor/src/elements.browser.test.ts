@@ -7,7 +7,7 @@ import { expectNoSeriousViolations } from '../../player/src/testing/invariants.j
 import { defineAuthoringElements } from './define.js';
 import { AstlInspector } from './elements/inspector.js';
 import { type AstlIssues, VALIDATION_DELAY_MS } from './elements/issues.js';
-import type { AstlPictureDialog } from './elements/picture-dialog.js';
+import { type AstlPictureDialog, PREVIEW_DELAY_MS } from './elements/picture-dialog.js';
 import { EDITOR_NAMESPACE } from './messages.js';
 import {
   authoringFor,
@@ -292,10 +292,14 @@ describe('<astl-insert-menu>', () => {
     expect(kit.textarea.value).toBe(before);
   });
 
-  it('drops an upload that ends after its dialog was cancelled and opened again', async () => {
+  it('aborts and drops an upload when its dialog is cancelled, though the upload ends later', async () => {
     const finishes: ((src: string) => void)[] = [];
+    const signals: AbortSignal[] = [];
     const authoring = starters('pl', {
-      uploadAsset: () => new Promise((resolve) => finishes.push((src) => resolve({ src }))),
+      uploadAsset: (_file, { signal }) => {
+        signals.push(signal);
+        return new Promise((resolve) => finishes.push((src) => resolve({ src })));
+      },
     });
     const kit = await mountKit(START, { authoring });
     const dialog = root(kit.menu).querySelector('astl-picture-dialog') as AstlPictureDialog;
@@ -306,8 +310,10 @@ describe('<astl-insert-menu>', () => {
     expect(text(root(dialog).querySelector('.upload [role="status"]'))).toBe(
       pl.t(EDITOR_NAMESPACE, 'picture.uploading'),
     );
+    expect(signals[0]?.aborted).toBe(false);
     cancel();
     expect(await first).toBeNull();
+    expect(signals[0]?.aborted).toBe(true);
     const second = dialog.ask();
     await waitFor(() => root(dialog).querySelector('dialog')?.open);
     finishes[0]?.('https://cdn.example.org/old.png');
@@ -375,6 +381,29 @@ describe('<astl-insert-menu>', () => {
     expect(kit.textarea.value).toContain(
       '<img src="https://cdn.example.org/u/1.png" alt="Kret" width="640" height="480">',
     );
+  });
+
+  it('previews the address once typing pauses, not at each keystroke, and sends no referrer', async () => {
+    const kit = await mountKit(START, { authoring: en });
+    const dialog = root(kit.menu).querySelector('astl-picture-dialog') as AstlPictureDialog;
+    const asked = dialog.ask();
+    await waitFor(() => root(dialog).querySelector('dialog')?.open);
+    const address = root(dialog).querySelector('input[type="url"]') as HTMLInputElement;
+    const started = Date.now();
+    for (const typed of ['https://assets.example.org/m', 'https://assets.example.org/mole.png']) {
+      address.value = typed;
+      address.dispatchEvent(new Event('input'));
+      await dialog.updateComplete;
+      expect(root(dialog).querySelector('img.preview')).toBeNull();
+    }
+    const preview = await waitFor(() => root(dialog).querySelector<HTMLImageElement>('img.preview'));
+    expect(Date.now() - started).toBeGreaterThanOrEqual(PREVIEW_DELAY_MS - 50);
+    expect([preview.getAttribute('src'), preview.referrerPolicy]).toEqual([
+      'https://assets.example.org/mole.png',
+      'no-referrer',
+    ]);
+    (root(dialog).querySelector('.actions button[type="button"]') as HTMLButtonElement).click();
+    expect(await asked).toBeNull();
   });
 
   it('writes a decorative picture with an empty alt, and needs the alt text otherwise', async () => {

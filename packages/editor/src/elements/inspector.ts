@@ -129,16 +129,20 @@ export class AstlInspector extends AuthoringElement {
     return this.#model;
   }
 
-  /** Applies a change to the element shown, or to the element `id` (a picture field's late upload). */
-  #apply(change: InspectorChange, id: string | null = this.#shown): void {
+  /**
+   * Applies a change to what is shown (the element, or the document), or to the element `element` (a picture field's
+   * late upload, whatever the cursor is in by then).
+   */
+  #apply(change: InspectorChange, element?: string | null): void {
     const { authoring, adapter } = this;
     if (authoring === null || adapter === null) return;
-    if (this.#document) {
+    if (element === undefined && this.#document) {
       const source = adapter.getSource();
       const next = authoring.update(source, change);
       if (next !== source) adapter.setSource(next);
       return;
     }
+    const id = element === undefined ? this.#shown : element;
     if (id === null) return;
     const current = adapter.getElement(id);
     if (current === null) return;

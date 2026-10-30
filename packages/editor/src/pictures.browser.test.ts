@@ -3,7 +3,7 @@
  * test-only `<test-picture-zones>`), drawn with a pointer and typed in number fields; and the matrix of the grouped
  * insert menu, the picture dialog and both fields: Polish and English, every theme, axe, 44px targets, a 320px column.
  */
-import { PALETTE, THEMES, tokens } from '@astrolabe/tokens';
+import { builtInStyleTemplates, PALETTE, THEMES, tokens } from '@astrolabe/tokens';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
 import { expectKeyboardFocusRings, expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
@@ -67,6 +67,16 @@ async function type(input: HTMLInputElement | undefined, value: string): Promise
 }
 
 const notes = (field: Field) => [...root(field).querySelectorAll('.note')].map(text);
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Picks a file in a field's (hidden) file input, as the browser's picker does. */
+function pickFile(field: Field, name: string): void {
+  const input = root(field).querySelector('input[type="file"]') as HTMLInputElement;
+  const transfer = new DataTransfer();
+  transfer.items.add(new File(['x'], name, { type: 'image/png' }));
+  input.files = transfer.files;
+  input.dispatchEvent(new Event('change'));
+}
 const numbers = (item: Element | null | undefined) => [
   ...(item?.querySelectorAll<HTMLInputElement>('input[type="number"]') ?? []),
 ];
@@ -362,6 +372,81 @@ describe('picture-regions and picture-points fields', () => {
     const [shown] = [...root(kit.inspector).querySelectorAll<Field>('astl-picture-field')];
     await shown?.updateComplete;
     expect(text(root(shown as Field).querySelector('[role="status"]'))).toBe('');
+  });
+
+  it('writes a late upload on its element when the cursor left every component for the look of the document', async () => {
+    let finish: (src: string) => void = () => undefined;
+    const authoring = authoringWithTests('pl', {
+      uploadAsset: () => new Promise((resolve) => (finish = (src) => resolve({ src }))),
+      styleTemplates: builtInStyleTemplates,
+    });
+    const kit = await mountKit(source(), { authoring });
+    const { zones } = await inspect(kit);
+    pickFile(zones, 'map.png');
+    // Outside every component: the inspector shows the document's look.
+    const at = kit.textarea.value.indexOf('Lis to');
+    kit.textarea.focus();
+    kit.textarea.setSelectionRange(at, at);
+    kit.textarea.dispatchEvent(new Event('select'));
+    await settle(kit);
+    expect(root(kit.inspector).querySelector('astl-picture-field')).toBeNull();
+    finish('https://cdn.example.org/late.png');
+    await waitFor(() => kit.adapter.getElement('z1')?.includes('late.png'));
+    expect(kit.textarea.value.startsWith('<astl-doc lang="pl">')).toBe(true);
+  });
+
+  it('aborts an upload when the author picks another file, and keeps only the last', async () => {
+    const signals: AbortSignal[] = [];
+    const finishes: ((src: string) => void)[] = [];
+    const authoring = authoringWithTests('en', {
+      uploadAsset: (_file, { signal }) => {
+        signals.push(signal);
+        return new Promise((resolve) => finishes.push((src) => resolve({ src })));
+      },
+    });
+    const kit = await mountKit(source(), { authoring });
+    const { zones } = await inspect(kit);
+    pickFile(zones, 'one.png');
+    pickFile(zones, 'two.png');
+    expect(signals.map((signal) => signal.aborted)).toEqual([true, false]);
+    finishes[1]?.('https://cdn.example.org/two.png');
+    finishes[0]?.('https://cdn.example.org/one.png');
+    await waitFor(() => kit.adapter.getElement('z1')?.includes('two.png'));
+    await delay(50);
+    expect(kit.adapter.getElement('z1')).not.toContain('one.png');
+  });
+
+  it("asks the URL policy with the element's tag and attribute, as the engine does, and sends no referrer", async () => {
+    const asked: string[] = [];
+    const authoring = authoringWithTests('en', {
+      urlPolicy: (url, { tag, attribute }) => {
+        asked.push(`${tag}@${attribute}`);
+        return tag === 'test-picture-zones' && attribute === 'src' && url === PICTURE;
+      },
+    });
+    const kit = await mountKit(source(), { authoring });
+    const { zones } = await inspect(kit);
+    const img = root(zones).querySelector('.canvas img') as HTMLImageElement;
+    expect([img.getAttribute('src'), img.referrerPolicy]).toEqual([PICTURE, 'no-referrer']);
+    expect(asked).toContain('test-picture-zones@src');
+    expect(asked).not.toContain('img@src');
+  });
+
+  it('lists the first 64 zones, pins and polygon points, and says the others are edited in the source', async () => {
+    const zones = Array.from(
+      { length: 70 },
+      (_, k) => `<test-zone id="z${k}" x="1" y="1" width="2" height="2"></test-zone>`,
+    );
+    const polygon = Array.from({ length: 70 }, (_, k) => `${k},${k}`).join(' ');
+    const many =
+      `<astl-doc lang="en"><test-picture-zones id="z1" src="${PICTURE}">${zones.join('')}` +
+      `<test-zone id="poly" shape="polygon" points="${polygon}"></test-zone></test-picture-zones></astl-doc>`;
+    const kit = await mountKit(many, { authoring: en });
+    const { zones: field } = await inspect(kit);
+    expect(root(field).querySelectorAll('fieldset[data-tag] > ol.items > li[data-index]')).toHaveLength(64);
+    expect(notes(field)).toContain(en.t(EDITOR_NAMESPACE, 'field.more', { shown: 64, count: 71 }));
+    // All of them are still drawn.
+    expect(root(field).querySelectorAll('svg .shape')).toHaveLength(71);
   });
 });
 

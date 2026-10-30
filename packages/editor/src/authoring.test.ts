@@ -14,7 +14,7 @@ import {
   openAnswerDefinition,
   openAnswerEditor,
 } from '../../player/src/testing/components/open-answer/component.js';
-import { type Authoring, createAuthoring, pictureHtml } from './authoring.js';
+import { type Authoring, createAuthoring, pictureHtml, pictureSize } from './authoring.js';
 import type { InspectorChange } from './edit.js';
 import type { InspectorFieldModel, InspectorModel } from './inspect.js';
 import { scanElements } from './scan.js';
@@ -893,7 +893,32 @@ describe('pictureHtml and uploadAsset', () => {
     const upload = async (file: File) => ({ src: `${SRC}#${file.name}` });
     const kit = authoring('pl', { uploadAsset: upload });
     expect(kit.uploadAsset).toBe(upload);
-    expect(await kit.uploadAsset?.(new File(['x'], 'a.png'))).toEqual({ src: `${SRC}#a.png` });
+    const { signal } = new AbortController();
+    expect(await kit.uploadAsset?.(new File(['x'], 'a.png'), { signal })).toEqual({ src: `${SRC}#a.png` });
+  });
+
+  it('reads a size once, as a positive safe integer, whatever a caller passes', () => {
+    expect([12, '12', 0, -1, 1.5, 1e20, '1e3', '012', ' 12', Number.NaN, null, {}].map(pictureSize)).toEqual([
+      12,
+      12,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    // A value that changes each time it is read is read once (and is no number, so no size).
+    let reads = 0;
+    const tricky = { toString: () => (reads++ === 0 ? '5' : '5" onerror="x') };
+    const html = pictureHtml({ src: SRC, alt: 'x', width: tricky as unknown as number });
+    expect(html).toBe(`<img src="${SRC}" alt="x">`);
+    const named = pictureHtml({ src: { toString: () => '"><b>' } as unknown as string, alt: 'x' });
+    expect(named).toBe('<img src="&quot;&gt;&lt;b&gt;" alt="x">');
   });
 });
 
@@ -922,6 +947,7 @@ describe('picture fields', () => {
       tag: 'test-zone',
       label: 'Strefy',
       help: 'Części obrazka, które uczeń może wskazać.',
+      elementTag: 'test-picture-zones',
       srcAttribute: 'src',
       src: 'https://assets.example.org/map.svg',
       regions: [

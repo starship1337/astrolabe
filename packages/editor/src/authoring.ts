@@ -22,6 +22,7 @@ import {
   STYLE_TEMPLATE_ATTRIBUTE,
   type StyleScope,
   type StyleTemplate,
+  strictUrlPolicy,
   type UrlPolicy,
   type ValidationReport,
 } from '@astrolabe/core';
@@ -55,7 +56,8 @@ export interface AuthoringOptions {
   /**
    * Stores a picture file and returns its address (and size): the host's upload, used by the picture dialog, by
    * pictures pasted or dropped into the editor and by picture fields. The address must pass `urlPolicy`. Without it,
-   * pictures are added by address only.
+   * pictures are added by address only. `signal` aborts when the author cancels or picks another file. The file's
+   * type is the browser's guess: check type and size on the server, and serve SVG with `nosniff`.
    */
   readonly uploadAsset?: UploadAsset;
 }
@@ -67,7 +69,7 @@ export interface UploadedAsset {
   readonly height?: number;
 }
 
-export type UploadAsset = (file: File) => Promise<UploadedAsset>;
+export type UploadAsset = (file: File, options: { readonly signal: AbortSignal }) => Promise<UploadedAsset>;
 
 /** A picture as the picture dialog asks for it: `alt` is `''` for a decorative picture. */
 export interface PictureFields {
@@ -79,19 +81,33 @@ export interface PictureFields {
   readonly caption?: string;
 }
 
-const SIZE = /^[1-9]\d*$/;
+/**
+ * A picture's width or height as the content format takes it: a positive whole number of pixels (a safe integer),
+ * from a number or its written form; anything else is no size.
+ */
+export function pictureSize(value: unknown): number | undefined {
+  const n =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && /^[1-9]\d*$/.test(value)
+        ? Number(value)
+        : NaN;
+  return Number.isSafeInteger(n) && n > 0 ? n : undefined;
+}
 
 /**
  * The source HTML of a picture: an `<img>` that sits in text, or with a caption a `<figure>` that stands on its own.
- * Every value is escaped, and only the attributes of the content format are written.
+ * Every value is read once and escaped, and only the attributes of the content format are written.
  */
 export function pictureHtml(picture: PictureFields): string {
-  const size = (name: string, value: number | undefined) =>
-    value !== undefined && SIZE.test(String(value)) ? ` ${name}="${value}"` : '';
+  const size = (name: string, value: unknown) => {
+    const n = pictureSize(value);
+    return n === undefined ? '' : ` ${name}="${n}"`;
+  };
   const img =
-    `<img src="${escapeHtml(picture.src)}" alt="${escapeHtml(picture.alt)}"` +
+    `<img src="${escapeHtml(String(picture.src))}" alt="${escapeHtml(String(picture.alt))}"` +
     `${size('width', picture.width)}${size('height', picture.height)}>`;
-  const caption = picture.caption?.trim() ?? '';
+  const caption = String(picture.caption ?? '').trim();
   return caption === '' ? img : `<figure>${img}<figcaption>${escapeHtml(caption)}</figcaption></figure>`;
 }
 
@@ -335,7 +351,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     descriptors: [...byTag.values()],
     elements: options.elements ?? [],
     styleTemplates,
-    urlPolicy: options.urlPolicy ?? isSafeUrl,
+    urlPolicy: strictUrlPolicy(options.urlPolicy ?? isSafeUrl),
     uploadAsset: options.uploadAsset ?? null,
     descriptor: (tag) => byTag.get(tag) ?? null,
     templates: (tag) => byTag.get(tag)?.templates ?? [],

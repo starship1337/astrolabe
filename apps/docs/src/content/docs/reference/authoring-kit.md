@@ -22,12 +22,12 @@ agent tools).
 | `locale` | `string` | the author's UI locale: labels, issues, template texts |
 | `catalogs` | `MessageCatalog[]` | more or overriding messages (any namespace), for example another locale |
 | `styleTemplates` | `StyleTemplate[]` | looks the inspector offers per component and for the document, rendered by `<astl-preview>` ([Looks](/guides/looks/)); the inspector also offers each type's [variants](/guides/variants-and-versions/#variants) |
-| `urlPolicy` | `UrlPolicy` | the engine's URL policy: `<astl-preview>` plays with it and editors show only pictures it allows. Default `isSafeUrl` ([URLs](/guides/security/#urls-links-and-pictures)) |
-| `uploadAsset` | `(file: File) => Promise<{ src, width?, height? }>` | the host's upload: stores a picture file and gives its address (and size in pixels). The picture dialog, pasted and dropped pictures and picture fields use it; the address must pass `urlPolicy`, or nothing is written. Without it, pictures are added by address only, and the UI says so |
+| `urlPolicy` | `UrlPolicy` | the engine's URL policy: editors show only pictures it allows, and `<astl-preview>` sets it as the page's player policy (the default never replaces a policy the page set). Default `isSafeUrl` ([URLs](/guides/security/#urls-links-and-pictures)) |
+| `uploadAsset` | `UploadAsset` | the host's upload, `(file, { signal })` to a Promise of `{ src, width?, height? }`: stores a picture file and gives its address (and size in pixels). The picture dialog, pasted and dropped pictures and picture fields use it; the address must pass `urlPolicy`, or nothing is written. `signal` aborts when the author cancels or picks another file. Without it, pictures are added by address only, and the UI says so |
 
 | Member | Returns | Meaning |
 |---|---|---|
-| `instantiate(tag, source, templateId?)` | `string` | the descriptor's template, or its named starter `templateId`, with a fresh id: `<idPrefix>-<n>`, the smallest n `source` does not use; `{{t:key}}` becomes an escaped message. Throws for an unknown tag or starter |
+| `instantiate(tag, source)` | `string` | the descriptor's template with a fresh id: `<idPrefix>-<n>`, the smallest n `source` does not use; `{{t:key}}` becomes an escaped message. A third argument, the id of a named starter, instantiates that starter instead. Throws for an unknown tag or starter |
 | `templates(tag)` | `EditorTemplate[]` | the named starters of a type (`EditorDescriptor.templates`: `{ id, label, description?, icon?, template }`), none without |
 | `inspect(elementHtml)` | `InspectorModel \| null` | the inspector model of one component element: `{ tag, id, label, icon, fields }` |
 | `inspectDocument(source)` | `InspectorModel \| null` | the look of the whole exercise: a `style-template` field for `<astl-doc>`; `null` when no template allows the document scope and none is written ([Looks](/guides/looks/#pick-a-look)) |
@@ -39,7 +39,8 @@ agent tools).
 | `preview(source)` | `Promise<PreviewResult>` | compiles with a random per-session salt and grades locally (`{ ok, view, checker, issues }`) |
 | `descriptor(tag)` | `EditorDescriptor \| null` | the descriptor of a tag |
 | `t(namespace, key, params?)` | `string` | a message in the authoring locale |
-| `engine`, `locale`, `descriptors`, `elements`, `styleTemplates`, `urlPolicy` | | the options |
+| `engine`, `locale`, `descriptors`, `elements` | | the options |
+| `styleTemplates`, `urlPolicy` | | the options, with their defaults |
 | `uploadAsset` | `UploadAsset \| null` | the host's upload, or `null` |
 
 `pictureHtml({ src, alt, width?, height?, caption? })` writes the source of a picture as the picture dialog gives it:

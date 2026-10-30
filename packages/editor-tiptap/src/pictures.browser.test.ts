@@ -235,6 +235,8 @@ describe('with an upload', () => {
     expect(text(root(dialog).querySelector('[role="alert"]'))).toBe(t(editor, 'picture.uploadFailed'));
     const address = root(dialog).querySelector('input[type="url"]') as HTMLInputElement;
     await userEvent.type(address, SRC);
+    // The preview loads once typing pauses (it moves the fields below it).
+    await waitFor(() => root(dialog).querySelector('img.preview'));
     await userEvent.click(root(dialog).querySelector('input[type="checkbox"]') as HTMLInputElement);
     await userEvent.click(root(dialog).querySelector('button[type="submit"]') as HTMLElement);
     await waitFor(() => editor.value.includes('<img'));

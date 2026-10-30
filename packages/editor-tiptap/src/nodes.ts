@@ -29,6 +29,7 @@ import {
   type PictureFields,
   type PictureRequest,
   pictureHtml,
+  pictureSize,
 } from '@astrolabe/editor';
 import { type Editor, Extension, type Extensions, Mark, Node } from '@tiptap/core';
 import type { DOMOutputSpec, Node as PMNode } from '@tiptap/pm/model';
@@ -262,8 +263,6 @@ const only =
 const pictureAttributesOf = only(PICTURE_ATTRIBUTES);
 const languageOf = only(CONTENT_ATTRIBUTES);
 
-const SIZE = /^[1-9]\d*$/;
-
 /**
  * A picture as the surface shows it: the image, only when the URL policy allows its address, above a line with its
  * alt text, so a sighted author sees what a screen reader reads. The image itself is presentational there: the line
@@ -276,6 +275,8 @@ function pictureView(authoring: Authoring, tag: 'span' | 'div', edit: (() => voi
   const img = document.createElement('img');
   img.alt = '';
   img.draggable = false;
+  // As in the player: the picture's host learns nothing of the page.
+  img.referrerPolicy = 'no-referrer';
   const label = dom.appendChild(document.createElement('span'));
   label.className = 'astl-picture-alt';
   const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
@@ -298,9 +299,9 @@ function pictureView(authoring: Authoring, tag: 'span' | 'div', edit: (() => voi
     if (shown) {
       img.src = src;
       for (const name of ['width', 'height']) {
-        const value = attributes[name] ?? '';
-        if (SIZE.test(value)) img.setAttribute(name, value);
-        else img.removeAttribute(name);
+        const value = pictureSize(attributes[name]);
+        if (value === undefined) img.removeAttribute(name);
+        else img.setAttribute(name, String(value));
       }
       dom.prepend(img);
     } else img.remove();
@@ -332,8 +333,10 @@ async function editPicture(editor: Editor, hooks: PictureHooks, pos: number, key
   const node = editor.state.doc.nodeAt(pos);
   if (node === null) return;
   const attrs = node.attrs[key] as Attributes;
-  const size = (name: 'width' | 'height') =>
-    SIZE.test(attrs[name] ?? '') ? { [name]: Number(attrs[name]) } : {};
+  const size = (name: 'width' | 'height') => {
+    const value = pictureSize(attrs[name]);
+    return value === undefined ? {} : { [name]: value };
+  };
   const current: PictureFields = {
     src: attrs.src ?? '',
     alt: attrs.alt ?? '',

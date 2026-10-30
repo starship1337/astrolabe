@@ -51,6 +51,7 @@
   "field.vertex.remove": "Usuń punkt {n}",
   "field.label": "Etykieta",
   "field.label.optional": "Etykieta (opcjonalna)",
+  "field.more": "Tu widać tylko pierwsze {shown} z {count}: pozostałe edytuj w źródle.",
   "inspector.title": "Właściwości",
   "inspector.empty": "Umieść kursor w elemencie ćwiczenia, aby edytować jego odpowiedzi i ustawienia.",
   "inspector.unsupported": "Elementu {tag} nie można tu edytować.",

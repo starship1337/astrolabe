@@ -38,6 +38,8 @@ type Shape = PictureRegionModel['shape'];
 
 const round = (n: number) => Math.round(Math.min(100, Math.max(0, n)) * 10) / 10;
 const num = (n: number) => String(round(n));
+/** Most zones, pins or polygon points the field lists (and polygons take): more are edited in the source. */
+const MAX_LISTED = 64;
 /** Palette slot of the n-th item (from 0), as a class: `c1` to `c8`. */
 const slot = (index: number) => `c${(index % PALETTE.length) + 1}`;
 
@@ -73,9 +75,15 @@ function boundsOf(region: PictureRegionModel): { left: number; top: number; righ
     };
   }
   if (region.shape === 'polygon' && region.points.length > 0) {
-    const xs = region.points.map(([x]) => x);
-    const ys = region.points.map(([, y]) => y);
-    return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
+    // A loop, not Math.min(...xs): a polygon of any size never overflows the call stack.
+    const box = { left: 100, top: 100, right: 0, bottom: 0 };
+    for (const [x, y] of region.points) {
+      box.left = Math.min(box.left, x);
+      box.top = Math.min(box.top, y);
+      box.right = Math.max(box.right, x);
+      box.bottom = Math.max(box.bottom, y);
+    }
+    return box;
   }
   return { left: region.x, top: region.y, right: region.x + region.width, bottom: region.y + region.height };
 }
@@ -263,6 +271,8 @@ export class AstlPictureField extends LitElement {
   /** Width over height of the picture (1 until it loads), so circles stay round. */
   #aspect = 1;
   #status: { readonly key: string; readonly error: boolean } | null = null;
+  /** Aborts the upload under way (its `signal`). */
+  #abort: AbortController | null = null;
 
   constructor() {
     super();
@@ -284,8 +294,10 @@ export class AstlPictureField extends LitElement {
     this.dispatchEvent(new CustomEvent<FieldChange>(FIELD_CHANGE, { detail: { change, element } }));
   }
 
-  #allowed(src: string): boolean {
-    return src.trim() !== '' && (this.authoring?.urlPolicy(src, { tag: 'img', attribute: 'src' }) ?? false);
+  /** Whether the URL policy allows the picture, asked as the engine and the player ask it: the element's attribute. */
+  #allowed(field: Field, src: string): boolean {
+    const context = { tag: field.elementTag, attribute: field.srcAttribute };
+    return src.trim() !== '' && (this.authoring?.urlPolicy(src, context) ?? false);
   }
 
   /** A fresh local id for a new child: `<tag without astl->-<n>`. */
@@ -326,21 +338,28 @@ export class AstlPictureField extends LitElement {
     if (upload === null) return;
     // The address goes to the element of this field, wherever the cursor is when the upload ends.
     const element = this.element;
+    // Another pick replaces this upload.
+    this.#abort?.abort();
+    const abort = new AbortController();
+    this.#abort = abort;
     this.#status = { key: 'picture.uploading', error: false };
     this.requestUpdate();
     let status: { readonly key: string; readonly error: boolean };
     try {
-      const asset = await upload(file);
+      const asset = await upload(file, { signal: abort.signal });
+      if (abort.signal.aborted) return;
       const src = typeof asset?.src === 'string' ? asset.src.trim() : '';
-      if (!this.#allowed(src)) {
+      if (!this.#allowed(field, src)) {
         status = { key: 'picture.uploadBlocked', error: true };
       } else {
         status = { key: 'picture.uploaded', error: false };
         this.#change({ kind: 'attribute', name: field.srcAttribute, value: src }, element);
       }
     } catch {
+      if (abort.signal.aborted) return;
       status = { key: 'picture.uploadFailed', error: true };
     }
+    this.#abort = null;
     // Said where it happened only: the field may show another element by now.
     this.#status = this.element === element ? status : null;
     this.requestUpdate();
@@ -411,7 +430,7 @@ export class AstlPictureField extends LitElement {
 
   #canvas(field: Field): TemplateResult {
     const draft = this.#draft;
-    const shown = this.#allowed(field.src);
+    const shown = this.#allowed(field, field.src);
     const shapes = field.kind === 'picture-regions' ? field.regions.map((r) => this.#shape(r)) : [];
     const badges =
       field.kind === 'picture-regions'
@@ -433,6 +452,7 @@ export class AstlPictureField extends LitElement {
           ? html`<img
               src=${field.src}
               alt=""
+              referrerpolicy="no-referrer"
               draggable="false"
               @load=${(event: Event) => {
                 const img = event.target as HTMLImageElement;
@@ -453,6 +473,13 @@ export class AstlPictureField extends LitElement {
       </svg>
       ${badges}
     </div>`;
+  }
+
+  /** Says that only the first items are listed, when there are more. */
+  #more(count: number): TemplateResult | typeof nothing {
+    return count > MAX_LISTED
+      ? html`<p class="note">${this.#t('field.more', { shown: MAX_LISTED, count })}</p>`
+      : nothing;
   }
 
   #number(label: string, value: number, commit: (value: string) => void): TemplateResult {
@@ -533,7 +560,7 @@ export class AstlPictureField extends LitElement {
         ${
           region.shape === 'polygon'
             ? html`<ol class="items">
-                  ${points.map(
+                  ${points.slice(0, MAX_LISTED).map(
                     ([x, y], k) => html`<li class="vertex">
                       ${this.#number(this.#t('field.vertex.x', { n: k + 1 }), x, (value) =>
                         setPoints(points.map((p, j) => (j === k ? [Number(value), p[1]] : p))),
@@ -551,9 +578,10 @@ export class AstlPictureField extends LitElement {
                     </li>`,
                   )}
                 </ol>
+                ${this.#more(points.length)}
                 <button
                   type="button"
-                  ?disabled=${points.length >= 64}
+                  ?disabled=${points.length >= MAX_LISTED}
                   @click=${() => {
                     const [lx, ly] = points[points.length - 1] ?? [50, 50];
                     setPoints([...points, [round(lx + 5), round(ly + 5)]]);
@@ -639,8 +667,13 @@ export class AstlPictureField extends LitElement {
       ${this.#canvas(field)}
       <p class="note">${this.#t(regions ? 'field.regions.draw' : 'field.points.place')}</p>
       <ol class="items">
-        ${regions ? field.regions.map((r) => this.#region(field, r)) : field.points.map((p) => this.#point(field, p))}
+        ${
+          regions
+            ? field.regions.slice(0, MAX_LISTED).map((r) => this.#region(field, r))
+            : field.points.slice(0, MAX_LISTED).map((p) => this.#point(field, p))
+        }
       </ol>
+      ${this.#more(regions ? field.regions.length : field.points.length)}
       <button type="button" data-add @click=${() => this.#add(field)}>
         ${this.#t(regions ? 'field.region.add' : 'field.point.add')}
       </button>

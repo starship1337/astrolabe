@@ -141,6 +141,8 @@ export interface PicturePointModel {
 
 interface PictureFieldBase extends FieldTexts {
   readonly tag: string;
+  /** The tag of the element with the picture: the URL policy is asked for its `srcAttribute`, as the engine does. */
+  readonly elementTag: string;
   /** The element's attribute with the picture's address, and its value ('' when absent). */
   readonly srcAttribute: string;
   readonly src: string;
@@ -345,6 +347,7 @@ function fieldModel(
         tag: field.tag,
         label: texts.message(field.label, field.tag),
         help,
+        elementTag: el.tag,
         srcAttribute: field.src,
         src: own(el, field.src) ?? '',
       };

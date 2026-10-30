@@ -9,7 +9,7 @@ export type {
   UploadAsset,
   UploadedAsset,
 } from './authoring.js';
-export { createAuthoring, pictureHtml } from './authoring.js';
+export { createAuthoring, pictureHtml, pictureSize } from './authoring.js';
 export { defineAuthoringElements } from './define.js';
 export type { InspectorChange } from './edit.js';
 export { AstlInsertMenu } from './elements/insert-menu.js';

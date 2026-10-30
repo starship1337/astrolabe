@@ -45,7 +45,7 @@ registered by another object throws, as two copies would otherwise mix silently.
 | `styleTemplates` | `StyleTemplate[]`: looks the inspector offers and the preview renders; `[]`: only the default look. Default: `builtInStyleTemplates` (`playful`, `notebook`) |
 | `catalogs` | `MessageCatalog[]`: more or overriding messages, whose keys win; English and Polish are always there. Default: none |
 | `slotKinds`, `profile`, `urlPolicy` | as for `createEngine`. Defaults: none, `DEFAULT_PROFILE`, `isSafeUrl` |
-| `uploadAsset` | `(file: File) => Promise<{ src, width?, height? }>`: your upload, for pictures (below). Its address must pass `urlPolicy`. Default: none, so pictures are added by address only |
+| `uploadAsset` | `(file, { signal }) => Promise<{ src, width?, height? }>`: your upload, for pictures (below). Its address must pass `urlPolicy`. Default: none, so pictures are added by address only |
 | `registry` | `CustomElementRegistry`: where the elements are defined. Default: the global `customElements` |
 
 An option replaces its default and is never merged with it. Extend a list with the built-ins spread first, for
@@ -151,8 +151,9 @@ uploaded one too, and the surface shows only pictures whose address passes.
 
 ```ts
 defineEditor({
-  uploadAsset: async (file) => {
-    const response = await fetch('/assets', { method: 'POST', body: file });
+  // `signal` aborts when the author cancels or picks another file. Check type and size on your server.
+  uploadAsset: async (file, { signal }) => {
+    const response = await fetch('/assets', { method: 'POST', body: file, signal });
     const { url, width, height } = await response.json();
     return { src: url, width, height };
   },

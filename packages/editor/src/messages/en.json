@@ -51,6 +51,7 @@
   "field.vertex.remove": "Remove point {n}",
   "field.label": "Label",
   "field.label.optional": "Label (optional)",
+  "field.more": "Only the first {shown} of {count} are listed here: edit the others in the source.",
   "inspector.title": "Properties",
   "inspector.empty": "Put the cursor in an exercise element to edit its answers and settings.",
   "inspector.unsupported": "Element {tag} cannot be edited here.",

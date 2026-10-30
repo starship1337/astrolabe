@@ -1,5 +1,5 @@
 import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'lit';
-import type { PictureFields } from '../authoring.js';
+import { type PictureFields, pictureSize } from '../authoring.js';
 import { AuthoringElement } from './base.js';
 import { kitStyles } from './styles.js';
 
@@ -17,9 +17,8 @@ export interface PictureRequest {
 
 type Message = { readonly key: string; readonly error: boolean } | null;
 
-const SIZE = /^[1-9]\d*$/;
-const size = (value: unknown): number | undefined =>
-  typeof value === 'number' && SIZE.test(String(value)) ? value : undefined;
+/** How long typing in the address pauses before the preview loads it: one request per address, not per keystroke. */
+export const PREVIEW_DELAY_MS = 600;
 
 /**
  * `<astl-picture-dialog>`: asks for a picture in a modal dialog: a file, uploaded with the host's `uploadAsset`, or
@@ -110,8 +109,13 @@ export class AstlPictureDialog extends AuthoringElement {
   /** How the upload goes, shown by its button. */
   #uploadMessage: Message = null;
   #busy = false;
-  /** Bumped by every upload and every `ask`: an upload that finishes after either is dropped. */
+  /** Bumped by every upload, `ask` and close: an upload that finishes after one is dropped. */
   #uploads = 0;
+  /** Aborts the upload under way (its `signal`). */
+  #abort: AbortController | null = null;
+  /** The address the preview shows: the current one, the uploaded one, or a typed one once typing pauses. */
+  #preview = '';
+  #previewTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** Opens the dialog. Resolves with the picture's fields, or null when the author cancels. */
   async ask(request: PictureRequest = {}): Promise<PictureFields | null> {
@@ -125,10 +129,10 @@ export class AstlPictureDialog extends AuthoringElement {
     this.#caption = current?.caption ?? '';
     this.#width = current?.width;
     this.#height = current?.height;
+    this.#preview = this.#src;
     this.#message = null;
     this.#uploadMessage = null;
-    this.#busy = false;
-    this.#uploads++;
+    this.#stopUpload();
     this.requestUpdate();
     await this.updateComplete;
     const result = new Promise<PictureFields | null>((resolve) => {
@@ -146,9 +150,19 @@ export class AstlPictureDialog extends AuthoringElement {
   #finish(fields: PictureFields | null): void {
     const resolve = this.#resolve;
     this.#resolve = null;
+    clearTimeout(this.#previewTimer);
+    this.#stopUpload();
     const dialog = this.#dialog();
     if (dialog?.open) dialog.close();
     resolve?.(fields);
+  }
+
+  /** Aborts the upload under way and drops its result. */
+  #stopUpload(): void {
+    this.#abort?.abort();
+    this.#abort = null;
+    this.#uploads++;
+    this.#busy = false;
   }
 
   #allowed(src: string): boolean {
@@ -159,21 +173,25 @@ export class AstlPictureDialog extends AuthoringElement {
   async #upload(file: File): Promise<void> {
     const upload = this.authoring?.uploadAsset ?? null;
     if (upload === null) return;
-    const id = ++this.#uploads;
+    this.#stopUpload();
+    const id = this.#uploads;
+    const abort = new AbortController();
+    this.#abort = abort;
     this.#busy = true;
     this.#uploadMessage = { key: 'picture.uploading', error: false };
     this.requestUpdate();
     let message: Message;
     try {
-      const asset = await upload(file);
+      const asset = await upload(file, { signal: abort.signal });
       if (id !== this.#uploads) return;
       const src = typeof asset?.src === 'string' ? asset.src.trim() : '';
       if (!this.#allowed(src)) {
         message = { key: 'picture.uploadBlocked', error: true };
       } else {
         this.#src = src;
-        this.#width = size(asset.width);
-        this.#height = size(asset.height);
+        this.#preview = src;
+        this.#width = pictureSize(asset.width);
+        this.#height = pictureSize(asset.height);
         message = { key: 'picture.uploaded', error: false };
       }
     } catch {
@@ -268,11 +286,19 @@ export class AstlPictureDialog extends AuthoringElement {
               this.#src = (event.target as HTMLInputElement).value;
               this.#width = undefined;
               this.#height = undefined;
-              this.requestUpdate();
+              clearTimeout(this.#previewTimer);
+              this.#previewTimer = setTimeout(() => {
+                this.#preview = this.#src.trim();
+                this.requestUpdate();
+              }, PREVIEW_DELAY_MS);
             }}
           />
         </label>
-        ${this.#allowed(this.#src) ? html`<img class="preview" src=${this.#src} alt="" />` : nothing}
+        ${
+          this.#allowed(this.#preview)
+            ? html`<img class="preview" src=${this.#preview} alt="" referrerpolicy="no-referrer" />`
+            : nothing
+        }
         <label>
           ${this.t('picture.alt')}
           <input
