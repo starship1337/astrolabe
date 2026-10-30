@@ -1,18 +1,190 @@
 /*
- * The docs site on top of Starlight: the Astrolabe accent, and the layout of live examples, the authoring kit and the
- * playground. Logical properties only, as in the packages.
+ * The docs site on top of Starlight, in the Starship Cosmic colours: a cosmic shell around a calm canvas. The shell
+ * (the top bar, and on the landing page the hero band with the mark and its stars) is "hull", deep indigo in both
+ * themes; everything people read sits on the calm "canvas". Also the layout of live examples, the authoring kit and
+ * the playground. Logical properties only, as in the packages. The live examples keep the library's own look: nothing
+ * here sets an --astl-* token.
  */
 
-/* Accent from the Astrolabe tokens (--astl-accent and friends), dark first as in Starlight. */
-:root {
-  --sl-color-accent-low: #1d2a45;
-  --sl-color-accent: #5c8ff0;
-  --sl-color-accent-high: #c9dcff;
+/*
+ * Unbounded, the display face of Starship Cosmic (SIL OFL 1.1, from @fontsource/unbounded), served with the site:
+ * the site title, the landing page's headline and its section and card titles. Two weights, Latin and Latin
+ * Extended (Polish); the ranges are fontsource's.
+ */
+@font-face {
+  font-family: "Unbounded";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("@fontsource/unbounded/files/unbounded-latin-600-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
-:root[data-theme="light"] {
-  --sl-color-accent-low: #dbe6fb;
-  --sl-color-accent: #1d55c9;
-  --sl-color-accent-high: #12357f;
+@font-face {
+  font-family: "Unbounded";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("@fontsource/unbounded/files/unbounded-latin-ext-600-normal.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Unbounded";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("@fontsource/unbounded/files/unbounded-latin-700-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Unbounded";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("@fontsource/unbounded/files/unbounded-latin-ext-700-normal.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/*
+ * Starlight's colours from the tokens, for the canvas. The search dialog lives inside the top bar, which repaints
+ * these for hull (below), so it takes them back.
+ */
+:root,
+::backdrop,
+.header dialog {
+  --sl-color-white: var(--docs-ink);
+  --sl-color-gray-1: var(--docs-ink-strong);
+  --sl-color-gray-2: var(--docs-text);
+  --sl-color-gray-3: var(--docs-ink-muted);
+  --sl-color-gray-4: var(--docs-edge);
+  --sl-color-gray-5: var(--docs-line);
+  --sl-color-gray-6: var(--docs-fill);
+  --sl-color-gray-7: var(--docs-surface);
+  --sl-color-black: var(--docs-canvas);
+  --sl-color-accent-low: var(--docs-ion-soft);
+  --sl-color-accent: var(--docs-ion);
+  --sl-color-accent-high: var(--docs-ion-high);
+  --sl-color-text: var(--docs-text);
+  --sl-color-text-accent: var(--docs-ion);
+  --sl-color-text-invert: var(--docs-on-ion);
+  --sl-color-bg: var(--docs-canvas);
+  --sl-color-bg-nav: var(--docs-canvas);
+  --sl-color-bg-sidebar: var(--docs-canvas);
+  --sl-color-bg-inline-code: var(--docs-fill);
+  --sl-color-bg-accent: var(--docs-ion);
+  --sl-color-hairline-light: var(--docs-line);
+  --sl-color-hairline: var(--docs-line);
+  --sl-color-hairline-shade: var(--docs-line);
+  --sl-color-backdrop-overlay: var(--docs-backdrop);
+}
+:root[data-theme="light"] .header dialog {
+  color-scheme: light;
+}
+
+/*
+ * The Starship Cosmic tokens, Night flight (Starlight's dark theme, its default) and Day station (light). A value
+ * that is not a token says between which two it sits; text pairs reach 4.5:1 and edges 3:1 in both themes.
+ */
+:root,
+::backdrop {
+  --docs-font-display: "Unbounded", var(--__sl-font);
+  --docs-hull: #10122e;
+  --docs-hull-raised: #1c1f48;
+  --docs-hull-line: #2e3266;
+  /* Between on-hull-muted and hull-raised: edges on hull. */
+  --docs-hull-edge: #7076b8;
+  --docs-on-hull: #eef0ff;
+  --docs-on-hull-muted: #a9aedb;
+  --docs-star: #ffd34d;
+  --docs-glow: #9db5ff;
+  --docs-canvas: #161a33;
+  --docs-surface: #1f2440;
+  /* Quiet fills on canvas: inline code, wells. */
+  --docs-fill: #1f2440;
+  --docs-line: #353b5e;
+  /* Between ink-muted and line: edges of controls and cards on canvas and surface. */
+  --docs-edge: #767cab;
+  --docs-ink: #eef0ff;
+  /* Between ink and ink-muted: strong text, then body text. */
+  --docs-ink-strong: #e4e7fb;
+  --docs-text: #d5d9f1;
+  --docs-ink-muted: #afb4d6;
+  --docs-ion: #9db5ff;
+  /* Between ion and ink. */
+  --docs-ion-high: #c8d5ff;
+  --docs-ion-soft: #273466;
+  --docs-on-ion: #273466;
+  --docs-thruster: #ff8f5e;
+  --docs-thruster-strong: #ffa87f;
+  --docs-on-thruster: #1b1f3b;
+  /* shadow-press of Night flight. */
+  --docs-press: #05060f;
+  --docs-backdrop: rgb(16 18 46 / 0.72);
+}
+:root[data-theme="light"],
+[data-theme="light"] ::backdrop {
+  --docs-hull: #191c45;
+  --docs-hull-raised: #262a5e;
+  --docs-hull-line: #3a3f7a;
+  --docs-hull-edge: #7c82c4;
+  --docs-on-hull: #f3f4ff;
+  --docs-on-hull-muted: #b9beeb;
+  --docs-canvas: #f3f5fa;
+  --docs-surface: #ffffff;
+  --docs-fill: #e9ecf5;
+  --docs-line: #d3d8e8;
+  --docs-edge: #7a809f;
+  --docs-ink: #1b1f3b;
+  --docs-ink-strong: #22274a;
+  --docs-text: #2c3253;
+  --docs-ink-muted: #4a5070;
+  --docs-ion: #2f56d9;
+  --docs-ion-high: #1f3a9e;
+  --docs-ion-soft: #e3e9ff;
+  --docs-on-ion: #f3f5fa;
+  --docs-thruster: #ff7a3d;
+  --docs-thruster-strong: #f0622a;
+  --docs-backdrop: rgb(25 28 69 / 0.55);
+}
+
+/* The shell: the top bar on every page and the landing page's hero, on hull in both themes. */
+.header,
+.hero {
+  color-scheme: dark;
+  --sl-color-white: var(--docs-on-hull);
+  --sl-color-gray-1: var(--docs-on-hull);
+  --sl-color-gray-2: var(--docs-on-hull-muted);
+  --sl-color-gray-3: var(--docs-on-hull-muted);
+  --sl-color-gray-4: var(--docs-hull-edge);
+  --sl-color-gray-5: var(--docs-hull-edge);
+  --sl-color-gray-6: var(--docs-hull-raised);
+  --sl-color-black: var(--docs-hull-raised);
+  --sl-color-text: var(--docs-on-hull-muted);
+  --sl-color-text-accent: var(--docs-on-hull);
+  --sl-color-bg-nav: var(--docs-hull);
+  --sl-color-hairline-shade: var(--docs-hull-line);
+}
+/* On hull the focus ring is star yellow (on canvas the browser's own ring stays). */
+:is(.header, .hero) :focus-visible:not(dialog *) {
+  outline: 3px solid var(--docs-star);
+  outline-offset: 2px;
+}
+.site-title {
+  font-family: var(--docs-font-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+@media (max-width: 26.24rem) {
+  .site-title {
+    font-size: 0.9375rem;
+  }
 }
 
 /*

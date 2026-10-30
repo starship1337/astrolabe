@@ -24,6 +24,7 @@
   "devDependencies": {
     "@astrojs/markdown-satteri": "catalog:",
     "@astrojs/starlight": "catalog:",
+    "@fontsource/unbounded": "catalog:",
     "astro": "catalog:",
     "starlight-links-validator": "catalog:",
     "starlight-llms-txt": "catalog:",
