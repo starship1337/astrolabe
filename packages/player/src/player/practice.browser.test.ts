@@ -1,0 +1,71 @@
+/**
+ * A document with nothing graded and nothing for the teacher (flash cards alone, maximum 0, no open slots) is practice
+ * only: a check or a hand-in says so instead of a score. Graded parts beside the cards keep their score.
+ */
+import { type AttemptPolicy, PRACTICE_POLICY, TEST_POLICY } from '@astrolabe/core';
+import { type AstlPlayer, definePlayer } from '@astrolabe/player';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { flashCardsElement } from '../../../components/src/flash-cards/element.js';
+import { gapElement } from '../../../components/src/gap/element.js';
+import { compileFixture, conformanceEngine, getFixture } from '../../../components/src/testing/fixtures.js';
+import { localChecker } from '../../../engine/src/checker.js';
+
+beforeAll(() => {
+  definePlayer({ elements: [gapElement, flashCardsElement] });
+});
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+async function mount(id: string, policy: AttemptPolicy, locale = 'en'): Promise<AstlPlayer> {
+  const compilation = await compileFixture(getFixture(id));
+  if (!compilation.ok) throw new Error(`${id} does not compile`);
+  const player = document.createElement('astl-player');
+  player.setAttribute('locale', locale);
+  document.body.append(player);
+  const checker = localChecker(conformanceEngine(), compilation.key, policy);
+  await player.load({ view: compilation.view, policy, checker, snapshot: null });
+  await player.updateComplete;
+  return player;
+}
+
+const root = (player: AstlPlayer) => player.shadowRoot as ShadowRoot;
+const text = (player: AstlPlayer, selector: string) =>
+  root(player).querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
+
+describe('practice only', () => {
+  it('a check of flash cards alone says practice only, with no score, in the UI locale', async () => {
+    for (const [locale, line] of [
+      ['en', 'Practice only: nothing here is scored.'],
+      ['pl', 'Tylko do ćwiczeń: nic tu nie jest oceniane.'],
+    ] as const) {
+      const player = await mount('flash-cards/flash-cards-basic', PRACTICE_POLICY, locale);
+      await player.check();
+      await player.updateComplete;
+      expect(text(player, '.result .practice'), locale).toBe(line);
+      expect(
+        root(player).querySelectorAll('.result .score, .result .counts li, .result .teacher'),
+      ).toHaveLength(0);
+      await vi.waitFor(() => expect(text(player, '.live'), locale).toBe(line));
+      document.body.replaceChildren();
+    }
+  });
+
+  it('a hand-in of flash cards alone says practice only, and never passed or not', async () => {
+    const player = await mount('flash-cards/flash-cards-one', { ...TEST_POLICY, passMark: 0.5 });
+    await player.submit();
+    await player.updateComplete;
+    expect(player.state).toBe('submitted');
+    expect(text(player, '.result .practice')).toBe('Practice only: nothing here is scored.');
+    expect(root(player).querySelectorAll('.result .score, .result .passed')).toHaveLength(0);
+  });
+
+  it('beside graded parts the score covers those, with no practice line', async () => {
+    const player = await mount('flash-cards/flash-cards-mixed', TEST_POLICY);
+    await player.submit();
+    await player.updateComplete;
+    expect(text(player, '.result .score')).toBe('0 of 2 points');
+    expect(root(player).querySelector('.result .practice')).toBeNull();
+  });
+});

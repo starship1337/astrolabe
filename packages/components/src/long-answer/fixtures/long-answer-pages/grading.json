@@ -1,0 +1,46 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "both pages written",
+    "answers": {
+      "guess": "A girl loses the key to her grandmother's house and finds a secret garden.",
+      "ending": "I would change the ending so that the key opens a door to the sea."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "only the first page",
+    "answers": {
+      "guess": "Someone loses a key."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "guess": 1,
+      "ending": false
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

@@ -7,7 +7,9 @@ import type { ComponentDefinition } from '@astrolabe/core';
 import { categoriseDefinition } from './categorise/definition.js';
 import { choiceDefinition } from './choice/definition.js';
 import { dropDefinition } from './drop/definition.js';
+import { flashCardsDefinition } from './flash-cards/definition.js';
 import { gapDefinition } from './gap/definition.js';
+import { longAnswerDefinition } from './long-answer/definition.js';
 import { matchDefinition } from './match/definition.js';
 import { memoryDefinition } from './memory/definition.js';
 import { orderDefinition } from './order/definition.js';
@@ -28,4 +30,6 @@ export const builtInDefinitions: readonly ComponentDefinition[] = [
   dropDefinition,
   wordSearchDefinition,
   memoryDefinition,
+  flashCardsDefinition,
+  longAnswerDefinition,
 ];

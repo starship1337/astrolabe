@@ -1,0 +1,73 @@
+[
+  {
+    "name": "puste",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "rzeka": "empty"
+      }
+    }
+  },
+  {
+    "name": "wszystko dobrze: odpowiedź otwarta nie zmienia wyniku",
+    "answers": {
+      "rzeka": "Wisła",
+      "dlaczego": "Rzeki dają wodę do picia i do podlewania pól. Po rzekach pływają też statki z towarami."
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "rzeka": "correct"
+      }
+    }
+  },
+  {
+    "name": "wszystko źle",
+    "answers": {
+      "rzeka": "Odra",
+      "dlaczego": "Bo tak."
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "rzeka": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "tylko odpowiedź otwarta",
+    "answers": {
+      "dlaczego": "Rzeki dają wodę do picia i do podlewania pól. Po rzekach pływają też statki z towarami."
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "rzeka": "empty"
+      }
+    }
+  },
+  {
+    "name": "błędne wartości liczą się jako brak odpowiedzi",
+    "answers": {
+      "rzeka": 1,
+      "dlaczego": "Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. Rzeki są ważne. R"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "rzeka": "empty"
+      }
+    }
+  }
+]

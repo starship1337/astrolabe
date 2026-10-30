@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <title>Jabłko</title>
+  <rect width="96" height="96" rx="14" fill="#fbf3e4"/>
+  <path d="M48 30 C30 18 14 34 20 56 C25 74 38 84 48 78 C58 84 71 74 76 56 C82 34 66 18 48 30 Z" fill="#c8312c"/>
+  <path d="M48 30 C48 22 51 15 56 12" fill="none" stroke="#5b4026" stroke-width="4" stroke-linecap="round"/>
+  <path d="M52 22 C60 12 72 14 74 18 C66 26 58 26 52 22 Z" fill="#3f8a3a"/>
+</svg>

@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "lang": "en",
+  "dir": "ltr",
+  "viewHash": "fdc93c9893491f9defbf4e664164d28fd7a384a6c1f56512dd8470a1ade7ad5f",
+  "pages": [
+    {
+      "id": "kvdsl44v23ozhvl2k",
+      "label": "Before reading",
+      "slots": 1,
+      "maxScore": 0
+    },
+    {
+      "id": "kplalrttowkwptbdt",
+      "label": "After reading",
+      "slots": 1,
+      "maxScore": 0
+    }
+  ],
+  "elements": {
+    "astl-long-answer": 2
+  },
+  "slots": 2,
+  "open": ["k2b4mmc7r5vfn77c7", "k5eg6wctomp2e626f"],
+  "groups": 0,
+  "maxScore": 0,
+  "words": 32,
+  "extra": {}
+}

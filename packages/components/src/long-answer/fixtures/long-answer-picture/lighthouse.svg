@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200">
+  <title>A red and white lighthouse on a rock by the sea</title>
+  <rect width="320" height="200" fill="#1d2b4a"/>
+  <circle cx="262" cy="42" r="16" fill="#f4ecc2"/>
+  <path d="M0 160 Q40 150 80 160 T160 160 T240 160 T320 160 V200 H0 Z" fill="#2f5d8a"/>
+  <path d="M110 168 L210 168 L196 150 L124 150 Z" fill="#5b5148"/>
+  <path d="M138 150 L148 62 L172 62 L182 150 Z" fill="#f3f1ea"/>
+  <path d="M141 122 L179 122 L176 98 L144 98 Z" fill="#c8312c"/>
+  <path d="M146 80 L174 80 L172 62 L148 62 Z" fill="#c8312c"/>
+  <rect x="146" y="46" width="28" height="16" fill="#ffd34d"/>
+  <path d="M142 46 L160 30 L178 46 Z" fill="#c8312c"/>
+  <path d="M174 50 L320 20 L320 80 Z" fill="#ffd34d" opacity="0.35"/>
+</svg>

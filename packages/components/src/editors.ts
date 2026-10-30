@@ -3,7 +3,9 @@ import type { EditorDescriptor } from '@astrolabe/core';
 import { categoriseEditor } from './categorise/editor.js';
 import { choiceEditor } from './choice/editor.js';
 import { dropEditor } from './drop/editor.js';
+import { flashCardsEditor } from './flash-cards/editor.js';
 import { gapEditor } from './gap/editor.js';
+import { longAnswerEditor } from './long-answer/editor.js';
 import { matchEditor } from './match/editor.js';
 import { memoryEditor } from './memory/editor.js';
 import { orderEditor } from './order/editor.js';
@@ -24,4 +26,6 @@ export const builtInEditors: readonly EditorDescriptor[] = [
   dropEditor,
   wordSearchEditor,
   memoryEditor,
+  flashCardsEditor,
+  longAnswerEditor,
 ];

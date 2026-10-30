@@ -51,6 +51,9 @@ function slotOf(key: AnswerKey, id: string, kinds: SlotKinds): { slot: KeySlot; 
   const kind = kinds.get(slot.kind);
   if (kind === undefined)
     throw new TypeError(`Invalid answer key: slot kind "${slot.kind}" is not registered`);
+  // Only group slots get here: an open slot (an ungraded kind) is stored for the teacher and belongs to no group.
+  if (kind.graded === false)
+    throw new TypeError(`Invalid answer key: slot ${id} is of the ungraded kind "${slot.kind}"`);
   if (typeof slot.key !== 'object' || slot.key === null || !kind.isKey(slot.key)) {
     throw new TypeError(`Invalid answer key: slot ${id} has an invalid ${slot.kind} key`);
   }

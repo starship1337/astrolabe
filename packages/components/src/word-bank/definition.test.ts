@@ -68,14 +68,13 @@ describe('word bank validation', () => {
     // A block: between paragraphs, never inside text.
     expect(
       codes(`<astl-doc lang="pl"><p>Słowa: <astl-word-bank id="b1">${WORDS}</astl-word-bank></p></astl-doc>`),
-    ).toEqual(['NO_COMPONENTS', 'PLACEMENT_INVALID']);
+    ).toEqual(['PLACEMENT_INVALID']);
   });
 
   it('is ungraded: a bank alone is a document with nothing to answer', async () => {
     const source = `<astl-doc lang="pl"><astl-word-bank id="b1">${WORDS}</astl-word-bank></astl-doc>`;
-    expect(engine.validate(source).issues.map((i) => [i.code, i.severity])).toEqual([
-      ['NO_COMPONENTS', 'warning'],
-    ]);
+    // Components of ungraded types alone make a practice-only document: no NO_COMPONENTS warning.
+    expect(engine.validate(source).issues).toEqual([]);
     const result = await compile(source);
     expect([result.key.groups, result.key.slots, result.metadata.maxScore]).toEqual([[], {}, 0]);
   });
