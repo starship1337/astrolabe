@@ -78,14 +78,20 @@ const CHECK = svg`<path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" st
 const icon = (className: string, shape: TemplateResult) =>
   html`<svg class=${className} viewBox="0 0 20 20" aria-hidden="true" focusable="false">${shape}</svg>`;
 
+/** Between two buttons: shown only where a look sets `--astl-separator-display` ("mat / hat"). */
+const SEPARATOR = html`<span class="separator" part="separator" aria-hidden="true">/</span>`;
+
 /**
  * `<astl-select>`: a choice inside running text. One slot, the element id; the answer is the picked option's id.
  * - `dropdown`: a native `<select>` (the platform's picker on phones, native screen reader support).
  * - `search`: the WAI-ARIA APG combobox with a listbox popup and list autocomplete: typing filters the options
  *   (case and diacritics ignored), the arrows move through them, Enter picks, Escape closes (or clears).
- * - locked (review, handed in): a read-only text field with the picked option, so a long one wraps and shows in full.
- * Every variant is as wide as the longest option (a hidden sizer in the same grid cell), so the width never tells
- * which option is right. The light-DOM `<astl-option>` children are read, never moved or changed.
+ * - `buttons`: the options as buttons in a tray (native radios in a radio group): one tab stop (the picked option,
+ *   else the first), the arrow keys move and pick (wrapping), Home and End go to the ends.
+ * - locked (review, handed in): a read-only text field with the picked option, so a long one wraps and shows in full;
+ *   the buttons stay, disabled.
+ * The dropdown and the search list are as wide as the longest option (a hidden sizer in the same grid cell), so the
+ * width never tells which option is right. The light-DOM `<astl-option>` children are read, never moved or changed.
  */
 export class SelectElement extends SingleSlotElement {
   static override manifest: ComponentManifest = selectManifest;
@@ -140,9 +146,10 @@ export class SelectElement extends SingleSlotElement {
         line-height: 1.4;
       }
     `,
-    // Size containment: the control takes the cell's width and never widens it, so only the sizer counts.
+    // Size containment: the control in the box takes the cell's width and never widens it, so only the sizer counts.
+    // By element name (not `.box > .control`), so the locked textarea's own padding below still wins.
     css`
-      .control {
+      :is(select, input, textarea).control {
         contain: inline-size;
         inline-size: 100%;
         min-inline-size: 0;
@@ -229,6 +236,79 @@ export class SelectElement extends SingleSlotElement {
         visibility: hidden;
       }
     `,
+    // Buttons: a tinted tray (the control, so it shows the verdict) of buttons that wrap, at most as wide as the line.
+    // Its edge shows only a verdict: a frame around framed buttons would read as a double border. The buttons are
+    // labels around visually hidden radios; their text wraps (the field's nowrap stops at the tray).
+    css`
+      .control.tray {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--astl-space-1);
+        max-inline-size: calc(100% - var(--astl-select-icon) - var(--astl-select-tail));
+        padding: var(--astl-space-1);
+        border-color: transparent;
+        background: var(--astl-canvas);
+        white-space: normal;
+      }
+      .chip {
+        position: relative;
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        min-inline-size: var(--astl-target-min);
+        min-block-size: var(--astl-target-min);
+        padding-inline: var(--astl-space-3);
+        border: var(--astl-outline-width) solid var(--astl-line);
+        border-radius: var(--astl-radius-s);
+        background: var(--astl-surface);
+        overflow: clip;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+      }
+      .chip:has(:enabled):hover {
+        background: var(--astl-accent-soft);
+      }
+      .chip:has(:disabled) {
+        cursor: default;
+      }
+      .chip:has(:focus-visible) {
+        outline: var(--astl-focus-width) solid var(--astl-focus);
+        outline-offset: var(--astl-focus-offset);
+      }
+      .separator {
+        display: var(--astl-separator-display, none);
+        color: var(--astl-ink-muted);
+      }
+    `,
+    // Picked: the theme's fill and a doubled edge (an inset ring), so the pick never shows by colour alone (the radio
+    // is hidden); in hc also a bar at the inline start. No bold: a word in a heading or in strong text keeps its weight,
+    // and a pick never reflows the sentence.
+    css`
+      .chip:has(:checked) {
+        border-color: var(--astl-selected);
+        background: var(--astl-selected-soft);
+        box-shadow: inset 0 0 0 var(--astl-outline-width) var(--astl-selected);
+      }
+      .chip:has(:checked)::before {
+        content: '';
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        inline-size: var(--astl-selected-bar);
+        background: var(--astl-selected);
+      }
+    `,
+    // System colours draw no fills: the picked button takes the highlight pair instead.
+    css`
+      @media (forced-colors: active) {
+        .chip:has(:checked) {
+          forced-color-adjust: none;
+          background: var(--astl-selected);
+          color: var(--astl-on-accent);
+        }
+      }
+    `,
     inlineStyles,
   ];
 
@@ -246,7 +326,7 @@ export class SelectElement extends SingleSlotElement {
     this.active = -1;
   }
 
-  /** `dropdown` or `search` (the manifest default for an absent or unknown value). */
+  /** `dropdown`, `search` or `buttons` (the manifest default for an absent or unknown value). */
   get variant(): string {
     return this.stringAttribute('variant') ?? 'dropdown';
   }
@@ -299,20 +379,12 @@ export class SelectElement extends SingleSlotElement {
       describedBy: describedBy === '' ? undefined : describedBy,
       lang: lang === '' ? undefined : lang,
     };
-    const choose = this.t('ui.choose');
-    const control = this.disabled
-      ? this.#locked(options, common)
-      : this.variant === 'search'
-        ? this.#search(options, common)
-        : this.#dropdown(options, common, choose);
-    const sizes = [choose, ...options.map((option) => option.label)];
+    const variant = this.variant;
+    const control =
+      variant === 'buttons' ? this.#buttons(options, common) : this.#box(options, common, variant);
     return html`<span class="select" part="select"
         ><span class=${verdict === null ? 'field' : 'field verdict'}
-          ><span class=${this.disabled ? 'box locked' : 'box'}
-            >${control}<span class="sizer" aria-hidden="true"
-              >${sizes.map((text, i) => html`${i > 0 ? html`<br />` : nothing}<span>${text}</span>`)}</span
-            ></span
-          >${this.renderVerdict(verdict, { hiddenWord: true, id: 'verdict' })}</span
+          >${control}${this.renderVerdict(verdict, { hiddenWord: true, id: 'verdict' })}</span
         >${
           solution === null
             ? nothing
@@ -325,6 +397,22 @@ export class SelectElement extends SingleSlotElement {
               >`
         }</span
       >${WORD_JOINER}`;
+  }
+
+  /** The dropdown, the search list or the locked field, in one grid cell with the sizer. */
+  #box(options: readonly Item[], common: Common, variant: string): TemplateResult {
+    const choose = this.t('ui.choose');
+    const control = this.disabled
+      ? this.#locked(options, common)
+      : variant === 'search'
+        ? this.#search(options, common)
+        : this.#dropdown(options, common, choose);
+    const sizes = [choose, ...options.map((option) => option.label)];
+    return html`<span class=${this.disabled ? 'box locked' : 'box'}
+      >${control}<span class="sizer" aria-hidden="true"
+        >${sizes.map((text, i) => html`${i > 0 ? html`<br />` : nothing}<span>${text}</span>`)}</span
+      ></span
+    >`;
   }
 
   #dropdown(options: readonly Item[], common: Common, choose: string): TemplateResult {
@@ -407,6 +495,53 @@ export class SelectElement extends SingleSlotElement {
           >${icon('check', CHECK)}<span>${item.label}</span></div>`,
       )}</div>`;
   }
+
+  /**
+   * One native radio per option in a labelled radio group: the arrow keys move and pick, wrapping (the platform's own
+   * radio group). Only the picked option (else the first) is a tab stop, so Shift+Tab lands there too.
+   */
+  #buttons(options: readonly Item[], common: Common): TemplateResult {
+    const picked = options.findIndex((option) => option.id === this.value);
+    // Locked: no tab stop (disabled radios take no focus).
+    const stop = this.disabled ? -1 : Math.max(0, picked);
+    return html`<span
+      part="control"
+      class="control tray"
+      role="radiogroup"
+      data-verdict=${ifDefined(common.verdict ?? undefined)}
+      lang=${ifDefined(common.lang)}
+      aria-label=${common.label}
+      aria-invalid=${common.verdict === 'incorrect' ? 'true' : nothing}
+      @keydown=${this.#keydown}
+      >${options.map(
+        (option, i) =>
+          html`${i > 0 ? SEPARATOR : nothing}<label class="chip" part="option"
+              ><input
+                class="astl-vh"
+                type="radio"
+                name="option"
+                value=${option.id}
+                tabindex=${i === stop ? 0 : -1}
+                .checked=${live(option.id === this.value)}
+                ?disabled=${this.disabled}
+                aria-describedby=${ifDefined(common.describedBy)}
+                @change=${() => this.updateValue(option.id)}
+              /><span lang=${ifDefined(option.lang)} dir=${ifDefined(option.dir)}>${option.label}</span></label
+            >`,
+      )}</span
+    >`;
+  }
+
+  /** Buttons: Home and End pick the first and the last option, which radio groups do not do by themselves. */
+  #keydown = (event: KeyboardEvent): void => {
+    if ((event.key !== 'Home' && event.key !== 'End') || event.altKey || event.ctrlKey || event.metaKey)
+      return;
+    const radios = this.renderRoot.querySelectorAll('input');
+    const radio = radios[event.key === 'Home' ? 0 : radios.length - 1];
+    event.preventDefault();
+    radio?.focus();
+    radio?.click();
+  };
 
   #locked(options: readonly Item[], common: Common): TemplateResult {
     const picked = options.find((option) => option.id === this.value);

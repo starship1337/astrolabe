@@ -1,0 +1,113 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "zapasy": "empty",
+        "sen": "empty",
+        "pszczoly": "empty",
+        "zolw": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "zapasy": "@zapasy/orzechy",
+      "sen": "@sen/zima",
+      "pszczoly": "@pszczoly/miod",
+      "zolw": "@zolw/skorupa"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "zapasy": "correct",
+        "sen": "correct",
+        "pszczoly": "correct",
+        "zolw": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "zapasy": "@zapasy/liscie",
+      "sen": "@sen/lato",
+      "pszczoly": "@pszczoly/maslo",
+      "zolw": "@zolw/kolce"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "zapasy": "incorrect",
+        "sen": "incorrect",
+        "pszczoly": "incorrect",
+        "zolw": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the buttons right, the drop-down list wrong",
+    "answers": {
+      "zapasy": "@zapasy/orzechy",
+      "sen": "@sen/zima",
+      "pszczoly": "@pszczoly/mleko",
+      "zolw": "@zolw/skorupa"
+    },
+    "expect": {
+      "score": 3,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "zapasy": "correct",
+        "sen": "correct",
+        "pszczoly": "incorrect",
+        "zolw": "correct"
+      }
+    }
+  },
+  {
+    "name": "an option text is not an option id",
+    "answers": {
+      "zapasy": "orzechy",
+      "sen": "zimę"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "zapasy": "incorrect",
+        "sen": "incorrect",
+        "pszczoly": "empty",
+        "zolw": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "zapasy": 1,
+      "sen": null
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "zapasy": "empty",
+        "sen": "empty",
+        "pszczoly": "empty",
+        "zolw": "empty"
+      }
+    }
+  }
+]
