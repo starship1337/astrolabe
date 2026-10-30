@@ -473,6 +473,23 @@ describe('update', () => {
     });
   });
 
+  it('lists the groups of a categorise as a table with the palette slot of each, a number from 1 to 8', () => {
+    const html =
+      '<astl-categorise id="c"><astl-category id="b" palette="3">Birds</astl-category><astl-category id="f">Fish</astl-category>' +
+      '<astl-card id="s" category="b">Sparrow</astl-card><astl-card id="t" category="f">Trout</astl-card></astl-categorise>';
+    expect(field(en.inspect(html), 'astl-category')).toMatchObject({
+      kind: 'child-table',
+      label: 'Groups',
+      columns: [{ attribute: 'palette', label: 'Colour', control: 'number', min: 1, max: 8, step: '1' }],
+      rows: [
+        { index: 0, id: 'b', label: 'Birds', values: ['3'] },
+        { index: 1, id: 'f', label: 'Fish', values: [''] },
+      ],
+      min: 2,
+      max: 6,
+    });
+  });
+
   it('round-trips through inspect', () => {
     const changes: InspectorChange[] = [
       { kind: 'attribute', name: 'answer', value: 'kot' },

@@ -42,6 +42,14 @@ export const categoriseEditor: EditorDescriptor = {
       label: 'editor.cardCategories',
       help: 'editor.cardCategoriesHelp',
     },
+    // The groups as rows, with the palette slot (1 to 8) of each.
+    {
+      kind: 'child-table',
+      tag: 'astl-category',
+      columns: [{ attribute: 'palette', label: 'editor.palette' }],
+      label: 'editor.groups',
+      help: 'editor.groupsHelp',
+    },
     { kind: 'attribute', name: 'scoring', label: 'editor.scoring', help: 'editor.scoringHelp' },
     { kind: 'attribute', name: 'points', label: 'editor.points' },
   ],
