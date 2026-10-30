@@ -8,6 +8,7 @@ import { categoriseDefinition } from './categorise/definition.js';
 import { choiceDefinition } from './choice/definition.js';
 import { dropDefinition } from './drop/definition.js';
 import { gapDefinition } from './gap/definition.js';
+import { matchDefinition } from './match/definition.js';
 import { orderDefinition } from './order/definition.js';
 import { selectDefinition } from './select/definition.js';
 import { trueFalseDefinition } from './true-false/definition.js';
@@ -20,6 +21,7 @@ export const builtInDefinitions: readonly ComponentDefinition[] = [
   trueFalseDefinition,
   orderDefinition,
   categoriseDefinition,
+  matchDefinition,
   wordBankDefinition,
   dropDefinition,
 ];

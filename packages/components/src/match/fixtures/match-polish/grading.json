@@ -1,0 +1,52 @@
+[
+  {
+    "name": "nothing joined",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "stolice": "empty" } }
+  },
+  {
+    "name": "every capital with its country",
+    "answers": {
+      "stolice/warszawa": "@stolice/polska",
+      "stolice/berlin": "@stolice/niemcy",
+      "stolice/paryz": "@stolice/francja"
+    },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "stolice": "correct" } }
+  },
+  {
+    "name": "every capital with a wrong country",
+    "answers": {
+      "stolice/warszawa": "@stolice/niemcy",
+      "stolice/berlin": "@stolice/francja",
+      "stolice/paryz": "@stolice/polska"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "stolice": "incorrect" } }
+  },
+  {
+    "name": "Berlin i Paryż zamienione",
+    "answers": {
+      "stolice/warszawa": "@stolice/polska",
+      "stolice/berlin": "@stolice/francja",
+      "stolice/paryz": "@stolice/niemcy"
+    },
+    "expect": { "score": 0.333333, "max": 1, "correct": false, "verdicts": { "stolice": "partial" } }
+  },
+  {
+    "name": "Warszawa i Berlin połączone z Polską",
+    "answers": {
+      "stolice/warszawa": "@stolice/polska",
+      "stolice/berlin": "@stolice/polska"
+    },
+    "expect": { "score": 0.333333, "max": 1, "correct": false, "verdicts": { "stolice": "partial" } }
+  },
+  {
+    "name": "a column id the view does not have counts as wrong",
+    "answers": { "stolice/paryz": "kaaaaaaaaaaaaaaaa" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "stolice": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "stolice/warszawa": ["polska"], "stolice/berlin": false },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "stolice": "empty" } }
+  }
+]

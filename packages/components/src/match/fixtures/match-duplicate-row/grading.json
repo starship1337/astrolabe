@@ -1,0 +1,35 @@
+[
+  {
+    "name": "nothing answered",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "parity": "empty" } }
+  },
+  {
+    "name": "both fours even, seven odd",
+    "answers": {
+      "parity/four": "@parity/even",
+      "parity/seven": "@parity/odd",
+      "parity/again": "@parity/even"
+    },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "parity": "correct" } }
+  },
+  {
+    "name": "everything the other way round",
+    "answers": {
+      "parity/four": "@parity/odd",
+      "parity/seven": "@parity/even",
+      "parity/again": "@parity/odd"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "parity": "incorrect" } }
+  },
+  {
+    "name": "only the first four answered",
+    "answers": { "parity/four": "@parity/even" },
+    "expect": { "score": 0.333333, "max": 1, "correct": false, "verdicts": { "parity": "partial" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "parity/four": 4 },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "parity": "empty" } }
+  }
+]

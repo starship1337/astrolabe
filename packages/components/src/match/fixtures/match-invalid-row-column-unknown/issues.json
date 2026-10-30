@@ -1,0 +1,7 @@
+[
+  {
+    "code": "MATCH_ROW_COLUMN_UNKNOWN",
+    "severity": "error",
+    "path": "astl-doc > astl-match#jedzenie > astl-row#marchew"
+  }
+]

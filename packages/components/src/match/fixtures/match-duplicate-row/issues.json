@@ -1,0 +1,7 @@
+[
+  {
+    "code": "MATCH_ROW_DUPLICATE",
+    "severity": "warning",
+    "path": "astl-doc > astl-match#parity > astl-row#again"
+  }
+]

@@ -1,0 +1,7 @@
+[
+  {
+    "code": "MATCH_COLUMN_DUPLICATE",
+    "severity": "error",
+    "path": "astl-doc > astl-match#food > astl-column#fruits"
+  }
+]

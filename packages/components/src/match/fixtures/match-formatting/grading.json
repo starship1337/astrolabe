@@ -1,0 +1,42 @@
+[
+  {
+    "name": "nothing answered",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "formulas": "empty" } }
+  },
+  {
+    "name": "every formula with its substance",
+    "answers": {
+      "formulas/water": "@formulas/w",
+      "formulas/dioxide": "@formulas/c",
+      "formulas/salt": "@formulas/s",
+      "formulas/oxygen": "@formulas/o"
+    },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "formulas": "correct" } }
+  },
+  {
+    "name": "every formula with a wrong substance",
+    "answers": {
+      "formulas/water": "@formulas/o",
+      "formulas/dioxide": "@formulas/w",
+      "formulas/salt": "@formulas/c",
+      "formulas/oxygen": "@formulas/s"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "formulas": "incorrect" } }
+  },
+  {
+    "name": "all or nothing: water and oxygen swapped scores nothing",
+    "answers": {
+      "formulas/water": "@formulas/o",
+      "formulas/dioxide": "@formulas/c",
+      "formulas/salt": "@formulas/s",
+      "formulas/oxygen": "@formulas/w"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "formulas": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "formulas/water": 2, "formulas/salt": "" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "formulas": "empty" } }
+  }
+]

@@ -13,6 +13,7 @@ export const builtInElements: readonly LazyElement[] = [
   { tag: 'astl-true-false', load: async () => (await import('./true-false/element.js')).trueFalseElement },
   { tag: 'astl-order', load: async () => (await import('./order/element.js')).orderElement },
   { tag: 'astl-categorise', load: async () => (await import('./categorise/element.js')).categoriseElement },
+  { tag: 'astl-match', load: async () => (await import('./match/element.js')).matchElement },
   { tag: 'astl-word-bank', load: async () => (await import('./word-bank/element.js')).wordBankElement },
   { tag: 'astl-drop', load: async () => (await import('./drop/element.js')).dropElement },
 ];

@@ -1,0 +1,51 @@
+[
+  {
+    "name": "nothing joined",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "opposites": "empty" } }
+  },
+  {
+    "name": "every word with its opposite",
+    "answers": {
+      "opposites/hot": "@opposites/cold",
+      "opposites/big": "@opposites/small",
+      "opposites/fast": "@opposites/slow"
+    },
+    "expect": { "score": 2, "max": 2, "correct": true, "verdicts": { "opposites": "correct" } }
+  },
+  {
+    "name": "every word with the wrong partner",
+    "answers": {
+      "opposites/hot": "@opposites/early",
+      "opposites/big": "@opposites/slow",
+      "opposites/fast": "@opposites/cold"
+    },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "opposites": "incorrect" } }
+  },
+  {
+    "name": "all or nothing: two of three right scores nothing",
+    "answers": {
+      "opposites/hot": "@opposites/cold",
+      "opposites/big": "@opposites/small",
+      "opposites/fast": "@opposites/early"
+    },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "opposites": "incorrect" } }
+  },
+  {
+    "name": "all or nothing: one line missing scores nothing",
+    "answers": {
+      "opposites/hot": "@opposites/cold",
+      "opposites/big": "@opposites/small"
+    },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "opposites": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "opposites/hot": 1,
+      "opposites/big": "@opposites/small",
+      "opposites/fast": { "id": "slow" }
+    },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "opposites": "incorrect" } }
+  }
+]
