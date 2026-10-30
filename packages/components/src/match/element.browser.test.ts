@@ -178,7 +178,7 @@ describe('lines: joining and removing', () => {
     button(m, 'Berlin').focus();
     await press(['Space']);
     expect(m.announced.at(-1)).toBe(
-      'Picked “Berlin”. Now press its partner, or choose it with the arrow keys and press Enter.',
+      'Picked “Berlin”. Press its partner, or choose it with the arrow keys and press Enter.',
     );
     await press(['ArrowDown']);
     expect(m.announced.at(-1)).toBe('“Polska”');
