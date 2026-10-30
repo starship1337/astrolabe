@@ -7,7 +7,6 @@ import type { AstlPlayer } from '@astrolabe/player';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../../editor/src/testing/kit.js';
-import type { AstlEditor } from '../../../editor-tiptap/src/element.js';
 import { kit, mountEditor, selectNode, settled, surface } from '../../../editor-tiptap/src/testing/editor.js';
 
 afterEach(() => {
