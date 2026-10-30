@@ -185,8 +185,9 @@ function reportedSeverities(files, kind) {
 /**
  * The fixture a component page plays: valid (no `-invalid-` in its name), in English, without issues (a warning is a
  * poor example), without pictures in its text (the page itself would load their test addresses, which never resolve;
- * a component's own `src` is loaded by the player, which live.ts points at this site's copies), the one named
- * `<type>-basic` first. Each wish gives way when no fixture meets it.
+ * a component's own `src` is loaded by the player, which live.ts points at this site's copies), with no text in a
+ * language other than English or Polish (such fixtures are robustness data), the one named `<type>-basic` first.
+ * Each wish gives way when no fixture meets it.
  */
 function exampleFixture(type, dir) {
   if (!existsSync(dir)) return null;
@@ -197,9 +198,10 @@ function exampleFixture(type, dir) {
       const source = read(name, 'source.html').trim();
       const issues = existsSync(join(dir, name, 'issues.json')) ? JSON.parse(read(name, 'issues.json')) : [];
       const rank =
-        (/<astl-doc[^>]*\slang="en"/.test(source) ? 0 : 8) +
-        (issues.length === 0 ? 0 : 4) +
-        (/<img\b/.test(source) ? 2 : 0) +
+        (/<astl-doc[^>]*\slang="en"/.test(source) ? 0 : 16) +
+        (issues.length === 0 ? 0 : 8) +
+        (/<img\b/.test(source) ? 4 : 0) +
+        (/\slang="(?!en"|pl")/.test(source) ? 2 : 0) +
         (name === `${type}-basic` ? 0 : 1);
       return { name, source, rank };
     })
