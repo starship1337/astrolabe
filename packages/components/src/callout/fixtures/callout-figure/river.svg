@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200">
+  <title>A river from the hills to the sea</title>
+  <rect width="320" height="200" fill="#eef4e6"/>
+  <path d="M0 40 L60 10 L120 40 L180 5 L240 40 L320 15 L320 0 L0 0 Z" fill="#9db37a"/>
+  <rect y="165" width="320" height="35" fill="#7fb7d6"/>
+  <path d="M150 20 C120 60 200 80 160 110 C120 140 190 150 170 170" stroke="#4f95c2" stroke-width="10" fill="none" stroke-linecap="round"/>
+</svg>

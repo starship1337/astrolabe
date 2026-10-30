@@ -1,5 +1,6 @@
 /** The built-in editor descriptors, for the authoring kit (`createAuthoring`, `defineAuthoringElements`). */
 import type { EditorDescriptor } from '@astrolabe/core';
+import { calloutEditor } from './callout/editor.js';
 import { categoriseEditor } from './categorise/editor.js';
 import { choiceEditor } from './choice/editor.js';
 import { dropEditor } from './drop/editor.js';
@@ -30,4 +31,5 @@ export const builtInEditors: readonly EditorDescriptor[] = [
   flashCardsEditor,
   longAnswerEditor,
   markWordsEditor,
+  calloutEditor,
 ];

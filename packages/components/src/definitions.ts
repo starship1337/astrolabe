@@ -4,6 +4,7 @@
  * (`definitions.ts`, `elements.ts`, `editors.ts`, `manifests.ts`); hosts and tests take the lists from here.
  */
 import type { ComponentDefinition } from '@astrolabe/core';
+import { calloutDefinition } from './callout/definition.js';
 import { categoriseDefinition } from './categorise/definition.js';
 import { choiceDefinition } from './choice/definition.js';
 import { dropDefinition } from './drop/definition.js';
@@ -34,4 +35,5 @@ export const builtInDefinitions: readonly ComponentDefinition[] = [
   flashCardsDefinition,
   longAnswerDefinition,
   markWordsDefinition,
+  calloutDefinition,
 ];
