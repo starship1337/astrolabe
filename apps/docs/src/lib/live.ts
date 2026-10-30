@@ -23,7 +23,10 @@ const fixtureFiles = import.meta.glob<string>(
   { eager: true, query: '?url&no-inline', import: 'default' },
 );
 const fixtureAssets = new Map(
-  Object.entries(fixtureFiles).map(([path, url]) => [path.slice(path.indexOf('/src/') + '/src/'.length), url]),
+  Object.entries(fixtureFiles).map(([path, url]) => [
+    path.slice(path.indexOf('/src/') + '/src/'.length),
+    url,
+  ]),
 );
 
 /** The source with every fixture asset address on this site; other addresses stay as written. */
