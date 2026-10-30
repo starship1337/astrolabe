@@ -66,19 +66,16 @@ const settled = async (box: HTMLTextAreaElement) =>
   (shadowOf(box).host as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
 
 describe('the native limit', () => {
-  // Gherkin "[student] the limit is native" (component level, a real paste from the clipboard).
+  // Gherkin "[student] the limit is native" (component level). The 250 characters arrive in one trusted insertion, as
+  // a paste inserts them: the system clipboard is shared by every test file running in the browser at the same time.
   it('a paste of 250 characters into a maximum of 200 leaves 200, and the counter says the limit is reached', async () => {
     const { player, boxes } = await mount('long-answer/long-answer-limit');
     const box = boxes[0] as HTMLTextAreaElement;
-    const source = document.body.appendChild(document.createElement('textarea'));
-    source.value = 'Dear Sam, the lake was cold but lovely. '.repeat(7).slice(0, 250);
-    source.focus();
-    source.select();
-    await userEvent.copy();
+    const pasted = 'Dear Sam, the lake was cold but lovely. '.repeat(7).slice(0, 250);
     box.focus();
-    await userEvent.paste();
+    await press([{ text: pasted }]);
     await settled(box);
-    expect(box.value).toBe(source.value.slice(0, 200));
+    expect(box.value).toBe(pasted.slice(0, 200));
     expect(player.getAnswers()).toEqual({
       [player.shadowRoot?.querySelector('astl-long-answer')?.id ?? '']: box.value,
     });

@@ -8,6 +8,7 @@ import { localChecker } from '@astrolabe/engine';
 import { type AstlPlayer, definePlayer } from '@astrolabe/player';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import { expectNoSeriousViolations } from '../../../player/src/testing/invariants.js';
 import { compileFixture, conformanceEngine, getFixture } from '../testing/fixtures.js';
 import { type FlashCardsElement, flashCardsElement } from './element.js';
 
@@ -25,11 +26,12 @@ interface Deck {
   readonly root: ShadowRoot;
 }
 
-async function mount(id: string, locale = 'en'): Promise<Deck> {
+async function mount(id: string, locale = 'en', theme: 'light' | 'dark' | 'hc' = 'light'): Promise<Deck> {
   const compiled = await compileFixture(getFixture(id));
   if (!compiled.ok) throw new Error(`${id} does not compile`);
   const player = document.createElement('astl-player');
   player.setAttribute('locale', locale);
+  player.theme = theme;
   document.body.append(player);
   const checker = localChecker(conformanceEngine(), compiled.key, PRACTICE_POLICY);
   await player.load({ view: compiled.view, policy: PRACTICE_POLICY, checker, snapshot: null });
@@ -136,6 +138,20 @@ describe('names and languages', () => {
     expect(back?.closest('[lang]')?.getAttribute('lang')).toBe('en');
     expect(shown(deck)[0]).toBe('Card 1 of 5, back: an apple');
   });
+});
+
+describe('the back', () => {
+  // The matrix sees fronts only: it Tabs past the deck.
+  it.each(['light', 'dark', 'hc'] as const)(
+    'passes axe in the %s theme (contrast of its words and fill)',
+    async (theme) => {
+      const deck = await mount('flash-cards/flash-cards-polish', 'pl', theme);
+      card(deck).click();
+      await updated(deck);
+      expect(card(deck).dataset.side).toBe('back');
+      await expectNoSeriousViolations(deck.player);
+    },
+  );
 });
 
 describe('quiet, still and stateless', () => {
