@@ -1,0 +1,7 @@
+[
+  {
+    "code": "MATCH_ROW_AMBIGUOUS",
+    "severity": "error",
+    "path": "astl-doc > astl-match#bats > astl-row#bat-thing"
+  }
+]

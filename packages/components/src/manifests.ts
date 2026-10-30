@@ -3,6 +3,7 @@ import type { ComponentManifest } from '@astrolabe/core';
 import { categoriseManifest } from './categorise/manifest.js';
 import { choiceManifest } from './choice/manifest.js';
 import { gapManifest } from './gap/manifest.js';
+import { matchManifest } from './match/manifest.js';
 import { orderManifest } from './order/manifest.js';
 import { selectManifest } from './select/manifest.js';
 import { trueFalseManifest } from './true-false/manifest.js';
@@ -14,4 +15,5 @@ export const builtInManifests: readonly ComponentManifest[] = [
   trueFalseManifest,
   orderManifest,
   categoriseManifest,
+  matchManifest,
 ];
