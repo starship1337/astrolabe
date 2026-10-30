@@ -1,0 +1,7 @@
+{
+  "ui.name": "Gap {n}",
+  "ui.namePlain": "Gap",
+  "ui.label": "{name}: {word}",
+  "ui.labelEmpty": "{name}, empty",
+  "ui.solution": "Correct answer: {answer}"
+}

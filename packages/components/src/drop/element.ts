@@ -4,7 +4,7 @@ import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'li
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { inlineStyles } from '../inline-styles.js';
 import { dropManifest } from './manifest.js';
-import { dropMessages } from './messages.js';
+import { dropUiMessages } from './ui-messages.js';
 
 /** U+2060: keeps the text right after the drop (a full stop, a comma) on its line. */
 const WORD_JOINER = String.fromCodePoint(0x2060);
@@ -37,7 +37,7 @@ const textOf = (el: Element | undefined): string => (el?.textContent ?? '').repl
  */
 export class DropElement extends SingleSlotElement {
   static override manifest: ComponentManifest = dropManifest;
-  static override messages: readonly MessageCatalog[] = dropMessages;
+  static override messages: readonly MessageCatalog[] = dropUiMessages;
 
   // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
   static override styles: CSSResultGroup = [
@@ -216,5 +216,5 @@ export class DropElement extends SingleSlotElement {
 export const dropElement: ElementRegistration = {
   manifest: dropManifest,
   element: DropElement,
-  messages: dropMessages,
+  messages: dropUiMessages,
 };

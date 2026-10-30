@@ -15,7 +15,7 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { blockStyles } from '../block-styles.js';
 import { matchManifest } from './manifest.js';
-import { matchMessages } from './messages.js';
+import { matchUiMessages } from './ui-messages.js';
 
 /** The answer of a row without a partner, and the first destination of a picked item (Enter there: no line). */
 const NONE = '';
@@ -42,7 +42,7 @@ const slotOf = (index: number): number => (index % 8) + 1;
  */
 export class MatchElement extends AstlElement {
   static override manifest: ComponentManifest = matchManifest;
-  static override messages: readonly MessageCatalog[] = matchMessages;
+  static override messages: readonly MessageCatalog[] = matchUiMessages;
   static override shadowRootOptions: ShadowRootInit = {
     ...LitElement.shadowRootOptions,
     slotAssignment: 'manual',
@@ -799,5 +799,5 @@ export class MatchElement extends AstlElement {
 export const matchElement: ElementRegistration = {
   manifest: matchManifest,
   element: MatchElement,
-  messages: matchMessages,
+  messages: matchUiMessages,
 };

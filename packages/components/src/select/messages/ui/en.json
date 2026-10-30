@@ -1,0 +1,7 @@
+{
+  "ui.label": "Choice {n}",
+  "ui.labelPlain": "Choice",
+  "ui.choose": "Choose…",
+  "ui.solution": "Correct answer: {answer}",
+  "ui.results": "{count, plural, =0 {No matching options} one {# matching option} other {# matching options}}"
+}

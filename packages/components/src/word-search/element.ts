@@ -15,8 +15,8 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { blockStyles } from '../block-styles.js';
 import { wordSearchManifest } from './manifest.js';
-import { wordSearchMessages } from './messages.js';
 import { type Cell, formatSpan, lineCells, parseSpan } from './span.js';
+import { wordSearchUiMessages } from './ui-messages.js';
 
 /** An entry of the list: a word to find (its letters are in the view) or a clue (its word is not). */
 interface Entry {
@@ -63,7 +63,7 @@ const MARKED = svg`<path d="M4 10h12" stroke="currentColor" stroke-width="6" str
  */
 export class WordSearchElement extends AstlElement {
   static override manifest: ComponentManifest = wordSearchManifest;
-  static override messages: readonly MessageCatalog[] = wordSearchMessages;
+  static override messages: readonly MessageCatalog[] = wordSearchUiMessages;
   static override shadowRootOptions: ShadowRootInit = {
     ...LitElement.shadowRootOptions,
     slotAssignment: 'manual',
@@ -736,5 +736,5 @@ export class WordSearchElement extends AstlElement {
 export const wordSearchElement: ElementRegistration = {
   manifest: wordSearchManifest,
   element: WordSearchElement,
-  messages: wordSearchMessages,
+  messages: wordSearchUiMessages,
 };

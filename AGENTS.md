@@ -64,11 +64,18 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
 | `definition.ts` | ComponentDefinition (engine side): validate, slots, toView |
 | `element.ts` | the custom element (player side), implements PlayerElementApi |
 | `editor.ts` | EditorDescriptor: label, icon, template, inspector fields (data only) |
-| `messages/<locale>.json` | ICU MessageFormat 1 strings: issue codes, `ui.*`, `editor.*`, `template.*` keys |
-| `messages.ts` | the catalogs as `MessageCatalog[]` |
+| `messages/ui/<locale>.json` | the student strings (ICU MessageFormat 1): every `ui.*` key and nothing else |
+| `messages/<locale>.json` | the authoring strings: issue codes, `editor.*` and `template.*` keys |
+| `ui-messages.ts` | `<type>UiMessages`: the student strings as `MessageCatalog[]`, for `element.ts` only |
+| `messages.ts` | `<type>Messages`: every string, one catalog per locale, for `definition.ts` and `editor.ts` |
 | `fixtures/<case>/` | `source.html`, `view.html`, `key.json`, `meta.json`, `issues.json`, `grading.json` |
 | `testing/driver.ts` | `driver`: the fixture matrix driver (`ComponentDriver`, see `src/testing/driver.ts`) |
 | `testing/e2e.ts` | `driver`: the end-to-end driver (`E2eDriver`, see `src/testing/e2e.ts`) |
+
+Students never see an issue, an inspector label or a starter, so the element's chunk carries only `ui.*` strings.
+`element.ts` imports `ui-messages.ts`, never `messages.ts`: bundlers split by module, not by export, so one module
+with both sets would put the authoring strings into the element's chunk (`check-bundles.mjs` fails on that). A
+translator translates both files of a locale. `components/src/elements.browser.test.ts` checks the split.
 
 ## Conventions
 
