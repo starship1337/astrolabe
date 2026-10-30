@@ -9,7 +9,7 @@ import { type AstlPlayer, definePlayer } from '@astrolabe/player';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { compileFixture, conformanceEngine, getFixture } from '../testing/fixtures.js';
-import { flashCardsElement } from './element.js';
+import { type FlashCardsElement, flashCardsElement } from './element.js';
 
 beforeAll(() => {
   definePlayer({ elements: [flashCardsElement] });
@@ -21,7 +21,7 @@ afterEach(() => {
 
 interface Deck {
   readonly player: AstlPlayer;
-  readonly element: HTMLElement;
+  readonly element: FlashCardsElement;
   readonly root: ShadowRoot;
 }
 
@@ -34,7 +34,7 @@ async function mount(id: string, locale = 'en'): Promise<Deck> {
   const checker = localChecker(conformanceEngine(), compiled.key, PRACTICE_POLICY);
   await player.load({ view: compiled.view, policy: PRACTICE_POLICY, checker, snapshot: null });
   await player.updateComplete;
-  const element = player.shadowRoot?.querySelector('astl-flash-cards') as HTMLElement;
+  const element = player.shadowRoot?.querySelector('astl-flash-cards') as FlashCardsElement;
   return { player, element, root: element.shadowRoot as ShadowRoot };
 }
 
@@ -43,8 +43,7 @@ const card = (deck: Deck) => deck.root.querySelector('[part~="card"]') as HTMLBu
 const button = (deck: Deck, part: 'previous' | 'next') =>
   deck.root.querySelector(`[part~="${part}"]`) as HTMLButtonElement;
 const live = (deck: Deck) => text(deck.player.shadowRoot?.querySelector('.live'));
-const updated = (deck: Deck) =>
-  (deck.element as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+const updated = (deck: Deck) => deck.element.updateComplete;
 /** What the card shows: its name, and the light-DOM side in its slot. */
 const shown = (deck: Deck) => {
   const side = card(deck).querySelector('slot')?.assignedElements()[0];
@@ -165,6 +164,6 @@ describe('quiet, still and stateless', () => {
     await userEvent.click(button(deck, 'next'));
     expect(deck.player.getAnswers()).toEqual({});
     expect(deck.player.getSnapshot()).toMatchObject({ answers: {}, ui: {} });
-    expect((deck.element as unknown as { slotIds: readonly string[] }).slotIds).toEqual([]);
+    expect(deck.element.slotIds).toEqual([]);
   });
 });

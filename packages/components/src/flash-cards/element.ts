@@ -14,11 +14,6 @@ import { blockStyles } from '../block-styles.js';
 import { flashCardsManifest } from './manifest.js';
 import { flashCardsMessages } from './messages.js';
 
-interface Card {
-  readonly front: Element;
-  readonly back: Element;
-}
-
 /** What a screen reader reads for light-DOM content: its text, pictures by their alt text. */
 const spoken = (node: Node): string =>
   node instanceof HTMLImageElement
@@ -143,29 +138,28 @@ export class FlashCardsElement extends AstlElement {
     return { answered: 0, total: 0 };
   }
 
-  /** The cards of the view: the n-th front with the n-th back. */
-  get #cards(): readonly Card[] {
-    const of = (tag: string) => Array.from(this.children).filter((child) => child.localName === tag);
-    const backs = of('astl-back');
-    return of('astl-front').flatMap((front, i) => {
-      const back = backs[i];
-      return back === undefined ? [] : [{ front, back }];
-    });
+  /** The fronts, or the backs, of the view in order: the n-th of each make card n. */
+  #sides(back: boolean): Element[] {
+    const tag = back ? 'astl-back' : 'astl-front';
+    return Array.from(this.children).filter((child) => child.localName === tag);
   }
 
-  /** The side shown: its position and side (the caption), and the name of the card that says them and its text. */
-  #shown(): { readonly element: Element | null; readonly caption: string; readonly name: string } {
-    const cards = this.#cards;
-    const side = this.back ? 'back' : 'front';
-    const element = cards[this.current]?.[side] ?? null;
-    const caption = this.t('ui.card', { n: this.current + 1, total: cards.length, side });
-    const text = element === null ? '' : spoken(element).replace(/\s+/g, ' ').trim();
-    return { element, caption, name: this.t('ui.name', { card: caption, text }) };
+  /** The number of cards, the side shown, its caption (position and side), and the card's name: caption and text. */
+  #shown(): {
+    readonly total: number;
+    readonly element: Element | undefined;
+    readonly caption: string;
+    readonly name: string;
+  } {
+    const total = this.#sides(false).length;
+    const element = this.#sides(this.back)[this.current];
+    const caption = this.t('ui.card', { n: this.current + 1, total, side: this.back ? 'back' : 'front' });
+    const text = element === undefined ? '' : spoken(element).replace(/\s+/g, ' ').trim();
+    return { total, element, caption, name: this.t('ui.name', { card: caption, text }) };
   }
 
   protected override render(): TemplateResult {
-    const total = this.#cards.length;
-    const { caption, name } = this.#shown();
+    const { total, caption, name } = this.#shown();
     const ui = this.uiLanguage;
     // UI text in the UI language; the card's content keeps its own (children of a button are not read one by one:
     // its name says position, side and text).
@@ -197,7 +191,7 @@ export class FlashCardsElement extends AstlElement {
 
   protected override updated(): void {
     const { element } = this.#shown();
-    this.renderRoot.querySelector('slot')?.assign(...(element === null ? [] : [element]));
+    this.renderRoot.querySelector('slot')?.assign(...(element === undefined ? [] : [element]));
   }
 
   #turn(): void {
@@ -216,7 +210,7 @@ export class FlashCardsElement extends AstlElement {
   }
 
   #move(delta: number): void {
-    const total = this.#cards.length;
+    const total = this.#sides(false).length;
     this.current = (this.current + delta + total) % total;
     this.back = false;
     this.announce(this.#shown().name);
@@ -224,7 +218,7 @@ export class FlashCardsElement extends AstlElement {
 
   #arrows(event: KeyboardEvent): void {
     const delta = arrowDelta(event, 'inline', this);
-    if (delta === 0 || this.#cards.length < 2) return;
+    if (delta === 0 || this.#sides(false).length < 2) return;
     event.preventDefault();
     this.#move(delta);
   }
