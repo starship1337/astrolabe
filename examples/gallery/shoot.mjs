@@ -48,6 +48,12 @@ try {
   for (const width of widths) {
     for (const theme of themes) {
       const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+      // The picture fixtures name their images on an address that never resolves; they are files of the fixture folders.
+      await page.route('https://assets.astrolabe.test/**', (route) =>
+        route.fulfill({
+          path: join(root, '../../packages/components/src', new URL(route.request().url()).pathname),
+        }),
+      );
       const errors = [];
       page.on('pageerror', (error) => errors.push(error.message));
       page.on('console', (message) => {
