@@ -559,7 +559,7 @@ describe('<astl-player> test and review policies', () => {
     await vi.waitFor(() => expect(deepActive()).toBe($(player, '.result')));
     // The solution is pushed to each element.
     const solution = $(player, `astl-gap[id="${G2}"]`)?.shadowRoot?.querySelector('[part="solution"]');
-    expect(solution?.querySelector('[aria-hidden="true"]')?.textContent).toBe('0.5');
+    expect(solution?.querySelector(':scope > span[aria-hidden="true"]')?.textContent).toBe('0.5');
     const marks = $(player, `astl-choice[id="${S}"]`)?.shadowRoot?.querySelectorAll('[part="solution"]');
     expect(marks).toHaveLength(1);
   });
