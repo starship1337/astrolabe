@@ -599,7 +599,7 @@ export class MatchElement extends AstlElement {
       data-palette=${ifDefined(first === undefined ? undefined : this.#palette(first))}
       data-verdict=${ifDefined(verdict)}
       ?data-joined=${partners.length > 0}
-      ?data-picked=${pick.picked === id}
+      ?data-picked=${pick.picked === id || pick.dragging === id}
       ?data-target=${pick.target === id || (pick.dragging !== null && pick.over === id)}
     >
       <button
