@@ -9,7 +9,9 @@ export const dropEditor: EditorDescriptor = {
   description: 'editor.description',
   icon: 'arrow-square-in',
   idPrefix: 'drop',
-  template: '<astl-drop id="{{id}}" answer="" bank=""></astl-drop>',
+  // The first word of a new bank (its template's ids); the inspector then picks the right one.
+  template: '<astl-drop id="{{id}}" answer="a" bank=""></astl-drop>',
+  companion: { tag: 'astl-word-bank', attribute: 'bank' },
   fields: [
     { kind: 'attribute', name: 'answer', label: 'editor.answer', help: 'editor.answerHelp' },
     { kind: 'attribute', name: 'bank', label: 'editor.bank', help: 'editor.bankHelp' },

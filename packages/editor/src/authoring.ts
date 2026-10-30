@@ -27,7 +27,17 @@ import type { ElementEntry } from '@astrolabe/player';
 import { type InspectorChange, updateElement } from './edit.js';
 import { type InspectorModel, type InspectorOption, inspectorModel, styleTemplateField } from './inspect.js';
 import { EDITOR_NAMESPACE, editorMessages } from './messages.js';
-import { applyEdits, attributeValue, type Edit, escapeHtml, scanRanges, tokenize, usedIds } from './scan.js';
+import {
+  applyEdits,
+  attributeValue,
+  type Edit,
+  elementTree,
+  escapeHtml,
+  scanElements,
+  scanRanges,
+  tokenize,
+  usedIds,
+} from './scan.js';
 
 export interface AuthoringOptions {
   readonly engine: Engine;
@@ -97,10 +107,16 @@ export interface Authoring {
   t(namespace: string, key: string, params?: MessageParams): string;
   /**
    * The descriptor's template, ready to insert into `source`: `{{id}}` becomes `<idPrefix>-<n>` with the smallest n
-   * whose id `source` does not use, `{{t:key}}` an escaped message of the manifest namespace. Throws for a tag
-   * without a descriptor.
+   * whose id `source` does not use, `{{t:key}}` an escaped message of the manifest namespace. With a `companion`, its
+   * attribute names the first such element of `source`, or the one `withCompanion` adds. Throws for a tag without a
+   * descriptor.
    */
   instantiate(tag: string, source: string): string;
+  /**
+   * `source` (with an inserted `tag` element) and the template of the descriptor's `companion` at the end of the
+   * document (in the last page), when it has no such element yet; else null.
+   */
+  withCompanion(tag: string, source: string): string | null;
   /** The inspector model of one component element (source HTML), or null for elements it does not know. */
   inspect(elementHtml: string): InspectorModel | null;
   /**
@@ -269,6 +285,23 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     return { pages, ...count(issues, () => true) };
   };
 
+  function instantiate(tag: string, source: string): string {
+    const descriptor = byTag.get(tag);
+    if (descriptor === undefined) throw new TypeError(`No editor descriptor for <${tag}>`);
+    const id = freshId(descriptor.idPrefix, usedIds(source));
+    const namespace = descriptor.manifest.messages;
+    const html = descriptor.template
+      .replace(/\{\{t:([^}]+)\}\}/g, (_, key: string) => escapeHtml(t(namespace, key.trim())))
+      .replace(/\{\{id\}\}/g, id);
+    const companion = descriptor.companion;
+    const other = companion === undefined ? undefined : byTag.get(companion.tag);
+    if (companion === undefined || other === undefined) return html;
+    // The first one in the document, else the id the companion's own insert will get (withCompanion).
+    const first = scanElements(source).find((e) => e.tag === companion.tag && e.id !== null)?.id;
+    const value = first ?? freshId(other.idPrefix, usedIds(source));
+    return updateElement(html, { kind: 'attribute', name: companion.attribute, value });
+  }
+
   return {
     engine,
     locale,
@@ -277,14 +310,16 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     styleTemplates,
     descriptor: (tag) => byTag.get(tag) ?? null,
     t,
-    instantiate(tag, source) {
-      const descriptor = byTag.get(tag);
-      if (descriptor === undefined) throw new TypeError(`No editor descriptor for <${tag}>`);
-      const id = freshId(descriptor.idPrefix, usedIds(source));
-      const namespace = descriptor.manifest.messages;
-      return descriptor.template
-        .replace(/\{\{t:([^}]+)\}\}/g, (_, key: string) => escapeHtml(t(namespace, key.trim())))
-        .replace(/\{\{id\}\}/g, id);
+    instantiate,
+    withCompanion(tag, source) {
+      const companion = byTag.get(tag)?.companion;
+      if (companion === undefined || !byTag.has(companion.tag)) return null;
+      if (scanElements(source).some((e) => e.tag === companion.tag)) return null;
+      const doc = elementTree(source).find((range) => range.name === DOC_TAG);
+      if (doc === undefined) return null;
+      const into = doc.children.filter((range) => range.name === PAGE_TAG).at(-1) ?? doc;
+      const at = into.endTag?.start ?? into.end;
+      return applyEdits(source, [{ start: at, end: at, text: instantiate(companion.tag, source) }]);
     },
     inspect(elementHtml) {
       const el = firstElement(parseHtml(elementHtml));

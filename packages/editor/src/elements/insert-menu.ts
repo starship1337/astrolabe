@@ -1,6 +1,7 @@
 import type { EditorDescriptor } from '@astrolabe/core';
 import { type CSSResultGroup, css, html, nothing, svg, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
+import { scanElements } from '../scan.js';
 import { AuthoringElement } from './base.js';
 import { kitStyles } from './styles.js';
 
@@ -41,12 +42,22 @@ export class AstlInsertMenu extends AuthoringElement {
     `,
   ];
 
-  /** Inserts a new element of `tag` at the cursor. Returns its source HTML, or null without authoring or adapter. */
+  /**
+   * Inserts a new element of `tag` at the cursor, and its companion at the end of the document when it has none yet
+   * (the word bank of a first gap; the cursor stays on the new element). Returns its source HTML, or null without
+   * authoring or adapter.
+   */
   insert(tag: string): string | null {
     const { authoring, adapter } = this;
     if (authoring === null || adapter === null) return null;
     const source = authoring.instantiate(tag, adapter.getSource());
     adapter.insert(source);
+    const next = authoring.withCompanion(tag, adapter.getSource());
+    const id = scanElements(source)[0]?.id;
+    if (next !== null) {
+      adapter.setSource(next);
+      if (id) adapter.select(id);
+    }
     return source;
   }
 

@@ -30,6 +30,11 @@ export interface EditorDescriptor {
   readonly template: string;
   /** Inspector fields. Absent = derived from the manifest by the authoring kit. */
   readonly fields?: readonly InspectorField[];
+  /**
+   * The element this type works with, such as the word bank of a gap: an insert writes into `attribute` the id of the
+   * first `tag` element of the document, and adds that tag's template at the end of the document when it has none.
+   */
+  readonly companion?: { readonly tag: string; readonly attribute: string };
 }
 
 /**
