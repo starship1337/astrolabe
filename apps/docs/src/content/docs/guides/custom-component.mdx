@@ -12,7 +12,9 @@ import editor from '../../../examples/yes-no/editor.ts?raw';
 import element from '../../../examples/yes-no/element.ts?raw';
 import manifest from '../../../examples/yes-no/manifest.ts?raw';
 import catalog from '../../../examples/yes-no/messages/en.json?raw';
+import uiCatalog from '../../../examples/yes-no/messages/ui/en.json?raw';
 import messages from '../../../examples/yes-no/messages.ts?raw';
+import uiMessages from '../../../examples/yes-no/ui-messages.ts?raw';
 
 A component is one folder with five small parts. Nothing in Astrolabe's core changes: you register your parts with
 the engine, the player and the authoring kit, exactly like the built-ins.
@@ -23,7 +25,7 @@ the engine, the player and the authoring kit, exactly like the built-ins.
 | `definition.ts` | `ComponentDefinition`: `validate`, `slots`, `toView` | `createEngine({ components })` |
 | `element.ts` | `PlayerElementApi` (Lit base classes in `@astrolabe/player`) | `definePlayer({ elements })` |
 | `editor.ts` | `EditorDescriptor`: label, icon, template, inspector fields | `defineEditor({ editors })` or `createAuthoring({ descriptors })` |
-| `messages/<locale>.json` | ICU MessageFormat 1 catalogs in your namespace | all three |
+| `messages/` | ICU MessageFormat 1 catalogs in your namespace: the student strings and the authoring strings | all three; the element only the student ones |
 
 The code on this page is a complete component, `<acme-yes-no>`: the docs site type-checks it and plays it at the
 end of the page.
@@ -40,7 +42,15 @@ visibility, and `createEngine` throws otherwise, so give your own children your 
 ## 2. Messages
 
 Every string the element, the issues and the authoring kit show is a message in your namespace (here
-`acme.yes-no`), in ICU MessageFormat 1. Add one catalog per UI locale; see [Internationalisation](/guides/i18n/).
+`acme.yes-no`), in ICU MessageFormat 1, with files for each UI locale; see [Internationalisation](/guides/i18n/).
+
+Keep the student strings (`ui.*`) apart from the authoring ones (issues, `editor.*`, `template.*`), and give the
+element only the student ones, from a module of their own. Bundlers split code by module, so an element that imports
+every string ships your issue and editor texts to every student. One catalog per locale still works, at that cost.
+
+<Code code={uiCatalog} lang="json" title="yes-no/messages/ui/en.json" />
+
+<Code code={uiMessages} lang="ts" title="yes-no/ui-messages.ts" />
 
 <Code code={catalog} lang="json" title="yes-no/messages/en.json" />
 
