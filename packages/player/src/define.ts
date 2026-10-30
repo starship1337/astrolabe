@@ -5,6 +5,8 @@ import {
   type SourceCompiler,
   STYLE_TEMPLATE_NAME,
   type StyleTemplate,
+  strictUrlPolicy,
+  type UrlPolicy,
 } from '@astrolabe/core';
 import { AstlPlayer } from './player/player.js';
 import { refreshStyleTemplateSheet } from './player/templates.js';
@@ -26,6 +28,13 @@ export interface DefinePlayerOptions {
   readonly catalogs?: readonly MessageCatalog[];
   /** Enables light-DOM sources (HTML with answers). */
   readonly compileSource?: SourceCompiler;
+  /**
+   * Which URLs of a view stay when the player mounts it (links, pictures, `url` attributes): the same policy as the
+   * engine that compiled the views (`createEngine({ urlPolicy })`), or the player removes what the engine kept.
+   * Default `isSafeUrl`. One policy for every player of the page: the last call that passes one sets it. An address
+   * stays only when the policy answers `true` (one that throws blocks it).
+   */
+  readonly urlPolicy?: UrlPolicy;
   /**
    * Looks that exercises can pick with `style-template` on `<astl-doc>` or on a component, and hosts with
    * `<astl-player style-template>` (trusted, like the host's own CSS).
@@ -90,12 +99,16 @@ export function definePlayer(options: DefinePlayerOptions): void {
     }
     templates.set(template.name, template);
   }
+  if (options.urlPolicy !== undefined && typeof options.urlPolicy !== 'function') {
+    throw new TypeError('urlPolicy must be a function');
+  }
   for (const [tag, element] of classes) if (registry.get(tag) === undefined) registry.define(tag, element);
   for (const registration of eager) runtime.elements.set(registration.manifest.tag, registration);
   for (const [tag, load] of lazy) runtime.lazy.set(tag, { load, registry });
   for (const [name, template] of templates) runtime.styleTemplates.set(name, template);
   if (options.catalogs) runtime.catalogs.push(...options.catalogs);
   if (options.compileSource) runtime.compileSource = options.compileSource;
+  if (options.urlPolicy) runtime.urlPolicy = strictUrlPolicy(options.urlPolicy);
   runtime.version++;
   refreshStyleTemplateSheet();
 }

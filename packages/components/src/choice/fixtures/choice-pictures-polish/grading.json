@@ -1,0 +1,82 @@
+[
+  {
+    "name": "puste",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "katy": "empty",
+        "boki": "empty"
+      }
+    }
+  },
+  {
+    "name": "wszystko dobrze",
+    "answers": {
+      "katy/kwadrat": "true",
+      "katy/prostokat": "true",
+      "boki": "@boki/trzy"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "katy": "correct",
+        "boki": "correct"
+      }
+    }
+  },
+  {
+    "name": "wszystko źle",
+    "answers": {
+      "katy/trojkat": "true",
+      "katy/kolo": "true",
+      "boki": "@boki/piec"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "katy": "incorrect",
+        "boki": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "częściowo: za każdą figurę osobno",
+    "answers": {
+      "katy/kwadrat": "true",
+      "katy/kolo": "true",
+      "boki": "@boki/trzy"
+    },
+    "expect": {
+      "score": 1.5,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "katy": "partial",
+        "boki": "correct"
+      }
+    }
+  },
+  {
+    "name": "nieprawidłowe odpowiedzi liczą się jako brak odpowiedzi",
+    "answers": {
+      "katy/kwadrat": "tak",
+      "boki": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "katy": "empty",
+        "boki": "empty"
+      }
+    }
+  }
+]

@@ -5,6 +5,7 @@
  * diffs. Test-only (excluded from the build).
  */
 import {
+  type Answers,
   type CheckResponse,
   type ElementFeedback,
   type GradeResult,
@@ -31,6 +32,8 @@ export interface SummaryShown {
   readonly title: string;
   readonly score: string | null;
   readonly counts: readonly { readonly verdict: string; readonly text: string; readonly icon: boolean }[];
+  /** The line about answers for the teacher (open slots), if any. */
+  readonly teacher: string | null;
   readonly passed: string | null;
   /** The "handed in, results later" text when nothing is revealed. */
   readonly later: string | null;
@@ -40,6 +43,7 @@ export function readSummary(root: ShadowRoot): SummaryShown | null {
   const section = root.querySelector('.result');
   if (section === null) return null;
   const score = section.querySelector('.score');
+  const teacher = section.querySelector('.teacher');
   return {
     title: text(section.querySelector('.result-title')),
     score: score === null ? null : text(score),
@@ -48,44 +52,70 @@ export function readSummary(root: ShadowRoot): SummaryShown | null {
       text: text(li),
       icon: isVisible(li.querySelector('svg')),
     })),
+    teacher: teacher === null ? null : text(teacher),
     passed: section.querySelector('.passed') ? text(section.querySelector('.passed')) : null,
-    later: score === null ? text(section.querySelector('p')) : null,
+    later: score === null && teacher === null ? text(section.querySelector('p')) : null,
   };
 }
 
 const scoreText = (t: Translate, result: GradeResult) =>
   t('result.score', { score: roundScore(result.score), max: roundScore(result.max) });
 
-/** The summary and the live-region announcement the player chrome shows for a response, in its UI locale. */
+/** Open slots of a fixture (`Metadata.open`: stored for the teacher) and how many of them `answers` fills. */
+export interface OpenAnswers {
+  readonly slots: number;
+  readonly answered: number;
+}
+
+export function openAnswersOf(open: readonly string[], answers: Answers): OpenAnswers {
+  return { slots: open.length, answered: open.filter((id) => (answers[id] ?? '') !== '').length };
+}
+
+/**
+ * The summary and the live-region announcement the player chrome shows for a response, in its UI locale. With open
+ * slots, a line about the teacher's answers; with nothing graded beside them, no score.
+ */
 export function expectedSummary(
   response: CheckResponse | SubmitResponse,
   t: Translate,
+  open: OpenAnswers = { slots: 0, answered: 0 },
 ): { readonly summary: SummaryShown; readonly announcement: string } {
   const result = response.result;
   const passed = 'passed' in response ? response.passed : null;
-  const passedText = passed === null ? null : t(passed ? 'result.passed' : 'result.notPassed');
   if (result === null) {
     const later = `${t('result.submitted')} ${t('result.later')}`;
     return {
-      summary: { title: t('result.title'), score: null, counts: [], passed: null, later },
+      summary: { title: t('result.title'), score: null, counts: [], teacher: null, passed: null, later },
       announcement: later,
     };
   }
-  const shown = VERDICTS.filter((v) => result.counts[v] > 0);
+  const scored = result.max > 0 || open.slots === 0;
+  const passedText = passed === null || !scored ? null : t(passed ? 'result.passed' : 'result.notPassed');
+  const teacher =
+    open.slots === 0
+      ? null
+      : !('submittedAt' in response)
+        ? t('result.teacher.unchecked')
+        : result.max === 0
+          ? t('result.teacher.sent')
+          : t('result.teacher.count', { count: open.answered });
+  const shown = scored ? VERDICTS.filter((v) => result.counts[v] > 0) : [];
   const announcement = [
-    t('result.announce', { score: scoreText(t, result) }),
+    ...(scored ? [t('result.announce', { score: scoreText(t, result) })] : []),
     ...shown.map((v) => t('result.countAnnounce', { verdict: t(`verdict.${v}`), count: result.counts[v] })),
+    ...(teacher === null ? [] : [teacher]),
     ...(passedText === null ? [] : [passedText]),
   ].join(' ');
   return {
     summary: {
       title: t('result.title'),
-      score: scoreText(t, result),
+      score: scored ? scoreText(t, result) : null,
       counts: shown.map((v) => ({
         verdict: v,
         text: t('result.count', { verdict: t(`verdict.${v}`), count: result.counts[v] }),
         icon: true,
       })),
+      teacher,
       passed: passedText,
       later: null,
     },

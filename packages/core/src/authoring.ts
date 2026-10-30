@@ -28,6 +28,11 @@ export interface EditorDescriptor {
    * manifest's namespace in the author's UI locale (escaped). Local child ids (option ids) stay as written.
    */
   readonly template: string;
+  /**
+   * Named starters: whole exercises with sample content, listed apart from the default `template` (which stays what
+   * the type's own entry inserts).
+   */
+  readonly templates?: readonly EditorTemplate[];
   /** Inspector fields. Absent = derived from the manifest by the authoring kit. */
   readonly fields?: readonly InspectorField[];
   /**
@@ -35,6 +40,20 @@ export interface EditorDescriptor {
    * first `tag` element of the document, and adds that tag's template at the end of the document when it has none.
    */
   readonly companion?: { readonly tag: string; readonly attribute: string };
+}
+
+/** A named starter of a type, inserted like its default template. */
+export interface EditorTemplate {
+  /** Kebab-case, unique among the descriptor's templates, e.g. `two-gaps`. */
+  readonly id: string;
+  /** Message key of the menu label. */
+  readonly label: string;
+  /** Message key of a one-line description. */
+  readonly description?: string;
+  /** Icon name; default: the descriptor's. */
+  readonly icon?: string;
+  /** Source HTML with the placeholders of `EditorDescriptor.template` (one `{{id}}`, texts as `{{t:key}}`). */
+  readonly template: string;
 }
 
 /**
@@ -46,6 +65,13 @@ export interface EditorDescriptor {
  * - `child-choice`: one value of an attribute on each child of a tag, listed by the child's text: one of the
  *   attribute's enum values (e.g. whether each statement is true or false), or with `options`, the id of a child of
  *   another tag (e.g. the category of each card).
+ * - `picture-regions`: zones on the element's picture, one child of `tag` each, drawn with a pointer or typed in
+ *   number fields. A zone has `id` (local), `shape` (`rect`, `circle` or `polygon`), `x` and `y` (rect: its top-left
+ *   corner; circle: its centre), `width` and `height` (rect), `r` (circle, a share of the width), `points`
+ *   (polygon: `x,y x,y ...`) and an optional `label`. Every coordinate is a percentage of the picture, which never
+ *   mirrors: x of its width from the left edge, y of its height from the top.
+ * - `picture-points`: pins on the picture, one child of `tag` each: `id`, `x` and `y` (percent) and `label`.
+ * Both show the picture of the element's `url` attribute `src`, which they set by upload or address.
  * Rich content (prompts, option texts) is edited in the WYSIWYG itself.
  */
 export type InspectorField =
@@ -86,6 +112,15 @@ export type InspectorField =
        * text (e.g. `astl-category` for the category of each card).
        */
       readonly options?: string;
+      readonly label: string;
+      readonly help?: string;
+    }
+  | {
+      readonly kind: 'picture-regions' | 'picture-points';
+      /** Child tag of a zone or a pin, e.g. `astl-region`. */
+      readonly tag: string;
+      /** The element's `url` attribute that holds the picture, e.g. `src`. */
+      readonly src: string;
       readonly label: string;
       readonly help?: string;
     };

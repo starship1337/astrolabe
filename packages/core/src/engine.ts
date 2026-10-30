@@ -12,7 +12,12 @@ import type { GradeResult, Solution } from './result.js';
 import type { NormalisationProfile, SlotKind } from './slots.js';
 import type { StyleTemplate } from './style.js';
 
-/** Decides whether a URL in content may stay. Default: `http:`, `https:` and `mailto:` links only. */
+/**
+ * Decides whether a URL in content may stay: asked with the element's tag and attribute (`img` and `src` for a
+ * picture in text, a component's tag and its `url` attribute). Only `true` keeps it: engines, players and the
+ * authoring kit treat a throw or any other answer as no (`strictUrlPolicy`). Default (`isSafeUrl`): absolute
+ * `http:`, `https:` and `mailto:` URLs.
+ */
 export type UrlPolicy = (
   url: string,
   context: { readonly tag: string; readonly attribute: string },
@@ -27,6 +32,7 @@ export interface EngineOptions {
    * `compile` needs it and throws without one. There is no default: a known secret undoes the keyed option order.
    */
   readonly secret?: string | Uint8Array;
+  /** Which URLs stay in sources and views (`UrlPolicy`). Default `isSafeUrl`. */
   readonly urlPolicy?: UrlPolicy;
   /** Overrides of the default text comparison profile. */
   readonly profile?: Partial<NormalisationProfile>;

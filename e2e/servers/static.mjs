@@ -6,6 +6,11 @@ import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { readFixture, repoRoot } from '../support/fixtures.mjs';
+import { registerScript, testComponentSource } from './test-components.mjs';
+
+const BUNDLE = '/packages/astrolabe/dist/cdn/astrolabe.js';
+/** Fixtures of test-only components load this module instead of the bundle: it imports the bundle and adds them. */
+const TEST_PAGE_SCRIPT = '/e2e/test-components.js';
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -27,7 +32,7 @@ function fixturePage(fixture, locale) {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${fixture.id}</title>
     <link rel="icon" href="data:," />
-    <script type="module" src="/packages/astrolabe/dist/cdn/astrolabe.js"></script>
+    <script type="module" src="${fixture.testOnly ? TEST_PAGE_SCRIPT : BUNDLE}"></script>
     <style>
       astl-player:not(:defined) { visibility: hidden; }
       body { margin: 0; background: #f3f4f6; color: #16191d; font-family: system-ui, sans-serif; }
@@ -59,6 +64,11 @@ const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? '/', 'http://localhost');
     const path = decodeURIComponent(url.pathname);
+    if (path === TEST_PAGE_SCRIPT) {
+      return reply(200, registerScript(BUNDLE, { compile: true }), { 'content-type': TYPES['.js'] });
+    }
+    const component = await testComponentSource(path);
+    if (component !== null) return reply(200, component, { 'content-type': TYPES['.js'] });
     const generated = FIXTURE_PAGE.exec(path);
     if (generated !== null) {
       return reply(

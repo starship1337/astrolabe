@@ -8,20 +8,23 @@ import { expect } from 'vitest';
 import { builtInDefinitions } from '../../../components/src/definitions.js';
 import { builtInEditors } from '../../../components/src/editors.js';
 import { builtInElements } from '../../../components/src/elements.js';
+import { testDefinitions, testEditors, testElements } from '../../../player/src/testing/components/index.js';
 import { installTokens } from '../../../player/src/testing/dom.js';
-import { type Authoring, createAuthoring } from '../authoring.js';
+import { type Authoring, type AuthoringOptions, createAuthoring } from '../authoring.js';
 import { defineAuthoringElements } from '../define.js';
 import type { AstlInsertMenu } from '../elements/insert-menu.js';
 import type { AstlInspector } from '../elements/inspector.js';
 import type { AstlIssues } from '../elements/issues.js';
 import type { AstlPreview } from '../elements/preview.js';
 import { createTextareaAdapter, type TextareaAdapter } from '../textarea.js';
+import { pictureZonesDefinition, pictureZonesEditor } from './picture-fields.js';
 
 export const SECRET = 'editor-preview-only-key';
-/** Every built-in element, loaded up front for the previews. */
-export const elements: readonly ElementRegistration[] = await Promise.all(
-  builtInElements.map((entry) => entry.load()),
-);
+/** Every built-in element, loaded up front for the previews, and the test-only ones (their fixtures play too). */
+export const elements: readonly ElementRegistration[] = [
+  ...(await Promise.all(builtInElements.map((entry) => entry.load()))),
+  ...testElements,
+];
 export const engine: Engine = createEngine({
   components: builtInDefinitions,
   secret: SECRET,
@@ -33,6 +36,20 @@ export function authoringFor(locale: string, withEngine: Engine = engine): Autho
     descriptors: builtInEditors,
     elements,
     locale,
+  });
+}
+
+/** The built-ins and the test-only types with their editors: named starters, picture fields. */
+export function authoringWithTests(locale: string, options: Partial<AuthoringOptions> = {}): Authoring {
+  return createAuthoring({
+    engine: createEngine({
+      components: [...builtInDefinitions, ...testDefinitions, pictureZonesDefinition],
+      secret: SECRET,
+    }),
+    descriptors: [...builtInEditors, ...testEditors, pictureZonesEditor],
+    elements,
+    locale,
+    ...options,
   });
 }
 

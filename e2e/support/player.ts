@@ -109,12 +109,16 @@ export async function expectVerdict(
   return shown;
 }
 
-/** Score, verdict counts, every expected group verdict, and the announcement in the live region. */
+/**
+ * Score, verdict counts, every expected group verdict, and the announcement in the live region. With open slots (for
+ * the teacher), the line about them; with nothing graded beside them, no score.
+ */
 export async function expectResult(page: Page, play: Play, locale = 'en'): Promise<void> {
   const root = player(page);
   const t = (key: string, params?: Record<string, string | number>) => ui(key, params, 'astl.player', locale);
   const score = scoreText(play.expect, locale);
-  await expect(root.locator('.result .score')).toHaveText(score);
+  const scored = play.expect.max > 0 || play.open.slots === 0;
+  await expect(root.locator('.result .score')).toHaveText(scored ? [score] : []);
   const counts = play.result.counts;
   const shown = (['correct', 'partial', 'incorrect', 'empty'] as const).filter((v) => counts[v] > 0);
   await expect(root.locator('.result .counts li')).toHaveText(
@@ -122,7 +126,19 @@ export async function expectResult(page: Page, play: Play, locale = 'en'): Promi
   );
   for (const [group, verdict] of Object.entries(play.verdicts))
     await expectVerdict(page, group, verdict, locale);
-  await expect(root.locator('.live')).toContainText(t('result.announce', { score }));
+  const submitted = (await root.evaluate((p) => (p as unknown as { state: string }).state)) === 'submitted';
+  const teacher =
+    play.open.slots === 0
+      ? null
+      : !submitted
+        ? t('result.teacher.unchecked')
+        : play.expect.max === 0
+          ? t('result.teacher.sent')
+          : t('result.teacher.count', { count: play.open.answered });
+  await expect(root.locator('.result .teacher')).toHaveText(teacher === null ? [] : [teacher]);
+  await expect(root.locator('.live')).toContainText(
+    scored ? t('result.announce', { score }) : (teacher ?? ''),
+  );
 }
 
 const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');

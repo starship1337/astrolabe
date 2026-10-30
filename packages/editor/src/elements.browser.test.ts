@@ -7,6 +7,8 @@ import { expectNoSeriousViolations } from '../../player/src/testing/invariants.j
 import { defineAuthoringElements } from './define.js';
 import { AstlInspector } from './elements/inspector.js';
 import { type AstlIssues, VALIDATION_DELAY_MS } from './elements/issues.js';
+import { type AstlPictureDialog, PREVIEW_DELAY_MS } from './elements/picture-dialog.js';
+import { EDITOR_NAMESPACE } from './messages.js';
 import {
   authoringFor,
   expectNoOverflow,
@@ -15,6 +17,7 @@ import {
   mountKit,
   root,
   settle,
+  authoringWithTests as starters,
   text,
   waitFor,
 } from './testing/kit.js';
@@ -74,11 +77,18 @@ const summary = (kit: Kit) => text(root(kit.issues).querySelector('.summary'));
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('defineAuthoringElements', () => {
-  it('defines nothing on import, then all four elements, idempotently', () => {
+  it('defines nothing on import, then every kit element, idempotently', () => {
     expect(customElements.get('astl-inspector')).toBeUndefined();
     defineAuthoringElements();
     defineAuthoringElements();
-    for (const tag of ['astl-insert-menu', 'astl-inspector', 'astl-issues', 'astl-preview']) {
+    for (const tag of [
+      'astl-insert-menu',
+      'astl-inspector',
+      'astl-issues',
+      'astl-preview',
+      'astl-picture-dialog',
+      'astl-picture-field',
+    ]) {
       expect(customElements.get(tag), tag).toBeDefined();
     }
     expect(customElements.get('astl-inspector')).toBe(AstlInspector);
@@ -146,8 +156,15 @@ describe('subscriptions', () => {
 describe('<astl-insert-menu>', () => {
   it('shows one button per descriptor with its label and description', async () => {
     const kit = await mountKit(START, { authoring: pl });
-    const buttons = [...root(kit.menu).querySelectorAll('button')];
+    const buttons = [
+      ...root(kit.menu).querySelectorAll<HTMLButtonElement>('[aria-labelledby="group-components"] button'),
+    ];
     expect(text(root(kit.menu).querySelector('h2'))).toBe('Wstaw');
+    // Named groups: components, then content (no exercises without named starters).
+    expect([...root(kit.menu).querySelectorAll('[role="group"] > h3')].map(text)).toEqual([
+      'Elementy',
+      'Treść',
+    ]);
     // One button per built-in, in list order, each labelled from its own catalog; the first two checked by name.
     expect(buttons.map((b) => b.dataset.tag)).toEqual(pl.descriptors.map((d) => d.manifest.tag));
     expect(buttons.map((b) => text(b.querySelector('.label')))).toEqual(
@@ -179,6 +196,239 @@ describe('<astl-insert-menu>', () => {
     expect(kit.textarea.value).toContain(
       '<astl-choice id="choice-1"><astl-prompt>Wpisz pytanie</astl-prompt>',
     );
+  });
+
+  it('lists named starters under Exercises and inserts the one pressed, en and pl', async () => {
+    for (const [authoring, titles, label] of [
+      [starters('pl'), ['Elementy', 'Ćwiczenia', 'Treść'], 'Refleksja'],
+      [starters('en'), ['Components', 'Exercises', 'Content'], 'Reflection'],
+    ] as const) {
+      const kit = await mountKit(START, { authoring });
+      const groups = [...root(kit.menu).querySelectorAll<HTMLElement>('[role="group"]')];
+      expect(groups.map((g) => text(g.querySelector('h3')))).toEqual(titles);
+      for (const group of groups) {
+        expect(root(kit.menu).getElementById(group.getAttribute('aria-labelledby') ?? '')).toBe(
+          group.querySelector('h3'),
+        );
+      }
+      const exercise = root(kit.menu).querySelector<HTMLButtonElement>('[data-template="reflection"]');
+      expect(text(exercise?.querySelector('.label'))).toBe(`${label}:`);
+      await caretAt(kit, '</astl-page>');
+      exercise?.click();
+      expect(kit.textarea.value).toContain('<test-open-answer id="open-1"><test-prompt>');
+      expectTargets(root(kit.menu), 'menu');
+      await expectNoSeriousViolations(kit.menu);
+      document.body.replaceChildren();
+    }
+  });
+
+  it('inserts a picture from Content: the dialog asks for an address (no upload), alt text or decorative, and a caption', async () => {
+    const kit = await mountKit(START, { authoring: en });
+    await caretAt(kit, '</astl-page>');
+    (root(kit.menu).querySelector('[data-content="picture"]') as HTMLButtonElement).click();
+    const dialog = root(kit.menu).querySelector('astl-picture-dialog') as HTMLElement & {
+      updateComplete: Promise<unknown>;
+    };
+    await dialog.updateComplete;
+    const native = root(dialog).querySelector('dialog') as HTMLDialogElement;
+    expect(native.open).toBe(true);
+    expect(text(root(dialog).querySelector('.note'))).toBe(en.t(EDITOR_NAMESPACE, 'picture.urlOnly'));
+    expect(root(dialog).querySelector('input[type="file"]')).toBeNull();
+    const [address, alt, caption] = [
+      ...root(dialog).querySelectorAll<HTMLInputElement>('input:not([type="checkbox"])'),
+    ];
+    const submit = root(dialog).querySelector('button[type="submit"]') as HTMLButtonElement;
+    submit.click();
+    await dialog.updateComplete;
+    expect(text(root(dialog).querySelector('[role="alert"]'))).toBe(
+      en.t(EDITOR_NAMESPACE, 'picture.srcMissing'),
+    );
+    for (const [input, value] of [
+      [address, 'javascript:alert(1)'],
+      [alt, 'A <b>mole</b> "here"'],
+    ] as const) {
+      (input as HTMLInputElement).value = value;
+      input?.dispatchEvent(new Event('input'));
+    }
+    submit.click();
+    await dialog.updateComplete;
+    expect(text(root(dialog).querySelector('[role="alert"]'))).toBe(
+      en.t(EDITOR_NAMESPACE, 'picture.srcBlocked'),
+    );
+    (address as HTMLInputElement).value = 'https://assets.example.org/mole.png';
+    address?.dispatchEvent(new Event('input'));
+    (caption as HTMLInputElement).value = 'A <mole>';
+    caption?.dispatchEvent(new Event('input'));
+    expectTargets(root(dialog), 'picture dialog');
+    await expectNoSeriousViolations(dialog);
+    submit.click();
+    expect(native.open).toBe(false);
+    await waitFor(() => kit.textarea.value.includes('<figure>'));
+    expect(kit.textarea.value).toContain(
+      '<figure><img src="https://assets.example.org/mole.png" alt="A &lt;b&gt;mole&lt;/b&gt; &quot;here&quot;"><figcaption>A &lt;mole&gt;</figcaption></figure>',
+    );
+  });
+
+  it('inserts nothing when the picture dialog is cancelled, by its button or Escape', async () => {
+    const kit = await mountKit(START, { authoring: pl });
+    const before = kit.textarea.value;
+    const dialog = root(kit.menu).querySelector('astl-picture-dialog') as HTMLElement & {
+      updateComplete: Promise<unknown>;
+    };
+    const native = () => root(dialog).querySelector('dialog') as HTMLDialogElement;
+    for (const close of ['button', 'Escape'] as const) {
+      const pressed = kit.menu.insertPicture();
+      await waitFor(() => native().open);
+      if (close === 'button') {
+        const cancel = root(dialog).querySelector('.actions button[type="button"]') as HTMLButtonElement;
+        expect(text(cancel)).toBe('Anuluj');
+        cancel.click();
+      } else {
+        await userEvent.keyboard('{Escape}');
+      }
+      expect(await pressed, close).toBeNull();
+      expect(native().open, close).toBe(false);
+    }
+    expect(kit.textarea.value).toBe(before);
+  });
+
+  it('aborts and drops an upload when its dialog is cancelled, though the upload ends later', async () => {
+    const finishes: ((src: string) => void)[] = [];
+    const signals: AbortSignal[] = [];
+    const authoring = starters('pl', {
+      uploadAsset: (_file, { signal }) => {
+        signals.push(signal);
+        return new Promise((resolve) => finishes.push((src) => resolve({ src })));
+      },
+    });
+    const kit = await mountKit(START, { authoring });
+    const dialog = root(kit.menu).querySelector('astl-picture-dialog') as AstlPictureDialog;
+    const cancel = () =>
+      (root(dialog).querySelector('.actions button[type="button"]') as HTMLButtonElement).click();
+    const first = dialog.ask({ file: new File(['x'], 'a.png', { type: 'image/png' }) });
+    await waitFor(() => finishes.length === 1);
+    expect(text(root(dialog).querySelector('.upload [role="status"]'))).toBe(
+      pl.t(EDITOR_NAMESPACE, 'picture.uploading'),
+    );
+    expect(signals[0]?.aborted).toBe(false);
+    cancel();
+    expect(await first).toBeNull();
+    expect(signals[0]?.aborted).toBe(true);
+    const second = dialog.ask();
+    await waitFor(() => root(dialog).querySelector('dialog')?.open);
+    finishes[0]?.('https://cdn.example.org/old.png');
+    await delay(50);
+    await dialog.updateComplete;
+    expect((root(dialog).querySelector('input[type="url"]') as HTMLInputElement).value).toBe('');
+    expect(text(root(dialog).querySelector('.upload [role="status"]'))).toBe('');
+    expect((root(dialog).querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBe(false);
+    cancel();
+    expect(await second).toBeNull();
+  });
+
+  it('uploads the file picked in the picture dialog with the host hook, and refuses a result the URL policy blocks', async () => {
+    const files: string[] = [];
+    let next = 'https://cdn.example.org/u/1.png';
+    const authoring = starters('pl', {
+      uploadAsset: async (file) => {
+        files.push(file.name);
+        return { src: next, width: 640, height: 480 };
+      },
+    });
+    const kit = await mountKit(START, { authoring });
+    await caretAt(kit, '</astl-page>');
+    const dialog = root(kit.menu).querySelector('astl-picture-dialog') as HTMLElement & {
+      updateComplete: Promise<unknown>;
+    };
+    const pressed = kit.menu.insertPicture();
+    await waitFor(() => root(dialog).querySelector('dialog')?.open);
+    expect(root(dialog).querySelector('.note')?.textContent).not.toBe(
+      pl.t(EDITOR_NAMESPACE, 'picture.urlOnly'),
+    );
+    const file = root(dialog).querySelector('input[type="file"]') as HTMLInputElement;
+    const pick = (name: string) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(
+        new File(['<svg xmlns="http://www.w3.org/2000/svg"/>'], name, { type: 'image/svg+xml' }),
+      );
+      file.files = transfer.files;
+      file.dispatchEvent(new Event('change'));
+    };
+    next = 'javascript:alert(1)';
+    pick('<img src=x onerror=alert(1)>.svg');
+    await waitFor(() => text(root(dialog).querySelector('[role="alert"]')) !== '');
+    expect(text(root(dialog).querySelector('[role="alert"]'))).toBe(
+      pl.t(EDITOR_NAMESPACE, 'picture.uploadBlocked'),
+    );
+    // The file name is never written anywhere.
+    expect(root(dialog).innerHTML).not.toContain('onerror');
+    const [address] = [...root(dialog).querySelectorAll<HTMLInputElement>('input[type="url"]')];
+    expect(address?.value).toBe('');
+    next = 'https://cdn.example.org/u/1.png';
+    pick('kret.png');
+    await waitFor(() => address?.value === next);
+    expect(text(root(dialog).querySelector('[role="status"]'))).toBe(
+      pl.t(EDITOR_NAMESPACE, 'picture.uploaded'),
+    );
+    expect(files).toEqual(['<img src=x onerror=alert(1)>.svg', 'kret.png']);
+    const alt = root(dialog).querySelector('input[type="text"]') as HTMLInputElement;
+    alt.value = 'Kret';
+    alt.dispatchEvent(new Event('input'));
+    (root(dialog).querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    expect(await pressed).toBe(
+      '<img src="https://cdn.example.org/u/1.png" alt="Kret" width="640" height="480">',
+    );
+    expect(kit.textarea.value).toContain(
+      '<img src="https://cdn.example.org/u/1.png" alt="Kret" width="640" height="480">',
+    );
+  });
+
+  it('previews the address once typing pauses, not at each keystroke, and sends no referrer', async () => {
+    const kit = await mountKit(START, { authoring: en });
+    const dialog = root(kit.menu).querySelector('astl-picture-dialog') as AstlPictureDialog;
+    const asked = dialog.ask();
+    await waitFor(() => root(dialog).querySelector('dialog')?.open);
+    const address = root(dialog).querySelector('input[type="url"]') as HTMLInputElement;
+    const started = Date.now();
+    for (const typed of ['https://assets.example.org/m', 'https://assets.example.org/mole.png']) {
+      address.value = typed;
+      address.dispatchEvent(new Event('input'));
+      await dialog.updateComplete;
+      expect(root(dialog).querySelector('img.preview')).toBeNull();
+    }
+    const preview = await waitFor(() => root(dialog).querySelector<HTMLImageElement>('img.preview'));
+    expect(Date.now() - started).toBeGreaterThanOrEqual(PREVIEW_DELAY_MS - 50);
+    expect([preview.getAttribute('src'), preview.referrerPolicy]).toEqual([
+      'https://assets.example.org/mole.png',
+      'no-referrer',
+    ]);
+    (root(dialog).querySelector('.actions button[type="button"]') as HTMLButtonElement).click();
+    expect(await asked).toBeNull();
+  });
+
+  it('writes a decorative picture with an empty alt, and needs the alt text otherwise', async () => {
+    const kit = await mountKit(START, { authoring: pl });
+    await caretAt(kit, '</astl-page>');
+    const dialog = root(kit.menu).querySelector('astl-picture-dialog') as HTMLElement & {
+      updateComplete: Promise<unknown>;
+    };
+    const pressed = kit.menu.insertPicture();
+    await waitFor(() => root(dialog).querySelector('dialog')?.open);
+    const address = root(dialog).querySelector('input[type="url"]') as HTMLInputElement;
+    address.value = 'https://assets.example.org/border.svg';
+    address.dispatchEvent(new Event('input'));
+    const submit = root(dialog).querySelector('button[type="submit"]') as HTMLButtonElement;
+    submit.click();
+    await dialog.updateComplete;
+    expect(text(root(dialog).querySelector('[role="alert"]'))).toBe(
+      pl.t(EDITOR_NAMESPACE, 'picture.altMissing'),
+    );
+    const decorative = root(dialog).querySelector('input[type="checkbox"]') as HTMLInputElement;
+    await userEvent.click(decorative);
+    await dialog.updateComplete;
+    expect((root(dialog).querySelector('input[type="text"]') as HTMLInputElement).disabled).toBe(true);
+    submit.click();
+    expect(await pressed).toBe('<img src="https://assets.example.org/border.svg" alt="">');
   });
 
   it('is disabled without an adapter', async () => {

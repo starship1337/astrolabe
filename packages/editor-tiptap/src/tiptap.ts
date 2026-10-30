@@ -5,4 +5,5 @@
  * @packageDocumentation
  */
 export { createTiptapAdapter } from './adapter.js';
+export type { PictureHooks } from './nodes.js';
 export { astrolabeExtensions } from './nodes.js';

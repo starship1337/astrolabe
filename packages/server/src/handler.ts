@@ -4,10 +4,12 @@
  * a player behaves the same against a server as with local grading.
  */
 import {
+  type AnswerKey,
   type Answers,
   type AttemptPolicy,
   type CheckRequest,
   type Engine,
+  fitsAnswer,
   type GradeResult,
   isAnswerKey,
   isAnswers,
@@ -147,6 +149,18 @@ function parseRequest(action: Action, value: unknown): CheckRequest | null {
   return typeof page === 'string' ? { answers, page } : null;
 }
 
+/**
+ * The answers a submission stores: those within the length limit of their slot's kind (open answers 2000 code points,
+ * the others 500). Longer ones count as unanswered, so they are not kept either.
+ */
+function storable(key: AnswerKey, answers: Answers): Answers {
+  return Object.fromEntries(
+    Object.entries(answers).filter(([id, value]) =>
+      fitsAnswer(value, Object.hasOwn(key.slots, id) ? key.slots[id]?.kind : undefined),
+    ),
+  );
+}
+
 /** Same rule and rounding as the engine's `localChecker`. */
 function passes(result: GradeResult, passMark: number): boolean {
   return result.max === 0 || Math.round((result.score / result.max) * 1e6) / 1e6 >= passMark;
@@ -193,13 +207,14 @@ export function createGradingHandler(options: GradingHandlerOptions): GradingHan
     return json({ result, checksLeft: max === null ? null : Math.max(0, max - counted.checksUsed) });
   }
 
-  async function submit(id: string, answers: Answers): Promise<Response> {
+  async function submit(id: string, sent: Answers): Promise<Response> {
     const record = trusted(await attempts.get(id), id, 'get');
     if (record === null) return problem(ProblemCode.notFound);
     const { policy, key } = record;
     if (record.submitted || policy.mode === 'review' || pastDeadline(policy, now(), DEADLINE_GRACE_MS)) {
       return problem(ProblemCode.attemptClosed);
     }
+    const answers = storable(key, sent);
     const result = engine.grade(key, answers);
     const revealed = policy.reveal !== 'nothing';
     const response: SubmitResponse = {

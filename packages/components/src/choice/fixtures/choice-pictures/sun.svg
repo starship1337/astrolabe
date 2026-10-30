@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80">
+  <title>The Sun</title>
+  <rect width="80" height="80" rx="12" fill="#e3f0fb"/>
+  <g stroke="#e8a33c" stroke-width="5" stroke-linecap="round">
+    <path d="M40 8 V18 M40 62 V72 M8 40 H18 M62 40 H72 M17 17 L24 24 M56 56 L63 63 M63 17 L56 24 M24 56 L17 63"/>
+  </g>
+  <circle cx="40" cy="40" r="16" fill="#f2c53c"/>
+</svg>

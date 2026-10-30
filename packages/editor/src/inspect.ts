@@ -115,6 +115,49 @@ export interface ChildChoiceFieldModel extends FieldTexts {
   readonly children: readonly ChildChoiceModel[];
 }
 
+/** One zone of a `picture-regions` field, in percent of the picture (absent or invalid numbers read as 0). */
+export interface PictureRegionModel {
+  /** Position among the children with the field's tag, from 0 (what `child-*` changes use). */
+  readonly index: number;
+  readonly id: string;
+  readonly shape: 'rect' | 'circle' | 'polygon';
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly r: number;
+  readonly points: readonly (readonly [number, number])[];
+  readonly label: string;
+}
+
+/** One pin of a `picture-points` field, in percent of the picture. */
+export interface PicturePointModel {
+  readonly index: number;
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly label: string;
+}
+
+interface PictureFieldBase extends FieldTexts {
+  readonly tag: string;
+  /** The tag of the element with the picture: the URL policy is asked for its `srcAttribute`, as the engine does. */
+  readonly elementTag: string;
+  /** The element's attribute with the picture's address, and its value ('' when absent). */
+  readonly srcAttribute: string;
+  readonly src: string;
+}
+
+export interface PictureRegionsFieldModel extends PictureFieldBase {
+  readonly kind: 'picture-regions';
+  readonly regions: readonly PictureRegionModel[];
+}
+
+export interface PicturePointsFieldModel extends PictureFieldBase {
+  readonly kind: 'picture-points';
+  readonly points: readonly PicturePointModel[];
+}
+
 export type InspectorFieldModel =
   | TextFieldModel
   | NumberFieldModel
@@ -122,7 +165,9 @@ export type InspectorFieldModel =
   | SelectFieldModel
   | TextListFieldModel
   | ChildFlagFieldModel
-  | ChildChoiceFieldModel;
+  | ChildChoiceFieldModel
+  | PictureRegionsFieldModel
+  | PicturePointsFieldModel;
 
 export interface InspectorModel {
   readonly tag: string;
@@ -296,7 +341,69 @@ function fieldModel(
         }),
       };
     }
+    case 'picture-regions':
+    case 'picture-points': {
+      const base = {
+        tag: field.tag,
+        label: texts.message(field.label, field.tag),
+        help,
+        elementTag: el.tag,
+        srcAttribute: field.src,
+        src: own(el, field.src) ?? '',
+      };
+      const children = childElements(el, field.tag);
+      if (field.kind === 'picture-points') {
+        return {
+          ...base,
+          kind: 'picture-points',
+          points: children.map((child, index) => ({
+            index,
+            id: own(child, 'id') ?? '',
+            x: percent(own(child, 'x')),
+            y: percent(own(child, 'y')),
+            label: own(child, 'label') ?? '',
+          })),
+        };
+      }
+      return {
+        ...base,
+        kind: 'picture-regions',
+        regions: children.map((child, index) => {
+          const shape = own(child, 'shape');
+          return {
+            index,
+            id: own(child, 'id') ?? '',
+            shape: shape === 'circle' || shape === 'polygon' ? shape : 'rect',
+            x: percent(own(child, 'x')),
+            y: percent(own(child, 'y')),
+            width: percent(own(child, 'width')),
+            height: percent(own(child, 'height')),
+            r: percent(own(child, 'r')),
+            points: pointsOf(own(child, 'points')),
+            label: own(child, 'label') ?? '',
+          };
+        }),
+      };
+    }
   }
+}
+
+/** A coordinate in percent: a number from 0 to 100 (anything else reads as 0; out-of-range values are clamped). */
+function percent(value: string | null): number {
+  const n = Number.parseFloat(value ?? '');
+  return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0;
+}
+
+/** Polygon points written as `x,y x,y ...`. */
+export function pointsOf(value: string | null): (readonly [number, number])[] {
+  return (value ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter((pair) => pair !== '')
+    .map((pair) => {
+      const [x = '', y = ''] = pair.split(',');
+      return [percent(x), percent(y)] as const;
+    });
 }
 
 /** A child listed by its text, or a numbered placeholder when it has none. */

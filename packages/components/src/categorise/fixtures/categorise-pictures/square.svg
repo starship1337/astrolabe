@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56" width="56" height="56">
+  <title>A square</title>
+  <rect width="56" height="56" rx="8" fill="#eef2f7"/>
+  <rect x="12" y="12" width="32" height="32" fill="#4f9a45"/>
+</svg>

@@ -1,0 +1,7 @@
+[
+  {
+    "code": "FIGURE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > figure[1]"
+  }
+]

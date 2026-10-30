@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "lang": "en",
+  "dir": "ltr",
+  "viewHash": "216dc2fe9469d9bed1ef33dab122dab1923bb7d64c87883a1e4bfd26901127d7",
+  "pages": [
+    {
+      "id": "kqghzswlqqcbaje4u",
+      "label": "Quiz",
+      "slots": 1,
+      "maxScore": 1
+    },
+    {
+      "id": "kgbgrs3nh5nx3q4b2",
+      "label": "Think about it",
+      "slots": 2,
+      "maxScore": 0
+    }
+  ],
+  "elements": {
+    "astl-choice": 1,
+    "test-open-answer": 2
+  },
+  "slots": 3,
+  "open": ["kbng5hcijguazryky", "kuj4tb5a5f76zfeti"],
+  "groups": 1,
+  "maxScore": 1,
+  "words": 34,
+  "extra": {}
+}

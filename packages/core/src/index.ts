@@ -1,23 +1,42 @@
 export type { Answers, SlotId } from './answers.js';
-export { FLAG_SELECTED, isAnswers, MAX_ANSWER_COUNT, MAX_ANSWER_LENGTH } from './answers.js';
+export {
+  FLAG_SELECTED,
+  fitsAnswer,
+  isAnswers,
+  MAX_ANSWER_COUNT,
+  MAX_ANSWER_LENGTH,
+  MAX_OPEN_ANSWER_LENGTH,
+  maxAnswerLength,
+  OPEN_SLOT_KIND,
+} from './answers.js';
 export type { ElementNode, Node, TextNode } from './ast.js';
 export { childElements, element, isElement, text, textContent } from './ast.js';
-export type { EditorAdapter, EditorDescriptor, EditorSelection, InspectorField } from './authoring.js';
+export type {
+  EditorAdapter,
+  EditorDescriptor,
+  EditorSelection,
+  EditorTemplate,
+  InspectorField,
+} from './authoring.js';
 export type { Checker, CheckRequest, CheckResponse, SubmitRequest, SubmitResponse } from './checker.js';
 export { CheckerError } from './checker.js';
 export type { AnswerKey, Compilation, KeySlot, Metadata, PageMetadata } from './compiled.js';
 export { isAnswerKey, KEY_FORMAT_VERSION } from './compiled.js';
 export {
   BLOCK_TAGS,
+  CAPTION_TAG,
   CONTENT_ATTRIBUTES,
   DOC_ATTRIBUTES,
+  FIGURE_TAG,
   INLINE_TAGS,
   isSafeUrl,
   MAX_ATTRIBUTES_PER_ELEMENT,
   MAX_NESTING_DEPTH,
   PAGE_ATTRIBUTES,
   REMOVED_WITH_CONTENT,
+  strictUrlPolicy,
   TAG_ATTRIBUTES,
+  URL_ATTRIBUTES,
 } from './content.js';
 export type { CompileContext, ComponentDefinition, SlotSpec, ValidateContext } from './definition.js';
 export type {

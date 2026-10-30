@@ -1,5 +1,5 @@
 import type { EditorDescriptor, EngineOptions } from '@astrolabe/core';
-import { defineAuthoringElements } from '@astrolabe/editor';
+import { defineAuthoringElements, type UploadAsset } from '@astrolabe/editor';
 import type { ElementEntry } from '@astrolabe/player';
 import { AstlEditor, register } from './element.js';
 
@@ -9,6 +9,11 @@ export interface DefineEditorOptions extends Omit<EngineOptions, 'secret'> {
   readonly editors: readonly EditorDescriptor[];
   /** Player elements for the preview, eager or lazy. */
   readonly elements: readonly ElementEntry[];
+  /**
+   * Stores a picture file and returns its address (it must pass `urlPolicy`): the picture dialog, pasted and dropped
+   * pictures and picture fields use it. Without it, pictures are added by address only.
+   */
+  readonly uploadAsset?: UploadAsset;
   /** Default: the global `customElements`. */
   readonly registry?: CustomElementRegistry;
 }
