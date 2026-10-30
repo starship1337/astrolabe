@@ -13,6 +13,7 @@ import { expectNoKeyData, recordExchanges } from './support/leaks.js';
 import {
   confirmSubmit,
   expectNoSeriousViolations,
+  expectPracticeOnly,
   expectResult,
   LABELS,
   player,
@@ -33,6 +34,8 @@ for (const fixture of fixtures.filter((f) => f.valid)) {
   const remote = await compileExercise(fixture.source, E2E_SECRET, fixture.id);
   const localPlays = await playableCases(fixture, local);
   const remotePlays = await playableCases(fixture, remote);
+  // Nothing to answer (flash cards, media, text alone): practice offers no Check, only the practice-only line.
+  const answerable = Object.keys(local.key.slots).length > 0;
 
   test.describe(fixture.id, () => {
     test('has grading cases a student can enter', () => {
@@ -59,8 +62,10 @@ for (const fixture of fixtures.filter((f) => f.valid)) {
         await page.goto(STATIC_ORIGIN + path);
         await waitReady(page);
         const loaded = requests.length;
-        await solveByKeyboard(page, play.answers, LABELS.check);
-        await expectResult(page, play);
+        if (answerable) {
+          await solveByKeyboard(page, play.answers, LABELS.check);
+          await expectResult(page, play);
+        } else await expectPracticeOnly(page);
         expect(requests.slice(loaded), 'graded in the browser').toEqual([]);
         await expectNoSeriousViolations(page);
       });
@@ -71,10 +76,12 @@ for (const fixture of fixtures.filter((f) => f.valid)) {
         const exchanges = recordExchanges(page, FIXTURES_ORIGIN);
         await page.goto(backendPage(fixture.id, 'practice'));
         await waitReady(page);
-        await solveByKeyboard(page, play.answers, LABELS.check);
-        await expectResult(page, play);
+        if (answerable) {
+          await solveByKeyboard(page, play.answers, LABELS.check);
+          await expectResult(page, play);
+        } else await expectPracticeOnly(page);
         const all = await exchanges();
-        expect(all.filter((e) => e.path.endsWith('/check'))).toHaveLength(1);
+        expect(all.filter((e) => e.path.endsWith('/check'))).toHaveLength(answerable ? 1 : 0);
         expectNoKeyData(all, remote, 'answers');
         await expectNoSeriousViolations(page);
       });

@@ -199,18 +199,17 @@ describe('placement', () => {
       expect(Math.abs(chip.y + chip.height / 2 - (frame.y + frame.height / 2))).toBeLessThanOrEqual(1);
     }
     document.body.replaceChildren();
-    // A narrow picture: the first zone's button, with its label, needs more room than there is left of the zone's
-    // centre, so it starts at the picture's edge and still covers the centre.
+    // A narrow picture whose zones are smaller than a chip: each frame shows its zone's number, and the buttons stand
+    // in a numbered list under the picture, where a label fits whole; drops on the frames still land.
     const narrow = await mount('image-drop-letters', { width: 280 });
     narrow.element.setAnswers({ [narrow.zoneId(1)]: narrow.labelId('A') });
     await narrow.settle();
     const picture = (narrow.root.querySelector('.picture') as HTMLElement).getBoundingClientRect();
     const chip = (narrow.zone(1).closest('.chip') as HTMLElement).getBoundingClientRect();
-    const frame = narrow.frame(1).getBoundingClientRect();
-    const centre = frame.x + frame.width / 2;
-    expect(centre - chip.width / 2).toBeLessThan(picture.x);
-    expect(Math.abs(chip.x - picture.x)).toBeLessThanOrEqual(1);
-    expect(chip.right).toBeGreaterThan(centre);
+    expect(narrow.zone(1).closest('.zones')).not.toBeNull();
+    expect(narrow.frame(1).querySelector('.number')?.textContent).toBe('1');
+    expect(chip.y).toBeGreaterThanOrEqual(picture.bottom);
+    expect(narrow.root.querySelectorAll('.picture .chip')).toHaveLength(0);
   });
 });
 

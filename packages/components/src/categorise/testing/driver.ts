@@ -136,7 +136,15 @@ export const driver: ComponentDriver<CategoriseModel, Readonly<Record<string, st
             id,
             zone,
             locked: state.disabled,
-            verdict: verdictExpected(zone === '' ? null : feedback?.slots[id], t),
+            // Marked one by one, a card left unsorted shows "no answer".
+            verdict: verdictExpected(
+              zone === ''
+                ? Object.keys(feedback?.slots ?? {}).length > 0
+                  ? 'empty'
+                  : null
+                : feedback?.slots[id],
+              t,
+            ),
             // A card in its own category needs no mark: its place (or its verdict) says it.
             solution:
               correct === undefined || correct === zone
@@ -170,7 +178,7 @@ export const driver: ComponentDriver<CategoriseModel, Readonly<Record<string, st
     ...[...shadow.querySelectorAll('[part~="card"]')].map((card, index) => [
       [`card ${index + 1} text`, card.querySelector('.text')] as const,
       [`card ${index + 1} verdict icon`, card.querySelector('.astl-verdict .astl-verdict-icon')] as const,
-      [`card ${index + 1} mark`, card.querySelector('.mark')] as const,
+      [`card ${index + 1} mark`, card.querySelector('[part~="solution"]')] as const,
     ]),
   ],
 };

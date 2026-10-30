@@ -171,12 +171,17 @@ export const driver: ComponentDriver<MemoryModel, Readonly<Record<string, string
       group: verdictExpected(feedback?.group, t),
       pairs: component.slots.map((slot) => {
         const partner = pairs[slot] ?? null;
-        const verdict = verdictExpected(partner === null ? null : feedback?.slots[slot], t);
+        // Marked one by one, a card without a pair shows "no answer".
+        const marked = Object.keys(feedback?.slots ?? {}).length > 0;
+        const verdict = verdictExpected(
+          partner === null ? (marked ? 'empty' : null) : feedback?.slots[slot],
+          t,
+        );
         const correct = solution?.[slot];
         return {
           slot,
           partner,
-          verdicts: [verdict, verdict],
+          verdicts: [verdict, partner === null ? null : verdict],
           // A pair that is the correct one needs no solution line.
           solution:
             correct === undefined || correct === partner ? null : { card: correct, label: t('ui.solution') },
@@ -227,18 +232,19 @@ export const driver: ComponentDriver<MemoryModel, Readonly<Record<string, string
         ] as const,
         [`card ${i + 1} number`, box.querySelector('.number')] as const,
         [`card ${i + 1} verdict icon`, box.querySelector(':scope > .astl-verdict')] as const,
-        [`card ${i + 1} solution`, box.querySelector('.mark')] as const,
+        [`card ${i + 1} solution`, box.querySelector('[part~="solution"]')] as const,
       ]),
     ];
   },
   // Every card of a game is the same size, whatever its face: a face-down card must not hint at a long face or a
-  // picture, nor at its partner.
+  // picture, nor at its partner. With the solution every card is face up, and a row is as tall as its own cards.
   layout(element) {
     const boxes = boxesOf(element).map((box) => box.getBoundingClientRect());
     const spread = (sizes: readonly number[]) => Math.round(Math.max(...sizes) - Math.min(...sizes));
+    const solved = rootOf(element).querySelector('.cards[data-solution]') !== null;
     return [
       ['card widths differ by', spread(boxes.map((r) => r.width)), 0],
-      ['card heights differ by', spread(boxes.map((r) => r.height)), 0],
+      ...(solved ? [] : [['card heights differ by', spread(boxes.map((r) => r.height)), 0] as const]),
     ];
   },
 };

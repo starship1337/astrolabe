@@ -91,8 +91,8 @@ export const driver: ComponentDriver<ImageLabelModel, Readonly<Record<string, st
           ariaInvalid: field.getAttribute('aria-invalid'),
           solution: isVisible(solution)
             ? {
-                text: text(solution.querySelector('[aria-hidden="true"]')),
-                label: text(solution.querySelector('.astl-vh')),
+                text: text(solution.querySelector('bdi')),
+                label: text(solution.querySelector('.astl-solution-label')),
               }
             : null,
         };
@@ -105,7 +105,9 @@ export const driver: ComponentDriver<ImageLabelModel, Readonly<Record<string, st
     return {
       group: verdictExpected(feedback?.group, t),
       fields: component.pins.map((id, i) => {
-        const verdict = feedback?.slots[id] ?? null;
+        // Marked one by one, an empty field shows "no answer".
+        const marked = Object.keys(feedback?.slots ?? {}).length > 0;
+        const verdict = feedback?.slots[id] ?? (marked && (answers[id] ?? '') === '' ? 'empty' : null);
         // A correct answer needs no correction: the solution shows for wrong and empty fields only.
         const answer = verdict === 'correct' ? undefined : solution?.[id];
         return {
@@ -115,7 +117,7 @@ export const driver: ComponentDriver<ImageLabelModel, Readonly<Record<string, st
           locked: state.disabled,
           verdict: verdictExpected(verdict, t),
           ariaInvalid: verdict === 'incorrect' ? 'true' : null,
-          solution: answer === undefined ? null : { text: answer, label: t('ui.solution', { answer }) },
+          solution: answer === undefined ? null : { text: answer, label: t('ui.solution') },
         };
       }),
       pins: component.pins.map((_, i) => String(i + 1)),

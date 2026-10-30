@@ -239,6 +239,10 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
       const t = translators(locale);
       const options = { locale, theme, width };
       const reference = width === REFERENCE_WIDTH && theme !== 'hc';
+      // Nothing to answer (flash cards, media, text alone): practice offers no Check (see expectTexts), so only the
+      // rendering and the hand-in play it.
+      const answerable = Object.keys(model.key.slots).length > 0;
+      const plans = answerable ? (reference ? model.plans : [model.mixed]) : [];
 
       it('renders: upgraded, key slot order, texts, layout, Tab order with focus rings, lang/dir, axe', async () => {
         const mounted = await mountPlayer(model, options);
@@ -257,7 +261,7 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
         await expectFocusWalk(mounted);
       });
 
-      it.each(reference ? model.plans : [model.mixed])(
+      it.runIf(plans.length > 0).each(plans)(
         'grades "$name" typed with the keyboard as engine.grade says',
         async (plan) => {
           const mounted = await mountPlayer(model, options);
@@ -311,7 +315,7 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
         },
       );
 
-      if (reference) {
+      if (reference && answerable) {
         it('restores a snapshot: same answers and page, checkable again; persist does the same', async () => {
           const plan = model.mixed;
           const first = await mountPlayer(model, options);

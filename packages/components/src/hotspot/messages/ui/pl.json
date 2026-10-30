@@ -3,5 +3,6 @@
   "ui.multiple": "Wskaż wszystkie właściwe miejsca na obrazku.",
   "ui.instructions": "Spacja zaznacza miejsce, a ponowne naciśnięcie cofa wybór.",
   "ui.area": "Obszar {n}",
-  "ui.solution": "Właściwe miejsce"
+  "ui.solution": "Właściwe miejsce",
+  "ui.missed": "pominięte"
 }

@@ -15,7 +15,9 @@ export const blockStyles: CSSResultGroup = [
   verdictStyles,
   // `hidden` hides the element and whatever takes focus shows the focus ring. Two classes for the element's boxes:
   // `astl-ring` draws the ring of the control inside the box instead of the control's own (a radio in its option, a
-  // button in its card), and `astl-box` shows the box's `data-verdict` in its border (colour and style).
+  // button in its card), and `astl-box` shows the box's `data-verdict` in its border (colour and style) and its fill
+  // (the verdict's soft colour: the same rule in every type, the fields in running text included). The verdict's fill
+  // replaces a pick's or a group's.
   css`
     :host([hidden]) {
       display: none;
@@ -31,10 +33,12 @@ export const blockStyles: CSSResultGroup = [
     .astl-box[data-verdict] {
       border-color: var(--astl-verdict-color);
       border-style: var(--astl-verdict-border);
+      background: var(--astl-verdict-soft);
     }
   `,
   // A fieldset whose legend holds the prompt and a hint, and the group verdict line at its end. The hint is read by
-  // young students: UI size, never smaller. Where the verdict line sits (its margins) is the element's own.
+  // young students: UI size, never smaller, and on the body face whatever face a look gives the prompt. Where the
+  // verdict line sits (its margins) is the element's own.
   css`
     :host {
       display: block;
@@ -55,6 +59,7 @@ export const blockStyles: CSSResultGroup = [
       display: block;
       margin-block-start: var(--astl-space-1);
       color: var(--astl-ink-muted);
+      font-family: var(--astl-font-body);
       font-size: var(--astl-size-ui);
       font-weight: 400;
     }
@@ -62,6 +67,30 @@ export const blockStyles: CSSResultGroup = [
       padding-block: var(--astl-space-1);
       padding-inline: var(--astl-space-3);
       border-inline-start: var(--astl-focus-width) var(--astl-verdict-border) var(--astl-verdict-color);
+    }
+  `,
+  // The "correct answer" line, alike in every type: the tick and its label in the success colour, the answer in ink,
+  // at UI size; a long answer hyphenates in its own language. Where it sits is the element's own (the margin reset
+  // has no specificity, so an element's own margins win).
+  css`
+    :where(.astl-solution) {
+      margin: 0;
+    }
+    .astl-solution {
+      color: var(--astl-ink);
+      font-size: var(--astl-size-ui);
+      font-weight: 600;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+      hyphens: auto;
+    }
+    .astl-solution > .astl-verdict-icon {
+      margin-inline-end: var(--astl-space-1);
+      color: var(--astl-success);
+      vertical-align: -0.2em;
+    }
+    .astl-solution-label {
+      color: var(--astl-success);
     }
   `,
 ];

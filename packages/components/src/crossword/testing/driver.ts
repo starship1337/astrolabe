@@ -192,7 +192,7 @@ export const driver: ComponentDriver<CrosswordModel, Readonly<Record<string, str
     }
     const clues = component.words.map((word): ClueShown => {
       const li = root.getElementById(word.id) as HTMLElement;
-      const solution = li.querySelector('.solution');
+      const solution = li.querySelector('[part~="solution"]');
       return {
         id: word.id,
         verdict: verdictShown(li.querySelector<HTMLElement>(':scope > .astl-verdict'), li),
@@ -208,13 +208,8 @@ export const driver: ComponentDriver<CrosswordModel, Readonly<Record<string, str
     for (const word of component.words) {
       for (const slot of word.slots) {
         const letter = answers[slot] ?? '';
-        const through = component.words.filter((w) => w.slots.includes(slot));
-        const parts = through.map((w) => feedback?.groups?.[w.id]);
-        const verdict =
-          letter === ''
-            ? null
-            : (feedback?.slots[slot] ??
-              (parts.includes('correct') ? 'correct' : parts.includes('incorrect') ? 'incorrect' : null));
+        // A square shows its own verdict only (letter scoring); a word's shows at its clue.
+        const verdict = letter === '' ? null : (feedback?.slots[slot] ?? null);
         squares[slot] = { letter, verdict, icon: verdict !== null };
       }
     }
@@ -224,7 +219,7 @@ export const driver: ComponentDriver<CrosswordModel, Readonly<Record<string, str
       return {
         id: word.id,
         verdict: verdictExpected(verdictOf(word), t),
-        solution: differs ? t('ui.solution', { answer: correct.join('') }) : null,
+        solution: differs ? `${t('ui.solution')} ${correct.join('')}` : null,
       };
     });
     return { squares, clues, group: verdictExpected(feedback?.group, t), locked: disabled };
@@ -306,7 +301,7 @@ export const driver: ComponentDriver<CrosswordModel, Readonly<Record<string, str
     ...[...shadow.querySelectorAll('li.entry')].map((li, i) => [
       [`clue ${i + 1} text`, li.querySelector('button')] as const,
       [`clue ${i + 1} verdict icon`, li.querySelector(':scope > .astl-verdict .astl-verdict-icon')] as const,
-      [`clue ${i + 1} solution`, li.querySelector('.solution')] as const,
+      [`clue ${i + 1} solution`, li.querySelector('[part~="solution"]')] as const,
     ]),
     ...[...shadow.querySelectorAll('.cell:has(.number):has(> .astl-verdict)')].map((cell, i) => [
       [`square ${i + 1} number`, cell.querySelector('.number')] as const,

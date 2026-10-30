@@ -144,6 +144,11 @@ and verdict colours at least 3:1. The [token reference](/reference/tokens/#contr
 hold; `--astl-on-accent` on `--astl-accent`, for example, is the text of the primary button. Never shrink
 `--astl-target-min` below 44px or remove the focus ring (`--astl-focus`, `--astl-focus-width`).
 
+**Keep picks apart from verdicts.** A picked option or card shows `--astl-selected` where a checked one shows the
+verdict colour, so `--astl-selected` stays at least 25 (CIEDE2000) from `--astl-success` and `--astl-danger`, and
+`--astl-selected-soft` at least 7 from their soft fills: a teal pick next to a green "correct" would read as checked.
+The check reports it as `pick-distance`.
+
 **The page around the player.** To style your own page with the same tokens and themes:
 
 - With the script-tag bundles, link `astrolabe.css` (in `dist/cdn/`). It sets the tokens on `:root` and on
@@ -240,8 +245,8 @@ export const storybook: StyleTemplate = {
     },
   ],
   tokens: { 'font-display': 'Georgia, serif', 'radius-m': '14px', 'radius-l': '20px' },
-  light: { accent: '#7a2fb3', focus: '#7a2fb3', selected: '#0b6b70', 'selected-soft': '#e2f5f5' },
-  dark: { accent: '#d0a8ff', focus: '#d0a8ff', selected: '#72d7da', 'selected-soft': '#11333a' },
+  light: { accent: '#7a2fb3', focus: '#7a2fb3', selected: '#1f5bc6', 'selected-soft': '#e8effc' },
+  dark: { accent: '#d0a8ff', focus: '#d0a8ff', selected: '#8fb8ff', 'selected-soft': '#16284a' },
   parts: { 'astl-choice': { option: { 'box-shadow': '0 2px 0 var(--astl-line)' } } },
 };
 ```

@@ -35,6 +35,31 @@ const text = (player: AstlPlayer, selector: string) =>
   root(player).querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
 
 describe('practice only', () => {
+  it('flash cards alone offer no Check and no Start over, and say practice only from the start', async () => {
+    for (const [locale, line] of [
+      ['en', 'Practice only: nothing here is scored.'],
+      ['pl', 'Tylko do ćwiczeń: nic tu nie jest oceniane.'],
+    ] as const) {
+      const player = await mount('flash-cards/flash-cards-basic', PRACTICE_POLICY, locale);
+      expect(root(player).querySelectorAll('.footer button'), locale).toHaveLength(0);
+      expect(text(player, '.footer .practice-only'), locale).toBe(line);
+      expect(root(player).querySelector('.result'), locale).toBeNull();
+      // A check through the API still answers: the result says it, and the footer no longer repeats it.
+      await player.check();
+      await player.updateComplete;
+      expect(text(player, '.result .practice'), locale).toBe(line);
+      expect(root(player).querySelector('.footer'), locale).toBeNull();
+      document.body.replaceChildren();
+    }
+  });
+
+  it('with something to answer, Check stays and no practice-only line shows', async () => {
+    const player = await mount('flash-cards/flash-cards-mixed', PRACTICE_POLICY);
+    const buttons = [...root(player).querySelectorAll('.footer button')].map((b) => b.textContent?.trim());
+    expect(buttons).toContain('Check');
+    expect(root(player).querySelector('.practice-only')).toBeNull();
+  });
+
   it('a check of flash cards alone says practice only, with no score, in the UI locale', async () => {
     for (const [locale, line] of [
       ['en', 'Practice only: nothing here is scored.'],

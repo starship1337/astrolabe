@@ -1,5 +1,5 @@
 {
   "ui.hint": "Write the name of each numbered pin.",
   "ui.input": "Pin {n}",
-  "ui.solution": "Answer: {answer}"
+  "ui.solution": "Correct answer:"
 }

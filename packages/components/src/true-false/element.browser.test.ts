@@ -103,7 +103,7 @@ function trueFalseDataset(
       solutionTexts: (t, shown) =>
         ids
           .filter((sid) => !((shown.answers[sid] ?? '') !== '' && shown.feedback?.slots[sid] === 'correct'))
-          .map((sid) => t('ui.solution', { answer: nameOf(t, right[sid] ?? 'true') })),
+          .map((sid) => `${t('ui.solution')} ${nameOf(t, right[sid] ?? 'true')}`),
       labels: (t) => {
         const [yes, no] = [nameOf(t, 'true'), nameOf(t, 'false')];
         const hint = spec.names
@@ -316,7 +316,7 @@ describe('astl-true-false', () => {
     expect(
       (legend.querySelector('slot') as HTMLSlotElement).assignedElements().map((el) => el.localName),
     ).toEqual(['astl-prompt']);
-    expect(legend.querySelector('.hint')?.textContent).toBe('Oceń każde zdanie: prawda czy fałsz');
+    expect(legend.querySelector('.hint')?.textContent).toBe('Oceń każde zdanie: prawda czy fałsz.');
     expect(element.slotIds).toEqual([S1, S2, S3]);
     expect(radios(element).map((r) => [r.name, r.value])).toEqual([
       [S1, 'true'],
@@ -420,23 +420,24 @@ describe('astl-true-false', () => {
     element.setAnswers({ [S1]: 'true', [S2]: 'true' });
     element.feedback = { slots: { [S1]: 'correct', [S2]: 'incorrect' }, group: 'partial' };
     await element.updateComplete;
-    expect(rows(element).map((r) => r.dataset.verdict ?? null)).toEqual(['correct', 'incorrect', null]);
+    // Marked one by one: the unanswered statement shows "no answer", dotted.
+    expect(rows(element).map((r) => r.dataset.verdict ?? null)).toEqual(['correct', 'incorrect', 'empty']);
     expect(rows(element).map((r) => getComputedStyle(r).borderBlockStartStyle)).toEqual([
       'solid',
       'dashed',
-      'solid',
+      'dotted',
     ]);
     const words = rows(element).map((r) => r.querySelector('.astl-verdict-word')?.textContent ?? null);
-    expect(words).toEqual(['Dobrze', 'Jeszcze nie', null]);
+    expect(words).toEqual(['Dobrze', 'Jeszcze nie', 'Brak odpowiedzi']);
     expect(rows(element).map((r) => r.querySelector('.astl-verdict svg') !== null)).toEqual([
       true,
       true,
-      false,
+      true,
     ]);
     const [, , s2True, s2False, s3True] = radios(element);
     expect(s2True?.getAttribute('aria-describedby')).toBe('verdict-1');
     expect(s2False?.getAttribute('aria-describedby')).toBe('verdict-1');
-    expect(s3True?.hasAttribute('aria-describedby')).toBe(false);
+    expect(s3True?.getAttribute('aria-describedby')).toBe('verdict-2');
     const line = root(element).querySelector('.group-verdict') as HTMLElement;
     expect([line.dataset.verdict, line.textContent?.trim()]).toEqual(['partial', 'Częściowo dobrze']);
 
@@ -444,7 +445,7 @@ describe('astl-true-false', () => {
     await userEvent.click(s2False as HTMLInputElement);
     expect(element.feedback).toEqual({ slots: { [S1]: 'correct' }, group: null });
     await element.updateComplete;
-    expect(rows(element).map((r) => r.dataset.verdict ?? null)).toEqual(['correct', null, null]);
+    expect(rows(element).map((r) => r.dataset.verdict ?? null)).toEqual(['correct', null, 'empty']);
     expect(root(element).querySelector('.group-verdict')).toBeNull();
   });
 
@@ -455,12 +456,14 @@ describe('astl-true-false', () => {
     element.solution = { [S1]: 'true', [S2]: 'false', [S3]: 'true' };
     element.disabled = true;
     await element.updateComplete;
-    const marks = rows(element).map((r) => r.querySelector('[part="solution"]')?.textContent?.trim() ?? null);
+    const marks = rows(element).map(
+      (r) => r.querySelector('[part="solution"]')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+    );
     expect(marks).toEqual([null, 'Poprawna odpowiedź: Fałsz', 'Poprawna odpowiedź: Prawda']);
     expect(rows(element)[1]?.querySelector('[part="solution"] svg')).not.toBeNull();
     const [, , s2True, , s3True] = radios(element);
     expect(s2True?.getAttribute('aria-describedby')).toBe('verdict-1 solution-1');
-    expect(s3True?.getAttribute('aria-describedby')).toBe('solution-2');
+    expect(s3True?.getAttribute('aria-describedby')).toBe('verdict-2 solution-2');
     expect(radios(element).every((r) => r.disabled)).toBe(true);
     const seen = changes(element);
     await userEvent.click(root(element).querySelectorAll('label')[5] as HTMLElement, { force: true });
@@ -480,7 +483,7 @@ describe('astl-true-false', () => {
     const element = await mount(
       `<astl-true-false id="${ID}" v="1"><astl-statement id="${S1}">${TEXTS[0]}</astl-statement></astl-true-false>`,
     );
-    expect(root(element).querySelector('.hint')?.textContent).toBe('Oceń zdanie: prawda czy fałsz');
+    expect(root(element).querySelector('.hint')?.textContent).toBe('Oceń zdanie: prawda czy fałsz.');
     element.feedback = { slots: {}, group: 'empty' };
     await element.updateComplete;
     expect([...root(element).querySelectorAll('.astl-verdict')].map((v) => v.textContent?.trim())).toEqual([
@@ -585,9 +588,9 @@ describe('astl-true-false, numbers and the button names', () => {
     element.feedback = { slots: { [S1]: 'incorrect' }, group: 'incorrect' };
     element.solution = { [S1]: 'true', [S2]: 'false', [S3]: 'true' };
     await element.updateComplete;
-    expect(rows(element)[0]?.querySelector('[part="solution"]')?.textContent?.trim()).toBe(
-      'Poprawna odpowiedź: Tak',
-    );
+    expect(
+      rows(element)[0]?.querySelector('[part="solution"]')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ).toBe('Poprawna odpowiedź: Tak');
     await expectNoSeriousViolations(document.body);
   });
 
@@ -598,7 +601,7 @@ describe('astl-true-false, numbers and the button names', () => {
         ['Prawda', 'pl'],
         ['Fałsz', 'pl'],
       ]);
-      expect(root(element).querySelector('.hint')?.textContent).toBe('Oceń każde zdanie: prawda czy fałsz');
+      expect(root(element).querySelector('.hint')?.textContent).toBe('Oceń każde zdanie: prawda czy fałsz.');
       document.body.replaceChildren();
     }
   });

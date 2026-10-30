@@ -114,7 +114,7 @@ export const driver: ComponentDriver<ChoiceModel, readonly string[]> = {
       group: groupShown(root),
       options: [...root.querySelectorAll<HTMLElement>('[part~="option"]')].map((row) => {
         const input = row.querySelector('input') as HTMLInputElement;
-        const mark = row.querySelector('.mark');
+        const mark = row.querySelector('[part~="solution"]');
         return {
           id: input.value,
           checked: input.checked,
@@ -163,7 +163,7 @@ export const driver: ComponentDriver<ChoiceModel, readonly string[]> = {
     ...[...shadow.querySelectorAll('[part~="option"]')].map((row, index) => [
       [`option ${index + 1} control`, row.querySelector('input')] as const,
       [`option ${index + 1} text`, row.querySelector('.text')] as const,
-      [`option ${index + 1} mark`, row.querySelector('.mark')] as const,
+      [`option ${index + 1} mark`, row.querySelector('[part~="solution"]')] as const,
       [`option ${index + 1} verdict icon`, row.querySelector('.astl-verdict .astl-verdict-icon')] as const,
     ]),
   ],

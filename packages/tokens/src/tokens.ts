@@ -23,7 +23,8 @@ export type PaletteToken = PaletteColor | `${PaletteColor}-soft`;
  * The group palette in slot order: eight colours that tell groups apart (categories, pairs, zones, joined lines,
  * found words, regions). Give groups the slots in order and start again after the eighth; each colour has a soft
  * fill, `--astl-palette-<n>-soft`, for backgrounds.
- * - Never red or green, the verdict colours: every slot stays at least 15 (CIEDE2000) from success and danger.
+ * - Never red or green, the verdict colours: every slot stays at least 15 (CIEDE2000) from success and danger, and
+ *   at least 10 from the partial amber (warning).
  * - Neighbours stay apart for red-green colour blindness (protanopia, deuteranopia), also the eighth and the first:
  *   warm and cool slots alternate.
  * - Each colour reads as text on the page and surface backgrounds (4.5:1, 7:1 in hc), and so do ink, ink-muted and
@@ -48,11 +49,11 @@ export const PALETTE: readonly PaletteColor[] = [
  */
 const PALETTE_COLORS: readonly (readonly [string, string, string, string, string])[] = [
   ['#066086', '#e5f3fe', '#59c7fe', '#152c3a', '#035678'], // blue
-  ['#a34d00', '#ffeee4', '#f9914d', '#37261c', '#884501'], // orange
+  ['#7d5036', '#ffeee4', '#f9914d', '#37261c', '#884501'], // clay (orange in dark and hc)
   ['#6d377e', '#f8edfb', '#d08edc', '#332635', '#663575'], // purple
   ['#7c6301', '#f8f0e1', '#ffe490', '#2f2a19', '#6b5500'], // gold
   ['#016f6f', '#def5f5', '#10c7c8', '#0f2f2f', '#045455'], // teal
-  ['#603211', '#ffede4', '#bd8c68', '#37271b', '#512708'], // brown
+  ['#603211', '#ffede4', '#bd8c68', '#37271b', '#4e2104'], // brown
   ['#9a2b64', '#ffecf3', '#e27eaa', '#39242d', '#9a2562'], // magenta
   ['#4b4f00', '#f3f1e2', '#bdc16c', '#2b2b19', '#3d4100'], // olive
 ];

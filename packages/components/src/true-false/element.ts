@@ -113,7 +113,7 @@ export class TrueFalseElement extends AstlElement {
         min-block-size: var(--astl-target-min);
         padding-block: var(--astl-space-1);
         padding-inline: var(--astl-space-3);
-        border: var(--astl-outline-width) solid var(--astl-line);
+        border: var(--astl-outline-width) solid var(--astl-outline);
         border-radius: var(--astl-radius-m);
         background: var(--astl-surface);
         font-size: var(--astl-size-ui);
@@ -141,7 +141,7 @@ export class TrueFalseElement extends AstlElement {
         cursor: default;
       }
     `,
-    // Under the pair: the verdict and the solution.
+    // Under the pair: the verdict and the solution line (block-styles.ts).
     css`
       .note {
         grid-column: 1 / -1;
@@ -150,13 +150,6 @@ export class TrueFalseElement extends AstlElement {
         align-items: center;
         gap: var(--astl-space-1) var(--astl-space-4);
         font-size: var(--astl-size-ui);
-      }
-      .mark {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--astl-space-1);
-        color: var(--astl-success);
-        font-weight: 600;
       }
       .group-verdict {
         margin-block: var(--astl-space-3) 0;
@@ -251,7 +244,9 @@ export class TrueFalseElement extends AstlElement {
     numbered: boolean,
   ): TemplateResult {
     const picked = this.picked.get(id) ?? null;
-    const verdict = picked === null ? null : this.slotVerdict(id);
+    // Where statements are marked one by one, an unanswered one shows "no answer" (dotted), as in every type.
+    const marked = Object.keys(this.feedback?.slots ?? {}).length > 0;
+    const verdict = picked === null ? (marked ? 'empty' : null) : this.slotVerdict(id);
     const shown = this.solution?.[id];
     // One clear indicator: a statement whose answer shows "correct" needs no solution line.
     const answer = isValue(shown) && verdict !== 'correct' ? shown : null;
@@ -299,9 +294,11 @@ export class TrueFalseElement extends AstlElement {
               ${
                 answer === null
                   ? nothing
-                  : html`<span class="mark" part="solution" id="solution-${index}" lang=${ui.lang} dir=${ui.dir}
-                      >${verdictIcon('correct')}<span>${this.t('ui.solution', { answer: labelOf(answer) })}</span></span
-                    >`
+                  : // A UI sentence around the answer's name, which keeps its own language.
+                    html`<p class="astl-solution" part="solution" id="solution-${index}" lang=${ui.lang} dir=${ui.dir}>
+                      ${verdictIcon('correct')}<span class="astl-solution-label">${this.t('ui.solution')}</span>
+                      <bdi lang=${ifDefined(names === null ? undefined : this.contentLang || undefined)}>${labelOf(answer)}</bdi>
+                    </p>`
               }
             </div>`
       }

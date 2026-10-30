@@ -6,9 +6,13 @@
 import { type CSSResultGroup, css } from 'lit';
 
 // Painted radios: crisp in every theme, also when locked (a disabled native control fades out); forced colours draw
-// the native one. Selected: the theme's fill; in hc also a bar at the inline start (selected-* tokens), so a pick
-// shows without the control mark and without colour, and never looks like a verdict border.
+// the native one. A pick shows one hue: the checked control in the selected colour, as the option's edge. Selected:
+// the theme's fill; in hc also a bar at the inline start (selected-* tokens), so a pick shows without the control
+// mark and without colour, and never looks like a verdict border. Option texts can be long: they hyphenate.
 export const optionStyles: CSSResultGroup = css`
+  .option {
+    hyphens: auto;
+  }
   input {
     appearance: none;
     flex: none;
@@ -26,8 +30,8 @@ export const optionStyles: CSSResultGroup = css`
     cursor: inherit;
   }
   input:checked {
-    border-color: var(--astl-accent);
-    background: var(--astl-accent);
+    border-color: var(--astl-selected);
+    background: var(--astl-selected);
   }
   input[type='radio']:checked::before {
     content: '';

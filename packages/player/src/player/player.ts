@@ -81,14 +81,18 @@ const VERDICTS: readonly GroupVerdict[] = ['correct', 'partial', 'incorrect', 'e
 const TIMER_ALERTS: readonly number[] = [5, 1];
 const THEMES: readonly ThemeSetting[] = ['light', 'dark', 'hc', 'auto'];
 
-/** Page progress icons (decorative: the visually hidden text says the same). */
+/**
+ * Page progress icons (decorative: the visually hidden text says the same): how full a page is, a circle filled from
+ * the bottom, half or whole. Never a verdict glyph (a tick, or the half circle split down the middle): answering says
+ * nothing about right or wrong.
+ */
 const PROGRESS_ICONS: Readonly<Record<PageState, TemplateResult | typeof nothing>> = {
   done: html`<svg class="segment-icon" data-icon="done" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-    <path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="10" cy="10" r="7" fill="currentColor" stroke="currentColor" stroke-width="2.5" />
   </svg>`,
   partial: html`<svg class="segment-icon" data-icon="partial" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
     <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2.5" />
-    <path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor" />
+    <path d="M3 10a7 7 0 0 0 14 0z" fill="currentColor" />
   </svg>`,
   none: nothing,
 };
@@ -569,6 +573,11 @@ export class AstlPlayer extends LitElement {
       </div>`;
     }
     if (c.policy.mode === 'practice') {
+      // Nothing to answer (flash cards, media, text alone): no Check and no Start over, which would lead nowhere, but
+      // the practice-only line from the start (once a result shows, it says so).
+      if (!this.#mounted.some(({ element }) => element.slotIds.length > 0)) {
+        return c.result === null ? html`<p class="practice-only">${t('result.practice')}</p>` : nothing;
+      }
       const left = c.checksLeft;
       return html`<div class="actions">
         ${left === null ? nothing : html`<span class="hint">${t('checks.left', { count: left })}</span>`}

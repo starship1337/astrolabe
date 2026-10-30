@@ -84,6 +84,9 @@ export class MatchElement extends AstlElement {
         gap: var(--astl-space-2);
         padding: var(--astl-space-3);
       }
+      .tile {
+        border-color: var(--astl-outline);
+      }
       .label,
       .column,
       .text {
@@ -109,7 +112,7 @@ export class MatchElement extends AstlElement {
         min-block-size: var(--astl-target-min);
         padding-block: var(--astl-space-1);
         padding-inline: var(--astl-space-3);
-        border: var(--astl-outline-width) solid var(--astl-line);
+        border: var(--astl-outline-width) solid var(--astl-outline);
         border-radius: var(--astl-radius-m);
         font-size: var(--astl-size-ui);
         cursor: pointer;
@@ -135,20 +138,21 @@ export class MatchElement extends AstlElement {
         background: var(--astl-selected);
       }
     `,
-    // The solution line closes its row or tile; the verdict line sits under the task.
+    // The solution line (block-styles.ts) closes its row or tile; the verdict line sits under the task. In the cards,
+    // a row's verdict icon stands by the row's label, at the end of its first line (the label keeps room for it), so
+    // it never reads as the verdict of the option before it.
     css`
-      .mark {
+      .options > .astl-solution {
         flex-basis: 100%;
-        display: inline-flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--astl-space-1);
-        color: var(--astl-success);
-        font-size: var(--astl-size-ui);
-        font-weight: 600;
       }
-      .mark bdi {
-        color: var(--astl-ink);
+      .options > .astl-verdict {
+        position: absolute;
+        inset-block-start: var(--astl-space-3);
+        inset-inline-end: var(--astl-space-3);
+        block-size: 1lh;
+      }
+      .row:has(.options > .astl-verdict) > .label {
+        margin-inline-end: calc(1.1em + var(--astl-space-2));
       }
       .group-verdict {
         margin-block: var(--astl-space-3) 0;
@@ -158,7 +162,8 @@ export class MatchElement extends AstlElement {
     // label, one column per option under its header (each half the label's share), then the verdict; the solution
     // line runs under the options. Option names move to the headers, and the checked radio alone shows the pick (by
     // its shape, also in hc). The radio sits at the inline start of its cell, like every radio, so the cell keeps
-    // more room after it than before.
+    // more room after it than before. A cell is no option box, so no look's box shadow (a ::part() rule from outside)
+    // draws one: only an important rule inside wins over it.
     css`
       @container (min-inline-size: 34rem) {
         .table {
@@ -187,9 +192,13 @@ export class MatchElement extends AstlElement {
           grid-column: 2 / -1;
         }
         .options > .astl-verdict {
+          position: static;
           grid-column: -2;
         }
-        .options > .mark {
+        .row:has(.options > .astl-verdict) > .label {
+          margin-inline-end: 0;
+        }
+        .options > .astl-solution {
           grid-column: 1 / -1;
         }
         .option,
@@ -197,6 +206,7 @@ export class MatchElement extends AstlElement {
           padding-inline: var(--astl-space-1) var(--astl-space-3);
           border-color: transparent;
           background: none;
+          box-shadow: none !important;
         }
         .cell .option[data-selected]::before {
           content: none;
@@ -284,15 +294,10 @@ export class MatchElement extends AstlElement {
         margin-inline-start: auto;
         padding-inline-end: var(--astl-space-3);
       }
-      .tile > .mark {
-        display: block;
+      .tile > .astl-solution {
+        flex-basis: 100%;
         padding-inline: var(--astl-space-3);
         padding-block-end: var(--astl-space-2);
-        font-size: var(--astl-size-small);
-      }
-      .tile > .mark > svg {
-        margin-inline-end: var(--astl-space-1);
-        vertical-align: text-bottom;
       }
       .dot {
         position: absolute;
@@ -593,10 +598,14 @@ export class MatchElement extends AstlElement {
     </div>`;
   }
 
-  /** A row's verdict (answered rows only), its solution line (unless the answer is the correct one) and their ids. */
+  /**
+   * A row's verdict (answered rows; where rows are marked one by one, an unanswered one shows "no answer"), its
+   * solution line (unless the answer is the correct one) and their ids.
+   */
   #feedback(id: string, i: number) {
     const picked = this.joined.get(id);
-    const verdict = (picked === undefined ? null : this.slotVerdict(id)) ?? undefined;
+    const marked = Object.keys(this.feedback?.slots ?? {}).length > 0;
+    const verdict = (picked === undefined ? (marked ? 'empty' : null) : this.slotVerdict(id)) ?? undefined;
     const correct = this.solution?.[id];
     const answer = correct === picked ? undefined : this.columns.find((column) => column.id === correct);
     const ui = this.uiLanguage;
@@ -615,10 +624,10 @@ export class MatchElement extends AstlElement {
       answer === undefined
         ? nothing
         : // A UI sentence around a content name: it reads in the UI's direction, the name keeps its language.
-          html`<span class="mark" part="solution" id="solution-${i}" data-column=${answer.id} lang=${ui.lang} dir=${ui.dir}
-            >${verdictIcon('correct')}<span>${this.t('ui.solution')}</span>
-            <bdi lang=${ifDefined(content)}>${textOf(answer)}</bdi></span
-          >`
+          html`<p class="astl-solution" part="solution" id="solution-${i}" data-column=${answer.id} lang=${ui.lang} dir=${ui.dir}>
+            ${verdictIcon('correct')}<span class="astl-solution-label">${this.t('ui.solution')}</span>
+            <bdi lang=${ifDefined(content)}>${textOf(answer)}</bdi>
+          </p>`
     }`;
     return { verdict, refs, notes };
   }

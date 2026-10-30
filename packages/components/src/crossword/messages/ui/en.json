@@ -9,5 +9,5 @@
   "ui.down": "Down",
   "ui.length": "({length, plural, one {# letter} other {# letters}})",
   "ui.crossing": "crosses the current word",
-  "ui.solution": "Correct answer: {answer}"
+  "ui.solution": "Correct answer:"
 }

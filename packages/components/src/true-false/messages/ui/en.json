@@ -1,7 +1,7 @@
 {
-  "ui.hint": "{count, plural, one {Is the statement true or false?} other {Decide for each statement: true or false}}",
+  "ui.hint": "{count, plural, one {Is the statement true or false?} other {Decide for each statement: true or false.}}",
   "ui.hintNamed": "{count, plural, one {Choose “{yes}” or “{no}”.} other {For each statement, choose “{yes}” or “{no}”.}}",
   "ui.true": "True",
   "ui.false": "False",
-  "ui.solution": "Correct answer: {answer}"
+  "ui.solution": "Correct answer:"
 }

@@ -106,7 +106,7 @@ describe('selecting words', () => {
     const root = passage(mounted).shadowRoot as ShadowRoot;
     const group = root.querySelector('[role="group"]') as HTMLElement;
     expect(root.getElementById(group.getAttribute('aria-labelledby') ?? '')?.textContent?.trim()).toBe(
-      'Skreśl w tekście właściwe wyrazy',
+      'Skreśl w tekście właściwe wyrazy.',
     );
     expect(group.lang).toBe('pl');
     await userEvent.click(word(mounted, 'lato'));

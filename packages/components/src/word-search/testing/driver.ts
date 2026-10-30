@@ -236,7 +236,15 @@ export const driver: ComponentDriver<WordSearchModel, Readonly<Record<string, st
           line,
           marked: line !== null,
           locked: disabled,
-          verdict: verdictExpected(line === null ? null : feedback?.slots[entry.id], t),
+          // Marked one by one, a word not found shows "no answer".
+          verdict: verdictExpected(
+            line === null
+              ? Object.keys(feedback?.slots ?? {}).length > 0
+                ? 'empty'
+                : null
+              : feedback?.slots[entry.id],
+            t,
+          ),
           solution:
             shown === null || ends === null
               ? null
@@ -304,7 +312,7 @@ export const driver: ComponentDriver<WordSearchModel, Readonly<Record<string, st
     ...[...shadow.querySelectorAll('li.entry')].map((li, i) => [
       [`entry ${i + 1} text`, li.querySelector('button')] as const,
       [`entry ${i + 1} verdict icon`, li.querySelector('.astl-verdict .astl-verdict-icon')] as const,
-      [`entry ${i + 1} solution`, li.querySelector('.mark')] as const,
+      [`entry ${i + 1} solution`, li.querySelector('[part~="solution"]')] as const,
     ]),
   ],
   // Square letters filling the grid, and every stroke from the centre of its first letter to the centre of its last.

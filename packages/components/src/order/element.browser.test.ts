@@ -367,7 +367,7 @@ describe('astl-order, vertical list', () => {
       [...root(order).querySelectorAll('[part]')].flatMap((el) => (el.getAttribute('part') ?? '').split(' ')),
     );
     expect([...parts].sort()).toEqual([...orderManifest.cssParts].sort());
-    expect(solution.querySelector('.solution-title')?.textContent?.trim()).toBe('Correct order');
+    expect(solution.querySelector('.astl-solution-label')?.textContent?.trim()).toBe('Correct order');
     expect([...solution.querySelectorAll('li')].map((li) => li.dataset.item)).toEqual(IDS);
     expect([...solution.querySelectorAll('li .text')].map((t) => t.textContent?.trim())).toEqual(
       ITEMS.map(([, t]) => t),

@@ -122,10 +122,14 @@ export function expectElementInvariants(
 
 const visible = (el: Element) => el.getClientRects().length > 0;
 
-/** Dashed, dotted and double borders are the verdict language: no other box may use them. */
+/**
+ * Dashed, dotted and double borders are the verdict language: no other box may use them, except an unavailable
+ * button, dashed as the authoring kit draws it (a button is never an answer box).
+ */
 export function expectVerdictBordersOnly(root: ParentNode, at = 'borders'): void {
   for (const el of root.querySelectorAll('*')) {
     if (!visible(el) || el.closest('[data-verdict]') !== null) continue;
+    if (el.matches('button:disabled, button[aria-disabled="true"]')) continue;
     const odd = borderStyles(el).filter(
       (style) => style !== 'none' && style !== 'solid' && style !== 'hidden',
     );
@@ -221,11 +225,16 @@ export function expectTargetSizes(root: ParentNode, at = 'targets'): void {
     if (visible(input))
       expect(input.getBoundingClientRect().height, `${at} text entry height`).toBeGreaterThanOrEqual(24);
   }
+  // A field in running text (an inline component, such as a gap of words to drop) may be 24 px: the WCAG 2.5.8 inline
+  // exception.
+  const host = root instanceof ShadowRoot ? root.host : null;
+  const min = host !== null && getComputedStyle(host).display === 'inline' ? 24 : 44;
   for (const target of root.querySelectorAll('button, label, [part~="option"]')) {
     if (!visible(target)) continue;
     const box = target.getBoundingClientRect();
-    expect(box.height, `${at} ${target.localName} height`).toBeGreaterThanOrEqual(44);
-    if (target.localName === 'button') expect(box.width, `${at} button width`).toBeGreaterThanOrEqual(44);
+    // Within a hundredth of a pixel: layout on fractional pixels rounds.
+    expect(box.height, `${at} ${target.localName} height`).toBeGreaterThanOrEqual(min - 0.01);
+    if (target.localName === 'button') expect(box.width, `${at} button width`).toBeGreaterThanOrEqual(43.99);
   }
 }
 

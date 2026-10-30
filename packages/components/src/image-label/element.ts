@@ -1,5 +1,5 @@
 import type { Answers, ComponentManifest, MessageCatalog, Units } from '@astrolabe/core';
-import { AstlElement, type ElementRegistration } from '@astrolabe/player';
+import { AstlElement, type ElementRegistration, verdictIcon } from '@astrolabe/player';
 import {
   type CSSResultGroup,
   css,
@@ -62,8 +62,9 @@ export class ImageLabelElement extends AstlElement {
         margin-block: var(--astl-space-3) 0;
       }
     `,
-    // A pin: its number in a round badge on the picture, kept inside it; a press focuses its field. Its field's focus
-    // lifts it in the selection look (bigger, filled), never by colour alone.
+    // A pin: its number in a round badge on the picture, kept inside it, with a halo of the surface colour so it shows
+    // on light and dark pictures, smaller on a small picture (a pin is no target); a press focuses its field. Its
+    // field's focus lifts it in the selection look (bigger, filled), never by colour alone.
     css`
       .pin {
         --size: 2rem;
@@ -75,6 +76,7 @@ export class ImageLabelElement extends AstlElement {
         border: var(--astl-focus-width) solid var(--astl-outline);
         border-radius: 50%;
         background: var(--astl-surface);
+        box-shadow: 0 0 0 var(--astl-outline-width) var(--astl-surface);
         color: var(--astl-ink);
         font-size: var(--astl-size-ui);
         font-weight: 700;
@@ -89,6 +91,13 @@ export class ImageLabelElement extends AstlElement {
         scale: 1.25;
         z-index: 1;
         forced-color-adjust: none;
+      }
+      @container (inline-size < 34rem) {
+        .pin {
+          --size: 1.5rem;
+          border-width: var(--astl-outline-width);
+          font-size: var(--astl-size-small);
+        }
       }
       @media (prefers-reduced-motion: reduce) {
         .pin {
@@ -142,6 +151,9 @@ export class ImageLabelElement extends AstlElement {
         color: var(--astl-ink);
         font: inherit;
       }
+      .control {
+        text-overflow: ellipsis;
+      }
       .control[readonly] {
         cursor: default;
       }
@@ -154,18 +166,13 @@ export class ImageLabelElement extends AstlElement {
       .control[data-verdict] {
         background: var(--astl-verdict-soft);
       }
-      .solution {
-        --indent: calc(2rem + var(--astl-space-2));
-        display: block;
-        box-sizing: border-box;
+      .control::placeholder {
+        color: var(--astl-ink-muted);
+        opacity: 1;
+      }
+      .astl-solution {
         margin-block-start: var(--astl-space-1);
-        margin-inline-start: var(--indent);
-        padding-inline: var(--astl-space-1);
-        border-block-end: var(--astl-outline-width) solid var(--astl-success);
-        inline-size: fit-content;
-        max-inline-size: calc(100% - var(--indent));
-        font-weight: 600;
-        overflow-wrap: anywhere;
+        margin-inline-start: calc(2rem + var(--astl-space-2));
       }
     `,
     pictureStyles,
@@ -255,7 +262,9 @@ export class ImageLabelElement extends AstlElement {
 
   #renderField(id: string, i: number): TemplateResult {
     const ui = this.uiLanguage;
-    const verdict = this.slotVerdict(id);
+    // Where fields are marked one by one, an empty one shows "no answer" (dotted), as in every type.
+    const marked = Object.keys(this.feedback?.slots ?? {}).length > 0;
+    const verdict = this.slotVerdict(id) ?? (marked && (this.values.get(id) ?? '') === '' ? 'empty' : null);
     // A correct answer needs no correction: the solution shows for wrong and empty fields only.
     const solution = verdict === 'correct' ? undefined : this.solution?.[id];
     const describedBy = [
@@ -298,10 +307,10 @@ export class ImageLabelElement extends AstlElement {
       ${
         solution === undefined
           ? nothing
-          : html`<span class="solution" part="solution" id="solution-${i}"
-              ><span class="astl-vh" lang=${ui.lang} dir=${ui.dir}>${this.t('ui.solution', { answer: solution })}</span
-              ><span aria-hidden="true" lang=${ifDefined(content === '' ? undefined : content)}>${solution}</span></span
-            >`
+          : html`<p class="astl-solution" part="solution" id="solution-${i}" lang=${ui.lang} dir=${ui.dir}>
+              ${verdictIcon('correct')}<span class="astl-solution-label">${this.t('ui.solution')}</span>
+              <bdi lang=${ifDefined(content === '' ? undefined : content)}>${solution}</bdi>
+            </p>`
       }
     </li>`;
   }

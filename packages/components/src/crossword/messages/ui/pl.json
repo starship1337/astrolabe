@@ -9,5 +9,5 @@
   "ui.down": "Pionowo",
   "ui.length": "({length, plural, one {# litera} few {# litery} many {# liter} other {# litery}})",
   "ui.crossing": "krzyżuje się z bieżącym hasłem",
-  "ui.solution": "Poprawna odpowiedź: {answer}"
+  "ui.solution": "Poprawna odpowiedź:"
 }

@@ -120,7 +120,9 @@ export const driver: ComponentDriver<TrueFalseModel, Readonly<Record<string, str
       const picked = value !== undefined && VALUES.includes(value) ? value : null;
       const right = solution?.[id];
       // Verdicts only on answered statements; a solution line wherever the answer does not show "correct".
-      const verdict = picked === null ? null : (feedback?.slots[id] ?? null);
+      // Marked one by one (verdicts per statement), an unanswered statement shows "no answer".
+      const marked = Object.keys(feedback?.slots ?? {}).length > 0;
+      const verdict = picked === null ? (marked ? 'empty' : null) : (feedback?.slots[id] ?? null);
       const answer = right !== undefined && VALUES.includes(right) && verdict !== 'correct';
       const name = namesOf(component, t)[VALUES.indexOf(right ?? '')];
       return {
@@ -128,7 +130,7 @@ export const driver: ComponentDriver<TrueFalseModel, Readonly<Record<string, str
         picked,
         locked: state.disabled,
         verdict: verdictExpected(verdict, t),
-        solution: answer ? t('ui.solution', { answer: name ?? '' }) : null,
+        solution: answer ? `${t('ui.solution')} ${name ?? ''}` : null,
       };
     });
     // A single statement showing its verdict has no block line repeating it.

@@ -1,5 +1,5 @@
 import type { ComponentManifest, MessageCatalog } from '@astrolabe/core';
-import { type ElementRegistration, SingleSlotElement } from '@astrolabe/player';
+import { type ElementRegistration, SingleSlotElement, verdictIcon } from '@astrolabe/player';
 import { type CSSResultGroup, css, html, LitElement, nothing, type TemplateResult, unsafeCSS } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
@@ -147,7 +147,8 @@ export class GapElement extends SingleSlotElement {
           solution === null
             ? nothing
             : html`<span class="solution" part="solution" id="solution"
-                ><span class="astl-vh" lang=${ui.lang} dir=${ui.dir}>${this.t('ui.solution', { answer: solution })}</span
+                >${verdictIcon('correct')}<span class="astl-vh" lang=${ui.lang} dir=${ui.dir}
+                  >${this.t('ui.solution', { answer: solution })}</span
                 ><span aria-hidden="true">${solution}</span></span
               >`
         }</span

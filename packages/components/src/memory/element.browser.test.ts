@@ -260,7 +260,7 @@ describe('names, keys and motion', () => {
   it('moves one tab stop with the arrow keys: in reading order (wrapping), and along the columns as laid out', async () => {
     for (const [width, columns] of [
       [390, 2],
-      [768, 5],
+      [768, 4],
     ] as const) {
       const m = await mount(byName('memory-fifteen-pairs'), { width });
       const buttons = [...m.root.querySelectorAll<HTMLButtonElement>('.card > button')];
@@ -395,7 +395,9 @@ describe('in a player', () => {
       expect(box(m, card(m, label)).dataset.verdict).toBe('incorrect');
       expect(box(m, card(m, label)).querySelector('.astl-verdict')?.textContent?.trim()).toBe('Not yet');
     }
-    expect(m.root.querySelectorAll('.card[data-verdict]')).toHaveLength(2);
+    // The pairs are marked one by one: every other card, without a pair, shows "no answer".
+    expect(m.root.querySelectorAll('.card[data-verdict]:not([data-verdict="empty"])')).toHaveLength(2);
+    expect(m.root.querySelectorAll('.card:not([data-verdict])')).toHaveLength(0);
     expect(m.root.querySelector('.group-verdict')?.textContent?.trim()).toBe('Not yet');
   });
 

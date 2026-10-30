@@ -32,14 +32,15 @@ export class CalloutElement extends AstlElement {
         --astl-callout-soft: var(--astl-accent-soft);
       }
       :host([kind='tip']) {
-        --astl-callout: var(--astl-success);
-        --astl-callout-soft: var(--astl-success-soft);
+        --astl-callout: var(--astl-palette-3);
+        --astl-callout-soft: var(--astl-palette-3-soft);
       }
       :host([kind='warning']) {
         --astl-callout: var(--astl-warning);
         --astl-callout-soft: var(--astl-warning-soft);
       }
       .callout {
+        hyphens: auto;
         padding: var(--astl-space-3) var(--astl-space-4);
         border: var(--astl-outline-width) solid var(--astl-callout);
         border-inline-start-width: var(--astl-space-2);

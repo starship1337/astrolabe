@@ -33,7 +33,7 @@ export class LongAnswerElement extends SingleSlotElement {
         display: block;
       }
       .prompt {
-        margin-block-end: var(--astl-space-2);
+        margin-block-end: var(--astl-space-3);
         font-weight: 600;
       }
       textarea {
@@ -41,14 +41,18 @@ export class LongAnswerElement extends SingleSlotElement {
         display: block;
         inline-size: 100%;
         margin: 0;
-        padding-block: var(--astl-space-2);
+        padding-block: 0;
         padding-inline: var(--astl-space-3);
         border: var(--astl-outline-width) solid var(--astl-outline);
-        border-radius: var(--astl-radius-m);
+        border-radius: var(--astl-radius-s);
         background: var(--astl-surface);
         color: var(--astl-ink);
         font: inherit;
         resize: vertical;
+      }
+      textarea::placeholder {
+        color: var(--astl-ink-muted);
+        opacity: 1;
       }
     `,
     // Handed in or in review, the answer shows in full: the box grows with it instead of scrolling.

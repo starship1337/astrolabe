@@ -121,11 +121,12 @@ export class MarkWordsElement extends AstlElement {
         max-inline-size: 100%;
         padding-block: 0.1em;
         padding-inline: var(--astl-space-1);
-        border: var(--astl-outline-width) solid var(--astl-line);
+        border: var(--astl-outline-width) solid var(--astl-outline);
         border-radius: var(--astl-radius-s);
         line-height: 1.4;
         white-space: normal;
         overflow-wrap: anywhere;
+        hyphens: auto;
         cursor: pointer;
       }
       .word[aria-disabled] {
@@ -135,8 +136,9 @@ export class MarkWordsElement extends AstlElement {
         border-color: var(--astl-selected);
         border-block-end-width: max(calc(2 * var(--astl-outline-width)), var(--astl-selected-bar));
         background: var(--astl-selected-soft);
+        font-weight: var(--astl-selected-weight);
       }
-      :host([variant='strike']) .word[data-picked] {
+      :host([variant='strike']) .word[data-picked]:not([data-verdict]) {
         background: none;
         color: var(--astl-ink-muted);
       }
@@ -157,15 +159,6 @@ export class MarkWordsElement extends AstlElement {
         padding-inline: var(--astl-space-3);
         border: var(--astl-outline-width) solid var(--astl-line);
         border-radius: var(--astl-radius-m);
-      }
-      .solution-title {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--astl-space-1);
-        margin-inline-end: var(--astl-space-2);
-        color: var(--astl-success);
-        font-size: var(--astl-size-ui);
-        font-weight: 600;
       }
     `,
     blockStyles,
@@ -238,11 +231,11 @@ export class MarkWordsElement extends AstlElement {
       .filter((word) => this.solution?.[word.id] === FLAG_SELECTED)
       .map((word) => (word.textContent ?? '').replace(/\s+/g, ' ').trim());
     const ui = this.uiLanguage;
-    return html`<p class="solution" part="solution">
-      <span class="solution-title" lang=${ui.lang} dir=${ui.dir}
-        >${verdictIcon('correct')}${this.t(`ui.solution.${variant}`)}</span
+    return html`<p class="solution astl-solution" part="solution">
+      ${verdictIcon('correct')}<span class="astl-solution-label" lang=${ui.lang} dir=${ui.dir}
+        >${this.t(`ui.solution.${variant}`)}</span
       >
-      <span>${right.join(', ')}</span>
+      <bdi lang=${this.contentLang || nothing}>${right.join(', ')}</bdi>
     </p>`;
   }
 

@@ -27,7 +27,14 @@ export class AudioElement extends AstlElement {
       }
       audio {
         display: block;
+        box-sizing: border-box;
         inline-size: 100%;
+        border: var(--astl-outline-width) solid var(--astl-outline);
+        border-radius: 2rem;
+        background: var(--astl-surface-raised);
+      }
+      audio::-webkit-media-controls-panel {
+        background-color: var(--astl-surface-raised);
       }
       details {
         margin-block-start: var(--astl-space-2);
