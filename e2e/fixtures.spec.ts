@@ -51,9 +51,10 @@ for (const fixture of fixtures.filter((f) => f.valid)) {
     for (const play of localPlays) {
       test(`HTML with answers: ${play.name}`, async ({ page }) => {
         const requests: string[] = [];
-        // Pictures load as they scroll into view (lazily): only other requests could be grading.
+        // Pictures load as they scroll into view (lazily), media files their metadata and captions: only other
+        // requests could be grading.
         page.on('request', (request) => {
-          if (request.resourceType() !== 'image') requests.push(request.url());
+          if (!['image', 'media', 'texttrack'].includes(request.resourceType())) requests.push(request.url());
         });
         await page.goto(STATIC_ORIGIN + path);
         await waitReady(page);

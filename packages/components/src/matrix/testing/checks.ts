@@ -282,7 +282,8 @@ export async function expectFocusWalk(mounted: Mounted): Promise<void> {
       await settle(mounted);
     }
     const stops = tabStops(mounted);
-    // A stop listed twice in a row is a Tab that keeps the focus there (a crossword's next clue on the same square).
+    // A stop listed twice in a row is a Tab that keeps the focus there (a crossword's next clue on the same square;
+    // the browser's own media controls, stops inside the media element that no focus event tells apart).
     const moves = stops.filter((el, i) => el !== stops[i - 1]);
     const expected = [...moves.map((el) => stopName(mounted, el)), 'end'];
     const recorder = recordFocus(mounted);

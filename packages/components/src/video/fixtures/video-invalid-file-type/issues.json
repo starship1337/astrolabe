@@ -1,0 +1,7 @@
+[
+  {
+    "code": "VIDEO_FILE_TYPE",
+    "severity": "error",
+    "path": "astl-doc > astl-video#movie"
+  }
+]

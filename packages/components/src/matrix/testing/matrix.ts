@@ -36,7 +36,7 @@ import {
   translators,
 } from './checks.js';
 import { expectedSummary, feedbackOf, openAnswersOf, readSummary } from './display.js';
-import { press } from './keyboard.js';
+import { press, tabs } from './keyboard.js';
 import {
   announced,
   answerScript,
@@ -47,6 +47,7 @@ import {
   nextResult,
   settle,
   type Theme,
+  tabStops,
 } from './player.js';
 
 const engine = conformanceEngine();
@@ -167,10 +168,14 @@ async function answerAndCheck(
   if (options.states) {
     await enterAnswers(mounted, plan, false);
     expect(mounted.player.getAnswers(), 'answered: the player holds the planned answers').toEqual(plan.sent);
-    // Showing other pages moves focus to their headings: the script continues from the control it left.
+    // Showing other pages moves focus to their headings: the script continues from the control it left. A media
+    // element's own controls (a stop listed n times) take the focus at the element, the first: Tab on to the last.
     const focused = deepActiveElement() as HTMLElement | null;
     await everyPage(mounted, 'answered', true);
     focused?.focus();
+    if (focused instanceof HTMLMediaElement) {
+      await press(tabs(tabStops(mounted).filter((stop) => stop === focused).length - 1));
+    }
     if (options.theme === 'hc') {
       for (const i of mounted.model.components) expectSelectionWithoutColour(elementOf(mounted, i));
     }

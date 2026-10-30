@@ -1,5 +1,6 @@
 /** The built-in editor descriptors, for the authoring kit (`createAuthoring`, `defineAuthoringElements`). */
 import type { EditorDescriptor } from '@astrolabe/core';
+import { audioEditor } from './audio/editor.js';
 import { calloutEditor } from './callout/editor.js';
 import { categoriseEditor } from './categorise/editor.js';
 import { choiceEditor } from './choice/editor.js';
@@ -17,6 +18,7 @@ import { memoryEditor } from './memory/editor.js';
 import { orderEditor } from './order/editor.js';
 import { selectEditor } from './select/editor.js';
 import { trueFalseEditor } from './true-false/editor.js';
+import { videoEditor } from './video/editor.js';
 import { wordBankEditor } from './word-bank/editor.js';
 import { wordSearchEditor } from './word-search/editor.js';
 
@@ -40,4 +42,6 @@ export const builtInEditors: readonly EditorDescriptor[] = [
   hotspotEditor,
   imageDropEditor,
   imageLabelEditor,
+  videoEditor,
+  audioEditor,
 ];

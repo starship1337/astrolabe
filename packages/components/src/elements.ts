@@ -26,4 +26,6 @@ export const builtInElements: readonly LazyElement[] = [
   { tag: 'astl-hotspot', load: async () => (await import('./hotspot/element.js')).hotspotElement },
   { tag: 'astl-image-drop', load: async () => (await import('./image-drop/element.js')).imageDropElement },
   { tag: 'astl-image-label', load: async () => (await import('./image-label/element.js')).imageLabelElement },
+  { tag: 'astl-video', load: async () => (await import('./video/element.js')).videoElement },
+  { tag: 'astl-audio', load: async () => (await import('./audio/element.js')).audioElement },
 ];

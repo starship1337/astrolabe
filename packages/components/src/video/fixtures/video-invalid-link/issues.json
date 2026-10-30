@@ -1,0 +1,7 @@
+[
+  {
+    "code": "VIDEO_LINK_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-video#obcy"
+  }
+]

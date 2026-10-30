@@ -65,9 +65,10 @@ export interface AuthoringOptions {
   readonly urlPolicy?: UrlPolicy;
   /**
    * Stores a picture file and returns its address (and size): the host's upload, used by the picture dialog, by
-   * pictures pasted or dropped into the editor and by picture fields. The address must pass `urlPolicy`. Without it,
-   * pictures are added by address only. `signal` aborts when the author cancels or picks another file. The file's
-   * type is the browser's guess: check type and size on the server, and serve SVG with `nosniff`.
+   * pictures pasted or dropped into the editor and by picture fields; also by `url` fields with `accept` (a video,
+   * its captions). The address must pass `urlPolicy`. Without it, pictures and files are added by address only.
+   * `signal` aborts when the author cancels or picks another file. The file's type is the browser's guess: check type
+   * and size on the server, and serve SVG with `nosniff`.
    */
   readonly uploadAsset?: UploadAsset;
 }

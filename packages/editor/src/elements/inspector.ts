@@ -87,8 +87,11 @@ export class AstlInspector extends AuthoringElement {
         gap: var(--astl-space-2);
         align-items: center;
       }
-      .item input {
+      .item :is(input, textarea) {
         flex: 1 1 auto;
+      }
+      .item:has(textarea) {
+        align-items: flex-start;
       }
       .item button {
         flex: none;
@@ -146,6 +149,28 @@ export class AstlInspector extends AuthoringElement {
         color: var(--astl-ink-muted);
       }
     `,
+    // A text-list row in a text area keeps its line breaks and grows with them.
+    css`
+      textarea {
+        field-sizing: content;
+        min-block-size: 5lh;
+        resize: vertical;
+      }
+      .upload {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .upload p {
+        margin-block: var(--astl-space-1) 0;
+      }
+      .error {
+        margin: 0;
+        padding: var(--astl-space-2);
+        border-inline-start: var(--astl-space-1) solid var(--astl-danger);
+        background: var(--astl-danger-soft);
+      }
+    `,
   ];
 
   /** Source id of the element shown: edits go to it. */
@@ -154,6 +179,15 @@ export class AstlInspector extends AuthoringElement {
   #document = false;
   #model: InspectorModel | null = null;
   #focus: PendingFocus | null = null;
+  /** The last upload of a `url` field: its element and attribute, and what it says (a message key). */
+  #upload: {
+    readonly element: string | null;
+    readonly name: string;
+    readonly key: string;
+    readonly error: boolean;
+  } | null = null;
+  /** Aborts the upload under way (its `signal`): another pick replaces it. */
+  #abort: AbortController | null = null;
 
   /** The inspector model on screen (a component's, or the document's), or null. */
   get model(): InspectorModel | null {
@@ -220,7 +254,65 @@ export class AstlInspector extends AuthoringElement {
         @input=${commit}
       />
       ${this.#help(field, i)}
+      ${field.accept === null || this.authoring?.uploadAsset == null ? nothing : this.#uploadControl(field, field.accept)}
     </div>`;
+  }
+
+  /** A button that picks a file for a `url` field and uploads it, and what the last upload says. */
+  #uploadControl(field: TextFieldModel, accept: string): TemplateResult {
+    const said = this.#upload;
+    const status = said?.element === this.#shown && said.name === field.name ? said : null;
+    const pick = (event: Event) => {
+      const input = event.target as HTMLInputElement;
+      const file = input.files?.[0];
+      input.value = '';
+      if (file !== undefined) void this.#uploadFile(field, file);
+    };
+    return html`<div class="upload">
+      <button
+        type="button"
+        aria-label=${this.t('inspector.uploadItem', { label: field.label })}
+        @click=${(event: Event) => ((event.currentTarget as Element).nextElementSibling as HTMLElement).click()}
+      >
+        ${this.t('inspector.upload')}
+      </button>
+      <input type="file" accept=${accept} hidden data-name=${field.name} @change=${pick} />
+      <div role="status">${status !== null && !status.error ? html`<p class="help">${this.t(status.key)}</p>` : nothing}</div>
+      <div role="alert">${status?.error ? html`<p class="error">${this.t(status.key)}</p>` : nothing}</div>
+    </div>`;
+  }
+
+  /**
+   * Uploads a file with the host's `uploadAsset` and writes its address, when the URL policy allows it (asked as the
+   * engine asks: the element's tag and attribute), into the element shown when it started.
+   */
+  async #uploadFile(field: TextFieldModel, file: File): Promise<void> {
+    const authoring = this.authoring;
+    const upload = authoring?.uploadAsset ?? null;
+    if (authoring === null || upload === null) return;
+    const element = this.#shown;
+    const tag = this.#model?.tag ?? '';
+    this.#abort?.abort();
+    const abort = new AbortController();
+    this.#abort = abort;
+    const say = (key: string, error = false) => {
+      this.#upload = { element, name: field.name, key, error };
+      this.requestUpdate();
+    };
+    say('inspector.uploading');
+    try {
+      const asset = await upload(file, { signal: abort.signal });
+      if (abort.signal.aborted) return;
+      const src = typeof asset?.src === 'string' ? asset.src.trim() : '';
+      if (src === '' || !authoring.urlPolicy(src, { tag, attribute: field.name })) {
+        say('inspector.uploadBlocked', true);
+        return;
+      }
+      this.#apply({ kind: 'attribute', name: field.name, value: src }, element);
+      say('inspector.uploaded');
+    } catch {
+      if (!abort.signal.aborted) say('inspector.uploadFailed', true);
+    }
   }
 
   #number(field: NumberFieldModel, i: number): TemplateResult {
@@ -306,28 +398,28 @@ export class AstlInspector extends AuthoringElement {
         values.length === 0
           ? nothing
           : html`<ul role="list">
-            ${values.map(
-              (value, j) => html`<li class="item">
-                <input
-                  type="text"
-                  dir="auto"
-                  autocomplete="off"
-                  data-field=${i}
-                  data-item=${j}
-                  aria-label=${this.t('inspector.item', { label: field.label, n: j + 1 })}
-                  aria-describedby=${ifDefined(this.#describedBy(field, i))}
-                  .value=${live(value)}
-                  @input=${(event: Event) => set(values.map((v, k) => (k === j ? inputValue(event) : v)))}
-                />
-                <button
-                  type="button"
-                  aria-label=${this.t('inspector.removeItem', { label: field.label, n: j + 1 })}
-                  @click=${() => remove(j)}
-                >
-                  ${this.t('inspector.remove')}
-                </button>
-              </li>`,
-            )}
+            ${values.map((value, j) => {
+              const name = this.t('inspector.item', { label: field.label, n: j + 1 });
+              const described = ifDefined(this.#describedBy(field, i));
+              const write = (event: Event) => set(values.map((v, k) => (k === j ? inputValue(event) : v)));
+              // A multi-line value (a transcript) in a text area that keeps its line breaks.
+              return html`<li class="item">
+                  ${
+                    field.multiline
+                      ? html`<textarea dir="auto" data-field=${i} data-item=${j} aria-label=${name}
+                          aria-describedby=${described} .value=${live(value)} @input=${write}></textarea>`
+                      : html`<input type="text" dir="auto" autocomplete="off" data-field=${i} data-item=${j}
+                          aria-label=${name} aria-describedby=${described} .value=${live(value)} @input=${write} />`
+                  }
+                  <button
+                    type="button"
+                    aria-label=${this.t('inspector.removeItem', { label: field.label, n: j + 1 })}
+                    @click=${() => remove(j)}
+                  >
+                    ${this.t('inspector.remove')}
+                  </button>
+                </li>`;
+            })}
           </ul>`
       }
       <button type="button" data-field=${i} data-add ?disabled=${full} @click=${add}>${this.t('inspector.add')}</button>
