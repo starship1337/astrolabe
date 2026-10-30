@@ -14,6 +14,7 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { blockStyles } from '../block-styles.js';
+import { optionStyles } from '../option-styles.js';
 import { matchManifest } from './manifest.js';
 import { matchUiMessages } from './ui-messages.js';
 
@@ -96,8 +97,8 @@ export class MatchElement extends AstlElement {
         gap: var(--astl-space-2);
       }
     `,
-    // Selected: the theme's fill; in hc also a bar at the inline start and bold text (selected-* tokens), so a pick
-    // shows without the radio mark and without colour.
+    // Selected: an option takes the fill and the bar of optionStyles, a picked tile the same here; in hc also bold text
+    // (selected-weight), so a pick shows without the radio mark and without colour.
     css`
       .option {
         position: relative;
@@ -119,11 +120,12 @@ export class MatchElement extends AstlElement {
       }
       .option[data-selected],
       .tile[data-picked] {
-        border-color: var(--astl-selected);
-        background: var(--astl-selected-soft);
         font-weight: var(--astl-selected-weight);
       }
-      .option[data-selected]::before,
+      .tile[data-picked] {
+        border-color: var(--astl-selected);
+        background: var(--astl-selected-soft);
+      }
       .tile[data-picked]::before {
         content: '';
         position: absolute;
@@ -131,40 +133,6 @@ export class MatchElement extends AstlElement {
         inset-inline-start: 0;
         inline-size: var(--astl-selected-bar);
         background: var(--astl-selected);
-      }
-    `,
-    // Painted radios: crisp in every theme, also when locked (a disabled native control fades out).
-    css`
-      input {
-        appearance: none;
-        flex: none;
-        box-sizing: border-box;
-        display: grid;
-        place-content: center;
-        inline-size: 1.25rem;
-        block-size: 1.25rem;
-        margin: 0;
-        border: var(--astl-outline-width) solid var(--astl-outline);
-        border-radius: 50%;
-        background: var(--astl-surface);
-        color: var(--astl-on-accent);
-        cursor: inherit;
-      }
-      input:checked {
-        border-color: var(--astl-accent);
-        background: var(--astl-accent);
-      }
-      input:checked::before {
-        content: '';
-        inline-size: 0.5rem;
-        block-size: 0.5rem;
-        border-radius: 50%;
-        background: currentColor;
-      }
-      @media (forced-colors: active) {
-        input {
-          appearance: auto;
-        }
       }
     `,
     // The solution line closes its row or tile; the verdict line sits under the task.
@@ -225,12 +193,12 @@ export class MatchElement extends AstlElement {
           grid-column: 1 / -1;
         }
         .option,
-        .option[data-selected] {
+        .cell .option[data-selected] {
           padding-inline: var(--astl-space-1) var(--astl-space-3);
           border-color: transparent;
           background: none;
         }
-        .option[data-selected]::before {
+        .cell .option[data-selected]::before {
           content: none;
         }
         .name {
@@ -376,6 +344,7 @@ export class MatchElement extends AstlElement {
         (_, i) => `[data-palette='${i + 1}']{--astl-match-ink:var(--astl-palette-${i + 1})}`,
       ).join(''),
     ),
+    optionStyles,
     blockStyles,
   ];
 
