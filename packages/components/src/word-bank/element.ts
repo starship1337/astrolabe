@@ -355,22 +355,19 @@ export class WordBankElement extends AstlElement {
    */
   #commit(item: string, to: string): void {
     const source = this.#drop(item);
-    const fill = (drop: Drop | undefined, word: string) => {
-      if (drop === undefined) return;
-      if (!this.reuse)
-        for (const other of this.drops) if (other !== drop && other.word === word) other.place('');
-      drop.place(word);
-      this.#moved = word;
-    };
-    if (source !== undefined && source.word === '') {
-      fill(source, to);
+    const waiting = source !== undefined && source.word === '';
+    const word = waiting ? to : (source?.word ?? item);
+    const target = waiting ? source : this.#drop(to);
+    this.#moved = word;
+    if (!waiting) source?.place('');
+    if (target === undefined) {
+      // Back to the bank: a placed word picked in the bank leaves its gap.
+      if (source === undefined) this.#holder(word)?.place('');
       return;
     }
-    const word = source?.word ?? item;
-    this.#moved = word;
-    if (source !== undefined) source.place('');
-    if (to !== BANK) fill(this.#drop(to), word);
-    else if (source === undefined) this.#holder(word)?.place('');
+    if (!this.reuse)
+      for (const other of this.drops) if (other !== target && other.word === word) other.place('');
+    target.place(word);
   }
 
   /** The announcement of a moment: of a word, of a waiting gap, or of a gap's word taken out. */
