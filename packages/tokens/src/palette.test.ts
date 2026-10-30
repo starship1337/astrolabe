@@ -27,6 +27,8 @@ import {
 
 /** Every slot at least this far (CIEDE2000) from the correct and wrong colours: clearly another colour. */
 const VERDICT_DISTANCE = 15;
+/** Every slot at least this far from the partial amber, so a group never reads as a partly right answer. */
+const WARNING_DISTANCE = 10;
 /** Neighbouring slots (and the eighth and the first) at least this far apart for protanopes and deuteranopes. */
 const NEIGHBOUR_DISTANCE = 15;
 /** Any two slots at least this far apart in normal colour vision. */
@@ -181,6 +183,18 @@ describe('group palette', () => {
           .filter(({ d }) => d < VERDICT_DISTANCE)
           .map(({ at, d }) => `${at} = ${d.toFixed(1)}`),
       ),
+    );
+    expect(close).toEqual([]);
+  });
+
+  it(`stays apart from the partial amber: every slot at least ${WARNING_DISTANCE} from warning`, () => {
+    const close = SCHEMES.flatMap(({ name, colors }) =>
+      PALETTE.map((color) => ({
+        at: `${name}: ${color} to warning`,
+        d: distance(colors[color], colors.warning),
+      }))
+        .filter(({ d }) => d < WARNING_DISTANCE)
+        .map(({ at, d }) => `${at} = ${d.toFixed(1)}`),
     );
     expect(close).toEqual([]);
   });

@@ -171,7 +171,8 @@ export interface StyleTemplateProblem {
     | 'property'
     | 'part'
     | 'text-contrast'
-    | 'ui-contrast';
+    | 'ui-contrast'
+    | 'pick-distance';
   /** Where, e.g. `name`, `dark.ink`, `parts.astl-choice.option.box-shadow`, `light: ink-muted on surface`. */
   readonly at: string;
   /** For developers (like `checkCatalog` in core): English, never shown to students or authors. */
@@ -188,6 +189,79 @@ export interface CheckStyleTemplateOptions {
   readonly within?: readonly StyleTemplateShape[];
 }
 
+/**
+ * How far (CIEDE2000) a pick stays from the verdict colours, so a picked box never looks checked: its edge
+ * (`selected`) from `success` and `danger`, its fill (`selected-soft`) from their soft fills. A pick's edge sits where a
+ * verdict's edge will; near-white fills differ less, hence the lower bound for them.
+ */
+export const PICK_DISTANCE = 25;
+export const PICK_FILL_DISTANCE = 7;
+const PICKS = [
+  ['selected', 'success', PICK_DISTANCE],
+  ['selected', 'danger', PICK_DISTANCE],
+  ['selected-soft', 'success-soft', PICK_FILL_DISTANCE],
+  ['selected-soft', 'danger-soft', PICK_FILL_DISTANCE],
+] as const;
+
+/** `#rgb` or `#rrggbb` to CIELAB (D65), through linear-light sRGB. */
+function lab(color: readonly [number, number, number]): readonly [number, number, number] {
+  const [r, g, b] = color.map((c) => {
+    const s = c / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  const xyz = [
+    (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047,
+    0.2126729 * r + 0.7151522 * g + 0.072175 * b,
+    (0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883,
+  ];
+  const [fx, fy, fz] = xyz.map((t) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116)) as [
+    number,
+    number,
+    number,
+  ];
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+
+/**
+ * CIEDE2000 colour difference of two `#rgb` or `#rrggbb` colours (kL = kC = kH = 1), after G. Sharma, W. Wu and E. N.
+ * Dalal (2005), as the palette tests check it. Throws a TypeError for other formats.
+ */
+export function colorDistance(a: string, b: string): number {
+  const x = channels(a);
+  const y = channels(b);
+  if (x === null || y === null) throw new TypeError(`Not a #rgb or #rrggbb colour: ${x === null ? a : b}`);
+  const [L1, a1, b1] = lab(x);
+  const [L2, a2, b2] = lab(y);
+  const rad = Math.PI / 180;
+  const meanC = (Math.hypot(a1, b1) + Math.hypot(a2, b2)) / 2;
+  const G = 0.5 * (1 - Math.sqrt(meanC ** 7 / (meanC ** 7 + 25 ** 7)));
+  const [ap1, ap2] = [(1 + G) * a1, (1 + G) * a2];
+  const [C1, C2] = [Math.hypot(ap1, b1), Math.hypot(ap2, b2)];
+  const hue = (bb: number, ap: number) => (bb === 0 && ap === 0 ? 0 : (Math.atan2(bb, ap) / rad + 360) % 360);
+  const [h1, h2] = [hue(b1, ap1), hue(b2, ap2)];
+  let dh = 0;
+  if (C1 * C2 !== 0) dh = h2 - h1 > 180 ? h2 - h1 - 360 : h2 - h1 < -180 ? h2 - h1 + 360 : h2 - h1;
+  const dH = 2 * Math.sqrt(C1 * C2) * Math.sin((dh / 2) * rad);
+  const L = (L1 + L2) / 2;
+  const C = (C1 + C2) / 2;
+  let h = h1 + h2;
+  if (C1 * C2 !== 0) h = Math.abs(h1 - h2) <= 180 ? h / 2 : h < 360 ? (h + 360) / 2 : (h - 360) / 2;
+  const T =
+    1 -
+    0.17 * Math.cos((h - 30) * rad) +
+    0.24 * Math.cos(2 * h * rad) +
+    0.32 * Math.cos((3 * h + 6) * rad) -
+    0.2 * Math.cos((4 * h - 63) * rad);
+  const RT =
+    -2 * Math.sqrt(C ** 7 / (C ** 7 + 25 ** 7)) * Math.sin(60 * Math.exp(-(((h - 275) / 25) ** 2)) * rad);
+  const SL = 1 + (0.015 * (L - 50) ** 2) / Math.sqrt(20 + (L - 50) ** 2);
+  const SC = 1 + 0.045 * C;
+  const SH = 1 + 0.015 * C * T;
+  return Math.sqrt(
+    ((L2 - L1) / SL) ** 2 + ((C2 - C1) / SC) ** 2 + (dH / SH) ** 2 + RT * ((C2 - C1) / SC) * (dH / SH),
+  );
+}
+
 /** The pairs every template keeps, with their minimum ratio (WCAG 2.2 AA: 1.4.3 text, 1.4.11 non-text). */
 const CONTRAST = [
   ['text-contrast', TEXT_PAIRS, 4.5],
@@ -197,7 +271,8 @@ const CONTRAST = [
 /**
  * Problems of a template: name, version, scopes, component tags, messages, token names, values that are unsafe,
  * colours that are not `#rgb` / `#rrggbb`, targets, focus rings, control borders and text sizes under their
- * accessible minimum (MINIMUM_PX), part properties and names, and contrast. Contrast: every TEXT_PAIRS pair at
+ * accessible minimum (MINIMUM_PX), part properties and names, picks next to the verdict colours (PICK_DISTANCE),
+ * and contrast. Contrast: every TEXT_PAIRS pair at
  * least 4.5:1 and every UI_PAIRS pair at least 3:1 in light and dark after applying the template (on top of
  * `within`); for templates with the `component` scope also against the enclosing scope's backgrounds, which show
  * through where a component paints none. An empty list means the template is fine.
@@ -298,6 +373,11 @@ export function checkStyleTemplate(
     if (Object.values(enclosing).some((c) => channels(c) === null)) {
       add('color', `within (${theme})`, 'a template in within has a colour that is not #rgb or #rrggbb');
       continue;
+    }
+    for (const [pick, verdict, min] of PICKS) {
+      const d = colorDistance(colors[pick], colors[verdict]);
+      if (d < min)
+        add('pick-distance', `${theme}: ${pick} and ${verdict}`, `${d.toFixed(1)} apart, needs ${min}`);
     }
     for (const [kind, list, min] of CONTRAST) {
       for (const [fg, bg] of list) {

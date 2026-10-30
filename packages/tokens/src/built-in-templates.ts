@@ -32,11 +32,28 @@ function catalogs(name: string): readonly TemplateCatalog[] {
   return [of('en', en), of('pl', pl)];
 }
 
-const ROUNDED = 'ui-rounded, "SF Pro Rounded", Nunito, "Varela Round", system-ui, sans-serif';
+const ROUNDED =
+  'ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Nunito, "Varela Round", system-ui, sans-serif';
 /** Headings only: a bold rounded face that ships with macOS and Office, else the rounded stack. */
 const ROUNDED_BOLD =
   'ui-rounded, "Arial Rounded MT Bold", "SF Pro Rounded", Nunito, "Varela Round", system-ui, sans-serif';
 const BOOK = '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
+
+/** The built-in types with a `prompt` part: the notebook look sets their questions in the book face. */
+const PROMPTS = [
+  'astl-categorise',
+  'astl-choice',
+  'astl-crossword',
+  'astl-hotspot',
+  'astl-image-drop',
+  'astl-image-label',
+  'astl-long-answer',
+  'astl-match',
+  'astl-memory',
+  'astl-order',
+  'astl-true-false',
+  'astl-word-search',
+];
 
 /** The "funny" look: rounder, bolder, more colourful, but calm enough for reading. */
 const playful: StyleTemplateShape = {
@@ -72,8 +89,8 @@ const playful: StyleTemplateShape = {
     'danger-soft': '#fdebea',
     warning: '#8a4b00',
     'warning-soft': '#fff0db',
-    selected: '#0b6b70',
-    'selected-soft': '#e2f5f5',
+    selected: '#1f5bc6',
+    'selected-soft': '#e8effc',
     ...palette('light'),
   },
   dark: {
@@ -95,15 +112,16 @@ const playful: StyleTemplateShape = {
     'danger-soft': '#3d1716',
     warning: '#f6bf66',
     'warning-soft': '#3a290d',
-    selected: '#72d7da',
-    'selected-soft': '#11333a',
+    selected: '#8fb8ff',
+    'selected-soft': '#16284a',
     ...palette('dark'),
   },
-  parts: {
-    'astl-choice': {
-      option: { 'box-shadow': '0 3px 0 var(--astl-line)' },
-    },
-  },
+  parts: Object.fromEntries(
+    ['astl-choice', 'astl-true-false', 'astl-match'].map((tag) => [
+      tag,
+      { option: { 'box-shadow': '0 3px 0 var(--astl-line)' } },
+    ]),
+  ),
 };
 
 /** Paper-like: cream sheets on a kraft desk, ink-blue text, a book face for questions, small corners. */
@@ -118,6 +136,7 @@ const notebook: StyleTemplateShape = {
     'radius-s': '2px',
     'radius-m': '3px',
     'radius-l': '4px',
+    'radius-pill': '4px',
     // Printed exercises separate the words to choose from: "mat / hat".
     'separator-display': 'inline',
   },
@@ -167,11 +186,9 @@ const notebook: StyleTemplateShape = {
     'selected-soft': '#2d2340',
     ...palette('dark'),
   },
-  parts: {
-    'astl-choice': {
-      prompt: { 'font-family': 'var(--astl-font-display)' },
-    },
-  },
+  parts: Object.fromEntries(
+    PROMPTS.map((tag) => [tag, { prompt: { 'font-family': 'var(--astl-font-display)' } }]),
+  ),
 };
 
 /** `playful` and `notebook`, usable on documents and on every component. The default look is no template at all. */

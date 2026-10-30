@@ -162,7 +162,8 @@ export class MatchElement extends AstlElement {
     // label, one column per option under its header (each half the label's share), then the verdict; the solution
     // line runs under the options. Option names move to the headers, and the checked radio alone shows the pick (by
     // its shape, also in hc). The radio sits at the inline start of its cell, like every radio, so the cell keeps
-    // more room after it than before.
+    // more room after it than before. A cell is no option box, so no look's box shadow (a ::part() rule from outside)
+    // draws one: only an important rule inside wins over it.
     css`
       @container (min-inline-size: 34rem) {
         .table {
@@ -205,6 +206,7 @@ export class MatchElement extends AstlElement {
           padding-inline: var(--astl-space-1) var(--astl-space-3);
           border-color: transparent;
           background: none;
+          box-shadow: none !important;
         }
         .cell .option[data-selected]::before {
           content: none;

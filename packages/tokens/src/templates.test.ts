@@ -10,6 +10,7 @@ import {
   tokens,
   UI_PAIRS,
 } from './index.js';
+import { colorDistance, PICK_DISTANCE, PICK_FILL_DISTANCE } from './templates.js';
 
 const base: StyleTemplateShape = {
   name: 'sample',
@@ -214,6 +215,33 @@ describe('checkStyleTemplate', () => {
     expect(
       problems.every((p) => p.at.startsWith('light: ink-muted') || p.at.startsWith('dark: outline')),
     ).toBe(true);
+  });
+
+  it('keeps picks apart from the verdict colours: the teal picks playful had next to its green fail', () => {
+    const playful = builtInStyleTemplates.find((t) => t.name === 'playful') as StyleTemplateShape;
+    const before: StyleTemplateShape = {
+      ...playful,
+      light: { ...playful.light, selected: '#0b6b70', 'selected-soft': '#e2f5f5' },
+      dark: { ...playful.dark, selected: '#72d7da', 'selected-soft': '#11333a' },
+    };
+    expect(kinds(before).filter((k) => k.startsWith('pick-distance'))).toEqual([
+      'pick-distance light: selected and success',
+      'pick-distance light: selected-soft and success-soft',
+      'pick-distance dark: selected and success',
+    ]);
+    // The plain themes keep the same distances.
+    for (const theme of ['light', 'dark'] as const) {
+      const colors = tokens.themes[theme];
+      for (const verdict of ['success', 'danger'] as const) {
+        expect(colorDistance(colors.selected, colors[verdict]), `${theme} ${verdict}`).toBeGreaterThanOrEqual(
+          PICK_DISTANCE,
+        );
+        expect(
+          colorDistance(colors['selected-soft'], colors[`${verdict}-soft`]),
+          `${theme} ${verdict}-soft`,
+        ).toBeGreaterThanOrEqual(PICK_FILL_DISTANCE);
+      }
+    }
   });
 
   it('checks a component template against the backgrounds of the scope around it, which show through', () => {
