@@ -5,6 +5,10 @@ sidebar:
   label: Content format
 ---
 
+import CommonAttributes from './generated/_common-attributes.md';
+import Elements from './generated/_elements.md';
+import RichText from './generated/_rich-text.md';
+
 An Astrolabe exercise is HTML: one `<astl-doc>` root, optional pages, rich text and component elements. Authors (and
 agents) write the **source**, which contains the answers. The engine compiles it into a public **view** without
 answers, a private **answer key** and public **metadata**.
@@ -56,13 +60,12 @@ The same file works in both usage modes: paste it into a page with `astrolabe.js
 
 ## Rich text
 
-| Kind | Elements |
-|---|---|
-| Blocks | `p`, `h2`, `h3`, `h4`, `ul`, `ol`, `li`, `blockquote`, `figure` (with `figcaption`) |
-| Inline | `strong`, `em`, `b`, `i`, `u`, `s`, `sub`, `sup`, `code`, `mark`, `span`, `a`, `br`, `img` |
+The allow-list of `@astrolabe/core` (generated from `content.ts`):
 
-- Allowed attributes on every element above: `lang`, `dir` (as in HTML). Also `href` on `a` (checked by the URL
-  policy: `http:`, `https:`, `mailto:` by default), `start` on `ol` and the picture attributes on `img` (below).
+<RichText />
+
+- `href` on `a` goes through the URL policy (`http:`, `https:`, `mailto:` by default); the picture attributes on
+  `img` are explained below.
 - Removed together with their content (warning `ELEMENT_REMOVED`): `script`, `style`, `template`, `iframe`,
   `object`, `embed`, `noscript`, `svg`, `math`, `video`, `audio`, `form`, `input`, `select`, `textarea`,
   `button`. Video and audio come as components.
@@ -102,33 +105,30 @@ The same file works in both usage modes: paste it into a page with `astrolabe.js
   (`ELEMENT_REMOVED`): use an `<img>` there, the option's text is its caption.
 - `<figcaption>` holds rich inline text, inline components included (a gap in a caption). Outside a figure it is
   unwrapped.
+- The player shows a picture in text as `display: var(--astl-picture-display, inline)`, never wider than its column;
+  a picture in a figure is always a block. A component that puts the pictures of a child on lines of their own (the
+  picture of a card above its label, as the `cards` variant of `<astl-choice>` does) sets
+  `--astl-picture-display: block` on that child from its shadow root: its own CSS cannot reach the pictures inside.
 - In HTML with answers the browser may fetch the pictures of the source as the page loads, before the engine checks
   them: the source is part of the page.
 
 ## Components
 
-Every component is a custom element declared by an **ComponentManifest** (`@astrolabe/core`). The manifest lists
-its attributes, children, scoring modes and issue codes; this page summarises the built-ins.
+Every component is a custom element declared by a **ComponentManifest** (`@astrolabe/core`). The manifest lists its
+attributes, children, scoring modes and issue codes; each built-in has a page generated from it, linked below.
 
-Common attributes:
+### Elements
 
-| Attribute | Visibility | Meaning |
-|---|---|---|
-| `id` | public (opaque in the view) | required |
-| `v` | public | element format version; optional in sources (default 1), always written in views |
-| `scoring` | private | scoring mode, one of the manifest's modes; default = the manifest's default |
-| `points` | private | number from 0.01 to 1000, default 1 |
+Every built-in component and the children it declares (generated from the manifests):
 
-Types with variants also take `variant` (presentation only, never grading:
-[Variants and versions](/guides/variants-and-versions/#variants)); components and `<astl-doc>` take `style-template`,
-a named look ([Looks](/guides/looks/)).
+<Elements />
 
 Placement:
 
-- Inline components (`display: inline`, e.g. `astl-gap`) sit inside text: `p`, `h2`-`h4`, `li`, `blockquote` or an
-  inline element. Not inside `a`. Not directly inside a page (`PLACEMENT_INVALID`).
+- Inline components (`display: inline`, e.g. `astl-gap`) sit inside text: `p`, `h2`-`h4`, `li`, `blockquote`, a
+  caption or an inline element. Not inside `a`. Not directly inside a page (`PLACEMENT_INVALID`).
 - Block components (`display: block`, e.g. `astl-choice`) are direct children of a page (or of the document when it
-  has no pages).
+  has no pages), like a `<figure>`.
 - Components never nest (`COMPONENT_NESTED`).
 - A rich block (a manifest with `content: 'flow'`: a callout, a passage to select words in) wraps rich content as a
   page holds it: paragraphs, headings, lists, quotes, figures, formatting and pictures, but no pages (`PAGE_NESTED`)
@@ -137,6 +137,16 @@ Placement:
   and their `min` and `max` count them wherever they are.
 - A child element outside every component that declares it is an error (`CHILD_OUTSIDE`); in another component's
   children it is not accepted (`CHILD_UNEXPECTED`).
+
+### Attributes
+
+Common attributes (generated from `@astrolabe/core`):
+
+<CommonAttributes />
+
+Types with variants also take `variant` (presentation only, never grading:
+[Variants and versions](/guides/variants-and-versions/#variants)); `<astl-doc>` takes `style-template` too, the look
+of the whole exercise ([Looks](/guides/looks/)).
 
 Visibility, as declared in the manifest:
 
@@ -150,55 +160,29 @@ attribute goes through the URL policy like `a[href]`: a blocked URL is removed w
 allowed one stays in the view when the attribute is public. Manifests cannot declare `lang`, `dir` or `on*`
 attributes.
 
-### `astl-gap` (inline)
+## Slot kinds
 
-The student types a word or a number.
+A component's answers are slots, and each slot has a kind: how its answer is compared with the key. Each component
+page lists the kinds its type produces; hosts may register more (`slotKinds` of `createEngine`).
 
-| Attribute | Type | Visibility | Default | Meaning |
-|---|---|---|---|---|
-| `answer` | string | private | required | expected answer, shown as the solution |
-| `type` | `text` \| `number` | public | `text` | |
-| `case` | `insensitive` \| `sensitive` | private | `insensitive` | capital letters matter |
-| `marks` | `strict` \| `fold` | private | `strict` | `fold` ignores diacritics (ą = a, ł = l) |
-| `tolerance` | number >= 0 | private | 0 | number gaps: accepted distance |
-| `width` | integer 1-40 | private | | input width in characters |
-| `size` | integer | derived | | `width`, else the longest answer rounded up to 4, 8, 12, 20 or 40 |
+| Kind | Answer | Graded |
+|---|---|---|
+| `text` | typed text, compared with the normalisation profile (below): a gap's word, a word search's span | yes |
+| `number` | a number in the content language's notation, within a tolerance: a number gap, an item's position | yes |
+| `choice` | one picked value: an option's opaque id, or a fixed public value such as `true` or `false` | yes |
+| `flag` | `"true"` when an option is selected (one slot per option) | yes |
+| `open` | text for the teacher, at most 2000 characters | no |
 
-Children: `<astl-alt>` (0-20, private, text): more accepted answers.
-
-- Text gaps compare with the normalisation profile: NFC, trimmed and collapsed spaces, edge punctuation ignored,
-  typographic quotes and dashes folded, case per `case`, diacritics per `marks`. With the defaults `żółw` does not
-  accept `zolw`, and `Grey.` accepts `grey`.
-- Number gaps accept `.` and, for languages that write a decimal comma (`pl`, `de`, `fr`, `uk`, ...), `,` as the
-  decimal separator; spaces may group thousands. `0,5` is correct for `answer="0.5"` in a Polish document. Where
-  the language groups thousands with a dot (`de`, `es`, `it`, `pt`, `nl`, `tr`, ...), `1.234` means 1234; elsewhere a
-  lone dot is a decimal separator.
-- Slot: one `text` or `number` slot. Scoring modes: `all` (all-correct).
-- `answer` and every `<astl-alt>` are at most 500 characters (`GAP_ANSWER_TOO_LONG`): students' answers longer than
-  that count as unanswered, so a longer accepted answer could never match.
-- Issues: `GAP_ANSWER_MISSING`, `GAP_ANSWER_TOO_LONG`, `GAP_NUMBER_INVALID`, `GAP_ALT_EMPTY`, `GAP_ALT_DUPLICATE`
-  (warning), `GAP_TOLERANCE_TEXT` (warning).
-
-### `astl-choice` (block)
-
-A closed question: one answer (radio buttons) or several (`multiple`, checkboxes).
-
-| Attribute | Type | Visibility | Default | Meaning |
-|---|---|---|---|---|
-| `multiple` | boolean | public | false | several answers can be correct |
-| `shuffle` | boolean | public | false | options are permuted at compile time (keyed) and per attempt when the policy has a seed |
-
-Children:
-
-- `<astl-prompt>` (0-1, public, inline content): the question;
-- `<astl-option id correct>` (2-12, public, inline content): `id` local to the choice, `correct` private boolean.
-
-- Single choice: one `choice` slot whose answer is the opaque id of the picked option. Exactly one option must be
-  correct (`CHOICE_SINGLE_MANY_CORRECT`).
-- Multiple choice: one `flag` slot per option (answer `"true"` when selected). At least one correct option.
-- Scoring modes: `all` (all-correct, default) and `per-option` (proportional).
-- Issues: `CHOICE_CORRECT_MISSING`, `CHOICE_SINGLE_MANY_CORRECT`, `CHOICE_ALL_CORRECT` (warning),
-  `CHOICE_OPTION_EMPTY`, `CHOICE_OPTION_DUPLICATE` (warning), `CHOICE_PROMPT_EMPTY` (warning).
+- Text compares with the normalisation profile: NFC, trimmed and collapsed spaces, edge punctuation ignored,
+  typographic quotes and dashes folded, capital letters and diacritics as the component says (a gap's `case` and
+  `marks`). With the defaults `żółw` does not accept `zolw`, and `Grey.` accepts `grey`. The profile is stored in the
+  key, so a key grades the same way forever.
+- Numbers accept `.` and, for languages that write a decimal comma (`pl`, `de`, `fr`, `uk`, ...), `,` as the decimal
+  separator; spaces may group thousands. `0,5` is correct for `answer="0.5"` in a Polish document. Where the language
+  groups thousands with a dot (`de`, `es`, `it`, `pt`, `nl`, `tr`, ...), `1.234` means 1234; elsewhere a lone dot is
+  a decimal separator.
+- A gap's `answer` and every `<astl-alt>` are at most 500 characters (`GAP_ANSWER_TOO_LONG`): students' answers
+  longer than that count as unanswered (see [Scoring](#scoring)), so a longer accepted answer could never match.
 
 ## Scoring
 

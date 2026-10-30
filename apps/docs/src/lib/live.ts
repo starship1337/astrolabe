@@ -12,6 +12,31 @@ import { followSiteTheme } from './theme.js';
 /** Public on purpose, like astrolabe.js: the answers are in the page, so the secret protects nothing here. */
 export const IN_BROWSER_SECRET = 'astrolabe-in-browser-key';
 
+/**
+ * Fixtures name their pictures and media on `https://assets.astrolabe.test/<type>/fixtures/<case>/<file>`, an address
+ * that never resolves (see e2e/pictures.spec.ts): the files sit in the fixture folders. The component pages play
+ * fixtures, so those addresses become this site's copies, which Vite bundles (never inlined: the URL policy refuses
+ * `data:` addresses).
+ */
+const fixtureFiles = import.meta.glob<string>(
+  '../../../../packages/components/src/*/fixtures/*/*.{svg,png,jpg,jpeg,gif,webp,avif,mp3,ogg,wav,mp4,webm,vtt}',
+  { eager: true, query: '?url&no-inline', import: 'default' },
+);
+const fixtureAssets = new Map(
+  Object.entries(fixtureFiles).map(([path, url]) => [
+    path.slice(path.indexOf('/src/') + '/src/'.length),
+    url,
+  ]),
+);
+
+/** The source with every fixture asset address on this site; other addresses stay as written. */
+function withSiteAssets(source: string): string {
+  return source.replace(/https:\/\/assets\.astrolabe\.test\/([^"'\s<>]+)/g, (address, path: string) => {
+    const url = fixtureAssets.get(path);
+    return url === undefined ? address : new URL(url, location.href).href;
+  });
+}
+
 export function startLivePlayers(
   definitions: readonly ComponentDefinition[],
   elements: readonly ElementRegistration[],
@@ -23,7 +48,7 @@ export function startLivePlayers(
     styleTemplates,
     // The page path is the salt, as in astrolabe.js; an invalid source lists its errors for the author.
     async compileSource(source, context) {
-      const result = await engine.compile(source, { salt: location.pathname });
+      const result = await engine.compile(withSiteAssets(source), { salt: location.pathname });
       if (!result.ok) {
         const errors = result.issues.filter((issue) => issue.severity === 'error');
         throw new Error(errors.map((issue) => engine.describe(issue, context.locale)).join('\n'));
