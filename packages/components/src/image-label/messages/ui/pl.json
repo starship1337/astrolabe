@@ -1,0 +1,5 @@
+{
+  "ui.hint": "Wpisz nazwę każdej ponumerowanej pinezki.",
+  "ui.input": "Pinezka {n}",
+  "ui.solution": "Odpowiedź: {answer}"
+}

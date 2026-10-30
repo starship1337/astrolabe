@@ -1,0 +1,27 @@
+[
+  {
+    "name": "nothing picked",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "island": "empty" } }
+  },
+  {
+    "name": "the island, inside the lake",
+    "answers": { "island/isle": "true" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "island": "correct" } }
+  },
+  {
+    "name": "the lake around it",
+    "answers": { "island/lake": "true" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "island": "incorrect" } }
+  },
+  {
+    "name": "two places, which one right place cannot hold",
+    "answers": { "island/lake": "true", "island/forest": "true" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "island": "incorrect" } }
+  },
+  {
+    "name": "malformed: false for the island",
+    "answers": { "island/isle": false },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "island": "empty" } }
+  }
+]

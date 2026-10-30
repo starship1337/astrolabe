@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "60a675f04403de93752f0aa861eb84f996d4502404073a5a0e00be63b9d6ed89",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kzppklfcmro3z76d2": {
+      "kind": "text",
+      "group": "kxiiheeun2hiuqfqq",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["kite", "Kite", "a kite"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kcxbcydj2pjalz2qv": {
+      "kind": "text",
+      "group": "kxiiheeun2hiuqfqq",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["tail"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kxiiheeun2hiuqfqq",
+      "rule": "proportional",
+      "points": 1,
+      "slots": ["kzppklfcmro3z76d2", "kcxbcydj2pjalz2qv"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

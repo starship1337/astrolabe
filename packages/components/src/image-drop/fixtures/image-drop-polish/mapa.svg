@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+  <title>A simple map: the sea in the north, a river across the land and mountains in the south</title>
+  <rect width="400" height="300" fill="#a9d88f"/>
+  <path d="M0 0 H400 V40 Q340 60 280 44 Q200 24 120 50 Q60 66 0 46 Z" fill="#5aa6e0"/>
+  <path d="M150 300 Q190 250 175 205 Q160 160 200 130 Q240 100 215 70 Q200 55 210 45" fill="none" stroke="#3c7fd0" stroke-width="9" stroke-linecap="round"/>
+  <polygon points="120,300 150,250 175,290 205,240 235,290 260,255 285,300" fill="#8c8f94"/>
+  <polygon points="150,250 140,266 160,266" fill="#ffffff"/>
+  <polygon points="205,240 195,258 215,258" fill="#ffffff"/>
+  <circle cx="232" cy="150" r="7" fill="#d9483b"/>
+</svg>

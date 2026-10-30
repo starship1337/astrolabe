@@ -1,0 +1,68 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "4098888ff72cc326e087958315ebea6358a7bbf944d969f65457dc5a702b3e85",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kxlprsj2fy2yihwn7": {
+      "kind": "text",
+      "group": "k7ize7xlqazp4hplm",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["Kraków", "Krakow"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kxbs2joh56nucptp4": {
+      "kind": "text",
+      "group": "k7ize7xlqazp4hplm",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["Warszawa"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "k2lyl7iozaofgwmib": {
+      "kind": "text",
+      "group": "k7ize7xlqazp4hplm",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["Gdańsk", "Gdansk"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "k7ize7xlqazp4hplm",
+      "rule": "proportional",
+      "points": 1,
+      "slots": ["kxlprsj2fy2yihwn7", "kxbs2joh56nucptp4", "k2lyl7iozaofgwmib"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

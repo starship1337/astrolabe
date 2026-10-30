@@ -1,0 +1,27 @@
+[
+  {
+    "name": "nothing picked",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "fruit": "empty" } }
+  },
+  {
+    "name": "the three fruits",
+    "answers": { "fruit/apple": "true", "fruit/pear": "true", "fruit/banana": "true" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "fruit": "correct" } }
+  },
+  {
+    "name": "the cup and the book only",
+    "answers": { "fruit/cup": "true", "fruit/book": "true" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "fruit": "incorrect" } }
+  },
+  {
+    "name": "the apple and the cup",
+    "answers": { "fruit/apple": "true", "fruit/cup": "true" },
+    "expect": { "score": 0.4, "max": 1, "correct": false, "verdicts": { "fruit": "partial" } }
+  },
+  {
+    "name": "malformed: a list for the apple",
+    "answers": { "fruit/apple": ["true"], "fruit/pear": "true" },
+    "expect": { "score": 0.6, "max": 1, "correct": false, "verdicts": { "fruit": "partial" } }
+  }
+]

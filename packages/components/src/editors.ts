@@ -7,6 +7,9 @@ import { crosswordEditor } from './crossword/editor.js';
 import { dropEditor } from './drop/editor.js';
 import { flashCardsEditor } from './flash-cards/editor.js';
 import { gapEditor } from './gap/editor.js';
+import { hotspotEditor } from './hotspot/editor.js';
+import { imageDropEditor } from './image-drop/editor.js';
+import { imageLabelEditor } from './image-label/editor.js';
 import { longAnswerEditor } from './long-answer/editor.js';
 import { markWordsEditor } from './mark-words/editor.js';
 import { matchEditor } from './match/editor.js';
@@ -34,4 +37,7 @@ export const builtInEditors: readonly EditorDescriptor[] = [
   longAnswerEditor,
   markWordsEditor,
   calloutEditor,
+  hotspotEditor,
+  imageDropEditor,
+  imageLabelEditor,
 ];

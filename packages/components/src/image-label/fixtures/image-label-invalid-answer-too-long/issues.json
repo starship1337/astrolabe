@@ -1,0 +1,7 @@
+[
+  {
+    "code": "IMAGE_LABEL_ANSWER_TOO_LONG",
+    "severity": "error",
+    "path": "astl-doc > astl-image-label#l > astl-image-label-pin#a"
+  }
+]

@@ -1072,7 +1072,7 @@ describe('picture fields', () => {
   it('models zones and pins in percent, with the address of the picture', () => {
     const [regions, points, ...rest] = pictures.inspect(ZONES)?.fields ?? [];
     expect(rest).toEqual([]);
-    const zone = { width: 0, height: 0, r: 0, points: [], label: '' };
+    const zone = { width: 0, height: 0, r: 0, points: [], label: '', flagged: false };
     expect(regions).toEqual({
       kind: 'picture-regions',
       tag: 'test-zone',
@@ -1081,6 +1081,8 @@ describe('picture fields', () => {
       elementTag: 'test-picture-zones',
       srcAttribute: 'src',
       src: 'https://assets.example.org/map.svg',
+      shapes: ['rect', 'circle', 'polygon'],
+      flag: null,
       regions: [
         { ...zone, index: 0, id: 'a', shape: 'rect', x: 10, y: 20, width: 30, height: 40, label: 'Las' },
         { ...zone, index: 1, id: 'b', shape: 'circle', x: 50, y: 50, r: 10 },
@@ -1161,6 +1163,65 @@ describe('picture fields', () => {
     expect(() =>
       pictures.update(ZONES, { kind: 'child-add', tag: 'test-pin', attributes: { 'x y': '1' } }),
     ).toThrow(/Invalid attribute name/);
+  });
+
+  it('offers the shapes of the zone spec, draws the zones of a child flag solid, and names zones and pins in other fields', () => {
+    // The test type, its zones without circles and a flag on them: what a hotspot's right places are.
+    const manifest = {
+      ...pictureZonesEditor.manifest,
+      children: pictureZonesEditor.manifest.children.map((c) =>
+        c.tag !== 'test-zone'
+          ? c
+          : {
+              ...c,
+              attributes: [
+                ...c.attributes.map((a) => (a.name === 'shape' ? { ...a, values: ['rect', 'polygon'] } : a)),
+                { name: 'right', type: 'boolean', visibility: 'private' } as const,
+              ],
+            },
+      ),
+    };
+    const fields = [
+      { kind: 'picture-regions', tag: 'test-zone', src: 'src', label: 'editor.field.zones' },
+      { kind: 'child-flag', tag: 'test-zone', attribute: 'right', label: 'right' },
+      { kind: 'child-text', tag: 'test-pin', attribute: 'label', label: 'pins' },
+      { kind: 'picture-points', tag: 'test-pin', src: 'src', label: 'editor.field.pins' },
+    ] as const;
+    const flagged = createAuthoring({
+      engine: createEngine({ components: [{ ...pictureZonesDefinition, manifest }], secret: SECRET }),
+      descriptors: [{ ...pictureZonesEditor, manifest, fields }],
+      locale: 'pl',
+    });
+    const source = ZONES.replace('id="a"', 'id="a" right').replace('label="Rzeka"', '');
+    const [regions, rights, pins] = flagged.inspect(source)?.fields ?? [];
+    expect(regions).toMatchObject({ shapes: ['rect', 'polygon'], flag: 'right' });
+    expect(regions?.kind === 'picture-regions' && regions.regions.map((r) => r.flagged)).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
+    // By label, else as the picture field numbers them.
+    expect(rights?.kind === 'child-flag' && rights.children.map((c) => c.label)).toEqual([
+      'Las',
+      'Strefa 2',
+      'Strefa 3',
+      'Strefa 4',
+    ]);
+    expect(pins?.kind === 'child-text' && pins.children.map((c) => c.label)).toEqual(['Pinezka 1']);
+    // Without a shape attribute, rectangles only.
+    const flat = {
+      ...manifest,
+      children: manifest.children.map((c) =>
+        c.tag === 'test-zone' ? { ...c, attributes: c.attributes.filter((a) => a.name !== 'shape') } : c,
+      ),
+    };
+    const rects = createAuthoring({
+      engine: createEngine({ components: [{ ...pictureZonesDefinition, manifest: flat }], secret: SECRET }),
+      descriptors: [{ ...pictureZonesEditor, manifest: flat, fields: [fields[0]] }],
+      locale: 'pl',
+    });
+    expect(rects.inspect(ZONES)?.fields[0]).toMatchObject({ shapes: ['rect'], flag: null });
   });
 
   it('removes one child with the space before it, nothing for an index it does not have', () => {

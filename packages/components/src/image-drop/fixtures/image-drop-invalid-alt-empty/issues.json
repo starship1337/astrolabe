@@ -1,0 +1,7 @@
+[
+  {
+    "code": "IMAGE_DROP_ALT_EMPTY",
+    "severity": "error",
+    "path": "astl-doc > astl-image-drop#d"
+  }
+]

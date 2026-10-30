@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300">
+  <title>A meadow with a pond on the left, a tall tree on the right and the open sky above</title>
+  <rect width="480" height="300" fill="#bfe6ff"/>
+  <rect y="150" width="480" height="150" fill="#9fd48a"/>
+  <ellipse cx="120" cy="230" rx="95" ry="45" fill="#5aa6e0"/>
+  <rect x="368" y="150" width="20" height="110" fill="#8a5a33"/>
+  <circle cx="378" cy="120" r="62" fill="#3f9b4a"/>
+  <path d="M60 60 q20 -18 40 0 q20 -18 40 0" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+</svg>

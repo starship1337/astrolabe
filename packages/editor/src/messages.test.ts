@@ -35,10 +35,15 @@ describe('kit catalogs', () => {
 });
 
 /** The child attributes each picture field writes (core `InspectorField`). */
+/**
+ * What picture fields write on a zone or a pin. A zone writes `shape` only where it takes other shapes than
+ * rectangles (its `shape` enum), and then `r` for circles and `points` for polygons.
+ */
 const PICTURE_ATTRIBUTES = {
-  'picture-regions': ['id', 'shape', 'x', 'y', 'width', 'height', 'r', 'points', 'label'],
+  'picture-regions': ['id', 'x', 'y', 'width', 'height', 'label'],
   'picture-points': ['id', 'x', 'y', 'label'],
 };
+const SHAPE_ATTRIBUTES: Readonly<Record<string, string>> = { circle: 'r', polygon: 'points' };
 
 // The built-ins (with their named starters), and the test-only descriptors (picture fields).
 describe.each([...builtInEditors, ...testEditors, pictureZonesEditor])(
@@ -86,10 +91,18 @@ describe.each([...builtInEditors, ...testEditors, pictureZonesEditor])(
           // The picture is a url attribute of the element; zones and pins are children with the attributes they write.
           expect(specs.find((s) => s.name === field.src)?.type, field.src).toBe('url');
           const child = descriptor.manifest.children.find((c) => c.tag === field.tag);
+          const shapes = child?.attributes.find((a) => a.name === 'shape')?.values ?? [];
+          const written = [
+            ...PICTURE_ATTRIBUTES[field.kind],
+            ...(shapes.length > 1 ? ['shape'] : []),
+            ...shapes.flatMap((shape) =>
+              SHAPE_ATTRIBUTES[shape] === undefined ? [] : [SHAPE_ATTRIBUTES[shape]],
+            ),
+          ];
           expect(
             child?.attributes.map((a) => a.name),
             field.tag,
-          ).toEqual(expect.arrayContaining(PICTURE_ATTRIBUTES[field.kind]));
+          ).toEqual(expect.arrayContaining(written));
         }
         if (field.kind !== 'attribute') continue;
         const spec = specs.find((s) => s.name === field.name);

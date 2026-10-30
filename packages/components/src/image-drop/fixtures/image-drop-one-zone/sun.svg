@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" width="400" height="240">
+  <title>The Sun in a clear sky over a hill</title>
+  <rect width="400" height="240" fill="#8fd0ff"/>
+  <path d="M0 240 Q200 150 400 240 Z" fill="#7cc36a"/>
+  <circle cx="300" cy="80" r="40" fill="#f6c343"/>
+</svg>

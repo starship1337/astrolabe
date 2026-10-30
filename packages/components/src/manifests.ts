@@ -7,6 +7,9 @@ import { crosswordManifest } from './crossword/manifest.js';
 import { dropManifest } from './drop/manifest.js';
 import { flashCardsManifest } from './flash-cards/manifest.js';
 import { gapManifest } from './gap/manifest.js';
+import { hotspotManifest } from './hotspot/manifest.js';
+import { imageDropManifest } from './image-drop/manifest.js';
+import { imageLabelManifest } from './image-label/manifest.js';
 import { longAnswerManifest } from './long-answer/manifest.js';
 import { markWordsManifest } from './mark-words/manifest.js';
 import { matchManifest } from './match/manifest.js';
@@ -34,4 +37,7 @@ export const builtInManifests: readonly ComponentManifest[] = [
   longAnswerManifest,
   markWordsManifest,
   calloutManifest,
+  hotspotManifest,
+  imageDropManifest,
+  imageLabelManifest,
 ];

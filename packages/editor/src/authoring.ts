@@ -286,6 +286,8 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     },
     unset: t(EDITOR_NAMESPACE, 'inspector.unset'),
     untitled: (n: number) => t(EDITOR_NAMESPACE, 'inspector.untitled', { n }),
+    region: (n: number) => t(EDITOR_NAMESPACE, 'field.region', { n }),
+    point: (n: number) => t(EDITOR_NAMESPACE, 'field.point', { n }),
     variant: t(EDITOR_NAMESPACE, 'inspector.variant'),
     styleTemplate: t(EDITOR_NAMESPACE, 'inspector.styleTemplate'),
     sameAsDocument: t(EDITOR_NAMESPACE, 'inspector.styleTemplate.inherit'),

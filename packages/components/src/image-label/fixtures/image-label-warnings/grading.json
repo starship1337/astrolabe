@@ -1,0 +1,58 @@
+[
+  {
+    "name": "nothing written",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "kite": "empty"
+      }
+    }
+  },
+  {
+    "name": "the kite and its tail",
+    "answers": {
+      "kite/body": "a kite",
+      "kite/tail": "tail"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "kite": "correct"
+      }
+    }
+  },
+  {
+    "name": "swapped",
+    "answers": {
+      "kite/body": "tail",
+      "kite/tail": "kite"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "kite": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed: a number",
+    "answers": {
+      "kite/tail": 1
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "kite": "empty"
+      }
+    }
+  }
+]

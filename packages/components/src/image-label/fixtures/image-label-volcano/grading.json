@@ -1,0 +1,78 @@
+[
+  {
+    "name": "nothing written",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "volcano": "empty"
+      }
+    }
+  },
+  {
+    "name": "the four parts, in long and short names",
+    "answers": {
+      "volcano/ash": "the cloud of ash and gas above the volcano",
+      "volcano/vent": "crater",
+      "volcano/lava": "Lava",
+      "volcano/magma": "magma chamber"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "volcano": "correct"
+      }
+    }
+  },
+  {
+    "name": "every name on the wrong pin",
+    "answers": {
+      "volcano/ash": "lava",
+      "volcano/vent": "magma",
+      "volcano/lava": "ash",
+      "volcano/magma": "vent"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "volcano": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the lava only",
+    "answers": {
+      "volcano/lava": "lava"
+    },
+    "expect": {
+      "score": 0.25,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "volcano": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed: an object for the ash",
+    "answers": {
+      "volcano/ash": {
+        "text": "ash"
+      }
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "volcano": "empty"
+      }
+    }
+  }
+]

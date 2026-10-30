@@ -116,6 +116,9 @@ catalogs and tokens), the TypeScript API, live examples and a playground. `pnpm 
 | `astl-long-answer` | The student writes an answer in their own words, and the teacher marks it. | no: answers for the teacher | none |
 | `astl-mark-words` | The student selects words in a text: highlights them or crosses them out. | yes | `highlight` (default), `strike` |
 | `astl-callout` | A tip, information or a warning in a box beside the exercise. | no | none |
+| `astl-hotspot` | The student picks the right places on a picture. | yes | none |
+| `astl-image-drop` | The student puts labels on the zones of a picture. | yes | none |
+| `astl-image-label` | The student writes a name for each pin on a picture. | yes | none |
 
 <!-- components:end -->
 

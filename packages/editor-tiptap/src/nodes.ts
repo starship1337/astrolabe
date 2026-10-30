@@ -97,6 +97,190 @@ interface NodeLike {
   readonly attrs: Record<string, unknown>;
 }
 
+/**
+ * A picture field of a type (its descriptor's `picture-regions` or `picture-points`): the zones or pins (children of
+ * `tag`) on the picture of the element's `src` attribute, and the child flag (`flag`, a hotspot's right places) that
+ * draws a zone solid rather than dashed.
+ */
+export interface PictureLayer {
+  readonly kind: 'picture-regions' | 'picture-points';
+  readonly tag: string;
+  readonly src: string;
+  readonly flag: string | null;
+}
+
+/** A child of a block with its attributes, as the picture view reads it (a child node, or a child kept as data). */
+interface Placed {
+  readonly tag: string;
+  readonly attributes: Attributes;
+}
+
+/** How the surface shows the picture of a block with picture fields: the layers of a tag, and a view to draw them. */
+export interface PictureView {
+  layers(tag: string): readonly PictureLayer[];
+  create(tag: string): {
+    readonly dom: HTMLElement;
+    render(attributes: Attributes, children: readonly Placed[]): void;
+  };
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+/** A coordinate in percent of the picture: 0 to 100, anything else 0. */
+const percent = (value: string | undefined): number => {
+  const n = Number.parseFloat(value ?? '');
+  return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0;
+};
+
+/**
+ * The picture of a block with its zones and pins numbered on it, in the palette colour of their number (a flag's
+ * zones solid, the others dashed), and its alt text below, as the inspector's picture field draws them: the surface
+ * shows a picture type as the picture it is, not as empty lines. The picture shows only when the URL policy allows
+ * its address; its box keeps the picture's shape (as loaded, else its `width` and `height`, else 4:3).
+ */
+export function zonesView(authoring: Authoring): PictureView {
+  const layers = (tag: string): PictureLayer[] => {
+    const fields = authoring.descriptor(tag)?.fields ?? [];
+    return fields.flatMap((field): PictureLayer[] => {
+      if (field.kind !== 'picture-regions' && field.kind !== 'picture-points') return [];
+      const flag = fields.find((f) => f.kind === 'child-flag' && f.tag === field.tag);
+      return [
+        {
+          kind: field.kind,
+          tag: field.tag,
+          src: field.src,
+          flag: flag?.kind === 'child-flag' ? flag.attribute : null,
+        },
+      ];
+    });
+  };
+  const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
+  return {
+    layers,
+    create(tag) {
+      const own = layers(tag);
+      const dom = document.createElement('div');
+      dom.className = 'astl-zones';
+      dom.contentEditable = 'false';
+      const frame = dom.appendChild(document.createElement('div'));
+      frame.className = 'astl-zones-frame';
+      const img = document.createElement('img');
+      img.alt = '';
+      img.draggable = false;
+      img.referrerPolicy = 'no-referrer';
+      const caption = dom.appendChild(document.createElement('span'));
+      caption.className = 'astl-picture-alt';
+      let loaded: number | null = null;
+      let last: { attributes: Attributes; children: readonly Placed[] } = { attributes: {}, children: [] };
+      const draw = () => {
+        const { attributes, children } = last;
+        const name = own[0]?.src ?? 'src';
+        const src = attributes[name] ?? '';
+        const shown = src.trim() !== '' && authoring.urlPolicy(src, { tag, attribute: name });
+        const width = pictureSize(attributes.width);
+        const height = pictureSize(attributes.height);
+        const aspect = loaded ?? (width !== undefined && height !== undefined ? width / height : 4 / 3);
+        frame.style.setProperty('aspect-ratio', String(aspect));
+        if (shown && img.getAttribute('src') !== src) {
+          loaded = null;
+          img.src = src;
+        }
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('viewBox', '0 0 100 100');
+        svg.setAttribute('preserveAspectRatio', 'none');
+        svg.setAttribute('aria-hidden', 'true');
+        const badges: HTMLElement[] = [];
+        const badge = (n: number, x: number, y: number, pin: boolean) => {
+          const span = document.createElement('span');
+          span.className = `astl-zone-badge${pin ? ' astl-zone-pin' : ''} c${((n - 1) % 8) + 1}`;
+          span.setAttribute('aria-hidden', 'true');
+          span.style.setProperty('--x', `${x}%`);
+          span.style.setProperty('--y', `${y}%`);
+          span.textContent = String(n);
+          badges.push(span);
+        };
+        for (const layer of own) {
+          children
+            .filter((c) => c.tag === layer.tag)
+            .forEach((child, i) => {
+              const a = child.attributes;
+              if (layer.kind === 'picture-points') {
+                badge(i + 1, percent(a.x), percent(a.y), true);
+                return;
+              }
+              const shape = a.shape === 'circle' || a.shape === 'polygon' ? a.shape : 'rect';
+              let el: SVGElement;
+              let centre: [number, number];
+              if (shape === 'circle') {
+                const [x, y, r] = [percent(a.x), percent(a.y), percent(a.r)];
+                el = document.createElementNS(SVG_NS, 'ellipse');
+                for (const [k, v] of [
+                  ['cx', x],
+                  ['cy', y],
+                  ['rx', r],
+                  ['ry', r * aspect],
+                ] as const)
+                  el.setAttribute(k, String(v));
+                centre = [x, y];
+              } else if (shape === 'polygon') {
+                const points = (a.points ?? '')
+                  .trim()
+                  .split(/\s+/)
+                  .filter(Boolean)
+                  .map((pair) => pair.split(',').map((n) => percent(n)) as [number, number]);
+                el = document.createElementNS(SVG_NS, 'polygon');
+                el.setAttribute('points', points.map((p) => p.join(',')).join(' '));
+                // A loop, not Math.min(...xs): a polygon of any size stays off the call stack.
+                const box = { left: 100, top: 100, right: 0, bottom: 0 };
+                for (const [x, y] of points) {
+                  box.left = Math.min(box.left, x);
+                  box.top = Math.min(box.top, y);
+                  box.right = Math.max(box.right, x);
+                  box.bottom = Math.max(box.bottom, y);
+                }
+                centre = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
+              } else {
+                const [x, y, w, h] = [percent(a.x), percent(a.y), percent(a.width), percent(a.height)];
+                el = document.createElementNS(SVG_NS, 'rect');
+                for (const [k, v] of [
+                  ['x', x],
+                  ['y', y],
+                  ['width', w],
+                  ['height', h],
+                ] as const)
+                  el.setAttribute(k, String(v));
+                centre = [x + w / 2, y + h / 2];
+              }
+              const dashed = layer.flag !== null && !Object.hasOwn(a, layer.flag);
+              el.setAttribute('class', `astl-zone c${(i % 8) + 1}${dashed ? ' astl-zone-dashed' : ''}`);
+              svg.append(el);
+              badge(i + 1, ...centre, false);
+            });
+        }
+        frame.replaceChildren(...(shown ? [img] : []), svg, ...badges);
+        frame.classList.toggle('astl-zones-blank', !shown);
+        const alt = attributes.alt;
+        const text =
+          alt === undefined || alt.trim() === ''
+            ? t('surface.picture.noAlt')
+            : t('surface.picture.alt', { alt });
+        caption.textContent = shown || src.trim() === '' ? text : `${text} ${t('surface.picture.blocked')}`;
+      };
+      img.addEventListener('load', () => {
+        if (img.naturalHeight === 0) return;
+        loaded = img.naturalWidth / img.naturalHeight;
+        draw();
+      });
+      return {
+        dom,
+        render(attributes, children) {
+          last = { attributes, children };
+          draw();
+        },
+      };
+    },
+  };
+}
+
 /** Node views must say whether they took an update; this one re-renders for the same node type. */
 const updater =
   (type: string, render: (attrs: Record<string, unknown>) => void) =>
@@ -120,21 +304,27 @@ function summary(manifest: ComponentManifest | null, attrs: Record<string, unkno
     : children.map(textOf).join('').trim();
 }
 
+/** The element children kept as data, as the picture view reads them. */
+const placedOf = (children: readonly Kept[]): Placed[] =>
+  children.flatMap((c) => (typeof c === 'string' ? [] : [{ tag: c.tag, attributes: c.attributes }]));
+
 /**
  * An element kept whole as data: a component (inline, shown as a chip such as "[grey]"; or a block, framed and
- * labelled) or a text child of a rich block (a chip on its own line, allowed only where its block allows it).
+ * labelled, with its picture when it has picture fields) or a text child of a rich block (a chip on its own line,
+ * allowed only where its block allows it; a zone or a pin, which its block's picture shows, takes no line).
  */
 function atomNode(
   tag: string,
   manifest: ComponentManifest | null,
   label: string,
-  place: 'inline' | 'block' | 'child',
+  place: 'inline' | 'block' | 'child' | 'zone',
+  pictures?: PictureView,
 ): Node {
   const name = nodeName(tag);
   const inline = place !== 'block';
   return Node.create({
     name,
-    ...(place === 'child' ? {} : { group: place }),
+    ...(place === 'inline' || place === 'block' ? { group: place } : {}),
     inline: place === 'inline',
     atom: true,
     selectable: true,
@@ -148,6 +338,11 @@ function atomNode(
     addNodeView:
       () =>
       ({ node }) => {
+        if (place === 'zone') {
+          const dom = document.createElement('div');
+          dom.hidden = true;
+          return { dom, update: (next: NodeLike) => next.type.name === name };
+        }
         if (inline) {
           // A text child of a block sits on its own line.
           const dom = document.createElement(place === 'inline' ? 'span' : 'div');
@@ -163,10 +358,14 @@ function atomNode(
         dom.className = 'astl-block astl-atom';
         const head = dom.appendChild(document.createElement('div'));
         head.className = 'astl-block-head';
+        const picture = pictures?.layers(tag).length ? pictures.create(tag) : null;
+        if (picture !== null) dom.append(picture.dom);
         const body = dom.appendChild(document.createElement('div'));
         const render = (attrs: Record<string, unknown>) => {
           head.textContent = `${label} · ${(attrs.attributes as Attributes).id ?? ''}`;
-          body.textContent = summary(manifest, attrs);
+          picture?.render(attrs.attributes as Attributes, placedOf(attrs.children as readonly Kept[]));
+          // The picture shows the zones and pins; a summary of them would only repeat them.
+          body.textContent = picture === null ? summary(manifest, attrs) : '';
         };
         render(node.attrs);
         return { dom, update: updater(name, render) };
@@ -185,9 +384,21 @@ const FLOW_NODES: readonly string[] = [
 ];
 const FLOW = `(${FLOW_NODES.join(' | ')})+`;
 
-/** A block with rich children, or with rich content (`content: 'flow'`), framed and labelled in the editor. */
-function blockNode(manifest: ComponentManifest, label: string): Node {
+/**
+ * A block with rich children, or with rich content (`content: 'flow'`), framed and labelled in the editor, with its
+ * picture when it has picture fields.
+ */
+function blockNode(manifest: ComponentManifest, label: string, pictures?: PictureView): Node {
   const name = nodeName(manifest.tag);
+  const tags = new Map(manifest.children.map((c) => [nodeName(c.tag), c.tag]));
+  const placed = (node: PMNode): Placed[] => {
+    const out: Placed[] = [];
+    node.forEach((child) => {
+      const tag = tags.get(child.type.name);
+      if (tag !== undefined) out.push({ tag, attributes: child.attrs.attributes as Attributes });
+    });
+    return out;
+  };
   return Node.create({
     name,
     group: 'block',
@@ -206,17 +417,25 @@ function blockNode(manifest: ComponentManifest, label: string): Node {
         const head = document.createElement('div');
         head.className = 'astl-block-head';
         head.contentEditable = 'false';
+        const picture = pictures?.layers(manifest.tag).length ? pictures.create(manifest.tag) : null;
         const contentDOM = document.createElement('div');
-        dom.append(head, contentDOM);
-        const render = (attrs: Record<string, unknown>) => {
-          head.textContent = `${label} · ${(attrs.attributes as Attributes).id ?? ''}`;
+        // The picture under the task (and an image drop's labels), as the student sees them.
+        dom.append(head, contentDOM, ...(picture === null ? [] : [picture.dom]));
+        // The picture draws the block's children too: every change of the block reaches it.
+        const render = (next: PMNode) => {
+          head.textContent = `${label} · ${(next.attrs.attributes as Attributes).id ?? ''}`;
+          picture?.render(next.attrs.attributes as Attributes, placed(next));
         };
-        render(node.attrs);
+        render(node);
         return {
           dom,
           contentDOM,
-          update: updater(name, render),
-          ignoreMutation: (m) => head.contains(m.target),
+          update: (next: PMNode) => {
+            if (next.type.name !== name) return false;
+            render(next);
+            return true;
+          },
+          ignoreMutation: (m) => head.contains(m.target) || (picture?.dom.contains(m.target) ?? false),
         };
       },
   });
@@ -269,14 +488,16 @@ function childMark(child: ChildSpec): Mark {
 }
 
 /**
- * Nodes for every manifest, and marks for the inline children of rich blocks; `label` names a type in the UI. A child
- * tag several blocks share (`astl-prompt`) becomes one node (or mark): TipTap needs unique names. It is built from the
- * first block's spec, so it throws for a tag two manifests declare differently (see `childTagConflict`) and for one
- * two blocks give different content (or one keeps as a node, another as a mark).
+ * Nodes for every manifest, and marks for the inline children of rich blocks; `label` names a type in the UI,
+ * `pictures` shows the picture of a type with picture fields. A child tag several blocks share (`astl-prompt`) becomes
+ * one node (or mark): TipTap needs unique names. It is built from the first block's spec, so it throws for a tag two
+ * manifests declare differently (see `childTagConflict`) and for one two blocks give different content (or one keeps
+ * as a node, another as a mark).
  */
 export function componentNodes(
   manifests: readonly ComponentManifest[],
   label: (tag: string) => string,
+  pictures?: PictureView,
 ): (Node | Mark)[] {
   const clash = (first: string, second: string, tag: string): never => {
     throw new TypeError(
@@ -291,7 +512,7 @@ export function componentNodes(
     const flow = m.content === 'flow';
     const rich = flow || m.children.some((c) => c.content === 'inline');
     if (m.display === 'inline') return [atomNode(m.tag, m, label(m.tag), 'inline')];
-    if (!rich) return [atomNode(m.tag, m, label(m.tag), 'block')];
+    if (!rich) return [atomNode(m.tag, m, label(m.tag), 'block', pictures)];
     for (const c of m.children) {
       const content = flow ? 'mark' : c.content;
       const made = children.get(c.tag);
@@ -299,10 +520,15 @@ export function componentNodes(
       else if (made.content !== content) clash(made.block, m.tag, c.tag);
     }
     const fresh = m.children.filter((c) => children.get(c.tag)?.block === m.tag);
+    const zones = new Set(pictures?.layers(m.tag).map((layer) => layer.tag));
     return [
-      blockNode(m, label(m.tag)),
+      blockNode(m, label(m.tag), pictures),
       ...fresh.map((c) =>
-        flow ? childMark(c) : c.content === 'inline' ? childNode(c) : atomNode(c.tag, null, '', 'child'),
+        flow
+          ? childMark(c)
+          : c.content === 'inline'
+            ? childNode(c)
+            : atomNode(c.tag, null, '', zones.has(c.tag) ? 'zone' : 'child'),
       ),
     ];
   });
@@ -1149,7 +1375,7 @@ export function astrolabeExtensions(
     pageNode(authoring.t(EDITOR_NAMESPACE, 'surface.pageTitle')),
     pictureNode(authoring, hooks),
     figureNode(authoring, hooks),
-    ...componentNodes(manifests, label),
+    ...componentNodes(manifests, label, zonesView(authoring)),
     childrenExtension(manifests),
     richBlocksExtension(authoring, manifests),
     pastedIdsExtension(authoring, manifests, hooks),
