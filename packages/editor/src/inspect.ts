@@ -571,7 +571,7 @@ function childTable(
     rows: children.map((child, index) => ({
       index,
       id: own(child, 'id'),
-      label: childLabel(child, index, texts),
+      label: labelOf(child, index, texts),
       values: columns.map((c) => own(child, c.attribute) ?? ''),
     })),
     added,
