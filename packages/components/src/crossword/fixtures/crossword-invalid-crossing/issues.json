@@ -1,0 +1,7 @@
+[
+  {
+    "code": "CROSSWORD_CROSSING",
+    "severity": "error",
+    "path": "astl-doc > astl-crossword#kolory > astl-crossword-word#bialy"
+  }
+]

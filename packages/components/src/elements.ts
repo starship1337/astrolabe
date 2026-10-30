@@ -18,8 +18,12 @@ export const builtInElements: readonly LazyElement[] = [
   { tag: 'astl-drop', load: async () => (await import('./drop/element.js')).dropElement },
   { tag: 'astl-word-search', load: async () => (await import('./word-search/element.js')).wordSearchElement },
   { tag: 'astl-memory', load: async () => (await import('./memory/element.js')).memoryElement },
+  { tag: 'astl-crossword', load: async () => (await import('./crossword/element.js')).crosswordElement },
   { tag: 'astl-flash-cards', load: async () => (await import('./flash-cards/element.js')).flashCardsElement },
   { tag: 'astl-long-answer', load: async () => (await import('./long-answer/element.js')).longAnswerElement },
   { tag: 'astl-mark-words', load: async () => (await import('./mark-words/element.js')).markWordsElement },
   { tag: 'astl-callout', load: async () => (await import('./callout/element.js')).calloutElement },
+  { tag: 'astl-hotspot', load: async () => (await import('./hotspot/element.js')).hotspotElement },
+  { tag: 'astl-image-drop', load: async () => (await import('./image-drop/element.js')).imageDropElement },
+  { tag: 'astl-image-label', load: async () => (await import('./image-label/element.js')).imageLabelElement },
 ];

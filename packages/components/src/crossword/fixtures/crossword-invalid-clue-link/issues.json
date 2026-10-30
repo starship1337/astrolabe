@@ -1,0 +1,7 @@
+[
+  {
+    "code": "CROSSWORD_CLUE_LINK",
+    "severity": "error",
+    "path": "astl-doc > astl-crossword#links > astl-crossword-word#web"
+  }
+]

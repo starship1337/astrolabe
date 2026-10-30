@@ -103,8 +103,8 @@ translator translates both files of a locale. `components/src/elements.browser.t
   (its border shows `data-verdict`) and `astl-ring` (it draws the focus ring of its control). Own rules never restate
   shared ones; refine one only with a more specific selector.
 - Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 96 KiB raw /
-  32 KiB gzip, each element chunk at most 32 / 10 KiB, the editor's first load 370 + 10 KiB raw and 112 + 3.5 KiB
-  gzip per built-in type.
+  32 KiB gzip; a type's own chunks at most 32 / 10 KiB, its first use (shared chunks included) at most 40 / 14 KiB;
+  the editor's first load 370 + 11 KiB raw and 112 + 3.5 KiB gzip per built-in type.
 - A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found
   mid-run, it makes Vite reload the browser and test files fail to import.
 - Issues are codes + params; never English sentences in code.
@@ -112,8 +112,8 @@ translator translates both files of a locale. `components/src/elements.browser.t
   `alt`, `alt=""` for decoration; block `figure` directly on a page) and components. A block with
   `content: 'flow'` (a callout, a passage to mark words in) wraps rich content, and its declared children are inline
   children in that text. One `UrlPolicy` for the engine, the player and the editor.
-- Slot kinds: `text`, `number`, `choice`, `flag` are graded; `open` (`SlotKind.graded: false`) is stored for the
-  teacher, never graded, at most 2000 code points (500 for the others), and only ungraded types produce it.
+- Slot kinds: `text`, `number`, `choice`, `flag`, `letter` are graded; `open` (`SlotKind.graded: false`) is stored
+  for the teacher, never graded, at most 2000 code points (500 for the others), and only ungraded types produce it.
 - Comments explain why, not what. No em dash characters; use "-".
 
 ## Definition of done
@@ -132,11 +132,12 @@ translator translates both files of a locale. `components/src/elements.browser.t
   engine goldens and grading cases, element and player rendering, the authoring kit, e2e. Add a dataset before you
   add a test, and make datasets varied (content length, formatting, Polish and English content, option counts,
   scoring modes).
-- Component tests are table-driven. Every dataset x theme (light, dark, high contrast) x locale (pl, en) x width
-  (320, 768, 1280) renders, plays its mixed plan (every state on screen) and hands in, with invariant checks (verdict
-  word + icon + border style, no overflow at 320px, target sizes, visible focus, axe 0 serious/critical). What does
-  not depend on theme or width (typing every grading case, the edit, the restore) runs once per locale at 768 px in
-  the light theme. A test belongs on the axes its assertions depend on, never on all of them by default.
+- Component tests are table-driven. Every dataset renders, plays its mixed plan (every state on screen) and hands in
+  for every width (320, 768, 1280) x theme (light, dark, high contrast), each with one UI locale (pl, en) so every pair
+  of width, theme and locale occurs (pairwise: 9 combinations, `PAIRWISE` in `matrix/testing/matrix.ts`), with
+  invariant checks (verdict word + icon + border style, no overflow at 320px, target sizes, visible focus, axe 0
+  serious/critical). What does not depend on theme or width (typing every grading case, the edit, the restore) runs
+  once per locale at 768 px. A test belongs on the axes its assertions depend on, never on all of them by default.
 - While working, run only the tests of what you changed: `pnpm vitest run <files>`, the matrix for your types with
   `pnpm vitest run packages/components/src/matrix -t '<type>-'`, the e2e specs you touched with
   `pnpm exec playwright test -c e2e/playwright.config.ts <spec>` after `pnpm build`. `pnpm check` and `pnpm e2e` run

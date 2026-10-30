@@ -58,11 +58,23 @@ function own(attrs: Readonly<Record<string, string>>, name: string): string | un
   return Object.hasOwn(attrs, name) ? attrs[name] : undefined;
 }
 
+/** A record's local ids: its children's, then the ones its definition derives (`localIds`), checked for clashes. */
+function localIdsOf(rec: ComponentRecord): readonly string[] {
+  const derived = rec.definition.localIds?.(rec.element) ?? [];
+  const all = [...rec.localIds, ...derived];
+  if (new Set(all).size !== all.length) {
+    throw definitionError(rec.definition.manifest, 'localIds() returned an id twice or a child id');
+  }
+  return all;
+}
+
 export async function compileDocument(doc: DocRecord, setup: CompileSetup): Promise<Compilation> {
+  const locals = new Map([...doc.components.values()].map((rec) => [rec, localIdsOf(rec)]));
+  const localsOf = (rec: ComponentRecord): readonly string[] => locals.get(rec) ?? [];
   const paths = doc.pages.map((p) => pagePath(p.sourceId));
   for (const rec of doc.components.values()) {
     paths.push(elementPath(rec.sourceId));
-    for (const local of rec.localIds) paths.push(elementPath(rec.sourceId, local));
+    for (const local of localsOf(rec)) paths.push(elementPath(rec.sourceId, local));
   }
   const digestList = await Promise.all(paths.map((p) => setup.hmac(idMessage(setup.salt, p))));
   const digests = new Map<string, Uint8Array>();
@@ -83,7 +95,7 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
   const bySource = new Map([...doc.components.values()].map((rec) => [rec.sourceId, rec]));
   const contexts = new Map<ComponentRecord, CompileContext>();
   for (const rec of doc.components.values()) {
-    contexts.set(rec, compileContext(rec, idOf, digests, setup.profile, bySource));
+    contexts.set(rec, compileContext(rec, idOf, digests, setup.profile, bySource, localsOf));
   }
   const contextOf = (rec: ComponentRecord): CompileContext => contexts.get(rec) as CompileContext;
 
@@ -129,7 +141,7 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     const ctx = contextOf(rec);
     const page = pageIds[rec.page] as string;
     const groupId = ctx.opaque();
-    const ownIds = new Set([groupId, ...rec.localIds.map((l) => ctx.opaque(l))]);
+    const ownIds = new Set([groupId, ...localsOf(rec).map((l) => ctx.opaque(l))]);
     const specs = rec.definition.slots(rec.element, ctx);
     if (specs.length === 0 && manifest.graded) {
       throw definitionError(manifest, 'slots() returned no slots for a graded element');
@@ -157,7 +169,36 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     const rule = manifest.scoring.modes[mode];
     if (rule === undefined) throw definitionError(manifest, `unknown scoring mode ${mode}`);
     const points = parseDecimalValue(own(rec.element.attrs, 'points') ?? '1') ?? 1;
-    groups.push({ id: groupId, rule, points, slots: slotIds, page });
+    const parts = rec.definition.groups?.(rec.element, ctx) ?? null;
+    if (parts === null) {
+      groups.push({ id: groupId, rule, points, slots: slotIds, page });
+      continue;
+    }
+    // Graded in parts: every group a fresh local id with some of the element's slots, every slot in a group.
+    const mine = new Set(slotIds);
+    const grouped = new Set<string>();
+    const taken = new Set<string>();
+    for (const part of parts) {
+      if (part.id === groupId || mine.has(part.id) || !ownIds.has(part.id) || taken.has(part.id)) {
+        throw definitionError(
+          manifest,
+          `group id ${part.id} must be a fresh id from context.opaque(localId)`,
+        );
+      }
+      if (
+        part.slots.length === 0 ||
+        part.slots.some((s) => !mine.has(s)) ||
+        new Set(part.slots).size < part.slots.length
+      ) {
+        throw definitionError(manifest, `group ${part.id} must hold some of the element's slots, each once`);
+      }
+      taken.add(part.id);
+      for (const s of part.slots) grouped.add(s);
+      groups.push({ id: part.id, rule, points, slots: [...part.slots], page });
+    }
+    if (parts.length === 0 || grouped.size < mine.size) {
+      throw definitionError(manifest, 'groups() must hold every slot of the element');
+    }
   }
 
   // Unwrapping can leave nesting the HTML parser rebuilds (a list item inside a list item, once a table around it is
@@ -181,10 +222,11 @@ function compileContext(
   digests: ReadonlyMap<string, Uint8Array>,
   profile: NormalisationProfile,
   bySource: ReadonlyMap<string, ComponentRecord>,
+  localsOf: (rec: ComponentRecord) => readonly string[],
 ): CompileContext {
   const self = elementPath(rec.sourceId);
   const seed = seedWords(digests.get(self) as Uint8Array);
-  const locals = new Set(rec.localIds);
+  const locals = new Set(localsOf(rec));
   return {
     lang: rec.lang,
     dir: rec.dir,
@@ -198,7 +240,7 @@ function compileContext(
     },
     opaqueOf(id: string, localId?: string): string {
       const other = bySource.get(id);
-      if (other === undefined || (localId !== undefined && !other.localIds.includes(localId))) {
+      if (other === undefined || (localId !== undefined && !localsOf(other).includes(localId))) {
         const what = localId === undefined ? `component "${id}"` : `local id "${localId}" of "${id}"`;
         throw definitionError(rec.definition.manifest, `there is no ${what}`);
       }

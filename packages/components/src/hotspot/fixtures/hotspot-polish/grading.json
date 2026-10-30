@@ -1,0 +1,27 @@
+[
+  {
+    "name": "nic nie zaznaczono",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "trojkaty": "empty" } }
+  },
+  {
+    "name": "oba trójkąty",
+    "answers": { "trojkaty/pomaranczowy": "true", "trojkaty/fioletowy": "true" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "trojkaty": "correct" } }
+  },
+  {
+    "name": "kwadrat i koło",
+    "answers": { "trojkaty/kwadrat": "true", "trojkaty/kolo": "true" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "trojkaty": "incorrect" } }
+  },
+  {
+    "name": "jeden trójkąt: wszystko albo nic",
+    "answers": { "trojkaty/fioletowy": "true" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "trojkaty": "incorrect" } }
+  },
+  {
+    "name": "błędna postać: liczba zamiast tekstu",
+    "answers": { "trojkaty/kolo": 7 },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "trojkaty": "empty" } }
+  }
+]

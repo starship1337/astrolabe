@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "dir": "ltr",
+  "viewHash": "1fe9b2a2660e27af03ca527182f55a68003c4f3c372bde96158403f65eca309e",
+  "pages": [
+    {
+      "id": "kfsmxysojuu42fz3d",
+      "label": null,
+      "slots": 14,
+      "maxScore": 14
+    }
+  ],
+  "elements": {
+    "astl-crossword": 1
+  },
+  "slots": 14,
+  "open": [],
+  "groups": 1,
+  "maxScore": 14,
+  "words": 35,
+  "extra": {}
+}

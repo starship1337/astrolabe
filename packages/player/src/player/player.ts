@@ -971,7 +971,14 @@ export class AstlPlayer extends LitElement {
           const verdict = result.slots[id];
           if (verdict !== undefined) slots[id] = verdict;
         }
-        element.feedback = { slots, group: groups.get(element.id) ?? null };
+        const group = groups.get(element.id) ?? null;
+        // An element graded in parts gets the verdicts of the groups it names.
+        const named = element.groupIds?.flatMap((id) => {
+          const verdict = groups.get(id);
+          return verdict === undefined ? [] : [[id, verdict] as const];
+        });
+        element.feedback =
+          named === undefined ? { slots, group } : { slots, group, groups: Object.fromEntries(named) };
       }
       element.solution = solution === null ? null : pick(solution, element.slotIds);
       element.disabled = controller.readOnly;

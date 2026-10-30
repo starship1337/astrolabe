@@ -14,3 +14,8 @@ title: "0004 String answers, slots and three scoring rules"
 
 ## Consequences
 The grading contract is small enough to port (about 200 lines) and is pinned by conformance fixtures.
+
+- Amended 2026-10-30: a definition may grade its component in parts (`groups()`, a crossword's words), one group
+  per part with the component's rule and points, where a slot may sit in several groups; keys keep their format, so
+  any engine grades them. The built-in `letter` kind (one letter, in capitals of the content language) joins the
+  slot kinds.

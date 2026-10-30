@@ -1,0 +1,406 @@
+/**
+ * `<astl-crossword>` in a real browser, for what the fixture matrix does not see: typing along a word, the arrow keys,
+ * Space, Backspace, Tab and Enter between clues, pressing (and tapping) squares and clues, names and announcements, a
+ * locked grid, units, a wide grid on a phone; in a player, a verdict per word and what an edit leaves. The brief's
+ * Gherkin scenarios are marked.
+ */
+import { type Answers, type ChangeDetail, PlayerEvent } from '@astrolabe/core';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { cdp, page, userEvent } from 'vitest/browser';
+import { elementContext, expectNoOverflow, installTokens } from '../../../player/src/testing/index.js';
+import { press } from '../matrix/testing/keyboard.js';
+import { mountPlayer, nextResult, settle as settlePlayer } from '../matrix/testing/player.js';
+import type { ComponentModel } from '../testing/driver.js';
+import { type FixtureModel, fixtureModels } from '../testing/models.js';
+import { CrosswordElement, crosswordElement } from './element.js';
+import { crosswordManifest } from './manifest.js';
+import type { CrosswordModel } from './testing/driver.js';
+
+const models = (await fixtureModels()).filter((m) =>
+  m.components.some((c) => c.tag === crosswordManifest.tag),
+);
+const byName = (name: string) => models.find((m) => m.name === name) as FixtureModel;
+
+beforeAll(async () => {
+  if (!customElements.get(crosswordManifest.tag))
+    customElements.define(crosswordManifest.tag, CrosswordElement);
+  await page.viewport(1100, 1400);
+});
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+interface Mounted {
+  readonly element: CrosswordElement;
+  readonly root: ShadowRoot;
+  readonly container: HTMLElement;
+  readonly start: HTMLButtonElement;
+  readonly component: ComponentModel<CrosswordModel>;
+  readonly announced: string[];
+  readonly changes: Answers[];
+}
+
+/** The fixture's first crossword in a `width` px canvas after a button (keyboard walks start there), attached like a player. */
+async function mount(
+  model: FixtureModel,
+  options: { locale?: string; width?: number } = {},
+): Promise<Mounted> {
+  installTokens();
+  const template = document.createElement('template');
+  template.innerHTML = model.view;
+  const source = template.content.querySelector(crosswordManifest.tag) as Element;
+  const element = document.importNode(source, true) as CrosswordElement;
+  customElements.upgrade(element);
+  const announced: string[] = [];
+  const context = { locale: options.locale ?? 'en', number: 0, seed: null };
+  element.attach(elementContext([crosswordElement], crosswordManifest.tag, context, announced));
+  const changes: Answers[] = [];
+  element.addEventListener(PlayerEvent.change, (e) =>
+    changes.push((e as CustomEvent<ChangeDetail>).detail.answers),
+  );
+  const start = document.createElement('button');
+  start.textContent = 'start';
+  const container = document.createElement('div');
+  container.className = 'astl-test-canvas astl-theme';
+  container.dataset.theme = 'light';
+  container.lang = model.metadata.lang;
+  container.style.inlineSize = `${options.width ?? 768}px`;
+  container.append(element);
+  document.body.append(start, container);
+  await settled(element);
+  const component = model.components.find(
+    (c) => c.tag === crosswordManifest.tag,
+  ) as ComponentModel<CrosswordModel>;
+  return { element, root: element.shadowRoot as ShadowRoot, container, start, component, announced, changes };
+}
+
+const settled = async (element: CrosswordElement) => {
+  await element.updateComplete;
+  await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+};
+const word = (m: Mounted, number: number, direction: 'across' | 'down') =>
+  m.component.words.find(
+    (w) => w.number === number && w.direction === direction,
+  ) as CrosswordModel['words'][number];
+const input = (m: Mounted, square: number) =>
+  m.root.querySelector(`input[data-cell="${square}"]`) as HTMLInputElement;
+/** The square with the focus, or null. */
+const at = (m: Mounted) => {
+  const active = m.root.activeElement as HTMLElement | null;
+  return active?.dataset.cell === undefined ? null : Number(active.dataset.cell);
+};
+const letters = (m: Mounted, squares: readonly number[]) => squares.map((sq) => input(m, sq).value).join('');
+const clue = (m: Mounted, number: number, direction: 'across' | 'down') =>
+  m.root.getElementById(word(m, number, direction).id) as HTMLElement;
+const frame = () => window.frameElement?.getBoundingClientRect() ?? { x: 0, y: 0 };
+/** A tap through the DevTools protocol: touch start and end at the centre of `el`. */
+async function tap(el: Element): Promise<void> {
+  const r = el.getBoundingClientRect();
+  const point = { x: r.x + r.width / 2 + frame().x, y: r.y + r.height / 2 + frame().y };
+  await cdp().send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+  await cdp().send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+}
+
+// crossword-animals, 6 rows by 5 columns (square = row x 5 + column):
+//   C A T . .     1 across CAT 0 1 2, 4 across DEER 16 17 18 19
+//   . . I . .     2 down TIGER 2 7 12 17 22, 3 down FROG 14 19 24 29
+//   . . G . F
+//   . D E E R
+//   . . R . O
+//   . . . . G
+
+describe('typing and moving', () => {
+  it('[student] types along a word: a letter fills the square and the focus moves on along 1 across; Tab goes to the next clue', async () => {
+    const m = await mount(byName('crossword-animals'));
+    m.start.focus();
+    await press(['Tab']);
+    expect(at(m)).toBe(0);
+    await press([{ keys: 'c' }]);
+    await settled(m.element);
+    expect([input(m, 0).value, at(m)]).toEqual(['C', 1]);
+    await press([{ keys: 'a' }, { keys: 't' }]);
+    await settled(m.element);
+    // The last square keeps the focus.
+    expect([letters(m, word(m, 1, 'across').squares), at(m)]).toEqual(['CAT', 2]);
+    await press(['Tab']);
+    await settled(m.element);
+    expect(at(m)).toBe(16);
+    expect(m.changes).toEqual([
+      { [word(m, 1, 'across').slots[0] as string]: 'C' },
+      { [word(m, 1, 'across').slots[1] as string]: 'A' },
+      { [word(m, 1, 'across').slots[2] as string]: 'T' },
+    ]);
+    expect(m.announced).toEqual([
+      '1 across, 3 letters: A pet that purrs.',
+      '4 across, 4 letters: It lives in the forest and has antlers.',
+    ]);
+  });
+
+  it('ignores what is not a letter, writes capitals in the content language, and a new letter replaces the old', async () => {
+    const m = await mount(byName('crossword-polish'), { locale: 'pl' });
+    input(m, 0).focus();
+    await press([{ text: '7' }, { text: '-' }, { text: ' ' }]);
+    await settled(m.element);
+    expect([input(m, 0).value, at(m), m.changes]).toEqual(['', 0, []]);
+    await press([{ text: 'j' }, { text: 'ę' }, { text: 'ż' }]);
+    await settled(m.element);
+    expect(letters(m, [0, 1, 2])).toBe('JĘŻ');
+    input(m, 1).focus();
+    await press([{ text: 'e' }]);
+    await settled(m.element);
+    expect(letters(m, [0, 1, 2])).toBe('JEŻ');
+  });
+
+  it('moves with the arrows to the nearest open square, the first press turning where two words cross', async () => {
+    const m = await mount(byName('crossword-animals'));
+    await userEvent.click(input(m, 16));
+    const name = () => input(m, at(m) ?? -1).getAttribute('aria-label');
+    await press(['ArrowRight']);
+    await settled(m.element);
+    expect([at(m), name()]).toEqual([17, '4 across, letter 2 of 4']);
+    await press(['ArrowDown']);
+    await settled(m.element);
+    expect([at(m), name()]).toEqual([17, '2 down, letter 4 of 5']);
+    await press(['ArrowDown', 'ArrowDown']);
+    await settled(m.element);
+    // Past the last open square of the column the focus stays.
+    expect(at(m)).toBe(22);
+    // Over a closed square to the next open one in the row.
+    await press(['ArrowRight']);
+    await settled(m.element);
+    expect([at(m), name()]).toEqual([24, '3 down, letter 3 of 4']);
+    await press(['ArrowUp']);
+    await settled(m.element);
+    expect([at(m), name()]).toEqual([19, '3 down, letter 2 of 4']);
+    await press(['ArrowLeft']);
+    await settled(m.element);
+    expect([at(m), name()]).toEqual([19, '4 across, letter 4 of 4']);
+  });
+
+  it('turns with Space where two words cross, and stays where only one runs', async () => {
+    const m = await mount(byName('crossword-animals'));
+    input(m, 17).focus();
+    await settled(m.element);
+    expect(m.root.querySelector('[part~="current"]')?.textContent?.trim()).toBe(
+      '4 across, 4 letters: It lives in the forest and has antlers.',
+    );
+    await press(['Space']);
+    await settled(m.element);
+    expect(m.root.querySelector('[part~="current"]')?.textContent?.trim()).toBe(
+      '2 down, 5 letters: A big cat with black stripes.',
+    );
+    expect(input(m, 17).value).toBe('');
+    input(m, 16).focus();
+    await press(['Space']);
+    await settled(m.element);
+    expect(input(m, 16).getAttribute('aria-label')).toBe('4 across, letter 1 of 4');
+  });
+
+  it('clears with Backspace, or steps back along the word and clears the square before', async () => {
+    const m = await mount(byName('crossword-animals'));
+    input(m, 0).focus();
+    await press([{ keys: 'c' }, { keys: 'a' }]);
+    await settled(m.element);
+    expect(at(m)).toBe(2);
+    await press(['Backspace']);
+    await settled(m.element);
+    expect([letters(m, [0, 1, 2]), at(m)]).toEqual(['C', 1]);
+    await press([{ keys: 'o' }, 'Backspace']);
+    await settled(m.element);
+    // "O" went into square 1 and the focus on to 2, which was empty: Backspace cleared 1.
+    expect([letters(m, [0, 1, 2]), at(m)]).toEqual(['C', 1]);
+    await press(['Backspace', 'Backspace', 'Backspace']);
+    await settled(m.element);
+    expect([letters(m, [0, 1, 2]), at(m)]).toEqual(['', 0]);
+  });
+
+  it('goes clue by clue with Tab and Enter, back with Shift, and leaves the grid with Tab at either end', async () => {
+    const m = await mount(byName('crossword-animals'));
+    m.start.focus();
+    await press(['Tab', 'Enter', 'Enter']);
+    await settled(m.element);
+    // 1 across, 4 across, 2 down: its first square is T of CAT, empty.
+    expect([at(m), m.root.querySelector('[aria-current="true"]')?.closest('.entry')?.id]).toEqual([
+      2,
+      word(m, 2, 'down').id,
+    ]);
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+    await settled(m.element);
+    expect(at(m)).toBe(16);
+    await press(['Tab', 'Tab']);
+    await settled(m.element);
+    expect(at(m)).toBe(14);
+    // Enter on the last clue stays; Tab leaves the grid for the clue list.
+    await press(['Enter']);
+    expect(at(m)).toBe(14);
+    await press(['Tab']);
+    expect(m.root.activeElement?.closest('.entry')?.id).toBe(word(m, 1, 'across').id);
+    // Shift+Tab from the first clue leaves the grid backwards.
+    input(m, 0).focus();
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+    expect(document.activeElement).toBe(m.start);
+  });
+
+  it('goes to the first empty square of a clue when the clue is pressed, and the clue list moves with the arrows', async () => {
+    const m = await mount(byName('crossword-animals'));
+    m.element.setAnswers({
+      [word(m, 2, 'down').slots[0] as string]: 'T',
+      [word(m, 2, 'down').slots[1] as string]: 'I',
+    });
+    await settled(m.element);
+    await userEvent.click(clue(m, 2, 'down').querySelector('button') as HTMLButtonElement);
+    await settled(m.element);
+    expect(at(m)).toBe(12);
+    const first = clue(m, 1, 'across').querySelector('button') as HTMLButtonElement;
+    first.focus();
+    await press(['ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter']);
+    await settled(m.element);
+    // Across 1, across 4, down 2, down 3: Enter on down 3 goes to its first square.
+    expect(at(m)).toBe(14);
+  });
+
+  it('selects a pressed square, turns when it is pressed again where two words cross, and takes taps', async () => {
+    const m = await mount(byName('crossword-animals'));
+    await userEvent.click(input(m, 17));
+    await settled(m.element);
+    expect(input(m, 17).getAttribute('aria-label')).toBe('4 across, letter 2 of 4');
+    await userEvent.click(input(m, 17));
+    await settled(m.element);
+    expect(input(m, 17).getAttribute('aria-label')).toBe('2 down, letter 4 of 5');
+    expect(clue(m, 2, 'down').hasAttribute('data-current')).toBe(true);
+    expect(clue(m, 4, 'across').hasAttribute('data-crossing')).toBe(true);
+    expect(clue(m, 4, 'across').textContent).toContain('crosses the current word');
+    await tap(input(m, 24));
+    await settled(m.element);
+    expect([at(m), input(m, 24).getAttribute('aria-label')]).toEqual([24, '3 down, letter 3 of 4']);
+  });
+});
+
+describe('names, units and a locked grid', () => {
+  it('names the grid by its size and each square by its clue, direction and position, in the UI language', async () => {
+    const m = await mount(byName('crossword-polish'), { locale: 'pl' });
+    expect(m.root.querySelector('[part~="grid"]')?.getAttribute('aria-label')).toBe(
+      'Krzyżówka, 8 wierszy, 6 kolumn',
+    );
+    expect(input(m, 2).getAttribute('aria-label')).toBe('1 poziomo, litera 3 z 3');
+    expect(input(m, 2).lang).toBe('pl');
+    expect(clue(m, 1, 'across').getAttribute('data-current')).toBe('');
+    expect([...m.root.querySelectorAll('.clues > .title')].map((t) => t.textContent)).toEqual([
+      'Poziomo',
+      'Pionowo',
+    ]);
+  });
+
+  it('counts one unit per word with every square filled', async () => {
+    const m = await mount(byName('crossword-animals'));
+    expect(m.element.units()).toEqual({ answered: 0, total: 4 });
+    const cat = word(m, 1, 'across');
+    m.element.setAnswers(Object.fromEntries(cat.slots.map((s, i) => [s, 'CAT'[i] as string])));
+    expect(m.element.units()).toEqual({ answered: 1, total: 4 });
+    // Two letters in a square are not shown: the square stays empty.
+    m.element.setAnswers({ [cat.slots[0] as string]: 'CC' });
+    expect([m.element.units(), m.element.getAnswers()[cat.slots[0] as string]]).toEqual([
+      { answered: 0, total: 4 },
+      undefined,
+    ]);
+  });
+
+  it('keeps a locked grid readable and walkable, but never changes it', async () => {
+    const m = await mount(byName('crossword-animals'));
+    m.element.setAnswers({ [word(m, 1, 'across').slots[0] as string]: 'C' });
+    m.element.disabled = true;
+    await settled(m.element);
+    input(m, 0).focus();
+    await press([{ keys: 'x' }, 'Backspace', 'ArrowRight']);
+    await settled(m.element);
+    expect([input(m, 0).value, input(m, 0).readOnly, at(m), m.changes]).toEqual(['C', true, 1, []]);
+  });
+});
+
+describe('a wide grid', () => {
+  it('scrolls inside its own box on a phone, squares no smaller than 36 px, and shows the square with the focus', async () => {
+    const m = await mount(byName('crossword-largest'), { width: 320 });
+    expectNoOverflow(m.container);
+    const field = m.root.querySelector('.field') as HTMLElement;
+    expect(field.scrollWidth).toBeGreaterThan(field.clientWidth);
+    const last = input(m, 29 * 30 + 29);
+    expect((last.parentElement as HTMLElement).getBoundingClientRect().width).toBeGreaterThanOrEqual(36);
+    last.focus();
+    await settled(m.element);
+    const box = field.getBoundingClientRect();
+    const square = last.getBoundingClientRect();
+    expect(square.right <= box.right + 1 && square.left >= box.left - 1).toBe(true);
+  });
+});
+
+describe('in a player', () => {
+  it('[student] word scoring: 1 across right and 2 down with one wrong letter, then Check: each clue shows its own verdict', async () => {
+    const model = byName('crossword-animals');
+    const mounted = await mountPlayer(model, { locale: 'en', theme: 'light', width: 768 });
+    const element = mounted.root.querySelector(crosswordManifest.tag) as CrosswordElement;
+    const m = { root: element.shadowRoot as ShadowRoot, component: model.components[0] } as Mounted;
+    input(m, 0).focus();
+    // CAT, then Enter twice: 4 across, then 2 down from its first empty square, under the T of CAT.
+    await press([{ keys: 'c' }, { keys: 'a' }, { keys: 't' }, 'Enter', 'Enter']);
+    await press([{ keys: 'o' }, { keys: 'g' }, { keys: 'e' }, { keys: 'r' }]);
+    await settlePlayer(mounted);
+    expect(letters(m, word(m, 2, 'down').squares)).toBe('TOGER');
+    const result = nextResult(mounted);
+    await userEvent.click(mounted.root.querySelector('.footer .button.primary') as HTMLButtonElement);
+    await result;
+    await settlePlayer(mounted);
+    const shown = (number: number, direction: 'across' | 'down') => {
+      const entry = clue(m, number, direction);
+      const verdict = entry.querySelector(':scope > .astl-verdict') as HTMLElement | null;
+      return [
+        entry.dataset.verdict,
+        verdict?.textContent?.trim(),
+        getComputedStyle(entry).borderBlockStartStyle,
+      ];
+    };
+    expect(shown(1, 'across')).toEqual(['correct', 'Correct', 'solid']);
+    expect(shown(2, 'down')).toEqual(['incorrect', 'Not yet', 'dashed']);
+    // 4 across holds the E it shares with 2 down: answered, not right. 3 down holds nothing.
+    expect(shown(4, 'across')).toEqual(['incorrect', 'Not yet', 'dashed']);
+    expect(shown(3, 'down')).toEqual(['empty', 'No answer', 'dotted']);
+    expect(element.feedback?.group).toBeNull();
+    expect(Object.keys(element.feedback?.groups ?? {})).toHaveLength(4);
+    // The squares of a right word are right; the shared T is right too, as its across word is.
+    expect(input(m, 2).parentElement?.dataset.verdict).toBe('correct');
+    expect(input(m, 7).parentElement?.dataset.verdict).toBe('incorrect');
+    expect(m.root.querySelector('.group-verdict')).toBeNull();
+
+    // An edit drops the verdicts of the words: they no longer say what the grid holds.
+    input(m, 7).focus();
+    await press([{ keys: 'i' }]);
+    await settlePlayer(mounted);
+    expect(m.root.querySelectorAll('.entry[data-verdict]')).toHaveLength(0);
+  });
+
+  it('scoring letter: a verdict per square and a word right when all its squares are; an edit keeps the other squares', async () => {
+    const model = byName('crossword-polish');
+    const mounted = await mountPlayer(model, { locale: 'pl', theme: 'light', width: 768 });
+    const element = mounted.root.querySelector(crosswordManifest.tag) as CrosswordElement;
+    const m = { root: element.shadowRoot as ShadowRoot, component: model.components[0] } as Mounted;
+    input(m, 0).focus();
+    await press([{ text: 'j' }, { text: 'e' }, { text: 'z' }]);
+    await settlePlayer(mounted);
+    const result = nextResult(mounted);
+    await userEvent.click(mounted.root.querySelector('.footer .button.primary') as HTMLButtonElement);
+    await result;
+    await settlePlayer(mounted);
+    const verdicts = () => [0, 1, 2].map((sq) => input(m, sq).parentElement?.dataset.verdict);
+    expect(verdicts()).toEqual(['correct', 'correct', 'incorrect']);
+    expect(clue(m, 1, 'across').dataset.verdict).toBe('incorrect');
+    expect(clue(m, 3, 'across').dataset.verdict).toBe('empty');
+    expect(m.root.querySelector('.group-verdict')?.textContent?.trim()).toBe('Częściowo dobrze');
+    input(m, 2).focus();
+    await press([{ text: 'ż' }]);
+    await settlePlayer(mounted);
+    expect(verdicts()).toEqual(['correct', 'correct', undefined]);
+    expect(m.root.querySelectorAll('.entry[data-verdict]')).toHaveLength(0);
+    await vi.waitFor(() => expect(mounted.root.querySelector('.result')).not.toBeNull());
+  });
+});

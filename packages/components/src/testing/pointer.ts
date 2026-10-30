@@ -1,0 +1,55 @@
+/**
+ * Trusted pointer input for browser tests, through the Chrome DevTools Protocol: mouse presses and moves, and touch
+ * taps, at a point of an element in the test frame's coordinates. Test-only (excluded from the build).
+ */
+import { cdp } from 'vitest/browser';
+
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** The centre of `el`, or the point `dx`, `dy` px from it. */
+export function centre(el: Element, dx = 0, dy = 0): Point {
+  const r = el.getBoundingClientRect();
+  return { x: r.x + r.width / 2 + dx, y: r.y + r.height / 2 + dy };
+}
+
+/** A point of the test frame in the coordinates of the top page, which the protocol takes. */
+function top(point: Point): Point {
+  const frame = window.frameElement?.getBoundingClientRect();
+  return { x: point.x + (frame?.x ?? 0), y: point.y + (frame?.y ?? 0) };
+}
+
+export async function mouse(
+  type: 'mouseMoved' | 'mousePressed' | 'mouseReleased',
+  point: Point,
+): Promise<void> {
+  const pressing = type === 'mouseMoved' ? {} : { button: 'left' as const, clickCount: 1 };
+  await cdp().send('Input.dispatchMouseEvent', { type, ...top(point), ...pressing });
+}
+
+/** A click: a move there, a press and a release. */
+export async function click(point: Point): Promise<void> {
+  await mouse('mouseMoved', point);
+  await mouse('mousePressed', point);
+  await mouse('mouseReleased', point);
+}
+
+/** A drag with the primary button held, in `steps` moves from `from` to `to`; released unless `release` is false. */
+export async function drag(from: Point, to: Point, release = true, steps = 4): Promise<void> {
+  await mouse('mouseMoved', from);
+  await mouse('mousePressed', from);
+  for (let i = 1; i <= steps; i++) {
+    const at = top({ x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps });
+    await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...at, button: 'left', buttons: 1 });
+  }
+  if (release) await mouse('mouseReleased', to);
+}
+
+/** A short touch, which the browser turns into a click. */
+export async function tap(point: Point): Promise<void> {
+  await cdp().send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [top(point)] });
+  await cdp().send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+  <title>Coloured shapes on a board</title>
+  <rect width="400" height="300" fill="#f4f4f0"/>
+  <polygon points="40,240 120,100 200,240" fill="#e8a33c"/>
+  <polygon points="260,120 340,40 380,140" fill="#7e5ccf"/>
+  <rect x="230" y="180" width="100" height="100" fill="#3c6fd9"/>
+  <circle cx="100" cy="60" r="35" fill="#d9483b"/>
+</svg>

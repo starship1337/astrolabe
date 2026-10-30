@@ -1,0 +1,75 @@
+[
+  {
+    "name": "nic nie wpisano",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "miasta": "empty"
+      }
+    }
+  },
+  {
+    "name": "wszystkie miasta",
+    "answers": {
+      "miasta/krakow": "Kraków",
+      "miasta/warszawa": "Warszawa",
+      "miasta/gdansk": "Gdańsk"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "miasta": "correct"
+      }
+    }
+  },
+  {
+    "name": "miasta pomieszane",
+    "answers": {
+      "miasta/krakow": "Gdańsk",
+      "miasta/warszawa": "Kraków",
+      "miasta/gdansk": "Warszawa"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "miasta": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "Krakow bez polskiej litery, warszawa małą literą, Gdańsk pusty",
+    "answers": {
+      "miasta/krakow": "Krakow",
+      "miasta/warszawa": "warszawa"
+    },
+    "expect": {
+      "score": 0.666667,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "miasta": "partial"
+      }
+    }
+  },
+  {
+    "name": "błędna postać: liczba",
+    "answers": {
+      "miasta/krakow": 5
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "miasta": "empty"
+      }
+    }
+  }
+]

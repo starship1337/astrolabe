@@ -6,6 +6,7 @@ import type {
   CheckboxFieldModel,
   ChildChoiceFieldModel,
   ChildFlagFieldModel,
+  ChildTableFieldModel,
   ChildTextFieldModel,
   InspectorFieldModel,
   InspectorModel,
@@ -108,6 +109,35 @@ export class AstlInspector extends AuthoringElement {
         margin: 0;
         color: var(--astl-ink-muted);
         font-size: var(--astl-size-small);
+      }
+      /* One row of a child-table field: its text, then its controls side by side while they fit, and Remove. */
+      .row {
+        margin-block-start: var(--astl-space-2);
+        padding: var(--astl-space-2) var(--astl-space-3) var(--astl-space-3);
+        border: var(--astl-outline-width) solid var(--astl-line);
+        border-radius: var(--astl-radius-m);
+      }
+      .row > legend {
+        padding-inline: var(--astl-space-1);
+        font-weight: 400;
+      }
+      .cells {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: var(--astl-space-2);
+      }
+      .cell {
+        flex: 1 1 5rem;
+        display: flex;
+        flex-direction: column;
+        gap: var(--astl-space-1);
+        min-inline-size: 0;
+        font-weight: 400;
+      }
+      .cell > input,
+      .cell > select {
+        inline-size: 100%;
       }
       .id {
         font-family: var(--astl-font-mono);
@@ -403,6 +433,88 @@ export class AstlInspector extends AuthoringElement {
     </fieldset>`;
   }
 
+  /**
+   * A row per child, named by its text, with a labelled control per column (text and numbers commit like the attribute
+   * fields), a button that removes the row, and one that adds a row at the end.
+   */
+  #childTable(field: ChildTableFieldModel, i: number): TemplateResult {
+    const { tag, rows, columns } = field;
+    const change = (index: number, attribute: string, value: string, required: boolean) =>
+      this.#apply({
+        kind: 'child-attributes',
+        tag,
+        index,
+        attributes: { [attribute]: value || (required ? '' : null) },
+      });
+    const add = () => {
+      this.#focus = { field: i, item: rows.length };
+      this.#apply({ kind: 'child-add', tag, attributes: field.added });
+    };
+    const remove = (index: number) => {
+      this.#focus = { field: i, item: rows.length > 1 ? Math.min(index, rows.length - 2) : 'add' };
+      this.#apply({ kind: 'child-remove', tag, index });
+    };
+    const control = (
+      column: ChildTableFieldModel['columns'][number],
+      row: ChildTableFieldModel['rows'][number],
+      k: number,
+    ) => {
+      const value = row.values[k] ?? '';
+      const commit = (event: Event) =>
+        change(row.index, column.attribute, inputValue(event), column.required);
+      const first = k === 0 ? { field: i, item: row.index } : null;
+      if (column.control === 'select') {
+        const known = column.options.some((o) => o.value === value);
+        const options = known
+          ? column.options
+          : [...column.options, { value, label: value || this.t('inspector.unset') }];
+        return html`<select data-field=${ifDefined(first?.field)} data-item=${ifDefined(first?.item)} data-name=${column.attribute} @change=${commit}>
+          ${options.map((o) => html`<option value=${o.value} .selected=${live(o.value === value)}>${o.label}</option>`)}
+        </select>`;
+      }
+      return html`<input
+        type=${column.control}
+        dir=${column.control === 'text' ? 'auto' : nothing}
+        autocomplete="off"
+        data-field=${ifDefined(first?.field)}
+        data-item=${ifDefined(first?.item)}
+        data-name=${column.attribute}
+        min=${ifDefined(column.min ?? undefined)}
+        max=${ifDefined(column.max ?? undefined)}
+        step=${ifDefined(column.control === 'number' ? column.step : undefined)}
+        .value=${live(value)}
+        @input=${column.control === 'text' ? commit : nothing}
+        @change=${column.control === 'number' ? commit : nothing}
+      />`;
+    };
+    return html`<fieldset data-tag=${tag} aria-describedby=${ifDefined(this.#describedBy(field, i))}>
+      <legend>${field.label}</legend>
+      ${this.#help(field, i)}
+      ${rows.map(
+        (row) => html`<fieldset class="row" data-index=${row.index}>
+          <legend dir="auto">${row.label}</legend>
+          <div class="cells">
+            ${columns.map(
+              (column, k) =>
+                html`<label class="cell"><span>${column.label}</span>${control(column, row, k)}</label>`,
+            )}
+            <button
+              type="button"
+              aria-label=${this.t('inspector.removeItem', { label: field.label, n: row.index + 1 })}
+              ?disabled=${rows.length <= field.min}
+              @click=${() => remove(row.index)}
+            >
+              ${this.t('inspector.remove')}
+            </button>
+          </div>
+        </fieldset>`,
+      )}
+      <button type="button" data-field=${i} data-add ?disabled=${field.max !== null && rows.length >= field.max} @click=${add}>
+        ${this.t('inspector.add')}
+      </button>
+    </fieldset>`;
+  }
+
   #field(field: InspectorFieldModel, i: number): TemplateResult {
     switch (field.kind) {
       case 'picture-regions':
@@ -421,6 +533,8 @@ export class AstlInspector extends AuthoringElement {
         return this.#childTexts(field, i);
       case 'child-choice':
         return this.#childChoices(field, i);
+      case 'child-table':
+        return this.#childTable(field, i);
       case 'attribute':
         switch (field.control) {
           case 'text':

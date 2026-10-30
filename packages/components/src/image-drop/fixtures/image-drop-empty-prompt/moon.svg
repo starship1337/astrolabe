@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" width="400" height="240">
+  <title>The Moon and a star in the night sky</title>
+  <rect width="400" height="240" fill="#1f2f4d"/>
+  <path d="M120 60 A60 60 0 1 0 120 180 A46 46 0 1 1 120 60 Z" fill="#f2e6b8"/>
+  <polygon points="300,70 308,94 334,94 313,109 321,134 300,119 279,134 287,109 266,94 292,94" fill="#f6c343"/>
+</svg>

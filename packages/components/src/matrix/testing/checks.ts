@@ -42,6 +42,14 @@ export function translators(locale: string): Translators {
 const visible = (el: Element | null | undefined): el is Element => !!el && el.getClientRects().length > 0;
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 const hidden = (el: Element) => el.closest('.astl-vh') !== null;
+/** Inside a box that scrolls sideways (a crossword wider than the page): it may reach past the canvas, its box not. */
+const scrolled = (el: Element): boolean => {
+  for (let box = el.parentElement; box !== null; box = box.parentElement) {
+    const overflow = getComputedStyle(box).overflowX;
+    if (overflow === 'auto' || overflow === 'scroll') return true;
+  }
+  return false;
+};
 
 /** The language an element's text is read in: the closest `lang` of its first text, across shadow boundaries. */
 export function languageOfText(el: Element): string | null {
@@ -206,7 +214,7 @@ export function expectLayout(mounted: Mounted, where: string): void {
     const bounds = canvas.contains(el) || el.getRootNode() !== root ? inner : outer;
     const name = `${where}: <${el.localName} class="${el.getAttribute('class') ?? ''}"> ${text(el).slice(0, 30)}`;
     expect(
-      box.left >= bounds.left - 0.5 && box.right <= bounds.right + 0.5,
+      scrolled(el) || (box.left >= bounds.left - 0.5 && box.right <= bounds.right + 0.5),
       `${name} inside its box (${Math.round(box.left)}..${Math.round(box.right)} in ${Math.round(bounds.left)}..${Math.round(bounds.right)})`,
     ).toBe(true);
     const style = getComputedStyle(el);
@@ -274,10 +282,13 @@ export async function expectFocusWalk(mounted: Mounted): Promise<void> {
       mounted.player.goTo(page);
       await settle(mounted);
     }
-    const expected = [...tabStops(mounted).map((el) => stopName(mounted, el)), 'end'];
+    const stops = tabStops(mounted);
+    // A stop listed twice in a row is a Tab that keeps the focus there (a crossword's next clue on the same square).
+    const moves = stops.filter((el, i) => el !== stops[i - 1]);
+    const expected = [...moves.map((el) => stopName(mounted, el)), 'end'];
     const recorder = recordFocus(mounted);
     mounted.start.focus();
-    await press(tabs(expected.length));
+    await press(tabs(stops.length + 1));
     recorder.stop();
     const records = recorder.records.filter((r) => r.name !== 'start');
     expect(

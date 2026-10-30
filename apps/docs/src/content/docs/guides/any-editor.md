@@ -124,9 +124,10 @@ which uploads it with `uploadAsset` and asks for the alt text, then insert `pict
 (`text`, `number` with min, max and step, `checkbox`, `select` with translated options from
 `editor.value.<attribute>.<value>`, or with the document a select of what another element holds, e.g. the words of a
 drop's bank), a `text-list` (accepted alternatives), `child-flag`s (which options are correct, each labelled by its
-text), `child-text`s (a free-text attribute per child, e.g. the word each clue hides) or `child-choice`s (one value of
+text), `child-text`s (a free-text attribute per child, e.g. the word each clue hides), `child-choice`s (one value of
 an enum attribute per child, e.g. whether each statement is true or false; with `options`, the id of another child,
-e.g. the group of each card).
+e.g. the group of each card) or a `child-table` (a row of attribute controls per child, with add and remove, e.g. a
+crossword's words).
 `update(html, change)` applies one change and leaves everything else byte-identical:
 
 ```ts

@@ -1,0 +1,88 @@
+[
+  {
+    "name": "nothing written",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "blue/sea": "empty",
+        "blue/sky": "empty"
+      }
+    }
+  },
+  {
+    "name": "every word right",
+    "answers": {
+      "blue/0-0": "S",
+      "blue/0-1": "E",
+      "blue/0-2": "A",
+      "blue/1-0": "K",
+      "blue/2-0": "Y"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "blue/sea": "correct",
+        "blue/sky": "correct"
+      }
+    }
+  },
+  {
+    "name": "the shared letter wrong spoils both words",
+    "answers": {
+      "blue/0-0": "Z",
+      "blue/0-1": "E",
+      "blue/0-2": "A",
+      "blue/1-0": "K",
+      "blue/2-0": "Y"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "blue/sea": "incorrect",
+        "blue/sky": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "every square wrong",
+    "answers": {
+      "blue/0-0": "O",
+      "blue/0-1": "O",
+      "blue/0-2": "O",
+      "blue/1-0": "O",
+      "blue/2-0": "O"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "blue/sea": "incorrect",
+        "blue/sky": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as empty",
+    "answers": {
+      "blue/0-0": "s",
+      "blue/0-1": false
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "blue/sea": "incorrect",
+        "blue/sky": "incorrect"
+      }
+    }
+  }
+]

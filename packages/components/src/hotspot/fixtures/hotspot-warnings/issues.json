@@ -1,0 +1,12 @@
+[
+  {
+    "code": "HOTSPOT_ALL_CORRECT",
+    "severity": "warning",
+    "path": "astl-doc > astl-hotspot#flags"
+  },
+  {
+    "code": "HOTSPOT_PROMPT_EMPTY",
+    "severity": "warning",
+    "path": "astl-doc > astl-hotspot#flags > astl-prompt[1]"
+  }
+]

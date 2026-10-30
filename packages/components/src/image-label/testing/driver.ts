@@ -1,0 +1,149 @@
+/**
+ * The fixture matrix driver of `<astl-image-label>` (see testing/driver.ts): one text field per pin, typed into in
+ * order. Test-only.
+ */
+import { type ElementNode, MAX_ANSWER_LENGTH } from '@astrolabe/core';
+import {
+  type ComponentDriver,
+  groupShown,
+  inputsOf,
+  isVisible,
+  type Step,
+  shownChildren,
+  text,
+  type VerdictShown,
+  verdictExpected,
+  verdictShown,
+} from '../../testing/driver.js';
+import { imageLabelManifest } from '../manifest.js';
+
+interface ImageLabelModel {
+  /** Pin ids in view order: the slots. */
+  readonly pins: readonly string[];
+}
+
+interface FieldShown {
+  readonly id: string;
+  readonly name: string | null;
+  readonly value: string;
+  readonly locked: boolean;
+  readonly verdict: VerdictShown | null;
+  readonly ariaInvalid: string | null;
+  /** The revealed answer and its screen reader sentence. */
+  readonly solution: { readonly text: string; readonly label: string } | null;
+}
+
+interface ImageLabelShown {
+  readonly group: VerdictShown | null;
+  readonly fields: readonly FieldShown[];
+  /** Pins on the picture, numbered in order. */
+  readonly pins: readonly string[];
+}
+
+const pinsOf = (el: ElementNode) =>
+  el.children.filter((n): n is ElementNode => n.type === 'element' && n.tag === 'astl-image-label-pin');
+
+/** Input: pin id to the text to type. */
+export const driver: ComponentDriver<ImageLabelModel, Readonly<Record<string, string>>> = {
+  tag: imageLabelManifest.tag,
+  model: (el) => ({ pins: pinsOf(el).map((p) => p.attrs.id ?? '') }),
+  // Typing stops at a field's maxlength: an overlong answer can only be set, and the field shows it all the same.
+  plan(_component, values) {
+    const input: Record<string, string> = {};
+    const programmatic: Record<string, string> = {};
+    for (const [pin, value] of Object.entries(values)) {
+      if (value.length <= MAX_ANSWER_LENGTH) input[pin] = value;
+      else programmatic[pin] = value;
+    }
+    return {
+      input: Object.keys(input).length > 0 ? input : null,
+      programmatic,
+      rejected: [],
+      sent: { ...values },
+    };
+  },
+  emptyUnits: (component, sent) => component.slots.filter((s) => (sent[s] ?? '').trim() === '').length,
+  stops: (element) => inputsOf(element),
+  answer: (element, _component, input) =>
+    inputsOf(element).flatMap((field): Step[] => {
+      const value = input?.[field.dataset.pin ?? ''];
+      return ['Tab', ...(value === undefined ? [] : [{ text: value }])];
+    }),
+  edit(element, component) {
+    const [field] = inputsOf(element);
+    if (field === undefined) throw new Error(`${component.id} has no field`);
+    // Typing is blocked at the maxlength: an overlong (set) answer is shortened instead.
+    return { focus: field, steps: [field.value.length >= MAX_ANSWER_LENGTH ? 'Backspace' : { text: 'x' }] };
+  },
+  read(element): ImageLabelShown {
+    const root = element.shadowRoot as ShadowRoot;
+    return {
+      group: groupShown(root),
+      fields: inputsOf(element).map((field) => {
+        const row = field.closest('li') as HTMLElement;
+        const solution = row.querySelector('[part~="solution"]');
+        return {
+          id: field.dataset.pin ?? '',
+          name: field.getAttribute('aria-label'),
+          value: field.value,
+          locked: field.readOnly,
+          verdict: verdictShown(row.querySelector<HTMLElement>('.astl-verdict'), field),
+          ariaInvalid: field.getAttribute('aria-invalid'),
+          solution: isVisible(solution)
+            ? {
+                text: text(solution.querySelector('[aria-hidden="true"]')),
+                label: text(solution.querySelector('.astl-vh')),
+              }
+            : null,
+        };
+      }),
+      pins: [...root.querySelectorAll('[part~="pin"]')].map(text),
+    };
+  },
+  expected(component, state, t): ImageLabelShown {
+    const { answers, feedback, solution } = state;
+    return {
+      group: verdictExpected(feedback?.group, t),
+      fields: component.pins.map((id, i) => {
+        const verdict = feedback?.slots[id] ?? null;
+        // A correct answer needs no correction: the solution shows for wrong and empty fields only.
+        const answer = verdict === 'correct' ? undefined : solution?.[id];
+        return {
+          id,
+          name: t('ui.input', { n: i + 1 }),
+          value: answers[id] ?? '',
+          locked: state.disabled,
+          verdict: verdictExpected(verdict, t),
+          ariaInvalid: verdict === 'incorrect' ? 'true' : null,
+          solution: answer === undefined ? null : { text: answer, label: t('ui.solution', { answer }) },
+        };
+      }),
+      pins: component.pins.map((_, i) => String(i + 1)),
+    };
+  },
+  texts(element, _component, t) {
+    const shadow = element.shadowRoot as ShadowRoot;
+    const hint = shadow.querySelector('.hint');
+    const prompt = element.querySelector(':scope > astl-prompt');
+    return [
+      ['hint', isVisible(hint) && text(hint), t('ui.hint')],
+      ['picture', shadow.querySelector('.photo')?.getAttribute('alt'), element.getAttribute('alt')],
+      ...(prompt !== null && text(prompt) !== '' ? shownChildren(element, 'astl-prompt') : []),
+    ];
+  },
+  contentControls: (element) => inputsOf(element),
+  overlap: (shadow) => [
+    [
+      ['task', shadow.querySelector('legend')],
+      ['picture', shadow.querySelector('.picture')],
+      ['fields', shadow.querySelector('.answers')],
+      ['group verdict', shadow.querySelector('.group-verdict')],
+    ],
+    ...[...shadow.querySelectorAll('.answers > li')].map((row, index) => [
+      [`field ${index + 1} number`, row.querySelector('.number')] as const,
+      [`field ${index + 1} input`, row.querySelector('input')] as const,
+      [`field ${index + 1} verdict icon`, row.querySelector('.astl-verdict .astl-verdict-icon')] as const,
+      [`field ${index + 1} solution`, row.querySelector('.solution')] as const,
+    ]),
+  ],
+};

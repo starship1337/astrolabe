@@ -5,6 +5,8 @@ import { categoriseDefinition } from '../../components/src/categorise/definition
 import { categoriseEditor } from '../../components/src/categorise/editor.js';
 import { choiceDefinition } from '../../components/src/choice/definition.js';
 import { choiceEditor } from '../../components/src/choice/editor.js';
+import { crosswordDefinition } from '../../components/src/crossword/definition.js';
+import { crosswordEditor } from '../../components/src/crossword/editor.js';
 import { dropDefinition } from '../../components/src/drop/definition.js';
 import { dropEditor } from '../../components/src/drop/editor.js';
 import { gapDefinition } from '../../components/src/gap/definition.js';
@@ -630,6 +632,68 @@ describe('choices from another element of the document', () => {
   });
 });
 
+describe('child tables', () => {
+  const xwEngine = createEngine({ components: [crosswordDefinition], secret: SECRET });
+  const xw = createAuthoring({ engine: xwEngine, descriptors: [crosswordEditor], locale: 'en' });
+  const XW =
+    '<astl-crossword id="x" rows="5" columns="5"><astl-crossword-word id="crossword-word-3" answer="CAT" row="0" column="0" direction="across">A <em>pet</em></astl-crossword-word>' +
+    '<astl-crossword-word id="b" answer="COW" row="0" column="0" direction="sideways"> </astl-crossword-word></astl-crossword>';
+
+  it('lists every child as a row by its text, with a control per column picked by the attribute type', () => {
+    const table = field(xw.inspect(XW), 'astl-crossword-word');
+    expect(table).toMatchObject({
+      kind: 'child-table',
+      label: 'Words',
+      rows: [
+        { index: 0, id: 'crossword-word-3', label: 'A pet', values: ['CAT', '0', '0', 'across'] },
+        { index: 1, id: 'b', label: 'Item 2 (empty)', values: ['COW', '0', '0', 'sideways'] },
+      ],
+      min: 1,
+      max: null,
+    });
+    if (table.kind !== 'child-table') throw new Error('not a table');
+    expect(
+      table.columns.map((c) => [c.attribute, c.label, c.control, c.step, c.min, c.max, c.required]),
+    ).toEqual([
+      ['answer', 'Answer', 'text', 'any', null, null, true],
+      ['row', 'Row', 'number', '1', 0, 29, true],
+      ['column', 'Column', 'number', '1', 0, 29, true],
+      ['direction', 'Direction', 'select', 'any', null, null, true],
+    ]);
+    expect(table.columns[3]?.options).toEqual([
+      { value: 'across', label: 'Across' },
+      { value: 'down', label: 'Down' },
+    ]);
+    // A new row: a local id no child has, and the first value of each required attribute.
+    expect(table.added).toEqual({
+      id: 'crossword-word-4',
+      answer: '',
+      row: '0',
+      column: '0',
+      direction: 'across',
+    });
+  });
+
+  it('adds a row after the last child, changes one cell in place and removes a row', () => {
+    const table = field(xw.inspect(XW), 'astl-crossword-word');
+    if (table.kind !== 'child-table') throw new Error('not a table');
+    const added = xw.update(XW, { kind: 'child-add', tag: 'astl-crossword-word', attributes: table.added });
+    expect(added).toBe(
+      XW.replace(
+        '</astl-crossword>',
+        '<astl-crossword-word id="crossword-word-4" answer="" row="0" column="0" direction="across"></astl-crossword-word></astl-crossword>',
+      ),
+    );
+    const set = (attributes: Record<string, string | null>) =>
+      xw.update(XW, { kind: 'child-attributes', tag: 'astl-crossword-word', index: 1, attributes });
+    expect(set({ direction: 'down' })).toBe(XW.replace('sideways', 'down'));
+    expect(set({ row: '2', column: '1' })).toBe(
+      XW.replace('answer="COW" row="0" column="0"', 'answer="COW" row="2" column="1"'),
+    );
+    expect(xw.update(added, { kind: 'child-remove', tag: 'astl-crossword-word', index: 2 })).toBe(XW);
+  });
+});
+
 describe('validate and describe', () => {
   it('describes component and engine issues in the UI locale', () => {
     const report = pl.validate(
@@ -1056,7 +1120,7 @@ describe('picture fields', () => {
   it('models zones and pins in percent, with the address of the picture', () => {
     const [regions, points, ...rest] = pictures.inspect(ZONES)?.fields ?? [];
     expect(rest).toEqual([]);
-    const zone = { width: 0, height: 0, r: 0, points: [], label: '' };
+    const zone = { width: 0, height: 0, r: 0, points: [], label: '', flagged: false };
     expect(regions).toEqual({
       kind: 'picture-regions',
       tag: 'test-zone',
@@ -1065,6 +1129,8 @@ describe('picture fields', () => {
       elementTag: 'test-picture-zones',
       srcAttribute: 'src',
       src: 'https://assets.example.org/map.svg',
+      shapes: ['rect', 'circle', 'polygon'],
+      flag: null,
       regions: [
         { ...zone, index: 0, id: 'a', shape: 'rect', x: 10, y: 20, width: 30, height: 40, label: 'Las' },
         { ...zone, index: 1, id: 'b', shape: 'circle', x: 50, y: 50, r: 10 },
@@ -1145,6 +1211,65 @@ describe('picture fields', () => {
     expect(() =>
       pictures.update(ZONES, { kind: 'child-add', tag: 'test-pin', attributes: { 'x y': '1' } }),
     ).toThrow(/Invalid attribute name/);
+  });
+
+  it('offers the shapes of the zone spec, draws the zones of a child flag solid, and names zones and pins in other fields', () => {
+    // The test type, its zones without circles and a flag on them: what a hotspot's right places are.
+    const manifest = {
+      ...pictureZonesEditor.manifest,
+      children: pictureZonesEditor.manifest.children.map((c) =>
+        c.tag !== 'test-zone'
+          ? c
+          : {
+              ...c,
+              attributes: [
+                ...c.attributes.map((a) => (a.name === 'shape' ? { ...a, values: ['rect', 'polygon'] } : a)),
+                { name: 'right', type: 'boolean', visibility: 'private' } as const,
+              ],
+            },
+      ),
+    };
+    const fields = [
+      { kind: 'picture-regions', tag: 'test-zone', src: 'src', label: 'editor.field.zones' },
+      { kind: 'child-flag', tag: 'test-zone', attribute: 'right', label: 'right' },
+      { kind: 'child-text', tag: 'test-pin', attribute: 'label', label: 'pins' },
+      { kind: 'picture-points', tag: 'test-pin', src: 'src', label: 'editor.field.pins' },
+    ] as const;
+    const flagged = createAuthoring({
+      engine: createEngine({ components: [{ ...pictureZonesDefinition, manifest }], secret: SECRET }),
+      descriptors: [{ ...pictureZonesEditor, manifest, fields }],
+      locale: 'pl',
+    });
+    const source = ZONES.replace('id="a"', 'id="a" right').replace('label="Rzeka"', '');
+    const [regions, rights, pins] = flagged.inspect(source)?.fields ?? [];
+    expect(regions).toMatchObject({ shapes: ['rect', 'polygon'], flag: 'right' });
+    expect(regions?.kind === 'picture-regions' && regions.regions.map((r) => r.flagged)).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
+    // By label, else as the picture field numbers them.
+    expect(rights?.kind === 'child-flag' && rights.children.map((c) => c.label)).toEqual([
+      'Las',
+      'Strefa 2',
+      'Strefa 3',
+      'Strefa 4',
+    ]);
+    expect(pins?.kind === 'child-text' && pins.children.map((c) => c.label)).toEqual(['Pinezka 1']);
+    // Without a shape attribute, rectangles only.
+    const flat = {
+      ...manifest,
+      children: manifest.children.map((c) =>
+        c.tag === 'test-zone' ? { ...c, attributes: c.attributes.filter((a) => a.name !== 'shape') } : c,
+      ),
+    };
+    const rects = createAuthoring({
+      engine: createEngine({ components: [{ ...pictureZonesDefinition, manifest: flat }], secret: SECRET }),
+      descriptors: [{ ...pictureZonesEditor, manifest: flat, fields: [fields[0]] }],
+      locale: 'pl',
+    });
+    expect(rects.inspect(ZONES)?.fields[0]).toMatchObject({ shapes: ['rect'], flag: null });
   });
 
   it('removes one child with the space before it, nothing for an index it does not have', () => {

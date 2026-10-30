@@ -4,7 +4,7 @@
  * insert menu, the picture dialog and both fields: Polish and English, every theme, axe, 44px targets, a 320px column.
  */
 import { builtInStyleTemplates, PALETTE, THEMES, tokens } from '@astrolabe/tokens';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
 import { expectKeyboardFocusRings, expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import type { Authoring } from './authoring.js';
@@ -84,8 +84,16 @@ const item = (field: Field, index: number) => root(field).querySelector(`li[data
 
 describe('picture-regions and picture-points fields', () => {
   it('draws the zones and pins over the picture, in palette colours and numbered, never by colour alone', async () => {
+    const setAttribute = vi.spyOn(Element.prototype, 'setAttribute');
     const kit = await mountKit(source(), { authoring: pl, width: 480 });
     const { zones, pins } = await inspect(kit);
+    // Badges are placed through the CSSOM: a strict Content Security Policy blocks a style attribute.
+    const styled = setAttribute.mock.calls.filter(
+      ([name], k) =>
+        name === 'style' && (setAttribute.mock.contexts[k] as Element).classList.contains('badge'),
+    );
+    setAttribute.mockRestore();
+    expect(styled).toEqual([]);
     const shadow = root(zones);
     expect(text(shadow.querySelector('fieldset > legend'))).toBe('Strefy');
     expect(text(shadow.querySelector('fieldset > .note'))).toBe('Części obrazka, które uczeń może wskazać.');

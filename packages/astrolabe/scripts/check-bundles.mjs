@@ -45,9 +45,12 @@ const BUDGETS = {
   // 90 / 30 until 2026-10-29: the group palette took the player to 29.9 KiB gzip, and pictures, the URL policy and
   // open answers belong in the first load too.
   firstLoad: { raw: 96 * KIB, gzip: 32 * KIB },
-  // 36 / 11 for a day (2026-10-30), while every element chunk carried its type's whole catalog; since the split it
-  // carries only the student's ui.* messages.
+  // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
+  // day (2026-10-30), while every element chunk carried its type's whole catalog.
   element: { raw: 32 * KIB, gzip: 10 * KIB },
+  // Everything the first use of a type downloads after the first load, shared chunks included (PickAndPlace, the
+  // picture view, Lit directives, block styles), each counted in full, as a page with only this type gets them.
+  elementFirstUse: { raw: 40 * KIB, gzip: 14 * KIB },
   // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
   // about 8 KiB raw / 2.5 KiB gzip each, so its budget grows per type. The fixed part is the measured rest rounded up
   // to the next 10 KiB raw and 2 KiB gzip: 320 / 102 until pictures, open answers, named starters, the picture
@@ -55,7 +58,8 @@ const BUDGETS = {
   // their named starters (sample text in en and pl, 2026-10-30).
   // Per type: 10 KiB raw and 3.5 KiB gzip, the measured average of match, word bank, drop and word search (9.6 /
   // 3.25; word search alone 15.4 / 5.6 with its generator) with a little room; 3 gzip until 2026-10-30.
-  editorFirstLoad: (types) => ({ raw: (370 + 10 * types) * KIB, gzip: (112 + 3.5 * types) * KIB }),
+  // Raw per type 11 since the picture types and the crossword (18.8 KiB raw); 10 until 2026-10-30.
+  editorFirstLoad: (types) => ({ raw: (370 + 11 * types) * KIB, gzip: (112 + 3.5 * types) * KIB }),
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
@@ -178,11 +182,12 @@ const over = (what, { raw, gzip }, budget) => {
     );
   }
 };
-/** What a dynamic import adds once `first` is loaded: its chunk and the chunks only it needs. */
-const adds = (key, first) => {
+/** The files a dynamic import adds once `first` is loaded: its chunk and the chunks it needs that `first` lacks. */
+const added = (key, first) => {
   const loaded = new Set(files(closure(first, false)));
-  return size(files(closure(key, false)).filter((file) => !loaded.has(file)));
+  return files(closure(key, false)).filter((file) => !loaded.has(file));
 };
+const adds = (key, first) => size(added(key, first));
 const line = (what, text) => console.log(`${what.padEnd(24)}            ${text}`);
 for (const [file, key] of entries) {
   const first = size(files(closure(key, false)));
@@ -191,10 +196,13 @@ for (const [file, key] of entries) {
   if (key === editor) over(`${file} first load`, first, BUDGETS.editorFirstLoad(elements.length));
 }
 for (const [key, chunk] of elements) {
-  const own = adds(key, player);
   const type = ELEMENT.exec(`/${chunk.src}`)?.[1];
-  line(`  + ${type}`, own.text);
-  over(`the ${type} element`, own, BUDGETS.element);
+  const needed = added(key, player);
+  const firstUse = size(needed);
+  const own = size(needed.filter((file) => file.startsWith(`chunks/${type}-`)));
+  line(`  + ${type}`, `${firstUse.text}   own ${own.text.trim()}`);
+  over(`the ${type} element's own chunks`, own, BUDGETS.element);
+  over(`the first use of ${type}`, firstUse, BUDGETS.elementFirstUse);
 }
 // The editor's own surface: the dynamic imports of astrolabe-editor.js that bring TipTap.
 const surfaces = [...closure(editor, true)].filter(

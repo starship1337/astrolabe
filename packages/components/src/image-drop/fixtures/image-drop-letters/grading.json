@@ -1,0 +1,112 @@
+[
+  {
+    "name": "nic nie umieszczono",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 10,
+      "correct": false,
+      "verdicts": {
+        "litery": "empty"
+      }
+    }
+  },
+  {
+    "name": "każda litera na swojej",
+    "answers": {
+      "litery/z-a": "@litery/l-a",
+      "litery/z-b": "@litery/l-b",
+      "litery/z-c": "@litery/l-c",
+      "litery/z-d": "@litery/l-d",
+      "litery/z-e": "@litery/l-e",
+      "litery/z-f": "@litery/l-f",
+      "litery/z-g": "@litery/l-g",
+      "litery/z-h": "@litery/l-h",
+      "litery/z-i": "@litery/l-i",
+      "litery/z-j": "@litery/l-j",
+      "litery/z-k": "@litery/l-k",
+      "litery/z-l": "@litery/l-l",
+      "litery/z-m": "@litery/l-m",
+      "litery/z-n": "@litery/l-n",
+      "litery/z-o": "@litery/l-o",
+      "litery/z-p": "@litery/l-p",
+      "litery/z-q": "@litery/l-q",
+      "litery/z-r": "@litery/l-r",
+      "litery/z-s": "@litery/l-s",
+      "litery/z-t": "@litery/l-t"
+    },
+    "expect": {
+      "score": 10,
+      "max": 10,
+      "correct": true,
+      "verdicts": {
+        "litery": "correct"
+      }
+    }
+  },
+  {
+    "name": "każda litera o jedną dalej",
+    "answers": {
+      "litery/z-a": "@litery/l-b",
+      "litery/z-b": "@litery/l-c",
+      "litery/z-c": "@litery/l-d",
+      "litery/z-d": "@litery/l-e",
+      "litery/z-e": "@litery/l-f",
+      "litery/z-f": "@litery/l-g",
+      "litery/z-g": "@litery/l-h",
+      "litery/z-h": "@litery/l-i",
+      "litery/z-i": "@litery/l-j",
+      "litery/z-j": "@litery/l-k",
+      "litery/z-k": "@litery/l-l",
+      "litery/z-l": "@litery/l-m",
+      "litery/z-m": "@litery/l-n",
+      "litery/z-n": "@litery/l-o",
+      "litery/z-o": "@litery/l-p",
+      "litery/z-p": "@litery/l-q",
+      "litery/z-q": "@litery/l-r",
+      "litery/z-r": "@litery/l-s",
+      "litery/z-s": "@litery/l-t",
+      "litery/z-t": "@litery/l-u"
+    },
+    "expect": {
+      "score": 0,
+      "max": 10,
+      "correct": false,
+      "verdicts": {
+        "litery": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "pięć pierwszych liter",
+    "answers": {
+      "litery/z-a": "@litery/l-a",
+      "litery/z-b": "@litery/l-b",
+      "litery/z-c": "@litery/l-c",
+      "litery/z-d": "@litery/l-d",
+      "litery/z-e": "@litery/l-e"
+    },
+    "expect": {
+      "score": 2.5,
+      "max": 10,
+      "correct": false,
+      "verdicts": {
+        "litery": "partial"
+      }
+    }
+  },
+  {
+    "name": "błędna postać: null",
+    "answers": {
+      "litery/z-a": null
+    },
+    "expect": {
+      "score": 0,
+      "max": 10,
+      "correct": false,
+      "verdicts": {
+        "litery": "empty"
+      }
+    }
+  }
+]

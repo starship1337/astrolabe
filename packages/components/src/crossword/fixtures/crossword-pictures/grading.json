@@ -1,0 +1,110 @@
+[
+  {
+    "name": "nic nie wpisano",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "obrazki/drzewo": "empty",
+        "obrazki/dom": "empty",
+        "obrazki/okno": "empty"
+      }
+    }
+  },
+  {
+    "name": "wszystko dobrze",
+    "answers": {
+      "obrazki/0-0": "d",
+      "obrazki/0-1": "r",
+      "obrazki/0-2": "z",
+      "obrazki/0-3": "e",
+      "obrazki/0-4": "w",
+      "obrazki/0-5": "o",
+      "obrazki/1-0": "o",
+      "obrazki/2-0": "m",
+      "obrazki/1-5": "k",
+      "obrazki/2-5": "n",
+      "obrazki/3-5": "o"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "obrazki/drzewo": "correct",
+        "obrazki/dom": "correct",
+        "obrazki/okno": "correct"
+      }
+    }
+  },
+  {
+    "name": "tylko hasła z samym obrazkiem",
+    "answers": {
+      "obrazki/0-0": "D",
+      "obrazki/0-1": "R",
+      "obrazki/0-2": "Z",
+      "obrazki/0-3": "E",
+      "obrazki/0-4": "W",
+      "obrazki/0-5": "O",
+      "obrazki/1-5": "K",
+      "obrazki/2-5": "N",
+      "obrazki/3-5": "O"
+    },
+    "expect": {
+      "score": 2,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "obrazki/drzewo": "correct",
+        "obrazki/dom": "incorrect",
+        "obrazki/okno": "correct"
+      }
+    }
+  },
+  {
+    "name": "wszystko źle",
+    "answers": {
+      "obrazki/0-0": "A",
+      "obrazki/0-1": "A",
+      "obrazki/0-2": "A",
+      "obrazki/0-3": "A",
+      "obrazki/0-4": "A",
+      "obrazki/0-5": "A",
+      "obrazki/1-0": "A",
+      "obrazki/1-5": "A",
+      "obrazki/2-0": "A",
+      "obrazki/2-5": "A",
+      "obrazki/3-5": "A"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "obrazki/drzewo": "incorrect",
+        "obrazki/dom": "incorrect",
+        "obrazki/okno": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "błędne odpowiedzi liczą się jako puste",
+    "answers": {
+      "obrazki/0-0": 0,
+      "obrazki/1-0": "o",
+      "obrazki/2-0": "m"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "obrazki/drzewo": "empty",
+        "obrazki/dom": "incorrect",
+        "obrazki/okno": "empty"
+      }
+    }
+  }
+]

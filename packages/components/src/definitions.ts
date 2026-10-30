@@ -7,9 +7,13 @@ import type { ComponentDefinition } from '@astrolabe/core';
 import { calloutDefinition } from './callout/definition.js';
 import { categoriseDefinition } from './categorise/definition.js';
 import { choiceDefinition } from './choice/definition.js';
+import { crosswordDefinition } from './crossword/definition.js';
 import { dropDefinition } from './drop/definition.js';
 import { flashCardsDefinition } from './flash-cards/definition.js';
 import { gapDefinition } from './gap/definition.js';
+import { hotspotDefinition } from './hotspot/definition.js';
+import { imageDropDefinition } from './image-drop/definition.js';
+import { imageLabelDefinition } from './image-label/definition.js';
 import { longAnswerDefinition } from './long-answer/definition.js';
 import { markWordsDefinition } from './mark-words/definition.js';
 import { matchDefinition } from './match/definition.js';
@@ -32,8 +36,12 @@ export const builtInDefinitions: readonly ComponentDefinition[] = [
   dropDefinition,
   wordSearchDefinition,
   memoryDefinition,
+  crosswordDefinition,
   flashCardsDefinition,
   longAnswerDefinition,
   markWordsDefinition,
   calloutDefinition,
+  hotspotDefinition,
+  imageDropDefinition,
+  imageLabelDefinition,
 ];
