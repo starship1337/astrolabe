@@ -5,7 +5,9 @@ import { wordSearchMessages } from './messages.js';
 const DIRECTIONS = ['right', 'down', 'down-right', 'left', 'up', 'up-left', 'down-left', 'up-right'];
 /** The default directions, written so the inspector's checkboxes show them. */
 const OPEN = '<astl-word-search id="{{id}}" right down down-right>';
-const WORDS = [1, 2, 3].map((n) => `<astl-word id="w${n}">{{t:template.word${n}}}</astl-word>`).join('');
+const WORDS = [1, 2, 3]
+  .map((n) => `<astl-search-word id="w${n}">{{t:template.word${n}}}</astl-search-word>`)
+  .join('');
 
 export const wordSearchEditor: EditorDescriptor = {
   manifest: wordSearchManifest,
@@ -25,7 +27,7 @@ export const wordSearchEditor: EditorDescriptor = {
   fields: [
     {
       kind: 'child-text',
-      tag: 'astl-word',
+      tag: 'astl-search-word',
       attribute: 'word',
       label: 'editor.words',
       help: 'editor.wordsHelp',

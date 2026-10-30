@@ -529,13 +529,18 @@ describe('child texts', () => {
   const wsEngine = createEngine({ components: [wordSearchDefinition], secret: SECRET });
   const ws = createAuthoring({ engine: wsEngine, descriptors: [wordSearchEditor], locale: 'en' });
   const WS =
-    '<astl-word-search id="ws"><astl-word id="a">cat</astl-word><astl-word id="b" word="dog">It <em>barks</em></astl-word>' +
-    '<astl-word id="c"> </astl-word></astl-word-search>';
+    '<astl-word-search id="ws"><astl-search-word id="a">cat</astl-search-word><astl-search-word id="b" word="dog">It <em>barks</em></astl-search-word>' +
+    '<astl-search-word id="c"> </astl-search-word></astl-word-search>';
   const write = (html: string, index: number, value: string | null) =>
-    ws.update(html, { kind: 'child-attributes', tag: 'astl-word', index, attributes: { word: value } });
+    ws.update(html, {
+      kind: 'child-attributes',
+      tag: 'astl-search-word',
+      index,
+      attributes: { word: value },
+    });
 
   it('lists every child by its text with the free text written on it', () => {
-    expect(field(ws.inspect(WS), 'astl-word')).toMatchObject({
+    expect(field(ws.inspect(WS), 'astl-search-word')).toMatchObject({
       kind: 'child-text',
       attribute: 'word',
       label: 'Hidden words of clues',
@@ -548,7 +553,9 @@ describe('child texts', () => {
   });
 
   it('writes, changes and removes the attribute of one child by index, in place', () => {
-    expect(write(WS, 0, 'cat')).toBe(WS.replace('<astl-word id="a">', '<astl-word id="a" word="cat">'));
+    expect(write(WS, 0, 'cat')).toBe(
+      WS.replace('<astl-search-word id="a">', '<astl-search-word id="a" word="cat">'),
+    );
     expect(write(WS, 1, 'puppy')).toBe(WS.replace('word="dog"', 'word="puppy"'));
     expect(write(WS, 1, null)).toBe(WS.replace(' word="dog"', ''));
     expect(write(write(WS, 2, 'x'), 2, null)).toBe(WS);

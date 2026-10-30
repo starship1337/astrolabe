@@ -2,6 +2,6 @@
   {
     "code": "WORD_SEARCH_CLUE_EMPTY",
     "severity": "error",
-    "path": "astl-doc > astl-word-search#ws > astl-word#mysz"
+    "path": "astl-doc > astl-word-search#ws > astl-search-word#mysz"
   }
 ]

@@ -110,7 +110,7 @@ export const driver: ComponentDriver<WordSearchModel, Readonly<Record<string, st
   model: (el) => ({
     rows: (el.attrs.grid ?? '').split(' ').map((row) => [...row]),
     entries: el.children.flatMap((n) =>
-      n.type === 'element' && n.tag === 'astl-word'
+      n.type === 'element' && n.tag === 'astl-search-word'
         ? [
             {
               id: n.attrs.id ?? '',
@@ -276,7 +276,7 @@ export const driver: ComponentDriver<WordSearchModel, Readonly<Record<string, st
       ],
       ['list name', root.querySelector('ul.words')?.getAttribute('aria-label'), t('ui.words')],
       // Every entry shows its word, its clue or a picture.
-      ...[...element.querySelectorAll(':scope > astl-word')].map(
+      ...[...element.querySelectorAll(':scope > astl-search-word')].map(
         (entry): Check => [
           `entry ${entry.id} visible`,
           isVisible(entry) && (text(entry) !== '' || entry.querySelector('img') !== null),

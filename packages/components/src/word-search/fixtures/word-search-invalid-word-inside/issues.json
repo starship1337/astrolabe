@@ -2,6 +2,6 @@
   {
     "code": "WORD_SEARCH_WORD_INSIDE",
     "severity": "error",
-    "path": "astl-doc > astl-word-search#ws > astl-word#kot"
+    "path": "astl-doc > astl-word-search#ws > astl-search-word#kot"
   }
 ]

@@ -2,6 +2,6 @@
   {
     "code": "WORD_SEARCH_WORD_DUPLICATE",
     "severity": "error",
-    "path": "astl-doc > astl-word-search#ws > astl-word#mruczek"
+    "path": "astl-doc > astl-word-search#ws > astl-search-word#mruczek"
   }
 ]

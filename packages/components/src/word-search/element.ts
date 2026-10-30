@@ -51,7 +51,7 @@ function sameLine(a: string, b: string): boolean {
 const MARKED = svg`<path d="M4 10h12" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>`;
 
 /**
- * `<astl-word-search>`: a grid of letters (the view's `grid`) and a list of entries, the light-DOM `<astl-word>`
+ * `<astl-word-search>`: a grid of letters (the view's `grid`) and a list of entries, the light-DOM `<astl-search-word>`
  * children (slotted manually, never moved or changed). Slots: one per entry (its id), answered with the span of a
  * line, `r2c3-r2c5`.
  * - The grid is an ARIA grid with one tab stop (`RovingFocus`); a line goes from a first to a last letter: a drag
@@ -538,7 +538,7 @@ export class WordSearchElement extends AstlElement {
 
   get #entries(): readonly Entry[] {
     return Array.from(this.children)
-      .filter((child): child is HTMLElement => child.localName === 'astl-word' && child.id !== '')
+      .filter((child): child is HTMLElement => child.localName === 'astl-search-word' && child.id !== '')
       .map((el) => {
         const clue = el.hasAttribute('clue');
         return { id: el.id, el, clue, letters: clue ? '' : textOf(el) };

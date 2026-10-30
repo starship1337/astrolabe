@@ -38,7 +38,7 @@ const STEPS: Readonly<Record<string, string>> = {
 const DIRECTIONS = Object.keys(STEPS);
 
 const word = (id: string, text: string, hidden?: string) =>
-  `<astl-word id="${id}"${hidden === undefined ? '' : ` word="${hidden}"`}>${text}</astl-word>`;
+  `<astl-search-word id="${id}"${hidden === undefined ? '' : ` word="${hidden}"`}>${text}</astl-search-word>`;
 const task = (attrs: string, body: string, lang = 'pl') =>
   `<astl-doc lang="${lang}"><astl-word-search id="ws"${attrs}>${body}</astl-word-search></astl-doc>`;
 const found = (attrs: string, body: string) =>
@@ -65,7 +65,7 @@ async function compile(source: string, salt = 's', compiler = engine) {
   if (!result.ok) throw new Error(JSON.stringify(result.issues.map((i) => i.code)));
   const el = elementOf(result.view);
   const rows = (el.attrs.grid ?? '').split(' ').map((row) => [...row]);
-  const entries = el.children.filter((n): n is ElementNode => isElement(n, 'astl-word'));
+  const entries = el.children.filter((n): n is ElementNode => isElement(n, 'astl-search-word'));
   const spans = entries.map(
     (entry) => (result.key.slots[entry.attrs.id ?? '']?.key.accept as string[]) ?? [],
   );
@@ -191,7 +191,7 @@ describe('word search validation', () => {
     ],
   ])('reports %s', (_name, body, code, params) => {
     expect(found('', body)).toEqual([
-      { code, severity: 'error', tag: 'astl-word', params: { id: 'ws', ...params } },
+      { code, severity: 'error', tag: 'astl-search-word', params: { id: 'ws', ...params } },
     ]);
   });
 
@@ -201,7 +201,7 @@ describe('word search validation', () => {
       {
         code: 'WORD_SEARCH_WORD_LENGTH',
         severity: 'error',
-        tag: 'astl-word',
+        tag: 'astl-search-word',
         params: { id: 'ws', word: 'kaczka', max: 5 },
       },
     ]);
@@ -243,7 +243,7 @@ describe('word search validation', () => {
     expect(codes(' size="21"', word('a', 'kot'))).toEqual(['ATTRIBUTE_INVALID']);
     expect(codes(' up="false"', word('a', 'kot'))).toEqual(['ATTRIBUTE_INVALID']);
     expect(codes(' scoring="half"', word('a', 'kot'))).toEqual(['SCORING_MODE_INVALID']);
-    expect(codes('', '<astl-word>kot</astl-word>')).toEqual(['ID_MISSING']);
+    expect(codes('', '<astl-search-word>kot</astl-search-word>')).toEqual(['ID_MISSING']);
     expect(codes('', word('a', 'kot') + word('a', 'pies'))).toEqual(['ID_DUPLICATE']);
   });
 });

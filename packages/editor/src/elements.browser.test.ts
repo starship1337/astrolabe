@@ -51,8 +51,8 @@ const TRUE_FALSE = `<astl-doc lang="pl">
 
 const WORD_SEARCH = `<astl-doc lang="pl">
   <astl-word-search id="ws1" right down>
-    <astl-word id="w1">kot</astl-word>
-    <astl-word id="w2">Szczeka</astl-word>
+    <astl-search-word id="w1">kot</astl-search-word>
+    <astl-search-word id="w2">Szczeka</astl-search-word>
   </astl-word-search>
 </astl-doc>`;
 
@@ -245,8 +245,8 @@ describe('<astl-insert-menu>', () => {
     starter.click();
     expect(kit.textarea.value).toContain(
       '<h3>Wykreślanka ze zwierzętami</h3><p>W literach ukryły się trzy zwierzęta. Znajdź je wszystkie.</p>' +
-        '<astl-word-search id="word-search-1" right down down-right><astl-word id="w1">KOŃ</astl-word>' +
-        '<astl-word id="w2">KOZA</astl-word><astl-word id="w3">KACZKA</astl-word></astl-word-search>',
+        '<astl-word-search id="word-search-1" right down down-right><astl-search-word id="w1">KOŃ</astl-search-word>' +
+        '<astl-search-word id="w2">KOZA</astl-search-word><astl-search-word id="w3">KACZKA</astl-search-word></astl-word-search>',
     );
     await kit.preview.refresh();
     expect(kit.preview.state).toBe('ready');
@@ -700,7 +700,9 @@ describe('<astl-inspector>', () => {
     const kit = await mountKit(WORD_SEARCH, { authoring: pl });
     await caretAt(kit, 'Szczeka');
     expect(text(root(kit.inspector).querySelector('h2'))).toBe('Wykreślanka ws1');
-    const fieldset = root(kit.inspector).querySelector('fieldset[data-tag="astl-word"]') as HTMLElement;
+    const fieldset = root(kit.inspector).querySelector(
+      'fieldset[data-tag="astl-search-word"]',
+    ) as HTMLElement;
     expect(text(fieldset.querySelector('legend'))).toBe('Ukryte słowa wskazówek');
     const inputs = [...fieldset.querySelectorAll<HTMLInputElement>('input[type="text"]')];
     const label = (i: HTMLInputElement) => text(fieldset.querySelector(`label[for="${i.id}"]`));
@@ -710,13 +712,15 @@ describe('<astl-inspector>', () => {
     ]);
     // Typing a word makes the line a clue: the validation no longer reads "Szczeka" as the word.
     await userEvent.type(inputs[1] as HTMLInputElement, 'pies');
-    expect(kit.adapter.getElement('ws1')).toContain('<astl-word id="w2" word="pies">Szczeka</astl-word>');
+    expect(kit.adapter.getElement('ws1')).toContain(
+      '<astl-search-word id="w2" word="pies">Szczeka</astl-search-word>',
+    );
     await userEvent.clear(
       root(kit.inspector).querySelectorAll<HTMLInputElement>(
-        'fieldset[data-tag="astl-word"] input',
+        'fieldset[data-tag="astl-search-word"] input',
       )[1] as HTMLInputElement,
     );
-    expect(kit.adapter.getElement('ws1')).toContain('<astl-word id="w2">Szczeka</astl-word>');
+    expect(kit.adapter.getElement('ws1')).toContain('<astl-search-word id="w2">Szczeka</astl-search-word>');
     // The directions written are ticked; the size is empty (automatic) with the note that the grid is made on compile.
     const ticked = ['right', 'down', 'down-right', 'left'].map(
       (name) => (control(kit, name) as HTMLInputElement).checked,

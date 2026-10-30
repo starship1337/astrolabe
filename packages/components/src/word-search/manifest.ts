@@ -38,7 +38,7 @@ export const wordSearchManifest: ComponentManifest = {
      * view shows a listed word in capitals, as the grid writes it.
      */
     {
-      tag: 'astl-word',
+      tag: 'astl-search-word',
       visibility: 'public',
       content: 'inline',
       min: 1,

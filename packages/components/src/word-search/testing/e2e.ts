@@ -79,7 +79,7 @@ export const driver: E2eDriver = {
   },
   playable(element, values) {
     const rows = (element.attrs.grid ?? '').split(' ').map((row) => [...row]);
-    const entries = childrenOf(element, 'astl-word');
+    const entries = childrenOf(element, 'astl-search-word');
     for (const [slot, span] of Object.entries(values)) {
       const entry = entries.find((e) => e.attrs.id === slot);
       const cells = cellsOf(span, rows.length);

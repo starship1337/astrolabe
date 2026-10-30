@@ -87,7 +87,7 @@ function lettersOf(word: string, lang: string): string[] {
  * size, the directions and the words, so editing a clue keeps the grid and two word searches differ.
  */
 function puzzleOf(el: ElementNode, lang: string): Puzzle {
-  const words = kit.children(el, 'astl-word').map((entry) => lettersOf(wordOf(entry), lang));
+  const words = kit.children(el, 'astl-search-word').map((entry) => lettersOf(wordOf(entry), lang));
   const written = Object.keys(STEPS).filter((name) => kit.boolAttr(el, name));
   const directions = written.length > 0 ? written : DEFAULT_DIRECTIONS;
   const longest = Math.max(...words.map((w) => w.length));
@@ -239,7 +239,7 @@ function compiledGrid(el: ElementNode, ctx: CompileContext): Grid {
 function validate(el: ElementNode, ctx: ValidateContext): void {
   const id = localId(el);
   const max = kit.intAttr(el, 'size') ?? MAX_SIZE;
-  const entries = kit.children(el, 'astl-word');
+  const entries = kit.children(el, 'astl-search-word');
   const words: { readonly letters: Letters; readonly written: string; readonly child: ElementNode }[] = [];
   const seen = new Set<string>();
   for (const child of entries) {
@@ -289,7 +289,7 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
 /** One `text` slot per word, in list order: the span from its first to its last letter, or back. */
 function slots(el: ElementNode, ctx: CompileContext): readonly SlotSpec[] {
   const { spans } = compiledGrid(el, ctx);
-  return kit.children(el, 'astl-word').map((entry, i) => {
+  return kit.children(el, 'astl-search-word').map((entry, i) => {
     const [from, to] = spans[i] as readonly [Cell, Cell];
     return {
       id: ctx.opaque(localId(entry)),
@@ -310,10 +310,10 @@ function slots(el: ElementNode, ctx: CompileContext): readonly SlotSpec[] {
 function toView(el: ElementNode, ctx: CompileContext): ElementNode {
   const { rows } = compiledGrid(el, ctx);
   const view = kit.publicView(el, wordSearchManifest, ctx);
-  const entries = kit.children(el, 'astl-word');
+  const entries = kit.children(el, 'astl-search-word');
   let i = 0;
   const children = view.children.map((child) => {
-    if (!isElement(child, 'astl-word')) return child;
+    if (!isElement(child, 'astl-search-word')) return child;
     const entry = entries[i++] as ElementNode;
     return kit.stringAttr(entry, 'word') === null
       ? { ...child, children: [text(lettersOf(wordOf(entry), ctx.lang).join(''))] }

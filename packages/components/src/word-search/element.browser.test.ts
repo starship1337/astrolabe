@@ -88,7 +88,7 @@ const settled = async (m: Pick<Mounted, 'element'>) => {
 };
 /** The slot (view id) of an entry, by its local id in the source: entries keep the source's order. */
 const entryOf = (m: Mounted, local: string) => {
-  const locals = [...m.model.fixture.source.matchAll(/<astl-word id="([^"]+)"/g)].map((x) => x[1]);
+  const locals = [...m.model.fixture.source.matchAll(/<astl-search-word id="([^"]+)"/g)].map((x) => x[1]);
   return m.model.components[0]?.slots[locals.indexOf(local)] ?? '';
 };
 /** The span the key gives a slot. */

@@ -2,6 +2,6 @@
   {
     "code": "WORD_SEARCH_LINK",
     "severity": "error",
-    "path": "astl-doc > astl-word-search#ws > astl-word#dog"
+    "path": "astl-doc > astl-word-search#ws > astl-search-word#dog"
   }
 ]
