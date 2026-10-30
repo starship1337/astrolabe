@@ -990,4 +990,24 @@ describe('PickAndPlace: parts outside the host', () => {
     await settle(host);
     expect([[...host.placed], host.announced]).toEqual([[['b', 'y']], ['put b y x']]);
   });
+
+  it('a touch drag brings no click: the next tap, on an empty part that is not pressed, is a tap', async () => {
+    const host = await mountParts();
+    host.placed.set('b', 'x');
+    renderSlots();
+    await settle(host);
+    const from = point(slotButton('x'));
+    const to = point(slotButton('y'));
+    await touch('touchStart', from);
+    await expect.poll(() => host.pick.dragging, { interval: 20 }).toBe('b');
+    for (const f of [0.3, 0.7, 1])
+      await touch('touchMove', { x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f });
+    await touch('touchEnd');
+    await settle(host);
+    expect([...host.placed]).toEqual([['b', 'y']]);
+    await touch('touchStart', point(slotButton('x')));
+    await touch('touchEnd');
+    await settle(host);
+    expect(host.taps).toEqual([true]);
+  });
 });

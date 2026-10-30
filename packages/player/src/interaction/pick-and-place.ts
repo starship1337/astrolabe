@@ -144,6 +144,7 @@ export class PickAndPlace<D> implements ReactiveController {
 
   hostDisconnected(): void {
     this.reset();
+    this.#fresh();
   }
 
   hostUpdate(): void {
@@ -201,7 +202,7 @@ export class PickAndPlace<D> implements ReactiveController {
    */
   tap(event: MouseEvent): boolean {
     if (!this.#dragged || event.detail === 0) return true;
-    this.#dragged = false;
+    this.#fresh();
     return false;
   }
 
@@ -240,7 +241,7 @@ export class PickAndPlace<D> implements ReactiveController {
   pointerdown(event: PointerEvent, item: string): void {
     // A press whose release never came must not leave an item hanging.
     this.#endPress();
-    this.#dragged = false;
+    this.#fresh();
     const options = this.#options;
     const touch = event.pointerType === 'touch';
     const handle = options.handle;
@@ -345,6 +346,12 @@ export class PickAndPlace<D> implements ReactiveController {
     if (!this.#press?.dragging && !this.#owns(event.composedPath())) this.#leave();
   };
 
+  /** The next press anywhere starts afresh: a touch drag's release brings no click that would use the flag up. */
+  readonly #fresh = (): void => {
+    this.#dragged = false;
+    document.removeEventListener('pointerdown', this.#fresh, true);
+  };
+
   readonly #outside = (event: PointerEvent): void => {
     if (!this.#owns(event.composedPath())) this.#leave();
   };
@@ -406,7 +413,10 @@ export class PickAndPlace<D> implements ReactiveController {
     clearTimeout(press.timer);
     press.box?.style.removeProperty('translate');
     this.#hear('removeEventListener');
-    if (press.dragging) this.#dragged = true;
+    if (press.dragging) {
+      this.#dragged = true;
+      document.addEventListener('pointerdown', this.#fresh, true);
+    }
     this.#press = null;
     this.#dragging = null;
     this.#over = null;
