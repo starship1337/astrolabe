@@ -18,8 +18,8 @@ import { conformanceEngine } from '../testing/fixtures.js';
 import { type FixtureModel, fixtureModels } from '../testing/models.js';
 import { OrderElement, orderElement } from './element.js';
 import { orderManifest } from './manifest.js';
-import { orderMessages } from './messages.js';
 import { orderDatasets } from './testing/datasets.js';
+import { orderUiMessages } from './ui-messages.js';
 
 const ID = 'kx91qwertyuiopas';
 const IDS = [
@@ -53,7 +53,7 @@ interface Mounted {
 }
 
 function context(locale: string, announced: string[]): ElementContext {
-  const i18n = createI18n({ catalogs: [...playerMessages, ...orderMessages] });
+  const i18n = createI18n({ catalogs: [...playerMessages, ...orderUiMessages] });
   return {
     locale,
     t: (key, params) => {
@@ -488,8 +488,12 @@ describe('astl-order, looks and motion', () => {
   });
 
   it('registers with its manifest and complete catalogs', () => {
-    expect(orderElement).toEqual({ manifest: orderManifest, element: OrderElement, messages: orderMessages });
-    const [en, pl] = orderMessages as [MessageCatalog, MessageCatalog];
+    expect(orderElement).toEqual({
+      manifest: orderManifest,
+      element: OrderElement,
+      messages: orderUiMessages,
+    });
+    const [en, pl] = orderUiMessages as [MessageCatalog, MessageCatalog];
     expect(compareCatalogs(en, pl)).toEqual([]);
   });
 });

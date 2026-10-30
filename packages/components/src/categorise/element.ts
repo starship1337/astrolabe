@@ -15,7 +15,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { blockStyles } from '../block-styles.js';
 import { categoriseManifest } from './manifest.js';
-import { categoriseMessages } from './messages.js';
+import { categoriseUiMessages } from './ui-messages.js';
 
 /** Zone key of the unsorted area; categories use their ids. */
 const UNSORTED = '';
@@ -64,7 +64,7 @@ function paletteOf(category: Element): number | null {
  */
 export class CategoriseElement extends AstlElement {
   static override manifest: ComponentManifest = categoriseManifest;
-  static override messages: readonly MessageCatalog[] = categoriseMessages;
+  static override messages: readonly MessageCatalog[] = categoriseUiMessages;
   static override shadowRootOptions: ShadowRootInit = {
     ...LitElement.shadowRootOptions,
     slotAssignment: 'manual',
@@ -633,5 +633,5 @@ export class CategoriseElement extends AstlElement {
 export const categoriseElement: ElementRegistration = {
   manifest: categoriseManifest,
   element: CategoriseElement,
-  messages: categoriseMessages,
+  messages: categoriseUiMessages,
 };

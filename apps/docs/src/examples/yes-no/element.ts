@@ -2,11 +2,11 @@ import type { ComponentManifest, MessageCatalog } from '@astrolabe/core';
 import { type ElementRegistration, renderVerdict, SingleSlotElement, verdictStyles } from '@astrolabe/player';
 import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'lit';
 import { yesNoManifest } from './manifest.js';
-import { yesNoMessages } from './messages.js';
+import { yesNoUiMessages } from './ui-messages.js';
 
 export class AcmeYesNo extends SingleSlotElement {
   static override manifest: ComponentManifest = yesNoManifest;
-  static override messages: readonly MessageCatalog[] = yesNoMessages;
+  static override messages: readonly MessageCatalog[] = yesNoUiMessages;
   static override styles: CSSResultGroup = [
     verdictStyles,
     css`
@@ -51,5 +51,5 @@ export class AcmeYesNo extends SingleSlotElement {
 export const yesNoElement: ElementRegistration = {
   manifest: yesNoManifest,
   element: AcmeYesNo,
-  messages: yesNoMessages,
+  messages: yesNoUiMessages,
 };

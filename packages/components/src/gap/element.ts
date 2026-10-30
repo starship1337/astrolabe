@@ -5,7 +5,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { inlineStyles } from '../inline-styles.js';
 import { gapManifest } from './manifest.js';
-import { gapMessages } from './messages.js';
+import { gapUiMessages } from './ui-messages.js';
 
 /** Widest `inline` gap, in characters: the field grows with the answer up to this, and never past the line. */
 const MAX_CHARS = 40;
@@ -34,7 +34,7 @@ const WORD_JOINER = '⁠';
  */
 export class GapElement extends SingleSlotElement {
   static override manifest: ComponentManifest = gapManifest;
-  static override messages: readonly MessageCatalog[] = gapMessages;
+  static override messages: readonly MessageCatalog[] = gapUiMessages;
   static override shadowRootOptions: ShadowRootInit = {
     ...LitElement.shadowRootOptions,
     delegatesFocus: true,
@@ -158,5 +158,5 @@ export class GapElement extends SingleSlotElement {
 export const gapElement: ElementRegistration = {
   manifest: gapManifest,
   element: GapElement,
-  messages: gapMessages,
+  messages: gapUiMessages,
 };

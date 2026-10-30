@@ -19,7 +19,7 @@ import {
 } from '../../../player/src/testing/index.js';
 import { ChoiceElement, choiceElement } from './element.js';
 import { choiceManifest } from './manifest.js';
-import { choiceMessages } from './messages.js';
+import { choiceUiMessages } from './ui-messages.js';
 
 const ID = 'kx91qwertyuiopas';
 const A = 'ka0bqwertyuiopas';
@@ -40,7 +40,7 @@ afterEach(() => {
 });
 
 function polish(overrides: Partial<ElementContext> = {}): ElementContext {
-  const i18n = createI18n({ catalogs: [...playerMessages, ...choiceMessages] });
+  const i18n = createI18n({ catalogs: [...playerMessages, ...choiceUiMessages] });
   return {
     locale: 'pl',
     t: (key, params) => {
@@ -272,9 +272,9 @@ describe('astl-choice, accessibility and registration', () => {
     expect(choiceElement).toEqual({
       manifest: choiceManifest,
       element: ChoiceElement,
-      messages: choiceMessages,
+      messages: choiceUiMessages,
     });
-    const [en, pl] = choiceMessages as [MessageCatalog, MessageCatalog];
+    const [en, pl] = choiceUiMessages as [MessageCatalog, MessageCatalog];
     expect(compareCatalogs(en, pl)).toEqual([]);
   });
 });

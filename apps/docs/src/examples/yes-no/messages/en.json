@@ -1,7 +1,4 @@
 {
-  "ui.yes": "Yes",
-  "ui.no": "No",
-  "ui.solution": "Correct answer: {answer}",
   "editor.label": "Yes or no",
   "editor.description": "The student answers a statement with yes or no.",
   "editor.answer": "Correct answer",

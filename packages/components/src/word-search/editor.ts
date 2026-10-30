@@ -21,6 +21,7 @@ export const wordSearchEditor: EditorDescriptor = {
     {
       id: 'word-search',
       label: 'editor.template.wordSearch',
+      description: 'editor.template.wordSearch.description',
       template: `<h3>{{t:template.title}}</h3><p>{{t:template.instruction}}</p>${OPEN}${WORDS}</astl-word-search>`,
     },
   ],

@@ -15,7 +15,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { inlineStyles } from '../inline-styles.js';
 import { selectManifest } from './manifest.js';
-import { selectMessages } from './messages.js';
+import { selectUiMessages } from './ui-messages.js';
 
 /** U+2060: keeps the text right after the select (a full stop, a comma) on its line. */
 const WORD_JOINER = String.fromCodePoint(0x2060);
@@ -95,7 +95,7 @@ const SEPARATOR = html`<span class="separator" part="separator" aria-hidden="tru
  */
 export class SelectElement extends SingleSlotElement {
   static override manifest: ComponentManifest = selectManifest;
-  static override messages: readonly MessageCatalog[] = selectMessages;
+  static override messages: readonly MessageCatalog[] = selectUiMessages;
   static override shadowRootOptions: ShadowRootInit = {
     ...LitElement.shadowRootOptions,
     delegatesFocus: true,
@@ -660,5 +660,5 @@ export class SelectElement extends SingleSlotElement {
 export const selectElement: ElementRegistration = {
   manifest: selectManifest,
   element: SelectElement,
-  messages: selectMessages,
+  messages: selectUiMessages,
 };
