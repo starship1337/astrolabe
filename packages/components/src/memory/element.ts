@@ -279,8 +279,9 @@ export class MemoryElement extends AstlElement {
    */
   setAnswers(answers: Answers): void {
     const rights = new Set(this.cards.filter((card) => sideOf(card) === 'b').map((card) => card.id));
+    const now = this.getAnswers();
     const given = this.slotIds.filter(
-      (slot) => Object.hasOwn(answers, slot) && answers[slot] !== this.#pairOf(slot)?.[1],
+      (slot) => Object.hasOwn(answers, slot) && answers[slot] !== (now[slot] ?? ''),
     );
     let pairs = this.pairs.map((pair) => (pair !== null && given.includes(pair[0]) ? null : pair));
     for (const slot of given) {
@@ -415,10 +416,6 @@ export class MemoryElement extends AstlElement {
     return this.disabled ? CLOSED : this.open;
   }
 
-  #pairOf(id: string): Pair | undefined {
-    return this.pairs.find((pair) => pair?.includes(id)) ?? undefined;
-  }
-
   #name(card: Element, i: number): string {
     return this.t('ui.card', { number: i + 1, set: this.t(`ui.set.${sideOf(card)}`) });
   }
@@ -427,8 +424,11 @@ export class MemoryElement extends AstlElement {
     return labelOf(this.cards.find((card) => card.id === id));
   }
 
-  #count(): Record<string, number> {
-    return { paired: this.pairs.filter((pair) => pair !== null).length, total: this.slotIds.length };
+  /** `ui.announce.pair` or `unpair`: the pair's number and faces, and how many pairs there are now. */
+  #sayPair(key: 'pair' | 'unpair', number: number, [a, b]: Pair): void {
+    const paired = this.pairs.filter((pair) => pair !== null).length;
+    const params = { number, a: this.#label(a), b: this.#label(b), paired, total: this.slotIds.length };
+    this.announce(this.t(`ui.announce.${key}`, params));
   }
 
   /** A press on a card: a paired one undoes its pair; else it turns over (back down when it was face up). */
@@ -440,10 +440,7 @@ export class MemoryElement extends AstlElement {
     if (pair) {
       this.pairs = this.pairs.map((p) => (p === pair ? null : p));
       this.emitChange({ [pair[0]]: '' });
-      const [a, b] = pair;
-      this.announce(
-        this.t('ui.announce.unpair', { number, a: this.#label(a), b: this.#label(b), ...this.#count() }),
-      );
+      this.#sayPair('unpair', number, pair);
       return;
     }
     const side = sideOf(card);
@@ -461,10 +458,7 @@ export class MemoryElement extends AstlElement {
     this.pairs = placed(this.pairs, [a, b]);
     this.open = CLOSED;
     this.emitChange({ [a]: b });
-    const number = this.pairs.findIndex((pair) => pair?.[0] === a) + 1;
-    this.announce(
-      this.t('ui.announce.pair', { number, a: this.#label(a), b: this.#label(b), ...this.#count() }),
-    );
+    this.#sayPair('pair', this.pairs.findIndex((pair) => pair?.[0] === a) + 1, [a, b]);
     this.#roving.focus(this.#roving.active);
   };
 
