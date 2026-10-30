@@ -10,6 +10,7 @@ import { dropDefinition } from './drop/definition.js';
 import { flashCardsDefinition } from './flash-cards/definition.js';
 import { gapDefinition } from './gap/definition.js';
 import { hotspotDefinition } from './hotspot/definition.js';
+import { imageDropDefinition } from './image-drop/definition.js';
 import { longAnswerDefinition } from './long-answer/definition.js';
 import { matchDefinition } from './match/definition.js';
 import { memoryDefinition } from './memory/definition.js';
@@ -34,4 +35,5 @@ export const builtInDefinitions: readonly ComponentDefinition[] = [
   flashCardsDefinition,
   longAnswerDefinition,
   hotspotDefinition,
+  imageDropDefinition,
 ];

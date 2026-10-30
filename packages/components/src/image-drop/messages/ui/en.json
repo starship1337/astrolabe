@@ -1,0 +1,23 @@
+{
+  "ui.hint": "Put each label on its zone of the picture.",
+  "ui.instructions": "Press Space to pick up a label. Then choose a zone with the arrow keys and press Enter, or press a zone. Escape cancels.",
+  "ui.tray": "Labels",
+  "ui.allPlaced": "Every label is on the picture.",
+  "ui.zone": "Zone {n}",
+  "ui.zoneNamed": "Zone {n}, {name}",
+  "ui.zoneHolds": "Zone {n}: {label}",
+  "ui.zoneHoldsNamed": "Zone {n}: {label}, {name}",
+  "ui.zoneEmpty": "Zone {n}: empty",
+  "ui.zoneEmptyNamed": "Zone {n}, {name}: empty",
+  "ui.solution": "Right label:",
+  "ui.announce.pick": "Picked up “{label}”. Choose a zone with the arrow keys and press Enter, or press a zone.",
+  "ui.announce.tray": "Back to the labels",
+  "ui.announce.put": "Put “{label}” on {zone}, {placed} of {total} zones filled",
+  "ui.announce.swap": "Put “{label}” on {zone}; “{old}” went back to the labels",
+  "ui.announce.back": "“{label}” went back to the labels",
+  "ui.announce.cancel": "“{label}” stays where it was.",
+  "ui.announce.wait": "{zone} waits for a label: choose one with the arrow keys and press Enter.",
+  "ui.announce.label": "“{label}”",
+  "ui.announce.labelOn": "“{label}”, on {zone}",
+  "ui.announce.stayEmpty": "{zone} stays as it was."
+}

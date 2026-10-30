@@ -74,7 +74,8 @@ export function percent(values: Readonly<Record<string, number>>): Record<string
 // on the point `--x`, `--y`, kept inside the picture near its
 // edges. `.slide` puts an item of any size over a point and keeps it inside the picture: at x % it moves back by x % of
 // its own width, so its left edge stays at or right of 0 and its right edge at or left of 100 %, and it still covers
-// the point. The picture fills the box: it is drawn as the box has it, so places in percent stay true.
+// the point; the move is in whole pixels, so the item keeps its size to the pixel. The picture fills the box: it is
+// drawn as the box has it, so places in percent stay true.
 export const pictureStyles: CSSResultGroup = css`
   .picture {
     position: relative;
@@ -111,6 +112,6 @@ export const pictureStyles: CSSResultGroup = css`
     inset-inline-start: var(--x);
     inset-block-start: var(--y);
     max-inline-size: 100%;
-    translate: calc(-1 * var(--x)) calc(-1 * var(--y));
+    translate: round(calc(-1 * var(--x)), 1px) round(calc(-1 * var(--y)), 1px);
   }
 `;

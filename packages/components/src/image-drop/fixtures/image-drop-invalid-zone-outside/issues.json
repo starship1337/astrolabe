@@ -1,0 +1,7 @@
+[
+  {
+    "code": "IMAGE_DROP_ZONE_OUTSIDE",
+    "severity": "error",
+    "path": "astl-doc > astl-image-drop#d > astl-image-drop-zone#a"
+  }
+]

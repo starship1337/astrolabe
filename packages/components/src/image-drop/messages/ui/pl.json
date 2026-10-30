@@ -1,0 +1,23 @@
+{
+  "ui.hint": "Umieść każdy podpis w jego strefie na obrazku.",
+  "ui.instructions": "Naciśnij spację, aby podnieść podpis. Potem wybierz strefę strzałkami i naciśnij Enter albo naciśnij strefę. Escape anuluje.",
+  "ui.tray": "Podpisy",
+  "ui.allPlaced": "Wszystkie podpisy są na obrazku.",
+  "ui.zone": "Strefa {n}",
+  "ui.zoneNamed": "Strefa {n}, {name}",
+  "ui.zoneHolds": "Strefa {n}: {label}",
+  "ui.zoneHoldsNamed": "Strefa {n}: {label}, {name}",
+  "ui.zoneEmpty": "Strefa {n}: pusta",
+  "ui.zoneEmptyNamed": "Strefa {n}, {name}: pusta",
+  "ui.solution": "Właściwy podpis:",
+  "ui.announce.pick": "Podniesiono „{label}”. Wybierz strefę strzałkami i naciśnij Enter albo naciśnij strefę.",
+  "ui.announce.tray": "Z powrotem do podpisów",
+  "ui.announce.put": "Umieszczono „{label}”: {zone}, wypełnione strefy: {placed} z {total}",
+  "ui.announce.swap": "Umieszczono „{label}”: {zone}; „{old}” wrócił do podpisów",
+  "ui.announce.back": "„{label}” wrócił do podpisów",
+  "ui.announce.cancel": "„{label}” zostaje na miejscu.",
+  "ui.announce.wait": "{zone} czeka na podpis: wybierz go strzałkami i naciśnij Enter.",
+  "ui.announce.label": "„{label}”",
+  "ui.announce.labelOn": "„{label}”, jest w: {zone}",
+  "ui.announce.stayEmpty": "{zone} zostaje bez zmian."
+}
