@@ -539,7 +539,10 @@ export class WordSearchElement extends AstlElement {
   get #entries(): readonly Entry[] {
     return Array.from(this.children)
       .filter((child): child is HTMLElement => child.localName === 'astl-word' && child.id !== '')
-      .map((el) => ({ id: el.id, el, clue: el.hasAttribute('clue'), letters: textOf(el) }));
+      .map((el) => {
+        const clue = el.hasAttribute('clue');
+        return { id: el.id, el, clue, letters: clue ? '' : textOf(el) };
+      });
   }
 
   #cellOf(index: number): Cell {
@@ -631,13 +634,11 @@ export class WordSearchElement extends AstlElement {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       if (!event.repeat) this.#tap(this.#cellOf(this.#roving.active));
-    } else if (event.key === 'Escape' && this.anchor !== null) {
+    } else if (event.key === 'Escape' && (this.anchor !== null || this.clue !== null)) {
+      // The first letter goes first, then the clue chosen.
       event.preventDefault();
-      this.anchor = null;
-      this.#say('cancel');
-    } else if (event.key === 'Escape' && this.clue !== null) {
-      event.preventDefault();
-      this.clue = null;
+      if (this.anchor !== null) this.anchor = null;
+      else this.clue = null;
       this.#say('cancel');
     } else this.#roving.keydown(event);
   }
