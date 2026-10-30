@@ -24,5 +24,11 @@
   "editor.points": "Punkty",
   "template.prompt": "Wpisz polecenie",
   "template.statement1": "Wpisz prawdziwe zdanie",
-  "template.statement2": "Wpisz fałszywe zdanie"
+  "template.statement2": "Wpisz fałszywe zdanie",
+  "template.tf.label": "Prawda czy fałsz",
+  "template.tf.description": "Trzy zdania do oceny: prawda czy fałsz",
+  "template.tf.instruction": "Zdecyduj, czy każde zdanie jest prawdziwe.",
+  "template.tf.statement1": "Słońce jest gwiazdą.",
+  "template.tf.statement2": "Wieloryby są rybami.",
+  "template.tf.statement3": "Lód to zamarznięta woda."
 }

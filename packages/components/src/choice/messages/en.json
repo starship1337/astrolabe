@@ -25,5 +25,12 @@
   "template.prompt": "Type the question",
   "template.option1": "Correct answer",
   "template.option2": "Wrong answer",
-  "template.option3": "Another wrong answer"
+  "template.option3": "Another wrong answer",
+  "template.choice.label": "Multiple choice",
+  "template.choice.description": "A question with three answers, one of them right",
+  "template.choice.instruction": "Read the question and choose the right answer.",
+  "template.choice.prompt": "Which planet is closest to the Sun?",
+  "template.choice.option1": "Venus",
+  "template.choice.option2": "Mercury",
+  "template.choice.option3": "Mars"
 }

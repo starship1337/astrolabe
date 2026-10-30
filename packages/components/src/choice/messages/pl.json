@@ -25,5 +25,12 @@
   "template.prompt": "Wpisz pytanie",
   "template.option1": "Poprawna odpowiedź",
   "template.option2": "Błędna odpowiedź",
-  "template.option3": "Inna błędna odpowiedź"
+  "template.option3": "Inna błędna odpowiedź",
+  "template.choice.label": "Test wyboru",
+  "template.choice.description": "Pytanie z trzema odpowiedziami, z których jedna jest poprawna",
+  "template.choice.instruction": "Przeczytaj pytanie i wybierz poprawną odpowiedź.",
+  "template.choice.prompt": "Która planeta jest najbliżej Słońca?",
+  "template.choice.option1": "Wenus",
+  "template.choice.option2": "Merkury",
+  "template.choice.option3": "Mars"
 }

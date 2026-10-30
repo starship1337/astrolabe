@@ -37,5 +37,15 @@
   "template.cardA1": "Pierwsza karta do grupy A",
   "template.cardA2": "Druga karta do grupy A",
   "template.cardB1": "Pierwsza karta do grupy B",
-  "template.cardB2": "Druga karta do grupy B"
+  "template.cardB2": "Druga karta do grupy B",
+  "template.sort.label": "Posortuj do grup",
+  "template.sort.description": "Dwie grupy i cztery karty do posortowania",
+  "template.sort.instruction": "Włóż każdą kartę do grupy, do której pasuje.",
+  "template.sort.prompt": "Owoc czy warzywo?",
+  "template.sort.groupA": "Owoce",
+  "template.sort.groupB": "Warzywa",
+  "template.sort.card1": "Jabłko",
+  "template.sort.card2": "Marchewka",
+  "template.sort.card3": "Gruszka",
+  "template.sort.card4": "Ziemniak"
 }

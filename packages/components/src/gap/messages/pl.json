@@ -28,5 +28,13 @@
   "editor.variant": "Pole",
   "editor.value.variant.inline": "Na słowo, rośnie do 40 znaków",
   "editor.value.variant.resizable": "Rośnie z odpowiedzią do całej linii",
-  "editor.points": "Punkty"
+  "editor.points": "Punkty",
+  "template.fill.label": "Uzupełnij luki",
+  "template.fill.description": "Zdanie z dwoma słowami do wpisania",
+  "template.fill.instruction": "Wpisz brakujące słowa.",
+  "template.fill.start": "Pająk ma",
+  "template.fill.answer1": "osiem",
+  "template.fill.middle": "nóg, a owad ma",
+  "template.fill.answer2": "sześć",
+  "template.fill.end": "."
 }
