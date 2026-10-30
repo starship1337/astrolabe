@@ -281,9 +281,10 @@ export async function expectFocusWalk(mounted: Mounted): Promise<void> {
       mounted.player.goTo(page);
       await settle(mounted);
     }
-    const stops = tabStops(mounted).map((el) => stopName(mounted, el));
+    const stops = tabStops(mounted);
     // A stop listed twice in a row is a Tab that keeps the focus there (a crossword's next clue on the same square).
-    const expected = [...stops.filter((name, i) => name !== stops[i - 1]), 'end'];
+    const moves = stops.filter((el, i) => el !== stops[i - 1]);
+    const expected = [...moves.map((el) => stopName(mounted, el)), 'end'];
     const recorder = recordFocus(mounted);
     mounted.start.focus();
     await press(tabs(stops.length + 1));
