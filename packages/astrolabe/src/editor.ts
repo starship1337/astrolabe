@@ -13,7 +13,7 @@ import { type DefineEditorOptions, defineEditor as defineBaseEditor } from '@ast
 import { builtInStyleTemplates, tokensCss } from '@astrolabe/tokens';
 
 export * from '@astrolabe/core';
-export type { TextareaAdapter } from '@astrolabe/editor';
+export type { TextareaAdapter, UploadAsset, UploadedAsset } from '@astrolabe/editor';
 export type { DefineEditorOptions } from '@astrolabe/editor-tiptap';
 export { AstlEditor } from '@astrolabe/editor-tiptap';
 // `tokensCss`: the --astl-* tokens for the page around the editor, with the same themes.

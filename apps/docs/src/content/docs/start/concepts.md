@@ -22,14 +22,14 @@ Authors (people, editors or language models) write the **source**: HTML in the
 |---|---|---|
 | **View** | students (public) | HTML without answers: private attributes and children removed, ids replaced by opaque ids. Its SHA-256 is the `viewHash`, so it can be cached forever under `/v/{viewHash}.html`. |
 | **Answer key** | whoever grades (private) | JSON: one entry per slot with its kind and key, the scoring groups, the pages and the `viewHash` it belongs to. |
-| **Metadata** | hosts and catalogues (public) | Pages, slot and group counts, maximum score, element counts, words of text. |
+| **Metadata** | hosts and catalogues (public) | Pages, slot and group counts, the open slots (answers for the teacher), maximum score, element counts, words of text. |
 
 Compiling the same source with the same secret and salt gives a byte-identical view and the same `viewHash`. Keys are
 immutable once published: the comparison rules are stored inside each key, so it grades the same way forever.
 
 ## Slots and scoring
 
-A **slot** is one graded answer. A gap has one slot; a closed question with one answer has one `choice` slot; a
+A **slot** is one answer. A gap has one slot; a closed question with one answer has one `choice` slot; a
 question with several answers has one `flag` slot per option. Answers are strings keyed by slot id:
 
 | Slot kind | Answer |
@@ -37,6 +37,15 @@ question with several answers has one `flag` slot per option. Answers are string
 | `text`, `number` | what the student typed |
 | `choice` | the opaque id of the picked option |
 | `flag` | `"true"` when selected, absent otherwise |
+| `open` | what the student wrote: stored with the attempt for the teacher, never graded |
+
+An answer is at most 500 characters, 2000 for an `open` slot, counted in Unicode code points (a Polish letter counts
+one); a longer one counts as unanswered.
+
+**Open answers.** `graded` in a manifest says whether a type is scored. Graded types produce graded slots and add to
+the maximum. Ungraded types (`graded: false`) add nothing to it: they have no slots (flash cards, media), or only
+`open` slots (a long answer). Open slots are in the key (in no scoring group) and listed in `Metadata.open`; they get
+no verdict, the hand-in confirmation never counts them as empty, and the result says the answers went to the teacher.
 
 Each graded component forms one **scoring group** with a rule. Authors pick a mode with the `scoring` attribute;
 each component maps its modes to one of three rules:

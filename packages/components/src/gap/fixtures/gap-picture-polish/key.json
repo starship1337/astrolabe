@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "b6a936c2c628832209a44fe1aa14d73c2e476c473d20bc0a0c01d6e341aa89c4",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "ksdkgmmu7zlfry3yu": {
+      "kind": "text",
+      "group": "ksdkgmmu7zlfry3yu",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["wiosna"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "k7u4dv6eaxhzu6jol": {
+      "kind": "text",
+      "group": "k7u4dv6eaxhzu6jol",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["lato"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kujijwxtswm53ft54": {
+      "kind": "text",
+      "group": "kujijwxtswm53ft54",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["jesienią", "na jesieni"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "ksdkgmmu7zlfry3yu",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["ksdkgmmu7zlfry3yu"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "k7u4dv6eaxhzu6jol",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["k7u4dv6eaxhzu6jol"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kujijwxtswm53ft54",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kujijwxtswm53ft54"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

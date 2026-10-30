@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80">
+  <title>Stars</title>
+  <rect width="80" height="80" rx="12" fill="#1f2f4d"/>
+  <path d="M30 14 L35 28 L50 28 L38 37 L42 51 L30 42 L18 51 L22 37 L10 28 L25 28 Z" fill="#f2e6b8"/>
+  <path d="M58 44 L61 52 L69 52 L63 57 L65 65 L58 60 L51 65 L53 57 L47 52 L55 52 Z" fill="#f2e6b8"/>
+  <circle cx="62" cy="20" r="2" fill="#f2e6b8"/>
+  <circle cx="18" cy="64" r="2" fill="#f2e6b8"/>
+</svg>

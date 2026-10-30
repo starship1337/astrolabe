@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56" width="56" height="56">
+  <title>Ognisko</title>
+  <rect width="56" height="56" rx="8" fill="#fdf3df"/>
+  <path d="M28 8 C36 18 42 24 40 34 C38 42 32 46 28 46 C22 46 16 42 16 34 C16 28 20 24 22 20 C24 26 26 28 28 28 C30 22 28 14 28 8 Z" fill="#e0603a"/>
+  <path d="M28 26 C32 32 34 36 32 40 C31 43 29 44 28 44 C25 44 23 42 23 39 C23 35 26 32 28 26 Z" fill="#f2c53c"/>
+  <path d="M12 50 L44 44 M12 44 L44 50" stroke="#7a5233" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -135,6 +135,12 @@ describe.each(fixtures)('$id', (fixture) => {
               at,
             ).toEqual(field.children.map((c) => [c.label, c.value]));
           }
+        } else if (field.kind === 'picture-regions' || field.kind === 'picture-points') {
+          // Drawn by <astl-picture-field> (packages/editor/src/pictures.browser.test.ts has the details).
+          const drawn = [...shadow.querySelectorAll('astl-picture-field')].map((picture) =>
+            picture.shadowRoot?.querySelector(`fieldset[data-tag="${field.tag}"]`),
+          );
+          expect(drawn.some(Boolean), at).toBe(true);
         } else {
           const control = shadow.querySelector<HTMLInputElement & HTMLSelectElement>(
             `[data-name="${field.name}"]`,

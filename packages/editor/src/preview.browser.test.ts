@@ -1,10 +1,13 @@
-/** `<astl-preview>` as a boundary: tokens set on it reach its player, and the player's events stay inside. */
-import { PlayerEvent } from '@astrolabe/core';
-import type { AstlPlayer } from '@astrolabe/player';
+/**
+ * `<astl-preview>` as a boundary: tokens set on it reach its player, the player's events stay inside, and the page's
+ * player policy changes only for a policy of the editor's own.
+ */
+import { isSafeUrl, PlayerEvent } from '@astrolabe/core';
+import { type AstlPlayer, definePlayer } from '@astrolabe/player';
 import { tokens } from '@astrolabe/tokens';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { authoringFor, mountKit, root } from './testing/kit.js';
+import { authoringFor, authoringWithTests, type Kit, mountKit, root } from './testing/kit.js';
 
 const SOURCE =
   '<astl-doc lang="en"><p>A young dog is a <astl-gap id="g1" answer="puppy"></astl-gap>.</p></astl-doc>';
@@ -59,4 +62,26 @@ it('keeps the player events of a preview attempt inside the preview', async () =
   player.addEventListener(PlayerEvent.result, (event) => results.push((event as CustomEvent).detail));
   await player.check();
   expect(results).toHaveLength(1);
+});
+
+it("never replaces the page's player policy with the default; a policy of the editor's own replaces it", async () => {
+  const other = 'https://elsewhere.example/mole.png';
+  const source = `<astl-doc lang="en"><p>A mole <img src="${other}" alt="A mole"> is a <astl-gap id="g1" answer="mammal"></astl-gap>.</p></astl-doc>`;
+  const shown = async (kit: Kit) => {
+    await kit.preview.refresh();
+    const player = kit.preview.player as AstlPlayer;
+    return [...root(player).querySelectorAll('.canvas img')].map((img) => img.getAttribute('src'));
+  };
+  // The page's students get pictures from one host only.
+  definePlayer({ elements: [], urlPolicy: (url) => url.startsWith('https://assets.example.org/') });
+  try {
+    expect(await shown(await mountKit(source, { authoring: authoringFor('en') }))).toEqual([]);
+    document.body.replaceChildren();
+    const own = authoringWithTests('en', {
+      urlPolicy: (url) => url.startsWith('https://elsewhere.example/'),
+    });
+    expect(await shown(await mountKit(source, { authoring: own }))).toEqual([other]);
+  } finally {
+    definePlayer({ elements: [], urlPolicy: isSafeUrl });
+  }
 });

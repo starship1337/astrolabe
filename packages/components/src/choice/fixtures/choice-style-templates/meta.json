@@ -15,6 +15,7 @@
     "astl-choice": 3
   },
   "slots": 5,
+  "open": [],
   "groups": 3,
   "maxScore": 3,
   "words": 45,

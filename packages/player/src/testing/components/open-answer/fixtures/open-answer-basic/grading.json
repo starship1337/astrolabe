@@ -1,0 +1,28 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 0, "correct": false }
+  },
+  {
+    "name": "answered: stored for the teacher, never graded",
+    "answers": {
+      "hobby": "I collect smooth stones on the beach and sort them by colour."
+    },
+    "expect": { "score": 0, "max": 0, "correct": false }
+  },
+  {
+    "name": "a long answer: an open slot takes up to 2000 characters",
+    "answers": {
+      "hobby": "I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and quiet mornings. I like long walks and "
+    },
+    "expect": { "score": 0, "max": 0, "correct": false }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "hobby": 7
+    },
+    "expect": { "score": 0, "max": 0, "correct": false }
+  }
+]

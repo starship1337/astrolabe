@@ -10,12 +10,13 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, relative, sep } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import {
+  type AnswerKey,
   type Answers,
   type Engine,
+  fitsAnswer,
   type GradeResult,
   type GroupVerdict,
   isOpaqueId,
-  MAX_ANSWER_LENGTH,
   type Node,
 } from '@astrolabe/core';
 import { leakProbe, parseHtml, type RefResolver, refResolver } from '@astrolabe/engine';
@@ -71,13 +72,15 @@ function opaqueIdsOnly(nodes: readonly Node[]): boolean {
   );
 }
 
-async function resolveAnswers(c: GradingCase, resolve: RefResolver) {
+async function resolveAnswers(c: GradingCase, resolve: RefResolver, key: AnswerKey) {
   const answers: Record<string, unknown> = {};
   let wellFormed = true;
   for (const [ref, value] of Object.entries(c.answers)) {
-    if (typeof value !== 'string' || value.length > MAX_ANSWER_LENGTH) wellFormed = false;
-    answers[await resolve(ref)] =
-      typeof value === 'string' && value.startsWith('@') ? await resolve(value.slice(1)) : value;
+    const id = await resolve(ref);
+    // Open slots take longer answers than the other kinds (fitsAnswer).
+    const kind = Object.hasOwn(key.slots, id) ? key.slots[id]?.kind : undefined;
+    if (typeof value !== 'string' || !fitsAnswer(value, kind)) wellFormed = false;
+    answers[id] = typeof value === 'string' && value.startsWith('@') ? await resolve(value.slice(1)) : value;
   }
   const options = c.page === undefined ? {} : { page: await resolve(c.page) };
   // Malformed answers are passed on as they are: the engine must count them as unanswered.
@@ -134,14 +137,18 @@ export async function checkFixture(
   }
   if (!opaqueIdsOnly(parseHtml(result.view))) failures.push('the view contains ids that are not opaque');
 
-  // Only components of `graded: false` types: no points, so grading cases are optional and need no coverage.
+  // Only components of `graded: false` types without open slots: no answers, so grading cases are optional. Open slots
+  // (stored for the teacher, never graded) are answers to enter all the same: they need cases, without point rules.
   const scored = result.key.groups.length > 0;
+  const open = result.metadata.open;
   const text = files.get('grading.json');
   if (text === undefined) {
     if (scored) {
       failures.push(
         'grading.json is missing: add cases for empty, all correct, all wrong and malformed answers',
       );
+    } else if (open.length > 0) {
+      failures.push('grading.json is missing: add an empty case and one that answers every open slot');
     }
     return { failures, goldens };
   }
@@ -153,9 +160,9 @@ export async function checkFixture(
     return { failures, goldens };
   }
   const resolve = refResolver(CONFORMANCE_SECRET, CONFORMANCE_SALT);
-  const seen: { result: GradeResult; wellFormed: boolean; answered: boolean }[] = [];
+  const seen: { result: GradeResult; wellFormed: boolean; answered: boolean; open: boolean }[] = [];
   for (const c of cases) {
-    const { answers, options: gradeOptions, wellFormed } = await resolveAnswers(c, resolve);
+    const { answers, options: gradeOptions, wellFormed } = await resolveAnswers(c, resolve, result.key);
     const graded = engine.grade(result.key, answers, gradeOptions);
     const { score, max, correct } = c.expect;
     if (graded.score !== score || graded.max !== max || graded.correct !== correct) {
@@ -168,7 +175,17 @@ export async function checkFixture(
       const actual = graded.groups.find((g) => g.id === id)?.verdict ?? 'missing';
       if (actual !== verdict) failures.push(`case "${c.name}": ${ref} is ${actual}, expected ${verdict}`);
     }
-    seen.push({ result: graded, wellFormed, answered: Object.keys(c.answers).length > 0 });
+    const written = (id: string) => typeof answers[id] === 'string' && answers[id] !== '';
+    seen.push({
+      result: graded,
+      wellFormed,
+      answered: Object.keys(c.answers).length > 0,
+      open: open.length > 0 && open.every(written),
+    });
+  }
+  if (open.length > 0) {
+    if (!seen.some((s) => !s.answered)) failures.push('grading.json needs an empty case');
+    if (!seen.some((s) => s.open)) failures.push('grading.json needs a case that answers every open slot');
   }
   if (!scored) return { failures, goldens };
   const every = (r: GradeResult, verdict: 'empty' | 'incorrect') =>

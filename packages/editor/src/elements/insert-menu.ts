@@ -1,23 +1,43 @@
-import type { EditorDescriptor } from '@astrolabe/core';
+import type { EditorDescriptor, EditorTemplate } from '@astrolabe/core';
 import { type CSSResultGroup, css, html, nothing, svg, type TemplateResult } from 'lit';
-import { repeat } from 'lit/directives/repeat.js';
+import { pictureHtml } from '../authoring.js';
 import { AuthoringElement } from './base.js';
-import { kitStyles } from './styles.js';
+import type { AstlPictureDialog } from './picture-dialog.js';
+import { inheritTokens, kitStyles } from './styles.js';
 
-/** Generic glyphs by display (hosts restyle `::part(icon)`; `data-icon` carries the descriptor's icon name). */
+/** Generic glyphs by display and for pictures (hosts restyle `::part(icon)`; `data-icon` carries the icon name). */
 const GLYPHS = {
   inline: svg`<rect x="2.5" y="6.5" width="15" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 10h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
   block: svg`<path d="M3.5 5h13M3.5 10h13M3.5 15h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
+  picture: svg`<rect x="2.5" y="3.5" width="15" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 14l4-4.5 3 3 2-2 2.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="13.5" cy="7" r="1.5" fill="currentColor"/>`,
 };
 
+type Glyph = keyof typeof GLYPHS;
+
 /**
- * `<astl-insert-menu>`: one button per component type (its name is the label and the description, as shown); a
- * press inserts a fresh instance at the cursor.
+ * `<astl-insert-menu>`: what authors can add, in named groups: "Components" (each type with its default template),
+ * "Exercises" (the types' named starters, when any) and "Content" ("Picture", which asks for the picture in a dialog).
+ * Each button's name is its label and description, as shown; a press inserts at the cursor.
  */
 export class AstlInsertMenu extends AuthoringElement {
   static override styles: CSSResultGroup = [
     kitStyles,
+    // The dialog redeclares the tokens on its :host: it takes this element's (theme, host overrides).
+    inheritTokens('astl-picture-dialog'),
     css`
+      .group {
+        display: flex;
+        flex-direction: column;
+        gap: var(--astl-space-2);
+      }
+      .group-title {
+        margin: 0;
+        color: var(--astl-ink-muted);
+        font-size: var(--astl-size-small);
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
       .insert {
         inline-size: 100%;
         align-items: flex-start;
@@ -41,53 +61,117 @@ export class AstlInsertMenu extends AuthoringElement {
     `,
   ];
 
-  /** Inserts a new element of `tag` at the cursor. Returns its source HTML, or null without authoring or adapter. */
-  insert(tag: string): string | null {
+  /**
+   * Inserts a new element of `tag` at the cursor: its default template, or the named starter `template`. Returns its
+   * source HTML, or null without authoring or adapter.
+   */
+  insert(tag: string, template?: string): string | null {
     const { authoring, adapter } = this;
     if (authoring === null || adapter === null) return null;
-    const source = authoring.instantiate(tag, adapter.getSource());
+    const source = authoring.instantiate(tag, adapter.getSource(), template);
     adapter.insert(source);
     return source;
   }
 
-  #button(descriptor: EditorDescriptor): TemplateResult {
-    const authoring = this.authoring;
-    if (authoring === null) return html``;
-    const { manifest } = descriptor;
-    const t = (key: string) => authoring.t(manifest.messages, key);
+  /** Asks for a picture in the dialog and inserts it at the cursor. Resolves with its HTML, or null when cancelled. */
+  async insertPicture(): Promise<string | null> {
+    const dialog = this.renderRoot.querySelector<AstlPictureDialog>('astl-picture-dialog');
+    if (dialog === null || this.adapter === null) return null;
+    const fields = await dialog.ask();
+    const adapter = this.adapter;
+    if (fields === null || adapter === null) return null;
+    const source = pictureHtml(fields);
+    adapter.insert(source);
+    return source;
+  }
+
+  #button(
+    glyph: Glyph,
+    icon: string,
+    label: string,
+    description: string | null,
+    data: Readonly<Record<string, string>>,
+    press: () => void,
+  ): TemplateResult {
     return html`<li>
       <button
         type="button"
         class="insert"
         part="button"
-        data-tag=${manifest.tag}
+        data-tag=${data.tag ?? nothing}
+        data-template=${data.template ?? nothing}
+        data-content=${data.content ?? nothing}
         ?disabled=${this.adapter === null}
-        @click=${() => this.insert(manifest.tag)}
+        @click=${press}
       >
-        <svg class="icon" part="icon" data-icon=${descriptor.icon} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-          ${GLYPHS[manifest.display]}
+        <svg class="icon" part="icon" data-icon=${icon} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          ${GLYPHS[glyph]}
         </svg>
         <span class="text">
-          <span class="label">${t(descriptor.label)}<span class="astl-vh">:</span></span>
-          <span class="description">${t(descriptor.description)}</span>
+          <span class="label">${label}${description === null ? nothing : html`<span class="astl-vh">:</span>`}</span>
+          ${description === null ? nothing : html`<span class="description">${description}</span>`}
         </span>
       </button>
     </li>`;
+  }
+
+  #group(id: string, title: string, items: readonly TemplateResult[]): TemplateResult | typeof nothing {
+    if (items.length === 0) return nothing;
+    return html`<div class="group" role="group" aria-labelledby=${id}>
+      <h3 class="group-title" id=${id} part="group-title">${title}</h3>
+      <ul role="list">
+        ${items}
+      </ul>
+    </div>`;
   }
 
   protected override render(): TemplateResult | typeof nothing {
     const authoring = this.authoring;
     if (authoring === null) return nothing;
     const { lang, dir } = this.ui;
+    const messages = (d: EditorDescriptor) => (key: string) => authoring.t(d.manifest.messages, key);
+    const components = authoring.descriptors.map((d) =>
+      this.#button(
+        d.manifest.display,
+        d.icon,
+        messages(d)(d.label),
+        messages(d)(d.description),
+        { tag: d.manifest.tag },
+        () => this.insert(d.manifest.tag),
+      ),
+    );
+    const exercises = authoring.descriptors.flatMap((d) =>
+      authoring.templates(d.manifest.tag).map((template: EditorTemplate) => {
+        const t = messages(d);
+        const description = template.description === undefined ? null : t(template.description);
+        return this.#button(
+          d.manifest.display,
+          template.icon ?? d.icon,
+          t(template.label),
+          description,
+          { tag: d.manifest.tag, template: template.id },
+          () => this.insert(d.manifest.tag, template.id),
+        );
+      }),
+    );
+    const content = [
+      this.#button(
+        'picture',
+        'image',
+        this.t('insert.picture'),
+        this.t('insert.picture.description'),
+        { content: 'picture' },
+        () => {
+          void this.insertPicture();
+        },
+      ),
+    ];
     return html`<section class="kit" part="root" lang=${lang} dir=${dir} aria-labelledby="title">
-      <h2 class="title" id="title" part="title">${this.t('insert.title')}</h2>
-      <ul role="list">
-        ${repeat(
-          authoring.descriptors,
-          (d) => d.manifest.tag,
-          (d) => this.#button(d),
-        )}
-      </ul>
-    </section>`;
+        <h2 class="title" id="title" part="title">${this.t('insert.title')}</h2>
+        ${this.#group('group-components', this.t('insert.components'), components)}
+        ${this.#group('group-exercises', this.t('insert.exercises'), exercises)}
+        ${this.#group('group-content', this.t('insert.content'), content)}
+      </section>
+      <astl-picture-dialog .authoring=${authoring}></astl-picture-dialog>`;
   }
 }

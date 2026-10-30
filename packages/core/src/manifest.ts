@@ -79,7 +79,11 @@ export interface ComponentManifest {
   readonly version: number;
   /** `inline` sits inside text (a gap); `block` stands between paragraphs (a multiple choice). */
   readonly display: 'inline' | 'block';
-  /** Ungraded types (flashcards, media) have no slots and no scoring. */
+  /**
+   * Whether the type is scored. Graded types form one scoring group of graded slots. Ungraded types have no scoring
+   * and add nothing to the maximum: they produce no slots (flash cards, media), or only open slots (a long answer),
+   * whose answers are stored with the attempt for a teacher.
+   */
   readonly graded: boolean;
   /** Type-specific attributes. The common ones (`id`, `v`, `scoring`, `points`) come from `COMMON_ATTRIBUTES`. */
   readonly attributes: readonly AttributeSpec[];
@@ -88,7 +92,10 @@ export interface ComponentManifest {
   readonly scoring: ScoringSpec | null;
   /** null for types with a single presentation. */
   readonly variants: VariantSpec | null;
-  /** Slot kinds the definition produces; each must be registered with the engine. */
+  /**
+   * Slot kinds the definition produces; each must be registered with the engine. Graded types list graded kinds only,
+   * ungraded types ungraded ones only (`open`).
+   */
   readonly slotKinds: readonly string[];
   /** Issue codes the definition may report (namespace = `messages`). */
   readonly issues: readonly string[];

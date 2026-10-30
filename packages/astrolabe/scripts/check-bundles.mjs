@@ -40,9 +40,14 @@ const BUDGETS = {
   // 90 / 30 until 2026-10-29: the group palette took the player to 29.9 KiB gzip, and pictures, the URL policy and
   // open answers belong in the first load too.
   firstLoad: { raw: 96 * KIB, gzip: 32 * KIB },
-  element: { raw: 32 * KIB, gzip: 10 * KIB },
-  // The measured first load (with the engine for live issues and the preview) rounded up to the next 10 KiB.
-  editorFirstLoad: { raw: 380 * KIB, gzip: 120 * KIB },
+  // 32 / 10 until 2026-10-30, and back to it once a type's catalogs split the student's ui.* messages from the
+  // authoring ones (issue codes, editor and template keys), which every element chunk carries but students never use.
+  element: { raw: 36 * KIB, gzip: 11 * KIB },
+  // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
+  // about 8 KiB raw / 2.5 KiB gzip each, so its budget grows per type. The fixed part is the measured rest rounded up
+  // to the next 10 KiB raw and 2 KiB gzip: 320 / 102 until pictures, open answers, named starters, the picture
+  // dialog and the picture fields came to the engine, the player and the kit (2026-10-30).
+  editorFirstLoad: (types) => ({ raw: (360 + 10 * types) * KIB, gzip: (112 + 3 * types) * KIB }),
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
@@ -164,7 +169,7 @@ for (const [file, key] of entries) {
   const first = size(files(closure(key, false)));
   console.log(`${file.padEnd(24)} first load ${first.text}`);
   if (key === player) over(`${file} first load`, first, BUDGETS.firstLoad);
-  if (key === editor) over(`${file} first load`, first, BUDGETS.editorFirstLoad);
+  if (key === editor) over(`${file} first load`, first, BUDGETS.editorFirstLoad(elements.length));
 }
 for (const [key, chunk] of elements) {
   const own = adds(key, player);

@@ -94,8 +94,16 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
   (its border shows `data-verdict`) and `astl-ring` (it draws the focus ring of its control). Own rules never restate
   shared ones; refine one only with a more specific selector.
 - Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 96 KiB raw /
-  32 KiB gzip, each element chunk at most 32 / 10 KiB.
+  32 KiB gzip, each element chunk at most 36 / 11 KiB (32 / 10 again once catalogs split student and authoring
+  messages), the editor's first load 320 + 10 KiB raw and 102 + 3 KiB gzip per built-in type.
+- A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found
+  mid-run, it makes Vite reload the browser and test files fail to import.
 - Issues are codes + params; never English sentences in code.
+- Content format 1 (`@astrolabe/core` content.ts): rich text, pictures (inline `img` with `src` and a required
+  `alt`, `alt=""` for decoration; block `figure` directly on a page) and components. One `UrlPolicy` for the engine,
+  the player and the editor.
+- Slot kinds: `text`, `number`, `choice`, `flag` are graded; `open` (`SlotKind.graded: false`) is stored for the
+  teacher, never graded, at most 2000 code points (500 for the others), and only ungraded types produce it.
 - Comments explain why, not what. No em dash characters; use "-".
 
 ## Definition of done
@@ -133,8 +141,16 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
   asserts. `e2e.ts` serves the e2e tests (`e2e/support/`, Playwright, closed loop: Tab, probe the focus, act): it names
   its controls, enters values and says which grading cases a keyboard can play, importing only types and
   `src/testing/e2e.ts`.
-- Ungraded types (`manifest.graded: false`) need no grading cases: fixtures without graded components skip the point
-  rules (conformance coverage, graded previews) and play "nothing to answer" through the matrix and the e2e tests.
+- Graded types keep every point rule: grading cases for empty, all correct, all wrong and malformed answers.
+- Ungraded types (`manifest.graded: false`) add no points:
+  - without slots (flash cards, media) they need no grading cases: fixtures without slots skip the point rules
+    (conformance coverage, graded previews) and play "nothing to answer" through the matrix and the e2e tests;
+  - with open slots (`slotKinds: ['open']`, a long answer) they still have answers to enter and store: their fixtures
+    need an empty case and one that writes every open slot (scores count only graded parts), and the matrix and the
+    e2e tests enter them by keyboard like any answer. Their drivers count no empty units and show no verdict.
+- Test-only components for contracts no built-in uses yet live in `packages/player/src/testing/components/<type>/`
+  (a component folder's layout; outside the components package, so `astl conformance` of the built-ins never meets
+  them). The shared test levels and the e2e servers pick them up by folder.
 
 ## Original work
 

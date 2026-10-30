@@ -1,4 +1,11 @@
-import type { ComponentManifest, MessageCatalog, SourceCompiler, StyleTemplate } from '@astrolabe/core';
+import {
+  type ComponentManifest,
+  isSafeUrl,
+  type MessageCatalog,
+  type SourceCompiler,
+  type StyleTemplate,
+  type UrlPolicy,
+} from '@astrolabe/core';
 
 /** One component element type for the player: its manifest, element class and message catalogs. */
 export interface ElementRegistration {
@@ -35,6 +42,8 @@ export interface PlayerRuntime {
   /** Style templates by name. */
   readonly styleTemplates: Map<string, StyleTemplate>;
   compileSource: SourceCompiler | null;
+  /** The URL policy views are cleaned with: the engine's, so the URLs it kept stay. */
+  urlPolicy: UrlPolicy;
   /**
    * Bumped on every registration and every lazy element loaded, so players rebuild cached message tables and the
    * template stylesheet.
@@ -49,6 +58,7 @@ export const runtime: PlayerRuntime = {
   catalogs: [],
   styleTemplates: new Map(),
   compileSource: null,
+  urlPolicy: isSafeUrl,
   version: 0,
 };
 

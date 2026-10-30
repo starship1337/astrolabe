@@ -112,7 +112,7 @@ kinds and `DEFAULT_PROFILE` are always on; `catalogs`, `slotKinds` and `profile`
 | `editors` (`defineEditor`) | The `builtInEditors` of its `components`. Extend or filter them. |
 | `styleTemplates` (all three) | `builtInStyleTemplates`: `playful`, `notebook`. Extend or filter them; `[]` keeps only the default look. |
 | `catalogs` (all three) | None: English and Polish are always on. `[myWording]` adds yours, and its keys win. |
-| `slotKinds`, `profile`, `urlPolicy` (`createEngine`, `defineEditor`) | None, `DEFAULT_PROFILE`, `isSafeUrl`. Slot kinds add, profile fields override, `urlPolicy` replaces. |
+| `slotKinds`, `profile`, `urlPolicy` (`createEngine`, `defineEditor`; `urlPolicy` in `definePlayer` too) | None, `DEFAULT_PROFILE`, `isSafeUrl`. Slot kinds add, profile fields override, `urlPolicy` replaces: give every part the same one ([URLs](/guides/security/#urls-links-and-pictures)). |
 | `secret` (`createEngine`) | None: `compile` throws. Pass `{ secret: process.env.ASTL_SECRET }`. |
 | `compileSource` (`definePlayer`) | None: views only. `createSourceCompiler()` from `astrolabe/engine` compiles sources in the page. |
 | `locale`, `theme` (`<astl-player>`, `<astl-editor>`) | Own `lang`, else the browser, else `en`; `auto`. Set the attribute. |

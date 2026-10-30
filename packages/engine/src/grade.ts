@@ -6,6 +6,7 @@ import {
   type AnswerKey,
   type Answers,
   FLAG_SELECTED,
+  fitsAnswer,
   type GradeOptions,
   type GradeResult,
   type GroupResult,
@@ -13,7 +14,6 @@ import {
   groupMax,
   isAnswerKey,
   type KeySlot,
-  MAX_ANSWER_LENGTH,
   SCORING_RULES,
   type Score,
   type ScoringGroup,
@@ -57,10 +57,13 @@ function slotOf(key: AnswerKey, id: string, kinds: SlotKinds): { slot: KeySlot; 
   return { slot, kind };
 }
 
-/** The answer for a slot, or null when it is unanswered (missing, not a string, empty or too long). */
-function answerOf(answers: object, id: string): string | null {
+/**
+ * The answer for a slot, or null when it is unanswered (missing, not a string, empty or longer than its kind allows,
+ * in code points).
+ */
+function answerOf(answers: object, id: string, kind: string): string | null {
   const value: unknown = Object.hasOwn(answers, id) ? (answers as Record<string, unknown>)[id] : undefined;
-  return typeof value === 'string' && value !== '' && value.length <= MAX_ANSWER_LENGTH ? value : null;
+  return typeof value === 'string' && value !== '' && fitsAnswer(value, kind) ? value : null;
 }
 
 function groupsFor(key: AnswerKey, options: GradeOptions): readonly ScoringGroup[] {
@@ -80,7 +83,7 @@ function gradeGroup(group: ScoringGroup, key: AnswerKey, answers: object, kinds:
   for (const id of group.slots) {
     const { slot, kind } = slotOf(key, id, kinds);
     const lang = typeof slot.key.lang === 'string' ? slot.key.lang : key.lang;
-    const answer = answerOf(answers, id);
+    const answer = answerOf(answers, id, slot.kind);
     let isAnswered: boolean;
     let isCorrect: boolean;
     if (kind.selection) {

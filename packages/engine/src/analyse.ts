@@ -6,6 +6,7 @@ import {
   type AttributeSpec,
   allAttributes,
   BLOCK_TAGS,
+  CAPTION_TAG,
   type ChildSpec,
   CONTENT_ATTRIBUTES,
   type ComponentDefinition,
@@ -18,6 +19,7 @@ import {
   ENGINE_NAMESPACE,
   EngineIssue,
   element,
+  FIGURE_TAG,
   INLINE_TAGS,
   type Issue,
   type IssueParams,
@@ -38,6 +40,7 @@ import {
   type StyleTemplate,
   SUPPORTED_FORMATS,
   TAG_ATTRIBUTES,
+  URL_ATTRIBUTES,
   type UrlPolicy,
 } from '@astrolabe/core';
 import { appendText, isHtmlWhitespace, parseSource } from './html.js';
@@ -45,12 +48,13 @@ import { isBooleanValue, parseDecimalValue, parseIntegerValue } from './kit/attr
 import { mostAttributes } from './limits.js';
 
 /**
- * Where inline components may sit: text-holding blocks and inline formatting, never inside a link (and a line
- * break holds nothing).
+ * Where inline components may sit: text-holding blocks, captions and inline formatting, never inside a link (and a
+ * line break or a picture holds nothing).
  */
 const TEXT_PARENTS: ReadonlySet<string> = new Set([
   ...[...BLOCK_TAGS].filter((t) => t !== 'ul' && t !== 'ol'),
-  ...[...INLINE_TAGS].filter((t) => t !== 'a' && t !== 'br'),
+  ...[...INLINE_TAGS].filter((t) => t !== 'a' && t !== 'br' && t !== 'img'),
+  CAPTION_TAG,
 ]);
 
 const DIRECTIONS: ReadonlySet<string> = new Set(['ltr', 'rtl', 'auto']);
@@ -189,7 +193,8 @@ class Analyser {
   private readonly components = new Map<ElementNode, ComponentRecord>();
   private order = 0;
   private errors = 0;
-  private graded = 0;
+  /** Components with something to answer: graded ones, and ungraded ones with open slots. */
+  private answerable = 0;
 
   constructor(options: AnalyseOptions) {
     this.options = options;
@@ -277,7 +282,7 @@ class Analyser {
     }
 
     if (!explicit && !hasContent(children)) this.add(EngineIssue.DOC_EMPTY, {}, doc);
-    else if (this.graded === 0) this.add(EngineIssue.NO_COMPONENTS, {}, doc, 'warning');
+    else if (this.answerable === 0) this.add(EngineIssue.NO_COMPONENTS, {}, doc, 'warning');
 
     return this.result({
       root: element(DOC_TAG, attrs, children),
@@ -364,6 +369,8 @@ class Analyser {
       }
       return [this.visitRichText(el, scope, place, where)];
     }
+    // A figure is a block: in a prompt or an option it is unwrapped like the other blocks, below.
+    if (tag === FIGURE_TAG && scope.mode === 'flow') return [this.visitFigure(el, scope, place, where)];
     if (tag.includes('-')) {
       if (scope.host?.manifest.children.some((c) => c.tag === tag)) {
         this.add(EngineIssue.CHILD_UNEXPECTED, { tag: scope.host.manifest.tag, child: tag }, where);
@@ -377,21 +384,7 @@ class Analyser {
   }
 
   private visitRichText(el: ElementNode, scope: Scope, place: Place, where: Where): ElementNode {
-    const attrs: Record<string, string> = {};
-    const extra = Object.hasOwn(TAG_ATTRIBUTES, el.tag) ? (TAG_ATTRIBUTES[el.tag] ?? []) : [];
-    for (const [name, value] of Object.entries(el.attrs)) {
-      if (CONTENT_ATTRIBUTES.has(name)) {
-        if (this.globalAttribute(name, value, el.tag, where)) attrs[name] = value;
-      } else if (!extra.includes(name)) {
-        this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: el.tag, attribute: name }, where, 'warning');
-      } else if (name === 'href') {
-        if (this.allowsUrl(value, el.tag, name, where)) attrs[name] = value;
-      } else if (name === 'start' && parseIntegerValue(value) === null) {
-        this.invalid(el.tag, name, value, 'integer', [], where);
-      } else {
-        attrs[name] = value;
-      }
-    }
+    const attrs = this.richAttributes(el, where);
     const inner: Scope = {
       ...scope,
       ...languageOf(attrs, scope),
@@ -399,6 +392,68 @@ class Analyser {
       inLink: scope.inLink || el.tag === 'a',
     };
     return element(el.tag, attrs, this.visitNodes(el, inner, place.path));
+  }
+
+  /**
+   * The attributes a rich-text element keeps: `lang` and `dir`, plus its own (TAG_ATTRIBUTES). A picture also needs a
+   * `src` the URL policy accepts (else an error: a picture without one cannot be shown) and an `alt`.
+   */
+  private richAttributes(el: ElementNode, where: Where): Record<string, string> {
+    const attrs: Record<string, string> = {};
+    const extra = Object.hasOwn(TAG_ATTRIBUTES, el.tag) ? (TAG_ATTRIBUTES[el.tag] ?? []) : [];
+    const picture = el.tag === 'img';
+    for (const [name, value] of Object.entries(el.attrs)) {
+      if (CONTENT_ATTRIBUTES.has(name)) {
+        if (this.globalAttribute(name, value, el.tag, where)) attrs[name] = value;
+      } else if (!extra.includes(name)) {
+        this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: el.tag, attribute: name }, where, 'warning');
+      } else if (name === URL_ATTRIBUTES[el.tag]) {
+        // A blank picture address is a missing one (reported below).
+        if (picture && value.trim() === '') continue;
+        if (this.allowsUrl(value, el.tag, name, where, picture)) attrs[name] = value;
+      } else if (name === 'start' && parseIntegerValue(value) === null) {
+        this.invalid(el.tag, name, value, 'integer', [], where);
+      } else if ((name === 'width' || name === 'height') && !((parseIntegerValue(value) ?? 0) > 0)) {
+        this.invalid(el.tag, name, value, 'integer', [], where);
+      } else {
+        attrs[name] = value;
+      }
+    }
+    if (picture) {
+      if ((own(el.attrs, 'src') ?? '').trim() === '') {
+        this.add(EngineIssue.ATTRIBUTE_REQUIRED, { tag: el.tag, attribute: 'src' }, where);
+      }
+      if (own(el.attrs, 'alt') === undefined) this.add(EngineIssue.IMG_ALT_MISSING, {}, where);
+    }
+    return attrs;
+  }
+
+  /**
+   * A figure: directly in a page or the document (a block), with exactly one picture and at most one caption. A
+   * caption holds rich inline text, which may hold inline components like any text.
+   */
+  private visitFigure(el: ElementNode, scope: Scope, place: Place, where: Where): ElementNode {
+    if (scope.parent !== PAGE_TAG && scope.parent !== DOC_TAG) {
+      this.add(EngineIssue.PLACEMENT_INVALID, { tag: el.tag }, where);
+    }
+    const attrs = this.richAttributes(el, where);
+    const inner: Scope = { ...scope, ...languageOf(attrs, scope), parent: FIGURE_TAG };
+    let pictures = 0;
+    let captions = 0;
+    let other = false;
+    const children = this.visitNodes(el, inner, place.path, (child, childPlace) => {
+      if (child.tag === 'img') pictures++;
+      else if (child.tag === CAPTION_TAG) {
+        captions++;
+        const caption = this.richAttributes(child, this.where(inner, childPlace, child.tag));
+        const text: Scope = { ...inner, ...languageOf(caption, inner), parent: CAPTION_TAG, mode: 'inline' };
+        return [element(CAPTION_TAG, caption, this.visitNodes(child, text, childPlace.path))];
+      } else other = true;
+      return null;
+    });
+    if (children.some((n) => n.type === 'text' && !isHtmlWhitespace(n.value))) other = true;
+    if (pictures !== 1 || captions > 1 || other) this.add(EngineIssue.FIGURE_INVALID, {}, where);
+    return element(FIGURE_TAG, attrs, children);
   }
 
   private visitPage(el: ElementNode, index: number, place: Place, base: Scope): ElementNode {
@@ -447,7 +502,7 @@ class Analyser {
     const errorsBefore = this.errors;
     const id = own(raw.attrs, 'id');
     const where: Where = { order: place.order, page: scope.page, element: id ?? null, tag, path: place.path };
-    if (manifest.graded) this.graded++;
+    if (manifest.graded || manifest.slotKinds.length > 0) this.answerable++;
     if (!placementAllowed(manifest.display, scope)) this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
 
     const el = this.upgrade(raw, definition, where);
@@ -647,10 +702,15 @@ class Analyser {
     else this.ids.add(value);
   }
 
-  /** A URL attribute through the URL policy: a blocked URL is reported and the attribute dropped. */
-  private allowsUrl(value: string, tag: string, attribute: string, where: Where): boolean {
+  /**
+   * A URL attribute through the URL policy: a blocked URL is reported and the attribute dropped. A `required` one (a
+   * picture's address: without it nothing can be shown) is an error; a link without its address is still text.
+   */
+  private allowsUrl(value: string, tag: string, attribute: string, where: Where, required = false): boolean {
     if (this.options.urlPolicy(value, { tag, attribute })) return true;
-    this.add(EngineIssue.URL_BLOCKED, { url: value }, where, 'warning');
+    const params = { url: value, tag };
+    if (required) this.add(EngineIssue.URL_BLOCKED, params, where);
+    else this.add(EngineIssue.URL_BLOCKED, params, where, 'warning');
     return false;
   }
 

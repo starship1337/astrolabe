@@ -7,11 +7,13 @@ import {
   createI18n,
   DOC_TAG,
   type EditorDescriptor,
+  type EditorTemplate,
   type ElementNode,
   type Engine,
   element,
   type Issue,
   isElement,
+  isSafeUrl,
   isSourceId,
   type MessageCatalog,
   type MessageParams,
@@ -20,6 +22,8 @@ import {
   STYLE_TEMPLATE_ATTRIBUTE,
   type StyleScope,
   type StyleTemplate,
+  strictUrlPolicy,
+  type UrlPolicy,
   type ValidationReport,
 } from '@astrolabe/core';
 import { engineMessages, type LocalChecker, localChecker, parseHtml } from '@astrolabe/engine';
@@ -44,6 +48,67 @@ export interface AuthoringOptions {
    * them per component and for the whole document, labelled from their catalogs; `<astl-preview>` renders them.
    */
   readonly styleTemplates?: readonly StyleTemplate[];
+  /**
+   * The engine's URL policy (`createEngine({ urlPolicy })`): the preview's player cleans with it and editors check
+   * picture addresses with it before they show them. Default `isSafeUrl`.
+   */
+  readonly urlPolicy?: UrlPolicy;
+  /**
+   * Stores a picture file and returns its address (and size): the host's upload, used by the picture dialog, by
+   * pictures pasted or dropped into the editor and by picture fields. The address must pass `urlPolicy`. Without it,
+   * pictures are added by address only. `signal` aborts when the author cancels or picks another file. The file's
+   * type is the browser's guess: check type and size on the server, and serve SVG with `nosniff`.
+   */
+  readonly uploadAsset?: UploadAsset;
+}
+
+/** A stored picture, as `uploadAsset` returns it: its address, and its size in pixels when known. */
+export interface UploadedAsset {
+  readonly src: string;
+  readonly width?: number;
+  readonly height?: number;
+}
+
+export type UploadAsset = (file: File, options: { readonly signal: AbortSignal }) => Promise<UploadedAsset>;
+
+/** A picture as the picture dialog asks for it: `alt` is `''` for a decorative picture. */
+export interface PictureFields {
+  readonly src: string;
+  readonly alt: string;
+  readonly width?: number;
+  readonly height?: number;
+  /** A caption makes the picture a figure. */
+  readonly caption?: string;
+}
+
+/**
+ * A picture's width or height as the content format takes it: a positive whole number of pixels (a safe integer),
+ * from a number or its written form; anything else is no size.
+ */
+export function pictureSize(value: unknown): number | undefined {
+  const n =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && /^[1-9]\d*$/.test(value)
+        ? Number(value)
+        : NaN;
+  return Number.isSafeInteger(n) && n > 0 ? n : undefined;
+}
+
+/**
+ * The source HTML of a picture: an `<img>` that sits in text, or with a caption a `<figure>` that stands on its own.
+ * Every value is read once and escaped, and only the attributes of the content format are written.
+ */
+export function pictureHtml(picture: PictureFields): string {
+  const size = (name: string, value: unknown) => {
+    const n = pictureSize(value);
+    return n === undefined ? '' : ` ${name}="${n}"`;
+  };
+  const img =
+    `<img src="${escapeHtml(String(picture.src))}" alt="${escapeHtml(String(picture.alt))}"` +
+    `${size('width', picture.width)}${size('height', picture.height)}>`;
+  const caption = String(picture.caption ?? '').trim();
+  return caption === '' ? img : `<figure>${img}<figcaption>${escapeHtml(caption)}</figcaption></figure>`;
 }
 
 export interface OutlineComponent {
@@ -91,16 +156,21 @@ export interface Authoring {
   readonly descriptors: readonly EditorDescriptor[];
   readonly elements: readonly ElementEntry[];
   readonly styleTemplates: readonly StyleTemplate[];
+  readonly urlPolicy: UrlPolicy;
+  /** The host's upload, or null: pictures are added by address only. */
+  readonly uploadAsset: UploadAsset | null;
   /** The descriptor of a component tag, or null. */
   descriptor(tag: string): EditorDescriptor | null;
+  /** The named starters of a component tag (`EditorDescriptor.templates`); none without a descriptor. */
+  templates(tag: string): readonly EditorTemplate[];
   /** A message in the authoring locale: kit (`astl.editor`), descriptor, engine and extra catalogs. */
   t(namespace: string, key: string, params?: MessageParams): string;
   /**
-   * The descriptor's template, ready to insert into `source`: `{{id}}` becomes `<idPrefix>-<n>` with the smallest n
-   * whose id `source` does not use, `{{t:key}}` an escaped message of the manifest namespace. Throws for a tag
-   * without a descriptor.
+   * The descriptor's template, or its named starter `templateId`, ready to insert into `source`: `{{id}}` becomes
+   * `<idPrefix>-<n>` with the smallest n whose id `source` does not use, `{{t:key}}` an escaped message of the
+   * manifest namespace. Throws for a tag without a descriptor or an unknown starter.
    */
-  instantiate(tag: string, source: string): string;
+  instantiate(tag: string, source: string, templateId?: string): string;
   /** The inspector model of one component element (source HTML), or null for elements it does not know. */
   inspect(elementHtml: string): InspectorModel | null;
   /**
@@ -127,6 +197,8 @@ function sessionSalt(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return `preview-${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`;
 }
+
+const TEMPLATE_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
 function freshId(prefix: string, used: Set<string>): string {
   for (let n = 1; ; n++) {
@@ -167,6 +239,10 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       throw new TypeError(
         `Editor descriptor <${tag}>: idPrefix "${descriptor.idPrefix}" does not make valid ids`,
       );
+    }
+    const ids = (descriptor.templates ?? []).map((template) => template.id);
+    if (ids.some((id, i) => !TEMPLATE_ID.test(id) || ids.indexOf(id) !== i)) {
+      throw new TypeError(`Editor descriptor <${tag}>: template ids must be distinct kebab-case names`);
     }
     byTag.set(tag, descriptor);
   }
@@ -275,14 +351,20 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     descriptors: [...byTag.values()],
     elements: options.elements ?? [],
     styleTemplates,
+    urlPolicy: strictUrlPolicy(options.urlPolicy ?? isSafeUrl),
+    uploadAsset: options.uploadAsset ?? null,
     descriptor: (tag) => byTag.get(tag) ?? null,
+    templates: (tag) => byTag.get(tag)?.templates ?? [],
     t,
-    instantiate(tag, source) {
+    instantiate(tag, source, templateId) {
       const descriptor = byTag.get(tag);
       if (descriptor === undefined) throw new TypeError(`No editor descriptor for <${tag}>`);
+      const named = templateId === undefined ? null : descriptor.templates?.find((x) => x.id === templateId);
+      if (named === undefined)
+        throw new TypeError(`Editor descriptor <${tag}> has no template "${templateId}"`);
       const id = freshId(descriptor.idPrefix, usedIds(source));
       const namespace = descriptor.manifest.messages;
-      return descriptor.template
+      return (named?.template ?? descriptor.template)
         .replace(/\{\{t:([^}]+)\}\}/g, (_, key: string) => escapeHtml(t(namespace, key.trim())))
         .replace(/\{\{id\}\}/g, id);
     },

@@ -55,7 +55,7 @@ export const componentElements: readonly ElementRegistration[] = exportsOf(
   (value) => hasManifest(value) && typeof value.element === 'function' && Array.isArray(value.messages),
 );
 
-/** Authoring side: insert menu entries and inspector fields. */
+/** Authoring side: insert menu entries (the default template, and named starters when a type has them) and inspector fields. */
 export const componentEditors: readonly EditorDescriptor[] = exportsOf(
   editors,
   (value) => hasManifest(value) && typeof value.template === 'string',

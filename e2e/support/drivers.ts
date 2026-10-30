@@ -6,21 +6,24 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { E2eDriver } from '../../packages/components/src/testing/e2e.js';
-import { repoRoot } from './fixtures.mjs';
+import { repoRoot, testComponentsDir } from './fixtures.mjs';
 
 const base = join(repoRoot, 'packages/components/src');
-const file = (type: string) => join(base, type, 'testing', 'e2e.ts');
+/** Each type's `testing/e2e.ts`: the built-ins', and the test-only components'. */
+const files = [base, testComponentsDir].flatMap((root) =>
+  readdirSync(root)
+    .map((type) => join(root, type, 'testing', 'e2e.ts'))
+    .filter((file) => existsSync(file)),
+);
 
 /** Drivers by tag. */
 export const drivers: ReadonlyMap<string, E2eDriver> = new Map(
   await Promise.all(
-    readdirSync(base)
-      .filter((type) => existsSync(file(type)))
-      .map(async (type) => {
-        const { driver } = (await import(pathToFileURL(file(type)).href)) as { driver?: E2eDriver };
-        if (driver === undefined) throw new Error(`${file(type)} exports no \`driver\``);
-        return [driver.tag, driver] as const;
-      }),
+    files.map(async (file) => {
+      const { driver } = (await import(pathToFileURL(file).href)) as { driver?: E2eDriver };
+      if (driver === undefined) throw new Error(`${file} exports no \`driver\``);
+      return [driver.tag, driver] as const;
+    }),
   ),
 );
 

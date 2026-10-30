@@ -1,0 +1,63 @@
+[
+  {
+    "name": "puste",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": { "stolica": "empty" }
+    }
+  },
+  {
+    "name": "wszystko dobrze: odpowiedź otwarta nie zmienia wyniku",
+    "answers": {
+      "stolica": "Warszawa",
+      "miasto": "Najbardziej lubię park nad rzeką, bo latem gramy tam w piłkę."
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": { "stolica": "correct" }
+    }
+  },
+  {
+    "name": "wszystko źle",
+    "answers": {
+      "stolica": "Kraków",
+      "miasto": "Rynek."
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": { "stolica": "incorrect" }
+    }
+  },
+  {
+    "name": "tylko odpowiedź otwarta",
+    "answers": {
+      "miasto": "Lubię naszą bibliotekę."
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": { "stolica": "empty" }
+    }
+  },
+  {
+    "name": "za długie odpowiedzi liczą się jako brak odpowiedzi",
+    "answers": {
+      "stolica": "Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po",
+      "miasto": "Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ciszę nad rzeką. Lubię spacery po parku i ci"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": { "stolica": "empty" }
+    }
+  }
+]

@@ -19,7 +19,7 @@ function inheritTokens(selector: string): CSSResult {
 export const editorStyles: CSSResultGroup = [
   // Tokens sit on :host so host pages can override any --astl-* property on <astl-editor> itself.
   unsafeCSS(tokensCss(':host')),
-  inheritTokens('astl-insert-menu, astl-inspector, astl-issues, astl-preview'),
+  inheritTokens('astl-insert-menu, astl-inspector, astl-issues, astl-preview, astl-picture-dialog'),
   css`
     :host {
       display: block;
@@ -270,6 +270,59 @@ const surfaceStyles: CSSResult = css`
   .astl-surface .ProseMirror-selectednode {
     outline: var(--astl-focus-width) solid var(--astl-focus);
     outline-offset: var(--astl-focus-offset);
+  }
+
+  .astl-surface .astl-picture {
+    display: inline-flex;
+    flex-direction: column;
+    gap: var(--astl-space-1);
+    max-inline-size: 100%;
+    vertical-align: middle;
+    cursor: pointer;
+  }
+  .astl-surface .astl-picture img {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+  .astl-surface .astl-picture-alt {
+    color: var(--astl-ink-muted);
+    font-size: var(--astl-size-small);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .astl-surface .astl-picture-edit {
+    display: none;
+  }
+  .astl-surface .astl-picture.ProseMirror-selectednode .astl-picture-edit,
+  .astl-surface .astl-figure .astl-picture-edit {
+    display: inline-flex;
+    align-items: center;
+  }
+  .astl-surface .astl-picture-edit {
+    align-self: flex-start;
+    min-block-size: var(--astl-target-min);
+    min-inline-size: var(--astl-target-min);
+    padding-inline: var(--astl-space-2);
+    border: var(--astl-outline-width) solid var(--astl-outline);
+    border-radius: var(--astl-radius-s);
+    background: var(--astl-surface);
+    color: var(--astl-ink);
+    font: inherit;
+    font-size: var(--astl-size-small);
+    cursor: pointer;
+  }
+  .astl-surface .astl-figure {
+    margin-block: 0 var(--astl-space-3);
+    margin-inline: 0;
+  }
+  .astl-surface .astl-figure .astl-picture {
+    display: flex;
+  }
+  .astl-surface .astl-figure figcaption {
+    margin-block: var(--astl-space-1);
+    padding-inline-start: var(--astl-space-2);
+    border-inline-start: var(--astl-outline-width) solid var(--astl-line);
+    font-size: var(--astl-size-small);
   }
 `;
 

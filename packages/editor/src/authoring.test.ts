@@ -9,10 +9,16 @@ import { gapDefinition } from '../../components/src/gap/definition.js';
 import { gapEditor } from '../../components/src/gap/editor.js';
 import { trueFalseDefinition } from '../../components/src/true-false/definition.js';
 import { trueFalseEditor } from '../../components/src/true-false/editor.js';
-import { type Authoring, createAuthoring } from './authoring.js';
+import {
+  OPEN_ANSWER_TAG,
+  openAnswerDefinition,
+  openAnswerEditor,
+} from '../../player/src/testing/components/open-answer/component.js';
+import { type Authoring, createAuthoring, pictureHtml, pictureSize } from './authoring.js';
 import type { InspectorChange } from './edit.js';
 import type { InspectorFieldModel, InspectorModel } from './inspect.js';
 import { scanElements } from './scan.js';
+import { pictureZonesDefinition, pictureZonesEditor } from './testing/picture-fields.js';
 
 const SECRET = 'editor-preview-only-key';
 const engine = createEngine({
@@ -790,5 +796,250 @@ describe('variant and style templates', () => {
     expect(styled.styleTemplates).toBe(styleTemplates);
     expect(styled.t('x.style.paper', 'label')).toBe('paper po polsku');
     expect(pl.styleTemplates).toEqual([]);
+  });
+});
+
+describe('named starters', () => {
+  const starters = (locale: string, descriptor = openAnswerEditor) =>
+    createAuthoring({
+      engine: createEngine({ components: [gapDefinition, openAnswerDefinition], secret: SECRET }),
+      descriptors: [gapEditor, descriptor],
+      locale,
+    });
+
+  it('lists the named starters of a type, none for a type without or an unknown tag', () => {
+    const kit = starters('pl');
+    expect(kit.templates(OPEN_ANSWER_TAG).map((template) => template.id)).toEqual(['reflection', 'opinion']);
+    expect(kit.templates('astl-gap')).toEqual([]);
+    expect(kit.templates('astl-nope')).toEqual([]);
+  });
+
+  it('instantiates a starter with a fresh id and its texts in the UI locale; the default stays the default', () => {
+    const doc = '<astl-doc lang="pl"><test-open-answer id="open-1"></test-open-answer></astl-doc>';
+    expect(starters('pl').instantiate(OPEN_ANSWER_TAG, doc, 'reflection')).toBe(
+      '<h3>Refleksja</h3><test-open-answer id="open-2"><test-prompt>Czego dziś się nauczyłeś i co jest jeszcze niejasne?</test-prompt></test-open-answer>',
+    );
+    expect(starters('en').instantiate(OPEN_ANSWER_TAG, '', 'opinion')).toBe(
+      '<test-open-answer id="open-1"><test-prompt>Do you agree? Give two reasons.</test-prompt></test-open-answer>',
+    );
+    expect(starters('pl').instantiate(OPEN_ANSWER_TAG, '')).toBe(
+      '<test-open-answer id="open-1"><test-prompt>Napisz odpowiedź w kilku zdaniach.</test-prompt></test-open-answer>',
+    );
+  });
+
+  it('escapes starter texts', () => {
+    const kit = createAuthoring({
+      engine: createEngine({ components: [openAnswerDefinition], secret: SECRET }),
+      descriptors: [openAnswerEditor],
+      locale: 'pl',
+      catalogs: [
+        { namespace: 'test.open-answer', locale: 'pl', messages: { 'template.opinion': '<b>"x" & y</b>' } },
+      ],
+    });
+    expect(kit.instantiate(OPEN_ANSWER_TAG, '', 'opinion')).toContain(
+      '<test-prompt>&lt;b&gt;&quot;x&quot; &amp; y&lt;/b&gt;</test-prompt>',
+    );
+  });
+
+  it('throws for a starter the type does not have', () => {
+    expect(() => starters('pl').instantiate(OPEN_ANSWER_TAG, '', 'nope')).toThrow(/has no template "nope"/);
+    expect(() => starters('pl').instantiate('astl-gap', '', 'reflection')).toThrow(/has no template/);
+  });
+
+  it('refuses starter ids that are not distinct kebab-case names', () => {
+    const named = (...ids: string[]) => ({
+      ...openAnswerEditor,
+      templates: ids.map((id) => ({ id, label: 'editor.label', template: openAnswerEditor.template })),
+    });
+    expect(() => starters('pl', named('Two words'))).toThrow(/template ids must be distinct kebab-case/);
+    expect(() => starters('pl', named('same', 'same'))).toThrow(/template ids must be distinct kebab-case/);
+    expect(() => starters('pl', named('-dash'))).toThrow(/template ids/);
+    expect(starters('pl', named('one', 'two-2')).templates(OPEN_ANSWER_TAG)).toHaveLength(2);
+  });
+});
+
+describe('pictureHtml and uploadAsset', () => {
+  const SRC = 'https://assets.example.org/mole.svg';
+
+  it('writes an img with only the attributes of the content format, every value escaped', () => {
+    expect(pictureHtml({ src: `${SRC}?a=1&b="2"`, alt: "A <b>mole</b> 'here'" })).toBe(
+      `<img src="${SRC}?a=1&amp;b=&quot;2&quot;" alt="A &lt;b&gt;mole&lt;/b&gt; &#39;here&#39;">`,
+    );
+    expect(pictureHtml({ src: SRC, alt: '', width: 320, height: 200 })).toBe(
+      `<img src="${SRC}" alt="" width="320" height="200">`,
+    );
+    // Sizes that are not positive whole numbers are left out.
+    for (const size of [0, -3, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(pictureHtml({ src: SRC, alt: 'x', width: size, height: size })).toBe(
+        `<img src="${SRC}" alt="x">`,
+      );
+    }
+  });
+
+  it('writes a figure when there is a caption, trimmed and escaped', () => {
+    expect(pictureHtml({ src: SRC, alt: 'Mole', caption: '  A <mole> & co  ' })).toBe(
+      `<figure><img src="${SRC}" alt="Mole"><figcaption>A &lt;mole&gt; &amp; co</figcaption></figure>`,
+    );
+    expect(pictureHtml({ src: SRC, alt: 'Mole', caption: '   ' })).toBe(`<img src="${SRC}" alt="Mole">`);
+  });
+
+  it('writes pictures the engine accepts as written', () => {
+    const inline = pictureHtml({ src: SRC, alt: 'Kret', width: 40, height: 30 });
+    const figure = pictureHtml({ src: SRC, alt: '', caption: 'Kret w ogrodzie' });
+    const source = `<astl-doc lang="pl"><p>Zwierzę ${inline}: <astl-gap id="g1" answer="kret"></astl-gap></p>${figure}</astl-doc>`;
+    expect(pl.validate(source).issues).toEqual([]);
+  });
+
+  it('keeps the host upload, none by default', async () => {
+    expect(pl.uploadAsset).toBeNull();
+    const upload = async (file: File) => ({ src: `${SRC}#${file.name}` });
+    const kit = authoring('pl', { uploadAsset: upload });
+    expect(kit.uploadAsset).toBe(upload);
+    const { signal } = new AbortController();
+    expect(await kit.uploadAsset?.(new File(['x'], 'a.png'), { signal })).toEqual({ src: `${SRC}#a.png` });
+  });
+
+  it('reads a size once, as a positive safe integer, whatever a caller passes', () => {
+    expect([12, '12', 0, -1, 1.5, 1e20, '1e3', '012', ' 12', Number.NaN, null, {}].map(pictureSize)).toEqual([
+      12,
+      12,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    // A value that changes each time it is read is read once (and is no number, so no size).
+    let reads = 0;
+    const tricky = { toString: () => (reads++ === 0 ? '5' : '5" onerror="x') };
+    const html = pictureHtml({ src: SRC, alt: 'x', width: tricky as unknown as number });
+    expect(html).toBe(`<img src="${SRC}" alt="x">`);
+    const named = pictureHtml({ src: { toString: () => '"><b>' } as unknown as string, alt: 'x' });
+    expect(named).toBe('<img src="&quot;&gt;&lt;b&gt;" alt="x">');
+  });
+});
+
+describe('picture fields', () => {
+  const pictures = createAuthoring({
+    engine: createEngine({ components: [pictureZonesDefinition], secret: SECRET }),
+    descriptors: [pictureZonesEditor],
+    locale: 'pl',
+  });
+  const ZONES = [
+    '<test-picture-zones id="z" src="https://assets.example.org/map.svg">',
+    '  <test-zone id="a" x="10" y="20" width="30" height="40" label="Las"></test-zone>',
+    '  <test-zone id="b" shape="circle" x="50" y="50" r="10"></test-zone>',
+    '  <test-zone id="c" shape="polygon" points="10,10 90,10  50,80.5"></test-zone>',
+    '  <test-zone id="d" shape="star" x="-5" y="250" width="abc"></test-zone>',
+    '  <test-pin id="p" x="12.5" y="80" label="Rzeka"></test-pin>',
+    '</test-picture-zones>',
+  ].join('\n');
+
+  it('models zones and pins in percent, with the address of the picture', () => {
+    const [regions, points, ...rest] = pictures.inspect(ZONES)?.fields ?? [];
+    expect(rest).toEqual([]);
+    const zone = { width: 0, height: 0, r: 0, points: [], label: '' };
+    expect(regions).toEqual({
+      kind: 'picture-regions',
+      tag: 'test-zone',
+      label: 'Strefy',
+      help: 'Części obrazka, które uczeń może wskazać.',
+      elementTag: 'test-picture-zones',
+      srcAttribute: 'src',
+      src: 'https://assets.example.org/map.svg',
+      regions: [
+        { ...zone, index: 0, id: 'a', shape: 'rect', x: 10, y: 20, width: 30, height: 40, label: 'Las' },
+        { ...zone, index: 1, id: 'b', shape: 'circle', x: 50, y: 50, r: 10 },
+        {
+          ...zone,
+          index: 2,
+          id: 'c',
+          shape: 'polygon',
+          x: 0,
+          y: 0,
+          points: [
+            [10, 10],
+            [90, 10],
+            [50, 80.5],
+          ],
+        },
+        // An unknown shape reads as a rectangle; numbers are clamped to 0..100, unreadable ones read as 0.
+        { ...zone, index: 3, id: 'd', shape: 'rect', x: 0, y: 100 },
+      ],
+    });
+    expect(points).toMatchObject({
+      kind: 'picture-points',
+      tag: 'test-pin',
+      label: 'Pinezki',
+      srcAttribute: 'src',
+      src: 'https://assets.example.org/map.svg',
+      points: [{ index: 0, id: 'p', x: 12.5, y: 80, label: 'Rzeka' }],
+    });
+    expect(pictures.inspect('<test-picture-zones id="z"></test-picture-zones>')?.fields).toMatchObject([
+      { kind: 'picture-regions', src: '', regions: [] },
+      { kind: 'picture-points', src: '', points: [] },
+    ]);
+  });
+
+  it('sets and removes several attributes of one child at once, the rest byte for byte', () => {
+    const moved = pictures.update(ZONES, {
+      kind: 'child-attributes',
+      tag: 'test-zone',
+      index: 1,
+      attributes: { x: '60', r: null, label: 'Staw "duży"' },
+    });
+    expect(moved).toBe(
+      ZONES.replace(
+        '<test-zone id="b" shape="circle" x="50" y="50" r="10">',
+        '<test-zone id="b" shape="circle" x="60" y="50" label="Staw &quot;duży&quot;">',
+      ),
+    );
+    const missing = { kind: 'child-attributes', tag: 'test-zone', index: 7, attributes: { x: '1' } } as const;
+    expect(pictures.update(ZONES, missing)).toBe(ZONES);
+  });
+
+  it('adds a child after the last of its tag, on its own line, escaped; the first one after the other children', () => {
+    const zone = pictures.update(ZONES, {
+      kind: 'child-add',
+      tag: 'test-zone',
+      attributes: { id: 'zone-1', shape: 'rect', label: '<b>"x"</b>' },
+    });
+    expect(zone).toBe(
+      ZONES.replace(
+        '"abc"></test-zone>',
+        '"abc"></test-zone>\n  <test-zone id="zone-1" shape="rect" label="&lt;b&gt;&quot;x&quot;&lt;/b&gt;"></test-zone>',
+      ),
+    );
+    const zonesOnly = '<test-picture-zones id="z">\n  <test-zone id="a"></test-zone>\n</test-picture-zones>';
+    expect(pictures.update(zonesOnly, { kind: 'child-add', tag: 'test-pin', attributes: { id: 'p' } })).toBe(
+      '<test-picture-zones id="z">\n  <test-zone id="a"></test-zone>\n  <test-pin id="p"></test-pin>\n</test-picture-zones>',
+    );
+    expect(
+      pictures.update('<test-picture-zones id="z"></test-picture-zones>', {
+        kind: 'child-add',
+        tag: 'test-pin',
+        attributes: { id: 'p', x: '1', y: '2' },
+      }),
+    ).toBe('<test-picture-zones id="z"><test-pin id="p" x="1" y="2"></test-pin></test-picture-zones>');
+    expect(() => pictures.update(ZONES, { kind: 'child-add', tag: 'Test Pin', attributes: {} })).toThrow(
+      /Invalid tag name/,
+    );
+    expect(() =>
+      pictures.update(ZONES, { kind: 'child-add', tag: 'test-pin', attributes: { 'x y': '1' } }),
+    ).toThrow(/Invalid attribute name/);
+  });
+
+  it('removes one child with the space before it, nothing for an index it does not have', () => {
+    expect(pictures.update(ZONES, { kind: 'child-remove', tag: 'test-zone', index: 2 })).toBe(
+      ZONES.replace('\n  <test-zone id="c" shape="polygon" points="10,10 90,10  50,80.5"></test-zone>', ''),
+    );
+    expect(pictures.update(ZONES, { kind: 'child-remove', tag: 'test-pin', index: 1 })).toBe(ZONES);
+    const added = pictures.update(ZONES, { kind: 'child-add', tag: 'test-pin', attributes: { id: 'q' } });
+    expect(pictures.update(added, { kind: 'child-remove', tag: 'test-pin', index: 1 })).toBe(ZONES);
   });
 });
