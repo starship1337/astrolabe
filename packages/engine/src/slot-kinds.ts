@@ -1,7 +1,13 @@
 /**
  * Built-in slot kinds. Keys are plain JSON and validated strictly, because they are stored and graded for years.
  */
-import { FLAG_SELECTED, type JsonObject, type NormalisationProfile, type SlotKind } from '@astrolabe/core';
+import {
+  FLAG_SELECTED,
+  type JsonObject,
+  type NormalisationProfile,
+  OPEN_SLOT_KIND,
+  type SlotKind,
+} from '@astrolabe/core';
 import { formatNumber, normalise, parseNumber } from './text.js';
 
 /** A NormalisationProfile as JSON data (an object type, so it fits JsonObject). */
@@ -140,4 +146,27 @@ export const flagSlot: SlotKind<FlagKey> = {
   },
 };
 
-export const BUILT_IN_SLOT_KINDS: readonly SlotKind[] = [textSlot, numberSlot, choiceSlot, flagSlot];
+export type OpenKey = Record<string, never>;
+
+/**
+ * An open answer (a long answer): stored with the attempt for a teacher, never graded, at most 2000 code points. Its
+ * key is empty: there is nothing to compare with.
+ */
+export const openSlot: SlotKind<OpenKey> = {
+  kind: OPEN_SLOT_KIND,
+  selection: false,
+  graded: false,
+  isKey(key: JsonObject): key is OpenKey {
+    return hasExactly(key, []);
+  },
+  isCorrect: () => false,
+  solution: () => '',
+};
+
+export const BUILT_IN_SLOT_KINDS: readonly SlotKind[] = [
+  textSlot,
+  numberSlot,
+  choiceSlot,
+  flagSlot,
+  openSlot,
+];

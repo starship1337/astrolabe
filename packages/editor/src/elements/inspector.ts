@@ -14,7 +14,8 @@ import type {
   TextListFieldModel,
 } from '../inspect.js';
 import { AuthoringElement } from './base.js';
-import { kitStyles } from './styles.js';
+import type { FieldChange } from './picture-field.js';
+import { inheritTokens, kitStyles } from './styles.js';
 
 /** A control to focus after the next render (text list rows come and go). */
 interface PendingFocus {
@@ -34,6 +35,8 @@ const checkedOf = (event: Event) => (event.target as HTMLInputElement).checked;
 export class AstlInspector extends AuthoringElement {
   static override styles: CSSResultGroup = [
     kitStyles,
+    // The picture fields redeclare the tokens on their :host: they take this element's (theme, host overrides).
+    inheritTokens('astl-picture-field'),
     css`
       .fields {
         display: flex;
@@ -126,16 +129,20 @@ export class AstlInspector extends AuthoringElement {
     return this.#model;
   }
 
-  #apply(change: InspectorChange): void {
+  /**
+   * Applies a change to what is shown (the element, or the document), or to the element `element` (a picture field's
+   * late upload, whatever the cursor is in by then).
+   */
+  #apply(change: InspectorChange, element?: string | null): void {
     const { authoring, adapter } = this;
     if (authoring === null || adapter === null) return;
-    if (this.#document) {
+    if (element === undefined && this.#document) {
       const source = adapter.getSource();
       const next = authoring.update(source, change);
       if (next !== source) adapter.setSource(next);
       return;
     }
-    const id = this.#shown;
+    const id = element === undefined ? this.#shown : element;
     if (id === null) return;
     const current = adapter.getElement(id);
     if (current === null) return;
@@ -369,6 +376,14 @@ export class AstlInspector extends AuthoringElement {
 
   #field(field: InspectorFieldModel, i: number): TemplateResult {
     switch (field.kind) {
+      case 'picture-regions':
+      case 'picture-points':
+        return html`<astl-picture-field
+          .field=${field}
+          .authoring=${this.authoring}
+          .element=${this.#shown}
+          @astl-field-change=${(event: CustomEvent<FieldChange>) => this.#apply(event.detail.change, event.detail.element)}
+        ></astl-picture-field>`;
       case 'text-list':
         return this.#textList(field, i);
       case 'child-flag':

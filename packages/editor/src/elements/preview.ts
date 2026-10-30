@@ -1,4 +1,4 @@
-import { type Issue, PlayerEvent, PRACTICE_POLICY } from '@astrolabe/core';
+import { type Issue, isSafeUrl, PlayerEvent, PRACTICE_POLICY } from '@astrolabe/core';
 import { type AstlPlayer, definePlayer } from '@astrolabe/player';
 import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'lit';
 import type { Authoring } from '../authoring.js';
@@ -70,7 +70,12 @@ export class AstlPreview extends AuthoringElement {
     this.#stale = false;
     try {
       if (!registered.has(authoring)) {
-        definePlayer({ elements: authoring.elements, styleTemplates: authoring.styleTemplates });
+        definePlayer({
+          elements: authoring.elements,
+          styleTemplates: authoring.styleTemplates,
+          // The page's players share one policy: the default never replaces one a host set for its students.
+          ...(authoring.urlPolicy === isSafeUrl ? {} : { urlPolicy: authoring.urlPolicy }),
+        });
         registered.add(authoring);
       }
       this.#set('loading');

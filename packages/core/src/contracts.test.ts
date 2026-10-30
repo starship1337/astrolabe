@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { isAnswers, MAX_ANSWER_COUNT } from './answers.js';
+import {
+  fitsAnswer,
+  isAnswers,
+  MAX_ANSWER_COUNT,
+  MAX_ANSWER_LENGTH,
+  MAX_OPEN_ANSWER_LENGTH,
+  maxAnswerLength,
+} from './answers.js';
 import { directionOf, isOpaqueId, isSourceId, LANGUAGE_TAG_PATTERN } from './format.js';
 import { allAttributes, type ComponentManifest } from './manifest.js';
 import { isAttemptPolicy, PRACTICE_POLICY, TEST_POLICY } from './policy.js';
@@ -17,6 +24,30 @@ describe('id grammar', () => {
     expect(isOpaqueId('kabcdefghijklmnop')).toBe(true);
     expect(isOpaqueId('kABCDEFGHIJKLMNOP')).toBe(false);
     expect(isOpaqueId('g1')).toBe(false);
+  });
+});
+
+describe('answer lengths', () => {
+  it('are per slot kind: 2000 for open slots, 500 for the others', () => {
+    expect([maxAnswerLength('open'), maxAnswerLength('text'), maxAnswerLength(undefined)]).toEqual([
+      MAX_OPEN_ANSWER_LENGTH,
+      MAX_ANSWER_LENGTH,
+      MAX_ANSWER_LENGTH,
+    ]);
+    expect([MAX_OPEN_ANSWER_LENGTH, MAX_ANSWER_LENGTH]).toEqual([2000, 500]);
+  });
+
+  it('count Unicode code points, so Polish letters and emoji count one each', () => {
+    expect(fitsAnswer('ż'.repeat(500))).toBe(true);
+    expect(fitsAnswer('ż'.repeat(501))).toBe(false);
+    // 500 code points in 1000 UTF-16 units.
+    expect(fitsAnswer('🌳'.repeat(500), 'text')).toBe(true);
+    expect(fitsAnswer(`${'🌳'.repeat(500)}a`, 'text')).toBe(false);
+    expect(fitsAnswer('ą'.repeat(2000), 'open')).toBe(true);
+    expect(fitsAnswer('🌳'.repeat(2000), 'open')).toBe(true);
+    expect(fitsAnswer('🌳'.repeat(2001), 'open')).toBe(false);
+    expect(fitsAnswer('x'.repeat(4001), 'open')).toBe(false);
+    expect(fitsAnswer('')).toBe(true);
   });
 });
 

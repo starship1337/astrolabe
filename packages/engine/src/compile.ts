@@ -119,15 +119,20 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
 
   const slots: Record<string, KeySlot> = {};
   const groups: ScoringGroup[] = [];
+  /** Slots of ungraded types (open answers): in the key for the server, in no group. */
+  const open: string[] = [];
   for (const rec of doc.components.values()) {
     const manifest = rec.definition.manifest;
-    if (!manifest.graded || manifest.scoring === null) continue;
+    // Ungraded types without slot kinds (flash cards, media) have nothing to answer.
+    if (manifest.slotKinds.length === 0) continue;
     const ctx = contextOf(rec);
     const page = pageIds[rec.page] as string;
     const groupId = ctx.opaque();
     const ownIds = new Set([groupId, ...rec.localIds.map((l) => ctx.opaque(l))]);
     const specs = rec.definition.slots(rec.element, ctx);
-    if (specs.length === 0) throw definitionError(manifest, 'slots() returned no slots for a graded element');
+    if (specs.length === 0 && manifest.graded) {
+      throw definitionError(manifest, 'slots() returned no slots for a graded element');
+    }
     const slotIds: string[] = [];
     for (const spec of specs) {
       const kind = setup.slotKinds.get(spec.kind);
@@ -141,6 +146,11 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
       }
       slots[spec.id] = { kind: spec.kind, group: groupId, page, key: spec.key };
       slotIds.push(spec.id);
+    }
+    // The manifest check makes ungraded types produce ungraded kinds only.
+    if (!manifest.graded || manifest.scoring === null) {
+      open.push(...slotIds);
+      continue;
     }
     const mode = own(rec.element.attrs, 'scoring') ?? manifest.scoring.default;
     const rule = manifest.scoring.modes[mode];
@@ -161,7 +171,7 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     slots,
     groups,
   };
-  return { view, viewHash, key, metadata: metadataOf(doc, root, pageIds, groups, viewHash) };
+  return { view, viewHash, key, metadata: metadataOf(doc, root, pageIds, key, open) };
 }
 
 function compileContext(
@@ -238,20 +248,19 @@ function metadataOf(
   doc: DocRecord,
   root: ElementNode,
   pageIds: readonly string[],
-  groups: readonly ScoringGroup[],
-  viewHash: string,
+  key: AnswerKey,
+  open: readonly string[],
 ): Metadata {
+  const { groups, viewHash } = key;
+  const slots = Object.values(key.slots);
   const maxOf = (list: readonly ScoringGroup[]): number =>
     round6(list.reduce((sum, g) => sum + groupMax(g.rule, g.points, g.slots.length), 0));
-  const pages: PageMetadata[] = doc.pages.map((p, i) => {
-    const onPage = groups.filter((g) => g.page === pageIds[i]);
-    return {
-      id: pageIds[i] as string,
-      label: p.label,
-      slots: onPage.reduce((n, g) => n + g.slots.length, 0),
-      maxScore: maxOf(onPage),
-    };
-  });
+  const pages: PageMetadata[] = doc.pages.map((p, i) => ({
+    id: pageIds[i] as string,
+    label: p.label,
+    slots: slots.filter((s) => s.page === pageIds[i]).length,
+    maxScore: maxOf(groups.filter((g) => g.page === pageIds[i])),
+  }));
   const records = [...doc.components.values()];
   const extra: [string, number][] = [];
   for (const rec of records) {
@@ -267,7 +276,8 @@ function metadataOf(
     viewHash,
     pages,
     elements: sortedRecord(records.map((r) => [r.definition.manifest.tag, 1])),
-    slots: groups.reduce((n, g) => n + g.slots.length, 0),
+    slots: slots.length,
+    open,
     groups: groups.length,
     maxScore: maxOf(groups),
     words: countWords(root),

@@ -1,0 +1,7 @@
+[
+  {
+    "code": "URL_BLOCKED",
+    "severity": "error",
+    "path": "astl-doc > astl-choice#night > astl-option#moon > img[1]"
+  }
+]

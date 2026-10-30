@@ -1,0 +1,60 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": { "planet": "empty" }
+    }
+  },
+  {
+    "name": "all correct, both open answers written",
+    "answers": {
+      "planet": "@planet/mercury",
+      "why": "It has almost no air to keep the heat in.",
+      "visit": "No, it is far too hot and far too cold."
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": { "planet": "correct" }
+    }
+  },
+  {
+    "name": "all wrong, one open answer written",
+    "answers": {
+      "planet": "@planet/mars",
+      "visit": "Yes!"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": { "planet": "incorrect" }
+    }
+  },
+  {
+    "name": "the open page alone has nothing to grade",
+    "page": "page:think",
+    "answers": {
+      "why": "Because it is so close to the Sun."
+    },
+    "expect": { "score": 0, "max": 0, "correct": false }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "planet": ["@planet/mercury"],
+      "why": 3
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": { "planet": "empty" }
+    }
+  }
+]

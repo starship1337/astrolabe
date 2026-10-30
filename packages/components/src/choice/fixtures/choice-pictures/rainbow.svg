@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80">
+  <title>A rainbow</title>
+  <rect width="80" height="80" rx="12" fill="#e3f0fb"/>
+  <g fill="none" stroke-width="6">
+    <path d="M10 60 A30 30 0 0 1 70 60" stroke="#d9483b"/>
+    <path d="M16 60 A24 24 0 0 1 64 60" stroke="#e8a33c"/>
+    <path d="M22 60 A18 18 0 0 1 58 60" stroke="#e8d23c"/>
+    <path d="M28 60 A12 12 0 0 1 52 60" stroke="#4f9a45"/>
+    <path d="M34 60 A6 6 0 0 1 46 60" stroke="#3c6fd9"/>
+  </g>
+</svg>

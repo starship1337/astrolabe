@@ -14,28 +14,34 @@ import {
   fixtures,
   type GradingCase,
   type ResolvedCase,
-  resolveCase,
+  resolveCaseIn,
 } from './fixtures.js';
 
 export type { ComponentModel } from './driver.js';
 
-// Same spelling rule as in fixtures.ts: `import.meta.glob(` without a type argument, so new drivers are seen.
-const driverModules = import.meta.glob('../*/testing/driver.ts', { eager: true }) as Record<
-  string,
-  { readonly driver?: ComponentDriver }
->;
+type DriverModules = Record<string, { readonly driver?: ComponentDriver }>;
 
-/** The matrix driver of every component type, by tag. */
-export const drivers: ReadonlyMap<string, ComponentDriver> = new Map(
-  Object.entries(driverModules).map(([path, module]) => {
+// Same spelling rule as in fixtures.ts: `import.meta.glob(` without a type argument, so new drivers are seen.
+const driverModules = import.meta.glob('../*/testing/driver.ts', { eager: true }) as DriverModules;
+const testDriverModules = import.meta.glob('../../../player/src/testing/components/*/testing/driver.ts', {
+  eager: true,
+}) as DriverModules;
+
+const byTag = (modules: DriverModules) =>
+  Object.entries(modules).map(([path, module]): [string, ComponentDriver] => {
     if (module.driver === undefined) throw new Error(`${path} exports no \`driver\``);
     return [module.driver.tag, module.driver];
-  }),
-);
+  });
+
+/** The matrix driver of every built-in component type, by tag. */
+export const drivers: ReadonlyMap<string, ComponentDriver> = new Map(byTag(driverModules));
+
+/** The built-ins' and the test-only components' (packages/player/src/testing/components/). */
+const everyDriver: ReadonlyMap<string, ComponentDriver> = new Map([...drivers, ...byTag(testDriverModules)]);
 
 /** The driver of a tag; a component without one fails loudly (it is never treated like another type). */
 export function driverOf(tag: string): ComponentDriver {
-  const driver = drivers.get(tag);
+  const driver = everyDriver.get(tag);
   if (driver === undefined)
     throw new Error(`<${tag}> has no test driver: add <type>/testing/driver.ts (see testing/driver.ts)`);
   return driver;
@@ -50,9 +56,9 @@ export interface PageModel {
 
 /**
  * How a grading case reaches the player. Each element's driver splits its values: what a student enters with the
- * keyboard (`inputs`), and strings the UI cannot produce (longer than MAX_ANSWER_LENGTH, unknown option or category
- * ids, flags other than `"true"`, incomplete arrangements), which go through `setAnswers`; values that are not
- * strings cannot leave a player at all and count as unanswered, so they are dropped.
+ * keyboard (`inputs`), and strings the UI cannot produce (longer than their slot kind allows, unknown option or
+ * category ids, flags other than `"true"`, incomplete arrangements), which go through `setAnswers`; values that are
+ * not strings cannot leave a player at all and count as unanswered, so they are dropped.
  */
 export interface AnswerPlan {
   readonly name: string;
@@ -91,8 +97,8 @@ export interface FixtureModel extends Compilation {
 }
 
 /**
- * The case of a fixture without graded components (every manifest `graded: false`) that has no grading cases of its
- * own: nothing to answer, no points. It still plays every state.
+ * The case of a fixture with nothing to answer (no slots: every manifest `graded: false`, none with open slots) that
+ * has no grading cases of its own: no answers, no points. It still plays every state.
  */
 const NOTHING_TO_ANSWER: GradingCase = {
   name: 'nothing to answer',
@@ -115,7 +121,11 @@ function componentsOf(compilation: Compilation): { pages: PageModel[]; component
   const pageNodes = doc.children.filter(
     (n): n is ElementNode => n.type === 'element' && n.tag === 'astl-page',
   );
-  const groups = new Map(compilation.key.groups.map((g) => [g.id, g.slots]));
+  // Every slot of the key by the component it belongs to, in reading order: its scoring group's, or its open slots.
+  const groups = new Map<string, string[]>();
+  for (const [id, slot] of Object.entries(compilation.key.slots)) {
+    groups.set(slot.group, [...(groups.get(slot.group) ?? []), id]);
+  }
   const displays = new Map(conformanceEngine().manifests.map((m) => [m.tag, m.display]));
   let inline = 0;
   const components: ComponentModel[] = [];
@@ -193,10 +203,11 @@ async function modelOf(fixture: Fixture): Promise<FixtureModel> {
     metadata: result.metadata,
   };
   const { pages, components } = componentsOf(compilation);
-  const graded = compilation.key.groups.length > 0;
-  const cases = fixture.grading.length === 0 && !graded ? [NOTHING_TO_ANSWER] : fixture.grading;
+  const answerable = Object.keys(compilation.key.slots).length > 0;
+  const cases = fixture.grading.length === 0 && !answerable ? [NOTHING_TO_ANSWER] : fixture.grading;
   const plans: AnswerPlan[] = [];
-  for (const c of cases) plans.push(planOf(c, await resolveCase(c), components, compilation));
+  for (const c of cases)
+    plans.push(planOf(c, await resolveCaseIn(c, compilation.key), components, compilation));
   // Most informative first: more different verdicts (of groups and of the slots students see, e.g. right and wrong
   // statements in one block), then a wrong answer among them, then more answers.
   const score = (p: AnswerPlan) => {

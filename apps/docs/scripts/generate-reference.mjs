@@ -565,6 +565,21 @@ function componentPage(item, slugOf) {
       '```',
       '',
     );
+    // Named starters (`templates`): the insert menu lists them under "Exercises", next to the default above.
+    for (const starter of editor.templates ?? []) {
+      const description =
+        starter.description === undefined
+          ? ''
+          : ` ${cell(en[starter.description] ?? starter.description, true)}`;
+      out.push(
+        `Named starter ${code(starter.id)}, "${cell(en[starter.label] ?? starter.label, true)}" (${code(starter.label)}).${description}`,
+        '',
+        '```html',
+        starter.template,
+        '```',
+        '',
+      );
+    }
     if (editor.fields === undefined)
       out.push('Inspector fields: derived from the manifest by the authoring kit.');
     else {
@@ -579,7 +594,9 @@ function componentPage(item, slugOf) {
               ? `attribute ${code(f.name)}`
               : f.kind === 'text-list'
                 ? `${tagOf(f.tag)} children`
-                : `${code(f.attribute)} on each ${tagOf(f.tag)}`,
+                : f.kind === 'picture-regions' || f.kind === 'picture-points'
+                  ? `${f.kind === 'picture-regions' ? 'zones' : 'pins'}: ${tagOf(f.tag)} children on the picture of ${code(f.src)}`
+                  : `${code(f.attribute)} on each ${tagOf(f.tag)}`,
             cell(en[f.label] ?? f.label, true),
             f.help ? cell(en[f.help] ?? f.help, true) : '',
           ]),

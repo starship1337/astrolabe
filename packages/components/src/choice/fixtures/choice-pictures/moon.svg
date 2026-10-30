@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80">
+  <title>The Moon</title>
+  <rect width="80" height="80" rx="12" fill="#1f2f4d"/>
+  <path d="M48 16 A26 26 0 1 0 48 64 A20 20 0 1 1 48 16 Z" fill="#f2e6b8"/>
+</svg>

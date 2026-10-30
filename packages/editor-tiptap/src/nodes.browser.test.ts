@@ -182,6 +182,92 @@ describe('every manifest shape', () => {
   });
 });
 
+describe('pictures', () => {
+  const SRC = 'https://assets.example.org/tree.svg';
+  const pictureFixtures = fixtures.filter((f) => f.valid && f.source.includes('<img'));
+
+  it('has picture fixtures to round-trip', () => {
+    expect(pictureFixtures.map((f) => f.id)).toEqual(
+      expect.arrayContaining(['choice/choice-pictures', 'gap/gap-picture', 'gap/gap-picture-polish']),
+    );
+  });
+
+  it.each(pictureFixtures.map((f) => [f.id, f] as const))(
+    '%s keeps every picture and figure as written',
+    (_, f) => {
+      const pictures = (source: string) =>
+        [
+          ...new DOMParser().parseFromString(source, 'text/html').querySelectorAll('img, figure, figcaption'),
+        ].map(
+          (el) =>
+            `${el.localName} ${[...el.attributes].map((a) => `${a.name}=${a.value}`).join(' ')} ${el.textContent?.trim()}`,
+        );
+      expect(pictures(roundTrip(f.source))).toEqual(pictures(f.source));
+    },
+  );
+
+  it.each([
+    [
+      'a picture in text, decorative or described',
+      `<p>A <img src="${SRC}" alt=""> and <img src="${SRC}" alt="A tree" width="320" height="200" lang="en">.</p>`,
+    ],
+    [
+      'a figure with its caption after the picture',
+      `<figure lang="en"><img src="${SRC}" alt="A tree"><figcaption lang="pl">Drzewo <em>stare</em></figcaption></figure>`,
+    ],
+    [
+      'a figure with its caption first',
+      `<figure><figcaption>Above</figcaption><img src="${SRC}" alt="A tree"></figure>`,
+    ],
+    [
+      'a figure without a caption',
+      `<figure><img src="${SRC}" alt="A tree" width="320" height="200"></figure>`,
+    ],
+    [
+      'a picture in an option',
+      `<astl-choice id="q1"><astl-option id="a"><img src="${SRC}" alt=""> Tree</astl-option><astl-option id="b">Bush</astl-option></astl-choice>`,
+    ],
+  ])('keeps %s', (_, html) => {
+    const source = `<astl-doc lang="en">${html}</astl-doc>`;
+    expect(roundTrip(source)).toBe(source);
+  });
+
+  it('keeps only the picture attributes of the content format, loaded or pasted', () => {
+    const { adapter, editor } = open();
+    const unsafe = `<p>A <img src="${SRC}" alt="A tree" onerror="window.hit = 1" style="position: fixed" srcset="x 2x" loading="eager" class="c">.</p>`;
+    adapter.setSource(`<astl-doc lang="en">${unsafe}</astl-doc>`);
+    editor.commands.insertContent(unsafe);
+    expect(editor.view.dom.querySelector('[onerror], [style], [srcset], [loading], img.c')).toBeNull();
+    const out = adapter.getSource();
+    expect(out).not.toMatch(/onerror|style=|srcset|loading|class=/);
+    expect(out.split(`<img src="${SRC}" alt="A tree">`)).toHaveLength(3);
+  });
+
+  it('shows each picture with its alt text, and loads only addresses the URL policy allows', () => {
+    const { adapter, editor } = open();
+    adapter.setSource(
+      `<astl-doc lang="en"><figure><img src="${SRC}" alt="A tree" width="320" height="200"><figcaption>Old</figcaption></figure>` +
+        `<p><img src="${SRC}" alt=""> <img src="javascript:alert(1)" alt="Script"> <img src="${SRC}"></p></astl-doc>`,
+    );
+    const shown = [...editor.view.dom.querySelectorAll('.astl-picture')].map((el) => ({
+      src: el.querySelector('img')?.getAttribute('src') ?? null,
+      alt: el.querySelector('img')?.alt ?? null,
+      text: el.querySelector('.astl-picture-alt')?.textContent,
+    }));
+    expect(shown).toEqual([
+      { src: SRC, alt: '', text: 'Picture: A tree' },
+      { src: SRC, alt: '', text: 'Picture, decorative (no alt text)' },
+      {
+        src: null,
+        alt: null,
+        text: 'Picture: Script (not shown: the URL policy does not allow its address)',
+      },
+      { src: SRC, alt: '', text: 'Picture without alt text' },
+    ]);
+    expect(editor.view.dom.querySelector('figure figcaption')?.textContent).toBe('Old');
+  });
+});
+
 describe('the document element', () => {
   it.each([
     [

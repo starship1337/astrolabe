@@ -11,15 +11,16 @@ import {
   createI18n,
   type ElementNode,
   type Engine,
+  fitsAnswer,
   type GradeResult,
   type GroupVerdict,
-  MAX_ANSWER_LENGTH,
   type MessageParams,
   type Node,
   roundScore,
 } from '../../packages/core/dist/index.js';
 import { createEngine, parseHtml, type RefResolver, refResolver } from '../../packages/engine/dist/index.js';
 import { playerMessages } from '../../packages/player/dist/messages.js';
+import { testDefinitions } from '../../packages/player/src/testing/components/index.js';
 import { driverOf } from './drivers.js';
 import type { Fixture } from './fixtures.mjs';
 
@@ -28,10 +29,11 @@ export const IN_BROWSER_SECRET = 'astrolabe-in-browser-key';
 
 const engines = new Map<string, Engine>();
 
+/** The built-in components and the test-only ones, as the e2e pages and the fixture backend register them. */
 export function engineFor(secret: string): Engine {
   let engine = engines.get(secret);
   if (engine === undefined) {
-    engine = createEngine({ components: builtInDefinitions, secret });
+    engine = createEngine({ components: [...builtInDefinitions, ...testDefinitions], secret });
     engines.set(secret, engine);
   }
   return engine;
@@ -66,14 +68,27 @@ export interface Play {
   readonly expect: { readonly score: number; readonly max: number; readonly correct: boolean };
   /** The engine's full result for `answers` (counts for the result summary). */
   readonly result: GradeResult;
+  /** Open slots (of ungraded types, for the teacher) and how many of them `answers` fills. */
+  readonly open: { readonly slots: number; readonly answered: number };
 }
 
-/** The component elements of a view with the slots of their key group (none for ungraded types). */
+/** Slot ids of the key that no scoring group holds: the open slots, stored for the teacher. */
+export function openSlotsOf(key: AnswerKey): string[] {
+  const grouped = new Set(key.groups.map((g) => g.id));
+  return Object.entries(key.slots)
+    .filter(([, slot]) => !grouped.has(slot.group))
+    .map(([id]) => id);
+}
+
+/** The component elements of a view with their slots in the key: their group's, or their open slots. */
 function componentsOf(
   exercise: Exercise,
 ): { readonly element: ElementNode; readonly slots: readonly string[] }[] {
   const tags = new Set(exercise.engine.manifests.map((m) => m.tag));
-  const groups = new Map(exercise.key.groups.map((g) => [g.id, g.slots]));
+  const groups = new Map<string, string[]>();
+  for (const [id, slot] of Object.entries(exercise.key.slots)) {
+    groups.set(slot.group, [...(groups.get(slot.group) ?? []), id]);
+  }
   const out: { element: ElementNode; slots: readonly string[] }[] = [];
   const walk = (nodes: readonly Node[]): void => {
     for (const node of nodes) {
@@ -93,18 +108,18 @@ function componentsOf(
  */
 export async function playableCases(fixture: Fixture, exercise: Exercise): Promise<Play[]> {
   const components = componentsOf(exercise).map((c) => ({ ...c, driver: driverOf(c.element.tag) }));
+  const open = openSlotsOf(exercise.key);
   const plays: Play[] = [];
   next: for (const c of fixture.grading) {
     if (c.page !== undefined) continue;
     const values: Record<string, string> = {};
     for (const [ref, value] of Object.entries(c.answers)) {
+      const id = await exercise.resolve(ref);
+      const kind = Object.hasOwn(exercise.key.slots, id) ? exercise.key.slots[id]?.kind : undefined;
       // What keys cannot type (an overlong text, a tab or a line break) is left to the other test levels.
-      if (typeof value !== 'string' || value.length > MAX_ANSWER_LENGTH || /[\t\n\r]/.test(value))
-        continue next;
+      if (typeof value !== 'string' || !fitsAnswer(value, kind) || /[\t\n\r]/.test(value)) continue next;
       if (value === '') continue;
-      values[await exercise.resolve(ref)] = value.startsWith('@')
-        ? await exercise.resolve(value.slice(1))
-        : value;
+      values[id] = value.startsWith('@') ? await exercise.resolve(value.slice(1)) : value;
     }
     const answers: Record<string, string> = {};
     for (const { element, slots, driver } of components) {
@@ -124,12 +139,21 @@ export async function playableCases(fixture: Fixture, exercise: Exercise): Promi
       verdicts[await exercise.resolve(ref)] = verdict as GroupVerdict;
     }
     const result = exercise.engine.grade(exercise.key, answers);
-    plays.push({ name: c.name, answers, verdicts, expect: c.expect, result });
+    const answered = open.filter((id) => (answers[id] ?? '') !== '').length;
+    plays.push({
+      name: c.name,
+      answers,
+      verdicts,
+      expect: c.expect,
+      result,
+      open: { slots: open.length, answered },
+    });
   }
-  if (plays.length === 0 && fixture.grading.length === 0 && exercise.key.groups.length === 0) {
+  if (plays.length === 0 && fixture.grading.length === 0 && Object.keys(exercise.key.slots).length === 0) {
     const result = exercise.engine.grade(exercise.key, {});
     const expect = { score: 0, max: 0, correct: false };
-    plays.push({ name: 'nothing to answer', answers: {}, verdicts: {}, expect, result });
+    const none = { slots: 0, answered: 0 };
+    plays.push({ name: 'nothing to answer', answers: {}, verdicts: {}, expect, result, open: none });
   }
   return plays;
 }

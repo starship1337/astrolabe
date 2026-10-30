@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56" width="56" height="56">
+  <title>Sople lodu</title>
+  <rect width="56" height="56" rx="8" fill="#e5f1fb"/>
+  <rect x="8" y="8" width="40" height="6" rx="3" fill="#7fa7d9"/>
+  <path d="M12 14 L17 40 L22 14 Z M24 14 L29 48 L34 14 Z M36 14 L40 32 L44 14 Z" fill="#a9cdee"/>
+</svg>

@@ -12,7 +12,10 @@ export const KEY_FORMAT_VERSION = 1;
 export interface KeySlot {
   readonly kind: string;
   readonly key: JsonObject;
-  /** Group the slot belongs to. */
+  /**
+   * Opaque id of the component the slot belongs to, which is also the id of its scoring group. Open slots (an
+   * ungraded kind) belong to no group: no `groups` entry has this id for them.
+   */
   readonly group: string;
   /** View page id. */
   readonly page: string;
@@ -34,6 +37,7 @@ export interface PageMetadata {
   /** View page id. */
   readonly id: string;
   readonly label: string | null;
+  /** Answer slots on the page, open ones included. */
   readonly slots: number;
   readonly maxScore: number;
 }
@@ -46,7 +50,13 @@ export interface Metadata {
   readonly pages: readonly PageMetadata[];
   /** Element counts by tag, e.g. `{ "astl-gap": 5 }`. */
   readonly elements: Readonly<Record<string, number>>;
+  /** Answer slots, open ones included: what a player's `astl-ready` counts. */
   readonly slots: number;
+  /**
+   * Ids of the open slots (stored for a teacher, never graded), in reading order, so a server or a teacher's view can
+   * pick these answers out of a submission. They add nothing to `maxScore`.
+   */
+  readonly open: readonly string[];
   readonly groups: number;
   readonly maxScore: number;
   /** Words of running text, for reading-time estimates. */

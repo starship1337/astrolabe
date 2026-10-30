@@ -8,7 +8,7 @@ import { type Authoring, EDITOR_NAMESPACE } from '@astrolabe/editor';
 import { Editor } from '@tiptap/core';
 import { EditorState } from '@tiptap/pm/state';
 import { createTiptapAdapter } from './adapter.js';
-import { astrolabeExtensions } from './nodes.js';
+import { astrolabeExtensions, type PictureHooks } from './nodes.js';
 import { SURFACE_CLASS } from './styles.js';
 
 export interface Surface {
@@ -28,6 +28,7 @@ export function createSurface(
   authoring: Authoring,
   manifests: readonly ComponentManifest[],
   source: string,
+  pictures?: PictureHooks,
 ): Surface {
   const mount = document.createElement('div');
   mount.slot = 'surface';
@@ -43,7 +44,7 @@ export function createSurface(
       element: mount,
       // No <style> element: the surface stylesheet is adopted (strict CSP allows it).
       injectCSS: false,
-      extensions: astrolabeExtensions(authoring, manifests),
+      extensions: astrolabeExtensions(authoring, manifests, pictures === undefined ? {} : { pictures }),
       editorProps: {
         attributes: (state) => ({
           'aria-label': authoring.t(EDITOR_NAMESPACE, 'surface.label'),

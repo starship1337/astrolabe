@@ -14,6 +14,7 @@ import {
   LANGUAGE_TAG_PATTERN,
   type Node,
   TAG_ATTRIBUTES,
+  URL_ATTRIBUTES,
   type UrlPolicy,
 } from '@astrolabe/core';
 import { isHtmlWhitespace } from './html.js';
@@ -103,7 +104,7 @@ function attributeProblem(
   return null;
 }
 
-/** The rich-text inline allow-list, as the sanitiser applies it. */
+/** The rich-text inline allow-list, as the sanitiser applies it (a picture keeps its `src` and `alt`). */
 function inlineProblem(nodes: readonly Node[], urlPolicy: UrlPolicy): string | null {
   for (const node of nodes) {
     if (node.type === 'text') continue;
@@ -116,9 +117,12 @@ function inlineProblem(nodes: readonly Node[], urlPolicy: UrlPolicy): string | n
         if (problem !== null) return problem;
       } else if (!extra.includes(name)) {
         return `writes the attribute ${name} on <${node.tag}>`;
-      } else if (name === 'href' && !urlPolicy(value, { tag: node.tag, attribute: name })) {
-        return `writes a blocked URL in href on <${node.tag}>`;
+      } else if (name === URL_ATTRIBUTES[node.tag] && !urlPolicy(value, { tag: node.tag, attribute: name })) {
+        return `writes a blocked URL in ${name} on <${node.tag}>`;
       }
+    }
+    if (node.tag === 'img' && !(Object.hasOwn(node.attrs, 'src') && Object.hasOwn(node.attrs, 'alt'))) {
+      return 'writes <img> without src or alt';
     }
     const nested = inlineProblem(node.children, urlPolicy);
     if (nested !== null) return nested;
@@ -190,15 +194,35 @@ export function descendants(el: ElementNode): ElementNode[] {
   return out;
 }
 
-/** All text of the nodes, one space between text nodes, so tokens never join across elements. */
+/**
+ * All text of the nodes, one space between text nodes, so tokens never join across elements. A picture's `alt` is text
+ * too (screen readers read it out), and so are the addresses of pictures and links, as written and decoded: a picture
+ * loads by itself, so a value in its address reaches whoever serves it.
+ */
 function wordsOf(nodes: readonly Node[]): string {
   const parts: string[] = [];
   const stack: Node[] = [...nodes].reverse();
   for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
     if (node.type === 'text') parts.push(node.value);
-    else for (let i = node.children.length - 1; i >= 0; i--) stack.push(node.children[i] as Node);
+    else {
+      if (node.tag === 'img' && Object.hasOwn(node.attrs, 'alt')) parts.push(node.attrs.alt ?? '');
+      const url = URL_ATTRIBUTES[node.tag];
+      if (url !== undefined && Object.hasOwn(node.attrs, url))
+        parts.push(...addressWords(node.attrs[url] ?? ''));
+      for (let i = node.children.length - 1; i >= 0; i--) stack.push(node.children[i] as Node);
+    }
   }
   return parts.join(' ');
+}
+
+/** An address as written and with its escapes decoded (`%63at` and `+` for a space), where it decodes. */
+function addressWords(url: string): string[] {
+  try {
+    const decoded = decodeURIComponent(url.replace(/\+/g, ' '));
+    return decoded === url ? [url] : [url, decoded];
+  } catch {
+    return [url];
+  }
 }
 
 /** Values of free-text attributes (`string`, `url`) of an element and its declared children. */

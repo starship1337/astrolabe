@@ -90,6 +90,7 @@ const authoring = createAuthoring({
   descriptors: builtInEditors,
   elements: builtInElements, // for the preview
   locale: 'en',
+  // uploadAsset: (file) => upload(file), // optional: { src, width?, height? } of a stored picture
 });
 
 defineAuthoringElements(); // nothing is defined on import
@@ -103,16 +104,19 @@ for (const el of document.querySelectorAll('astl-insert-menu, astl-inspector, as
 
 | Piece | What it does |
 |---|---|
-| `createAuthoring(options)` | Pure helpers (no DOM): `instantiate(tag, source)` (template with a fresh id: `<idPrefix>-<n>`, the smallest n the source does not use), `inspect(html)` (inspector model), `update(html, change)`, `validate(source)`, `describe(issue)`, `assignIds(source)`, `outline(source)`, `preview(source)`, `t(namespace, key)` |
-| `<astl-insert-menu>` | One button per component type (label, icon name, description from its descriptor); a press inserts a fresh instance at the cursor |
-| `<astl-inspector>` | Form for the component at the cursor: answers, alternatives, which options are correct, scoring, points. Fields come from the `EditorDescriptor` (or the manifest), controls from the attribute types |
+| `createAuthoring(options)` | Pure helpers (no DOM): `instantiate(tag, source, templateId?)` (the template, or a named starter, with a fresh id: `<idPrefix>-<n>`, the smallest n the source does not use), `templates(tag)` (named starters), `inspect(html)` (inspector model), `update(html, change)`, `validate(source)`, `describe(issue)`, `assignIds(source)`, `outline(source)`, `preview(source)`, `t(namespace, key)` |
+| `<astl-insert-menu>` | Named groups: "Components" (one button per type: label, icon name, description from its descriptor), "Exercises" (named starters) and "Content" ("Picture", through `<astl-picture-dialog>`: upload with `uploadAsset` or an address, alt text, caption); a press inserts at the cursor |
+| `<astl-inspector>` | Form for the component at the cursor: answers, alternatives, which options are correct, scoring, points, zones and pins on a picture. Fields come from the `EditorDescriptor` (or the manifest), controls from the attribute types |
 | `<astl-issues>` | Live validation in the UI language (300 ms after the last change), errors first; selecting an issue calls `adapter.select(id)` |
 | `<astl-preview>` | Compiles with the engine you gave `createAuthoring` plus a random per-session salt (preview ids never match published views) and plays the result in `<astl-player>` with local grading; an invalid source shows its errors instead |
 | `createTextareaAdapter(textarea)` | Reference adapter: edits the source as text, keeps your formatting, finds elements by id |
 | `scanElements(source)` | Pages and components with their offsets in the text, for text-based adapters; tolerant of comments, quoting, case and unclosed tags |
 
-Use as many pieces as you like; each element only needs its `authoring` and `adapter` properties. The elements use
-native controls, the `--astl-*` tokens (override them on the elements) and `::part(root)`, `::part(title)`.
+Use as many pieces as you like; each element only needs its `authoring` and `adapter` properties. Pictures pasted
+or dropped into your editor are your editor's to handle: hand the file to `<astl-picture-dialog>`'s `ask({ file })`,
+which uploads it with `uploadAsset` and asks for the alt text, then insert `pictureHtml(fields)` with
+`adapter.insert`. The elements use native controls, the `--astl-*` tokens (override them on the elements) and
+`::part(root)`, `::part(title)`.
 
 ### Inspector models and changes
 
