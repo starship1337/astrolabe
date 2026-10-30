@@ -1,6 +1,7 @@
 import type { EditorDescriptor, EditorTemplate } from '@astrolabe/core';
 import { type CSSResultGroup, css, html, nothing, svg, type TemplateResult } from 'lit';
 import { pictureHtml } from '../authoring.js';
+import { scanElements } from '../scan.js';
 import { AuthoringElement } from './base.js';
 import type { AstlPictureDialog } from './picture-dialog.js';
 import { inheritTokens, kitStyles } from './styles.js';
@@ -62,14 +63,21 @@ export class AstlInsertMenu extends AuthoringElement {
   ];
 
   /**
-   * Inserts a new element of `tag` at the cursor: its default template, or the named starter `template`. Returns its
-   * source HTML, or null without authoring or adapter.
+   * Inserts a new element of `tag` at the cursor: its default template, or the named starter `template`. An element
+   * whose companion the document lacks brings it at the end (the word bank of a first gap); the cursor stays on the
+   * new element. Returns its source HTML, or null without authoring or adapter.
    */
   insert(tag: string, template?: string): string | null {
     const { authoring, adapter } = this;
     if (authoring === null || adapter === null) return null;
     const source = authoring.instantiate(tag, adapter.getSource(), template);
     adapter.insert(source);
+    const next = template === undefined ? authoring.withCompanion(tag, adapter.getSource()) : null;
+    const id = scanElements(source)[0]?.id;
+    if (next !== null) {
+      adapter.setSource(next);
+      if (id) adapter.select(id);
+    }
     return source;
   }
 

@@ -1,0 +1,17 @@
+{
+  "DROP_BANK_UNKNOWN": "Gap {id} takes its words from the bank “{bank}”, but this page has no word bank with that id.",
+  "DROP_ANSWER_UNKNOWN": "Gap {id} expects the word “{answer}”, but the word bank “{bank}” has no word with that id.",
+  "DROP_ANSWER_DISTRACTOR": "Gap {id} expects “{word}”, which the word bank “{bank}” marks as a distractor.",
+  "ui.name": "Gap {n}",
+  "ui.namePlain": "Gap",
+  "ui.label": "{name}: {word}",
+  "ui.labelEmpty": "{name}, empty",
+  "ui.solution": "Correct answer: {answer}",
+  "editor.label": "Word gap",
+  "editor.description": "The student puts a word from a word bank into the text.",
+  "editor.answer": "Correct word",
+  "editor.answerHelp": "The id of a word in its word bank, such as a.",
+  "editor.bank": "Word bank",
+  "editor.bankHelp": "The id of a word bank on the same page.",
+  "editor.points": "Points"
+}

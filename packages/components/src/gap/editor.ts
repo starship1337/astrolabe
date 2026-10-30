@@ -18,7 +18,7 @@ export const gapEditor: EditorDescriptor = {
       template:
         '<h3>{{t:template.fill.label}}</h3><p>{{t:template.fill.instruction}}</p>' +
         '<p>{{t:template.fill.start}} <astl-gap id="{{id}}" answer="{{t:template.fill.answer1}}"></astl-gap> ' +
-        '{{t:template.fill.middle}} <astl-gap id="{{id:2}}" answer="{{t:template.fill.answer2}}"></astl-gap>' +
+        '{{t:template.fill.middle}} <astl-gap answer="{{t:template.fill.answer2}}"></astl-gap>' +
         '{{t:template.fill.end}}</p>',
     },
   ],

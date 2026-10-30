@@ -80,9 +80,10 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
   const idOf = (path: string): string => ids.get(path) as string;
 
   const pageIds = doc.pages.map((p) => idOf(pagePath(p.sourceId)));
+  const bySource = new Map([...doc.components.values()].map((rec) => [rec.sourceId, rec]));
   const contexts = new Map<ComponentRecord, CompileContext>();
   for (const rec of doc.components.values()) {
-    contexts.set(rec, compileContext(rec, idOf, digests, setup.profile));
+    contexts.set(rec, compileContext(rec, idOf, digests, setup.profile, bySource));
   }
   const contextOf = (rec: ComponentRecord): CompileContext => contexts.get(rec) as CompileContext;
 
@@ -179,6 +180,7 @@ function compileContext(
   idOf: (path: string) => string,
   digests: ReadonlyMap<string, Uint8Array>,
   profile: NormalisationProfile,
+  bySource: ReadonlyMap<string, ComponentRecord>,
 ): CompileContext {
   const self = elementPath(rec.sourceId);
   const seed = seedWords(digests.get(self) as Uint8Array);
@@ -193,6 +195,14 @@ function compileContext(
         throw definitionError(rec.definition.manifest, `"${localId}" is not a local id of ${rec.sourceId}`);
       }
       return idOf(elementPath(rec.sourceId, localId));
+    },
+    opaqueOf(id: string, localId?: string): string {
+      const other = bySource.get(id);
+      if (other === undefined || (localId !== undefined && !other.localIds.includes(localId))) {
+        const what = localId === undefined ? `component "${id}"` : `local id "${localId}" of "${id}"`;
+        throw definitionError(rec.definition.manifest, `there is no ${what}`);
+      }
+      return idOf(elementPath(id, localId));
     },
     permute<T>(items: readonly T[], options: { avoidOriginal?: boolean; salt?: string } = {}): T[] {
       const order = permutation(seed, options.salt ?? '', items.length, options.avoidOriginal ?? false);

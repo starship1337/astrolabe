@@ -36,7 +36,7 @@ export const selectEditor: EditorDescriptor = {
         '<astl-option id="a">{{t:template.click.option1a}}</astl-option>' +
         '<astl-option id="b" correct>{{t:template.click.option1b}}</astl-option>' +
         '<astl-option id="c">{{t:template.click.option1c}}</astl-option></astl-select>{{t:template.click.end}}</p>' +
-        '<p>{{t:template.click.start2}} <astl-select id="{{id:2}}" variant="buttons">' +
+        '<p>{{t:template.click.start2}} <astl-select variant="buttons">' +
         '<astl-option id="a">{{t:template.click.option2a}}</astl-option>' +
         '<astl-option id="b" correct>{{t:template.click.option2b}}</astl-option></astl-select>' +
         '{{t:template.click.end}}</p>',
