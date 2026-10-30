@@ -1,0 +1,72 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "largest": "empty"
+      }
+    }
+  },
+  {
+    "name": "correct",
+    "answers": {
+      "largest": "@largest/jupiter"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "largest": "correct"
+      }
+    }
+  },
+  {
+    "name": "the first option of the source",
+    "answers": {
+      "largest": "@largest/mercury"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "largest": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the last option of the source",
+    "answers": {
+      "largest": "@largest/ceres"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "largest": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "largest": {
+        "id": "jupiter"
+      }
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "largest": "empty"
+      }
+    }
+  }
+]

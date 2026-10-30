@@ -1,0 +1,7 @@
+[
+  {
+    "code": "TRUE_FALSE_LABEL_ALONE",
+    "severity": "error",
+    "path": "astl-doc > astl-true-false#alone"
+  }
+]

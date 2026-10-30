@@ -1,0 +1,94 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "heading": "empty",
+        "start": "empty",
+        "bold": "empty",
+        "end": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "heading": "@heading/sea",
+      "start": "@start/ice",
+      "bold": "@bold/hundred",
+      "end": "@end/water"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "heading": "correct",
+        "start": "correct",
+        "bold": "correct",
+        "end": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "heading": "@heading/sky",
+      "start": "@start/rain",
+      "bold": "@bold/ten",
+      "end": "@end/sand"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "heading": "incorrect",
+        "start": "incorrect",
+        "bold": "incorrect",
+        "end": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the last options",
+    "answers": {
+      "heading": "@heading/sky",
+      "start": "@start/rain",
+      "end": "@end/sand"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "heading": "incorrect",
+        "start": "incorrect",
+        "bold": "empty",
+        "end": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "heading": true,
+      "end": ["@end/water"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "heading": "empty",
+        "start": "empty",
+        "bold": "empty",
+        "end": "empty"
+      }
+    }
+  }
+]

@@ -32,7 +32,7 @@ interface SelectSpec {
   readonly options: readonly string[];
   /** Index of the correct option. */
   readonly correct: number;
-  readonly variant?: 'dropdown' | 'search';
+  readonly variant?: 'dropdown' | 'search' | 'buttons';
   readonly shuffle?: boolean;
 }
 
@@ -78,8 +78,10 @@ function selectDataset(
       solutionTexts: (_t, shown) =>
         (shown.feedback?.slots[id] ?? shown.feedback?.group) === 'correct' ? [] : [label],
       labels: (t, number) => [number > 0 ? t('ui.label', { n: number }) : t('ui.labelPlain')],
-      // Search: typing changes the text, so the answer goes. Dropdown: type-ahead to the correct option.
-      editKeys: spec.variant === 'search' ? 'x' : (label[0] ?? ''),
+      // Search: typing changes the text, so the answer goes. Dropdown: type-ahead to the correct option. Buttons: the
+      // next option.
+      editKeys:
+        spec.variant === 'search' ? 'x' : spec.variant === 'buttons' ? '{ArrowRight}' : (label[0] ?? ''),
     });
     const attributes = `${spec.variant ? ` variant="${spec.variant}"` : ''}${spec.shuffle ? ' shuffle' : ''}`;
     const items = spec.options.map((text, o) => `<astl-option id="${ids[o]}">${text}</astl-option>`);
@@ -169,6 +171,27 @@ const SELECT_DATASETS: readonly Dataset[] = [
     selects: [
       { options: NUMBERS, correct: 1, shuffle: true },
       { options: NUMBERS, correct: 2, shuffle: true, variant: 'search' },
+    ],
+  }),
+  selectDataset('buttons, two and three options', {
+    lang: 'en',
+    markup: '<p>The cat sat on the {{select}}, and the bat flies at {{select}}.</p>',
+    selects: [
+      { options: ['mat', 'hat'], correct: 0, variant: 'buttons' },
+      { options: ['noon', 'night', 'dawn'], correct: 1, variant: 'buttons' },
+    ],
+  }),
+  selectDataset('buttons with long options, shuffled', {
+    lang: 'en',
+    seed: 'seed-a',
+    markup: '<p>Photosynthesis is {{select}}.</p>',
+    selects: [{ options: LONG, correct: 0, variant: 'buttons', shuffle: true }],
+  }),
+  selectDataset('buttons next to a dropdown, Polish', {
+    markup: '<p>Skorupę nosi {{select}}, a kolce ma {{select}}.</p>',
+    selects: [
+      { options: ANIMALS_PL, correct: 4, variant: 'buttons' },
+      { options: ANIMALS_PL, correct: 0 },
     ],
   }),
 ];
@@ -520,6 +543,183 @@ describe('astl-select, search (APG combobox, list autocomplete)', () => {
   });
 });
 
+describe('astl-select, buttons (native radios in a radio group)', () => {
+  const radios = (select: SelectElement) => [...root(select).querySelectorAll<HTMLInputElement>('input')];
+  const picked = (select: SelectElement) => radios(select).find((radio) => radio.checked)?.value ?? null;
+  const focusedValue = (select: SelectElement) =>
+    (root(select).activeElement as HTMLInputElement | null)?.value;
+  const chip = (select: SelectElement, index: number) => radios(select)[index]?.labels?.[0] as HTMLElement;
+  const buttons = (labels: readonly string[]) => mount(labels, { attributes: ' variant="buttons"' });
+
+  it('renders a radio group named by its number: one labelled radio per option in view order, nothing picked', async () => {
+    const { select } = await buttons(['mat', 'hat', 'cap']);
+    const before = select.innerHTML;
+    const group = control(select);
+    expect([group.getAttribute('role'), group.getAttribute('aria-label'), group.lang]).toEqual([
+      'radiogroup',
+      'Choice 1',
+      'en',
+    ]);
+    expect(radios(select).map((radio) => [radio.type, radio.value])).toEqual([
+      ['radio', idOf('mat')],
+      ['radio', idOf('hat')],
+      ['radio', idOf('cap')],
+    ]);
+    expect(radios(select).map((radio) => radio.labels?.[0]?.textContent)).toEqual(['mat', 'hat', 'cap']);
+    expect(picked(select)).toBeNull();
+    expect(select.slotIds).toEqual([ID]);
+    expect(select.innerHTML).toBe(before);
+    await expectNoSeriousViolations(document.body);
+  });
+
+  it('Given "The cat sat on the [mat / hat]", When a keyboard student presses Tab, then ArrowRight, Then "hat" is picked', async () => {
+    const { select, changes } = await buttons(['mat', 'hat']);
+    await focusControl(select);
+    expect(focusedValue(select)).toBe(idOf('mat'));
+    expect(picked(select)).toBeNull();
+    await userEvent.keyboard('{ArrowRight}');
+    await select.updateComplete;
+    expect([picked(select), focusedValue(select)]).toEqual([idOf('hat'), idOf('hat')]);
+    expect(changes).toEqual([{ answers: { [ID]: idOf('hat') } }]);
+    expect(select.units()).toEqual({ answered: 1, total: 1 });
+  });
+
+  it('moves and picks with the arrow keys, wrapping at both ends; Home and End go to the ends', async () => {
+    const { select } = await buttons(['noon', 'night', 'dawn']);
+    await focusControl(select);
+    const steps: [string, string][] = [
+      ['{ArrowLeft}', 'dawn'],
+      ['{ArrowRight}', 'noon'],
+      ['{ArrowDown}', 'night'],
+      ['{ArrowUp}', 'noon'],
+      ['{End}', 'dawn'],
+      ['{Home}', 'noon'],
+    ];
+    for (const [key, label] of steps) {
+      await userEvent.keyboard(key);
+      await select.updateComplete;
+      expect([picked(select), focusedValue(select)], key).toEqual([idOf(label), idOf(label)]);
+    }
+  });
+
+  it('keeps the picked option when it is picked again: Space, Home on the first, a click', async () => {
+    const { select, changes } = await buttons(['mat', 'hat']);
+    await focusControl(select);
+    await userEvent.keyboard(' ');
+    await select.updateComplete;
+    expect(changes).toEqual([{ answers: { [ID]: idOf('mat') } }]);
+    await userEvent.keyboard(' {Home}');
+    await userEvent.click(chip(select, 0));
+    await select.updateComplete;
+    expect(picked(select)).toBe(idOf('mat'));
+    expect(changes).toHaveLength(1);
+  });
+
+  it('has one tab stop, the picked option else the first, from both sides; a click picks', async () => {
+    const { select, changes } = await buttons(['mat', 'hat', 'cap']);
+    const after = document.createElement('button');
+    after.textContent = 'after';
+    document.body.append(after);
+    const stops = () => radios(select).map((radio) => radio.tabIndex);
+    expect(stops()).toEqual([0, -1, -1]);
+    after.focus();
+    await userEvent.tab({ shift: true });
+    expect(focusedValue(select)).toBe(idOf('mat'));
+    await userEvent.click(chip(select, 2));
+    await select.updateComplete;
+    expect(changes).toEqual([{ answers: { [ID]: idOf('cap') } }]);
+    expect(stops()).toEqual([-1, -1, 0]);
+    after.focus();
+    await userEvent.tab({ shift: true });
+    expect(focusedValue(select)).toBe(idOf('cap'));
+    await focusControl(select);
+    expect(focusedValue(select)).toBe(idOf('cap'));
+    // A restored answer moves the stop too, without taking the focus.
+    after.focus();
+    select.setAnswers({ [ID]: idOf('hat') });
+    await select.updateComplete;
+    expect(stops()).toEqual([-1, 0, -1]);
+    expect(document.activeElement).toBe(after);
+  });
+
+  it('shows the verdict on the tray (border style, icon, hidden word) and the solution after it; locked, the buttons stay', async () => {
+    const { select } = await buttons(['mat', 'hat']);
+    select.setAnswers({ [ID]: idOf('hat') });
+    select.feedback = { slots: { [ID]: 'incorrect' }, group: 'incorrect' };
+    select.solution = { [ID]: idOf('mat') };
+    await select.updateComplete;
+    const tray = control(select);
+    expect(tray.dataset.verdict).toBe('incorrect');
+    expect(getComputedStyle(tray).borderBlockStartStyle).toBe('dashed');
+    expect(tray.getAttribute('aria-invalid')).toBe('true');
+    expect(radios(select).map((radio) => radio.getAttribute('aria-describedby'))).toEqual([
+      'verdict solution',
+      'verdict solution',
+    ]);
+    expect(root(select).getElementById('verdict')?.textContent).toBe('Not yet');
+    expect(root(select).querySelector('[part~="solution"] .astl-vh')?.textContent).toBe(
+      'Correct answer: mat',
+    );
+    select.disabled = true;
+    await select.updateComplete;
+    expect(radios(select).map((radio) => [radio.disabled, radio.checked])).toEqual([
+      [true, false],
+      [true, true],
+    ]);
+    expect(control(select).dataset.verdict).toBe('incorrect');
+    expect(root(select).querySelector('textarea')).toBeNull();
+  });
+
+  it('drops the verdict when the student picks another option', async () => {
+    const { select } = await buttons(['mat', 'hat']);
+    select.setAnswers({ [ID]: idOf('hat') });
+    select.feedback = { slots: { [ID]: 'incorrect' }, group: 'incorrect' };
+    await select.updateComplete;
+    await focusControl(select);
+    await userEvent.keyboard('{ArrowLeft}');
+    await select.updateComplete;
+    expect(select.feedback).toEqual({ slots: {}, group: null });
+    expect(control(select).hasAttribute('aria-invalid')).toBe(false);
+    expect(root(select).querySelector('.astl-verdict')).toBeNull();
+  });
+
+  it('marks the pick by shape, not by colour alone, and keeps the weight of the text around it', async () => {
+    const { select } = await buttons(['mat', 'hat']);
+    (select.closest('p') as HTMLElement).style.fontWeight = '700';
+    select.setAnswers({ [ID]: idOf('hat') });
+    await select.updateComplete;
+    const [rest, pick] = [chip(select, 0), chip(select, 1)].map((el) => getComputedStyle(el));
+    expect(rest?.boxShadow).toBe('none');
+    expect(pick?.boxShadow).toMatch(/inset/);
+    expect([rest?.fontWeight, pick?.fontWeight]).toEqual(['700', '700']);
+  });
+
+  it('shows the separator only where a look sets --astl-separator-display', async () => {
+    const { select } = await buttons(['mat', 'hat', 'cap']);
+    const separators = () =>
+      [...root(select).querySelectorAll<HTMLElement>('[part~="separator"]')].map(
+        (el) => el.getClientRects().length > 0,
+      );
+    expect(separators()).toEqual([false, false]);
+    select.style.setProperty('--astl-separator-display', 'inline');
+    expect(separators()).toEqual([true, true]);
+    const [separator] = root(select).querySelectorAll('[part~="separator"]');
+    expect([separator?.textContent, separator?.getAttribute('aria-hidden')]).toEqual(['/', 'true']);
+  });
+
+  it('wraps long options inside the tray, never wider than the line, every button at least 44px tall', async () => {
+    const { select } = await buttons(LONG);
+    const tray = control(select).getBoundingClientRect();
+    const line = (select.closest('p') as HTMLElement).getBoundingClientRect();
+    expect(tray.width).toBeLessThanOrEqual(line.width);
+    for (const [i] of LONG.entries()) {
+      const box = chip(select, i).getBoundingClientRect();
+      expect(box.right).toBeLessThanOrEqual(tray.right);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+  });
+});
+
 describe('variants present, never grade', () => {
   it('take and give the same answers, at the same width whatever is picked', async () => {
     const dropdown = (await mount(CLASSES)).select;
@@ -543,7 +743,7 @@ describe('variants present, never grade', () => {
     }
   });
 
-  it('picking the same option by keyboard sends the same answer in both variants', async () => {
+  it('picking the same option by keyboard sends the same answer in every variant', async () => {
     const dropdown = await mount(CLASSES);
     await focusControl(dropdown.select);
     await userEvent.keyboard('mammal');
@@ -551,7 +751,12 @@ describe('variants present, never grade', () => {
     const search = await mount(CLASSES, { attributes: ' variant="search"' });
     await focusControl(search.select);
     await userEvent.keyboard('mam{ArrowDown}{Enter}');
+    document.body.replaceChildren();
+    const buttons = await mount(CLASSES, { attributes: ' variant="buttons"' });
+    await focusControl(buttons.select);
+    await userEvent.keyboard('{ArrowRight}'.repeat(MAMMAL));
     expect(search.changes.at(-1)).toEqual(dropdown.changes.at(-1));
+    expect(buttons.changes.at(-1)).toEqual(dropdown.changes.at(-1));
     expect(search.changes.at(-1)).toEqual({ answers: { [ID]: idOf('mammal') } });
   });
 });
@@ -660,6 +865,7 @@ describe('astl-select parts and registration', () => {
     search.disabled = true;
     await search.updateComplete;
     collect(search);
+    collect((await mount(['mammal', 'fish'], { attributes: ' variant="buttons"' })).select);
     expect(parts).toEqual(new Set(selectManifest.cssParts));
   });
 

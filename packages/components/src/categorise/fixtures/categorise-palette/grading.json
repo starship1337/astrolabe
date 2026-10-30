@@ -1,0 +1,42 @@
+[
+  {
+    "name": "nothing sorted",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "zwierzeta": "empty" } }
+  },
+  {
+    "name": "every card in its group",
+    "answers": {
+      "zwierzeta/orzel": "@zwierzeta/ptaki",
+      "zwierzeta/wrobel": "@zwierzeta/ptaki",
+      "zwierzeta/karp": "@zwierzeta/ryby",
+      "zwierzeta/szczupak": "@zwierzeta/ryby"
+    },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "zwierzeta": "correct" } }
+  },
+  {
+    "name": "every card in the other group",
+    "answers": {
+      "zwierzeta/orzel": "@zwierzeta/ryby",
+      "zwierzeta/wrobel": "@zwierzeta/ryby",
+      "zwierzeta/karp": "@zwierzeta/ptaki",
+      "zwierzeta/szczupak": "@zwierzeta/ptaki"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "zwierzeta": "incorrect" } }
+  },
+  {
+    "name": "the eagle with the birds, the rest unsorted",
+    "answers": { "zwierzeta/orzel": "@zwierzeta/ptaki" },
+    "expect": { "score": 0.25, "max": 1, "correct": false, "verdicts": { "zwierzeta": "partial" } }
+  },
+  {
+    "name": "a palette slot is not an answer",
+    "answers": { "zwierzeta/orzel": "3", "zwierzeta/karp": "1" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "zwierzeta": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "zwierzeta/orzel": ["@zwierzeta/ptaki"], "zwierzeta/karp": 3 },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "zwierzeta": "empty" } }
+  }
+]

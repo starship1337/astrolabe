@@ -940,3 +940,85 @@ describe('look and accessibility', () => {
     expect(compareCatalogs(en, pl)).toEqual([]);
   });
 });
+
+describe('the group palette, pictures on cards and the tray', () => {
+  const slotOf = (m: Mounted, key: string) => zone(m, key).dataset.palette;
+  const edge = (el: Element) => getComputedStyle(el).borderBlockStartColor;
+  /** The colour of palette slot `n` in the canvas's theme. */
+  const paletteColour = (m: Mounted, n: number) => {
+    const probe = document.createElement('span');
+    probe.style.color = `var(--astl-palette-${n})`;
+    m.container.append(probe);
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  };
+  const pictureCard = (m: Mounted, alt: string) =>
+    m.component.slots.find(
+      (id) => m.element.querySelector(`[id="${id}"] img`)?.getAttribute('alt') === alt,
+    ) as string;
+
+  it('Given categories "Ptaki" (palette 3) and "Ryby", When they place "Orzeł" in "Ptaki", Then that card takes palette 3, and unplaced cards show no group colour', async () => {
+    const m = await mount(byName('categorise-palette'), { locale: 'pl', width: 768 });
+    const [ptaki, ryby] = [categoryByText(m, 'Ptaki'), categoryByText(m, 'Ryby')];
+    // "Ryby" names no slot: it takes the first free one.
+    expect([slotOf(m, ptaki), slotOf(m, ryby), slotOf(m, '')]).toEqual(['3', '1', undefined]);
+    const orzel = cardIdByText(m, 'Orzeł');
+    const unsorted = edge(box(m, orzel));
+    button(m, orzel).focus();
+    await press(['Space', 'ArrowRight', 'Enter']);
+    await settled(m);
+    expect(zoneOf(m, orzel)).toBe(ptaki);
+    expect(edge(box(m, orzel))).toBe(paletteColour(m, 3));
+    expect(edge(zone(m, ptaki))).toBe(paletteColour(m, 3));
+    // Never colour alone: the group's name stays above its cards.
+    const name = zone(m, ptaki).querySelector<HTMLSlotElement>('.label slot')?.assignedElements()[0];
+    expect([text(name), (name as HTMLElement | undefined)?.getClientRects().length]).toEqual(['Ptaki', 1]);
+    for (const id of m.component.slots.filter((card) => card !== orzel)) {
+      expect(zoneOf(m, id)).toBe('');
+      expect(getComputedStyle(box(m, id)).getPropertyValue('--astl-group')).toBe('');
+      expect(edge(box(m, id))).toBe(unsorted);
+    }
+  });
+
+  it('gives each group without a palette the next slot no group names, in order', async () => {
+    const m = await mount(byName('categorise-palette-six'), { locale: 'en', width: 768 });
+    // Named: 8, 2 and 2 again; the others take 1, 3 and 4.
+    expect(m.component.categories.map((key) => slotOf(m, key))).toEqual(['8', '1', '2', '3', '2', '4']);
+  });
+
+  it('names a card that shows only a picture by its alt text, on its button and in announcements', async () => {
+    const m = await mount(byName('categorise-picture-only'), { locale: 'pl', width: 768 });
+    const orzel = pictureCard(m, 'Orzeł');
+    expect(page.getByRole('button', { name: 'Orzeł' }).element()).toBe(button(m, orzel));
+    button(m, orzel).focus();
+    await press(['Space']);
+    await settled(m);
+    expect(m.announced.at(-1)).toBe(t('pl')('ui.announce.pick', { card: 'Orzeł' }));
+    await press(['ArrowRight', 'Enter']);
+    await settled(m);
+    expect(m.announced.at(-1)).toBe(
+      t('pl')('ui.announce.drop', { card: 'Orzeł', group: 'Ptaki', placed: 1, total: 4 }),
+    );
+    await expectNoSeriousViolations(m.container);
+  });
+
+  it('puts a picked card back with the cards to sort when the student taps their tray', async () => {
+    const m = await mount(byName('categorise-palette'), { locale: 'pl', width: 768 });
+    const seen = changes(m);
+    const [orzel, ptaki] = [cardIdByText(m, 'Orzeł'), categoryByText(m, 'Ptaki')];
+    m.element.setAnswers({ [orzel]: ptaki });
+    await settled(m);
+    await mouse('mousePressed', button(m, orzel));
+    await mouse('mouseReleased', button(m, orzel));
+    await settled(m);
+    expect(button(m, orzel).getAttribute('aria-pressed')).toBe('true');
+    const tray = zone(m, '').querySelector('.label') as Element;
+    await mouse('mousePressed', tray);
+    await mouse('mouseReleased', tray);
+    await settled(m);
+    expect(zoneOf(m, orzel)).toBe('');
+    expect(seen).toEqual([{ answers: { [orzel]: '' } }]);
+    expect(m.announced.at(-1)).toBe(t('pl')('ui.announce.unsort', { card: 'Orzeł', placed: 0, total: 4 }));
+  });
+});

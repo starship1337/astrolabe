@@ -1,0 +1,27 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "ptaki": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "ptaki/kura": "true", "ptaki/krowa": "false", "ptaki/zolw": "true" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "ptaki": "correct" } }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "ptaki/kura": "false", "ptaki/krowa": "true", "ptaki/zolw": "false" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "ptaki": "incorrect" } }
+  },
+  {
+    "name": "the button names are not answers",
+    "answers": { "ptaki/kura": "Tak", "ptaki/krowa": "Nie", "ptaki/zolw": "Tak" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "ptaki": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "ptaki/kura": true, "ptaki/krowa": ["false"] },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "ptaki": "empty" } }
+  }
+]

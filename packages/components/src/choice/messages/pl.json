@@ -3,6 +3,7 @@
   "CHOICE_SINGLE_MANY_CORRECT": "Pytanie {id} przyjmuje jedną odpowiedź, a poprawnych jest {count}. Zaznacz jedną albo pozwól na kilka odpowiedzi.",
   "CHOICE_ALL_CORRECT": "Pytanie {id}: wszystkie odpowiedzi są oznaczone jako poprawne.",
   "CHOICE_OPTION_EMPTY": "Pytanie {id}: odpowiedź {option} jest pusta.",
+  "CHOICE_OPTION_ALT_EMPTY": "Pytanie {id}: odpowiedź {option} to sam obrazek z pustym tekstem alternatywnym. Opisz obrazek w tekście alternatywnym, żeby każdy uczeń odróżnił odpowiedzi.",
   "CHOICE_OPTION_DUPLICATE": "Pytanie {id}: dwie odpowiedzi brzmią „{text}”.",
   "CHOICE_PROMPT_EMPTY": "Pytanie {id} ma pustą treść.",
   "ui.single": "Wybierz jedną odpowiedź",
@@ -24,5 +25,12 @@
   "template.prompt": "Wpisz pytanie",
   "template.option1": "Poprawna odpowiedź",
   "template.option2": "Błędna odpowiedź",
-  "template.option3": "Inna błędna odpowiedź"
+  "template.option3": "Inna błędna odpowiedź",
+  "template.choice.label": "Test wyboru",
+  "template.choice.description": "Pytanie z trzema odpowiedziami, z których jedna jest poprawna",
+  "template.choice.instruction": "Przeczytaj pytanie i wybierz poprawną odpowiedź.",
+  "template.choice.prompt": "Która planeta jest najbliżej Słońca?",
+  "template.choice.option1": "Wenus",
+  "template.choice.option2": "Merkury",
+  "template.choice.option3": "Mars"
 }

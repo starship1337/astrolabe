@@ -357,6 +357,57 @@ describe('astl-choice, cards', () => {
   });
 });
 
+describe('astl-choice, pictures in options', () => {
+  // A square picture that needs no network.
+  const PIXEL = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><rect width="4" height="4"/></svg>')}`;
+  const picture = (alt: string, size = 96) =>
+    `<img src="${PIXEL}" alt="${alt}" width="${size}" height="${size}">`;
+  const pictures = (variant: string) =>
+    `<astl-choice id="${ID}" v="1" variant="${variant}"><astl-prompt>Które zwierzę miauczy?</astl-prompt>` +
+    `<astl-option id="${A}">${picture('Kot')}</astl-option>` +
+    `<astl-option id="${B}">${picture('', 48)} Pies</astl-option>` +
+    `<astl-option id="${C}">Ryba</astl-option></astl-choice>`;
+
+  it('Given a choice option with only a picture of a cat (alt "Kot"), Then the option\'s accessible name is "Kot"', async () => {
+    const choice = await mount(pictures('cards'));
+    expect(page.getByRole('radio', { name: 'Kot' }).element()).toBe(inputs(choice)[0]);
+    // A decorative picture next to a label adds nothing to the name.
+    expect(page.getByRole('radio', { name: 'Pies' }).element()).toBe(inputs(choice)[1]);
+    const results = await axe.run(document.body, { resultTypes: ['violations'] });
+    expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+  });
+
+  it('in cards, puts each picture on a line of its own above the label after it, one height per row', async () => {
+    installTokens();
+    // The player's content rule (packages/player/src/player/styles.ts), which a slotted option's property feeds.
+    const content = document.createElement('style');
+    content.textContent = 'img { display: var(--astl-picture-display, inline); max-inline-size: 100%; }';
+    document.head.append(content);
+    try {
+      const choice = await mount(pictures('cards'));
+      (choice.parentElement as HTMLElement).style.inlineSize = '760px';
+      const [kot, pies] = [...choice.querySelectorAll('astl-option')] as [HTMLElement, HTMLElement];
+      expect(getComputedStyle(kot).getPropertyValue('--astl-picture-display')).toBe('block');
+      const image = (pies.querySelector('img') as HTMLElement).getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(pies.lastChild as Node);
+      expect(range.getBoundingClientRect().top).toBeGreaterThanOrEqual(image.bottom - 1);
+      const boxes = [...root(choice).querySelectorAll('[part~="option"]')].map((o) =>
+        o.getBoundingClientRect(),
+      );
+      expect(new Set(boxes.map((box) => Math.round(box.top))).size).toBe(1);
+      expect(new Set(boxes.map((box) => Math.round(box.height))).size).toBe(1);
+      document.body.replaceChildren();
+      // The list keeps pictures in the line of text.
+      const list = await mount(pictures('list'));
+      const option = list.querySelector('astl-option') as Element;
+      expect(getComputedStyle(option).getPropertyValue('--astl-picture-display')).toBe('');
+    } finally {
+      content.remove();
+    }
+  });
+});
+
 describe('astl-choice locked and selected', () => {
   it('paints locked controls at full contrast and marks selection with a bar and bold text in hc', async () => {
     const dataset = CHOICE_DATASETS.find((d) => d.name === 'multiple') as (typeof CHOICE_DATASETS)[number];

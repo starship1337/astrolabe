@@ -1,5 +1,5 @@
 import type { Answers, ComponentManifest, JsonValue, MessageCatalog, Units } from '@astrolabe/core';
-import { AstlElement, type ElementRegistration, renderVerdict, verdictIcon } from '@astrolabe/player';
+import { AstlElement, type ElementRegistration, verdictIcon } from '@astrolabe/player';
 import { PickAndPlace, type PickMoment } from '@astrolabe/player/interaction';
 import {
   type CSSResultGroup,
@@ -9,6 +9,7 @@ import {
   nothing,
   type PropertyDeclarations,
   type TemplateResult,
+  unsafeCSS,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
@@ -37,7 +38,18 @@ const MOVE_ICON = html`<svg class="move" viewBox="0 0 20 20" aria-hidden="true" 
   />
 </svg>`;
 
-const textOf = (el: Element | undefined): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+/** What a card or a group says: its text, each picture by its alt text, as a screen reader reads it. */
+const textOf = (el: Element | undefined): string => {
+  const copy = el?.cloneNode(true) as Element | undefined;
+  for (const img of copy?.querySelectorAll('img') ?? []) img.replaceWith(` ${img.alt} `);
+  return (copy?.textContent ?? '').replace(/\s+/g, ' ').trim();
+};
+
+/** A group's own palette slot (`palette`, 1 to 8), or null. */
+function paletteOf(category: Element): number | null {
+  const slot = Number(category.getAttribute('palette'));
+  return Number.isInteger(slot) && slot >= 1 && slot <= 8 ? slot : null;
+}
 
 /**
  * `<astl-categorise>`: the cards of the view, unsorted at first, and one drop zone per category. Each card is a
@@ -89,6 +101,14 @@ export class CategoriseElement extends AstlElement {
         border-radius: var(--astl-radius-l);
         background: var(--astl-canvas);
         touch-action: manipulation;
+      }
+    `,
+    // A group's tray takes its palette slot (below), and so do the cards placed in it; cards to sort have no group
+    // colour, so colour never hints at an answer, and the group's name stays above its cards.
+    css`
+      .groups .zone {
+        border-color: var(--astl-group);
+        background: var(--astl-group-soft);
       }
     `,
     // The zone Enter puts the picked card in, or the one under a dragged card: a doubled edge (an inner outline, which
@@ -150,6 +170,9 @@ export class CategoriseElement extends AstlElement {
         transition:
           translate var(--astl-duration-fast),
           box-shadow var(--astl-duration-fast);
+      }
+      .groups .card {
+        border-color: var(--astl-group);
       }
       .card:has(.card-button:hover:not(:disabled)) {
         background: var(--astl-accent-soft);
@@ -290,6 +313,14 @@ export class CategoriseElement extends AstlElement {
         }
       }
     `,
+    // Palette slots of the groups, through an attribute: a strict Content Security Policy blocks inline styles.
+    unsafeCSS(
+      Array.from(
+        { length: 8 },
+        (_, i) =>
+          `[data-palette='${i + 1}']{--astl-group:var(--astl-palette-${i + 1});--astl-group-soft:var(--astl-palette-${i + 1}-soft)}`,
+      ).join(''),
+    ),
     blockStyles,
   ];
 
@@ -320,18 +351,12 @@ export class CategoriseElement extends AstlElement {
 
   /** `<astl-category>` children, in view order. */
   get categories(): readonly HTMLElement[] {
-    return Array.from(this.children).filter(
-      (child): child is HTMLElement => child.localName === 'astl-category' && child.id !== '',
-    );
+    return this.childElements('astl-category');
   }
 
   /** `<astl-card>` children in rendered order: view order, or shuffled per attempt with a seed. */
   get cards(): readonly HTMLElement[] {
-    return this.shuffled(
-      Array.from(this.children).filter(
-        (child): child is HTMLElement => child.localName === 'astl-card' && child.id !== '',
-      ),
-    );
+    return this.shuffled(this.childElements('astl-card'));
   }
 
   get slotIds(): readonly string[] {
@@ -381,14 +406,14 @@ export class CategoriseElement extends AstlElement {
     const cards = this.cards;
     const index = new Map(cards.map((card, i) => [card.id, i]));
     const unsorted = cards.filter((card) => !this.placed.has(card.id)).map((card) => card.id);
-    const group = this.groupVerdict;
+    const slots = this.#slots();
     return html`<fieldset part="categorise" ?data-picking=${this.#pick.picked !== null} @click=${this.#onZoneClick}>
       <legend part="prompt">
-        <slot class="prompt-slot"></slot>
+        <slot data-tag="astl-prompt"></slot>
         <span class="hint" lang=${ui.lang}><bdi>${this.t('ui.hint')}</bdi></span>
       </legend>
       <span class="astl-vh" id="instructions" lang=${ui.lang} dir=${ui.dir}>${this.t('ui.instructions')}</span>
-      ${this.#renderZone(UNSORTED, unsorted, index, 0)}
+      ${this.#renderZone(UNSORTED, unsorted, index, 0, null)}
       <div class="groups">
         ${this.categories.map((category, i) =>
           this.#renderZone(
@@ -396,17 +421,23 @@ export class CategoriseElement extends AstlElement {
             [...this.placed].filter(([, c]) => c === category.id).map(([id]) => id),
             index,
             i + 1,
+            slots[i] ?? null,
           ),
         )}
       </div>
-      ${
-        group === null
-          ? nothing
-          : html`<p class="group-verdict" part="verdict" data-verdict=${group}>
-              ${renderVerdict(group, (key, params) => this.t(key, params), ui)}
-            </p>`
-      }
+      ${this.renderGroupVerdict()}
     </fieldset>`;
+  }
+
+  /**
+   * The palette slot of each group, in order: its own `palette`, else the next slot no group names; past the free
+   * slots it wraps around them.
+   */
+  #slots(): readonly number[] {
+    const named = this.categories.map(paletteOf);
+    const free = [1, 2, 3, 4, 5, 6, 7, 8].filter((slot) => !named.includes(slot));
+    let next = 0;
+    return named.map((slot) => slot ?? free[next++ % free.length] ?? 1);
   }
 
   #renderZone(
@@ -414,6 +445,7 @@ export class CategoriseElement extends AstlElement {
     ids: readonly string[],
     index: ReadonlyMap<string, number>,
     n: number,
+    palette: number | null,
   ): TemplateResult {
     const ui = this.uiLanguage;
     const unsorted = zone === UNSORTED;
@@ -427,6 +459,7 @@ export class CategoriseElement extends AstlElement {
       role="group"
       aria-labelledby="zone-${n}"
       data-zone=${zone}
+      data-palette=${palette ?? nothing}
       ?data-target=${picked !== null && pick.target === zone}
       ?data-over=${pick.dragging !== null && pick.over === zone}
     >
@@ -506,16 +539,7 @@ export class CategoriseElement extends AstlElement {
       >
         ${picked ? MOVE_ICON : nothing}<span class="text"><slot data-card=${id}></slot></span>
       </button>
-      ${
-        verdict === null
-          ? nothing
-          : renderVerdict(verdict, (key, params) => this.t(key, params), {
-              hiddenWord: true,
-              id: `verdict-${i}`,
-              part: 'verdict',
-              ...ui,
-            })
-      }
+      ${this.renderVerdict(verdict, { hiddenWord: true, id: `verdict-${i}` })}
       ${
         mark === null
           ? nothing
@@ -531,24 +555,12 @@ export class CategoriseElement extends AstlElement {
   }
 
   protected override updated(): void {
-    // Manual slot assignment: the view's light DOM is projected as is, never moved or rewritten.
-    const root = this.renderRoot as ShadowRoot;
-    const prompt = Array.from(this.children).find((child) => child.localName === 'astl-prompt');
-    root.querySelector<HTMLSlotElement>('slot.prompt-slot')?.assign(...(prompt ? [prompt] : []));
-    const cards = new Map(this.cards.map((card) => [card.id, card]));
-    for (const slot of root.querySelectorAll<HTMLSlotElement>('slot[data-card]')) {
-      const card = cards.get(slot.dataset.card ?? '');
-      slot.assign(...(card ? [card] : []));
-    }
-    const categories = new Map(this.categories.map((category) => [category.id, category]));
-    for (const slot of root.querySelectorAll<HTMLSlotElement>('slot[data-category]')) {
-      const category = categories.get(slot.dataset.category ?? '');
-      slot.assign(...(category ? [category] : []));
-    }
     const focus = this.#focusAfter;
     if (focus !== null) {
       this.#focusAfter = null;
-      root.querySelector<HTMLElement>(`button.card-button[data-card="${CSS.escape(focus)}"]`)?.focus();
+      this.renderRoot
+        .querySelector<HTMLElement>(`button.card-button[data-card="${CSS.escape(focus)}"]`)
+        ?.focus();
     }
   }
 

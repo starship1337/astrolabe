@@ -1,15 +1,21 @@
 import type { ComponentManifest } from '@astrolabe/core';
 
 /**
- * Statements the student marks true or false, each with its own pair of radio buttons. Every statement grades one
- * `choice` slot answered `true` or `false`, so an unanswered statement stays unanswered, never false.
+ * Statements the student marks true or false, each with its own pair of radio buttons, numbered when there are several.
+ * Every statement grades one `choice` slot answered `true` or `false`, so an unanswered statement stays unanswered,
+ * never false. The buttons say "True" and "False" in the UI language, or what the author names them ("Tak" / "Nie").
  */
 export const trueFalseManifest: ComponentManifest = {
   tag: 'astl-true-false',
   version: 1,
   display: 'block',
   graded: true,
-  attributes: [],
+  attributes: [
+    /** The author's name for the button that answers "true" ("Yes"), in the content language; both or neither. */
+    { name: 'true-label', type: 'string', visibility: 'public' },
+    /** The author's name for the button that answers "false" ("No"). */
+    { name: 'false-label', type: 'string', visibility: 'public' },
+  ],
   children: [
     /** The instruction above the statements. */
     { tag: 'astl-prompt', visibility: 'public', content: 'inline', min: 0, max: 1, attributes: [] },
@@ -32,10 +38,17 @@ export const trueFalseManifest: ComponentManifest = {
   scoring: { default: 'all', modes: { all: 'all-correct', 'per-statement': 'proportional' } },
   variants: null,
   slotKinds: ['choice'],
-  issues: ['TRUE_FALSE_STATEMENT_EMPTY', 'TRUE_FALSE_STATEMENT_DUPLICATE'],
+  issues: [
+    'TRUE_FALSE_STATEMENT_EMPTY',
+    'TRUE_FALSE_STATEMENT_DUPLICATE',
+    'TRUE_FALSE_LABEL_ALONE',
+    'TRUE_FALSE_LABEL_EMPTY',
+    'TRUE_FALSE_LABEL_TOO_LONG',
+    'TRUE_FALSE_LABEL_SAME',
+  ],
   messages: 'astl.true-false',
   a11y: {
-    pattern: 'one radio group per statement, named by the statement',
+    pattern: 'one radio group per statement, named by its number and the statement',
     keys: ['Tab', 'ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Space'],
   },
   cssParts: ['true-false', 'prompt', 'statement', 'option', 'control', 'verdict', 'solution'],

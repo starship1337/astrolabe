@@ -1,11 +1,12 @@
 /**
  * The fixture matrix driver of `<astl-select>` (see testing/driver.ts): one option picked from a native select
- * (dropdown) or a combobox with a list (search), inside text. Test-only.
+ * (dropdown), a combobox with a list (search) or a radio group of buttons (buttons), inside text. Test-only.
  */
 import { type ElementNode, textContent } from '@astrolabe/core';
 import {
   type ComponentDriver,
   isVisible,
+  type Step,
   text,
   type VerdictShown,
   verdictExpected,
@@ -33,9 +34,26 @@ interface SelectShown {
 const optionsOf = (el: ElementNode) =>
   el.children.filter((n): n is ElementNode => n.type === 'element' && n.tag === 'astl-option');
 
-/** The editable control: the native select or the combobox input; null while locked. */
+/** The editable control: the native select, the combobox input or the buttons' tab stop; null while locked. */
 const controlOf = (element: Element): HTMLSelectElement | HTMLInputElement | null =>
-  element.shadowRoot?.querySelector<HTMLSelectElement | HTMLInputElement>('select, input') ?? null;
+  element.shadowRoot?.querySelector<HTMLSelectElement | HTMLInputElement>(
+    'select, input:not([type="radio"]), input[type="radio"][tabindex="0"]:enabled',
+  ) ?? null;
+
+/** The radios of the buttons variant, in the order they are shown (none for the other variants). */
+const radiosOf = (element: Element): HTMLInputElement[] => [
+  ...(element.shadowRoot?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? []),
+];
+
+/** Buttons: from the tab stop, the arrow keys to `option` (each one picks), or Space when it is the tab stop. */
+function buttonSteps(element: Element, option: string): Step[] {
+  const radios = radiosOf(element);
+  const from = radios.findIndex((radio) => radio.tabIndex === 0);
+  const to = radios.findIndex((radio) => radio.value === option);
+  if (to < 0) throw new Error(`option ${option} is not shown`);
+  if (to === from) return radios[to]?.checked ? [] : ['Space'];
+  return Array.from({ length: Math.abs(to - from) }, () => (to > from ? 'ArrowRight' : 'ArrowLeft'));
+}
 
 /** Input: the option id to pick. */
 export const driver: ComponentDriver<SelectModel, string> = {
@@ -59,6 +77,7 @@ export const driver: ComponentDriver<SelectModel, string> = {
   },
   answer(element, component, input) {
     if (input === null) return ['Tab'];
+    if (radiosOf(element).length > 0) return ['Tab', ...buttonSteps(element, input)];
     const label = component.labels[component.options.indexOf(input)];
     if (label === undefined) throw new Error(`option ${input} is not in the view`);
     // Dropdown: type-ahead with the whole text. Search: typing an option's text answers with that option.
@@ -67,7 +86,9 @@ export const driver: ComponentDriver<SelectModel, string> = {
   edit(element, component) {
     const control = controlOf(element);
     if (control === null) throw new Error(`${component.id} has no control`);
-    // Dropdown: type-ahead to another option. Search: Escape clears a picked option, typing an option picks it.
+    // Buttons: the next option. Dropdown: type-ahead to another option. Search: Escape clears a picked option, typing
+    // an option picks it.
+    if (control.type === 'radio') return { focus: control, steps: ['ArrowRight'] };
     const picked = element.getAnswers()[component.id] ?? '';
     const other = component.labels[component.options.findIndex((id) => id !== picked)] ?? '';
     return {
@@ -78,20 +99,27 @@ export const driver: ComponentDriver<SelectModel, string> = {
   read(element): SelectShown {
     const root = element.shadowRoot as ShadowRoot;
     // Editable a native select (dropdown) or a combobox input (search), locked a <textarea readonly>: part "control".
+    // Buttons: the radio group (part "control") of labels around radios, disabled when locked.
     const control = root.querySelector('[part~="control"]') as
       | HTMLSelectElement
       | HTMLInputElement
       | HTMLTextAreaElement;
     const solution = root.querySelector('[part~="solution"]');
+    const radios = radiosOf(element);
     const picked =
-      control instanceof HTMLSelectElement
-        ? control.value === ''
-          ? ''
-          : text(control.selectedOptions[0])
-        : control.value;
+      radios.length > 0
+        ? text(radios.find((radio) => radio.checked)?.closest('label'))
+        : control instanceof HTMLSelectElement
+          ? control.value === ''
+            ? ''
+            : text(control.selectedOptions[0])
+          : control.value;
     return {
       text: picked,
-      locked: control instanceof HTMLTextAreaElement && control.readOnly,
+      locked:
+        radios.length > 0
+          ? radios.every((radio) => radio.disabled)
+          : control instanceof HTMLTextAreaElement && control.readOnly,
       verdict: verdictShown(root.querySelector<HTMLElement>('.astl-verdict'), control),
       ariaInvalid: control.getAttribute('aria-invalid'),
       solution: isVisible(solution)

@@ -1,0 +1,96 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "cat": "empty",
+        "bat": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "cat": "@cat/mat",
+      "bat": "@bat/night"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "cat": "correct",
+        "bat": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "cat": "@cat/hat",
+      "bat": "@bat/dawn"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "cat": "incorrect",
+        "bat": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "the second option of the first, the first of the second",
+    "answers": {
+      "cat": "@cat/hat",
+      "bat": "@bat/noon"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "cat": "incorrect",
+        "bat": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one answered, one empty",
+    "answers": {
+      "bat": "@bat/night"
+    },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "cat": "empty",
+        "bat": "correct"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "cat": ["@cat/mat"],
+      "bat": {
+        "id": "night"
+      }
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "cat": "empty",
+        "bat": "empty"
+      }
+    }
+  }
+]

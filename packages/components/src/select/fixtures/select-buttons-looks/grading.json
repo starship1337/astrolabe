@@ -1,0 +1,63 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "frog": "empty",
+        "shark": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "frog": "@frog/amphibian",
+      "shark": "@shark/fish"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "frog": "correct",
+        "shark": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "frog": "@frog/insect",
+      "shark": "@shark/mammal"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "frog": "incorrect",
+        "shark": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "frog": ["@frog/amphibian"],
+      "shark": 0
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "frog": "empty",
+        "shark": "empty"
+      }
+    }
+  }
+]

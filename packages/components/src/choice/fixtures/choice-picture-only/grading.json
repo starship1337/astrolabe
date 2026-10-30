@@ -1,0 +1,37 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "miau": "empty", "lata": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "miau": "@miau/kot", "lata/motyl": "true", "lata/wrobel": "true" },
+    "expect": { "score": 2, "max": 2, "correct": true, "verdicts": { "miau": "correct", "lata": "correct" } }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "miau": "@miau/ryba", "lata/ryba": "true" },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "miau": "incorrect", "lata": "incorrect" }
+    }
+  },
+  {
+    "name": "the alt text is not an answer",
+    "answers": { "miau": "Kot", "lata/motyl": "true" },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "miau": "incorrect", "lata": "incorrect" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "miau": ["@miau/kot"], "lata/motyl": true },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "miau": "empty", "lata": "empty" } }
+  }
+]
