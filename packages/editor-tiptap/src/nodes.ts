@@ -400,7 +400,8 @@ function blockNode(manifest: ComponentManifest, label: string, pictures?: Pictur
         head.contentEditable = 'false';
         const picture = pictures?.layers(manifest.tag).length ? pictures.create(manifest.tag) : null;
         const contentDOM = document.createElement('div');
-        dom.append(head, ...(picture === null ? [] : [picture.dom]), contentDOM);
+        // The picture under the task (and an image drop's labels), as the student sees them.
+        dom.append(head, contentDOM, ...(picture === null ? [] : [picture.dom]));
         // The picture draws the block's children too: every change of the block reaches it.
         const render = (next: PMNode) => {
           head.textContent = `${label} · ${(next.attrs.attributes as Attributes).id ?? ''}`;

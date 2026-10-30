@@ -73,9 +73,12 @@ it('shows the picture with every zone numbered in its palette colour, the right 
     ['3', '85%', '48.35%'],
   ]);
   expect(zones.querySelector('.astl-picture-alt')?.textContent).toBe('Picture: A garden');
-  // The zones are drawn on the picture, not listed as empty lines; the prompt stays editable text.
+  // The zones are drawn on the picture, not listed as empty lines; the prompt stays editable text, above the picture
+  // as the student sees it.
   expect(element.querySelectorAll('.astl-chip')).toHaveLength(0);
-  expect(element.querySelector('.astl-child')?.textContent).toBe('Where is the pond?');
+  const prompt = element.querySelector('.astl-child') as HTMLElement;
+  expect(prompt.textContent).toBe('Where is the pond?');
+  expect(prompt.compareDocumentPosition(zones) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 it('draws an edit of the zones at once, and keeps the source as written', () => {

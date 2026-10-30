@@ -335,7 +335,7 @@ const zoneStyles = css`
     display: flex;
     flex-direction: column;
     gap: var(--astl-space-1);
-    margin-block-end: var(--astl-space-2);
+    margin-block-start: var(--astl-space-2);
     max-inline-size: 32rem;
     user-select: none;
   }
