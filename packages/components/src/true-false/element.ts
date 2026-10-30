@@ -55,8 +55,8 @@ export class TrueFalseElement extends AstlElement {
       }
     `,
     // Narrow: the statement, its pair across the full width under it, then its verdict and solution. Wide (see the
-    // container query): the pair beside the statement, the same width in every row. A row without a verdict or a
-    // solution has no third line, so pristine rows stay compact.
+    // container query): the pair beside the statement, the same width in every row, at most half of it (long button
+    // names wrap). A row without a verdict or a solution has no third line, so pristine rows stay compact.
     css`
       .statement {
         box-sizing: border-box;
@@ -70,8 +70,14 @@ export class TrueFalseElement extends AstlElement {
         background: var(--astl-surface);
       }
       .text {
+        display: flex;
+        align-items: baseline;
+        gap: var(--astl-space-2);
         min-inline-size: 0;
         overflow-wrap: break-word;
+      }
+      .text > :last-child {
+        min-inline-size: 0;
       }
       .pair {
         display: grid;
@@ -80,8 +86,19 @@ export class TrueFalseElement extends AstlElement {
       }
       @container (min-inline-size: 36rem) {
         .statement {
-          grid-template-columns: minmax(0, 1fr) auto;
+          grid-template-columns: minmax(0, 1fr) fit-content(50%);
         }
+      }
+    `,
+    // The statement's number: a column of its own, so a long statement wraps under its text, not under the number.
+    css`
+      .number {
+        flex: none;
+        min-inline-size: 1.5em;
+        color: var(--astl-ink-muted);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        text-align: end;
       }
     `,
     // Selected: the theme's fill; in hc also a bar at the inline start and bold text (selected-* tokens), so the pick
@@ -234,46 +251,70 @@ export class TrueFalseElement extends AstlElement {
     return { answered: ids.filter((id) => this.picked.has(id)).length, total: ids.length };
   }
 
+  /** The author's names of the two buttons (content), or null for the UI's "True" and "False": both or neither. */
+  get #names(): Readonly<Record<Value, string>> | null {
+    const [yes = '', no = ''] = VALUES.map((value) => (this.getAttribute(`${value}-label`) ?? '').trim());
+    return yes !== '' && no !== '' ? { true: yes, false: no } : null;
+  }
+
   protected override render(): TemplateResult {
     const statements = this.statements;
     const [only] = statements.length === 1 ? statements : [];
     // A single statement that shows its verdict already says what the block line would repeat.
     const repeated = only !== undefined && this.picked.has(only.id) && this.slotVerdict(only.id) !== null;
     const ui = this.uiLanguage;
+    const names = this.#names;
+    const count = statements.length;
+    const hint =
+      names === null
+        ? this.t('ui.hint', { count })
+        : this.t('ui.hintNamed', { count, yes: names.true, no: names.false });
     return html`<fieldset part="true-false">
       <legend part="prompt">
         <slot data-tag="astl-prompt"></slot>
-        <span class="hint" lang=${ui.lang}><bdi>${this.t('ui.hint', { count: statements.length })}</bdi></span>
+        <span class="hint" lang=${ui.lang}><bdi>${hint}</bdi></span>
       </legend>
       <div class="statements">
         ${repeat(
           statements,
           (statement) => statement.id,
-          (statement, index) => this.#renderStatement(statement.id, index),
+          (statement, index) => this.#renderStatement(statement.id, index, names, count > 1),
         )}
       </div>
       ${this.renderGroupVerdict(repeated ? null : this.groupVerdict)}
     </fieldset>`;
   }
 
-  #renderStatement(id: string, index: number): TemplateResult {
+  #renderStatement(
+    id: string,
+    index: number,
+    names: Readonly<Record<Value, string>> | null,
+    numbered: boolean,
+  ): TemplateResult {
     const picked = this.picked.get(id) ?? null;
     const verdict = picked === null ? null : this.slotVerdict(id);
     const shown = this.solution?.[id];
     // One clear indicator: a statement whose answer shows "correct" needs no solution line.
     const answer = isValue(shown) && verdict !== 'correct' ? shown : null;
     const ui = this.uiLanguage;
+    // The author's names are content and keep its language; the UI's carry the UI language.
+    const lang = names === null ? ui : { lang: undefined, dir: undefined };
+    const labelOf = (value: Value) => names?.[value] ?? this.t(`ui.${value}`);
     const describedBy = [
       verdict === null ? '' : `verdict-${index}`,
       answer === null ? '' : `solution-${index}`,
     ]
       .filter((ref) => ref !== '')
       .join(' ');
+    // The number is part of the text that names the pair: "2 The Moon is a planet".
     return html`<div class="statement astl-box" part="statement" data-verdict=${ifDefined(verdict ?? undefined)}>
-      <span class="text" id="text-${index}"><slot data-statement=${id}></slot></span>
+      <span class="text" id="text-${index}"
+        >${numbered ? html`<span class="number">${index + 1}</span>` : nothing}<span
+          ><slot data-statement=${id}></slot></span
+      ></span>
       <div class="pair" role="radiogroup" aria-labelledby="text-${index}">
         ${VALUES.map((value) => {
-          const label = this.t(`ui.${value}`);
+          const label = labelOf(value);
           return html`<label class="option astl-ring" part="option" ?data-selected=${picked === value}>
             <input
               part="control"
@@ -285,7 +326,7 @@ export class TrueFalseElement extends AstlElement {
               aria-describedby=${describedBy === '' ? nothing : describedBy}
               @change=${() => this.#pick(id, value)}
             />
-            <span class="label" lang=${ui.lang} dir=${ui.dir}
+            <span class="label" lang=${ifDefined(lang.lang)} dir=${ifDefined(lang.dir)}
               ><span>${label}</span><span class="sizer" aria-hidden="true">${label}</span></span
             >
           </label>`;
@@ -300,7 +341,7 @@ export class TrueFalseElement extends AstlElement {
                 answer === null
                   ? nothing
                   : html`<span class="mark" part="solution" id="solution-${index}" lang=${ui.lang} dir=${ui.dir}
-                      >${verdictIcon('correct')}<span>${this.t('ui.solution', { answer: this.t(`ui.${answer}`) })}</span></span
+                      >${verdictIcon('correct')}<span>${this.t('ui.solution', { answer: labelOf(answer) })}</span></span
                     >`
               }
             </div>`

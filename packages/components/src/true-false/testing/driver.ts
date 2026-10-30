@@ -34,14 +34,26 @@ interface TrueFalseShown {
   readonly statements: readonly StatementShown[];
 }
 
+interface TrueFalseModel {
+  /** The author's names of the true and the false button, or null for the UI's. */
+  readonly names: readonly [string, string] | null;
+}
+
 /** The enabled radios of one statement (its pair is named by the statement's slot id). */
 const radiosOf = (element: Element, statement: string) =>
   inputsOf(element).filter((r) => !r.disabled && r.name === statement);
 
+/** The texts of the true and the false button. */
+const namesOf = (component: TrueFalseModel, t: (key: string) => string): readonly string[] =>
+  component.names ?? VALUES.map((value) => t(`ui.${value}`));
+
 /** Input: statement id to the value picked. */
-export const driver: ComponentDriver<object, Readonly<Record<string, string>>> = {
+export const driver: ComponentDriver<TrueFalseModel, Readonly<Record<string, string>>> = {
   tag: trueFalseManifest.tag,
-  model: () => ({}),
+  model: (el) => {
+    const [yes = '', no = ''] = ['true-label', 'false-label'].map((name) => (el.attrs[name] ?? '').trim());
+    return { names: yes !== '' && no !== '' ? [yes, no] : null };
+  },
   // Statements show only "true" and "false": anything else can only be set, and the element rejects it.
   plan(_component, values) {
     const picked: Record<string, string> = {};
@@ -110,12 +122,13 @@ export const driver: ComponentDriver<object, Readonly<Record<string, string>>> =
       // Verdicts only on answered statements; a solution line wherever the answer does not show "correct".
       const verdict = picked === null ? null : (feedback?.slots[id] ?? null);
       const answer = right !== undefined && VALUES.includes(right) && verdict !== 'correct';
+      const name = namesOf(component, t)[VALUES.indexOf(right ?? '')];
       return {
         id,
         picked,
         locked: state.disabled,
         verdict: verdictExpected(verdict, t),
-        solution: answer ? t('ui.solution', { answer: t(`ui.${right}`) }) : null,
+        solution: answer ? t('ui.solution', { answer: name ?? '' }) : null,
       };
     });
     // A single statement showing its verdict has no block line repeating it.
@@ -125,15 +138,22 @@ export const driver: ComponentDriver<object, Readonly<Record<string, string>>> =
   texts(element, component, t) {
     const shadow = element.shadowRoot as ShadowRoot;
     const hint = shadow.querySelector('.hint');
-    // Every statement offers "True" then "False", in the UI locale (aria-hidden width keepers left out).
+    // Every statement offers "True" then "False" in the UI locale, or the author's names (aria-hidden width keepers
+    // left out); the hint names the author's buttons.
     const read = (el: Element) => {
       const copy = el.cloneNode(true) as Element;
       for (const node of copy.querySelectorAll('[aria-hidden="true"]')) node.remove();
       return text(copy);
     };
-    const pair = VALUES.map((value) => t(`ui.${value}`));
+    const pair = namesOf(component, t);
+    const count = component.slots.length;
+    const [yes = '', no = ''] = pair;
     return [
-      ['hint', isVisible(hint) && text(hint), t('ui.hint', { count: component.slots.length })],
+      [
+        'hint',
+        isVisible(hint) && text(hint),
+        component.names === null ? t('ui.hint', { count }) : t('ui.hintNamed', { count, yes, no }),
+      ],
       ...shownChildren(element, 'astl-prompt', 'astl-statement'),
       [
         'labels',

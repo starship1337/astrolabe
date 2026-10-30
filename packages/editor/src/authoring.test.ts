@@ -508,6 +508,8 @@ describe('child choices', () => {
     });
     expect(derived.inspect(TF)?.fields.map((f) => [f.kind, f.kind === 'attribute' ? f.name : f.tag])).toEqual(
       [
+        ['attribute', 'true-label'],
+        ['attribute', 'false-label'],
         ['child-choice', 'astl-statement'],
         ['attribute', 'scoring'],
         ['attribute', 'points'],
