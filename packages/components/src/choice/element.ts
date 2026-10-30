@@ -22,6 +22,13 @@ import { blockStyles } from '../block-styles.js';
 import { choiceManifest } from './manifest.js';
 import { choiceMessages } from './messages.js';
 
+/** The alt texts of an element's pictures. */
+const pictureName = (el: Element): string =>
+  [...el.querySelectorAll('img')]
+    .map((img) => img.alt)
+    .join(' ')
+    .trim();
+
 /**
  * `<astl-choice>`: native radios (single) or checkboxes (`multiple`) in one shadow root, so the browser provides
  * the keyboard behaviour. The light-DOM `<astl-prompt>` and `<astl-option>` children are slotted manually and
@@ -74,13 +81,17 @@ export class ChoiceElement extends AstlElement {
     `,
     // Cards: the same options as a grid of cards, as many columns as fit, equal heights per row. Same controls,
     // keyboard and verdict cues as the list. Tall tiles only where two or more fit side by side: in one column (a
-    // phone) they keep the list's height, so a question does not grow to several screens.
+    // phone) they keep the list's height, so a question does not grow to several screens. A picture takes a line of
+    // its own, above the label written after it (the player's --astl-picture-display).
     css`
       :host([variant='cards']) .options {
         container-type: inline-size;
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
         gap: var(--astl-space-3);
+      }
+      :host([variant='cards']) ::slotted(astl-option) {
+        --astl-picture-display: block;
       }
       :host([variant='cards']) .option {
         grid-template-rows: 1fr auto;
@@ -273,14 +284,15 @@ export class ChoiceElement extends AstlElement {
         ${repeat(
           this.options,
           (option) => option.id,
-          (option, index) => this.#renderOption(option.id, index, multiple),
+          (option, index) => this.#renderOption(option, index, multiple),
         )}
       </div>
       ${this.renderGroupVerdict()}
     </fieldset>`;
   }
 
-  #renderOption(id: string, index: number, multiple: boolean): TemplateResult {
+  #renderOption(option: HTMLElement, index: number, multiple: boolean): TemplateResult {
+    const id = option.id;
     const checked = this.selected.has(id);
     const verdict = checked ? this.slotVerdict(multiple ? id : this.id) : null;
     const solution = this.solution;
@@ -292,6 +304,9 @@ export class ChoiceElement extends AstlElement {
     const describedBy = [verdict === null ? '' : `verdict-${index}`, mark ? `solution-${index}` : '']
       .filter((ref) => ref !== '')
       .join(' ');
+    // An option that shows only a picture is named by its alt text, as its label names it for screen readers:
+    // checks that count only visible text in a label (axe's label-title-only) would miss it.
+    const name = (option.textContent ?? '').trim() === '' ? pictureName(option) : '';
     return html`<div
       class="option astl-box astl-ring"
       part="option"
@@ -307,6 +322,7 @@ export class ChoiceElement extends AstlElement {
           value=${id}
           .checked=${live(checked)}
           ?disabled=${this.disabled}
+          aria-label=${name === '' ? nothing : name}
           aria-describedby=${describedBy === '' ? nothing : describedBy}
           @change=${(event: Event) => this.#pick(id, (event.target as HTMLInputElement).checked)}
         />

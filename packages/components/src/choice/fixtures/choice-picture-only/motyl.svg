@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <title>Motyl</title>
+  <rect width="96" height="96" rx="14" fill="#f5eefb"/>
+  <ellipse cx="32" cy="38" rx="17" ry="14" fill="#8e5bb5"/>
+  <ellipse cx="64" cy="38" rx="17" ry="14" fill="#8e5bb5"/>
+  <ellipse cx="34" cy="62" rx="12" ry="10" fill="#b48ad3"/>
+  <ellipse cx="62" cy="62" rx="12" ry="10" fill="#b48ad3"/>
+  <rect x="45" y="26" width="6" height="46" rx="3" fill="#3a2a4a"/>
+</svg>

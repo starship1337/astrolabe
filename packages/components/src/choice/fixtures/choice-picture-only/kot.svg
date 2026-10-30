@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <title>Kot</title>
+  <rect width="96" height="96" rx="14" fill="#fdf1e2"/>
+  <path d="M22 30 L30 12 L42 26 Z M74 30 L66 12 L54 26 Z" fill="#d9822b"/>
+  <circle cx="48" cy="52" r="28" fill="#e8973f"/>
+  <circle cx="38" cy="48" r="4" fill="#2a2118"/>
+  <circle cx="58" cy="48" r="4" fill="#2a2118"/>
+  <path d="M44 58 L52 58 L48 63 Z" fill="#b5533c"/>
+  <path d="M28 60 H14 M28 65 H16 M68 60 H82 M68 65 H80" stroke="#2a2118" stroke-width="2" stroke-linecap="round"/>
+</svg>

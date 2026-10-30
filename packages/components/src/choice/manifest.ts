@@ -40,6 +40,7 @@ export const choiceManifest: ComponentManifest = {
     'CHOICE_SINGLE_MANY_CORRECT',
     'CHOICE_ALL_CORRECT',
     'CHOICE_OPTION_EMPTY',
+    'CHOICE_OPTION_ALT_EMPTY',
     'CHOICE_OPTION_DUPLICATE',
     'CHOICE_PROMPT_EMPTY',
   ],

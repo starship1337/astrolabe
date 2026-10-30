@@ -3,6 +3,7 @@
   "CHOICE_SINGLE_MANY_CORRECT": "Question {id} takes one answer, but {count} options are marked correct. Mark one, or allow several answers.",
   "CHOICE_ALL_CORRECT": "Question {id}: every option is marked correct.",
   "CHOICE_OPTION_EMPTY": "Question {id}: option {option} is empty.",
+  "CHOICE_OPTION_ALT_EMPTY": "Question {id}: option {option} shows only a picture, and its alt text is empty. Describe the picture in its alt text, so every student can tell the options apart.",
   "CHOICE_OPTION_DUPLICATE": "Question {id}: two options say “{text}”.",
   "CHOICE_PROMPT_EMPTY": "Question {id} has an empty question text.",
   "ui.single": "Choose one answer",
