@@ -1,11 +1,19 @@
 # The whole suite: the browser tests in 4 shards, e2e and check:visual. Nightly when main has a commit since the
-# last green run, and on demand. The quick checks are in ci.yml.
+# last green run, and on demand: every job, or one of them (the `job` input) to debug it. A failed job keeps what
+# it saw for 7 days: the browser tests' failure screenshots, the e2e results, the check:visual report. The quick
+# checks are in ci.yml.
 name: full
 
 on:
   schedule:
     - cron: '0 1 * * *'
   workflow_dispatch:
+    inputs:
+      job:
+        description: The job to run
+        type: choice
+        options: [all, browser, e2e, visual]
+        default: all
 
 concurrency:
   group: full-${{ github.ref }}
@@ -21,6 +29,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       run: ${{ steps.changed.outputs.run }}
+      # The dispatch input; a scheduled run has none and runs every job.
+      job: ${{ inputs.job || 'all' }}
     steps:
       - id: changed
         env:
@@ -35,7 +45,7 @@ jobs:
 
   browser:
     needs: gate
-    if: needs.gate.outputs.run == 'true'
+    if: needs.gate.outputs.run == 'true' && (needs.gate.outputs.job == 'all' || needs.gate.outputs.job == 'browser')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -48,10 +58,20 @@ jobs:
         with:
           browsers: 'true'
       - run: pnpm exec vitest run --project browser --shard=${{ matrix.shard }}/4
+      # Vitest's screenshots of failed tests (a hidden folder, which upload-artifact leaves out unless told).
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-${{ matrix.shard }}-attachments-${{ github.run_id }}
+          path: .vitest/attachments
+          retention-days: 7
+          if-no-files-found: ignore
+          include-hidden-files: true
+          overwrite: true
 
   e2e:
     needs: gate
-    if: needs.gate.outputs.run == 'true'
+    if: needs.gate.outputs.run == 'true' && (needs.gate.outputs.job == 'all' || needs.gate.outputs.job == 'e2e')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -71,7 +91,7 @@ jobs:
 
   visual:
     needs: gate
-    if: needs.gate.outputs.run == 'true'
+    if: needs.gate.outputs.run == 'true' && (needs.gate.outputs.job == 'all' || needs.gate.outputs.job == 'visual')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -79,4 +99,14 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           browsers: 'true'
-      - run: node --run check:visual
+      # `shell: bash` adds pipefail: the step fails when the check does, not only when tee does.
+      - shell: bash
+        run: node --run check:visual 2>&1 | tee check-visual.txt
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: check-visual-${{ github.run_id }}
+          path: check-visual.txt
+          retention-days: 7
+          if-no-files-found: ignore
+          overwrite: true

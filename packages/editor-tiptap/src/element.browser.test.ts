@@ -430,7 +430,7 @@ describe('every valid fixture', () => {
     for (const fixture of fixtures.filter((f) => f.valid)) {
       editor.value = fixture.source;
       await settled(editor);
-      expectNoOverflow(mounted);
+      expectNoOverflow(mounted, fixture.id);
       await expectNoSeriousViolations(surface(editor) as HTMLElement);
     }
   });

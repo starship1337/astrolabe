@@ -80,8 +80,8 @@ export class FlashCardsElement extends AstlElement {
       }
     `,
     // The card: its position and side in a corner, the side's content in the middle, larger, as running text (its
-    // formatting and pictures flow inline, centred). The back is told apart by the words and the accent border, and by
-    // its fill where the theme has one.
+    // formatting and pictures flow inline, centred); a word too long for the card hyphenates in the content's
+    // language. The back is told apart by the words and the accent border, and by its fill where the theme has one.
     css`
       .card {
         display: flex;
@@ -109,6 +109,7 @@ export class FlashCardsElement extends AstlElement {
         place-items: center;
         font-size: 1.5rem;
         overflow-wrap: anywhere;
+        hyphens: auto;
       }
     `,
     blockStyles,
@@ -163,7 +164,8 @@ export class FlashCardsElement extends AstlElement {
     const { total, caption, name } = this.#shown();
     const ui = this.uiLanguage;
     // UI text in the UI language; the card's content keeps its own (children of a button are not read one by one:
-    // its name says position, side and text).
+    // its name says position, side and text). The face restates it: Chromium lays slotted content out in the language
+    // of the shadow tree around the slot (the button's), so it would hyphenate English in a Polish UI as Polish.
     return html`<div class="deck" part="flash-cards" @keydown=${this.#arrows}>
       <p class="hint" id="hint" lang=${ui.lang} dir=${ui.dir}>${this.t('ui.hint', { total })}</p>
       <button
@@ -177,7 +179,7 @@ export class FlashCardsElement extends AstlElement {
         @click=${this.#turn}
       >
         <span class="side" part="side" dir=${ui.dir}>${caption}</span>
-        <span class="face"><slot></slot></span>
+        <span class="face" lang=${this.contentLang || nothing}><slot></slot></span>
       </button>
       ${
         total > 1

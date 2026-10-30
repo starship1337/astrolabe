@@ -1,12 +1,14 @@
 // The rules of `pnpm check:visual` (check-visual.mjs), run inside a gallery page: DOM measurements and computed
 // styles of every player on it, no pixels. A classic script: it defines `window.astlVisualCheck(run)`, which returns
-// the failures as { rule, type, fixture, state, element, detail }. What each rule checks is in RULES below.
+// { failures, unhyphenated }: the failures as { rule, type, fixture, state, element, detail }, and per language this
+// browser cannot hyphenate the number of words `word-break` left unjudged. What each rule checks is in RULES below.
 (() => {
   /** Rule names and what they check (check-visual.mjs prints these with --rules). */
   const RULES = {
     overflow: 'a box spills its content, or reaches past the container width (not inside a scroller)',
     clipped: 'a box that hides overflow cuts its text off without an ellipsis (fields included)',
-    'word-break': 'a word breaks across lines without hyphenation in its own language',
+    'word-break':
+      'a word breaks across lines without hyphenation in its own language (in a hyphens: auto box, only judged where this browser hyphenates the language)',
     overlap:
       'interactive or marked boxes (targets, chips, zones, pins, verdict boxes, solution lines) touch or overlap',
     contrast: 'text under 4.5:1 (3:1 when large) against what is behind it',
@@ -284,6 +286,30 @@
       (e) => e.shadowRoot !== null && e.localName.startsWith('astl-') && e.localName !== 'astl-player',
     );
 
+  /**
+   * Whether this browser hyphenates `lang`: a long word of it in a narrow box takes more lines with `hyphens: auto`
+   * than with `hyphens: manual`. Headless Chromium on Linux has dictionaries for some languages only (not Polish):
+   * there a word in a `hyphens: auto` box breaks without a hyphen where a browser with the dictionary hyphenates it.
+   */
+  const PROBE_WORDS = { en: 'hyphenation', pl: 'konstantynopolitańczykowianeczka' };
+  const hyphenation = new Map();
+  function hyphenates(lang, word) {
+    if (!hyphenation.has(lang)) {
+      const lines = (hyphens) => {
+        const box = document.createElement('div');
+        box.lang = lang;
+        box.style.cssText = `position: absolute; visibility: hidden; inline-size: 3em; font: 16px/20px sans-serif; overflow-wrap: normal; word-break: normal; hyphens: ${hyphens}`;
+        box.textContent = PROBE_WORDS[lang.split('-')[0].toLowerCase()] ?? word;
+        document.body.append(box);
+        const count = Math.round(box.getBoundingClientRect().height / 20);
+        box.remove();
+        return count;
+      };
+      hyphenation.set(lang, lines('auto') > lines('manual'));
+    }
+    return hyphenation.get(lang);
+  }
+
   /** The most common value of `key` among `items`, to judge the others against. */
   function mode(items, key) {
     const counts = new Map();
@@ -298,6 +324,8 @@
     opacities = new Map();
     const failures = [];
     const seen = new Set();
+    /** Per language this browser cannot hyphenate, the broken words in `hyphens: auto` boxes left unjudged. */
+    const unhyphenated = {};
     /** Signatures collected over the whole page, judged at the end (rule, group, signature, where). */
     const alike = [];
 
@@ -465,6 +493,9 @@
                 parent,
                 `"${word}" breaks across lines (hyphens: ${s.hyphens}${lang ? `, lang ${lang}` : ', no lang'})`,
               );
+            } else if (!hyphenates(lang, word)) {
+              // Broken without a hyphen by this browser only: not judged, counted for check-visual.mjs's notice.
+              unhyphenated[lang] = (unhyphenated[lang] ?? 0) + 1;
             }
           }
         }
@@ -837,7 +868,7 @@
         for (const item of items) if (item.signature !== common) item.fail();
       }
     }
-    return failures;
+    return { failures, unhyphenated };
   };
   window.astlVisualRules = RULES;
 })();

@@ -229,7 +229,7 @@ const baseSurfaceStyles: CSSResult = css`
     outline-offset: var(--astl-focus-offset);
   }
 
-  /* An inline component (a gap): a chip with its answer. */
+  /* An inline component (a gap): a chip with its answer, a long word broken inside it rather than past the column. */
   .astl-surface .astl-chip {
     display: inline-block;
     padding-inline: var(--astl-space-1);
@@ -239,6 +239,7 @@ const baseSurfaceStyles: CSSResult = css`
     color: var(--astl-ink);
     font-weight: 600;
     line-height: 1.3;
+    overflow-wrap: anywhere;
     cursor: pointer;
   }
 
@@ -284,7 +285,6 @@ const baseSurfaceStyles: CSSResult = css`
     display: block;
     inline-size: fit-content;
     margin-block: var(--astl-space-1);
-    overflow-wrap: anywhere;
   }
 
   /* An inline child of a rich block (a word to select): underlined; filled while its flag is set (a correct word). */
