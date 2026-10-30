@@ -103,7 +103,7 @@ export const driver: ComponentDriver<DropModel, string> = {
         ? {
             word: solution.dataset.word ?? '',
             text:
-              text(solution.querySelector('[aria-hidden="true"]')) ===
+              text(solution.querySelector(':scope > span[aria-hidden="true"]')) ===
               textOfWord(element, solution.dataset.word ?? ''),
           }
         : null,

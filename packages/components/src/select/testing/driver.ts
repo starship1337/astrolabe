@@ -124,7 +124,7 @@ export const driver: ComponentDriver<SelectModel, string> = {
       ariaInvalid: control.getAttribute('aria-invalid'),
       solution: isVisible(solution)
         ? {
-            text: text(solution.querySelector('[aria-hidden="true"]')),
+            text: text(solution.querySelector(':scope > span[aria-hidden="true"]')),
             label: text(solution.querySelector('.astl-vh')),
           }
         : null,

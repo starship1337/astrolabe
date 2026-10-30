@@ -25,9 +25,12 @@ export const inlineStyles: CSSResultGroup = [
       outline-offset: calc(-1px - var(--astl-focus-width));
     }
   `,
-  // The field and its verdict icon never part. The control looks like a text field. A read-only textarea wraps its
-  // answer (the field's nowrap would otherwise reach it) and is as tall as its lines (no input minimum). Without
-  // field-sizing (Safari before 26.2, Firefox before 152) it keeps its rows and scrolls, so no answer is cut off.
+  // The field and its verdict icon never part. The control looks like a text field, on the text's baseline, a little
+  // taller than the text (at least 24 px: the WCAG 2.5.8 inline exception) and a little apart from the lines above and
+  // below, so fields on two lines never touch. An answer too long for its field ends in an ellipsis. A read-only
+  // textarea wraps its answer (the field's nowrap would otherwise reach it) and is as tall as its lines (no input
+  // minimum). Without field-sizing (Safari before 26.2, Firefox before 152) it keeps its rows and scrolls, so no
+  // answer is cut off.
   css`
     .field {
       white-space: nowrap;
@@ -35,7 +38,8 @@ export const inlineStyles: CSSResultGroup = [
     .control {
       box-sizing: border-box;
       min-block-size: 1.75em;
-      margin: 0;
+      margin-block: 0.125em;
+      margin-inline: 0;
       padding-block: 0;
       border: var(--astl-outline-width) solid var(--astl-outline);
       border-radius: var(--astl-radius-s);
@@ -43,6 +47,7 @@ export const inlineStyles: CSSResultGroup = [
       color: var(--astl-ink);
       font: inherit;
       line-height: 1.4;
+      text-overflow: ellipsis;
       vertical-align: baseline;
     }
     textarea.control {
@@ -74,8 +79,10 @@ export const inlineStyles: CSSResultGroup = [
       background: var(--astl-verdict-soft);
     }
   `,
-  // The verdict icon's spacing is padding, so its box is exactly the room the field leaves for it. No end padding on
-  // the solution: the full stop after the field follows it directly.
+  // The verdict icon's spacing is padding, so its box is exactly the room the field leaves for it. The solution is the
+  // "correct answer" line of block-styles.ts in running text: the tick in the success colour, then the answer in ink
+  // (its label is read, not shown), so it never reads as the answer the verdict before it marks. No end spacing: the
+  // full stop after the field follows it directly.
   css`
     .field > .astl-verdict {
       padding-inline-start: var(--astl-space-1);
@@ -83,11 +90,15 @@ export const inlineStyles: CSSResultGroup = [
     }
     .solution {
       margin-inline-start: var(--astl-space-1);
-      padding-inline: var(--astl-space-1) 0;
-      border-block-end: var(--astl-outline-width) solid var(--astl-success);
       color: var(--astl-ink);
       font-weight: 600;
-      overflow-wrap: anywhere;
+      overflow-wrap: break-word;
+      hyphens: auto;
+    }
+    .solution > .astl-verdict-icon {
+      margin-inline-end: 0.15em;
+      color: var(--astl-success);
+      vertical-align: -0.15em;
     }
   `,
 ];

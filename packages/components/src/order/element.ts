@@ -74,6 +74,7 @@ export class OrderElement extends AstlElement {
         display: grid;
         margin-block-start: var(--astl-space-1);
         color: var(--astl-ink-muted);
+        font-family: var(--astl-font-body);
         font-size: var(--astl-size-ui);
         font-weight: 400;
       }
@@ -101,10 +102,11 @@ export class OrderElement extends AstlElement {
         display: flex;
         align-items: flex-start;
         min-inline-size: 0;
-        border: var(--astl-outline-width) solid var(--astl-line);
+        border: var(--astl-outline-width) solid var(--astl-outline);
         border-radius: var(--astl-radius-m);
         background: var(--astl-surface);
         user-select: none;
+        hyphens: auto;
         -webkit-user-select: none;
         transition:
           background-color var(--astl-duration-fast),
@@ -124,7 +126,7 @@ export class OrderElement extends AstlElement {
         margin-inline-end: var(--astl-space-2);
       }
       .row:not([data-verdict]):not([data-lifted]):has(.item:enabled:hover) {
-        border-color: var(--astl-outline);
+        border-color: var(--astl-selected);
       }
     `,
     // Picked up: the theme's selection fill, a lifted shadow and a move icon instead of the grip; in hc also a bar at
@@ -234,20 +236,11 @@ export class OrderElement extends AstlElement {
         border: var(--astl-outline-width) solid var(--astl-line);
         border-radius: var(--astl-radius-m);
       }
-      .solution-title {
-        display: flex;
-        align-items: center;
-        gap: var(--astl-space-1);
-        margin-block: 0 var(--astl-space-2);
-        color: var(--astl-success);
-        font-size: var(--astl-size-ui);
-        font-weight: 600;
-      }
       .solution-list {
         display: flex;
         flex-direction: column;
         gap: var(--astl-space-1);
-        margin: 0;
+        margin: var(--astl-space-2) 0 0;
         padding: 0;
         list-style: none;
       }
@@ -441,8 +434,8 @@ export class OrderElement extends AstlElement {
   #renderSolution(order: readonly string[], vertical: boolean): TemplateResult {
     const ui = this.uiLanguage;
     const items = new Map(this.items.map((item) => [item.id, item]));
-    return html`<div class="solution" part="solution">
-      <p class="solution-title">${verdictIcon('correct')}<span lang=${ui.lang} dir=${ui.dir}>${this.t('ui.solution')}</span></p>
+    return html`<div class="solution astl-solution" part="solution">
+      ${verdictIcon('correct')}<span class="astl-solution-label" lang=${ui.lang} dir=${ui.dir}>${this.t('ui.solution')}</span>
       <ol class="solution-list" role="list">
         ${order.map(
           (id, k) => html`<li class="solution-item" data-item=${id}>

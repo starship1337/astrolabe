@@ -167,7 +167,7 @@ describe('astl-gap', () => {
     const root = gap.shadowRoot as ShadowRoot;
     const solution = root.getElementById('solution') as HTMLElement;
     expect(solution.getAttribute('part')).toBe('solution');
-    expect(solution.querySelector('[aria-hidden="true"]')?.textContent).toBe('ssak');
+    expect(solution.querySelector(':scope > span[aria-hidden="true"]')?.textContent).toBe('ssak');
     expect(solution.querySelector('.astl-vh')?.textContent).toBe('Poprawna odpowiedź: ssak');
     expect(inputOf(gap).getAttribute('aria-describedby')).toBe('verdict solution');
     const parts = [...root.querySelectorAll('[part]')].map((el) => el.getAttribute('part'));
@@ -313,7 +313,7 @@ describe('astl-gap locked answers and solutions', () => {
   it('shows the solution for a wrong or empty answer, never next to a correct one', async () => {
     const gap = await mount(`<astl-gap id="${ID}" v="1"></astl-gap>`, polish());
     const solution = () =>
-      gap.shadowRoot?.querySelector('[part~="solution"] [aria-hidden="true"]')?.textContent;
+      gap.shadowRoot?.querySelector('[part~="solution"] > span[aria-hidden="true"]')?.textContent;
     gap.solution = { [ID]: 'ssak' };
     gap.setAnswers({ [ID]: 'ssak' });
     gap.feedback = { slots: { [ID]: 'correct' }, group: 'correct' };

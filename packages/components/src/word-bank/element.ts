@@ -53,36 +53,47 @@ export class WordBankElement extends AstlElement {
 
   // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
   static override styles: CSSResultGroup = [
-    // Words in a wrapping row on a tinted tray (solid edges: dashed, dotted and double borders are the verdict
-    // language), each a chip (chipStyles: its box, button, pick and drag); a long press starts a drag (see
-    // LONG_PRESS). A long word wraps in its chip. Locked (review, handed in): a quieter edge, the text at full contrast.
+    // A tinted tray (solid edges: dashed, dotted and double borders are the verdict language) with its title and hint
+    // at the top, as the cards to sort of astl-categorise (the legend floats, so it sits inside the tray), then the
+    // words in a wrapping row, each a chip (chipStyles: its box, button, pick and drag); a long press starts a drag
+    // (see LONG_PRESS). A long word hyphenates in its chip. Locked (review, handed in): a quieter edge, the text at full
+    // contrast.
     css`
-      .words {
+      fieldset {
         display: flex;
-        flex-wrap: wrap;
+        flex-direction: column;
         gap: var(--astl-space-2);
         padding: var(--astl-space-3);
         border: var(--astl-outline-width) solid var(--astl-line);
         border-radius: var(--astl-radius-l);
         background: var(--astl-canvas);
       }
+      legend {
+        float: inline-start;
+        inline-size: 100%;
+        margin: 0;
+        font-size: var(--astl-size-ui);
+        line-height: 1.4;
+      }
+      .words {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--astl-space-2);
+      }
       button {
         max-inline-size: 100%;
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
       }
       .chip:has(button:disabled) {
         border-color: var(--astl-line);
       }
     `,
-    // Placed (a bank without reuse): crossed out on a quieter chip, as students cross out the words they used on paper
-    // (a tick would read as a verdict). Picked: in hc also bold text (selected-weight), at full contrast when placed
-    // too. The word a gap waiting for one would take (the arrow keys' target): a doubled edge, which forced colours
-    // keep. Dragged: no pointer target, so what is under it counts.
+    // Placed (a bank without reuse): crossed out, as students cross out the words they used on paper (a tick would read
+    // as a verdict), on a chip that still looks pressable: a placed word can be picked to move it. Picked: in hc also
+    // bold text (selected-weight). The word a gap waiting for one would take (the arrow keys' target): a doubled edge,
+    // which forced colours keep. Dragged: no pointer target, so what is under it counts.
     css`
       .chip[data-placed] {
-        border-color: var(--astl-line);
-        background: var(--astl-canvas);
-        color: var(--astl-ink-muted);
         text-decoration: line-through;
       }
       .chip[data-picked] {

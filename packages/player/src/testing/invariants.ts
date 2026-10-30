@@ -225,10 +225,14 @@ export function expectTargetSizes(root: ParentNode, at = 'targets'): void {
     if (visible(input))
       expect(input.getBoundingClientRect().height, `${at} text entry height`).toBeGreaterThanOrEqual(24);
   }
+  // A field in running text (an inline component, such as a gap of words to drop) may be 24 px: the WCAG 2.5.8 inline
+  // exception.
+  const host = root instanceof ShadowRoot ? root.host : null;
+  const min = host !== null && getComputedStyle(host).display === 'inline' ? 24 : 44;
   for (const target of root.querySelectorAll('button, label, [part~="option"]')) {
     if (!visible(target)) continue;
     const box = target.getBoundingClientRect();
-    expect(box.height, `${at} ${target.localName} height`).toBeGreaterThanOrEqual(44);
+    expect(box.height, `${at} ${target.localName} height`).toBeGreaterThanOrEqual(min);
     if (target.localName === 'button') expect(box.width, `${at} button width`).toBeGreaterThanOrEqual(44);
   }
 }

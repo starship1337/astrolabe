@@ -1,5 +1,5 @@
 import type { Answers, ComponentManifest, MessageCatalog } from '@astrolabe/core';
-import { type ElementRegistration, renderVerdict, SingleSlotElement } from '@astrolabe/player';
+import { type ElementRegistration, renderVerdict, SingleSlotElement, verdictIcon } from '@astrolabe/player';
 import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { inlineStyles } from '../inline-styles.js';
@@ -41,8 +41,11 @@ export class DropElement extends SingleSlotElement {
 
   // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
   static override styles: CSSResultGroup = [
-    // A target-sized slot in the line (the line grows around it). Empty drops are all one width, so the width tells
-    // nothing about the answer; a word wraps inside the slot rather than leave the line, and the icon keeps its room.
+    // A slot in the line with the metrics of a gap (inline-styles.ts: on the baseline, at least 24 px, the WCAG 2.5.8
+    // inline exception), so the sentence keeps its lines, and the corners of the bank's chips, so a placed word looks
+    // as it did there. Empty drops are all one width, so the width tells nothing about the answer; an empty one holds
+    // a zero-width space (generated), so it sits on the baseline as a full one does. A word hyphenates inside the slot rather than
+    // leave the line, and the icon keeps its room.
     css`
       .field.verdict {
         --astl-drop-icon: calc(1.1em + var(--astl-space-1));
@@ -50,10 +53,11 @@ export class DropElement extends SingleSlotElement {
       .field > .control {
         min-inline-size: max(var(--astl-target-min), 5em);
         max-inline-size: calc(100% - var(--astl-drop-icon, 0px));
-        min-block-size: var(--astl-target-min);
         padding-inline: var(--astl-space-2);
+        border-radius: var(--astl-radius-m);
         white-space: normal;
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
+        hyphens: auto;
         cursor: pointer;
         touch-action: manipulation;
         user-select: none;
@@ -63,6 +67,9 @@ export class DropElement extends SingleSlotElement {
       }
       .control:disabled {
         cursor: default;
+      }
+      .field > .control:empty::before {
+        content: '\\200b';
       }
     `,
     // Locked without verdicts (review): the word written on a line, as a read-only gap shows its answer (that shared
@@ -75,13 +82,14 @@ export class DropElement extends SingleSlotElement {
         background: transparent;
       }
     `,
-    // Waiting for a word: the selection look (border, fill, weight), never a verdict border. Where a picked word
-    // would go (the arrow keys' target, or under a dragged word): a doubled edge, which forced colours keep. Its word
-    // dragged on (the bank moves the `chip` with the pointer): lifted, and no pointer target, so what is under it
-    // counts.
+    // Waiting for a word: the selection look (border, fill, weight; in hc the selected bar at the inline start), never
+    // a verdict border. Where a picked word would go (the arrow keys' target, or under a dragged word): a doubled
+    // edge, which forced colours keep. Its word dragged on (the bank moves the `chip` with the pointer): lifted, and
+    // no pointer target, so what is under it counts.
     css`
       .control[aria-pressed='true'] {
         border-width: var(--astl-focus-width);
+        border-inline-start-width: max(var(--astl-focus-width), var(--astl-selected-bar));
         border-color: var(--astl-selected);
         background: var(--astl-selected-soft);
         font-weight: var(--astl-selected-weight);
@@ -205,7 +213,7 @@ export class DropElement extends SingleSlotElement {
         solution === undefined
           ? nothing
           : html`<span class="solution" part="solution" id="solution" data-word=${solution.id}
-              ><span class="astl-vh" lang=${ui.lang} dir=${ui.dir}
+              >${verdictIcon('correct')}<span class="astl-vh" lang=${ui.lang} dir=${ui.dir}
                 >${this.t('ui.solution', { answer: textOf(solution) })}</span
               ><span aria-hidden="true">${textOf(solution)}</span></span
             >`

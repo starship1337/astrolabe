@@ -1,7 +1,7 @@
 {
-  "ui.hint": "{count, plural, one {Oceń zdanie: prawda czy fałsz} few {Oceń każde zdanie: prawda czy fałsz} many {Oceń każde zdanie: prawda czy fałsz} other {Oceń każde zdanie: prawda czy fałsz}}",
+  "ui.hint": "{count, plural, one {Oceń zdanie: prawda czy fałsz.} few {Oceń każde zdanie: prawda czy fałsz.} many {Oceń każde zdanie: prawda czy fałsz.} other {Oceń każde zdanie: prawda czy fałsz.}}",
   "ui.hintNamed": "{count, plural, one {Wybierz „{yes}” albo „{no}”.} few {Przy każdym zdaniu wybierz „{yes}” albo „{no}”.} many {Przy każdym zdaniu wybierz „{yes}” albo „{no}”.} other {Przy każdym zdaniu wybierz „{yes}” albo „{no}”.}}",
   "ui.true": "Prawda",
   "ui.false": "Fałsz",
-  "ui.solution": "Poprawna odpowiedź: {answer}"
+  "ui.solution": "Poprawna odpowiedź:"
 }

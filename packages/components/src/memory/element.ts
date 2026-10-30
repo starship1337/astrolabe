@@ -65,25 +65,30 @@ export class MemoryElement extends AstlElement {
 
   static override styles: CSSResultGroup = [
     // Every card the same size (equal rows and columns), so a face-down card never hints at its face or its partner;
-    // rows a little apart: the number and the verdict of a card sit on its top edge. A card is face down (the back:
-    // its set letter on the accent fill), turned (the selected look; in hc also a bar and bold text) or paired (its
-    // pair's palette colour and number).
+    // rows a little apart: the number and the verdict of a card sit on its top edge. Columns at least 8rem, and at
+    // least a fifth of the width less the gaps (four columns in the player's column), so long faces keep a few words a
+    // line. With the solution every card is face up: rows take the height of their own cards, so a solution line
+    // grows its row only. A card is face down (the back: its set letter on the accent fill), turned (the selected
+    // look; in hc also a bar and bold text) or paired (its pair's palette colour and number).
     css`
       .cards {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8rem, 22%)), 1fr));
         grid-auto-rows: 1fr;
         gap: var(--astl-space-5) var(--astl-space-3);
         padding-block-start: var(--astl-space-3);
         overflow-wrap: anywhere;
         hyphens: auto;
       }
+      .cards[data-solution] {
+        grid-auto-rows: auto;
+      }
       .card {
         position: relative;
         display: flex;
         flex-direction: column;
         min-inline-size: 0;
-        border: var(--astl-outline-width) solid var(--astl-line);
+        border: var(--astl-outline-width) solid var(--astl-outline);
         border-radius: var(--astl-radius-m);
         background: var(--astl-accent-soft);
       }
@@ -156,7 +161,8 @@ export class MemoryElement extends AstlElement {
       }
     `,
     // Stickers on the top edge of a card: its pair number at the inline start, its verdict icon at the inline end.
-    // The solution line closes a set A card; the buttons that confirm or turn back follow the grid, kept in view.
+    // The solution line (block-styles.ts) closes a set A card; the buttons that confirm or turn back follow the grid,
+    // kept in view.
     css`
       .number,
       .card > .astl-verdict {
@@ -181,20 +187,10 @@ export class MemoryElement extends AstlElement {
         inset-inline-end: var(--astl-space-2);
         padding: 0.125rem;
       }
-      .mark {
+      .card > .astl-solution {
         padding-inline: var(--astl-space-2);
         padding-block-end: var(--astl-space-2);
-        color: var(--astl-success);
-        font-size: var(--astl-size-small);
-        font-weight: 600;
         text-align: center;
-      }
-      .mark > svg {
-        margin-inline-end: var(--astl-space-1);
-        vertical-align: text-bottom;
-      }
-      .mark bdi {
-        color: var(--astl-ink);
       }
       .actions {
         position: sticky;
@@ -306,7 +302,9 @@ export class MemoryElement extends AstlElement {
         <slot data-tag="astl-prompt"></slot>
         <span class="hint" lang=${ui.lang}><bdi>${this.t('ui.hint')}</bdi></span>
       </legend>
-      <div class="cards" part="cards">${this.cards.map((card, i) => this.#renderCard(card, i))}</div>
+      <div class="cards" part="cards" ?data-solution=${this.solution !== null}>
+        ${this.cards.map((card, i) => this.#renderCard(card, i))}
+      </div>
       ${
         open.a === null || open.b === null
           ? nothing
@@ -331,7 +329,9 @@ export class MemoryElement extends AstlElement {
     const pair = this.pairs[number - 1] ?? null;
     const turned = pair === null && this.#open[side] === id;
     const up = pair !== null || turned || this.solution !== null;
-    const verdict = pair === null ? null : this.slotVerdict(pair[0]);
+    // Where pairs are marked one by one, a card left without a pair shows "no answer" (dotted), as in every type.
+    const marked = Object.keys(this.feedback?.slots ?? {}).length > 0;
+    const verdict = pair === null ? (marked ? 'empty' : null) : this.slotVerdict(pair[0]);
     const correct = side === 'a' ? this.solution?.[id] : undefined;
     const answer = correct === pair?.[1] ? undefined : this.cards.find((c) => c.id === correct);
     const refs = [verdict && `verdict-${i}`, answer && `solution-${i}`].filter(Boolean).join(' ');
@@ -372,10 +372,10 @@ export class MemoryElement extends AstlElement {
         answer === undefined
           ? nothing
           : // A UI sentence around a content name: it reads in the UI's direction, the name keeps its language.
-            html`<span class="mark" part="solution" id="solution-${i}" data-card=${answer.id} lang=${ui.lang} dir=${ui.dir}
-              >${verdictIcon('correct')}<span>${this.t('ui.solution')}</span>
-              <bdi lang=${ifDefined(this.contentLang || undefined)}>${labelOf(answer)}</bdi></span
-            >`
+            html`<p class="astl-solution" part="solution" id="solution-${i}" data-card=${answer.id} lang=${ui.lang} dir=${ui.dir}>
+              ${verdictIcon('correct')}<span class="astl-solution-label">${this.t('ui.solution')}</span>
+              <bdi lang=${ifDefined(this.contentLang || undefined)}>${labelOf(answer)}</bdi>
+            </p>`
       }
     </div>`;
   }

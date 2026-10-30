@@ -61,7 +61,7 @@ export const driver: ComponentDriver<object, string> = {
       ariaInvalid: input.getAttribute('aria-invalid'),
       solution: isVisible(solution)
         ? {
-            text: text(solution.querySelector('[aria-hidden="true"]')),
+            text: text(solution.querySelector(':scope > span[aria-hidden="true"]')),
             label: text(solution.querySelector('.astl-vh')),
           }
         : null,

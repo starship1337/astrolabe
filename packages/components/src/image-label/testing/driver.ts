@@ -91,7 +91,7 @@ export const driver: ComponentDriver<ImageLabelModel, Readonly<Record<string, st
           ariaInvalid: field.getAttribute('aria-invalid'),
           solution: isVisible(solution)
             ? {
-                text: text(solution.querySelector('[aria-hidden="true"]')),
+                text: text(solution.querySelector(':scope > span[aria-hidden="true"]')),
                 label: text(solution.querySelector('.astl-vh')),
               }
             : null,

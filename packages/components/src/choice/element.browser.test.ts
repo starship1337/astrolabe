@@ -88,7 +88,7 @@ describe('astl-choice, single answer', () => {
     const legend = root(choice).querySelector('legend') as HTMLLegendElement;
     const promptSlot = legend.querySelector('slot') as HTMLSlotElement;
     expect(promptSlot.assignedElements().map((el) => el.localName)).toEqual(['astl-prompt']);
-    expect(legend.querySelector('.hint')?.textContent).toBe('Wybierz jedną odpowiedź');
+    expect(legend.querySelector('.hint')?.textContent).toBe('Wybierz jedną odpowiedź.');
     expect(inputs(choice).map((i) => i.type)).toEqual(['radio', 'radio', 'radio']);
     expect(optionTexts(choice)).toEqual(['Wydra', 'Pstrąg', 'Kret']);
     expect(choice.slotIds).toEqual([ID]);
@@ -167,7 +167,7 @@ describe('astl-choice, single answer', () => {
     const marks = [...root(choice).querySelectorAll('.option')].map(
       (o) => o.querySelector('[part="solution"]')?.textContent?.trim() ?? null,
     );
-    expect(marks).toEqual(['poprawna odpowiedź', null, null]);
+    expect(marks).toEqual(['Poprawna odpowiedź', null, null]);
     expect(inputs(choice)[0]?.getAttribute('aria-describedby')).toBe('solution-0');
     expect(inputs(choice).every((i) => i.disabled)).toBe(true);
     const seen = changes(choice);
@@ -183,7 +183,7 @@ describe('astl-choice, multiple answers', () => {
     const seen = changes(choice);
     expect(inputs(choice).map((i) => i.type)).toEqual(['checkbox', 'checkbox', 'checkbox']);
     expect(choice.slotIds).toEqual([A, B, C]);
-    expect(root(choice).querySelector('.hint')?.textContent).toBe('Wybierz wszystkie poprawne odpowiedzi');
+    expect(root(choice).querySelector('.hint')?.textContent).toBe('Wybierz wszystkie poprawne odpowiedzi.');
     await userEvent.tab();
     await userEvent.keyboard(' ');
     await userEvent.tab();

@@ -1,5 +1,5 @@
 import type { Answers, ComponentManifest, GroupVerdict, MessageCatalog } from '@astrolabe/core';
-import { type ElementRegistration, SingleSlotElement } from '@astrolabe/player';
+import { type ElementRegistration, SingleSlotElement, verdictIcon } from '@astrolabe/player';
 import {
   type CSSResultGroup,
   css,
@@ -259,11 +259,12 @@ export class SelectElement extends SingleSlotElement {
         min-inline-size: var(--astl-target-min);
         min-block-size: var(--astl-target-min);
         padding-inline: var(--astl-space-3);
-        border: var(--astl-outline-width) solid var(--astl-line);
-        border-radius: var(--astl-radius-s);
+        border: var(--astl-outline-width) solid var(--astl-outline);
+        border-radius: var(--astl-radius-m);
         background: var(--astl-surface);
         overflow: clip;
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
+        hyphens: auto;
         cursor: pointer;
       }
       .chip:has(:enabled):hover {
@@ -389,7 +390,7 @@ export class SelectElement extends SingleSlotElement {
           solution === null
             ? nothing
             : html`<span class="solution" part="solution" id="solution"
-                ><span class="astl-vh" lang=${ui.lang} dir=${ui.dir}
+                >${verdictIcon('correct')}<span class="astl-vh" lang=${ui.lang} dir=${ui.dir}
                   >${this.t('ui.solution', { answer: solution.label })}</span
                 ><span aria-hidden="true" lang=${ifDefined(solution.lang)} dir=${ifDefined(solution.dir)}
                   >${solution.label}</span
@@ -465,6 +466,7 @@ export class SelectElement extends SingleSlotElement {
         autocapitalize="off"
         autocorrect="off"
         spellcheck="false"
+        placeholder=${this.t('ui.choose')}
         .value=${live(this.query ?? picked?.label ?? '')}
         @input=${(event: Event) => this.#type((event.target as HTMLInputElement).value)}
         @keydown=${(event: KeyboardEvent) => this.#key(event)}

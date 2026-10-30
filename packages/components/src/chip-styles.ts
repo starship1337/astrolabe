@@ -6,10 +6,10 @@
  */
 import { type CSSResultGroup, css } from 'lit';
 
-// The box carries the border and the ring; its button is the target. Touches on a chip scroll and zoom as usual
-// (touch-action); a long press starts a drag. Picked: lifted with a solid shadow edge, the move icon and the theme's
-// selection fill; in hc also a bar at the inline start (selected-* tokens). Never by colour alone, never like a
-// verdict border. Dragged: above the rest.
+// The box carries the border and the ring; its button is the target. A long word hyphenates in its own language.
+// Touches on a chip scroll and zoom as usual (touch-action); a long press starts a drag. Picked: lifted with a solid
+// shadow edge, the move icon and the theme's selection fill; in hc also a bar at the inline start (selected-*
+// tokens). Never by colour alone, never like a verdict border. Dragged: above the rest.
 export const chipStyles: CSSResultGroup = css`
   .chip {
     position: relative;
@@ -18,6 +18,7 @@ export const chipStyles: CSSResultGroup = css`
     border-radius: var(--astl-radius-m);
     background: var(--astl-surface-raised);
     color: var(--astl-ink);
+    hyphens: auto;
     transition:
       translate var(--astl-duration-fast),
       box-shadow var(--astl-duration-fast);

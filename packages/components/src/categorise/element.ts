@@ -154,8 +154,10 @@ export class CategoriseElement extends AstlElement {
       }
     `,
     // A card is a chip (chipStyles: its box, button, pick and drag): row 1, the button and its verdict icon; row 2, the
-    // solution mark. Picked: in hc also bold text (selected-weight). Locked (review, handed in): a quieter edge, the
-    // text at full contrast; a verdict keeps its colour. A long press starts a drag (see LONG_PRESS).
+    // solution line (block-styles.ts), which wraps at the card's own width rather than stretch the card across its
+    // group (a card with one is a little wider, so the line keeps a few words a line). Picked: in hc also bold text
+    // (selected-weight). Locked (review, handed in): a quieter edge, the text at full contrast; a verdict keeps its
+    // colour. A long press starts a drag (see LONG_PRESS).
     css`
       .card {
         box-sizing: border-box;
@@ -187,20 +189,12 @@ export class CategoriseElement extends AstlElement {
       }
       .mark-row {
         grid-area: mark;
+        contain: inline-size;
         padding-block-end: var(--astl-space-2);
         padding-inline: var(--astl-space-3);
       }
-      .mark {
-        display: inline-flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--astl-space-1);
-        color: var(--astl-success);
-        font-size: var(--astl-size-small);
-        font-weight: 600;
-      }
-      .mark bdi {
-        color: var(--astl-ink);
+      .card:has(> .mark-row) {
+        min-inline-size: min(100%, 11rem);
       }
       .drop {
         box-sizing: border-box;
@@ -424,7 +418,9 @@ export class CategoriseElement extends AstlElement {
   #renderCard(id: string, i: number): TemplateResult {
     const ui = this.uiLanguage;
     const answer = this.#zoneOf(id);
-    const verdict = answer === UNSORTED ? null : this.slotVerdict(id);
+    // Where cards are marked one by one, a card left unsorted shows "no answer" (dotted), as in every type.
+    const marked = Object.keys(this.feedback?.slots ?? {}).length > 0;
+    const verdict = answer === UNSORTED ? (marked ? 'empty' : null) : this.slotVerdict(id);
     const correct = this.solution?.[id];
     // One clear indicator: a card in its own category needs no solution mark (its place, or its verdict, says it).
     const mark = correct !== undefined && correct !== answer ? correct : null;
@@ -465,12 +461,10 @@ export class CategoriseElement extends AstlElement {
         mark === null
           ? nothing
           : // A UI sentence around a content name: it reads in the UI's direction, the name keeps its language.
-            html`<div class="mark-row">
-              <span class="mark" part="solution" id="solution-${i}" data-category=${mark} lang=${ui.lang} dir=${ui.dir}
-                >${verdictIcon('correct')}<span>${this.t('ui.solution')}</span>
-                <bdi lang=${ifDefined(content === '' ? undefined : content)}>${this.#zoneName(mark)}</bdi></span
-              >
-            </div>`
+            html`<p class="mark-row astl-solution" part="solution" id="solution-${i}" data-category=${mark} lang=${ui.lang} dir=${ui.dir}>
+              ${verdictIcon('correct')}<span class="astl-solution-label">${this.t('ui.solution')}</span>
+              <bdi lang=${ifDefined(content === '' ? undefined : content)}>${this.#zoneName(mark)}</bdi>
+            </p>`
       }
     </div>`;
   }

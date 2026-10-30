@@ -175,7 +175,15 @@ export const driver: ComponentDriver<MatchModel, Readonly<Record<string, string>
           id,
           picked: component.lines ? [picked, picked] : [picked],
           locked: state.disabled,
-          verdict: verdictExpected(picked === null ? null : feedback?.slots[id], t),
+          // Marked one by one, an unanswered row shows "no answer".
+          verdict: verdictExpected(
+            picked === null
+              ? Object.keys(feedback?.slots ?? {}).length > 0
+                ? 'empty'
+                : null
+              : feedback?.slots[id],
+            t,
+          ),
           // A row whose answer is the correct one needs no solution line.
           solution:
             correct === undefined || correct === picked ? null : { column: correct, label: t('ui.solution') },
@@ -228,7 +236,7 @@ export const driver: ComponentDriver<MatchModel, Readonly<Record<string, string>
         (o, j) => [`item ${index + 1} option ${j + 1}`, o] as const,
       ),
       [`item ${index + 1} verdict icon`, box.querySelector('.astl-verdict .astl-verdict-icon')] as const,
-      [`item ${index + 1} solution`, box.querySelector('.mark')] as const,
+      [`item ${index + 1} solution`, box.querySelector('[part~="solution"]')] as const,
     ]),
   ],
   // Lines: every line runs from the centre of its row's dot to the centre of its column's dot.

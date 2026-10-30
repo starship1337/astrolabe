@@ -63,7 +63,7 @@ export class ChoiceElement extends AstlElement {
       }
     `,
     // Row 1: the label (control + text) and the option's verdict icon, on the first line of the text. Row 2: the
-    // solution mark, under the text. Nothing wraps against the border.
+    // solution line (block-styles.ts), under the text. Nothing wraps against the border.
     css`
       .option {
         position: relative;
@@ -74,7 +74,7 @@ export class ChoiceElement extends AstlElement {
         align-items: start;
         column-gap: var(--astl-space-2);
         padding-inline-end: var(--astl-space-3);
-        border: var(--astl-outline-width) solid var(--astl-line);
+        border: var(--astl-outline-width) solid var(--astl-outline);
         border-radius: var(--astl-radius-m);
         background: var(--astl-surface);
         overflow: clip;
@@ -162,14 +162,6 @@ export class ChoiceElement extends AstlElement {
         grid-area: mark;
         padding-block-end: var(--astl-space-2);
         padding-inline-start: var(--astl-choice-indent);
-      }
-      .mark {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--astl-space-1);
-        color: var(--astl-success);
-        font-size: var(--astl-size-small);
-        font-weight: 600;
       }
       .group-verdict {
         margin-block: var(--astl-space-3) 0;
@@ -290,11 +282,9 @@ export class ChoiceElement extends AstlElement {
       ${this.renderVerdict(verdict, { hiddenWord: true, id: `verdict-${index}` })}
       ${
         mark
-          ? html`<div class="mark-row">
-              <span class="mark" part="solution" id="solution-${index}" lang=${ui.lang} dir=${ui.dir}
-                >${verdictIcon('correct')}<span>${this.t('ui.solutionMark')}</span></span
-              >
-            </div>`
+          ? html`<p class="mark-row astl-solution" part="solution" id="solution-${index}" lang=${ui.lang} dir=${ui.dir}>
+              ${verdictIcon('correct')}<span class="astl-solution-label">${this.t('ui.solutionMark')}</span>
+            </p>`
           : nothing
       }
     </div>`;

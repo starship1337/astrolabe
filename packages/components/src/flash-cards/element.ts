@@ -66,8 +66,15 @@ export class FlashCardsElement extends AstlElement {
         font: inherit;
         cursor: pointer;
       }
+      .nav > button {
+        flex: 1 1 auto;
+        font-size: var(--astl-size-ui);
+        font-weight: 600;
+        white-space: nowrap;
+      }
       .nav {
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
         gap: var(--astl-space-2);
       }

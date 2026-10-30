@@ -776,7 +776,7 @@ describe('astl-select locked (review, handed in)', () => {
       expect(root(select).querySelector('select, input, [role="listbox"]')).toBeNull();
       const solution = root(select).querySelector('[part~="solution"]');
       expect(solution?.querySelector('.astl-vh')?.textContent).toBe('Correct answer: mammal');
-      expect(solution?.querySelector('[aria-hidden="true"]')?.textContent).toBe('mammal');
+      expect(solution?.querySelector(':scope > span[aria-hidden="true"]')?.textContent).toBe('mammal');
       document.body.replaceChildren();
     }
   });
