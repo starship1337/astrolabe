@@ -27,7 +27,7 @@ agent tools).
 
 | Member | Returns | Meaning |
 |---|---|---|
-| `instantiate(tag, source)` | `string` | the descriptor's template with a fresh id: `<idPrefix>-<n>`, the smallest n `source` does not use; `{{t:key}}` becomes an escaped message; with a `companion`, its attribute names the first such element of `source` (or the one `withCompanion` adds). A third argument, the id of a named starter, instantiates that starter instead. Throws for an unknown tag or starter |
+| `instantiate(tag, source)` | `string` | the descriptor's template with a fresh id: `<idPrefix>-<n>`, the smallest n `source` does not use; `{{t:key}}` becomes an escaped message; other components written without an id get fresh ones too; an element of a type with a `companion` and that attribute empty names the first such element of the template, else of `source` (or the one `withCompanion` adds). A third argument, the id of a named starter, instantiates that starter instead. Throws for an unknown tag or starter |
 | `withCompanion(tag, source)` | `string \| null` | for a descriptor with a `companion` (`{ tag, attribute }`, a gap and its word bank): `source` with that tag's template at the end of the document when it has no such element yet; else `null`. `<astl-insert-menu>` applies it after inserting a default template and keeps the new element selected |
 | `templates(tag)` | `EditorTemplate[]` | the [named starters](#named-starters) of a type (its descriptor's `templates`), none without |
 | `inspect(elementHtml)` | `InspectorModel \| null` | the inspector model of one component element: `{ tag, id, label, icon, fields }` |
@@ -54,6 +54,10 @@ A type can bring whole exercises with sample content next to its default `templa
 inserts: `templates: [{ id, label, description?, icon?, template }]` on its `EditorDescriptor`. Ids are kebab-case and
 unique in the type (`createAuthoring` throws otherwise); each template has the placeholders of `template` (exactly one
 `{{id}}`, texts as `{{t:key}}` from the type's catalogs, so a starter comes in every UI language).
+
+A starter can hold more components than its own, such as the word bank's "Drag words into gaps": `{{id}}` goes on the
+type's own element (the bank) and the others (its gaps) are written without an id. Each insert gives them fresh ones,
+and every element of a type with a `companion` (a gap) that leaves the attribute out names the starter's own bank.
 
 ### Inspector changes
 

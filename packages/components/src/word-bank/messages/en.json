@@ -28,5 +28,14 @@
   "editor.reuseHelp": "Without it, a word fills one gap at a time.",
   "template.word1": "first word",
   "template.word2": "second word",
-  "template.word3": "extra word"
+  "template.word3": "extra word",
+  "editor.template.dragWords": "Drag words into gaps",
+  "editor.template.dragWords.description": "A sentence with two gaps and a bank of three words, one of them extra.",
+  "template.dragWords.instruction": "Put the right word in each gap. One word is extra.",
+  "template.dragWords.answer1": "star",
+  "template.dragWords.answer2": "Earth",
+  "template.dragWords.distractor": "planet",
+  "template.dragWords.start": "The Sun is a",
+  "template.dragWords.middle": ", and the Moon goes round the",
+  "template.dragWords.end": "."
 }

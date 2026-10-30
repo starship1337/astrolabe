@@ -1,6 +1,7 @@
 /**
- * Authoring a gap for a word in `<astl-editor>` (TipTap): the first gap brings its word bank at the end of the
- * document, the inspectors of the gap and of the bank, an edit there, and the preview playing the result.
+ * Authoring gaps for words in `<astl-editor>` (TipTap): the first gap brings its word bank at the end of the
+ * document, the inspectors of the gap and of the bank, an edit there, and the preview playing the result; the
+ * starter "Drag words into gaps" from the Exercises group, edited and previewed the same way.
  */
 import type { AstlPlayer } from '@astrolabe/player';
 import { afterEach, expect, it } from 'vitest';
@@ -61,4 +62,50 @@ it('inserts a gap for a word with its bank, inspects both, edits the gap and pre
   player.setAnswers({ [drop.id]: words.get('drugie słowo') ?? '' });
   const response = await player.check();
   expect(response?.result).toMatchObject({ score: 1, max: 1, correct: true });
+});
+
+it('inserts the starter "Drag words into gaps" from Exercises, switches reuse on and previews it', async () => {
+  const { editor } = await mountEditor({
+    attributes: { locale: 'en' },
+    value: '<astl-doc lang="en"><p>Space.</p></astl-doc>',
+  });
+  const { menu, inspector, preview } = kit(editor);
+  await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
+  const starter = root(menu).querySelector<HTMLElement>(
+    '[aria-labelledby="group-exercises"] [data-template="drag-words"]',
+  );
+  expect(text(starter?.querySelector('.label'))).toBe('Drag words into gaps:');
+  await userEvent.click(starter as HTMLElement);
+  await settled(editor);
+  // Fresh ids for the bank and both gaps, each gap linked to the bank it came with: valid at once.
+  expect(editor.value).toContain('<astl-word-bank id="bank-1">');
+  expect(editor.value).toContain(
+    'The Sun is a <astl-drop id="drop-1" answer="a" bank="bank-1"></astl-drop>, and the Moon goes round the ' +
+      '<astl-drop id="drop-2" answer="b" bank="bank-1"></astl-drop>.',
+  );
+  await waitFor(() => issueCodes(editor).length === 0);
+
+  const word = [...(surface(editor)?.querySelectorAll<HTMLElement>('.astl-child') ?? [])].find(
+    (el) => text(el) === 'planet',
+  ) as HTMLElement;
+  await userEvent.click(word);
+  await settled(editor);
+  expect(heading(inspector)).toBe('Word bank bank-1');
+  await userEvent.click(root(inspector).querySelector('[data-name="reuse"]') as HTMLElement);
+  await waitFor(() => /<astl-word-bank id="bank-1" reuse/.test(editor.value));
+
+  await userEvent.click(root(preview).querySelector('button') as HTMLElement);
+  await waitFor(() => preview.state === 'ready');
+  const player = preview.player as AstlPlayer;
+  const words = new Map(
+    [...(root(player).querySelectorAll('astl-word') ?? [])].map((w) => [text(w), w.id] as const),
+  );
+  expect([...words.keys()].sort()).toEqual(['Earth', 'planet', 'star']);
+  const [first, second] = [...root(player).querySelectorAll<HTMLElement>('astl-drop')];
+  player.setAnswers({
+    [first?.id ?? '']: words.get('star') ?? '',
+    [second?.id ?? '']: words.get('Earth') ?? '',
+  });
+  const response = await player.check();
+  expect(response?.result).toMatchObject({ score: 2, max: 2, correct: true });
 });
