@@ -23,12 +23,10 @@ export const videoEditor: EditorDescriptor = {
       label: 'editor.template.watch',
       description: 'editor.template.watch.description',
       template:
-        '<astl-page label="{{t:template.watch.watch}}"><h3>{{t:template.watch.title}}</h3>' +
-        '<p>{{t:template.watch.instruction}}</p>' +
+        '<h3>{{t:template.watch.title}}</h3><p>{{t:template.watch.instruction}}</p>' +
         '<astl-callout kind="tip"><p>{{t:template.watch.tip}}</p></astl-callout>' +
-        `<astl-video id="{{id}}" label="{{t:template.watch.label}}" youtube="${SAMPLE}"></astl-video></astl-page>` +
-        '<astl-page label="{{t:template.watch.answer}}"><p>{{t:template.watch.sentence}} ' +
-        '<astl-gap answer="{{t:template.watch.gap}}"></astl-gap>.</p></astl-page>',
+        `<astl-video id="{{id}}" label="{{t:template.watch.label}}" youtube="${SAMPLE}"></astl-video>` +
+        '<p>{{t:template.watch.sentence}} <astl-gap answer="{{t:template.watch.gap}}"></astl-gap>.</p>',
     },
   ],
   fields: [

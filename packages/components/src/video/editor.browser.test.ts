@@ -68,14 +68,24 @@ describe('a video in the authoring kit', () => {
     await settle(kit);
     expect(kit.textarea.value).toBe(
       '<astl-doc lang="en">\n' +
-        '<astl-page id="page-1" label="Watch"><h3>Watch, then answer</h3>' +
-        '<p>Watch the video, then go to the next page and complete the sentence.</p>' +
+        '<h3>Honey bees</h3><p>Watch the video, then complete the sentence below it.</p>' +
         '<astl-callout id="callout-1" kind="tip"><p>You can watch the video as many times as you like.</p></astl-callout>' +
-        '<astl-video id="video-1" label="How bees make honey" youtube="https://youtu.be/Bq7mT2kWx4E"></astl-video></astl-page>' +
-        '<astl-page id="page-2" label="Answer"><p>Bees make honey from the nectar of ' +
-        '<astl-gap id="gap-1" answer="flowers"></astl-gap>.</p></astl-page></astl-doc>',
+        '<astl-video id="video-1" label="How bees make honey" youtube="https://youtu.be/Bq7mT2kWx4E"></astl-video>' +
+        '<p>Bees make honey from the nectar of <astl-gap id="gap-1" answer="flowers"></astl-gap>.</p></astl-doc>',
     );
     expect(codes(kit)).toEqual([]);
+    document.body.replaceChildren();
+
+    // After existing content the starter still makes a valid exercise (it opens no page of its own).
+    const after = await mountKit('<astl-doc lang="en">\n<p>Before.</p>\n</astl-doc>', {
+      authoring: authoringFor('en'),
+      width: 640,
+    });
+    await caretAt(after, '<astl-doc lang="en">\n<p>Before.</p>\n'.length);
+    menuItem(after, 'watch-then-answer').click();
+    await settle(after);
+    expect(after.textarea.value).toContain('<p>Before.</p>');
+    expect(codes(after)).toEqual([]);
   });
 
   // Gherkin "[author] paste a link" (component level: the inspector, the issues and the preview).
