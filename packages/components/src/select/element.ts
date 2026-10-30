@@ -146,13 +146,14 @@ export class SelectElement extends SingleSlotElement {
         line-height: 1.4;
       }
     `,
-    // Size containment: the control in the box takes the cell's width and never widens it, so only the sizer counts.
+    // The control in the box takes the cell's width and never widens it, so only the sizer counts: no width of its
+    // own, at least the whole cell. Not `contain: inline-size`: Chromium still sizes a native select to its widest
+    // option, rounded up to a whole pixel, so the dropdown came out up to 1px wider than the search field.
     // By element name (not `.box > .control`), so the locked textarea's own padding below still wins.
     css`
       :is(select, input, textarea).control {
-        contain: inline-size;
-        inline-size: 100%;
-        min-inline-size: 0;
+        inline-size: 0;
+        min-inline-size: 100%;
         padding-inline: var(--astl-space-2) var(--astl-select-pad-end);
         text-overflow: ellipsis;
       }
