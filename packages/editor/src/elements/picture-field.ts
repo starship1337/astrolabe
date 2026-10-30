@@ -12,7 +12,6 @@ import {
   svg,
   type TemplateResult,
 } from 'lit';
-import { styleMap } from 'lit/directives/style-map.js';
 import type { Authoring } from '../authoring.js';
 import type { InspectorChange } from '../edit.js';
 import type {
@@ -431,9 +430,20 @@ export class AstlPictureField extends LitElement {
     return html`<span
       class="badge ${pin ? 'pin ' : ''}${slot(index)}"
       aria-hidden="true"
-      style=${styleMap({ '--x': `${x}%`, '--y': `${y}%` })}
+      data-x=${x}
+      data-y=${y}
       >${index + 1}</span
     >`;
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed);
+    // Badges are placed through the CSSOM: a strict Content Security Policy blocks a style attribute, which Lit's
+    // styleMap writes on its first render.
+    for (const badge of this.renderRoot.querySelectorAll<HTMLElement>('.badge')) {
+      badge.style.setProperty('--x', `${badge.dataset.x}%`);
+      badge.style.setProperty('--y', `${badge.dataset.y}%`);
+    }
   }
 
   #canvas(field: Field): TemplateResult {
