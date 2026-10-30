@@ -28,6 +28,7 @@
   "editor.value.scoring.all": "All or nothing",
   "editor.points": "Points",
   "editor.template.wordSearch": "Word search",
+  "editor.template.wordSearch.description": "Three animals to find in a grid of letters",
   "template.word1": "HORSE",
   "template.word2": "GOAT",
   "template.word3": "DUCK",

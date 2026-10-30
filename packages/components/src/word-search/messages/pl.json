@@ -28,6 +28,7 @@
   "editor.value.scoring.all": "Wszystko albo nic",
   "editor.points": "Punkty",
   "editor.template.wordSearch": "Wykreślanka",
+  "editor.template.wordSearch.description": "Trzy zwierzęta do znalezienia w siatce liter",
   "template.word1": "KOŃ",
   "template.word2": "KOZA",
   "template.word3": "KACZKA",

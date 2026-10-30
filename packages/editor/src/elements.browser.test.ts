@@ -243,7 +243,8 @@ describe('<astl-insert-menu>', () => {
     const starter = root(kit.menu).querySelector<HTMLButtonElement>(
       '[data-tag="astl-word-search"][data-template="word-search"]',
     ) as HTMLButtonElement;
-    expect(text(starter.querySelector('.label'))).toBe('Wykreślanka');
+    expect(text(starter.querySelector('.label'))).toBe('Wykreślanka:');
+    expect(text(starter.querySelector('.description'))).toBe('Trzy zwierzęta do znalezienia w siatce liter');
     starter.click();
     expect(kit.textarea.value).toContain(
       '<h3>Wykreślanka ze zwierzętami</h3><p>W literach ukryły się trzy zwierzęta. Znajdź je wszystkie.</p>' +
