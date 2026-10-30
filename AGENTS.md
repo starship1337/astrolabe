@@ -101,8 +101,8 @@ translator translates both files of a locale. `components/src/elements.browser.t
   (its border shows `data-verdict`) and `astl-ring` (it draws the focus ring of its control). Own rules never restate
   shared ones; refine one only with a more specific selector.
 - Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 96 KiB raw /
-  32 KiB gzip, each element chunk at most 36 / 11 KiB (32 / 10 again once catalogs split student and authoring
-  messages), the editor's first load 370 + 10 KiB raw and 112 + 3.5 KiB gzip per built-in type.
+  32 KiB gzip, each element chunk at most 32 / 10 KiB, the editor's first load 370 + 10 KiB raw and 112 + 3.5 KiB
+  gzip per built-in type.
 - A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found
   mid-run, it makes Vite reload the browser and test files fail to import.
 - Issues are codes + params; never English sentences in code.
