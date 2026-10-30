@@ -1,5 +1,5 @@
 import type { Answers, ComponentManifest, MessageCatalog, Units } from '@astrolabe/core';
-import { AstlElement, type ElementRegistration, renderVerdict, verdictIcon } from '@astrolabe/player';
+import { AstlElement, type ElementRegistration, verdictIcon } from '@astrolabe/player';
 import { RovingFocus } from '@astrolabe/player/interaction';
 import {
   type CSSResultGroup,
@@ -299,10 +299,9 @@ export class MemoryElement extends AstlElement {
   protected override render(): TemplateResult {
     const ui = this.uiLanguage;
     const open = this.#open;
-    const group = this.groupVerdict;
     return html`<fieldset part="memory">
       <legend part="prompt">
-        <slot class="prompt-slot"></slot>
+        <slot data-tag="astl-prompt"></slot>
         <span class="hint" lang=${ui.lang}><bdi>${this.t('ui.hint')}</bdi></span>
       </legend>
       <div class="cards" part="cards">${this.cards.map((card, i) => this.#renderCard(card, i))}</div>
@@ -314,13 +313,7 @@ export class MemoryElement extends AstlElement {
               <button type="button" @click=${this.#turnBack}>${this.t('ui.turnBack')}</button>
             </div>`
       }
-      ${
-        group === null
-          ? nothing
-          : html`<p class="group-verdict" part="verdict" data-verdict=${group}>
-              ${renderVerdict(group, (key, params) => this.t(key, params), ui)}
-            </p>`
-      }
+      ${this.renderGroupVerdict()}
     </fieldset>`;
   }
 
@@ -336,7 +329,7 @@ export class MemoryElement extends AstlElement {
     const pair = this.pairs[number - 1] ?? null;
     const turned = pair === null && this.#open[side] === id;
     const up = pair !== null || turned || this.solution !== null;
-    const verdict = (pair === null ? null : this.slotVerdict(pair[0])) ?? undefined;
+    const verdict = pair === null ? null : this.slotVerdict(pair[0]);
     const correct = side === 'a' ? this.solution?.[id] : undefined;
     const answer = correct === pair?.[1] ? undefined : this.cards.find((c) => c.id === correct);
     const refs = [verdict && `verdict-${i}`, answer && `solution-${i}`].filter(Boolean).join(' ');
@@ -352,7 +345,7 @@ export class MemoryElement extends AstlElement {
       class="card astl-box astl-ring"
       part="card"
       data-palette=${ifDefined(pair === null ? undefined : ((number - 1) % 8) + 1)}
-      data-verdict=${ifDefined(verdict)}
+      data-verdict=${ifDefined(verdict ?? undefined)}
       ?data-up=${up}
       ?data-open=${turned}
     >
@@ -369,19 +362,10 @@ export class MemoryElement extends AstlElement {
       >
         <span class="astl-vh" lang=${ui.lang} dir=${ui.dir}>${name}</span>
         <span class="back" part="back" aria-hidden="true" lang=${ui.lang}>${this.t(`ui.set.${side}`)}</span>
-        <span class="face" part="face"><slot data-item=${id}></slot></span>
+        <span class="face" part="face"><slot data-card=${id}></slot></span>
         ${pair === null ? nothing : html`<span class="number" part="number" aria-hidden="true">${number}</span>`}
       </button>
-      ${
-        verdict === undefined
-          ? nothing
-          : renderVerdict(verdict, (key, params) => this.t(key, params), {
-              hiddenWord: true,
-              id: `verdict-${i}`,
-              part: 'verdict',
-              ...ui,
-            })
-      }
+      ${this.renderVerdict(verdict, { hiddenWord: true, id: `verdict-${i}` })}
       ${
         answer === undefined
           ? nothing
@@ -392,17 +376,6 @@ export class MemoryElement extends AstlElement {
             >`
       }
     </div>`;
-  }
-
-  protected override updated(): void {
-    // Manual slot assignment: the view's light DOM is projected as is, never moved or rewritten.
-    const prompt = Array.from(this.children).find((child) => child.localName === 'astl-prompt');
-    this.#root.querySelector<HTMLSlotElement>('slot.prompt-slot')?.assign(...(prompt ? [prompt] : []));
-    const cards = new Map(this.cards.map((card) => [card.id, card]));
-    for (const slot of this.#root.querySelectorAll<HTMLSlotElement>('slot[data-item]')) {
-      const card = cards.get(slot.dataset.item ?? '');
-      slot.assign(...(card ? [card] : []));
-    }
   }
 
   // Turning and pairing

@@ -19,14 +19,6 @@ const B = 'astl-card-b';
 const localId = (card: ElementNode): string => kit.stringAttr(card, 'id') ?? '';
 const pairOf = (card: ElementNode): string => kit.stringAttr(card, 'pair') ?? '';
 const isCard = (node: Node): node is ElementNode => isElement(node, A) || isElement(node, B);
-/** What a face says: its text and the alt text of its pictures (a screen reader reads both). */
-const words = (nodes: readonly Node[]): string =>
-  nodes
-    .map((n) =>
-      n.type === 'text' ? n.value : n.tag === 'img' ? ` ${n.attrs.alt ?? ''} ` : words(n.children),
-    )
-    .join('');
-const label = (card: ElementNode): string => words(card.children).replace(/\s+/gu, ' ').trim();
 const hasLink = (node: ElementNode): boolean =>
   node.children.some((n) => isElement(n) && (n.tag === 'a' || hasLink(n)));
 
@@ -39,7 +31,7 @@ function viewOrder<T>(cards: readonly T[], ctx: CompileContext): T[] {
 function validate(el: ElementNode, ctx: ValidateContext): void {
   const id = kit.stringAttr(el, 'id') ?? '';
   const comparable = (text: string) => normalise(text, ctx.profile, ctx.lang);
-  const named = (card: ElementNode) => label(card) || localId(card);
+  const named = (card: ElementNode) => kit.label(card) || localId(card);
 
   // Faces seen so far, per set: the same face twice in one set cannot be told apart, in both sets it is a pair.
   const faces = new Map([
@@ -47,7 +39,7 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
     [B, new Set<string>()],
   ]);
   for (const card of el.children.filter(isCard)) {
-    const text = label(card);
+    const text = kit.label(card);
     // A card is a button: a link inside one is nested interactive content.
     if (hasLink(card)) ctx.report('MEMORY_CARD_LINK', { id, card: named(card) }, { child: card });
     if (text === '') {
