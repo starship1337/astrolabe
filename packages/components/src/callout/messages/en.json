@@ -1,0 +1,10 @@
+{
+  "CALLOUT_EMPTY": "Callout {id} is empty: write its text, or remove it.",
+  "editor.label": "Callout",
+  "editor.description": "A tip, information or a warning in a box beside the exercise.",
+  "editor.kind": "Kind",
+  "editor.value.kind.tip": "Tip",
+  "editor.value.kind.info": "Information",
+  "editor.value.kind.warning": "Warning",
+  "template.text": "Write a tip for the students here."
+}

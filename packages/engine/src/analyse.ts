@@ -113,6 +113,10 @@ export function analyse(source: string, options: AnalyseOptions): Analysis {
 interface Host {
   readonly manifest: ComponentManifest;
   readonly id: string | null;
+  /** The declared children read so far (in a rich block, its inline children), where they are, their local ids. */
+  readonly children: ElementNode[];
+  readonly places: Map<ElementNode, Where>;
+  readonly localIds: Set<string>;
 }
 
 interface Scope {
@@ -202,9 +206,17 @@ class Analyser {
    * answers for a teacher) is a practice-only exercise, not an empty one.
    */
   private componentCount = 0;
+  /** The components that declare each child tag, as listed in CHILD_OUTSIDE. */
+  private readonly owners = new Map<string, string>();
 
   constructor(options: AnalyseOptions) {
     this.options = options;
+    for (const { manifest } of options.definitions.values()) {
+      for (const { tag } of manifest.children) {
+        const known = this.owners.get(tag);
+        this.owners.set(tag, known === undefined ? manifest.tag : `${known}, ${manifest.tag}`);
+      }
+    }
   }
 
   run(source: string): Analysis {
@@ -380,11 +392,22 @@ class Analyser {
     // A figure is a block: in a prompt or an option it is unwrapped like the other blocks, below.
     if (tag === FIGURE_TAG && scope.mode === 'flow') return [this.visitFigure(el, scope, place, where)];
     if (tag.includes('-')) {
-      if (scope.host?.manifest.children.some((c) => c.tag === tag)) {
-        this.add(EngineIssue.CHILD_UNEXPECTED, { tag: scope.host.manifest.tag, child: tag }, where);
-      } else {
-        this.add(EngineIssue.ELEMENT_UNKNOWN, { tag }, where);
+      const host = scope.host;
+      const spec = host?.manifest.children.find((c) => c.tag === tag);
+      // The inline children of a rich block sit in its text, where an inline component may (not inside another).
+      if (host && spec && host.manifest.content === 'flow' && scope.mode === 'flow') {
+        if (scope.inLink || !TEXT_PARENTS.has(scope.parent))
+          this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
+        const node = this.visitDeclaredChild(el, spec, scope, place, where, host.localIds);
+        host.places.set(node, where);
+        host.children.push(node);
+        return [node];
       }
+      const owners = this.owners.get(tag);
+      if (host && spec) this.add(EngineIssue.CHILD_UNEXPECTED, { tag: host.manifest.tag, child: tag }, where);
+      else if (owners !== undefined)
+        this.add(EngineIssue.CHILD_OUTSIDE, { child: tag, parents: owners }, where);
+      else this.add(EngineIssue.ELEMENT_UNKNOWN, { tag }, where);
       return [];
     }
     this.add(EngineIssue.ELEMENT_REMOVED, { tag }, where, 'warning');
@@ -437,11 +460,11 @@ class Analyser {
   }
 
   /**
-   * A figure: directly in a page or the document (a block), with exactly one picture and at most one caption. A
-   * caption holds rich inline text, which may hold inline components like any text.
+   * A figure: directly in a page or the document (a block), or in a rich block, with exactly one picture and at most
+   * one caption. A caption holds rich inline text, which may hold inline components like any text.
    */
   private visitFigure(el: ElementNode, scope: Scope, place: Place, where: Where): ElementNode {
-    if (scope.parent !== PAGE_TAG && scope.parent !== DOC_TAG) {
+    if (scope.parent !== PAGE_TAG && scope.parent !== DOC_TAG && scope.parent !== scope.host?.manifest.tag) {
       this.add(EngineIssue.PLACEMENT_INVALID, { tag: el.tag }, where);
     }
     const attrs = this.richAttributes(el, where);
@@ -552,13 +575,21 @@ class Analyser {
     this.checkRequired(specs, attrs, tag, where);
 
     const language = languageOf(attrs, scope);
-    const inner: Scope = { ...scope, ...language, parent: tag, host: { manifest, id: id ?? null } };
     const childPlaces = new Map<ElementNode, Where>();
     // A Set, so a source with thousands of children cannot make the duplicate check quadratic.
     const localIds = new Set<string>();
-    const children = this.visitComponentChildren(el, manifest, inner, place, where, childPlaces, localIds);
+    const host: Host = { manifest, id: id ?? null, children: [], places: childPlaces, localIds };
+    const inner: Scope = { ...scope, ...language, parent: tag, host };
+    // A rich block's content is rich text (its inline children are collected on the way); others hold children only.
+    let children: Node[];
+    if (manifest.content === 'flow') children = this.visitNodes(el, { ...inner, mode: 'flow' }, place.path);
+    else {
+      const own = this.visitComponentChildren(el, manifest, inner, place, where, childPlaces, localIds);
+      host.children.push(...own);
+      children = own;
+    }
     for (const spec of manifest.children) {
-      const count = children.filter((c) => c.tag === spec.tag).length;
+      const count = host.children.filter((c) => c.tag === spec.tag).length;
       if (count < spec.min || (spec.max !== null && count > spec.max)) {
         const params = { tag, child: spec.tag, min: spec.min, max: spec.max ?? -1, count };
         this.add(EngineIssue.CHILD_COUNT, params, where);
@@ -642,7 +673,10 @@ class Analyser {
       } else if (this.options.definitions.has(child.tag)) {
         this.add(EngineIssue.COMPONENT_NESTED, { tag: child.tag, parent: tag }, where);
       } else if (child.tag.includes('-') && child.tag !== DOC_TAG && child.tag !== PAGE_TAG) {
-        this.add(EngineIssue.ELEMENT_UNKNOWN, { tag: child.tag }, where);
+        // A child another type declares is known, just not accepted here.
+        if (this.owners.has(child.tag))
+          this.add(EngineIssue.CHILD_UNEXPECTED, { tag, child: child.tag }, where);
+        else this.add(EngineIssue.ELEMENT_UNKNOWN, { tag: child.tag }, where);
       } else {
         this.add(EngineIssue.CHILD_UNEXPECTED, { tag, child: child.tag }, where);
       }

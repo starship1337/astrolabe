@@ -1,0 +1,7 @@
+[
+  {
+    "code": "ATTRIBUTE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-mark-words#variant"
+  }
+]

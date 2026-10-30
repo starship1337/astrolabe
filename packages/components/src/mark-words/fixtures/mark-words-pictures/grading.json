@@ -1,0 +1,27 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "pond": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "pond/frog": "true", "pond/dragonfly": "true" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "pond": "correct" } }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "pond/leaf": "true", "pond/water": "true" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "pond": "incorrect" } }
+  },
+  {
+    "name": "the frog and the leaf",
+    "answers": { "pond/frog": "true", "pond/leaf": "true" },
+    "expect": { "score": 0.5, "max": 1, "correct": false, "verdicts": { "pond": "partial" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "pond/frog": 1 },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "pond": "empty" } }
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "rzeki": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "rzeki/wisla": "true", "rzeki/odra": "true", "rzeki/vltava": "true", "rzeki/warta": "true" },
+    "expect": { "score": 2, "max": 2, "correct": true, "verdicts": { "rzeki": "correct" } }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "rzeki/rysy": "true",
+      "rzeki/giewont": "true",
+      "rzeki/ostrow": "true",
+      "rzeki/woda": "true"
+    },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "rzeki": "incorrect" } }
+  },
+  {
+    "name": "two rivers and a mountain",
+    "answers": { "rzeki/wisla": "true", "rzeki/odra": "true", "rzeki/rysy": "true" },
+    "expect": { "score": 1.25, "max": 2, "correct": false, "verdicts": { "rzeki": "partial" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "rzeki/wisla": true, "rzeki/odra": ["true"] },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "rzeki": "empty" } }
+  }
+]

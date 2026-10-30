@@ -16,6 +16,7 @@ export type {
   EditorDescriptor,
   EditorSelection,
   EditorTemplate,
+  EditorWrap,
   InspectorField,
 } from './authoring.js';
 export type { Checker, CheckRequest, CheckResponse, SubmitRequest, SubmitResponse } from './checker.js';

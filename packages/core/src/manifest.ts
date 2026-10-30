@@ -87,6 +87,13 @@ export interface ComponentManifest {
   readonly graded: boolean;
   /** Type-specific attributes. The common ones (`id`, `v`, `scoring`, `points`) come from `COMMON_ATTRIBUTES`. */
   readonly attributes: readonly AttributeSpec[];
+  /**
+   * Absent: the element holds its declared children only. `'flow'` (blocks only): it wraps rich content as a page
+   * holds it (paragraphs, headings, lists, quotes, figures, formatting, pictures; no components), and its declared
+   * children are inline children that sit in that content's text where an inline component may sit (a word to
+   * select in a passage); `min` and `max` count them wherever they are.
+   */
+  readonly content?: 'flow';
   readonly children: readonly ChildSpec[];
   /** null for ungraded types. */
   readonly scoring: ScoringSpec | null;

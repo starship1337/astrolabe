@@ -1,0 +1,7 @@
+[
+  {
+    "code": "COMPONENT_NESTED",
+    "severity": "error",
+    "path": "astl-doc > astl-callout#box > p[1] > astl-gap#hive"
+  }
+]
