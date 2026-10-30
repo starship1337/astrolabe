@@ -2,18 +2,14 @@
   "format": 1,
   "lang": "pl",
   "viewHash": "6040df63ed5ac8d87d1e54900fc4fcea550b54d37f33ab1a08eb33ce38fda06f",
-  "pages": [
-    "kfsmxysojuu42fz3d"
-  ],
+  "pages": ["kfsmxysojuu42fz3d"],
   "slots": {
     "kyeqdp47iabjlpkbk": {
       "kind": "text",
       "group": "kyeqdp47iabjlpkbk",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "accept": [
-          "cat"
-        ],
+        "accept": ["cat"],
         "profile": {
           "form": "NFC",
           "space": "collapse",
@@ -30,9 +26,7 @@
       "group": "klbfzidovlzmebvoj",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "accept": [
-          "dog"
-        ],
+        "accept": ["dog"],
         "profile": {
           "form": "NFC",
           "space": "collapse",
@@ -49,9 +43,7 @@
       "group": "kjestgbfx4okqclt6",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "accept": [
-          "mouse"
-        ],
+        "accept": ["mouse"],
         "profile": {
           "form": "NFC",
           "space": "collapse",
@@ -68,9 +60,7 @@
       "group": "kjz4bh7mzbdfaduh7",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "accept": [
-          "koń"
-        ],
+        "accept": ["koń"],
         "profile": {
           "form": "NFC",
           "space": "collapse",
@@ -88,36 +78,28 @@
       "id": "kyeqdp47iabjlpkbk",
       "rule": "all-correct",
       "points": 1,
-      "slots": [
-        "kyeqdp47iabjlpkbk"
-      ],
+      "slots": ["kyeqdp47iabjlpkbk"],
       "page": "kfsmxysojuu42fz3d"
     },
     {
       "id": "klbfzidovlzmebvoj",
       "rule": "all-correct",
       "points": 1,
-      "slots": [
-        "klbfzidovlzmebvoj"
-      ],
+      "slots": ["klbfzidovlzmebvoj"],
       "page": "kfsmxysojuu42fz3d"
     },
     {
       "id": "kjestgbfx4okqclt6",
       "rule": "all-correct",
       "points": 1,
-      "slots": [
-        "kjestgbfx4okqclt6"
-      ],
+      "slots": ["kjestgbfx4okqclt6"],
       "page": "kfsmxysojuu42fz3d"
     },
     {
       "id": "kjz4bh7mzbdfaduh7",
       "rule": "all-correct",
       "points": 1,
-      "slots": [
-        "kjz4bh7mzbdfaduh7"
-      ],
+      "slots": ["kjz4bh7mzbdfaduh7"],
       "page": "kfsmxysojuu42fz3d"
     }
   ]
