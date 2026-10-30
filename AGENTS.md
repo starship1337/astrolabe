@@ -125,6 +125,8 @@ translator translates both files of a locale. `components/src/elements.browser.t
 3. Docs and examples updated when a public API changes. The docs site is `apps/docs`: hand-written pages in
    `src/content/docs/`; the component, issue-code and token reference is generated from the manifests, catalogs
    and tokens (`scripts/generate-reference.mjs`, never edited by hand), the API reference by TypeDoc.
+4. A visual change leaves `pnpm check:visual` at zero failures. Read its text report; take spot screenshots only for
+   what its rules cannot judge (scroll cues, marks on pictures). An allow-list entry needs a written reason.
 
 ## Testing: datasets first
 
@@ -177,6 +179,7 @@ pnpm test                       # Vitest: node + browser (Chromium via Playwrigh
 pnpm e2e                        # Playwright on the examples and the docs site
 pnpm dev:docs                   # the docs site on http://localhost:4321
 pnpm check                      # everything CI runs
+pnpm check:visual               # DOM checks of every fixture state, one line per failure
 ```
 
 Full table: README.md, section Develop. Root scripts never call pnpm recursively (`node --run`,

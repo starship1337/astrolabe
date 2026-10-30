@@ -155,6 +155,7 @@ Needs Node 22.12+ and pnpm (the version is pinned in `package.json`; pnpm switch
 | `pnpm check` | everything CI runs: lint, boundaries, logical CSS, types, tests |
 | `pnpm fix` | format and auto-fix lint issues |
 | `pnpm astl validate my-exercise.html --locale en` | check an exercise from the terminal (also `compile`, `conformance`) |
+| `pnpm check:visual` | measure every dataset in every state in the DOM (overflow, contrast, targets, picks vs verdicts, styles alike across types); one line per failure |
 | `pnpm screenshots` | screenshot every dataset in every state into `examples/gallery/shots/` |
 | `pnpm clean:build` | delete build output (`pnpm clean` is pnpm's own command and removes node_modules) |
 
