@@ -134,14 +134,18 @@ function componentsOf(compilation: Compilation): { pages: PageModel[]; component
       const driver = driverOf(el.tag);
       const id = el.attrs.id ?? '';
       const number = displays.get(el.tag) === 'inline' ? ++inline : 0;
+      const slots = groups.get(id) ?? [];
+      // Graded in parts: the groups of its slots that do not carry its own id.
+      const parts = compilation.key.groups.filter((g) => g.id !== id && slots.includes(g.slots[0] ?? ''));
       // The shared fields last: a driver's model cannot replace them.
       return {
         ...driver.model(el),
         id,
         tag: el.tag,
         page: index,
-        slots: groups.get(id) ?? [],
+        slots,
         number,
+        groups: parts.map((g) => g.id),
         driver,
       };
     });
