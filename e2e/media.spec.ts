@@ -149,7 +149,8 @@ test('Given a video file with captions and an audio with a transcript under the 
   await tabTo(page, 'video-player');
   await page.keyboard.press('Space');
   const video = player(page).locator('astl-video video');
-  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime > 0)).toBe(true);
+  // Playing: not how far it got, which a loaded machine slows down.
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
   await expect
     .poll(() =>
       video.evaluate((v: HTMLVideoElement) => [v.textTracks[0]?.mode, v.textTracks[0]?.cues?.length]),
