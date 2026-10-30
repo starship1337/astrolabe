@@ -42,13 +42,18 @@ export class DropElement extends SingleSlotElement {
   static override styles: CSSResultGroup = [
     // A target-sized slot in the line (the line grows around it). Empty drops are all one width, so the width tells
     // nothing about the answer; a word wraps inside the slot rather than leave the line, and the icon keeps its room.
+    // The focus ring keeps its room too, so it never covers the full stop after the slot.
     css`
+      :host {
+        --astl-drop-ring: calc(var(--astl-focus-offset) + var(--astl-focus-width));
+      }
       .field.verdict {
         --astl-drop-icon: calc(1.1em + var(--astl-space-1));
       }
       .field > .control {
         min-inline-size: max(var(--astl-target-min), 5em);
-        max-inline-size: calc(100% - var(--astl-drop-icon, 0px));
+        max-inline-size: calc(100% - var(--astl-drop-ring) - var(--astl-drop-icon, 0px));
+        margin-inline-end: var(--astl-drop-ring);
         min-block-size: var(--astl-target-min);
         padding-inline: var(--astl-space-2);
         white-space: normal;
