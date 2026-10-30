@@ -263,7 +263,7 @@ export class CrosswordElement extends AstlElement {
   declare protected direction: Direction;
   #layout: Layout | null = null;
   /** The active word announced last, so moving inside it says nothing. */
-  #said: Word | null = null;
+  #said: string | null = null;
   /** A press on the square that already had the focus turns the direction. */
   #again = false;
   readonly #grid: RovingFocus;
@@ -595,8 +595,8 @@ export class CrosswordElement extends AstlElement {
     this.direction = ways[direction] === undefined ? other(direction) : direction;
     this.#grid.focus(square);
     const word = this.#activeWord;
-    if (word !== null && word !== this.#said) {
-      this.#said = word;
+    if (word !== null && word.id !== this.#said) {
+      this.#said = word.id;
       this.announce(this.#clueText(word));
     }
   }
@@ -632,7 +632,7 @@ export class CrosswordElement extends AstlElement {
     const square = this.#squareOf(event);
     if (square === null) return;
     (event.target as HTMLInputElement).select();
-    if (square !== this.#grid.active || this.#activeWord !== this.#said) this.#activate(square);
+    if (square !== this.#grid.active || this.#activeWord?.id !== this.#said) this.#activate(square);
   }
 
   #pointerdown(event: PointerEvent): void {
