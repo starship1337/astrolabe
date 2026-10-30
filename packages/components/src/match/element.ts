@@ -74,7 +74,6 @@ export class MatchElement extends AstlElement {
       .row,
       .tile {
         position: relative;
-        box-sizing: border-box;
         border: var(--astl-outline-width) solid var(--astl-line);
         border-radius: var(--astl-radius-m);
         background: var(--astl-surface);
@@ -115,6 +114,9 @@ export class MatchElement extends AstlElement {
         cursor: pointer;
         overflow: clip;
       }
+      .option:has(input:disabled) {
+        cursor: default;
+      }
       .option[data-selected],
       .tile[data-picked] {
         border-color: var(--astl-selected);
@@ -129,9 +131,6 @@ export class MatchElement extends AstlElement {
         inset-inline-start: 0;
         inline-size: var(--astl-selected-bar);
         background: var(--astl-selected);
-      }
-      .option:has(input:disabled) {
-        cursor: default;
       }
     `,
     // Painted radios: crisp in every theme, also when locked (a disabled native control fades out).
@@ -353,7 +352,6 @@ export class MatchElement extends AstlElement {
         font-size: var(--astl-size-ui);
       }
       summary {
-        box-sizing: border-box;
         min-block-size: var(--astl-target-min);
         align-content: center;
         color: var(--astl-accent);
@@ -365,7 +363,6 @@ export class MatchElement extends AstlElement {
         margin-block-start: var(--astl-space-3);
       }
       select {
-        box-sizing: border-box;
         min-block-size: var(--astl-target-min);
         max-inline-size: 100%;
         font: inherit;

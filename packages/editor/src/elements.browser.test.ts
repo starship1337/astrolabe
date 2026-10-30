@@ -160,7 +160,7 @@ describe('<astl-insert-menu>', () => {
       ...root(kit.menu).querySelectorAll<HTMLButtonElement>('[aria-labelledby="group-components"] button'),
     ];
     expect(text(root(kit.menu).querySelector('h2'))).toBe('Wstaw');
-    // Named groups: components, exercises (the built-ins' named starters), then content.
+    // Named groups: components, the built-ins' named starters, then content.
     expect([...root(kit.menu).querySelectorAll('[role="group"] > h3')].map(text)).toEqual([
       'Elementy',
       'Ćwiczenia',
