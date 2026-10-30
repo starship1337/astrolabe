@@ -92,7 +92,7 @@ interface Press {
  *
  * Wire each item: `@click=${(e) => pick.click(e, id)}`, `@keydown=${(e) => pick.keydown(e, id)}`,
  * `@pointerdown=${(e) => pick.pointerdown(e, id)}` and, for touches that may scroll first (`hold`),
- * `@touchmove=${pick.touchmove}`. Moves, releases, menus and focus are heard on the host (and its `parts`).
+ * `@touchmove=${pick.touchmove}`. Moves, releases and menus are heard on the host (or the pressed item outside it).
  */
 export class PickAndPlace<D> implements ReactiveController {
   readonly #host: PickAndPlaceHost;
@@ -112,7 +112,6 @@ export class PickAndPlace<D> implements ReactiveController {
     this.#options = options;
     host.addController(this);
     this.#hear(host, 'addEventListener');
-    host.addEventListener('focusout', this.#focusout);
   }
 
   /** The item picked with the keyboard or a tap, waiting for a destination. */
@@ -342,20 +341,10 @@ export class PickAndPlace<D> implements ReactiveController {
     if (this.#press !== null) event.preventDefault();
   };
 
-  readonly #focusout = (event: FocusEvent): void => {
-    // Heard on the host: moves inside its shadow root never get here. A move to nothing (a tap on something that
-    // takes no focus, like a zone) is not leaving: presses outside are handled on their own.
-    const next = event.relatedTarget;
-    if (
-      !this.#press?.dragging &&
-      next instanceof Node &&
-      !this.#host.contains(next) &&
-      !this.#parts().some((part) => part.contains(next))
-    )
-      this.#leave();
-  };
-
-  /** With parts: focus moving from a part to anything else (moves from the host are heard on the host). */
+  /**
+   * Focus moving to anything outside the host and its parts. A move to nothing (a tap on something that takes no
+   * focus, like a zone) is not leaving: presses outside are handled on their own.
+   */
   readonly #focusin = (event: FocusEvent): void => {
     if (!this.#press?.dragging && !this.#owns(event.composedPath())) this.#leave();
   };
@@ -437,7 +426,7 @@ export class PickAndPlace<D> implements ReactiveController {
     this.#sync();
   }
 
-  /** Requests a render; Escape and presses outside are heard on the document only while something is picked. */
+  /** Requests a render; Escape, presses and focus outside are heard on the document only while something is picked. */
   #sync(): void {
     this.#listen();
     this.#host.requestUpdate();
@@ -450,7 +439,7 @@ export class PickAndPlace<D> implements ReactiveController {
     const method = on ? 'addEventListener' : 'removeEventListener';
     document[method]('pointerdown', this.#outside as EventListener, true);
     document[method]('keydown', this.#escape as EventListener, true);
-    if (this.#options.parts) document[method]('focusin', this.#focusin as EventListener, true);
+    document[method]('focusin', this.#focusin as EventListener, true);
   }
 
   /** Moves, releases and menus of a press, heard on the host, or on the pressed element outside it. */
@@ -462,12 +451,8 @@ export class PickAndPlace<D> implements ReactiveController {
     target[method]('contextmenu', this.#menu);
   }
 
-  #parts(): Element[] {
-    return [...(this.#options.parts?.() ?? [])];
-  }
-
   /** Whether an event's composed path runs through the host or one of its parts. */
   #owns(path: readonly EventTarget[]): boolean {
-    return path.includes(this.#host) || this.#parts().some((part) => path.includes(part));
+    return [this.#host, ...(this.#options.parts?.() ?? [])].some((el) => path.includes(el));
   }
 }
