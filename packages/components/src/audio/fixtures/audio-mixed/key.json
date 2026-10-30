@@ -1,15 +1,15 @@
 {
   "format": 1,
   "lang": "en",
-  "viewHash": "f582fcd227446e154ff0664abdce62bde694e0d7a0b2121f7533f5b3f5755887",
+  "viewHash": "f5d3fa75411aba837ec0719165262a9ee4a5b217d2871239f473b1abdddd874e",
   "pages": ["kfsmxysojuu42fz3d"],
   "slots": {
-    "kbuj54dackpotcu5c": {
+    "kfh37ndvczjigdmyk": {
       "kind": "text",
-      "group": "kbuj54dackpotcu5c",
+      "group": "kfh37ndvczjigdmyk",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "accept": ["two", "2"],
+        "accept": ["rolls", "bread rolls"],
         "profile": {
           "form": "NFC",
           "space": "collapse",
@@ -41,10 +41,10 @@
   },
   "groups": [
     {
-      "id": "kbuj54dackpotcu5c",
+      "id": "kfh37ndvczjigdmyk",
       "rule": "all-correct",
       "points": 1,
-      "slots": ["kbuj54dackpotcu5c"],
+      "slots": ["kfh37ndvczjigdmyk"],
       "page": "kfsmxysojuu42fz3d"
     },
     {
