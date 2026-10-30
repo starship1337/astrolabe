@@ -88,7 +88,8 @@ translator translates both files of a locale. `components/src/elements.browser.t
 - UI and content languages: Polish and English (other languages only as hidden robustness data in tests).
 - CSS: logical properties only (`margin-inline-start`, never `margin-left`); tokens only, no raw colours outside
   `tokens`; respect `prefers-reduced-motion` and `forced-colors`.
-- a11y: WCAG 2.2 AA. Native controls first, one live region per player, visible focus, 44px targets, verdicts never by
+- a11y: WCAG 2.2 AA. Native controls first, one live region per player, visible focus, 44px targets (a target inside
+  running text, such as a gap or a marked word, at least 24 px: the WCAG 2.5.8 inline exception), verdicts never by
   colour alone (icon + text + border style).
 - Elements that move things or keep a roving tab stop use `@astrolabe/player/interaction` (`PickAndPlace`,
   `RovingFocus`, `arrowDelta`), not handlers of their own.
