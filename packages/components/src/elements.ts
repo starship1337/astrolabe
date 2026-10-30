@@ -14,4 +14,6 @@ export const builtInElements: readonly LazyElement[] = [
   { tag: 'astl-order', load: async () => (await import('./order/element.js')).orderElement },
   { tag: 'astl-categorise', load: async () => (await import('./categorise/element.js')).categoriseElement },
   { tag: 'astl-match', load: async () => (await import('./match/element.js')).matchElement },
+  { tag: 'astl-flash-cards', load: async () => (await import('./flash-cards/element.js')).flashCardsElement },
+  { tag: 'astl-long-answer', load: async () => (await import('./long-answer/element.js')).longAnswerElement },
 ];
