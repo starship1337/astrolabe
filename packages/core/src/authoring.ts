@@ -57,6 +57,8 @@ export interface EditorTemplate {
  * - `text-list`: repeated private text children (e.g. accepted alternatives `<astl-alt>`);
  * - `child-flag`: a boolean attribute on each child of a tag, listed by the child's text (e.g. which options are
  *   correct);
+ * - `child-text`: a free-text attribute on each child of a tag, listed by the child's text (e.g. the word each clue
+ *   hides); an empty value removes the attribute;
  * - `child-choice`: one value of an attribute on each child of a tag, listed by the child's text: one of the
  *   attribute's enum values (e.g. whether each statement is true or false), or with `options`, the id of a child of
  *   another tag (e.g. the category of each card).
@@ -87,10 +89,10 @@ export type InspectorField =
       readonly help?: string;
     }
   | {
-      readonly kind: 'child-flag';
+      readonly kind: 'child-flag' | 'child-text';
       /** Child tag, e.g. `astl-option`. */
       readonly tag: string;
-      /** Boolean attribute on the child, e.g. `correct`. */
+      /** Attribute on each child: a boolean for `child-flag` (e.g. `correct`), a string for `child-text`. */
       readonly attribute: string;
       readonly label: string;
       readonly help?: string;
