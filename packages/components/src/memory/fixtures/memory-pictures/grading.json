@@ -1,0 +1,39 @@
+[
+  {
+    "name": "nothing paired",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "fruit": "empty" } }
+  },
+  {
+    "name": "every fruit with its word",
+    "answers": {
+      "fruit/apple": "@fruit/apple-word",
+      "fruit/pear": "@fruit/pear-word",
+      "fruit/lemon": "@fruit/lemon-word"
+    },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "fruit": "correct" } }
+  },
+  {
+    "name": "every fruit with a wrong word",
+    "answers": {
+      "fruit/apple": "@fruit/pear-word",
+      "fruit/pear": "@fruit/lemon-word",
+      "fruit/lemon": "@fruit/apple-word"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "fruit": "incorrect" } }
+  },
+  {
+    "name": "the apple right, the pear and the lemon swapped",
+    "answers": {
+      "fruit/apple": "@fruit/apple-word",
+      "fruit/pear": "@fruit/lemon-word",
+      "fruit/lemon": "@fruit/pear-word"
+    },
+    "expect": { "score": 0.333333, "max": 1, "correct": false, "verdicts": { "fruit": "partial" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "fruit/apple": false, "fruit/pear": "@fruit/pear-word" },
+    "expect": { "score": 0.333333, "max": 1, "correct": false, "verdicts": { "fruit": "partial" } }
+  }
+]

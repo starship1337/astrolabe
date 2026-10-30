@@ -1,0 +1,27 @@
+[
+  {
+    "name": "nic nie połączono",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "dodawanie": "empty" } }
+  },
+  {
+    "name": "oba działania z wynikiem",
+    "answers": { "dodawanie/dwa-dwa": "@dodawanie/cztery", "dodawanie/trzy-piec": "@dodawanie/osiem" },
+    "expect": { "score": 2, "max": 2, "correct": true, "verdicts": { "dodawanie": "correct" } }
+  },
+  {
+    "name": "wyniki zamienione",
+    "answers": { "dodawanie/dwa-dwa": "@dodawanie/osiem", "dodawanie/trzy-piec": "@dodawanie/cztery" },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "dodawanie": "incorrect" } }
+  },
+  {
+    "name": "wszystko albo nic: jedna dobra para to za mało",
+    "answers": { "dodawanie/dwa-dwa": "@dodawanie/cztery" },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "dodawanie": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "dodawanie/dwa-dwa": true, "dodawanie/trzy-piec": "@dodawanie/osiem" },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "dodawanie": "incorrect" } }
+  }
+]

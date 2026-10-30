@@ -11,6 +11,7 @@ import { flashCardsDefinition } from './flash-cards/definition.js';
 import { gapDefinition } from './gap/definition.js';
 import { longAnswerDefinition } from './long-answer/definition.js';
 import { matchDefinition } from './match/definition.js';
+import { memoryDefinition } from './memory/definition.js';
 import { orderDefinition } from './order/definition.js';
 import { selectDefinition } from './select/definition.js';
 import { trueFalseDefinition } from './true-false/definition.js';
@@ -28,6 +29,7 @@ export const builtInDefinitions: readonly ComponentDefinition[] = [
   wordBankDefinition,
   dropDefinition,
   wordSearchDefinition,
+  memoryDefinition,
   flashCardsDefinition,
   longAnswerDefinition,
 ];

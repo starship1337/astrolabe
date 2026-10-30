@@ -1,0 +1,51 @@
+[
+  {
+    "name": "nic nie połączono",
+    "answers": {},
+    "expect": { "score": 0, "max": 4, "correct": false, "verdicts": { "zawody": "empty" } }
+  },
+  {
+    "name": "każdy zawód z narzędziem",
+    "answers": {
+      "zawody/malarz": "@zawody/pedzel",
+      "zawody/fryzjer": "@zawody/nozyczki",
+      "zawody/kucharz": "@zawody/chochla",
+      "zawody/lekarz": "@zawody/stetoskop"
+    },
+    "expect": { "score": 4, "max": 4, "correct": true, "verdicts": { "zawody": "correct" } }
+  },
+  {
+    "name": "każdy zawód z cudzym narzędziem",
+    "answers": {
+      "zawody/malarz": "@zawody/nozyczki",
+      "zawody/fryzjer": "@zawody/pedzel",
+      "zawody/kucharz": "@zawody/stetoskop",
+      "zawody/lekarz": "@zawody/chochla"
+    },
+    "expect": { "score": 0, "max": 4, "correct": false, "verdicts": { "zawody": "incorrect" } }
+  },
+  {
+    "name": "trzy pary dobrze, lekarz bez pary",
+    "answers": {
+      "zawody/malarz": "@zawody/pedzel",
+      "zawody/fryzjer": "@zawody/nozyczki",
+      "zawody/kucharz": "@zawody/chochla"
+    },
+    "expect": { "score": 3, "max": 4, "correct": false, "verdicts": { "zawody": "partial" } }
+  },
+  {
+    "name": "kucharz i lekarz zamienieni",
+    "answers": {
+      "zawody/malarz": "@zawody/pedzel",
+      "zawody/fryzjer": "@zawody/nozyczki",
+      "zawody/kucharz": "@zawody/stetoskop",
+      "zawody/lekarz": "@zawody/chochla"
+    },
+    "expect": { "score": 2, "max": 4, "correct": false, "verdicts": { "zawody": "partial" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "zawody/malarz": "@zawody/pedzel", "zawody/fryzjer": 0 },
+    "expect": { "score": 1, "max": 4, "correct": false, "verdicts": { "zawody": "partial" } }
+  }
+]

@@ -1,0 +1,7 @@
+[
+  {
+    "code": "MEMORY_PAIR_TAKEN",
+    "severity": "error",
+    "path": "astl-doc > astl-memory#mlode > astl-card-b#kotek"
+  }
+]

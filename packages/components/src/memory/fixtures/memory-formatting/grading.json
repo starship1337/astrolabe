@@ -1,0 +1,46 @@
+[
+  {
+    "name": "nothing paired",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "symbols": "empty" } }
+  },
+  {
+    "name": "every symbol with its meaning",
+    "answers": {
+      "symbols/water": "@symbols/water-name",
+      "symbols/carbon": "@symbols/carbon-name",
+      "symbols/square": "@symbols/square-name",
+      "symbols/cat-pl": "@symbols/cat-en"
+    },
+    "expect": { "score": 2, "max": 2, "correct": true, "verdicts": { "symbols": "correct" } }
+  },
+  {
+    "name": "every symbol with a wrong meaning",
+    "answers": {
+      "symbols/water": "@symbols/carbon-name",
+      "symbols/carbon": "@symbols/water-name",
+      "symbols/square": "@symbols/cat-en",
+      "symbols/cat-pl": "@symbols/square-name"
+    },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "symbols": "incorrect" } }
+  },
+  {
+    "name": "all or nothing: three right pairs and one not made score nothing",
+    "answers": {
+      "symbols/water": "@symbols/water-name",
+      "symbols/carbon": "@symbols/carbon-name",
+      "symbols/square": "@symbols/square-name"
+    },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "symbols": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "symbols/water": "@symbols/water-name",
+      "symbols/carbon": "@symbols/carbon-name",
+      "symbols/square": "@symbols/square-name",
+      "symbols/cat-pl": 42
+    },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "symbols": "incorrect" } }
+  }
+]
