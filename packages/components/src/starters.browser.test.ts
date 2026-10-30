@@ -79,7 +79,8 @@ describe.each(['pl', 'en'])('starters in %s', (locale) => {
       }
 
       const written = kit.adapter.getSource();
-      expect(written).toMatch(/<astl-doc lang="[a-z]+">\n<h3>[^<]+<\/h3><p>[^<]+<\/p>/);
+      // A starter of pages (Watch, then answer) opens its first page with them.
+      expect(written).toMatch(/<astl-doc lang="[a-z]+">\n(?:<astl-page [^>]*>)?<h3>[^<]+<\/h3><p>[^<]+<\/p>/);
       expect(written).not.toContain('{{');
       // The heading names the topic of the sample (as "Animal homes"), never the starter or its type.
       const heading = text(new DOMParser().parseFromString(written, 'text/html').querySelector('h3'));

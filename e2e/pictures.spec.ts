@@ -15,7 +15,11 @@ const POLICY =
   "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'self'";
 const SERVED = '/packages/components/src/';
 
-const pictures = allFixtures().filter((f) => f.valid && f.source.includes(FIXTURE_ASSETS));
+/** A picture on the asset host (media files and posters there are e2e/media.spec.ts's). */
+const PICTURE = new RegExp(
+  `\\ssrc="${FIXTURE_ASSETS.replaceAll('.', '\\.')}[^"]+\\.(?:svg|png|jpe?g|gif|webp|avif)"`,
+);
+const pictures = allFixtures().filter((f) => f.valid && PICTURE.test(f.source));
 
 const pageWith = (source: string, scripts: readonly string[]) => `<!doctype html>
 <html lang="en">

@@ -98,8 +98,11 @@ describe.each(fixtures)('$id', (fixture) => {
       for (const field of model?.fields ?? []) {
         const at = `${id} ${field.kind === 'attribute' ? field.name : field.tag}`;
         if (field.kind === 'text-list') {
+          // A line each, or a text area each (`multiline`).
           const inputs = [
-            ...shadow.querySelectorAll<HTMLInputElement>(`fieldset[data-tag="${field.tag}"] input`),
+            ...shadow.querySelectorAll<HTMLInputElement>(
+              `fieldset[data-tag="${field.tag}"] :is(input, textarea)`,
+            ),
           ];
           expect(
             inputs.map((i) => i.value),

@@ -80,6 +80,14 @@ export async function settle(mounted: Mounted): Promise<void> {
   await Promise.all(
     [...mounted.elements.values()].map((el) => (el as { updateComplete?: unknown }).updateComplete),
   );
+  // The browser's media controls (their Tab stops) depend on whether the file's metadata loaded: wait until each
+  // media element has it, or has failed (the fixtures' media hosts do not resolve here).
+  const media = [...mounted.elements.values()].flatMap((el) => [
+    ...(el.shadowRoot?.querySelectorAll('video, audio') ?? []),
+  ]) as HTMLMediaElement[];
+  for (let frame = 0; frame < 300 && !media.every((m) => m.readyState > 0 || m.error !== null); frame++) {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
 }
 
 /**

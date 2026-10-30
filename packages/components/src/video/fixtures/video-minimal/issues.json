@@ -1,0 +1,7 @@
+[
+  {
+    "code": "VIDEO_CAPTIONS_MISSING",
+    "severity": "warning",
+    "path": "astl-doc > astl-video#clip"
+  }
+]

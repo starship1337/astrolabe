@@ -1,5 +1,6 @@
 /** The built-in manifests (plain data), for tools that only need the schemas: docs, agent tools, scanners. */
 import type { ComponentManifest } from '@astrolabe/core';
+import { audioManifest } from './audio/manifest.js';
 import { calloutManifest } from './callout/manifest.js';
 import { categoriseManifest } from './categorise/manifest.js';
 import { choiceManifest } from './choice/manifest.js';
@@ -17,6 +18,7 @@ import { memoryManifest } from './memory/manifest.js';
 import { orderManifest } from './order/manifest.js';
 import { selectManifest } from './select/manifest.js';
 import { trueFalseManifest } from './true-false/manifest.js';
+import { videoManifest } from './video/manifest.js';
 import { wordBankManifest } from './word-bank/manifest.js';
 import { wordSearchManifest } from './word-search/manifest.js';
 
@@ -40,4 +42,6 @@ export const builtInManifests: readonly ComponentManifest[] = [
   hotspotManifest,
   imageDropManifest,
   imageLabelManifest,
+  videoManifest,
+  audioManifest,
 ];

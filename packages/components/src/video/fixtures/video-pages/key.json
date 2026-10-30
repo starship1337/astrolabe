@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "734121cec188179ec68a8eccb83b24b515bd667fdd49de713a90802f00060358",
+  "pages": ["kzs62wyyoddsqde34", "kkcly63njeht3htwk"],
+  "slots": {
+    "kdqayx5nzvprrlxwb": {
+      "kind": "text",
+      "group": "kdqayx5nzvprrlxwb",
+      "page": "kkcly63njeht3htwk",
+      "key": {
+        "accept": ["flowers", "flower"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kdqayx5nzvprrlxwb",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kdqayx5nzvprrlxwb"],
+      "page": "kkcly63njeht3htwk"
+    }
+  ]
+}

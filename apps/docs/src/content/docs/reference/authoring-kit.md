@@ -23,7 +23,7 @@ agent tools).
 | `catalogs` | `MessageCatalog[]` | more or overriding messages (any namespace), for example another locale |
 | `styleTemplates` | `StyleTemplate[]` | looks the inspector offers per component and for the document, rendered by `<astl-preview>` ([Looks](/guides/looks/)); the inspector also offers each type's [variants](/guides/variants-and-versions/#variants) |
 | `urlPolicy` | `UrlPolicy` | the engine's URL policy: editors show only pictures it allows, and `<astl-preview>` sets it as the page's player policy (the default never replaces a policy the page set). Default `isSafeUrl` ([URLs](/guides/security/#urls-links-and-pictures)) |
-| `uploadAsset` | `UploadAsset` | the host's upload, `(file, { signal })` to a Promise of `{ src, width?, height? }`: stores a picture file and gives its address (and size in pixels). The picture dialog, pasted and dropped pictures and picture fields use it; the address must pass `urlPolicy`, or nothing is written. `signal` aborts when the author cancels or picks another file. Without it, pictures are added by address only, and the UI says so |
+| `uploadAsset` | `UploadAsset` | the host's upload, `(file, { signal })` to a Promise of `{ src, width?, height? }`: stores a picture file (or a component's media file, through a `url` field with `accept`) and gives its address (and size in pixels). The picture dialog, pasted and dropped pictures, picture fields and `url` fields with `accept` use it; the address must pass `urlPolicy`, or nothing is written. `signal` aborts when the author cancels or picks another file. Without it, pictures are added by address only, and the UI says so; files too |
 
 | Member | Returns | Meaning |
 |---|---|---|
@@ -83,6 +83,14 @@ child, named by its text, with a text, number or select control per column, Remo
 `options: { from, tag }` is a select of the ids of the `tag` children of the element whose id is in the attribute
 `from`, by their text (a drop's answer among the words of its bank `bank`); without the document or that element it
 keeps its own control. Each component's [reference page](/reference/components/) lists its fields.
+
+Two field options are for media:
+
+- `{ kind: 'attribute', name, label, help?, accept }` on a `url` attribute: next to its address, an upload of the
+  files `accept` names (a file input's `accept`, e.g. `video/mp4,video/webm`) through `uploadAsset`. The address it
+  gives goes to the element the upload was for, when `urlPolicy` allows it; the field says what happened.
+- `{ kind: 'text-list', tag, label, help?, multiline: true }`: each child in a text area that keeps its line breaks
+  (a transcript), not on one line.
 
 Two field kinds are for components with a picture (`<astl-picture-field>` draws them):
 

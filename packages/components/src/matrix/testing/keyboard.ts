@@ -33,8 +33,19 @@ const KEYS: Readonly<Record<Key, KeyDefinition>> = {
   PageDown: { key: 'PageDown', code: 'PageDown', windowsVirtualKeyCode: 34 },
 };
 
+/** Whether the page shows the browser's media controls, in its tree or any shadow tree. */
+function mediaControls(root: Document | ShadowRoot = document): boolean {
+  if (root.querySelector('video[controls], audio[controls]') !== null) return true;
+  return [...root.querySelectorAll('*')].some((el) => el.shadowRoot !== null && mediaControls(el.shadowRoot));
+}
+
 /** Sends every step in order without waiting for each, then waits until Chromium has handled them all. */
 export async function press(steps: readonly Step[]): Promise<void> {
+  // The browser's media controls take their Tab stops once they fit, which their element learns after a layout (a
+  // frame after it shows) and works out in a task of its own: two frames first, on pages that have them.
+  if (mediaControls()) {
+    for (let frame = 0; frame < 2; frame++) await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
   const session = cdp();
   const sent: Promise<unknown>[] = [];
   for (const step of steps) {

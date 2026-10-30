@@ -1,0 +1,7 @@
+[
+  {
+    "code": "AUDIO_TRANSCRIPT_EMPTY",
+    "severity": "error",
+    "path": "astl-doc > astl-audio#empty > astl-transcript[1]"
+  }
+]

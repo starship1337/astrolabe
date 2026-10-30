@@ -111,7 +111,10 @@ export interface ComponentDriver<M extends object = object, I = unknown> {
   plan(component: ComponentModel<M>, values: Readonly<Record<string, string>>): DriverPlan<I>;
   /** Units the player counts as empty (the hand-in confirmation) when this element holds `sent`. */
   emptyUnits(component: ComponentModel<M>, sent: Answers): number;
-  /** The element's Tab stops in order (fresh attempt: nothing answered yet, or as the player restored it). */
+  /**
+   * The element's Tab stops in order (fresh attempt: nothing answered yet, or as the player restored it). A control
+   * with stops of its own that the page cannot see (the browser's media controls) is listed once per stop.
+   */
   stops(element: PlayerElement, component: ComponentModel<M>): readonly HTMLElement[];
   /**
    * Keys from the stop before the element that enter `input` (or only Tab past it for null), Tabs included, ending

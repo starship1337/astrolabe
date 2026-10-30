@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "lang": "en",
+  "dir": "ltr",
+  "viewHash": "734121cec188179ec68a8eccb83b24b515bd667fdd49de713a90802f00060358",
+  "pages": [
+    {
+      "id": "kzs62wyyoddsqde34",
+      "label": "Watch",
+      "slots": 0,
+      "maxScore": 0
+    },
+    {
+      "id": "kkcly63njeht3htwk",
+      "label": "Answer",
+      "slots": 1,
+      "maxScore": 1
+    }
+  ],
+  "elements": {
+    "astl-gap": 1,
+    "astl-video": 1
+  },
+  "slots": 1,
+  "open": [],
+  "groups": 1,
+  "maxScore": 1,
+  "words": 13,
+  "extra": {}
+}

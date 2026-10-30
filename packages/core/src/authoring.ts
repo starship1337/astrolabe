@@ -111,6 +111,11 @@ export type InspectorField =
       /** Message key of help text, optional. */
       readonly help?: string;
       /**
+       * A `url` attribute: the files an author may upload for it with the host's `uploadAsset` (a file input's
+       * `accept`, e.g. `video/mp4,video/webm`). Absent, or without an upload, the address is typed.
+       */
+      readonly accept?: string;
+      /**
        * Choices from another element of the document, in a select: the ids of the `tag` children of the element whose
        * id is in this element's attribute `from`, listed by their text (e.g. the words of the bank a drop takes its
        * words from). Without the document or that element, the attribute's own control.
@@ -123,6 +128,8 @@ export type InspectorField =
       readonly tag: string;
       readonly label: string;
       readonly help?: string;
+      /** Each child in a text area that keeps its line breaks (a transcript), not on one line. */
+      readonly multiline?: boolean;
     }
   | {
       readonly kind: 'child-flag' | 'child-text';

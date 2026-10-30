@@ -1,0 +1,79 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "what": "empty",
+        "day": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct: the audio adds nothing to the score",
+    "answers": {
+      "what": "rolls",
+      "day": "day"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "what": "correct",
+        "day": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "what": "cakes",
+      "day": "week"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "what": "incorrect",
+        "day": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one right, an accepted alternative",
+    "answers": {
+      "what": "Bread rolls",
+      "day": "morning"
+    },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "what": "correct",
+        "day": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "what": 2,
+      "day": ["day"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "what": "empty",
+        "day": "empty"
+      }
+    }
+  }
+]

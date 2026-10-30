@@ -66,6 +66,14 @@ each item says why it matters.
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'self'
   ```
 
+- **Media need their sources named.** A video or audio file plays from `media-src` (and its poster is a picture,
+  `img-src`): add your asset host, or `'self'` when the files are on the page's origin. A YouTube or Vimeo video
+  loads its provider's player only when the student presses Play, in a frame: add
+  `frame-src https://www.youtube-nocookie.com https://player.vimeo.com`. Such a video is an id, not an address, so the
+  URL policy does not see it: leave the provider out of `frame-src` and the browser blocks its player. Captions
+  from another origin load with CORS: the asset host must send `Access-Control-Allow-Origin` for the video and its
+  captions.
+
 - **Pin bundle versions.** Load an exact version from a CDN, ideally with Subresource Integrity
   (`<script type="module" src="..." integrity="sha384-..." crossorigin="anonymous">`), or serve the files yourself.
 - **Authenticated endpoints.** `endpoint` sends requests with the browser's default credentials (same origin).

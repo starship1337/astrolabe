@@ -108,7 +108,8 @@ export const kitStyles: CSSResultGroup = [
       color: var(--astl-ink-muted);
     }
     input:not([type='checkbox'], [type='radio']),
-    select {
+    select,
+    textarea {
       box-sizing: border-box;
       inline-size: 100%;
       min-inline-size: 0;
