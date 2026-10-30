@@ -157,7 +157,7 @@ export class CrosswordElement extends AstlElement {
       }
     `,
     // The current clue sits above the grid; in the list the current clue is marked like a picked item (a bar and a
-    // weight where the theme has them, never colour alone), the crossing one with a quieter fill.
+    // weight where the theme has them, never colour alone), the crossing one with a quiet border.
     css`
       .current {
         margin-block: 0 var(--astl-space-3);
