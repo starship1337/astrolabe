@@ -273,10 +273,16 @@ export async function expectFocusWalk(mounted: Mounted): Promise<void> {
       mounted.player.goTo(page);
       await settle(mounted);
     }
-    const expected = [...tabStops(mounted).map((el) => stopName(mounted, el)), 'end'];
+    // A stop listed n times in a row takes n Tabs, and focus arrives there once: the browser's own media controls
+    // have stops inside the media element that no focus event tells apart.
+    const stops = tabStops(mounted);
+    const expected = [
+      ...stops.filter((el, i) => el !== stops[i - 1]).map((el) => stopName(mounted, el)),
+      'end',
+    ];
     const recorder = recordFocus(mounted);
     mounted.start.focus();
-    await press(tabs(expected.length));
+    await press(tabs(stops.length + 1));
     recorder.stop();
     const records = recorder.records.filter((r) => r.name !== 'start');
     expect(
