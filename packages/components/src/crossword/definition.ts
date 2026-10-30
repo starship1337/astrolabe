@@ -60,21 +60,16 @@ function wordsOf(el: ElementNode, lang: string): Word[] {
   });
 }
 
-/** Clue numbers: every distinct first square, in reading order. */
-function numbersOf(words: readonly Word[]): Map<string, number> {
-  const starts = [...new Set(words.map((w) => squareId(w.row, w.column)))].map((id) =>
-    id.split('-').map(Number),
-  ) as [number, number][];
-  starts.sort(([r1, c1], [r2, c2]) => r1 - r2 || c1 - c2);
-  return new Map(starts.map(([r, c], i) => [squareId(r, c), i + 1]));
-}
+/** A square's place in reading order (a grid has at most 30 columns). */
+const place = (row: number, column: number): number => row * 30 + column;
 
 /** A valid element's words in clue order (across, then down, by number), with their numbers. */
 function cluesOf(el: ElementNode, lang: string): { readonly word: Word; readonly number: number }[] {
   const words = wordsOf(el, lang);
-  const numbers = numbersOf(words);
+  // Every distinct first square, in reading order.
+  const starts = [...new Set(words.map((w) => place(w.row, w.column)))].sort((a, b) => a - b);
   return words
-    .map((word) => ({ word, number: numbers.get(squareId(word.row, word.column)) ?? 0 }))
+    .map((word) => ({ word, number: starts.indexOf(place(word.row, word.column)) + 1 }))
     .sort(
       (a, b) =>
         Number(a.word.direction === 'down') - Number(b.word.direction === 'down') || a.number - b.number,
@@ -83,14 +78,12 @@ function cluesOf(el: ElementNode, lang: string): { readonly word: Word; readonly
 
 /** A valid element's open squares in reading order, each with its letter. */
 function squaresIn(el: ElementNode, lang: string): { readonly id: string; readonly letter: string }[] {
-  const letters = new Map<string, string>();
+  const letters = new Map<number, { readonly id: string; readonly letter: string }>();
   for (const word of wordsOf(el, lang)) {
-    for (const [k, [r, c]] of squaresOf(word).entries()) letters.set(squareId(r, c), word.letters[k] ?? '');
+    for (const [k, [r, c]] of squaresOf(word).entries())
+      letters.set(place(r, c), { id: squareId(r, c), letter: word.letters[k] ?? '' });
   }
-  return [...letters]
-    .map(([id, letter]) => ({ id, letter, at: id.split('-').map(Number) as [number, number] }))
-    .sort(({ at: [r1, c1] }, { at: [r2, c2] }) => r1 - r2 || c1 - c2)
-    .map(({ id, letter }) => ({ id, letter }));
+  return [...letters].sort(([a], [b]) => a - b).map(([, square]) => square);
 }
 
 /**
