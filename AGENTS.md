@@ -132,11 +132,12 @@ translator translates both files of a locale. `components/src/elements.browser.t
   engine goldens and grading cases, element and player rendering, the authoring kit, e2e. Add a dataset before you
   add a test, and make datasets varied (content length, formatting, Polish and English content, option counts,
   scoring modes).
-- Component tests are table-driven. Every dataset x theme (light, dark, high contrast) x locale (pl, en) x width
-  (320, 768, 1280) renders, plays its mixed plan (every state on screen) and hands in, with invariant checks (verdict
-  word + icon + border style, no overflow at 320px, target sizes, visible focus, axe 0 serious/critical). What does
-  not depend on theme or width (typing every grading case, the edit, the restore) runs once per locale at 768 px in
-  the light theme. A test belongs on the axes its assertions depend on, never on all of them by default.
+- Component tests are table-driven. Every dataset renders, plays its mixed plan (every state on screen) and hands in
+  for every width (320, 768, 1280) x theme (light, dark, high contrast), each with one UI locale (pl, en) so every pair
+  of width, theme and locale occurs (pairwise: 9 combinations, `PAIRWISE` in `matrix/testing/matrix.ts`), with
+  invariant checks (verdict word + icon + border style, no overflow at 320px, target sizes, visible focus, axe 0
+  serious/critical). What does not depend on theme or width (typing every grading case, the edit, the restore) runs
+  once per locale at 768 px. A test belongs on the axes its assertions depend on, never on all of them by default.
 - While working, run only the tests of what you changed: `pnpm vitest run <files>`, the matrix for your types with
   `pnpm vitest run packages/components/src/matrix -t '<type>-'`, the e2e specs you touched with
   `pnpm exec playwright test -c e2e/playwright.config.ts <spec>` after `pnpm build`. `pnpm check` and `pnpm e2e` run

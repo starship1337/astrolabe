@@ -1,6 +1,6 @@
 /**
- * The component matrix: every valid fixture x UI locale x theme at one container width (one test file per width,
- * so the widths run in parallel). Each combination renders the compiled view in `<astl-player>`, answers every
+ * The component matrix: every valid fixture x theme, each with the UI locale the pairwise plan gives it, at one
+ * container width (one test file per width, so the widths run in parallel). Each combination renders the compiled view in `<astl-player>`, answers every
  * grading case with the keyboard, compares what is displayed with `engine.grade`, and covers snapshot restore and
  * a revealing submit. axe runs in the pristine, answered, feedback and solution states. Test-only.
  */
@@ -20,7 +20,6 @@ import {
   deepActiveElement,
   expectNoSeriousViolations,
   expectSelectionWithoutColour,
-  TEST_LOCALES,
   TEST_THEMES,
 } from '../../../../player/src/testing/index.js';
 import type { ComponentModel, PlayerElement } from '../../testing/driver.js';
@@ -54,9 +53,20 @@ import {
 const engine = conformanceEngine();
 
 /**
- * Typing every grading case, editing and restoring do not depend on the theme or the width, so they run once per UI
- * locale at this width in the light theme. Every combination still renders, plays the mixed plan (every state on
- * screen) and hands in, which is where themes and widths matter.
+ * The UI locale each theme gets at each width: every (width, theme), (width, locale) and (theme, locale) pair occurs
+ * at least once, in 9 combinations instead of all 18. A layout or contrast bug needs a pair; one that needs all three
+ * values at once is rare enough not to pay for the other 9.
+ */
+const PAIRWISE: Readonly<Record<number, Readonly<Record<(typeof TEST_THEMES)[number], string>>>> = {
+  320: { light: 'pl', dark: 'en', hc: 'pl' },
+  768: { light: 'en', dark: 'pl', hc: 'en' },
+  1280: { light: 'pl', dark: 'en', hc: 'pl' },
+};
+
+/**
+ * Typing every grading case, editing and restoring do not depend on the theme or the width, so they run at this width
+ * in the light and dark combinations only, which have one UI locale each. Every combination still renders, plays the
+ * mixed plan (every state on screen) and hands in, which is where themes and widths matter.
  */
 const REFERENCE_WIDTH = 768;
 
@@ -220,13 +230,15 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
     document.body.replaceChildren();
   });
 
-  const combinations = TEST_LOCALES.flatMap((locale) => TEST_THEMES.map((theme) => ({ locale, theme })));
+  const plan = PAIRWISE[width];
+  if (plan === undefined) throw new Error(`the matrix has no pairwise plan for ${width}px`);
+  const combinations = TEST_THEMES.map((theme) => ({ locale: plan[theme], theme }));
 
   describe.each(models)('$name', (model) => {
     describe.each(combinations)(`$locale UI, $theme theme, ${width}px`, ({ locale, theme }) => {
       const t = translators(locale);
       const options = { locale, theme, width };
-      const reference = width === REFERENCE_WIDTH && theme === 'light';
+      const reference = width === REFERENCE_WIDTH && theme !== 'hc';
 
       it('renders: upgraded, key slot order, texts, layout, Tab order with focus rings, lang/dir, axe', async () => {
         const mounted = await mountPlayer(model, options);
