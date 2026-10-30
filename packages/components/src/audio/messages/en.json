@@ -1,0 +1,13 @@
+{
+  "AUDIO_TRANSCRIPT_EMPTY": "Audio {id} has an empty transcript. Write what is said, or remove the transcript.",
+  "editor.label": "Audio",
+  "editor.description": "A sound in the browser's player, with an optional title and transcript",
+  "editor.title": "Title (optional)",
+  "editor.titleHelp": "Shown above the player. It also names the player for screen readers.",
+  "editor.src": "Sound file",
+  "editor.srcHelp": "Its address, or upload it. An mp3 file plays in every browser.",
+  "editor.transcript": "Transcript",
+  "editor.transcriptHelp": "What is said, as plain text: each line stays a line. Students open it under the player.",
+  "template.label": "Title of the recording",
+  "template.transcript": "Type what is said in the recording."
+}

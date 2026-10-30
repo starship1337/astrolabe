@@ -4,6 +4,7 @@
  * (`definitions.ts`, `elements.ts`, `editors.ts`, `manifests.ts`); hosts and tests take the lists from here.
  */
 import type { ComponentDefinition } from '@astrolabe/core';
+import { audioDefinition } from './audio/definition.js';
 import { categoriseDefinition } from './categorise/definition.js';
 import { choiceDefinition } from './choice/definition.js';
 import { dropDefinition } from './drop/definition.js';
@@ -15,6 +16,7 @@ import { memoryDefinition } from './memory/definition.js';
 import { orderDefinition } from './order/definition.js';
 import { selectDefinition } from './select/definition.js';
 import { trueFalseDefinition } from './true-false/definition.js';
+import { videoDefinition } from './video/definition.js';
 import { wordBankDefinition } from './word-bank/definition.js';
 import { wordSearchDefinition } from './word-search/definition.js';
 
@@ -32,4 +34,6 @@ export const builtInDefinitions: readonly ComponentDefinition[] = [
   memoryDefinition,
   flashCardsDefinition,
   longAnswerDefinition,
+  videoDefinition,
+  audioDefinition,
 ];

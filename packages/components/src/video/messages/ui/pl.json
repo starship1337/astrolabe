@@ -1,0 +1,4 @@
+{
+  "ui.play": "Odtwórz",
+  "ui.loads": "{provider, select, vimeo {Wczytuje odtwarzacz Vimeo} other {Wczytuje odtwarzacz YouTube}}"
+}

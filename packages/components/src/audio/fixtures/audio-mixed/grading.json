@@ -1,0 +1,79 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "how-many": "empty",
+        "day": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct: the audio adds nothing to the score",
+    "answers": {
+      "how-many": "two",
+      "day": "day"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "how-many": "correct",
+        "day": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "how-many": "three",
+      "day": "week"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "how-many": "incorrect",
+        "day": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one right, as a number",
+    "answers": {
+      "how-many": "2",
+      "day": "morning"
+    },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "how-many": "correct",
+        "day": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "how-many": 2,
+      "day": ["day"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "how-many": "empty",
+        "day": "empty"
+      }
+    }
+  }
+]

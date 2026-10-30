@@ -20,4 +20,6 @@ export const builtInElements: readonly LazyElement[] = [
   { tag: 'astl-memory', load: async () => (await import('./memory/element.js')).memoryElement },
   { tag: 'astl-flash-cards', load: async () => (await import('./flash-cards/element.js')).flashCardsElement },
   { tag: 'astl-long-answer', load: async () => (await import('./long-answer/element.js')).longAnswerElement },
+  { tag: 'astl-video', load: async () => (await import('./video/element.js')).videoElement },
+  { tag: 'astl-audio', load: async () => (await import('./audio/element.js')).audioElement },
 ];
