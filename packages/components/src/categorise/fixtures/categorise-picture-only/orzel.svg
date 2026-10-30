@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Orzeł</title>
+  <rect width="64" height="64" rx="10" fill="#eef3fb"/>
+  <path d="M6 34 C18 22 26 24 32 30 C38 24 46 22 58 34 C48 32 42 34 36 40 L32 48 L28 40 C22 34 16 32 6 34 Z" fill="#5b3a1e"/>
+  <circle cx="32" cy="26" r="6" fill="#f3efe6"/>
+  <path d="M35 26 L40 28 L35 29 Z" fill="#e0a526"/>
+</svg>

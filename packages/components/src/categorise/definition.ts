@@ -15,7 +15,6 @@ const SHUFFLE = 'cards';
 
 const localId = (child: ElementNode): string => kit.stringAttr(child, 'id') ?? '';
 const categoryOf = (card: ElementNode): string => kit.stringAttr(card, 'category') ?? '';
-const label = (child: ElementNode): string => kit.text(child).replace(/\s+/gu, ' ').trim();
 const hasLink = (node: ElementNode): boolean =>
   node.children.some((n) => isElement(n) && (n.tag === 'a' || hasLink(n)));
 
@@ -35,7 +34,7 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
 
   const names = new Set<string>();
   for (const category of categories) {
-    const name = label(category);
+    const name = kit.label(category);
     if (name === '') {
       ctx.report('CATEGORISE_CATEGORY_EMPTY', { id, category: localId(category) }, { child: category });
       continue;
@@ -50,7 +49,7 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
   /** Card texts seen so far, to the category of the first card with that text. */
   const texts = new Map<string, string>();
   for (const card of kit.children(el, 'astl-card')) {
-    const text = label(card);
+    const text = kit.label(card);
     const category = categoryOf(card);
     if (known.has(category)) used.add(category);
     else {
@@ -61,7 +60,9 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
     if (hasLink(card))
       ctx.report('CATEGORISE_CARD_LINK', { id, card: text || localId(card) }, { child: card });
     if (text === '') {
-      ctx.report('CATEGORISE_CARD_EMPTY', { id, card: localId(card) }, { child: card });
+      // A card that shows only a picture is named by its alt text: it needs one.
+      const code = kit.hasPicture(card) ? 'CATEGORISE_CARD_ALT_EMPTY' : 'CATEGORISE_CARD_EMPTY';
+      ctx.report(code, { id, card: localId(card) }, { child: card });
       continue;
     }
     const first = texts.get(comparable(text));
@@ -77,7 +78,7 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
   // A group without cards is allowed (a distractor), but it is often a typo in a card's category.
   for (const category of categories) {
     if (used.has(localId(category))) continue;
-    const name = label(category) || localId(category);
+    const name = kit.label(category) || localId(category);
     ctx.report(
       'CATEGORISE_CATEGORY_UNUSED',
       { id, category: name },

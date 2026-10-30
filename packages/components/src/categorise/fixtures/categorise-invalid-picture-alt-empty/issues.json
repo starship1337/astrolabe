@@ -1,0 +1,7 @@
+[
+  {
+    "code": "CATEGORISE_CARD_ALT_EMPTY",
+    "severity": "error",
+    "path": "astl-doc > astl-categorise#bez-opisu > astl-card#orzel"
+  }
+]

@@ -15,16 +15,23 @@ export const categoriseManifest: ComponentManifest = {
   children: [
     /** The task. */
     { tag: 'astl-prompt', visibility: 'public', content: 'inline', min: 0, max: 1, attributes: [] },
-    /** A group cards are sorted into: `id` is local to the task, the content is its name. */
+    /**
+     * A group cards are sorted into: `id` is local to the task, the content is its name. `palette` (1 to 8) names its
+     * slot of the group palette; the others take the next free slot in order. A card takes its group's colour only
+     * once it is placed there.
+     */
     {
       tag: 'astl-category',
       visibility: 'public',
       content: 'inline',
       min: 2,
       max: 6,
-      attributes: [{ name: 'id', type: 'id', visibility: 'public', required: true }],
+      attributes: [
+        { name: 'id', type: 'id', visibility: 'public', required: true },
+        { name: 'palette', type: 'integer', min: 1, max: 8, visibility: 'public' },
+      ],
     },
-    /** A card to sort: `category` (private) is the id of the one group it belongs to. */
+    /** A card to sort: `category` (private) is the id of the one group it belongs to. It may show a picture. */
     {
       tag: 'astl-card',
       visibility: 'public',
@@ -46,6 +53,7 @@ export const categoriseManifest: ComponentManifest = {
     'CATEGORISE_CATEGORY_UNUSED',
     'CATEGORISE_CARD_CATEGORY_UNKNOWN',
     'CATEGORISE_CARD_EMPTY',
+    'CATEGORISE_CARD_ALT_EMPTY',
     'CATEGORISE_CARD_DUPLICATE',
     'CATEGORISE_CARD_AMBIGUOUS',
     'CATEGORISE_CARD_LINK',

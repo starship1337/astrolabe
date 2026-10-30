@@ -4,6 +4,7 @@
   "CATEGORISE_CATEGORY_UNUSED": "Sortowanie {id}: żadna karta nie należy do grupy „{category}”.",
   "CATEGORISE_CARD_CATEGORY_UNKNOWN": "Sortowanie {id}: karta „{card}” należy do „{category}”, ale żadna grupa nie ma takiego identyfikatora.",
   "CATEGORISE_CARD_EMPTY": "Sortowanie {id}: karta {card} jest pusta.",
+  "CATEGORISE_CARD_ALT_EMPTY": "Sortowanie {id}: karta {card} to sam obrazek z pustym tekstem alternatywnym. Opisz obrazek w tekście alternatywnym, żeby każdy uczeń wiedział, co jest na karcie.",
   "CATEGORISE_CARD_DUPLICATE": "Sortowanie {id}: dwie karty brzmią „{text}”.",
   "CATEGORISE_CARD_AMBIGUOUS": "Sortowanie {id}: dwie karty brzmią „{text}”, ale należą do różnych grup, więc uczniowie nie wiedzą, gdzie położyć każdą z nich.",
   "CATEGORISE_CARD_LINK": "Sortowanie {id}: karta „{card}” zawiera link. Karty są przyciskami, więc link w karcie nie zadziała. Usuń link.",

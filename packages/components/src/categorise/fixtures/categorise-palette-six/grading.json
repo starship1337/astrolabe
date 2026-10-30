@@ -1,0 +1,48 @@
+[
+  {
+    "name": "nothing sorted",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "habitats": "empty" } }
+  },
+  {
+    "name": "every animal at home",
+    "answers": {
+      "habitats/octopus": "@habitats/sea",
+      "habitats/owl": "@habitats/forest",
+      "habitats/camel": "@habitats/desert",
+      "habitats/penguin": "@habitats/ice",
+      "habitats/otter": "@habitats/river",
+      "habitats/pigeon": "@habitats/town"
+    },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "habitats": "correct" } }
+  },
+  {
+    "name": "every animal in the wrong place",
+    "answers": {
+      "habitats/octopus": "@habitats/desert",
+      "habitats/owl": "@habitats/sea",
+      "habitats/camel": "@habitats/ice",
+      "habitats/penguin": "@habitats/town",
+      "habitats/otter": "@habitats/forest",
+      "habitats/pigeon": "@habitats/river"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "habitats": "incorrect" } }
+  },
+  {
+    "name": "all or nothing: five right are not enough",
+    "answers": {
+      "habitats/octopus": "@habitats/sea",
+      "habitats/owl": "@habitats/forest",
+      "habitats/camel": "@habitats/desert",
+      "habitats/penguin": "@habitats/ice",
+      "habitats/otter": "@habitats/river",
+      "habitats/pigeon": "@habitats/sea"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "habitats": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "habitats/octopus": { "id": "sea" } },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "habitats": "empty" } }
+  }
+]
