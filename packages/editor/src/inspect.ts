@@ -108,6 +108,17 @@ export interface ChildTextFieldModel extends FieldTexts {
   readonly children: readonly ChildTextModel[];
 }
 
+export interface ChildNumberFieldModel extends FieldTexts {
+  readonly kind: 'child-number';
+  readonly tag: string;
+  readonly attribute: string;
+  /** The attribute's bounds (null without one), and `1` steps for integers. */
+  readonly min: number | null;
+  readonly max: number | null;
+  readonly step: 'any' | '1';
+  readonly children: readonly ChildTextModel[];
+}
+
 export interface ChildChoiceModel {
   /** Position among the children with this tag, from 0 (what `child-choice` changes use). */
   readonly index: number;
@@ -184,6 +195,7 @@ export type InspectorFieldModel =
   | TextListFieldModel
   | ChildFlagFieldModel
   | ChildTextFieldModel
+  | ChildNumberFieldModel
   | ChildChoiceFieldModel
   | PictureRegionsFieldModel
   | PicturePointsFieldModel;
@@ -357,8 +369,8 @@ function fieldModel(
       };
     }
     case 'child-text':
-      return {
-        kind: 'child-text',
+    case 'child-number': {
+      const base = {
         tag: field.tag,
         attribute: field.attribute,
         label: texts.message(field.label, `${field.tag} ${field.attribute}`),
@@ -370,6 +382,18 @@ function fieldModel(
           value: own(child, field.attribute) ?? '',
         })),
       };
+      if (field.kind === 'child-text') return { kind: 'child-text', ...base };
+      const spec = manifest.children
+        .find((c) => c.tag === field.tag)
+        ?.attributes.find((a) => a.name === field.attribute);
+      return {
+        kind: 'child-number',
+        ...base,
+        min: spec?.min ?? null,
+        max: spec?.max ?? null,
+        step: spec?.type === 'integer' ? '1' : 'any',
+      };
+    }
     case 'child-choice': {
       const source = choiceSource(el, manifest, field, texts);
       if (source === null) return null;

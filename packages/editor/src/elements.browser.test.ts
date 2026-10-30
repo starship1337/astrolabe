@@ -662,7 +662,7 @@ describe('<astl-inspector>', () => {
     await expectNoSeriousViolations(kit.inspector);
   });
 
-  it('edits a categorise: the group of each card, picked by the names of the groups', async () => {
+  it('edits a categorise: the group of each card, picked by the names of the groups, and the colour of each group', async () => {
     const kit = await mountKit(CATEGORISE, { authoring: pl });
     await caretAt(kit, 'Wróbel');
     expect(text(root(kit.inspector).querySelector('h2'))).toBe('Sortowanie do grup c1');
@@ -692,6 +692,36 @@ describe('<astl-inspector>', () => {
       'ryby',
     );
     expect(kit.adapter.getElement('c1')).toContain('<astl-card id="a" category="ryby">Wróbel</astl-card>');
+    // The palette slot of each group: a number from 1 to 8, written on commit, removed when emptied.
+    const slots = () => [
+      ...root(kit.inspector).querySelectorAll<HTMLInputElement>('fieldset[data-tag="astl-category"] input'),
+    ];
+    const palette = root(kit.inspector).querySelector('fieldset[data-tag="astl-category"]') as HTMLElement;
+    expect(text(palette.querySelector('legend'))).toBe('Kolor każdej grupy');
+    expect(
+      slots().map((s) => [
+        text(palette.querySelector(`label[for="${s.id}"]`)),
+        s.type,
+        s.value,
+        s.min,
+        s.max,
+        s.step,
+      ]),
+    ).toEqual([
+      ['Ptaki', 'number', '', '1', '8', '1'],
+      ['Ryby', 'number', '', '1', '8', '1'],
+    ]);
+    await userEvent.click(slots()[1] as HTMLInputElement);
+    await userEvent.keyboard('4');
+    expect(kit.adapter.getElement('c1')).toContain('<astl-category id="ryby">Ryby</astl-category>');
+    await userEvent.keyboard('{Tab}');
+    expect(kit.adapter.getElement('c1')).toContain(
+      '<astl-category id="ryby" palette="4">Ryby</astl-category>',
+    );
+    await settle(kit);
+    await userEvent.clear(slots()[1] as HTMLInputElement);
+    await userEvent.keyboard('{Tab}');
+    expect(kit.adapter.getElement('c1')).toContain('<astl-category id="ryby">Ryby</astl-category>');
     await userEvent.selectOptions(control(kit, 'scoring') as HTMLSelectElement, 'all');
     expect(kit.adapter.getElement('c1')).toMatch(/^<astl-categorise id="c1" scoring="all">/);
     expectTargets(root(kit.inspector), 'categorise inspector');

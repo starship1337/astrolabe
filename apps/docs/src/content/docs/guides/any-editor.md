@@ -123,9 +123,9 @@ which uploads it with `uploadAsset` and asks for the alt text, then insert `pict
 `inspect(html)` returns `{ tag, id, label, icon, fields }`. Each field is plain data: an attribute control (`text`,
 `number` with min, max and step, `checkbox`, `select` with translated options from `editor.value.<attribute>.<value>`),
 a `text-list` (accepted alternatives), `child-flag`s (which options are correct, each labelled by its text),
-`child-text`s (a free-text attribute per child, e.g. the word each clue hides) or `child-choice`s (one value of an
-enum attribute per child, e.g. whether each statement is true or false; with `options`, the id of another child, e.g.
-the group of each card).
+`child-text`s (a free-text attribute per child, e.g. the word each clue hides), `child-number`s (a number per child,
+e.g. the palette slot of each group) or `child-choice`s (one value of an enum attribute per child, e.g. whether each
+statement is true or false; with `options`, the id of another child, e.g. the group of each card).
 `update(html, change)` applies one change and leaves everything else byte-identical:
 
 ```ts
@@ -134,7 +134,7 @@ type InspectorChange =
   | { kind: 'text-list'; tag: string; values: readonly string[] }
   | { kind: 'child-flag'; tag: string; attribute: string; index: number; value: boolean }
   | { kind: 'child-choice'; tag: string; attribute: string; index: number; value: string | null } // null = remove
-  | { kind: 'child-attributes'; tag: string; index: number; attributes: Record<string, string | null> }; // child-text
+  | { kind: 'child-attributes'; tag: string; index: number; attributes: Record<string, string | null> }; // child-text, child-number
 ```
 
 ### The textarea adapter

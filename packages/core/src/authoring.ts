@@ -85,6 +85,8 @@ export interface EditorTemplate {
  *   correct); its label and help messages get `count` (children) and `checked` (children with the flag);
  * - `child-text`: a free-text attribute on each child of a tag, listed by the child's text (e.g. the word each clue
  *   hides); an empty value removes the attribute;
+ * - `child-number`: the same for an `integer` or `number` attribute, in a number field with its bounds (e.g. the
+ *   palette slot of each group);
  * - `child-choice`: one value of an attribute on each child of a tag, listed by the child's text: one of the
  *   attribute's enum values (e.g. whether each statement is true or false), or with `options`, the id of a child of
  *   another tag (e.g. the category of each card).
@@ -116,10 +118,13 @@ export type InspectorField =
       readonly help?: string;
     }
   | {
-      readonly kind: 'child-flag' | 'child-text';
+      readonly kind: 'child-flag' | 'child-text' | 'child-number';
       /** Child tag, e.g. `astl-option`. */
       readonly tag: string;
-      /** Attribute on each child: a boolean for `child-flag` (e.g. `correct`), a string for `child-text`. */
+      /**
+       * Attribute on each child: a boolean for `child-flag` (e.g. `correct`), a string for `child-text`, an integer or
+       * number for `child-number` (e.g. `palette`).
+       */
       readonly attribute: string;
       readonly label: string;
       readonly help?: string;

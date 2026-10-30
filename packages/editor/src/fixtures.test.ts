@@ -73,7 +73,8 @@ function sameChange(field: InspectorFieldModel, el: ElementNode): InspectorChang
         index: c.index,
         value: c.checked,
       }));
-    case 'child-text': {
+    case 'child-text':
+    case 'child-number': {
       const kids = childrenWith(el, field.tag);
       return field.children.map((c) => ({
         kind: 'child-attributes',
@@ -175,7 +176,7 @@ describe.each(fixtures)('$id', (fixture) => {
             field.children.map((c) => c.checked),
             at,
           ).toEqual(kids(field.tag).map((c) => Object.hasOwn(c.attrs, field.attribute)));
-        } else if (field.kind === 'child-text') {
+        } else if (field.kind === 'child-text' || field.kind === 'child-number') {
           expect(
             field.children.map((c) => c.value),
             at,
@@ -275,9 +276,10 @@ describe.each(fixtures)('$id', (fixture) => {
             );
             expect(parse(flag(flipped, child.checked)), at).toBe(parse(html));
           }
-        } else if (field.kind === 'child-text') {
+        } else if (field.kind === 'child-text' || field.kind === 'child-number') {
           const root = parseHtml(html).find((n): n is ElementNode => isElement(n));
           const kids = root?.children.filter((c): c is ElementNode => isElement(c, field.tag)) ?? [];
+          const next = field.kind === 'child-number' ? String(field.max ?? 7) : 'zmiana';
           for (const child of field.children) {
             const write = (h: string, value: string | null) =>
               pl.update(h, {
@@ -286,13 +288,17 @@ describe.each(fixtures)('$id', (fixture) => {
                 index: child.index,
                 attributes: { [field.attribute]: value },
               });
-            const changed = write(html, 'zmiana');
+            const changed = write(html, next);
             const shown = pl
               .inspect(changed)
               ?.fields.find(
-                (f) => f.kind === 'child-text' && f.tag === field.tag && f.attribute === field.attribute,
+                (f) => f.kind === field.kind && f.tag === field.tag && f.attribute === field.attribute,
               );
-            expect(shown?.kind === 'child-text' && shown.children[child.index]?.value, at).toBe('zmiana');
+            expect(
+              (shown?.kind === 'child-text' || shown?.kind === 'child-number') &&
+                shown.children[child.index]?.value,
+              at,
+            ).toBe(next);
             expect(parse(write(changed, writtenOn(kids[child.index], field.attribute))), at).toBe(
               parse(html),
             );

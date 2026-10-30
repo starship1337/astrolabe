@@ -42,6 +42,13 @@ export const categoriseEditor: EditorDescriptor = {
       label: 'editor.cardCategories',
       help: 'editor.cardCategoriesHelp',
     },
+    {
+      kind: 'child-number',
+      tag: 'astl-category',
+      attribute: 'palette',
+      label: 'editor.palette',
+      help: 'editor.paletteHelp',
+    },
     { kind: 'attribute', name: 'scoring', label: 'editor.scoring', help: 'editor.scoringHelp' },
     { kind: 'attribute', name: 'points', label: 'editor.points' },
   ],
