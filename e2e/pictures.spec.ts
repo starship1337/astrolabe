@@ -126,7 +126,7 @@ test.describe('the URL policy', () => {
         status: 200,
         headers: { 'content-type': 'text/javascript; charset=utf-8' },
         body: `import { createEngine, createSourceCompiler, definePlayer, IN_BROWSER_SECRET, isSafeUrl } from '${CDN}';
-const urlPolicy = (url, { tag }) => isSafeUrl(url) || (tag === 'img' && /^\\/packages\\/components\\/src\\/[\\w./-]+$/.test(url));
+const urlPolicy = (url, { tag }) => isSafeUrl(url) || (tag === 'img' && /^\\/packages\\/components\\/src\\/(?:[\\w-]+\\/)*[\\w-]+(?:\\.[\\w-]+)*$/.test(url));
 definePlayer({ urlPolicy, compileSource: createSourceCompiler(createEngine({ secret: IN_BROWSER_SECRET, urlPolicy })) });`,
       }),
     );
@@ -188,7 +188,7 @@ defineEditor({ uploadAsset: async () => ({ src: ${JSON.stringify(src)}, width: 3
   });
   const dialog = editor.getByRole('dialog', { name: 'Add a picture' });
   await expect(dialog.getByRole('textbox', { name: 'Picture address (URL)' })).toHaveValue(src);
-  await expect(dialog.getByRole('status')).toHaveText('Uploaded.');
+  await expect(dialog.getByRole('status').filter({ hasText: 'Uploaded.' })).toBeVisible();
   await dialog.getByRole('textbox', { name: 'Alt text' }).fill('An apple tree with a bird');
   await dialog.getByRole('textbox', { name: 'Caption (optional)' }).fill('Our tree');
   await dialog.getByRole('button', { name: 'Insert' }).click();

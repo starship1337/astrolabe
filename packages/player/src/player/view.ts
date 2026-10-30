@@ -74,8 +74,9 @@ function keepAttributes(
 
 /**
  * A picture keeps `src` (when the policy allows it), `alt`, and `width` and `height` when they are positive integers;
- * one without `src` or `alt` is removed. The player adds lazy loading and asynchronous decoding: they are never
- * authored. Returns false when the picture is gone.
+ * one without `src` or `alt` is removed. The player adds lazy loading, asynchronous decoding and no referrer (the
+ * picture's host learns nothing of the page, an attempt id in its address say): they are never authored. Returns
+ * false when the picture is gone.
  */
 function cleanPicture(el: Element, policy: UrlPolicy): boolean {
   keepAttributes(el, [...CONTENT_ATTRIBUTES, ...(TAG_ATTRIBUTES.img ?? [])], policy, new Set(['src']));
@@ -89,10 +90,11 @@ function cleanPicture(el: Element, policy: UrlPolicy): boolean {
   el.replaceChildren();
   el.setAttribute('loading', 'lazy');
   el.setAttribute('decoding', 'async');
+  el.setAttribute('referrerpolicy', 'no-referrer');
   return true;
 }
 
-/** A figure keeps its picture and its caption (rich inline text), nothing else. */
+/** A figure keeps its picture and its caption (rich inline text, and inline components), nothing else. */
 function cleanFigure(el: Element, cleaning: Cleaning): void {
   keepAttributes(el, CONTENT_ATTRIBUTES);
   for (const node of Array.from(el.childNodes)) {
@@ -102,17 +104,18 @@ function cleanFigure(el: Element, cleaning: Cleaning): void {
     else if (child.localName === 'img') cleanPicture(child, cleaning.urlPolicy);
     else if (child.localName === CAPTION_TAG) {
       keepAttributes(child, CONTENT_ATTRIBUTES);
-      cleanContent(child, cleaning, true);
+      cleanContent(child, cleaning, true, true);
     } else child.remove();
   }
 }
 
 /**
- * Rich text and components, recursively. `inline` content (an option, a prompt) keeps inline tags only.
- * Dangerous elements go with their content; other unknown HTML is unwrapped; unknown custom elements stay (with no
- * content) so the player can show its "unsupported" notice in their place.
+ * Rich text and components, recursively. `inline` content (an option, a prompt) keeps inline tags only, and with
+ * `components` (a caption) inline components too. Dangerous elements go with their content; other unknown HTML is
+ * unwrapped; unknown custom elements stay (with no content) so the player can show its "unsupported" notice in their
+ * place.
  */
-function cleanContent(parent: Element, cleaning: Cleaning, inline: boolean): void {
+function cleanContent(parent: Element, cleaning: Cleaning, inline: boolean, components = !inline): void {
   const { manifests, urlPolicy } = cleaning;
   for (const node of Array.from(parent.childNodes)) {
     if (node.nodeType === Node.TEXT_NODE) continue;
@@ -135,14 +138,18 @@ function cleanContent(parent: Element, cleaning: Cleaning, inline: boolean): voi
       const url = URL_ATTRIBUTES[tag];
       const allowed = [...CONTENT_ATTRIBUTES, ...(TAG_ATTRIBUTES[tag] ?? [])];
       keepAttributes(el, allowed, urlPolicy, url === undefined ? NONE : new Set([url]));
-      cleanContent(el, cleaning, inline);
-    } else if (manifests.has(tag) && !inline) {
+      cleanContent(el, cleaning, inline, components);
+    } else if (
+      components &&
+      manifests.has(tag) &&
+      (!inline || (manifests.get(tag) as ComponentManifest).display === 'inline')
+    ) {
       cleanComponent(el, manifests.get(tag) as ComponentManifest, cleaning);
     } else if (tag.includes('-') && tag !== DOC_TAG && tag !== PAGE_TAG) {
       keepAttributes(el, UNKNOWN_ATTRIBUTES);
       el.replaceChildren();
     } else {
-      cleanContent(el, cleaning, inline);
+      cleanContent(el, cleaning, inline, components);
       el.replaceWith(...Array.from(el.childNodes));
     }
   }

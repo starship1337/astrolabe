@@ -82,7 +82,9 @@ interface Submission {
 
 A submission keeps the open answers (slots of kind `open`, listed in the exercise's `Metadata.open`) for the
 teacher; an answer longer than its kind allows (500 code points, 2000 for open slots) counts as unanswered and is
-not stored.
+not stored (the player does not count it as sent either). Open answers are the student's own text: escape them
+where a teacher reads them, and guard a CSV export against formulas
+([Security](/guides/security/#content)).
 
 Make both writes atomic per attempt (for example `UPDATE ... RETURNING`, or an update conditional on
 `submitted = false`), so parallel requests can neither exceed `maxChecks` nor submit twice. The handler validates

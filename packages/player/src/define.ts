@@ -5,6 +5,7 @@ import {
   type SourceCompiler,
   STYLE_TEMPLATE_NAME,
   type StyleTemplate,
+  strictUrlPolicy,
   type UrlPolicy,
 } from '@astrolabe/core';
 import { AstlPlayer } from './player/player.js';
@@ -30,7 +31,8 @@ export interface DefinePlayerOptions {
   /**
    * Which URLs of a view stay when the player mounts it (links, pictures, `url` attributes): the same policy as the
    * engine that compiled the views (`createEngine({ urlPolicy })`), or the player removes what the engine kept.
-   * Default `isSafeUrl`. One policy for every player of the page: the last call that passes one sets it.
+   * Default `isSafeUrl`. One policy for every player of the page: the last call that passes one sets it. An address
+   * stays only when the policy answers `true` (one that throws blocks it).
    */
   readonly urlPolicy?: UrlPolicy;
   /**
@@ -106,7 +108,7 @@ export function definePlayer(options: DefinePlayerOptions): void {
   for (const [name, template] of templates) runtime.styleTemplates.set(name, template);
   if (options.catalogs) runtime.catalogs.push(...options.catalogs);
   if (options.compileSource) runtime.compileSource = options.compileSource;
-  if (options.urlPolicy) runtime.urlPolicy = options.urlPolicy;
+  if (options.urlPolicy) runtime.urlPolicy = strictUrlPolicy(options.urlPolicy);
   runtime.version++;
   refreshStyleTemplateSheet();
 }

@@ -23,6 +23,7 @@ import {
   type SlotKind,
   STYLE_TEMPLATE_NAME,
   type StyleTemplate,
+  strictUrlPolicy,
 } from '@astrolabe/core';
 import { analyse } from './analyse.js';
 import { compileDocument } from './compile.js';
@@ -181,7 +182,10 @@ export function createEngine(options: EngineOptions): Engine {
   }
 
   const profile = resolveProfile(options.profile);
-  const urlPolicy = options.urlPolicy ?? isSafeUrl;
+  if (options.urlPolicy !== undefined && typeof options.urlPolicy !== 'function') {
+    throw new TypeError('urlPolicy must be a function');
+  }
+  const urlPolicy = strictUrlPolicy(options.urlPolicy ?? isSafeUrl);
   const hmac = secret === null ? null : createHmac(secret);
   const registered = [...definitions.values()];
   const i18n = createI18n({

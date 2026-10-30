@@ -81,6 +81,8 @@ each item says why it matters.
 - **Third-party components.** The engine checks every component's view against its manifest and fails the
   compile when a private value would reach the view. Review a definition before you register it all the same: it
   runs with your secret.
+- **Open answers** are the student's own text: escape them where a teacher reads them, and in a CSV export put a `'`
+  before a value that starts with `=`, `+`, `-` or `@`, so no spreadsheet runs it as a formula.
 
 ### URLs: links and pictures
 
@@ -91,9 +93,9 @@ kept:
 ```ts
 import { isSafeUrl, type UrlPolicy } from 'astrolabe/engine';
 
-// Pictures from one asset host only; links as by default.
+// Everything that loads by itself (pictures, a component's media) from one asset host; links as by default.
 const urlPolicy: UrlPolicy = (url, { tag, attribute }) =>
-  tag === 'img' && attribute === 'src' ? url.startsWith('https://assets.example.org/') : isSafeUrl(url);
+  tag === 'a' && attribute === 'href' ? isSafeUrl(url) : url.startsWith('https://assets.example.org/');
 
 createEngine({ secret, urlPolicy }); // the server that compiles (astrolabe/server)
 definePlayer({ urlPolicy }); // every page with <astl-player> (astrolabe/player)
@@ -102,19 +104,29 @@ defineEditor({ urlPolicy }); // the authoring page: issues, the surface and the 
 
 - The default, `isSafeUrl`, keeps absolute `http:`, `https:` and `mailto:` addresses (tabs and line breaks
   ignored, as browsers do), so no `javascript:` or `data:` address reaches a student.
-- **One asset host** (above) is the safest wider policy: a view cannot make students' browsers load pictures from
-  anywhere else (no tracking pixels of a third party), and your CSP can name that host in `img-src`.
+- **One asset host** (above) is the safest wider policy: a view cannot make students' browsers load pictures or
+  media from anywhere else (no tracking pixels of a third party), and your CSP can name that host in `img-src`. Only
+  links, which load nothing until a student follows them, go elsewhere.
+- The policy is asked with the element's tag and attribute: `img` and `src` for a picture in text, the component's
+  tag and its attribute for a component's `url` attribute. It must answer `true` to keep an address: a policy that
+  throws, or answers anything else (an `async` function's Promise), blocks the address.
 - **Relative paths** (`/assets/tree.svg`) resolve against the page that plays the view, not the one the author
   wrote it on: allow them only when every page that plays your views serves the same paths, and only the paths you
   serve (never `//host/...`, which is another host):
 
   ```ts
-  const urlPolicy: UrlPolicy = (url, { tag }) => isSafeUrl(url) || (tag === 'img' && /^\/assets\/[\w./-]+$/.test(url));
+  // Paths under /assets/ only, in plain segments: no `..`, which the browser would resolve to another path.
+  const ASSET = /^\/assets\/(?:[\w-]+\/)*[\w-]+(?:\.[\w-]+)*$/;
+  const urlPolicy: UrlPolicy = (url, { tag }) => isSafeUrl(url) || (tag === 'img' && ASSET.test(url));
   ```
 
 - Never allow `data:`, `blob:` or `javascript:` addresses: the policy is the only check an address gets.
 - A page holds one player policy: the last `definePlayer` call that passes one sets it, and the preview of
-  `<astl-editor>` passes the editor's. Use one policy per page.
+  `<astl-editor>` passes the editor's when it has one of its own (the default never replaces yours). Use one policy
+  per page.
+- The player sends no referrer for pictures (`referrerpolicy="no-referrer"`), so an asset host never sees the page's
+  address. An upload (`uploadAsset`) gets the file the author picked: check its type and size on your server, store
+  it where students can load it, and serve SVG with `X-Content-Type-Options: nosniff` (or convert it).
 - With a script-tag bundle, set it from your own module that imports the bundle, so it runs before the player reads
   the page: `import { createEngine, createSourceCompiler, definePlayer, IN_BROWSER_SECRET } from '.../astrolabe.js'`,
   then `definePlayer({ urlPolicy, compileSource: createSourceCompiler(createEngine({ secret: IN_BROWSER_SECRET,

@@ -62,8 +62,12 @@ describe('pictures in a view', () => {
     );
     const root = canvas(player);
     const inText = root.querySelector('p img');
-    expect(names(inText)).toEqual(['alt', 'decoding', 'height', 'loading', 'src', 'width']);
-    expect([inText?.getAttribute('loading'), inText?.getAttribute('decoding')]).toEqual(['lazy', 'async']);
+    expect(names(inText)).toEqual(['alt', 'decoding', 'height', 'loading', 'referrerpolicy', 'src', 'width']);
+    expect(['loading', 'decoding', 'referrerpolicy'].map((name) => inText?.getAttribute(name))).toEqual([
+      'lazy',
+      'async',
+      'no-referrer',
+    ]);
     const figure = root.querySelector('figure');
     expect(names(figure)).toEqual(['lang']);
     expect([...(figure?.children ?? [])].map((c) => c.localName)).toEqual(['img', 'figcaption']);
@@ -89,7 +93,46 @@ describe('pictures in a view', () => {
     );
     const pictures = [...canvas(player).querySelectorAll('img')];
     expect(pictures.map((img) => img.alt)).toEqual(['kept']);
-    expect(names(pictures[0])).toEqual(['alt', 'decoding', 'loading', 'src']);
+    expect(names(pictures[0])).toEqual(['alt', 'decoding', 'loading', 'referrerpolicy', 'src']);
+  });
+
+  it('keeps an inline component in a caption as in a paragraph; a block one is not kept there', async () => {
+    const player = await mount(
+      doc(
+        `<figure><img src="${SRC}" alt="A mole"><figcaption>A mole digs a ` +
+          `<astl-gap id="${GAP}" v="1" type="number" size="4" variant="resizable" answer="x"></astl-gap> m tunnel ` +
+          `<astl-choice id="${CHOICE}" v="1"><astl-option id="${OPTION_A}">Mole</astl-option></astl-choice></figcaption>` +
+          '</figure>',
+      ),
+    );
+    const caption = canvas(player).querySelector('figcaption');
+    const gap = caption?.querySelector('astl-gap');
+    expect(names(gap)).toEqual(['id', 'size', 'type', 'v', 'variant']);
+    expect(gap?.shadowRoot?.querySelector('input')).not.toBeNull();
+    // A block component is unknown content in a caption: it shows the "unsupported" notice, with nothing inside.
+    expect(caption?.querySelector('astl-choice')?.children).toHaveLength(0);
+  });
+
+  it('blocks every address under a policy that throws or answers anything but true, and still plays', async () => {
+    for (const urlPolicy of [
+      (url: string) => new URL(url).hostname === 'never.example',
+      (async () => true) as unknown as UrlPolicy,
+      () => {
+        throw new Error('policy bug');
+      },
+    ]) {
+      definePlayer({ elements: [], urlPolicy });
+      const player = await mount(
+        doc(
+          `<p><img src="http://[" alt="broken"><img src="${SRC}" alt="mole"> <a href="${SRC}">a</a> ` +
+            `<astl-gap id="${GAP}" v="1"></astl-gap></p>`,
+        ),
+      );
+      expect(player.state, String(urlPolicy)).toBe('ready');
+      expect(canvas(player).querySelectorAll('img')).toHaveLength(0);
+      expect(canvas(player).querySelector('a')?.hasAttribute('href')).toBe(false);
+      player.remove();
+    }
   });
 
   it('cleans with the URL policy of definePlayer, the one the engine compiled with', async () => {

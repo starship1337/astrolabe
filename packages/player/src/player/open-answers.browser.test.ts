@@ -121,6 +121,13 @@ describe('open answers', () => {
       await vi.waitFor(() => expect(text(player, '.live'), locale).toContain(line));
       document.body.replaceChildren();
     }
+    // An answer longer than its kind allows (2000 code points) is never stored: it is not counted as sent.
+    const open = compilation.metadata.open[0] as string;
+    const { player } = await mount(compilation, TEST_POLICY, 'en');
+    player.setAnswers({ [gap]: 'Warszawa', [open]: '\u{1F600}'.repeat(2001) });
+    await player.submit();
+    await player.updateComplete;
+    expect(text(player, '.result .teacher')).toBe('No answer goes to your teacher to mark.');
   });
 
   it('in a check: the score of the graded part, and that answers for the teacher are not checked', async () => {

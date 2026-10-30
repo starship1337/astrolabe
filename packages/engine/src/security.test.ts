@@ -9,11 +9,14 @@ import {
   type ElementNode,
   element,
   INLINE_TAGS,
+  isSafeUrl,
   MAX_ATTRIBUTES_PER_ELEMENT,
   MAX_NESTING_DEPTH,
   REMOVED_WITH_CONTENT,
+  strictUrlPolicy,
   TAG_ATTRIBUTES,
   text,
+  type UrlPolicy,
 } from '@astrolabe/core';
 import { describe, expect, it } from 'vitest';
 import { createEngine } from './engine.js';
@@ -160,6 +163,47 @@ describe('url attributes', () => {
     expect(asked).toEqual(['x-cloze@src=/media/a.mp3', 'x-cloze@src=/media/a.mp3']);
   });
 
+  it('blocks what a host policy that throws, or answers anything but true, does not clearly allow', async () => {
+    const source = doc(
+      '<x-cloze id="c1" answer="cat" src="https://example.org/a.mp3"></x-cloze><p><a href="javascript:alert(1)">x</a></p>',
+    );
+    const policies: UrlPolicy[] = [
+      (url) => new URL(url).hostname === 'never.example',
+      // A script-tag host's async function: the Promise is truthy, never a yes.
+      (async () => true) as unknown as UrlPolicy,
+      (() => 1) as unknown as UrlPolicy,
+      () => {
+        throw new Error('policy bug');
+      },
+    ];
+    for (const urlPolicy of policies) {
+      const engine = createEngine({ components: [cloze()], secret: SECRET, urlPolicy });
+      expect(
+        engine.validate(source).issues.map((i) => [i.code, i.params.url]),
+        String(urlPolicy),
+      ).toEqual([
+        ['URL_BLOCKED', 'https://example.org/a.mp3'],
+        ['URL_BLOCKED', 'javascript:alert(1)'],
+      ]);
+      const result = await engine.compile(source);
+      expect(result.ok && result.view).not.toMatch(/a\.mp3|javascript/);
+    }
+    expect(() => createEngine({ components: [cloze()], secret: SECRET, urlPolicy: 'yes' as never })).toThrow(
+      /urlPolicy must be a function/,
+    );
+  });
+
+  it('strictUrlPolicy passes only a true answer and keeps the default as it is', () => {
+    expect(strictUrlPolicy(isSafeUrl)).toBe(isSafeUrl);
+    const context = { tag: 'img', attribute: 'src' };
+    expect(strictUrlPolicy(() => true)('x', context)).toBe(true);
+    for (const answer of [1, 'yes', {}, Promise.resolve(true), false, undefined]) {
+      expect(strictUrlPolicy((() => answer) as unknown as UrlPolicy)('x', context), String(answer)).toBe(
+        false,
+      );
+    }
+  });
+
   it('kit.urlAttr reads a URL attribute', () => {
     expect(kit.urlAttr(element('x', { src: 'https://a.org' }), 'src')).toBe('https://a.org');
     expect(kit.urlAttr(element('x', { src: '  ' }), 'src')).toBeNull();
@@ -220,6 +264,16 @@ describe('view guard for third-party definitions', () => {
       'the answer in the alt text of a picture',
       withPrompt(element('img', { src: 'https://x.org/a.png', alt: 'a cat' })),
       /private data \(@answer\)/,
+    ],
+    [
+      'the answer in the address of a picture (it loads by itself)',
+      withPrompt(element('img', { src: 'https://cdn.example/p.png?a=cat', alt: '' })),
+      /private data \(@answer\)/,
+    ],
+    [
+      'an alternative, escaped, in the address of a link',
+      withPrompt(element('a', { href: 'https://x.org/?q=kit%74y' }, [text('x')])),
+      /private data \(x-alt\)/,
     ],
     [
       'a javascript: URL in a url attribute',
@@ -286,6 +340,11 @@ describe('view guard for third-party definitions', () => {
     );
     const result = await compiled(source);
     expect(result.view).toContain('hint="cat"><x-prompt>Is a <b>cat</b> a pet?</x-prompt>');
+    // In the address of a picture the author put in the prompt, too.
+    const picture = doc(
+      '<x-cloze id="c1" answer="cat"><x-prompt>Name it <img src="https://x.org/cat.png" alt=""></x-prompt></x-cloze>',
+    );
+    expect((await compiled(picture)).view).toContain('<img src="https://x.org/cat.png" alt>');
   });
 
   it('accepts reordered public content and safe rich text', async () => {

@@ -4,7 +4,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
-import { join, normalize } from 'node:path';
+import { join, normalize, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { testComponentsDir } from '../support/fixtures.mjs';
 
@@ -44,6 +44,6 @@ export async function testComponentSource(pathname) {
   const match = /^\/testing\/components\/([\w./-]+)\.js$/.exec(pathname);
   if (match === null) return null;
   const file = normalize(join(testComponentsDir, `${match[1]}.ts`));
-  if (!file.startsWith(testComponentsDir) || !existsSync(file)) return null;
+  if (!file.startsWith(`${testComponentsDir}${sep}`) || !existsSync(file)) return null;
   return stripTypeScriptTypes(await readFile(file, 'utf8'));
 }

@@ -196,7 +196,8 @@ export function descendants(el: ElementNode): ElementNode[] {
 
 /**
  * All text of the nodes, one space between text nodes, so tokens never join across elements. A picture's `alt` is text
- * too: screen readers read it out.
+ * too (screen readers read it out), and so are the addresses of pictures and links, as written and decoded: a picture
+ * loads by itself, so a value in its address reaches whoever serves it.
  */
 function wordsOf(nodes: readonly Node[]): string {
   const parts: string[] = [];
@@ -205,10 +206,23 @@ function wordsOf(nodes: readonly Node[]): string {
     if (node.type === 'text') parts.push(node.value);
     else {
       if (node.tag === 'img' && Object.hasOwn(node.attrs, 'alt')) parts.push(node.attrs.alt ?? '');
+      const url = URL_ATTRIBUTES[node.tag];
+      if (url !== undefined && Object.hasOwn(node.attrs, url))
+        parts.push(...addressWords(node.attrs[url] ?? ''));
       for (let i = node.children.length - 1; i >= 0; i--) stack.push(node.children[i] as Node);
     }
   }
   return parts.join(' ');
+}
+
+/** An address as written and with its escapes decoded (`%63at` and `+` for a space), where it decodes. */
+function addressWords(url: string): string[] {
+  try {
+    const decoded = decodeURIComponent(url.replace(/\+/g, ' '));
+    return decoded === url ? [url] : [url, decoded];
+  } catch {
+    return [url];
+  }
 }
 
 /** Values of free-text attributes (`string`, `url`) of an element and its declared children. */

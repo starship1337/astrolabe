@@ -14,12 +14,14 @@ import {
   createI18n,
   directionOf,
   type ErrorDetail,
+  fitsAnswer,
   type GradeResult,
   type GroupVerdict,
   type I18n,
   isSnapshot,
   type JsonValue,
   negotiateLocale,
+  OPEN_SLOT_KIND,
   type PageDetail,
   type PlayerElementApi,
   PlayerEvent,
@@ -491,16 +493,21 @@ export class AstlPlayer extends LitElement {
       : t('result.teacher.count', { count: open.answered });
   }
 
-  /** Slots of ungraded components (open answers: optional, never graded), and how many hold an answer. */
+  /**
+   * Slots of ungraded components (open answers: optional, never graded), and how many hold an answer the server keeps:
+   * one longer than its kind allows is never stored, so it never counts as sent.
+   */
   #openAnswers(): { readonly slots: number; readonly answered: number } {
     const answers = this.#controller?.answers ?? {};
     let slots = 0;
     let answered = 0;
     for (const { element, manifest } of this.#mounted) {
       if (manifest.graded) continue;
+      const kind = manifest.slotKinds[0] ?? OPEN_SLOT_KIND;
       for (const id of element.slotIds) {
         slots++;
-        if ((answers[id] ?? '') !== '') answered++;
+        const value = answers[id] ?? '';
+        if (value !== '' && fitsAnswer(value, kind)) answered++;
       }
     }
     return { slots, answered };

@@ -34,6 +34,7 @@ export {
   MAX_NESTING_DEPTH,
   PAGE_ATTRIBUTES,
   REMOVED_WITH_CONTENT,
+  strictUrlPolicy,
   TAG_ATTRIBUTES,
   URL_ATTRIBUTES,
 } from './content.js';
