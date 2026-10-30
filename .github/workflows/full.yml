@@ -25,7 +25,7 @@ permissions:
 
 jobs:
   gate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       run: ${{ steps.changed.outputs.run }}
@@ -46,7 +46,7 @@ jobs:
   browser:
     needs: gate
     if: needs.gate.outputs.run == 'true' && (needs.gate.outputs.job == 'all' || needs.gate.outputs.job == 'browser')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -72,7 +72,7 @@ jobs:
   e2e:
     needs: gate
     if: needs.gate.outputs.run == 'true' && (needs.gate.outputs.job == 'all' || needs.gate.outputs.job == 'e2e')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -92,7 +92,7 @@ jobs:
   visual:
     needs: gate
     if: needs.gate.outputs.run == 'true' && (needs.gate.outputs.job == 'all' || needs.gate.outputs.job == 'visual')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
