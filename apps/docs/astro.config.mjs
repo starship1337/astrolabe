@@ -14,6 +14,42 @@ const source = '@astrolabe/source';
 // Where the site is published (canonical URLs, sitemap, llms.txt). Not decided yet: set ASTL_DOCS_SITE to deploy.
 const site = process.env.ASTL_DOCS_SITE ?? 'http://localhost:4321';
 
+const elements = (node, tag) =>
+  (node.children ?? []).filter((child) => child.type === 'element' && child.tagName === tag);
+
+/**
+ * Phones: below 40rem every table stacks its rows (src/styles/docs.css), and each cell after the first shows its
+ * column's name, which this step copies from the header row into `data-label` at build time. The explicit roles keep
+ * the table a table for screen readers in every browser once its rows and cells are displayed as blocks.
+ */
+const tableLabels = {
+  name: 'table-labels',
+  element: {
+    filter: ['table'],
+    visit(table, ctx) {
+      ctx.setProperty(table, 'role', 'table');
+      const [thead] = elements(table, 'thead');
+      const labels = [];
+      for (const row of thead === undefined ? [] : elements(thead, 'tr')) {
+        for (const th of elements(row, 'th')) {
+          ctx.setProperty(th, 'role', 'columnheader');
+          labels.push(ctx.textContent(th).trim());
+        }
+      }
+      for (const group of [...elements(table, 'thead'), ...elements(table, 'tbody')]) {
+        ctx.setProperty(group, 'role', 'rowgroup');
+        for (const row of elements(group, 'tr')) {
+          ctx.setProperty(row, 'role', 'row');
+          for (const [column, td] of elements(row, 'td').entries()) {
+            ctx.setProperty(td, 'role', 'cell');
+            if (labels[column]) ctx.setProperty(td, 'dataLabel', labels[column]);
+          }
+        }
+      }
+    },
+  },
+};
+
 export default defineConfig({
   site,
   // The theming and style template guides became one page.
@@ -25,7 +61,9 @@ export default defineConfig({
   image: { service: passthroughImageService() },
   // Text stays as written: no curly quotes inside messages and attribute values such as format="1", and no dashes
   // turned into en or em dashes.
-  markdown: { processor: satteri({ features: { smartPunctuation: false } }) },
+  markdown: {
+    processor: satteri({ features: { smartPunctuation: false }, hastPlugins: [tableLabels] }),
+  },
   vite: {
     resolve: { conditions: [source, ...defaultClientConditions] },
     ssr: { resolve: { conditions: [source, ...defaultServerConditions] } },
