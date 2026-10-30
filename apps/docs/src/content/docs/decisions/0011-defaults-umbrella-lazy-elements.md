@@ -5,6 +5,10 @@ title: "0011 Defaults: one install, TipTap by default, lazy elements"
 - Status: accepted (2026-10-29)
 - Amended 2026-10-29: the first-load budget is 96 KiB raw / 32 KiB gzip (was 90 / 30); the group palette took
   `astrolabe-player.js` to 29.9 KiB gzip, and pictures, the URL policy and open answers belong in the first load too.
+- Amended 2026-10-30: each element chunk is at most 32 KiB raw / 10 KiB gzip, and the editor's first load (TipTap
+  aside) at most 370 KiB raw / 112 KiB gzip plus 10 KiB raw / 3.5 KiB gzip per built-in type: the editor loads every
+  type's definition, manifest, catalogs and descriptor (live issues, the preview), so its budget grows with each type.
+  `packages/astrolabe/scripts/check-bundles.mjs` holds the numbers.
 
 ## Context
 Hosts wired everything by hand: `createEngine({ components: builtInDefinitions })`, `definePlayer({ elements })` and
