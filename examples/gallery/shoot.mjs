@@ -39,6 +39,9 @@ const server = await createServer({
 await server.listen();
 const base = server.resolvedUrls?.local[0];
 if (!base) throw new Error('vite did not report a URL');
+// The address the fixtures name their pictures on, from its TypeScript module (through Vite, like the gallery).
+const components = join(root, '../../packages/components/src');
+const { FIXTURE_ASSETS } = await server.ssrLoadModule(join(components, 'testing/assets.ts'));
 
 const browser = await chromium.launch();
 /** Shot files per fixture and width: { [width]: { [fixture]: { [theme]: [{ label, file }] } } }. */
@@ -49,10 +52,8 @@ try {
     for (const theme of themes) {
       const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
       // The picture fixtures name their images on an address that never resolves; they are files of the fixture folders.
-      await page.route('https://assets.astrolabe.test/**', (route) =>
-        route.fulfill({
-          path: join(root, '../../packages/components/src', new URL(route.request().url()).pathname),
-        }),
+      await page.route(`${FIXTURE_ASSETS}**`, (route) =>
+        route.fulfill({ path: join(components, route.request().url().slice(FIXTURE_ASSETS.length)) }),
       );
       const errors = [];
       page.on('pageerror', (error) => errors.push(error.message));
