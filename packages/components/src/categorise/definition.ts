@@ -60,9 +60,10 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
     if (hasLink(card))
       ctx.report('CATEGORISE_CARD_LINK', { id, card: text || localId(card) }, { child: card });
     if (text === '') {
-      // A card that shows only a picture is named by its alt text: it needs one.
-      const code = kit.hasPicture(card) ? 'CATEGORISE_CARD_ALT_EMPTY' : 'CATEGORISE_CARD_EMPTY';
-      ctx.report(code, { id, card: localId(card) }, { child: card });
+      // A card that shows only a picture is named by its alt text: it needs one. Literal codes, for the docs' severity.
+      if (kit.hasPicture(card))
+        ctx.report('CATEGORISE_CARD_ALT_EMPTY', { id, card: localId(card) }, { child: card });
+      else ctx.report('CATEGORISE_CARD_EMPTY', { id, card: localId(card) }, { child: card });
       continue;
     }
     const first = texts.get(comparable(text));
