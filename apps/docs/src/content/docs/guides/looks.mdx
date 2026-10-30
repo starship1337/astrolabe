@@ -139,23 +139,6 @@ astl-player[data-theme="dark"] {
 }
 ```
 
-### Group colours and switches
-
-Two kinds of tokens do a job beyond one colour or size:
-
-- **The group palette:** `--astl-palette-1` to `--astl-palette-8`, each with a soft fill `--astl-palette-<n>-soft`.
-  Components that tell groups apart give them the slots in order and start again after the eighth: the categories of
-  [`<astl-categorise>`](/reference/components/astl-categorise/) (an author can pin one to a slot with
-  `<astl-category palette="3">`), the joined lines of matching, the pairs turned up in memory, the words found in a
-  word search. The slots are never red or green (the verdict colours), neighbours stay apart for red-green colour
-  blindness, each colour reads as text on the page and on its soft fill, and a group always has a label or a pattern
-  too, so colour never carries the meaning alone. Override them only together and keep those rules; their values per
-  theme are on the [token reference](/reference/tokens/#colours). Under forced colours they become `CanvasText` and
-  `Canvas`.
-- **The separator switch:** `--astl-separator-display` is `none`, and a look sets it to `inline` to show a separator
-  between options laid out as words, such as the buttons of `<astl-select variant="buttons">` ("mat / hat"). The
-  built-in `notebook` look does, as printed exercises do. The separator is decoration: screen readers skip it.
-
 **Keep the contrast pairs.** Text on its backgrounds needs at least 4.5:1 (7:1 in high contrast); borders, focus rings
 and verdict colours at least 3:1. The [token reference](/reference/tokens/#contrast) lists every pair that has to
 hold; `--astl-on-accent` on `--astl-accent`, for example, is the text of the primary button. Never shrink
@@ -190,6 +173,23 @@ properties in your CSS, for example `background: var(--astl-canvas)`.
 **Looks win over host tokens.** A look's values apply inside the player, over the `--astl-*` values you set on
 `<astl-player>` itself: the look the author picked is the one the student sees. To adjust a built-in look, register
 your own look under another name.
+
+### Group colours and switches
+
+Two kinds of tokens do a job beyond one colour or size:
+
+- **The group palette:** `--astl-palette-1` to `--astl-palette-8`, each with a soft fill `--astl-palette-<n>-soft`.
+  Components that tell groups apart give them the slots in order and start again after the eighth: the categories of
+  [`<astl-categorise>`](/reference/components/astl-categorise/) (an author can pin one to a slot with
+  `<astl-category palette="3">`), the joined lines of matching, the pairs turned up in memory, the words found in a
+  word search. The slots are never red or green (the verdict colours), neighbours stay apart for red-green colour
+  blindness, each colour reads as text on the page and on its soft fill, and a group always has a label or a pattern
+  too, so colour never carries the meaning alone. Override them only together and keep those rules; their values per
+  theme are on the [token reference](/reference/tokens/#colours). Under forced colours they become `CanvasText` and
+  `Canvas`.
+- **The separator switch:** `--astl-separator-display` is `none`, and a look sets it to `inline` to show a separator
+  between options laid out as words, such as the buttons of `<astl-select variant="buttons">` ("mat / hat"). The
+  built-in `notebook` look does, as printed exercises do. The separator is decoration: screen readers skip it.
 
 ## Parts
 
