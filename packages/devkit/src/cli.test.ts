@@ -294,6 +294,7 @@ describe('astl compile', () => {
 });
 
 describe('astl conformance', () => {
+  // Every built-in fixture through the CLI: its time grows with the fixtures and under machine load.
   it('passes on the built-in fixtures (the default folder)', () => {
     const count = readdirSync(fixtures, { recursive: true, withFileTypes: true }).filter(
       (e) => e.isFile() && e.name === 'source.html',
@@ -302,7 +303,7 @@ describe('astl conformance', () => {
     expect(run.stdout).toContain(`${count} fixtures, 0 failed`);
     expect(run.stdout).not.toContain('wrote');
     expect(run.code).toBe(0);
-  });
+  }, 60_000);
 
   it('Given changed goldens, Then the run fails; --update rewrites them and the next run passes', () => {
     const dir = temp();
