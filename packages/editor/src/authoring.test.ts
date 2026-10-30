@@ -5,6 +5,8 @@ import { categoriseDefinition } from '../../components/src/categorise/definition
 import { categoriseEditor } from '../../components/src/categorise/editor.js';
 import { choiceDefinition } from '../../components/src/choice/definition.js';
 import { choiceEditor } from '../../components/src/choice/editor.js';
+import { crosswordDefinition } from '../../components/src/crossword/definition.js';
+import { crosswordEditor } from '../../components/src/crossword/editor.js';
 import { gapDefinition } from '../../components/src/gap/definition.js';
 import { gapEditor } from '../../components/src/gap/editor.js';
 import { longAnswerDefinition } from '../../components/src/long-answer/definition.js';
@@ -579,6 +581,68 @@ describe('child texts', () => {
     expect(write(write(WS, 2, 'x'), 2, null)).toBe(WS);
     expect(write(WS, 1, 'dog')).toBe(WS);
     expect(write(WS, 7, 'x')).toBe(WS);
+  });
+});
+
+describe('child tables', () => {
+  const xwEngine = createEngine({ components: [crosswordDefinition], secret: SECRET });
+  const xw = createAuthoring({ engine: xwEngine, descriptors: [crosswordEditor], locale: 'en' });
+  const XW =
+    '<astl-crossword id="x" rows="5" columns="5"><astl-crossword-word id="crossword-word-3" answer="CAT" row="0" column="0" direction="across">A <em>pet</em></astl-crossword-word>' +
+    '<astl-crossword-word id="b" answer="COW" row="0" column="0" direction="sideways"> </astl-crossword-word></astl-crossword>';
+
+  it('lists every child as a row by its text, with a control per column picked by the attribute type', () => {
+    const table = field(xw.inspect(XW), 'astl-crossword-word');
+    expect(table).toMatchObject({
+      kind: 'child-table',
+      label: 'Words',
+      rows: [
+        { index: 0, id: 'crossword-word-3', label: 'A pet', values: ['CAT', '0', '0', 'across'] },
+        { index: 1, id: 'b', label: 'Item 2 (empty)', values: ['COW', '0', '0', 'sideways'] },
+      ],
+      min: 1,
+      max: null,
+    });
+    if (table.kind !== 'child-table') throw new Error('not a table');
+    expect(
+      table.columns.map((c) => [c.attribute, c.label, c.control, c.step, c.min, c.max, c.required]),
+    ).toEqual([
+      ['answer', 'Answer', 'text', 'any', null, null, true],
+      ['row', 'Row', 'number', '1', 0, 29, true],
+      ['column', 'Column', 'number', '1', 0, 29, true],
+      ['direction', 'Direction', 'select', 'any', null, null, true],
+    ]);
+    expect(table.columns[3]?.options).toEqual([
+      { value: 'across', label: 'Across' },
+      { value: 'down', label: 'Down' },
+    ]);
+    // A new row: a local id no child has, and the first value of each required attribute.
+    expect(table.added).toEqual({
+      id: 'crossword-word-4',
+      answer: '',
+      row: '0',
+      column: '0',
+      direction: 'across',
+    });
+  });
+
+  it('adds a row after the last child, changes one cell in place and removes a row', () => {
+    const table = field(xw.inspect(XW), 'astl-crossword-word');
+    if (table.kind !== 'child-table') throw new Error('not a table');
+    const added = xw.update(XW, { kind: 'child-add', tag: 'astl-crossword-word', attributes: table.added });
+    expect(added).toBe(
+      XW.replace(
+        '</astl-crossword>',
+        '<astl-crossword-word id="crossword-word-4" answer="" row="0" column="0" direction="across"></astl-crossword-word></astl-crossword>',
+      ),
+    );
+    const set = (attributes: Record<string, string | null>) =>
+      xw.update(XW, { kind: 'child-attributes', tag: 'astl-crossword-word', index: 1, attributes });
+    expect(set({ direction: 'down' })).toBe(XW.replace('sideways', 'down'));
+    expect(set({ row: '2', column: '1' })).toBe(
+      XW.replace('answer="COW" row="0" column="0"', 'answer="COW" row="2" column="1"'),
+    );
+    expect(xw.update(added, { kind: 'child-remove', tag: 'astl-crossword-word', index: 2 })).toBe(XW);
   });
 });
 

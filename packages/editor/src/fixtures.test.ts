@@ -88,6 +88,17 @@ function sameChange(field: InspectorFieldModel, el: ElementNode): InspectorChang
         value: writtenOn(kids[c.index], field.attribute),
       }));
     }
+    case 'child-table': {
+      const kids = el.children.filter((c): c is ElementNode => isElement(c, field.tag));
+      return field.rows.map((row) => ({
+        kind: 'child-attributes',
+        tag: field.tag,
+        index: row.index,
+        attributes: Object.fromEntries(
+          field.columns.map((c) => [c.attribute, writtenOn(kids[row.index], c.attribute)]),
+        ),
+      }));
+    }
     case 'attribute':
       return [
         {
@@ -209,6 +220,11 @@ describe.each(fixtures)('$id', (fixture) => {
               ).toEqual(expect.arrayContaining([child.value, ...options]));
             }
           }
+        } else if (field.kind === 'child-table') {
+          expect(
+            field.rows.map((r) => r.values),
+            at,
+          ).toEqual(kids(field.tag).map((c) => field.columns.map((col) => c.attrs[col.attribute] ?? '')));
         } else if (field.kind === 'picture-regions' || field.kind === 'picture-points') {
           expect(field.src, at).toBe(el.attrs[field.srcAttribute] ?? '');
           const items = field.kind === 'picture-regions' ? field.regions : field.points;
@@ -318,6 +334,38 @@ describe.each(fixtures)('$id', (fixture) => {
               parse(html),
             );
           }
+        } else if (field.kind === 'child-table') {
+          // A new row with the first values it offers, then removed; a changed cell, then written back.
+          const added = pl.update(html, { kind: 'child-add', tag: field.tag, attributes: field.added });
+          const table = (h: string) =>
+            pl.inspect(h)?.fields.find((f) => f.kind === 'child-table' && f.tag === field.tag);
+          const grown = table(added);
+          expect(grown?.kind === 'child-table' && grown.rows.at(-1)?.id, at).toBe(field.added.id);
+          expect(
+            parse(pl.update(added, { kind: 'child-remove', tag: field.tag, index: field.rows.length })),
+            at,
+          ).toBe(parse(html));
+          const [column] = field.columns;
+          const row = field.rows[0];
+          if (column === undefined || row === undefined) continue;
+          const set = (h: string, value: string | null) =>
+            pl.update(h, {
+              kind: 'child-attributes',
+              tag: field.tag,
+              index: row.index,
+              attributes: { [column.attribute]: value },
+            });
+          const value =
+            column.control === 'select'
+              ? (column.options.at(-1)?.value ?? 'x')
+              : column.control === 'number'
+                ? '1'
+                : 'zmiana';
+          const changed = table(set(html, value));
+          expect(changed?.kind === 'child-table' && changed.rows[0]?.values[0], at).toBe(value);
+          const root = parseHtml(html).find((n): n is ElementNode => isElement(n));
+          const first = root?.children.find((c): c is ElementNode => isElement(c, field.tag));
+          expect(parse(set(set(html, value), writtenOn(first, column.attribute))), at).toBe(parse(html));
         } else if (field.kind === 'picture-regions' || field.kind === 'picture-points') {
           const count = (field.kind === 'picture-regions' ? field.regions : field.points).length;
           const added = pl.update(html, {
