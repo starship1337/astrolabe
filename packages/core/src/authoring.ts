@@ -89,6 +89,11 @@ export type InspectorField =
       readonly label: string;
       /** Message key of help text, optional. */
       readonly help?: string;
+      /**
+       * A `url` attribute: the files an author may upload for it with the host's `uploadAsset` (a file input's
+       * `accept`, e.g. `video/mp4,video/webm`). Absent, or without an upload, the address is typed.
+       */
+      readonly accept?: string;
     }
   | {
       readonly kind: 'text-list';
@@ -96,6 +101,8 @@ export type InspectorField =
       readonly tag: string;
       readonly label: string;
       readonly help?: string;
+      /** Each child in a text area that keeps its line breaks (a transcript), not on one line. */
+      readonly multiline?: boolean;
     }
   | {
       readonly kind: 'child-flag' | 'child-text';

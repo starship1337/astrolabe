@@ -36,6 +36,8 @@ export interface TextFieldModel extends FieldTexts {
   /** The written value; '' when absent. */
   readonly value: string;
   readonly required: boolean;
+  /** A `url` attribute's files to upload (the field's `accept`), or null: the address is typed. */
+  readonly accept: string | null;
 }
 
 export interface NumberFieldModel extends FieldTexts {
@@ -73,6 +75,8 @@ export interface TextListFieldModel extends FieldTexts {
   readonly values: readonly string[];
   /** null = unbounded. */
   readonly max: number | null;
+  /** Each value in a text area that keeps its line breaks. */
+  readonly multiline: boolean;
 }
 
 export interface ChildFlagModel {
@@ -307,7 +311,8 @@ function attributeModel(
     };
   }
   if (spec.type === 'boolean') return { ...base, control: 'checkbox', checked: written !== null };
-  return { ...base, control: 'text', value: written ?? '', required };
+  const accept = spec.type === 'url' ? (field.accept ?? null) : null;
+  return { ...base, control: 'text', value: written ?? '', required, accept };
 }
 
 function fieldModel(
@@ -328,6 +333,7 @@ function fieldModel(
         help,
         values: childElements(el, field.tag).map(textContent),
         max: manifest.children.find((c) => c.tag === field.tag)?.max ?? null,
+        multiline: field.multiline === true,
       };
     case 'child-flag':
       return {
