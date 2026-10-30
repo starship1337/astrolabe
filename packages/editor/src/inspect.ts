@@ -507,7 +507,7 @@ function childTable(
       },
     ];
   });
-  const children = childElements(el, field.tag);
+  const children = childrenOf(el, field.tag);
   const prefix = field.tag.replace(/^astl-/, '');
   const taken = new Set(children.map((child) => own(child, 'id')));
   let n = children.length + 1;
