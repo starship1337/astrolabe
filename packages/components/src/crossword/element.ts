@@ -79,6 +79,7 @@ export class CrosswordElement extends AstlElement {
     // square drops below the text entry minimum. The padding keeps the focus ring of edge squares inside.
     css`
       .board {
+        --astl-cw-edge: calc(var(--astl-focus-width) + var(--astl-focus-offset));
         display: flex;
         flex-wrap: wrap;
         align-items: flex-start;
@@ -90,9 +91,9 @@ export class CrosswordElement extends AstlElement {
         max-inline-size: 100%;
         container-type: inline-size;
         overflow-x: auto;
+        scrollbar-color: var(--astl-outline) transparent;
       }
       .grid {
-        --astl-cw-edge: calc(var(--astl-focus-width) + var(--astl-focus-offset));
         --astl-cw-cell: clamp(2.25rem, (100cqi - 2 * var(--astl-cw-edge)) / var(--astl-cw-columns), 2.75rem);
         display: grid;
         grid-template-columns: repeat(var(--astl-cw-columns), var(--astl-cw-cell));
@@ -122,7 +123,7 @@ export class CrosswordElement extends AstlElement {
         inline-size: 100%;
         block-size: 100%;
         margin: 0;
-        padding: calc(var(--astl-cw-cell) * 0.18) 0 0;
+        padding: calc(var(--astl-size-small) + 2px) 0 0;
         border: 0;
         background: none;
         color: var(--astl-ink);
@@ -150,8 +151,8 @@ export class CrosswordElement extends AstlElement {
         font-size: var(--astl-size-small);
       }
       .cell > .astl-verdict {
-        inset-block-end: 1px;
-        inset-inline-end: 1px;
+        inset-block-start: 2px;
+        inset-inline-end: 2px;
         font-size: 0.625rem;
       }
     `,
@@ -234,7 +235,6 @@ export class CrosswordElement extends AstlElement {
         overflow-wrap: anywhere;
       }
       .entry .length {
-        flex: none;
         color: var(--astl-ink-muted);
         white-space: nowrap;
       }
@@ -446,8 +446,9 @@ export class CrosswordElement extends AstlElement {
         @keydown=${(event: KeyboardEvent) => this.#list.keydown(event)}
       >
         <span class="num">${word.number}</span>
-        <span class="text"><slot data-word=${word.id}></slot></span>
-        <span class="length">${this.t('ui.length', { length: word.squares.length })}</span>
+        <span class="text"
+          ><slot data-word=${word.id}></slot> <span class="length">${this.t('ui.length', { length: word.squares.length })}</span></span
+        >
         ${crossing ? html`<span class="astl-vh">, ${this.t('ui.crossing')}</span>` : nothing}
       </button>
       ${verdict === null ? nothing : this.renderVerdict(verdict, { hiddenWord: true, id: `clue-verdict-${index}` })}

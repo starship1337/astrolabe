@@ -316,9 +316,14 @@ export const driver: ComponentDriver<CrosswordModel, Readonly<Record<string, str
       ] as const,
     ]),
   ],
-  // Square squares, every number and verdict icon inside its square.
+  // The grid shows (as wide as it is, or as the board allows), square squares, numbers and verdict icons inside.
   layout(element) {
-    const checks: Check[] = [];
+    const root = rootOf(element);
+    const field = root.querySelector('.field') as HTMLElement;
+    const grid = root.querySelector('.grid') as HTMLElement;
+    const board = root.querySelector('.board') as HTMLElement;
+    const shown = Math.min(grid.getBoundingClientRect().width, board.clientWidth);
+    const checks: Check[] = [['grid shown', field.clientWidth >= shown - 1, true]];
     for (const cell of rootOf(element).querySelectorAll<HTMLElement>('.cell')) {
       const box = cell.getBoundingClientRect();
       const inside = (el: Element | null) => {
