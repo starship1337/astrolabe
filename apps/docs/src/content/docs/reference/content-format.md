@@ -195,7 +195,9 @@ Children:
 
 ## Scoring
 
-Each graded component is one scoring group. With n slots, c of them correct and P points:
+Each graded component is one scoring group, or one group per part when its definition grades it in parts (a
+crossword's words: a square in two words counts in both), each with the component's rule and points. With n slots,
+c of them correct and P points:
 
 | Rule | Max | Score | Feedback |
 |---|---|---|---|
