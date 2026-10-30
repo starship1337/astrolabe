@@ -130,7 +130,9 @@ export class AstlInspector extends AuthoringElement {
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        gap: var(--astl-space-1);
+      }
+      .upload p {
+        margin-block: var(--astl-space-1) 0;
       }
       .error {
         margin: 0;
