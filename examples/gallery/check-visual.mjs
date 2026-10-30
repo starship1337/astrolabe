@@ -1,0 +1,119 @@
+// The visual check (`pnpm check:visual`): every valid fixture of the gallery in every state, measured in the DOM and
+// its computed styles (no screenshots), in the default look across the matrix's pairwise widths, themes and UI
+// locales, and in the playful and notebook looks. The rules are in visual-rules.js (--rules lists them); accepted
+// exceptions in check-visual-allow.mjs. Prints one line per failure and exits 1 when any is left.
+//
+//   node check-visual.mjs [--fixture <name>] [--look default|playful|notebook] [--rule <name>] [--rules]
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { ALLOWED } from './check-visual-allow.mjs';
+import { startGallery } from './gallery-page.mjs';
+
+const { values } = parseArgs({
+  options: {
+    fixture: { type: 'string', default: '' },
+    look: { type: 'string', default: '' },
+    rule: { type: 'string', default: '' },
+    rules: { type: 'boolean', default: false },
+    allowed: { type: 'boolean', default: false },
+  },
+});
+
+/**
+ * The runs. The default look takes the matrix's pairwise plan: every (width, theme), (width, locale) and (theme,
+ * locale) pair once, in 9 runs. The looks are off in hc: light and dark at both ends of the width range, the UI
+ * locales alternating.
+ */
+const RUNS = [
+  { look: 'default', width: 320, theme: 'light', locale: 'pl' },
+  { look: 'default', width: 320, theme: 'dark', locale: 'en' },
+  { look: 'default', width: 320, theme: 'hc', locale: 'pl' },
+  { look: 'default', width: 768, theme: 'light', locale: 'en' },
+  { look: 'default', width: 768, theme: 'dark', locale: 'pl' },
+  { look: 'default', width: 768, theme: 'hc', locale: 'en' },
+  { look: 'default', width: 1280, theme: 'light', locale: 'pl' },
+  { look: 'default', width: 1280, theme: 'dark', locale: 'en' },
+  { look: 'default', width: 1280, theme: 'hc', locale: 'pl' },
+  ...['playful', 'notebook'].flatMap((look) => [
+    { look, width: 320, theme: 'light', locale: 'en' },
+    { look, width: 320, theme: 'dark', locale: 'pl' },
+    { look, width: 1280, theme: 'light', locale: 'pl' },
+    { look, width: 1280, theme: 'dark', locale: 'en' },
+  ]),
+].filter((run) => values.look === '' || run.look === values.look);
+
+const rulesScript = join(import.meta.dirname, 'visual-rules.js');
+const allowed = (failure) =>
+  ALLOWED.find(
+    (entry) =>
+      entry.rule === failure.rule &&
+      (entry.type === undefined || entry.type === failure.type) &&
+      (entry.fixture === undefined || entry.fixture === failure.fixture) &&
+      (entry.element === undefined || failure.element.includes(entry.element)) &&
+      (entry.detail === undefined || failure.detail.includes(entry.detail)),
+  );
+
+const gallery = await startGallery();
+let failures = [];
+let excused = 0;
+try {
+  if (values.rules) {
+    const page = await gallery.browser.newPage();
+    await page.addScriptTag({ path: rulesScript });
+    const rules = await page.evaluate(() => window.astlVisualRules);
+    for (const [name, text] of Object.entries(rules)) console.log(`${name.padEnd(15)} ${text}`);
+    process.exit(0);
+  }
+  // Two pages at a time: each lays out every fixture in every state, which keeps a core busy.
+  const queue = [...RUNS];
+  const work = async () => {
+    for (let run = queue.shift(); run !== undefined; run = queue.shift()) {
+      const started = Date.now();
+      const page = await gallery.open(
+        {
+          theme: run.theme,
+          width: String(run.width),
+          locale: run.locale,
+          template: run.look === 'default' ? '' : run.look,
+          fixture: values.fixture,
+        },
+        { width: Math.max(1440, run.width + 200), height: 1000 },
+      );
+      await page.addScriptTag({ path: rulesScript });
+      // Media metadata and captions load lazily: give them a moment before they are judged.
+      await page.waitForTimeout(500);
+      const found = await page.evaluate(() => window.astlVisualCheck());
+      await page.close();
+      const lines = found
+        .filter((f) => values.rule === '' || f.rule === values.rule)
+        .map((f) => ({ ...f, look: run.look, theme: run.theme, width: run.width, locale: run.locale }));
+      const kept = lines.filter((f) => !allowed(f));
+      excused += lines.length - kept.length;
+      failures = failures.concat(values.allowed ? lines : kept);
+      const seconds = ((Date.now() - started) / 1000).toFixed(0);
+      console.error(
+        `${run.look} ${run.theme} ${run.width}px ${run.locale}: ${kept.length} failures (${seconds} s)`,
+      );
+    }
+  };
+  await Promise.all([work(), work()]);
+} finally {
+  await gallery.close();
+}
+
+const order = (f) => [f.rule, f.type, f.fixture, f.state, f.look, f.theme, f.width].join(' ');
+failures.sort((a, b) => order(a).localeCompare(order(b)));
+for (const f of failures) {
+  console.log(
+    [f.rule, f.type, f.fixture, f.state, f.look, f.theme, `${f.width}px`, f.locale, f.element, f.detail].join(
+      '  ',
+    ),
+  );
+}
+const counts = Object.entries(Object.groupBy(failures, (f) => f.rule)).map(
+  ([rule, list]) => `${rule} ${list.length}`,
+);
+console.log(
+  `\n${failures.length} failures${counts.length ? ` (${counts.join(', ')})` : ''}, ${excused} allowed`,
+);
+process.exit(failures.length > 0 ? 1 : 0);
