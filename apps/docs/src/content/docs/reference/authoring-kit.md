@@ -28,7 +28,7 @@ agent tools).
 | Member | Returns | Meaning |
 |---|---|---|
 | `instantiate(tag, source)` | `string` | the descriptor's template with a fresh id: `<idPrefix>-<n>`, the smallest n `source` does not use; `{{t:key}}` becomes an escaped message. A third argument, the id of a named starter, instantiates that starter instead. Throws for an unknown tag or starter |
-| `templates(tag)` | `EditorTemplate[]` | the named starters of a type (`EditorDescriptor.templates`: `{ id, label, description?, icon?, template }`), none without |
+| `templates(tag)` | `EditorTemplate[]` | the [named starters](#named-starters) of a type (its descriptor's `templates`), none without |
 | `inspect(elementHtml)` | `InspectorModel \| null` | the inspector model of one component element: `{ tag, id, label, icon, fields }` |
 | `inspectDocument(source)` | `InspectorModel \| null` | the look of the whole exercise: a `style-template` field for `<astl-doc>`; `null` when no template allows the document scope and none is written ([Looks](/guides/looks/#pick-a-look)) |
 | `update(elementHtml, change)` | `string` | the element with one `InspectorChange` applied; everything else stays byte-identical |
