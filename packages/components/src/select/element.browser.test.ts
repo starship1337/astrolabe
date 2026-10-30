@@ -24,7 +24,7 @@ import {
 import { choiceManifest } from '../choice/manifest.js';
 import { SelectElement, selectElement } from './element.js';
 import { selectManifest } from './manifest.js';
-import { selectMessages } from './messages.js';
+import { selectUiMessages } from './ui-messages.js';
 
 // Datasets: views of selects (opaque ids, no answers) with the answers, feedback and solution of each state.
 
@@ -873,9 +873,9 @@ describe('astl-select parts and registration', () => {
     expect(selectElement).toEqual({
       manifest: selectManifest,
       element: SelectElement,
-      messages: selectMessages,
+      messages: selectUiMessages,
     });
-    const [en, pl] = selectMessages as [MessageCatalog, MessageCatalog];
+    const [en, pl] = selectUiMessages as [MessageCatalog, MessageCatalog];
     expect(compareCatalogs(en, pl)).toEqual([]);
   });
 });

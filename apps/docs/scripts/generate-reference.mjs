@@ -622,7 +622,7 @@ function componentPage(item, slugOf) {
     '',
     '## All messages',
     '',
-    `Every key of ${code(manifest.messages)}: issue codes, \`ui.*\` (student), \`editor.*\` and \`template.*\` (authoring).`,
+    `Every key of ${code(manifest.messages)}: \`ui.*\` for students (\`messages/ui/<locale>.json\`, the only strings the element loads), issue codes, \`editor.*\` and \`template.*\` for authors (\`messages/<locale>.json\`).`,
     '',
     '<details>',
     `<summary>${Object.keys(en).length} keys in ${locales.map(localeName).join(' and ')}</summary>`,

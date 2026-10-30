@@ -12,7 +12,7 @@ import {
 } from 'lit';
 import { blockStyles } from '../block-styles.js';
 import { flashCardsManifest } from './manifest.js';
-import { flashCardsMessages } from './messages.js';
+import { flashCardsUiMessages } from './ui-messages.js';
 
 /** What a screen reader reads for light-DOM content: its text, pictures by their alt text. */
 const spoken = (node: Node): string =>
@@ -29,7 +29,7 @@ const spoken = (node: Node): string =>
  */
 export class FlashCardsElement extends AstlElement {
   static override manifest: ComponentManifest = flashCardsManifest;
-  static override messages: readonly MessageCatalog[] = flashCardsMessages;
+  static override messages: readonly MessageCatalog[] = flashCardsUiMessages;
   static override shadowRootOptions: ShadowRootInit = {
     ...LitElement.shadowRootOptions,
     slotAssignment: 'manual',
@@ -221,5 +221,5 @@ export class FlashCardsElement extends AstlElement {
 export const flashCardsElement: ElementRegistration = {
   manifest: flashCardsManifest,
   element: FlashCardsElement,
-  messages: flashCardsMessages,
+  messages: flashCardsUiMessages,
 };

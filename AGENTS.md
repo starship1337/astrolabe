@@ -64,11 +64,18 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
 | `definition.ts` | ComponentDefinition (engine side): validate, slots, toView |
 | `element.ts` | the custom element (player side), implements PlayerElementApi |
 | `editor.ts` | EditorDescriptor: label, icon, template, inspector fields (data only) |
-| `messages/<locale>.json` | ICU MessageFormat 1 strings: issue codes, `ui.*`, `editor.*`, `template.*` keys |
-| `messages.ts` | the catalogs as `MessageCatalog[]` |
+| `messages/ui/<locale>.json` | the student strings (ICU MessageFormat 1): every `ui.*` key and nothing else |
+| `messages/<locale>.json` | the authoring strings: issue codes, `editor.*` and `template.*` keys |
+| `ui-messages.ts` | `<type>UiMessages`: the student strings as `MessageCatalog[]`, for `element.ts` only |
+| `messages.ts` | `<type>Messages`: every string, one catalog per locale, for `definition.ts` and `editor.ts` |
 | `fixtures/<case>/` | `source.html`, `view.html`, `key.json`, `meta.json`, `issues.json`, `grading.json` |
 | `testing/driver.ts` | `driver`: the fixture matrix driver (`ComponentDriver`, see `src/testing/driver.ts`) |
 | `testing/e2e.ts` | `driver`: the end-to-end driver (`E2eDriver`, see `src/testing/e2e.ts`) |
+
+Students never see an issue, an inspector label or a starter, so the element's chunk carries only `ui.*` strings.
+`element.ts` imports `ui-messages.ts`, never `messages.ts`: bundlers split by module, not by export, so one module
+with both sets would put the authoring strings into the element's chunk (`check-bundles.mjs` fails on that). A
+translator translates both files of a locale. `components/src/elements.browser.test.ts` checks the split.
 
 ## Conventions
 
@@ -94,8 +101,8 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
   (its border shows `data-verdict`) and `astl-ring` (it draws the focus ring of its control). Own rules never restate
   shared ones; refine one only with a more specific selector.
 - Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 96 KiB raw /
-  32 KiB gzip, each element chunk at most 36 / 11 KiB (32 / 10 again once catalogs split student and authoring
-  messages), the editor's first load 370 + 10 KiB raw and 112 + 3.5 KiB gzip per built-in type.
+  32 KiB gzip, each element chunk at most 32 / 10 KiB, the editor's first load 370 + 10 KiB raw and 112 + 3.5 KiB
+  gzip per built-in type.
 - A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found
   mid-run, it makes Vite reload the browser and test files fail to import.
 - Issues are codes + params; never English sentences in code.

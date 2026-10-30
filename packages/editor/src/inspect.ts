@@ -12,6 +12,7 @@ import {
   type ElementNode,
   type InspectorField,
   type MessageParams,
+  type Node,
   STYLE_TEMPLATE_ATTRIBUTE,
   textContent,
 } from '@astrolabe/core';
@@ -451,9 +452,17 @@ export function pointsOf(value: string | null): (readonly [number, number])[] {
     });
 }
 
-/** A child listed by its text, or a numbered placeholder when it has none. */
+/** Text with the alt text of its pictures, as a screen reader reads it: a child may be only a picture (a card). */
+const said = (node: Node): string =>
+  node.type === 'text'
+    ? node.value
+    : node.tag === 'img'
+      ? ` ${node.attrs.alt ?? ''} `
+      : node.children.map(said).join('');
+
+/** A child listed by what it says, or a numbered placeholder when it says nothing. */
 function childLabel(child: ElementNode, index: number, texts: InspectTexts): string {
-  return textContent(child).replace(/\s+/g, ' ').trim() || texts.untitled(index + 1);
+  return said(child).replace(/\s+/g, ' ').trim() || texts.untitled(index + 1);
 }
 
 /**

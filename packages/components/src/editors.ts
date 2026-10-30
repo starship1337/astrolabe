@@ -8,6 +8,7 @@ import { gapEditor } from './gap/editor.js';
 import { longAnswerEditor } from './long-answer/editor.js';
 import { markWordsEditor } from './mark-words/editor.js';
 import { matchEditor } from './match/editor.js';
+import { memoryEditor } from './memory/editor.js';
 import { orderEditor } from './order/editor.js';
 import { selectEditor } from './select/editor.js';
 import { trueFalseEditor } from './true-false/editor.js';
@@ -25,6 +26,7 @@ export const builtInEditors: readonly EditorDescriptor[] = [
   wordBankEditor,
   dropEditor,
   wordSearchEditor,
+  memoryEditor,
   flashCardsEditor,
   longAnswerEditor,
   markWordsEditor,

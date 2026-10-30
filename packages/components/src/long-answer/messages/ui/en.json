@@ -1,0 +1,5 @@
+{
+  "ui.count": "{count} of {max, plural, one {# character} other {# characters}}",
+  "ui.full": "The limit of {max, plural, one {# character} other {# characters}} is reached.",
+  "ui.more": "{count, plural, one {Write at least # more character.} other {Write at least # more characters.}}"
+}

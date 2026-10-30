@@ -1,0 +1,11 @@
+{
+  "ui.hint": "Ułóż {count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}} we właściwej kolejności.",
+  "ui.moving": "Teraz wybierz nowe miejsce.",
+  "ui.instructions": "Spacja lub Enter podnosi element. Potem strzałki go przesuwają, Spacja lub Enter go odkłada, a Escape anuluje.",
+  "ui.position": "Pozycja {position} z {count}",
+  "ui.pickedUp": "Podniesiono „{item}”, pozycja {position} z {count}.",
+  "ui.moved": "Przeniesiono „{item}” na pozycję {position} z {count}.",
+  "ui.dropped": "Odłożono „{item}” na pozycji {position} z {count}.",
+  "ui.cancelled": "Anulowano przenoszenie. „{item}” wraca na pozycję {position} z {count}.",
+  "ui.solution": "Poprawna kolejność"
+}

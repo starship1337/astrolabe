@@ -5,7 +5,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { blockStyles } from '../block-styles.js';
 import { longAnswerManifest } from './manifest.js';
-import { longAnswerMessages } from './messages.js';
+import { longAnswerUiMessages } from './ui-messages.js';
 
 /** MAX_OPEN_ANSWER_LENGTH of @astrolabe/core, in the UTF-16 units `maxlength` counts: never more code points. */
 const MAX_LENGTH = 2000;
@@ -20,7 +20,7 @@ const PAUSE_MS = 1000;
  */
 export class LongAnswerElement extends SingleSlotElement {
   static override manifest: ComponentManifest = longAnswerManifest;
-  static override messages: readonly MessageCatalog[] = longAnswerMessages;
+  static override messages: readonly MessageCatalog[] = longAnswerUiMessages;
   static override shadowRootOptions: ShadowRootInit = {
     ...LitElement.shadowRootOptions,
     delegatesFocus: true,
@@ -142,5 +142,5 @@ export class LongAnswerElement extends SingleSlotElement {
 export const longAnswerElement: ElementRegistration = {
   manifest: longAnswerManifest,
   element: LongAnswerElement,
-  messages: longAnswerMessages,
+  messages: longAnswerUiMessages,
 };

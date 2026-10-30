@@ -35,8 +35,8 @@ import { conformanceEngine } from '../testing/fixtures.js';
 import { type AnswerPlan, type FixtureModel, fixtureModels } from '../testing/models.js';
 import { CategoriseElement, categoriseElement } from './element.js';
 import { categoriseManifest } from './manifest.js';
-import { categoriseMessages } from './messages.js';
 import type { CategoriseComponent } from './testing/driver.js';
+import { categoriseUiMessages } from './ui-messages.js';
 
 const engine = conformanceEngine();
 const registrations = [categoriseElement];
@@ -934,9 +934,9 @@ describe('look and accessibility', () => {
     expect(categoriseElement).toEqual({
       manifest: categoriseManifest,
       element: CategoriseElement,
-      messages: categoriseMessages,
+      messages: categoriseUiMessages,
     });
-    const [en, pl] = categoriseMessages as [MessageCatalog, MessageCatalog];
+    const [en, pl] = categoriseUiMessages as [MessageCatalog, MessageCatalog];
     expect(compareCatalogs(en, pl)).toEqual([]);
   });
 });

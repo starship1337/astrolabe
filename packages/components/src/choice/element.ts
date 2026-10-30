@@ -20,7 +20,7 @@ import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { blockStyles } from '../block-styles.js';
 import { choiceManifest } from './manifest.js';
-import { choiceMessages } from './messages.js';
+import { choiceUiMessages } from './ui-messages.js';
 
 /** The alt texts of an element's pictures. */
 const pictureName = (el: Element): string =>
@@ -37,7 +37,7 @@ const pictureName = (el: Element): string =>
  */
 export class ChoiceElement extends AstlElement {
   static override manifest: ComponentManifest = choiceManifest;
-  static override messages: readonly MessageCatalog[] = choiceMessages;
+  static override messages: readonly MessageCatalog[] = choiceUiMessages;
   static override shadowRootOptions: ShadowRootInit = {
     ...LitElement.shadowRootOptions,
     delegatesFocus: true,
@@ -359,5 +359,5 @@ export class ChoiceElement extends AstlElement {
 export const choiceElement: ElementRegistration = {
   manifest: choiceManifest,
   element: ChoiceElement,
-  messages: choiceMessages,
+  messages: choiceUiMessages,
 };

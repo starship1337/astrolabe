@@ -8,6 +8,7 @@ import { gapManifest } from './gap/manifest.js';
 import { longAnswerManifest } from './long-answer/manifest.js';
 import { markWordsManifest } from './mark-words/manifest.js';
 import { matchManifest } from './match/manifest.js';
+import { memoryManifest } from './memory/manifest.js';
 import { orderManifest } from './order/manifest.js';
 import { selectManifest } from './select/manifest.js';
 import { trueFalseManifest } from './true-false/manifest.js';
@@ -25,6 +26,7 @@ export const builtInManifests: readonly ComponentManifest[] = [
   wordBankManifest,
   dropManifest,
   wordSearchManifest,
+  memoryManifest,
   flashCardsManifest,
   longAnswerManifest,
   markWordsManifest,

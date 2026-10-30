@@ -1,0 +1,80 @@
+[
+  {
+    "name": "nothing paired in either game",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "colours": "empty", "sides": "empty" }
+    }
+  },
+  {
+    "name": "every pair right in both games",
+    "answers": {
+      "colours/a1": "@colours/b1",
+      "colours/a2": "@colours/b2",
+      "sides/a1": "@sides/b1",
+      "sides/a2": "@sides/b2",
+      "sides/a3": "@sides/b3"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": { "colours": "correct", "sides": "correct" }
+    }
+  },
+  {
+    "name": "every pair wrong in both games",
+    "answers": {
+      "colours/a1": "@colours/b2",
+      "colours/a2": "@colours/b1",
+      "sides/a1": "@sides/b2",
+      "sides/a2": "@sides/b3",
+      "sides/a3": "@sides/b1"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "colours": "incorrect", "sides": "incorrect" }
+    }
+  },
+  {
+    "name": "the colours right, one shape right",
+    "answers": {
+      "colours/a1": "@colours/b1",
+      "colours/a2": "@colours/b2",
+      "sides/a1": "@sides/b1",
+      "sides/a2": "@sides/b3",
+      "sides/a3": "@sides/b2"
+    },
+    "expect": {
+      "score": 1.333333,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "colours": "correct", "sides": "partial" }
+    }
+  },
+  {
+    "name": "a colour paired with a card of the other game",
+    "answers": { "colours/a1": "@sides/b1" },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "colours": "incorrect", "sides": "empty" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "colours/a1": 7, "sides/a1": "@sides/b1" },
+    "expect": {
+      "score": 0.333333,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "colours": "empty", "sides": "partial" }
+    }
+  }
+]

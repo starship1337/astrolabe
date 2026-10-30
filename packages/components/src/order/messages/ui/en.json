@@ -1,0 +1,11 @@
+{
+  "ui.hint": "Put the {count, plural, one {# item} other {# items}} in the right order.",
+  "ui.moving": "Now choose its new place.",
+  "ui.instructions": "Space or Enter picks the item up. Then the arrow keys move it, Space or Enter puts it down and Escape cancels.",
+  "ui.position": "Position {position} of {count}",
+  "ui.pickedUp": "Picked up “{item}”, position {position} of {count}.",
+  "ui.moved": "Moved “{item}” to position {position} of {count}.",
+  "ui.dropped": "Put “{item}” down at position {position} of {count}.",
+  "ui.cancelled": "Move cancelled. “{item}” is back at position {position} of {count}.",
+  "ui.solution": "Correct order"
+}

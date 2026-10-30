@@ -1,0 +1,42 @@
+[
+  {
+    "name": "nic nie połączono",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "ksztalty": "empty" } }
+  },
+  {
+    "name": "każdy kształt ze swoją parą",
+    "answers": {
+      "ksztalty/kolo": "@ksztalty/kolo-drugie",
+      "ksztalty/kwadrat": "@ksztalty/kwadrat-drugi",
+      "ksztalty/trojkat": "@ksztalty/trojkat-drugi"
+    },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "ksztalty": "correct" } }
+  },
+  {
+    "name": "każdy kształt z innym kształtem",
+    "answers": {
+      "ksztalty/kolo": "@ksztalty/kwadrat-drugi",
+      "ksztalty/kwadrat": "@ksztalty/trojkat-drugi",
+      "ksztalty/trojkat": "@ksztalty/kolo-drugie"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "ksztalty": "incorrect" } }
+  },
+  {
+    "name": "wszystko albo nic: dwie dobre pary to za mało",
+    "answers": {
+      "ksztalty/kolo": "@ksztalty/kolo-drugie",
+      "ksztalty/kwadrat": "@ksztalty/kwadrat-drugi"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "ksztalty": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "ksztalty/kolo": "@ksztalty/kolo-drugie",
+      "ksztalty/kwadrat": "@ksztalty/kwadrat-drugi",
+      "ksztalty/trojkat": { "card": "trojkat-drugi" }
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "ksztalty": "incorrect" } }
+  }
+]

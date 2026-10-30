@@ -1,0 +1,20 @@
+{
+  "ui.label": "Bank słów",
+  "ui.hint": "Wybierz słowo, a potem lukę, do której pasuje.",
+  "ui.hintPicked": "Teraz wybierz lukę dla słowa „{word}”.",
+  "ui.hintWaiting": "Teraz wybierz słowo do luki {n}.",
+  "ui.placed": "w luce {n}",
+  "ui.announce.pick": "Wybrano „{word}”. Wybierz lukę strzałkami i naciśnij Enter albo przejdź do luki i naciśnij Enter.",
+  "ui.announce.wait": "Luka {n}: wybierz słowo strzałkami i naciśnij Enter.",
+  "ui.announce.out": "Wyjęto „{word}” z luki {n}. Wybierz dla tego słowa inną lukę albo naciśnij Escape.",
+  "ui.announce.bank": "Bank słów",
+  "ui.announce.gap": "Luka {n}: „{word}”",
+  "ui.announce.gapEmpty": "Luka {n}, pusta",
+  "ui.announce.word": "„{word}”",
+  "ui.announce.wordPlaced": "„{word}”, w luce {n}",
+  "ui.announce.put": "„{word}” jest w luce {n}.",
+  "ui.announce.back": "Słowo „{word}” wróciło do banku słów.",
+  "ui.announce.stay": "„{word}” zostaje w banku słów.",
+  "ui.announce.stayGap": "„{word}” zostaje w luce {n}.",
+  "ui.announce.stayEmpty": "Luka {n} zostaje pusta."
+}

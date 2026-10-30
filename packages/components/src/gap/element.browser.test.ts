@@ -13,7 +13,7 @@ import { userEvent } from 'vitest/browser';
 import { describeElementMatrix, GAP_DATASETS, installTokens } from '../../../player/src/testing/index.js';
 import { GapElement, gapElement } from './element.js';
 import { gapManifest } from './manifest.js';
-import { gapMessages } from './messages.js';
+import { gapUiMessages } from './ui-messages.js';
 
 const ID = 'kd3fqwertyuiopas';
 
@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 function polish(overrides: Partial<ElementContext> = {}): ElementContext {
-  const i18n = createI18n({ catalogs: [...playerMessages, ...gapMessages] });
+  const i18n = createI18n({ catalogs: [...playerMessages, ...gapUiMessages] });
   return {
     locale: 'pl',
     t: (key, params) => {
@@ -201,8 +201,8 @@ describe('astl-gap', () => {
   });
 
   it('registers with its manifest and complete catalogs', () => {
-    expect(gapElement).toEqual({ manifest: gapManifest, element: GapElement, messages: gapMessages });
-    const [en, pl] = gapMessages as [MessageCatalog, MessageCatalog];
+    expect(gapElement).toEqual({ manifest: gapManifest, element: GapElement, messages: gapUiMessages });
+    const [en, pl] = gapUiMessages as [MessageCatalog, MessageCatalog];
     expect(compareCatalogs(en, pl)).toEqual([]);
   });
 });

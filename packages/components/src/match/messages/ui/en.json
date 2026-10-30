@@ -1,0 +1,17 @@
+{
+  "ui.hint.grid": "Choose one answer in each row.",
+  "ui.hint.lines": "Join each item with its partner.",
+  "ui.option": "{row}: {column}",
+  "ui.solution": "Correct answer:",
+  "ui.instructions": "Press an item, then its partner. Or choose the partner with the arrow keys and press Enter. Delete removes a line, Escape cancels.",
+  "ui.joined": "joined to {names}",
+  "ui.notJoined": "not joined",
+  "ui.fallback": "Use drop-down lists",
+  "ui.choose": "Choose",
+  "ui.announce.pick": "Picked “{item}”. Press its partner, or choose it with the arrow keys and press Enter.",
+  "ui.announce.target": "“{item}”",
+  "ui.announce.none": "No partner",
+  "ui.announce.join": "Joined “{row}” with “{column}”, {joined} of {total}",
+  "ui.announce.unjoin": "“{row}” is no longer joined, {joined} of {total}",
+  "ui.announce.cancel": "“{item}” stays as it was."
+}

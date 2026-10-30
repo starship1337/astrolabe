@@ -5,7 +5,7 @@ import { type CSSResultGroup, css, html, LitElement, nothing, svg, type Template
 import { repeat } from 'lit/directives/repeat.js';
 import { blockStyles } from '../block-styles.js';
 import { wordBankManifest } from './manifest.js';
-import { wordBankMessages } from './messages.js';
+import { wordBankUiMessages } from './ui-messages.js';
 
 /** Where a word is when no gap holds it, as a destination: back in the bank. */
 const BANK = '';
@@ -44,7 +44,7 @@ const textOf = (el: Element | undefined): string => (el?.textContent ?? '').repl
  */
 export class WordBankElement extends AstlElement {
   static override manifest: ComponentManifest = wordBankManifest;
-  static override messages: readonly MessageCatalog[] = wordBankMessages;
+  static override messages: readonly MessageCatalog[] = wordBankUiMessages;
   static override shadowRootOptions: ShadowRootInit = {
     ...LitElement.shadowRootOptions,
     slotAssignment: 'manual',
@@ -407,5 +407,5 @@ export class WordBankElement extends AstlElement {
 export const wordBankElement: ElementRegistration = {
   manifest: wordBankManifest,
   element: WordBankElement,
-  messages: wordBankMessages,
+  messages: wordBankUiMessages,
 };

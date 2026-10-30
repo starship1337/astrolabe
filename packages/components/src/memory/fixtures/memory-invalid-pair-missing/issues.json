@@ -1,0 +1,7 @@
+[
+  {
+    "code": "MEMORY_PAIR_MISSING",
+    "severity": "error",
+    "path": "astl-doc > astl-memory#young > astl-card-a#cow"
+  }
+]

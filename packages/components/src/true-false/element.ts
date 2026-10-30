@@ -14,7 +14,7 @@ import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { blockStyles } from '../block-styles.js';
 import { trueFalseManifest } from './manifest.js';
-import { trueFalseMessages } from './messages.js';
+import { trueFalseUiMessages } from './ui-messages.js';
 
 /** The two answers of every statement, in the order each pair shows them. */
 const VALUES = ['true', 'false'] as const;
@@ -31,7 +31,7 @@ const isValue = (value: string | undefined): value is Value => value === 'true' 
  */
 export class TrueFalseElement extends AstlElement {
   static override manifest: ComponentManifest = trueFalseManifest;
-  static override messages: readonly MessageCatalog[] = trueFalseMessages;
+  static override messages: readonly MessageCatalog[] = trueFalseUiMessages;
   static override shadowRootOptions: ShadowRootInit = {
     ...LitElement.shadowRootOptions,
     slotAssignment: 'manual',
@@ -361,5 +361,5 @@ export class TrueFalseElement extends AstlElement {
 export const trueFalseElement: ElementRegistration = {
   manifest: trueFalseManifest,
   element: TrueFalseElement,
-  messages: trueFalseMessages,
+  messages: trueFalseUiMessages,
 };

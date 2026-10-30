@@ -1,0 +1,15 @@
+{
+  "ui.hint": "Umieść każdą kartę we właściwej grupie.",
+  "ui.instructions": "Naciśnij spację, aby podnieść kartę. Potem wybierz grupę strzałkami i naciśnij Enter albo użyj przycisku „Połóż tutaj” w grupie. Escape anuluje.",
+  "ui.unsorted": "Karty do posortowania",
+  "ui.allSorted": "Każda karta jest już w grupie.",
+  "ui.emptyGroup": "Na razie brak kart",
+  "ui.drop": "Połóż tutaj",
+  "ui.dropLabel": "Połóż tutaj: {group}",
+  "ui.solution": "Poprawna grupa:",
+  "ui.announce.pick": "Podniesiono „{card}”. Wybierz grupę strzałkami i naciśnij Enter albo użyj przycisku „Połóż tutaj”.",
+  "ui.announce.target": "„{group}”, {count, plural, =0 {brak kart} one {# karta} few {# karty} many {# kart} other {# karty}}",
+  "ui.announce.drop": "Umieszczono „{card}” w grupie „{group}”, {placed} z {total}",
+  "ui.announce.unsort": "Odłożono „{card}” z powrotem do kart do posortowania, {placed} z {total}",
+  "ui.announce.cancel": "„{card}” zostaje na swoim miejscu."
+}

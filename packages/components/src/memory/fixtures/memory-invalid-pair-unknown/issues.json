@@ -1,0 +1,7 @@
+[
+  {
+    "code": "MEMORY_PAIR_UNKNOWN",
+    "severity": "error",
+    "path": "astl-doc > astl-memory#young > astl-card-b#puppy"
+  }
+]
