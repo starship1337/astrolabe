@@ -5,7 +5,7 @@
  */
 import { PRACTICE_POLICY } from '@astrolabe/core';
 import { afterEach, describe, expect, it } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { cdp, page, userEvent } from 'vitest/browser';
 import { expectNoSeriousViolations } from '../../../player/src/testing/invariants.js';
 import { press } from '../matrix/testing/keyboard.js';
 import { type Mounted, mountPlayer, settle } from '../matrix/testing/player.js';
@@ -15,8 +15,9 @@ import { type FixtureModel, fixtureModels } from '../testing/models.js';
 const models = await fixtureModels();
 const byName = (name: string) => models.find((m) => m.name === name) as FixtureModel;
 
-afterEach(() => {
+afterEach(async () => {
   document.body.replaceChildren();
+  await cdp().send('Emulation.setEmulatedMedia', { features: [] });
 });
 
 const open = (name: string, locale = 'en') =>
@@ -156,6 +157,22 @@ describe('the look of a word', () => {
       for (const box of w.getClientRects()) expect(box.height).toBeGreaterThanOrEqual(24);
     }
     expect(mounted.host.scrollWidth).toBeLessThanOrEqual(mounted.host.clientWidth);
+  });
+});
+
+describe('forced colours', () => {
+  it('tells a selected word by its thicker lower edge, and a wrong one by its dashed border', async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    const mounted = await open('mark-words-pictures');
+    await userEvent.click(word(mounted, 'leaf'));
+    await settle(mounted);
+    const edge = (w: HTMLElement) => Number.parseFloat(getComputedStyle(w).borderBlockEndWidth);
+    expect(edge(word(mounted, 'leaf'))).toBeGreaterThan(edge(word(mounted, 'water')));
+    await mounted.player.check();
+    await settle(mounted);
+    expect(getComputedStyle(word(mounted, 'leaf')).borderTopStyle).toBe('dashed');
   });
 });
 

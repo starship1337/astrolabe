@@ -28,13 +28,13 @@ interface WordShown {
   readonly checked: boolean;
   readonly locked: boolean;
   readonly verdict: VerdictShown | null;
-  /** The "correct answer" mark. */
-  readonly solution: string | null;
 }
 
 interface Shown {
   readonly group: VerdictShown | null;
   readonly words: readonly WordShown[];
+  /** The line under the text that lists the words to select. */
+  readonly solution: string | null;
 }
 
 const wordsIn = (nodes: readonly Node[]): ElementNode[] =>
@@ -91,37 +91,35 @@ export const driver: ComponentDriver<Model, readonly string[]> = {
   },
   read(element): Shown {
     const root = element.shadowRoot as ShadowRoot;
+    const solution = root.querySelector('[part~="solution"]');
     return {
       group: groupShown(root),
-      words: spansOf(element).map((span) => {
-        const place = span.parentElement as HTMLElement;
-        const mark = place.querySelector('.mark');
-        return {
-          id: span.dataset.id ?? '',
-          checked: span.getAttribute('aria-checked') === 'true',
-          locked: span.getAttribute('aria-disabled') === 'true',
-          verdict: verdictShown(place.querySelector<HTMLElement>('.astl-verdict'), span),
-          solution: isVisible(mark) ? text(mark) : null,
-        };
-      }),
+      words: spansOf(element).map((span) => ({
+        id: span.dataset.id ?? '',
+        checked: span.getAttribute('aria-checked') === 'true',
+        locked: span.getAttribute('aria-disabled') === 'true',
+        verdict: verdictShown(span.parentElement?.querySelector<HTMLElement>('.astl-verdict') ?? null, span),
+      })),
+      solution: isVisible(solution) ? text(solution) : null,
     };
   },
   expected(component, state, t): Shown {
     const { answers, feedback, solution } = state;
+    const right = component.words.flatMap((id, i) =>
+      solution?.[id] === FLAG_SELECTED ? [component.labels[i]] : [],
+    );
     return {
       group: verdictExpected(feedback?.group, t),
       words: component.words.map((id) => {
         const checked = answers[id] === FLAG_SELECTED;
-        const verdict = checked ? (feedback?.slots[id] ?? null) : null;
-        const correct = solution?.[id] === FLAG_SELECTED;
         return {
           id,
           checked,
           locked: state.disabled,
-          verdict: verdictExpected(verdict, t),
-          solution: correct && verdict !== 'correct' ? t('ui.solutionMark') : null,
+          verdict: verdictExpected(checked ? (feedback?.slots[id] ?? null) : null, t),
         };
       }),
+      solution: solution === null ? null : `${t(`ui.solution.${component.variant}`)} ${right.join(', ')}`,
     };
   },
   texts(element, component, t) {
@@ -141,22 +139,28 @@ export const driver: ComponentDriver<Model, readonly string[]> = {
       ['hint', shadow.querySelector('.hint')],
       ['text', shadow.querySelector('[part~="mark-words"]')],
       ['group verdict', shadow.querySelector('.group-verdict')],
+      ['solution', shadow.querySelector('[part~="solution"]')],
     ],
-    [...shadow.querySelectorAll('[part~="word"]')].flatMap((span, index) => {
-      const place = span.parentElement;
-      return [
-        [`word ${index + 1}`, span] as const,
-        [
-          `word ${index + 1} verdict icon`,
-          place?.querySelector('.astl-verdict .astl-verdict-icon') ?? null,
-        ] as const,
-        [`word ${index + 1} solution mark`, place?.querySelector('.mark') ?? null] as const,
-      ];
-    }),
+    [...shadow.querySelectorAll('[part~="word"]')].flatMap((span, index) => [
+      [`word ${index + 1}`, span] as const,
+      [
+        `word ${index + 1} verdict icon`,
+        span.parentElement?.querySelector('.astl-verdict .astl-verdict-icon') ?? null,
+      ] as const,
+    ]),
   ],
-  // Words are inline targets: at least 24 px tall (WCAG 2.5.8), on every line they take.
+  // Words are inline targets: at least 24 px tall (WCAG 2.5.8), and keep their verdict icon on their line.
   layout(element): readonly Check[] {
-    const heights = spansOf(element).flatMap((span) => [...span.getClientRects()].map((r) => r.height));
-    return [['word height', heights.every((h) => h >= 24), true]];
+    const spans = spansOf(element);
+    const icons = spans.flatMap((span) => {
+      const icon = span.parentElement?.querySelector('.astl-verdict-icon');
+      if (!isVisible(icon)) return [];
+      const [a, b] = [span.getBoundingClientRect(), icon.getBoundingClientRect()];
+      return [b.top < a.bottom && b.bottom > a.top];
+    });
+    return [
+      ['word height', spans.every((span) => span.getBoundingClientRect().height >= 24), true],
+      ['verdict icons beside their words', icons.every(Boolean), true],
+    ];
   },
 };

@@ -107,15 +107,24 @@ export class MarkWordsElement extends AstlElement {
         color: var(--astl-ink);
       }
     `,
-    // A word is a chip in the text, at least 24 px tall (WCAG 2.5.8, inline targets), lines far enough apart that
-    // chips never touch. Selected: the theme's selection fill and a thicker lower edge (its shape in every theme),
-    // or crossed out and muted in `strike`; a word checked wrong in `highlight` is crossed out too.
+    // A word is a chip that moves to the next line whole (a long one wraps inside it), with its verdict icon, at
+    // least 24 px tall (WCAG 2.5.8, inline targets), on lines far enough apart that chips never touch. Selected: the
+    // theme's selection fill and a thicker lower edge (in hc the selected bar: its shape in every theme), or crossed
+    // out and muted in `strike`; a word checked wrong in `highlight` is crossed out too.
     css`
+      .place {
+        white-space: nowrap;
+      }
       .word {
+        display: inline-block;
+        box-sizing: border-box;
+        max-inline-size: 100%;
         padding-block: 0.1em;
         padding-inline: var(--astl-space-1);
         border: var(--astl-outline-width) solid var(--astl-line);
         border-radius: var(--astl-radius-s);
+        line-height: 1.4;
+        white-space: normal;
         overflow-wrap: anywhere;
         cursor: pointer;
       }
@@ -124,9 +133,8 @@ export class MarkWordsElement extends AstlElement {
       }
       .word[data-picked] {
         border-color: var(--astl-selected);
-        border-block-end-width: calc(2 * var(--astl-outline-width));
+        border-block-end-width: max(calc(2 * var(--astl-outline-width)), var(--astl-selected-bar));
         background: var(--astl-selected-soft);
-        font-weight: var(--astl-selected-weight);
       }
       :host([variant='strike']) .word[data-picked] {
         background: none;
@@ -136,19 +144,28 @@ export class MarkWordsElement extends AstlElement {
       .word[data-verdict='incorrect'] {
         text-decoration: line-through var(--astl-outline-width);
       }
-      .word[data-solution] {
-        border-block-end: calc(2 * var(--astl-outline-width)) solid var(--astl-success);
-      }
-      .word + .astl-verdict,
-      .mark {
+      .word + .astl-verdict {
         padding-inline-start: var(--astl-space-1);
         vertical-align: middle;
       }
-      .mark {
-        color: var(--astl-success);
-      }
-      .group-verdict {
+      .group-verdict,
+      .solution {
         margin-block: var(--astl-space-3) 0;
+      }
+      .solution {
+        padding-block: var(--astl-space-2);
+        padding-inline: var(--astl-space-3);
+        border: var(--astl-outline-width) solid var(--astl-line);
+        border-radius: var(--astl-radius-m);
+      }
+      .solution-title {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--astl-space-1);
+        margin-inline-end: var(--astl-space-2);
+        color: var(--astl-success);
+        font-size: var(--astl-size-ui);
+        font-weight: 600;
       }
     `,
     blockStyles,
@@ -205,10 +222,28 @@ export class MarkWordsElement extends AstlElement {
       render(this.#renderWord(ids[i] ?? '', i, words[i] ?? []), place, { host: this });
     });
     const ui = this.uiLanguage;
+    const variant = this.stringAttribute('variant');
     return html`<p class="hint" id="hint" part="hint" lang=${ui.lang} dir=${ui.dir}>
-        ${this.t(`ui.hint.${this.stringAttribute('variant')}`)}
+        ${this.t(`ui.hint.${variant}`)}
       </p>
-      ${text}${this.renderGroupVerdict()}`;
+      ${text}${this.renderGroupVerdict()}${this.solution === null ? nothing : this.#renderSolution(variant)}`;
+  }
+
+  /**
+   * The words to select, under the text: a mark next to each word in the text would read like the verdict of a
+   * word checked correct.
+   */
+  #renderSolution(variant: string | null): TemplateResult {
+    const right = this.words
+      .filter((word) => this.solution?.[word.id] === FLAG_SELECTED)
+      .map((word) => (word.textContent ?? '').replace(/\s+/g, ' ').trim());
+    const ui = this.uiLanguage;
+    return html`<p class="solution" part="solution">
+      <span class="solution-title" lang=${ui.lang} dir=${ui.dir}
+        >${verdictIcon('correct')}${this.t(`ui.solution.${variant}`)}</span
+      >
+      <span>${right.join(', ')}</span>
+    </p>`;
   }
 
   /** The copy of the light DOM, each word replaced by an empty place, as a group named by the hint. */
@@ -224,6 +259,7 @@ export class MarkWordsElement extends AstlElement {
     const copy = (node: Node): Node => {
       if (node instanceof Element && node.localName === WORD && node.id !== '') {
         const place = document.createElement('span');
+        place.className = 'place';
         places.push(place);
         words.push(Array.from(node.childNodes, (child) => child.cloneNode(true)));
         return place;
@@ -239,12 +275,6 @@ export class MarkWordsElement extends AstlElement {
   #renderWord(id: string, i: number, content: readonly Node[]): TemplateResult {
     const picked = this.selected.has(id);
     const verdict = picked ? this.slotVerdict(id) : null;
-    // One indicator: a word checked correct needs no solution mark.
-    const solution = this.solution?.[id] === FLAG_SELECTED && verdict !== 'correct';
-    const described = [verdict === null ? '' : `verdict-${i}`, solution ? `solution-${i}` : '']
-      .join(' ')
-      .trim();
-    const ui = this.uiLanguage;
     return html`<span
         class="word astl-box"
         part="word"
@@ -252,23 +282,14 @@ export class MarkWordsElement extends AstlElement {
         data-id=${id}
         aria-checked=${picked ? 'true' : 'false'}
         aria-disabled=${this.disabled ? 'true' : nothing}
-        aria-describedby=${described === '' ? nothing : described}
+        aria-describedby=${verdict === null ? nothing : `verdict-${i}`}
         tabindex=${this.disabled ? nothing : this.#roving.tabIndex(i)}
         data-verdict=${verdict ?? nothing}
         ?data-picked=${picked}
-        ?data-solution=${solution}
         @click=${() => this.#toggle(id, i)}
         @keydown=${(event: KeyboardEvent) => this.#keydown(event, id, i)}
         >${content}</span
-      >${this.renderVerdict(verdict, { hiddenWord: true, id: `verdict-${i}` })}${
-        solution
-          ? html`<span class="mark" part="solution" id="solution-${i}"
-              >${verdictIcon('correct')}<span class="astl-vh" lang=${ui.lang} dir=${ui.dir}
-                >${this.t('ui.solutionMark')}</span
-              ></span
-            >`
-          : nothing
-      }`;
+      >${this.renderVerdict(verdict, { hiddenWord: true, id: `verdict-${i}` })}`;
   }
 
   #toggle(id: string, i: number): void {

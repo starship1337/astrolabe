@@ -4,19 +4,15 @@
  * text stays.
  */
 import type { AstlPlayer } from '@astrolabe/player';
-import type { Editor } from '@tiptap/core';
-import { NodeSelection } from '@tiptap/pm/state';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../../editor/src/testing/kit.js';
 import type { AstlEditor } from '../../../editor-tiptap/src/element.js';
-import { kit, mountEditor, settled, surface } from '../../../editor-tiptap/src/testing/editor.js';
+import { kit, mountEditor, selectNode, settled, surface } from '../../../editor-tiptap/src/testing/editor.js';
 
 afterEach(() => {
   document.body.replaceChildren();
 });
-
-const tiptap = (editor: AstlEditor) => (surface(editor) as HTMLElement & { editor: Editor }).editor;
 
 it('inserts a tip, edits its text and kind, previews it as a note, and removes it keeping the text', async () => {
   const { editor } = await mountEditor({
@@ -52,14 +48,7 @@ it('inserts a tip, edits its text and kind, previews it as a note, and removes i
   expect(text(callout.shadowRoot?.getElementById(note?.getAttribute('aria-labelledby') ?? ''))).toBe('Uwaga');
   // Delete on the selected block removes the box and keeps its text.
   await settled(editor);
-  const view = tiptap(editor);
-  let at = -1;
-  view.state.doc.descendants((node, pos) => {
-    if (node.type.name === 'astlCallout') at = pos;
-    return at === -1;
-  });
-  view.view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, at)));
-  view.view.focus();
+  selectNode(editor, 'astl-callout');
   await userEvent.keyboard('{Delete}');
   expect(editor.value).toBe(
     '<astl-doc lang="pl"><p>Zadanie.</p><p>Najpierw przeczytaj całe zdanie.</p></astl-doc>',

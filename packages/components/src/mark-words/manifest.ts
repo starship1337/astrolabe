@@ -42,7 +42,7 @@ export const markWordsManifest: ComponentManifest = {
   messages: 'astl.mark-words',
   a11y: {
     pattern:
-      'a group of checkboxes with one tab stop (roving): Tab enters at the word used last, the arrow keys move along the words in reading order, Home and End go to the first and the last, Space or Enter selects a word or undoes it',
+      'a group of checkboxes, named by the hint, with one tab stop (roving): Tab enters at the word used last, ArrowLeft and ArrowRight move along the words in reading order, Home and End go to the first and the last, Space or Enter selects a word or undoes it',
     keys: ['Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Space', 'Enter'],
   },
   cssParts: ['mark-words', 'hint', 'word', 'verdict', 'solution'],

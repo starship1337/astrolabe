@@ -4,37 +4,24 @@
  * plays the result, and deleting the selected passage keeps its text. The brief's Gherkin scenario is marked.
  */
 import type { AstlPlayer } from '@astrolabe/player';
-import type { Editor } from '@tiptap/core';
-import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../../editor/src/testing/kit.js';
 import type { AstlEditor } from '../../../editor-tiptap/src/element.js';
-import { kit, mountEditor, settled, surface } from '../../../editor-tiptap/src/testing/editor.js';
+import {
+  kit,
+  mountEditor,
+  selectNode,
+  selectText,
+  settled,
+  surface,
+} from '../../../editor-tiptap/src/testing/editor.js';
 
 afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** The TipTap editor behind the surface (TipTap keeps it on its editing element). */
-const tiptap = (editor: AstlEditor) => (surface(editor) as HTMLElement & { editor: Editor }).editor;
 const button = (editor: AstlEditor) => root(editor).querySelector<HTMLButtonElement>('.tools button');
-
-/** Selects the text from the start of `from` to the end of `to`. */
-function select(editor: AstlEditor, from: string, to: string = from): void {
-  const view = tiptap(editor);
-  const at = (needle: string, end: boolean) => {
-    let pos = -1;
-    view.state.doc.descendants((node, offset) => {
-      const index = node.isText ? (node.text ?? '').indexOf(needle) : -1;
-      if (pos === -1 && index !== -1) pos = offset + index + (end ? needle.length : 0);
-      return pos === -1;
-    });
-    return pos;
-  };
-  const { state } = view;
-  view.view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, at(from, false), at(to, true))));
-}
 
 const body = (editor: AstlEditor) =>
   editor.value.replace(/^<astl-doc lang="pl">|<\/astl-doc>$/g, '').replace(/ correct=""/g, ' correct');
@@ -47,7 +34,7 @@ describe('marking words', () => {
       value: '<astl-doc lang="pl"><p>Na podwórku śpią kot, pies i kura.</p></astl-doc>',
     });
     expect(text(button(editor))).toBe('Oznacz wyraz');
-    select(editor, 'kot', 'pies');
+    selectText(editor, 'kot', 'pies');
     await userEvent.click(button(editor) as HTMLButtonElement);
     await settled(editor);
     expect(body(editor)).toBe(
@@ -62,7 +49,7 @@ describe('marking words', () => {
     expect(text(words.querySelector('legend'))).toBe('Poprawne wyrazy: 2 z 2');
     expect([...words.querySelectorAll('label')].map(text)).toEqual(['kot', 'pies']);
 
-    select(editor, 'kot');
+    selectText(editor, 'kot');
     await userEvent.click(button(editor) as HTMLButtonElement);
     await settled(editor);
     expect(body(editor)).toBe(
@@ -75,10 +62,10 @@ describe('marking words', () => {
       attributes: { locale: 'en' },
       value: '<astl-doc lang="en"><p>The fox and the hen.</p></astl-doc>',
     });
-    select(editor, 'fox', 'and');
+    selectText(editor, 'fox', 'and');
     await userEvent.click(button(editor) as HTMLButtonElement);
     await settled(editor);
-    select(editor, 'hen');
+    selectText(editor, 'hen');
     await userEvent.click(button(editor) as HTMLButtonElement);
     await settled(editor);
     const { inspector, preview } = kit(editor);
@@ -109,9 +96,7 @@ describe('marking words', () => {
       value:
         '<astl-doc lang="en"><astl-mark-words id="m1"><p>A <astl-mark-word id="w1" correct>fox</astl-mark-word>.</p></astl-mark-words></astl-doc>',
     });
-    const view = tiptap(editor);
-    view.view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, 0)));
-    view.view.focus();
+    selectNode(editor, 'astl-mark-words');
     await userEvent.keyboard('{Delete}');
     expect(editor.value).toBe('<astl-doc lang="en"><p>A fox.</p></astl-doc>');
   });
