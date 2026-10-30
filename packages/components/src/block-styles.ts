@@ -70,10 +70,13 @@ export const blockStyles: CSSResultGroup = [
     }
   `,
   // The "correct answer" line, alike in every type: the tick and its label in the success colour, the answer in ink,
-  // at UI size; a long answer hyphenates in its own language. Where it sits is the element's own.
+  // at UI size; a long answer hyphenates in its own language. Where it sits is the element's own (the margin reset
+  // has no specificity, so an element's own margins win).
   css`
-    .astl-solution {
+    :where(.astl-solution) {
       margin: 0;
+    }
+    .astl-solution {
       color: var(--astl-ink);
       font-size: var(--astl-size-ui);
       font-weight: 600;

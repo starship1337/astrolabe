@@ -130,8 +130,8 @@ export class HotspotElement extends AstlElement {
     `,
     // A marker at a picked area's centre: a ring with a dot (a shape, never colour alone), or the verdict icon in a
     // ring of the verdict's colour and style. A right place left unpicked (missed) looks apart from a found one: its
-    // outline dotted (above), no tick, and its own word on a label. Neither takes the pointer: a press goes to the area
-    // below. Both sit on the surface colour with a halo, so they show on light and dark pictures.
+    // outline dotted (above) and an empty ring, no tick; its own word (missed) is read. Neither takes the pointer: a
+    // press goes to the area below. Both have a halo of the surface colour, so they show on light and dark pictures.
     css`
       .marker,
       .mark {
@@ -163,15 +163,8 @@ export class HotspotElement extends AstlElement {
         block-size: 1rem;
       }
       .mark {
-        inline-size: auto;
-        padding-inline: var(--astl-space-2);
-        border-width: var(--astl-outline-width);
         border-color: var(--astl-success);
-        border-radius: var(--astl-radius-pill);
-        color: var(--astl-ink);
-        font-size: var(--astl-size-small);
-        font-weight: 600;
-        white-space: nowrap;
+        background: transparent;
       }
       .marker,
       .mark {
@@ -365,8 +358,8 @@ export class HotspotElement extends AstlElement {
     if (!this.#solutionMark(id)) return nothing;
     const ui = this.uiLanguage;
     return html`<span class="mark point" part="solution" data-mark=${id} ${styles(percent({ x, y }))}
-      ><span id="solution-${index}" lang=${ui.lang} dir=${ui.dir}
-        ><span class="astl-vh">${this.t('ui.solution')}, </span>${this.t('ui.missed')}</span
+      ><span class="astl-vh" id="solution-${index}" lang=${ui.lang} dir=${ui.dir}
+        >${this.t('ui.solution')}, ${this.t('ui.missed')}</span
       ></span
     >`;
   }

@@ -63,8 +63,8 @@ export class ImageLabelElement extends AstlElement {
       }
     `,
     // A pin: its number in a round badge on the picture, kept inside it, with a halo of the surface colour so it shows
-    // on light and dark pictures; a press focuses its field. Its field's focus lifts it in the selection look (bigger,
-    // filled), never by colour alone.
+    // on light and dark pictures, smaller on a small picture (a pin is no target); a press focuses its field. Its
+    // field's focus lifts it in the selection look (bigger, filled), never by colour alone.
     css`
       .pin {
         --size: 2rem;
@@ -91,6 +91,13 @@ export class ImageLabelElement extends AstlElement {
         scale: 1.25;
         z-index: 1;
         forced-color-adjust: none;
+      }
+      @container (inline-size < 34rem) {
+        .pin {
+          --size: 1.5rem;
+          border-width: var(--astl-outline-width);
+          font-size: var(--astl-size-small);
+        }
       }
       @media (prefers-reduced-motion: reduce) {
         .pin {
@@ -143,6 +150,9 @@ export class ImageLabelElement extends AstlElement {
         background: var(--astl-surface);
         color: var(--astl-ink);
         font: inherit;
+      }
+      .control {
+        text-overflow: ellipsis;
       }
       .control[readonly] {
         cursor: default;

@@ -360,6 +360,8 @@ export class ImageDropElement extends AstlElement {
    * render (a flip would replace the buttons under the keyboard).
    */
   #small(): boolean {
+    // With the solution every zone may carry a line: they stand in the list, where each fits beside its zone.
+    if (this.solution !== null) return true;
     const width = this.clientWidth;
     if (width === 0) return this.compact;
     const height = width / aspectOf(this, this.loaded);
@@ -542,7 +544,7 @@ export class ImageDropElement extends AstlElement {
     // A zone waiting for a label may target the label this one holds.
     const holdsTarget =
       label !== undefined && pick.picked !== null && this.#isZone(pick.picked) && pick.target === label;
-    return html`<div class="spot" data-palette=${(i % 8) + 1}>
+    return html`<div class="spot" data-zone=${id} data-palette=${(i % 8) + 1}>
       <span
         class="chip zone astl-box astl-ring"
         data-zone=${id}
