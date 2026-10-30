@@ -1,0 +1,115 @@
+[
+  {
+    "name": "nothing written",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "sky": "empty"
+      }
+    }
+  },
+  {
+    "name": "every word right",
+    "answers": {
+      "sky/0-0": "S",
+      "sky/0-1": "U",
+      "sky/0-2": "N",
+      "sky/1-0": "T",
+      "sky/2-0": "A",
+      "sky/3-0": "R",
+      "sky/3-1": "A",
+      "sky/3-2": "I",
+      "sky/3-3": "N"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "sky": "correct"
+      }
+    }
+  },
+  {
+    "name": "two words right, one missing",
+    "answers": {
+      "sky/0-0": "S",
+      "sky/0-1": "U",
+      "sky/0-2": "N",
+      "sky/1-0": "T",
+      "sky/2-0": "A",
+      "sky/3-0": "R"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "sky": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one wrong letter spoils the grid",
+    "answers": {
+      "sky/0-0": "S",
+      "sky/0-1": "U",
+      "sky/0-2": "N",
+      "sky/1-0": "T",
+      "sky/2-0": "A",
+      "sky/3-0": "R",
+      "sky/3-1": "A",
+      "sky/3-2": "I",
+      "sky/3-3": "M"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "sky": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "every square wrong",
+    "answers": {
+      "sky/0-0": "Q",
+      "sky/0-1": "Q",
+      "sky/0-2": "Q",
+      "sky/1-0": "Q",
+      "sky/2-0": "Q",
+      "sky/3-0": "Q",
+      "sky/3-1": "Q",
+      "sky/3-2": "Q",
+      "sky/3-3": "Q"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "sky": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as empty",
+    "answers": {
+      "sky/0-0": ["S"],
+      "sky/0-1": "U",
+      "sky/0-2": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "sky": "incorrect"
+      }
+    }
+  }
+]
