@@ -50,7 +50,11 @@ export class LongAnswerElement extends SingleSlotElement {
         font: inherit;
         resize: vertical;
       }
+    `,
+    // Handed in or in review, the answer shows in full: the box grows with it instead of scrolling.
+    css`
       textarea[readonly] {
+        field-sizing: content;
         resize: none;
         cursor: default;
       }
