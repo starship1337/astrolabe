@@ -256,6 +256,12 @@ describe('lines: joining and removing', () => {
     m.container.style.inlineSize = '420px';
     await settled(m);
     expect(joinsDots(m, first, 'Polska')).toBe(true);
+    // Moved elsewhere in the page, it still follows resizes.
+    m.element.remove();
+    m.container.append(m.element);
+    m.container.style.inlineSize = '600px';
+    await settled(m);
+    expect(joinsDots(m, first, 'Polska')).toBe(true);
   });
 
   it('locked: no line takes a tap, tiles and lists are disabled', async () => {
