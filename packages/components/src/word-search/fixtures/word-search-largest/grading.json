@@ -1,0 +1,167 @@
+[
+  {
+    "name": "nothing marked",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zoo": "empty"
+      }
+    }
+  },
+  {
+    "name": "every word marked from its first letter",
+    "answers": {
+      "zoo/elephant": "r20c10-r20c17",
+      "zoo/giraffe": "r14c6-r20c6",
+      "zoo/kangaroo": "r10c16-r17c16",
+      "zoo/penguin": "r10c20-r16c20",
+      "zoo/dolphin": "r1c14-r1c20",
+      "zoo/octopus": "r7c12-r13c12",
+      "zoo/squirrel": "r6c5-r6c12",
+      "zoo/hedgehog": "r11c4-r11c11",
+      "zoo/rabbit": "r15c5-r20c5",
+      "zoo/turtle": "r4c11-r9c16",
+      "zoo/monkey": "r2c12-r2c17",
+      "zoo/donkey": "r14c4-r19c4",
+      "zoo/beaver": "r2c2-r7c2",
+      "zoo/badger": "r13c3-r13c8",
+      "zoo/falcon": "r13c9-r18c14",
+      "zoo/salmon": "r12c2-r12c7",
+      "zoo/lizard": "r14c5-r19c10",
+      "zoo/spider": "r2c18-r7c18",
+      "zoo/walrus": "r14c12-r19c17",
+      "zoo/long": "r1c19-r20c19"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "zoo": "correct"
+      }
+    }
+  },
+  {
+    "name": "every word marked from its last letter",
+    "answers": {
+      "zoo/elephant": "r20c17-r20c10",
+      "zoo/giraffe": "r20c6-r14c6",
+      "zoo/kangaroo": "r17c16-r10c16",
+      "zoo/penguin": "r16c20-r10c20",
+      "zoo/dolphin": "r1c20-r1c14",
+      "zoo/octopus": "r13c12-r7c12",
+      "zoo/squirrel": "r6c12-r6c5",
+      "zoo/hedgehog": "r11c11-r11c4",
+      "zoo/rabbit": "r20c5-r15c5",
+      "zoo/turtle": "r9c16-r4c11",
+      "zoo/monkey": "r2c17-r2c12",
+      "zoo/donkey": "r19c4-r14c4",
+      "zoo/beaver": "r7c2-r2c2",
+      "zoo/badger": "r13c8-r13c3",
+      "zoo/falcon": "r18c14-r13c9",
+      "zoo/salmon": "r12c7-r12c2",
+      "zoo/lizard": "r19c10-r14c5",
+      "zoo/spider": "r7c18-r2c18",
+      "zoo/walrus": "r19c17-r14c12",
+      "zoo/long": "r20c19-r1c19"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "zoo": "correct"
+      }
+    }
+  },
+  {
+    "name": "some words marked, the others not yet",
+    "answers": {
+      "zoo/elephant": "r20c10-r20c17",
+      "zoo/giraffe": "r14c6-r20c6",
+      "zoo/kangaroo": "r10c16-r17c16",
+      "zoo/penguin": "r10c20-r16c20",
+      "zoo/dolphin": "r1c14-r1c20",
+      "zoo/octopus": "r7c12-r13c12",
+      "zoo/squirrel": "r6c5-r6c12",
+      "zoo/hedgehog": "r11c4-r11c11",
+      "zoo/rabbit": "r15c5-r20c5",
+      "zoo/turtle": "r4c11-r9c16"
+    },
+    "expect": {
+      "score": 0.5,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zoo": "partial"
+      }
+    }
+  },
+  {
+    "name": "every line in the wrong place",
+    "answers": {
+      "zoo/elephant": "r1c1-r1c2",
+      "zoo/giraffe": "r1c1-r1c2",
+      "zoo/kangaroo": "r1c1-r1c2",
+      "zoo/penguin": "r1c1-r1c2",
+      "zoo/dolphin": "r1c1-r1c2",
+      "zoo/octopus": "r1c1-r1c2",
+      "zoo/squirrel": "r1c1-r1c2",
+      "zoo/hedgehog": "r1c1-r1c2",
+      "zoo/rabbit": "r1c1-r1c2",
+      "zoo/turtle": "r1c1-r1c2",
+      "zoo/monkey": "r1c1-r1c2",
+      "zoo/donkey": "r1c1-r1c2",
+      "zoo/beaver": "r1c1-r1c2",
+      "zoo/badger": "r1c1-r1c2",
+      "zoo/falcon": "r1c1-r1c2",
+      "zoo/salmon": "r1c1-r1c2",
+      "zoo/lizard": "r1c1-r1c2",
+      "zoo/spider": "r1c1-r1c2",
+      "zoo/walrus": "r1c1-r1c2",
+      "zoo/long": "r1c1-r1c2"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zoo": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one word right, one line wrong",
+    "answers": {
+      "zoo/elephant": "r20c17-r20c10",
+      "zoo/giraffe": "r1c1-r1c2"
+    },
+    "expect": {
+      "score": 0.05,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zoo": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as not marked",
+    "answers": {
+      "zoo/elephant": "r20c10-r20c17",
+      "zoo/giraffe": 42,
+      "zoo/kangaroo": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0.05,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "zoo": "partial"
+      }
+    }
+  }
+]

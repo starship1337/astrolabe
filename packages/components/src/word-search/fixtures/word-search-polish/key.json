@@ -1,0 +1,162 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "e5b8c07a5331878fbe3f7c8f3353e205e049445f26d80a425c28ba8a9a72aac4",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "k3bdvfex5wykdpr5b": {
+      "kind": "text",
+      "group": "kxtk53pbrgqa5ige5",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r7c5-r9c7", "r9c7-r7c5"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kzgbxfvfqfm3xyx6a": {
+      "kind": "text",
+      "group": "kxtk53pbrgqa5ige5",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r4c9-r7c9", "r7c9-r4c9"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "k6phn6fiffdfwnjcd": {
+      "kind": "text",
+      "group": "kxtk53pbrgqa5ige5",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r5c1-r8c4", "r8c4-r5c1"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "khgmb3fya32wcid4g": {
+      "kind": "text",
+      "group": "kxtk53pbrgqa5ige5",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r3c1-r3c5", "r3c5-r3c1"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "khe7xxm27jx5ki25t": {
+      "kind": "text",
+      "group": "kxtk53pbrgqa5ige5",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r7c6-r9c6", "r9c6-r7c6"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "klbdfemfhmqn6aymp": {
+      "kind": "text",
+      "group": "kxtk53pbrgqa5ige5",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r1c7-r4c7", "r4c7-r1c7"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kjkb7ab4c7xkhutpz": {
+      "kind": "text",
+      "group": "kxtk53pbrgqa5ige5",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r9c2-r9c5", "r9c5-r9c2"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kngwpfist5poipcgq": {
+      "kind": "text",
+      "group": "kxtk53pbrgqa5ige5",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["r5c2-r5c7", "r5c7-r5c2"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kxtk53pbrgqa5ige5",
+      "rule": "proportional",
+      "points": 1,
+      "slots": [
+        "k3bdvfex5wykdpr5b",
+        "kzgbxfvfqfm3xyx6a",
+        "k6phn6fiffdfwnjcd",
+        "khgmb3fya32wcid4g",
+        "khe7xxm27jx5ki25t",
+        "klbdfemfhmqn6aymp",
+        "kjkb7ab4c7xkhutpz",
+        "kngwpfist5poipcgq"
+      ],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

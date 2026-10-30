@@ -7,6 +7,7 @@ import { matchManifest } from './match/manifest.js';
 import { orderManifest } from './order/manifest.js';
 import { selectManifest } from './select/manifest.js';
 import { trueFalseManifest } from './true-false/manifest.js';
+import { wordSearchManifest } from './word-search/manifest.js';
 
 export const builtInManifests: readonly ComponentManifest[] = [
   gapManifest,
@@ -16,4 +17,5 @@ export const builtInManifests: readonly ComponentManifest[] = [
   orderManifest,
   categoriseManifest,
   matchManifest,
+  wordSearchManifest,
 ];

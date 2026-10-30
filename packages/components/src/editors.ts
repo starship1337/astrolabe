@@ -7,6 +7,7 @@ import { matchEditor } from './match/editor.js';
 import { orderEditor } from './order/editor.js';
 import { selectEditor } from './select/editor.js';
 import { trueFalseEditor } from './true-false/editor.js';
+import { wordSearchEditor } from './word-search/editor.js';
 
 export const builtInEditors: readonly EditorDescriptor[] = [
   gapEditor,
@@ -16,4 +17,5 @@ export const builtInEditors: readonly EditorDescriptor[] = [
   orderEditor,
   categoriseEditor,
   matchEditor,
+  wordSearchEditor,
 ];

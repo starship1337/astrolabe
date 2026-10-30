@@ -49,6 +49,13 @@ const TRUE_FALSE = `<astl-doc lang="pl">
   </astl-true-false>
 </astl-doc>`;
 
+const WORD_SEARCH = `<astl-doc lang="pl">
+  <astl-word-search id="ws1" right down>
+    <astl-word id="w1">kot</astl-word>
+    <astl-word id="w2">Szczeka</astl-word>
+  </astl-word-search>
+</astl-doc>`;
+
 const CATEGORISE = `<astl-doc lang="pl">
   <astl-categorise id="c1">
     <astl-category id="ptaki">Ptaki</astl-category>
@@ -160,9 +167,11 @@ describe('<astl-insert-menu>', () => {
       ...root(kit.menu).querySelectorAll<HTMLButtonElement>('[aria-labelledby="group-components"] button'),
     ];
     expect(text(root(kit.menu).querySelector('h2'))).toBe('Wstaw');
-    // Named groups: components, then content (no exercises without named starters).
+    // Named groups: components, the exercises when a type has named starters, then content.
+    const exercises = pl.descriptors.some((d) => (d.templates ?? []).length > 0) ? ['Ćwiczenia'] : [];
     expect([...root(kit.menu).querySelectorAll('[role="group"] > h3')].map(text)).toEqual([
       'Elementy',
+      ...exercises,
       'Treść',
     ]);
     // One button per built-in, in list order, each labelled from its own catalog; the first two checked by name.
@@ -220,6 +229,28 @@ describe('<astl-insert-menu>', () => {
       await expectNoSeriousViolations(kit.menu);
       document.body.replaceChildren();
     }
+  });
+
+  it('inserts the Word search starter from Exercises: a heading, an instruction and three words that compile', async () => {
+    const kit = await mountKit(
+      '<astl-doc lang="pl"><astl-page id="p1"><p>Zwierzęta</p></astl-page></astl-doc>',
+      {
+        authoring: pl,
+      },
+    );
+    await caretAt(kit, '</astl-page>');
+    const starter = root(kit.menu).querySelector<HTMLButtonElement>(
+      '[data-tag="astl-word-search"][data-template="word-search"]',
+    ) as HTMLButtonElement;
+    expect(text(starter.querySelector('.label'))).toBe('Wykreślanka:');
+    starter.click();
+    expect(kit.textarea.value).toContain(
+      '<h3>Wykreślanka ze zwierzętami</h3><p>W literach ukryły się trzy zwierzęta. Znajdź je wszystkie.</p>' +
+        '<astl-word-search id="word-search-1" right down down-right><astl-word id="w1">KOŃ</astl-word>' +
+        '<astl-word id="w2">KOZA</astl-word><astl-word id="w3">KACZKA</astl-word></astl-word-search>',
+    );
+    await kit.preview.refresh();
+    expect(kit.preview.state).toBe('ready');
   });
 
   it('inserts a picture from Content: the dialog asks for an address (no upload), alt text or decorative, and a caption', async () => {
@@ -662,6 +693,47 @@ describe('<astl-inspector>', () => {
     await userEvent.selectOptions(control(kit, 'scoring') as HTMLSelectElement, 'all');
     expect(kit.adapter.getElement('c1')).toMatch(/^<astl-categorise id="c1" scoring="all">/);
     expectTargets(root(kit.inspector), 'categorise inspector');
+    expectNoOverflow(kit);
+    await expectNoSeriousViolations(kit.inspector);
+  });
+
+  it('edits a word search: the hidden word of each clue typed per entry, the size and a checkbox per direction', async () => {
+    const kit = await mountKit(WORD_SEARCH, { authoring: pl });
+    await caretAt(kit, 'Szczeka');
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Wykreślanka ws1');
+    const fieldset = root(kit.inspector).querySelector('fieldset[data-tag="astl-word"]') as HTMLElement;
+    expect(text(fieldset.querySelector('legend'))).toBe('Ukryte słowa wskazówek');
+    const inputs = [...fieldset.querySelectorAll<HTMLInputElement>('input[type="text"]')];
+    const label = (i: HTMLInputElement) => text(fieldset.querySelector(`label[for="${i.id}"]`));
+    expect(inputs.map((i) => [label(i), i.value])).toEqual([
+      ['kot', ''],
+      ['Szczeka', ''],
+    ]);
+    // Typing a word makes the line a clue: the validation no longer reads "Szczeka" as the word.
+    await userEvent.type(inputs[1] as HTMLInputElement, 'pies');
+    expect(kit.adapter.getElement('ws1')).toContain('<astl-word id="w2" word="pies">Szczeka</astl-word>');
+    await userEvent.clear(
+      root(kit.inspector).querySelectorAll<HTMLInputElement>(
+        'fieldset[data-tag="astl-word"] input',
+      )[1] as HTMLInputElement,
+    );
+    expect(kit.adapter.getElement('ws1')).toContain('<astl-word id="w2">Szczeka</astl-word>');
+    // The directions written are ticked; the size is empty (automatic) with the note that the grid is made on compile.
+    const ticked = ['right', 'down', 'down-right', 'left'].map(
+      (name) => (control(kit, name) as HTMLInputElement).checked,
+    );
+    expect(ticked).toEqual([true, true, false, false]);
+    expect((control(kit, 'size') as HTMLInputElement).value).toBe('');
+    expect(
+      text(
+        root(kit.inspector).querySelector(
+          `#${(control(kit, 'size') as HTMLInputElement).getAttribute('aria-describedby')}`,
+        ),
+      ),
+    ).toContain('Siatka powstaje przy kompilacji ćwiczenia');
+    await userEvent.click(control(kit, 'left') as HTMLInputElement);
+    expect(kit.adapter.getElement('ws1')).toMatch(/^<astl-word-search id="ws1" right down left>/);
+    expectTargets(root(kit.inspector), 'word search inspector');
     expectNoOverflow(kit);
     await expectNoSeriousViolations(kit.inspector);
   });
