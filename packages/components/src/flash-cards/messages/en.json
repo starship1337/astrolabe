@@ -9,7 +9,7 @@
   "ui.next": "Next card",
   "editor.label": "Flash cards",
   "editor.description": "Cards to learn from: the student turns each one over. Nothing is graded.",
-  "editor.backs": "Backs of the cards",
+  "editor.backs": "Back of card",
   "editor.backsHelp": "In card order: the first back belongs to the first card.",
   "editor.template.cards": "Flash cards",
   "editor.template.cards.description": "Four cards to learn from, two with a picture on the front",

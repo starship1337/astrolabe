@@ -9,7 +9,7 @@
   "ui.next": "Następna karta",
   "editor.label": "Fiszki",
   "editor.description": "Karty do nauki: uczeń odwraca każdą z nich. Nic nie jest oceniane.",
-  "editor.backs": "Tyły kart",
+  "editor.backs": "Tył karty",
   "editor.backsHelp": "W kolejności kart: pierwszy tył należy do pierwszej karty.",
   "editor.template.cards": "Fiszki",
   "editor.template.cards.description": "Cztery karty do nauki, dwie z obrazkiem na przodzie",
