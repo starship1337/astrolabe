@@ -231,4 +231,14 @@ export const driver: ComponentDriver<MemoryModel, Readonly<Record<string, string
       ]),
     ];
   },
+  // Every card of a game is the same size, whatever its face: a face-down card must not hint at a long face or a
+  // picture, nor at its partner.
+  layout(element) {
+    const boxes = boxesOf(element).map((box) => box.getBoundingClientRect());
+    const spread = (sizes: readonly number[]) => Math.round(Math.max(...sizes) - Math.min(...sizes));
+    return [
+      ['card widths differ by', spread(boxes.map((r) => r.width)), 0],
+      ['card heights differ by', spread(boxes.map((r) => r.height)), 0],
+    ];
+  },
 };

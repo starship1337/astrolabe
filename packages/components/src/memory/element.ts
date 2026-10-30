@@ -64,13 +64,15 @@ export class MemoryElement extends AstlElement {
   };
 
   static override styles: CSSResultGroup = [
-    // Rows a little apart: the number and the verdict of a card sit on its top edge. A card is face down (the back:
+    // Every card the same size (equal rows and columns), so a face-down card never hints at its face or its partner;
+    // rows a little apart: the number and the verdict of a card sit on its top edge. A card is face down (the back:
     // its set letter on the accent fill), turned (the selected look; in hc also a bar and bold text) or paired (its
     // pair's palette colour and number).
     css`
       .cards {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
+        grid-auto-rows: 1fr;
         gap: var(--astl-space-5) var(--astl-space-3);
         padding-block-start: var(--astl-space-3);
         overflow-wrap: anywhere;

@@ -284,6 +284,27 @@ describe('names, keys and motion', () => {
     }
   });
 
+  it('gives every card of a game the same box, whatever the length of its face, face down and turned', async () => {
+    for (const width of [390, 1280]) {
+      const m = await mount(byName('memory-long-texts'), { locale: 'pl', width });
+      const lengths = m.element.cards.map((c) => (c.textContent ?? '').length);
+      // The dataset mixes one-word faces with sentences: the boxes may not follow them.
+      expect(Math.max(...lengths)).toBeGreaterThan(5 * Math.min(...lengths));
+      const sizes = () =>
+        new Set(
+          [...m.root.querySelectorAll('.card')].map((box) => {
+            const r = box.getBoundingClientRect();
+            return `${Math.round(r.width)}x${Math.round(r.height)}`;
+          }),
+        );
+      expect(sizes().size, `${width} px, face down`).toBe(1);
+      await userEvent.click(button(m, card(m, 'Fotosynteza')));
+      await settled(m);
+      expect(sizes().size, `${width} px, one card turned`).toBe(1);
+      document.body.replaceChildren();
+    }
+  });
+
   it('turns a card with a short animation, and without one when reduced motion is asked for', async () => {
     const m = await mount(byName('memory-two-pairs'));
     const [first, second] = m.element.cards as [HTMLElement, HTMLElement];
