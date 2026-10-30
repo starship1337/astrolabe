@@ -1,5 +1,7 @@
 /**
- * Scoring groups. Every graded component forms one group by default (id = the component's opaque id).
+ * Scoring groups. Every graded component forms one group by default (id = the component's opaque id), or one per
+ * part when its definition grades it in parts (`ComponentDefinition.groups`, a crossword's words), where a slot may
+ * sit in several groups.
  *
  * Rules (n = slots in the group, c = correct slots, P = points):
  * - `all-correct`: max P; score P when c = n, else 0. Feedback shows only the group verdict, never which slot is wrong.

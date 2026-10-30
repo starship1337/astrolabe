@@ -15,6 +15,7 @@ import {
   type SlotKind,
 } from '@astrolabe/core';
 import { describe, expect, it } from 'vitest';
+import { refResolver } from './conformance.js';
 import { createEngine } from './engine.js';
 import { parseHtml, serializeHtml } from './html.js';
 import * as kit from './kit/index.js';
@@ -861,6 +862,115 @@ describe('open slots', () => {
     expect(() => createEngine({ components: [], slotKinds: [textSlotOf('open')] })).toThrow(
       /registered twice/,
     );
+  });
+});
+
+describe('graded in parts', () => {
+  /**
+   * A block graded in parts: `letters="abc"` is one letter slot per letter (derived local ids `0`, `1`, ...), and
+   * `words="0,1 1,2"` the parts in mode `parts` (local ids `0w`, `1w`): letter 1 sits in both, like a crossing.
+   */
+  const tilesManifest: ComponentManifest = {
+    ...pickManifest,
+    tag: 'x-tiles',
+    attributes: [
+      { name: 'letters', type: 'string', visibility: 'private', required: true },
+      { name: 'words', type: 'string', visibility: 'private', required: true },
+    ],
+    children: [],
+    scoring: { default: 'parts', modes: { parts: 'all-correct', each: 'per-slot' } },
+    slotKinds: ['letter'],
+    messages: 'x.tiles',
+  };
+  const lettersOf = (el: ElementNode) => [...(kit.stringAttr(el, 'letters') ?? '')];
+  const wordsOf = (el: ElementNode) =>
+    (kit.stringAttr(el, 'words') ?? '').split(' ').map((w) => w.split(',').map(Number));
+  const tiles: ComponentDefinition = {
+    manifest: tilesManifest,
+    validate() {},
+    localIds: (el) => [...lettersOf(el).map((_, i) => `${i}`), ...wordsOf(el).map((_, i) => `${i}w`)],
+    slots: (el, ctx) =>
+      lettersOf(el).map((letter, i) => ({
+        id: ctx.opaque(`${i}`),
+        kind: 'letter',
+        key: { letter, lang: 'en' },
+      })),
+    groups: (el, ctx) =>
+      kit.stringAttr(el, 'scoring') === 'each'
+        ? null
+        : wordsOf(el).map((word, i) => ({
+            id: ctx.opaque(`${i}w`),
+            slots: word.map((k) => ctx.opaque(`${k}`)),
+          })),
+    toView: (el, ctx) => kit.publicView(el, tilesManifest, ctx),
+  };
+  const parts = createEngine({ components: [tiles], secret: SECRET });
+  const TILES = '<x-tiles id="t1" letters="ABC" words="0,1 1,2" points="2"></x-tiles>';
+  const compile = async (source: string, engine = parts) => {
+    const result = await engine.compile(doc(source), { salt: 's' });
+    if (!result.ok) throw new Error(JSON.stringify(result.issues));
+    return result;
+  };
+
+  it('gives derived local ids opaque ids, refs included, and one group per part with the mode rule and points', async () => {
+    const { key, metadata } = await compile(TILES);
+    const ref = refResolver(SECRET, 's');
+    const [a, b, c] = await Promise.all(['t1/0', 't1/1', 't1/2'].map(ref));
+    const words = await Promise.all(['t1/0w', 't1/1w'].map(ref));
+    expect(Object.keys(key.slots)).toEqual([a, b, c]);
+    // A slot keeps the component it belongs to; no group has the component's id.
+    const component = await ref('t1');
+    expect(Object.values(key.slots).map((s) => s.group)).toEqual([component, component, component]);
+    expect(key.groups.map((g) => [g.id, g.rule, g.points, g.slots])).toEqual([
+      [words[0], 'all-correct', 2, [a, b]],
+      [words[1], 'all-correct', 2, [b, c]],
+    ]);
+    expect([metadata.groups, metadata.maxScore, metadata.slots]).toEqual([2, 4, 3]);
+  });
+
+  it('grades each part on its own: a shared slot counts in both, verdicts per part only', async () => {
+    const { key } = await compile(TILES);
+    const [a, b, c] = Object.keys(key.slots) as [string, string, string];
+    const [first, second] = key.groups.map((g) => g.id);
+    const result = parts.grade(key, { [a]: 'a', [b]: 'b', [c]: 'x' });
+    expect([result.score, result.max, result.correct]).toEqual([2, 4, false]);
+    expect(result.groups.map((g) => [g.id, g.verdict])).toEqual([
+      [first, 'correct'],
+      [second, 'incorrect'],
+    ]);
+    expect(result.slots).toEqual({});
+    expect(parts.solution(key)).toEqual({ [a]: 'A', [b]: 'B', [c]: 'C' });
+    expect(parts.grade(key, { [c]: 'C' }).groups.map((g) => g.verdict)).toEqual(['empty', 'incorrect']);
+  });
+
+  it('keeps one group with the element id when the definition gives no parts', async () => {
+    const { key } = await compile(TILES.replace('points="2"', 'scoring="each"'));
+    expect(key.groups.map((g) => [g.id, g.rule, g.slots.length])).toEqual([
+      [await refResolver(SECRET, 's')('t1'), 'per-slot', 3],
+    ]);
+  });
+
+  it('throws for derived ids that clash and for parts that are not fresh ids of some of the slots', async () => {
+    const broken = (definition: Partial<ComponentDefinition>) =>
+      compile(TILES, createEngine({ components: [{ ...tiles, ...definition }], secret: SECRET }));
+    await expect(broken({ localIds: () => ['0', '0'] })).rejects.toThrow(/localIds/);
+    const own = (ctx: CompileContext, local: string) => ctx.opaque(local);
+    await expect(
+      broken({ groups: (_e, ctx) => [{ id: ctx.opaque(), slots: [own(ctx, '0')] }] }),
+    ).rejects.toThrow(/fresh id/);
+    await expect(
+      broken({ groups: (_e, ctx) => [{ id: own(ctx, '0'), slots: [own(ctx, '1')] }] }),
+    ).rejects.toThrow(/fresh id/);
+    await expect(
+      broken({ groups: (_e, ctx) => [{ id: own(ctx, '0w'), slots: ['kaaaaaaaaaaaaaaaa'] }] }),
+    ).rejects.toThrow(/some of the element's slots/);
+    await expect(
+      broken({ groups: (_e, ctx) => [{ id: own(ctx, '0w'), slots: [own(ctx, '0'), own(ctx, '0')] }] }),
+    ).rejects.toThrow(/each once/);
+    await expect(
+      broken({ groups: (_e, ctx) => [{ id: own(ctx, '0w'), slots: [own(ctx, '0'), own(ctx, '1')] }] }),
+    ).rejects.toThrow(/every slot/);
+    await expect(broken({ groups: () => [] })).rejects.toThrow(/every slot/);
   });
 });
 

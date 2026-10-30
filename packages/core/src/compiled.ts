@@ -13,8 +13,9 @@ export interface KeySlot {
   readonly kind: string;
   readonly key: JsonObject;
   /**
-   * Opaque id of the component the slot belongs to, which is also the id of its scoring group. Open slots (an
-   * ungraded kind) belong to no group: no `groups` entry has this id for them.
+   * Opaque id of the component the slot belongs to, which is also the id of its scoring group, unless the component
+   * is graded in parts (`ComponentDefinition.groups`): then its groups list the slot. Open slots (an ungraded kind)
+   * belong to no group: no `groups` entry has this id or lists them.
    */
   readonly group: string;
   /** View page id. */
