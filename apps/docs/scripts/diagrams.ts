@@ -9,8 +9,8 @@
  * with the file and line.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
-import { relative } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type DiagramModel, defineTheme, ParseError, parse, renderSvg } from 'very-nice-mermaid';
 
@@ -168,6 +168,17 @@ function ownIds(svg: string, id: string): string {
 
 const escapeHtml = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const unescapeHtml = (text: string): string =>
+  text
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;|&#34;|&#x22;/gi, '"')
+    .replace(/&#39;|&#x27;/gi, "'")
+    .replace(/&amp;/g, '&');
+
+/** A fence that cannot be drawn shows its error in the page, where diagramErrors finds it. */
+const errorBox = (message: string): string => `<pre class="docs-diagram-error">${escapeHtml(message)}</pre>`;
+const ERROR_BOX = /<pre class="docs-diagram-error"[^>]*>([^<]*)<\/pre>/g;
 
 /**
  * The figure: the SVG in a frame that is the image for assistive technology (named by `accTitle`) and scrolls
@@ -210,7 +221,9 @@ function linesBefore(ctx: Context): number {
 
 /**
  * The satteri mdast plugin (markdown.processor in astro.config.mjs). It runs before Expressive Code, which never sees
- * a mermaid fence. The figure goes in as raw HTML; `mdxExpressions: false` keeps its braces literal in MDX.
+ * a mermaid fence. The figure goes in as raw HTML; `mdxExpressions: false` keeps its braces literal in MDX. A fence
+ * that cannot be drawn becomes an error box instead: Astro only logs a page's render error, builds the page without
+ * its text and caches it so, while the box stays with the page and fails the build (diagramErrors).
  */
 export const mermaidDiagrams = {
   name: 'mermaid-diagrams',
@@ -228,6 +241,33 @@ export const mermaidDiagrams = {
     const line = (node.position?.start.line ?? 0) + linesBefore(ctx);
     // Ids from the fence's place: unique on a page, even with diagrams from several files, and stable across builds.
     const id = `docs-diagram-${createHash('sha256').update(`${file}:${line}`).digest('hex').slice(0, 8)}`;
-    return { raw: figure(drawDiagram(node.value, { file, line }, id)), mdxExpressions: false };
+    let raw: string;
+    try {
+      raw = figure(drawDiagram(node.value, { file, line }, id));
+    } catch (error) {
+      raw = errorBox(error instanceof DiagramError ? error.message : `${file}:${line}:1: ${String(error)}`);
+    }
+    return { raw, mdxExpressions: false };
+  },
+};
+
+/**
+ * The Astro integration that fails `astro build` when a built page holds an error box, naming each fence by file and
+ * line. It reads the pages rather than a list kept while drawing, because Astro's content cache can skip the drawing.
+ */
+export const diagramErrors = {
+  name: 'mermaid-diagram-errors',
+  hooks: {
+    'astro:build:done': ({ dir }: { readonly dir: URL }): void => {
+      const root = fileURLToPath(dir);
+      const errors = readdirSync(root, { recursive: true, encoding: 'utf8' })
+        .filter((path) => path.endsWith('.html'))
+        .flatMap((path) =>
+          [...readFileSync(join(root, path), 'utf8').matchAll(ERROR_BOX)].map((box) =>
+            unescapeHtml(box[1] ?? ''),
+          ),
+        );
+      if (errors.length > 0) throw new DiagramError(`diagrams that cannot be drawn:\n${errors.join('\n')}`);
+    },
   },
 };

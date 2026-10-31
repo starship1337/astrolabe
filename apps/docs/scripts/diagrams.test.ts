@@ -1,10 +1,10 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createSatteriMarkdownProcessor, satteri } from '@astrojs/markdown-satteri';
 import { describe, expect, it } from 'vitest';
-import { DiagramError, drawDiagram, mermaidDiagrams } from './diagrams.js';
+import { DiagramError, diagramErrors, drawDiagram, mermaidDiagrams } from './diagrams.js';
 
 const processor = await createSatteriMarkdownProcessor({
   mdastPlugins: [mermaidDiagrams],
@@ -96,6 +96,10 @@ describe('mermaid fences', () => {
   });
 });
 
+/** The messages of a page's error boxes, as diagramErrors reads them. */
+const errorsIn = (html: string): string[] =>
+  [...html.matchAll(/<pre class="docs-diagram-error">([^<]*)<\/pre>/g)].map((box) => box[1] ?? '');
+
 describe('a fence that cannot be drawn fails the build with its file and line', () => {
   it("counts the file's lines, while Astro passes a page's body without its frontmatter", async () => {
     const file = join(mkdtempSync(join(tmpdir(), 'diagrams-')), 'page.md');
@@ -103,9 +107,8 @@ describe('a fence that cannot be drawn fails the build with its file and line', 
     writeFileSync(file, `---\ntitle: Page\n---\n\n${body}`);
 
     // The fence opens on line 7 of the file (line 3 of the body), and its line 4 is the broken one.
-    await expect(processor.render(body.trim(), { fileURL: pathToFileURL(file) })).rejects.toThrow(
-      /page\.md:11:\d+: /,
-    );
+    const html = (await processor.render(body.trim(), { fileURL: pathToFileURL(file) })).code;
+    expect(errorsIn(html)).toEqual([expect.stringMatching(/page\.md:11:\d+: /)]);
   });
 
   it.each([
@@ -125,8 +128,21 @@ describe('a fence that cannot be drawn fails the build with its file and line', 
     const page = `# Page\n\nText.\n\n${fence(...lines)}\n`;
 
     // The fence opens on line 5 of the page, so its source line L is page line 5 + L.
-    await expect(render(page)).rejects.toThrow(new RegExp(`^docs/page\\.md:${5 + line}:\\d+: `));
+    const html = await render(page);
+    expect(html).not.toContain('docs-diagram-frame');
+    expect(errorsIn(html)).toEqual([expect.stringMatching(new RegExp(`^docs/page\\.md:${5 + line}:\\d+: `))]);
     expect(() => drawDiagram(lines.join('\n'), { file: 'x.md', line: 5 }, 'd')).toThrow(DiagramError);
+  });
+
+  it('fails `astro build` with every error box of the built pages, and passes without one', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'diagrams-dist-'));
+    const done = (): void => diagramErrors.hooks['astro:build:done']({ dir: pathToFileURL(`${dir}/`) });
+    mkdirSync(join(dir, 'guides'));
+    writeFileSync(join(dir, 'index.html'), `<main>${await render(pieces)}</main>`);
+    expect(done).not.toThrow();
+
+    writeFileSync(join(dir, 'guides', 'index.html'), await render(fence('flowchart TD', '  a --> b')));
+    expect(done).toThrow(/^diagrams that cannot be drawn:\ndocs\/page\.md:2:1: the diagram has no name/);
   });
 });
 

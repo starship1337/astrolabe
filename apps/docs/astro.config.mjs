@@ -6,7 +6,7 @@ import starlightLinksValidator from 'starlight-links-validator';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import starlightTypeDoc, { typeDocSidebarGroup } from 'starlight-typedoc';
 import { defaultClientConditions, defaultServerConditions } from 'vite';
-import { mermaidDiagrams } from './scripts/diagrams.ts';
+import { diagramErrors, mermaidDiagrams } from './scripts/diagrams.ts';
 import { DESCRIPTION, KEY_FACTS } from './scripts/summaries.mjs';
 
 // Workspace packages resolve to their TypeScript sources ("@astrolabe/source" export condition), like the examples:
@@ -75,6 +75,8 @@ export default defineConfig({
     ssr: { resolve: { conditions: [source, ...defaultServerConditions] } },
   },
   integrations: [
+    // First, so its check runs before the other build:done hooks: a fence that cannot be drawn fails the build.
+    diagramErrors,
     starlight({
       title: 'Astrolabe',
       description: DESCRIPTION,
