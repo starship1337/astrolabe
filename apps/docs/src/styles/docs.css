@@ -191,6 +191,13 @@
   --sl-color-bg-nav: var(--docs-hull);
   --sl-color-hairline-shade: var(--docs-hull-line);
 }
+/* On paper too: printing drops backgrounds by default, which would leave the light title and mark on white. */
+@media print {
+  .header,
+  .hero {
+    print-color-adjust: exact;
+  }
+}
 /* On hull the focus ring is star yellow (on canvas the browser's own ring stays). */
 :is(.header, .hero) :focus-visible:not(dialog *) {
   outline: 3px solid var(--docs-star);
