@@ -25,6 +25,8 @@ All commands: see the table in [README.md](README.md#develop).
 - Read [AGENTS.md](AGENTS.md): package boundaries, conventions and the definition of done apply to everyone.
 - Add tests at the right level and keep `pnpm check` green. Pull requests run the quick CI checks; the browser
   tests, e2e and `pnpm check:visual` run in `full.yml`, started by hand for now, so run them locally first.
+- A change users of a public package notice comes with a changeset: run `pnpm changeset` and commit the file it
+  writes ([RELEASING.md](RELEASING.md)).
 - New dependencies need a one-line reason in the PR, an exact version in `pnpm-workspace.yaml` and a release older
   than 14 days.
 - Write original work only. Do not paste code from other projects whose licence you cannot sign off under the DCO.

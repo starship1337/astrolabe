@@ -164,6 +164,7 @@ Needs Node 22.12+ and pnpm (the version is pinned in `package.json`; pnpm switch
 | `pnpm check` | everything CI runs: lint, boundaries, logical CSS, types, tests, the packed packages |
 | `pnpm check:pack` | build, then pack every public package as the release does and check the tarballs: their files, manifests and exports, the entries importing in Node, `astl` from its tarball |
 | `pnpm fix` | format and auto-fix lint issues |
+| `pnpm changeset` | describe a change users of a public package notice: the version bump and a sentence for the changelogs ([RELEASING.md](RELEASING.md)) |
 | `pnpm astl validate my-exercise.html --locale en` | check an exercise from the terminal (also `compile`, `conformance`) |
 | `pnpm check:visual` | measure every dataset in every state in the DOM (overflow, contrast, targets, picks vs verdicts, styles alike across types); one line per failure |
 | `pnpm screenshots` | screenshot every dataset in every state into `examples/gallery/shots/` |
