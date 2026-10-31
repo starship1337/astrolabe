@@ -207,13 +207,19 @@ export interface FixtureOutcome extends FixtureCheck {
   readonly written: readonly string[];
 }
 
-/** Folders under `root` that contain a `source.html`, sorted. */
+/**
+ * Folders under `root` that contain a `source.html`, sorted. Folders named node_modules or dist inside `root` are
+ * skipped; `root` itself may sit in node_modules, as the built-in fixtures do when the components come from npm.
+ */
 export async function findFixtures(root: string): Promise<string[]> {
   const entries = await readdir(root, { recursive: true, withFileTypes: true });
   return entries
     .filter((e) => e.isFile() && e.name === 'source.html')
     .map((e) => e.parentPath)
-    .filter((dir) => !dir.split(sep).some((part) => part === 'node_modules' || part === 'dist'))
+    .filter((dir) => {
+      const parts = relative(root, dir).split(sep);
+      return !parts.includes('node_modules') && !parts.includes('dist');
+    })
     .sort();
 }
 
