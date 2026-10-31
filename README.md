@@ -161,7 +161,8 @@ Needs Node 22.12+ and pnpm (the version is pinned in `package.json`; pnpm switch
 | `pnpm docs:deploy` | build the docs site and push it to the `gh-pages` branch, which GitHub Pages serves; from a clean `main` that matches GitHub |
 | `pnpm test` | unit and component tests (Node + Chromium); `test:node`, `test:browser`, `test:watch` |
 | `pnpm e2e` | end-to-end tests on the examples and the docs site (builds both first) |
-| `pnpm check` | everything CI runs: lint, boundaries, logical CSS, types, tests |
+| `pnpm check` | everything CI runs: lint, boundaries, logical CSS, types, tests, the packed packages |
+| `pnpm check:pack` | build, then pack every public package as the release does and check the tarballs: their files, manifests and exports, the entries importing in Node, `astl` from its tarball |
 | `pnpm fix` | format and auto-fix lint issues |
 | `pnpm astl validate my-exercise.html --locale en` | check an exercise from the terminal (also `compile`, `conformance`) |
 | `pnpm check:visual` | measure every dataset in every state in the DOM (overflow, contrast, targets, picks vs verdicts, styles alike across types); one line per failure |

@@ -118,7 +118,8 @@ translator translates both files of a locale. `components/src/elements.browser.t
 
 ## Definition of done
 
-1. `pnpm check` is green (Biome, boundaries, logical CSS, TypeScript build, tests in Node and Chromium).
+1. `pnpm check` is green (Biome, boundaries, logical CSS, TypeScript build, tests in Node and Chromium, the packed
+   packages).
 2. New behaviour has tests at the right level: unit (engine, profiles, i18n), component (elements in a real browser,
    with axe; every fixture through the matrix), e2e (examples; every fixture solved by keyboard), conformance
    (fixtures). A new type brings its two `testing/` drivers.
@@ -179,11 +180,12 @@ pnpm test                       # Vitest: node + browser (Chromium via Playwrigh
 pnpm e2e                        # Playwright on the examples and the docs site
 pnpm dev:docs                   # the docs site on http://localhost:4321
 pnpm check                      # everything CI runs
+pnpm check:pack                 # the tarballs npm users get: files, manifests, exports, Node imports, astl
 pnpm check:visual               # DOM checks of every fixture state, one line per failure
 ```
 
 CI (`.github/workflows/`): `ci.yml` on pushes to main and on pull requests (lint, typecheck, node tests, build with
-budgets; the build kept 14 days as an artifact); the docs deploy from a machine for now: `pnpm docs:deploy` on a clean
+budgets, the packed packages; the build kept 14 days as an artifact); the docs deploy from a machine for now: `pnpm docs:deploy` on a clean
 main pushes the built site to `gh-pages`, which GitHub Pages serves at https://astrolabe.starship.education;
 `full.yml` on demand only for now, about 64 Actions minutes a run (browser tests in 4 shards, e2e, `check:visual`).
 

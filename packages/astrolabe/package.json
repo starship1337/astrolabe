@@ -42,8 +42,18 @@
   "files": [
     "dist",
     "src",
-    "!src/**/*.test.ts"
+    "CHANGELOG.md",
+    "!src/**/*.test.ts",
+    "!src/**/testing",
+    "!dist/bundles",
+    "!dist/cdn/.vite"
   ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build:assets": "vite build && node scripts/check-bundles.mjs"
   },

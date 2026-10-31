@@ -13,6 +13,7 @@
   "bugs": "https://github.com/starship1337/astrolabe/issues",
   "type": "module",
   "sideEffects": false,
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "@astrolabe/source": "./src/index.ts",
@@ -29,8 +30,16 @@
   "files": [
     "dist",
     "src",
-    "!src/**/*.test.ts"
+    "CHANGELOG.md",
+    "!src/**/*.test.ts",
+    "!src/**/testing"
   ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "@astrolabe/core": "workspace:*",
     "@astrolabe/tokens": "workspace:*",

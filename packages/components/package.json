@@ -24,8 +24,17 @@
   "files": [
     "dist",
     "src",
-    "!src/**/*.test.ts"
+    "CHANGELOG.md",
+    "!src/**/*.test.ts",
+    "!src/**/testing",
+    "!dist/**/fixtures"
   ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "@astrolabe/core": "workspace:*",
     "@astrolabe/engine": "workspace:*",
