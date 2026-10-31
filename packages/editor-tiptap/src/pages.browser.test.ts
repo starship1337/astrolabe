@@ -50,6 +50,17 @@ const labels = (editor: AstlEditor) =>
 const joinButtons = (editor: AstlEditor) =>
   [...editor.querySelectorAll<HTMLButtonElement>('.astl-page-join')].filter((b) => b.checkVisibility());
 
+/** What the page heads show and name: each page's number, its title field's name and its join button's name. */
+const heads = (editor: AstlEditor) =>
+  [...editor.querySelectorAll('.astl-page-head')].map((head) => {
+    const join = head.querySelector<HTMLButtonElement>('.astl-page-join');
+    return [
+      text(head.querySelector('.astl-page-number')),
+      head.querySelector('.astl-page-label')?.getAttribute('aria-label'),
+      join?.checkVisibility() ? text(join) : null,
+    ];
+  });
+
 describe('a page break at the cursor', () => {
   it('turns a document without pages into two at the start of a paragraph, one undo step', async () => {
     const source = doc('<p>Jeden.</p><p>Dwa.</p><p>Trzy.</p>');
@@ -190,27 +201,44 @@ describe('joining pages', () => {
 });
 
 describe.each([
-  { locale: 'en', join: 'Join with the previous page' },
-  { locale: 'pl', join: 'Połącz z poprzednią stroną' },
-])('the join button in $locale', ({ locale, join }) => {
+  {
+    locale: 'en',
+    names: (page: number) => [
+      `Page ${page}`,
+      `Page ${page} title`,
+      page === 1 ? null : `Join with page ${page - 1}`,
+    ],
+  },
+  {
+    locale: 'pl',
+    names: (page: number) => [
+      `Strona ${page}`,
+      `Tytuł strony ${page}`,
+      page === 1 ? null : `Połącz ze stroną ${page - 1}`,
+    ],
+  },
+])('the page heads in $locale', ({ locale, names }) => {
   const threePages = doc(
     '<astl-page id="p1" label="Rozgrzewka"><p>Jeden.</p></astl-page><astl-page id="p2"><p>Dwa.</p></astl-page>' +
       '<astl-page id="p3"><p>Trzy.</p></astl-page>',
   );
 
-  it('is on every page but the first: named, 44px, in the UI language, passing axe', async () => {
+  it('number every page and name its title field and join button after it: 44px, in the UI language, axe', async () => {
     const { editor } = await mountEditor({ value: threePages, attributes: { locale }, width: 390 });
+    // Every control has a name of its own, which holds the text it shows.
+    expect(heads(editor)).toEqual([names(1), names(2), names(3)]);
     const buttons = joinButtons(editor);
     expect(buttons.map((b) => b.closest('.astl-page'))).toEqual(
       [...editor.querySelectorAll('.astl-page')].slice(1),
     );
     for (const button of buttons) {
-      expect(button.textContent).toBe(join);
       expect(button.lang).toBe(locale);
       const box = button.getBoundingClientRect();
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.width).toBeGreaterThanOrEqual(44);
     }
+    for (const number of editor.querySelectorAll<HTMLElement>('.astl-page-number'))
+      expect(number.lang).toBe(locale);
     const editing = surface(editor) as HTMLElement;
     expect(editing.scrollWidth).toBeLessThanOrEqual(editing.clientWidth);
     await expectNoSeriousViolations(editor);
@@ -230,9 +258,18 @@ describe.each([
     );
     expect(document.activeElement).toBe(surface(editor));
     expect(caret(editor)).toEqual({ page: 2, block: 'Trzy.', offset: 0 });
-    expect(joinButtons(editor)).toHaveLength(1);
+    expect(heads(editor)).toEqual([names(1), names(2)]);
     await userEvent.keyboard(mod('z'));
     expect(editor.value).toBe(threePages);
+    expect(heads(editor)).toEqual([names(1), names(2), names(3)]);
+  });
+
+  it('number the pages again after a page break before them', async () => {
+    const { editor } = await mountEditor({ value: threePages, attributes: { locale } });
+    await caretBefore(editor, 'Jeden.');
+    await userEvent.keyboard(mod('{Enter}'));
+    expect(heads(editor)).toEqual([names(1), names(2), names(3), names(4)]);
+    expect(labels(editor)).toEqual(['Rozgrzewka', '', '', '']);
   });
 });
 

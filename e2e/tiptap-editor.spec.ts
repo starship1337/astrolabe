@@ -143,11 +143,12 @@ test('Given the TipTap example, When an author breaks the page by keyboard, titl
     '.</p></astl-page><astl-page id="page-1"><p>A mole lives underground, and an otter lives by the river.</p>',
   );
   await expect(status).toHaveText('Page 2 added');
+  await expect(editor(page).locator('.astl-page-number')).toHaveText(['Page 1', 'Page 2']);
   // The title fields follow the text in the Tab order: the first page's, then the new one's.
   await page.keyboard.press('Tab');
-  await expect(titles.nth(0)).toBeFocused();
+  await expect(editor(page).getByRole('textbox', { name: 'Page 1 title' })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(titles.nth(1)).toBeFocused();
+  await expect(editor(page).getByRole('textbox', { name: 'Page 2 title' })).toBeFocused();
   await page.keyboard.type('Moles');
   await expect(out).toContainText('<astl-page id="page-1" label="Moles"><p>A mole');
   await expect(editor(page).locator('astl-issues .summary')).toHaveText('No errors or warnings.');
@@ -164,10 +165,11 @@ test('Given the TipTap example, When an author breaks the page by keyboard, titl
   // From the new page's title, Tab reaches its join button.
   await titles.nth(1).click();
   await page.keyboard.press('Tab');
-  const join = editor(page).getByRole('button', { name: 'Join with the previous page' });
+  const join = editor(page).getByRole('button', { name: 'Join with page 1' });
   await expect(join).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(titles).toHaveCount(1);
+  await expect(editor(page).locator('.astl-page-number')).toHaveText(['Page 1']);
   await expect(status).toHaveText('Page 2 joined with page 1');
   await expect(surface(page)).toBeFocused();
   await expect(out).toHaveText(

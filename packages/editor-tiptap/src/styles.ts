@@ -189,8 +189,8 @@ const baseSurfaceStyles: CSSResult = css`
     font-family: var(--astl-font-mono);
   }
 
-  /* A page: a head at the top with its label (an input) and, from the second page on, a button that joins it to the
-     page before. */
+  /* A page: a head at the top with its number, its label (an input) and, from the second page on, a button that joins
+     it to the page before. */
   .astl-surface .astl-page {
     padding-block-end: var(--astl-space-2);
   }
@@ -200,7 +200,8 @@ const baseSurfaceStyles: CSSResult = css`
     border-block-start: var(--astl-outline-width) solid var(--astl-line);
   }
   /* The head starts a little before the column, so the label's text lines up with the paragraphs; the label's frame
-     shows on hover and focus. A button that does not fit beside the label goes below it, at the end. */
+     shows on hover and focus. A button that does not fit beside the label goes below it, at the end: on a phone, on
+     every page alike, whatever the width of its page number. */
   .astl-surface .astl-page-head {
     --inset: calc(var(--astl-space-2) + var(--astl-outline-width));
     display: flex;
@@ -210,9 +211,16 @@ const baseSurfaceStyles: CSSResult = css`
     margin-block: 0 var(--astl-space-3);
     margin-inline-start: calc(-1 * var(--inset));
   }
+  /* The number on a line of its own above the label, its text in line with the paragraphs. */
+  .astl-surface .astl-page-number {
+    flex: 1 0 100%;
+    padding-inline-start: var(--inset);
+    color: var(--astl-ink-muted);
+    font-size: var(--astl-size-small);
+  }
   .astl-surface .astl-page-label {
     box-sizing: border-box;
-    flex: 1 1 12rem;
+    flex: 1 1 16rem;
     min-inline-size: 0;
     min-block-size: var(--astl-target-min);
     margin: 0;
@@ -251,10 +259,6 @@ const baseSurfaceStyles: CSSResult = css`
     font: inherit;
     font-size: var(--astl-size-small);
     cursor: pointer;
-  }
-  /* Pages are the only sections in the surface: the first has no page before it. */
-  .astl-surface .astl-page:first-of-type .astl-page-join {
-    display: none;
   }
 
   /* An inline component (a gap): a chip with its answer, a long word broken inside it rather than past the column. */

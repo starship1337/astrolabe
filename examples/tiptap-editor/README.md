@@ -17,7 +17,7 @@ pnpm dev:tiptap        # http://localhost:5302 (from the repository root; `pnpm 
 | `src/main.ts` | `defineEditor()`, the page tokens (`tokensCss`), the starting exercise (`value`) and `astl-editor-change` |
 
 Ctrl+Enter (Cmd+Enter on macOS) or Insert, "Page break", breaks the page at the cursor; Backspace at the start of a
-page, or its "Join with the previous page" button, joins it back
+page, or its join button ("Join with page 1" on page 2), joins it back
 ([Pages](../../apps/docs/src/content/docs/reference/editor.md#pages)).
 
 `<astl-editor>` imports TipTap, as a chunk of its own, only when it creates its own surface. With another editor (a

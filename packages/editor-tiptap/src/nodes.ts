@@ -756,12 +756,33 @@ function figureNode(authoring: Authoring, hooks: PictureHooks | undefined): Node
 const PAGE = 'astlPage';
 
 /**
- * `<astl-page>` with its label editable in place (`surface.pageTitle` names it) and a button that joins it to the page
- * before (`surface.pageJoin`), which the stylesheet hides on the first page: a node view never learns its index.
+ * `<astl-page>` with a head: the page's number (`surface.pageNumber`), its label editable in place (placeholder
+ * `surface.pageTitle`, named `surface.pageTitleName`) and, from the second page on, a button that joins it to the page
+ * before (`surface.pageJoin`). The names carry the number, so each control has its own. A node view never learns its
+ * index: a plugin numbers the heads after every change of the document.
  */
 export function pageNode(authoring: Authoring): Node {
-  const placeholder = authoring.t(EDITOR_NAMESPACE, 'surface.pageTitle');
-  const joinLabel = authoring.t(EDITOR_NAMESPACE, 'surface.pageJoin');
+  const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
+  const placeholder = t('surface.pageTitle');
+  // UI texts in the content: in the UI language.
+  const ui = { lang: authoring.locale, dir: directionOf(authoring.locale) };
+  /** The head of each page, by the page's element: shows the page's number (from 1). */
+  const heads = new WeakMap<Element, (page: number) => void>();
+  const numbering = new Plugin({
+    view(view) {
+      const number = () =>
+        view.state.doc.forEach((node, offset, index) => {
+          const dom = view.nodeDOM(offset);
+          if (node.type.name === PAGE && dom instanceof Element) heads.get(dom)?.(index + 1);
+        });
+      number();
+      return {
+        update: (current, previous) => {
+          if (current.state.doc !== previous.doc) number();
+        },
+      };
+    },
+  });
   return Node.create({
     name: PAGE,
     content: 'block+',
@@ -770,6 +791,7 @@ export function pageNode(authoring: Authoring): Node {
     addAttributes: () => sourceAttributes,
     parseHTML: () => [{ tag: 'astl-page' }],
     renderHTML: ({ node }) => ['astl-page', { ...node.attrs.attributes }, 0],
+    addProseMirrorPlugins: () => [numbering],
     addNodeView:
       () =>
       ({ node, getPos, editor }) => {
@@ -778,18 +800,30 @@ export function pageNode(authoring: Authoring): Node {
         const head = document.createElement('div');
         head.className = 'astl-page-head';
         head.contentEditable = 'false';
+        const number = Object.assign(document.createElement('span'), {
+          className: 'astl-page-number',
+          ...ui,
+        });
         const input = Object.assign(document.createElement('input'), {
           className: 'astl-page-label',
           placeholder,
         });
         input.setAttribute('aria-label', placeholder);
-        // A UI text in the content: in the UI language.
+        // Hidden until numbered: the first page has none.
         const join = Object.assign(document.createElement('button'), {
           type: 'button',
           className: 'astl-page-join',
-          textContent: joinLabel,
-          lang: authoring.locale,
-          dir: directionOf(authoring.locale),
+          hidden: true,
+          ...ui,
+        });
+        let shown = 0;
+        heads.set(dom, (page) => {
+          if (page === shown) return;
+          shown = page;
+          number.textContent = t('surface.pageNumber', { page });
+          input.setAttribute('aria-label', t('surface.pageTitleName', { page }));
+          join.textContent = t('surface.pageJoin', { previous: page - 1 });
+          join.hidden = page === 1;
         });
         join.addEventListener('click', () => {
           const pos = getPos();
@@ -800,7 +834,7 @@ export function pageNode(authoring: Authoring): Node {
           // The button went with its page: the editor takes the focus, the cursor at the joined content.
           editor.view.focus();
         });
-        head.append(input, join);
+        head.append(number, input, join);
         const contentDOM = document.createElement('div');
         dom.append(head, contentDOM);
         let attributes = node.attrs.attributes as Attributes;
@@ -820,8 +854,8 @@ export function pageNode(authoring: Authoring): Node {
           dom,
           contentDOM,
           update: updater(PAGE, render),
-          // The head (the label, the join button) is not document content: ProseMirror must leave its events and
-          // mutations alone.
+          // The head (the number, the label, the join button) is not document content: ProseMirror must leave its
+          // events and mutations alone.
           stopEvent: (event) => head.contains(event.target as HTMLElement),
           ignoreMutation: (m) => head.contains(m.target),
         };

@@ -144,16 +144,17 @@ the strict policy of the [security checklist](/guides/security/).
 
 ## Pages
 
-A document is one page, or several that students see one at a time. In the TipTap surface:
+A document is one page, or several that students see one at a time. In the TipTap surface each page has a head: its
+number ("Page 2"), its title field (named "Page 2 title") and, from the second page on, a "Join with page 1" button.
+The numbers follow every change, so every control has a name of its own that holds the text it shows.
 
 - Ctrl+Enter (Cmd+Enter on macOS), or "Page break" in the insert menu's "Content" group, breaks the page at the
   cursor. A paragraph or a heading splits there (at its start the page breaks before it, at its end after it); in a
   component or any other block, the page breaks after that block, which stays whole. The new page gets a fresh id
   (`page-<n>`, which no page or component uses), no title and the `lang` and `dir` of its page, and the cursor goes
   to its first line. A document without pages becomes two. Shift+Enter is still a line break.
-- Backspace at the very start of a page, Delete at the very end of the page before it, or the page's "Join with the
-  previous page" button (on every page but the first, after its title field) joins it to the page before: its
-  content follows that page's, which keeps its id, title, `lang` and `dir`.
+- Backspace at the very start of a page, Delete at the very end of the page before it, or the page's join button
+  joins it to the page before: its content follows that page's, which keeps its id, title, `lang` and `dir`.
 - Each is one undo step, and the status message says what happened ("Page 2 added", "Page 2 joined with page 1")
   until the next edit. A page left with nothing a student would see (empty paragraphs, line breaks) gets the warning
   `PAGE_EMPTY` in the issues list.
@@ -222,7 +223,7 @@ const adapter = createTiptapAdapter(editor, authoring.engine.manifests);
 
 ## Messages
 
-The surface strings (`surface.label`, `surface.pageTitle`, `surface.pageJoin`, `surface.pageAdded`,
-`surface.pageJoined`, `surface.loading`, `surface.failed`, `surface.picture.*`), the insert menu's (`insert.*`) and
-the picture dialog's (`picture.*`) are in the kit's namespace `astl.editor`, in English and Polish. `catalogs` rewords
-any of them ([Internationalisation](/guides/i18n/)).
+The surface strings (`surface.label`, `surface.pageNumber`, `surface.pageTitle`, `surface.pageTitleName`,
+`surface.pageJoin`, `surface.pageAdded`, `surface.pageJoined`, `surface.loading`, `surface.failed`,
+`surface.picture.*`), the insert menu's (`insert.*`) and the picture dialog's (`picture.*`) are in the kit's namespace
+`astl.editor`, in English and Polish. `catalogs` rewords any of them ([Internationalisation](/guides/i18n/)).
