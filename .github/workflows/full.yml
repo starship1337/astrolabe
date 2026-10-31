@@ -1,12 +1,11 @@
-# The whole suite: the browser tests in 4 shards, e2e and check:visual. Nightly when main has a commit since the
-# last green run, and on demand: every job, or one of them (the `job` input) to debug it. A failed job keeps what
-# it saw for 7 days: the browser tests' failure screenshots, the e2e results, the check:visual report. The quick
-# checks are in ci.yml.
+# The whole suite: the browser tests in 4 shards, e2e and check:visual. On demand only for now (a run costs about 64
+# Actions minutes): every job, or one of them (the `job` input) to debug it. To run it nightly again, add
+# `schedule: [{cron: '0 1 * * *'}]` under `on`: the gate then skips a night when main has no commit since the last
+# green run. A failed job keeps what it saw for 7 days: the browser tests' failure screenshots, the e2e results, the
+# check:visual report. The quick checks are in ci.yml.
 name: full
 
 on:
-  schedule:
-    - cron: '0 1 * * *'
   workflow_dispatch:
     inputs:
       job:
