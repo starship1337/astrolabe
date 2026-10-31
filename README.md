@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="apps/docs/public/astrolabe-on-dark.svg">
+  <img src="apps/docs/public/astrolabe-on-light.svg" alt="" width="64">
+</picture>
+
 # Astrolabe
 
 [![ci](https://github.com/starship1337/astrolabe/actions/workflows/ci.yml/badge.svg)](https://github.com/starship1337/astrolabe/actions/workflows/ci.yml)

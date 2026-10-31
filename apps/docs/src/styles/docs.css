@@ -1,18 +1,222 @@
 /*
- * The docs site on top of Starlight: the Astrolabe accent, and the layout of live examples, the authoring kit and the
- * playground. Logical properties only, as in the packages.
+ * The docs site on top of Starlight, in the Starship Cosmic colours: a cosmic shell around a calm canvas. The shell
+ * (the top bar, and on the landing page the hero band with the mark and its stars) is "hull", deep indigo in both
+ * themes; everything people read sits on the calm "canvas". Also the layout and colours of live examples, the
+ * authoring kit and the playground. Logical properties only, as in the packages.
  */
 
-/* Accent from the Astrolabe tokens (--astl-accent and friends), dark first as in Starlight. */
-:root {
-  --sl-color-accent-low: #1d2a45;
-  --sl-color-accent: #5c8ff0;
-  --sl-color-accent-high: #c9dcff;
+/*
+ * Unbounded, the display face of Starship Cosmic (SIL OFL 1.1, from @fontsource/unbounded), served with the site:
+ * the site title, the landing page's headline and its section and card titles. Two weights, Latin and Latin
+ * Extended (Polish); the ranges are fontsource's.
+ */
+@font-face {
+  font-family: "Unbounded";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("@fontsource/unbounded/files/unbounded-latin-600-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
-:root[data-theme="light"] {
-  --sl-color-accent-low: #dbe6fb;
-  --sl-color-accent: #1d55c9;
-  --sl-color-accent-high: #12357f;
+@font-face {
+  font-family: "Unbounded";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("@fontsource/unbounded/files/unbounded-latin-ext-600-normal.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Unbounded";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("@fontsource/unbounded/files/unbounded-latin-700-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Unbounded";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("@fontsource/unbounded/files/unbounded-latin-ext-700-normal.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF,
+    U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/*
+ * Starlight's colours from the tokens, for the canvas. The search dialog lives inside the top bar, which repaints
+ * these for hull (below), so it takes them back.
+ */
+:root,
+::backdrop,
+.header dialog {
+  --sl-color-white: var(--docs-ink);
+  --sl-color-gray-1: var(--docs-ink-strong);
+  --sl-color-gray-2: var(--docs-text);
+  --sl-color-gray-3: var(--docs-ink-muted);
+  --sl-color-gray-4: var(--docs-edge);
+  --sl-color-gray-5: var(--docs-line);
+  --sl-color-gray-6: var(--docs-fill);
+  --sl-color-gray-7: var(--docs-surface);
+  --sl-color-black: var(--docs-canvas);
+  --sl-color-accent-low: var(--docs-ion-soft);
+  --sl-color-accent: var(--docs-ion);
+  --sl-color-accent-high: var(--docs-ion-high);
+  --sl-color-text: var(--docs-text);
+  --sl-color-text-accent: var(--docs-ion);
+  --sl-color-text-invert: var(--docs-on-ion);
+  --sl-color-bg: var(--docs-canvas);
+  --sl-color-bg-nav: var(--docs-canvas);
+  --sl-color-bg-sidebar: var(--docs-canvas);
+  --sl-color-bg-inline-code: var(--docs-fill);
+  --sl-color-bg-accent: var(--docs-ion);
+  --sl-color-hairline-light: var(--docs-line);
+  --sl-color-hairline: var(--docs-line);
+  --sl-color-hairline-shade: var(--docs-line);
+  --sl-color-backdrop-overlay: var(--docs-backdrop);
+}
+:root[data-theme="light"] .header dialog {
+  color-scheme: light;
+}
+
+/*
+ * The Starship Cosmic tokens, Night flight (Starlight's dark theme, its default) and Day station (light). A value
+ * that is not a token says between which two it sits; text pairs reach 4.5:1 and edges 3:1 in both themes.
+ */
+:root,
+::backdrop {
+  --docs-font-display: "Unbounded", var(--__sl-font);
+  --docs-hull: #10122e;
+  --docs-hull-raised: #1c1f48;
+  --docs-hull-line: #2e3266;
+  /* Between on-hull-muted and hull-raised: edges on hull. */
+  --docs-hull-edge: #7076b8;
+  --docs-on-hull: #eef0ff;
+  --docs-on-hull-muted: #a9aedb;
+  --docs-star: #ffd34d;
+  --docs-glow: #9db5ff;
+  --docs-canvas: #161a33;
+  --docs-surface: #1f2440;
+  /* Quiet fills on canvas: inline code, wells. */
+  --docs-fill: #1f2440;
+  --docs-line: #353b5e;
+  /* Between ink-muted and line: edges of controls and cards on canvas and surface. */
+  --docs-edge: #767cab;
+  --docs-ink: #eef0ff;
+  /* Between ink and ink-muted: strong text, then body text. */
+  --docs-ink-strong: #e4e7fb;
+  --docs-text: #d5d9f1;
+  --docs-ink-muted: #afb4d6;
+  --docs-ion: #9db5ff;
+  /* Between ion and ink. */
+  --docs-ion-high: #c8d5ff;
+  --docs-ion-soft: #273466;
+  --docs-on-ion: #273466;
+  --docs-thruster: #ff8f5e;
+  --docs-thruster-strong: #ffa87f;
+  --docs-on-thruster: #1b1f3b;
+  /* shadow-press of Night flight. */
+  --docs-press: #05060f;
+  --docs-backdrop: rgb(16 18 46 / 0.72);
+  /* For the live examples (below): the control outline, verdicts and notices of the canvas. */
+  --docs-outline: #c3c8ea;
+  /* Between surface and hull-raised: chips and menus on a card. */
+  --docs-raised: #262b4d;
+  --docs-success: #4fd3e2;
+  --docs-success-soft: #0f3a40;
+  /* success-soft: dark text on the success fill. */
+  --docs-on-success: #0f3a40;
+  --docs-danger: #ff8aa8;
+  --docs-danger-soft: #45182a;
+  --docs-warning: #ffc857;
+  --docs-warning-soft: #3d2f0c;
+}
+:root[data-theme="light"],
+[data-theme="light"] ::backdrop {
+  --docs-hull: #191c45;
+  --docs-hull-raised: #262a5e;
+  --docs-hull-line: #3a3f7a;
+  --docs-hull-edge: #7c82c4;
+  --docs-on-hull: #f3f4ff;
+  --docs-on-hull-muted: #b9beeb;
+  --docs-canvas: #f3f5fa;
+  --docs-surface: #ffffff;
+  --docs-fill: #e9ecf5;
+  --docs-line: #d3d8e8;
+  --docs-edge: #7a809f;
+  --docs-ink: #1b1f3b;
+  --docs-ink-strong: #22274a;
+  --docs-text: #2c3253;
+  --docs-ink-muted: #4a5070;
+  --docs-ion: #2f56d9;
+  --docs-ion-high: #1f3a9e;
+  --docs-ion-soft: #e3e9ff;
+  --docs-on-ion: #f3f5fa;
+  --docs-thruster: #ff7a3d;
+  --docs-thruster-strong: #f0622a;
+  --docs-backdrop: rgb(25 28 69 / 0.55);
+  --docs-outline: #1b1f3b;
+  --docs-raised: #ffffff;
+  --docs-success: #006f7e;
+  --docs-success-soft: #ddf3f5;
+  --docs-on-success: #ffffff;
+  --docs-danger: #b4234f;
+  --docs-danger-soft: #fbe4eb;
+  --docs-warning: #8a5a00;
+  --docs-warning-soft: #fff2d6;
+}
+
+/* The shell: the top bar on every page and the landing page's hero, on hull in both themes. */
+.header,
+.hero {
+  color-scheme: dark;
+  --sl-color-white: var(--docs-on-hull);
+  --sl-color-gray-1: var(--docs-on-hull);
+  --sl-color-gray-2: var(--docs-on-hull-muted);
+  --sl-color-gray-3: var(--docs-on-hull-muted);
+  --sl-color-gray-4: var(--docs-hull-edge);
+  --sl-color-gray-5: var(--docs-hull-edge);
+  --sl-color-gray-6: var(--docs-hull-raised);
+  --sl-color-black: var(--docs-hull-raised);
+  --sl-color-text: var(--docs-on-hull-muted);
+  --sl-color-text-accent: var(--docs-on-hull);
+  --sl-color-bg-nav: var(--docs-hull);
+  --sl-color-hairline-shade: var(--docs-hull-line);
+}
+/* On paper too: printing drops backgrounds by default, which would leave the light title and mark on white. */
+@media print {
+  .header,
+  .hero {
+    print-color-adjust: exact;
+  }
+}
+/* On hull the focus ring is star yellow (on canvas the browser's own ring stays). */
+:is(.header, .hero) :focus-visible:not(dialog *) {
+  outline: 3px solid var(--docs-star);
+  outline-offset: 2px;
+}
+.site-title {
+  gap: 0.5rem;
+  font-family: var(--docs-font-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+/* The mark's file is cropped to its ink: this is the height of the mark itself. */
+.site-title img {
+  block-size: 1.5rem;
+}
+@media (max-width: 26.24rem) {
+  .site-title {
+    font-size: 0.9375rem;
+  }
 }
 
 /*
@@ -41,6 +245,35 @@ astl-player:not(:defined) {
   border-radius: 0.75rem;
   overflow: hidden;
 }
+/*
+ * The live examples in the site's colours, through the player's public tokens on the player itself: the calm canvas,
+ * ion for the accent and the focus ring, and verdicts off the red-green axis (cyan correct, raspberry incorrect; each
+ * keeps its icon, word and border style). Picks keep the library's violet, apart from the ion focus ring and drop
+ * targets. The pages that show the looks (LivePlayer libraryLook) keep the library's colours, and so do the high
+ * contrast theme and forced colours. Every pair keeps the minimums of a look (checkStyleTemplate, e2e/docs.spec.ts).
+ */
+@media (forced-colors: none) {
+  .docs-live:not([data-docs-look="library"]) astl-player:is([data-theme="light"], [data-theme="dark"]) {
+    --astl-canvas: var(--docs-canvas);
+    --astl-surface: var(--docs-surface);
+    --astl-surface-raised: var(--docs-raised);
+    --astl-ink: var(--docs-ink);
+    --astl-ink-muted: var(--docs-ink-muted);
+    --astl-line: var(--docs-line);
+    --astl-outline: var(--docs-outline);
+    --astl-accent: var(--docs-ion);
+    --astl-on-accent: var(--docs-on-ion);
+    --astl-accent-soft: var(--docs-ion-soft);
+    --astl-focus: var(--docs-ion);
+    --astl-success: var(--docs-success);
+    --astl-success-soft: var(--docs-success-soft);
+    --astl-on-success: var(--docs-on-success);
+    --astl-danger: var(--docs-danger);
+    --astl-danger-soft: var(--docs-danger-soft);
+    --astl-warning: var(--docs-warning);
+    --astl-warning-soft: var(--docs-warning-soft);
+  }
+}
 
 /* Landing: the source next to the exercise it becomes. */
 .docs-demo {
@@ -58,6 +291,273 @@ astl-player:not(:defined) {
   .docs-demo {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
+}
+
+/*
+ * Landing: the hero is a hull band from edge to edge, one surface with the top bar. Its spread shadow paints the band
+ * beside the content column and over the panel's top padding (1.5rem); a shadow never makes the page scroll sideways.
+ * The text sits on plain hull, the mark in its orbit beside it (under it on phones).
+ */
+[data-has-hero] .header {
+  --sl-color-hairline-shade: var(--docs-hull);
+}
+.hero {
+  padding-block: 1.5rem 3rem;
+  background-color: var(--docs-hull);
+  box-shadow: 0 0 0 100vmax var(--docs-hull);
+  clip-path: inset(-1.5rem -100vmax 0);
+}
+.hero > .hero-html {
+  order: 2;
+  inline-size: min(64%, 15rem);
+}
+.hero h1 {
+  font-family: var(--docs-font-display);
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.17;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+.hero .tagline {
+  font-size: 1.125rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+/* Phones: the two buttons on one row, the two links on the next (the empty line between takes two half gaps). */
+@media (max-width: 29.99rem) {
+  .hero .actions {
+    gap: 0.5rem 1.5rem;
+  }
+  .hero .actions::before {
+    content: "";
+    flex-basis: 100%;
+    order: 1;
+  }
+  .hero .actions > .minimal {
+    order: 2;
+  }
+}
+.hero .sl-link-button {
+  min-block-size: 2.75rem;
+  border-width: 2px;
+  border-radius: 0.875rem;
+  font-weight: 700;
+}
+.hero .sl-link-button.primary {
+  border-color: var(--docs-press);
+  background: var(--docs-thruster);
+  color: var(--docs-on-thruster);
+  box-shadow: 0 4px 0 var(--docs-press);
+}
+.hero .sl-link-button.primary:hover {
+  background: var(--docs-thruster-strong);
+  color: var(--docs-on-thruster);
+}
+.hero .sl-link-button.primary:active {
+  translate: 0 2px;
+  box-shadow: none;
+}
+.hero .sl-link-button.secondary {
+  border-color: var(--docs-on-hull-muted);
+  color: var(--docs-on-hull);
+}
+.hero .sl-link-button.secondary:hover {
+  border-color: var(--docs-on-hull);
+}
+.hero .sl-link-button.minimal {
+  color: var(--docs-on-hull);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+.hero .sl-link-button.minimal:hover {
+  text-decoration-thickness: 2px;
+}
+@media (min-width: 47.5rem) {
+  .hero h1 {
+    font-size: 3.25rem;
+    line-height: 1.115;
+    letter-spacing: -0.01em;
+  }
+  .hero .tagline {
+    font-size: 1.25rem;
+  }
+}
+@media (min-width: 50rem) {
+  .hero {
+    padding-block: clamp(2.5rem, 1rem + 6vmin, 5rem) clamp(3rem, 1.5rem + 7vmin, 6rem);
+  }
+  .hero > .hero-html {
+    inline-size: min(100%, 25rem);
+  }
+}
+
+/* The mark in its orbit: hull colours in both themes; the stars of the rete turn once in three minutes. */
+.docs-orbit {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  color: var(--docs-glow);
+}
+.docs-orbit-ring {
+  fill: none;
+  stroke: var(--docs-hull-line);
+  stroke-width: 1.5;
+}
+.docs-orbit-dotted {
+  stroke: var(--docs-on-hull-muted);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 0 11;
+  opacity: 0.55;
+}
+.docs-orbit-star {
+  fill: var(--docs-star);
+}
+.docs-orbit-dot {
+  fill: var(--docs-on-hull-muted);
+}
+/* The glow behind the mark (an SVG filter: a CSS one would tint the whole picture's box). */
+.docs-mark-glow {
+  opacity: 0.85;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .docs-orbit-rete {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    animation: docs-rete-turn 180s linear infinite;
+  }
+}
+@keyframes docs-rete-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* Landing sections on the canvas: display titles, room between sections, calm cards. */
+[data-has-hero] .sl-markdown-content h2 {
+  font-family: var(--docs-font-display);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+[data-has-hero] .sl-markdown-content .sl-heading-wrapper.level-h2:not(:first-child) {
+  margin-block-start: 3.5rem;
+}
+@media (min-width: 47.5rem) {
+  [data-has-hero] .sl-markdown-content h2 {
+    font-size: 1.625rem;
+  }
+  [data-has-hero] .sl-markdown-content .sl-heading-wrapper.level-h2:not(:first-child) {
+    margin-block-start: 4rem;
+  }
+}
+[data-has-hero] .card {
+  --sl-card-border: var(--docs-ion);
+  --sl-card-bg: var(--docs-ion-soft);
+  border-color: var(--docs-line);
+  border-radius: 0.875rem;
+  background-color: var(--docs-surface);
+}
+[data-has-hero] .card .title {
+  font-family: var(--docs-font-display);
+  font-size: 1.1875rem;
+}
+[data-has-hero] .card .icon {
+  box-sizing: content-box;
+  padding: 0.3em;
+  border: 0;
+  border-radius: 0.5rem;
+  color: var(--docs-ion);
+}
+@media (min-width: 72rem) {
+  .docs-why .card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .docs-why .card {
+    padding: 1.5rem;
+  }
+}
+
+/* Every component: a group's name and line beside (on phones above) its cards, each card a link to the page. */
+.docs-components {
+  display: grid;
+  gap: 2.5rem;
+}
+.sl-markdown-content .docs-components {
+  margin-block-start: 2rem;
+}
+.docs-group {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 64rem) {
+  .docs-group {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+  }
+}
+.docs-group-head h3 {
+  margin: 0;
+  color: var(--sl-color-white);
+  font-family: var(--docs-font-display);
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.26;
+}
+.docs-group-head p {
+  margin: 0.375rem 0 0;
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+  line-height: 1.5;
+}
+.docs-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.docs-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  box-sizing: border-box;
+  block-size: 100%;
+  padding: 0.875rem 1rem 1rem;
+  border: 1px solid var(--docs-edge);
+  border-radius: 0.875rem;
+  background: var(--docs-surface);
+  text-decoration: none;
+}
+.docs-card:hover {
+  border-color: var(--docs-ion);
+  box-shadow: inset 0 0 0 1px var(--docs-ion);
+}
+.docs-card:focus-visible {
+  outline: 3px solid var(--docs-ion);
+  outline-offset: 2px;
+}
+.docs-card-title {
+  color: var(--sl-color-white);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.docs-card-tag {
+  color: var(--docs-ion);
+  font-family: var(--__sl-font-mono);
+  font-size: var(--sl-text-xs);
+  overflow-wrap: anywhere;
+}
+.docs-card-text {
+  margin-block-start: 0.25rem;
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+  line-height: 1.45;
 }
 
 /* Identifiers in the first column of reference tables (attributes, codes, tokens) stay on one line. */

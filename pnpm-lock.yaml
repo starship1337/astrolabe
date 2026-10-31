@@ -173,6 +173,9 @@ catalogs:
     '@biomejs/biome':
       specifier: 2.5.15
       version: 2.5.15
+    '@fontsource/unbounded':
+      specifier: 5.3.0
+      version: 5.3.0
     '@playwright/test':
       specifier: 1.64.1
       version: 1.64.1
@@ -309,6 +312,9 @@ importers:
       '@astrojs/starlight':
         specifier: 'catalog:'
         version: 0.42.6(astro@7.3.8(@types/node@24.19.2)(yaml@2.9.1))(supports-color@10.2.2)(typescript@6.0.3)
+      '@fontsource/unbounded':
+        specifier: 'catalog:'
+        version: 5.3.0
       astro:
         specifier: 'catalog:'
         version: 7.3.8(@types/node@24.19.2)(yaml@2.9.1)
@@ -820,6 +826,9 @@ packages:
 
   '@expressive-code/plugin-text-markers@0.44.2':
     resolution: {integrity: sha512-SNI7EgUSiADqbqUzzMbj1ZeC/r2pa5eg3KyFOGAd3a7EsIA4qzjXQLp+ODWQtHVDKFCdGs4J3ovSJUqvKIK96g==}
+
+  '@fontsource/unbounded@5.3.0':
+    resolution: {integrity: sha512-pPD6hsTnjoQRr6pCsqMHbHBfauB4LZygCNQEUJHu+CO2wzDFHqELEFSG7sTwo5Z5Gr4q3OK0fIILOXBJDv6lcw==}
 
   '@gerrit0/mini-shiki@3.23.0':
     resolution: {integrity: sha512-bEMORlG0cqdjVyCEuU0cDQbORWX+kYCeo0kV1lbxF5bt4r7SID2l9bqsxJEM0zndaxpOUT7riCyIVEuqq/Ynxg==}
@@ -3180,6 +3189,8 @@ snapshots:
   '@expressive-code/plugin-text-markers@0.44.2':
     dependencies:
       '@expressive-code/core': 0.44.2
+
+  '@fontsource/unbounded@5.3.0': {}
 
   '@gerrit0/mini-shiki@3.23.0':
     dependencies:

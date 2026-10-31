@@ -75,6 +75,9 @@ export default defineConfig({
       description: DESCRIPTION,
       defaultLocale: 'root',
       locales: { root: { label: 'English', lang: 'en' } },
+      // The mark beside the title. The top bar is hull (deep indigo) in both themes, so both take the mark for dark
+      // grounds; the hero and README.md use the same file.
+      logo: { src: './public/astrolabe-on-dark.svg' },
       favicon: '/favicon.svg',
       customCss: ['./src/styles/docs.css'],
       components: { MarkdownContent: './src/components/MarkdownContent.astro' },

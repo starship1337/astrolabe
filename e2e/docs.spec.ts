@@ -1,5 +1,6 @@
 /**
- * The docs site (apps/docs, built by `pnpm e2e`): live examples grade in the page, the generated reference covers
+ * The docs site (apps/docs, built by `pnpm e2e`): live examples grade in the page and take the site's colours (but
+ * not on the pages that show the looks), the generated reference covers
  * every manifest (component pages, the overview, the element tables of the content format), README.md and llms.txt
  * match the manifests, the playground works in English and Polish, llms.txt carries the format and the protocol,
  * search finds issue codes, no table on any page is wider than its content column at 1280 px, and at 390 px tables
@@ -17,7 +18,8 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import { builtInManifests } from '../packages/components/dist/manifests.js';
 import {
   allAttributes,
   BLOCK_TAGS,
@@ -28,6 +30,7 @@ import {
   FIGURE_TAG,
   INLINE_TAGS,
 } from '../packages/core/dist/index.js';
+import { checkStyleTemplate, tokens } from '../packages/tokens/dist/index.js';
 import { DOCS_ORIGIN } from './support/env.js';
 import { scoreText, ui } from './support/exercise.js';
 import { repoRoot } from './support/fixtures.mjs';
@@ -85,6 +88,99 @@ test('Given the landing page, When a visitor solves the live exercise and presse
     ui('result.announce', { score: scoreText({ score: 2, max: 2 }) }),
   );
   expect([...origins]).toEqual([DOCS_ORIGIN]);
+});
+
+test('Given the landing page, Then the number of components in the hero is the number of built-in manifests', async ({
+  page,
+}) => {
+  await page.goto(docs('/'));
+  const tagline = await page.locator('.hero .tagline').innerText();
+  expect(Number(/^(\d+) components\b/.exec(tagline)?.[1])).toBe(builtInManifests.length);
+});
+
+test('Given the landing page, Then its grid links every built-in component to its page, and every link answers 200', async ({
+  page,
+}) => {
+  await page.goto(docs('/'));
+  const links = await page
+    .locator('.docs-components a.docs-card')
+    .evaluateAll((cards) => cards.map((card) => card.getAttribute('href') ?? ''));
+  expect(links.toSorted()).toEqual(builtInManifests.map((m) => `/reference/components/${m.tag}/`).toSorted());
+  for (const link of links) expect((await page.request.get(docs(link))).status(), link).toBe(200);
+});
+
+test('Given the landing page on a phone (390 px), Then no element is wider than the screen or sticks out of it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(docs('/'));
+  const outside = await page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const scrolls = (el: Element) => getComputedStyle(el).overflowX !== 'visible';
+    const found: string[] = [];
+    for (const el of document.body.querySelectorAll('*')) {
+      const box = el.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) continue;
+      // Inside a box that scrolls or clips sideways (a code block), what lies beyond the edge is not on the page.
+      let inScroller = false;
+      for (let up = el.parentElement; up !== null && up !== document.body; up = up.parentElement) {
+        if (scrolls(up)) inScroller = true;
+      }
+      const sticksOut = box.left < -1 || box.right > width + 1;
+      if (box.width > width + 1 || (sticksOut && !inScroller))
+        found.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')}: ${box.left} to ${box.right}`);
+    }
+    return found;
+  });
+  expect(outside).toEqual([]);
+});
+
+/** The player's colour tokens as the page sets them (the site's, or the library's on the element's shadow root). */
+async function colorsOf(player: Locator): Promise<Record<string, string>> {
+  return player.evaluate(
+    (element, names) =>
+      Object.fromEntries(
+        names.map((name) => [name, getComputedStyle(element).getPropertyValue(`--astl-${name}`).trim()]),
+      ),
+    Object.keys(tokens.themes.light),
+  );
+}
+
+test('Given the live example of the landing page in the light and the dark theme, Then it takes the site colours, and they keep every contrast pair and pick distance a look must keep', async ({
+  page,
+}) => {
+  const colors: Record<'light' | 'dark', Record<string, string>> = { light: {}, dark: {} };
+  for (const theme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.goto(docs('/'));
+    const player = page.locator('astl-player[data-docs-live]');
+    await expect(player).toHaveAttribute('data-theme', theme);
+    colors[theme] = await colorsOf(player);
+    const canvas = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--docs-canvas').trim(),
+    );
+    expect(colors[theme].canvas).toBe(canvas);
+    expect(colors[theme].canvas).not.toBe(tokens.themes[theme].canvas);
+  }
+  const site = { name: 'docs', version: 1, scopes: ['document'] as const, messages: 'docs', ...colors };
+  expect(checkStyleTemplate(site)).toEqual([]);
+});
+
+test('Given the looks guide and the built-in style templates page, Then their live examples keep the library colours in both themes', async ({
+  page,
+}) => {
+  for (const theme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    for (const path of ['/guides/looks/', '/reference/style-templates/']) {
+      await page.goto(docs(path));
+      const players = await page.locator('astl-player[data-docs-live]').all();
+      expect(players.length, path).toBeGreaterThan(0);
+      for (const player of players) {
+        await expect(player).toHaveAttribute('data-theme', theme);
+        expect((await colorsOf(player)).canvas, `${path} ${theme}`).toBe(tokens.themes[theme].canvas);
+      }
+    }
+  }
 });
 
 test('Given the quick start, Then its snippet is the static-html example, and its live copy grades 3 of 5 for the first page', async ({

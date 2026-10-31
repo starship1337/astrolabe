@@ -1,0 +1,96 @@
+---
+/**
+ * Every built-in component on the landing page, in groups, written at build time from the built-in manifests and the
+ * English insert menu texts of their editor descriptors (as scripts/summaries.mjs reads them). The groups are a reading
+ * order for newcomers: a built-in that no group names lands under "More components", so a new component shows up
+ * without a docs change, and a group naming a tag that is not a built-in fails the build.
+ */
+import { builtInEditors } from '@astrolabe/components/editors';
+import { builtInManifests } from '@astrolabe/components/manifests';
+
+const GROUPS = [
+  {
+    name: 'In the text',
+    about: 'Answers inside the sentence: type a word, pick one, drop it in or mark it.',
+    tags: ['astl-gap', 'astl-select', 'astl-word-bank', 'astl-drop', 'astl-mark-words'],
+  },
+  {
+    name: 'Questions',
+    about: 'Pick, decide, order, sort, match, or write an answer for the teacher.',
+    tags: [
+      'astl-choice',
+      'astl-true-false',
+      'astl-order',
+      'astl-categorise',
+      'astl-match',
+      'astl-long-answer',
+    ],
+  },
+  {
+    name: 'Pictures',
+    about: 'Find places, place labels or name the pins on a picture.',
+    tags: ['astl-hotspot', 'astl-image-drop', 'astl-image-label'],
+  },
+  {
+    name: 'Games',
+    about: 'Letters, pairs and cards to learn with.',
+    tags: ['astl-word-search', 'astl-memory', 'astl-crossword', 'astl-flash-cards'],
+  },
+  {
+    name: 'Media and notes',
+    about: 'Around the exercises, with nothing to answer.',
+    tags: ['astl-video', 'astl-audio', 'astl-callout'],
+  },
+];
+
+const byTag = new Map(builtInManifests.map((manifest) => [manifest.tag, manifest]));
+for (const tag of GROUPS.flatMap((group) => group.tags)) {
+  if (!byTag.has(tag)) throw new Error(`ComponentGrid: ${tag} is not a built-in component`);
+}
+const grouped = new Set(GROUPS.flatMap((group) => group.tags));
+const rest = builtInManifests.map((m) => m.tag).filter((tag) => !grouped.has(tag));
+const groups =
+  rest.length === 0
+    ? GROUPS
+    : [...GROUPS, { name: 'More components', about: 'Other built-in components.', tags: rest }];
+
+/** The English label and the first sentence of the description, without the "The student" every one starts with. */
+function textsOf(tag: string): { label: string; summary: string } {
+  const editor = builtInEditors.find((e) => e.manifest.tag === tag);
+  if (editor === undefined) return { label: tag, summary: '' };
+  const en = Object.assign(
+    {},
+    ...editor.messages.filter((c) => c.locale === 'en').map((c) => c.messages),
+  ) as Record<string, string>;
+  const first = (en[editor.description] ?? '').split(/(?<=\.)\s/)[0] ?? '';
+  const summary = first.replace(/^The student (\w)/, (_, letter: string) => letter.toUpperCase());
+  return { label: en[editor.label] ?? tag, summary };
+}
+---
+
+<div class="docs-components not-content">
+  {
+    groups.map((group) => (
+      <section class="docs-group" aria-labelledby={`group-${group.tags[0]}`}>
+        <div class="docs-group-head">
+          <h3 id={`group-${group.tags[0]}`}>{group.name}</h3>
+          <p>{group.about}</p>
+        </div>
+        <ul class="docs-cards" role="list">
+          {group.tags.map((tag) => {
+            const { label, summary } = textsOf(tag);
+            return (
+              <li>
+                <a class="docs-card" href={`/reference/components/${tag}/`} data-component={tag}>
+                  <span class="docs-card-title">{label}</span>
+                  <code class="docs-card-tag">{`<${tag}>`}</code>
+                  {summary && <span class="docs-card-text">{summary}</span>}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))
+  }
+</div>
