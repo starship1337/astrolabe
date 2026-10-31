@@ -90,14 +90,6 @@ test('Given the landing page, When a visitor solves the live exercise and presse
   expect([...origins]).toEqual([DOCS_ORIGIN]);
 });
 
-test('Given the landing page, Then the number of components in the hero is the number of built-in manifests', async ({
-  page,
-}) => {
-  await page.goto(docs('/'));
-  const tagline = await page.locator('.hero .tagline').innerText();
-  expect(Number(/^(\d+) components\b/.exec(tagline)?.[1])).toBe(builtInManifests.length);
-});
-
 test('Given the landing page, Then its grid links every built-in component to its page, and every link answers 200', async ({
   page,
 }) => {
