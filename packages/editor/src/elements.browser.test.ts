@@ -302,6 +302,36 @@ describe('<astl-insert-menu>', () => {
     );
   });
 
+  it('breaks the page at the caret from Content, Page break, keeping the focus; only for an editor that can', async () => {
+    for (const [authoring, label, description] of [
+      [pl, 'Podział strony:', 'Nowa strona od miejsca kursora'],
+      [en, 'Page break:', 'A new page starting at the cursor'],
+    ] as const) {
+      const kit = await mountKit(START, { authoring });
+      const button = root(kit.menu).querySelector<HTMLButtonElement>('[data-content="page-break"]');
+      if (button === null) throw new Error('no Page break');
+      expect(button.closest('[role="group"]')?.getAttribute('aria-labelledby')).toBe('group-content');
+      expect(text(button.querySelector('.label'))).toBe(label);
+      expect(text(button.querySelector('.description'))).toBe(description);
+      expect(button.querySelector('[part="icon"]')?.getAttribute('data-icon')).toBe('files');
+      await caretAt(kit, '<p>Kot to');
+      await userEvent.click(button);
+      expect(kit.textarea.value).toBe(
+        START.replace('\n    <p>Kot to', '\n    </astl-page><astl-page id="page-1"><p>Kot to'),
+      );
+      expect(kit.textarea.selectionStart).toBe(kit.textarea.value.indexOf('<p>Kot to'));
+      expect(deepActiveElement()).toBe(button);
+      expectTargets(root(kit.menu), 'menu');
+      await expectNoSeriousViolations(kit.menu);
+      // An editor without splitPage: no such button.
+      const { splitPage: _, ...adapter } = kit.adapter;
+      kit.menu.adapter = adapter;
+      await settle(kit);
+      expect(root(kit.menu).querySelector('[data-content="page-break"]')).toBeNull();
+      document.body.replaceChildren();
+    }
+  });
+
   it('inserts nothing when the picture dialog is cancelled, by its button or Escape', async () => {
     const kit = await mountKit(START, { authoring: pl });
     const before = kit.textarea.value;

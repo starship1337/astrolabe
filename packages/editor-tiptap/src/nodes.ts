@@ -865,7 +865,7 @@ function findPage(doc: PMNode, id: string | undefined): { pos: number; node: PMN
   return found;
 }
 
-/** A document without pages becomes one page in `tr`, with a fresh id from `taken`: its content moves one position in. */
+/** A document without pages becomes one page in `tr`, with a fresh id from `taken`: its content moves one in. */
 function intoPages(tr: Transaction, taken: Set<string>): void {
   const { doc } = tr;
   const type = doc.type.schema.nodes[PAGE];
@@ -953,7 +953,7 @@ export function mergePageIn(tr: Transaction, id: string): boolean {
   return true;
 }
 
-/** Joins the page at `pos` to the page before it: the cursor goes to the start of the joined content (`place`), or stays. */
+/** Joins the page at `pos` to the one before it, the cursor kept, or at the start of the joined content (`place`). */
 function joinPage(tr: Transaction, pos: number, place: boolean): void {
   const joined = tr.doc.resolve(pos).index(0) + 1;
   tr.join(pos);

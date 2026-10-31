@@ -1,13 +1,15 @@
 /**
- * Pages in the TipTap surface: a page break at the cursor (Ctrl+Enter, Cmd+Enter on macOS), joins from the keyboard
- * (Backspace at the very start of a page, Delete at the very end of the page before) and from the join button of
- * every page but the first, and the adapter's `splitPage`, `addPage` and `mergePage`, each one undo step.
+ * Pages in the TipTap surface: a page break at the cursor (Ctrl+Enter, Cmd+Enter on macOS, or Insert, Page break),
+ * joins from the keyboard (Backspace at the very start of a page, Delete at the very end of the page before) and from
+ * the join button of every page but the first, each said on the status line, and the adapter's `splitPage`, `addPage`
+ * and `mergePage`, each one undo step.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import { root, text } from '../../editor/src/testing/kit.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import type { AstlEditor } from './element.js';
-import { caretAfter, caretBefore, mountEditor, surface } from './testing/editor.js';
+import { caretAfter, caretBefore, kit, mountEditor, settled, surface } from './testing/editor.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -34,6 +36,13 @@ function caret(editor: AstlEditor): { page: number; block: string; offset: numbe
     block: block.textContent ?? '',
     offset: before.toString().length,
   };
+}
+
+/** The status line's text, or null while it is hidden. */
+async function status(editor: AstlEditor): Promise<string | null> {
+  await settled(editor);
+  const line = root(editor).querySelector<HTMLElement>('.status');
+  return line === null || line.hidden ? null : text(line);
 }
 
 const labels = (editor: AstlEditor) =>
@@ -218,6 +227,41 @@ describe.each([
     expect(joinButtons(editor)).toHaveLength(1);
     await userEvent.keyboard(mod('z'));
     expect(editor.value).toBe(threePages);
+  });
+});
+
+describe('the status line', () => {
+  it('says which page a page break from Insert added, until the next edit', async () => {
+    const { editor } = await mountEditor({
+      value: doc('<p>Jeden.</p><p>Dwa.</p><p>Trzy.</p>'),
+      attributes: { locale: 'pl' },
+    });
+    await caretBefore(editor, 'Trzy.');
+    const button = root(kit(editor).menu).querySelector<HTMLButtonElement>('[data-content="page-break"]');
+    expect(text(button?.querySelector('.label') ?? null)).toBe('Podział strony:');
+    await userEvent.click(button as HTMLButtonElement);
+    expect(editor.authoring.outline(editor.value).pages.map((p) => p.id)).toEqual(['page-1', 'page-2']);
+    expect(await status(editor)).toBe('Dodano stronę 2');
+    expect(root(editor).querySelector('.status')?.getAttribute('role')).toBe('status');
+    // The cursor waits at the start of the new page: back in the editor (ProseMirror puts the caret back a moment
+    // after the focus), the author types there.
+    (surface(editor) as HTMLElement).focus();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await userEvent.keyboard('Nowa. ');
+    expect(editor.value).toContain('<astl-page id="page-2"><p>Nowa. Trzy.</p></astl-page>');
+    expect(await status(editor)).toBeNull();
+  });
+
+  it('says which pages were joined, in English too', async () => {
+    const { editor } = await mountEditor({
+      value: doc('<astl-page id="p1"><p>One.</p></astl-page><astl-page id="p2"><p>Two.</p></astl-page>'),
+      attributes: { locale: 'en' },
+    });
+    await caretBefore(editor, 'Two.');
+    await userEvent.keyboard('{Backspace}');
+    expect(await status(editor)).toBe('Page 2 joined with page 1');
+    await userEvent.keyboard(mod('{Enter}'));
+    expect(await status(editor)).toBe('Page 2 added');
   });
 });
 
