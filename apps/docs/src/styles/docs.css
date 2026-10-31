@@ -177,9 +177,14 @@
   outline-offset: 2px;
 }
 .site-title {
+  gap: 0.5rem;
   font-family: var(--docs-font-display);
   font-size: 1.0625rem;
   font-weight: 600;
+}
+/* The mark's file is cropped to its ink: this is the height of the mark itself. */
+.site-title img {
+  block-size: 1.5rem;
 }
 @media (max-width: 26.24rem) {
   .site-title {
@@ -351,20 +356,14 @@ astl-player:not(:defined) {
   stroke-dasharray: 0 11;
   opacity: 0.55;
 }
-.docs-orbit-star,
-.docs-mark-star {
+.docs-orbit-star {
   fill: var(--docs-star);
 }
 .docs-orbit-dot {
   fill: var(--docs-on-hull-muted);
 }
-.docs-orbit-mark {
-  overflow: visible;
-  color: var(--docs-on-hull);
-}
-/* The glow: a blurred copy of the mark's lines (an SVG filter: a CSS one would tint the whole picture's box). */
+/* The glow behind the mark (an SVG filter: a CSS one would tint the whole picture's box). */
 .docs-mark-glow {
-  color: var(--docs-glow);
   opacity: 0.85;
 }
 @media (prefers-reduced-motion: no-preference) {
