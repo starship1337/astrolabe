@@ -80,7 +80,9 @@ export class WordSearchElement extends AstlElement {
     // The grid gets up to 44px a letter and shrinks with the room it has (a container), down to 24 px a letter (the
     // WCAG 2.5.8 minimum target: letters touch, so each must be the minimum itself); a wider grid scrolls sideways in
     // its field, with a cue (below). The list sits beside it when there is room, else below. The field clips what it
-    // scrolls, so the paper's padding (as wide as a focus ring reaches) keeps the ring of a letter at an edge inside.
+    // scrolls, so a letter keeps room around it as wide as a focus ring reaches: the paper's padding at the edges of
+    // the grid, its scroll margin when it is scrolled into view (the ring shows whole, and the next letter in part, so
+    // a step scrolls one column: focus() centres a letter it finds wholly hidden).
     css`
       .board {
         --astl-ws-edge: calc(var(--astl-focus-width) + var(--astl-focus-offset));
@@ -123,6 +125,7 @@ export class WordSearchElement extends AstlElement {
         font-weight: 600;
         line-height: 1;
         cursor: pointer;
+        scroll-margin: var(--astl-ws-edge);
       }
       .grid[aria-disabled] .cell {
         cursor: default;
