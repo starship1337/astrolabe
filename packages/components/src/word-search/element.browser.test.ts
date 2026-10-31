@@ -2,8 +2,8 @@
  * `<astl-word-search>` in a real browser, for what the fixture matrix does not see: lines made by touch, mouse and
  * pen drags (snapped to a direction), by taps and by the keyboard; the messages for lines that are not straight,
  * spell no word or a word found already; clues; releasing from the list; what an attempt can restore; the grid's
- * names, the strokes' palette colours, the layout at 320 px and announcements. The brief's Gherkin scenarios are
- * marked with their role.
+ * names, the strokes' palette colours and paint order (under the letters), the layout at 320 px and announcements.
+ * The brief's Gherkin scenarios are marked with their role.
  */
 import { type Answers, type ChangeDetail, PlayerEvent } from '@astrolabe/core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -13,12 +13,13 @@ import {
   expectNoOverflow,
   expectNoSeriousViolations,
   installTokens,
+  TEST_THEMES,
 } from '../../../player/src/testing/index.js';
 import { type Key, press } from '../matrix/testing/keyboard.js';
 import { type FixtureModel, fixtureModels } from '../testing/models.js';
 import { WordSearchElement, wordSearchElement } from './element.js';
 import { wordSearchManifest } from './manifest.js';
-import { type Cell, formatSpan, parseSpan } from './span.js';
+import { type Cell, formatSpan, lineCells, parseSpan } from './span.js';
 
 const models = (await fixtureModels()).filter((m) =>
   m.components.some((c) => c.tag === wordSearchManifest.tag),
@@ -47,7 +48,7 @@ interface Mounted {
 /** The fixture's view element in a `width` px canvas, attached like a player. */
 async function mount(
   model: FixtureModel,
-  options: { locale?: string; width?: number } = {},
+  options: { locale?: string; theme?: string; width?: number } = {},
 ): Promise<Mounted> {
   installTokens();
   const template = document.createElement('template');
@@ -72,7 +73,7 @@ async function mount(
   );
   const container = document.createElement('div');
   container.className = 'astl-test-canvas astl-theme';
-  container.dataset.theme = 'light';
+  container.dataset.theme = options.theme ?? 'light';
   container.lang = model.metadata.lang;
   container.style.inlineSize = `${options.width ?? 768}px`;
   container.append(element);
@@ -116,6 +117,24 @@ const centre = (el: Element) => {
   return [r.x + r.width / 2, r.y + r.height / 2] as const;
 };
 const ends = (span: string) => parseSpan(span) as readonly [Cell, Cell];
+/**
+ * The letters of `span` that something paints over, each with what is on top at its centre: hit tests go in paint
+ * order. The strokes take no pointer events, so hit tests (and axe) look through them; for the probe only, they take
+ * them.
+ */
+const covered = (m: Mounted, span: string) => {
+  const lines = m.root.querySelector('svg.lines') as SVGSVGElement;
+  lines.style.pointerEvents = 'auto';
+  const [from, to] = ends(span);
+  const size = m.root.querySelectorAll('[role="row"]').length;
+  const hidden = (lineCells(from, to, size) ?? []).flatMap(([r, c]) => {
+    const letter = cell(m, [r, c]);
+    const top = m.root.elementFromPoint(...centre(letter));
+    return letter.contains(top) ? [] : [`r${r + 1}c${c + 1}: ${top?.localName ?? 'nothing'}`];
+  });
+  lines.style.removeProperty('pointer-events');
+  return hidden;
+};
 
 const frame = () => window.frameElement?.getBoundingClientRect() ?? { x: 0, y: 0 };
 const at = (x: number, y: number) => ({ x: x + frame().x, y: y + frame().y });
@@ -379,6 +398,34 @@ describe('attempts and display', () => {
     expect(m.changes).toEqual([]);
     await expectNoSeriousViolations(m.container);
   });
+
+  it.each(TEST_THEMES)(
+    '[student] reads the letters over the strokes: the line being made, a found word, the solution (%s theme)',
+    async (theme) => {
+      const m = await mount(byName('word-search-animals'), { locale: 'en', theme });
+      const span = spanOf(m, 'sheep');
+      const [from, to] = ends(span);
+      // The first letter tapped and the focus on the last: the line being made.
+      await tap(cell(m, from));
+      await press(walk(from, to));
+      await settled(m);
+      expect(m.root.querySelector('svg.lines line.draft')?.getAttribute('data-span')).toBe(span);
+      expect(covered(m, span)).toEqual([]);
+      await tap(cell(m, to));
+      await settled(m);
+      expect(strokeOf(m, 'sheep')?.dataset.span).toBe(span);
+      expect(covered(m, span)).toEqual([]);
+      // Handed in: a dot behind each letter of the three words not found.
+      m.element.solution = Object.fromEntries(
+        (m.model.components[0]?.slots ?? []).map((slot) => [slot, keySpan(m, slot)]),
+      );
+      m.element.disabled = true;
+      await settled(m);
+      expect(m.root.querySelectorAll('svg.lines .solution')).toHaveLength(3);
+      for (const word of ['cow', 'pig', 'horse', 'sheep'])
+        expect(covered(m, spanOf(m, word)), word).toEqual([]);
+    },
+  );
 
   it('names the grid, its letters and the list, in the UI language', async () => {
     const m = await mount(byName('word-search-animals'), { locale: 'pl' });

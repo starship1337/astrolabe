@@ -162,8 +162,13 @@ export class WordSearchElement extends AstlElement {
     // Strokes lie under the letters, in grid units (one cell = 1): a found word or a marked clue is a loop around its
     // letters, an edge in its palette slot (3:1 on the page in every theme) round a fill of that slot's soft colour (the
     // letters read on it); the line being made the same in the selection colour; a solution a ring in the success
-    // colour behind each letter.
+    // colour behind each letter. Under, because the grid is positioned too and comes after them: positioned boxes paint
+    // after in-flow ones, and among themselves in tree order (CSS 2.1, appendix E). The cells have no fill, so the
+    // strokes show through.
     css`
+      .grid {
+        position: relative;
+      }
       .lines {
         position: absolute;
         inset: 0;
