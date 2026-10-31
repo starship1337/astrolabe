@@ -2,7 +2,7 @@
  * Forced colours (Windows contrast themes): text on accent fills stays readable. Under `forced-colors: active` the
  * browser draws a Canvas backplate behind text; a label in HighlightText on a Highlight fill then vanishes (in the
  * light palette both are white). The screenshots are read pixel by pixel: inside the label's text box the fill must
- * still show, with the glyphs in another colour on it.
+ * still show, with the glyphs in another colour on it. Docs diagrams draw in the system colours.
  */
 import { inflateSync } from 'node:zlib';
 import { expect, type Locator, type Page, test } from '@playwright/test';
@@ -142,4 +142,48 @@ test("Given forced colours, Then the authoring kit's preview button shows its la
   const button = page.locator('astl-preview button.primary');
   await expect(button).toBeEnabled();
   await expectReadable(button, 'preview button');
+});
+
+test('Given forced colours, Then a docs diagram draws its boxes, lines and labels in the system colours', async ({
+  page,
+}) => {
+  await forced(page);
+  await page.goto(`${DOCS_ORIGIN}/start/concepts/`);
+  const colors = await page.getByRole('img', { name: 'How the pieces talk' }).evaluate((frame) => {
+    const system = (name: string): string => {
+      const probe = document.createElement('i');
+      probe.style.forcedColorAdjust = 'none';
+      probe.style.color = name;
+      frame.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    };
+    const drawn = (selector: string, property: 'fill' | 'stroke'): string => {
+      const part = frame.querySelector(selector);
+      return part === null ? `no ${selector}` : getComputedStyle(part)[property];
+    };
+    return {
+      canvas: system('Canvas'),
+      canvasText: system('CanvasText'),
+      parts: {
+        box: drawn('svg g > rect', 'fill'),
+        border: drawn('svg g > rect', 'stroke'),
+        text: drawn('svg g > text', 'fill'),
+        line: drawn('svg path[fill="none"]', 'stroke'),
+        arrow: drawn('svg marker path', 'fill'),
+        label: drawn('svg > text', 'fill'),
+      },
+    };
+  });
+  expect(colors.canvas).not.toBe(colors.canvasText);
+  const { canvas, canvasText } = colors;
+  expect(colors.parts).toEqual({
+    box: canvas,
+    border: canvasText,
+    text: canvasText,
+    line: canvasText,
+    arrow: canvasText,
+    label: canvasText,
+  });
 });

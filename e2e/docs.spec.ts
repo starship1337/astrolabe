@@ -4,7 +4,8 @@
  * every manifest (component pages, the overview, the element tables of the content format), README.md and llms.txt
  * match the manifests, the playground works in English and Polish, llms.txt carries the format and the protocol,
  * search finds issue codes, no table on any page is wider than its content column at 1280 px, and at 390 px tables
- * stack their rows and no page scrolls sideways.
+ * stack their rows and no page scrolls sideways. Diagrams are named images in the theme's colours, and scroll in their
+ * own frame on a phone.
  */
 import { spawnSync } from 'node:child_process';
 import {
@@ -34,7 +35,7 @@ import { checkStyleTemplate, tokens } from '../packages/tokens/dist/index.js';
 import { DOCS_ORIGIN } from './support/env.js';
 import { scoreText, ui } from './support/exercise.js';
 import { repoRoot } from './support/fixtures.mjs';
-import { LABELS, labels } from './support/player.js';
+import { expectNoSeriousViolations, LABELS, labels } from './support/player.js';
 
 const docs = (path: string) => DOCS_ORIGIN + path;
 const catalog = (path: string): Record<string, string> =>
@@ -481,6 +482,99 @@ test('Given a table on a phone (390 px), Then its rows stack, each cell after th
     ['block', '"Variants: " / ""'],
   ]);
 });
+
+/** The diagrams (```mermaid fences, drawn at build time by apps/docs/scripts/diagrams.ts) and their names. */
+const diagrams: Readonly<Record<string, string>> = {
+  '/start/concepts/': 'How the pieces talk',
+  '/guides/html-with-backend/': 'HTML + backend: the answers stay on the server',
+  '/guides/any-editor/': 'The authoring kit between your editor, the engine and the player',
+  '/reference/contracts/': 'The contracts and where they meet',
+};
+
+/** The colours a diagram is drawn in, each next to the site token it should be: [drawn, token], as computed colours. */
+function paints(image: Locator): Promise<Record<string, readonly [string, string]>> {
+  return image.evaluate((frame) => {
+    const token = (name: string): string => {
+      const probe = document.createElement('i');
+      probe.style.color = `var(${name})`;
+      frame.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    };
+    const drawn = (selector: string, property: 'fill' | 'stroke'): string => {
+      const part = frame.querySelector(selector);
+      return part === null ? `no ${selector}` : getComputedStyle(part)[property];
+    };
+    return {
+      background: [getComputedStyle(frame).backgroundColor, token('--docs-canvas')],
+      box: [drawn('svg g > rect', 'fill'), token('--docs-surface')],
+      border: [drawn('svg g > rect', 'stroke'), token('--docs-edge')],
+      text: [drawn('svg g > text', 'fill'), token('--docs-ink')],
+      line: [drawn('svg path[fill="none"]', 'stroke'), token('--docs-ink-muted')],
+    } as const;
+  });
+}
+
+for (const [path, name] of Object.entries(diagrams)) {
+  test(`Given the diagram on ${path}, Then it is an SVG image named "${name}" with its steps in the caption, in the colours of the theme picked on the site, and its ids are unique on the page`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(docs(path));
+    const figure = page.locator('figure.docs-diagram');
+    await expect(figure).toHaveCount(1);
+    const image = figure.getByRole('img', { name, exact: true });
+    await expect(image.locator('svg')).toBeVisible();
+    await expect(figure.locator('figcaption')).toHaveText(/^\S.{40,}\.$/);
+    // At 1280 px it fits its column: nothing to scroll, so it stays out of the tab order.
+    expect(await image.evaluate((frame) => frame.scrollWidth <= frame.clientWidth + 1)).toBe(true);
+    await expect(image).not.toHaveAttribute('tabindex');
+    const ids = await figure
+      .locator('[id]')
+      .evaluateAll((parts) =>
+        parts.map((part) => [part.id, document.querySelectorAll(`#${CSS.escape(part.id)}`).length]),
+      );
+    expect(ids.length).toBeGreaterThan(0);
+    for (const [id, count] of ids) expect(count, `#${id}`).toBe(1);
+    // The theme picked on the site wins over the system's (dark here).
+    for (const theme of ['light', 'dark'] as const) {
+      await page.getByRole('combobox', { name: 'Select theme' }).selectOption(theme);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      for (const [part, [drawn, token]] of Object.entries(await paints(image)))
+        expect(drawn, `${theme}: ${part}`).toBe(token);
+    }
+  });
+
+  test(`Given the diagram on ${path} on a phone (390 px), Then its labels stay legible, it scrolls in its own frame, which takes the keyboard, the page does not scroll sideways, and axe finds nothing in the light and the dark theme`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const theme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.goto(docs(path));
+      const image = page.getByRole('img', { name, exact: true });
+      const fit = await image.evaluate((frame) => {
+        const svg = frame.querySelector('svg') as SVGSVGElement;
+        return {
+          scrolls: frame.scrollWidth > frame.clientWidth + 1,
+          scale: svg.getBoundingClientRect().width / Number(svg.getAttribute('width')),
+        };
+      });
+      // A diagram shrinks to 4/5 of its size at most (src/styles/docs.css); a wider one scrolls in its frame.
+      expect(fit.scale).toBeGreaterThanOrEqual(0.79);
+      if (fit.scrolls) {
+        await expect(image).toHaveAttribute('tabindex', '0');
+        await image.focus();
+        await page.keyboard.press('ArrowRight');
+        await expect.poll(() => image.evaluate((frame) => frame.scrollLeft)).toBeGreaterThan(0);
+      } else await expect(image).not.toHaveAttribute('tabindex');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+      await expectNoSeriousViolations(page);
+    }
+  });
+}
 
 for (const path of pages) {
   test(`Given the page ${path}, Then at 1280 px no table is wider than its content column, and at 390 px neither a table nor the page scrolls sideways`, async ({
