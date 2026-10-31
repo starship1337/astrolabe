@@ -91,6 +91,34 @@ const at = (m: Mounted) => {
   return active?.dataset.cell === undefined ? null : Number(active.dataset.cell);
 };
 const letters = (m: Mounted, squares: readonly number[]) => squares.map((sq) => input(m, sq).value).join('');
+/** A square's box: it holds the input, and draws the input's focus ring (an outline outside the box). */
+const square = (m: Mounted, sq: number) => input(m, sq).parentElement as HTMLElement;
+/** How far the focus ring of the square with the focus reaches past its box. */
+const ringReach = (m: Mounted) => {
+  const style = getComputedStyle(square(m, at(m) ?? -1));
+  expect(style.outlineStyle, 'a focus ring').not.toBe('none');
+  return Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth);
+};
+/**
+ * The sides where the square with the focus, or its focus ring, passes the edge of what the field shows: the field
+ * scrolls, so it clips.
+ */
+const cut = (m: Mounted, what: 'square' | 'ring') => {
+  const reach = what === 'ring' ? ringReach(m) : 0;
+  const r = square(m, at(m) ?? -1).getBoundingClientRect();
+  const field = m.root.querySelector('.field') as HTMLElement;
+  const box = field.getBoundingClientRect();
+  const [left, top] = [box.left + field.clientLeft, box.top + field.clientTop];
+  const past = {
+    left: left - (r.left - reach),
+    top: top - (r.top - reach),
+    right: r.right + reach - (left + field.clientWidth),
+    bottom: r.bottom + reach - (top + field.clientHeight),
+  };
+  return Object.entries(past)
+    .filter(([, px]) => px > 0.5)
+    .map(([side, px]) => `${side} ${px.toFixed(1)}px`);
+};
 const clue = (m: Mounted, number: number, direction: 'across' | 'down') =>
   m.root.getElementById(word(m, number, direction).id) as HTMLElement;
 const frame = () => window.frameElement?.getBoundingClientRect() ?? { x: 0, y: 0 };
@@ -332,6 +360,29 @@ describe('a wide grid', () => {
     const box = field.getBoundingClientRect();
     const square = last.getBoundingClientRect();
     expect(square.right <= box.right + 1 && square.left >= box.left - 1).toBe(true);
+  });
+
+  it('[keyboard student] moves along a row wider than the field on a phone: each square comes all into view, ring and all, the field scrolling only as far as that needs', async () => {
+    const m = await mount(byName('crossword-largest'), { width: 320 });
+    const field = m.root.querySelector('.field') as HTMLElement;
+    const right = () => field.getBoundingClientRect().left + field.clientLeft + field.clientWidth;
+    const page = [window.scrollX, window.scrollY];
+    m.start.focus();
+    await press(['Tab']);
+    await settled(m.element);
+    expect(at(m)).toBe(0);
+    const reach = ringReach(m);
+    // 1 across, ASTRONAUT, fills squares 0 to 8 of the first row.
+    for (let sq = 1; sq <= 8; sq++) {
+      // How far the field has to scroll to show the next square's ring: no more, and nothing when it shows.
+      const needed = Math.max(0, square(m, sq).getBoundingClientRect().right + reach - right());
+      const from = field.scrollLeft;
+      await press(['ArrowRight']);
+      await settled(m.element);
+      expect([at(m), cut(m, 'square'), cut(m, 'ring')], `square ${sq}`).toEqual([sq, [], []]);
+      expect(field.scrollLeft - from, `square ${sq}`).toBeCloseTo(needed, 0);
+    }
+    expect([window.scrollX, window.scrollY]).toEqual(page);
   });
 });
 

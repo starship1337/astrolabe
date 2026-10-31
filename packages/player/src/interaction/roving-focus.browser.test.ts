@@ -1,10 +1,11 @@
 /**
  * `arrowDelta` and `RovingFocus` in a real browser, on a minimal host: a list or a grid of buttons with one tab stop.
- * The key rules are checked on the controller directly; focus moves with trusted keys.
+ * The key rules are checked on the controller directly; focus moves with trusted keys and presses, and comes into
+ * view in a box that scrolls and on the page.
  */
 import { html, LitElement, type PropertyDeclarations, type TemplateResult } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { cdp, userEvent } from 'vitest/browser';
 import { type Axis, arrowDelta } from './keys.js';
 import { RovingFocus, type RovingFocusOptions } from './roving-focus.js';
 
@@ -40,7 +41,10 @@ interface RovingHost extends LitElement {
 
 let hosts = 0;
 
-/** A host with `count` buttons; each new generation renders new elements (the focused one is replaced). */
+/**
+ * A host with `count` buttons; each new generation renders new elements (the focused one is replaced). A press on a
+ * button makes it the tab stop, as in a word search.
+ */
 function define(count: number, options: Partial<RovingFocusOptions> = {}): string {
   const tag = `x-roving-${++hosts}`;
   customElements.define(
@@ -64,7 +68,12 @@ function define(count: number, options: Partial<RovingFocusOptions> = {}): strin
         const items = Array.from(
           { length: count },
           (_, i) =>
-            html`<button data-i=${i} tabindex=${this.roving.tabIndex(i)} @keydown=${(e: KeyboardEvent) => this.roving.keydown(e, i)}>${i}</button>`,
+            html`<button
+              data-i=${i}
+              tabindex=${this.roving.tabIndex(i)}
+              @keydown=${(e: KeyboardEvent) => this.roving.keydown(e, i)}
+              @pointerdown=${() => this.roving.focus(i)}
+            >${i}</button>`,
         );
         return this.generation % 2 === 0 ? html`<div>${items}</div>` : html`<p>${items}</p>`;
       }
@@ -249,5 +258,70 @@ describe('RovingFocus, the focus', () => {
     host.requestUpdate();
     await host.updateComplete;
     expect(host.roving.active).toBe(1);
+  });
+});
+
+describe('RovingFocus, into view', () => {
+  /** Six buttons 50 px wide in a row, in a box 120 px wide that scrolls sideways: the third shows in part. */
+  async function row(): Promise<[RovingHost, HTMLElement]> {
+    const box = document.createElement('div');
+    box.style.cssText = 'inline-size: 120px; overflow-x: auto; white-space: nowrap';
+    const host = document.createElement(define(6, { axis: 'inline' })) as RovingHost;
+    box.append(host);
+    document.body.append(box);
+    await host.updateComplete;
+    for (const b of buttons(host)) b.style.cssText = 'inline-size: 50px; margin: 0; border: 0; padding: 0';
+    return [host, box];
+  }
+  /** A mouse press and release at `x`, `y` (page coordinates of this frame) through the DevTools protocol. */
+  async function click(x: number, y: number): Promise<void> {
+    const frame = window.frameElement?.getBoundingClientRect() ?? { x: 0, y: 0 };
+    const at = { x: x + frame.x, y: y + frame.y };
+    await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...at });
+    for (const type of ['mousePressed', 'mouseReleased'] as const)
+      await cdp().send('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 });
+  }
+
+  it('brings the item a key moves to all into view, scrolling its box only as far as needed, and not the page', async () => {
+    const [host, box] = await row();
+    await userEvent.tab();
+    const scrolled: number[] = [];
+    for (const key of ['{ArrowRight}', '{ArrowRight}', '{ArrowLeft}', '{ArrowLeft}']) {
+      await userEvent.keyboard(key);
+      await host.updateComplete;
+      scrolled.push(box.scrollLeft);
+    }
+    // 1 shows (no scroll), 2 shows in part (in by 30 px), 1 shows again, 0 shows in part (back by 30 px).
+    expect([focused(host), scrolled, window.scrollX, window.scrollY]).toEqual([0, [0, 30, 30, 0], 0, 0]);
+  });
+
+  it('scrolls the page for an item it shows in part, as far as needed, and not for one it shows', async () => {
+    const spacer = document.createElement('div');
+    const host = document.createElement(define(3)) as RovingHost;
+    document.body.append(spacer, host);
+    await host.updateComplete;
+    for (const b of buttons(host))
+      b.style.cssText = 'display: block; block-size: 50px; margin: 0; border: 0; padding: 0';
+    // The first item ends 25 px above the bottom of the window: the second shows its top half.
+    const first = (buttons(host)[0] as HTMLButtonElement).getBoundingClientRect();
+    spacer.style.blockSize = `${innerHeight - first.top - 75}px`;
+    await userEvent.tab();
+    const scrolled = [window.scrollY];
+    for (const key of ['{ArrowDown}', '{ArrowUp}']) {
+      await userEvent.keyboard(key);
+      await host.updateComplete;
+      scrolled.push(window.scrollY);
+    }
+    expect([focused(host), scrolled]).toEqual([0, [0, 25, 25]]);
+  });
+
+  it('never scrolls under the pointer: a press makes the item it lands on the tab stop where it is', async () => {
+    const [host, box] = await row();
+    await userEvent.tab();
+    // After a key, a press on the part of the third item the box shows.
+    const third = (buttons(host)[2] as HTMLButtonElement).getBoundingClientRect();
+    await click((third.left + box.getBoundingClientRect().right) / 2, third.top + third.height / 2);
+    await host.updateComplete;
+    expect([focused(host), box.scrollLeft]).toEqual([2, 0]);
   });
 });

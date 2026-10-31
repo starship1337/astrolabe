@@ -79,7 +79,8 @@ export class CrosswordElement extends AstlElement {
     // cue (below), so no square drops below the text entry minimum and its number stays at the smallest text size.
     // Targets: squares touch, so the WCAG 2.5.8 spacing exception cannot apply and each square must reach the 24 px
     // minimum itself; at 36 px they do, with room for the number and the letter. The padding keeps the focus ring of
-    // edge squares inside.
+    // edge squares inside; a square scrolled into view keeps as much room by its input's scroll margin (the ring is
+    // drawn on the square, a border outside the input).
     css`
       .board {
         --astl-cw-edge: calc(var(--astl-focus-width) + var(--astl-focus-offset));
@@ -136,6 +137,7 @@ export class CrosswordElement extends AstlElement {
         text-align: center;
         caret-color: transparent;
         cursor: pointer;
+        scroll-margin: calc(var(--astl-cw-edge) + var(--astl-outline-width));
       }
       .cell > input::selection {
         background: none;
