@@ -618,6 +618,53 @@ astl-player:not(:defined) {
   outline-offset: 2px;
 }
 
+/*
+ * Diagrams (```mermaid fences, drawn at build time by scripts/diagrams.ts): every colour of the SVG is one of these
+ * properties, so it follows the theme, and in forced colours the system's. A diagram shrinks with the column down to
+ * 4/5 of its size, where its labels stay legible; below that its frame scrolls sideways (and joins the tab order, see
+ * MarkdownContent.astro).
+ */
+.docs-diagram {
+  --docs-diagram-canvas: var(--docs-canvas);
+  --docs-diagram-box: var(--docs-surface);
+  --docs-diagram-border: var(--docs-edge);
+  --docs-diagram-ink: var(--docs-ink);
+  --docs-diagram-label: var(--docs-ink-muted);
+  --docs-diagram-line: var(--docs-ink-muted);
+}
+@media (forced-colors: active) {
+  .docs-diagram {
+    --docs-diagram-canvas: Canvas;
+    --docs-diagram-box: Canvas;
+    --docs-diagram-border: CanvasText;
+    --docs-diagram-ink: CanvasText;
+    --docs-diagram-label: CanvasText;
+    --docs-diagram-line: CanvasText;
+  }
+}
+.docs-diagram-frame {
+  padding: 1rem;
+  overflow-x: auto;
+  border: 1px solid var(--sl-color-hairline-light);
+  border-radius: 0.75rem;
+  background: var(--docs-diagram-canvas);
+}
+.docs-diagram-frame:focus-visible {
+  outline: 3px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+.sl-markdown-content .docs-diagram svg {
+  inline-size: 100%;
+  max-inline-size: var(--docs-diagram-width);
+  min-inline-size: calc(var(--docs-diagram-width) * 0.8);
+  block-size: auto;
+  margin-inline: auto;
+}
+.docs-diagram figcaption {
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+}
+
 /* Generated token reference: colour swatches next to their values. */
 .docs-color {
   white-space: nowrap;

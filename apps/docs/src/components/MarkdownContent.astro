@@ -1,18 +1,20 @@
 ---
-/** Starlight's content, plus keyboard access to tables wider than the column. */
+/** Starlight's content, plus keyboard access to tables and diagrams wider than the column. */
 import Default from '@astrojs/starlight/components/MarkdownContent.astro';
 ---
 
 <Default><slot /></Default>
 
 <script>
-  // Tables wider than the column scroll sideways (Starlight styles them so). Those get into the tab order, so keyboard
-  // users can scroll them too (WCAG 2.1.1); the check runs again whenever the layout width changes.
-  const tables = () => document.querySelectorAll<HTMLTableElement>('.sl-markdown-content table');
+  // Tables wider than the column scroll sideways (Starlight styles them so), and so do the frames of diagrams that
+  // cannot shrink enough (docs.css). Those get into the tab order, so keyboard users can scroll them too (WCAG 2.1.1);
+  // the check runs again whenever the layout width changes.
+  const scrollers = () =>
+    document.querySelectorAll<HTMLElement>('.sl-markdown-content table, .sl-markdown-content .docs-diagram-frame');
   const update = (): void => {
-    for (const table of tables()) {
-      if (table.scrollWidth > table.clientWidth + 1) table.tabIndex = 0;
-      else table.removeAttribute('tabindex');
+    for (const scroller of scrollers()) {
+      if (scroller.scrollWidth > scroller.clientWidth + 1) scroller.tabIndex = 0;
+      else scroller.removeAttribute('tabindex');
     }
   };
   update();
