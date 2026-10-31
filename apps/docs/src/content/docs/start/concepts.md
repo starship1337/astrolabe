@@ -120,13 +120,28 @@ ids stable across reloads.
 
 ## How the pieces talk
 
-```
- source (with answers)
-     |  engine.compile(source, { salt })
-     v
- view (public) ----------------------> <astl-player> --- answers ---> Checker
- key (private) --> whoever grades <------------------------------------+
-                   engine.grade(key, answers)       localChecker (browser) or httpChecker (protocol 1)
+```mermaid
+flowchart TD
+  accTitle: How the pieces talk
+  accDescr {
+    engine.compile turns the source (with answers) into a public view and a private key. #lt;astl-player#gt; shows the
+    view and sends the answers to a checker, localChecker in the browser or httpChecker over grading protocol 1, which
+    passes them to whoever grades: engine.grade(key, answers), with the key.
+  }
+  source["source (with answers)"]
+  compile["engine.compile(source, { salt })"]
+  view["view (public)"]
+  key["key (private)"]
+  player["#lt;astl-player#gt;"]
+  checker["Checker:<br/>localChecker (browser) or<br/>httpChecker (protocol 1)"]
+  grader["whoever grades:<br/>engine.grade(key, answers)"]
+  source --> compile
+  compile --> view
+  compile --> key
+  view --> player
+  player -->|answers| checker
+  checker --> grader
+  key --> grader
 ```
 
 The player never holds answer logic: verdicts come from a **checker**. `localChecker` grades in the browser (HTML

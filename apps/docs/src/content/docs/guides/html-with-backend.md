@@ -8,14 +8,31 @@ sidebar:
 The server compiles the source once, keeps the answer key, and serves only the public view. The browser sends
 answers to two JSON endpoints and gets verdicts back. Nothing in the browser can reveal the answers.
 
-```
- author source (with answers)
-        |  engine.compile(source, { salt })
-        v
- view (public HTML) ------> CDN / your server ------> <astl-player src=... endpoint=...>
- key  (private JSON) -----> your database                     |
-                                  ^                            | POST {endpoint}/check, /submit
-                                  +---- engine.grade(key, answers) <---+
+```mermaid
+flowchart TD
+  accTitle: HTML + backend: the answers stay on the server
+  accDescr {
+    engine.compile turns the author source (with answers) into a view (public HTML) and a key (private JSON). The view
+    goes through a CDN or your server to #lt;astl-player src=... endpoint=...#gt;, the key to your database. The player
+    posts the answers to /check and /submit under its endpoint, where engine.grade(key, answers) grades them, backed by
+    your database.
+  }
+  source["author source (with answers)"]
+  compile["engine.compile(source, { salt })"]
+  view["view (public HTML)"]
+  key["key (private JSON)"]
+  cdn["CDN / your server"]
+  db["your database"]
+  player["#lt;astl-player src=... endpoint=...#gt;"]
+  grade["engine.grade(key, answers)"]
+  source --> compile
+  compile --> view
+  compile --> key
+  view --> cdn
+  cdn --> player
+  key --> db
+  player -->|"POST {endpoint}/check, /submit"| grade
+  grade --> db
 ```
 
 ## 1. Compile
