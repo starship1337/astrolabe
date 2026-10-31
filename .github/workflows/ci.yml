@@ -1,6 +1,6 @@
 # Quick checks on pushes to main and on pull requests: lint, types, node tests, the build with its budgets and the
 # packed packages (scripts/check-pack.mjs). The build is kept as an artifact. The docs deploy from a machine for now
-# (`pnpm docs:deploy`). The browser tests, e2e and check:visual run in full.yml.
+# (`pnpm docs:deploy`). The browser tests, e2e and check:visual run in full.yml; the npm release in release.yml.
 name: ci
 
 on:
