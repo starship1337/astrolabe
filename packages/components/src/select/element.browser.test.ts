@@ -9,7 +9,7 @@ import {
 } from '@astrolabe/core';
 import { seededShuffle } from '@astrolabe/player';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { cdp, userEvent } from 'vitest/browser';
 import { parseView } from '../../../player/src/player/view.js';
 import {
   type Dataset,
@@ -22,6 +22,8 @@ import {
   tabInto,
 } from '../../../player/src/testing/index.js';
 import { choiceManifest } from '../choice/manifest.js';
+import { mountPlayer, settle } from '../matrix/testing/player.js';
+import { fixtureModels } from '../testing/models.js';
 import { SelectElement, selectElement } from './element.js';
 import { selectManifest } from './manifest.js';
 import { selectUiMessages } from './ui-messages.js';
@@ -33,6 +35,8 @@ interface SelectSpec {
   /** Index of the correct option. */
   readonly correct: number;
   readonly variant?: 'dropdown' | 'search' | 'buttons';
+  /** Dropdown: the browser's own select instead of the list. */
+  readonly native?: boolean;
   readonly shuffle?: boolean;
 }
 
@@ -78,12 +82,19 @@ function selectDataset(
       solutionTexts: (_t, shown) =>
         (shown.feedback?.slots[id] ?? shown.feedback?.group) === 'correct' ? [] : [label],
       labels: (t, number) => [number > 0 ? t('ui.label', { n: number }) : t('ui.labelPlain')],
-      // Search: typing changes the text, so the answer goes. Dropdown: type-ahead to the correct option. Buttons: the
-      // next option.
+      // Search: typing changes the text, so the answer goes. List: type-ahead to an option with the correct one's first
+      // letter (the next after the picked one), Enter picks it. Native select: type-ahead to the correct option.
+      // Buttons: the next option.
       editKeys:
-        spec.variant === 'search' ? 'x' : spec.variant === 'buttons' ? '{ArrowRight}' : (label[0] ?? ''),
+        spec.variant === 'search'
+          ? 'x'
+          : spec.variant === 'buttons'
+            ? '{ArrowRight}'
+            : spec.native
+              ? (label[0] ?? '')
+              : `${label[0] ?? ''}{Enter}`,
     });
-    const attributes = `${spec.variant ? ` variant="${spec.variant}"` : ''}${spec.shuffle ? ' shuffle' : ''}`;
+    const attributes = `${spec.variant ? ` variant="${spec.variant}"` : ''}${spec.native ? ' native' : ''}${spec.shuffle ? ' shuffle' : ''}`;
     const items = spec.options.map((text, o) => `<astl-option id="${ids[o]}">${text}</astl-option>`);
     return `<astl-select id="${id}" v="1"${attributes}>${items.join('')}</astl-select>`;
   });
@@ -194,6 +205,18 @@ const SELECT_DATASETS: readonly Dataset[] = [
       { options: ANIMALS_PL, correct: 0 },
     ],
   }),
+  selectDataset('native select in a sentence', {
+    markup: '<p>Wydra to {{select}}.</p>',
+    selects: [{ options: ['ssak', 'ryba', 'ptak'], correct: 0, native: true }],
+  }),
+  selectDataset('native select next to the list, long options', {
+    lang: 'en',
+    markup: '<p>Photosynthesis is {{select}}.</p><p>The water cycle is {{select}}.</p>',
+    selects: [
+      { options: LONG, correct: 0, native: true },
+      { options: LONG, correct: 2 },
+    ],
+  }),
 ];
 
 // Single elements.
@@ -226,14 +249,17 @@ async function mount(
   options: {
     readonly attributes?: string;
     readonly lang?: string;
+    readonly dir?: 'ltr' | 'rtl';
     readonly locale?: string;
     readonly seed?: string | null;
+    readonly theme?: 'light' | 'dark' | 'hc';
   } = {},
 ): Promise<Mounted> {
   const container = document.createElement('div');
   container.className = 'astl-test-canvas astl-theme';
-  container.dataset.theme = 'light';
+  container.dataset.theme = options.theme ?? 'light';
   container.lang = options.lang ?? 'en';
+  container.dir = options.dir ?? 'ltr';
   container.style.inlineSize = '600px';
   const before = document.createElement('button');
   before.textContent = 'before';
@@ -258,24 +284,386 @@ async function mount(
 const root = (select: SelectElement) => select.shadowRoot as ShadowRoot;
 const control = (select: SelectElement) => root(select).querySelector('[part~="control"]') as HTMLElement;
 const input = (select: SelectElement) => root(select).querySelector('input') as HTMLInputElement;
+/** The list's combobox, or the search's input (a combobox too). */
+const combobox = (select: SelectElement) => root(select).querySelector('[role="combobox"]') as HTMLElement;
+const optionsOf = (select: SelectElement) => [
+  ...root(select).querySelectorAll<HTMLElement>('[role="option"]'),
+];
 const shown = (select: SelectElement) =>
-  [...root(select).querySelectorAll<HTMLElement>('[role="option"]')]
+  optionsOf(select)
     .filter((o) => o.getClientRects().length > 0)
     .map((o) => o.textContent);
 const activeText = (select: SelectElement) => {
-  const id = input(select).getAttribute('aria-activedescendant');
+  const id = combobox(select).getAttribute('aria-activedescendant');
   return id === null ? null : root(select).getElementById(id)?.textContent;
 };
-const expanded = (select: SelectElement) => input(select).getAttribute('aria-expanded');
+const expanded = (select: SelectElement) => combobox(select).getAttribute('aria-expanded');
+/** What the list's combobox shows: the picked option or "Choose...". */
+const shownValue = (select: SelectElement) => (combobox(select).textContent ?? '').trim();
 
 async function focusControl(select: SelectElement): Promise<void> {
   (document.body.querySelector('button') as HTMLButtonElement).focus();
   await tabInto(select);
 }
 
-describe('astl-select, dropdown (native select)', () => {
-  it('renders a native select: the placeholder, then the options in view order, named by its number', async () => {
+/** Keys (`userEvent.keyboard` syntax), then the render. */
+async function press(select: SelectElement, keys: string): Promise<void> {
+  await userEvent.keyboard(keys);
+  await select.updateComplete;
+}
+
+describe("astl-select, dropdown: a list in the components' style (the APG select-only combobox)", () => {
+  it('Given a dropdown without native, Then a combobox named by its number shows "Choose…" in the UI language and controls a hidden listbox of the options in view order', async () => {
+    const { select } = await mount(['mammal', 'fish', 'bird'], { locale: 'pl' });
+    const before = select.innerHTML;
+    const field = combobox(select);
+    expect(root(select).querySelector('select')).toBeNull();
+    expect([
+      field.localName,
+      field.tabIndex,
+      field.getAttribute('aria-label'),
+      expanded(select),
+      field.lang,
+    ]).toEqual(['div', 0, 'Wybór 1', 'false', 'en']);
+    expect(field.hasAttribute('aria-activedescendant')).toBe(false);
+    const placeholder = field.querySelector('.placeholder') as HTMLElement;
+    expect([placeholder.textContent, placeholder.lang]).toEqual(['Wybierz…', 'pl']);
+    expect(getComputedStyle(placeholder).color).not.toBe(getComputedStyle(field).color);
+    const listbox = root(select).getElementById(field.getAttribute('aria-controls') ?? '') as HTMLElement;
+    expect([listbox.getAttribute('role'), listbox.getAttribute('aria-label'), listbox.hidden]).toEqual([
+      'listbox',
+      'Wybór 1',
+      true,
+    ]);
+    expect(optionsOf(select).map((o) => [o.textContent, o.getAttribute('aria-selected')])).toEqual([
+      ['mammal', 'false'],
+      ['fish', 'false'],
+      ['bird', 'false'],
+    ]);
+    expect(select.slotIds).toEqual([ID]);
+    expect(select.innerHTML).toBe(before);
+    await expectNoSeriousViolations(document.body);
+  });
+
+  it('When the student presses Enter, Space, ArrowDown, ArrowUp or Alt+ArrowDown on the closed list, Then it opens without moving the visual focus: on the picked option, else on none', async () => {
+    const { select, changes } = await mount(CLASSES);
+    await focusControl(select);
+    expect(root(select).activeElement).toBe(combobox(select));
+    for (const key of ['{Enter}', ' ', '{ArrowDown}', '{ArrowUp}', '{Alt>}{ArrowDown}{/Alt}']) {
+      await press(select, key);
+      expect([expanded(select), activeText(select), shown(select).length], key).toEqual(['true', null, 12]);
+      await press(select, '{Escape}');
+      expect(expanded(select), key).toBe('false');
+    }
+    select.setAnswers({ [ID]: idOf('fish') });
+    await select.updateComplete;
+    await press(select, '{ArrowDown}');
+    expect([expanded(select), activeText(select)]).toEqual(['true', 'fish']);
+    expect(root(select).activeElement).toBe(combobox(select));
+    expect(changes).toEqual([]);
+  });
+
+  it('When the list is open, Then the arrows move and stop at the ends, Home and End jump, PageDown and PageUp move ten options, the option in focus scrolls into view, and the focus stays on the combobox', async () => {
+    const { select } = await mount(CLASSES);
+    await focusControl(select);
+    const inView = () => {
+      const option = (
+        root(select).querySelector('[role="option"][data-active]') as HTMLElement
+      ).getBoundingClientRect();
+      const list = (root(select).querySelector('[role="listbox"]') as HTMLElement).getBoundingClientRect();
+      return option.top >= list.top - 1 && option.bottom <= list.bottom + 1;
+    };
+    const steps: [string, string][] = [
+      ['{ArrowDown}{ArrowDown}', 'amphibian'],
+      ['{ArrowDown}{ArrowDown}{ArrowUp}', 'arachnid'],
+      ['{End}', 'worm'],
+      ['{ArrowDown}', 'worm'],
+      ['{Home}', 'amphibian'],
+      ['{ArrowUp}', 'amphibian'],
+      ['{PageDown}', 'sponge'],
+      ['{PageDown}', 'worm'],
+      ['{PageUp}', 'arachnid'],
+      ['{PageUp}', 'amphibian'],
+    ];
+    for (const [keys, label] of steps) {
+      await press(select, keys);
+      expect([activeText(select), inView()], keys).toEqual([label, true]);
+    }
+    expect(root(select).activeElement).toBe(combobox(select));
+    const active = root(select).querySelector('[role="option"][data-active]') as HTMLElement;
+    expect(active.getAttribute('part')).toBe('option option-active');
+    expect(getComputedStyle(active).outlineStyle).toBe('solid');
+    // With no option in focus, ArrowUp goes to the last one; Home and End open a closed list on the ends.
+    await press(select, '{Escape}{ArrowDown}{ArrowUp}');
+    expect(activeText(select)).toBe('worm');
+    await press(select, '{Escape}{Home}');
+    expect([expanded(select), activeText(select)]).toEqual(['true', 'amphibian']);
+    await press(select, '{Escape}{End}');
+    expect([expanded(select), activeText(select)]).toEqual(['true', 'worm']);
+  });
+
+  it('When an option has the visual focus, Then Enter, Space and Alt+ArrowUp pick it and close the list; Escape closes it without picking', async () => {
+    const { select, changes } = await mount(CLASSES);
+    await focusControl(select);
+    await press(select, '{ArrowDown}{ArrowDown}{Enter}');
+    expect([expanded(select), shownValue(select), select.getAnswers()]).toEqual([
+      'false',
+      'amphibian',
+      { [ID]: idOf('amphibian') },
+    ]);
+    await press(select, '{ArrowDown}{ArrowDown} ');
+    expect([expanded(select), shownValue(select)]).toEqual(['false', 'arachnid']);
+    await press(select, '{ArrowDown}{ArrowDown}{Alt>}{ArrowUp}{/Alt}');
+    expect([expanded(select), shownValue(select)]).toEqual(['false', 'bird']);
+    await press(select, '{ArrowDown}{ArrowDown}{Escape}');
+    expect([expanded(select), shownValue(select)]).toEqual(['false', 'bird']);
+    // With no option in focus, Enter only closes the list.
+    select.setAnswers({ [ID]: '' });
+    await select.updateComplete;
+    await press(select, '{Enter}{Enter}');
+    expect([expanded(select), shownValue(select), select.getAnswers()]).toEqual(['false', 'Choose…', {}]);
+    expect(changes).toEqual(
+      ['amphibian', 'arachnid', 'bird'].map((label) => ({ answers: { [ID]: idOf(label) } })),
+    );
+  });
+
+  it('When the student presses Tab on the open list, Then the option in focus is picked and the focus moves on; leaving it another way picks nothing', async () => {
+    const { select, changes } = await mount(CLASSES);
+    const after = document.createElement('button');
+    after.textContent = 'after';
+    document.body.append(after);
+    await focusControl(select);
+    await press(select, '{ArrowDown}{ArrowDown}');
+    await userEvent.tab();
+    await select.updateComplete;
+    expect([document.activeElement, expanded(select), shownValue(select)]).toEqual([
+      after,
+      'false',
+      'amphibian',
+    ]);
+    await focusControl(select);
+    await press(select, '{ArrowDown}{ArrowDown}');
+    expect(activeText(select)).toBe('arachnid');
+    await userEvent.click(after);
+    await select.updateComplete;
+    expect([expanded(select), shownValue(select)]).toEqual(['false', 'amphibian']);
+    expect(changes).toEqual([{ answers: { [ID]: idOf('amphibian') } }]);
+  });
+
+  it('Given 12 options, When the student types "m", Then the list opens on "mammal" without picking it; "m" again moves on to "mollusc", "ar" typed together jumps to "arachnid", and after a pause typing starts over', async () => {
+    const { select, changes } = await mount(CLASSES);
+    await focusControl(select);
+    await press(select, 'm');
+    expect([expanded(select), activeText(select)]).toEqual(['true', 'mammal']);
+    await press(select, 'm');
+    expect(activeText(select)).toBe('mollusc');
+    await press(select, 'm');
+    expect(activeText(select)).toBe('mammal');
+    await press(select, '{Escape}ar');
+    expect([expanded(select), activeText(select)]).toEqual(['true', 'arachnid']);
+    await press(select, 'a');
+    expect(activeText(select)).toBe('arachnid');
+    expect(changes).toEqual([]);
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    await press(select, 'a');
+    expect(activeText(select)).toBe('amphibian');
+    await press(select, '{Enter}');
+    expect(select.getAnswers()).toEqual({ [ID]: idOf('amphibian') });
+  });
+
+  it('Given Polish options, When the student types "l", "Z", "O" or a key with "ż", Then the list jumps to "łoś", "żaba", "żółw" and "żaba": case and diacritics are ignored in the content language, as in the search', async () => {
+    const { select } = await mount(ANIMALS_PL, { lang: 'pl' });
+    await focusControl(select);
+    await press(select, 'l');
+    expect(activeText(select)).toBe('łoś');
+    await press(select, 'Z');
+    expect(activeText(select)).toBe('żaba');
+    await press(select, 'O');
+    expect(activeText(select)).toBe('żółw');
+    combobox(select).dispatchEvent(new KeyboardEvent('keydown', { key: 'ż', bubbles: true, composed: true }));
+    await select.updateComplete;
+    expect(activeText(select)).toBe('żaba');
+  });
+
+  it('Given long options that start alike, When the student types the start of one with its spaces, Then Space goes on typing while an option starts so, and picks otherwise', async () => {
+    const { select, changes } = await mount(LONG);
+    await focusControl(select);
+    await press(select, 'the process in which w');
+    expect([expanded(select), activeText(select), changes]).toEqual(['true', LONG[2], []]);
+    await press(select, ' ');
+    expect([expanded(select), select.getAnswers()]).toEqual(['false', { [ID]: idOf(LONG[2] ?? '') }]);
+  });
+
+  it('When the student clicks the combobox, Then the list opens; a click on an option picks it and keeps the focus on the combobox; a click on the open combobox closes it', async () => {
+    const { select, changes } = await mount(['mammal', 'fish', 'bird']);
+    await userEvent.click(combobox(select));
+    await select.updateComplete;
+    expect([expanded(select), shown(select)]).toEqual(['true', ['mammal', 'fish', 'bird']]);
+    expect(root(select).activeElement).toBe(combobox(select));
+    await userEvent.click(optionsOf(select)[2] as HTMLElement);
+    await select.updateComplete;
+    expect([expanded(select), shownValue(select)]).toEqual(['false', 'bird']);
+    expect(changes).toEqual([{ answers: { [ID]: idOf('bird') } }]);
+    expect(root(select).activeElement).toBe(combobox(select));
+    await userEvent.click(combobox(select));
+    await select.updateComplete;
+    expect([expanded(select), activeText(select)]).toEqual(['true', 'bird']);
+    await userEvent.click(combobox(select));
+    await select.updateComplete;
+    expect(expanded(select)).toBe('false');
+  });
+
+  it('Then the picked option shows a check, bold text and aria-selected, the option in focus a ring and a fill; the parts name both states, and every option is a 44 px target', async () => {
     const { select } = await mount(['mammal', 'fish', 'bird']);
+    select.setAnswers({ [ID]: idOf('fish') });
+    await select.updateComplete;
+    await focusControl(select);
+    await press(select, '{ArrowDown}{ArrowDown}');
+    const [mammal, fish, bird] = optionsOf(select) as [HTMLElement, HTMLElement, HTMLElement];
+    expect(
+      [mammal, fish, bird].map((o) => [o.getAttribute('part'), o.getAttribute('aria-selected')]),
+    ).toEqual([
+      ['option', 'false'],
+      ['option option-picked', 'true'],
+      ['option option-active', 'false'],
+    ]);
+    const check = (o: HTMLElement) => getComputedStyle(o.querySelector('.check') as Element).visibility;
+    expect([check(mammal), check(fish), check(bird)]).toEqual(['hidden', 'visible', 'hidden']);
+    expect([mammal, fish].map((o) => getComputedStyle(o).fontWeight)).toEqual(['400', '600']);
+    expect(getComputedStyle(bird).outlineStyle).toBe('solid');
+    expect(getComputedStyle(bird).backgroundColor).not.toBe(getComputedStyle(mammal).backgroundColor);
+    for (const o of [mammal, fish, bird]) expect(o.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    expect(combobox(select).getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
+  });
+
+  it('In the high contrast theme, the picked option also shows the selected bar at its inline start', async () => {
+    const { select } = await mount(['mammal', 'fish'], { theme: 'hc' });
+    select.setAnswers({ [ID]: idOf('fish') });
+    await select.updateComplete;
+    await focusControl(select);
+    await press(select, '{ArrowDown}');
+    const [mammal, fish] = optionsOf(select) as [HTMLElement, HTMLElement];
+    const bar = (o: HTMLElement) => getComputedStyle(o, '::before');
+    expect(Number.parseFloat(bar(fish).inlineSize)).toBeGreaterThanOrEqual(5);
+    expect(bar(fish).insetInlineStart).toBe('0px');
+    expect(bar(mammal).content).toBe('none');
+    expect(getComputedStyle(fish).fontWeight).toBe('600');
+  });
+
+  it('Under forced colours, the option in focus keeps its ring in the highlight colour and the picked one its check and bold text', async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    try {
+      const { select } = await mount(['mammal', 'fish', 'bird']);
+      select.setAnswers({ [ID]: idOf('fish') });
+      await select.updateComplete;
+      await focusControl(select);
+      await press(select, '{ArrowDown}{ArrowDown}');
+      expect(matchMedia('(forced-colors: active)').matches).toBe(true);
+      const [, fish, bird] = optionsOf(select) as [HTMLElement, HTMLElement, HTMLElement];
+      const highlight = document.createElement('span');
+      highlight.style.color = 'Highlight';
+      document.body.append(highlight);
+      const ring = getComputedStyle(bird);
+      expect([ring.outlineStyle, Number.parseFloat(ring.outlineWidth) >= 2, ring.outlineColor]).toEqual([
+        'solid',
+        true,
+        getComputedStyle(highlight).color,
+      ]);
+      expect(getComputedStyle(fish.querySelector('.check') as Element).visibility).toBe('visible');
+      expect(getComputedStyle(fish).fontWeight).toBe('600');
+      expect(getComputedStyle(combobox(select)).outlineStyle).toBe('solid');
+    } finally {
+      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    }
+  });
+
+  it('Given a long option picked, Then the control wraps it in full, never wider than the line, and the full stop after the select follows its last line', async () => {
+    const { select } = await mount(LONG);
+    select.setAnswers({ [ID]: idOf(LONG[0] ?? '') });
+    await select.updateComplete;
+    const field = combobox(select);
+    const line = (select.closest('p') as HTMLElement).getBoundingClientRect();
+    expect(field.getBoundingClientRect().width).toBeLessThanOrEqual(line.width);
+    expect(field.scrollWidth).toBeLessThanOrEqual(field.clientWidth);
+    expect(shownValue(select)).toBe(LONG[0]);
+    const words = document.createRange();
+    words.selectNodeContents(field.querySelector('span') as Node);
+    const bottoms = [...new Set([...words.getClientRects()].map((r) => Math.round(r.bottom)))];
+    expect(bottoms.length).toBeGreaterThan(1);
+    const stop = document.createRange();
+    stop.selectNodeContents(select.nextSibling as Text);
+    expect(Math.round(stop.getBoundingClientRect().bottom)).toBe(bottoms.at(-1));
+  });
+
+  it('In a right-to-left text, the list opens under the control, with the check at the inline start (right) and the chevron at the inline end (left)', async () => {
+    const { select } = await mount(['כלב', 'חתול', 'דג'], { lang: 'he', dir: 'rtl' });
+    select.setAnswers({ [ID]: idOf('חתול') });
+    await select.updateComplete;
+    await focusControl(select);
+    await press(select, '{ArrowDown}');
+    const field = combobox(select).getBoundingClientRect();
+    const listbox = (root(select).querySelector('[role="listbox"]') as HTMLElement).getBoundingClientRect();
+    expect(listbox.top).toBeGreaterThanOrEqual(field.bottom);
+    expect(Math.abs(listbox.right - field.right)).toBeLessThanOrEqual(1);
+    const picked = optionsOf(select)[1] as HTMLElement;
+    const check = (picked.querySelector('.check') as Element).getBoundingClientRect();
+    const label = (picked.querySelector('span') as Element).getBoundingClientRect();
+    expect(check.left).toBeGreaterThanOrEqual(label.right - 1);
+    const chevron = (root(select).querySelector('.indicator') as Element).getBoundingClientRect();
+    expect(chevron.right).toBeLessThan(field.left + field.width / 2);
+  });
+
+  it('wires the APG select-only combobox: the option in focus is its active descendant while the list is open, aria-selected marks the picked option, and axe finds nothing serious', async () => {
+    const { select } = await mount(['mammal', 'fish']);
+    select.setAnswers({ [ID]: idOf('fish') });
+    await select.updateComplete;
+    await focusControl(select);
+    await press(select, '{ArrowUp}');
+    expect([expanded(select), activeText(select)]).toEqual(['true', 'fish']);
+    await press(select, '{ArrowUp}');
+    expect(activeText(select)).toBe('mammal');
+    expect(optionsOf(select).map((o) => o.getAttribute('aria-selected'))).toEqual(['false', 'true']);
+    await expectNoSeriousViolations(document.body);
+    await press(select, '{Escape}');
+    expect(combobox(select).hasAttribute('aria-activedescendant')).toBe(false);
+  });
+
+  it('shows the verdict on the control (border style, icon, hidden word) and drops it when another option is picked', async () => {
+    const { select } = await mount(['mammal', 'fish', 'bird']);
+    select.setAnswers({ [ID]: idOf('fish') });
+    select.feedback = { slots: { [ID]: 'incorrect' }, group: 'incorrect' };
+    await select.updateComplete;
+    const field = combobox(select);
+    expect(field.dataset.verdict).toBe('incorrect');
+    expect(getComputedStyle(field).borderBlockStartStyle).toBe('dashed');
+    expect([field.getAttribute('aria-invalid'), field.getAttribute('aria-describedby')]).toEqual([
+      'true',
+      'verdict',
+    ]);
+    await focusControl(select);
+    await press(select, 'b{Enter}');
+    expect(select.feedback).toEqual({ slots: {}, group: null });
+    expect(combobox(select).hasAttribute('aria-invalid')).toBe(false);
+  });
+
+  it('shows answers set from outside without change events; an unknown id shows "Choose…" again', async () => {
+    const { select, changes } = await mount(['mammal', 'fish', 'bird']);
+    select.setAnswers({ [ID]: idOf('bird') });
+    await select.updateComplete;
+    expect(shownValue(select)).toBe('bird');
+    select.setAnswers({ [ID]: 'kunknownoption00' });
+    await select.updateComplete;
+    expect([shownValue(select), select.getAnswers(), changes]).toEqual(['Choose…', {}, []]);
+  });
+});
+
+describe('astl-select native (the system select)', () => {
+  const system = (labels: readonly string[]) => mount(labels, { attributes: ' native' });
+
+  it('Given native, Then it renders a native select: the placeholder, then the options in view order, named by its number', async () => {
+    const { select } = await system(['mammal', 'fish', 'bird']);
     const before = select.innerHTML;
     const native = control(select) as HTMLSelectElement;
     expect(native.localName).toBe('select');
@@ -293,7 +681,7 @@ describe('astl-select, dropdown (native select)', () => {
   });
 
   it('picks with the keyboard (type-ahead) and reports the option id', async () => {
-    const { select, changes } = await mount(['mammal', 'fish', 'bird']);
+    const { select, changes } = await system(['mammal', 'fish', 'bird']);
     await focusControl(select);
     expect(root(select).activeElement).toBe(control(select));
     await userEvent.keyboard('fi');
@@ -304,7 +692,7 @@ describe('astl-select, dropdown (native select)', () => {
   });
 
   it('clears the answer when the placeholder is picked again', async () => {
-    const { select, changes } = await mount(['mammal', 'fish']);
+    const { select, changes } = await system(['mammal', 'fish']);
     select.setAnswers({ [ID]: idOf('fish') });
     await select.updateComplete;
     await userEvent.selectOptions(control(select), '');
@@ -314,7 +702,7 @@ describe('astl-select, dropdown (native select)', () => {
   });
 
   it('sets and clears answers without change events; an unknown id clears, as in a single choice', async () => {
-    const { select, changes } = await mount(['mammal', 'fish', 'bird']);
+    const { select, changes } = await system(['mammal', 'fish', 'bird']);
     select.setAnswers({ [ID]: idOf('bird') });
     await select.updateComplete;
     expect((control(select) as HTMLSelectElement).value).toBe(idOf('bird'));
@@ -330,7 +718,7 @@ describe('astl-select, dropdown (native select)', () => {
   });
 
   it('shows the verdict on the control (border style, icon, hidden word) and drops it when edited', async () => {
-    const { select } = await mount(['mammal', 'fish', 'bird']);
+    const { select } = await system(['mammal', 'fish', 'bird']);
     select.setAnswers({ [ID]: idOf('fish') });
     select.feedback = { slots: { [ID]: 'incorrect' }, group: 'incorrect' };
     await select.updateComplete;
@@ -347,6 +735,14 @@ describe('astl-select, dropdown (native select)', () => {
     expect(select.feedback).toEqual({ slots: {}, group: null });
     expect(root(select).querySelector('.astl-verdict')).toBeNull();
     expect(control(select).hasAttribute('aria-invalid')).toBe(false);
+  });
+
+  it('Given native on the search or the buttons variant, Then nothing changes: native applies to the dropdown only', async () => {
+    const search = (await mount(['mammal', 'fish'], { attributes: ' variant="search" native' })).select;
+    expect([control(search).localName, control(search).getAttribute('role')]).toEqual(['input', 'combobox']);
+    const buttons = (await mount(['mammal', 'fish'], { attributes: ' variant="buttons" native' })).select;
+    expect(control(buttons).getAttribute('role')).toBe('radiogroup');
+    expect(root(search).querySelector('select') ?? root(buttons).querySelector('select')).toBeNull();
   });
 });
 
@@ -723,12 +1119,13 @@ describe('astl-select, buttons (native radios in a radio group)', () => {
 describe('variants present, never grade', () => {
   it('take and give the same answers, at the same width whatever is picked', async () => {
     const dropdown = (await mount(CLASSES)).select;
+    const native = (await mount(CLASSES, { attributes: ' native' })).select;
     const search = (await mount(CLASSES, { attributes: ' variant="search"' })).select;
     const width = (select: SelectElement) => (root(select).querySelector('.box') as HTMLElement).offsetWidth;
     const rest = width(dropdown);
-    expect(width(search)).toBe(rest);
+    expect([width(native), width(search)]).toEqual([rest, rest]);
     for (const label of CLASSES) {
-      for (const select of [dropdown, search]) {
+      for (const select of [dropdown, native, search]) {
         select.setAnswers({ [ID]: idOf(label) });
         await select.updateComplete;
         expect(select.getAnswers(), label).toEqual({ [ID]: idOf(label) });
@@ -736,16 +1133,20 @@ describe('variants present, never grade', () => {
       }
     }
     // Locked, the answer is read-only text in the same place.
-    for (const select of [dropdown, search]) {
+    for (const select of [dropdown, native, search]) {
       select.disabled = true;
       await select.updateComplete;
       expect(width(select)).toBe(rest);
     }
   });
 
-  it('picking the same option by keyboard sends the same answer in every variant', async () => {
+  it('picking the same option by keyboard sends the same answer in every variant, with and without native', async () => {
     const dropdown = await mount(CLASSES);
     await focusControl(dropdown.select);
+    await userEvent.keyboard('mammal{Enter}');
+    document.body.replaceChildren();
+    const native = await mount(CLASSES, { attributes: ' native' });
+    await focusControl(native.select);
     await userEvent.keyboard('mammal');
     document.body.replaceChildren();
     const search = await mount(CLASSES, { attributes: ' variant="search"' });
@@ -755,15 +1156,15 @@ describe('variants present, never grade', () => {
     const buttons = await mount(CLASSES, { attributes: ' variant="buttons"' });
     await focusControl(buttons.select);
     await userEvent.keyboard('{ArrowRight}'.repeat(MAMMAL));
-    expect(search.changes.at(-1)).toEqual(dropdown.changes.at(-1));
-    expect(buttons.changes.at(-1)).toEqual(dropdown.changes.at(-1));
-    expect(search.changes.at(-1)).toEqual({ answers: { [ID]: idOf('mammal') } });
+    expect(dropdown.changes.at(-1)).toEqual({ answers: { [ID]: idOf('mammal') } });
+    for (const other of [native, search, buttons])
+      expect(other.changes.at(-1)).toEqual(dropdown.changes.at(-1));
   });
 });
 
 describe('astl-select locked (review, handed in)', () => {
   it('shows the picked option read-only, with the verdict and the solution; no list, no picker', async () => {
-    for (const attributes of ['', ' variant="search"']) {
+    for (const attributes of ['', ' native', ' variant="search"']) {
       const { select } = await mount(['mammal', 'fish', 'bird'], { attributes });
       select.setAnswers({ [ID]: idOf('fish') });
       select.feedback = { slots: { [ID]: 'incorrect' }, group: 'incorrect' };
@@ -773,7 +1174,7 @@ describe('astl-select locked (review, handed in)', () => {
       const field = control(select) as HTMLTextAreaElement;
       expect([field.localName, field.readOnly, field.value]).toEqual(['textarea', true, 'fish']);
       expect(field.getAttribute('aria-describedby')).toBe('verdict solution');
-      expect(root(select).querySelector('select, input, [role="listbox"]')).toBeNull();
+      expect(root(select).querySelector('select, input, [role="combobox"], [role="listbox"]')).toBeNull();
       const solution = root(select).querySelector('[part~="solution"]');
       expect(solution?.querySelector('.astl-vh')?.textContent).toBe('Correct answer: mammal');
       expect(solution?.querySelector(':scope > span[aria-hidden="true"]')?.textContent).toBe('mammal');
@@ -794,8 +1195,7 @@ describe('astl-select locked (review, handed in)', () => {
 });
 
 describe('astl-select, shuffle', () => {
-  const texts = (select: SelectElement) =>
-    [...(control(select) as HTMLSelectElement).options].slice(1).map((o) => o.textContent);
+  const texts = (select: SelectElement) => optionsOf(select).map((o) => o.textContent);
 
   it('keeps the view order without a seed or without the shuffle attribute', async () => {
     expect(texts((await mount(CLASSES, { attributes: ' shuffle' })).select)).toEqual(CLASSES);
@@ -852,8 +1252,17 @@ describe('astl-select parts and registration', () => {
   it('exposes exactly the parts of its manifest', async () => {
     const parts = new Set<string>();
     const collect = (select: SelectElement) => {
-      for (const el of root(select).querySelectorAll('[part]')) parts.add(el.getAttribute('part') ?? '');
+      for (const el of root(select).querySelectorAll('[part]'))
+        for (const name of (el.getAttribute('part') ?? '').split(/\s+/)) parts.add(name);
     };
+    // The list, open: an option in focus, another picked.
+    const list = (await mount(['mammal', 'fish'])).select;
+    list.setAnswers({ [ID]: idOf('fish') });
+    await list.updateComplete;
+    await focusControl(list);
+    await press(list, '{ArrowUp}{ArrowUp}');
+    collect(list);
+    collect((await mount(['mammal', 'fish'], { attributes: ' native' })).select);
     const search = (await mount(['mammal', 'fish'], { attributes: ' variant="search"' })).select;
     await focusControl(search);
     await userEvent.keyboard('{ArrowDown}');
@@ -877,6 +1286,78 @@ describe('astl-select parts and registration', () => {
     });
     const [en, pl] = selectUiMessages as [MessageCatalog, MessageCatalog];
     expect(compareCatalogs(en, pl)).toEqual([]);
+  });
+});
+
+describe('the parts from outside', () => {
+  /** A stylesheet in the document, as a host page adds one. */
+  function hostStyle(css: string): HTMLStyleElement {
+    const style = document.createElement('style');
+    style.textContent = css;
+    document.head.append(style);
+    return style;
+  }
+
+  it("Given a select in a scope of the host's own, Then host CSS restyles the listbox and every state of its options through ::part()", async () => {
+    const style = hostStyle(`
+      astl-select::part(listbox) { padding-block: 5px; }
+      astl-select::part(option) { letter-spacing: 1px; }
+      astl-select::part(option-active) { letter-spacing: 2px; }
+      astl-select::part(option-picked) { letter-spacing: 3px; }
+    `);
+    try {
+      const { select } = await mount(['mammal', 'fish', 'bird']);
+      select.setAnswers({ [ID]: idOf('fish') });
+      await select.updateComplete;
+      await focusControl(select);
+      await press(select, '{ArrowDown}{ArrowDown}');
+      const listbox = root(select).querySelector('[role="listbox"]') as HTMLElement;
+      expect(getComputedStyle(listbox).paddingBlockStart).toBe('5px');
+      expect(optionsOf(select).map((o) => getComputedStyle(o).letterSpacing)).toEqual(['1px', '3px', '2px']);
+    } finally {
+      style.remove();
+    }
+  });
+
+  it("Given selects in a player, Then host CSS cannot reach their parts (the player mounts them in its own shadow root), and a look's parts can", async () => {
+    const style = hostStyle(`
+      astl-select::part(listbox) { padding-block: 5px; }
+      astl-select::part(option-active) { letter-spacing: 2px; }
+    `);
+    try {
+      const model = (await fixtureModels()).find((m) => m.name === 'select-looks');
+      if (model === undefined) throw new Error('no fixture select-looks');
+      const mounted = await mountPlayer(model, { locale: 'en', theme: 'light', width: 768 });
+      const [notebook, playful] = [...mounted.elements.values()] as SelectElement[];
+      const open = async (select: SelectElement) => {
+        combobox(select).focus();
+        await press(select, '{ArrowDown}{ArrowDown}');
+        await settle(mounted);
+        const listbox = getComputedStyle(root(select).querySelector('[role="listbox"]') as HTMLElement);
+        const active = getComputedStyle(root(select).querySelector('[part~="option-active"]') as HTMLElement);
+        return {
+          padding: listbox.paddingBlockStart,
+          shadow: listbox.boxShadow,
+          spacing: active.letterSpacing,
+          radius: active.borderStartStartRadius,
+        };
+      };
+      // The document's notebook look leaves the list as drawn; the playful one lifts it and rounds the option in focus.
+      expect(await open(notebook as SelectElement)).toEqual({
+        padding: '0px',
+        shadow: 'none',
+        spacing: 'normal',
+        radius: '0px',
+      });
+      expect(await open(playful as SelectElement)).toEqual({
+        padding: '0px',
+        shadow: expect.stringMatching(/0px 3px 0px/),
+        spacing: 'normal',
+        radius: '6px',
+      });
+    } finally {
+      style.remove();
+    }
   });
 });
 

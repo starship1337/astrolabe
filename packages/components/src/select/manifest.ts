@@ -2,10 +2,12 @@ import type { ComponentManifest } from '@astrolabe/core';
 
 /**
  * A choice inside running text: the student picks one of the options ("The otter is a [mammal|fish|bird].").
- * One `choice` slot, answered with the opaque id of the picked option. Variants: `dropdown` (a native select),
- * `search` (a combobox that keeps the options containing what the student types, ignoring case and diacritics in the
- * content language, so "zolw" finds "żółw"; typing an option in full picks it) and `buttons` (every option a button in
- * the text, "Click the right word"); all grade the same.
+ * One `choice` slot, answered with the opaque id of the picked option. Variants: `dropdown` (a list in the
+ * components' style that opens under the field; typing jumps to the option that starts with the typed text, ignoring
+ * case and diacritics; `native` shows the browser's own select instead), `search` (a combobox that keeps the options
+ * containing what the student types, ignoring case and diacritics in the content language, so "zolw" finds "żółw";
+ * typing an option in full picks it) and `buttons` (every option a button in the text, "Click the right word"); all
+ * grade the same.
  */
 export const selectManifest: ComponentManifest = {
   tag: 'astl-select',
@@ -15,6 +17,11 @@ export const selectManifest: ComponentManifest = {
   attributes: [
     /** Options are permuted at compile time (keyed) and, with a policy seed, again per attempt. */
     { name: 'shuffle', type: 'boolean', default: false, visibility: 'public' },
+    /**
+     * Dropdown only: the browser's own select (its picker on phones, in the system's style) instead of the list in the
+     * components' style. Answers, keys and grading stay the same.
+     */
+    { name: 'native', type: 'boolean', default: false, visibility: 'public' },
   ],
   children: [
     /**
@@ -40,7 +47,7 @@ export const selectManifest: ComponentManifest = {
   messages: 'astl.select',
   a11y: {
     pattern:
-      'native select (dropdown) | combobox with a listbox popup and list autocomplete (search) | radio group of native radios with one tab stop (buttons)',
+      'select-only combobox with a listbox popup (dropdown), native select (dropdown with native) | combobox with a listbox popup and list autocomplete (search) | radio group of native radios with one tab stop (buttons)',
     keys: [
       'Tab',
       'ArrowDown',
@@ -51,10 +58,22 @@ export const selectManifest: ComponentManifest = {
       'Alt+ArrowUp',
       'Home',
       'End',
+      'PageUp',
+      'PageDown',
       'Space',
       'Enter',
       'Escape',
     ],
   },
-  cssParts: ['select', 'control', 'listbox', 'option', 'separator', 'verdict', 'solution'],
+  cssParts: [
+    'select',
+    'control',
+    'listbox',
+    'option',
+    'option-active',
+    'option-picked',
+    'separator',
+    'verdict',
+    'solution',
+  ],
 };

@@ -116,12 +116,20 @@ const playful: StyleTemplateShape = {
     'selected-soft': '#16284a',
     ...palette('dark'),
   },
-  parts: Object.fromEntries(
-    ['astl-choice', 'astl-true-false', 'astl-match'].map((tag) => [
-      tag,
-      { option: { 'box-shadow': '0 3px 0 var(--astl-line)' } },
-    ]),
-  ),
+  parts: {
+    ...Object.fromEntries(
+      ['astl-choice', 'astl-true-false', 'astl-match'].map((tag) => [
+        tag,
+        { option: { 'box-shadow': '0 3px 0 var(--astl-line)' } },
+      ]),
+    ),
+    // The dropdown's list lifts like the cards, and its option in focus rounds. Its own parts only: a select's `option`
+    // is also a button of the buttons variant, whose pick ring is an inset shadow.
+    'astl-select': {
+      listbox: { 'box-shadow': '0 3px 0 var(--astl-line)' },
+      'option-active': { 'border-radius': 'var(--astl-radius-s)' },
+    },
+  },
 };
 
 /** Paper-like: cream sheets on a kraft desk, ink-blue text, a book face for questions, small corners. */

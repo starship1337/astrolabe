@@ -19,6 +19,10 @@ import { selectUiMessages } from './ui-messages.js';
 
 /** U+2060: keeps the text right after the select (a full stop, a comma) on its line. */
 const WORD_JOINER = String.fromCodePoint(0x2060);
+/** Type-ahead: a key within this many milliseconds of the last one adds to the typed text (as in Chromium). */
+const TYPE_AHEAD_MS = 1000;
+/** PageUp and PageDown move the visual focus this many options (as in the APG example). */
+const PAGE = 10;
 
 /** One option as the element shows it. */
 interface Item {
@@ -71,6 +75,10 @@ function searchForm(text: string, lang: string): string {
     .trim();
 }
 
+/** The search form of typed text that keeps a space at its end, so "the " still tells "the end" from "then". */
+const typedForm = (text: string, lang: string): string =>
+  searchForm(text, lang) + (/\s$/u.test(text) && text.trim() !== '' ? ' ' : '');
+
 const CHEVRON = svg`<path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
 const MAGNIFIER = svg`<circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12.5 12.5l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`;
 const CHECK = svg`<path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -83,7 +91,10 @@ const SEPARATOR = html`<span class="separator" part="separator" aria-hidden="tru
 
 /**
  * `<astl-select>`: a choice inside running text. One slot, the element id; the answer is the picked option's id.
- * - `dropdown`: a native `<select>` (the platform's picker on phones, native screen reader support).
+ * - `dropdown`: the WAI-ARIA APG select-only combobox, a list in the components' style under the field: the focus
+ *   stays on the field (the option with visual focus is its active descendant), typing jumps to the option that starts
+ *   with the typed text (case and diacritics ignored), Enter, Space or a click picks, Escape closes, Tab picks and
+ *   moves on. With `native`: a native `<select>` (the platform's picker on phones, native screen reader support).
  * - `search`: the WAI-ARIA APG combobox with a listbox popup and list autocomplete: typing filters the options
  *   (case and diacritics ignored), the arrows move through them, Enter picks, Escape closes (or clears).
  * - `buttons`: the options as buttons in a tray (native radios in a radio group): one tab stop (the picked option,
@@ -91,7 +102,9 @@ const SEPARATOR = html`<span class="separator" part="separator" aria-hidden="tru
  * - locked (review, handed in): a read-only text field with the picked option, so a long one wraps and shows in full;
  *   the buttons stay, disabled.
  * The dropdown and the search list are as wide as the longest option (a hidden sizer in the same grid cell), so the
- * width never tells which option is right. The light-DOM `<astl-option>` children are read, never moved or changed.
+ * width never tells which option is right; the dropdown's list wraps a long option in the field. The two lists share
+ * their options: parts `option` plus `option-active` (visual focus) and `option-picked`. The light-DOM
+ * `<astl-option>` children are read, never moved or changed.
  */
 export class SelectElement extends SingleSlotElement {
   static override manifest: ComponentManifest = selectManifest;
@@ -151,7 +164,7 @@ export class SelectElement extends SingleSlotElement {
     // option, rounded up to a whole pixel, so the dropdown came out up to 1px wider than the search field.
     // By element name (not `.box > .control`), so the locked textarea's own padding below still wins.
     css`
-      :is(select, input, textarea).control {
+      :is(select, input, textarea, div).control {
         inline-size: 0;
         min-inline-size: 100%;
         padding-inline: var(--astl-space-2) var(--astl-select-pad-end);
@@ -171,6 +184,23 @@ export class SelectElement extends SingleSlotElement {
         pointer-events: none;
       }
     `,
+    // The dropdown's list: the field shows the picked option (else "Choose..." in the muted ink) and wraps a long one,
+    // its last line on the sentence's baseline, so the text after it (a full stop) follows that line; one line sits
+    // where a native select's text would.
+    css`
+      div.control {
+        display: flex;
+        align-items: center;
+        align-self: last baseline;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        hyphens: auto;
+        cursor: pointer;
+      }
+      .placeholder {
+        color: var(--astl-ink-muted);
+      }
+    `,
     // Locked: as tall as its lines (field-sizing), so one line sits on the sentence's baseline and the text after it
     // (a full stop) follows the last line, as after a gap.
     css`
@@ -183,7 +213,7 @@ export class SelectElement extends SingleSlotElement {
         field-sizing: content;
       }
     `,
-    // Search: the list of options under the field.
+    // Both lists: the options under the field.
     css`
       .listbox {
         position: absolute;
@@ -212,13 +242,15 @@ export class SelectElement extends SingleSlotElement {
         padding-block: var(--astl-space-1);
         padding-inline: var(--astl-space-2);
         overflow-wrap: anywhere;
+        hyphens: auto;
         cursor: pointer;
       }
       .option:hover {
         background: var(--astl-accent-soft);
       }
     `,
-    // The option with visual focus: a ring (shape) and a fill, never the fill alone.
+    // The option with visual focus: a ring (shape) and a fill, never the fill alone. The picked option: the check and
+    // bold text, in hc also a bar at the inline start (as a picked button), which forced colours keep too.
     css`
       .option[data-active] {
         outline: var(--astl-focus-width) solid var(--astl-focus);
@@ -226,7 +258,16 @@ export class SelectElement extends SingleSlotElement {
         background: var(--astl-selected-soft);
       }
       .option[data-picked] {
+        position: relative;
         font-weight: 600;
+      }
+      .option[data-picked]::before {
+        content: '';
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        inline-size: var(--astl-selected-bar);
+        background: var(--astl-selected);
       }
       .check {
         flex: none;
@@ -316,10 +357,13 @@ export class SelectElement extends SingleSlotElement {
 
   /** Search: the text the student is typing; null shows the picked option. */
   declare protected query: string | null;
-  /** Search: whether the listbox is open. */
+  /** Dropdown list and search: whether the listbox is open. */
   declare protected expanded: boolean;
-  /** Search: index of the option with visual focus in the filtered list; -1 = none. */
+  /** Index of the option with visual focus, among the options (dropdown list) or the filtered ones (search); -1 = none. */
   declare protected active: number;
+  /** Dropdown list: the type-ahead text so far, and when its last key came (an event time stamp). */
+  #typed = '';
+  #typedAt = Number.NEGATIVE_INFINITY;
 
   constructor() {
     super();
@@ -401,14 +445,16 @@ export class SelectElement extends SingleSlotElement {
       >${WORD_JOINER}`;
   }
 
-  /** The dropdown, the search list or the locked field, in one grid cell with the sizer. */
+  /** The dropdown (a list, or with `native` a native select), the search list or the locked field, in one grid cell with the sizer. */
   #box(options: readonly Item[], common: Common, variant: string): TemplateResult {
     const choose = this.t('ui.choose');
     const control = this.disabled
       ? this.#locked(options, common)
       : variant === 'search'
         ? this.#search(options, common)
-        : this.#dropdown(options, common, choose);
+        : this.booleanAttribute('native')
+          ? this.#dropdown(options, common, choose)
+          : this.#list(options, common, choose);
     const sizes = [choose, ...options.map((option) => option.label)];
     return html`<span class=${this.disabled ? 'box locked' : 'box'}
       >${control}<span class="sizer" aria-hidden="true"
@@ -473,7 +519,52 @@ export class SelectElement extends SingleSlotElement {
         @keydown=${(event: KeyboardEvent) => this.#key(event)}
         @click=${() => (this.expanded ? this.#collapse() : this.#open(-1))}
         @blur=${() => this.#close()}
-      />${icon('indicator', MAGNIFIER)}<div
+      />${icon('indicator', MAGNIFIER)}${this.#listbox(options, list, common, 'active')}`;
+  }
+
+  /**
+   * The dropdown's list: the WAI-ARIA APG select-only combobox. The focus stays on this field; the option with visual
+   * focus is its active descendant, and aria-selected marks the picked one.
+   */
+  #list(options: readonly Item[], common: Common, choose: string): TemplateResult {
+    const picked = options.find((option) => option.id === this.value);
+    const ui = this.uiLanguage;
+    return html`<div
+        part="control"
+        class="control"
+        role="combobox"
+        tabindex="0"
+        data-verdict=${ifDefined(common.verdict ?? undefined)}
+        lang=${ifDefined(common.lang)}
+        aria-label=${common.label}
+        aria-expanded=${this.expanded ? 'true' : 'false'}
+        aria-controls="listbox"
+        aria-activedescendant=${this.expanded && this.active >= 0 ? `option-${this.active}` : nothing}
+        aria-invalid=${common.verdict === 'incorrect' ? 'true' : nothing}
+        aria-describedby=${ifDefined(common.describedBy)}
+        @keydown=${this.#listKey}
+        @click=${() => (this.expanded ? this.#collapse() : this.#show(this.#pickedIndex()))}
+        @blur=${() => this.#collapse()}
+      >${
+        picked === undefined
+          ? html`<span class="placeholder" lang=${ui.lang} dir=${ui.dir}>${choose}</span>`
+          : html`<span lang=${ifDefined(picked.lang)} dir=${ifDefined(picked.dir)}>${picked.label}</span>`
+      }</div
+      >${icon('indicator', CHEVRON)}${this.#listbox(options, options, common, 'picked')}`;
+  }
+
+  /**
+   * The options under the field, shared by both lists: `items` (the search list's filtered ones), each with the id of
+   * its place among `options`. aria-selected marks the picked option (dropdown list) or the active one (search, the
+   * APG's list autocomplete); the parts name both states, so a host styles both lists alike.
+   */
+  #listbox(
+    options: readonly Item[],
+    items: readonly Item[],
+    common: Common,
+    selected: 'picked' | 'active',
+  ): TemplateResult {
+    return html`<div
         class="listbox"
         part="listbox"
         role="listbox"
@@ -482,21 +573,23 @@ export class SelectElement extends SingleSlotElement {
         aria-label=${common.label}
         ?hidden=${!this.expanded}
         @mousedown=${(event: Event) => event.preventDefault()}
-      >${list.map(
-        (item, i) =>
-          html`<div
+      >${items.map((item, i) => {
+        const active = i === this.active;
+        const picked = item.id === this.value;
+        const part = `option${active ? ' option-active' : ''}${picked ? ' option-picked' : ''}`;
+        return html`<div
             class="option"
-            part="option"
+            part=${part}
             role="option"
-            id=${optionId(item)}
+            id="option-${options.indexOf(item)}"
             lang=${ifDefined(item.lang)}
             dir=${ifDefined(item.dir)}
-            aria-selected=${i === this.active ? 'true' : 'false'}
-            ?data-active=${i === this.active}
-            ?data-picked=${item.id === this.value}
+            aria-selected=${(selected === 'picked' ? picked : active) ? 'true' : 'false'}
+            ?data-active=${active}
+            ?data-picked=${picked}
             @click=${() => this.#pick(item)}
-          >${icon('check', CHECK)}<span>${item.label}</span></div>`,
-      )}</div>`;
+          >${icon('check', CHECK)}<span>${item.label}</span></div>`;
+      })}</div>`;
   }
 
   /**
@@ -608,6 +701,122 @@ export class SelectElement extends SingleSlotElement {
     this.#close();
     this.updateValue(item.id);
   }
+
+  /** Dropdown list: the index of the picked option, -1 when none is. */
+  #pickedIndex(): number {
+    return this.options.findIndex((option) => option.id === this.value);
+  }
+
+  /** Dropdown list: opens it (when it has options) with visual focus on `index` (-1 = none). */
+  #show(index: number): void {
+    this.expanded = this.options.length > 0;
+    this.active = this.expanded ? index : -1;
+  }
+
+  /** Dropdown list: picks the option with visual focus, if one has it, and closes the list. */
+  #commit(): void {
+    const item = this.options[this.active];
+    this.#collapse();
+    if (item !== undefined) this.updateValue(item.id);
+  }
+
+  /** Dropdown list: a key within the type-ahead time of the last typed one. */
+  #typing(time: number): boolean {
+    return this.#typed !== '' && time - this.#typedAt <= TYPE_AHEAD_MS;
+  }
+
+  /**
+   * Dropdown list type-ahead, as a native select's: a key within a second of the last one adds to the typed text, and
+   * the visual focus goes to the first option from the active one on that starts with it, ignoring case and
+   * diacritics in the content language (as the search does); one letter typed again moves on to the next option with
+   * that letter. Text no option starts with starts over from the last key. Returns whether an option matched.
+   */
+  #typeAhead(key: string, time: number): boolean {
+    const lang = this.contentLang;
+    const forms = this.options.map((option) => searchForm(option.label, lang));
+    const find = (typed: string): number => {
+      const chars = [...typed];
+      const again = chars.every((ch) => ch === chars[0]);
+      const prefix = typedForm(again ? (chars[0] ?? '') : typed, lang);
+      const from = again ? this.active + 1 : Math.max(this.active, 0);
+      for (let i = 0; i < forms.length; i++) {
+        const index = (from + i) % forms.length;
+        if (prefix !== '' && forms[index]?.startsWith(prefix)) return index;
+      }
+      return -1;
+    };
+    const before = this.#typing(time) ? this.#typed : '';
+    let typed = before + key;
+    let index = find(typed);
+    if (index < 0 && before !== '') {
+      typed = key;
+      index = find(typed);
+    }
+    this.#typed = index < 0 ? '' : typed;
+    this.#typedAt = time;
+    if (index >= 0) this.active = index;
+    return index >= 0;
+  }
+
+  /**
+   * Dropdown list keys (the APG select-only combobox): closed, Enter, Space and the arrows open it (Home and End on
+   * the first and the last option); open, the arrows, Home, End, PageUp and PageDown move, Enter, Space and
+   * Alt+ArrowUp pick and close, Escape closes, Tab picks and moves on. Typing opens it and jumps (type-ahead); Space
+   * goes on typing while the typed text and a space start an option ("the p...").
+   */
+  #listKey = (event: KeyboardEvent): void => {
+    if (event.ctrlKey || event.metaKey || event.isComposing) return;
+    const { key } = event;
+    const last = this.options.length - 1;
+    const open = this.expanded;
+    const handled = (): void => event.preventDefault();
+    if (key === 'Tab') {
+      if (open) this.#commit();
+      return;
+    }
+    if (key === 'Escape') {
+      if (!open) return;
+      handled();
+      event.stopPropagation();
+      this.#collapse();
+      return;
+    }
+    if (key === 'ArrowDown' || key === 'ArrowUp') {
+      handled();
+      if (!open) this.#show(this.#pickedIndex());
+      else if (event.altKey) {
+        if (key === 'ArrowUp') this.#commit();
+      } else if (key === 'ArrowDown') this.active = this.active < 0 ? 0 : Math.min(this.active + 1, last);
+      else this.active = this.active < 0 ? last : Math.max(this.active - 1, 0);
+      return;
+    }
+    if (key === 'Home' || key === 'End') {
+      handled();
+      this.#show(key === 'Home' ? 0 : last);
+      return;
+    }
+    if (key === 'PageUp' || key === 'PageDown') {
+      if (!open) return;
+      handled();
+      this.active = key === 'PageDown' ? Math.min(this.active + PAGE, last) : Math.max(this.active - PAGE, 0);
+      return;
+    }
+    if (key === ' ' && open && this.#typing(event.timeStamp) && this.#typeAhead(key, event.timeStamp)) {
+      handled();
+      return;
+    }
+    if (key === 'Enter' || key === ' ') {
+      handled();
+      if (open) this.#commit();
+      else this.#show(this.#pickedIndex());
+      return;
+    }
+    if ([...key].length === 1 && !event.altKey) {
+      handled();
+      if (!open) this.#show(this.#pickedIndex());
+      this.#typeAhead(key, event.timeStamp);
+    }
+  };
 
   #key(event: KeyboardEvent): void {
     const list = this.#filtered(this.options);

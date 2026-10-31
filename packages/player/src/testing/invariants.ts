@@ -216,11 +216,11 @@ export function expectLabels(
   }
 }
 
-/** Text entry inside running text: at least 24px tall (WCAG 2.5.8 inline exception). Other targets: 44px. */
+/** Text entry and pickers (a combobox) inside running text: at least 24px tall (WCAG 2.5.8 inline exception). Other targets: 44px. */
 export function expectTargetSizes(root: ParentNode, at = 'targets'): void {
   const visible = (el: Element) => el.getClientRects().length > 0;
   for (const input of root.querySelectorAll(
-    'input:not([type="radio"]):not([type="checkbox"]), textarea, select',
+    'input:not([type="radio"]):not([type="checkbox"]), textarea, select, [role="combobox"]',
   )) {
     if (visible(input))
       expect(input.getBoundingClientRect().height, `${at} text entry height`).toBeGreaterThanOrEqual(24);

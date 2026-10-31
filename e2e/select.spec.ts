@@ -1,9 +1,9 @@
 /**
  * <astl-select> end to end, keyboard only, in the page a static HTML author writes (fixture select-twelve: a search
  * list with 12 options and a dropdown): typing filters the search list and the live region says how many options are
- * left, arrows and Enter pick, type-ahead answers the dropdown, and the same answers grade the same when the search
- * list is turned into a dropdown. Fixture select-buttons: the arrow keys pick a button, and the attempt grades as the
- * same source with dropdowns does.
+ * left, arrows and Enter pick, type-ahead and Enter answer the dropdown's list, and the same answers grade the same
+ * when the search list is turned into a dropdown. Fixture select-buttons: the arrow keys pick a button, and the
+ * attempt grades as the same source with dropdowns does.
  */
 import { expect, type Page, test } from '@playwright/test';
 import { typeAhead } from '../packages/components/src/testing/e2e.js';
@@ -93,12 +93,13 @@ test('Given <astl-select id="s1" variant="search"> with 12 options, When the stu
   await expect(search).toHaveValue('mammal');
   await expect(search).toHaveAttribute('aria-expanded', 'false');
 
-  // The dropdown: a native select, answered by type-ahead.
+  // The dropdown: a list in the components' style, answered by type-ahead and Enter.
   await tabToSelect(page);
-  const dropdown = player(page).locator('astl-select:not([variant]) select');
+  const dropdown = player(page).locator('astl-select:not([variant]) [role="combobox"]');
   await expect(dropdown).toBeFocused();
   await typeAhead(page, 'arachnid');
-  await expect(dropdown.locator('option:checked')).toHaveText('arachnid');
+  await page.keyboard.press('Enter');
+  await expect(dropdown).toHaveText('arachnid');
   for (let i = 0; i < 5 && (await focused(page)).text !== LABELS.check; i++) await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 2, max: 2 }));
@@ -180,8 +181,7 @@ test('Given "The cat sat on the [mat / hat]" in the buttons variant, When a keyb
   await waitReady(page);
   await tabToSelect(page);
   await typeAhead(page, 'hat');
-  await expect(player(page).locator('astl-select select').first().locator('option:checked')).toHaveText(
-    'hat',
-  );
+  await page.keyboard.press('Enter');
+  await expect(player(page).locator('astl-select [role="combobox"]').first()).toHaveText('hat');
   expect(await check(page)).toEqual(picked);
 });
