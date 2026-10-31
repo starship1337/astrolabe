@@ -6,15 +6,36 @@ description: "Every boundary in Astrolabe is a TypeScript interface in @astrolab
 Every boundary in Astrolabe is a TypeScript interface in `@astrolabe/core` (no runtime dependencies). Implementations
 live in other packages and can be replaced. This page maps the contracts; the source files are the reference.
 
-```
-                      ComponentManifest (data, one per type)
-            /                     |                      \
- ComponentDefinition      PlayerElementApi        EditorDescriptor
- (engine side)              (player side)           (authoring side)
-        |                         |                        |
-     Engine  ----- view ----> <astl-player> <---- EditorAdapter (your WYSIWYG)
-        |                         |
-   AnswerKey <--- grade ---- Checker (local or HTTP: grading protocol)
+```mermaid
+flowchart TD
+  accTitle: The contracts and where they meet
+  accDescr {
+    ComponentManifest (data, one per type) links to ComponentDefinition (engine side), PlayerElementApi (player side)
+    and EditorDescriptor (authoring side), which link to the Engine, #lt;astl-player#gt; and EditorAdapter (your
+    WYSIWYG). The Engine sends the view to #lt;astl-player#gt;, and EditorAdapter points to #lt;astl-player#gt; too. The
+    Engine links to the AnswerKey, and #lt;astl-player#gt; to the Checker (local or HTTP: grading protocol), which
+    grades against the AnswerKey.
+  }
+  manifest["ComponentManifest<br/>(data, one per type)"]
+  definition["ComponentDefinition<br/>(engine side)"]
+  elementApi["PlayerElementApi<br/>(player side)"]
+  descriptor["EditorDescriptor<br/>(authoring side)"]
+  engine["Engine"]
+  player["#lt;astl-player#gt;"]
+  adapter["EditorAdapter<br/>(your WYSIWYG)"]
+  key["AnswerKey"]
+  checker["Checker<br/>(local or HTTP: grading protocol)"]
+  manifest --- definition
+  manifest --- elementApi
+  manifest --- descriptor
+  definition --- engine
+  engine --- key
+  elementApi ---- player
+  engine -->|view| player
+  descriptor --- adapter
+  adapter --> player
+  player --- checker
+  checker -->|grade| key
 ```
 
 | Contracts (file) | Implemented by | Purpose |

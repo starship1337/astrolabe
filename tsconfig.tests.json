@@ -9,5 +9,10 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"]
   },
-  "include": ["packages/*/src/**/*.test.ts", "packages/*/src/**/testing/**/*.ts", "vitest.config.ts"]
+  "include": [
+    "packages/*/src/**/*.test.ts",
+    "packages/*/src/**/testing/**/*.ts",
+    "apps/docs/scripts/**/*.test.ts",
+    "vitest.config.ts"
+  ]
 }

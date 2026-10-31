@@ -6,6 +6,10 @@ packages:
 # Supply chain: only install versions published at least 14 days ago (minutes).
 minimumReleaseAge: 20160
 
+# very-nice-mermaid writes PNG through this native optional dependency; the docs inline SVG only.
+ignoredOptionalDependencies:
+  - '@resvg/resvg-js'
+
 # Exact pins, all published on or before 2026-10-15.
 catalog:
   '@astrojs/markdown-satteri': 0.4.3
@@ -30,6 +34,7 @@ catalog:
   typedoc: 0.28.20
   typedoc-plugin-markdown: 4.14.0
   typescript: 7.0.2
+  very-nice-mermaid: 0.7.2
   vite: 8.3.4
   vitest: 5.0.4
 

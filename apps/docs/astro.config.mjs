@@ -6,6 +6,7 @@ import starlightLinksValidator from 'starlight-links-validator';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import starlightTypeDoc, { typeDocSidebarGroup } from 'starlight-typedoc';
 import { defaultClientConditions, defaultServerConditions } from 'vite';
+import { diagramErrors, mermaidDiagrams } from './scripts/diagrams.ts';
 import { DESCRIPTION, KEY_FACTS } from './scripts/summaries.mjs';
 
 // Workspace packages resolve to their TypeScript sources ("@astrolabe/source" export condition), like the examples:
@@ -61,15 +62,21 @@ export default defineConfig({
   // No image transformations are needed, so the build never loads a native image library.
   image: { service: passthroughImageService() },
   // Text stays as written: no curly quotes inside messages and attribute values such as format="1", and no dashes
-  // turned into en or em dashes.
+  // turned into en or em dashes. ```mermaid fences become diagrams (scripts/diagrams.ts).
   markdown: {
-    processor: satteri({ features: { smartPunctuation: false }, hastPlugins: [tableLabels] }),
+    processor: satteri({
+      features: { smartPunctuation: false },
+      mdastPlugins: [mermaidDiagrams],
+      hastPlugins: [tableLabels],
+    }),
   },
   vite: {
     resolve: { conditions: [source, ...defaultClientConditions] },
     ssr: { resolve: { conditions: [source, ...defaultServerConditions] } },
   },
   integrations: [
+    // First, so its check runs before the other build:done hooks: a fence that cannot be drawn fails the build.
+    diagramErrors,
     starlight({
       title: 'Astrolabe',
       description: DESCRIPTION,

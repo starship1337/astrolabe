@@ -618,6 +618,121 @@ astl-player:not(:defined) {
   outline-offset: 2px;
 }
 
+/*
+ * Diagrams (```mermaid fences, drawn at build time by scripts/diagrams.ts): every colour of the SVG is one of these
+ * properties, so it follows the theme, and in forced colours the system's. A diagram shrinks with the column down to
+ * 4/5 of its size, where its labels stay legible; below that its frame scrolls sideways (and joins the tab order, see
+ * MarkdownContent.astro), and fades the drawing out at each edge with more to see.
+ */
+.docs-diagram {
+  --docs-diagram-canvas: var(--docs-canvas);
+  --docs-diagram-box: var(--docs-surface);
+  --docs-diagram-border: var(--docs-edge);
+  --docs-diagram-ink: var(--docs-ink);
+  --docs-diagram-label: var(--docs-ink-muted);
+  --docs-diagram-line: var(--docs-ink-muted);
+}
+@media (forced-colors: active) {
+  .docs-diagram {
+    --docs-diagram-canvas: Canvas;
+    --docs-diagram-box: Canvas;
+    --docs-diagram-border: CanvasText;
+    --docs-diagram-ink: CanvasText;
+    --docs-diagram-label: CanvasText;
+    --docs-diagram-line: CanvasText;
+  }
+}
+.docs-diagram-frame {
+  display: flex;
+  padding-block: 1rem;
+  overflow-x: auto;
+  border: 1px solid var(--sl-color-hairline-light);
+  border-radius: 0.75rem;
+  background: var(--docs-diagram-canvas);
+}
+/*
+ * Fades at the frame's edges (its own ::before at the start, ::after at the end) show there is more of the drawing
+ * that way. They stick to the edges as the drawing scrolls and lie over it, box fills included. They are also the
+ * frame's inline padding (so sticking needs no help with padding, where browsers differ): each takes 1rem of room.
+ * With scroll-driven animations a fade is 3rem wide and shows while its side has more to see, and not at all when the
+ * frame does not scroll (its timeline is then inactive). Without them, at either end of the scroll, and when nothing
+ * scrolls, a fade lies on its own empty room, in the canvas colour, unseen.
+ */
+.docs-diagram-frame::before,
+.docs-diagram-frame::after {
+  content: "";
+  position: sticky;
+  z-index: 1;
+  flex: none;
+  inline-size: 1rem;
+  pointer-events: none;
+}
+.docs-diagram-frame::before {
+  inset-inline-start: 0;
+  background: linear-gradient(to right, var(--docs-diagram-canvas), transparent);
+}
+.docs-diagram-frame::after {
+  inset-inline-end: 0;
+  background: linear-gradient(to left, var(--docs-diagram-canvas), transparent);
+}
+@supports (animation-timeline: scroll()) {
+  .docs-diagram-frame::before,
+  .docs-diagram-frame::after {
+    inline-size: 3rem;
+    opacity: 0;
+    animation: docs-diagram-fade linear both;
+  }
+  /*
+   * The timeline goes in each fade's own rule: next to the shorthand, the build's minifier folds it into the
+   * shorthand, where Chromium does not take it, and the fades never show.
+   */
+  .docs-diagram-frame::before {
+    margin-inline-end: -2rem;
+    animation-timeline: scroll(nearest inline);
+    /*
+     * Ends past the end of the scroll, so it never finishes: Chromium keeps a finished animation's last value (here
+     * 1) after its timeline goes inactive, when the frame no longer scrolls. The end fade finishes on 0.
+     */
+    animation-range: 0 calc(100% + 1px);
+  }
+  .docs-diagram-frame::after {
+    margin-inline-start: -2rem;
+    animation-timeline: scroll(nearest inline);
+    animation-direction: reverse;
+  }
+}
+@keyframes docs-diagram-fade {
+  from {
+    opacity: 0;
+  }
+  10%,
+  to {
+    opacity: 1;
+  }
+}
+/* Forced colours: no fades (they keep their room); the frame's edge, in the text colour there, shows the cut. */
+@media (forced-colors: active) {
+  .docs-diagram-frame::before,
+  .docs-diagram-frame::after {
+    visibility: hidden;
+  }
+}
+.docs-diagram-frame:focus-visible {
+  outline: 3px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+.sl-markdown-content .docs-diagram svg {
+  inline-size: 100%;
+  max-inline-size: var(--docs-diagram-width);
+  min-inline-size: calc(var(--docs-diagram-width) * 0.8);
+  block-size: auto;
+  margin-inline: auto;
+}
+.docs-diagram figcaption {
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+}
+
 /* Generated token reference: colour swatches next to their values. */
 .docs-color {
   white-space: nowrap;

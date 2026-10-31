@@ -14,14 +14,24 @@ ProseMirror, CKEditor, Lexical, Quill, a plain textarea, your own) through one s
 - `@astrolabe/editor` has the kit's pieces, for a layout of your own: `createAuthoring` and the four elements. It
   contains no WYSIWYG engine; only `@astrolabe/editor-tiptap` imports TipTap.
 
-```
- your editor (TipTap, CKEditor, textarea, ...)
-        |  implements EditorAdapter: getSource / setSource / insert / getElement / replaceElement / select / events
-        v
- <astl-editor adapter>, or the kit elements:  <astl-insert-menu>  <astl-inspector>  <astl-issues>  <astl-preview>
-        |                createAuthoring({ engine, descriptors, ... })
-        v
- the engine (validate, compile)       the player (preview)
+```mermaid
+flowchart TD
+  accTitle: The authoring kit between your editor, the engine and the player
+  accDescr {
+    Your editor (TipTap, CKEditor, a textarea, ...) implements EditorAdapter: getSource, setSource, insert, getElement,
+    replaceElement, select and events. #lt;astl-editor adapter#gt;, or the kit elements #lt;astl-insert-menu#gt;,
+    #lt;astl-inspector#gt;, #lt;astl-issues#gt; and #lt;astl-preview#gt;, work through it, and createAuthoring connects
+    them to the engine (validate, compile) and the player (preview).
+  }
+  editor["your editor (TipTap, CKEditor, textarea, ...)"]
+  kit["#lt;astl-editor adapter#gt;, or the kit elements:<br/>#lt;astl-insert-menu#gt; #lt;astl-inspector#gt;<br/>#lt;astl-issues#gt; #lt;astl-preview#gt;"]
+  authoring["createAuthoring({ engine, descriptors, ... })"]
+  engine["the engine (validate, compile)"]
+  player["the player (preview)"]
+  editor --->|"implements EditorAdapter:<br/>getSource / setSource / insert /<br/>getElement / replaceElement /<br/>select / events"| kit
+  kit --> authoring
+  authoring --> engine
+  authoring --> player
 ```
 
 ## The adapter contract

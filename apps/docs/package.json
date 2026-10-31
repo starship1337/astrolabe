@@ -32,6 +32,7 @@
     "typedoc": "catalog:",
     "typedoc-plugin-markdown": "catalog:",
     "typescript": "catalog:docs",
+    "very-nice-mermaid": "catalog:",
     "vite": "catalog:"
   }
 }
