@@ -5,7 +5,7 @@
  * match the manifests, the playground works in English and Polish, llms.txt carries the format and the protocol,
  * search finds issue codes, no table on any page is wider than its content column at 1280 px, and at 390 px tables
  * stack their rows and no page scrolls sideways. Diagrams are named images in the theme's colours, and scroll in their
- * own frame on a phone.
+ * own frame on a phone, which fades the drawing out on each side with more to see.
  */
 import { spawnSync } from 'node:child_process';
 import {
@@ -36,6 +36,7 @@ import { DOCS_ORIGIN } from './support/env.js';
 import { scoreText, ui } from './support/exercise.js';
 import { repoRoot } from './support/fixtures.mjs';
 import { expectNoSeriousViolations, LABELS, labels } from './support/player.js';
+import { decodePng, distance } from './support/png.js';
 
 const docs = (path: string) => DOCS_ORIGIN + path;
 const catalog = (path: string): Record<string, string> =>
@@ -516,6 +517,49 @@ function paints(image: Locator): Promise<Record<string, readonly [string, string
   });
 }
 
+/** How much each edge of a diagram's frame fades the drawing out: its ::before (start) and ::after (end), 0 to 1. */
+function fades(image: Locator): Promise<{ readonly start: number; readonly end: number }> {
+  return image.evaluate((frame) => ({
+    start: Number(getComputedStyle(frame, '::before').opacity),
+    end: Number(getComputedStyle(frame, '::after').opacity),
+  }));
+}
+
+/** Scrolls a diagram's frame to the start, the middle or the end of the drawing. */
+function scrollDiagram(image: Locator, to: 'start' | 'middle' | 'end'): Promise<void> {
+  return image.evaluate((frame, to) => {
+    const end = frame.scrollWidth - frame.clientWidth;
+    frame.scrollLeft = to === 'start' ? 0 : to === 'end' ? end : end / 2;
+  }, to);
+}
+
+/**
+ * How far the last column of pixels inside a diagram frame's inline-end border, over the drawing's height, strays
+ * from the frame's canvas (sampled in its top padding): the largest colour distance.
+ */
+async function endEdgeStray(image: Locator): Promise<number> {
+  const box = await image.evaluate((frame) => {
+    const style = getComputedStyle(frame);
+    const px = (value: string): number => Number.parseFloat(value);
+    const { width, height } = frame.getBoundingClientRect();
+    return {
+      width,
+      border: px(style.borderInlineEndWidth),
+      top: px(style.borderBlockStartWidth) + px(style.paddingBlockStart),
+      bottom: height - px(style.borderBlockEndWidth) - px(style.paddingBlockEnd),
+    };
+  });
+  // Not with animations disabled: Playwright would finish the scroll-driven fades.
+  const shot = decodePng(await image.screenshot());
+  const scale = shot.width / box.width;
+  const canvas = shot.at(Math.floor(shot.width / 2), Math.floor((box.top / 2) * scale));
+  const x = Math.floor((box.width - box.border) * scale) - 1;
+  let stray = 0;
+  for (let y = Math.ceil(box.top * scale); y < Math.floor(box.bottom * scale); y++)
+    stray = Math.max(stray, distance(shot.at(x, y), canvas));
+  return stray;
+}
+
 for (const [path, name] of Object.entries(diagrams)) {
   test(`Given the diagram on ${path}, Then it is an SVG image named "${name}" with its steps in the caption, in the colours of the theme picked on the site, and its ids are unique on the page`, async ({
     page,
@@ -572,6 +616,38 @@ for (const [path, name] of Object.entries(diagrams)) {
       } else await expect(image).not.toHaveAttribute('tabindex');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
       await expectNoSeriousViolations(page);
+    }
+  });
+
+  test(`Given the diagram on ${path} on a phone (390 px), When it scrolls sideways, Then its frame fades the drawing out, boxes included, on each side with more to see and on no other, with no fade once the diagram fits, in the light and the dark theme`, async ({
+    page,
+  }) => {
+    for (const theme of ['light', 'dark'] as const) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.emulateMedia({ colorScheme: theme });
+      await page.goto(docs(path));
+      const image = page.getByRole('img', { name, exact: true });
+      await image.scrollIntoViewIfNeeded();
+      // Each of these diagrams is wider than a phone's column, even at 4/5 of its size.
+      expect(await image.evaluate((frame) => frame.scrollWidth - frame.clientWidth)).toBeGreaterThan(64);
+      await expect.poll(() => fades(image), `${theme}, at the start`).toEqual({ start: 0, end: 1 });
+      // Over the drawing: the frame's last column of pixels shows the canvas only (and the drawing without the fade).
+      expect(await endEdgeStray(image), `${theme}: the end edge, faded`).toBeLessThan(16);
+      await scrollDiagram(image, 'middle');
+      await expect.poll(() => fades(image), `${theme}, in the middle`).toEqual({ start: 1, end: 1 });
+      await scrollDiagram(image, 'end');
+      await expect.poll(() => fades(image), `${theme}, at the end`).toEqual({ start: 1, end: 0 });
+      // Wide enough for the whole diagram (turned from the end of the scroll): nothing to scroll, and no fade.
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await expect.poll(() => image.evaluate((frame) => frame.scrollWidth <= frame.clientWidth)).toBe(true);
+      await expect.poll(() => fades(image), `${theme}, when it fits`).toEqual({ start: 0, end: 0 });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await scrollDiagram(image, 'start');
+      await expect.poll(() => fades(image), `${theme}, at the start again`).toEqual({ start: 0, end: 1 });
+      await page.addStyleTag({
+        content: '.docs-diagram-frame::before, .docs-diagram-frame::after { visibility: hidden !important; }',
+      });
+      expect(await endEdgeStray(image), `${theme}: the end edge, without the fade`).toBeGreaterThan(40);
     }
   });
 }
