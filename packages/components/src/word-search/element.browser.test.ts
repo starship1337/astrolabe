@@ -135,6 +135,29 @@ const covered = (m: Mounted, span: string) => {
   lines.style.removeProperty('pointer-events');
   return hidden;
 };
+/**
+ * The sides where the focus ring of the focused letter (an outline outside the cell) passes the edge of what the field
+ * shows: the field scrolls, so it clips.
+ */
+const ringCut = (m: Mounted) => {
+  const letter = m.root.activeElement as HTMLElement;
+  const style = getComputedStyle(letter);
+  expect(style.outlineStyle, 'a focus ring').not.toBe('none');
+  const reach = Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth);
+  const ring = letter.getBoundingClientRect();
+  const field = m.root.querySelector('.field') as HTMLElement;
+  const box = field.getBoundingClientRect();
+  const [left, top] = [box.left + field.clientLeft, box.top + field.clientTop];
+  const cut = {
+    left: left - (ring.left - reach),
+    top: top - (ring.top - reach),
+    right: ring.right + reach - (left + field.clientWidth),
+    bottom: ring.bottom + reach - (top + field.clientHeight),
+  };
+  return Object.entries(cut)
+    .filter(([, px]) => px > 0.5)
+    .map(([side, px]) => `${letter.getAttribute('aria-label')}: ${side} ${px.toFixed(1)}px`);
+};
 
 const frame = () => window.frameElement?.getBoundingClientRect() ?? { x: 0, y: 0 };
 const at = (x: number, y: number) => ({ x: x + frame().x, y: y + frame().y });
@@ -427,6 +450,30 @@ describe('attempts and display', () => {
     },
   );
 
+  it('[keyboard student] sees the whole focus ring on letters at every edge, where the grid scrolls sideways too', async () => {
+    // A grid that fits: its four corners.
+    let m = await mount(byName('word-search-animals'), { locale: 'en' });
+    cell(m, [0, 0]).focus();
+    for (const keys of [['ArrowRight', 'ArrowLeft'], ['End'], ['PageDown'], ['Home']] as Key[][]) {
+      await press(keys);
+      expect(ringCut(m)).toEqual([]);
+    }
+    // A grid wider than its field at 320 px: the far corners, scrolled to the end of the field, then back.
+    document.body.replaceChildren();
+    m = await mount(byName('word-search-largest'), { locale: 'en', width: 320 });
+    const field = m.root.querySelector('.field') as HTMLElement;
+    expect(field.scrollWidth).toBeGreaterThan(field.clientWidth);
+    cell(m, [0, 0]).focus();
+    await press(['End']);
+    field.scrollLeft = field.scrollWidth;
+    expect(ringCut(m)).toEqual([]);
+    for (const keys of [['PageDown', 'PageDown', 'PageDown', 'PageDown'], ['Home']] as Key[][]) {
+      await press(keys);
+      expect(ringCut(m)).toEqual([]);
+    }
+    expect(field.scrollLeft).toBe(0);
+  });
+
   it('names the grid, its letters and the list, in the UI language', async () => {
     const m = await mount(byName('word-search-animals'), { locale: 'pl' });
     const grid = m.root.querySelector('[role="grid"]') as HTMLElement;
@@ -450,6 +497,10 @@ describe('attempts and display', () => {
     const grid = (m.root.querySelector('.paper') as HTMLElement).getBoundingClientRect();
     const list = (m.root.querySelector('.words') as HTMLElement).getBoundingClientRect();
     expect(list.top).toBeGreaterThanOrEqual(grid.bottom);
+    // The strokes lie on the letters, inside the paper's padding.
+    const box = (selector: string) =>
+      (m.root.querySelector(selector) as Element).getBoundingClientRect().toJSON();
+    expect(box('svg.lines')).toEqual(box('.grid'));
     // Wide: 44 px letters, the list beside the grid.
     m.container.style.inlineSize = '1280px';
     await settled(m);
