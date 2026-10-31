@@ -100,11 +100,11 @@ describe('defineEditor', () => {
 const DATASETS = { en: getFixture('gap/gap-pages-two'), pl: getFixture('choice/choice-polish') } as const;
 /** UI texts; the cursor starts in the first page's text (en) or in the first question (pl). */
 const TEXTS = {
-  en: { insert: 'Insert', surface: 'Exercise content', page: 'Page title', inspector: 'Properties' },
+  en: { insert: 'Insert', surface: 'Exercise content', page: 'Page {n} title', inspector: 'Properties' },
   pl: {
     insert: 'Wstaw',
     surface: 'Treść ćwiczenia',
-    page: 'Tytuł strony',
+    page: 'Tytuł strony {n}',
     inspector: 'Pytanie zamknięte letter',
   },
 } as const;
@@ -137,8 +137,8 @@ describe.each(['en', 'pl'] as const)('in %s', (locale) => {
     expect(getComputedStyle(editing).getPropertyValue('--astl-surface').trim()).toBe(
       tokens.themes[theme].surface,
     );
-    for (const label of editor.querySelectorAll<HTMLInputElement>('.astl-page-label')) {
-      expect(label.getAttribute('aria-label')).toBe(TEXTS[locale].page);
+    for (const [index, label] of editor.querySelectorAll<HTMLInputElement>('.astl-page-label').entries()) {
+      expect(label.getAttribute('aria-label')).toBe(TEXTS[locale].page.replace('{n}', String(index + 1)));
       expect(label.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     }
     await preview.refresh();
@@ -250,7 +250,7 @@ describe('authoring', () => {
     expect(editor.authoring.locale).toBe('pl');
     expect(heading(kit(editor).menu)).toBe('Wstaw');
     expect(surface(editor)?.getAttribute('aria-label')).toBe('Treść ćwiczenia');
-    expect(editor.querySelector('.astl-page-label')?.getAttribute('aria-label')).toBe('Tytuł strony');
+    expect(editor.querySelector('.astl-page-label')?.getAttribute('aria-label')).toBe('Tytuł strony 1');
     expect(editor.value).toContain('<astl-page id="words" label="Words">');
   });
 });

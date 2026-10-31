@@ -6,11 +6,15 @@ import { AuthoringElement } from './base.js';
 import type { AstlPictureDialog } from './picture-dialog.js';
 import { inheritTokens, kitStyles } from './styles.js';
 
-/** Generic glyphs by display and for pictures (hosts restyle `::part(icon)`; `data-icon` carries the icon name). */
+/**
+ * Generic glyphs by display, for pictures and for a page break (hosts restyle `::part(icon)`; `data-icon` carries the
+ * icon name).
+ */
 const GLYPHS = {
   inline: svg`<rect x="2.5" y="6.5" width="15" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 10h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
   block: svg`<path d="M3.5 5h13M3.5 10h13M3.5 15h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
   picture: svg`<rect x="2.5" y="3.5" width="15" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 14l4-4.5 3 3 2-2 2.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="13.5" cy="7" r="1.5" fill="currentColor"/>`,
+  page: svg`<path d="M4.5 2.5v4h11v-4M4.5 17.5v-4h11v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M2.5 10h2.5M8.75 10h2.5M15 10h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
 };
 
 type Glyph = keyof typeof GLYPHS;
@@ -53,8 +57,9 @@ function withPicture(
 
 /**
  * `<astl-insert-menu>`: what authors can add, in named groups: "Components" (each type with its default template),
- * "Exercises" (the types' named starters, when any) and "Content" ("Picture", which asks for the picture in a dialog).
- * Each button's name is its label and description, as shown; a press inserts at the cursor.
+ * "Exercises" (the types' named starters, when any) and "Content" ("Picture", which asks for the picture in a dialog,
+ * and "Page break" when the editor can split pages, `EditorAdapter.splitPage`). Each button's name is its label and
+ * description, as shown; a press inserts at the cursor.
  */
 export class AstlInsertMenu extends AuthoringElement {
   static override styles: CSSResultGroup = [
@@ -101,8 +106,9 @@ export class AstlInsertMenu extends AuthoringElement {
   /**
    * Inserts a new element of `tag` at the cursor: its default template, or the named starter `template`; with
    * `picture`, the element takes it (a type whose zones or pins sit on a picture: its picture field's address, its
-   * alt text and size). An element whose companion the document lacks brings it at the end (the word bank of a first
-   * gap); the cursor stays on the new element. Returns its source HTML, or null without authoring or adapter.
+   * alt text and size). An element whose companion its page lacks brings it at the end of the page (the word bank of
+   * a first gap there); the cursor stays on the new element. Returns its source HTML, or null without authoring or
+   * adapter.
    */
   insert(tag: string, template?: string, picture?: PictureFields): string | null {
     const { authoring, adapter } = this;
@@ -115,8 +121,8 @@ export class AstlInsertMenu extends AuthoringElement {
         ? instantiated
         : withPicture(authoring, instantiated, tag, attribute, picture);
     adapter.insert(source);
-    const next = template === undefined ? authoring.withCompanion(tag, adapter.getSource()) : null;
-    const id = scanElements(source)[0]?.id;
+    const id = scanElements(source)[0]?.id ?? undefined;
+    const next = template === undefined ? authoring.withCompanion(tag, adapter.getSource(), id) : null;
     if (next !== null) {
       adapter.setSource(next);
       if (id) adapter.select(id);
@@ -234,6 +240,18 @@ export class AstlInsertMenu extends AuthoringElement {
         },
       ),
     ];
+    if (this.adapter?.splitPage !== undefined) {
+      content.push(
+        this.#button(
+          'page',
+          'files',
+          this.t('insert.pageBreak'),
+          this.t('insert.pageBreak.description'),
+          { content: 'page-break' },
+          () => this.adapter?.splitPage?.(),
+        ),
+      );
+    }
     return html`<section class="kit" part="root" lang=${lang} dir=${dir} aria-labelledby="title">
         <h2 class="title" id="title" part="title">${this.t('insert.title')}</h2>
         ${this.#group('group-components', this.t('insert.components'), components)}

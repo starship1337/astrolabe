@@ -2,8 +2,9 @@
  * `<astl-word-search>` in a real browser, for what the fixture matrix does not see: lines made by touch, mouse and
  * pen drags (snapped to a direction), by taps and by the keyboard; the messages for lines that are not straight,
  * spell no word or a word found already; clues; releasing from the list; what an attempt can restore; the grid's
- * names, the strokes' palette colours and paint order (under the letters), the layout at 320 px and announcements.
- * The brief's Gherkin scenarios are marked with their role.
+ * names, the strokes' palette colours and paint order (under the letters), the layout at 320 px, the letter with the
+ * focus in view with its whole ring where the grid scrolls, and announcements. The brief's Gherkin scenarios are
+ * marked with their role.
  */
 import { type Answers, type ChangeDetail, PlayerEvent } from '@astrolabe/core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -135,26 +136,30 @@ const covered = (m: Mounted, span: string) => {
   lines.style.removeProperty('pointer-events');
   return hidden;
 };
-/**
- * The sides where the focus ring of the focused letter (an outline outside the cell) passes the edge of what the field
- * shows: the field scrolls, so it clips.
- */
-const ringCut = (m: Mounted) => {
-  const letter = m.root.activeElement as HTMLElement;
-  const style = getComputedStyle(letter);
+/** How far the focus ring of the focused letter (an outline outside the cell) reaches past the cell. */
+const ringReach = (m: Mounted) => {
+  const style = getComputedStyle(m.root.activeElement as HTMLElement);
   expect(style.outlineStyle, 'a focus ring').not.toBe('none');
-  const reach = Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth);
-  const ring = letter.getBoundingClientRect();
+  return Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth);
+};
+/**
+ * The sides where the focused letter, or its focus ring, passes the edge of what the field shows: the field scrolls,
+ * so it clips.
+ */
+const cut = (m: Mounted, what: 'letter' | 'ring') => {
+  const letter = m.root.activeElement as HTMLElement;
+  const reach = what === 'ring' ? ringReach(m) : 0;
+  const r = letter.getBoundingClientRect();
   const field = m.root.querySelector('.field') as HTMLElement;
   const box = field.getBoundingClientRect();
   const [left, top] = [box.left + field.clientLeft, box.top + field.clientTop];
-  const cut = {
-    left: left - (ring.left - reach),
-    top: top - (ring.top - reach),
-    right: ring.right + reach - (left + field.clientWidth),
-    bottom: ring.bottom + reach - (top + field.clientHeight),
+  const past = {
+    left: left - (r.left - reach),
+    top: top - (r.top - reach),
+    right: r.right + reach - (left + field.clientWidth),
+    bottom: r.bottom + reach - (top + field.clientHeight),
   };
-  return Object.entries(cut)
+  return Object.entries(past)
     .filter(([, px]) => px > 0.5)
     .map(([side, px]) => `${letter.getAttribute('aria-label')}: ${side} ${px.toFixed(1)}px`);
 };
@@ -456,7 +461,7 @@ describe('attempts and display', () => {
     cell(m, [0, 0]).focus();
     for (const keys of [['ArrowRight', 'ArrowLeft'], ['End'], ['PageDown'], ['Home']] as Key[][]) {
       await press(keys);
-      expect(ringCut(m)).toEqual([]);
+      expect(cut(m, 'ring')).toEqual([]);
     }
     // A grid wider than its field at 320 px: the far corners, scrolled to the end of the field, then back.
     document.body.replaceChildren();
@@ -466,12 +471,53 @@ describe('attempts and display', () => {
     cell(m, [0, 0]).focus();
     await press(['End']);
     field.scrollLeft = field.scrollWidth;
-    expect(ringCut(m)).toEqual([]);
+    expect(cut(m, 'ring')).toEqual([]);
     for (const keys of [['PageDown', 'PageDown', 'PageDown', 'PageDown'], ['Home']] as Key[][]) {
       await press(keys);
-      expect(ringCut(m)).toEqual([]);
+      expect(cut(m, 'ring')).toEqual([]);
     }
     expect(field.scrollLeft).toBe(0);
+  });
+
+  it('[keyboard student] walks a row wider than the field at 320 px: each letter comes all into view, ring and all, the field scrolling only as far as that needs', async () => {
+    const m = await mount(byName('word-search-largest'), { locale: 'en', width: 320 });
+    const field = m.root.querySelector('.field') as HTMLElement;
+    const right = () => field.getBoundingClientRect().left + field.clientLeft + field.clientWidth;
+    const page = [window.scrollX, window.scrollY];
+    cell(m, [0, 0]).focus();
+    const reach = ringReach(m);
+    for (let c = 1; c < 20; c++) {
+      // How far the field has to scroll to show the next letter's ring: no more, and nothing when it shows.
+      const needed = Math.max(0, cell(m, [0, c]).getBoundingClientRect().right + reach - right());
+      const from = field.scrollLeft;
+      await press(['ArrowRight']);
+      const column = `column ${c + 1}`;
+      expect(m.root.activeElement, column).toBe(cell(m, [0, c]));
+      expect([cut(m, 'letter'), cut(m, 'ring')], column).toEqual([[], []]);
+      expect(field.scrollLeft - from, column).toBeCloseTo(needed, 0);
+    }
+    expect([window.scrollX, window.scrollY]).toEqual(page);
+  });
+
+  it('[student] presses a letter the field shows in part, after the keys: nothing scrolls under the mouse or the finger', async () => {
+    const m = await mount(byName('word-search-largest'), { locale: 'en', width: 320 });
+    const field = m.root.querySelector('.field') as HTMLElement;
+    const right = field.getBoundingClientRect().left + field.clientLeft + field.clientWidth;
+    cell(m, [0, 0]).focus();
+    await press(['ArrowRight']);
+    // The first column the field shows in part, pressed on what shows of it: by mouse in row 1, by touch in row 2.
+    const c = Array.from({ length: 20 }, (_, i) => i).find(
+      (i) => cell(m, [0, i]).getBoundingClientRect().right > right + 0.5,
+    ) as number;
+    const shows = (r: number) => {
+      const box = cell(m, [r, c]).getBoundingClientRect();
+      return [(box.left + right) / 2, box.top + box.height / 2] as const;
+    };
+    await drag([shows(0)]);
+    expect([m.root.activeElement === cell(m, [0, c]), field.scrollLeft]).toEqual([true, 0]);
+    await press(['Escape']);
+    await touchDrag([shows(1)]);
+    expect([m.root.activeElement === cell(m, [1, c]), field.scrollLeft]).toEqual([true, 0]);
   });
 
   it('names the grid, its letters and the list, in the UI language', async () => {

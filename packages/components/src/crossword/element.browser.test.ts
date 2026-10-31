@@ -1,13 +1,18 @@
 /**
  * `<astl-crossword>` in a real browser, for what the fixture matrix does not see: typing along a word, the arrow keys,
  * Space, Backspace, Tab and Enter between clues, pressing (and tapping) squares and clues, names and announcements, a
- * locked grid, units, a wide grid on a phone; in a player, a verdict per word and what an edit leaves. The brief's
- * Gherkin scenarios are marked.
+ * locked grid, units, a wide grid on a phone, the whole focus ring of squares at the grid's edges (themes, both
+ * directions); in a player, a verdict per word and what an edit leaves. The brief's Gherkin scenarios are marked.
  */
 import { type Answers, type ChangeDetail, PlayerEvent } from '@astrolabe/core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
-import { elementContext, expectNoOverflow, installTokens } from '../../../player/src/testing/index.js';
+import {
+  elementContext,
+  expectNoOverflow,
+  installTokens,
+  TEST_THEMES,
+} from '../../../player/src/testing/index.js';
 import { press } from '../matrix/testing/keyboard.js';
 import { mountPlayer, nextResult, settle as settlePlayer } from '../matrix/testing/player.js';
 import type { ComponentModel } from '../testing/driver.js';
@@ -41,10 +46,13 @@ interface Mounted {
   readonly changes: Answers[];
 }
 
-/** The fixture's first crossword in a `width` px canvas after a button (keyboard walks start there), attached like a player. */
+/**
+ * The fixture's first crossword in a `width` px canvas (in a theme, a direction) after a button (keyboard walks start
+ * there), attached like a player.
+ */
 async function mount(
   model: FixtureModel,
-  options: { locale?: string; width?: number } = {},
+  options: { locale?: string; width?: number; theme?: string; dir?: 'ltr' | 'rtl' } = {},
 ): Promise<Mounted> {
   installTokens();
   const template = document.createElement('template');
@@ -63,7 +71,8 @@ async function mount(
   start.textContent = 'start';
   const container = document.createElement('div');
   container.className = 'astl-test-canvas astl-theme';
-  container.dataset.theme = 'light';
+  container.dataset.theme = options.theme ?? 'light';
+  container.dir = options.dir ?? 'ltr';
   container.lang = model.metadata.lang;
   container.style.inlineSize = `${options.width ?? 768}px`;
   container.append(element);
@@ -91,6 +100,34 @@ const at = (m: Mounted) => {
   return active?.dataset.cell === undefined ? null : Number(active.dataset.cell);
 };
 const letters = (m: Mounted, squares: readonly number[]) => squares.map((sq) => input(m, sq).value).join('');
+/** A square's box: it holds the input, and draws the input's focus ring (an outline outside the box). */
+const square = (m: Mounted, sq: number) => input(m, sq).parentElement as HTMLElement;
+/** How far the focus ring of the square with the focus reaches past its box. */
+const ringReach = (m: Mounted) => {
+  const style = getComputedStyle(square(m, at(m) ?? -1));
+  expect(style.outlineStyle, 'a focus ring').not.toBe('none');
+  return Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth);
+};
+/**
+ * The sides where the square with the focus, or its focus ring, passes the edge of what the field shows: the field
+ * scrolls, so it clips.
+ */
+const cut = (m: Mounted, what: 'square' | 'ring') => {
+  const reach = what === 'ring' ? ringReach(m) : 0;
+  const r = square(m, at(m) ?? -1).getBoundingClientRect();
+  const field = m.root.querySelector('.field') as HTMLElement;
+  const box = field.getBoundingClientRect();
+  const [left, top] = [box.left + field.clientLeft, box.top + field.clientTop];
+  const past = {
+    left: left - (r.left - reach),
+    top: top - (r.top - reach),
+    right: r.right + reach - (left + field.clientWidth),
+    bottom: r.bottom + reach - (top + field.clientHeight),
+  };
+  return Object.entries(past)
+    .filter(([, px]) => px > 0.5)
+    .map(([side, px]) => `${side} ${px.toFixed(1)}px`);
+};
 const clue = (m: Mounted, number: number, direction: 'across' | 'down') =>
   m.root.getElementById(word(m, number, direction).id) as HTMLElement;
 const frame = () => window.frameElement?.getBoundingClientRect() ?? { x: 0, y: 0 };
@@ -333,6 +370,54 @@ describe('a wide grid', () => {
     const square = last.getBoundingClientRect();
     expect(square.right <= box.right + 1 && square.left >= box.left - 1).toBe(true);
   });
+
+  it('[keyboard student] moves along a row wider than the field on a phone: each square comes all into view, ring and all, the field scrolling only as far as that needs', async () => {
+    const m = await mount(byName('crossword-largest'), { width: 320 });
+    const field = m.root.querySelector('.field') as HTMLElement;
+    const right = () => field.getBoundingClientRect().left + field.clientLeft + field.clientWidth;
+    const page = [window.scrollX, window.scrollY];
+    m.start.focus();
+    await press(['Tab']);
+    await settled(m.element);
+    expect(at(m)).toBe(0);
+    const reach = ringReach(m);
+    // 1 across, ASTRONAUT, fills squares 0 to 8 of the first row.
+    for (let sq = 1; sq <= 8; sq++) {
+      // How far the field has to scroll to show the next square's ring: no more, and nothing when it shows.
+      const needed = Math.max(0, square(m, sq).getBoundingClientRect().right + reach - right());
+      const from = field.scrollLeft;
+      await press(['ArrowRight']);
+      await settled(m.element);
+      expect([at(m), cut(m, 'square'), cut(m, 'ring')], `square ${sq}`).toEqual([sq, [], []]);
+      expect(field.scrollLeft - from, `square ${sq}`).toBeCloseTo(needed, 0);
+    }
+    expect([window.scrollX, window.scrollY]).toEqual(page);
+  });
+});
+
+describe('the focus ring', () => {
+  it.each(TEST_THEMES.flatMap((theme) => (['ltr', 'rtl'] as const).map((dir) => [theme, dir] as const)))(
+    '[keyboard student] sees the whole focus ring of every square at an edge of the grid, at 320, 768 and 1280 px (%s, %s)',
+    async (theme, dir) => {
+      const cuts: string[] = [];
+      // A grid that fits at every width, and one that scrolls but at 1280 px.
+      for (const name of ['crossword-animals', 'crossword-largest'])
+        for (const width of [320, 768, 1280]) {
+          const m = await mount(byName(name), { width, theme, dir });
+          const { rows, columns, words } = m.component;
+          const edge = (sq: number) =>
+            sq < columns || sq >= (rows - 1) * columns || sq % columns === 0 || sq % columns === columns - 1;
+          for (const sq of new Set(words.flatMap((w) => w.squares).filter(edge))) {
+            input(m, sq).focus();
+            // As far into view as the field scrolls (centred, or at an end of the scroll), whatever the scroll margin.
+            input(m, sq).scrollIntoView({ block: 'nearest', inline: 'center' });
+            cuts.push(...cut(m, 'ring').map((side) => `${name} at ${width} px, square ${sq}: ${side}`));
+          }
+          document.body.replaceChildren();
+        }
+      expect(cuts).toEqual([]);
+    },
+  );
 });
 
 describe('in a player', () => {

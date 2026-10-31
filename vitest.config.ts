@@ -19,6 +19,7 @@ export default defineConfig({
       'lit/directives/style-map.js',
       'axe-core',
       '@tiptap/core',
+      '@tiptap/pm/history',
       '@tiptap/pm/model',
       '@tiptap/pm/state',
       '@tiptap/starter-kit',

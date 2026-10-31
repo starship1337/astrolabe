@@ -50,8 +50,16 @@ interface EditorAdapter {
   select(id: string): void;                    // jump to a component or page (from the issues list)
   onChange(listener: () => void): () => void;
   onSelectionChange(listener: (s: { id: string; tag: string } | null) => void): () => void;
+  // Optional: commands an editor may offer.
+  wrap?(tag: string): boolean;                 // a type's command on the selection ("Mark word")
+  splitPage?(): string | null;                 // a page break at the cursor: the new page's id
+  addPage?(after?: string): string;            // an empty page after the page `after` (else the last): its id
+  mergePage?(id: string): boolean;             // joins a page to the page before it
 }
 ```
+
+The comments of `EditorAdapter` in `@astrolabe/core` give the rules of each method, such as where a page breaks and
+which page keeps its title when two join. An adapter without `splitPage` gets no "Page break" in the insert menu.
 
 ## Quick start with the built-in textarea adapter
 
@@ -154,8 +162,11 @@ type InspectorChange =
 `insert(html)` replaces the selection, except where that would break the source: inside a tag it inserts after the
 tag, inside or on a component after that component (components do not nest), outside `<astl-doc>` at the end of
 the last page. The inserted element is selected, so the inspector shows it. `replaceElement` keeps the caret inside
-the element it replaces. Change events fire on `input` and after the adapter's own edits; selection events on
-`select`, `keyup`, `click` and `focus`, only when the component at the caret changes.
+the element it replaces. `splitPage()`, `addPage(after?)` and `mergePage(id)` write only page tags (an empty
+paragraph too, where a page would be left without a line, and in the middle of a paragraph its tags closed before the
+break and opened again after it), so the rest of the source stays as written. Change events fire on `input` and after
+the adapter's own edits; selection events on `select`, `keyup`, `click` and `focus`, only when the component at the
+caret changes.
 
 ## Writing an adapter for your editor
 
