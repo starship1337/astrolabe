@@ -1,0 +1,153 @@
+/**
+ * Page breaks, new pages and joins as edits of the source text, for text-based adapters (the textarea adapter's
+ * `splitPage`, `addPage` and `mergePage`): the rules of `EditorAdapter`, on the element ranges of `scan.ts`, so
+ * everything around an edit stays as written.
+ */
+import { DOC_TAG, PAGE_TAG } from '@astrolabe/core';
+import { attributeValue, type ElementRange, elementTree, tokenize, usedIds } from './scan.js';
+
+/** A source after a page edit, and the offset of the caret in it. */
+export interface PageEdit {
+  readonly source: string;
+  readonly caret: number;
+}
+
+/** A page edit that added a page: its id. */
+export interface AddedPage extends PageEdit {
+  readonly id: string;
+}
+
+/** Blocks that break at the caret: the others break after themselves. */
+const TEXT_BLOCKS: ReadonlySet<string> = new Set(['p', 'h2', 'h3', 'h4']);
+
+/** Where an element's content ends: at its end tag, or where it was closed. */
+const contentEnd = (range: ElementRange): number => range.endTag?.start ?? range.end;
+
+/** The content of `<astl-doc>` (the whole source without one), its blocks and its pages. */
+function documentOf(source: string) {
+  const roots = elementTree(source);
+  const doc = roots.find((range) => range.name === DOC_TAG);
+  const blocks = doc?.children ?? roots;
+  return {
+    start: doc?.startTag.end ?? 0,
+    end: doc === undefined ? source.length : contentEnd(doc),
+    blocks,
+    pages: blocks.filter((range) => range.name === PAGE_TAG),
+  };
+}
+
+/** `page-<n>` with the smallest n no id of the source uses; `used` takes it. */
+function freshPage(used: Set<string>): string {
+  let n = 1;
+  while (used.has(`page-${n}`)) n++;
+  used.add(`page-${n}`);
+  return `page-${n}`;
+}
+
+/** Nothing a student would see: whitespace and formatting tags, no text, line break, picture or component. */
+function blank(fragment: string): boolean {
+  let at = 0;
+  for (const tag of tokenize(fragment)) {
+    if (fragment.slice(at, tag.start).trim() !== '') return false;
+    if (tag.type === 'start' && (tag.name === 'br' || tag.name === 'img' || tag.name.includes('-')))
+      return false;
+    at = tag.end;
+  }
+  return fragment.slice(at).trim() === '';
+}
+
+/**
+ * The elements from `block` down to the innermost one whose content holds `caret` (its formatting), or null when the
+ * caret is in a tag or in a component.
+ */
+function inlinePath(block: ElementRange, caret: number): ElementRange[] | null {
+  const path = [block];
+  for (let el = block; ; ) {
+    if (caret < el.startTag.end || caret > contentEnd(el)) return null;
+    const child = el.children.find((c) => c.start < caret && caret < c.end);
+    if (child === undefined) return path;
+    if (child.name.includes('-')) return null;
+    path.push(child);
+    el = child;
+  }
+}
+
+/**
+ * A page break at `caret` (`EditorAdapter.splitPage`): in a paragraph or a heading on a page, at the caret (the
+ * formatting around it closed before the break and opened again after it); at its start before it, at its end after
+ * it; in any other block, or in a tag, after that block. Null when the caret is not in a page's content (or in the
+ * document's, without pages).
+ */
+export function splitPageSource(source: string, caret: number): AddedPage | null {
+  const doc = documentOf(source);
+  const page = doc.pages.find((p) => p.startTag.end <= caret && caret <= contentEnd(p));
+  if (doc.pages.length > 0 ? page === undefined : caret < doc.start || caret > doc.end) return null;
+  const [from, to] = page === undefined ? [doc.start, doc.end] : [page.startTag.end, contentEnd(page)];
+  const blocks = page?.children ?? doc.blocks;
+  let at = caret;
+  // In the middle of a paragraph: its formatting, closed before the break and opened again after it.
+  let close = '';
+  let open = '';
+  const block = blocks.find((b) => b.start < caret && caret < b.end);
+  if (block !== undefined) {
+    const path = TEXT_BLOCKS.has(block.name) ? inlinePath(block, caret) : null;
+    if (path === null) at = block.end;
+    else if (blank(source.slice(block.startTag.end, caret))) at = block.start;
+    else if (blank(source.slice(caret, contentEnd(block)))) at = block.end;
+    else {
+      close = path
+        .map((el) => `</${el.name}>`)
+        .reverse()
+        .join('');
+      open = path.map((el) => source.slice(el.startTag.start, el.startTag.end)).join('');
+    }
+  }
+  const used = usedIds(source);
+  const first = page === undefined ? `<astl-page id="${freshPage(used)}">` : '';
+  const id = freshPage(used);
+  // The new page keeps the content language of what moves to it, as written.
+  const language = (page?.startTag.attributes ?? [])
+    .filter((a) => a.name === 'lang' || a.name === 'dir')
+    .map((a) => ` ${source.slice(a.start, a.end)}`)
+    .join('');
+  // A side left without blocks gets an empty paragraph, as an editor needs one to put the cursor in.
+  const before = open !== '' || blocks.some((b) => b.end <= at) ? '' : '<p></p>';
+  const empty = open === '' && !blocks.some((b) => b.start >= at);
+  const left =
+    `${source.slice(0, from)}${first}${source.slice(from, at)}${close}${before}</astl-page>` +
+    `<astl-page id="${id}"${language}>${empty ? '<p>' : open}`;
+  const right = `${empty ? '</p>' : ''}${source.slice(at, to)}${first === '' ? '' : '</astl-page>'}${source.slice(to)}`;
+  return { source: left + right, caret: left.length, id };
+}
+
+/**
+ * An empty page (one empty paragraph) after the page `after`, else after the last page (`EditorAdapter.addPage`); in a
+ * document without pages, after its content made the first page. The caret goes into the paragraph.
+ */
+export function addPageSource(source: string, after?: string): AddedPage {
+  const doc = documentOf(source);
+  const used = usedIds(source);
+  const page = doc.pages.find((p) => attributeValue(p.startTag, 'id') === after) ?? doc.pages.at(-1);
+  const head =
+    page === undefined
+      ? `${source.slice(0, doc.start)}<astl-page id="${freshPage(used)}">${source.slice(doc.start, doc.end)}</astl-page>`
+      : source.slice(0, page.end);
+  const id = freshPage(used);
+  const left = `${head}<astl-page id="${id}"><p>`;
+  return { source: `${left}</p></astl-page>${source.slice(page?.end ?? doc.end)}`, caret: left.length, id };
+}
+
+/**
+ * The page `id` joined to the page before it (`EditorAdapter.mergePage`): the end tag of that page and the start tag
+ * of this one go, so nothing between them is lost. The caret goes where its content starts. Null for the first page
+ * or an id that is not a page's.
+ */
+export function mergePageSource(source: string, id: string): PageEdit | null {
+  const { pages } = documentOf(source);
+  const index = pages.findIndex((p) => attributeValue(p.startTag, 'id') === id);
+  const end = pages[index - 1]?.endTag;
+  const start = pages[index]?.startTag;
+  if (index < 1 || end == null || start === undefined) return null;
+  const left = source.slice(0, end.start) + source.slice(end.end, start.start);
+  return { source: left + source.slice(start.end), caret: left.length };
+}

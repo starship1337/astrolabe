@@ -37,8 +37,8 @@ export interface EditorDescriptor {
   readonly fields?: readonly InspectorField[];
   /**
    * The element this type works with, such as the word bank of a gap: an insert writes into an empty `attribute` the
-   * id of the first `tag` element of the inserted template (a starter that brings one), else of the document, and
-   * adds that tag's template at the end of the document when it has none.
+   * id of the first `tag` element of the inserted template (a starter that brings one), else of the new element's
+   * page (pages play one at a time), and adds that tag's template at the end of the page when it has none.
    */
   readonly companion?: { readonly tag: string; readonly attribute: string };
   /** A command on the author's selection, for a type that holds rich content (`content: 'flow'`). */
@@ -213,4 +213,27 @@ export interface EditorAdapter {
    * returns whether the document changed. Absent: the editor offers no such command.
    */
   wrap?(tag: string): boolean;
+  /**
+   * A page break at the cursor (at the start of a selection, which stays): a new page from there on, whose id it
+   * returns, or null when the cursor is in no page's content. In a paragraph or a heading directly on a page, the page
+   * breaks at the cursor (at its start: before it; at its end: after it); anywhere else (a component, a rich block, a
+   * list) after the block directly on the page, which stays whole. A side left without content gets one empty
+   * paragraph. The new page has a fresh id `page-<n>` (pages and components share one namespace), no `label`, and the
+   * `lang` and `dir` of the page it comes from; the cursor goes to the start of its first line. A document without
+   * pages becomes pages in the same step, the first with a fresh id too. One undo step. Absent: the editor cannot
+   * split pages.
+   */
+  splitPage?(): string | null;
+  /**
+   * Adds an empty page (one empty paragraph) after the page `after`, or after the last page when `after` is not the
+   * id of one, and returns its id: fresh (`page-<n>`), without a `label`, `lang` or `dir`. The cursor goes into it. A
+   * document without pages becomes its first page in the same step. One undo step.
+   */
+  addPage?(after?: string): string;
+  /**
+   * Joins the page `id` to the page before it: its content follows that page's content, and that page keeps its id,
+   * `label`, `lang` and `dir`. The cursor goes to the start of the joined content. Returns false, changing nothing, for
+   * the first page or an id that is not a page's. One undo step.
+   */
+  mergePage?(id: string): boolean;
 }

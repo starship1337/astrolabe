@@ -24,8 +24,8 @@ const PARAMS: Record<string, string[]> = {
   DOC_EMPTY: [],
   DOC_MIXED_PAGES: [],
   NO_COMPONENTS: [],
-  PAGE_EMPTY: ['page'],
-  PAGE_NESTED: ['page'],
+  PAGE_EMPTY: ['page', 'title', 'titled'],
+  PAGE_NESTED: ['page', 'title', 'titled'],
   ID_MISSING: ['tag'],
   ID_INVALID: ['id', 'tag'],
   ID_DUPLICATE: ['id'],
@@ -118,6 +118,30 @@ describe('describe', () => {
     expect(bounds(3, -1)).toContain('needs at least 3');
     expect(bounds(0, 5)).toContain('allows at most 5');
     expect(engine.describe(issue('SOURCE_TOO_LARGE', { max: 1_000_000 }), 'en')).toContain('1,000,000');
+  });
+
+  it('names a page by its number, and by its title when it has one', () => {
+    const page = (code: string, number: number, title = '') =>
+      issue(code, { page: number, title, titled: title === '' ? 'no' : 'yes' });
+    expect(engine.describe(page('PAGE_EMPTY', 3), 'pl')).toBe(
+      'Strona 3 jest pusta. Dodaj treść albo usuń stronę.',
+    );
+    expect(engine.describe(page('PAGE_EMPTY', 3, 'Zwierzęta'), 'pl')).toBe(
+      'Strona 3 („Zwierzęta”) jest pusta. Dodaj treść albo usuń stronę.',
+    );
+    expect(engine.describe(page('PAGE_EMPTY', 1, 'Animals'), 'en')).toBe(
+      'Page 1 (“Animals”) is empty. Add content or delete the page.',
+    );
+    expect(engine.describe(page('PAGE_NESTED', 2), 'en')).toBe(
+      'A page is inside other content on page 2. Place pages directly inside <astl-doc>.',
+    );
+    expect(engine.describe(page('PAGE_NESTED', 2, 'Moles'), 'pl')).toBe(
+      'Strona jest wewnątrz innej treści na stronie 2 („Moles”). Umieszczaj strony bezpośrednio w <astl-doc>.',
+    );
+    // In a document without pages, the content has no page number.
+    expect(engine.describe(page('PAGE_NESTED', 0), 'pl')).toBe(
+      'Strona jest wewnątrz innej treści. Umieszczaj strony bezpośrednio w <astl-doc>.',
+    );
   });
 
   it('renders params named like Object.prototype members as plain text', () => {

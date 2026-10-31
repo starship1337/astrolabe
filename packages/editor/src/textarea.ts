@@ -3,9 +3,16 @@
  * edits are string splices, so the author's formatting outside the edited element is never touched.
  */
 import { DOC_TAG, type EditorAdapter, type EditorSelection, PAGE_TAG } from '@astrolabe/core';
+import { addPageSource, mergePageSource, type PageEdit, splitPageSource } from './pages.js';
 import { type ScannedElement, scanElements, tokenize } from './scan.js';
 
 export interface TextareaAdapter extends EditorAdapter {
+  /** A page break at the caret, in the source text (`EditorAdapter.splitPage`). */
+  splitPage(): string | null;
+  /** An empty page after the page `after`, in the source text (`EditorAdapter.addPage`). */
+  addPage(after?: string): string;
+  /** The page `id` joined to the page before it, in the source text (`EditorAdapter.mergePage`). */
+  mergePage(id: string): boolean;
   /** Removes the textarea listeners and every subscription. */
   destroy(): void;
 }
@@ -86,20 +93,28 @@ export function createTextareaAdapter(textarea: HTMLTextAreaElement): TextareaAd
   textarea.addEventListener('input', emitChange);
   for (const type of SELECTION_EVENTS) textarea.addEventListener(type, emitSelection);
 
+  const setSource = (source: string) => {
+    // Only the span that differs is replaced, so a change at one place (the document's start tag, from the
+    // inspector) leaves the caret where it was in the text around it.
+    const old = textarea.value;
+    const shorter = Math.min(old.length, source.length);
+    let start = 0;
+    while (start < shorter && old[start] === source[start]) start++;
+    let end = 0;
+    while (end < shorter - start && old[old.length - 1 - end] === source[source.length - 1 - end]) end++;
+    textarea.setRangeText(source.slice(start, source.length - end), start, old.length - end, 'preserve');
+    emitChange();
+  };
+  /** A page edit (`pages.ts`): the new source, then the caret where the edit puts it. */
+  const apply = (edit: PageEdit) => {
+    setSource(edit.source);
+    reveal(textarea, edit.caret);
+    emitSelection();
+  };
+
   return {
     getSource: () => textarea.value,
-    setSource(source) {
-      // Only the span that differs is replaced, so a change at one place (the document's start tag, from the
-      // inspector) leaves the caret where it was in the text around it.
-      const old = textarea.value;
-      const shorter = Math.min(old.length, source.length);
-      let start = 0;
-      while (start < shorter && old[start] === source[start]) start++;
-      let end = 0;
-      while (end < shorter - start && old[old.length - 1 - end] === source[source.length - 1 - end]) end++;
-      textarea.setRangeText(source.slice(start, source.length - end), start, old.length - end, 'preserve');
-      emitChange();
-    },
+    setSource,
     insert(html) {
       const [start, end] = insertionRange(textarea.value, textarea.selectionStart, textarea.selectionEnd);
       // The inserted element ends up selected: the inspector shows it and the next insert goes after it.
@@ -133,6 +148,21 @@ export function createTextareaAdapter(textarea: HTMLTextAreaElement): TextareaAd
       reveal(textarea, el.start);
       textarea.focus();
       emitSelection();
+    },
+    splitPage() {
+      const edit = splitPageSource(textarea.value, textarea.selectionStart);
+      if (edit !== null) apply(edit);
+      return edit?.id ?? null;
+    },
+    addPage(after) {
+      const edit = addPageSource(textarea.value, after);
+      apply(edit);
+      return edit.id;
+    },
+    mergePage(id) {
+      const edit = mergePageSource(textarea.value, id);
+      if (edit !== null) apply(edit);
+      return edit !== null;
     },
     onChange(listener) {
       changes.add(listener);

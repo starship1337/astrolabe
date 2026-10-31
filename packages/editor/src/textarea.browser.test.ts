@@ -194,6 +194,33 @@ describe('createTextareaAdapter', () => {
     expect(insertAt(SOURCE.length)).toBe(offset('</astl-page>'));
   });
 
+  it('splits, adds and joins pages in the source: the caret where each puts it, one change each', () => {
+    const seen = record();
+    textarea.setSelectionRange(offset('<astl-choice'), offset('<astl-choice'));
+    expect(adapter.splitPage()).toBe('page-1');
+    const split = SOURCE.replace(
+      '\n    <astl-choice',
+      '\n    </astl-page><astl-page id="page-1"><astl-choice',
+    );
+    expect(textarea.value).toBe(split);
+    expect(textarea.selectionStart).toBe(split.indexOf('<astl-choice'));
+    expect(adapter.getSelection()).toEqual({ id: 'q1', tag: 'astl-choice' });
+    expect(seen.changes).toBe(1);
+    expect(adapter.addPage('p1')).toBe('page-2');
+    expect(textarea.value).toContain(
+      '</astl-page><astl-page id="page-2"><p></p></astl-page><astl-page id="page-1">',
+    );
+    expect(textarea.value.slice(textarea.selectionStart - 3, textarea.selectionStart + 4)).toBe('<p></p>');
+    expect(adapter.mergePage('page-2')).toBe(true);
+    expect(adapter.mergePage('page-1')).toBe(true);
+    expect(adapter.mergePage('p1')).toBe(false);
+    expect(seen.changes).toBe(4);
+    // Back to one page: what the two pages held, the empty paragraph of the added one too.
+    expect(textarea.value).toBe(SOURCE.replace('\n    <astl-choice', '\n    <p></p><astl-choice'));
+    // The caret where the joined page started: before the choice.
+    expect(textarea.selectionStart).toBe(textarea.value.indexOf('<astl-choice'));
+  });
+
   it('stops listening after destroy', async () => {
     const seen = record();
     adapter.destroy();
