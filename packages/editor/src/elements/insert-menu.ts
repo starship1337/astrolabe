@@ -106,8 +106,9 @@ export class AstlInsertMenu extends AuthoringElement {
   /**
    * Inserts a new element of `tag` at the cursor: its default template, or the named starter `template`; with
    * `picture`, the element takes it (a type whose zones or pins sit on a picture: its picture field's address, its
-   * alt text and size). An element whose companion the document lacks brings it at the end (the word bank of a first
-   * gap); the cursor stays on the new element. Returns its source HTML, or null without authoring or adapter.
+   * alt text and size). An element whose companion its page lacks brings it at the end of the page (the word bank of
+   * a first gap there); the cursor stays on the new element. Returns its source HTML, or null without authoring or
+   * adapter.
    */
   insert(tag: string, template?: string, picture?: PictureFields): string | null {
     const { authoring, adapter } = this;
@@ -120,8 +121,8 @@ export class AstlInsertMenu extends AuthoringElement {
         ? instantiated
         : withPicture(authoring, instantiated, tag, attribute, picture);
     adapter.insert(source);
-    const next = template === undefined ? authoring.withCompanion(tag, adapter.getSource()) : null;
-    const id = scanElements(source)[0]?.id;
+    const id = scanElements(source)[0]?.id ?? undefined;
+    const next = template === undefined ? authoring.withCompanion(tag, adapter.getSource(), id) : null;
     if (next !== null) {
       adapter.setSource(next);
       if (id) adapter.select(id);

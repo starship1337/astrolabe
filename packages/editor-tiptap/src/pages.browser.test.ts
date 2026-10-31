@@ -265,6 +265,21 @@ describe('the status line', () => {
   });
 });
 
+it('puts the word bank of a gap for a word inserted on an early page on that page', async () => {
+  const { editor } = await mountEditor({
+    value: doc('<astl-page id="p1"><p>Kot  mysz.</p></astl-page><astl-page id="p2"><p>Pies.</p></astl-page>'),
+  });
+  await caretAfter(editor, 'Kot ');
+  await userEvent.click(root(kit(editor).menu).querySelector('[data-tag="astl-drop"]') as HTMLElement);
+  const { pages } = editor.authoring.outline(editor.value);
+  expect(pages.map((p) => [p.id, p.components.map((c) => c.id)])).toEqual([
+    ['p1', ['drop-1', 'bank-1']],
+    ['p2', []],
+  ]);
+  expect(editor.authoring.engine.validate(editor.value).issues).toEqual([]);
+  expect(editor.adapter?.getSelection()).toEqual({ id: 'drop-1', tag: 'astl-drop' });
+});
+
 describe('the adapter', () => {
   it('splits, adds and joins pages: ids, refusals, one undo step each', async () => {
     const { editor } = await mountEditor({ value: doc('<p>Jeden.</p>') });

@@ -37,8 +37,8 @@ export interface EditorDescriptor {
   readonly fields?: readonly InspectorField[];
   /**
    * The element this type works with, such as the word bank of a gap: an insert writes into an empty `attribute` the
-   * id of the first `tag` element of the inserted template (a starter that brings one), else of the document, and
-   * adds that tag's template at the end of the document when it has none.
+   * id of the first `tag` element of the inserted template (a starter that brings one), else of the new element's
+   * page (pages play one at a time), and adds that tag's template at the end of the page when it has none.
    */
   readonly companion?: { readonly tag: string; readonly attribute: string };
   /** A command on the author's selection, for a type that holds rich content (`content: 'flow'`). */

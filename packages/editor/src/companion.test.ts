@@ -1,8 +1,8 @@
 /**
- * Descriptor companions (`EditorDescriptor.companion`): an insert names the first companion element of the document,
- * and the companion's template goes at the end of the document when there is none; a named starter that brings
- * gaps and their bank gets fresh ids for all of them and links its gaps to its own bank. Shown with a gap for a word
- * (`astl-drop`) and its word bank, the built-ins that use it.
+ * Descriptor companions (`EditorDescriptor.companion`): an insert names the first companion element of its page (pages
+ * play one at a time), and the companion's template goes at the end of that page when there is none; a named starter
+ * that brings gaps and their bank gets fresh ids for all of them and links its gaps to its own bank. Shown with a gap
+ * for a word (`astl-drop`) and its word bank, the built-ins that use it.
  */
 import { describe, expect, it } from 'vitest';
 import { builtInEditors } from '../../components/src/editors.js';
@@ -42,7 +42,7 @@ describe('EditorDescriptor.companion', () => {
     expect(engine.validate(next ?? '').issues).toEqual([]);
   });
 
-  it('puts the bank into the last page, and skips ids the document already uses', () => {
+  it('puts the bank into the page of the gap, and skips ids the document already uses', () => {
     const source =
       '<astl-doc lang="en"><astl-page id="p1"><p>One.</p></astl-page>' +
       '<astl-page id="p2"><p>The  naps.</p><p><astl-gap id="bank-1" answer="x"></astl-gap></p></astl-page></astl-doc>';
@@ -51,6 +51,45 @@ describe('EditorDescriptor.companion', () => {
     const next = en.withCompanion('astl-drop', inserted(source, html, ' naps')) ?? '';
     expect(next.indexOf('<astl-word-bank id="bank-2">')).toBeGreaterThan(next.indexOf('<astl-page id="p2">'));
     expect(next.endsWith('</astl-word-bank></astl-page></astl-doc>')).toBe(true);
+  });
+
+  it('adds a word bank to the page of a gap on an early page, which plays it there', () => {
+    const source =
+      '<astl-doc lang="en"><astl-page id="p1"><p>The  naps.</p></astl-page>' +
+      '<astl-page id="p2"><p>Two.</p></astl-page></astl-doc>';
+    const html = en.instantiate('astl-drop', source);
+    const next = en.withCompanion('astl-drop', inserted(source, html, ' naps'), 'drop-1') ?? '';
+    const [first, second] = next.split('<astl-page id="p2">');
+    expect(first).toContain('<astl-drop id="drop-1" answer="a" bank="bank-1"></astl-drop> naps.</p>');
+    expect(first).toMatch(/<astl-word-bank id="bank-1">.*<\/astl-word-bank><\/astl-page>$/);
+    expect(second).toBe('<p>Two.</p></astl-page></astl-doc>');
+    expect(engine.validate(next).issues).toEqual([]);
+  });
+
+  it('links a gap to the first bank of its own page, adding one to a page without, never to a bank elsewhere', () => {
+    const page = (id: string, body: string) => `<astl-page id="${id}">${body}</astl-page>`;
+    const more = BANK.replace('id="words"', 'id="more"');
+    // A bank on another page only: the gap's page gets its own, and the gap names it.
+    const source = `<astl-doc lang="en">${page('p1', BANK)}${page('p2', '<p>The  naps.</p>')}</astl-doc>`;
+    const html = en.instantiate('astl-drop', source);
+    expect(html).toBe('<astl-drop id="drop-1" answer="a" bank="words"></astl-drop>');
+    const next = en.withCompanion('astl-drop', inserted(source, html, ' naps'), 'drop-1') ?? '';
+    expect(next).toContain(
+      '<p>The <astl-drop id="drop-1" answer="a" bank="bank-1"></astl-drop> naps.</p><astl-word-bank id="bank-1">',
+    );
+    expect(next.match(/<astl-word-bank /g)).toHaveLength(2);
+    expect(engine.validate(next).issues).toEqual([]);
+    // A bank on its page too: the gap names it, and nothing is added.
+    const both = `<astl-doc lang="en">${page('p1', BANK)}${page('p2', `<p>The  naps.</p>${more}`)}</astl-doc>`;
+    expect(en.withCompanion('astl-drop', inserted(both, html, ' naps'), 'drop-1')).toBe(
+      inserted(both, html.replace('bank="words"', 'bank="more"'), ' naps'),
+    );
+    // Naming a bank of its page already, even not the first: nothing to do.
+    const own = BANK.replace('id="words"', 'id="own"');
+    const second = `<astl-doc lang="en">${page('p1', `<p>The  naps.</p>${more}${own}`)}</astl-doc>`;
+    const naming = inserted(second, html.replace('bank="words"', 'bank="own"'), ' naps');
+    expect(en.withCompanion('astl-drop', naming, 'drop-1')).toBeNull();
+    expect(en.withCompanion('astl-drop', naming)).toBeNull();
   });
 
   it('does nothing for types without a companion, or when the companion has no descriptor', () => {

@@ -35,6 +35,7 @@ import {
   applyEdits,
   attributeValue,
   type Edit,
+  type ElementRange,
   elementTree,
   escapeHtml,
   scanElements,
@@ -185,10 +186,13 @@ export interface Authoring {
    */
   instantiate(tag: string, source: string, templateId?: string): string;
   /**
-   * `source` (with an inserted `tag` element) and the template of the descriptor's `companion` at the end of the
-   * document (in the last page), when it has no such element yet; else null.
+   * `source` (with an inserted `tag` element) where that element, the one with the id `id` (default: the first whose
+   * companion attribute names none on its page), names a companion element of its own page, as pages play one at a
+   * time: the first one there, else the descriptor's `companion` template, added at the end of that page (of the
+   * document, without pages). Null when nothing changes: the type has no companion, or the element names one of its
+   * page already.
    */
-  withCompanion(tag: string, source: string): string | null;
+  withCompanion(tag: string, source: string, id?: string): string | null;
   /**
    * The inspector model of one component element (source HTML), or null for elements it does not know. With the
    * whole document (`source`), fields offer what other elements hold (the words of the bank a drop takes its words
@@ -438,15 +442,43 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     templates: (tag) => byTag.get(tag)?.templates ?? [],
     t,
     instantiate,
-    withCompanion(tag, source) {
+    withCompanion(tag, source, id) {
       const companion = byTag.get(tag)?.companion;
       if (companion === undefined || !byTag.has(companion.tag)) return null;
-      if (scanElements(source).some((e) => e.tag === companion.tag)) return null;
       const doc = elementTree(source).find((range) => range.name === DOC_TAG);
       if (doc === undefined) return null;
-      const into = doc.children.filter((range) => range.name === PAGE_TAG).at(-1) ?? doc;
-      const at = into.endTag?.start ?? into.end;
-      return applyEdits(source, [{ start: at, end: at, text: instantiate(companion.tag, source) }]);
+      const pages = doc.children.filter((range) => range.name === PAGE_TAG);
+      const elements = scanRanges(source);
+      // The page an element plays on: the document without pages (or for an element on none).
+      const pageOf = (range: ElementRange) =>
+        pages.find((page) => page.start <= range.start && range.end <= page.end) ?? doc;
+      const companionsOf = (page: ElementRange) =>
+        elements.flatMap((e) =>
+          e.tag === companion.tag && e.id && page.start <= e.start && e.end <= page.end ? [e.id] : [],
+        );
+      const named = (range: ElementRange) => attributeValue(range.startTag, companion.attribute) ?? '';
+      const target = elements.find(
+        (e) =>
+          e.tag === tag &&
+          (id === undefined ? !companionsOf(pageOf(e.range)).includes(named(e.range)) : e.id === id),
+      );
+      if (target === undefined) return null;
+      const page = pageOf(target.range);
+      const own = companionsOf(page);
+      if (own.includes(named(target.range))) return null;
+      const [first] = own;
+      const added = first === undefined ? instantiate(companion.tag, source) : '';
+      const value = first ?? scanElements(added).find((e) => e.tag === companion.tag)?.id ?? '';
+      const html = source.slice(target.start, target.end);
+      const at = page.endTag?.start ?? page.end;
+      return applyEdits(source, [
+        {
+          start: target.start,
+          end: target.end,
+          text: updateElement(html, { kind: 'attribute', name: companion.attribute, value }),
+        },
+        { start: at, end: at, text: added },
+      ]);
     },
     inspect(elementHtml, source) {
       const el = firstElement(parseHtml(elementHtml));
