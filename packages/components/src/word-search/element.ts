@@ -79,23 +79,26 @@ export class WordSearchElement extends AstlElement {
   static override styles: CSSResultGroup = [
     // The grid gets up to 44px a letter and shrinks with the room it has (a container), down to 24 px a letter (the
     // WCAG 2.5.8 minimum target: letters touch, so each must be the minimum itself); a wider grid scrolls sideways in
-    // its field, with a cue (below). The list sits beside it when there is room, else below.
+    // its field, with a cue (below). The list sits beside it when there is room, else below. The field clips what it
+    // scrolls, so the paper's padding (as wide as a focus ring reaches) keeps the ring of a letter at an edge inside.
     css`
       .board {
+        --astl-ws-edge: calc(var(--astl-focus-width) + var(--astl-focus-offset));
         display: flex;
         flex-wrap: wrap;
         align-items: flex-start;
         gap: var(--astl-space-4);
       }
       .field {
-        flex: 0 1 calc(var(--astl-ws-size) * var(--astl-target-min));
+        flex: 0 1 calc(var(--astl-ws-size) * var(--astl-target-min) + 2 * var(--astl-ws-edge));
         min-inline-size: 0;
         container-type: inline-size;
       }
       .paper {
-        --astl-ws-cell: max(1.5rem, min(var(--astl-target-min), 100cqi / var(--astl-ws-size)));
+        --astl-ws-cell: clamp(1.5rem, (100cqi - 2 * var(--astl-ws-edge)) / var(--astl-ws-size), var(--astl-target-min));
         position: relative;
         inline-size: calc(var(--astl-ws-cell) * var(--astl-ws-size));
+        padding: var(--astl-ws-edge);
       }
       .grid {
         display: flex;
@@ -159,16 +162,21 @@ export class WordSearchElement extends AstlElement {
         }
       }
     `,
-    // Strokes lie under the letters, in grid units (one cell = 1): a found word or a marked clue is a loop around its
-    // letters, an edge in its palette slot (3:1 on the page in every theme) round a fill of that slot's soft colour (the
-    // letters read on it); the line being made the same in the selection colour; a solution a ring in the success
-    // colour behind each letter.
+    // Strokes lie on the grid (inside the paper's padding) and under the letters, in grid units (one cell = 1): a found
+    // word or a marked clue is a loop around its letters, an edge in its palette slot (3:1 on the page in every theme)
+    // round a fill of that slot's soft colour (the letters read on it); the line being made the same in the selection
+    // colour; a solution a ring in the success colour behind each letter. Under, because the grid is positioned too and
+    // comes after them: positioned boxes paint after in-flow ones, and among themselves in tree order (CSS 2.1,
+    // appendix E). The cells have no fill, so the strokes show through.
     css`
+      .grid {
+        position: relative;
+      }
       .lines {
         position: absolute;
-        inset: 0;
-        inline-size: 100%;
-        block-size: 100%;
+        inset: var(--astl-ws-edge);
+        inline-size: calc(100% - 2 * var(--astl-ws-edge));
+        block-size: calc(100% - 2 * var(--astl-ws-edge));
         overflow: visible;
         pointer-events: none;
         forced-color-adjust: none;
