@@ -1,9 +1,8 @@
 /*
  * The docs site on top of Starlight, in the Starship Cosmic colours: a cosmic shell around a calm canvas. The shell
  * (the top bar, and on the landing page the hero band with the mark and its stars) is "hull", deep indigo in both
- * themes; everything people read sits on the calm "canvas". Also the layout of live examples, the authoring kit and
- * the playground. Logical properties only, as in the packages. The live examples keep the library's own look: nothing
- * here sets an --astl-* token.
+ * themes; everything people read sits on the calm "canvas". Also the layout and colours of live examples, the
+ * authoring kit and the playground. Logical properties only, as in the packages.
  */
 
 /*
@@ -127,6 +126,18 @@
   /* shadow-press of Night flight. */
   --docs-press: #05060f;
   --docs-backdrop: rgb(16 18 46 / 0.72);
+  /* For the live examples (below): the control outline, verdicts and notices of the canvas. */
+  --docs-outline: #c3c8ea;
+  /* Between surface and hull-raised: chips and menus on a card. */
+  --docs-raised: #262b4d;
+  --docs-success: #4fd3e2;
+  --docs-success-soft: #0f3a40;
+  /* success-soft: dark text on the success fill. */
+  --docs-on-success: #0f3a40;
+  --docs-danger: #ff8aa8;
+  --docs-danger-soft: #45182a;
+  --docs-warning: #ffc857;
+  --docs-warning-soft: #3d2f0c;
 }
 :root[data-theme="light"],
 [data-theme="light"] ::backdrop {
@@ -152,6 +163,15 @@
   --docs-thruster: #ff7a3d;
   --docs-thruster-strong: #f0622a;
   --docs-backdrop: rgb(25 28 69 / 0.55);
+  --docs-outline: #1b1f3b;
+  --docs-raised: #ffffff;
+  --docs-success: #006f7e;
+  --docs-success-soft: #ddf3f5;
+  --docs-on-success: #ffffff;
+  --docs-danger: #b4234f;
+  --docs-danger-soft: #fbe4eb;
+  --docs-warning: #8a5a00;
+  --docs-warning-soft: #fff2d6;
 }
 
 /* The shell: the top bar on every page and the landing page's hero, on hull in both themes. */
@@ -217,6 +237,35 @@ astl-player:not(:defined) {
   border: 1px solid var(--sl-color-hairline-light);
   border-radius: 0.75rem;
   overflow: hidden;
+}
+/*
+ * The live examples in the site's colours, through the player's public tokens on the player itself: the calm canvas,
+ * ion for the accent and the focus ring, and verdicts off the red-green axis (cyan correct, raspberry incorrect; each
+ * keeps its icon, word and border style). Picks keep the library's violet, apart from the ion focus ring and drop
+ * targets. The pages that show the looks (LivePlayer libraryLook) keep the library's colours, and so do the high
+ * contrast theme and forced colours. Every pair keeps the minimums of a look (checkStyleTemplate, e2e/docs.spec.ts).
+ */
+@media (forced-colors: none) {
+  .docs-live:not([data-docs-look="library"]) astl-player:is([data-theme="light"], [data-theme="dark"]) {
+    --astl-canvas: var(--docs-canvas);
+    --astl-surface: var(--docs-surface);
+    --astl-surface-raised: var(--docs-raised);
+    --astl-ink: var(--docs-ink);
+    --astl-ink-muted: var(--docs-ink-muted);
+    --astl-line: var(--docs-line);
+    --astl-outline: var(--docs-outline);
+    --astl-accent: var(--docs-ion);
+    --astl-on-accent: var(--docs-on-ion);
+    --astl-accent-soft: var(--docs-ion-soft);
+    --astl-focus: var(--docs-ion);
+    --astl-success: var(--docs-success);
+    --astl-success-soft: var(--docs-success-soft);
+    --astl-on-success: var(--docs-on-success);
+    --astl-danger: var(--docs-danger);
+    --astl-danger-soft: var(--docs-danger-soft);
+    --astl-warning: var(--docs-warning);
+    --astl-warning-soft: var(--docs-warning-soft);
+  }
 }
 
 /* Landing: the source next to the exercise it becomes. */

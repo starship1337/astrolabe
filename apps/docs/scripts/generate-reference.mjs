@@ -1212,7 +1212,8 @@ function styleTemplatesPage() {
       templateExample(template.name),
       '```',
       '',
-      `<LivePlayer source={${JSON.stringify(templateExample(template.name))}} />`,
+      // The page shows the template's own colours: the player keeps the library's, not the site's.
+      `<LivePlayer libraryLook source={${JSON.stringify(templateExample(template.name))}} />`,
     );
   }
   write(pagePath, out.join('\n'));

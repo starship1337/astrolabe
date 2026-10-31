@@ -8,12 +8,17 @@ interface Props {
   source: string;
   /** UI locale of the player. */
   locale?: string;
+  /**
+   * The library's own colours instead of the site's (src/styles/docs.css): for the pages that show the looks, where
+   * the colours are the point.
+   */
+  libraryLook?: boolean;
 }
 
-const { source, locale = 'en' } = Astro.props;
+const { source, locale = 'en', libraryLook = false } = Astro.props;
 ---
 
-<div class="docs-live not-content" data-pagefind-ignore>
+<div class="docs-live not-content" data-pagefind-ignore data-docs-look={libraryLook ? 'library' : undefined}>
   <astl-player locale={locale} data-docs-live><Fragment set:html={source} /></astl-player>
 </div>
 
