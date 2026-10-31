@@ -1,7 +1,8 @@
 /**
  * examples/tiptap-editor, built for production: `<astl-editor>` with its TipTap surface. An author inserts a gap,
- * answers it and tries the exercise in the preview; under the strict CSP of the security checklist the editor works
- * with no violation, and TipTap adds no `<style>` element; a TipTap chunk that fails to load is reported in place.
+ * answers it and tries the exercise in the preview; breaks the page and joins it back by keyboard; under the strict
+ * CSP of the security checklist the editor works with no violation, and TipTap adds no `<style>` element; a TipTap
+ * chunk that fails to load is reported in place.
  */
 import { expect, type Page, test } from '@playwright/test';
 import { TIPTAP_ORIGIN } from './support/env.js';
@@ -124,6 +125,56 @@ test('Given the TipTap example, When an author copies the gap and pastes it at t
   await player.locator('astl-gap input').nth(1).fill('lake');
   await player.getByRole('button', { name: LABELS.check }).click();
   await expect(player.locator('.result .score')).toHaveText(scoreText({ score: 1, max: 2 }));
+});
+
+test('Given the TipTap example, When an author breaks the page by keyboard, titles the new page and previews, Then the student pages through two; When the author joins them back, Then there is one page again', async ({
+  page,
+}) => {
+  await page.goto(`${TIPTAP_ORIGIN}/`);
+  await expect(surface(page)).toBeVisible();
+  const out = page.locator('#source-out');
+  const status = editor(page).locator('.status');
+  const titles = editor(page).locator('.astl-page-label');
+  // The caret at the start of the second paragraph: the end of the first, then one step on.
+  await caretAtEnd(page, 'An elephant is');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await expect(out).toContainText(
+    '.</p></astl-page><astl-page id="page-1"><p>A mole lives underground, and an otter lives by the river.</p>',
+  );
+  await expect(status).toHaveText('Page 2 added');
+  // The title fields follow the text in the Tab order: the first page's, then the new one's.
+  await page.keyboard.press('Tab');
+  await expect(titles.nth(0)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(titles.nth(1)).toBeFocused();
+  await page.keyboard.type('Moles');
+  await expect(out).toContainText('<astl-page id="page-1" label="Moles"><p>A mole');
+  await expect(editor(page).locator('astl-issues .summary')).toHaveText('No errors or warnings.');
+
+  await editor(page).getByRole('button', { name: 'Preview', exact: true }).click();
+  const player = editor(page).locator('astl-preview astl-player');
+  await expect(player.locator('.counter')).toHaveText('Page 1 of 2');
+  await expect(player.getByRole('heading', { name: 'Animals' })).toBeVisible();
+  await player.getByRole('button', { name: LABELS.next }).click();
+  await expect(player.locator('.counter')).toHaveText('Page 2 of 2');
+  await expect(player.getByRole('heading', { name: 'Moles' })).toBeVisible();
+  await expect(player.getByText('A mole lives underground')).toBeVisible();
+
+  // From the new page's title, Tab reaches its join button.
+  await titles.nth(1).click();
+  await page.keyboard.press('Tab');
+  const join = editor(page).getByRole('button', { name: 'Join with the previous page' });
+  await expect(join).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(titles).toHaveCount(1);
+  await expect(status).toHaveText('Page 2 joined with page 1');
+  await expect(surface(page)).toBeFocused();
+  await expect(out).toHaveText(
+    '<astl-doc lang="en"><astl-page id="animals" label="Animals"><p>An elephant is <astl-gap id="gap-1" answer="grey">' +
+      '<astl-alt>gray</astl-alt></astl-gap>.</p><p>A mole lives underground, and an otter lives by the river.</p>' +
+      '</astl-page></astl-doc>',
+  );
 });
 
 test('Given the strict CSP of the security checklist, When an author edits and previews in the TipTap example, Then there is no policy violation and no <style> element', async ({
