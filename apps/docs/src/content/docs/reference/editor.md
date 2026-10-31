@@ -1,6 +1,6 @@
 ---
 title: Editor
-description: "<astl-editor> - defineEditor and its defaults, the attributes, properties, slot, parts and event, a textarea or your own editor instead of TipTap, and the TipTap extensions for your own TipTap editor."
+description: "<astl-editor> - defineEditor and its defaults, the attributes, properties, slot, parts and event, pages, a textarea or your own editor instead of TipTap, and the TipTap extensions for your own TipTap editor."
 ---
 
 `<astl-editor>` is a ready exercise editor: the [authoring kit](/reference/authoring-kit/) (insert menu, inspector,
@@ -142,6 +142,36 @@ the strict policy of the [security checklist](/guides/security/).
   to it and stay. Cut and paste is a move: the id stays.
 - `<astl-doc>` keeps its attributes as written; rich text keeps `lang` and `dir`, never other attributes.
 
+## Pages
+
+A document is one page, or several that students see one at a time. In the TipTap surface:
+
+- Ctrl+Enter (Cmd+Enter on macOS), or "Page break" in the insert menu's "Content" group, breaks the page at the
+  cursor. A paragraph or a heading splits there (at its start the page breaks before it, at its end after it); in a
+  component or any other block, the page breaks after that block, which stays whole. The new page gets a fresh id
+  (`page-<n>`, which no page or component uses), no title and the `lang` and `dir` of its page, and the cursor goes
+  to its first line. A document without pages becomes two. Shift+Enter is still a line break.
+- Backspace at the very start of a page, Delete at the very end of the page before it, or the page's "Join with the
+  previous page" button (on every page but the first, after its title field) joins it to the page before: its
+  content follows that page's, which keeps its id, title, `lang` and `dir`.
+- Each is one undo step, and the status message says what happened ("Page 2 added", "Page 2 joined with page 1")
+  until the next edit. A page left with nothing a student would see (empty paragraphs, line breaks) gets the warning
+  `PAGE_EMPTY` in the issues list.
+- A component that needs another one, such as a gap for a word and its word bank, names one on its own page, or the
+  insert adds one at the end of that page.
+
+The host drives pages through the adapter: the TipTap and the textarea adapters have the three methods, which are
+optional in `EditorAdapter`.
+
+```ts
+const { pages } = editor.authoring.outline(editor.value); // [{ id, label, errors, warnings, components }]
+const adapter = editor.adapter; // TipTap's once its surface is open, or the one you set
+adapter?.select('intro'); // the cursor to the start of the page "intro"
+adapter?.splitPage?.(); // a page break at the cursor: the new page's id, or null when there is no page there
+adapter?.addPage?.('intro'); // an empty page after the page "intro" (else after the last one): its id
+adapter?.mergePage?.('page-2'); // joins it to the page before: false for the first page or an unknown id
+```
+
 ## Pictures
 
 "Picture" in the insert menu's "Content" group asks for a picture in a dialog: a file, which `uploadAsset` stores, or
@@ -173,13 +203,14 @@ Install `@astrolabe/editor-tiptap`: its `/tiptap` entry has the same building bl
 yourself (`astrolabe/editor` does not export them, so that importing it never loads TipTap):
 
 - `astrolabeExtensions(authoring, manifests?, { pictures? })`: the extensions of the content format: StarterKit
-  restricted to it, `sub`, `sup`, `mark`, `span`, `lang` and `dir`, pictures and figures, the document, pages and a
-  node per type (default: the authoring's), labelled in the authoring locale. `pictures` (`PictureHooks`) is how the
-  surface asks about pictures: `ask(request)` opens a picture dialog (`<astl-picture-dialog>`'s `ask` does) and
-  `refuse()` says that a pasted or dropped file was not inserted (no upload). Without it, picture files are left to
-  the browser and Enter on a picture does what it does on any selection.
-- `createTiptapAdapter(editor, manifests)`: the `EditorAdapter` over that editor, for the kit elements or for
-  `<astl-editor>`'s `adapter`.
+  restricted to it, `sub`, `sup`, `mark`, `span`, `lang` and `dir`, pictures and figures, the document, pages (with
+  the keys and the join button of [Pages](#pages)) and a node per type (default: the authoring's), labelled in the
+  authoring locale. `pictures` (`PictureHooks`) is how the surface asks about pictures: `ask(request)` opens a
+  picture dialog (`<astl-picture-dialog>`'s `ask` does) and `refuse()` says that a pasted or dropped file was not
+  inserted (no upload). Without it, picture files are left to the browser and Enter on a picture does what it does on
+  any selection.
+- `createTiptapAdapter(editor, manifests)`: the `EditorAdapter` over that editor, with `splitPage`, `addPage` and
+  `mergePage`, for the kit elements or for `<astl-editor>`'s `adapter`.
 
 ```ts
 import { Editor } from '@tiptap/core';
@@ -191,5 +222,7 @@ const adapter = createTiptapAdapter(editor, authoring.engine.manifests);
 
 ## Messages
 
-The surface strings (`surface.label`, `surface.pageTitle`, `surface.loading`, `surface.failed`, `surface.picture.*`)
-and the picture dialog's (`picture.*`) are in the kit's namespace `astl.editor`, in English and Polish. `catalogs` rewords any of them ([Internationalisation](/guides/i18n/)).
+The surface strings (`surface.label`, `surface.pageTitle`, `surface.pageJoin`, `surface.pageAdded`,
+`surface.pageJoined`, `surface.loading`, `surface.failed`, `surface.picture.*`), the insert menu's (`insert.*`) and
+the picture dialog's (`picture.*`) are in the kit's namespace `astl.editor`, in English and Polish. `catalogs` rewords
+any of them ([Internationalisation](/guides/i18n/)).

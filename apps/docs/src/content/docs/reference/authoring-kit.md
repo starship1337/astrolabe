@@ -27,8 +27,8 @@ agent tools).
 
 | Member | Returns | Meaning |
 |---|---|---|
-| `instantiate(tag, source)` | `string` | the descriptor's template with a fresh id: `<idPrefix>-<n>`, the smallest n `source` does not use; `{{t:key}}` becomes an escaped message; other components written without an id get fresh ones too; an element of a type with a `companion` and that attribute empty names the first such element of the template, else of `source` (or the one `withCompanion` adds). A third argument, the id of a named starter, instantiates that starter instead. Throws for an unknown tag or starter |
-| `withCompanion(tag, source)` | `string \| null` | for a descriptor with a `companion` (`{ tag, attribute }`, a gap and its word bank): `source` with that tag's template at the end of the document when it has no such element yet; else `null`. `<astl-insert-menu>` applies it after inserting a default template and keeps the new element selected |
+| `instantiate(tag, source)` | `string` | the descriptor's template with a fresh id: `<idPrefix>-<n>`, the smallest n `source` does not use; `{{t:key}}` becomes an escaped message; other components written without an id get fresh ones too; an element of a type with a `companion` and that attribute empty names the first such element of the template, else of `source` (`withCompanion` then names one of the element's own page). A third argument, the id of a named starter, instantiates that starter instead. Throws for an unknown tag or starter |
+| `withCompanion(tag, source, id?)` | `string \| null` | for a descriptor with a `companion` (`{ tag, attribute }`, a gap and its word bank): `source` where the element `id` (default: the first whose companion is not on its page) names a companion element of its own page, as pages play one at a time: the first one there, else that tag's template added at the end of the page; `null` when nothing changes. `<astl-insert-menu>` applies it after inserting a default template and keeps the new element selected |
 | `templates(tag)` | `EditorTemplate[]` | the [named starters](#named-starters) of a type (its descriptor's `templates`), none without |
 | `inspect(elementHtml, source?)` | `InspectorModel \| null` | the inspector model of one component element: `{ tag, id, label, icon, fields }`; with the whole document `source`, fields offer what other elements hold (a drop lists the words of its bank) |
 | `inspectDocument(source)` | `InspectorModel \| null` | the look of the whole exercise: a `style-template` field for `<astl-doc>`; `null` when no template allows the document scope and none is written ([Looks](/guides/looks/#pick-a-look)) |
@@ -114,7 +114,7 @@ Call `defineAuthoringElements()` once (nothing is defined on import), then give 
 
 | Element | Members | What it does |
 |---|---|---|
-| `<astl-insert-menu>` | `insert(tag, template?): string \| null`, `insertPicture(): Promise<string \| null>` | buttons in named groups: "Components" (each type with its default template), "Exercises" (the named starters, when any) and "Content" ("Picture"); each button's name is its label and description. A press inserts at the cursor |
+| `<astl-insert-menu>` | `insert(tag, template?): string \| null`, `insertPicture(): Promise<string \| null>` | buttons in named groups: "Components" (each type with its default template), "Exercises" (the named starters, when any) and "Content" ("Picture", and "Page break" when the adapter has `splitPage`); each button's name is its label and description. A press inserts at the cursor |
 | `<astl-inspector>` | `model: InspectorModel \| null` | the form for the component at the cursor: answers, alternatives, correct options, scoring, points |
 | `<astl-issues>` | `issues: Issue[] \| null`, `validate()` | live validation in the UI locale, 300 ms after the last change, errors first; choosing an issue calls `adapter.select(id)` |
 | `<astl-preview>` | `state`, `player`, `refresh(): Promise<void>` | compiles on request and plays the result in `<astl-player>` with local grading; an invalid source shows its errors instead. `state`: `idle`, `loading`, `ready`, `invalid` or `failed` |
@@ -137,13 +137,18 @@ the parts `root` and `title` (plus `button`, `icon` and `player` where they have
 | `getSelection()` | `{ id, tag }` of the component at the cursor, or `null` |
 | `select(id)` | move the cursor to a component or a page and focus the editor |
 | `onChange(listener)` / `onSelectionChange(listener)` | subscriptions; each returns an unsubscribe function |
+| `wrap(tag)` (optional) | runs the `wrap` command of a type on the selection (`EditorDescriptor.wrap`); returns whether the document changed |
+| `splitPage()` (optional) | a page break at the cursor (a paragraph or a heading splits there; any other block stays whole, the break after it): the new page's id (`page-<n>`, with the `lang` and `dir` of its page), or `null` when the cursor is on no page |
+| `addPage(after?)` (optional) | an empty page after the page `after`, else after the last page: its id |
+| `mergePage(id)` (optional) | joins the page to the page before it, which keeps its id, title, `lang` and `dir`; `false` for the first page or an unknown id |
 
 `createTextareaAdapter(textarea)` is the reference implementation: it edits the source as text, keeps your
 formatting and finds elements by id. `destroy()` removes its listeners. `insert(html)` replaces the selection unless
 that would break the source: inside a tag it inserts after the tag, inside or on a component after that
-component, outside `<astl-doc>` at the end of the last page. Change events fire on `input` and after the adapter's
-own edits; selection events on `select`, `keyup`, `click` and `focus`, only when the component at the caret
-changes.
+component, outside `<astl-doc>` at the end of the last page. Its page methods change only what a break or a join
+needs (page tags, the tags of a paragraph broken in the middle, an empty paragraph for a page left without one), so
+the rest of the source stays as written. Change events fire on `input` and after the adapter's own edits; selection
+events on `select`, `keyup`, `click` and `focus`, only when the component at the caret changes.
 
 `scanElements(source)` lists pages and components with their `{ tag, id, start, end }` offsets in the text, for
 text-based adapters. It tolerates comments, quoting, case and unclosed tags.
