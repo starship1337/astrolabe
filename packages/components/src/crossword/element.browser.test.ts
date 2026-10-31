@@ -1,13 +1,18 @@
 /**
  * `<astl-crossword>` in a real browser, for what the fixture matrix does not see: typing along a word, the arrow keys,
  * Space, Backspace, Tab and Enter between clues, pressing (and tapping) squares and clues, names and announcements, a
- * locked grid, units, a wide grid on a phone; in a player, a verdict per word and what an edit leaves. The brief's
- * Gherkin scenarios are marked.
+ * locked grid, units, a wide grid on a phone, the whole focus ring of squares at the grid's edges (themes, both
+ * directions); in a player, a verdict per word and what an edit leaves. The brief's Gherkin scenarios are marked.
  */
 import { type Answers, type ChangeDetail, PlayerEvent } from '@astrolabe/core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
-import { elementContext, expectNoOverflow, installTokens } from '../../../player/src/testing/index.js';
+import {
+  elementContext,
+  expectNoOverflow,
+  installTokens,
+  TEST_THEMES,
+} from '../../../player/src/testing/index.js';
 import { press } from '../matrix/testing/keyboard.js';
 import { mountPlayer, nextResult, settle as settlePlayer } from '../matrix/testing/player.js';
 import type { ComponentModel } from '../testing/driver.js';
@@ -41,10 +46,13 @@ interface Mounted {
   readonly changes: Answers[];
 }
 
-/** The fixture's first crossword in a `width` px canvas after a button (keyboard walks start there), attached like a player. */
+/**
+ * The fixture's first crossword in a `width` px canvas (in a theme, a direction) after a button (keyboard walks start
+ * there), attached like a player.
+ */
 async function mount(
   model: FixtureModel,
-  options: { locale?: string; width?: number } = {},
+  options: { locale?: string; width?: number; theme?: string; dir?: 'ltr' | 'rtl' } = {},
 ): Promise<Mounted> {
   installTokens();
   const template = document.createElement('template');
@@ -63,7 +71,8 @@ async function mount(
   start.textContent = 'start';
   const container = document.createElement('div');
   container.className = 'astl-test-canvas astl-theme';
-  container.dataset.theme = 'light';
+  container.dataset.theme = options.theme ?? 'light';
+  container.dir = options.dir ?? 'ltr';
   container.lang = model.metadata.lang;
   container.style.inlineSize = `${options.width ?? 768}px`;
   container.append(element);
@@ -384,6 +393,31 @@ describe('a wide grid', () => {
     }
     expect([window.scrollX, window.scrollY]).toEqual(page);
   });
+});
+
+describe('the focus ring', () => {
+  it.each(TEST_THEMES.flatMap((theme) => (['ltr', 'rtl'] as const).map((dir) => [theme, dir] as const)))(
+    '[keyboard student] sees the whole focus ring of every square at an edge of the grid, at 320, 768 and 1280 px (%s, %s)',
+    async (theme, dir) => {
+      const cuts: string[] = [];
+      // A grid that fits at every width, and one that scrolls but at 1280 px.
+      for (const name of ['crossword-animals', 'crossword-largest'])
+        for (const width of [320, 768, 1280]) {
+          const m = await mount(byName(name), { width, theme, dir });
+          const { rows, columns, words } = m.component;
+          const edge = (sq: number) =>
+            sq < columns || sq >= (rows - 1) * columns || sq % columns === 0 || sq % columns === columns - 1;
+          for (const sq of new Set(words.flatMap((w) => w.squares).filter(edge))) {
+            input(m, sq).focus();
+            // As far into view as the field scrolls (centred, or at an end of the scroll), whatever the scroll margin.
+            input(m, sq).scrollIntoView({ block: 'nearest', inline: 'center' });
+            cuts.push(...cut(m, 'ring').map((side) => `${name} at ${width} px, square ${sq}: ${side}`));
+          }
+          document.body.replaceChildren();
+        }
+      expect(cuts).toEqual([]);
+    },
+  );
 });
 
 describe('in a player', () => {
