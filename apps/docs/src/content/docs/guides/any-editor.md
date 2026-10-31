@@ -73,7 +73,7 @@ which page keeps its title when two join. An adapter without `splitPage` gets no
 ```
 
 ```ts
-import { createTextareaAdapter, defineEditor } from 'astrolabe/editor';
+import { createTextareaAdapter, defineEditor } from '@astrolabe/astrolabe/editor';
 
 defineEditor(); // every built-in; nothing is defined on import
 const editor = document.querySelector('astl-editor')!;

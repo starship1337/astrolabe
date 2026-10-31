@@ -1,8 +1,8 @@
 # `<astl-editor>` on TipTap
 
-The exercise editor with everything on: `defineEditor()` from `astrolabe/editor`, with no options, gives
+The exercise editor with everything on: `defineEditor()` from `@astrolabe/astrolabe/editor`, with no options, gives
 `<astl-editor>` TipTap, every built-in component and look, the insert menu, the inspector, the live issues list and a
-preview that grades. The example depends on the `astrolabe` package only.
+preview that grades. The example depends on the `@astrolabe/astrolabe` package only.
 
 The page, the kit and the starting exercise are in English. `<astl-editor locale="pl">` switches the UI to Polish;
 `lang="pl"` on `<astl-doc>` is the content language.

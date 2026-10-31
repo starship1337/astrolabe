@@ -106,22 +106,23 @@ for zones and pins on it: [Authoring kit](/reference/authoring-kit/#named-starte
 
 ## 6. Register
 
-An option replaces its default, so spread the built-ins first. With the `astrolabe` package, each where it runs:
+An option replaces its default, so spread the built-ins first. With the `@astrolabe/astrolabe` package, each where
+it runs:
 
 ```ts title="the server"
-import { builtInDefinitions, createEngine } from 'astrolabe/server';
+import { builtInDefinitions, createEngine } from '@astrolabe/astrolabe/server';
 
 const engine = createEngine({ components: [...builtInDefinitions, yesNoDefinition], secret });
 ```
 
 ```ts title="the student's page"
-import { builtInElements, definePlayer } from 'astrolabe/player';
+import { builtInElements, definePlayer } from '@astrolabe/astrolabe/player';
 
 definePlayer({ elements: [...builtInElements, yesNoElement] });
 ```
 
 ```ts title="the author's page"
-import { builtInDefinitions, builtInEditors, builtInElements, defineEditor } from 'astrolabe/editor';
+import { builtInDefinitions, builtInEditors, builtInElements, defineEditor } from '@astrolabe/astrolabe/editor';
 
 defineEditor({
   components: [...builtInDefinitions, yesNoDefinition],

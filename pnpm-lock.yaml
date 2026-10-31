@@ -348,7 +348,7 @@ importers:
 
   examples/editor-textarea:
     dependencies:
-      astrolabe:
+      '@astrolabe/astrolabe':
         specifier: workspace:*
         version: link:../../packages/astrolabe
     devDependencies:
@@ -386,13 +386,13 @@ importers:
 
   examples/node-server:
     dependencies:
-      astrolabe:
+      '@astrolabe/astrolabe':
         specifier: workspace:*
         version: link:../../packages/astrolabe
 
   examples/tiptap-editor:
     dependencies:
-      astrolabe:
+      '@astrolabe/astrolabe':
         specifier: workspace:*
         version: link:../../packages/astrolabe
     devDependencies:

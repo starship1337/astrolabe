@@ -23,7 +23,7 @@ WYSIWYG editor.
 | `editor-tiptap` | `<astl-editor>` and `defineEditor`: the kit around a TipTap surface imported on demand; `/tiptap` for hosts with their own TipTap editor | core, engine, editor, player, tokens, lit, `@tiptap/*` |
 | `components` | built-ins, one folder per type | core, engine (definitions), player (elements) |
 | `devkit` | `astl` CLI | core, engine, components, tokens |
-| `astrolabe` | the umbrella: default-wired entries (`astrolabe/engine`, `/player`, `/editor`, `/server`) and the script-tag bundles in `dist/cdn/` | everything above except devkit |
+| `astrolabe` | the umbrella, published as `@astrolabe/astrolabe`: default-wired entries (`@astrolabe/astrolabe/engine`, `/player`, `/editor`, `/server`) and the script-tag bundles in `dist/cdn/` | everything above except devkit |
 
 Hard rules (checked by `scripts/check-boundaries.mjs`):
 

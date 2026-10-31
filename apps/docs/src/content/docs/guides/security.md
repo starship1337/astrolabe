@@ -99,15 +99,15 @@ components. Give the same policy to the engine, the player and the editor, or th
 kept:
 
 ```ts
-import { isSafeUrl, type UrlPolicy } from 'astrolabe/engine';
+import { isSafeUrl, type UrlPolicy } from '@astrolabe/astrolabe/engine';
 
 // Everything that loads by itself (pictures, a component's media) from one asset host; links as by default.
 const urlPolicy: UrlPolicy = (url, { tag, attribute }) =>
   tag === 'a' && attribute === 'href' ? isSafeUrl(url) : url.startsWith('https://assets.example.org/');
 
-createEngine({ secret, urlPolicy }); // the server that compiles (astrolabe/server)
-definePlayer({ urlPolicy }); // every page with <astl-player> (astrolabe/player)
-defineEditor({ urlPolicy }); // the authoring page: issues, the surface and the preview (astrolabe/editor)
+createEngine({ secret, urlPolicy }); // the server that compiles (@astrolabe/astrolabe/server)
+definePlayer({ urlPolicy }); // every page with <astl-player> (@astrolabe/astrolabe/player)
+defineEditor({ urlPolicy }); // the authoring page: issues, the surface and the preview (@astrolabe/astrolabe/editor)
 ```
 
 - The default, `isSafeUrl`, keeps absolute `http:`, `https:` and `mailto:` addresses (tabs and line breaks

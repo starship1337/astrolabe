@@ -6,15 +6,16 @@ sidebar:
 ---
 
 `examples/tiptap-editor` in the repository is `<astl-editor>` with everything on: `defineEditor()` from
-`astrolabe/editor`, with no options, gives TipTap 3, every built-in component and look, the insert menu, the
-inspector, the live issues list and a preview that grades. The example depends on the `astrolabe` package only.
+`@astrolabe/astrolabe/editor`, with no options, gives TipTap 3, every built-in component and look, the insert menu,
+the inspector, the live issues list and a preview that grades. The example depends on the `@astrolabe/astrolabe`
+package only.
 
 ```sh
 pnpm dev:tiptap        # http://localhost:5302 (from the repository root)
 ```
 
 ```ts title="examples/tiptap-editor/src/main.ts (the wiring)"
-import { defineEditor } from 'astrolabe/editor';
+import { defineEditor } from '@astrolabe/astrolabe/editor';
 
 defineEditor();
 const editor = document.querySelector('astl-editor');

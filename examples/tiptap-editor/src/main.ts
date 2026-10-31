@@ -1,5 +1,5 @@
 /** `<astl-editor>` with everything on: `defineEditor()` with no options gives TipTap and every built-in. */
-import { defineEditor, tokensCss } from 'astrolabe/editor';
+import { defineEditor, tokensCss } from '@astrolabe/astrolabe/editor';
 import './style.css';
 
 defineEditor();

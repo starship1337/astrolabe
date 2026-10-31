@@ -1,9 +1,9 @@
 /**
- * `astrolabe/editor`: `<astl-editor>` with every built-in component, editor descriptor, preview element and look.
- * Only the main entry of `@astrolabe/editor-tiptap`, never its `/tiptap` entry: importing this module never loads
- * TipTap, which `<astl-editor>` imports on demand when it creates its own surface. Hosts that build their own TipTap
- * editor install `@astrolabe/editor-tiptap` and take `astrolabeExtensions` and `createTiptapAdapter` from its
- * `/tiptap` entry.
+ * `@astrolabe/astrolabe/editor`: `<astl-editor>` with every built-in component, editor descriptor, preview element
+ * and look. Only the main entry of `@astrolabe/editor-tiptap`, never its `/tiptap` entry: importing this module
+ * never loads TipTap, which `<astl-editor>` imports on demand when it creates its own surface. Hosts that build
+ * their own TipTap editor install `@astrolabe/editor-tiptap` and take `astrolabeExtensions` and
+ * `createTiptapAdapter` from its `/tiptap` entry.
  */
 import { builtInDefinitions } from '@astrolabe/components/definitions';
 import { builtInEditors } from '@astrolabe/components/editors';
