@@ -110,6 +110,30 @@ export function selectText(editor: AstlEditor, from: string, to: string = from):
   tiptap(editor).commands.setTextSelection({ from: at(from, false), to: at(to, true) });
 }
 
+/** Puts the cursor `offset` characters into the first text of the surface with `needle` (a DOM selection, which ProseMirror follows). */
+async function caretIn(editor: AstlEditor, needle: string, offset: (at: number) => number): Promise<void> {
+  const editing = surface(editor) as HTMLElement;
+  editing.focus();
+  const walker = document.createTreeWalker(editing, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    const at = node.textContent?.indexOf(needle) ?? -1;
+    if (at < 0) continue;
+    getSelection()?.collapse(node, offset(at));
+    // ProseMirror reads the DOM selection on selectionchange, a task later.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    return;
+  }
+  throw new Error(`no "${needle}" in the surface`);
+}
+
+/** Puts the cursor right after `needle` in the surface, and focuses it. */
+export const caretAfter = (editor: AstlEditor, needle: string): Promise<void> =>
+  caretIn(editor, needle, (at) => at + needle.length);
+
+/** Puts the cursor right before `needle` in the surface, and focuses it. */
+export const caretBefore = (editor: AstlEditor, needle: string): Promise<void> =>
+  caretIn(editor, needle, (at) => at);
+
 /**
  * Selects the first node of a component type (by its tag) as a whole, and focuses the surface. The node name is
  * `nodeName(tag)`, spelled out: this module must not load TipTap (lazy.browser.test.ts imports it).

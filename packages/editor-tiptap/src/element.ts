@@ -11,6 +11,7 @@ import {
   type EditorDescriptor,
   type Engine,
   type MessageCatalog,
+  type MessageParams,
   type NormalisationProfile,
   negotiateLocale,
   type SlotKind,
@@ -38,6 +39,7 @@ import {
   type TemplateResult,
 } from 'lit';
 import type { DefineEditorOptions } from './define.js';
+import type { PageChange } from './nodes.js';
 import { adoptSurfaceStyles, editorStyles } from './styles.js';
 import type { Surface } from './surface.js';
 
@@ -181,6 +183,12 @@ function authoringFor(r: Registered, locale: string, allowed: readonly string[] 
 }
 
 const THEMES: readonly ThemeSetting[] = ['light', 'dark', 'hc', 'auto'];
+
+/** A message of the status line: a key of the kit's namespace and its parameters. */
+interface Notice {
+  readonly key: string;
+  readonly params?: MessageParams;
+}
 const CHANGE = 'astl-editor-change';
 
 /** The built-in surface module, once imported. */
@@ -224,8 +232,13 @@ export class AstlEditor extends LitElement {
   #surface: Surface | null = null;
   #opening = false;
   #failed = false;
-  /** Why a pasted or dropped picture was not inserted (no upload), until the next edit. */
-  #notice: string | null = null;
+  /**
+   * The status line's message until the next edit: why a pasted or dropped picture was not inserted (no upload), or
+   * the page an edit added or joined.
+   */
+  #notice: Notice | null = null;
+  /** The page the surface's edit added or joined, waiting for that edit's change event, which shows it. */
+  #pageNotice: Notice | null = null;
 
   /** What the surface asks about pictures: the picture dialog of this element. */
   #pictures = {
@@ -233,9 +246,17 @@ export class AstlEditor extends LitElement {
       this.renderRoot.querySelector<AstlPictureDialog>('astl-picture-dialog')?.ask(request) ??
       Promise.resolve(null),
     refuse: () => {
-      this.#notice = 'picture.pasteRefused';
+      this.#notice = { key: 'picture.pasteRefused' };
       this.requestUpdate();
     },
+  };
+
+  /** What the surface tells of pages: one added, or joined to the page before it. */
+  #pages = (change: PageChange) => {
+    this.#pageNotice =
+      'added' in change
+        ? { key: 'surface.pageAdded', params: { page: change.added } }
+        : { key: 'surface.pageJoined', params: { page: change.joined, previous: change.joined - 1 } };
   };
   #authoring: { readonly key: string; readonly authoring: Authoring } | null = null;
   #subscription: { readonly adapter: EditorAdapter; readonly off: () => void } | null = null;
@@ -326,6 +347,7 @@ export class AstlEditor extends LitElement {
         current().engine.manifests,
         source,
         this.#pictures,
+        this.#pages,
       );
       this.adapter = this.#surface.adapter;
     }
@@ -361,6 +383,7 @@ export class AstlEditor extends LitElement {
         current().engine.manifests,
         this.value,
         this.#pictures,
+        this.#pages,
       );
       this.#pending = null;
       this.adapter = this.#surface.adapter;
@@ -384,8 +407,10 @@ export class AstlEditor extends LitElement {
         : {
             adapter,
             off: adapter.onChange(() => {
-              if (this.#notice !== null) {
-                this.#notice = null;
+              const notice = this.#pageNotice;
+              this.#pageNotice = null;
+              if (this.#notice !== null || notice !== null) {
+                this.#notice = notice;
                 this.requestUpdate();
               }
               this.dispatchEvent(new Event(CHANGE, { bubbles: true, composed: true }));
@@ -413,10 +438,10 @@ export class AstlEditor extends LitElement {
   protected override render(): TemplateResult {
     const { authoring, adapter } = this;
     const theme = this.#theme();
-    const waiting = this.#failed
-      ? 'surface.failed'
+    const waiting: Notice | null = this.#failed
+      ? { key: 'surface.failed' }
       : this.#builtIn && adapter === null
-        ? 'surface.loading'
+        ? { key: 'surface.loading' }
         : this.#notice;
     const lang = authoring.locale;
     // A button per command on the selection (`EditorDescriptor.wrap`), when the editor runs them. Pressing one keeps
@@ -442,7 +467,7 @@ export class AstlEditor extends LitElement {
         }
         <slot name="surface"></slot>
         <p class="status" role="status" lang=${lang} dir=${directionOf(lang)} ?hidden=${waiting === null}>
-          ${waiting === null ? '' : authoring.t(EDITOR_NAMESPACE, waiting)}
+          ${waiting === null ? '' : authoring.t(EDITOR_NAMESPACE, waiting.key, waiting.params)}
         </p>
         <astl-picture-dialog data-theme=${theme} .authoring=${authoring}></astl-picture-dialog>
       </div>

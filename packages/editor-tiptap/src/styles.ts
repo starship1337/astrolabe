@@ -189,7 +189,8 @@ const baseSurfaceStyles: CSSResult = css`
     font-family: var(--astl-font-mono);
   }
 
-  /* A page: its label is an input at the top. */
+  /* A page: a head at the top with its number, its label (an input) and, from the second page on, a button that joins
+     it to the page before. */
   .astl-surface .astl-page {
     padding-block-end: var(--astl-space-2);
   }
@@ -198,14 +199,31 @@ const baseSurfaceStyles: CSSResult = css`
     padding-block-start: var(--astl-space-4);
     border-block-start: var(--astl-outline-width) solid var(--astl-line);
   }
-  /* The negative margin lines the label's text up with the paragraphs; its frame shows on hover and focus. */
-  .astl-surface .astl-page-label {
+  /* The head starts a little before the column, so the label's text lines up with the paragraphs; the label's frame
+     shows on hover and focus. A button that does not fit beside the label goes below it, at the end: on a phone, on
+     every page alike, whatever the width of its page number. */
+  .astl-surface .astl-page-head {
     --inset: calc(var(--astl-space-2) + var(--astl-outline-width));
-    box-sizing: border-box;
-    inline-size: calc(100% + 2 * var(--inset));
-    min-block-size: var(--astl-target-min);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--astl-space-2);
     margin-block: 0 var(--astl-space-3);
-    margin-inline: calc(-1 * var(--inset));
+    margin-inline-start: calc(-1 * var(--inset));
+  }
+  /* The number on a line of its own above the label, its text in line with the paragraphs. */
+  .astl-surface .astl-page-number {
+    flex: 1 0 100%;
+    padding-inline-start: var(--inset);
+    color: var(--astl-ink-muted);
+    font-size: var(--astl-size-small);
+  }
+  .astl-surface .astl-page-label {
+    box-sizing: border-box;
+    flex: 1 1 16rem;
+    min-inline-size: 0;
+    min-block-size: var(--astl-target-min);
+    margin: 0;
     padding-inline: var(--astl-space-2);
     border: var(--astl-outline-width) solid transparent;
     border-radius: var(--astl-radius-s);
@@ -224,9 +242,23 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .astl-page-label:focus-visible {
     border-color: var(--astl-outline);
   }
-  .astl-surface .astl-page-label:focus-visible {
+  .astl-surface .astl-page-label:focus-visible,
+  .astl-surface .astl-page-join:focus-visible {
     outline: var(--astl-focus-width) solid var(--astl-focus);
     outline-offset: var(--astl-focus-offset);
+  }
+  .astl-surface .astl-page-join {
+    margin-inline-start: auto;
+    min-block-size: var(--astl-target-min);
+    min-inline-size: var(--astl-target-min);
+    padding-inline: var(--astl-space-3);
+    border: var(--astl-outline-width) solid var(--astl-outline);
+    border-radius: var(--astl-radius-s);
+    background: var(--astl-surface);
+    color: var(--astl-ink);
+    font: inherit;
+    font-size: var(--astl-size-small);
+    cursor: pointer;
   }
 
   /* An inline component (a gap): a chip with its answer, a long word broken inside it rather than past the column. */

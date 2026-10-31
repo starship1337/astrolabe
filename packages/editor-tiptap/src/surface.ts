@@ -8,7 +8,7 @@ import { type Authoring, EDITOR_NAMESPACE } from '@astrolabe/editor';
 import { Editor } from '@tiptap/core';
 import { EditorState } from '@tiptap/pm/state';
 import { createTiptapAdapter } from './adapter.js';
-import { astrolabeExtensions, type PictureHooks } from './nodes.js';
+import { astrolabeExtensions, PAGE_CHANGE, type PageChange, type PictureHooks } from './nodes.js';
 import { SURFACE_CLASS } from './styles.js';
 
 export interface Surface {
@@ -21,7 +21,8 @@ export interface Surface {
 
 /**
  * A TipTap editor on `source`, appended to `host` in the `surface` slot. `manifests` are every registered type: the
- * schema keeps them all, so content of a type the authoring leaves out is never dropped.
+ * schema keeps them all, so content of a type the authoring leaves out is never dropped. `pages` hears of each page
+ * added or joined, before the change event of its edit.
  */
 export function createSurface(
   host: HTMLElement,
@@ -29,6 +30,7 @@ export function createSurface(
   manifests: readonly ComponentManifest[],
   source: string,
   pictures?: PictureHooks,
+  pages?: (change: PageChange) => void,
 ): Surface {
   const mount = document.createElement('div');
   mount.slot = 'surface';
@@ -56,6 +58,11 @@ export function createSurface(
     });
     const adapter = createTiptapAdapter(editor, manifests);
     adapter.setSource(source);
+    // TipTap tells of a transaction before the update that its change listeners hear.
+    editor.on('transaction', ({ transaction }) => {
+      const change = transaction.getMeta(PAGE_CHANGE) as PageChange | undefined;
+      if (change !== undefined) pages?.(change);
+    });
     // Loading is not an edit: a fresh state, so undo never goes back to an empty page.
     editor.view.updateState(EditorState.create({ doc: editor.state.doc, plugins: editor.state.plugins }));
     return { adapter, authoring, destroy };
