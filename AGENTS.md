@@ -183,7 +183,8 @@ pnpm check:visual               # DOM checks of every fixture state, one line pe
 ```
 
 CI (`.github/workflows/`): `ci.yml` on pushes to main and on pull requests (lint, typecheck, node tests, build with
-budgets; the build kept 14 days as an artifact; main deploys the docs to https://astrolabe.starship.education);
+budgets; the build kept 14 days as an artifact); the docs deploy from a machine for now: `pnpm docs:deploy` on a clean
+main pushes the built site to `gh-pages`, which GitHub Pages serves at https://astrolabe.starship.education;
 `full.yml` on demand only for now, about 64 Actions minutes a run (browser tests in 4 shards, e2e, `check:visual`).
 
 Full table: README.md, section Develop. Root scripts never call pnpm recursively (`node --run`,

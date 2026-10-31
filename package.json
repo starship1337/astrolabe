@@ -25,6 +25,7 @@
     "dev:docs": "cd apps/docs && node --run dev",
     "build": "tsc -b && node scripts/run-all.mjs build:assets",
     "docs:build": "cd apps/docs && node --run build",
+    "docs:deploy": "node apps/docs/scripts/deploy.mjs",
     "test": "vitest run",
     "test:node": "vitest run --project node",
     "test:browser": "vitest run --project browser",

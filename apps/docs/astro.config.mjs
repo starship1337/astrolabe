@@ -12,7 +12,7 @@ import { DESCRIPTION, KEY_FACTS } from './scripts/summaries.mjs';
 // live examples and the playground run the real code, never a stale dist/.
 const source = '@astrolabe/source';
 
-// Where the site is published (canonical URLs, sitemap, llms.txt). CI sets ASTL_DOCS_SITE (.github/workflows/ci.yml).
+// Where the site is published (canonical URLs, sitemap, llms.txt). The deploy sets ASTL_DOCS_SITE (scripts/deploy.mjs).
 const site = process.env.ASTL_DOCS_SITE ?? 'http://localhost:4321';
 
 const elements = (node, tag) =>
