@@ -23,7 +23,7 @@ WYSIWYG editor.
 | `editor-tiptap` | `<astl-editor>` and `defineEditor`: the kit around a TipTap surface imported on demand; `/tiptap` for hosts with their own TipTap editor | core, engine, editor, player, tokens, lit, `@tiptap/*` |
 | `components` | built-ins, one folder per type | core, engine (definitions), player (elements) |
 | `devkit` | `astl` CLI | core, engine, components, tokens |
-| `astrolabe` | the umbrella: default-wired entries (`astrolabe/engine`, `/player`, `/editor`, `/server`) and the script-tag bundles in `dist/cdn/` | everything above except devkit |
+| `astrolabe` | the umbrella, published as `@astrolabe/astrolabe`: default-wired entries (`@astrolabe/astrolabe/engine`, `/player`, `/editor`, `/server`) and the script-tag bundles in `dist/cdn/` | everything above except devkit |
 
 Hard rules (checked by `scripts/check-boundaries.mjs`):
 
@@ -118,7 +118,8 @@ translator translates both files of a locale. `components/src/elements.browser.t
 
 ## Definition of done
 
-1. `pnpm check` is green (Biome, boundaries, logical CSS, TypeScript build, tests in Node and Chromium).
+1. `pnpm check` is green (Biome, boundaries, logical CSS, TypeScript build, tests in Node and Chromium, the packed
+   packages).
 2. New behaviour has tests at the right level: unit (engine, profiles, i18n), component (elements in a real browser,
    with axe; every fixture through the matrix), e2e (examples; every fixture solved by keyboard), conformance
    (fixtures). A new type brings its two `testing/` drivers.
@@ -127,6 +128,7 @@ translator translates both files of a locale. `components/src/elements.browser.t
    and tokens (`scripts/generate-reference.mjs`, never edited by hand), the API reference by TypeDoc.
 4. A visual change leaves `pnpm check:visual` at zero failures. Read its text report; take spot screenshots only for
    what its rules cannot judge (scroll cues, marks on pictures). An allow-list entry needs a written reason.
+5. A change users of a public package notice comes with a changeset (`pnpm changeset`; [RELEASING.md](RELEASING.md)).
 
 ## Testing: datasets first
 
@@ -179,13 +181,18 @@ pnpm test                       # Vitest: node + browser (Chromium via Playwrigh
 pnpm e2e                        # Playwright on the examples and the docs site
 pnpm dev:docs                   # the docs site on http://localhost:4321
 pnpm check                      # everything CI runs
+pnpm check:pack                 # the tarballs npm users get: files, manifests, exports, Node imports, astl
 pnpm check:visual               # DOM checks of every fixture state, one line per failure
+pnpm changeset                  # a changeset for a change users notice: the bump and one changelog sentence
 ```
 
 CI (`.github/workflows/`): `ci.yml` on pushes to main and on pull requests (lint, typecheck, node tests, build with
-budgets; the build kept 14 days as an artifact); the docs deploy from a machine for now: `pnpm docs:deploy` on a clean
-main pushes the built site to `gh-pages`, which GitHub Pages serves at https://astrolabe.starship.education;
-`full.yml` on demand only for now, about 64 Actions minutes a run (browser tests in 4 shards, e2e, `check:visual`).
+budgets, the packed packages; the build kept 14 days as an artifact); the docs deploy from a machine for now:
+`pnpm docs:deploy` on a clean main pushes the built site to `gh-pages`, which GitHub Pages serves at
+https://astrolabe.starship.education; `full.yml` on demand only for now, about 64 Actions minutes a run (browser
+tests in 4 shards, e2e, `check:visual`); `release.yml` on pushes to main, inert until the repository is public and
+the variable `RELEASE` is `true`: the version pull request, then the npm publish with provenance, a tag per package
+and the GitHub release ([RELEASING.md](RELEASING.md)).
 
 Full table: README.md, section Develop. Root scripts never call pnpm recursively (`node --run`,
 `scripts/run-all.mjs`).

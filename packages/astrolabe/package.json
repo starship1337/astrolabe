@@ -1,5 +1,5 @@
 {
-  "name": "astrolabe",
+  "name": "@astrolabe/astrolabe",
   "version": "0.0.0",
   "description": "Astrolabe with everything on by default: the engine, player, editor and server entries wired with the built-in components and looks, plus the script-tag bundles in dist/cdn/ (astrolabe.js grades in the browser, astrolabe-player.js plays views graded by a server, astrolabe-editor.js is the exercise editor).",
   "license": "Apache-2.0",
@@ -42,8 +42,18 @@
   "files": [
     "dist",
     "src",
-    "!src/**/*.test.ts"
+    "CHANGELOG.md",
+    "!src/**/*.test.ts",
+    "!src/**/testing",
+    "!dist/bundles",
+    "!dist/cdn/.vite"
   ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build:assets": "vite build && node scripts/check-bundles.mjs"
   },

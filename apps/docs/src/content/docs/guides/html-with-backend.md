@@ -55,8 +55,9 @@ if (!result.ok) {
 }
 ```
 
-- With the `astrolabe` package, `createEngine({ secret })` from `astrolabe/server` knows every built-in component and
-  look, and `astrolabe/server` also has the grading handler below ([quick start](/start/quick-start/#html--backend)).
+- With the `@astrolabe/astrolabe` package, `createEngine({ secret })` from `@astrolabe/astrolabe/server` knows every
+  built-in component and look, and `@astrolabe/astrolabe/server` also has the grading handler below
+  ([quick start](/start/quick-start/#html--backend)).
 - `salt` (e.g. the exercise id) makes opaque ids unique per exercise.
 - Compiling the same source with the same secret and salt gives the same view and `viewHash`.
 - `result.metadata` has page counts, maximum score and element counts for your catalogue.
@@ -188,7 +189,7 @@ export default {
 ## 3. Play
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/astrolabe@0.1/dist/cdn/astrolabe-player.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@astrolabe/astrolabe@0.1/dist/cdn/astrolabe-player.js"></script>
 <astl-player locale="en" src="https://cdn.example.com/v/3b1f....html" integrity="3b1f..."
              endpoint="/api/attempts/123"></astl-player>
 ```

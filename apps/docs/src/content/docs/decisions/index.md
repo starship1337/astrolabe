@@ -18,4 +18,4 @@ sidebar:
 | [0008](/decisions/0008-i18n/) | Own ICU MessageFormat 1 subset; UI locale and content language kept apart | accepted |
 | [0009](/decisions/0009-toolchain/) | TypeScript 7, pnpm 12 with a release-age guard, Vitest browser mode, Biome | accepted |
 | [0010](/decisions/0010-components-variants-style-templates/) | Components, element versions, presentation variants, host-registered style templates | accepted, amended |
-| [0011](/decisions/0011-defaults-umbrella-lazy-elements/) | One install with everything on (the `astrolabe` umbrella), `<astl-editor>` on TipTap, lazy elements, options replace defaults | accepted, amended |
+| [0011](/decisions/0011-defaults-umbrella-lazy-elements/) | One install with everything on (the `@astrolabe/astrolabe` umbrella), `<astl-editor>` on TipTap, lazy elements, options replace defaults | accepted, amended |

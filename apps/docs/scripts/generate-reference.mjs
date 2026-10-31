@@ -1107,7 +1107,7 @@ function styleTemplatesPage() {
     ),
     `import LivePlayer from '${live}';`,
     '',
-    'The looks in `builtInStyleTemplates`, next to the default look (no template). The script-tag bundles register them, and so do `definePlayer()`, `createEngine()` and `defineEditor()` of the `astrolabe` package; with the `@astrolabe/*` packages, pass them to `definePlayer`, `createEngine` and `createAuthoring`. Authors pick one with `style-template` on `<astl-doc>` or on a component. How looks work and how to write your own: [Looks](/guides/looks/).',
+    'The looks in `builtInStyleTemplates`, next to the default look (no template). The script-tag bundles register them, and so do `definePlayer()`, `createEngine()` and `defineEditor()` of the `@astrolabe/astrolabe` package; with the `@astrolabe/*` packages, pass them to `definePlayer`, `createEngine` and `createAuthoring`. Authors pick one with `style-template` on `<astl-doc>` or on a component. How looks work and how to write your own: [Looks](/guides/looks/).',
     '',
     'Generated from `packages/tokens/src/built-in-templates.ts`. Every template passes `checkStyleTemplate` (computed again below with the WCAG 2 formula): text pairs at least 4.5:1 and borders, focus rings and verdict colours at least 3:1, in light and in dark, also when any template is used on a component inside a document with any other. None of them applies in the high contrast theme or under forced colours.',
     '',

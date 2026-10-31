@@ -1,8 +1,8 @@
 /**
- * `astrolabe/editor` with no options: `<astl-editor>` offers every built-in component and look. Importing the entry
- * loads no TipTap, watched on the network (Resource Timing): an editor with a `slot="surface"` textarea never requests
- * a module of TipTap, ProseMirror or the built-in surface. The last case is the control: an editor without an adapter
- * does request them, so the check sees such requests.
+ * `@astrolabe/astrolabe/editor` with no options: `<astl-editor>` offers every built-in component and look. Importing
+ * the entry loads no TipTap, watched on the network (Resource Timing): an editor with a `slot="surface"` textarea
+ * never requests a module of TipTap, ProseMirror or the built-in surface. The last case is the control: an editor
+ * without an adapter does request them, so the check sees such requests.
  */
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';

@@ -1,7 +1,7 @@
 /**
- * `astrolabe/editor` with options: each option replaces its default and is never merged with it, and `components`
- * alone brings the built-in editors and preview elements of its types. The module state is shared by the whole file
- * and a call adds to the ones before, so the cases run in this order.
+ * `@astrolabe/astrolabe/editor` with options: each option replaces its default and is never merged with it, and
+ * `components` alone brings the built-in editors and preview elements of its types. The module state is shared by
+ * the whole file and a call adds to the ones before, so the cases run in this order.
  */
 import type { StyleTemplate } from '@astrolabe/core';
 import type { AstlPlayer, ElementEntry } from '@astrolabe/player';

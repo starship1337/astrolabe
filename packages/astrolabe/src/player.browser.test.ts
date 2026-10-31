@@ -1,7 +1,7 @@
 /**
- * `astrolabe/player` with no options: `<astl-player>`, every built-in element and look. A second call adds, here
- * the in-browser compiler of `astrolabe/engine` (what astrolabe.js does on load), so every built-in plays from a
- * light-DOM source.
+ * `@astrolabe/astrolabe/player` with no options: `<astl-player>`, every built-in element and look. A second call
+ * adds, here the in-browser compiler of `@astrolabe/astrolabe/engine` (what astrolabe.js does on load), so every
+ * built-in plays from a light-DOM source.
  */
 import { type ErrorDetail, PlayerEvent } from '@astrolabe/core';
 import { afterEach, describe, expect, it } from 'vitest';

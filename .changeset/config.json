@@ -1,0 +1,26 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config@4.0.1/schema.json",
+  "baseBranch": "main",
+  "access": "public",
+  "format": false,
+  "changelog": "@changesets/cli/changelog",
+  "commit": false,
+  "ignore": [],
+  "fixed": [
+    [
+      "@astrolabe/astrolabe",
+      "@astrolabe/components",
+      "@astrolabe/core",
+      "@astrolabe/devkit",
+      "@astrolabe/editor",
+      "@astrolabe/editor-tiptap",
+      "@astrolabe/engine",
+      "@astrolabe/player",
+      "@astrolabe/server",
+      "@astrolabe/tokens"
+    ]
+  ],
+  "linked": [],
+  "updateInternalDependencies": "patch",
+  "privatePackages": { "version": false, "tag": false }
+}

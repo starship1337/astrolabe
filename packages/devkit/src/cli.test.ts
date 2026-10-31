@@ -368,6 +368,19 @@ describe('astl conformance', () => {
     expect(graded.code).toBe(1);
   });
 
+  it('Given the components installed from npm, Then their fixtures in node_modules are checked, and folders named node_modules or dist inside the folder are not', () => {
+    const installed = join(temp(), 'node_modules/@astrolabe/components/src');
+    for (const at of ['', 'dist/', 'node_modules/other/']) {
+      cpSync(join(fixtures, 'gap/fixtures/gap-basic'), join(installed, `${at}gap/fixtures/gap-basic`), {
+        recursive: true,
+      });
+    }
+    const run = astl(['conformance', installed]);
+    expect(run.stdout).toContain('ok   gap/fixtures/gap-basic\n');
+    expect(run.stdout).toContain('1 fixtures, 0 failed');
+    expect(run.code).toBe(0);
+  });
+
   it('a folder named against the convention fails', () => {
     const dir = temp();
     cpSync(join(fixtures, 'gap/fixtures/gap-basic'), join(dir, 'gap/fixtures/basic'), { recursive: true });

@@ -10,7 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "astrolabe": "workspace:*"
+    "@astrolabe/astrolabe": "workspace:*"
   },
   "devDependencies": {
     "vite": "catalog:"

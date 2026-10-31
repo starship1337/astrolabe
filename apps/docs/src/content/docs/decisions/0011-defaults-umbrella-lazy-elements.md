@@ -9,6 +9,9 @@ title: "0011 Defaults: one install, TipTap by default, lazy elements"
   aside) at most 370 KiB raw / 112 KiB gzip plus 10 KiB raw / 3.5 KiB gzip per built-in type: the editor loads every
   type's definition, manifest, catalogs and descriptor (live issues, the preview), so its budget grows with each type.
   `packages/astrolabe/scripts/check-bundles.mjs` holds the numbers.
+- Amended 2026-10-31: the umbrella is published as `@astrolabe/astrolabe` in the npm scope `@astrolabe`, as
+  `astrolabe` on npm is another package. Its entries are `@astrolabe/astrolabe/engine`, `/player`, `/editor` and
+  `/server`; the folder stays `packages/astrolabe`, and the single packages keep their names.
 
 ## Context
 Hosts wired everything by hand: `createEngine({ components: builtInDefinitions })`, `definePlayer({ elements })` and

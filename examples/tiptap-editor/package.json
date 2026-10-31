@@ -1,7 +1,7 @@
 {
   "name": "@astrolabe/example-tiptap-editor",
   "private": true,
-  "description": "<astl-editor> from the astrolabe umbrella, defineEditor() with no options: TipTap, every built-in component and look, the insert menu, the inspector, the issues and the preview.",
+  "description": "<astl-editor> from the @astrolabe/astrolabe umbrella, defineEditor() with no options: TipTap, every built-in component and look, the insert menu, the inspector, the issues and the preview.",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
@@ -10,7 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "astrolabe": "workspace:*"
+    "@astrolabe/astrolabe": "workspace:*"
   },
   "devDependencies": {
     "vite": "catalog:"

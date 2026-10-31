@@ -156,15 +156,15 @@ The check reports it as `pick-distance`.
 
   ```html
   <html data-theme="auto">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/astrolabe@0.1/dist/cdn/astrolabe.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@astrolabe/astrolabe@0.1/dist/cdn/astrolabe.css" />
   ```
 
-- With a bundler, write the stylesheet for any selector with `tokensCss` from `astrolabe/player` or `astrolabe/editor`,
-  as the editor examples do. An adopted stylesheet is not an inline style, so it works under a strict Content
-  Security Policy:
+- With a bundler, write the stylesheet for any selector with `tokensCss` from `@astrolabe/astrolabe/player` or
+  `@astrolabe/astrolabe/editor`, as the editor examples do. An adopted stylesheet is not an inline style, so it
+  works under a strict Content Security Policy:
 
   ```ts
-  import { tokensCss } from 'astrolabe/player';
+  import { tokensCss } from '@astrolabe/astrolabe/player';
 
   const page = new CSSStyleSheet();
   page.replaceSync(tokensCss(':root'));
@@ -242,7 +242,7 @@ parts: {
 ## Write your own look
 
 ```ts title="storybook.ts"
-import type { StyleTemplate } from 'astrolabe/player';
+import type { StyleTemplate } from '@astrolabe/astrolabe/player';
 
 export const storybook: StyleTemplate = {
   name: 'storybook',
@@ -298,9 +298,9 @@ where the component paints none; [the check](#check-a-look-in-ci) covers both.
 alone would leave only storybook and the default look):
 
 ```ts
-import { builtInStyleTemplates, definePlayer } from 'astrolabe/player';
-import { createEngine } from 'astrolabe/server';
-import { defineEditor } from 'astrolabe/editor';
+import { builtInStyleTemplates, definePlayer } from '@astrolabe/astrolabe/player';
+import { createEngine } from '@astrolabe/astrolabe/server';
+import { defineEditor } from '@astrolabe/astrolabe/editor';
 import { storybook } from './storybook.js';
 
 const styleTemplates = [...builtInStyleTemplates, storybook];
@@ -331,7 +331,7 @@ light and in dark (the pairs are on the [Design tokens](/reference/tokens/#contr
 checked against the backgrounds around them.
 
 ```ts
-import { builtInManifests } from 'astrolabe/engine';
+import { builtInManifests } from '@astrolabe/astrolabe/engine';
 import { builtInStyleTemplates, checkStyleTemplate } from '@astrolabe/tokens';
 import { storybook } from './storybook.js';
 

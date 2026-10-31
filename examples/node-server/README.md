@@ -1,16 +1,16 @@
 # HTML + backend with plain Node
 
 The answers never reach the browser. `server.mjs` (Node's `http` module, no framework) compiles `exercise.html` once
-at startup, keeps the answer key in memory, serves only the public view and grades through `astrolabe/server`: its
-`createEngine({ secret })` knows every built-in component and look, and the secret comes from the environment. The
-example depends on the `astrolabe` package only. See
+at startup, keeps the answer key in memory, serves only the public view and grades through
+`@astrolabe/astrolabe/server`: its `createEngine({ secret })` knows every built-in component and look, and the
+secret comes from the environment. The example depends on the `@astrolabe/astrolabe` package only. See
 [HTML + backend](../../apps/docs/src/content/docs/guides/html-with-backend.md).
 
 | Route | What it does |
 |---|---|
 | `GET /?mode=practice` (default) or `GET /?mode=test` | starts an attempt and serves a page with `<astl-player src integrity endpoint>` |
 | `GET /v/<viewHash>.html` | the compiled view, cached forever (its name is its hash) |
-| `GET /astrolabe-player.js`, `/chunks/*.js`, `/astrolabe.css` | the player bundle, its chunks and the tokens: the files of `dist/cdn/` in the `astrolabe` package (the player has no engine inside) |
+| `GET /astrolabe-player.js`, `/chunks/*.js`, `/astrolabe.css` | the player bundle, its chunks and the tokens: the files of `dist/cdn/` in the `@astrolabe/astrolabe` package (the player has no engine inside) |
 | `POST /api/attempts/<id>/check`, `/submit` | grading protocol 1 via `createGradingHandler`, through a 20-line Node to Fetch adapter |
 
 Practice shows "Check" and allows any number of checks. Test hides it (a direct `check` gets `403
