@@ -7,6 +7,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../editor/src/testing/kit.js';
+import { deepActiveElement } from '../../player/src/testing/dom.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import type { AstlEditor } from './element.js';
 import { caretAfter, caretBefore, kit, mountEditor, settled, surface } from './testing/editor.js';
@@ -284,6 +285,8 @@ describe('the status line', () => {
     expect(text(button?.querySelector('.label') ?? null)).toBe('Podział strony:');
     await userEvent.click(button as HTMLButtonElement);
     expect(editor.authoring.outline(editor.value).pages.map((p) => p.id)).toEqual(['page-1', 'page-2']);
+    // As after any other insert, the focus stays on the menu's button.
+    expect(deepActiveElement()).toBe(button);
     expect(await status(editor)).toBe('Dodano stronę 2');
     expect(root(editor).querySelector('.status')?.getAttribute('role')).toBe('status');
     // The cursor waits at the start of the new page: back in the editor (ProseMirror puts the caret back a moment
