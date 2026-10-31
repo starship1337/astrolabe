@@ -351,6 +351,26 @@ describe('generic issues', () => {
     }
   });
 
+  it('names pages in messages by their number and title, never by their id', () => {
+    const named = (source: string) =>
+      engine.validate(source).issues.flatMap((i) => (i.code.startsWith('PAGE_') ? [[i.code, i.params]] : []));
+    expect(
+      named(
+        doc(
+          `<astl-page id="one" label="Start">${PICK}<astl-page id="inner"><p>x</p></astl-page></astl-page>` +
+            '<astl-page id="two"><p></p></astl-page><astl-page id="three" label=" Koniec "> </astl-page>',
+        ),
+      ),
+    ).toEqual([
+      ['PAGE_NESTED', { page: 1, title: 'Start', titled: 'yes' }],
+      ['PAGE_EMPTY', { page: 2, title: '', titled: 'no' }],
+      ['PAGE_EMPTY', { page: 3, title: 'Koniec', titled: 'yes' }],
+    ]);
+    expect(named(doc(`<p>${GAP}</p><div><astl-page id="loose"><p>x</p></astl-page></div>`))).toEqual([
+      ['PAGE_NESTED', { page: 0, title: '', titled: 'no' }],
+    ]);
+  });
+
   it('reports in document order with readable paths and locations', () => {
     const source = doc(
       '<astl-page id="one"><p>a</p><p>b <x-blank id="b1"></x-blank></p></astl-page>' +

@@ -157,7 +157,7 @@ The numbers follow every change, so every control has a name of its own that hol
   joins it to the page before: its content follows that page's, which keeps its id, title, `lang` and `dir`.
 - Each is one undo step, and the status message says what happened ("Page 2 added", "Page 2 joined with page 1")
   until the next edit. A page left with nothing a student would see (empty paragraphs, line breaks) gets the warning
-  `PAGE_EMPTY` in the issues list.
+  `PAGE_EMPTY` in the issues list, which names the page by its number and title ("Page 3 (“Animals”) is empty").
 - A component that needs another one, such as a gap for a word and its word bank, names one on its own page, or the
   insert adds one at the end of that page.
 

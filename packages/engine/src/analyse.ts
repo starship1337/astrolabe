@@ -129,6 +129,8 @@ interface Scope {
   readonly host: Host | null;
   readonly page: string | null;
   readonly pageIndex: number;
+  /** How messages name the page this content is on (`namePage`). */
+  readonly pageName: IssueParams;
   readonly lang: string;
   readonly dir: Direction;
 }
@@ -169,6 +171,15 @@ function isBlank(nodes: readonly Node[]): boolean {
   return nodes.every((n) =>
     n.type === 'text' ? n.value.trim() === '' : n.tag === 'br' || (n.tag === 'p' && isBlank(n.children)),
   );
+}
+
+/**
+ * How a message names a page: by its number (from 1; 0 for the content of a document without pages) and its title when
+ * it has one (`titled`: `yes` or `no`), never by its id, which authors do not see.
+ */
+function namePage(number: number, label: string | undefined): IssueParams {
+  const title = label?.trim() ?? '';
+  return { page: number, title, titled: title === '' ? 'no' : 'yes' };
 }
 
 function isSupportedFormat(value: string): boolean {
@@ -287,6 +298,7 @@ class Analyser {
       host: null,
       page: null,
       pageIndex: 0,
+      pageName: namePage(0, undefined),
       lang,
       dir,
     };
@@ -374,7 +386,7 @@ class Analyser {
     }
     if (tag === PAGE_TAG) {
       // Keep the content so it is still validated, in the enclosing page.
-      this.add(EngineIssue.PAGE_NESTED, { page: own(el.attrs, 'id') || String(place.index) }, where);
+      this.add(EngineIssue.PAGE_NESTED, scope.pageName, where);
       return this.visitNodes(el, scope, place.path);
     }
     const definition = this.options.definitions.get(tag);
@@ -521,11 +533,10 @@ class Analyser {
       parent: PAGE_TAG,
       page: id ?? null,
       pageIndex: index,
+      pageName: namePage(index + 1, own(el.attrs, 'label')),
     };
     const children = this.visitNodes(el, scope, place.path);
-    if (isBlank(children)) {
-      this.add(EngineIssue.PAGE_EMPTY, { page: id || String(index + 1) }, where, 'warning');
-    }
+    if (isBlank(children)) this.add(EngineIssue.PAGE_EMPTY, scope.pageName, where, 'warning');
     return element(PAGE_TAG, attrs, children);
   }
 
