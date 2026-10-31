@@ -21,6 +21,8 @@ export interface RovingFocusOptions {
  * row, Up and Down along the column), Home and End go to the ends (a grid: of the row; with Ctrl, of the grid),
  * PageUp and PageDown move a few rows of a grid. Render each item with `tabindex=${roving.tabIndex(i)}`; after a
  * render the active item gets the focus back, but only while the focus is in the host (never pulled from elsewhere).
+ * An item the focus moves to by key comes all into view (its scroll margin too), scrolled as little as that needs; one
+ * a pointer presses stays where it is.
  */
 export class RovingFocus implements ReactiveController {
   readonly #host: ReactiveControllerHost & HTMLElement;
@@ -28,11 +30,28 @@ export class RovingFocus implements ReactiveController {
   #active = 0;
   /** Focus the active item after the next render: the focus was in the host when the move was asked for. */
   #pending = false;
+  /** The last input in the host was a pointer's press, not a key. */
+  #pressed = false;
 
   constructor(host: ReactiveControllerHost & HTMLElement, options: RovingFocusOptions) {
     this.#host = host;
     this.#options = options;
     host.addController(this);
+    // Captured: known before the host's own handlers ask for a move.
+    host.addEventListener(
+      'pointerdown',
+      () => {
+        this.#pressed = true;
+      },
+      { capture: true },
+    );
+    host.addEventListener(
+      'keydown',
+      () => {
+        this.#pressed = false;
+      },
+      { capture: true },
+    );
   }
 
   /** The item with the tab stop. */
@@ -105,6 +124,10 @@ export class RovingFocus implements ReactiveController {
     if (!this.#pending) return;
     this.#pending = false;
     const target = this.#options.item(this.#active);
-    if (target !== null && (this.#host.shadowRoot ?? document).activeElement !== target) target.focus();
+    if (target === null || (this.#host.shadowRoot ?? document).activeElement === target) return;
+    target.focus();
+    // focus() centres an item it finds hidden, but one partly hidden sideways stays cut (Chromium). After a press,
+    // nothing more: scrolling would move what is under the pointer (a word search reads a drag from where letters are).
+    if (!this.#pressed) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 }
