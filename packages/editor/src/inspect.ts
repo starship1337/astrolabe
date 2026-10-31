@@ -711,6 +711,18 @@ export function styleTemplateField(
   };
 }
 
+/** The variant the element shows: its `variant` when the manifest has that value, else the default; null without variants. */
+function variantOf(el: ElementNode, manifest: ComponentManifest): string | null {
+  if (manifest.variants === null) return null;
+  const written = own(el, 'variant');
+  return written !== null && manifest.variants.values.includes(written) ? written : manifest.variants.default;
+}
+
+/** Whether a field applies to the variant the element shows (an attribute field with `variants` lists it). */
+function forVariant(field: InspectorField, variant: string | null): boolean {
+  return field.kind !== 'attribute' || field.variants === undefined || field.variants.includes(variant ?? '');
+}
+
 /** The fields every component gets after its own: `variant` and `style-template` (unless already listed). */
 function commonFields(
   el: ElementNode,
@@ -748,7 +760,10 @@ export function inspectorModel(
   find: (id: string) => ElementNode | null = () => null,
 ): InspectorModel {
   const declared = descriptor?.fields ?? deriveFields(manifest);
-  const fields = declared.flatMap((f) => fieldModel(el, manifest, f, texts, declared, find) ?? []);
+  const variant = variantOf(el, manifest);
+  const fields = declared
+    .filter((f) => forVariant(f, variant))
+    .flatMap((f) => fieldModel(el, manifest, f, texts, declared, find) ?? []);
   return {
     tag: el.tag,
     id: own(el, 'id'),

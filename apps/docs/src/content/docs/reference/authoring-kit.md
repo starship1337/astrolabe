@@ -82,7 +82,9 @@ child, named by its text, with a text, number or select control per column, Remo
 `child-attributes`, `child-remove` and `child-add` changes; a crossword's words). An `attribute` field with
 `options: { from, tag }` is a select of the ids of the `tag` children of the element whose id is in the attribute
 `from`, by their text (a drop's answer among the words of its bank `bank`); without the document or that element it
-keeps its own control. Each component's [reference page](/reference/components/) lists its fields.
+keeps its own control. An `attribute` field with `variants` shows only while the element shows one of them (its
+`variant` when the manifest has that value, else the default): a select's `native` switch is for its dropdown alone.
+Each component's [reference page](/reference/components/) lists its fields.
 
 Two field options are for media:
 

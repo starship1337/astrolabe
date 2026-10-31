@@ -121,6 +121,11 @@ export type InspectorField =
        * words from). Without the document or that element, the attribute's own control.
        */
       readonly options?: { readonly from: string; readonly tag: string };
+      /**
+       * Shown only while the element shows one of these variants (its valid `variant`, else the manifest's default),
+       * for an attribute that only one presentation reads (a dropdown's `native`). Absent: shown in every variant.
+       */
+      readonly variants?: readonly string[];
     }
   | {
       readonly kind: 'text-list';
