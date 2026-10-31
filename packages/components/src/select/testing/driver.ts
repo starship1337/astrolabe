@@ -1,6 +1,7 @@
 /**
- * The fixture matrix driver of `<astl-select>` (see testing/driver.ts): one option picked from a native select
- * (dropdown), a combobox with a list (search) or a radio group of buttons (buttons), inside text. Test-only.
+ * The fixture matrix driver of `<astl-select>` (see testing/driver.ts): one option picked from a list (dropdown, a
+ * select-only combobox), a native select (dropdown with `native`), a combobox with a list (search) or a radio group of
+ * buttons (buttons), inside text. Test-only.
  */
 import { type ElementNode, textContent } from '@astrolabe/core';
 import {
@@ -22,7 +23,7 @@ interface SelectModel {
 }
 
 interface SelectShown {
-  /** The picked option's text ('' when nothing is picked; a dropdown's placeholder does not count). */
+  /** The picked option's text ('' when nothing is picked; a dropdown's "Choose..." does not count). */
   readonly text: string;
   readonly locked: boolean;
   readonly verdict: VerdictShown | null;
@@ -34,11 +35,18 @@ interface SelectShown {
 const optionsOf = (el: ElementNode) =>
   el.children.filter((n): n is ElementNode => n.type === 'element' && n.tag === 'astl-option');
 
-/** The editable control: the native select, the combobox input or the buttons' tab stop; null while locked. */
-const controlOf = (element: Element): HTMLSelectElement | HTMLInputElement | null =>
-  element.shadowRoot?.querySelector<HTMLSelectElement | HTMLInputElement>(
-    'select, input:not([type="radio"]), input[type="radio"][tabindex="0"]:enabled',
+/**
+ * The editable control: the list's combobox, the native select, the search input (a combobox too) or the buttons' tab
+ * stop; null while locked.
+ */
+const controlOf = (element: Element): HTMLElement | null =>
+  element.shadowRoot?.querySelector<HTMLElement>(
+    'select, [role="combobox"], input[type="radio"][tabindex="0"]:enabled',
   ) ?? null;
+
+/** Whether the control is a buttons variant's radio. */
+const isRadio = (control: HTMLElement): boolean =>
+  control instanceof HTMLInputElement && control.type === 'radio';
 
 /** The radios of the buttons variant, in the order they are shown (none for the other variants). */
 const radiosOf = (element: Element): HTMLInputElement[] => [
@@ -80,30 +88,35 @@ export const driver: ComponentDriver<SelectModel, string> = {
     if (radiosOf(element).length > 0) return ['Tab', ...buttonSteps(element, input)];
     const label = component.labels[component.options.indexOf(input)];
     if (label === undefined) throw new Error(`option ${input} is not in the view`);
-    // Dropdown: type-ahead with the whole text. Search: typing an option's text answers with that option.
-    return ['Tab', controlOf(element)?.localName === 'select' ? { keys: label } : { text: label }];
+    // List: type-ahead with the whole text opens it on the option, Enter picks. Native select: type-ahead picks.
+    // Search: typing an option's text answers with that option.
+    const control = controlOf(element)?.localName;
+    if (control === 'select') return ['Tab', { keys: label }];
+    if (control === 'input') return ['Tab', { text: label }];
+    return ['Tab', { keys: label }, 'Enter'];
   },
   edit(element, component) {
     const control = controlOf(element);
     if (control === null) throw new Error(`${component.id} has no control`);
-    // Buttons: the next option. Dropdown: type-ahead to another option. Search: Escape clears a picked option, typing
-    // an option picks it.
-    if (control.type === 'radio') return { focus: control, steps: ['ArrowRight'] };
+    // Buttons: the next option. List: type-ahead to another option, Enter picks it. Native select: type-ahead to
+    // another option. Search: Escape clears a picked option, typing an option picks it.
+    if (isRadio(control)) return { focus: control, steps: ['ArrowRight'] };
     const picked = element.getAnswers()[component.id] ?? '';
     const other = component.labels[component.options.findIndex((id) => id !== picked)] ?? '';
-    return {
-      focus: control,
-      steps: [control.localName === 'select' ? { keys: other } : picked === '' ? { text: other } : 'Escape'],
-    };
+    const steps: Step[] =
+      control.localName === 'select'
+        ? [{ keys: other }]
+        : control.localName === 'input'
+          ? [picked === '' ? { text: other } : 'Escape']
+          : [{ keys: other }, 'Enter'];
+    return { focus: control, steps };
   },
   read(element): SelectShown {
     const root = element.shadowRoot as ShadowRoot;
-    // Editable a native select (dropdown) or a combobox input (search), locked a <textarea readonly>: part "control".
-    // Buttons: the radio group (part "control") of labels around radios, disabled when locked.
-    const control = root.querySelector('[part~="control"]') as
-      | HTMLSelectElement
-      | HTMLInputElement
-      | HTMLTextAreaElement;
+    // Editable the list's combobox (dropdown, the picked option's text or "Choose..."), a native select (dropdown with
+    // `native`) or a combobox input (search), locked a <textarea readonly>: part "control". Buttons: the radio group
+    // (part "control") of labels around radios, disabled when locked.
+    const control = root.querySelector('[part~="control"]') as HTMLElement;
     const solution = root.querySelector('[part~="solution"]');
     const radios = radiosOf(element);
     const picked =
@@ -113,7 +126,11 @@ export const driver: ComponentDriver<SelectModel, string> = {
           ? control.value === ''
             ? ''
             : text(control.selectedOptions[0])
-          : control.value;
+          : control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement
+            ? control.value
+            : control.querySelector('.placeholder') === null
+              ? text(control)
+              : '';
     return {
       text: picked,
       locked:
@@ -149,8 +166,9 @@ export const driver: ComponentDriver<SelectModel, string> = {
   },
   texts(element, component, t, locale) {
     const control = element.shadowRoot?.querySelector('[part~="control"]');
-    // A dropdown's placeholder is UI text inside the content: in the UI locale, and saying so.
-    const placeholder = control?.querySelector('option[value=""]');
+    // A dropdown's "Choose..." (the list's placeholder, a native select's empty option) is UI text inside the content:
+    // in the UI locale, and saying so.
+    const placeholder = control?.querySelector('.placeholder, option[value=""]');
     return [
       ['label', control?.getAttribute('aria-label'), t('ui.label', { n: component.number })],
       ...(placeholder

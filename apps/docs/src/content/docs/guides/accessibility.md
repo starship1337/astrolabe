@@ -9,12 +9,15 @@ anything, and what to keep when you write your own component or theme.
 ## What the player guarantees
 
 **Keyboard.** Everything works with the keyboard alone: Tab through gaps, options and buttons, arrow keys inside a
-group of radio buttons, Space to tick a checkbox, Enter on buttons. Escape closes the "Hand in anyway?" question.
-The end-to-end tests solve every example with the keyboard only.
+group of radio buttons, Space to tick a checkbox, Enter on buttons. A drop-down list opens with Space, Enter or the
+arrow keys, typing jumps to an option, Enter picks it and Escape closes it. Escape closes the "Hand in anyway?"
+question. The end-to-end tests solve every example with the keyboard only.
 
 **Native controls.** Gaps are `<input>` elements, closed questions are a `<fieldset>` with a `<legend>` and native
 radio buttons or checkboxes, actions are `<button>` elements. A "Check" button that cannot be used right now is
-`aria-disabled` and stays focusable, so screen reader users can still find it.
+`aria-disabled` and stays focusable, so screen reader users can still find it. The drop-down of `<astl-select>` is
+the WAI-ARIA select-only combobox, so its list can follow the look: the focus stays on the field, the option in focus
+is its active descendant and the pick is the field's value; `native` brings back the browser's own select.
 
 **Verdicts never by colour alone.** Every verdict has an icon, a word and a border style: solid for correct, double for
 partly correct, dashed for not yet, dotted for no answer. In gaps the word is linked to the field with

@@ -1,11 +1,13 @@
 /**
  * <astl-select> end to end, keyboard only, in the page a static HTML author writes (fixture select-twelve: a search
  * list with 12 options and a dropdown): typing filters the search list and the live region says how many options are
- * left, arrows and Enter pick, type-ahead answers the dropdown, and the same answers grade the same when the search
- * list is turned into a dropdown. Fixture select-buttons: the arrow keys pick a button, and the attempt grades as the
- * same source with dropdowns does.
+ * left, arrows and Enter pick; the dropdown's list opens with Space, type-ahead moves to an option and Enter picks it,
+ * with the combobox's name, value, state and option in focus in Chromium's accessibility tree; the same answers grade
+ * the same when the search list is turned into a dropdown. Fixture select-buttons: the arrow keys pick a button, and
+ * the attempt grades as the same source with dropdowns does. Fixture select-looks: host CSS cannot reach the parts of
+ * a select in the player, a look's parts do.
  */
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { typeAhead } from '../packages/components/src/testing/e2e.js';
 import { STATIC_ORIGIN } from './support/env.js';
 import { compileExercise, IN_BROWSER_SECRET, playableCases, scoreText, ui } from './support/exercise.js';
@@ -26,6 +28,28 @@ const PATH = '/e2e/fixtures/select/select-twelve.html';
 /** The same page with the search list as a dropdown (served by a route below). */
 const DROPDOWN_PATH = '/e2e/fixtures/select/select-twelve-dropdown.html';
 const dropdownSource = fixture.source.replace('variant="search"', 'variant="dropdown"');
+
+/** What a screen reader gets for the combobox named `name`, from Chromium's accessibility tree (CDP). */
+async function announced(
+  page: Page,
+  name: string,
+): Promise<{ readonly value: string; readonly expanded: boolean; readonly active: string | null }> {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+    const combobox = nodes.find((n) => n.role?.value === 'combobox' && n.name?.value === name);
+    if (combobox === undefined) throw new Error(`no combobox "${name}" in the accessibility tree`);
+    const property = (key: string) => combobox.properties?.find((p) => p.name === key)?.value;
+    const active = property('activedescendant')?.relatedNodes?.[0]?.backendDOMNodeId;
+    return {
+      value: String(combobox.value?.value ?? ''),
+      expanded: property('expanded')?.value === true,
+      active: nodes.find((n) => active !== undefined && n.backendDOMNodeId === active)?.name?.value ?? null,
+    };
+  } finally {
+    await cdp.detach();
+  }
+}
 
 /** Tabs until a select has the focus. */
 async function tabToSelect(page: Page): Promise<void> {
@@ -93,17 +117,93 @@ test('Given <astl-select id="s1" variant="search"> with 12 options, When the stu
   await expect(search).toHaveValue('mammal');
   await expect(search).toHaveAttribute('aria-expanded', 'false');
 
-  // The dropdown: a native select, answered by type-ahead.
+  // The dropdown: a list in the components' style, answered by type-ahead and Enter.
   await tabToSelect(page);
-  const dropdown = player(page).locator('astl-select:not([variant]) select');
+  const dropdown = player(page).locator('astl-select:not([variant]) [role="combobox"]');
   await expect(dropdown).toBeFocused();
   await typeAhead(page, 'arachnid');
-  await expect(dropdown.locator('option:checked')).toHaveText('arachnid');
+  await page.keyboard.press('Enter');
+  await expect(dropdown).toHaveText('arachnid');
   for (let i = 0; i < 5 && (await focused(page)).text !== LABELS.check; i++) await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 2, max: 2 }));
   await expectNoSeriousViolations(page);
   await screenshots(page, 'select-twelve-checked');
+});
+
+test('Given the dropdown of select-twelve (a list in the components\' style), When the student opens it with Space, types "ar" and presses Enter, Then "arachnid" is picked and Check grades it; the combobox is announced with its label, value, expanded state and option in focus', async ({
+  page,
+}) => {
+  await page.goto(STATIC_ORIGIN + PATH);
+  await waitReady(page);
+  await tabToSelect(page);
+  await tabToSelect(page);
+  const label = ui('ui.label', { n: 2 }, 'astl.select');
+  const dropdown = player(page).locator('astl-select:not([variant]) [role="combobox"]');
+  await expect(dropdown).toBeFocused();
+  await expect(dropdown).toHaveAttribute('aria-label', label);
+  expect(await announced(page, label)).toEqual({
+    value: ui('ui.choose', {}, 'astl.select'),
+    expanded: false,
+    active: null,
+  });
+
+  await page.keyboard.press('Space');
+  const listbox: Locator = player(page).locator('astl-select:not([variant]) [role="listbox"]');
+  await expect(listbox).toBeVisible();
+  await expect(dropdown).toHaveAttribute('aria-expanded', 'true');
+  await typeAhead(page, 'ar');
+  await expect(listbox.locator('[part~="option-active"]')).toHaveText('arachnid');
+  expect(await announced(page, label)).toEqual({
+    value: ui('ui.choose', {}, 'astl.select'),
+    expanded: true,
+    active: 'arachnid',
+  });
+  await expectNoSeriousViolations(page);
+  await screenshots(page, 'select-twelve-list-open');
+
+  await page.keyboard.press('Enter');
+  await expect(listbox).toBeHidden();
+  await expect(dropdown).toBeFocused();
+  await expect(dropdown).toHaveText('arachnid');
+  expect(await announced(page, label)).toEqual({ value: 'arachnid', expanded: false, active: null });
+  expect(await check(page)).toEqual({ score: scoreText({ score: 1, max: 2 }), verdict: 'empty' });
+  await expect(player(page).locator('astl-select:not([variant]) .astl-verdict')).toHaveAttribute(
+    'data-verdict',
+    'correct',
+  );
+});
+
+test("Given select-looks in the player, Then host CSS cannot reach the list's parts, and the playful look lifts the open list and rounds its option in focus", async ({
+  page,
+}) => {
+  await page.goto(`${STATIC_ORIGIN}/e2e/fixtures/select/select-looks.html`);
+  await waitReady(page);
+  await page.addStyleTag({
+    content:
+      'astl-select::part(listbox) { padding-block: 5px; } astl-select::part(option-active) { letter-spacing: 2px; }',
+  });
+  const looks = [];
+  // The source the author pasted stays in the player's light DOM: the rendered selects are the ones with a list.
+  for (const n of [0, 1]) {
+    await tabToSelect(page);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    const listbox = player(page).locator('astl-select [role="listbox"]').nth(n);
+    await expect(listbox).toBeVisible();
+    const active = player(page).locator('astl-select [part~="option-active"]');
+    looks.push({
+      padding: await listbox.evaluate((el) => getComputedStyle(el).paddingBlockStart),
+      shadow: await listbox.evaluate((el) => getComputedStyle(el).boxShadow),
+      spacing: await active.evaluate((el) => getComputedStyle(el).letterSpacing),
+      radius: await active.evaluate((el) => getComputedStyle(el).borderStartStartRadius),
+    });
+    await page.keyboard.press('Escape');
+  }
+  expect(looks).toEqual([
+    { padding: '0px', shadow: 'none', spacing: 'normal', radius: '0px' },
+    { padding: '0px', shadow: expect.stringMatching(/0px 3px 0px/), spacing: 'normal', radius: '6px' },
+  ]);
 });
 
 test('Given the same exercise with variant="dropdown", Then every grading case a student can enter grades identically in both variants', async ({
@@ -180,8 +280,7 @@ test('Given "The cat sat on the [mat / hat]" in the buttons variant, When a keyb
   await waitReady(page);
   await tabToSelect(page);
   await typeAhead(page, 'hat');
-  await expect(player(page).locator('astl-select select').first().locator('option:checked')).toHaveText(
-    'hat',
-  );
+  await page.keyboard.press('Enter');
+  await expect(player(page).locator('astl-select [role="combobox"]').first()).toHaveText('hat');
   expect(await check(page)).toEqual(picked);
 });
