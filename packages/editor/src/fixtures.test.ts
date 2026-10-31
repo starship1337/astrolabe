@@ -166,11 +166,17 @@ describe.each(fixtures)('$id', (fixture) => {
       expect(model?.id).toBe(scanned.id);
       const manifest = descriptor?.manifest;
       if (manifest === undefined) throw new Error(`${scanned.tag} has no descriptor`);
-      // The descriptor's fields, then the variant (types with variants, unless the descriptor lists it: one variant
-      // field either way) and the look (templates are offered).
+      // The descriptor's fields (those of the variant the element shows), then the variant (types with variants,
+      // unless the descriptor lists it: one variant field either way) and the look (templates are offered).
       const key = (f: { kind: string; name?: string; tag?: string }) =>
         f.kind === 'attribute' ? f.name : f.tag;
-      const listed = (descriptor?.fields ?? []).map(key);
+      const written = el.attrs.variant ?? '';
+      const variant = manifest.variants?.values.includes(written) ? written : manifest.variants?.default;
+      const listed = (descriptor?.fields ?? [])
+        .filter(
+          (f) => f.kind !== 'attribute' || f.variants === undefined || f.variants.includes(variant ?? ''),
+        )
+        .map(key);
       expect(model?.fields.map(key)).toEqual([
         ...listed,
         ...(manifest.variants !== null && !listed.includes('variant') ? ['variant'] : []),

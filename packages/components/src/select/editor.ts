@@ -2,7 +2,7 @@ import type { EditorDescriptor } from '@astrolabe/core';
 import { selectManifest } from './manifest.js';
 import { selectMessages } from './messages.js';
 
-/** The variant picker is not listed: the authoring kit adds it for every manifest with variants. */
+/** The variant is listed so the dropdown's `native` switch can follow it (the kit would add it after the fields). */
 export const selectEditor: EditorDescriptor = {
   manifest: selectManifest,
   messages: selectMessages,
@@ -52,5 +52,13 @@ export const selectEditor: EditorDescriptor = {
     },
     { kind: 'attribute', name: 'shuffle', label: 'editor.shuffle' },
     { kind: 'attribute', name: 'points', label: 'editor.points' },
+    { kind: 'attribute', name: 'variant', label: 'editor.variant' },
+    {
+      kind: 'attribute',
+      name: 'native',
+      label: 'editor.native',
+      help: 'editor.nativeHelp',
+      variants: ['dropdown'],
+    },
   ],
 };

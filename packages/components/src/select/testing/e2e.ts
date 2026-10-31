@@ -1,12 +1,13 @@
 /**
- * The end-to-end driver of `<astl-select>` (see testing/e2e.ts): type-ahead in a dropdown (a native select); in a
- * search list (a combobox), the first letters, ArrowDown to the option and Enter; in buttons (a radio group),
- * ArrowRight to the option (each step picks) or Space on the tab stop. Test-only.
+ * The end-to-end driver of `<astl-select>` (see testing/e2e.ts): in a dropdown's list (a select-only combobox),
+ * type-ahead opens it on the option (ArrowDown on from there if another option starts the same) and Enter picks; in a
+ * native select (`native`), type-ahead; in a search list (a combobox), the first letters, ArrowDown to the option and
+ * Enter; in buttons (a radio group), ArrowRight to the option (each step picks) or Space on the tab stop. Test-only.
  */
 import type { Page } from '@playwright/test';
 import { childrenOf, type E2eDriver, press, probeFocus, typeAhead } from '../../testing/e2e.js';
 
-/** Text of the option with visual focus in the focused search list, or null. */
+/** Text of the option with visual focus in the focused list (dropdown or search), or null. */
 function activeOption(page: Page): Promise<string | null> {
   return page.evaluate(() => {
     let el = document.activeElement;
@@ -27,18 +28,31 @@ async function pickOption(page: Page, host: string, option: string): Promise<voi
       return {
         label: text.replace(/\s+/g, ' ').trim(),
         variant: root?.querySelector('select')
-          ? 'dropdown'
+          ? 'native'
           : root?.querySelector('[role="radiogroup"]')
             ? 'buttons'
-            : 'search',
+            : root?.querySelector('input[role="combobox"]')
+              ? 'search'
+              : 'list',
       };
     },
     [host, option] as const,
   );
   if (label === '') throw new Error(`select ${host} has no option ${option}`);
-  if (variant === 'dropdown') {
+  if (variant === 'native') {
     await typeAhead(page, label);
     return;
+  }
+  if (variant === 'list') {
+    await typeAhead(page, label);
+    for (let i = 0; i < 50; i++) {
+      if ((await activeOption(page)) === label) {
+        await press(page, 'Enter');
+        return;
+      }
+      await press(page, 'ArrowDown');
+    }
+    throw new Error(`option "${label}" cannot be reached with type-ahead and the arrow keys`);
   }
   if (variant === 'buttons') {
     for (let i = 0; i < 50; i++) {
@@ -64,8 +78,9 @@ async function pickOption(page: Page, host: string, option: string): Promise<voi
 
 export const driver: E2eDriver = {
   tag: 'astl-select',
-  // The native select of a dropdown, the combobox input of a search list, or the tab stop radio of buttons.
-  focus: (focus) => (focus.localName === 'select' || focus.localName === 'input' ? { kind: 'select' } : {}),
+  // The combobox of a dropdown's list, the native select of `native`, the combobox input of a search list, or the tab
+  // stop radio of buttons.
+  focus: (focus) => (['div', 'select', 'input'].includes(focus.localName) ? { kind: 'select' } : {}),
   slots: (focus) => (focus.kind === 'select' ? [focus.host] : []),
   async enter(page, focus, values) {
     for (const value of values.values()) await pickOption(page, focus.host, value);

@@ -10,6 +10,8 @@
   "editor.shuffle": "Mieszaj kolejność odpowiedzi",
   "editor.points": "Punkty",
   "editor.variant": "Wariant",
+  "editor.native": "Lista systemowa",
+  "editor.nativeHelp": "Lista rozwijana przeglądarki zamiast listy w stylu ćwiczenia.",
   "editor.value.variant.dropdown": "Lista rozwijana",
   "editor.value.variant.search": "Lista z wyszukiwaniem",
   "editor.value.variant.buttons": "Przyciski w tekście",

@@ -130,19 +130,26 @@ describe('select slots and view', () => {
     expect(leakProbe(source, result.view, engine.manifests)).toEqual([]);
   });
 
-  it('presents, never grades: dropdown, search and no variant give the same key and the same grades', async () => {
+  it('presents, never grades: dropdown, search, no variant and native give the same key and the same grades', async () => {
     const compiled = await Promise.all(
-      ['', ' variant="dropdown"', ' variant="search"'].map((attrs) => compile(select(attrs, TWELVE))),
+      ['', ' variant="dropdown"', ' variant="search"', ' native'].map((attrs) =>
+        compile(select(attrs, TWELVE)),
+      ),
     );
-    const [plain, dropdown, search] = compiled;
-    if (plain === undefined || dropdown === undefined || search === undefined) throw new Error('no compile');
+    const [plain, dropdown, search, native] = compiled;
+    if (plain === undefined || dropdown === undefined || search === undefined || native === undefined)
+      throw new Error('no compile');
     expect(search.view).toContain('variant="search"');
     expect(search.view.replace(' variant="search"', '')).toBe(plain.view);
     expect(dropdown.view.replace(' variant="dropdown"', '')).toBe(plain.view);
-    // The key is the same (up to the view hash, which covers the variant attribute too).
+    // `native` stays in the view (the player reads it) and changes nothing else.
+    expect(native.view).toContain(' native>');
+    expect(native.view.replace(' native', '')).toBe(plain.view);
+    // The key is the same (up to the view hash, which covers the variant and native attributes too).
     const keyOf = (r: typeof plain) => ({ ...r.key, viewHash: '' });
     expect(keyOf(search)).toEqual(keyOf(plain));
     expect(keyOf(dropdown)).toEqual(keyOf(plain));
+    expect(keyOf(native)).toEqual(keyOf(plain));
     const slot = Object.keys(plain.key.slots)[0] ?? '';
     const answers = [
       {},
@@ -153,6 +160,7 @@ describe('select slots and view', () => {
     const grades = (r: typeof plain): GradeResult[] => answers.map((a) => engine.grade(r.key, a));
     expect(grades(search)).toEqual(grades(plain));
     expect(grades(dropdown)).toEqual(grades(plain));
+    expect(grades(native)).toEqual(grades(plain));
     expect(grades(plain).map((g) => g.correct)).toEqual([
       false,
       false,
@@ -239,7 +247,7 @@ describe('one child tag, two parents: <astl-option> in <astl-choice> and <astl-s
 });
 
 describe('select editor descriptor', () => {
-  it('inserts a valid select with three options, the first correct, and offers the variant after its fields', async () => {
+  it('inserts a valid select with three options, the first correct, and offers the variant, then the system list, after its fields', async () => {
     const kit = createAuthoring({ engine, descriptors: builtInEditors, locale: 'pl' });
     const html = kit.instantiate('astl-select', '<astl-doc lang="pl"><p>x</p></astl-doc>');
     expect(html).toBe(
@@ -252,7 +260,22 @@ describe('select editor descriptor', () => {
       ['shuffle', 'Mieszaj kolejność odpowiedzi'],
       ['points', 'Punkty'],
       ['variant', 'Wariant'],
+      ['native', 'Lista systemowa'],
     ]);
+  });
+
+  it('offers "Lista systemowa" / "System list" for the dropdown only: the variant written, else the default', () => {
+    const fields = (locale: 'pl' | 'en', attrs: string) =>
+      createAuthoring({ engine, descriptors: builtInEditors, locale })
+        .inspect(`<astl-select id="s1"${attrs}>${OPTIONS}</astl-select>`)
+        ?.fields.flatMap((f) =>
+          f.kind === 'attribute' && f.name === 'native' ? [[f.control, f.label]] : [],
+        );
+    expect(fields('pl', '')).toEqual([['checkbox', 'Lista systemowa']]);
+    expect(fields('en', ' variant="dropdown" native')).toEqual([['checkbox', 'System list']]);
+    expect(fields('en', ' variant="fancy"')).toEqual([['checkbox', 'System list']]);
+    expect(fields('en', ' variant="search"')).toEqual([]);
+    expect(fields('en', ' variant="buttons" native')).toEqual([]);
   });
 });
 

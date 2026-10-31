@@ -218,9 +218,26 @@ astl-editor::part(preview) {
 ```
 
 Each component also declares part names in its manifest (`cssParts`), for example `input` and `verdict` on
-`<astl-gap>`; the [component reference](/reference/components/) lists them. The player mounts components inside its
-own shadow root, so these parts are reachable only where you place a component element in a scope of your own. Inside
-`<astl-player>`, style components through the tokens, or through the `parts` of a look.
+`<astl-gap>`; the [component reference](/reference/components/) lists them. Some parts name a state: in the list of
+`<astl-select>` (the drop-down and the search list) every option is `option`, the one in focus (the arrow keys and
+typing move it) is also `option-active` and the student's pick is also `option-picked`, so `::part(option-picked)`
+reaches the pick alone. A select with `native` shows the browser's own list, which no part reaches: its field is
+`control`.
+
+The player mounts components inside its own shadow root, so these parts are reachable only where you place a
+component element in a scope of your own: a host stylesheet's `astl-select::part(option)` styles a select in your
+page, not one inside `<astl-player>`. Inside the player, style components through the tokens, or through the `parts`
+of a look, which the player writes into its own shadow root. The built-in `playful` look lifts the open list and rounds
+the option in focus:
+
+```ts
+parts: {
+  'astl-select': {
+    listbox: { 'box-shadow': '0 3px 0 var(--astl-line)' },
+    'option-active': { 'border-radius': 'var(--astl-radius-s)' },
+  },
+},
+```
 
 ## Write your own look
 

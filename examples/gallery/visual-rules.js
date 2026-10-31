@@ -40,6 +40,7 @@
     'select',
     'textarea',
     'summary',
+    '[role="combobox"]',
     '[role="button"]',
     '[role="checkbox"]',
     '[role="radio"]',
