@@ -7,7 +7,7 @@ import { scanElements } from '@astrolabe/editor';
 import type { Editor } from '@tiptap/core';
 import { DOMSerializer, type Node as PMNode, DOMParser as SchemaParser } from '@tiptap/pm/model';
 import { NodeSelection, type Selection, TextSelection, type Transaction } from '@tiptap/pm/state';
-import { attributesOf, nodeName } from './nodes.js';
+import { addPageIn, attributesOf, mergePageIn, nodeName, splitPageIn } from './nodes.js';
 
 /** A document without a window: nothing created or parsed in it is upgraded into a player element. */
 const inert = document.implementation.createHTMLDocument('');
@@ -166,6 +166,24 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       const changed = editor.commands.astlWrap(tag);
       editor.view.focus();
       return changed;
+    },
+    splitPage() {
+      const tr = editor.state.tr;
+      const id = splitPageIn(tr);
+      if (id !== null) editor.view.dispatch(tr);
+      return id;
+    },
+    addPage(after) {
+      const tr = editor.state.tr;
+      const id = addPageIn(tr, after);
+      editor.view.dispatch(tr);
+      return id;
+    },
+    mergePage(id) {
+      const tr = editor.state.tr;
+      const joined = mergePageIn(tr, id);
+      if (joined) editor.view.dispatch(tr);
+      return joined;
     },
     onSelectionChange(listener) {
       let last = selection();

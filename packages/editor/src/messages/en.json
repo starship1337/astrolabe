@@ -91,6 +91,7 @@
   "preview.failed": "The preview could not be shown.",
   "surface.label": "Exercise content",
   "surface.pageTitle": "Page title",
+  "surface.pageJoin": "Join with the previous page",
   "surface.picture.alt": "Picture: {alt}",
   "surface.picture.decorative": "Picture, decorative (no alt text)",
   "surface.picture.noAlt": "Picture without alt text",

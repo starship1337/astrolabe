@@ -1,0 +1,272 @@
+/**
+ * Pages in the TipTap surface: a page break at the cursor (Ctrl+Enter, Cmd+Enter on macOS), joins from the keyboard
+ * (Backspace at the very start of a page, Delete at the very end of the page before) and from the join button of
+ * every page but the first, and the adapter's `splitPage`, `addPage` and `mergePage`, each one undo step.
+ */
+import { afterEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
+import type { AstlEditor } from './element.js';
+import { caretAfter, caretBefore, mountEditor, surface } from './testing/editor.js';
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+/** The platform's shortcut: Cmd on macOS, Ctrl elsewhere. */
+const mod = (key: string) => `{ControlOrMeta>}${key}{/ControlOrMeta}`;
+
+const doc = (body: string) => `<astl-doc lang="pl">${body}</astl-doc>`;
+
+/** Where the caret is: its page (from 1), the text of its block and how many characters of it come before it. */
+function caret(editor: AstlEditor): { page: number; block: string; offset: number } {
+  const selection = document.getSelection();
+  const anchor = selection?.anchorNode ?? null;
+  const element = anchor instanceof Element ? anchor : (anchor?.parentElement ?? null);
+  const block = element?.closest('p, h2, h3, h4') ?? null;
+  if (selection === null || anchor === null || block === null) return { page: 0, block: '', offset: -1 };
+  const before = document.createRange();
+  before.setStart(block, 0);
+  before.setEnd(anchor, selection.anchorOffset);
+  const pages = [...(surface(editor)?.querySelectorAll('.astl-page') ?? [])];
+  return {
+    page: pages.indexOf(block.closest('.astl-page') as Element) + 1,
+    block: block.textContent ?? '',
+    offset: before.toString().length,
+  };
+}
+
+const labels = (editor: AstlEditor) =>
+  [...editor.querySelectorAll<HTMLInputElement>('.astl-page-label')].map((input) => input.value);
+const joinButtons = (editor: AstlEditor) =>
+  [...editor.querySelectorAll<HTMLButtonElement>('.astl-page-join')].filter((b) => b.checkVisibility());
+
+describe('a page break at the cursor', () => {
+  it('turns a document without pages into two at the start of a paragraph, one undo step', async () => {
+    const source = doc('<p>Jeden.</p><p>Dwa.</p><p>Trzy.</p>');
+    const { editor } = await mountEditor({ value: source });
+    await caretBefore(editor, 'Trzy.');
+    await userEvent.keyboard(mod('{Enter}'));
+    expect(editor.value).toBe(
+      doc(
+        '<astl-page id="page-1"><p>Jeden.</p><p>Dwa.</p></astl-page><astl-page id="page-2"><p>Trzy.</p></astl-page>',
+      ),
+    );
+    expect(caret(editor)).toEqual({ page: 2, block: 'Trzy.', offset: 0 });
+    // The new page has no title yet.
+    expect(labels(editor)).toEqual(['', '']);
+    await userEvent.keyboard(mod('z'));
+    expect(editor.value).toBe(source);
+  });
+
+  it('splits a paragraph in the middle, keeping its formatting; the new page has a fresh id and the language', async () => {
+    // A component already has the id page-1: pages and components share one namespace.
+    const { editor } = await mountEditor({
+      value: doc(
+        '<astl-page id="p1" label="Rozgrzewka" lang="en" dir="ltr"><p>One <strong>two</strong> three</p>' +
+          '<p>Ala <astl-gap id="page-1" answer="ma"></astl-gap> kota.</p></astl-page>',
+      ),
+    });
+    await caretAfter(editor, 'tw');
+    await userEvent.keyboard(mod('{Enter}'));
+    expect(editor.value).toBe(
+      doc(
+        '<astl-page id="p1" label="Rozgrzewka" lang="en" dir="ltr"><p>One <strong>tw</strong></p></astl-page>' +
+          '<astl-page id="page-2" lang="en" dir="ltr"><p><strong>o</strong> three</p>' +
+          '<p>Ala <astl-gap id="page-1" answer="ma"></astl-gap> kota.</p></astl-page>',
+      ),
+    );
+    expect(caret(editor)).toEqual({ page: 2, block: 'o three', offset: 0 });
+    expect(labels(editor)).toEqual(['Rozgrzewka', '']);
+  });
+
+  it('at the end of the last paragraph adds an empty page with the cursor in it', async () => {
+    const { editor } = await mountEditor({ value: doc('<astl-page id="p1"><p>Jeden.</p></astl-page>') });
+    await caretAfter(editor, 'Jeden.');
+    await userEvent.keyboard(mod('{Enter}'));
+    expect(caret(editor)).toEqual({ page: 2, block: '', offset: 0 });
+    await userEvent.keyboard('Dwa.');
+    expect(editor.value).toBe(
+      doc('<astl-page id="p1"><p>Jeden.</p></astl-page><astl-page id="page-1"><p>Dwa.</p></astl-page>'),
+    );
+  });
+
+  it('before the first paragraph leaves an empty one on the page', async () => {
+    const { editor } = await mountEditor({ value: doc('<astl-page id="p1"><p>Jeden.</p></astl-page>') });
+    await caretBefore(editor, 'Jeden.');
+    await userEvent.keyboard(mod('{Enter}'));
+    expect(editor.value).toBe(
+      doc('<astl-page id="p1"><p></p></astl-page><astl-page id="page-1"><p>Jeden.</p></astl-page>'),
+    );
+    expect(caret(editor)).toEqual({ page: 2, block: 'Jeden.', offset: 0 });
+  });
+
+  it('in a component, breaks after it, which stays whole on its page', async () => {
+    const choice =
+      '<astl-choice id="q1"><astl-prompt>Pick one</astl-prompt><astl-option id="a" correct>Yes</astl-option>' +
+      '<astl-option id="b">No</astl-option></astl-choice>';
+    const { editor } = await mountEditor({
+      value: doc(`<astl-page id="p1"><p>Intro</p>${choice}<p>After</p></astl-page>`),
+    });
+    const before = editor.adapter?.getElement('q1');
+    await caretAfter(editor, 'Pick');
+    await userEvent.keyboard(mod('{Enter}'));
+    const { pages } = editor.authoring.outline(editor.value);
+    expect(pages.map((p) => [p.id, p.components.map((c) => c.id)])).toEqual([
+      ['p1', ['q1']],
+      ['page-1', []],
+    ]);
+    expect(editor.adapter?.getElement('q1')).toBe(before);
+    expect(caret(editor)).toEqual({ page: 2, block: 'After', offset: 0 });
+  });
+
+  it('leaves Shift+Enter a line break', async () => {
+    const { editor } = await mountEditor({ value: doc('<p>Jeden.</p>') });
+    await caretAfter(editor, 'Jeden.');
+    await userEvent.keyboard('{Shift>}{Enter}{/Shift}Dwa.');
+    expect(editor.value).toBe(doc('<p>Jeden.<br>Dwa.</p>'));
+  });
+});
+
+describe('joining pages', () => {
+  const twoPages = doc(
+    '<astl-page id="p1" label="Rozgrzewka"><p>Jeden.</p></astl-page>' +
+      '<astl-page id="p2" label="Dalej" lang="en"><p>Two.</p><p>Three.</p></astl-page>',
+  );
+  const joined = doc(
+    '<astl-page id="p1" label="Rozgrzewka"><p>Jeden.</p><p>Two.</p><p>Three.</p></astl-page>',
+  );
+
+  it('Backspace at the very start of a page joins it to the page before, which keeps its id and title', async () => {
+    const { editor } = await mountEditor({ value: twoPages });
+    await caretBefore(editor, 'Two.');
+    await userEvent.keyboard('{Backspace}');
+    expect(editor.value).toBe(joined);
+    expect(caret(editor)).toEqual({ page: 1, block: 'Two.', offset: 0 });
+    expect(labels(editor)).toEqual(['Rozgrzewka']);
+    await userEvent.keyboard(mod('z'));
+    expect(editor.value).toBe(twoPages);
+  });
+
+  it('Delete at the very end of a page joins the next page to it, the cursor staying', async () => {
+    const { editor } = await mountEditor({ value: twoPages });
+    await caretAfter(editor, 'Jeden.');
+    await userEvent.keyboard('{Delete}');
+    expect(editor.value).toBe(joined);
+    expect(caret(editor)).toEqual({ page: 1, block: 'Jeden.', offset: 6 });
+  });
+
+  it('leaves Backspace and Delete elsewhere as they were', async () => {
+    const { editor } = await mountEditor({ value: twoPages });
+    // At the start of the first page: nothing to join.
+    await caretBefore(editor, 'Jeden.');
+    await userEvent.keyboard('{Backspace}');
+    expect(editor.value).toBe(twoPages);
+    // At the end of the last page: nothing either.
+    await caretAfter(editor, 'Three.');
+    await userEvent.keyboard('{Delete}');
+    expect(editor.value).toBe(twoPages);
+    // Between two paragraphs of a page: they join, the pages stay.
+    await caretBefore(editor, 'Three.');
+    await userEvent.keyboard('{Backspace}');
+    expect(editor.authoring.outline(editor.value).pages.map((p) => p.id)).toEqual(['p1', 'p2']);
+    expect(editor.value).toContain('<p>Two.Three.</p>');
+  });
+});
+
+describe.each([
+  { locale: 'en', join: 'Join with the previous page' },
+  { locale: 'pl', join: 'Połącz z poprzednią stroną' },
+])('the join button in $locale', ({ locale, join }) => {
+  const threePages = doc(
+    '<astl-page id="p1" label="Rozgrzewka"><p>Jeden.</p></astl-page><astl-page id="p2"><p>Dwa.</p></astl-page>' +
+      '<astl-page id="p3"><p>Trzy.</p></astl-page>',
+  );
+
+  it('is on every page but the first: named, 44px, in the UI language, passing axe', async () => {
+    const { editor } = await mountEditor({ value: threePages, attributes: { locale }, width: 390 });
+    const buttons = joinButtons(editor);
+    expect(buttons.map((b) => b.closest('.astl-page'))).toEqual(
+      [...editor.querySelectorAll('.astl-page')].slice(1),
+    );
+    for (const button of buttons) {
+      expect(button.textContent).toBe(join);
+      expect(button.lang).toBe(locale);
+      const box = button.getBoundingClientRect();
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    }
+    const editing = surface(editor) as HTMLElement;
+    expect(editing.scrollWidth).toBeLessThanOrEqual(editing.clientWidth);
+    await expectNoSeriousViolations(editor);
+  });
+
+  it('joins its page to the one before from the keyboard; the cursor goes to the joined content', async () => {
+    const { editor } = await mountEditor({ value: threePages, attributes: { locale } });
+    // From the page's title, Tab reaches its join button.
+    await userEvent.click(editor.querySelectorAll('.astl-page-label')[2] as HTMLElement);
+    await userEvent.keyboard('{Tab}');
+    expect(document.activeElement).toBe(joinButtons(editor)[1]);
+    await userEvent.keyboard('{Enter}');
+    expect(editor.value).toBe(
+      doc(
+        '<astl-page id="p1" label="Rozgrzewka"><p>Jeden.</p></astl-page><astl-page id="p2"><p>Dwa.</p><p>Trzy.</p></astl-page>',
+      ),
+    );
+    expect(document.activeElement).toBe(surface(editor));
+    expect(caret(editor)).toEqual({ page: 2, block: 'Trzy.', offset: 0 });
+    expect(joinButtons(editor)).toHaveLength(1);
+    await userEvent.keyboard(mod('z'));
+    expect(editor.value).toBe(threePages);
+  });
+});
+
+describe('the adapter', () => {
+  it('splits, adds and joins pages: ids, refusals, one undo step each', async () => {
+    const { editor } = await mountEditor({ value: doc('<p>Jeden.</p>') });
+    const adapter = editor.adapter;
+    if (
+      adapter?.addPage === undefined ||
+      adapter.mergePage === undefined ||
+      adapter.splitPage === undefined
+    ) {
+      throw new Error('no page methods');
+    }
+    const values = [editor.value];
+    // A document without pages becomes its first page, in the same step.
+    expect(adapter.addPage()).toBe('page-2');
+    values.push(editor.value);
+    expect(editor.value).toBe(
+      doc('<astl-page id="page-1"><p>Jeden.</p></astl-page><astl-page id="page-2"><p></p></astl-page>'),
+    );
+    expect(adapter.addPage('page-1')).toBe('page-3');
+    values.push(editor.value);
+    expect(editor.authoring.outline(editor.value).pages.map((p) => p.id)).toEqual([
+      'page-1',
+      'page-3',
+      'page-2',
+    ]);
+    // The first page, an unknown id: nothing changes.
+    expect(adapter.mergePage('page-1')).toBe(false);
+    expect(adapter.mergePage('nope')).toBe(false);
+    expect(editor.value).toBe(values.at(-1));
+    expect(adapter.mergePage('page-2')).toBe(true);
+    values.push(editor.value);
+    expect(editor.authoring.outline(editor.value).pages.map((p) => p.id)).toEqual(['page-1', 'page-3']);
+    // At the start of a page's first paragraph: the page keeps an empty one, and the freed id is fresh again.
+    adapter.select('page-1');
+    expect(adapter.splitPage()).toBe('page-2');
+    expect(editor.value).toBe(
+      doc(
+        '<astl-page id="page-1"><p></p></astl-page><astl-page id="page-2"><p>Jeden.</p></astl-page>' +
+          '<astl-page id="page-3"><p></p><p></p></astl-page>',
+      ),
+    );
+    // One undo step each, back to the start.
+    (surface(editor) as HTMLElement).focus();
+    for (const value of values.reverse()) {
+      await userEvent.keyboard(mod('z'));
+      expect(editor.value).toBe(value);
+    }
+  });
+});

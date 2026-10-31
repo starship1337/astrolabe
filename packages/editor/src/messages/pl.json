@@ -91,6 +91,7 @@
   "preview.failed": "Nie udało się pokazać podglądu.",
   "surface.label": "Treść ćwiczenia",
   "surface.pageTitle": "Tytuł strony",
+  "surface.pageJoin": "Połącz z poprzednią stroną",
   "surface.picture.alt": "Obrazek: {alt}",
   "surface.picture.decorative": "Obrazek ozdobny (bez tekstu alternatywnego)",
   "surface.picture.noAlt": "Obrazek bez tekstu alternatywnego",

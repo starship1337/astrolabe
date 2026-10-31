@@ -12,6 +12,8 @@
  *   figures) is editable, and whose inline children (the words) are marks over its text. Removing the block keeps its
  *   text; the `astlWrap` command marks words (`EditorDescriptor.wrap`).
  * - `<astl-page>`: a top-level node with an editable label; `<astl-doc lang style-template>` are document attributes.
+ *   Mod-Enter breaks the page at the cursor; Backspace at the very start of a page, Delete at the very end of the page
+ *   before, or the page's join button join it to the page before (`splitPageIn`, `addPageIn`, `mergePageIn`).
  *
  * `renderHTML` writes the real `<astl-*>` tags (that is what `getSource()` serialises). The editing surface uses node
  * views instead, so no `<astl-*>` custom element is ever created inside the editor (the preview defines them).
@@ -22,6 +24,7 @@ import {
   CONTENT_ATTRIBUTES,
   type ComponentManifest,
   childTagConflict,
+  directionOf,
   type EditorWrap,
   FIGURE_TAG,
   isSourceId,
@@ -37,8 +40,16 @@ import {
   pictureSize,
 } from '@astrolabe/editor';
 import { type Editor, Extension, type Extensions, Mark, Node } from '@tiptap/core';
+import { closeHistory } from '@tiptap/pm/history';
 import type { DOMOutputSpec, Mark as PMMark, Node as PMNode } from '@tiptap/pm/model';
-import { type EditorState, NodeSelection, Plugin, type Transaction } from '@tiptap/pm/state';
+import {
+  type EditorState,
+  NodeSelection,
+  Plugin,
+  Selection,
+  TextSelection,
+  type Transaction,
+} from '@tiptap/pm/state';
 import { StarterKit } from '@tiptap/starter-kit';
 
 type Attributes = Record<string, string>;
@@ -741,10 +752,18 @@ function figureNode(authoring: Authoring, hooks: PictureHooks | undefined): Node
   });
 }
 
-/** `<astl-page>` with its label editable in place; `placeholder` names the label field. */
-export function pageNode(placeholder: string): Node {
+/** The node name of `<astl-page>`. */
+const PAGE = 'astlPage';
+
+/**
+ * `<astl-page>` with its label editable in place (`surface.pageTitle` names it) and a button that joins it to the page
+ * before (`surface.pageJoin`), which the stylesheet hides on the first page: a node view never learns its index.
+ */
+export function pageNode(authoring: Authoring): Node {
+  const placeholder = authoring.t(EDITOR_NAMESPACE, 'surface.pageTitle');
+  const joinLabel = authoring.t(EDITOR_NAMESPACE, 'surface.pageJoin');
   return Node.create({
-    name: 'astlPage',
+    name: PAGE,
     content: 'block+',
     defining: true,
     isolating: true,
@@ -757,13 +776,31 @@ export function pageNode(placeholder: string): Node {
         const dom = document.createElement('section');
         dom.className = 'astl-page';
         const head = document.createElement('div');
+        head.className = 'astl-page-head';
         head.contentEditable = 'false';
         const input = Object.assign(document.createElement('input'), {
           className: 'astl-page-label',
           placeholder,
         });
         input.setAttribute('aria-label', placeholder);
-        head.append(input);
+        // A UI text in the content: in the UI language.
+        const join = Object.assign(document.createElement('button'), {
+          type: 'button',
+          className: 'astl-page-join',
+          textContent: joinLabel,
+          lang: authoring.locale,
+          dir: directionOf(authoring.locale),
+        });
+        join.addEventListener('click', () => {
+          const pos = getPos();
+          if (typeof pos !== 'number' || editor.state.doc.resolve(pos).index(0) === 0) return;
+          const tr = editor.state.tr;
+          joinPage(tr, pos, true);
+          editor.view.dispatch(tr);
+          // The button went with its page: the editor takes the focus, the cursor at the joined content.
+          editor.view.focus();
+        });
+        head.append(input, join);
         const contentDOM = document.createElement('div');
         dom.append(head, contentDOM);
         let attributes = node.attrs.attributes as Attributes;
@@ -782,8 +819,9 @@ export function pageNode(placeholder: string): Node {
         return {
           dom,
           contentDOM,
-          update: updater('astlPage', render),
-          // The label input is not document content: ProseMirror must leave its events and mutations alone.
+          update: updater(PAGE, render),
+          // The head (the label, the join button) is not document content: ProseMirror must leave its events and
+          // mutations alone.
           stopEvent: (event) => head.contains(event.target as HTMLElement),
           ignoreMutation: (m) => head.contains(m.target),
         };
@@ -800,6 +838,185 @@ export const docNode: Node = Node.create({
   topNode: true,
   content: '(block+ | astlPage+)',
   addAttributes: () => ({ attributes: { default: {}, rendered: false } }),
+});
+
+/** What a page transaction did, numbered from 1: a page added, or a page joined to the page before it. */
+export type PageChange = { readonly added: number } | { readonly joined: number };
+
+/** The transaction meta of a page transaction: its `PageChange`, for the surface to announce. */
+export const PAGE_CHANGE = 'astlPageChange';
+
+/** Blocks directly on a page that break at the cursor; any other block breaks after itself. */
+const BREAKING: ReadonlySet<string> = new Set(['paragraph', 'heading']);
+
+/** A page transaction: one undo step of its own, announced, scrolled to. */
+function pageStep(tr: Transaction, change: PageChange): void {
+  closeHistory(tr).setMeta(PAGE_CHANGE, change).scrollIntoView();
+}
+
+/** The first page with the id `id`: its position, node and index, or null. */
+function findPage(doc: PMNode, id: string | undefined): { pos: number; node: PMNode; index: number } | null {
+  let found: { pos: number; node: PMNode; index: number } | null = null;
+  doc.forEach((node, pos, index) => {
+    const own = (node.attrs.attributes as Attributes | undefined)?.id;
+    if (found === null && id !== undefined && node.type.name === PAGE && own === id)
+      found = { pos, node, index };
+  });
+  return found;
+}
+
+/** A document without pages becomes one page in `tr`, with a fresh id from `taken`: its content moves one position in. */
+function intoPages(tr: Transaction, taken: Set<string>): void {
+  const { doc } = tr;
+  const type = doc.type.schema.nodes[PAGE];
+  if (type === undefined || doc.firstChild?.type === type) return;
+  const range = doc.resolve(0).blockRange(doc.resolve(doc.content.size));
+  if (range !== null) tr.wrap(range, [{ type, attrs: { attributes: { id: freshId('page', taken) } } }]);
+}
+
+/**
+ * A page break at the cursor in `tr` (`EditorAdapter.splitPage`): the new page's id, or null, changing nothing, when
+ * the cursor is in no page's content.
+ */
+export function splitPageIn(tr: Transaction): string | null {
+  const { doc, selection } = tr;
+  const { $from } = selection;
+  const { nodes } = doc.type.schema;
+  const [page, paragraph] = [nodes[PAGE], nodes.paragraph];
+  const paged = doc.firstChild?.type === page;
+  // The depth of the node whose blocks the cursor is among: its page, or a document without pages.
+  const top = paged ? 1 : 0;
+  if (page === undefined || paragraph === undefined || $from.depth < top) return null;
+  // In a paragraph or a heading directly on the page: at the cursor (at its start before it, at its end after it).
+  // In any other block: after the block on the page. Between blocks (a selected one counts): there.
+  let at = selection instanceof NodeSelection && $from.depth === top ? selection.to : $from.pos;
+  let inside = false;
+  if ($from.depth === top + 1 && BREAKING.has($from.parent.type.name)) {
+    if ($from.parentOffset === 0) at = $from.before();
+    else if ($from.parentOffset === $from.parent.content.size) at = $from.after();
+    else inside = true;
+  } else if ($from.depth > top) at = $from.after(top + 1);
+  const taken = idsIn(doc);
+  const language = Object.fromEntries(
+    Object.entries(paged ? ($from.node(1).attrs.attributes as Attributes) : {}).filter(([name]) =>
+      CONTENT_ATTRIBUTES.has(name),
+    ),
+  );
+  intoPages(tr, taken);
+  const id = freshId('page', taken);
+  const after = { type: page, attrs: { attributes: { id, ...language } } };
+  // Wrapped into a page, the content moved one position in.
+  let pos = paged ? at : at + 1;
+  let start: number;
+  if (inside) {
+    tr.split(pos, 2, [after]);
+    start = pos + 2;
+  } else {
+    // A side left without blocks gets an empty paragraph: a page holds at least one block.
+    const $pos = tr.doc.resolve(pos);
+    if ($pos.index() === 0) {
+      tr.insert(pos, paragraph.create());
+      pos += 2;
+    } else if ($pos.index() === $pos.parent.childCount) tr.insert(pos, paragraph.create());
+    tr.split(pos, 1, [after]);
+    start = pos + 1;
+  }
+  tr.setSelection(Selection.near(tr.doc.resolve(start + 1)));
+  pageStep(tr, { added: tr.doc.resolve(start).index(0) + 1 });
+  return id;
+}
+
+/** An empty page after the page `after`, else after the last page, in `tr` (`EditorAdapter.addPage`): its id. */
+export function addPageIn(tr: Transaction, after?: string): string {
+  const { nodes } = tr.doc.type.schema;
+  const [page, paragraph] = [nodes[PAGE], nodes.paragraph];
+  if (page === undefined || paragraph === undefined) throw new Error('the schema has no pages');
+  const taken = idsIn(tr.doc);
+  intoPages(tr, taken);
+  const target = findPage(tr.doc, after);
+  const at = target === null ? tr.doc.content.size : target.pos + target.node.nodeSize;
+  const id = freshId('page', taken);
+  tr.insert(at, page.create({ attributes: { id } }, paragraph.create()));
+  tr.setSelection(TextSelection.create(tr.doc, at + 2));
+  pageStep(tr, { added: tr.doc.resolve(at).index(0) + 1 });
+  return id;
+}
+
+/**
+ * Joins the page `id` to the page before it in `tr` (`EditorAdapter.mergePage`), the cursor at the start of the joined
+ * content: false, changing nothing, for the first page or an id that is not a page's.
+ */
+export function mergePageIn(tr: Transaction, id: string): boolean {
+  const target = findPage(tr.doc, id);
+  if (target === null || target.index === 0) return false;
+  joinPage(tr, target.pos, true);
+  return true;
+}
+
+/** Joins the page at `pos` to the page before it: the cursor goes to the start of the joined content (`place`), or stays. */
+function joinPage(tr: Transaction, pos: number, place: boolean): void {
+  const joined = tr.doc.resolve(pos).index(0) + 1;
+  tr.join(pos);
+  if (place) tr.setSelection(Selection.near(tr.doc.resolve(pos - 1)));
+  pageStep(tr, { joined });
+}
+
+/** With the cursor at the very start of a page but the first, that page's position (where it joins the page before). */
+function pageStartAt(selection: Selection): number | null {
+  const { $from, empty } = selection;
+  if (!(selection instanceof TextSelection) || !empty || $from.parentOffset !== 0) return null;
+  if ($from.depth < 2 || $from.node(1).type.name !== PAGE || $from.index(0) === 0) return null;
+  for (let depth = 1; depth < $from.depth; depth++) if ($from.index(depth) !== 0) return null;
+  return $from.before(1);
+}
+
+/** With the cursor at the very end of a page but the last, the next page's position (where it joins this one). */
+function nextPageAt(selection: Selection): number | null {
+  const { $to, empty } = selection;
+  if (!(selection instanceof TextSelection) || !empty || $to.parentOffset !== $to.parent.content.size)
+    return null;
+  if ($to.depth < 2 || $to.node(1).type.name !== PAGE || $to.index(0) === $to.node(0).childCount - 1)
+    return null;
+  for (let depth = 1; depth < $to.depth; depth++) {
+    if ($to.index(depth) !== $to.node(depth).childCount - 1) return null;
+  }
+  return $to.after(1);
+}
+
+/**
+ * Pages from the keyboard: Mod-Enter breaks the page at the cursor (Shift-Enter stays a line break); Backspace at the
+ * very start of a page joins it to the page before, Delete at the very end of a page joins the next page to it (pages
+ * are isolating: ProseMirror's own joins stop at them).
+ */
+const pagesExtension: Extension = Extension.create({
+  name: 'astlPages',
+  priority: 1000,
+  addKeyboardShortcuts: () => ({
+    // The page break's key: where no page can break (between pages), nothing, never a line break.
+    'Mod-Enter': ({ editor }) => {
+      const tr = editor.state.tr;
+      if (splitPageIn(tr) !== null) editor.view.dispatch(tr);
+      return true;
+    },
+    Backspace: ({ editor }) => {
+      const pos = pageStartAt(editor.state.selection);
+      if (pos === null) return false;
+      // Right after an input rule (a heading from "## "), Backspace undoes it first, as anywhere else.
+      if (editor.commands.undoInputRule()) return true;
+      const tr = editor.state.tr;
+      joinPage(tr, pos, false);
+      editor.view.dispatch(tr);
+      return true;
+    },
+    Delete: ({ editor }) => {
+      const pos = nextPageAt(editor.state.selection);
+      if (pos === null) return false;
+      const tr = editor.state.tr;
+      joinPage(tr, pos, false);
+      editor.view.dispatch(tr);
+      return true;
+    },
+  }),
 });
 
 const specOf = (manifest: ComponentManifest, child: PMNode): ChildSpec | undefined =>
@@ -1345,8 +1562,9 @@ const contentAttributes = Extension.create({
  * The TipTap extensions of the content format, for `new Editor({ extensions })`: StarterKit restricted to the rich
  * text the format allows (no code blocks, rules or trailing paragraph; headings 2 to 4; links with `href` only), the
  * formatting it adds (`sub`, `sup`, `mark`, `span`, `lang` and `dir`), pictures and figures (shown only when the
- * authoring's URL policy allows their address), the document, pages and a node for every type of `manifests`
- * (default: the authoring's), labelled in the authoring locale, with the `astlWrap` command of rich blocks.
+ * authoring's URL policy allows their address), the document, pages (broken and joined from the keyboard and the
+ * page's join button) and a node for every type of `manifests` (default: the authoring's), labelled in the authoring
+ * locale, with the `astlWrap` command of rich blocks.
  */
 export function astrolabeExtensions(
   authoring: Authoring,
@@ -1372,7 +1590,8 @@ export function astrolabeExtensions(
     ...formatMarks,
     contentAttributes,
     docNode,
-    pageNode(authoring.t(EDITOR_NAMESPACE, 'surface.pageTitle')),
+    pageNode(authoring),
+    pagesExtension,
     pictureNode(authoring, hooks),
     figureNode(authoring, hooks),
     ...componentNodes(manifests, label, zonesView(authoring)),

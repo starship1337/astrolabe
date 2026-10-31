@@ -10,7 +10,7 @@ import { userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../editor/src/testing/kit.js';
 import { defineEditor } from './define.js';
 import type { AstlEditor } from './element.js';
-import { builtIns, kit, mountEditor, settled, surface } from './testing/editor.js';
+import { builtIns, caretAfter, kit, mountEditor, settled, surface } from './testing/editor.js';
 
 /** A picture the test server serves (the URL policy needs an absolute http address). */
 const SRC = new URL('/packages/components/src/gap/fixtures/gap-picture/tree.svg', location.href).href;
@@ -53,22 +53,6 @@ const dialogOf = (editor: AstlEditor) =>
 const nativeOf = (dialog: AstlPictureDialog) => root(dialog).querySelector('dialog') as HTMLDialogElement;
 const statusOf = (editor: AstlEditor) => root(editor).querySelector<HTMLElement>('.status') as HTMLElement;
 const t = (editor: AstlEditor, key: string) => editor.authoring.t(EDITOR_NAMESPACE, key);
-
-/** Puts the cursor right after `needle` in the surface (a DOM selection, which ProseMirror follows). */
-async function caretAfter(editor: AstlEditor, needle: string): Promise<void> {
-  const editing = surface(editor) as HTMLElement;
-  editing.focus();
-  const walker = document.createTreeWalker(editing, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-    const at = node.textContent?.indexOf(needle) ?? -1;
-    if (at < 0) continue;
-    getSelection()?.collapse(node, at + needle.length);
-    // ProseMirror reads the DOM selection on selectionchange, a task later.
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    return;
-  }
-  throw new Error(`no "${needle}" in the surface`);
-}
 
 const caretAtEnd = (editor: AstlEditor) => caretAfter(editor, 'underground.');
 
