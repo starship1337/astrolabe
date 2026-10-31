@@ -10,6 +10,8 @@
   "editor.shuffle": "Shuffle the options",
   "editor.points": "Points",
   "editor.variant": "Variant",
+  "editor.native": "System list",
+  "editor.nativeHelp": "The browser's own drop-down list instead of the list in the exercise's style.",
   "editor.value.variant.dropdown": "Drop-down list",
   "editor.value.variant.search": "List with search",
   "editor.value.variant.buttons": "Buttons in the text",
