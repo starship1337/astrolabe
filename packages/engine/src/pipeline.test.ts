@@ -190,6 +190,12 @@ describe('generic issues', () => {
       doc(`<astl-page id="pg1"> </astl-page><astl-page id="pg2">${PICK}</astl-page>`),
       { page: 'pg1', path: 'astl-doc > astl-page#pg1' },
     ],
+    // Empty paragraphs and line breaks: nothing a student would see, as a page break in an editor leaves.
+    [
+      EngineIssue.PAGE_EMPTY,
+      doc(`<astl-page id="pg1"><p></p><p> <br> </p></astl-page><astl-page id="pg2">${PICK}</astl-page>`),
+      { page: 'pg1', path: 'astl-doc > astl-page#pg1' },
+    ],
     [
       EngineIssue.PAGE_NESTED,
       doc(`<astl-page id="pg1">${PICK}<astl-page id="pg2"><p>x</p></astl-page></astl-page>`),

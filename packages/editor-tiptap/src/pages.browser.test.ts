@@ -6,7 +6,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { root, text } from '../../editor/src/testing/kit.js';
+import { root, text, waitFor } from '../../editor/src/testing/kit.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import type { AstlEditor } from './element.js';
 import { caretAfter, caretBefore, kit, mountEditor, settled, surface } from './testing/editor.js';
@@ -89,14 +89,20 @@ describe('a page break at the cursor', () => {
     expect(labels(editor)).toEqual(['Rozgrzewka', '']);
   });
 
-  it('at the end of the last paragraph adds an empty page with the cursor in it', async () => {
+  it('at the end of the last paragraph adds an empty page with the cursor in it, a warning until it has content', async () => {
     const { editor } = await mountEditor({ value: doc('<astl-page id="p1"><p>Jeden.</p></astl-page>') });
     await caretAfter(editor, 'Jeden.');
     await userEvent.keyboard(mod('{Enter}'));
     expect(caret(editor)).toEqual({ page: 2, block: '', offset: 0 });
+    const warned = () =>
+      kit(editor).issues.issues?.some((issue) => issue.code === 'PAGE_EMPTY' && issue.at.page === 'page-1');
+    await waitFor(warned);
     await userEvent.keyboard('Dwa.');
     expect(editor.value).toBe(
       doc('<astl-page id="p1"><p>Jeden.</p></astl-page><astl-page id="page-1"><p>Dwa.</p></astl-page>'),
+    );
+    await waitFor(
+      () => kit(editor).issues.issues?.some((issue) => issue.code === 'NO_COMPONENTS') && !warned(),
     );
   });
 

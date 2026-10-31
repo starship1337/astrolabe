@@ -164,6 +164,13 @@ function hasContent(nodes: readonly Node[]): boolean {
   return nodes.some((n) => n.type === 'element' || n.value.trim() !== '');
 }
 
+/** Nothing a student would see: whitespace, line breaks and paragraphs of those (an editor's empty line). */
+function isBlank(nodes: readonly Node[]): boolean {
+  return nodes.every((n) =>
+    n.type === 'text' ? n.value.trim() === '' : n.tag === 'br' || (n.tag === 'p' && isBlank(n.children)),
+  );
+}
+
 function isSupportedFormat(value: string): boolean {
   return /^\d+$/.test(value) && SUPPORTED_FORMATS.includes(Number(value));
 }
@@ -516,7 +523,7 @@ class Analyser {
       pageIndex: index,
     };
     const children = this.visitNodes(el, scope, place.path);
-    if (!hasContent(children)) {
+    if (isBlank(children)) {
       this.add(EngineIssue.PAGE_EMPTY, { page: id || String(index + 1) }, where, 'warning');
     }
     return element(PAGE_TAG, attrs, children);

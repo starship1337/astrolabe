@@ -59,7 +59,8 @@ describe('splitPageSource', () => {
       expect(shown(edit)).toBe(
         '<astl-doc lang="en"><astl-page id="p1"><p>One.</p><p>Two.</p></astl-page><astl-page id="page-1"><p>|</p></astl-page></astl-doc>',
       );
-      expect(engine.validate(edit?.source ?? '').ok).toBe(true);
+      // The new page warns until it has content.
+      expect(codes(edit?.source ?? '')).toEqual(['NO_COMPONENTS', 'PAGE_EMPTY']);
     }
   });
 
@@ -97,7 +98,7 @@ describe('splitPageSource', () => {
     expect(shown(edit)).toBe(
       last.replace('</astl-choice>', '</astl-choice></astl-page><astl-page id="page-1"><p>|</p>'),
     );
-    expect(engine.validate(edit?.source ?? '').ok).toBe(true);
+    expect(codes(edit?.source ?? '')).toEqual(['PAGE_EMPTY']);
   });
 
   it('breaks after a list, and after the block when the caret is in one of its tags', () => {
