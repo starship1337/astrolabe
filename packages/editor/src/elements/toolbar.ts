@@ -13,7 +13,7 @@ import {
   type TemplateResult,
 } from 'lit';
 import { AuthoringElement } from './base.js';
-import { type AstlInsertMenu, GLYPHS, type Glyph, TYPE_GLYPHS } from './insert-menu.js';
+import { type AstlInsertMenu, GLYPHS, type Glyph, type InsertGroup, TYPE_GLYPHS } from './insert-menu.js';
 import { inheritTokens, kitStyles } from './styles.js';
 
 /** Kit items a host can feature besides component tags (`tag`) and starters (`tag:template`). */
@@ -29,7 +29,8 @@ const ICONS = {
   undo: svg`<path d="M7.5 5L4 8.5 7.5 12M4 8.5h8a4 4 0 0 1 0 8H9"/>`,
   redo: svg`<path d="M12.5 5L16 8.5 12.5 12M16 8.5H8a4 4 0 0 0 0 8h3"/>`,
   text: svg`<path d="M4 5V4h12v1M10 4v12M7.5 16h5"/>`,
-  more: svg`<path d="M10 4v12M4 10h12"/>`,
+  add: svg`<path d="M10 4v12M4 10h12"/>`,
+  templates: svg`<rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 8h14M8 8v9"/>`,
   wrap: svg`<path d="M3 6h14M3 10h6M11 10h6M3 14h14" stroke-width="1.6"/><rect x="8" y="8" width="4" height="4" rx="1" stroke-width="1.4"/>`,
   chevron: svg`<path d="M6 8l4 4 4-4"/>`,
 } satisfies Readonly<Record<string, SVGTemplateResult>>;
@@ -38,10 +39,27 @@ const ICONS = {
 type Toggle = 'bold' | 'italic' | 'underline' | 'link' | 'bulleted' | 'numbered';
 
 const STYLES: readonly EditorFormat[] = ['paragraph', 'heading', 'subheading'];
+const ELEMENT_GROUPS: readonly InsertGroup[] = ['components', 'content'];
+const TEMPLATE_GROUPS: readonly InsertGroup[] = ['exercises'];
 const MARKS: readonly Toggle[] = ['bold', 'italic', 'underline'];
 const LISTS: readonly Toggle[] = ['bulleted', 'numbered'];
 
-type Popup = 'style' | 'link' | 'more';
+type Popup = 'style' | 'link' | InsertMenu;
+
+/** The toolbar's two insert menus: every component and content insert, or the named starters. */
+export type InsertMenu = 'elements' | 'templates';
+
+/** The popover a popup opens: both insert menus share one. */
+const popoverOf = (popup: Popup) => (popup === 'style' || popup === 'link' ? popup : 'insert');
+
+/** A view the toolbar's view switch offers (`AstlToolbar.views`). */
+export interface ToolbarView {
+  readonly name: string;
+  readonly label: string;
+}
+
+/** The event the view switch fires when an author picks a view; `detail.view` is its name. */
+export const VIEW_PICKED = 'astl-toolbar-view';
 
 /** One button of the bar, in tab order. */
 interface Item {
@@ -49,10 +67,12 @@ interface Item {
   readonly label: string;
   /** Shown beside the icon; null: the icon alone (its name is `label`). */
   readonly text: string | null;
-  readonly icon: TemplateResult | SVGTemplateResult;
+  readonly icon: TemplateResult | SVGTemplateResult | null;
   /** The icon's name, for `::part(icon-<name>)`. */
   readonly iconName: string;
   readonly pressed?: boolean;
+  /** A view of the view switch: whether it is the current one. */
+  readonly checked?: boolean;
   readonly disabled?: boolean;
   readonly popup?: Popup;
   readonly data?: Readonly<Record<string, string>>;
@@ -62,9 +82,10 @@ interface Item {
 const NO_STATE: EditorFormatState = { active: [], enabled: [], href: null, undo: false, redo: false };
 
 /**
- * The bar: groups of buttons with a thin rule between them, the inserts on a row of their own. A group that wraps to
- * the start of a row has its rule on the bar's own border, where it does not show. Wider than a phone, the groups wrap
- * into rows, so every button is on show; on a phone the bar is one row that scrolls sideways, as a mobile editor's:
+ * The bar: one row of groups with a thin rule between them, undo and redo at its end. A group that wraps to the start
+ * of a row has its rule on the bar's own border, where it does not show. Wider than a phone, the groups wrap into rows
+ * when they do not fit, so every button is on show; on a phone the bar is one row that scrolls sideways, as a mobile
+ * editor's:
  * wrapped, it would push the text below the fold. A shade at an edge says more buttons lie that way (the covers scroll
  * with the buttons and hide it at either end), and the arrow keys scroll the focused button into view.
  */
@@ -95,19 +116,8 @@ const barStyles: CSSResult = css`
     padding-inline-start: var(--astl-space-2);
     border-inline-start: var(--astl-outline-width) solid var(--astl-line);
   }
-  @container (inline-size >= 30rem) {
-    .group.inserts {
-      flex: 1 1 100%;
-      margin-inline-start: 0;
-      padding-block-start: var(--astl-space-1);
-      padding-inline-start: 0;
-      border-block-start: var(--astl-outline-width) solid var(--astl-line);
-      border-inline-start: 0;
-    }
-    .group.inserts:first-child {
-      padding-block-start: 0;
-      border-block-start: 0;
-    }
+  .group.history {
+    margin-inline-start: auto;
   }
   @container (inline-size < 30rem) {
     .bar {
@@ -149,11 +159,22 @@ const buttonStyles: CSSResult = css`
     background: var(--astl-accent-soft);
     color: var(--astl-ink);
   }
+  .group.views {
+    gap: 0;
+    padding: calc(2 * var(--astl-outline-width));
+    border: var(--astl-outline-width) solid var(--astl-outline);
+    border-radius: var(--astl-radius-m);
+  }
+  .bar .views [aria-checked='true'] {
+    background: var(--astl-accent);
+    color: var(--astl-on-accent);
+    font-weight: 600;
+  }
 `;
 
 /**
  * Unavailable here: dimmed and dashed (not by colour alone), still reachable by the arrow keys. Then the icons (shapes
- * stroked here) and the popups: the text style menu, the link and "More".
+ * stroked here) and the popups: the text style menu, the link and the insert menus.
  */
 const popupStyles: CSSResult = css`
   .bar button[aria-disabled='true'] {
@@ -212,12 +233,12 @@ const popupStyles: CSSResult = css`
     background: var(--astl-accent-soft);
     font-weight: 600;
   }
-  .more {
+  .insert {
     inline-size: min(26rem, calc(100vw - 2 * var(--astl-space-4)));
     max-block-size: min(32rem, calc(100vh - 2 * var(--astl-space-4)));
     padding: 0;
   }
-  .more .search {
+  .insert .search {
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
@@ -225,7 +246,7 @@ const popupStyles: CSSResult = css`
     border-block-end: var(--astl-outline-width) solid var(--astl-line);
     background: var(--astl-surface);
   }
-  .more astl-insert-menu::part(root) {
+  .insert astl-insert-menu::part(root) {
     border: 0;
     border-radius: 0;
   }
@@ -255,7 +276,7 @@ const popupStyles: CSSResult = css`
     background: var(--astl-danger-soft);
   }
   @media (forced-colors: active) {
-    .bar button[aria-pressed='true'] {
+    .bar button:is([aria-pressed='true'], [aria-checked='true']) {
       border-color: Highlight;
     }
     .bar button[aria-disabled='true'] {
@@ -265,11 +286,12 @@ const popupStyles: CSSResult = css`
 `;
 
 /**
- * `<astl-toolbar>`: a word processor's toolbar for the editor in `adapter`. In order: the text style (a menu:
- * paragraph, heading, subheading), bold, italic, underline, link, the two lists, undo and redo, the types' commands on
- * the selection (`EditorDescriptor.wrap`), then the host's `featured` inserts as buttons, and "More", a popover with
- * every component, starter and content insert, searchable (an `<astl-insert-menu>`). Controls the adapter has no
- * capability for are left out (`format`, `undo`, `wrap`). One tab stop: the arrow keys, Home and End move along it.
+ * `<astl-toolbar>`: a word processor's toolbar for the editor in `adapter`, one row while it fits. In order: the text
+ * style (a menu: paragraph, heading, subheading), bold, italic, underline, link, the two lists; the host's `featured`
+ * inserts as buttons, "Elements" (every component and content insert) and "Templates" (the named starters), menus with
+ * a search over one `<astl-insert-menu>`; the types' commands on the selection (`EditorDescriptor.wrap`, "Mark
+ * word"); the view switch (`views`, a segmented control of radios); undo and redo at the end. Controls the adapter has
+ * no capability for are left out (`format`, `undo`, `wrap`). One tab stop: the arrow keys, Home and End move along it.
  * Format buttons show the state at the cursor: pressed, or unavailable (`aria-disabled`, still focusable). A press
  * never moves the editor's cursor: a pointer's leaves the focus in the editor, and a key's gives it back.
  */
@@ -277,6 +299,8 @@ export class AstlToolbar extends AuthoringElement {
   static override properties: PropertyDeclarations = {
     ...AuthoringElement.properties,
     featured: { attribute: false },
+    views: { attribute: false },
+    view: {},
   };
 
   static override styles: CSSResultGroup = [
@@ -290,12 +314,22 @@ export class AstlToolbar extends AuthoringElement {
   /**
    * The inserts shown as buttons, in order: component tags (their default template), `tag:template` for a named
    * starter, and the kit items `text` (an empty paragraph after the cursor's block), `picture` and `page-break`.
-   * Unknown names are skipped. Default: none (everything is under "More").
+   * Unknown names are skipped. Default: none (everything is under "Elements" and "Templates").
    */
   declare featured: readonly string[];
+  /**
+   * The views of the view switch, in order; the first is the one the adapter edits, and in any other only the switch
+   * works. A pick fires `astl-toolbar-view` (bubbles, composed) with the view's name in `detail.view`; the host then
+   * sets `view`. Empty (default): no switch.
+   */
+  declare views: readonly ToolbarView[];
+  /** The name of the current view. */
+  declare view: string;
 
   #state: EditorFormatState = NO_STATE;
   #popup: Popup | null = null;
+  /** The insert menu shown last: its groups stay while closed. */
+  #menu: InsertMenu = 'elements';
   #query = '';
   #linkError = false;
   #off: { readonly adapter: EditorAdapter; readonly off: () => void } | null = null;
@@ -309,23 +343,19 @@ export class AstlToolbar extends AuthoringElement {
   constructor() {
     super();
     this.featured = [];
+    this.views = [];
+    this.view = '';
   }
 
-  /** The insert menu "More" holds: insert from it as a host would from `<astl-insert-menu>`. */
+  /** The insert menu of "Elements" and "Templates": insert from it as a host would from `<astl-insert-menu>`. */
   get menu(): AstlInsertMenu | null {
     return this.renderRoot.querySelector<AstlInsertMenu>('astl-insert-menu');
   }
 
-  /**
-   * Opens "More" with its search; `returnTo` is where the focus goes when it closes without an insert: the "More"
-   * button (default), or the editor.
-   */
-  async openMore(returnTo: 'button' | 'editor' = 'button'): Promise<void> {
-    this.#returnTo = returnTo;
-    await this.#open('more');
+  /** Opens "Elements" or "Templates" with its search, as its button does. */
+  async openMenu(menu: InsertMenu): Promise<void> {
+    await this.#open(menu);
   }
-
-  #returnTo: 'button' | 'editor' = 'button';
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -360,10 +390,10 @@ export class AstlToolbar extends AuthoringElement {
   #outside = (event: Event): void => {
     if (this.#popup === null) return;
     const path = event.composedPath();
-    const popup = this.renderRoot.querySelector(`#${this.#popup}`);
+    const popup = this.renderRoot.querySelector(`#${popoverOf(this.#popup)}`);
     const opener = this.renderRoot.querySelector(`[data-popup="${this.#popup}"]`);
     if ((popup !== null && path.includes(popup)) || (opener !== null && path.includes(opener))) return;
-    // The picture dialog of "More" sits outside the popover in the top layer, above it.
+    // The picture dialog of an insert menu sits outside the popover in the top layer, above it.
     if (path.some((node) => node instanceof Element && node.localName === 'astl-picture-dialog')) return;
     this.#close(false);
   };
@@ -372,13 +402,18 @@ export class AstlToolbar extends AuthoringElement {
     if (this.#popup !== null && this.#popup !== popup) this.#close(false);
     this.#popup = popup;
     this.#linkError = false;
-    if (popup === 'more') this.#query = '';
+    if (popup === 'elements' || popup === 'templates') {
+      this.#query = '';
+      this.#menu = popup;
+    }
     this.requestUpdate();
     await this.updateComplete;
-    const element = this.renderRoot.querySelector<HTMLElement>(`#${popup}`);
+    const element = this.renderRoot.querySelector<HTMLElement>(`#${popoverOf(popup)}`);
     const opener = this.renderRoot.querySelector<HTMLElement>(`[data-popup="${popup}"]`);
     if (element === null || opener === null) return;
     if (!element.matches(':popover-open')) element.showPopover();
+    // Its descriptions load now (`menuMessages`), not with the editor.
+    this.menu?.requestUpdate();
     this.#place(element, opener);
     const first =
       popup === 'style'
@@ -387,17 +422,14 @@ export class AstlToolbar extends AuthoringElement {
     first?.focus();
   }
 
-  /** Closes the open popup; the focus goes back to its button (`back`), or wherever `#returnTo` says. */
+  /** Closes the open popup; the focus goes back to its button with `back`. */
   #close(back: boolean): void {
     const popup = this.#popup;
     if (popup === null) return;
     this.#popup = null;
-    const element = this.renderRoot.querySelector<HTMLElement>(`#${popup}`);
+    const element = this.renderRoot.querySelector<HTMLElement>(`#${popoverOf(popup)}`);
     if (element?.matches(':popover-open') === true) element.hidePopover();
-    const returnTo = this.#returnTo;
-    this.#returnTo = 'button';
-    if (back && returnTo === 'editor') this.adapter?.focus?.();
-    else if (back) this.renderRoot.querySelector<HTMLElement>(`[data-popup="${popup}"]`)?.focus();
+    if (back) this.renderRoot.querySelector<HTMLElement>(`[data-popup="${popup}"]`)?.focus();
     this.requestUpdate();
   }
 
@@ -499,12 +531,12 @@ export class AstlToolbar extends AuthoringElement {
     return items;
   }
 
-  /** The bar's buttons in order, by group. */
-  #groups(): Item[][] {
+  /** The bar's buttons in order, by group (named for its class). */
+  #groups(): [string, Item[]][] {
     const adapter = this.adapter;
     const authoring = this.authoring;
     const state = this.#state;
-    const groups: Item[][] = [];
+    const groups: [string, Item[]][] = [];
     const formatItem = (format: Toggle, popup?: Popup): Item => ({
       id: format,
       label: this.t(`toolbar.${format}`),
@@ -523,40 +555,50 @@ export class AstlToolbar extends AuthoringElement {
       const current = STYLES.find((style) => state.active.includes(style));
       const styleName = this.t(`toolbar.${current ?? 'paragraph'}`);
       groups.push([
-        {
-          id: 'style',
-          label: this.t('toolbar.style', { style: styleName }),
-          text: styleName,
-          icon: ICONS.chevron,
-          iconName: 'chevron',
-          disabled: !STYLES.some((style) => state.enabled.includes(style)),
-          popup: 'style',
-          press: () => void this.#open('style'),
-        },
+        'group',
+        [
+          {
+            id: 'style',
+            label: this.t('toolbar.style', { style: styleName }),
+            text: styleName,
+            icon: ICONS.chevron,
+            iconName: 'chevron',
+            disabled: !STYLES.some((style) => state.enabled.includes(style)),
+            popup: 'style',
+            press: () => void this.#open('style'),
+          },
+        ],
       ]);
-      groups.push([...MARKS.map((mark) => formatItem(mark)), formatItem('link', 'link')]);
-      groups.push(LISTS.map((list) => formatItem(list)));
+      groups.push(['group', [...MARKS.map((mark) => formatItem(mark)), formatItem('link', 'link')]]);
+      groups.push(['group', LISTS.map((list) => formatItem(list))]);
     }
-    if (adapter?.undo !== undefined && adapter.redo !== undefined) {
-      const history = (name: 'undo' | 'redo'): Item => ({
-        id: name,
-        label: this.t(`toolbar.${name}`),
-        text: null,
-        icon: ICONS[name],
-        iconName: name,
-        disabled: !state[name],
-        press: () => {
-          if (!state[name]) return;
-          adapter[name]?.();
-          this.#done();
-        },
-      });
-      groups.push([history('undo'), history('redo')]);
-    }
+    const menu = (popup: InsertMenu, icon: 'add' | 'templates'): Item => ({
+      id: popup,
+      label: this.t(`toolbar.${popup}`),
+      text: this.t(`toolbar.${popup}`),
+      icon: ICONS[icon],
+      iconName: icon,
+      disabled: adapter === null,
+      popup,
+      press: () => {
+        if (this.#popup === popup) this.#close(true);
+        else void this.#open(popup);
+      },
+    });
+    const starters = authoring?.descriptors.some((d) => (d.templates ?? []).length > 0) === true;
+    groups.push([
+      'group inserts',
+      [
+        ...this.#featuredItems(),
+        menu('elements', 'add'),
+        ...(starters ? [menu('templates', 'templates')] : []),
+      ],
+    ]);
     if (adapter?.wrap !== undefined && authoring !== null) {
       const wraps = authoring.descriptors.filter((d) => d.wrap !== undefined);
       if (wraps.length > 0) {
-        groups.push(
+        groups.push([
+          'group',
           wraps.map((d) => {
             const label = authoring.t(d.manifest.messages, d.wrap?.label ?? '');
             return {
@@ -572,23 +614,43 @@ export class AstlToolbar extends AuthoringElement {
               },
             };
           }),
-        );
+        ]);
       }
     }
-    const more: Item = {
-      id: 'more',
-      label: this.t('toolbar.more'),
-      text: this.t('toolbar.more'),
-      icon: ICONS.more,
-      iconName: 'more',
-      disabled: adapter === null,
-      popup: 'more',
-      press: () => {
-        if (this.#popup === 'more') this.#close(true);
-        else void this.#open('more');
-      },
-    };
-    groups.push([...this.#featuredItems(), more]);
+    if (this.views.length > 0) {
+      groups.push([
+        'group views',
+        this.views.map((view) => ({
+          id: `view-${view.name}`,
+          label: view.label,
+          text: view.label,
+          icon: null,
+          iconName: '',
+          checked: view.name === this.view,
+          press: () => {
+            if (view.name === this.view) return;
+            const detail = { view: view.name };
+            this.dispatchEvent(new CustomEvent(VIEW_PICKED, { detail, bubbles: true, composed: true }));
+          },
+        })),
+      ]);
+    }
+    if (adapter?.undo !== undefined && adapter.redo !== undefined) {
+      const history = (name: 'undo' | 'redo'): Item => ({
+        id: name,
+        label: this.t(`toolbar.${name}`),
+        text: null,
+        icon: ICONS[name],
+        iconName: name,
+        disabled: !state[name],
+        press: () => {
+          if (!state[name]) return;
+          adapter[name]?.();
+          this.#done();
+        },
+      });
+      groups.push(['group history', [history('undo'), history('redo')]]);
+    }
     return groups;
   }
 
@@ -621,10 +683,12 @@ export class AstlToolbar extends AuthoringElement {
       aria-label=${item.text === null || item.id === 'style' ? item.label : nothing}
       title=${item.text === null ? item.label : nothing}
       aria-pressed=${item.pressed === undefined ? nothing : String(item.pressed)}
+      role=${item.checked === undefined ? nothing : 'radio'}
+      aria-checked=${item.checked === undefined ? nothing : String(item.checked)}
       aria-disabled=${unavailable ? 'true' : nothing}
       aria-haspopup=${item.popup === undefined ? nothing : item.popup === 'style' ? 'menu' : 'dialog'}
       aria-expanded=${item.popup === undefined ? nothing : String(this.#popup === item.popup)}
-      aria-controls=${item.popup ?? nothing}
+      aria-controls=${item.popup === undefined ? nothing : popoverOf(item.popup)}
       @click=${() => {
         this.#roving.focus(index);
         if (!unavailable) item.press();
@@ -634,7 +698,7 @@ export class AstlToolbar extends AuthoringElement {
         item.id === 'style'
           ? html`<span>${item.text}</span>
             <svg class="icon chevron" part="icon icon-chevron" viewBox="0 0 20 20" aria-hidden="true" focusable="false">${item.icon}</svg>`
-          : html`<svg class="icon" part="icon icon-${item.iconName}" data-icon=${item.iconName} viewBox="0 0 20 20" aria-hidden="true" focusable="false">${item.icon}</svg>
+          : html`${item.icon === null ? nothing : html`<svg class="icon" part="icon icon-${item.iconName}" data-icon=${item.iconName} viewBox="0 0 20 20" aria-hidden="true" focusable="false">${item.icon}</svg>`}
             ${item.text === null ? nothing : html`<span>${item.text}</span>`}`
       }
     </button>`;
@@ -752,15 +816,15 @@ export class AstlToolbar extends AuthoringElement {
     </div>`;
   }
 
-  #morePopup(): TemplateResult {
+  #insertPopup(): TemplateResult {
     const authoring = this.authoring;
     return html`<div
-      id="more"
-      class="more"
+      id="insert"
+      class="insert"
       popover="manual"
       role="dialog"
-      aria-label=${this.t('toolbar.more')}
-      part="more"
+      aria-label=${this.t(`toolbar.${this.#menu}`)}
+      part="insert"
       @keydown=${(event: KeyboardEvent) => {
         if (event.key === 'Escape') {
           event.preventDefault();
@@ -801,6 +865,7 @@ export class AstlToolbar extends AuthoringElement {
         .authoring=${authoring}
         .adapter=${this.adapter}
         .filter=${this.#query}
+        .groups=${this.#menu === 'templates' ? TEMPLATE_GROUPS : ELEMENT_GROUPS}
       ></astl-insert-menu>
     </div>`;
   }
@@ -808,10 +873,20 @@ export class AstlToolbar extends AuthoringElement {
   protected override render(): TemplateResult | typeof nothing {
     if (this.authoring === null) return nothing;
     const { lang, dir } = this.ui;
-    const groups = this.#groups();
-    this.#items = groups.flat();
+    // Out of the editing view (the first), only the switch works.
+    const away = this.views.length > 0 && this.view !== this.views[0]?.name;
+    const groups = this.#groups().map(
+      ([name, items]) =>
+        [
+          name,
+          away
+            ? items.map((item) => (item.checked === undefined ? { ...item, disabled: true } : item))
+            : items,
+        ] as const,
+    );
+    this.#items = groups.flatMap(([, items]) => items);
     let index = 0;
-    // The picture dialog is outside the popovers: a picture asked for from "More" or a featured button shows while
+    // The picture dialog is outside the popovers: a picture asked for from a menu or a featured button shows while
     // they are closed.
     return html`<div
         class="bar"
@@ -827,15 +902,16 @@ export class AstlToolbar extends AuthoringElement {
         @keydown=${(event: KeyboardEvent) => this.#keydown(event)}
       >
         ${groups.map(
-          (
-            group,
-            at,
-          ) => html`<div class=${at === groups.length - 1 ? 'group inserts' : 'group'} role="presentation">
-            ${group.map((item) => this.#button(item, index++))}
+          ([
+            name,
+            items,
+          ]) => html`<div class=${name} role=${name === 'group views' ? 'radiogroup' : 'presentation'}
+            aria-label=${name === 'group views' ? this.t('toolbar.view') : nothing}>
+            ${items.map((item) => this.#button(item, index++))}
           </div>`,
         )}
       </div>
-      <div lang=${lang} dir=${dir}>${this.#styleMenu()} ${this.#linkPopup()} ${this.#morePopup()}</div>
+      <div lang=${lang} dir=${dir}>${this.#styleMenu()} ${this.#linkPopup()} ${this.#insertPopup()}</div>
       <astl-picture-dialog .authoring=${this.authoring}></astl-picture-dialog>`;
   }
 
@@ -845,7 +921,7 @@ export class AstlToolbar extends AuthoringElement {
     if (menu !== null) menu.dialog = this.renderRoot.querySelector('astl-picture-dialog');
     // Popups stay where their buttons are while the page scrolls or the bar wraps.
     if (this.#popup === null) return;
-    const element = this.renderRoot.querySelector<HTMLElement>(`#${this.#popup}`);
+    const element = this.renderRoot.querySelector<HTMLElement>(`#${popoverOf(this.#popup)}`);
     const opener = this.renderRoot.querySelector<HTMLElement>(`[data-popup="${this.#popup}"]`);
     if (element !== null && opener !== null && element.matches(':popover-open')) this.#place(element, opener);
   }

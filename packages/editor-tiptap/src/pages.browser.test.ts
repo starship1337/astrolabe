@@ -10,7 +10,7 @@ import { root, text, waitFor } from '../../editor/src/testing/kit.js';
 import { deepActiveElement } from '../../player/src/testing/dom.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import type { AstlEditor } from './element.js';
-import { caretAfter, caretBefore, kit, mountEditor, openMore, settled, surface } from './testing/editor.js';
+import { caretAfter, caretBefore, kit, mountEditor, openMenu, settled, surface } from './testing/editor.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -294,19 +294,19 @@ describe.each([
 });
 
 describe('the status line', () => {
-  it('says which page a page break from "More" added, until the next edit', async () => {
+  it('says which page a page break from "Elements" added, until the next edit', async () => {
     const { editor } = await mountEditor({
       value: doc('<p>Jeden.</p><p>Dwa.</p><p>Trzy.</p>'),
       attributes: { locale: 'pl' },
     });
     await caretBefore(editor, 'Trzy.');
-    const button = root(await openMore(editor)).querySelector<HTMLButtonElement>(
+    const button = root(await openMenu(editor)).querySelector<HTMLButtonElement>(
       '[data-content="page-break"]',
     );
     expect(text(button?.querySelector('.label') ?? null)).toBe('Podział strony');
     await userEvent.click(button as HTMLButtonElement);
     expect(editor.authoring.outline(editor.value).pages.map((p) => p.id)).toEqual(['page-1', 'page-2']);
-    // As after any other insert, "More" closes and the editor has the focus back.
+    // As after any other insert, the menu closes and the editor has the focus back.
     expect(deepActiveElement()).toBe(surface(editor));
     expect(await status(editor)).toBe('Dodano stronę 2');
     expect(root(editor).querySelector('.status')?.getAttribute('role')).toBe('status');
@@ -336,7 +336,7 @@ it('puts the word bank of a gap for a word inserted on an early page on that pag
     value: doc('<astl-page id="p1"><p>Kot  mysz.</p></astl-page><astl-page id="p2"><p>Pies.</p></astl-page>'),
   });
   await caretAfter(editor, 'Kot ');
-  await userEvent.click(root(await openMore(editor)).querySelector('[data-tag="astl-drop"]') as HTMLElement);
+  await userEvent.click(root(await openMenu(editor)).querySelector('[data-tag="astl-drop"]') as HTMLElement);
   const { pages } = editor.authoring.outline(editor.value);
   expect(pages.map((p) => [p.id, p.components.map((c) => c.id)])).toEqual([
     ['p1', ['drop-1', 'bank-1']],

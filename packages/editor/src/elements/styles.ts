@@ -84,7 +84,7 @@ export const kitStyles: CSSResultGroup = [
   // Disabled shows without colour too: a dashed border and no fill. In the high contrast theme the line and muted
   // colours are as dark as the enabled ones. Disabled (no editor yet), the primary button must not look pressable.
   css`
-    button:disabled {
+    button:is(:disabled, [aria-disabled='true']) {
       border-color: var(--astl-line);
       border-style: dashed;
       background: transparent;

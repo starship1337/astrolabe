@@ -10,7 +10,7 @@ import { root, text, waitFor } from '../../../editor/src/testing/kit.js';
 import {
   kit,
   mountEditor,
-  openMore,
+  openMenu,
   selectNode,
   settled,
   surface,
@@ -27,7 +27,7 @@ it('inserts a tip, edits its text and kind, previews it as a note, and removes i
   });
   const { inspector, preview } = kit(editor);
   await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
-  const menu = await openMore(editor);
+  const menu = await openMenu(editor);
   const item = root(menu).querySelector('[data-tag="astl-callout"]:not([data-template])') as HTMLElement;
   expect(text(item.closest('[role="group"]')?.querySelector('h3'))).toBe('Elementy');
   await userEvent.click(item);

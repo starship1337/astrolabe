@@ -1,11 +1,19 @@
 /** Browser test helpers for `<astl-editor>` (test-only, excluded from the build). */
-import type { AstlInsertMenu, AstlInspector, AstlIssues, AstlPreview, AstlToolbar } from '@astl/editor';
+import type {
+  AstlInsertMenu,
+  AstlInspector,
+  AstlIssues,
+  AstlPreview,
+  AstlToolbar,
+  InsertMenu,
+} from '@astl/editor';
 import { builtInStyleTemplates, type Theme } from '@astl/tokens';
 import type { Editor } from '@tiptap/core';
 import { expect } from 'vitest';
 import { builtInDefinitions } from '../../../components/src/definitions.js';
 import { builtInEditors } from '../../../components/src/editors.js';
 import { builtInElements } from '../../../components/src/elements.js';
+import { builtInMenuMessages } from '../../../components/src/menu-messages.js';
 import { root, waitFor } from '../../../editor/src/testing/kit.js';
 import { installTokens, settle } from '../../../player/src/testing/dom.js';
 import { type DefineEditorOptions, defineEditor } from '../define.js';
@@ -17,6 +25,7 @@ export const builtIns: DefineEditorOptions = {
   editors: builtInEditors,
   elements: builtInElements,
   styleTemplates: builtInStyleTemplates,
+  menuMessages: async () => builtInMenuMessages,
 };
 
 export interface Mounted {
@@ -90,12 +99,13 @@ export function kit(editor: AstlEditor): {
 }
 
 /**
- * Opens the toolbar's "More" (every component, starter and content insert) as an author does, and returns its insert
- * menu once it is drawn. Put the cursor first: the menu inserts there.
+ * Opens one of the toolbar's insert menus as an author does ("Elements": every component, the picture and the page
+ * break; "Templates": the starters) and returns its insert menu once it is drawn. Put the cursor first: the menu
+ * inserts there.
  */
-export async function openMore(editor: AstlEditor): Promise<AstlInsertMenu> {
+export async function openMenu(editor: AstlEditor, menu: InsertMenu = 'elements'): Promise<AstlInsertMenu> {
   const { toolbar } = kit(editor);
-  await toolbar.openMore();
+  await toolbar.openMenu(menu);
   await settled(editor);
   return kit(editor).menu;
 }

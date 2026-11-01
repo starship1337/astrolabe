@@ -1,3 +1,4 @@
+import type { EditorBlockPlace } from '@astl/core';
 import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
@@ -32,7 +33,9 @@ const checkedOf = (event: Event) => (event.target as HTMLInputElement).checked;
  * `<astl-inspector>`: a form for the component at the cursor (answers, alternatives, correct options, whether each
  * statement is true, the category of each card, scoring, points, variant, look), or, with the cursor outside every
  * component, the document's own settings (its look). Every edit goes through `authoring.update` and the adapter
- * (`replaceElement`, or `setSource` for the document), so the editor stays the source of truth.
+ * (`replaceElement`, or `setSource` for the document), so the editor stays the source of truth. A block component's
+ * head has "Move up", "Move down" and "Delete" (`EditorAdapter.moveBlock`, `removeBlock`, at `getCursor`), each left
+ * out when the adapter cannot do it; at its page's start or end, a move is unavailable (`aria-disabled`).
  */
 export class AstlInspector extends AuthoringElement {
   static override styles: CSSResultGroup = [
@@ -147,6 +150,22 @@ export class AstlInspector extends AuthoringElement {
       .cell > input,
       .cell > select {
         inline-size: 100%;
+      }
+    `,
+    // The head: the type, then the block's actions, which wrap under it when narrow.
+    css`
+      .head,
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--astl-space-1) var(--astl-space-2);
+      }
+      .title {
+        flex: 1 1 auto;
+      }
+      .delete {
+        color: var(--astl-danger);
       }
     `,
     // A text-list row in a text area keeps its line breaks and grows with them.
@@ -641,6 +660,36 @@ export class AstlInspector extends AuthoringElement {
     }
   }
 
+  /**
+   * The buttons of a block component's head: each needs the cursor's block (`getCursor`) and its own capability. A move
+   * off the page's start or end is unavailable but keeps the focus; after a delete the focus goes to the editor.
+   */
+  #actions(tag: string): TemplateResult | typeof nothing {
+    const { authoring, adapter } = this;
+    const place: EditorBlockPlace | null = adapter?.getCursor?.() ?? null;
+    if (authoring === null || adapter === null || place === null) return nothing;
+    if (authoring.descriptor(tag)?.manifest.display !== 'block') return nothing;
+    const page = authoring.outline(adapter.getSource()).pages.find((p) => p.id === place.page);
+    const button = (name: string, off: boolean, run: () => void) =>
+      html`<button type="button" class=${name} data-action=${name} aria-disabled=${off ? 'true' : nothing}
+        @click=${() => {
+          if (!off) run();
+        }}>${this.t(`inspector.${name}`)}</button>`;
+    const move = (direction: 'up' | 'down') => () => adapter.moveBlock?.(place, direction);
+    return html`<div class="actions" part="actions">
+      ${adapter.moveBlock === undefined ? nothing : button('moveUp', place.index === 0, move('up'))}
+      ${adapter.moveBlock === undefined ? nothing : button('moveDown', place.index >= (page?.blocks.length ?? 0) - 1, move('down'))}
+      ${
+        adapter.removeBlock === undefined
+          ? nothing
+          : button('delete', false, () => {
+              adapter.removeBlock?.(place);
+              adapter.focus?.();
+            })
+      }
+    </div>`;
+  }
+
   protected override render(): TemplateResult | typeof nothing {
     const { authoring, adapter } = this;
     if (authoring === null) return nothing;
@@ -670,7 +719,10 @@ export class AstlInspector extends AuthoringElement {
         }`;
     } else {
       // The type, never the id: an id is generated and means nothing to an author (#31).
-      body = html`<h2 class="title" id="title" part="title" data-id=${model.id ?? nothing}>${model.label}</h2>
+      body = html`<div class="head" part="head">
+          <h2 class="title" id="title" part="title" data-id=${model.id ?? nothing}>${model.label}</h2>
+          ${this.#actions(model.tag)}
+        </div>
         <div class="fields" data-tag=${model.tag}>${model.fields.map((f, i) => this.#field(f, i))}</div>`;
     }
     return html`<section class="kit" part="root" lang=${lang} dir=${dir} aria-labelledby="title">${body}</section>`;

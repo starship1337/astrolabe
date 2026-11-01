@@ -463,7 +463,7 @@ function atomNode(
           render(node.attrs);
           return { dom, update: updater(name, render) };
         }
-        // A block component kept as data: its picture, or a summary of what it holds; the block's card names it.
+        // A block component kept as data: its picture, or a summary of what it holds; the frame's tab names it.
         const dom = document.createElement('div');
         dom.className = 'astl-block astl-atom';
         const picture = pictures?.layers(tag).length ? pictures.create(tag) : null;
@@ -1912,6 +1912,6 @@ export function astrolabeExtensions(
     childrenExtension(manifests),
     richBlocksExtension(authoring, manifests),
     pastedIdsExtension(authoring, manifests, hooks),
-    blocksExtension(authoring, (node) => types.get(node.type.name) ?? null),
+    blocksExtension(authoring, (node) => types.get(node.type.name) ?? null, nodeName),
   ];
 }

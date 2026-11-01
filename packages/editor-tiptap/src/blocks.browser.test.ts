@@ -1,9 +1,10 @@
 /**
- * Blocks in `<astl-editor>` (TipTap), as an author meets them: each page a list of block cards whose heads give the
- * block's number, type and points with buttons to move and delete it, and "Add block" at the end; moves and deletes as
- * one undo step each, said on the status line; chips that show a component's answer; correct markers and "Add option"
- * on a question's options. Then the adapter's capabilities behind the toolbar: formats and their state, history, the
- * cursor's block, the selected text.
+ * Blocks in `<astl-editor>` (TipTap), as an author meets them: each page one flowing text in which every block
+ * component is framed, a label tab at the frame's top start giving its type, how many items it holds and its points;
+ * the frame with the cursor in the accent, a frame with issues dashed in their colour and saying them; chips that show
+ * a component's answer; correct markers and "Add option" on a question's options. Then the adapter's capabilities
+ * behind the toolbar and the inspector: moving and deleting blocks, formats and their state, history, the cursor's
+ * block, the selected text.
  */
 import { THEMES } from '@astl/tokens';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -41,26 +42,15 @@ const END = '<p>The end.</p>';
 const page1 = (editor: AstlEditor) =>
   /<astl-page id="p1" label="Animals">(.*?)<\/astl-page>/.exec(editor.value)?.[1] ?? '';
 
-const heads = (editor: AstlEditor) => [
-  ...(surface(editor)?.querySelectorAll<HTMLElement>('.astl-card-head') ?? []),
+const tabs = (editor: AstlEditor) => [
+  ...(surface(editor)?.querySelectorAll<HTMLElement>('.astl-frame-tab') ?? []),
 ];
-/** What each head shows: its title, its points (a field's value, or its text), the names of its buttons on show. */
+/** What each tab says: its type, then its summary (items, points). */
 const shown = (editor: AstlEditor) =>
-  heads(editor).map((head) => [
-    text(head.querySelector('.astl-card-title')),
-    head.querySelector('input')?.value ?? (text(head.querySelector('.astl-card-points')) || null),
-    [...head.querySelectorAll<HTMLButtonElement>('button')].filter((b) => !b.hidden).map((b) => b.ariaLabel),
+  tabs(editor).map((tab) => [
+    text(tab.querySelector('.astl-frame-type')),
+    [...tab.querySelectorAll('.astl-frame-meta')].map((meta) => text(meta)),
   ]);
-const button = (editor: AstlEditor, name: string) =>
-  [...(surface(editor)?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
-    (b) => b.ariaLabel === name,
-  ) ?? null;
-/** The status line's text, or null while it has nothing to say. */
-const status = (editor: AstlEditor) => {
-  const line = root(editor).querySelector('.status');
-  return line === null || line.classList.contains('idle') ? null : text(line);
-};
-const undoKey = () => userEvent.keyboard('{ControlOrMeta>}z{/ControlOrMeta}');
 /** What `value` computes to for `property` in the editor's column (its theme's tokens), read from a probe. */
 const computed = (column: HTMLElement, property: string, value: string) => {
   const probe = column.appendChild(document.createElement('div'));
@@ -69,121 +59,164 @@ const computed = (column: HTMLElement, property: string, value: string) => {
   probe.remove();
   return out;
 };
-/** The card part (a node of a block) whose text holds `needle`. */
-const part = (editor: AstlEditor, needle: string) =>
-  [...(surface(editor)?.querySelectorAll<HTMLElement>('.astl-card-part') ?? [])].find((p) =>
+/** The framed block component whose text holds `needle`. */
+const frame = (editor: AstlEditor, needle: string) =>
+  [...(surface(editor)?.querySelectorAll<HTMLElement>('.astl-frame') ?? [])].find((p) =>
     text(p).includes(needle),
   ) as HTMLElement;
+const undoKey = () => userEvent.keyboard('{ControlOrMeta>}z{/ControlOrMeta}');
+/** The editor's notice line (its one live region), or null while it has nothing to say. */
+const status = (editor: AstlEditor) => {
+  const line = root(editor).querySelector('[role="status"]');
+  return line === null || line.classList.contains('idle') ? null : text(line);
+};
 
-describe('block cards', () => {
-  it('shows each page as cards: number, type and points in the head, buttons named by the number', async () => {
+describe('frames', () => {
+  it('frame each block component under a tab: type, items and points, never an id; text runs stay unframed', async () => {
     const { editor } = await mountEditor({ value: DOC });
     expect(shown(editor)).toEqual([
-      ['Block 1 · Gap', '1 pt', ['Move block 1 down', 'Delete block 1']],
-      ['Block 2 · Closed question', '2', ['Move block 2 up', 'Move block 2 down', 'Delete block 2']],
-      ['Block 3 · Text', null, ['Move block 3 up', 'Delete block 3']],
-      ['Block 1 · Gap', '3 pts', ['Move block 1 down', 'Delete block 1']],
-      ['Block 2 · Word bank', null, ['Move block 2 up', 'Delete block 2']],
+      ['Closed question', ['2 items', '2 pts']],
+      ['Word bank', ['2 items']],
     ]);
-    // The question's points are a field named by its block; no head shows an id (#31).
-    expect(heads(editor)[1]?.querySelector('input')?.ariaLabel).toBe('Points for block 2');
+    // Each tab before its frame, with its type's icon; the text around stays a plain paragraph.
+    expect(tabs(editor).map((tab) => tab.nextElementSibling?.classList.contains('astl-frame'))).toEqual([
+      true,
+      true,
+    ]);
+    expect(tabs(editor).every((tab) => tab.querySelector('svg.astl-icon') !== null)).toBe(true);
+    expect(surface(editor)?.querySelectorAll('.astl-frame')).toHaveLength(2);
+    expect(surface(editor)?.querySelectorAll('p.astl-frame')).toHaveLength(0);
     expect(text(surface(editor)).match(/\b(g1|q1|s1|d1|g2|days)\b/)).toBeNull();
-    expect(
-      [...(surface(editor)?.querySelectorAll('.astl-add-block button') ?? [])].map((b) => text(b)),
-    ).toEqual(['Add block', 'Add block']);
-    // Pages stay stacked, each with its own cards.
+    // No card heads, block buttons or "Add block": moving and deleting are the inspector's.
+    expect(surface(editor)?.querySelectorAll('.astl-frame-tab :is(button, input)')).toHaveLength(0);
+    expect(text(surface(editor))).not.toMatch(/Add block|Block \d/);
+    // Pages stay stacked, each its own text.
     expect(surface(editor)?.querySelectorAll('.astl-page')).toHaveLength(2);
+    // The tabs are no part of the source.
+    expect(editor.value).toBe(DOC);
   });
 
-  it('names every control in Polish too, with Polish plurals for points', async () => {
+  it('say it in Polish too, with Polish plurals', async () => {
     const { editor } = await mountEditor({
       value: DOC.replace('lang="en"', 'lang="pl"'),
       attributes: { locale: 'pl' },
     });
-    expect(shown(editor).map(([title, points]) => [title, points])).toEqual([
-      ['Blok 1 · Luka', '1 pkt'],
-      ['Blok 2 · Pytanie zamknięte', '2'],
-      ['Blok 3 · Tekst', null],
-      ['Blok 1 · Luka', '3 pkt'],
-      ['Blok 2 · Bank słów', null],
+    expect(shown(editor)).toEqual([
+      ['Pytanie zamknięte', ['2 elementy', '2 pkt']],
+      ['Bank słów', ['2 elementy']],
     ]);
-    expect(button(editor, 'Przesuń blok 2 w górę')).not.toBeNull();
-    expect(button(editor, 'Usuń blok 3')).not.toBeNull();
-    expect(text(surface(editor)?.querySelector('.astl-add-block'))).toBe('Dodaj blok');
+    const items = (n: number) => editor.authoring.t('astl.editor', 'surface.items', { n });
+    expect([1, 5, 22, 1.5].map(items)).toEqual(['1 element', '5 elementów', '22 elementy', '1,5 elementu']);
   });
 
-  it.each(THEMES)('keeps 44px targets and passes axe in the %s theme', async (theme) => {
+  it.each(THEMES)('keep 44px targets and pass axe in the %s theme', async (theme) => {
     const { editor } = await mountEditor({ value: DOC, theme, width: 390 });
     expectTargets(surface(editor) as HTMLElement, `surface ${theme}`);
     await expectNoSeriousViolations(editor);
   });
 
-  it('draws the delete button in the danger colour and the move buttons in ink', async () => {
+  it('mark the one with the cursor: its frame in the accent, its tab filled', async () => {
     const { editor, column } = await mountEditor({ value: DOC });
-    const color = (name: string) => getComputedStyle(button(editor, name) as HTMLButtonElement).color;
-    expect(color('Delete block 2')).toBe(computed(column, 'color', 'var(--astl-danger)'));
-    expect(color('Move block 2 up')).toBe(computed(column, 'color', 'var(--astl-ink)'));
-  });
-
-  it('keeps the points field 56px wide, a 44px target that shows three digits', async () => {
-    const { editor } = await mountEditor({ value: DOC });
-    const field = heads(editor)[1]?.querySelector('input') as HTMLInputElement;
-    field.value = '100';
-    const box = field.getBoundingClientRect();
-    expect(box.width).toBe(56);
-    expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(field.scrollWidth).toBeLessThanOrEqual(field.clientWidth);
-  });
-
-  it('moves a block down by its button: one undo step, said on the status line, the focus on its button', async () => {
-    const { editor } = await mountEditor({ value: DOC });
-    await userEvent.click(button(editor, 'Move block 2 down') as HTMLButtonElement);
+    const accent = computed(column, 'color', 'var(--astl-accent)');
+    const line = computed(column, 'color', 'var(--astl-line)');
+    await caretAfter(editor, 'Which one');
     await settled(editor);
-    expect(page1(editor)).toBe(GAP_TEXT + END + QUESTION);
-    // The text before and after the question is one text block now: the question is block 2 of 2.
+    expect(surface(editor)?.querySelectorAll('.astl-frame-current')).toHaveLength(2);
+    const question = frame(editor, 'Which one');
+    expect(question.classList.contains('astl-frame-current')).toBe(true);
+    expect(getComputedStyle(question).borderInlineStartColor).toBe(accent);
+    const [tab, other] = tabs(editor);
+    expect(getComputedStyle(tab as HTMLElement).backgroundColor).toBe(accent);
+    expect(getComputedStyle(tab as HTMLElement).color).toBe(
+      computed(column, 'color', 'var(--astl-on-accent)'),
+    );
+    expect(getComputedStyle(other as HTMLElement).backgroundColor).not.toBe(accent);
+    expect(getComputedStyle(frame(editor, 'Monday')).borderInlineStartColor).toBe(line);
+    // In text, no frame is current.
+    await caretAfter(editor, 'The end');
+    await settled(editor);
+    expect(surface(editor)?.querySelectorAll('.astl-frame-current')).toHaveLength(0);
+  });
+
+  it('tell a host which page and block has the cursor', async () => {
+    const { editor } = await mountEditor({ value: DOC });
+    const moves: unknown[] = [];
+    const off = editor.adapter?.onCursorChange?.(() => moves.push(editor.adapter?.getCursor?.()));
+    await caretAfter(editor, 'Pick ');
+    await settled(editor);
+    expect(editor.adapter?.getCursor?.()).toEqual({ page: 'p2', index: 0 });
+    expect(moves.at(-1)).toEqual({ page: 'p2', index: 0 });
+    await caretAfter(editor, 'The end');
+    expect(editor.adapter?.getCursor?.()).toEqual({ page: 'p1', index: 2 });
+    off?.();
+    const seen = moves.length;
+    await caretAfter(editor, 'A cat');
+    expect(moves).toHaveLength(seen);
+  });
+});
+
+describe('moving and deleting blocks', () => {
+  it("are the inspector's, in its head for the component with the cursor: one undo step each, said once", async () => {
+    const { editor } = await mountEditor({ value: DOC });
+    const { inspector } = kit(editor);
+    const actions = () => root(inspector).querySelector('[part="actions"]');
+    const action = (name: string) =>
+      root(inspector).querySelector<HTMLButtonElement>(`[data-action="${name}"]`) as HTMLButtonElement;
+    await caretAfter(editor, 'Which one');
+    await settled(editor);
+    expect(text(root(inspector).querySelector('[part="head"] h2'))).toBe('Closed question');
     expect(
-      shown(editor)
-        .slice(0, 2)
-        .map(([title]) => title),
-    ).toEqual(['Block 1 · Gap', 'Block 2 · Closed question']);
-    expect(status(editor)).toBe('Block moved down, now block 2');
-    // The moved block is last now: its own "up" button has the focus, ready for the next press.
-    expect(deepActiveElement()?.ariaLabel).toBe('Move block 2 up');
-    // Up again with the keyboard: past the whole text block. The undo key from its button undoes only that move.
-    await userEvent.keyboard('{Enter}');
-    await settled(editor);
-    expect(page1(editor)).toBe(QUESTION + GAP_TEXT + END);
-    expect(status(editor)).toBe('Block moved up, now block 1');
-    expect(deepActiveElement()?.ariaLabel).toBe('Move block 1 down');
-    await undoKey();
+      [...(actions()?.querySelectorAll('button') ?? [])].map((b) => [
+        text(b),
+        b.getAttribute('aria-disabled'),
+      ]),
+    ).toEqual([
+      ['Move up', null],
+      ['Move down', null],
+      ['Delete', null],
+    ]);
+    await userEvent.click(action('moveDown'));
     await settled(editor);
     expect(page1(editor)).toBe(GAP_TEXT + END + QUESTION);
-    // The undo gave the focus back to the text.
-    expect(document.activeElement).toBe(surface(editor));
+    expect(status(editor)).toBe('Block moved down, now block 2');
+    // Last on its page now: "Move down" is unavailable, and keeps the focus.
+    expect(action('moveDown').getAttribute('aria-disabled')).toBe('true');
+    expect(deepActiveElement()).toBe(action('moveDown'));
+    action('moveDown').click();
+    expect(page1(editor)).toBe(GAP_TEXT + END + QUESTION);
     expect(editor.adapter?.undo?.()).toBe(true);
     expect(page1(editor)).toBe(GAP_TEXT + QUESTION + END);
-  });
-
-  it('deletes a block by its button, one undo step; the only block of a page leaves an empty paragraph', async () => {
-    const { editor } = await mountEditor({ value: DOC });
-    await userEvent.click(button(editor, 'Delete block 2') as HTMLButtonElement);
+    await caretAfter(editor, 'Which one');
+    await settled(editor);
+    await userEvent.click(action('delete'));
     await settled(editor);
     expect(page1(editor)).toBe(GAP_TEXT + END);
     expect(status(editor)).toBe('Block 2 deleted');
-    // The text around it is one block now, and its delete button has the focus.
-    expect(deepActiveElement()?.ariaLabel).toBe('Delete block 1');
+    // The focus goes back to the text, where the undo key brings the block back.
+    expect(document.activeElement).toBe(surface(editor));
     await undoKey();
     await settled(editor);
     expect(page1(editor)).toBe(GAP_TEXT + QUESTION + END);
+    // In text there is no component to move: no actions.
+    selectText(editor, 'The end');
+    await settled(editor);
+    expect(actions()).toBeNull();
+  });
 
-    const before = editor.value;
-    expect(editor.adapter?.removeBlock?.({ page: 'p2', index: 1 })).toBe(true);
-    expect(editor.adapter?.removeBlock?.({ page: 'p2', index: 0 })).toBe(true);
-    expect(editor.value).toContain('<astl-page id="p2" label="Words"><p></p></astl-page>');
-    expect(editor.adapter?.removeBlock?.({ page: 'p2', index: 3 })).toBe(false);
-    editor.adapter?.undo?.();
-    editor.adapter?.undo?.();
-    expect(editor.value).toBe(before);
+  it('name them in Polish too, and hide each one the adapter cannot do', async () => {
+    const { editor } = await mountEditor({
+      value: DOC.replace('lang="en"', 'lang="pl"'),
+      attributes: { locale: 'pl' },
+    });
+    const { inspector } = kit(editor);
+    await caretAfter(editor, 'Which one');
+    await settled(editor);
+    const names = () => [...root(inspector).querySelectorAll('[part="actions"] button')].map((b) => text(b));
+    expect(names()).toEqual(['Przenieś wyżej', 'Przenieś niżej', 'Usuń']);
+    const adapter = editor.adapter as NonNullable<AstlEditor['adapter']>;
+    inspector.adapter = { ...adapter, moveBlock: undefined };
+    await settled(editor);
+    expect(names()).toEqual(['Usuń']);
   });
 
   it('moves blocks through the adapter within their page only, one undo step each', async () => {
@@ -207,79 +240,25 @@ describe('block cards', () => {
     expect(page1(editor)).toBe(QUESTION + GAP_TEXT + END);
   });
 
-  it("sets a question's points in its head: 1 is the default and leaves no attribute", async () => {
+  it('deletes a block through the adapter, one undo step; the only block of a page leaves an empty paragraph', async () => {
     const { editor } = await mountEditor({ value: DOC });
-    /** The unit after the field, which follows the number: "1 pt", "2 pts". */
-    const unit = () => text(heads(editor)[1]?.querySelector('.astl-card-points > span'));
-    expect(unit()).toBe('pts');
-    const field = heads(editor)[1]?.querySelector('input') as HTMLInputElement;
-    await userEvent.fill(field, '3.5');
-    await userEvent.keyboard('{Enter}');
+    expect(editor.adapter?.removeBlock?.({ page: 'p1', index: 1 })).toBe(true);
     await settled(editor);
-    expect(editor.value).toContain('<astl-choice id="q1" points="3.5">');
-    const again = heads(editor)[1]?.querySelector('input') as HTMLInputElement;
-    expect(again.value).toBe('3.5');
-    expect(deepActiveElement()).toBe(again);
-    await userEvent.fill(again, '1');
-    await userEvent.keyboard('{Enter}');
-    await settled(editor);
-    expect(editor.value).toContain('<astl-choice id="q1">');
-    expect(unit()).toBe('pt');
-    // Out of range: the field goes back to the points the question has.
-    const last = heads(editor)[1]?.querySelector('input') as HTMLInputElement;
-    await userEvent.fill(last, '0');
-    await userEvent.keyboard('{Enter}');
-    expect(last.value).toBe('1');
-    expect(editor.value).toContain('<astl-choice id="q1">');
-  });
-
-  it('adds a block: an empty paragraph at the end of the page, the cursor in it, and "More" to fill it', async () => {
-    const { editor } = await mountEditor({ value: DOC });
-    const add = surface(editor)?.querySelectorAll<HTMLButtonElement>('.astl-add-block button')[0];
-    await userEvent.click(add as HTMLButtonElement);
-    await settled(editor);
-    expect(page1(editor)).toBe(`${GAP_TEXT + QUESTION + END}<p></p>`);
-    const { toolbar } = kit(editor);
-    const more = root(toolbar).querySelector<HTMLElement>('#more') as HTMLElement;
-    await waitFor(() => more.matches(':popover-open'));
-    expect(deepActiveElement()?.getAttribute('type')).toBe('search');
-    // Closed without a choice: the focus is back in the text, in the new paragraph.
-    await userEvent.keyboard('{Escape}');
-    expect(more.matches(':popover-open')).toBe(false);
-    expect(document.activeElement).toBe(surface(editor));
-    // After text, the new paragraph is part of that text block.
-    expect(editor.adapter?.getCursor?.()).toEqual({ page: 'p1', index: 2 });
-    await userEvent.keyboard('More text.');
-    expect(page1(editor)).toBe(`${GAP_TEXT + QUESTION + END}<p>More text.</p>`);
-    // After a component (page 2 ends with its word bank), it starts a text block of its own.
-    const second = surface(editor)?.querySelectorAll<HTMLButtonElement>('.astl-add-block button')[1];
-    await userEvent.click(second as HTMLButtonElement);
-    await userEvent.keyboard('{Escape}');
-    expect(editor.adapter?.getCursor?.()).toEqual({ page: 'p2', index: 2 });
-    expect(shown(editor).at(-1)?.[0]).toBe('Block 3 · Text');
-  });
-
-  it('marks the block with the cursor, and tells a host which page and block that is', async () => {
-    const { editor } = await mountEditor({ value: DOC });
-    const moves: unknown[] = [];
-    const off = editor.adapter?.onCursorChange?.(() => moves.push(editor.adapter?.getCursor?.()));
-    await caretAfter(editor, 'Pick ');
-    await settled(editor);
-    expect(editor.adapter?.getCursor?.()).toEqual({ page: 'p2', index: 0 });
-    expect(moves.at(-1)).toEqual({ page: 'p2', index: 0 });
-    const current = [...(surface(editor)?.querySelectorAll('.astl-card-current') ?? [])];
-    expect(current).toHaveLength(1);
-    expect(text(current[0])).toMatch(/^Pick /);
-    await caretAfter(editor, 'The end');
-    expect(editor.adapter?.getCursor?.()).toEqual({ page: 'p1', index: 2 });
-    off?.();
-    const seen = moves.length;
-    await caretAfter(editor, 'A cat');
-    expect(moves).toHaveLength(seen);
+    expect(page1(editor)).toBe(GAP_TEXT + END);
+    expect(editor.adapter?.undo?.()).toBe(true);
+    expect(page1(editor)).toBe(GAP_TEXT + QUESTION + END);
+    const before = editor.value;
+    expect(editor.adapter?.removeBlock?.({ page: 'p2', index: 1 })).toBe(true);
+    expect(editor.adapter?.removeBlock?.({ page: 'p2', index: 0 })).toBe(true);
+    expect(editor.value).toContain('<astl-page id="p2" label="Words"><p></p></astl-page>');
+    expect(editor.adapter?.removeBlock?.({ page: 'p2', index: 3 })).toBe(false);
+    editor.adapter?.undo?.();
+    editor.adapter?.undo?.();
+    expect(editor.value).toBe(before);
   });
 });
 
-describe('cards with issues', () => {
+describe('frames with issues', () => {
   /** Page 1: a gap without its answer, a question without a correct option, one with every option correct, text. */
   const FAULTY =
     '<astl-doc lang="en"><astl-page id="p1" label="Animals">' +
@@ -289,21 +268,20 @@ describe('cards with issues', () => {
     '<astl-choice id="q2" multiple=""><astl-prompt>Which are birds?</astl-prompt>' +
     '<astl-option id="a" correct="">an owl</astl-option><astl-option id="b" correct="">a hen</astl-option></astl-choice>' +
     '<p>The end.</p></astl-page></astl-doc>';
-  /** Each card's notes, in page order: [severity, the word a screen reader hears first, the sentence]. */
+  /** Each frame's notes, in page order: [severity, the word a screen reader hears first, the sentence]. */
   const notes = (editor: AstlEditor) =>
-    [...(surface(editor)?.querySelectorAll<HTMLElement>('.astl-card-notes') ?? [])].map((box) =>
-      [...box.querySelectorAll<HTMLElement>('.astl-card-note')].map((note) => [
+    [...(surface(editor)?.querySelectorAll<HTMLElement>('.astl-frame-notes') ?? [])].map((box) =>
+      [...box.querySelectorAll<HTMLElement>('.astl-frame-note')].map((note) => [
         note.dataset.severity,
         text(note.querySelector('.astl-vh')),
-        text(note.querySelector('.astl-card-note-text')),
+        text(note.querySelector('.astl-frame-note-text')),
       ]),
     );
 
-  it('marks a card with an error or a warning by a dashed border in its colour, and says the issue inside', async () => {
+  it('dash the frame of an element with an error or a warning in its colour, and say the issue inside', async () => {
     const { editor, column } = await mountEditor({ value: FAULTY });
-    // The sentences of the issues list, without the page: the sheet shows it.
+    // The sentences of the issues list, without the page: the sheet shows it. Text runs have no frame to mark.
     expect(notes(editor)).toEqual([
-      [['error', 'Error', 'Gap 1 has no answer.']],
       [['error', 'Error', 'Question 2 has no correct answer.']],
       [['warning', 'Warning', 'Question 3: every option is marked correct.']],
     ]);
@@ -313,46 +291,45 @@ describe('cards with issues', () => {
       const style = getComputedStyle(el as Element);
       return [style.borderInlineStartStyle, style.borderInlineStartColor];
     };
-    expect(border(part(editor, 'A cat'))).toEqual(['dashed', danger]);
-    expect(border(heads(editor)[1])).toEqual(['dashed', danger]);
-    expect(border(part(editor, 'Which are birds'))).toEqual(['dashed', warning]);
-    expect(border(heads(editor)[2])).toEqual(['dashed', warning]);
-    expect(border(part(editor, 'The end'))[0]).toBe('solid');
-    expect(border(heads(editor)[3])[0]).toBe('solid');
-    // With the cursor in it, the card still says its error.
+    expect(border(frame(editor, 'Which one'))).toEqual(['dashed', danger]);
+    expect(border(frame(editor, 'Which are birds'))).toEqual(['dashed', warning]);
+    // The notes sit inside the frame's border, under its tab, which takes the frame's colour and line too.
+    const box = surface(editor)?.querySelector('.astl-frame-notes') as HTMLElement;
+    expect(border(box)).toEqual(['dashed', danger]);
+    expect(box.previousElementSibling?.classList.contains('astl-frame-tab')).toBe(true);
+    expect(border(box.previousElementSibling as HTMLElement)).toEqual(['dashed', danger]);
+    // With the cursor in it, the frame still says its error.
     await caretAfter(editor, 'Which one');
     await settled(editor);
-    expect(part(editor, 'Which one').classList.contains('astl-card-current')).toBe(true);
-    expect(border(part(editor, 'Which one'))).toEqual(['dashed', danger]);
+    expect(frame(editor, 'Which one').classList.contains('astl-frame-current')).toBe(true);
+    expect(border(frame(editor, 'Which one'))).toEqual(['dashed', danger]);
     // The notes are no part of the source, and hold nothing to tab to.
     expect(editor.value).toBe(FAULTY);
-    expect(surface(editor)?.querySelectorAll('.astl-card-notes :is(button, input, [tabindex])')).toHaveLength(
-      0,
-    );
+    expect(
+      surface(editor)?.querySelectorAll('.astl-frame-notes :is(button, input, [tabindex])'),
+    ).toHaveLength(0);
     await expectNoSeriousViolations(editor);
   });
 
-  it('follows a fix after a pause: the note goes once the question has a correct answer', async () => {
+  it('follow a fix after a pause: the note goes once the question has a correct answer', async () => {
     const { editor } = await mountEditor({ value: FAULTY });
     const owl = surface(editor)?.querySelector<HTMLButtonElement>('.astl-flag') as HTMLButtonElement;
     await userEvent.click(owl);
-    await waitFor(() => notes(editor).length === 2);
-    expect(notes(editor).map((card) => card.map(([, , sentence]) => sentence))).toEqual([
-      ['Gap 1 has no answer.'],
+    await waitFor(() => notes(editor).length === 1);
+    expect(notes(editor).map((list) => list.map(([, , sentence]) => sentence))).toEqual([
       ['Question 3: every option is marked correct.'],
     ]);
-    expect(getComputedStyle(part(editor, 'Which one')).borderInlineStartStyle).toBe('solid');
+    expect(getComputedStyle(frame(editor, 'Which one')).borderInlineStartStyle).toBe('solid');
     await undoKey();
-    await waitFor(() => notes(editor).length === 3);
+    await waitFor(() => notes(editor).length === 2);
   });
 
-  it('says the issues in Polish too', async () => {
+  it('say the issues in Polish too', async () => {
     const { editor } = await mountEditor({
       value: FAULTY.replace('lang="en"', 'lang="pl"'),
       attributes: { locale: 'pl' },
     });
     expect(notes(editor)).toEqual([
-      [['error', 'Błąd', 'Luka 1 nie ma odpowiedzi.']],
       [['error', 'Błąd', 'Pytanie 2 nie ma poprawnej odpowiedzi.']],
       [['warning', 'Ostrzeżenie', 'Pytanie 3: wszystkie odpowiedzi są oznaczone jako poprawne.']],
     ]);
@@ -366,10 +343,9 @@ describe('hooks for a host', () => {
     '--astl-editor-sheet-padding': '5px',
     '--astl-editor-sheet-border': 'rgb(1, 2, 3)',
     '--astl-editor-sheet-focus-ring': '4px dotted rgb(4, 5, 6)',
-    '--astl-editor-card-radius': '6px',
-    '--astl-editor-card-padding': '7px',
-    '--astl-editor-card-current-ring': '2px',
-    '--astl-editor-card-current-kicker': 'rgb(7, 8, 9)',
+    '--astl-editor-frame-radius': '6px',
+    '--astl-editor-frame-padding': '7px',
+    '--astl-editor-frame-current-ring': '2px',
     '--astl-editor-kicker-size': '11px',
     '--astl-editor-chip-background': 'rgb(10, 11, 12)',
     '--astl-editor-chip-border': 'rgb(13, 14, 15)',
@@ -380,14 +356,11 @@ describe('hooks for a host', () => {
     '--astl-editor-option-background': 'rgb(25, 26, 27)',
     '--astl-editor-option-gap': '9px',
   };
-  /** The styles each hook drives, on the sheet, block 2's card (the question, with the cursor), a chip, the options. */
+  /** The styles each hook drives, on the sheet, the question's frame (with the cursor), a chip, the options. */
   const styles = (editor: AstlEditor) => {
     const sheet = getComputedStyle(surface(editor) as HTMLElement);
-    const head = heads(editor)[1] as HTMLElement;
-    const card = getComputedStyle(head);
-    const question = getComputedStyle(part(editor, 'Which one'));
-    const kicker = getComputedStyle(head.querySelector('.astl-card-title') as HTMLElement);
-    const other = getComputedStyle(heads(editor)[0]?.querySelector('.astl-card-title') as HTMLElement);
+    const question = getComputedStyle(frame(editor, 'Which one'));
+    const kicker = getComputedStyle(tabs(editor)[0] as HTMLElement);
     const page = getComputedStyle(editor.querySelector('.astl-page-number') as HTMLElement);
     const chip = getComputedStyle(surface(editor)?.querySelector('span.astl-chip') as HTMLElement);
     const [owl, mole] = [
@@ -397,9 +370,9 @@ describe('hooks for a host', () => {
     const option = getComputedStyle(mole as HTMLElement);
     return {
       sheet: [sheet.borderStartStartRadius, sheet.paddingInlineStart, sheet.borderBlockStartColor],
-      card: [card.borderStartStartRadius, card.paddingInlineStart, question.paddingInlineStart],
+      frame: [question.borderEndEndRadius, question.paddingInlineStart],
       ring: question.boxShadow,
-      kicker: [kicker.color, other.color, kicker.fontSize, page.fontSize],
+      kicker: [kicker.fontSize, page.fontSize],
       chip: [chip.backgroundColor, chip.borderBlockStartColor, chip.color, chip.minBlockSize],
       flag: [set.backgroundColor, set.borderBlockStartColor],
       option: [
@@ -411,12 +384,11 @@ describe('hooks for a host', () => {
     };
   };
 
-  it('keep the defaults without them, and draw the sheet, the cards, the chips and the options with them', async () => {
+  it('keep the defaults without them, and draw the sheet, the frames, the chips and the options with them', async () => {
     const { editor, column } = await mountEditor({ value: DOC });
     await caretAfter(editor, 'Which one');
     await settled(editor);
     const token = (property: string, value: string) => computed(column, property, value);
-    const muted = token('color', 'var(--astl-ink-muted)');
     const small = token('font-size', 'var(--astl-size-small)');
     const success = token('color', 'var(--astl-success)');
     const successSoft = token('color', 'var(--astl-success-soft)');
@@ -426,14 +398,13 @@ describe('hooks for a host', () => {
         token('padding-inline-start', 'var(--astl-space-4)'),
         token('color', 'var(--astl-outline)'),
       ],
-      card: [
-        token('border-start-start-radius', 'var(--astl-radius-l)'),
-        token('padding-inline-start', 'var(--astl-space-3)'),
+      frame: [
+        token('border-end-end-radius', 'var(--astl-radius-m)'),
         token('padding-inline-start', 'var(--astl-space-3)'),
       ],
       // No ring: its width is 0.
       ring: expect.not.stringMatching(/[1-9]px/),
-      kicker: [muted, muted, small, small],
+      kicker: [small, small],
       chip: [
         token('color', 'var(--astl-accent-soft)'),
         token('color', 'var(--astl-accent)'),
@@ -446,9 +417,9 @@ describe('hooks for a host', () => {
     for (const [name, value] of Object.entries(HOOKS)) editor.style.setProperty(name, value);
     expect(styles(editor)).toEqual({
       sheet: ['3px', '5px', 'rgb(1, 2, 3)'],
-      card: ['6px', '7px', '7px'],
-      ring: expect.stringMatching(/2px 0px 0px 0px inset.*-2px 0px 0px 0px inset/),
-      kicker: ['rgb(7, 8, 9)', muted, '11px', '11px'],
+      frame: ['6px', '7px'],
+      ring: expect.stringMatching(/0px 0px 0px 2px inset/),
+      kicker: ['11px', '11px'],
       chip: ['rgb(10, 11, 12)', 'rgb(13, 14, 15)', 'rgb(16, 17, 18)', '36px'],
       flag: ['rgb(19, 20, 21)', 'rgb(19, 20, 21)'],
       option: [expect.stringContaining('rgb(22, 23, 24)'), 'rgb(25, 26, 27)', successSoft, '9px'],

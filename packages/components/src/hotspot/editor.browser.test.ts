@@ -12,7 +12,7 @@ import type { AstlEditor } from '../../../editor-tiptap/src/element.js';
 import {
   kit,
   mountEditor,
-  openMore,
+  openMenu,
   pictureDialog,
   settled,
   surface,
@@ -40,7 +40,7 @@ it('asks for the picture before it inserts the starter "Find it in the picture",
   });
   const { inspector, preview } = kit(editor);
   await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
-  const menu = await openMore(editor);
+  const menu = await openMenu(editor, 'templates');
   const before = editor.value;
   await userEvent.click(
     root(menu).querySelector(
@@ -109,7 +109,7 @@ it('inserts nothing when the author cancels the picture', async () => {
   await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
   const before = editor.value;
   await userEvent.click(
-    root(await openMore(editor)).querySelector(
+    root(await openMenu(editor)).querySelector(
       '[aria-labelledby="group-components"] [data-tag="astl-hotspot"]',
     ) as HTMLElement,
   );

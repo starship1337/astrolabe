@@ -52,15 +52,12 @@ it('with no options offers every built-in and look, and on a textarea surface re
   const { toolbar, menu } = kit(editor);
   const buttons = [...root(menu).querySelectorAll<HTMLElement>('button[data-tag]:not([data-template])')];
   expect(buttons.map((button) => button.dataset.tag)).toEqual(builtInManifests.map((m) => m.tag));
-  // The default featured inserts, as buttons before "More" (a textarea has no formatting or history).
+  // No featured inserts by default: the menus, then the views (a textarea has no formatting or history).
   expect([...root(toolbar).querySelectorAll<HTMLElement>('.bar button')].map((b) => b.dataset.id)).toEqual([
-    'insert-text',
-    'insert-astl-gap',
-    'insert-astl-choice',
-    'insert-astl-order',
-    'insert-astl-categorise',
-    'insert-picture',
-    'more',
+    'elements',
+    'templates',
+    'view-visual',
+    'view-source',
   ]);
   expect(editor.authoring.styleTemplates).toEqual(builtInStyleTemplates);
   expect(editor.authoring.validate(SOURCE('notebook')).issues).toEqual([]);
@@ -72,7 +69,10 @@ it('with no options offers every built-in and look, and on a textarea surface re
   textarea.focus();
   textarea.setSelectionRange(caret, caret);
   textarea.dispatchEvent(new Event('select'));
-  await userEvent.click(root(toolbar).querySelector('.bar [data-tag="astl-choice"]') as HTMLElement);
+  await userEvent.click(root(toolbar).querySelector('.bar [data-id="elements"]') as HTMLElement);
+  await userEvent.click(
+    root(menu).querySelector('[data-tag="astl-choice"]:not([data-template])') as HTMLElement,
+  );
   expect(textarea.value).toContain('<astl-choice id="choice-1">');
   expect(editor.value).toBe(textarea.value);
   expect(editor.querySelector('.astl-surface')).toBeNull();

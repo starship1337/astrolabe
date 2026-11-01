@@ -9,7 +9,7 @@ import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../../editor/src/testing/kit.js';
 import type { AstlEditor } from '../../../editor-tiptap/src/element.js';
-import { kit, mountEditor, openMore, settled, surface } from '../../../editor-tiptap/src/testing/editor.js';
+import { kit, mountEditor, openMenu, settled, surface } from '../../../editor-tiptap/src/testing/editor.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -26,7 +26,7 @@ it('inserts a gap for a word with its bank, inspects both, edits the gap and pre
   });
   const { inspector, preview } = kit(editor);
   await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
-  const menu = await openMore(editor);
+  const menu = await openMenu(editor);
   await userEvent.click(root(menu).querySelector('[data-tag="astl-drop"]') as HTMLElement);
   await settled(editor);
   expect(editor.value).toContain('<astl-drop id="drop-1" answer="a" bank="bank-1"></astl-drop>');
@@ -81,7 +81,7 @@ it('inserts the starter "Drag words into gaps" from Exercises, switches reuse on
   });
   const { inspector, preview } = kit(editor);
   await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
-  const menu = await openMore(editor);
+  const menu = await openMenu(editor, 'templates');
   const starter = root(menu).querySelector<HTMLElement>(
     '[aria-labelledby="group-exercises"] [data-template="drag-words"]',
   );

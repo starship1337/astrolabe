@@ -1,7 +1,7 @@
 /**
  * examples/tiptap-editor, built for production: `<astl-editor>` with its TipTap surface. An author inserts a gap,
  * answers it and tries the exercise in the preview; breaks the page and joins it back by keyboard; works by keyboard
- * alone through the toolbar, the block cards and a question's correct markers; under the strict CSP of the security
+ * alone through the toolbar, its insert menus, a question's correct markers and the inspector's actions; under the strict CSP of the security
  * checklist the editor works with no violation, and TipTap adds no `<style>` element; a TipTap chunk that fails to
  * load is reported in place.
  */
@@ -63,9 +63,10 @@ async function caretAtEnd(page: Page, paragraph: string): Promise<void> {
   );
 }
 
-/** Puts the cursor at the end of a paragraph of the surface, inserts a gap there and gives it `answer`. */
+/** Puts the cursor at the end of a paragraph of the surface, inserts a gap there from "Elements" and gives it `answer`. */
 async function insertGap(page: Page, paragraph: string, answer: string): Promise<void> {
   await caretAtEnd(page, paragraph);
+  await editor(page).getByRole('button', { name: 'Elements', exact: true }).click();
   await editor(page)
     .getByRole('button', { name: /^Gap\b/ })
     .click();
@@ -195,12 +196,10 @@ test('Given the TipTap example, When an author breaks the page by keyboard, titl
   );
   await expect(status).toHaveText('Page 2 added');
   await expect(editor(page).locator('.astl-page-number')).toHaveText(['Page 1 of 2', 'Page 2 of 2']);
-  // The page's controls follow the text in the Tab order: the first page's title, its block's head and "Add block",
-  // then the new page's title.
+  // The page's controls follow the text in the Tab order: the first page's title, then the new page's title (the
+  // text runs unframed, with no controls of its own).
   await tabThrough(page, [
     ['textbox', 'Page title Page 1 of 2'],
-    ['button', 'Delete block 1'],
-    ['button', 'Add block'],
     ['textbox', 'Page title Page 2 of 2'],
   ]);
   await page.keyboard.type('Moles');
@@ -233,7 +232,7 @@ test('Given the TipTap example, When an author breaks the page by keyboard, titl
   );
 });
 
-test('Given the TipTap example, When an author works by keyboard alone: bold from the toolbar, a gap from a word, a question from "More", its correct answer, a block moved and the move undone, Then the source follows each step', async ({
+test('Given the TipTap example, When an author works by keyboard alone: bold from the toolbar, a gap from a word and a question from "Elements", its correct answer, the question moved from the inspector and the move undone, Then the source follows each step', async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -275,20 +274,24 @@ test('Given the TipTap example, When an author works by keyboard alone: bold fro
   await expect.poll(() => selected(page)).toBe('mole');
   await page.keyboard.press('Shift+Tab');
   await expect(bold).toBeFocused();
-  await page.keyboard.press('End');
-  await expect(toolbar.getByRole('button', { name: 'More', exact: true })).toBeFocused();
-  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft');
-  await expect(toolbar.getByRole('button', { name: 'Gap', exact: true })).toBeFocused();
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
+  const elements = toolbar.getByRole('button', { name: 'Elements', exact: true });
+  await expect(elements).toBeFocused();
   await page.keyboard.press('Enter');
+  const search = editor(page).getByRole('searchbox', { name: 'Search' });
+  await expect(search).toBeFocused();
+  await page.keyboard.type('gap');
+  await page.keyboard.press('Enter');
+  await expect(search).toBeHidden();
   await expect(out).toContainText('<p>A <astl-gap id="gap-2" answer="mole"></astl-gap> lives underground');
   await expect(surface(page).locator('.astl-chip').nth(1)).toHaveText('mole');
   await expect(surface(page)).toBeFocused();
 
-  // A closed question from "More": its search takes the focus, Enter inserts the first match after the block.
+  // A closed question from "Elements": the toolbar remembers its button, Enter inserts the first match after the
+  // block.
   await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('End');
+  await expect(elements).toBeFocused();
   await page.keyboard.press('Enter');
-  const search = editor(page).getByRole('searchbox', { name: 'Search components' });
   await expect(search).toBeFocused();
   await page.keyboard.type('closed question');
   await page.keyboard.press('Enter');
@@ -304,11 +307,6 @@ test('Given the TipTap example, When an author works by keyboard alone: bold fro
   // issues follow.
   await tabThrough(page, [
     ['textbox', 'Page title Page 1 of 1'],
-    ['button', 'Move block 1 down'],
-    ['button', 'Delete block 1'],
-    ['spinbutton', 'Points for block 2'],
-    ['button', 'Move block 2 up'],
-    ['button', 'Delete block 2'],
     ['button', 'Correct answers: Correct answer'],
   ]);
   await page.keyboard.press('Space');
@@ -326,26 +324,26 @@ test('Given the TipTap example, When an author works by keyboard alone: bold fro
   );
   await expect(editor(page).locator('astl-issues .summary')).toHaveText('No errors or warnings.');
 
-  // The question moved up above the text, said on the status line; one undo puts it back.
+  // The question, framed under its tab, moved up above the text from the inspector's head, said in the live region;
+  // at the page's start "Move up" keeps the focus. One undo in the text puts it back.
+  await expect(editor(page).locator('.astl-frame-type')).toHaveText(['Closed question']);
+  await expect(editor(page).locator('.astl-frame-meta')).toHaveText(['3 items', '1 pt']);
   const before = await out.textContent();
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Shift+Tab');
-  await expect(editor(page).getByRole('button', { name: 'Move block 2 up' })).toBeFocused();
+  const up = editor(page).locator('astl-inspector').getByRole('button', { name: 'Move up', exact: true });
+  for (let i = 0; i < 6 && !(await up.evaluate((b) => b.matches(':focus'))); i++)
+    await page.keyboard.press('Tab');
+  await expect(up).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(status).toHaveText('Block moved up, now block 1');
-  await expect(editor(page).getByRole('button', { name: 'Move block 1 down' })).toBeFocused();
+  await expect(up).toBeFocused();
+  await expect(up).toHaveAttribute('aria-disabled', 'true');
   await expect(out).toContainText('<astl-page id="animals" label="Animals"><astl-choice id="choice-1">');
-  await expect(editor(page).locator('.astl-card-title')).toHaveText([
-    'Block 1 · Closed question',
-    'Block 2 · Gap',
-  ]);
+  for (let i = 0; i < 8 && !(await surface(page).evaluate((s) => s.matches(':focus'))); i++) {
+    await page.keyboard.press('Shift+Tab');
+  }
+  await expect(surface(page)).toBeFocused();
   await page.keyboard.press('ControlOrMeta+Z');
   await expect(out).toHaveText(before ?? '');
-  await expect(editor(page).locator('.astl-card-title')).toHaveText([
-    'Block 1 · Gap',
-    'Block 2 · Closed question',
-  ]);
   expect(errors).toEqual([]);
 });
 
@@ -383,16 +381,16 @@ test('Given a slow and then failing TipTap chunk (a deploy replaced it), Then th
   const status = editor(page).locator('.status');
   // No editor yet: the kit's buttons show they are disabled (dashed, not by colour alone), and the issues card has
   // no document to check, so it says nothing.
-  const gap = editor(page).getByRole('button', { name: /^Gap\b/ });
+  const elements = editor(page).getByRole('button', { name: 'Elements', exact: true });
   const issues = editor(page).locator('astl-issues');
   await expect(status).toHaveText('Loading the editor…');
   await expect(status).toHaveAttribute('role', 'status');
-  await expect(gap).toBeDisabled();
-  await expect(gap).toHaveCSS('border-inline-start-style', 'dashed');
+  await expect(elements).toBeDisabled();
+  await expect(elements).toHaveCSS('border-inline-start-style', 'dashed');
   await expect(issues.locator('.summary')).toBeHidden();
   release();
   await expect(status).toHaveText('The editor could not be loaded. Reload the page to try again.');
-  await expect(gap).toBeDisabled();
+  await expect(elements).toBeDisabled();
   await expect(issues.locator('.summary')).toBeHidden();
   // Only the card's title: no checking message that never ends.
   await expect(issues.locator('.kit')).toHaveText('Problems');

@@ -305,8 +305,8 @@ describe('<astl-insert-menu>', () => {
 
   it('breaks the page at the caret from Content, Page break, keeping the focus; only for an editor that can', async () => {
     for (const [authoring, label, description] of [
-      [pl, 'Podział strony', 'Nowa strona od miejsca kursora'],
-      [en, 'Page break', 'A new page starting at the cursor'],
+      [pl, 'Podział strony', 'Podziel ćwiczenie na kroki od miejsca kursora'],
+      [en, 'Page break', 'Split the exercise into steps at the cursor'],
     ] as const) {
       const kit = await mountKit(START, { authoring });
       const button = root(kit.menu).querySelector<HTMLButtonElement>('[data-content="page-break"]');

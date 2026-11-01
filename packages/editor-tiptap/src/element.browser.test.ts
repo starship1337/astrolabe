@@ -24,7 +24,7 @@ import {
   kit,
   type Mounted,
   mountEditor,
-  openMore,
+  openMenu,
   ready,
   settled,
   surface,
@@ -151,7 +151,7 @@ describe.each(['en', 'pl'] as const)('in %s', (locale) => {
       tokens.themes[theme].surface,
     );
     expectTargets(root(toolbar), `${locale} ${theme} astl-toolbar`);
-    // The cards' own controls: a head's buttons and points, "Add block", a marker, "Add option".
+    // The surface's own controls: a correct marker, "Add option".
     expectTargets(surface(editor) as HTMLElement, `${locale} ${theme} surface`);
     expect(getComputedStyle(editing).getPropertyValue('--astl-surface').trim()).toBe(
       tokens.themes[theme].surface,
@@ -193,7 +193,7 @@ describe('authoring', () => {
     const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value: START });
     const { inspector, issues, preview } = kit(editor);
     await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
-    const menu = await openMore(editor);
+    const menu = await openMenu(editor);
     await userEvent.click(root(menu).querySelector('[data-tag="astl-gap"]') as HTMLElement);
     await settled(editor);
     expect(editor.value).toContain('<astl-gap id="gap-1" answer=""></astl-gap>');
@@ -283,7 +283,9 @@ describe('authoring', () => {
     await settled(editor);
     expect(editor.authoring.locale).toBe('pl');
     expect(heading(kit(editor).menu)).toBe('Wstaw');
-    expect(root(kit(editor).toolbar).querySelector('[data-id="more"]')?.textContent?.trim()).toBe('Więcej');
+    expect(root(kit(editor).toolbar).querySelector('[data-id="elements"]')?.textContent?.trim()).toBe(
+      'Elementy',
+    );
     expect(surface(editor)?.getAttribute('aria-label')).toBe('Treść ćwiczenia');
     expect(text(editor.querySelector('.astl-page-number'))).toBe('Strona 1 z 2');
     expect(text(editor.querySelector('.astl-page-title'))).toBe('Tytuł strony');
@@ -308,8 +310,8 @@ describe('components', () => {
     // The order is still in the document and the surface, labelled by its tag; the inspector cannot edit it.
     expect(editor.value).toContain('<astl-order id="');
     const block = surface(editor)?.querySelector('.astl-block') as HTMLElement;
-    const titles = [...(surface(editor)?.querySelectorAll('.astl-card-title') ?? [])].map((t) => text(t));
-    expect(titles).toContain('Block 1 · astl-order');
+    const titles = [...(surface(editor)?.querySelectorAll('.astl-frame-type') ?? [])].map((t) => text(t));
+    expect(titles).toContain('astl-order');
     await userEvent.click(block.querySelector('.astl-child:not(.astl-single)') as HTMLElement);
     await settled(editor);
     expect(text(root(inspector).querySelector('.note'))).toBe('Element astl-order cannot be edited here.');
@@ -416,11 +418,11 @@ describe('adapter', () => {
     textarea.focus();
     textarea.setSelectionRange(textarea.value.indexOf('.</p>'), textarea.value.indexOf('.</p>'));
     textarea.dispatchEvent(new Event('select'));
-    // The textarea has no formatting, history or blocks: the toolbar offers only the inserts.
+    // The textarea has no formatting, history or blocks: the toolbar offers only the menus and the views.
     expect(
       [...root(kit(editor).toolbar).querySelectorAll<HTMLElement>('.bar button')].map((b) => b.dataset.id),
-    ).toEqual(['more']);
-    await userEvent.click(root(await openMore(editor)).querySelector('[data-tag="astl-gap"]') as HTMLElement);
+    ).toEqual(['elements', 'templates', 'view-visual', 'view-source']);
+    await userEvent.click(root(await openMenu(editor)).querySelector('[data-tag="astl-gap"]') as HTMLElement);
     expect(textarea.value).toContain('Plain<astl-gap id="gap-1" answer=""></astl-gap>.');
   });
 

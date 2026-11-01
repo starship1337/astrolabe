@@ -10,6 +10,7 @@ import {
   type EditorAdapter,
   type EditorDescriptor,
   type Engine,
+  type Issue,
   type MessageCatalog,
   type MessageParams,
   type NormalisationProfile,
@@ -21,11 +22,12 @@ import {
 import {
   type AstlPictureDialog,
   type AstlPreview,
-  type AstlToolbar,
   type Authoring,
   createAuthoring,
   EDITOR_NAMESPACE,
   editorMessages,
+  type Outline,
+  type ToolbarView,
   type UploadAsset,
 } from '@astl/editor';
 import { createEngine } from '@astl/engine';
@@ -45,7 +47,7 @@ import {
 } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import type { BlockChange } from './blocks.js';
-import type { DefineEditorOptions } from './define.js';
+import type { DefineEditorOptions, EditorHostView } from './define.js';
 import type { PageChange } from './nodes.js';
 import type { Surface } from './surface.js';
 
@@ -113,9 +115,12 @@ const editorStyles: CSSResultGroup = [
       color: var(--astl-ink-muted);
     }
   `,
-  // The status line with nothing to say: out of sight, but still in the accessibility tree, so its next message is
-  // announced.
+  // The side column in another view: out of the way. The notice line with nothing to say: out of sight, but still in
+  // the accessibility tree, so its next message is announced.
   css`
+    .side[hidden] {
+      display: none;
+    }
     .status.idle {
       position: absolute;
       inline-size: 1px;
@@ -125,6 +130,33 @@ const editorStyles: CSSResultGroup = [
       overflow: hidden;
       clip-path: inset(50%);
       white-space: nowrap;
+    }
+  `,
+  // The status line under the toolbar: the counts in mono, then whether it is ready to share (in words, never the
+  // colour alone).
+  css`
+    .status-line {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0 var(--astl-space-3);
+      margin: 0;
+      color: var(--astl-ink-muted);
+      font-size: var(--astl-size-small);
+    }
+    .counts {
+      font-family: var(--astl-font-mono);
+    }
+    .counts span + span::before {
+      content: '\\00b7' / '';
+      margin-inline: var(--astl-space-1);
+    }
+    .ready {
+      color: var(--astl-success);
+      font-weight: 600;
+    }
+    .error {
+      color: var(--astl-danger);
     }
   `,
   // Wide: the side column beside the surface, between the toolbar and the preview. It stays in view while the content
@@ -159,6 +191,10 @@ interface Registered {
   readonly uploadAsset: UploadAsset | null;
   /** The toolbar's featured inserts (`DefineEditorOptions.featured`). */
   readonly featured: readonly string[];
+  /** The host's views (`DefineEditorOptions.views`). */
+  readonly views: readonly EditorHostView[];
+  /** The insert menus' catalogs (`DefineEditorOptions.menuMessages`). */
+  readonly menuMessages: (() => Promise<readonly MessageCatalog[]>) | null;
   /** The engine of every registered component, for editors without a `components` list. */
   readonly engine: Engine;
   /** Bumped on every registration. */
@@ -207,6 +243,8 @@ const EMPTY: Lists = {
   urlPolicy: null,
   uploadAsset: null,
   featured: [],
+  views: [],
+  menuMessages: null,
 };
 
 let registered: Registered | null = null;
@@ -252,6 +290,8 @@ export function register(options: DefineEditorOptions): void {
     urlPolicy: options.urlPolicy ?? before.urlPolicy,
     uploadAsset: options.uploadAsset ?? before.uploadAsset,
     featured: options.featured ?? before.featured,
+    views: options.views ?? before.views,
+    menuMessages: options.menuMessages ?? before.menuMessages,
   };
   // Nothing new (the same objects again): connected editors keep their surface, cursor and undo history.
   const maps = ['components', 'editors', 'elements', 'styleTemplates', 'slotKinds'] as const;
@@ -262,7 +302,9 @@ export function register(options: DefineEditorOptions): void {
     lists.catalogs.length === before.catalogs.length &&
     lists.urlPolicy === before.urlPolicy &&
     lists.uploadAsset === before.uploadAsset &&
+    lists.menuMessages === before.menuMessages &&
     lists.featured.join(' ') === before.featured.join(' ') &&
+    JSON.stringify(lists.views) === JSON.stringify(before.views) &&
     profile(lists.profile) === profile(before.profile)
   ) {
     return;
@@ -287,6 +329,7 @@ function authoringFor(r: Registered, locale: string, allowed: readonly string[] 
     styleTemplates: [...r.styleTemplates.values()],
     ...(r.urlPolicy === null ? {} : { urlPolicy: r.urlPolicy }),
     ...(r.uploadAsset === null ? {} : { uploadAsset: r.uploadAsset }),
+    ...(r.menuMessages === null ? {} : { menuMessages: r.menuMessages }),
   });
 }
 
@@ -299,6 +342,13 @@ interface Notice {
 }
 const CHANGE = 'astl-editor-change';
 const READY = 'astl-editor-ready';
+const VIEW = 'astl-editor-view';
+
+/** The views of every editor: the surface, and the source as HTML. */
+const OWN_VIEWS: readonly string[] = ['visual', 'source'];
+
+/** The status line counts this long after the last change, as the issues list does. */
+const COUNT_DELAY_MS = 300;
 
 /** The side panels, in the order `<astl-editor>` shows them by default. */
 const PANELS: readonly string[] = ['issues', 'inspector'];
@@ -307,6 +357,17 @@ const PANELS: readonly string[] = ['issues', 'inspector'];
 const listAttribute = {
   fromAttribute: (value: string | null) =>
     value === null ? null : value.split(/\s+/).filter((tag) => tag !== ''),
+};
+
+/** The `views` attribute: a JSON list of `{ name, label }` (null when absent or not JSON). */
+const viewsAttribute = {
+  fromAttribute: (value: string | null): unknown => {
+    try {
+      return value === null ? null : JSON.parse(value);
+    } catch {
+      return null;
+    }
+  },
 };
 
 /** The icon parts of the toolbar, forwarded so hosts can draw their own icons (`::part(icon-text-t)`). */
@@ -324,11 +385,14 @@ const KIT_ICONS: readonly string[] = [
   'text',
   'image',
   'files',
-  'more',
+  'add',
+  'templates',
 ];
 
 /** The built-in surface module, once imported. */
 let surfaces: typeof import('./surface.js') | null = null;
+/** The source view's module, once imported (when the view first opens). */
+let sourceViews: typeof import('./source-view.js') | null = null;
 
 export class AstlEditor extends LitElement {
   static override properties: PropertyDeclarations = {
@@ -336,6 +400,8 @@ export class AstlEditor extends LitElement {
     components: { converter: listAttribute },
     featured: { converter: listAttribute },
     panels: { converter: listAttribute },
+    view: {},
+    views: { converter: viewsAttribute },
     theme: {},
     adapter: { attribute: false },
   };
@@ -360,6 +426,17 @@ export class AstlEditor extends LitElement {
    * or `<astl-issues>`, wired with `authoring` and `adapter` once the editor is ready.
    */
   declare panels: readonly string[] | null;
+  /**
+   * What the editor shows: `visual` (default) the surface; `source` the document's HTML in a text area, which leaving
+   * applies (with errors the editor stays there and lists them, so no text is lost); or the `name` of one of `views`.
+   * The toolbar's view switch sets it; each change fires `astl-editor-view` (bubbles, composed; `detail.view`).
+   */
+  declare view: string;
+  /**
+   * The host's views, after "Visual" and "HTML" in the view switch: `{ name, label }` each (the attribute: a JSON
+   * list). One shows the host's `slot="view-<name>"` children in place of the editor. Null: the list `defineEditor` got.
+   */
+  declare views: readonly EditorHostView[] | null;
   /** `light`, `dark`, `hc` or `auto` (the system's light or dark), passed on as `data-theme`. */
   declare theme: ThemeSetting | null;
   /**
@@ -418,10 +495,12 @@ export class AstlEditor extends LitElement {
             : { key: 'surface.blockRemoved', params: { n: change.removed } };
   };
 
-  /** "Add block" at the end of a page: the toolbar's "More", the focus back in the editor when it closes. */
-  #addBlock = () => {
-    void this.renderRoot.querySelector<AstlToolbar>('astl-toolbar')?.openMore('editor');
-  };
+  /** The source view's text while it is shown, and the errors that kept it there. */
+  #draft: string | null = null;
+  #errors: readonly Issue[] = [];
+  /** What the status line counts, a moment after each change. */
+  #outline: Outline | null = null;
+  #counting: ReturnType<typeof setTimeout> | undefined;
   #authoring: { readonly key: string; readonly authoring: Authoring } | null = null;
   #subscription: { readonly adapter: EditorAdapter; readonly off: () => void } | null = null;
 
@@ -431,6 +510,8 @@ export class AstlEditor extends LitElement {
     this.components = null;
     this.featured = null;
     this.panels = null;
+    this.view = 'visual';
+    this.views = null;
     this.theme = 'auto';
     this.adapter = null;
     // A value set before the element was defined is an own property that hides the accessor.
@@ -486,7 +567,6 @@ export class AstlEditor extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     connected.add(this);
-    this.addEventListener('astl-add-block', this.#addBlock);
     // Back in the document: the built-in surface again. The first decision waits for the first update, when Lit has
     // applied the properties set before the element was defined (an `adapter`).
     if (this.#builtIn === true) void this.#open();
@@ -496,7 +576,7 @@ export class AstlEditor extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     connected.delete(this);
-    this.removeEventListener('astl-add-block', this.#addBlock);
+    clearTimeout(this.#counting);
     this.#readyFor = null;
     this.#subscribe();
     // ProseMirror listens on the document: a removed editor is destroyed, its source kept for a reconnect.
@@ -508,8 +588,62 @@ export class AstlEditor extends LitElement {
     this.adapter = null;
   }
 
+  /** The host's views: the element's, else the registered ones. */
+  #hostViews(): readonly EditorHostView[] {
+    const views = this.views ?? current().views;
+    return Array.isArray(views) ? views : [];
+  }
+
+  /** The view on show: `view` when it names one, else `visual`. */
+  #view(): string {
+    const names = [...OWN_VIEWS, ...this.#hostViews().map((v) => v.name)];
+    return names.includes(this.view) ? this.view : 'visual';
+  }
+
+  /** Applies the source view's text, unless it has errors: then they show and the editor stays there. */
+  #leaveSource(): boolean {
+    const text = this.#draft ?? this.value;
+    const errors = this.authoring.validate(text).issues.filter((issue) => issue.severity === 'error');
+    this.#errors = errors;
+    if (errors.length > 0) {
+      this.#notice = { key: 'view.sourceErrors', params: { n: errors.length } };
+      this.#notices++;
+      return false;
+    }
+    if (text !== this.value) this.value = text;
+    this.#draft = null;
+    return true;
+  }
+
+  /** Counts the document for the status line, after `delay` ms. */
+  #count(delay: number): void {
+    clearTimeout(this.#counting);
+    this.#counting = setTimeout(() => {
+      const adapter = this.adapter;
+      this.#outline = adapter === null ? null : this.authoring.outline(adapter.getSource());
+      this.requestUpdate();
+    }, delay);
+  }
+
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('theme')) this.dataset.theme = this.#theme();
+    if (changed.has('view')) {
+      const before = changed.get('view');
+      if (before === 'source' && this.view !== 'source' && !this.#leaveSource()) this.view = 'source';
+      else if (this.view === 'source' && before !== 'source') {
+        this.#draft = this.value;
+        this.#errors = [];
+        if (sourceViews === null) {
+          import('./source-view.js').then(
+            (module) => {
+              sourceViews = module;
+              this.requestUpdate();
+            },
+            (error: unknown) => console.error(error),
+          );
+        }
+      }
+    }
     const surface = this.#surface;
     if (surface !== null && this.adapter !== surface.adapter) {
       // Another editor plugged in, or none (null): the built-in one goes, keeping its document for a comeback.
@@ -547,8 +681,15 @@ export class AstlEditor extends LitElement {
     const adapter = this.adapter;
     if (adapter !== null && adapter !== this.#readyFor && this.isConnected) {
       this.#readyFor = adapter;
+      this.#count(0);
       this.#resolveReady();
       this.dispatchEvent(new Event(READY, { bubbles: true, composed: true }));
+    }
+    const before = changed.get('view');
+    if (changed.has('view') && before !== undefined && before !== this.view) {
+      this.dispatchEvent(
+        new CustomEvent(VIEW, { detail: { view: this.view }, bubbles: true, composed: true }),
+      );
     }
   }
 
@@ -606,6 +747,7 @@ export class AstlEditor extends LitElement {
                 if (notice !== null) this.#notices++;
                 this.requestUpdate();
               }
+              this.#count(COUNT_DELAY_MS);
               this.dispatchEvent(new Event(CHANGE, { bubbles: true, composed: true }));
             }),
           };
@@ -650,8 +792,8 @@ export class AstlEditor extends LitElement {
       'toolbar: toolbar-bar',
       'button: toolbar-button',
       'icon: toolbar-icon',
-      'more',
-      'menu: more-menu',
+      'insert',
+      'menu: insert-menu',
     ]
       .concat([...icons].map((name) => `icon-${name}`))
       .join(', ');
@@ -659,21 +801,69 @@ export class AstlEditor extends LitElement {
       name === 'issues'
         ? html`<astl-issues part="issues" data-theme=${theme} .authoring=${authoring} .adapter=${adapter}></astl-issues>`
         : html`<astl-inspector part="inspector" data-theme=${theme} .authoring=${authoring} .adapter=${adapter}></astl-inspector>`;
+    const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
+    const view = this.#view();
+    const views: ToolbarView[] = [
+      ...OWN_VIEWS.map((name) => ({ name, label: t(`view.${name}`) })),
+      ...this.#hostViews(),
+    ];
     // The toolbar spans the editor, as a word processor's: above the text and the side column.
-    return html`<div class=${panels.length === 0 ? 'layout solo' : 'layout'}>
+    // Another view takes the surface's place, without the side column; the notice line stays, the one live region.
+    const away = view !== 'visual';
+    return html`<div class=${panels.length === 0 || away ? 'layout solo' : 'layout'}>
       <astl-toolbar part="toolbar" exportparts=${exported} data-theme=${theme} .authoring=${authoring}
-        .adapter=${adapter} .featured=${featured}></astl-toolbar>
+        .adapter=${adapter} .featured=${featured} .views=${views} .view=${view}
+        @astl-toolbar-view=${(event: CustomEvent<{ view: string }>) => {
+          this.view = event.detail.view;
+        }}></astl-toolbar>
+      ${this.#statusLine()}
       <div class="work">
         <div class="surface" part="surface">
-          <slot name="surface"></slot>
+          ${away ? nothing : html`<slot name="surface"></slot>`}
+          ${view === 'source' ? this.#source() : away ? html`<slot name="view-${view}"></slot>` : nothing}
           <p class=${waiting === null ? 'status idle' : 'status'} role="status" lang=${lang} dir=${directionOf(lang)}
           >${keyed(this.#notices, waiting === null ? '' : authoring.t(EDITOR_NAMESPACE, waiting.key, waiting.params))}</p>
           <astl-picture-dialog data-theme=${theme} .authoring=${authoring}></astl-picture-dialog>
         </div>
-        ${panels.length === 0 ? nothing : html`<div class="side" part="side">${panels.map(panel)}</div>`}
+        ${panels.length === 0 ? nothing : html`<div class="side" part="side" ?hidden=${away}>${panels.map(panel)}</div>`}
       </div>
       <astl-preview part="preview" data-theme=${theme} .authoring=${authoring} .adapter=${adapter}></astl-preview>
     </div>`;
+  }
+
+  /**
+   * The status line (`part="status-line"`): how many elements and points the document has, then "Ready to share" or
+   * its errors and warnings. Text to read, not a live region: the notice line stays the editor's one.
+   */
+  #statusLine(): TemplateResult | typeof nothing {
+    const outline = this.#outline;
+    if (outline === null) return nothing;
+    const { authoring } = this;
+    const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
+    const elements = outline.pages.reduce((n, page) => n + page.components.length, 0);
+    const ready = outline.errors === 0;
+    const lang = authoring.locale;
+    return html`<p class="status-line" part="status-line" lang=${lang} dir=${directionOf(lang)}>
+      <span class="counts"><span>${t('status.elements', { n: elements })}</span>${
+        outline.points === null
+          ? nothing
+          : html`<span>${t('surface.points', { points: outline.points })}</span>`
+      }</span>
+      <span class=${ready ? 'ready' : 'counts error'}>${
+        ready
+          ? t('status.ready')
+          : html`<span>${t('status.errors', { n: outline.errors })}</span><span>${t('status.warnings', { n: outline.warnings })}</span>`
+      }</span>
+    </p>`;
+  }
+
+  /** The source view (`source-view.ts`, nothing until its module has loaded). */
+  #source(): TemplateResult | typeof nothing {
+    return (
+      sourceViews?.renderSource(this.renderRoot, this.authoring, this.#draft ?? '', this.#errors, (text) => {
+        this.#draft = text;
+      }) ?? nothing
+    );
   }
 }
 

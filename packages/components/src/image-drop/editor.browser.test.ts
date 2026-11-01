@@ -11,7 +11,7 @@ import type { AstlEditor } from '../../../editor-tiptap/src/element.js';
 import {
   kit,
   mountEditor,
-  openMore,
+  openMenu,
   pictureDialog,
   settled,
   surface,
@@ -36,7 +36,7 @@ it('inserts the starter "Drag labels onto the picture" with its picture, edits a
   });
   const { inspector, preview } = kit(editor);
   await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
-  const menu = await openMore(editor);
+  const menu = await openMenu(editor, 'templates');
   await userEvent.click(
     root(menu).querySelector(
       '[aria-labelledby="group-exercises"] [data-template="drag-labels-onto-the-picture"]',

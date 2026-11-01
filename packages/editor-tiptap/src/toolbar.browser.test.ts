@@ -1,8 +1,8 @@
 /**
  * `<astl-toolbar>` in `<astl-editor>` (TipTap), as an author uses it: one tab stop walked with the arrow keys, buttons
  * that show the format at the cursor and never move it, the text style menu, the link dialog with the URL policy,
- * "More" with its search, and the host's featured inserts. A pointer press keeps the focus in the text; a key press
- * gives it back there.
+ * "Elements" and "Templates" with their search, the view switch and the host's featured inserts. A pointer press keeps
+ * the focus in the text; a key press gives it back there.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -29,7 +29,7 @@ const item = (editor: AstlEditor, id: string) =>
   root(kit(editor).toolbar).querySelector<HTMLButtonElement>(`.bar [data-id="${id}"]`) as HTMLButtonElement;
 const ids = (editor: AstlEditor) =>
   [...root(kit(editor).toolbar).querySelectorAll<HTMLElement>('.bar button')].map((b) => b.dataset.id);
-const popup = (editor: AstlEditor, id: 'style' | 'link' | 'more') =>
+const popup = (editor: AstlEditor, id: 'style' | 'link' | 'insert') =>
   root(kit(editor).toolbar).querySelector<HTMLElement>(`#${id}`) as HTMLElement;
 const focused = () => deepActiveElement() as HTMLElement | null;
 /** The TipTap selection, as text positions. */
@@ -56,7 +56,7 @@ describe('the bar', () => {
     await userEvent.keyboard('{ArrowRight}');
     expect(focused()?.dataset.id).toBe('bold');
     await userEvent.keyboard('{End}');
-    expect(focused()?.dataset.id).toBe('more');
+    expect(focused()?.dataset.id).toBe('redo');
     await userEvent.keyboard('{ArrowLeft}');
     expect(focused()?.dataset.id).toBe(ids(editor).at(-2));
     await userEvent.keyboard('{Home}');
@@ -69,7 +69,7 @@ describe('the bar', () => {
     expect(focused()?.dataset.id).toBe('italic');
   });
 
-  it('holds, in order, the style, the marks and link, the lists, undo and redo, the commands, then "More"', async () => {
+  it('holds, in order, the style, the marks and link, the lists, the menus, the commands, the views, undo and redo', async () => {
     const { editor } = await mountEditor({ value: DOC });
     expect(ids(editor)).toEqual([
       'style',
@@ -79,10 +79,13 @@ describe('the bar', () => {
       'link',
       'bulleted',
       'numbered',
+      'elements',
+      'templates',
+      'wrap-astl-mark-words',
+      'view-visual',
+      'view-source',
       'undo',
       'redo',
-      'wrap-astl-mark-words',
-      'more',
     ]);
     const names = [...bar(editor).querySelectorAll<HTMLButtonElement>('button')].map(
       (b) => b.ariaLabel ?? text(b),
@@ -95,10 +98,20 @@ describe('the bar', () => {
       'Link',
       'Bulleted list',
       'Numbered list',
+      'Elements',
+      'Templates',
+      expect.any(String),
+      'Visual',
+      'HTML',
       'Undo',
       'Redo',
-      expect.any(String),
-      'More',
+    ]);
+    // The view switch: two radios in a group, the one on show checked.
+    const views = bar(editor).querySelector('[role="radiogroup"]') as HTMLElement;
+    expect(views.ariaLabel).toBe('View');
+    expect([...views.querySelectorAll('[role="radio"]')].map((b) => b.getAttribute('aria-checked'))).toEqual([
+      'true',
+      'false',
     ]);
   });
 
@@ -219,15 +232,15 @@ describe('the link dialog', () => {
   });
 });
 
-describe('"More"', () => {
-  it('searches every insert, inserts the first match with Enter, and gives the focus back to the text', async () => {
+describe('"Elements" and "Templates"', () => {
+  it('searches every element, inserts the first match with Enter, and gives the focus back to the text', async () => {
     const { editor } = await mountEditor({ value: DOC });
     await caretAfter(editor, 'The end');
-    await userEvent.click(item(editor, 'more'));
-    const more = popup(editor, 'more');
+    await userEvent.click(item(editor, 'elements'));
+    const more = popup(editor, 'insert');
     await waitFor(() => more.matches(':popover-open'));
-    expect(item(editor, 'more').getAttribute('aria-expanded')).toBe('true');
-    expect(focused()?.ariaLabel).toBe('Search components');
+    expect(item(editor, 'elements').getAttribute('aria-expanded')).toBe('true');
+    expect(focused()?.ariaLabel).toBe('Search');
     await userEvent.keyboard('order');
     await settled(editor);
     // Each entry left names or describes it.
@@ -241,18 +254,21 @@ describe('"More"', () => {
     expect(more.matches(':popover-open')).toBe(false);
     expect(document.activeElement).toBe(surface(editor));
     // No match: said in words. Escape closes and gives the focus back to the button.
-    await userEvent.click(item(editor, 'more'));
+    await userEvent.click(item(editor, 'elements'));
     await waitFor(() => more.matches(':popover-open'));
     await userEvent.keyboard('zzzz');
     await settled(editor);
     expect(text(root(kit(editor).menu).querySelector('[part="no-match"]'))).toBe('Nothing matches “zzzz”.');
     await userEvent.keyboard('{Escape}');
     expect(more.matches(':popover-open')).toBe(false);
-    expect(focused()?.dataset.id).toBe('more');
+    expect(focused()?.dataset.id).toBe('elements');
     // A press outside closes it too.
     await userEvent.keyboard('{Enter}');
     await waitFor(() => more.matches(':popover-open'));
-    await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
+    const outside = document.body.appendChild(
+      Object.assign(document.createElement('button'), { textContent: 'Out' }),
+    );
+    await userEvent.click(outside);
     expect(more.matches(':popover-open')).toBe(false);
   });
 
@@ -262,13 +278,44 @@ describe('"More"', () => {
       ['pl', 'Luka: Uczeń wpisuje słowo lub liczbę.'],
     ] as const) {
       const { editor } = await mountEditor({ value: DOC, attributes: { locale } });
-      await userEvent.click(item(editor, 'more'));
-      await waitFor(() => popup(editor, 'more').matches(':popover-open'));
+      await userEvent.click(item(editor, 'elements'));
+      await waitFor(() => popup(editor, 'insert').matches(':popover-open'));
       const gap = root(kit(editor).menu).querySelector(
         'button.insert[data-tag="astl-gap"]:not([data-template])',
       );
+      // The descriptions load with the first menu, not with the editor.
+      await waitFor(() => page.getByRole('button', { name, exact: true }).query() !== null);
       expect(page.getByRole('button', { name, exact: true }).query(), locale).toBe(gap);
       document.body.replaceChildren();
+    }
+  });
+
+  it('split the inserts: "Elements" has every component, the picture and the page break; "Templates" the starters', async () => {
+    const { editor } = await mountEditor({ value: DOC });
+    const entries = () =>
+      [...root(kit(editor).menu).querySelectorAll<HTMLElement>('button.insert')].map(
+        (b) => b.dataset.template ?? b.dataset.tag ?? b.dataset.content,
+      );
+    await userEvent.click(item(editor, 'elements'));
+    await waitFor(() => popup(editor, 'insert').matches(':popover-open'));
+    const elements = entries();
+    expect(elements).toHaveLength(editor.authoring.descriptors.length + 2);
+    expect(elements.slice(-2)).toEqual(['picture', 'page-break']);
+    expect(root(kit(editor).menu).querySelectorAll('[data-template]')).toHaveLength(0);
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(item(editor, 'templates'));
+    await waitFor(() => popup(editor, 'insert').matches(':popover-open'));
+    expect(popup(editor, 'insert').ariaLabel).toBe('Templates');
+    const starters = editor.authoring.descriptors.flatMap((d) => d.templates ?? []);
+    expect(entries()).toHaveLength(starters.length);
+    expect(root(kit(editor).menu).querySelectorAll('button.insert:not([data-template])')).toHaveLength(0);
+    // Each with an icon, its name and a line on what it does.
+    await waitFor(
+      () => root(kit(editor).menu).querySelectorAll('button.insert .description').length === starters.length,
+    );
+    for (const entry of root(kit(editor).menu).querySelectorAll('button.insert')) {
+      expect(entry.querySelector('svg.icon')).not.toBeNull();
+      expect(text(entry.querySelector('.label')).length).toBeGreaterThan(0);
     }
   });
 
@@ -276,9 +323,14 @@ describe('"More"', () => {
     const { editor } = await mountEditor({ value: DOC, width: 390 });
     await caretAfter(editor, 'The end');
     selectText(editor, 'end');
-    for (const id of ['style', 'link', 'more'] as const) {
+    for (const [id, open] of [
+      ['style', 'style'],
+      ['link', 'link'],
+      ['elements', 'insert'],
+      ['templates', 'insert'],
+    ] as const) {
       await userEvent.click(item(editor, id));
-      await waitFor(() => popup(editor, id).matches(':popover-open'));
+      await waitFor(() => popup(editor, open).matches(':popover-open'));
       expectTargets(root(kit(editor).toolbar), `toolbar with ${id}`);
       await expectNoSeriousViolations(editor);
       await userEvent.keyboard('{Escape}');
@@ -294,25 +346,28 @@ describe('featured inserts', () => {
         featured: 'text astl-gap astl-choice:multiple-choice nope:x astl-nope picture page-break',
       },
     });
-    expect(ids(editor).slice(ids(editor).indexOf('wrap-astl-mark-words') + 1)).toEqual([
+    const inserts = [...bar(editor).querySelectorAll<HTMLElement>('.inserts button')];
+    expect(inserts.map((b) => b.dataset.id)).toEqual([
       'insert-text',
       'insert-astl-gap',
       'insert-astl-choice:multiple-choice',
       'insert-picture',
       'insert-page-break',
-      'more',
+      'elements',
+      'templates',
     ]);
-    expect([...bar(editor).querySelectorAll('.inserts button')].map((b) => text(b))).toEqual([
+    expect(inserts.map((b) => text(b))).toEqual([
       'Text',
       'Gap',
       expect.any(String),
       'Picture',
       'Page break',
-      'More',
+      'Elements',
+      'Templates',
     ]);
   });
 
-  it('insert as "More" does: "Text" adds an empty paragraph after the block, a gap goes at the cursor', async () => {
+  it('insert as the menus do: "Text" adds an empty paragraph after the block, a gap goes at the cursor', async () => {
     const { editor } = await mountEditor({ value: DOC, attributes: { featured: 'text astl-gap' } });
     await caretAfter(editor, 'sleeps');
     await userEvent.click(item(editor, 'insert-text'));
@@ -339,7 +394,7 @@ describe('a narrow editor', () => {
       const box = bar(editor).getBoundingClientRect();
       expect(scrolls(bar(editor)), locale).toBe(false);
       const inserts = [...bar(editor).querySelectorAll<HTMLElement>('.inserts button')];
-      expect(inserts).toHaveLength(7);
+      expect(inserts).toHaveLength(8);
       for (const button of inserts) {
         const at = button.getBoundingClientRect();
         expect(at.left >= box.left && at.right <= box.right, `${locale} ${text(button)}`).toBe(true);
@@ -354,6 +409,18 @@ describe('a narrow editor', () => {
         .filter((left) => left < box.left + 10);
       expect(starts.length, `${locale}: a group starts a row`).toBeGreaterThan(0);
       for (const left of starts) expect(left, locale).toBe(box.left);
+      document.body.replaceChildren();
+    }
+  });
+
+  it('keeps every button on show at 624 px without featured inserts, in three rows at most', async () => {
+    for (const locale of ['en', 'pl']) {
+      const { editor } = await mountEditor({ value: DOC, width: 624, attributes: { locale } });
+      expect(scrolls(bar(editor)), locale).toBe(false);
+      const rows = new Set(
+        [...bar(editor).querySelectorAll('button')].map((b) => b.getBoundingClientRect().top),
+      );
+      expect(rows.size, locale).toBeLessThanOrEqual(3);
       document.body.replaceChildren();
     }
   });

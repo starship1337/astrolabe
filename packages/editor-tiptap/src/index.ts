@@ -5,6 +5,6 @@
  *
  * @packageDocumentation
  */
-export type { DefineEditorOptions } from './define.js';
+export type { DefineEditorOptions, EditorHostView } from './define.js';
 export { defineEditor } from './define.js';
 export { AstlEditor } from './element.js';

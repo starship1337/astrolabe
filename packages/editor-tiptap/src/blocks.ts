@@ -1,9 +1,8 @@
 /**
- * Blocks (`EditorBlockPlace`): a page's content shown as a list of cards. Each block component directly on a page is
- * one block; the nodes between two of them are one text block. The content format has no blocks, so nothing here
- * changes the schema: decorations draw each card (a head with its number, its type, its points and buttons that move
- * or delete it, the block's issues, then its nodes framed below) and an "Add block" button at the end of each page;
- * the adapter and the heads move and delete blocks, each as one undo step.
+ * Blocks (`EditorBlockPlace`): a page's content as the adapter moves and deletes it. Each block component directly on a
+ * page is one block; the nodes between two of them are one text block. The content format has no blocks, so nothing
+ * here changes the schema: the page is one flowing text, and decorations frame each block component, with a label tab
+ * and its issues; the adapter (and the inspector through it) moves and deletes blocks, each as one undo step.
  */
 import {
   type ComponentManifest,
@@ -13,7 +12,8 @@ import {
   type MessageParams,
   type Severity,
 } from '@astl/core';
-import { type Authoring, EDITOR_NAMESPACE } from '@astl/editor';
+
+import { type Authoring, EDITOR_NAMESPACE, GLYPHS, TYPE_GLYPHS } from '@astl/editor';
 import { Extension } from '@tiptap/core';
 import { closeHistory, redo, undo } from '@tiptap/pm/history';
 import { Fragment, type Node as PMNode } from '@tiptap/pm/model';
@@ -27,11 +27,12 @@ import {
   type Transaction,
 } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
+import { render, type SVGTemplateResult } from 'lit';
 import { sourceOf } from './source.js';
 
 const PAGE = 'astlPage';
 
-/** The cards validate this long after the last change, as the issues list does, so typing is not interrupted. */
+/** The frames validate this long after the last change, as the issues list does, so typing is not interrupted. */
 const CHECK_DELAY_MS = 300;
 
 /** One block of a page: its nodes' positions (`from` before the first, `to` after the last) and child indices. */
@@ -197,17 +198,6 @@ export function removeBlockIn(tr: Transaction, place: EditorBlockPlace, isBlock:
   return true;
 }
 
-/** What a head shows, and what its key says: the head is drawn again when any of it changes. */
-interface Head {
-  readonly page: string | null;
-  readonly index: number;
-  readonly count: number;
-  readonly label: string;
-  readonly points: number | null;
-  /** The component whose own points the head edits, by position; null: points are shown, not edited. */
-  readonly component: number | null;
-}
-
 /** The document's issues, and the source they are about (it names their components). */
 interface Checked {
   readonly issues: readonly Issue[];
@@ -227,27 +217,24 @@ export function pointsOf(node: PMNode): number {
 
 const SVG = 'http://www.w3.org/2000/svg';
 const ICONS = {
-  up: 'M10 16V4M5 9l5-5 5 5',
-  down: 'M10 4v12M5 11l5 5 5-5',
-  remove: 'M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10',
-  add: 'M10 4v12M4 10h12',
   error: 'M10 2.5a7.5 7.5 0 1 1 0 15a7.5 7.5 0 1 1 0-15zM7 7l6 6m0-6l-6 6',
   warning: 'M10 2.8l7.6 13.4H2.4zM10 8v3.6M10 14.2v.01',
 };
 
-function icon(name: keyof typeof ICONS): SVGSVGElement {
+/** A 20 by 20 line icon hidden from assistive technology: one of `ICONS`, or a type's glyph. */
+function icon(name: keyof typeof ICONS | SVGTemplateResult): SVGSVGElement {
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('viewBox', '0 0 20 20');
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
   svg.classList.add('astl-icon');
-  const path = svg.appendChild(document.createElementNS(SVG, 'path'));
-  path.setAttribute('d', ICONS[name]);
+  if (typeof name !== 'string') render(name, svg);
+  else svg.appendChild(document.createElementNS(SVG, 'path')).setAttribute('d', ICONS[name]);
   return svg;
 }
 
 /**
- * Undo or redo pressed on one of the surface's own controls (a head's button, a marker), which ProseMirror leaves alone:
+ * Undo or redo pressed on one of the surface's own controls (a marker, "Add option"), which ProseMirror leaves alone:
  * the editor's history, the focus back in the text first (the control may be gone after). A text field keeps its own.
  */
 export function historyKey(view: EditorView, event: KeyboardEvent): void {
@@ -261,187 +248,95 @@ export function historyKey(view: EditorView, event: KeyboardEvent): void {
   command(view.state, view.dispatch);
 }
 
-/** Selector of a head on the surface, by its block's place. */
-const headSelector = (page: string | null, index: number) =>
-  `.astl-card-head[data-page="${CSS.escape(page ?? '')}"][data-index="${index}"]`;
-
-/**
- * Gives the focus back to a head's control after a block transaction drew the heads again: the same control of the
- * block at `index`, or the next one that is there (a moved block's up button goes at the page's start).
- */
-function refocus(view: EditorView, page: string | null, index: number, action: string): void {
-  const head = view.dom.querySelector(headSelector(page, index));
-  const order = [action, 'up', 'down', 'remove'];
-  for (const name of order) {
-    const control = head?.querySelector<HTMLElement>(`[data-action="${name}"]`);
-    if (control !== null && control !== undefined && !control.hidden) {
-      control.focus();
-      return;
-    }
-  }
-  view.focus();
+/** What a frame's tab says, and its state: the tab is drawn again when any of it changes. */
+interface Tab {
+  readonly glyph: string;
+  readonly label: string;
+  readonly meta: readonly string[];
+  readonly classes: string;
 }
 
 /**
- * Block cards over the pages: decorations only. Each block gets a head (`surface.blockTitle`, its points, move up,
- * move down, delete: named with its number) and its nodes the classes `astl-card-part` (`-first`, `-last`,
- * `-current` for the block with the cursor, `-error` or `-warning` for a block with issues); each page an "Add block"
- * button at its end (`surface.addBlock`), which adds an empty paragraph there, puts the cursor in it and fires
- * `astl-add-block` (bubbling, composed) for a host to offer what to add. The cards validate the document a moment after
- * each change: a block with issues (those of its components, as the outline counts them) says them after its head,
- * errors first, as `authoring.describe` names them without the page.
+ * Frames over the pages: decorations only. Text runs flow on the sheet unframed; each block component directly on a
+ * page is framed (`astl-frame` on its node), with a label tab at the frame's top start (`astl-frame-tab`: the type's
+ * icon, its label and a summary: how many repeated children it holds, `surface.items`, and its points). The frame with
+ * the cursor takes `astl-frame-current` (the accent; its tab filled). The frames validate the document a moment after
+ * each change: one with issues (those of its components, as the outline counts them) takes `astl-frame-error` or
+ * `astl-frame-warning`, dashed in that colour, and says them under its tab, errors first, as `authoring.describe`
+ * names them without the page. `name` maps a tag to its node type's name.
  */
-export function blocksExtension(authoring: Authoring, typeOf: TypeOf): Extension {
+export function blocksExtension(
+  authoring: Authoring,
+  typeOf: TypeOf,
+  name: (tag: string) => string,
+): Extension {
   const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
   const ui = { lang: authoring.locale, dir: directionOf(authoring.locale) };
   const isBlock = isBlockOf(typeOf);
-  const graded = (node: PMNode) => typeOf(node)?.graded === true;
-  const typeLabel = (node: PMNode | null, points: number | null): string => {
-    if (node === null) return t(points === null ? 'block.text' : 'block.gap');
-    const tag = typeOf(node)?.tag ?? node.type.name;
-    const descriptor = authoring.descriptor(tag);
-    if (descriptor === null) return tag;
-    const label = authoring.t(descriptor.manifest.messages, descriptor.label);
-    return label === descriptor.label ? tag : label;
+  const label = (manifest: ComponentManifest): string => {
+    const descriptor = authoring.descriptor(manifest.tag);
+    if (descriptor === null) return manifest.tag;
+    const text = authoring.t(descriptor.manifest.messages, descriptor.label);
+    return text === descriptor.label ? manifest.tag : text;
   };
-  const sum = (values: readonly number[]): number | null =>
-    values.length === 0 ? null : Math.round(values.reduce((a, b) => a + b, 0) * 100) / 100;
-
-  const button = (action: string, label: string, name: keyof typeof ICONS, press: () => void) => {
-    const control = Object.assign(document.createElement('button'), {
-      type: 'button',
-      className: `astl-card-${action}`,
-    });
-    control.dataset.action = action;
-    control.setAttribute('aria-label', label);
-    control.title = label;
-    control.append(icon(name));
-    control.addEventListener('click', press);
-    return control;
-  };
-
-  const headDom = (view: EditorView, head: Head): HTMLElement => {
-    const n = head.index + 1;
-    const dom = Object.assign(document.createElement('div'), { className: 'astl-card-head', ...ui });
-    dom.contentEditable = 'false';
-    dom.dataset.page = head.page ?? '';
-    dom.dataset.index = String(head.index);
-    const title = dom.appendChild(document.createElement('span'));
-    title.className = 'astl-card-title';
-    title.textContent = t('surface.blockTitle', { n, type: head.label });
-    if (head.points !== null && head.component !== null) {
-      const field = dom.appendChild(document.createElement('label'));
-      field.className = 'astl-card-points';
-      const input = Object.assign(document.createElement('input'), {
-        type: 'number',
-        min: '0.01',
-        max: '1000',
-        step: 'any',
-        value: String(head.points),
-      });
-      input.dataset.action = 'points';
-      input.setAttribute('aria-label', t('surface.pointsField', { n }));
-      const unit = field.appendChild(document.createElement('span'));
-      unit.textContent = t('surface.pointsUnit', { points: head.points });
-      unit.setAttribute('aria-hidden', 'true');
-      field.prepend(input);
-      const pos = head.component;
-      input.addEventListener('change', () => {
-        const value = input.valueAsNumber;
-        const node = view.state.doc.nodeAt(pos);
-        if (node === null || !(value >= 0.01 && value <= 1000)) {
-          input.value = String(head.points);
-          return;
-        }
-        const { points: _, ...rest } = node.attrs.attributes as Record<string, string>;
-        const next = value === 1 ? rest : { ...rest, points: String(value) };
-        const focused = document.activeElement === input || input.matches(':focus');
-        view.dispatch(closeHistory(view.state.tr.setNodeAttribute(pos, 'attributes', next)));
-        if (focused) refocus(view, head.page, head.index, 'points');
-      });
-      input.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') input.dispatchEvent(new Event('change'));
-      });
-    } else if (head.points !== null) {
-      const points = dom.appendChild(document.createElement('span'));
-      points.className = 'astl-card-points';
-      points.textContent = t('surface.points', { points: head.points });
+  /** How many children it holds of the kinds it may repeat (options, items, zones), or null: it repeats none. */
+  const itemsOf = (node: PMNode, manifest: ComponentManifest): number | null => {
+    const names = new Set(manifest.children.filter((c) => c.max !== 1).map((c) => name(c.tag)));
+    if (names.size === 0) return null;
+    if (node.isAtom) {
+      const kept = node.attrs.children as readonly (string | { readonly tag: string })[];
+      return kept.filter((c) => typeof c !== 'string' && names.has(name(c.tag))).length;
     }
-    const actions = dom.appendChild(document.createElement('span'));
-    actions.className = 'astl-card-actions';
-    const place = { page: head.page, index: head.index };
-    const move = (direction: 'up' | 'down') => () => {
-      const tr = view.state.tr;
-      const index = moveBlockIn(tr, place, direction, isBlock);
-      if (index === null) return;
-      view.dispatch(tr);
-      refocus(view, head.page, index, direction);
-    };
-    const up = button('up', t('surface.moveUp', { n }), 'up', move('up'));
-    const down = button('down', t('surface.moveDown', { n }), 'down', move('down'));
-    up.hidden = head.index === 0;
-    down.hidden = head.index === head.count - 1;
-    const remove = button('remove', t('surface.remove', { n }), 'remove', () => {
-      const tr = view.state.tr;
-      if (!removeBlockIn(tr, place, isBlock)) return;
-      view.dispatch(tr);
-      const count = containerOf(view.state.doc, head.page, isBlock)?.blocks.length ?? 0;
-      refocus(view, head.page, Math.min(head.index, count - 1), 'remove');
+    // Rich children are nodes; the inline children of rich content (marked words) are marks, one per id.
+    let count = 0;
+    const marked = new Set<unknown>();
+    node.descendants((child) => {
+      if (names.has(child.type.name)) count++;
+      for (const mark of child.marks) {
+        if (names.has(mark.type.name))
+          marked.add((mark.attrs.attributes as Record<string, string> | undefined)?.id ?? mark);
+      }
+      return true;
     });
-    actions.append(up, down, remove);
-    dom.addEventListener('keydown', (event) => historyKey(view, event));
+    return count + marked.size;
+  };
+
+  const tabDom = (tab: Tab): HTMLElement => {
+    const dom = Object.assign(document.createElement('div'), { className: tab.classes, ...ui });
+    dom.contentEditable = 'false';
+    const glyphs = TYPE_GLYPHS.get(tab.glyph) ?? GLYPHS.block;
+    const type = Object.assign(document.createElement('span'), { className: 'astl-frame-type' });
+    type.textContent = tab.label;
+    dom.append(icon(glyphs), type);
+    for (const text of tab.meta) {
+      const meta = dom.appendChild(document.createElement('span'));
+      meta.className = 'astl-frame-meta';
+      meta.textContent = text;
+    }
     return dom;
   };
 
-  /** A block's issues: the severity word for a screen reader, then the sentence, after an icon. */
+  /** A frame's issues: the severity word for a screen reader, then the sentence, after an icon. */
   const notesDom = (severity: Severity, notes: readonly (readonly [Severity, string])[]): HTMLElement => {
     const dom = Object.assign(document.createElement('div'), {
-      className: `astl-card-notes astl-card-${severity}`,
+      className: `astl-frame-notes astl-frame-${severity}`,
       ...ui,
     });
     dom.contentEditable = 'false';
     for (const [level, sentence] of notes) {
       const note = dom.appendChild(document.createElement('div'));
-      note.className = 'astl-card-note';
+      note.className = 'astl-frame-note';
       note.dataset.severity = level;
       const word = Object.assign(document.createElement('span'), { className: 'astl-vh' });
       word.textContent = t(`severity.${level}`);
-      const said = Object.assign(document.createElement('span'), { className: 'astl-card-note-text' });
+      const said = Object.assign(document.createElement('span'), { className: 'astl-frame-note-text' });
       said.textContent = sentence;
       note.append(icon(level), word, said);
     }
     return dom;
   };
 
-  const addDom = (view: EditorView, page: string | null): HTMLElement => {
-    const dom = Object.assign(document.createElement('div'), { className: 'astl-add-block', ...ui });
-    dom.contentEditable = 'false';
-    const control = Object.assign(document.createElement('button'), { type: 'button' });
-    control.append(icon('add'), t('surface.addBlock'));
-    control.addEventListener('click', () => {
-      const container = containerOf(view.state.doc, page, isBlock);
-      const paragraph = view.state.schema.nodes.paragraph;
-      if (container === null || paragraph === undefined) return;
-      const end = container.start + container.node.content.size;
-      const last = container.node.lastChild;
-      const tr = view.state.tr;
-      // An empty paragraph at the end already: the cursor goes there.
-      if (last?.type === paragraph && last.content.size === 0) {
-        tr.setSelection(TextSelection.create(tr.doc, end - 1));
-      } else {
-        tr.insert(end, paragraph.create());
-        tr.setSelection(TextSelection.create(tr.doc, end + 1));
-      }
-      view.dispatch(closeHistory(tr).scrollIntoView());
-      view.focus();
-      view.dom.dispatchEvent(new CustomEvent('astl-add-block', { bubbles: true, composed: true }));
-    });
-    dom.append(control);
-    dom.addEventListener('keydown', (event) => historyKey(view, event));
-    return dom;
-  };
-
-  /** The issues of a block: those of its components (a child's are its component's), errors first. */
+  /** The issues of a component and its children, errors first. */
   const issuesOf = (state: EditorState, block: BlockRange, checked: Checked): Issue[] => {
     const ids = new Set<string>();
     state.doc.nodesBetween(block.from, block.to, (node) => {
@@ -459,33 +354,31 @@ export function blocksExtension(authoring: Authoring, typeOf: TypeOf): Extension
     const decorations: Decoration[] = [];
     const cursor = cursorIn(state, isBlock);
     for (const container of blockContainers(state.doc, isBlock)) {
-      const count = container.blocks.length;
       container.blocks.forEach((block, index) => {
         const component = block.component;
-        const own = component !== null && graded(component) ? pointsOf(component) : null;
-        const inner: number[] = [];
-        if (component === null) {
-          state.doc.nodesBetween(block.from, block.to, (node) => {
-            if (node.isInline && graded(node)) inner.push(pointsOf(node));
-            return true;
-          });
-        }
+        const manifest = component === null ? null : typeOf(component);
+        if (component === null || manifest === null) return;
         const issues = issuesOf(state, block, checked);
         const severity = issues[0]?.severity ?? null;
-        const points = component === null ? sum(inner) : own;
-        const head: Head = {
-          page: container.page,
-          index,
-          count,
-          label: typeLabel(component, points),
-          points,
-          component: own === null ? null : block.from,
+        const current = cursor !== null && cursor.page === container.page && cursor.index === index;
+        const classes = ['astl-frame'];
+        if (current) classes.push('astl-frame-current');
+        if (severity !== null) classes.push(`astl-frame-${severity}`);
+        const items = itemsOf(component, manifest);
+        const meta = [
+          ...(items === null ? [] : [t('surface.items', { n: items })]),
+          ...(manifest.graded ? [t('surface.points', { points: pointsOf(component) })] : []),
+        ];
+        const tab: Tab = {
+          glyph: authoring.descriptor(manifest.tag)?.icon ?? '',
+          label: label(manifest),
+          meta,
+          classes: classes.join(' ').replace('astl-frame', 'astl-frame-tab'),
         };
-        const key = `head\n${JSON.stringify(head)}`;
-        // The head first, then the notes: the lower side comes first at one position.
+        // The tab first, then the notes: the lower side comes first at one position.
         decorations.push(
-          Decoration.widget(block.from, (view) => headDom(view, head), {
-            key,
+          Decoration.widget(block.from, () => tabDom(tab), {
+            key: `tab\n${JSON.stringify(tab)}`,
             side: -2,
             stopEvent: () => true,
             ignoreSelection: true,
@@ -504,28 +397,8 @@ export function blocksExtension(authoring: Authoring, typeOf: TypeOf): Extension
             }),
           );
         }
-        const current = cursor !== null && cursor.page === container.page && cursor.index === index;
-        let pos = block.from;
-        for (let i = block.start; i < block.end; i++) {
-          const node = container.node.child(i);
-          const classes = ['astl-card-part'];
-          if (i === block.start) classes.push('astl-card-first');
-          if (i === block.end - 1) classes.push('astl-card-last');
-          if (current) classes.push('astl-card-current');
-          if (severity !== null) classes.push(`astl-card-${severity}`);
-          decorations.push(Decoration.node(pos, pos + node.nodeSize, { class: classes.join(' ') }));
-          pos += node.nodeSize;
-        }
+        decorations.push(Decoration.node(block.from, block.to, { class: classes.join(' ') }));
       });
-      const end = container.start + container.node.content.size;
-      decorations.push(
-        Decoration.widget(end, (view) => addDom(view, container.page), {
-          key: `add\n${container.page ?? ''}`,
-          side: 1,
-          stopEvent: () => true,
-          ignoreSelection: true,
-        }),
-      );
     }
     return DecorationSet.create(state.doc, decorations);
   };
@@ -553,7 +426,7 @@ export function blocksExtension(authoring: Authoring, typeOf: TypeOf): Extension
           },
         },
         props: { decorations: (state) => key.getState(state)?.decorations ?? DecorationSet.empty },
-        // A change is validated once typing pauses; until then, the cards keep the issues they had, by component.
+        // A change is validated once typing pauses; until then, the frames keep the issues they had, by component.
         view: () => {
           let timer: ReturnType<typeof setTimeout> | undefined;
           return {

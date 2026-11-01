@@ -5,6 +5,7 @@ import {
   html,
   nothing,
   type PropertyDeclarations,
+  type PropertyValues,
   type SVGTemplateResult,
   svg,
   type TemplateResult,
@@ -40,6 +41,11 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
   ['list-numbers', svg`<path d="M6.5 16V4M3.5 7l3-3 3 3m4 9V4m-3 9l3 3 3-3"/>`],
   ['kanban', svg`<path d="M3.5 3.5h5v5h-5zm8 0h5v5h-5zm-8 8h5v5h-5zm8 0h5v5h-5z"/>`],
 ]);
+
+/** The groups of `<astl-insert-menu>`, in the order it shows them. */
+export type InsertGroup = 'components' | 'exercises' | 'content';
+
+const GROUPS: readonly InsertGroup[] = ['components', 'exercises', 'content'];
 
 /** The event `<astl-insert-menu>` fires after it inserted something; `detail.html` is what it inserted. */
 export const INSERTED = 'astl-inserted';
@@ -85,15 +91,17 @@ function withPicture(
 }
 
 /**
- * `<astl-insert-menu>`: what authors can add, in named groups: "Components" (each type with its default template),
- * "Exercises" (the types' named starters, when any) and "Content" ("Picture", which asks for the picture in a dialog,
- * and "Page break" when the editor can split pages, `EditorAdapter.splitPage`). Each button's name is its label and
- * description, as shown; a press inserts at the cursor.
+ * `<astl-insert-menu>`: what authors can add, in named groups (`groups`): "Components" (each type with its default
+ * template), "Exercises" (the types' named starters, when any) and "Content" ("Picture", which asks for the picture in a
+ * dialog, and "Page break" when the editor can split pages, `EditorAdapter.splitPage`). Each entry shows its icon, its
+ * name and a one-line description, which together name its button; a press inserts at the cursor. The descriptions of
+ * types with `menuMessages` load when the menu is first shown (inside a popover: when that opens).
  */
 export class AstlInsertMenu extends AuthoringElement {
   static override properties: PropertyDeclarations = {
     ...AuthoringElement.properties,
     filter: {},
+    groups: { attribute: false },
     dialog: { attribute: false },
   };
 
@@ -102,13 +110,29 @@ export class AstlInsertMenu extends AuthoringElement {
    * none does. Default `''`: every entry.
    */
   declare filter: string;
+  /** The groups shown, in their own order. Default: all three. */
+  declare groups: readonly InsertGroup[];
   /** The picture dialog to ask with; null (default): this element's own. */
   declare dialog: AstlPictureDialog | null;
 
   constructor() {
     super();
     this.filter = '';
+    this.groups = GROUPS;
     this.dialog = null;
+  }
+
+  /** The authoring whose menu messages were asked for. */
+  #menus: Authoring | null = null;
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed);
+    const authoring = this.authoring;
+    const popover = this.closest('[popover]');
+    if (authoring === null || authoring === this.#menus || popover?.matches(':popover-open') === false)
+      return;
+    this.#menus = authoring;
+    void authoring.loadMenuMessages().then(() => this.requestUpdate());
   }
 
   #dialog(): AstlPictureDialog | null {
@@ -303,20 +327,28 @@ export class AstlInsertMenu extends AuthoringElement {
     if (authoring === null) return nothing;
     const { lang, dir } = this.ui;
     const messages = (d: EditorDescriptor) => (key: string) => authoring.t(d.manifest.messages, key);
-    const components = authoring.descriptors.map((d) =>
-      this.#button(
-        d.manifest.display,
-        d.icon,
-        messages(d)(d.label),
-        messages(d)(d.description),
-        { tag: d.manifest.tag },
-        () => void this.#press(d.manifest.tag),
-      ),
-    );
-    const exercises = authoring.descriptors.flatMap((d) =>
+    // A description not loaded yet (`menuMessages`) is left out, never shown as its key.
+    const line = (d: EditorDescriptor, key: string | undefined) => {
+      const text = key === undefined ? key : messages(d)(key);
+      return text === key ? null : (text ?? null);
+    };
+    const shows = (group: InsertGroup) => this.groups.includes(group);
+    const components = shows('components')
+      ? authoring.descriptors.map((d) =>
+          this.#button(
+            d.manifest.display,
+            d.icon,
+            messages(d)(d.label),
+            line(d, d.description),
+            { tag: d.manifest.tag },
+            () => void this.#press(d.manifest.tag),
+          ),
+        )
+      : [];
+    const exercises = (shows('exercises') ? authoring.descriptors : []).flatMap((d) =>
       authoring.templates(d.manifest.tag).map((template: EditorTemplate) => {
         const t = messages(d);
-        const description = template.description === undefined ? null : t(template.description);
+        const description = line(d, template.description);
         return this.#button(
           d.manifest.display,
           template.icon ?? d.icon,
@@ -327,19 +359,22 @@ export class AstlInsertMenu extends AuthoringElement {
         );
       }),
     );
-    const content = [
-      this.#button(
-        'picture',
-        'image',
-        this.t('insert.picture'),
-        this.t('insert.picture.description'),
-        { content: 'picture' },
-        () => {
-          void this.insertPicture();
-        },
-      ),
-    ];
-    if (this.adapter?.splitPage !== undefined) {
+    const content: (TemplateResult | null)[] = [];
+    if (shows('content')) {
+      content.push(
+        this.#button(
+          'picture',
+          'image',
+          this.t('insert.picture'),
+          this.t('insert.picture.description'),
+          { content: 'picture' },
+          () => {
+            void this.insertPicture();
+          },
+        ),
+      );
+    }
+    if (shows('content') && this.adapter?.splitPage !== undefined) {
       content.push(
         this.#button(
           'page',

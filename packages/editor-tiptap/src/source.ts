@@ -1,4 +1,4 @@
-/** The source of the TipTap document, as the adapter hands it to the host and the block cards validate it. */
+/** The source of the TipTap document, as the adapter hands it to the host and the frames validate it. */
 import { DOMSerializer, type Node as PMNode } from '@tiptap/pm/model';
 
 /** A document without a window: nothing created or parsed in it is upgraded into a player element. */

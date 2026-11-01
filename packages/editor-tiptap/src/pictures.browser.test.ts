@@ -10,7 +10,7 @@ import { userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../editor/src/testing/kit.js';
 import { defineEditor } from './define.js';
 import type { AstlEditor } from './element.js';
-import { builtIns, caretAfter, kit, mountEditor, openMore, settled, surface } from './testing/editor.js';
+import { builtIns, caretAfter, kit, mountEditor, openMenu, settled, surface } from './testing/editor.js';
 
 /** A picture the test server serves (the URL policy needs an absolute http address). */
 const SRC = new URL('/packages/components/src/gap/fixtures/gap-picture/tree.svg', location.href).href;
@@ -59,12 +59,12 @@ const t = (editor: AstlEditor, key: string) => editor.authoring.t(EDITOR_NAMESPA
 const caretAtEnd = (editor: AstlEditor) => caretAfter(editor, 'underground.');
 
 describe('without an upload', () => {
-  it('inserts a picture from "More", Picture: by address, with its alt text and caption', async () => {
+  it('inserts a picture from "Elements", Picture: by address, with its alt text and caption', async () => {
     const { editor } = await mountEditor({ value: START });
     await caretAtEnd(editor);
-    const menu = await openMore(editor);
+    const menu = await openMenu(editor);
     await userEvent.click(root(menu).querySelector('[data-content="picture"]') as HTMLElement);
-    // The toolbar's dialog: outside "More", which closes while the dialog asks.
+    // The toolbar's dialog: outside the menu, which closes while the dialog asks.
     const dialog = root(kit(editor).toolbar).querySelector('astl-picture-dialog') as AstlPictureDialog;
     await waitFor(() => nativeOf(dialog).open);
     expect([...root(dialog).querySelectorAll('.note')].map(text)).toContain(t(editor, 'picture.urlOnly'));
