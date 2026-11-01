@@ -8,7 +8,7 @@ const namespace = 'astl.choice';
 
 /**
  * Every string, one catalog per locale: the student's (`ui.*`) and the authoring ones (issue codes, `editor.*`,
- * `template.*`), for the definition and the editor. The element takes `choiceUiMessages` only.
+ * `template.*`) but the insert menus' descriptions (`menu-messages.ts`), for the definition and the editor. The element takes `choiceUiMessages` only.
  */
 export const choiceMessages: readonly MessageCatalog[] = [
   { namespace, locale: 'en', messages: { ...uiEn, ...en } },

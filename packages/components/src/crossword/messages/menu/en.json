@@ -1,0 +1,4 @@
+{
+  "editor.description": "Words that cross in a grid of squares, with numbered clues.",
+  "template.crossword.description": "A 5 by 5 grid, two words crossing at their first letter"
+}

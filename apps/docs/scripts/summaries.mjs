@@ -186,7 +186,15 @@ async function main() {
   const { values } = parseArgs({ options: { check: { type: 'boolean' }, root: { type: 'string' } } });
   const root = values.root ?? repoRoot;
   const { builtInManifests } = await load('@astl/components/manifests');
-  const { builtInEditors } = await load('@astl/components/editors');
+  // The insert menus' descriptions are a catalog of their own, which the editors load with the menus.
+  const { builtInMenuMessages } = await load('@astl/components/menu-messages');
+  const builtInEditors = (await load('@astl/components/editors')).builtInEditors.map((e) => ({
+    ...e,
+    messages: [
+      ...(e.messages ?? []),
+      ...builtInMenuMessages.filter((c) => c.namespace === e.manifest.messages),
+    ],
+  }));
   const readmePath = join(root, 'README.md');
   const llmsPath = join(root, 'llms.txt');
   const files = [

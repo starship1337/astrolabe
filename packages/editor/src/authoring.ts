@@ -57,6 +57,12 @@ export interface AuthoringOptions {
   /** More or overriding catalogs (any namespace), e.g. another UI locale. */
   readonly catalogs?: readonly MessageCatalog[];
   /**
+   * Catalogs only insert menus show (the one-line descriptions), loaded when a menu first opens rather than with the
+   * editor (`loadMenuMessages`): the built-ins' are `builtInMenuMessages` of `@astl/components/menu-messages`. The
+   * host's `catalogs` override them.
+   */
+  readonly menuMessages?: () => Promise<readonly MessageCatalog[]>;
+  /**
    * Style templates authors can pick (register the same ones with the engine and the player): the inspector offers
    * them per component and for the whole document, labelled from their catalogs; `<astl-preview>` renders them.
    */
@@ -221,6 +227,11 @@ export interface Authoring {
   /** A message in the authoring locale: kit (`astl.editor`), descriptor, engine and extra catalogs. */
   t(namespace: string, key: string, params?: MessageParams): string;
   /**
+   * Loads the `menuMessages` option's catalogs (what only insert menus show) once; `t` has them when it resolves. A
+   * failed load resolves too, and the next call tries again.
+   */
+  loadMenuMessages(): Promise<void>;
+  /**
    * The descriptor's template, or its named starter `templateId`, ready to insert into `source`: `{{id}}` becomes
    * `<idPrefix>-<n>` with the smallest n whose id `source` does not use, `{{selection}}` the escaped `selection` (the
    * text the author selected, `EditorAdapter.selectedText`; default `''`), `{{t:key}}` an escaped message of the
@@ -333,15 +344,20 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     byTag.set(tag, descriptor);
   }
   const styleTemplates = options.styleTemplates ?? [];
-  const i18n = createI18n({
-    catalogs: [
-      ...editorMessages,
-      ...engineMessages,
-      ...options.descriptors.flatMap((d) => d.messages ?? []),
-      ...styleTemplates.flatMap((template) => template.catalogs ?? []),
-      ...(options.catalogs ?? []),
-    ],
-  });
+  // The menus' catalogs go before the host's, which may override them.
+  const i18nWith = (menus: readonly MessageCatalog[]) =>
+    createI18n({
+      catalogs: [
+        ...editorMessages,
+        ...engineMessages,
+        ...options.descriptors.flatMap((d) => d.messages ?? []),
+        ...menus,
+        ...styleTemplates.flatMap((template) => template.catalogs ?? []),
+        ...(options.catalogs ?? []),
+      ],
+    });
+  let i18n = i18nWith([]);
+  let menus: Promise<void> | null = null;
   const t = (namespace: string, key: string, params?: MessageParams): string =>
     i18n.t(locale, namespace, key, params);
   const manifestOf = (tag: string): ComponentManifest | null =>
@@ -615,6 +631,16 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     descriptor: (tag) => byTag.get(tag) ?? null,
     templates: (tag) => byTag.get(tag)?.templates ?? [],
     t,
+    loadMenuMessages: () =>
+      (menus ??= Promise.resolve(options.menuMessages?.() ?? []).then(
+        (catalogs) => {
+          i18n = i18nWith(catalogs);
+        },
+        (error: unknown) => {
+          menus = null;
+          console.error(error);
+        },
+      )),
     instantiate,
     withCompanion(tag, source, id) {
       const companion = byTag.get(tag)?.companion;

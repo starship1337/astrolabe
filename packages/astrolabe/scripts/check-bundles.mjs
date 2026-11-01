@@ -11,6 +11,8 @@
 // - Element chunks carry their type's student strings only (messages/ui/<locale>.json), never the authoring catalog
 //   (messages/<locale>.json: issue codes, editor and template keys). astrolabe.js reaches the authoring catalogs
 //   through the definitions, otherwise the marker is stale.
+// - The insert menus' descriptions (messages/menu/<locale>.json) are in no first load: astrolabe-editor.js reaches
+//   them through a dynamic import only.
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), and what each element
 //   adds to the player's.
 // Prints raw and gzip sizes. Exits 1 on a problem.
@@ -40,6 +42,8 @@ const ANSWER_TEXTS = [
 const ELEMENT = /\/components\/src\/([a-z][a-z0-9-]*)\/element\.ts$/;
 /** A component's authoring catalog: the student strings are in messages/ui/ instead. */
 const AUTHORING_CATALOG = /\/components\/src\/[a-z][a-z0-9-]*\/messages\/[^/]+\.json$/;
+/** A type's insert menu descriptions: loaded when a menu opens, never in a first load. */
+const MENU_CATALOG = /\/components\/src\/[a-z][a-z0-9-]*\/messages\/menu\/[^/]+\.json$/;
 const KIB = 1024;
 const BUDGETS = {
   // 90 / 30 until 2026-10-29: the group palette took the player to 29.9 KiB gzip, and pictures, the URL policy and
@@ -173,6 +177,17 @@ for (const [key, chunk] of elements) {
 }
 if (authoringCatalogs(closure(full, true)).length === 0) {
   problems.push('astrolabe.js reaches no authoring catalog: update the check');
+}
+// The insert menus' descriptions load when a menu opens: in no first load, but reached by the editor.
+const menuCatalogs = (keys) =>
+  files(keys)
+    .flatMap(sourcesOf)
+    .filter((s) => MENU_CATALOG.test(s));
+if (menuCatalogs(closure(editor, false)).length > 0) {
+  problems.push("astrolabe-editor.js loads the insert menus' descriptions up front");
+}
+if (menuCatalogs(closure(editor, true)).length === 0) {
+  problems.push('astrolabe-editor.js reaches no insert menu descriptions: update the check');
 }
 
 const over = (what, { raw, gzip }, budget) => {

@@ -3,7 +3,6 @@
   "DROP_ANSWER_UNKNOWN": "Gap {id} expects the word “{answer}”, but the word bank “{bank}” has no word with that id.",
   "DROP_ANSWER_DISTRACTOR": "Gap {id} expects “{word}”, which the word bank “{bank}” marks as a distractor.",
   "editor.label": "Word gap",
-  "editor.description": "The student puts a word from a word bank into the text.",
   "editor.answer": "Correct word",
   "editor.answerHelp": "The word of its word bank that goes here. Without the bank: the id of the word, for example “a”.",
   "editor.bank": "Word bank",

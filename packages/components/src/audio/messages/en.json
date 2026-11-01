@@ -1,7 +1,6 @@
 {
   "AUDIO_TRANSCRIPT_EMPTY": "Audio {id} has an empty transcript. Write what is said, or remove the transcript.",
   "editor.label": "Audio",
-  "editor.description": "A sound in the browser's player, with an optional title and transcript.",
   "editor.title": "Title (optional)",
   "editor.titleHelp": "Shown above the player. It also names the player for screen readers.",
   "editor.src": "Sound file",

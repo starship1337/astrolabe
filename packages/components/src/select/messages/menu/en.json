@@ -1,0 +1,5 @@
+{
+  "editor.description": "The student picks one answer inside the text.",
+  "template.list.description": "A sentence with a drop-down list of three words",
+  "template.click.description": "Two sentences, each with words to click"
+}

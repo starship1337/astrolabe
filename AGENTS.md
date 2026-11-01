@@ -41,7 +41,7 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
   `@astl/editor` stays free of any WYSIWYG engine, and no package ships another (no ProseMirror, CKEditor,
   Lexical). Other integrations live in `examples/` or with the host.
 - Core code never names a component type. Adding a component changes zero files outside its folder, plus one line
-  in each built-in list (`packages/components/src/{definitions,elements,editors,manifests}.ts`); hosts and tests take
+  in each built-in list (`packages/components/src/{definitions,elements,editors,manifests,menu-messages}.ts`); hosts and tests take
   the lists from there. Then `pnpm fix` regenerates the README components table and `llms.txt` from the manifests
   (`pnpm lint` fails while they are stale).
 - Variants (`manifest.variants`, the `variant` attribute) change presentation only, never grading: every variant of a
@@ -67,8 +67,10 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
 | `editor.ts` | EditorDescriptor: label, icon, template, inspector fields (data only) |
 | `messages/ui/<locale>.json` | the student strings (ICU MessageFormat 1): every `ui.*` key and nothing else |
 | `messages/<locale>.json` | the authoring strings: issue codes, `editor.*` and `template.*` keys |
+| `messages/menu/<locale>.json` | the insert menus' one-line descriptions: `editor.description` and each starter's |
 | `ui-messages.ts` | `<type>UiMessages`: the student strings as `MessageCatalog[]`, for `element.ts` only |
-| `messages.ts` | `<type>Messages`: every string, one catalog per locale, for `definition.ts` and `editor.ts` |
+| `messages.ts` | `<type>Messages`: every string but the menu lines, one catalog per locale, for `definition.ts` and `editor.ts` |
+| `menu-messages.ts` | `<type>MenuMessages`: the menu lines, which editors load when a menu first opens (`menuMessages`) |
 | `fixtures/<case>/` | `source.html`, `view.html`, `key.json`, `meta.json`, `issues.json`, `grading.json` |
 | `testing/driver.ts` | `driver`: the fixture matrix driver (`ComponentDriver`, see `src/testing/driver.ts`) |
 | `testing/e2e.ts` | `driver`: the end-to-end driver (`E2eDriver`, see `src/testing/e2e.ts`) |
@@ -76,7 +78,8 @@ Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-def
 Students never see an issue, an inspector label or a starter, so the element's chunk carries only `ui.*` strings.
 `element.ts` imports `ui-messages.ts`, never `messages.ts`: bundlers split by module, not by export, so one module
 with both sets would put the authoring strings into the element's chunk (`check-bundles.mjs` fails on that). A
-translator translates both files of a locale. `components/src/elements.browser.test.ts` checks the split.
+translator translates the three files of a locale. `components/src/elements.browser.test.ts` checks the split; the
+editor's first load goes without the menu lines (`check-bundles.mjs` fails on them too).
 
 ## Conventions
 

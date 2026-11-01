@@ -8,6 +8,7 @@ import { expect } from 'vitest';
 import { builtInDefinitions } from '../../../components/src/definitions.js';
 import { builtInEditors } from '../../../components/src/editors.js';
 import { builtInElements } from '../../../components/src/elements.js';
+import { builtInMenuMessages } from '../../../components/src/menu-messages.js';
 import { testDefinitions, testEditors, testElements } from '../../../player/src/testing/components/index.js';
 import { installTokens } from '../../../player/src/testing/dom.js';
 import { type Authoring, type AuthoringOptions, createAuthoring } from '../authoring.js';
@@ -36,6 +37,8 @@ export function authoringFor(locale: string, withEngine: Engine = engine): Autho
     descriptors: builtInEditors,
     elements,
     locale,
+    // The menu lines up front: these tests read the menus, not how their lines load (toolbar.browser.test.ts does).
+    catalogs: builtInMenuMessages,
   });
 }
 
@@ -49,6 +52,7 @@ export function authoringWithTests(locale: string, options: Partial<AuthoringOpt
     descriptors: [...builtInEditors, ...testEditors, pictureZonesEditor],
     elements,
     locale,
+    catalogs: builtInMenuMessages,
     ...options,
   });
 }

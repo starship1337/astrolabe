@@ -1,7 +1,6 @@
 {
   "CALLOUT_EMPTY": "Ramka {id} jest pusta: wpisz jej tekst albo ją usuń.",
   "editor.label": "Ramka",
-  "editor.description": "Wskazówka, informacja albo ostrzeżenie w ramce obok ćwiczenia.",
   "editor.kind": "Rodzaj",
   "editor.value.kind.tip": "Wskazówka",
   "editor.value.kind.info": "Informacja",

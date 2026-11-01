@@ -7,6 +7,7 @@ import {
 } from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { builtInEditors } from '../../components/src/editors.js';
+import { builtInMenuMessages } from '../../components/src/menu-messages.js';
 import { testEditors } from '../../player/src/testing/components/index.js';
 import { editorMessages } from './messages.js';
 import { pictureZonesEditor } from './testing/picture-fields.js';
@@ -122,9 +123,13 @@ describe.each([...builtInEditors, ...testEditors, pictureZonesEditor])(
       }
       const [en, pl] = pair(descriptor.messages ?? []);
       expect(compareCatalogs(en, pl)).toEqual([]);
+      // A built-in's menu lines are a catalog of their own (menu-messages.ts), complete in Polish too.
+      const menus = builtInMenuMessages.filter((c) => c.namespace === descriptor.manifest.messages);
+      const [menuEn, menuPl] = menus.length === 0 ? [] : pair(menus);
+      if (menuEn !== undefined && menuPl !== undefined) expect(compareCatalogs(menuEn, menuPl)).toEqual([]);
       for (const key of keys) {
-        expect(en.messages[key], `en ${key}`).toBeDefined();
-        expect(pl.messages[key], `pl ${key}`).toBeDefined();
+        expect(en.messages[key] ?? menuEn?.messages[key], `en ${key}`).toBeDefined();
+        expect(pl.messages[key] ?? menuPl?.messages[key], `pl ${key}`).toBeDefined();
       }
     });
 

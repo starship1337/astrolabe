@@ -1,0 +1,5 @@
+{
+  "editor.description": "The student highlights or crosses out words in a text.",
+  "template.select.description": "A sentence with three marked words, two of them correct",
+  "template.odd.description": "Three lines of four words, one odd word in each"
+}

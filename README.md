@@ -110,25 +110,25 @@ catalogs and tokens), the TypeScript API, live examples and a playground. `pnpm 
 |---|---|---|---|
 | `astl-gap` (inline) | The student types a word or a number. | yes | `inline` (default), `resizable` |
 | `astl-choice` | The student picks one answer or several. | yes | `list` (default), `cards` |
-| `astl-select` (inline) | The student picks one answer inside the text: from a drop-down list, a list with search or buttons. | yes | `dropdown` (default), `search`, `buttons` |
+| `astl-select` (inline) | The student picks one answer inside the text. | yes | `dropdown` (default), `search`, `buttons` |
 | `astl-true-false` | The student marks each statement true or false. | yes | none |
-| `astl-order` | The student puts items in the right order. Write them in the correct order: students get them shuffled. | yes | `vertical` (default), `horizontal` |
+| `astl-order` | The student puts items in the right order. | yes | `vertical` (default), `horizontal` |
 | `astl-categorise` | The student sorts cards into groups. | yes | none |
-| `astl-match` | The student matches each row with one column, in a grid or by joining lines. | yes | `grid` (default), `lines` |
+| `astl-match` | The student matches rows with columns or joins lines. | yes | `grid` (default), `lines` |
 | `astl-word-bank` | Words the student puts into the gaps of the text. | no | none |
 | `astl-drop` (inline) | The student puts a word from a word bank into the text. | yes | none |
 | `astl-word-search` | Hidden words in a grid of letters. | yes | none |
 | `astl-memory` | The student turns two cards at a time and finds the pairs. | yes | none |
 | `astl-crossword` | Words that cross in a grid of squares, with numbered clues. | yes | none |
-| `astl-flash-cards` | Cards to learn from: the student turns each one over. Nothing is graded. | no | none |
-| `astl-long-answer` | The student writes an answer in their own words, and the teacher marks it. | no: answers for the teacher | none |
-| `astl-mark-words` | The student selects words in a text: highlights them or crosses them out. | yes | `highlight` (default), `strike` |
-| `astl-callout` | A tip, information or a warning in a box beside the exercise. | no | none |
+| `astl-flash-cards` | Cards to learn from, turned over one by one. | no | none |
+| `astl-long-answer` | An answer in the student's own words, marked by the teacher. | no: answers for the teacher | none |
+| `astl-mark-words` | The student highlights or crosses out words in a text. | yes | `highlight` (default), `strike` |
+| `astl-callout` | A tip, information or a warning in a box. | no | none |
 | `astl-hotspot` | The student picks the right places on a picture. | yes | none |
 | `astl-image-drop` | The student puts labels on the zones of a picture. | yes | none |
 | `astl-image-label` | The student writes a name for each pin on a picture. | yes | none |
-| `astl-video` | A video file, or a YouTube or Vimeo video that loads only when the student presses Play. | no | none |
-| `astl-audio` | A sound in the browser's player, with an optional title and transcript. | no | none |
+| `astl-video` | A video file, or a YouTube or Vimeo video. | no | none |
+| `astl-audio` | A sound to listen to, with an optional transcript. | no | none |
 
 <!-- components:end -->
 

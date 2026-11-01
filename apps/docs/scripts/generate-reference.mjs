@@ -234,7 +234,13 @@ const components = [];
 for (const type of types) {
   const dir = join(componentsSrc, type);
   const manifest = pick(await load(`@astl/components/${type}/manifest`), isManifest, `${type} manifest`);
-  const catalogs = pick(await load(`@astl/components/${type}/messages`), isCatalogList, `${type} messages`);
+  // The insert menus' descriptions are a catalog of their own (menu-messages.ts), loaded with the menus.
+  const catalogs = [
+    ...pick(await load(`@astl/components/${type}/messages`), isCatalogList, `${type} messages`),
+    ...(existsSync(join(dir, 'menu-messages.ts'))
+      ? pick(await load(`@astl/components/${type}/menu-messages`), isCatalogList, `${type} menu messages`)
+      : []),
+  ];
   const editor = existsSync(join(dir, 'editor.ts'))
     ? pick(await load(`@astl/components/${type}/editor`), isEditorDescriptor, `${type} editor descriptor`)
     : null;
