@@ -106,14 +106,14 @@ const TEXTS = {
     toolbar: 'Format and insert',
     insert: 'Insert',
     surface: 'Exercise content',
-    page: 'Page {n} title',
+    page: 'Page title',
     inspector: 'Properties',
   },
   pl: {
     toolbar: 'Formatowanie i wstawianie',
     insert: 'Wstaw',
     surface: 'Treść ćwiczenia',
-    page: 'Tytuł strony {n}',
+    page: 'Tytuł strony',
     inspector: 'Pytanie zamknięte',
   },
 } as const;
@@ -156,9 +156,11 @@ describe.each(['en', 'pl'] as const)('in %s', (locale) => {
     expect(getComputedStyle(editing).getPropertyValue('--astl-surface').trim()).toBe(
       tokens.themes[theme].surface,
     );
-    for (const [index, label] of editor.querySelectorAll<HTMLInputElement>('.astl-page-label').entries()) {
-      expect(label.getAttribute('aria-label')).toBe(TEXTS[locale].page.replace('{n}', String(index + 1)));
-      expect(label.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    for (const head of editor.querySelectorAll<HTMLElement>('.astl-page-head')) {
+      expect(text(head.querySelector('.astl-page-title'))).toBe(TEXTS[locale].page);
+      expect(head.querySelector('.astl-page-label')?.getBoundingClientRect().height).toBeGreaterThanOrEqual(
+        44,
+      );
     }
     await preview.refresh();
     await settled(editor);
@@ -283,7 +285,8 @@ describe('authoring', () => {
     expect(heading(kit(editor).menu)).toBe('Wstaw');
     expect(root(kit(editor).toolbar).querySelector('[data-id="more"]')?.textContent?.trim()).toBe('Więcej');
     expect(surface(editor)?.getAttribute('aria-label')).toBe('Treść ćwiczenia');
-    expect(editor.querySelector('.astl-page-label')?.getAttribute('aria-label')).toBe('Tytuł strony 1');
+    expect(text(editor.querySelector('.astl-page-number'))).toBe('Strona 1 z 2');
+    expect(text(editor.querySelector('.astl-page-title'))).toBe('Tytuł strony');
     expect(editor.value).toContain('<astl-page id="words" label="Words">');
   });
 });

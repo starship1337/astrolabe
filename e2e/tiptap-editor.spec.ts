@@ -194,14 +194,14 @@ test('Given the TipTap example, When an author breaks the page by keyboard, titl
     '.</p></astl-page><astl-page id="page-1"><p>A mole lives underground, and an otter lives by the river.</p>',
   );
   await expect(status).toHaveText('Page 2 added');
-  await expect(editor(page).locator('.astl-page-number')).toHaveText(['Page 1', 'Page 2']);
+  await expect(editor(page).locator('.astl-page-number')).toHaveText(['Page 1 of 2', 'Page 2 of 2']);
   // The page's controls follow the text in the Tab order: the first page's title, its block's head and "Add block",
   // then the new page's title.
   await tabThrough(page, [
-    ['textbox', 'Page 1 title'],
+    ['textbox', 'Page title Page 1 of 2'],
     ['button', 'Delete block 1'],
     ['button', 'Add block'],
-    ['textbox', 'Page 2 title'],
+    ['textbox', 'Page title Page 2 of 2'],
   ]);
   await page.keyboard.type('Moles');
   await expect(out).toContainText('<astl-page id="page-1" label="Moles"><p>A mole');
@@ -223,7 +223,7 @@ test('Given the TipTap example, When an author breaks the page by keyboard, titl
   await expect(join).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(titles).toHaveCount(1);
-  await expect(editor(page).locator('.astl-page-number')).toHaveText(['Page 1']);
+  await expect(editor(page).locator('.astl-page-number')).toHaveText(['Page 1 of 1']);
   await expect(status).toHaveText('Page 2 joined with page 1');
   await expect(surface(page)).toBeFocused();
   await expect(out).toHaveText(
@@ -303,7 +303,7 @@ test('Given the TipTap example, When an author works by keyboard alone: bold fro
   // Its correct answer by the markers: Tab walks the page's controls in order; Space toggles a marker, and the
   // issues follow.
   await tabThrough(page, [
-    ['textbox', 'Page 1 title'],
+    ['textbox', 'Page title Page 1 of 1'],
     ['button', 'Move block 1 down'],
     ['button', 'Delete block 1'],
     ['spinbutton', 'Points for block 2'],

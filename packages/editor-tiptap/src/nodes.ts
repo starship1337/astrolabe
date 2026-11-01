@@ -958,26 +958,31 @@ function figureNode(authoring: Authoring, hooks: PictureHooks | undefined): Node
 /** The node name of `<astl-page>`. */
 const PAGE = 'astlPage';
 
+/** Page heads made so far: each gets ids of its own for its title field's name. */
+let pageHeads = 0;
+
 /**
- * `<astl-page>` with a head: the page's number (`surface.pageNumber`), its label editable in place (placeholder
- * `surface.pageTitle`, named `surface.pageTitleName`) and, from the second page on, a button that joins it to the page
- * before (`surface.pageJoin`). The names carry the number, so each control has its own. A node view never learns its
- * index: a plugin numbers the heads after every change of the document.
+ * `<astl-page>` with a head: the page's number of all (`surface.pageNumber`), its label editable in place under a
+ * visible label (`surface.pageTitle`) and, from the second page on, a button that joins it to the page before
+ * (`surface.pageJoin`). The title field is named by its label and the number, the join button by the page before, so
+ * each control has a name of its own. A node view never learns its index: a plugin numbers the heads after every
+ * change of the document.
  */
 export function pageNode(authoring: Authoring): Node {
   const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
-  const placeholder = t('surface.pageTitle');
   // UI texts in the content: in the UI language.
   const ui = { lang: authoring.locale, dir: directionOf(authoring.locale) };
-  /** The head of each page, by the page's element: shows the page's number (from 1). */
-  const heads = new WeakMap<Element, (page: number) => void>();
+  /** The head of each page, by the page's element: shows the page's number (from 1) of all. */
+  const heads = new WeakMap<Element, (page: number, pages: number) => void>();
   const numbering = new Plugin({
     view(view) {
-      const number = () =>
+      const number = () => {
+        const pages = view.state.doc.childCount;
         view.state.doc.forEach((node, offset, index) => {
           const dom = view.nodeDOM(offset);
-          if (node.type.name === PAGE && dom instanceof Element) heads.get(dom)?.(index + 1);
+          if (node.type.name === PAGE && dom instanceof Element) heads.get(dom)?.(index + 1, pages);
         });
+      };
       number();
       return {
         update: (current, previous) => {
@@ -1003,15 +1008,22 @@ export function pageNode(authoring: Authoring): Node {
         const head = document.createElement('div');
         head.className = 'astl-page-head';
         head.contentEditable = 'false';
+        const id = `astl-page-head-${++pageHeads}`;
         const number = Object.assign(document.createElement('span'), {
           className: 'astl-page-number',
+          id: `${id}-number`,
           ...ui,
         });
-        const input = Object.assign(document.createElement('input'), {
-          className: 'astl-page-label',
-          placeholder,
+        const field = Object.assign(document.createElement('label'), { className: 'astl-page-field' });
+        const title = Object.assign(document.createElement('span'), {
+          className: 'astl-page-title',
+          id: `${id}-title`,
+          textContent: t('surface.pageTitle'),
+          ...ui,
         });
-        input.setAttribute('aria-label', placeholder);
+        const input = Object.assign(document.createElement('input'), { className: 'astl-page-label' });
+        input.setAttribute('aria-labelledby', `${title.id} ${number.id}`);
+        field.append(title, input);
         // Hidden until numbered: the first page has none.
         const join = Object.assign(document.createElement('button'), {
           type: 'button',
@@ -1019,12 +1031,11 @@ export function pageNode(authoring: Authoring): Node {
           hidden: true,
           ...ui,
         });
-        let shown = 0;
-        heads.set(dom, (page) => {
-          if (page === shown) return;
-          shown = page;
-          number.textContent = t('surface.pageNumber', { page });
-          input.setAttribute('aria-label', t('surface.pageTitleName', { page }));
+        let shown = '';
+        heads.set(dom, (page, pages) => {
+          if (`${page}/${pages}` === shown) return;
+          shown = `${page}/${pages}`;
+          number.textContent = t('surface.pageNumber', { page, pages });
           join.textContent = t('surface.pageJoin', { previous: page - 1 });
           join.hidden = page === 1;
         });
@@ -1037,7 +1048,7 @@ export function pageNode(authoring: Authoring): Node {
           // The button went with its page: the editor takes the focus, the cursor at the joined content.
           editor.view.focus();
         });
-        head.append(number, input, join);
+        head.append(number, field, join);
         const contentDOM = document.createElement('div');
         dom.append(head, contentDOM);
         let attributes = node.attrs.attributes as Attributes;

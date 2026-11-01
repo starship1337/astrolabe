@@ -107,8 +107,8 @@ const baseSurfaceStyles: CSSResult = css`
     font-family: var(--astl-font-mono);
   }
 
-  /* A page: a head at the top with its number, its label (an input) and, from the second page on, a button that joins
-     it to the page before. */
+  /* A page: a head at the top with its number of all, its title field under a label and, from the second page on, a
+     button that joins it to the page before. */
   .astl-surface .astl-page {
     padding-block-end: var(--astl-space-2);
   }
@@ -117,48 +117,44 @@ const baseSurfaceStyles: CSSResult = css`
     padding-block-start: var(--astl-space-4);
     border-block-start: var(--astl-outline-width) solid var(--astl-line);
   }
-  /* The head starts a little before the column, so the label's text lines up with the paragraphs; the label's frame
-     shows on hover and focus. A button that does not fit beside the label goes below it, at the end: on a phone, on
-     every page alike, whatever the width of its page number. */
+  /* The number on a line of its own; a join button that does not fit beside the field goes below it, at the end: on a
+     phone, on every page alike. */
   .astl-surface .astl-page-head {
-    --inset: calc(var(--astl-space-2) + var(--astl-outline-width));
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-end;
     gap: var(--astl-space-2);
     margin-block: 0 var(--astl-space-3);
-    margin-inline-start: calc(-1 * var(--inset));
   }
-  /* The number on a line of its own above the label, its text in line with the paragraphs. */
   .astl-surface .astl-page-number {
     flex: 1 0 100%;
-    padding-inline-start: var(--inset);
     color: var(--astl-ink-muted);
     font-size: var(--astl-size-small);
   }
+  .astl-surface .astl-page-field {
+    flex: 1 1 16rem;
+    display: grid;
+    gap: var(--astl-space-1);
+    min-inline-size: 0;
+  }
+  .astl-surface .astl-page-title {
+    font-size: var(--astl-size-small);
+    font-weight: 600;
+  }
   .astl-surface .astl-page-label {
     box-sizing: border-box;
-    flex: 1 1 16rem;
     min-inline-size: 0;
     min-block-size: var(--astl-target-min);
     margin: 0;
     padding-inline: var(--astl-space-2);
-    border: var(--astl-outline-width) solid transparent;
+    border: var(--astl-outline-width) solid var(--astl-outline);
     border-radius: var(--astl-radius-s);
-    background: transparent;
+    background: var(--astl-surface);
     color: var(--astl-ink);
     font: inherit;
     font-family: var(--astl-font-display);
     font-size: 1.3em;
     font-weight: 700;
-  }
-  .astl-surface .astl-page-label::placeholder {
-    color: var(--astl-ink-muted);
-    opacity: 1;
-  }
-  .astl-surface .astl-page-label:hover,
-  .astl-surface .astl-page-label:focus-visible {
-    border-color: var(--astl-outline);
   }
   .astl-surface .astl-page-label:focus-visible,
   .astl-surface .astl-page-join:focus-visible {

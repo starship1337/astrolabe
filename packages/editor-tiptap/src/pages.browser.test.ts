@@ -5,7 +5,7 @@
  * and `mergePage`, each one undo step.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page as screen, userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../editor/src/testing/kit.js';
 import { deepActiveElement } from '../../player/src/testing/dom.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
@@ -51,13 +51,23 @@ const labels = (editor: AstlEditor) =>
 const joinButtons = (editor: AstlEditor) =>
   [...editor.querySelectorAll<HTMLButtonElement>('.astl-page-join')].filter((b) => b.checkVisibility());
 
-/** What the page heads show and name: each page's number, its title field's name and its join button's name. */
+/**
+ * What the page heads show and name: each page's number, its title field's label and the name a screen reader gives the
+ * field (the one control of that name), and its join button's name.
+ */
 const heads = (editor: AstlEditor) =>
   [...editor.querySelectorAll('.astl-page-head')].map((head) => {
     const join = head.querySelector<HTMLButtonElement>('.astl-page-join');
-    return [
+    const [number, title] = [
       text(head.querySelector('.astl-page-number')),
-      head.querySelector('.astl-page-label')?.getAttribute('aria-label'),
+      text(head.querySelector('.astl-page-title')),
+    ];
+    const name = `${title} ${number}`;
+    const named = screen.getByRole('textbox', { name, exact: true }).query();
+    return [
+      number,
+      title,
+      named !== null && named === head.querySelector('.astl-page-label') ? name : null,
       join?.checkVisibility() ? text(join) : null,
     ];
   });
@@ -204,30 +214,34 @@ describe('joining pages', () => {
 describe.each([
   {
     locale: 'en',
-    names: (page: number) => [
-      `Page ${page}`,
-      `Page ${page} title`,
+    names: (page: number, pages: number) => [
+      `Page ${page} of ${pages}`,
+      'Page title',
+      `Page title Page ${page} of ${pages}`,
       page === 1 ? null : `Join with page ${page - 1}`,
     ],
   },
   {
     locale: 'pl',
-    names: (page: number) => [
-      `Strona ${page}`,
-      `Tytuł strony ${page}`,
+    names: (page: number, pages: number) => [
+      `Strona ${page} z ${pages}`,
+      'Tytuł strony',
+      `Tytuł strony Strona ${page} z ${pages}`,
       page === 1 ? null : `Połącz ze stroną ${page - 1}`,
     ],
   },
 ])('the page heads in $locale', ({ locale, names }) => {
+  /** The heads of `pages` pages, numbered. */
+  const all = (pages: number) => Array.from({ length: pages }, (_, i) => names(i + 1, pages));
   const threePages = doc(
     '<astl-page id="p1" label="Rozgrzewka"><p>Jeden.</p></astl-page><astl-page id="p2"><p>Dwa.</p></astl-page>' +
       '<astl-page id="p3"><p>Trzy.</p></astl-page>',
   );
 
-  it('number every page and name its title field and join button after it: 44px, in the UI language, axe', async () => {
+  it('number every page of all, label its title field and name it and the join button after it: 44px, axe', async () => {
     const { editor } = await mountEditor({ value: threePages, attributes: { locale }, width: 390 });
     // Every control has a name of its own, which holds the text it shows.
-    expect(heads(editor)).toEqual([names(1), names(2), names(3)]);
+    expect(heads(editor)).toEqual(all(3));
     const buttons = joinButtons(editor);
     expect(buttons.map((b) => b.closest('.astl-page'))).toEqual(
       [...editor.querySelectorAll('.astl-page')].slice(1),
@@ -238,8 +252,13 @@ describe.each([
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.width).toBeGreaterThanOrEqual(44);
     }
-    for (const number of editor.querySelectorAll<HTMLElement>('.astl-page-number'))
+    for (const number of editor.querySelectorAll<HTMLElement>('.astl-page-number, .astl-page-title'))
       expect(number.lang).toBe(locale);
+    // The label is on show above an empty title field too, and a press on it puts the cursor in the field.
+    const label = editor.querySelectorAll<HTMLElement>('.astl-page-title')[1] as HTMLElement;
+    expect(label.checkVisibility()).toBe(true);
+    await userEvent.click(label);
+    expect(document.activeElement).toBe(editor.querySelectorAll('.astl-page-label')[1]);
     const editing = surface(editor) as HTMLElement;
     expect(editing.scrollWidth).toBeLessThanOrEqual(editing.clientWidth);
     await expectNoSeriousViolations(editor);
@@ -259,17 +278,17 @@ describe.each([
     );
     expect(document.activeElement).toBe(surface(editor));
     expect(caret(editor)).toEqual({ page: 2, block: 'Trzy.', offset: 0 });
-    expect(heads(editor)).toEqual([names(1), names(2)]);
+    expect(heads(editor)).toEqual(all(2));
     await userEvent.keyboard(mod('z'));
     expect(editor.value).toBe(threePages);
-    expect(heads(editor)).toEqual([names(1), names(2), names(3)]);
+    expect(heads(editor)).toEqual(all(3));
   });
 
   it('number the pages again after a page break before them', async () => {
     const { editor } = await mountEditor({ value: threePages, attributes: { locale } });
     await caretBefore(editor, 'Jeden.');
     await userEvent.keyboard(mod('{Enter}'));
-    expect(heads(editor)).toEqual([names(1), names(2), names(3), names(4)]);
+    expect(heads(editor)).toEqual(all(4));
     expect(labels(editor)).toEqual(['Rozgrzewka', '', '', '']);
   });
 });
