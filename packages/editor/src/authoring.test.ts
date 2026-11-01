@@ -1106,7 +1106,7 @@ describe('variant and style templates', () => {
       'unlabelled',
     ]);
     const written = styled.inspect('<astl-gap id="g" answer="a" style-template="sparkly"></astl-gap>');
-    expect(field(written, 'style-template')).toMatchObject({ value: 'sparkly', label: 'Wygląd' });
+    expect(field(written, 'style-template')).toMatchObject({ value: 'sparkly', label: 'Styl elementu' });
     expect(options(field(written, 'style-template'))).toContainEqual(['sparkly', 'sparkly']);
     // Without templates there is nothing to offer, unless one is written (so it can be removed).
     expect(pl.inspect(GAP)?.fields.some((f) => f.kind === 'attribute' && f.name === 'style-template')).toBe(

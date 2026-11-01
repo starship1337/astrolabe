@@ -82,8 +82,9 @@ interface Item {
 const NO_STATE: EditorFormatState = { active: [], enabled: [], href: null, undo: false, redo: false };
 
 /**
- * The bar: one row of groups with a thin rule between them, undo and redo at its end. A group that wraps to the start
- * of a row has its rule on the bar's own border, where it does not show. Wider than a phone, the groups wrap into rows
+ * The bar: one row of groups with a thin rule between them (each group's `separator`, a part a host can redraw), undo
+ * and redo at its end. A group that wraps to the start of a row has its rule on the bar's own border, where it does not
+ * show. Wider than a phone, the groups wrap into rows
  * when they do not fit, so every button is on show; on a phone the bar is one row that scrolls sideways, as a mobile
  * editor's:
  * wrapped, it would push the text below the fold. A shade at an edge says more buttons lie that way (the covers scroll
@@ -112,8 +113,14 @@ const barStyles: CSSResult = css`
     gap: var(--astl-space-1);
   }
   .group + .group {
+    position: relative;
     margin-inline-start: calc(-1 * var(--astl-space-2) - var(--astl-outline-width));
-    padding-inline-start: var(--astl-space-2);
+    padding-inline-start: calc(var(--astl-space-2) + var(--astl-outline-width));
+  }
+  .separator {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
     border-inline-start: var(--astl-outline-width) solid var(--astl-line);
   }
   .group.history {
@@ -669,9 +676,12 @@ export class AstlToolbar extends AuthoringElement {
 
   #button(item: Item, index: number): TemplateResult {
     const unavailable = item.disabled === true;
+    // The parts: every button; an icon-only one is also an `icon-button`, and an option of the view switch a `view`.
+    const part =
+      item.checked !== undefined ? 'button view' : item.text === null ? 'button icon-button' : 'button';
     return html`<button
       type="button"
-      part="button"
+      part=${part}
       class=${item.text === null ? 'icon-only' : 'labelled'}
       data-item=${index}
       data-id=${item.id}
@@ -902,11 +912,13 @@ export class AstlToolbar extends AuthoringElement {
         @keydown=${(event: KeyboardEvent) => this.#keydown(event)}
       >
         ${groups.map(
-          ([
-            name,
-            items,
-          ]) => html`<div class=${name} role=${name === 'group views' ? 'radiogroup' : 'presentation'}
+          (
+            [name, items],
+            at,
+          ) => html`<div class=${name} role=${name === 'group views' ? 'radiogroup' : 'presentation'}
+            part=${name === 'group views' ? 'views' : nothing}
             aria-label=${name === 'group views' ? this.t('toolbar.view') : nothing}>
+            ${at === 0 || name === 'group views' ? nothing : html`<span class="separator" part="separator" aria-hidden="true"></span>`}
             ${items.map((item) => this.#button(item, index++))}
           </div>`,
         )}

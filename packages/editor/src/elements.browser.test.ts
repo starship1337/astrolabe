@@ -641,6 +641,81 @@ describe('<astl-inspector>', () => {
     await expectNoSeriousViolations(kit.inspector);
   });
 
+  it('heads the form with the type icon, its name and the id in a chip, under the part header', async () => {
+    const kit = await mountKit(CHOICE, { authoring: pl });
+    await caretAt(kit, 'Wydra');
+    const head = root(kit.inspector).querySelector('[part~="header"]') as HTMLElement;
+    expect(head.getAttribute('part')).toBe('head header');
+    expect(head.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(text(head.querySelector('h2'))).toBe('Pytanie zamknięte');
+    // The id is a chip beside the heading, not in it; a document without the id (the settings) has no head.
+    expect(text(head.querySelector('[part="id"]'))).toBe('q1');
+    expect(head.querySelector('h2')?.contains(head.querySelector('[part="id"]'))).toBe(false);
+    expect(getComputedStyle(head.querySelector('[part="id"]') as Element).fontFamily).toContain('mono');
+    // Every field and its label are parts for a host.
+    const fields = root(kit.inspector).querySelectorAll('[part="field"]');
+    expect(fields.length).toBeGreaterThan(3);
+    expect(root(kit.inspector).querySelectorAll('[part="label"]').length).toBeGreaterThanOrEqual(
+      fields.length,
+    );
+  });
+
+  it("lists the element's own issues under the head, the sentences its frame shows: an icon, the word, the sentence", async () => {
+    const kit = await mountKit(START, { authoring: pl });
+    await caretAt(kit, '<astl-gap id="g2"');
+    const source = kit.adapter.getSource();
+    const own = pl.validate(source).issues.filter((issue) => issue.at.element === 'g2');
+    expect(own.length).toBeGreaterThan(0);
+    const banners = [...root(kit.inspector).querySelectorAll<HTMLElement>('[part="issue"]')];
+    expect(banners.map((b) => b.dataset.code)).toEqual(own.map((issue) => issue.code));
+    for (const [i, banner] of banners.entries()) {
+      const issue = own[i] as (typeof own)[number];
+      expect(banner.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+      expect(text(banner)).toBe(
+        `${pl.t(EDITOR_NAMESPACE, `severity.${issue.severity}`)}: ${pl.describe(issue, source, { page: false })}`,
+      );
+      expect(banner.dataset.severity).toBe(issue.severity);
+    }
+    // Under the head, above the fields; each severity has its own background (never colour alone: the icon differs).
+    const root_ = root(kit.inspector);
+    const order = [...root_.querySelectorAll('.head, .issues, .fields')].map((el) => el.className);
+    expect(order).toEqual(['head', 'issues', 'fields']);
+    // A valid element has none.
+    await userEvent.click(control(kit, 'answer') as HTMLElement);
+    await userEvent.keyboard('kot');
+    await settle(kit);
+    expect(root(kit.inspector).querySelectorAll('[part="issue"]')).toHaveLength(
+      pl.validate(kit.adapter.getSource()).issues.filter((issue) => issue.at.element === 'g2').length,
+    );
+    const kit2 = await mountKit(CHOICE, { authoring: pl });
+    await caretAt(kit2, 'Wydra');
+    expect(root(kit2.inspector).querySelectorAll('[part="issue"]')).toHaveLength(0);
+  });
+
+  it('sets its columns from --astl-inspector-columns: short fields side by side, the rest across the row', async () => {
+    const kit = await mountKit(CHOICE, { authoring: pl });
+    await caretAt(kit, 'Wydra');
+    kit.inspector.style.inlineSize = '32rem';
+    const area = () => root(kit.inspector).querySelector('.fields') as HTMLElement;
+    const rect = (name: string) => (control(kit, name) as HTMLElement).getBoundingClientRect();
+    const group = () =>
+      (
+        root(kit.inspector).querySelector('fieldset[data-tag="astl-option"]') as HTMLElement
+      ).getBoundingClientRect();
+    // One column by default: every field under the one before.
+    expect(getComputedStyle(area()).gridTemplateColumns.split(' ')).toHaveLength(1);
+    expect(rect('points').top).toBeGreaterThan(rect('scoring').bottom - 1);
+    kit.inspector.style.setProperty('--astl-inspector-columns', '2');
+    await settle(kit);
+    expect(getComputedStyle(area()).gridTemplateColumns.split(' ')).toHaveLength(2);
+    // The select and the number share a row, one column each; the checkbox group spans it.
+    expect(Math.abs(rect('points').top - rect('scoring').top)).toBeLessThanOrEqual(2);
+    expect(rect('points').left).toBeGreaterThan(rect('scoring').right - 1);
+    expect(group().width).toBeGreaterThan(rect('scoring').width + rect('points').width);
+    expect(group().width).toBeCloseTo(area().getBoundingClientRect().width, 0);
+    await expectNoSeriousViolations(kit.inspector);
+  });
+
   it('edits a true/false block: a True / False choice per statement, named by its text; scoring', async () => {
     const kit = await mountKit(TRUE_FALSE, { authoring: pl });
     await caretAt(kit, 'Ziemia');

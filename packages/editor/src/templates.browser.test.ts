@@ -71,7 +71,7 @@ describe('inspector: variant and look', () => {
       ['cards', 'Karty'],
     ]);
     const look = select(kit, 'style-template');
-    expect(labelOf(kit, look)).toBe('Wygląd');
+    expect(labelOf(kit, look)).toBe('Styl elementu');
     expect(choices(look)).toEqual([
       ['', 'Jak całe ćwiczenie'],
       ['playful', 'Zabawny'],

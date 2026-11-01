@@ -1,5 +1,13 @@
 import type { EditorBlockPlace } from '@astl/core';
-import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'lit';
+import {
+  type CSSResultGroup,
+  css,
+  html,
+  nothing,
+  type SVGTemplateResult,
+  svg,
+  type TemplateResult,
+} from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import type { InspectorChange } from '../edit.js';
@@ -17,6 +25,8 @@ import type {
   TextListFieldModel,
 } from '../inspect.js';
 import { AuthoringElement } from './base.js';
+import { GLYPHS, TYPE_GLYPHS } from './insert-menu.js';
+import { SEVERITY_ICONS, sortIssues } from './issue-list.js';
 import type { FieldChange } from './picture-field.js';
 import { inheritTokens, kitStyles } from './styles.js';
 
@@ -25,6 +35,19 @@ interface PendingFocus {
   readonly field: number;
   readonly item: number | 'add';
 }
+
+/** The icons of the head's actions: shapes only, stroked by the `.glyph` rule. */
+const ACTION_ICONS = {
+  moveUp: svg`<path d="M10 16V4M5 9l5-5 5 5"/>`,
+  moveDown: svg`<path d="M10 4v12M5 11l5 5 5-5"/>`,
+  delete: svg`<path d="M4 6h12M8 6V4h4v2M6 6l.8 10h6.4L14 6M9 9v4M11 9v4"/>`,
+} satisfies Readonly<Record<string, SVGTemplateResult>>;
+
+/** Fields that fit beside another in the two-column form: a select, a number or a short text (no upload). */
+const fitsBeside = (field: InspectorFieldModel): boolean =>
+  field.kind === 'attribute' &&
+  field.control !== 'checkbox' &&
+  !(field.control === 'text' && field.accept !== null);
 
 const inputValue = (event: Event) => (event.target as HTMLInputElement | HTMLSelectElement).value;
 const checkedOf = (event: Event) => (event.target as HTMLInputElement).checked;
@@ -35,7 +58,10 @@ const checkedOf = (event: Event) => (event.target as HTMLInputElement).checked;
  * component, the document's own settings (its look). Every edit goes through `authoring.update` and the adapter
  * (`replaceElement`, or `setSource` for the document), so the editor stays the source of truth. A block component's
  * head has "Move up", "Move down" and "Delete" (`EditorAdapter.moveBlock`, `removeBlock`, at `getCursor`), each left
- * out when the adapter cannot do it; at its page's start or end, a move is unavailable (`aria-disabled`).
+ * out when the adapter cannot do it; at its page's start or end, a move is unavailable (`aria-disabled`). The head
+ * shows the type's icon and name and the element's id in a chip; under it, the element's own issues, as banners. The
+ * custom property `--astl-inspector-columns` (default 1) sets the form's columns: with 2, selects, numbers and short
+ * texts sit side by side and every other field spans the row.
  */
 export class AstlInspector extends AuthoringElement {
   static override styles: CSSResultGroup = [
@@ -44,9 +70,15 @@ export class AstlInspector extends AuthoringElement {
     inheritTokens('astl-picture-field'),
     css`
       .fields {
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-template-columns: repeat(var(--astl-inspector-columns, 1), minmax(0, 1fr));
         gap: var(--astl-space-3);
+      }
+      .fields > * {
+        grid-column: 1 / -1;
+      }
+      .fields > .short {
+        grid-column: auto;
       }
       .field,
       fieldset {
@@ -152,7 +184,8 @@ export class AstlInspector extends AuthoringElement {
         inline-size: 100%;
       }
     `,
-    // The head: the type, then the block's actions, which wrap under it when narrow.
+    // The head: the type's icon and name, the id in a chip, then the block's actions (icons), which wrap under it when
+    // narrow. Under it the element's issues, each a banner in its severity's colour with an icon and words.
     css`
       .head,
       .actions {
@@ -162,10 +195,57 @@ export class AstlInspector extends AuthoringElement {
         gap: var(--astl-space-1) var(--astl-space-2);
       }
       .title {
-        flex: 1 1 auto;
+        flex: 0 1 auto;
+        min-inline-size: 0;
+      }
+      .actions {
+        margin-inline-start: auto;
+      }
+      .glyph {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .glyph circle {
+        fill: currentColor;
+        stroke: none;
+      }
+      .id {
+        padding-inline: var(--astl-space-2);
+        border-radius: var(--astl-radius-s);
+        background: var(--astl-accent-soft);
+        color: var(--astl-ink);
+        font-family: var(--astl-font-mono);
+        font-size: var(--astl-size-small);
       }
       .delete {
         color: var(--astl-danger);
+      }
+      .issue {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--astl-space-2);
+        padding-block: var(--astl-space-2);
+        padding-inline: var(--astl-space-3);
+        border-radius: var(--astl-radius-s);
+        background: var(--astl-danger-soft);
+        color: var(--astl-ink);
+      }
+      .issue .icon {
+        color: var(--astl-danger);
+      }
+      .issue[data-severity='warning'] {
+        background: var(--astl-warning-soft);
+      }
+      .issue[data-severity='warning'] .icon {
+        color: var(--astl-warning);
+      }
+      @media (forced-colors: active) {
+        .issue {
+          border: var(--astl-outline-width) solid CanvasText;
+        }
       }
     `,
     // A text-list row in a text area keeps its line breaks and grows with them.
@@ -242,6 +322,11 @@ export class AstlInspector extends AuthoringElement {
     this.renderRoot.querySelector<HTMLElement>(`[data-field="${focus.field}"]${item}`)?.focus();
   }
 
+  /** `short` marks a field that may sit beside another (`--astl-inspector-columns`). */
+  #fieldClass(field: InspectorFieldModel): string {
+    return fitsBeside(field) ? 'field short' : 'field';
+  }
+
   #help(field: InspectorFieldModel, i: number): TemplateResult | typeof nothing {
     return field.help === null ? nothing : html`<p class="help" id="help-${i}">${field.help}</p>`;
   }
@@ -259,8 +344,8 @@ export class AstlInspector extends AuthoringElement {
         value: value === '' && !field.required ? null : value,
       });
     };
-    return html`<div class="field">
-      <label for="field-${i}">${field.label}</label>
+    return html`<div class=${this.#fieldClass(field)} part="field">
+      <label for="field-${i}" part="label">${field.label}</label>
       <input
         id="field-${i}"
         type="text"
@@ -340,8 +425,8 @@ export class AstlInspector extends AuthoringElement {
       const value = inputValue(event);
       this.#apply({ kind: 'attribute', name: field.name, value: value === '' ? null : value });
     };
-    return html`<div class="field">
-      <label for="field-${i}">${field.label}</label>
+    return html`<div class=${this.#fieldClass(field)} part="field">
+      <label for="field-${i}" part="label">${field.label}</label>
       <input
         id="field-${i}"
         type="number"
@@ -359,8 +444,8 @@ export class AstlInspector extends AuthoringElement {
   }
 
   #checkbox(field: CheckboxFieldModel, i: number): TemplateResult {
-    return html`<div class="field">
-      <label class="check">
+    return html`<div class="field" part="field">
+      <label class="check" part="label">
         <input
           type="checkbox"
           data-name=${field.name}
@@ -380,8 +465,8 @@ export class AstlInspector extends AuthoringElement {
       const value = inputValue(event);
       this.#apply({ kind: 'attribute', name: field.name, value: value === '' ? null : value });
     };
-    return html`<div class="field">
-      <label for="field-${i}">${field.label}</label>
+    return html`<div class=${this.#fieldClass(field)} part="field">
+      <label for="field-${i}" part="label">${field.label}</label>
       <select
         id="field-${i}"
         data-name=${field.name}
@@ -410,8 +495,8 @@ export class AstlInspector extends AuthoringElement {
       set(next);
     };
     const full = field.max !== null && values.length >= field.max;
-    return html`<fieldset data-tag=${field.tag}>
-      <legend>${field.label}</legend>
+    return html`<fieldset data-tag=${field.tag} part="field">
+      <legend part="label">${field.label}</legend>
       ${this.#help(field, i)}
       ${
         values.length === 0
@@ -446,8 +531,8 @@ export class AstlInspector extends AuthoringElement {
   }
 
   #childFlags(field: ChildFlagFieldModel, i: number): TemplateResult {
-    return html`<fieldset data-tag=${field.tag} aria-describedby=${ifDefined(this.#describedBy(field, i))}>
-      <legend>${field.label}</legend>
+    return html`<fieldset data-tag=${field.tag} part="field" aria-describedby=${ifDefined(this.#describedBy(field, i))}>
+      <legend part="label">${field.label}</legend>
       ${this.#help(field, i)}
       ${field.children.map(
         (child) => html`<label class="check">
@@ -472,8 +557,8 @@ export class AstlInspector extends AuthoringElement {
 
   /** A text input per child, labelled by the child's text (e.g. the word each clue hides); empty removes the value. */
   #childTexts(field: ChildTextFieldModel, i: number): TemplateResult {
-    return html`<fieldset data-tag=${field.tag} aria-describedby=${ifDefined(this.#describedBy(field, i))}>
-      <legend>${field.label}</legend>
+    return html`<fieldset data-tag=${field.tag} part="field" aria-describedby=${ifDefined(this.#describedBy(field, i))}>
+      <legend part="label">${field.label}</legend>
       ${this.#help(field, i)}
       ${field.children.map(
         (child) => html`<div class="pick">
@@ -505,8 +590,8 @@ export class AstlInspector extends AuthoringElement {
   #childChoices(field: ChildChoiceFieldModel, i: number): TemplateResult {
     const choose = (index: number, value: string | null) =>
       this.#apply({ kind: 'child-choice', tag: field.tag, attribute: field.attribute, index, value });
-    return html`<fieldset data-tag=${field.tag} aria-describedby=${ifDefined(this.#describedBy(field, i))}>
-      <legend>${field.label}</legend>
+    return html`<fieldset data-tag=${field.tag} part="field" aria-describedby=${ifDefined(this.#describedBy(field, i))}>
+      <legend part="label">${field.label}</legend>
       ${this.#help(field, i)}
       ${field.children.map((child) =>
         field.control === 'radios'
@@ -598,8 +683,8 @@ export class AstlInspector extends AuthoringElement {
         @change=${column.control === 'number' ? commit : nothing}
       />`;
     };
-    return html`<fieldset data-tag=${tag} aria-describedby=${ifDefined(this.#describedBy(field, i))}>
-      <legend>${field.label}</legend>
+    return html`<fieldset data-tag=${tag} part="field" aria-describedby=${ifDefined(this.#describedBy(field, i))}>
+      <legend part="label">${field.label}</legend>
       ${this.#help(field, i)}
       ${rows.map(
         (row) => html`<fieldset class="row" data-index=${row.index}>
@@ -661,8 +746,9 @@ export class AstlInspector extends AuthoringElement {
   }
 
   /**
-   * The buttons of a block component's head: each needs the cursor's block (`getCursor`) and its own capability. A move
-   * off the page's start or end is unavailable but keeps the focus; after a delete the focus goes to the editor.
+   * The icon buttons of a block component's head, named and with a tooltip by their text: each needs the cursor's block
+   * (`getCursor`) and its own capability. A move off the page's start or end is unavailable but keeps the focus; after a
+   * delete the focus goes to the editor.
    */
   #actions(tag: string): TemplateResult | typeof nothing {
     const { authoring, adapter } = this;
@@ -670,11 +756,12 @@ export class AstlInspector extends AuthoringElement {
     if (authoring === null || adapter === null || place === null) return nothing;
     if (authoring.descriptor(tag)?.manifest.display !== 'block') return nothing;
     const page = authoring.outline(adapter.getSource()).pages.find((p) => p.id === place.page);
-    const button = (name: string, off: boolean, run: () => void) =>
-      html`<button type="button" class=${name} data-action=${name} aria-disabled=${off ? 'true' : nothing}
+    const button = (name: keyof typeof ACTION_ICONS, off: boolean, run: () => void) =>
+      html`<button type="button" class=${name} data-action=${name} aria-label=${this.t(`inspector.${name}`)}
+        title=${this.t(`inspector.${name}`)} aria-disabled=${off ? 'true' : nothing}
         @click=${() => {
           if (!off) run();
-        }}>${this.t(`inspector.${name}`)}</button>`;
+        }}><svg class="icon glyph" viewBox="0 0 20 20" aria-hidden="true" focusable="false">${ACTION_ICONS[name]}</svg></button>`;
     const move = (direction: 'up' | 'down') => () => adapter.moveBlock?.(place, direction);
     return html`<div class="actions" part="actions">
       ${adapter.moveBlock === undefined ? nothing : button('moveUp', place.index === 0, move('up'))}
@@ -687,6 +774,38 @@ export class AstlInspector extends AuthoringElement {
               adapter.focus?.();
             })
       }
+    </div>`;
+  }
+
+  /** The element's own issues, the sentences its frame shows (`authoring.describe` without the page), errors first. */
+  #issues(model: InspectorModel): TemplateResult | typeof nothing {
+    const { authoring, adapter } = this;
+    if (authoring === null || adapter === null || model.id === null) return nothing;
+    const source = adapter.getSource();
+    const issues = sortIssues(authoring.validate(source).issues.filter((i) => i.at.element === model.id));
+    if (issues.length === 0) return nothing;
+    return html`<ul class="issues" role="list">
+      ${issues.map(
+        (
+          issue,
+        ) => html`<li class="issue" part="issue" data-code=${issue.code} data-severity=${issue.severity}>
+          <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">${SEVERITY_ICONS[issue.severity]}</svg>
+          <span class="astl-vh">${this.t(`severity.${issue.severity}`)}: </span>
+          <span>${authoring.describe(issue, source, { page: false })}</span>
+        </li>`,
+      )}
+    </ul>`;
+  }
+
+  /** The head: the type's icon and name, the id in a chip when it has one, then the block's actions. */
+  #head(model: InspectorModel): TemplateResult {
+    const display = this.authoring?.descriptor(model.tag)?.manifest.display;
+    const glyph = TYPE_GLYPHS.get(model.icon ?? '') ?? GLYPHS[display === 'inline' ? 'inline' : 'block'];
+    return html`<div class="head" part="head header">
+      <svg class="icon glyph" viewBox="0 0 20 20" aria-hidden="true" focusable="false">${glyph}</svg>
+      <h2 class="title" id="title" part="title" data-id=${model.id ?? nothing}>${model.label}</h2>
+      ${model.id === null ? nothing : html`<code class="id" part="id">${model.id}</code>`}
+      ${this.#actions(model.tag)}
     </div>`;
   }
 
@@ -718,11 +837,8 @@ export class AstlInspector extends AuthoringElement {
             : html`<div class="fields" data-tag=${document.tag}>${document.fields.map((f, i) => this.#field(f, i))}</div>`
         }`;
     } else {
-      // The type, never the id: an id is generated and means nothing to an author (#31).
-      body = html`<div class="head" part="head">
-          <h2 class="title" id="title" part="title" data-id=${model.id ?? nothing}>${model.label}</h2>
-          ${this.#actions(model.tag)}
-        </div>
+      // The heading says the type; the id is beside it in a chip, outside the heading.
+      body = html`${this.#head(model)}${this.#issues(model)}
         <div class="fields" data-tag=${model.tag}>${model.fields.map((f, i) => this.#field(f, i))}</div>`;
     }
     return html`<section class="kit" part="root" lang=${lang} dir=${dir} aria-labelledby="title">${body}</section>`;

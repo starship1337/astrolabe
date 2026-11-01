@@ -3,7 +3,8 @@ import { type CSSResult, css, html, nothing, svg, type TemplateResult } from 'li
 import type { Authoring } from '../authoring.js';
 import { EDITOR_NAMESPACE } from '../messages.js';
 
-const ICONS: Readonly<Record<Severity, TemplateResult>> = {
+/** The severity icons (shapes with their own stroke), for the issue list and the inspector's banners. */
+export const SEVERITY_ICONS: Readonly<Record<Severity, TemplateResult>> = {
   error: svg`<circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 7l6 6m0-6l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`,
   warning: svg`<path d="M10 2.8l7.6 13.4H2.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 8v3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="14" r="1.1" fill="currentColor"/>`,
 };
@@ -75,7 +76,7 @@ export function renderIssue(
   const label = authoring.t(EDITOR_NAMESPACE, `severity.${issue.severity}`);
   const text = authoring.describe(issue, source);
   const content = html`<span class="severity"
-      ><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">${ICONS[issue.severity]}</svg
+      ><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">${SEVERITY_ICONS[issue.severity]}</svg
       >${label}<span class="astl-vh">:</span></span
     >
     <span class="message">${text}</span>`;
