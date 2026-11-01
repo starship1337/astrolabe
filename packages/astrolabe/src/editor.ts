@@ -16,6 +16,7 @@ export * from '@astl/core';
 export type {
   Authoring,
   AuthoringOptions,
+  DescribeOptions,
   Outline,
   OutlineBlock,
   OutlineComponent,

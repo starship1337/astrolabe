@@ -1,6 +1,7 @@
 export type {
   Authoring,
   AuthoringOptions,
+  DescribeOptions,
   Outline,
   OutlineBlock,
   OutlineComponent,

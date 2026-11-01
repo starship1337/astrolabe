@@ -767,6 +767,40 @@ describe('validate and describe', () => {
     expect(en.describe(missing, flat)).toBe('Gap 2 has no answer.');
   });
 
+  it('leaves the page out of a name for a host that shows the page apart ({ page: false }), in pl and en', () => {
+    const paged = `<astl-doc lang="pl">
+      <astl-page id="p1"><p>Wstęp.</p></astl-page>
+      <astl-page id="p2"><p>Tekst.</p>
+        <astl-choice id="q1"><astl-option id="a">A</astl-option><astl-option id="b">B</astl-option></astl-choice>
+        <p><astl-gap id="g1" answer=""></astl-gap></p></astl-page>
+    </astl-doc>`;
+    const flat = `<astl-doc lang="en"><p>Intro.</p>
+      <astl-choice id="q1"><astl-option id="a">A</astl-option><astl-option id="b">B</astl-option></astl-choice></astl-doc>`;
+    const of = (source: string, code: string, element: string) => {
+      const issue = en.validate(source).issues.find((i) => i.code === code && i.at.element === element);
+      if (issue === undefined) throw new Error(`no ${code} on ${element}`);
+      return issue;
+    };
+    const question = of(paged, 'CHOICE_CORRECT_MISSING', 'q1');
+    const gap = of(paged, 'GAP_ANSWER_MISSING', 'g1');
+    // With pages: the question is block 2 of page 2, the gap the first of page 2. Without the page, the numbers stay.
+    expect(pl.describe(question, paged, { page: false })).toBe('Pytanie 2 nie ma poprawnej odpowiedzi.');
+    expect(en.describe(question, paged, { page: false })).toBe('Question 2 has no correct answer.');
+    expect(pl.describe(gap, paged, { page: false })).toBe('Luka 1 nie ma odpowiedzi.');
+    expect(en.describe(gap, paged, { page: false })).toBe('Gap 1 has no answer.');
+    // The default, and `page: true`, keep the page.
+    expect(pl.describe(question, paged)).toBe('Pytanie 2 na stronie 2 nie ma poprawnej odpowiedzi.');
+    expect(en.describe(question, paged, { page: true })).toBe('Question 2 on page 2 has no correct answer.');
+    expect(en.describe(gap, paged, {})).toBe('Gap 1 on page 2 has no answer.');
+    // Without pages a name has no page to leave out.
+    const lone = of(flat, 'CHOICE_CORRECT_MISSING', 'q1');
+    expect(pl.describe(lone, flat, { page: false })).toBe('Pytanie 2 nie ma poprawnej odpowiedzi.');
+    expect(en.describe(lone, flat, { page: false })).toBe('Question 2 has no correct answer.');
+    expect(en.describe(lone, flat)).toBe('Question 2 has no correct answer.');
+    // Without the document there is no name, with or without the option.
+    expect(en.describe(question, undefined, { page: false })).toBe('Question q1 has no correct answer.');
+  });
+
   it('falls back to the engine for namespaces it has no catalogs for', () => {
     const issue: Issue = {
       code: 'X_UNKNOWN',

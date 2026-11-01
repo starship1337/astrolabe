@@ -196,6 +196,15 @@ export type PreviewResult =
     }
   | { readonly ok: false; readonly issues: readonly Issue[] };
 
+/** How `Authoring.describe` names a component. */
+export interface DescribeOptions {
+  /**
+   * Whether the name says the component's page when the document has pages: "Question 2 on page 1" (default true), or
+   * "Question 2" (false) for a host that shows the page apart.
+   */
+  readonly page?: boolean;
+}
+
 export interface Authoring {
   readonly engine: Engine;
   readonly locale: string;
@@ -247,9 +256,10 @@ export interface Authoring {
    * An issue as a sentence in the authoring locale. With the document it is about (`source`), a component's issue
    * names the component as the author sees it, never by its id (the id stays in `issue.at` for "Show"): a block
    * component by the number of its block on its page, as its card's head shows it ("Question 2 on page 1" for block 2),
-   * a component in text by its number among the components of its type on its page ("Gap 3 on page 1").
+   * a component in text by its number among the components of its type on its page ("Gap 3 on page 1"); with
+   * `page: false`, without its page ("Question 2").
    */
-  describe(issue: Issue, source?: string): string;
+  describe(issue: Issue, source?: string, options?: DescribeOptions): string;
   /** `source` with fresh ids on pages and components that lack one (or have an empty one). */
   assignIds(source: string): string;
   /** Pages, their blocks and components, points and issue counts. */
@@ -476,20 +486,21 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
   /**
    * How authors know each component with an id, with its page's number when the document has pages: a block
    * component directly on its page by the number of its block there (the blocks of `outline`, which its card's head
-   * shows), any other by its number among the components of its type on its page (document order). The last source's
-   * names are kept.
+   * shows), any other by its number among the components of its type on its page (document order); `page` is null
+   * without pages. The last source's names are kept.
    */
-  let named: { readonly source: string; readonly names: Map<string, string> } | null = null;
-  const namesIn = (source: string): Map<string, string> => {
+  type Name = { readonly n: number; readonly page: number | null };
+  let named: { readonly source: string; readonly names: Map<string, Name> } | null = null;
+  const namesIn = (source: string): Map<string, Name> => {
     if (named?.source === source) return named.names;
-    const names = new Map<string, string>();
+    const names = new Map<string, Name>();
     const nodes = parseHtml(source);
     const content = nodes.find((n): n is ElementNode => isElement(n, DOC_TAG))?.children ?? nodes;
     const paged = content.some((n) => isElement(n, PAGE_TAG));
     const set = (node: ElementNode, n: number, page: number | null) => {
       const id = Object.hasOwn(node.attrs, 'id') ? node.attrs.id : undefined;
       if (id === undefined || id === '' || names.has(id)) return;
-      names.set(id, page === null ? String(n) : t(EDITOR_NAMESPACE, 'issue.onPage', { n, page }));
+      names.set(id, { n, page });
     };
     const inText = (nodes: readonly Node[], page: number | null, seen: Map<string, number>) => {
       for (const node of nodes) {
@@ -677,15 +688,21 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     },
     update: updateElement,
     validate: (source) => engine.validate(source),
-    describe(issue, source) {
+    describe(issue, source, options) {
       const { id } = issue.params;
-      const name =
+      const at =
         source !== undefined &&
         issue.namespace !== ENGINE_NAMESPACE &&
         id === issue.at.element &&
         typeof id === 'string'
           ? namesIn(source).get(id)
           : undefined;
+      const name =
+        at === undefined
+          ? undefined
+          : at.page === null || options?.page === false
+            ? String(at.n)
+            : t(EDITOR_NAMESPACE, 'issue.onPage', { n: at.n, page: at.page });
       const named = name === undefined ? issue : { ...issue, params: { ...issue.params, id: name } };
       const own = t(named.namespace, named.code, named.params);
       return own === named.code ? engine.describe(named, locale) : own;
