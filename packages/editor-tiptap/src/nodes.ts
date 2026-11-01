@@ -441,7 +441,7 @@ function atomNode(
               badge.textContent = t('surface.chip.more', { n: more });
             }
             dom.toggleAttribute('data-empty', answer === '');
-            dom.title = t('surface.chip.title', { type: label, answer: text.textContent });
+            dom.title = t('label.text', { label, text: text.textContent });
           };
           render(node.attrs, referenceIn(decorations));
           return {
@@ -637,7 +637,7 @@ function childNode(
             next.textContent.trim() || authoring.t(EDITOR_NAMESPACE, 'inspector.untitled', { n: index });
           marker.setAttribute(
             'aria-label',
-            authoring.t(EDITOR_NAMESPACE, 'surface.flag', { field: flag.label, item }),
+            authoring.t(EDITOR_NAMESPACE, 'label.text', { label: flag.label, text: item }),
           );
         };
         render(node);

@@ -1,7 +1,7 @@
 import type { EditorAdapter, EditorSelection } from '@astl/core';
 import type { AstlPlayer } from '@astl/player';
 import { afterEach, describe, expect, it } from 'vitest';
-import { cdp, userEvent } from 'vitest/browser';
+import { cdp, page, userEvent } from 'vitest/browser';
 import { deepActiveElement, tabInto } from '../../player/src/testing/dom.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import { defineAuthoringElements } from './define.js';
@@ -176,19 +176,20 @@ describe('<astl-insert-menu>', () => {
     // One button per built-in, in list order, each labelled from its own catalog; the first two checked by name.
     expect(buttons.map((b) => b.dataset.tag)).toEqual(pl.descriptors.map((d) => d.manifest.tag));
     expect(buttons.map((b) => text(b.querySelector('.label')))).toEqual(
-      pl.descriptors.map((d) => `${pl.t(d.manifest.messages, d.label)}:`),
+      pl.descriptors.map((d) => pl.t(d.manifest.messages, d.label)),
     );
     expect(buttons.slice(0, 2).map((b) => text(b.querySelector('.label')))).toEqual([
-      'Luka:',
-      'Pytanie zamknięte:',
+      'Luka',
+      'Pytanie zamknięte',
     ]);
-    expect(text(buttons[0])).toBe('Luka: Uczeń wpisuje słowo lub liczbę.');
+    // Named by both, as the shared message `label.text` joins them.
+    expect(buttons[0]?.ariaLabel).toBe('Luka: Uczeń wpisuje słowo lub liczbę.');
     expect(text(buttons[0]?.querySelector('.description'))).toBe('Uczeń wpisuje słowo lub liczbę.');
     expect(buttons[1]?.querySelector('[part~="icon"]')?.getAttribute('data-icon')).toBe('list-checks');
     const english = await mountKit(START, { authoring: en });
     expect([...root(english.menu).querySelectorAll('.label')].map(text).slice(0, 2)).toEqual([
-      'Gap:',
-      'Closed question:',
+      'Gap',
+      'Closed question',
     ]);
     expectTargets(root(kit.menu), 'menu');
     await expectNoSeriousViolations(kit.menu);
@@ -220,7 +221,7 @@ describe('<astl-insert-menu>', () => {
         );
       }
       const exercise = root(kit.menu).querySelector<HTMLButtonElement>('[data-template="write-your-answer"]');
-      expect(text(exercise?.querySelector('.label'))).toBe(`${label}:`);
+      expect(text(exercise?.querySelector('.label'))).toBe(label);
       await caretAt(kit, '</astl-page>');
       exercise?.click();
       expect(kit.textarea.value).toContain(
@@ -243,7 +244,7 @@ describe('<astl-insert-menu>', () => {
     const starter = root(kit.menu).querySelector<HTMLButtonElement>(
       '[data-tag="astl-word-search"][data-template="word-search"]',
     ) as HTMLButtonElement;
-    expect(text(starter.querySelector('.label'))).toBe('Wykreślanka:');
+    expect(text(starter.querySelector('.label'))).toBe('Wykreślanka');
     expect(text(starter.querySelector('.description'))).toBe('Trzy zwierzęta do znalezienia w siatce liter');
     starter.click();
     expect(kit.textarea.value).toContain(
@@ -304,8 +305,8 @@ describe('<astl-insert-menu>', () => {
 
   it('breaks the page at the caret from Content, Page break, keeping the focus; only for an editor that can', async () => {
     for (const [authoring, label, description] of [
-      [pl, 'Podział strony:', 'Nowa strona od miejsca kursora'],
-      [en, 'Page break:', 'A new page starting at the cursor'],
+      [pl, 'Podział strony', 'Nowa strona od miejsca kursora'],
+      [en, 'Page break', 'A new page starting at the cursor'],
     ] as const) {
       const kit = await mountKit(START, { authoring });
       const button = root(kit.menu).querySelector<HTMLButtonElement>('[data-content="page-break"]');
@@ -831,6 +832,10 @@ describe('<astl-issues>', () => {
       ['warning', 'ATTRIBUTE_REMOVED'],
     ]);
     expect(text(items[0])).toBe('Błąd: Luka 1 na stronie 1 nie ma odpowiedzi.');
+    // Its button is named so too, with no space before the colon.
+    expect(
+      page.getByRole('button', { name: 'Błąd: Luka 1 na stronie 1 nie ma odpowiedzi.', exact: true }).query(),
+    ).toBe(items[0]?.querySelector('button'));
     expect(items[0]?.querySelector('svg')).not.toBeNull();
     expect(text(items[2])).toBe(
       'Ostrzeżenie: Atrybut bogus jest niedozwolony w elemencie astl-gap i został usunięty.',

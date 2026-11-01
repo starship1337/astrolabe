@@ -72,16 +72,18 @@ export function renderIssue(
   source?: string,
 ): TemplateResult {
   const target = issueTarget(issue);
+  const label = authoring.t(EDITOR_NAMESPACE, `severity.${issue.severity}`);
+  const text = authoring.describe(issue, source);
   const content = html`<span class="severity"
       ><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">${ICONS[issue.severity]}</svg
-      >${authoring.t(EDITOR_NAMESPACE, `severity.${issue.severity}`)}<span class="astl-vh">:</span></span
+      >${label}<span class="astl-vh">:</span></span
     >
-    <span class="message">${authoring.describe(issue, source)}</span>`;
+    <span class="message">${text}</span>`;
   return html`<li class="issue" data-code=${issue.code} data-severity=${issue.severity}>
     ${
       target === null || adapter === null
         ? html`<div class="static">${content}</div>`
-        : html`<button type="button" data-target=${target} @click=${() => adapter.select(target)}>${content}</button>`
+        : html`<button type="button" data-target=${target} aria-label=${authoring.t(EDITOR_NAMESPACE, 'label.text', { label, text })} @click=${() => adapter.select(target)}>${content}</button>`
     }
   </li>`;
 }

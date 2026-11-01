@@ -268,6 +268,7 @@ export class AstlInsertMenu extends AuthoringElement {
         data-tag=${data.tag ?? nothing}
         data-template=${data.template ?? nothing}
         data-content=${data.content ?? nothing}
+        aria-label=${description === null ? nothing : this.t('label.text', { label, text: description })}
         ?disabled=${this.adapter === null}
         @click=${press}
       >
@@ -275,7 +276,7 @@ export class AstlInsertMenu extends AuthoringElement {
           ${TYPE_GLYPHS.get(icon) ?? GLYPHS[glyph]}
         </svg>
         <span class="text">
-          <span class="label">${label}${description === null ? nothing : html`<span class="astl-vh">:</span>`}</span>
+          <span class="label">${label}</span>
           ${description === null ? nothing : html`<span class="description">${description}</span>`}
         </span>
       </button>

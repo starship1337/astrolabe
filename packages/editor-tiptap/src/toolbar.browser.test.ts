@@ -5,7 +5,7 @@
  * gives it back there.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { expectTargets, root, text, waitFor } from '../../editor/src/testing/kit.js';
 import { deepActiveElement } from '../../player/src/testing/dom.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
@@ -254,6 +254,22 @@ describe('"More"', () => {
     await waitFor(() => more.matches(':popover-open'));
     await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
     expect(more.matches(':popover-open')).toBe(false);
+  });
+
+  it('names each entry by its type and what it does, in the UI language: "Gap: The student types…"', async () => {
+    for (const [locale, name] of [
+      ['en', 'Gap: The student types a word or a number.'],
+      ['pl', 'Luka: Uczeń wpisuje słowo lub liczbę.'],
+    ] as const) {
+      const { editor } = await mountEditor({ value: DOC, attributes: { locale } });
+      await userEvent.click(item(editor, 'more'));
+      await waitFor(() => popup(editor, 'more').matches(':popover-open'));
+      const gap = root(kit(editor).menu).querySelector(
+        'button.insert[data-tag="astl-gap"]:not([data-template])',
+      );
+      expect(page.getByRole('button', { name, exact: true }).query(), locale).toBe(gap);
+      document.body.replaceChildren();
+    }
   });
 
   it('passes axe and keeps 44px targets with each popup open', async () => {

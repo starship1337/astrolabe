@@ -284,7 +284,7 @@ describe('the status line', () => {
     const button = root(await openMore(editor)).querySelector<HTMLButtonElement>(
       '[data-content="page-break"]',
     );
-    expect(text(button?.querySelector('.label') ?? null)).toBe('Podział strony:');
+    expect(text(button?.querySelector('.label') ?? null)).toBe('Podział strony');
     await userEvent.click(button as HTMLButtonElement);
     expect(editor.authoring.outline(editor.value).pages.map((p) => p.id)).toEqual(['page-1', 'page-2']);
     // As after any other insert, "More" closes and the editor has the focus back.
