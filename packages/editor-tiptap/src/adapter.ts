@@ -2,15 +2,64 @@
  * EditorAdapter over a TipTap editor. Everything crosses the boundary as source HTML in the content format, so the
  * authoring kit never sees a ProseMirror node, and this file is the whole integration.
  */
-import type { ComponentManifest, EditorAdapter, EditorSelection } from '@astl/core';
+import type {
+  ComponentManifest,
+  EditorAdapter,
+  EditorFormat,
+  EditorFormatState,
+  EditorSelection,
+} from '@astl/core';
 import { scanElements } from '@astl/editor';
-import type { Editor } from '@tiptap/core';
+import type { ChainedCommands, Editor } from '@tiptap/core';
+import { closeHistory } from '@tiptap/pm/history';
 import { DOMSerializer, type Node as PMNode, DOMParser as SchemaParser } from '@tiptap/pm/model';
 import { NodeSelection, type Selection, TextSelection, type Transaction } from '@tiptap/pm/state';
+import { cursorIn, isBlockOf, moveBlockIn, removeBlockIn } from './blocks.js';
 import { addPageIn, attributesOf, mergePageIn, nodeName, splitPageIn } from './nodes.js';
 
 /** A document without a window: nothing created or parsed in it is upgraded into a player element. */
 const inert = document.implementation.createHTMLDocument('');
+
+const MARKS: readonly EditorFormat[] = ['bold', 'italic', 'underline', 'link'];
+const FORMATS: readonly EditorFormat[] = [
+  ...MARKS,
+  'paragraph',
+  'heading',
+  'subheading',
+  'bulleted',
+  'numbered',
+];
+
+/** The command of a format on a chain; `active` says whether the format is on at the cursor. */
+function formatCommand(
+  chain: ChainedCommands,
+  format: EditorFormat,
+  active: boolean,
+  href: string | undefined,
+): ChainedCommands {
+  switch (format) {
+    case 'bold':
+      return chain.toggleBold();
+    case 'italic':
+      return chain.toggleItalic();
+    case 'underline':
+      return chain.toggleUnderline();
+    case 'link':
+      return href === undefined || href === ''
+        ? chain.extendMarkRange('link').unsetLink()
+        : chain.extendMarkRange('link').setLink({ href });
+    case 'paragraph':
+      return chain.setParagraph();
+    case 'heading':
+      return active ? chain.setParagraph() : chain.setHeading({ level: 3 });
+    case 'subheading':
+      return active ? chain.setParagraph() : chain.setHeading({ level: 4 });
+    case 'bulleted':
+      return chain.toggleBulletList();
+    case 'numbered':
+      return chain.toggleOrderedList();
+  }
+}
 
 /** Attribute changes are applied in place (so the selection survives); other changes replace the content. */
 function patch(tr: Transaction, pos: number, from: PMNode, to: PMNode): void {
@@ -41,6 +90,8 @@ function patch(tr: Transaction, pos: number, from: PMNode, to: PMNode): void {
  */
 export function createTiptapAdapter(editor: Editor, manifests: readonly ComponentManifest[]): EditorAdapter {
   const tags = new Map(manifests.map((m) => [nodeName(m.tag), m.tag]));
+  const types = new Map(manifests.map((m) => [nodeName(m.tag), m]));
+  const isBlock = isBlockOf((node) => types.get(node.type.name) ?? null);
   const serializer = DOMSerializer.fromSchema(editor.schema);
   const parser = SchemaParser.fromSchema(editor.schema);
   const isComponent = (node: PMNode): boolean => tags.has(node.type.name);
@@ -84,6 +135,81 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       : TextSelection.near(doc.resolve(hit.pos + 1));
   };
 
+  /** The selected text when the selection is text in one text block outside components, else ''. */
+  const selectedText = (): string => {
+    const { doc, selection: current } = editor.state;
+    if (!(current instanceof TextSelection) || current.empty || !current.$from.sameParent(current.$to))
+      return '';
+    for (let depth = current.$from.depth; depth > 0; depth--)
+      if (isComponent(current.$from.node(depth))) return '';
+    let plain = true;
+    doc.nodesBetween(current.from, current.to, (node) => {
+      if (node.isInline && !node.isText) plain = false;
+      return plain;
+    });
+    return plain ? doc.textBetween(current.from, current.to).trim() : '';
+  };
+
+  /** Where formats apply: nowhere on a selected component, marks only in a component's children. */
+  const allowed = (): readonly EditorFormat[] => {
+    const current = editor.state.selection;
+    if (current instanceof NodeSelection && isComponent(current.node)) return [];
+    for (let depth = current.$from.depth; depth > 0; depth--) {
+      const node = current.$from.node(depth);
+      if (isComponent(node)) return types.get(node.type.name)?.content === 'flow' ? FORMATS : MARKS;
+    }
+    return FORMATS;
+  };
+
+  const formatState = (): EditorFormatState => {
+    const { selection: current } = editor.state;
+    const active: EditorFormat[] = [];
+    const parent = current.$from.parent;
+    const component = current instanceof NodeSelection && isComponent(current.node);
+    for (const mark of ['bold', 'italic', 'underline', 'link'] as const)
+      if (editor.isActive(mark)) active.push(mark);
+    if (!component && parent.type.name === 'paragraph') active.push('paragraph');
+    if (!component && parent.type.name === 'heading')
+      active.push(parent.attrs.level === 4 ? 'subheading' : 'heading');
+    if (editor.isActive('bulletList')) active.push('bulleted');
+    if (editor.isActive('orderedList')) active.push('numbered');
+    const can = editor.can();
+    const possible: Record<EditorFormat, () => boolean> = {
+      bold: () => can.toggleBold(),
+      italic: () => can.toggleItalic(),
+      underline: () => can.toggleUnderline(),
+      link: () => (!current.empty || editor.isActive('link')) && can.setLink({ href: 'https://example.org' }),
+      paragraph: () => can.setParagraph() || active.includes('paragraph'),
+      heading: () => can.setHeading({ level: 3 }) || active.includes('heading'),
+      subheading: () => can.setHeading({ level: 4 }) || active.includes('subheading'),
+      bulleted: () => can.toggleBulletList(),
+      numbered: () => can.toggleOrderedList(),
+    };
+    const href = editor.getAttributes('link').href;
+    return {
+      active,
+      enabled: allowed().filter((format) => possible[format]()),
+      href: typeof href === 'string' ? href : null,
+      undo: can.undo(),
+      redo: can.redo(),
+    };
+  };
+
+  /** Runs a command chain on the editor, focused, as an undo step of its own: whether the document changed. */
+  const step = (build: (chain: ChainedCommands) => ChainedCommands): boolean => {
+    const before = editor.state.doc;
+    build(
+      editor
+        .chain()
+        .focus()
+        .command(({ tr }) => {
+          closeHistory(tr);
+          return true;
+        }),
+    ).run();
+    return editor.state.doc !== before;
+  };
+
   const toHtml = (nodes: DocumentFragment | globalThis.Node): string => {
     const box = inert.createElement('div');
     box.append(nodes);
@@ -108,22 +234,50 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       if (!content.eq(editor.state.doc.content)) tr.replaceWith(0, editor.state.doc.content.size, content);
       editor.view.dispatch(tr.setDocAttribute('attributes', doc === null ? {} : attributesOf(doc)));
     },
-    insert(html) {
-      // Never replace or nest into the component at the cursor: insert after it.
-      const { selection: current } = editor.state;
-      let at: number | null =
-        current instanceof NodeSelection && isComponent(current.node) ? current.to : null;
+    insert(html, options = {}) {
+      const { doc, selection: current } = editor.state;
+      const box = inert.createElement('div');
+      box.innerHTML = html;
+      const inline = parser.parseSlice(box).content.firstChild?.isInline ?? true;
+      // Never replace or nest into the component at the cursor: insert after it. A selected component in text takes
+      // inline snippets after it; a block goes after its block, below.
+      const selected = current instanceof NodeSelection && isComponent(current.node) ? current.node : null;
+      let at: number | { from: number; to: number } | null =
+        selected !== null && (inline || !selected.isInline) ? current.to : null;
       for (let depth = current.$from.depth; at === null && depth > 0; depth--) {
         if (isComponent(current.$from.node(depth))) at = current.$from.after(depth);
       }
+      const replace = options.replaceSelection === true && at === null && selectedText() !== '';
+      if (at === null && replace) {
+        // The selected text without the spaces around it: "word " becomes the snippet and a space.
+        const text = doc.textBetween(current.from, current.to);
+        at = {
+          from: current.from + (text.length - text.trimStart().length),
+          to: current.to - (text.length - text.trimEnd().length),
+        };
+      } else if (at === null && !inline) {
+        // Blocks go after the element the cursor is in on its page, or in the place of an empty paragraph.
+        const top = doc.firstChild?.type.name === 'astlPage' ? 1 : 0;
+        const { $from } = current;
+        if ($from.depth > top) {
+          const node = $from.node(top + 1);
+          at =
+            node.type.name === 'paragraph' && node.content.size === 0
+              ? { from: $from.before(top + 1), to: $from.after(top + 1) }
+              : $from.after(top + 1);
+        } else at = current.to;
+      }
       editor
         .chain()
-        .insertContentAt(at ?? { from: current.from, to: current.to }, html)
+        .insertContentAt(at ?? current.to, html)
         .run();
-      // The new element becomes the selection, so the inspector shows it (focus stays where it is).
+      // The new element becomes the selection, so the inspector shows it (focus stays where it is); a word that
+      // became an inline element keeps the cursor after it, for the author to write on.
       const id = scanElements(html)[0]?.id;
       const placed = id ? placeAt(id) : null;
-      if (placed !== null) editor.view.dispatch(editor.state.tr.setSelection(placed));
+      if (placed instanceof NodeSelection && replace && placed.node.isInline) {
+        editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, placed.to)));
+      } else if (placed !== null) editor.view.dispatch(editor.state.tr.setSelection(placed));
     },
     getElement(id) {
       const hit = find(id);
@@ -184,6 +338,47 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       const joined = mergePageIn(tr, id);
       if (joined) editor.view.dispatch(tr);
       return joined;
+    },
+    format(format, href) {
+      if (!allowed().includes(format)) return false;
+      const active = formatState().active.includes(format);
+      return step((chain) => formatCommand(chain, format, active, href));
+    },
+    formatState,
+    undo() {
+      const before = editor.state.doc;
+      editor.chain().focus().undo().run();
+      return editor.state.doc !== before;
+    },
+    redo() {
+      const before = editor.state.doc;
+      editor.chain().focus().redo().run();
+      return editor.state.doc !== before;
+    },
+    moveBlock(block, direction) {
+      const tr = editor.state.tr;
+      if (moveBlockIn(tr, block, direction, isBlock) === null) return false;
+      editor.view.dispatch(tr);
+      return true;
+    },
+    removeBlock(block) {
+      const tr = editor.state.tr;
+      if (!removeBlockIn(tr, block, isBlock)) return false;
+      editor.view.dispatch(tr);
+      return true;
+    },
+    getCursor: () => cursorIn(editor.state, isBlock),
+    onCursorChange(listener) {
+      // Focus and blur are transactions too: they change nothing a toolbar shows.
+      const run = ({ transaction }: { transaction: Transaction }) => {
+        if (transaction.docChanged || transaction.selectionSet || transaction.storedMarksSet) listener();
+      };
+      editor.on('transaction', run);
+      return () => editor.off('transaction', run);
+    },
+    selectedText,
+    focus() {
+      editor.view.focus();
     },
     onSelectionChange(listener) {
       let last = selection();

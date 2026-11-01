@@ -14,11 +14,7 @@ const PHYSICAL = [
 /** A css`` tagged literal; `${}` expressions without nested braces are part of it. */
 const CSS_LITERAL = /(?<![\w$`])css`((?:\\[\s\S]|\$\{[^}]*\}|[^`\\])*)`/g;
 /** Files that still have notes inside css literals, in other agents' areas: remove each entry once its notes move. */
-const NOTES_PENDING = new Set([
-  'packages/editor/src/elements/inspector.ts',
-  'packages/editor/src/elements/styles.ts',
-  'packages/editor-tiptap/src/styles.ts',
-]);
+const NOTES_PENDING = new Set(['packages/editor-tiptap/src/styles.ts']);
 
 function files(dir) {
   const out = [];

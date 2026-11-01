@@ -187,10 +187,10 @@ export interface EditorSelection {
 }
 
 /**
- * A text format a toolbar toggles (`EditorAdapter.format`), each one of content format 1: the marks `bold` (`<b>`),
- * `italic` (`<i>`), `underline` (`<u>`) and `link` (`<a href>`); the text styles `paragraph` (`<p>`), `heading`
- * (`<h3>`, below the page title the player shows as `<h2>`) and `subheading` (`<h4>`); the lists `bulleted` (`<ul>`)
- * and `numbered` (`<ol>`).
+ * A text format a toolbar toggles (`EditorAdapter.format`), each one of content format 1: the marks `bold`
+ * (`<strong>` or `<b>`), `italic` (`<em>` or `<i>`), `underline` (`<u>`) and `link` (`<a href>`); the text styles
+ * `paragraph` (`<p>`), `heading` (`<h3>`, below the page title the player shows as `<h2>`) and `subheading` (`<h4>`);
+ * the lists `bulleted` (`<ul>`) and `numbered` (`<ol>`).
  */
 export type EditorFormat =
   | 'bold'
@@ -256,9 +256,10 @@ export interface EditorAdapter {
   setSource(source: string): void;
   /**
    * Inserts a source snippet (an instantiated template) at the cursor, never into a component: after the component the
-   * cursor is in. A snippet of blocks (a block component, a paragraph) goes after the element the cursor is in
+   * cursor is in. With `replaceSelection`, an inline snippet takes the place of the selected text. A rich-text editor
+   * keeps the text whole: a snippet of blocks (a block component, a paragraph) goes after the element the cursor is in
    * directly on its page (a paragraph, a heading, a list), or in the place of that element when it is an empty
-   * paragraph. An inline one goes at the cursor, or in the place of the selected text with `replaceSelection`.
+   * paragraph. A source editor (the textarea adapter) puts any snippet at the caret, as the author would type it.
    */
   insert(html: string, options?: EditorInsertOptions): void;
   /** Source HTML of one component element, or null when the id is not in the document. */

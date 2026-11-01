@@ -9,7 +9,14 @@ import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { authoringFor, mountKit, root, settle, text, waitFor } from '../../../editor/src/testing/kit.js';
 import type { AstlEditor } from '../../../editor-tiptap/src/element.js';
-import { kit, mountEditor, settled, surface } from '../../../editor-tiptap/src/testing/editor.js';
+import {
+  kit,
+  mountEditor,
+  openMore,
+  pictureDialog,
+  settled,
+  surface,
+} from '../../../editor-tiptap/src/testing/editor.js';
 import { drag } from '../testing/pointer.js';
 
 /** A picture the test server serves (the URL policy needs an absolute http address). */
@@ -23,19 +30,17 @@ afterEach(() => {
 const issueCodes = (editor: AstlEditor) =>
   [...root(kit(editor).issues).querySelectorAll<HTMLElement>('.issue')].map((i) => i.dataset.code);
 
-/** The insert menu's picture dialog, once it is open. */
-const openDialog = (editor: AstlEditor) =>
-  waitFor(() =>
-    root(kit(editor).menu).querySelector('astl-picture-dialog')?.shadowRoot?.querySelector('dialog[open]'),
-  );
+/** The picture dialog of the toolbar's inserts, once it is open. */
+const openDialog = (editor: AstlEditor) => waitFor(() => pictureDialog(editor));
 
 it('asks for the picture before it inserts the starter "Find it in the picture", then inspects, edits and previews it', async () => {
   const { editor } = await mountEditor({
     attributes: { locale: 'en' },
     value: '<astl-doc lang="en"><p>Look.</p></astl-doc>',
   });
-  const { menu, inspector, preview } = kit(editor);
+  const { inspector, preview } = kit(editor);
   await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
+  const menu = await openMore(editor);
   const before = editor.value;
   await userEvent.click(
     root(menu).querySelector(
@@ -65,7 +70,8 @@ it('asks for the picture before it inserts the starter "Find it in the picture",
   // The right places, by label: the bottom left corner becomes one too.
   await userEvent.click(surface(editor)?.querySelector('.astl-child') as HTMLElement);
   await settled(editor);
-  expect(text(root(inspector).querySelector('h2'))).toBe('Find it in the picture hotspot-1');
+  expect(text(root(inspector).querySelector('h2'))).toBe('Find it in the picture');
+  expect(root(inspector).querySelector('h2')?.getAttribute('data-id')).toBe('hotspot-1');
   const rights = [
     ...root(inspector).querySelectorAll<HTMLInputElement>('fieldset[data-tag="astl-hotspot-region"] input'),
   ];
@@ -103,7 +109,7 @@ it('inserts nothing when the author cancels the picture', async () => {
   await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
   const before = editor.value;
   await userEvent.click(
-    root(kit(editor).menu).querySelector(
+    root(await openMore(editor)).querySelector(
       '[aria-labelledby="group-components"] [data-tag="astl-hotspot"]',
     ) as HTMLElement,
   );

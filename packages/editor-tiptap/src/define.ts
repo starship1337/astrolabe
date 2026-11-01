@@ -16,6 +16,12 @@ export interface DefineEditorOptions extends Omit<EngineOptions, 'secret'> {
   readonly uploadAsset?: UploadAsset;
   /** Default: the global `customElements`. */
   readonly registry?: CustomElementRegistry;
+  /**
+   * The toolbar's featured inserts, as buttons before "More": component tags, `tag:template` for a named starter, and
+   * `text`, `picture`, `page-break`. A later call's list replaces it; an element's `featured` overrides it. Default:
+   * none.
+   */
+  readonly featured?: readonly string[];
 }
 
 const TAG = 'astl-editor';

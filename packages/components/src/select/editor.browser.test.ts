@@ -6,7 +6,15 @@
 import type { AstlPlayer } from '@astl/player';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { authoringFor, mountKit, root, settle, text, waitFor } from '../../../editor/src/testing/kit.js';
+import {
+  authoringFor,
+  inspects,
+  mountKit,
+  root,
+  settle,
+  text,
+  waitFor,
+} from '../../../editor/src/testing/kit.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -24,7 +32,7 @@ it('turns the "Choose from a list" starter into buttons in the inspector, and th
   );
   await settle(kit);
   kit.adapter.select('select-1');
-  await waitFor(() => text(root(kit.inspector).querySelector('h2')) === 'Choice in the text select-1');
+  await waitFor(() => inspects(kit.inspector, 'Choice in the text', 'select-1'));
 
   const variant = root(kit.inspector).querySelector<HTMLSelectElement>(
     '[data-name="variant"]',
@@ -61,7 +69,7 @@ it('Given a dropdown select, When the author ticks "Lista systemowa" in the insp
     '<astl-option id="b" correct>Ziemi</astl-option></astl-select>.</p>\n</astl-doc>';
   const kit = await mountKit(source, { authoring, width: 768 });
   kit.adapter.select('select-1');
-  await waitFor(() => text(root(kit.inspector).querySelector('h2')) === 'Wybór w tekście select-1');
+  await waitFor(() => inspects(kit.inspector, 'Wybór w tekście', 'select-1'));
   const control = async () => {
     await kit.preview.refresh();
     await waitFor(() => kit.preview.state === 'ready');

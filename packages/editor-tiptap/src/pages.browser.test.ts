@@ -10,7 +10,7 @@ import { root, text, waitFor } from '../../editor/src/testing/kit.js';
 import { deepActiveElement } from '../../player/src/testing/dom.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import type { AstlEditor } from './element.js';
-import { caretAfter, caretBefore, kit, mountEditor, settled, surface } from './testing/editor.js';
+import { caretAfter, caretBefore, kit, mountEditor, openMore, settled, surface } from './testing/editor.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -39,11 +39,11 @@ function caret(editor: AstlEditor): { page: number; block: string; offset: numbe
   };
 }
 
-/** The status line's text, or null while it is hidden. */
+/** The status line's text, or null while it has nothing to say (out of sight, still a live region). */
 async function status(editor: AstlEditor): Promise<string | null> {
   await settled(editor);
   const line = root(editor).querySelector<HTMLElement>('.status');
-  return line === null || line.hidden ? null : text(line);
+  return line === null || line.classList.contains('idle') ? null : text(line);
 }
 
 const labels = (editor: AstlEditor) =>
@@ -275,23 +275,24 @@ describe.each([
 });
 
 describe('the status line', () => {
-  it('says which page a page break from Insert added, until the next edit', async () => {
+  it('says which page a page break from "More" added, until the next edit', async () => {
     const { editor } = await mountEditor({
       value: doc('<p>Jeden.</p><p>Dwa.</p><p>Trzy.</p>'),
       attributes: { locale: 'pl' },
     });
     await caretBefore(editor, 'Trzy.');
-    const button = root(kit(editor).menu).querySelector<HTMLButtonElement>('[data-content="page-break"]');
+    const button = root(await openMore(editor)).querySelector<HTMLButtonElement>(
+      '[data-content="page-break"]',
+    );
     expect(text(button?.querySelector('.label') ?? null)).toBe('Podział strony:');
     await userEvent.click(button as HTMLButtonElement);
     expect(editor.authoring.outline(editor.value).pages.map((p) => p.id)).toEqual(['page-1', 'page-2']);
-    // As after any other insert, the focus stays on the menu's button.
-    expect(deepActiveElement()).toBe(button);
+    // As after any other insert, "More" closes and the editor has the focus back.
+    expect(deepActiveElement()).toBe(surface(editor));
     expect(await status(editor)).toBe('Dodano stronę 2');
     expect(root(editor).querySelector('.status')?.getAttribute('role')).toBe('status');
-    // The cursor waits at the start of the new page: back in the editor (ProseMirror puts the caret back a moment
-    // after the focus), the author types there.
-    (surface(editor) as HTMLElement).focus();
+    // The cursor waits at the start of the new page (ProseMirror puts the caret back a moment after the focus): the
+    // author types there.
     await new Promise((resolve) => setTimeout(resolve, 50));
     await userEvent.keyboard('Nowa. ');
     expect(editor.value).toContain('<astl-page id="page-2"><p>Nowa. Trzy.</p></astl-page>');
@@ -316,7 +317,7 @@ it('puts the word bank of a gap for a word inserted on an early page on that pag
     value: doc('<astl-page id="p1"><p>Kot  mysz.</p></astl-page><astl-page id="p2"><p>Pies.</p></astl-page>'),
   });
   await caretAfter(editor, 'Kot ');
-  await userEvent.click(root(kit(editor).menu).querySelector('[data-tag="astl-drop"]') as HTMLElement);
+  await userEvent.click(root(await openMore(editor)).querySelector('[data-tag="astl-drop"]') as HTMLElement);
   const { pages } = editor.authoring.outline(editor.value);
   expect(pages.map((p) => [p.id, p.components.map((c) => c.id)])).toEqual([
     ['p1', ['drop-1', 'bank-1']],

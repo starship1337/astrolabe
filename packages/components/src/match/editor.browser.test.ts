@@ -9,6 +9,7 @@ import { userEvent } from 'vitest/browser';
 import {
   authoringFor,
   expectTargets,
+  inspects,
   type Kit,
   mountKit,
   root,
@@ -79,7 +80,7 @@ it('edits an inserted starter in the inspector, and the preview plays and grades
     starters(kit).find((b) => b.dataset.template === 'join-the-lines') as HTMLButtonElement,
   );
   await caretAt(kit, '<astl-row id="r1"');
-  await waitFor(() => text(root(kit.inspector).querySelector('h2')) === 'Matching match-1');
+  await waitFor(() => inspects(kit.inspector, 'Matching', 'match-1'));
 
   // "day" goes with "down" now, and the task becomes a grid.
   const firstRow = root(kit.inspector).querySelector<HTMLSelectElement>(

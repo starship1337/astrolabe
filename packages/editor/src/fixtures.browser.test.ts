@@ -96,7 +96,8 @@ describe.each(fixtures)('$id', (fixture) => {
       // With the document, as the inspector reads it: a drop lists the words of its bank.
       const model = authoring.inspect(fixture.source.slice(el.start, el.end), fixture.source);
       const shadow = root(kit.inspector);
-      expect(text(shadow.querySelector('h2')), id).toBe(`${model?.label} ${id}`);
+      expect(text(shadow.querySelector('h2')), id).toBe(model?.label);
+      expect(shadow.querySelector('h2')?.getAttribute('data-id'), id).toBe(id);
       for (const field of model?.fields ?? []) {
         const at = `${id} ${field.kind === 'attribute' ? field.name : field.tag}`;
         if (field.kind === 'text-list') {

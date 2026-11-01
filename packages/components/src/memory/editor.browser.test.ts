@@ -8,6 +8,7 @@ import { userEvent } from 'vitest/browser';
 import {
   authoringFor,
   expectTargets,
+  inspects,
   type Kit,
   mountKit,
   root,
@@ -85,7 +86,7 @@ it('edits the pairs of an inserted starter in the inspector, and the preview pla
   await caretAt(kit, '</astl-page>');
   await userEvent.click(starter(kit) as HTMLButtonElement);
   await caretAt(kit, '<astl-card-a id="a1"');
-  await waitFor(() => text(root(kit.inspector).querySelector('h2')) === 'Memory memory-1');
+  await waitFor(() => inspects(kit.inspector, 'Memory', 'memory-1'));
 
   // "Kitten" goes with "Dog" now, and "Puppy" with "Cat".
   const pairOf = (index: number) =>

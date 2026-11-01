@@ -245,8 +245,9 @@ export interface Authoring {
   validate(source: string): ValidationReport;
   /**
    * An issue as a sentence in the authoring locale. With the document it is about (`source`), a component's issue
-   * names the component as the author sees it, by its number among the components of its type on its page ("Question
-   * 2 on page 1"), never by its id; the id stays in `issue.at` for "Show".
+   * names the component as the author sees it, never by its id (the id stays in `issue.at` for "Show"): a block
+   * component by the number of its block on its page, as its card's head shows it ("Question 2 on page 1" for block 2),
+   * a component in text by its number among the components of its type on its page ("Gap 3 on page 1").
    */
   describe(issue: Issue, source?: string): string;
   /** `source` with fresh ids on pages and components that lack one (or have an empty one). */
@@ -473,8 +474,10 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
   };
 
   /**
-   * How authors know each component with an id: its number among the components of its type on its page (document
-   * order), and that page's number when the document has pages. The last source's names are kept.
+   * How authors know each component with an id, with its page's number when the document has pages: a block
+   * component directly on its page by the number of its block there (the blocks of `outline`, which its card's head
+   * shows), any other by its number among the components of its type on its page (document order). The last source's
+   * names are kept.
    */
   let named: { readonly source: string; readonly names: Map<string, string> } | null = null;
   const namesIn = (source: string): Map<string, string> => {
@@ -483,27 +486,49 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     const nodes = parseHtml(source);
     const content = nodes.find((n): n is ElementNode => isElement(n, DOC_TAG))?.children ?? nodes;
     const paged = content.some((n) => isElement(n, PAGE_TAG));
-    const name = (nodes: readonly Node[], page: number | null, seen: Map<string, number>) => {
+    const set = (node: ElementNode, n: number, page: number | null) => {
+      const id = Object.hasOwn(node.attrs, 'id') ? node.attrs.id : undefined;
+      if (id === undefined || id === '' || names.has(id)) return;
+      names.set(id, page === null ? String(n) : t(EDITOR_NAMESPACE, 'issue.onPage', { n, page }));
+    };
+    const inText = (nodes: readonly Node[], page: number | null, seen: Map<string, number>) => {
       for (const node of nodes) {
         if (node.type !== 'element') continue;
         if (!registered.has(node.tag)) {
-          name(node.children, page, seen);
+          inText(node.children, page, seen);
           continue;
         }
         const n = (seen.get(node.tag) ?? 0) + 1;
         seen.set(node.tag, n);
-        const id = Object.hasOwn(node.attrs, 'id') ? node.attrs.id : undefined;
-        if (id === undefined || id === '' || names.has(id)) continue;
-        names.set(id, page === null ? String(n) : t(EDITOR_NAMESPACE, 'issue.onPage', { n, page }));
+        set(node, n, page);
+      }
+    };
+    const blocks = (nodes: readonly Node[], page: number | null) => {
+      const seen = new Map<string, number>();
+      let block = 0;
+      let text = false;
+      for (const node of nodes) {
+        if (node.type === 'element' && registered.get(node.tag)?.display === 'block') {
+          block++;
+          text = false;
+          set(node, block, page);
+          continue;
+        }
+        // A text block starts with its first element or words, as in `outline`.
+        if (!text && (node.type === 'element' || node.value.trim() !== '')) {
+          block++;
+          text = true;
+        }
+        inText([node], page, seen);
       }
     };
     if (paged) {
       const pages = content.filter((n): n is ElementNode => isElement(n, PAGE_TAG));
       pages.forEach((page, i) => {
-        name(page.children, i + 1, new Map());
+        blocks(page.children, i + 1);
       });
     } else {
-      name(content, null, new Map());
+      blocks(content, null);
     }
     named = { source, names };
     return names;

@@ -72,7 +72,9 @@ export class AstlInspector extends AuthoringElement {
         min-block-size: var(--astl-target-min);
         cursor: pointer;
       }
-      /* One child of a child-choice field with a select: its text above the select. */
+    `,
+    // One child of a child-choice field with a select: its text above the select.
+    css`
       .pick {
         display: flex;
         flex-direction: column;
@@ -99,7 +101,9 @@ export class AstlInspector extends AuthoringElement {
       fieldset > button {
         align-self: flex-start;
       }
-      /* One child of a child-choice field with radios: its text, then the values side by side. */
+    `,
+    // One child of a child-choice field with radios: its text, then the values side by side.
+    css`
       .choice > legend {
         font-weight: 400;
       }
@@ -113,7 +117,9 @@ export class AstlInspector extends AuthoringElement {
         color: var(--astl-ink-muted);
         font-size: var(--astl-size-small);
       }
-      /* One row of a child-table field: its text, then its controls side by side while they fit, and Remove. */
+    `,
+    // One row of a child-table field: its text, then its controls side by side while they fit, and Remove.
+    css`
       .row {
         margin-block-start: var(--astl-space-2);
         padding: var(--astl-space-2) var(--astl-space-3) var(--astl-space-3);
@@ -141,12 +147,6 @@ export class AstlInspector extends AuthoringElement {
       .cell > input,
       .cell > select {
         inline-size: 100%;
-      }
-      .id {
-        font-family: var(--astl-font-mono);
-        font-size: var(--astl-size-small);
-        font-weight: 400;
-        color: var(--astl-ink-muted);
       }
     `,
     // A text-list row in a text area keeps its line breaks and grows with them.
@@ -669,9 +669,8 @@ export class AstlInspector extends AuthoringElement {
             : html`<div class="fields" data-tag=${document.tag}>${document.fields.map((f, i) => this.#field(f, i))}</div>`
         }`;
     } else {
-      body = html`<h2 class="title" id="title" part="title">
-          ${model.label} ${model.id === null ? nothing : html`<span class="id">${model.id}</span>`}
-        </h2>
+      // The type, never the id: an id is generated and means nothing to an author (#31).
+      body = html`<h2 class="title" id="title" part="title" data-id=${model.id ?? nothing}>${model.label}</h2>
         <div class="fields" data-tag=${model.tag}>${model.fields.map((f, i) => this.#field(f, i))}</div>`;
     }
     return html`<section class="kit" part="root" lang=${lang} dir=${dir} aria-labelledby="title">${body}</section>`;

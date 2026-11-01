@@ -80,10 +80,10 @@ export const kitStyles: CSSResultGroup = [
     button:hover:not(:disabled) {
       background: var(--astl-accent-soft);
     }
-    /*
-     * Disabled shows without colour too: a dashed border and no fill. In the high contrast theme the line and muted
-     * colours are as dark as the enabled ones.
-     */
+  `,
+  // Disabled shows without colour too: a dashed border and no fill. In the high contrast theme the line and muted
+  // colours are as dark as the enabled ones. Disabled (no editor yet), the primary button must not look pressable.
+  css`
     button:disabled {
       border-color: var(--astl-line);
       border-style: dashed;
@@ -101,7 +101,6 @@ export const kitStyles: CSSResultGroup = [
       background: var(--astl-accent);
       text-decoration: underline;
     }
-    /* Disabled (no editor yet), the primary button must not look pressable. */
     button.primary:disabled {
       border-color: var(--astl-line);
       background: transparent;
@@ -140,21 +139,21 @@ export const kitStyles: CSSResultGroup = [
       inline-size: 1.25rem;
       block-size: 1.25rem;
     }
+  `,
+  // Forced colours: disabled as the system draws disabled controls (the dashed border stays). The Canvas backplate
+  // forced colours draw behind text would hide the HighlightText label on the Highlight fill, so the primary button
+  // uses only system colours here and keeps its own. Disabled, it stays forced: its muted label would not read on the
+  // fill.
+  css`
     @media (forced-colors: active) {
       button.primary {
         border-color: ButtonText;
       }
-      /* As the system draws disabled controls; the dashed border stays. */
       button:disabled,
       button.primary:disabled {
         border-color: GrayText;
         color: GrayText;
       }
-      /*
-       * The Canvas backplate forced colours draw behind text would hide the HighlightText label on the Highlight fill;
-       * the button uses only system colours here, so it keeps its own. Disabled, it stays forced: its muted label
-       * would not read on the fill.
-       */
       button.primary:not(:disabled) {
         forced-color-adjust: none;
       }

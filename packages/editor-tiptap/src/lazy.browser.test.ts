@@ -9,7 +9,7 @@ import { userEvent } from 'vitest/browser';
 import { root, waitFor } from '../../editor/src/testing/kit.js';
 import { createTextareaAdapter } from '../../editor/src/textarea.js';
 import { type AstlEditor, defineEditor } from './index.js';
-import { builtIns, kit, settled } from './testing/editor.js';
+import { builtIns, kit, openMore, settled } from './testing/editor.js';
 
 const requested: string[] = [];
 const observer = new PerformanceObserver((list) => {
@@ -73,7 +73,7 @@ it('with a slot="surface" child and the adapter set later, requests no TipTap mo
   source.focus();
   source.setSelectionRange(source.value.indexOf('.</p>'), source.value.indexOf('.</p>'));
   source.dispatchEvent(new Event('select'));
-  await userEvent.click(root(kit(editor).menu).querySelector('[data-tag="astl-gap"]') as HTMLElement);
+  await userEvent.click(root(await openMore(editor)).querySelector('[data-tag="astl-gap"]') as HTMLElement);
   expect(source.value).toContain('A dog<astl-gap id="gap-1" answer=""></astl-gap>.');
   expect(editor.value).toBe(source.value);
   expect(await tiptapRequests()).toEqual([]);

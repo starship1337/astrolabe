@@ -98,7 +98,8 @@ describe('flash cards in the authoring kit', () => {
     const kit = await mountKit(START, { authoring: authoringFor('en'), width: 640 });
     await insertStarter(kit);
     await caretAt(kit, 'the red planet');
-    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Flash cards cards-1');
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Flash cards');
+    expect(root(kit.inspector).querySelector('h2')?.getAttribute('data-id')).toBe('cards-1');
     expect(text(root(kit.inspector).querySelector('fieldset[data-tag="astl-back"] legend'))).toBe(
       'Back of card',
     );

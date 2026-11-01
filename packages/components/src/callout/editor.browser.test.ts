@@ -7,7 +7,14 @@ import type { AstlPlayer } from '@astl/player';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../../editor/src/testing/kit.js';
-import { kit, mountEditor, selectNode, settled, surface } from '../../../editor-tiptap/src/testing/editor.js';
+import {
+  kit,
+  mountEditor,
+  openMore,
+  selectNode,
+  settled,
+  surface,
+} from '../../../editor-tiptap/src/testing/editor.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -18,8 +25,9 @@ it('inserts a tip, edits its text and kind, previews it as a note, and removes i
     attributes: { locale: 'pl' },
     value: '<astl-doc lang="pl"><p>Zadanie.</p></astl-doc>',
   });
-  const { menu, inspector, preview } = kit(editor);
+  const { inspector, preview } = kit(editor);
   await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
+  const menu = await openMore(editor);
   const item = root(menu).querySelector('[data-tag="astl-callout"]:not([data-template])') as HTMLElement;
   expect(text(item.closest('[role="group"]')?.querySelector('h3'))).toBe('Elementy');
   await userEvent.click(item);

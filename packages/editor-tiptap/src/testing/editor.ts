@@ -1,5 +1,5 @@
 /** Browser test helpers for `<astl-editor>` (test-only, excluded from the build). */
-import type { AstlInsertMenu, AstlInspector, AstlIssues, AstlPreview } from '@astl/editor';
+import type { AstlInsertMenu, AstlInspector, AstlIssues, AstlPreview, AstlToolbar } from '@astl/editor';
 import { builtInStyleTemplates, type Theme } from '@astl/tokens';
 import type { Editor } from '@tiptap/core';
 import { expect } from 'vitest';
@@ -58,11 +58,14 @@ export async function ready(editor: AstlEditor): Promise<void> {
 
 export async function settled(editor: AstlEditor): Promise<void> {
   await editor.updateComplete;
+  // The insert menu is the toolbar's: there once the toolbar has drawn.
+  await root(editor).querySelector<AstlToolbar>('astl-toolbar')?.updateComplete;
   await settle(Object.values(kit(editor)));
 }
 
-/** The kit elements in the editor's shadow root. */
+/** The kit elements in the editor's shadow root (the insert menu: the one in the toolbar's "More"). */
 export function kit(editor: AstlEditor): {
+  readonly toolbar: AstlToolbar;
   readonly menu: AstlInsertMenu;
   readonly inspector: AstlInspector;
   readonly issues: AstlIssues;
@@ -74,12 +77,36 @@ export function kit(editor: AstlEditor): {
     if (el === null) throw new Error(`<${tag}> is missing`);
     return el;
   };
+  const toolbar = get<AstlToolbar>('astl-toolbar');
+  const menu = toolbar.menu;
+  if (menu === null) throw new Error('<astl-insert-menu> is missing from the toolbar');
   return {
-    menu: get<AstlInsertMenu>('astl-insert-menu'),
+    toolbar,
+    menu,
     inspector: get<AstlInspector>('astl-inspector'),
     issues: get<AstlIssues>('astl-issues'),
     preview: get<AstlPreview>('astl-preview'),
   };
+}
+
+/**
+ * Opens the toolbar's "More" (every component, starter and content insert) as an author does, and returns its insert
+ * menu once it is drawn. Put the cursor first: the menu inserts there.
+ */
+export async function openMore(editor: AstlEditor): Promise<AstlInsertMenu> {
+  const { toolbar } = kit(editor);
+  await toolbar.openMore();
+  await settled(editor);
+  return kit(editor).menu;
+}
+
+/** The dialog of the picture dialog the toolbar's inserts ask with, while it is open; else null. */
+export function pictureDialog(editor: AstlEditor): HTMLDialogElement | null {
+  return (
+    root(kit(editor).toolbar)
+      .querySelector('astl-picture-dialog')
+      ?.shadowRoot?.querySelector<HTMLDialogElement>('dialog[open]') ?? null
+  );
 }
 
 /** The TipTap editing surface (the contenteditable), or null. */

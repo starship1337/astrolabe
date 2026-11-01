@@ -25,6 +25,7 @@ import {
   type ComponentManifest,
   childTagConflict,
   directionOf,
+  type EditorDescriptor,
   type EditorWrap,
   FIGURE_TAG,
   isSourceId,
@@ -50,7 +51,9 @@ import {
   TextSelection,
   type Transaction,
 } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { StarterKit } from '@tiptap/starter-kit';
+import { blocksExtension, historyKey } from './blocks.js';
 
 type Attributes = Record<string, string>;
 
@@ -319,6 +322,71 @@ function summary(manifest: ComponentManifest | null, attrs: Record<string, unkno
 const placedOf = (children: readonly Kept[]): Placed[] =>
   children.flatMap((c) => (typeof c === 'string' ? [] : [{ tag: c.tag, attributes: c.attributes }]));
 
+/** What an inline component's chip says: its answer (`''`: none yet) and how many other answers count too. */
+export interface ChipText {
+  readonly answer: string;
+  readonly more: number;
+}
+
+/**
+ * A chip's text from its type's editor fields: the text its reference names (`reference`, a drop's word from its
+ * bank), else its flagged children (a select's correct options), else its first string attribute (a gap's answer) with
+ * its `text-list` children as the others (accepted alternatives).
+ */
+export function chipText(
+  manifest: ComponentManifest | null,
+  descriptor: EditorDescriptor | null,
+  attrs: Record<string, unknown>,
+  reference: string | null,
+): ChipText {
+  const fields = descriptor?.fields ?? [];
+  const children = (attrs.children as readonly Kept[]).filter((c) => typeof c !== 'string');
+  if (reference !== null) return { answer: reference, more: 0 };
+  const flag = fields.find((f) => f.kind === 'child-flag');
+  if (flag?.kind === 'child-flag') {
+    const flagged = children.filter((c) => c.tag === flag.tag && Object.hasOwn(c.attributes, flag.attribute));
+    return {
+      answer: flagged[0] === undefined ? '' : textOf(flagged[0]).trim(),
+      more: Math.max(0, flagged.length - 1),
+    };
+  }
+  const lists = new Set(fields.flatMap((f) => (f.kind === 'text-list' ? [f.tag] : [])));
+  return {
+    answer: summary(manifest, attrs).trim(),
+    more: children.filter((c) => lists.has(c.tag) && textOf(c).trim() !== '').length,
+  };
+}
+
+const SVG_ICONS = {
+  check: 'M4 10.5l4 4 8-9',
+  warning: 'M10 3l8 14H2zM10 8v4M10 14.5v.5',
+  add: 'M10 4v12M4 10h12',
+};
+
+/** A 20 by 20 line icon, hidden from assistive technology. */
+function lineIcon(name: keyof typeof SVG_ICONS, className: string): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 20 20');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  svg.setAttribute('class', className);
+  const path = svg.appendChild(document.createElementNS(SVG_NS, 'path'));
+  path.setAttribute('d', SVG_ICONS[name]);
+  return svg;
+}
+
+/** The decoration spec key a chip reads the text of its reference from (`referencesExtension`). */
+const REFERENCE = 'astlReference';
+
+/** A chip's reference text among a node view's decorations, or null. */
+const referenceIn = (decorations: readonly { spec: Record<string, unknown> }[]): string | null => {
+  for (const decoration of decorations) {
+    const text = decoration.spec[REFERENCE];
+    if (typeof text === 'string') return text;
+  }
+  return null;
+};
+
 /**
  * An element kept whole as data: a component (inline, shown as a chip such as "[grey]"; or a block, framed and
  * labelled, with its picture when it has picture fields) or a text child of a rich block (a chip on its own line,
@@ -330,9 +398,12 @@ function atomNode(
   label: string,
   place: 'inline' | 'block' | 'child' | 'zone',
   pictures?: PictureView,
+  authoring?: Authoring,
 ): Node {
   const name = nodeName(tag);
   const inline = place !== 'block';
+  const descriptor = authoring?.descriptor(tag) ?? null;
+  const t = (key: string, params?: MessageParams) => authoring?.t(EDITOR_NAMESPACE, key, params) ?? key;
   return Node.create({
     name,
     ...(place === 'inline' || place === 'block' ? { group: place } : {}),
@@ -348,35 +419,62 @@ function atomNode(
     ],
     addNodeView:
       () =>
-      ({ node }) => {
+      ({ node, decorations }) => {
         if (place === 'zone') {
           const dom = document.createElement('div');
           dom.hidden = true;
           return { dom, update: (next: NodeLike) => next.type.name === name };
         }
+        if (place === 'inline') {
+          // A component in text: a chip with an icon, its answer and how many others count, or "no answer" (dashed).
+          const dom = document.createElement('span');
+          dom.className = 'astl-chip';
+          const render = (attrs: Record<string, unknown>, reference: string | null) => {
+            const { answer, more } = chipText(manifest, descriptor, attrs, reference);
+            dom.replaceChildren(lineIcon(answer === '' ? 'warning' : 'check', 'astl-chip-icon'));
+            const text = dom.appendChild(document.createElement('span'));
+            text.className = 'astl-chip-answer';
+            text.textContent = answer === '' ? t('surface.chip.empty') : answer;
+            if (more > 0) {
+              const badge = dom.appendChild(document.createElement('span'));
+              badge.className = 'astl-chip-more';
+              badge.textContent = t('surface.chip.more', { n: more });
+            }
+            dom.toggleAttribute('data-empty', answer === '');
+            dom.title = t('surface.chip.title', { type: label, answer: text.textContent });
+          };
+          render(node.attrs, referenceIn(decorations));
+          return {
+            dom,
+            update: (next: NodeLike, nextDecorations: readonly { spec: Record<string, unknown> }[]) => {
+              if (next.type.name !== name) return false;
+              render(next.attrs, referenceIn(nextDecorations));
+              return true;
+            },
+          };
+        }
         if (inline) {
           // A text child of a block sits on its own line.
-          const dom = document.createElement(place === 'inline' ? 'span' : 'div');
+          const dom = document.createElement('div');
           dom.className = 'astl-chip';
           const render = (attrs: Record<string, unknown>) => {
             dom.textContent = `[${summary(manifest, attrs) || '?'}]`;
-            if (label !== '') dom.title = `${label} ${(attrs.attributes as Attributes).id ?? ''}`;
           };
           render(node.attrs);
           return { dom, update: updater(name, render) };
         }
+        // A block component kept as data: its picture, or a summary of what it holds; the block's card names it.
         const dom = document.createElement('div');
         dom.className = 'astl-block astl-atom';
-        const head = dom.appendChild(document.createElement('div'));
-        head.className = 'astl-block-head';
         const picture = pictures?.layers(tag).length ? pictures.create(tag) : null;
         if (picture !== null) dom.append(picture.dom);
         const body = dom.appendChild(document.createElement('div'));
+        body.className = 'astl-atom-summary';
         const render = (attrs: Record<string, unknown>) => {
-          head.textContent = `${label} · ${(attrs.attributes as Attributes).id ?? ''}`;
           picture?.render(attrs.attributes as Attributes, placedOf(attrs.children as readonly Kept[]));
           // The picture shows the zones and pins; a summary of them would only repeat them.
           body.textContent = picture === null ? summary(manifest, attrs) : '';
+          body.hidden = picture !== null;
         };
         render(node.attrs);
         return { dom, update: updater(name, render) };
@@ -399,7 +497,7 @@ const FLOW = `(${FLOW_NODES.join(' | ')})+`;
  * A block with rich children, or with rich content (`content: 'flow'`), framed and labelled in the editor, with its
  * picture when it has picture fields.
  */
-function blockNode(manifest: ComponentManifest, label: string, pictures?: PictureView): Node {
+function blockNode(manifest: ComponentManifest, pictures?: PictureView, authoring?: Authoring): Node {
   const name = nodeName(manifest.tag);
   const tags = new Map(manifest.children.map((c) => [nodeName(c.tag), c.tag]));
   const placed = (node: PMNode): Placed[] => {
@@ -410,6 +508,13 @@ function blockNode(manifest: ComponentManifest, label: string, pictures?: Pictur
     });
     return out;
   };
+  // The child an author adds more of with a button: a repeatable rich child that carries a flag (an option).
+  const flags = authoring
+    ?.descriptor(manifest.tag)
+    ?.fields?.flatMap((f) => (f.kind === 'child-flag' ? [f.tag] : []));
+  const repeated = manifest.children.find(
+    (c) => c.content === 'inline' && (c.max === null || c.max > 1) && flags?.includes(c.tag) === true,
+  );
   return Node.create({
     name,
     group: 'block',
@@ -422,22 +527,53 @@ function blockNode(manifest: ComponentManifest, label: string, pictures?: Pictur
     renderHTML: ({ node }) => [manifest.tag, { ...node.attrs.attributes }, 0],
     addNodeView:
       () =>
-      ({ node }) => {
+      ({ node, getPos, editor }) => {
         const dom = document.createElement('div');
         dom.className = 'astl-block';
-        const head = document.createElement('div');
-        head.className = 'astl-block-head';
-        head.contentEditable = 'false';
         const picture = pictures?.layers(manifest.tag).length ? pictures.create(manifest.tag) : null;
         const contentDOM = document.createElement('div');
         // The picture under the task (and an image drop's labels), as the student sees them.
-        dom.append(head, contentDOM, ...(picture === null ? [] : [picture.dom]));
+        dom.append(contentDOM, ...(picture === null ? [] : [picture.dom]));
+        let add: HTMLButtonElement | null = null;
+        if (repeated !== undefined && authoring !== undefined) {
+          const childType = nodeName(repeated.tag);
+          const row = dom.appendChild(document.createElement('div'));
+          row.className = 'astl-block-add';
+          row.contentEditable = 'false';
+          Object.assign(row, { lang: authoring.locale, dir: directionOf(authoring.locale) });
+          add = row.appendChild(Object.assign(document.createElement('button'), { type: 'button' }));
+          add.append(lineIcon('add', 'astl-icon'), authoring.t(EDITOR_NAMESPACE, 'surface.addOption'));
+          add.addEventListener('click', () => {
+            const pos = getPos();
+            const block = typeof pos === 'number' ? editor.state.doc.nodeAt(pos) : null;
+            const type = editor.schema.nodes[childType];
+            if (typeof pos !== 'number' || block === null || type === undefined) return;
+            // After the last child of that tag (an option goes after the options, before anything after them).
+            let at = pos + block.nodeSize - 1;
+            block.forEach((child, offset) => {
+              if (child.type === type) at = pos + 1 + offset + child.nodeSize;
+            });
+            const tr = closeHistory(editor.state.tr).insert(at, type.create());
+            tr.setSelection(TextSelection.create(tr.doc, at + 1)).scrollIntoView();
+            editor.view.dispatch(tr);
+            editor.view.focus();
+          });
+          add.addEventListener('keydown', (event) => historyKey(editor.view, event));
+        }
         // The picture draws the block's children too: every change of the block reaches it.
         const render = (next: PMNode) => {
-          head.textContent = `${label} · ${(next.attrs.attributes as Attributes).id ?? ''}`;
           picture?.render(next.attrs.attributes as Attributes, placed(next));
+          if (add !== null && repeated !== undefined) {
+            let count = 0;
+            next.forEach((child) => {
+              if (child.type.name === nodeName(repeated.tag)) count++;
+            });
+            add.disabled = repeated.max !== null && count >= repeated.max;
+          }
         };
         render(node);
+        const own = (target: globalThis.Node) =>
+          (picture?.dom.contains(target) ?? false) || (add?.parentElement?.contains(target) ?? false);
         return {
           dom,
           contentDOM,
@@ -446,7 +582,8 @@ function blockNode(manifest: ComponentManifest, label: string, pictures?: Pictur
             render(next);
             return true;
           },
-          ignoreMutation: (m) => head.contains(m.target) || (picture?.dom.contains(m.target) ?? false),
+          stopEvent: (event) => add?.parentElement?.contains(event.target as globalThis.Node) ?? false,
+          ignoreMutation: (m) => own(m.target),
         };
       },
   });
@@ -456,7 +593,11 @@ function blockNode(manifest: ComponentManifest, label: string, pictures?: Pictur
  * A rich child of a block (prompt, option): one line of rich text, in a plain element so no custom element claims
  * it. A child the manifest allows once (a prompt) is marked `single`.
  */
-function childNode(child: ChildSpec): Node {
+function childNode(
+  child: ChildSpec,
+  flag?: { readonly attribute: string; readonly label: string },
+  authoring?: Authoring,
+): Node {
   const name = nodeName(child.tag);
   return Node.create({
     name,
@@ -464,11 +605,65 @@ function childNode(child: ChildSpec): Node {
     addAttributes: () => sourceAttributes,
     parseHTML: () => [{ tag: child.tag }],
     renderHTML: ({ node }) => [child.tag, { ...node.attrs.attributes }, 0],
-    addNodeView: () => () => {
-      const dom = document.createElement('div');
-      dom.className = child.max === 1 ? 'astl-child astl-single' : 'astl-child';
-      return { dom, contentDOM: dom, update: (next: NodeLike) => next.type.name === name };
-    },
+    addNodeView:
+      () =>
+      ({ node, getPos, editor }) => {
+        const dom = document.createElement('div');
+        dom.className = child.max === 1 ? 'astl-child astl-single' : 'astl-child';
+        if (flag === undefined || authoring === undefined)
+          return { dom, contentDOM: dom, update: (next: NodeLike) => next.type.name === name };
+        // A marker before the text sets the child's flag (an option's `correct`): a toggle button named by the flag's
+        // label and the child's text.
+        dom.classList.add('astl-flaggable');
+        const marker = Object.assign(document.createElement('button'), {
+          type: 'button',
+          className: 'astl-flag',
+        });
+        marker.contentEditable = 'false';
+        Object.assign(marker, { lang: authoring.locale, dir: directionOf(authoring.locale) });
+        marker.append(lineIcon('check', 'astl-icon'));
+        const contentDOM = document.createElement('div');
+        contentDOM.className = 'astl-child-text';
+        dom.append(marker, contentDOM);
+        let current = node;
+        const render = (next: PMNode) => {
+          current = next;
+          const on = Object.hasOwn(next.attrs.attributes as Attributes, flag.attribute);
+          marker.setAttribute('aria-pressed', String(on));
+          dom.toggleAttribute('data-flagged', on);
+          const pos = getPos();
+          const index = typeof pos === 'number' ? editor.state.doc.resolve(pos).index() + 1 : 1;
+          const item =
+            next.textContent.trim() || authoring.t(EDITOR_NAMESPACE, 'inspector.untitled', { n: index });
+          marker.setAttribute(
+            'aria-label',
+            authoring.t(EDITOR_NAMESPACE, 'surface.flag', { field: flag.label, item }),
+          );
+        };
+        render(node);
+        marker.addEventListener('click', () => {
+          const pos = getPos();
+          if (typeof pos !== 'number') return;
+          const attributes = current.attrs.attributes as Attributes;
+          const { [flag.attribute]: _, ...rest } = attributes;
+          const next = Object.hasOwn(attributes, flag.attribute)
+            ? rest
+            : { ...attributes, [flag.attribute]: '' };
+          editor.view.dispatch(closeHistory(editor.state.tr.setNodeAttribute(pos, 'attributes', next)));
+        });
+        marker.addEventListener('keydown', (event) => historyKey(editor.view, event));
+        return {
+          dom,
+          contentDOM,
+          update: (next: PMNode) => {
+            if (next.type.name !== name) return false;
+            render(next);
+            return true;
+          },
+          stopEvent: (event) => marker.contains(event.target as globalThis.Node),
+          ignoreMutation: (m) => marker.contains(m.target),
+        };
+      },
   });
 }
 
@@ -509,6 +704,7 @@ export function componentNodes(
   manifests: readonly ComponentManifest[],
   label: (tag: string) => string,
   pictures?: PictureView,
+  authoring?: Authoring,
 ): (Node | Mark)[] {
   const clash = (first: string, second: string, tag: string): never => {
     throw new TypeError(
@@ -522,8 +718,8 @@ export function componentNodes(
   return manifests.flatMap((m) => {
     const flow = m.content === 'flow';
     const rich = flow || m.children.some((c) => c.content === 'inline');
-    if (m.display === 'inline') return [atomNode(m.tag, m, label(m.tag), 'inline')];
-    if (!rich) return [atomNode(m.tag, m, label(m.tag), 'block', pictures)];
+    if (m.display === 'inline') return [atomNode(m.tag, m, label(m.tag), 'inline', undefined, authoring)];
+    if (!rich) return [atomNode(m.tag, m, label(m.tag), 'block', pictures, authoring)];
     for (const c of m.children) {
       const content = flow ? 'mark' : c.content;
       const made = children.get(c.tag);
@@ -532,13 +728,20 @@ export function componentNodes(
     }
     const fresh = m.children.filter((c) => children.get(c.tag)?.block === m.tag);
     const zones = new Set(pictures?.layers(m.tag).map((layer) => layer.tag));
+    const descriptor = authoring?.descriptor(m.tag) ?? null;
+    /** The flag field of a child tag (an option's `correct`), with its label in the UI language. */
+    const flagOf = (tag: string) => {
+      const field = descriptor?.fields?.find((f) => f.kind === 'child-flag' && f.tag === tag);
+      if (field?.kind !== 'child-flag' || descriptor === null || authoring === undefined) return undefined;
+      return { attribute: field.attribute, label: authoring.t(descriptor.manifest.messages, field.label) };
+    };
     return [
-      blockNode(m, label(m.tag), pictures),
+      blockNode(m, pictures, authoring),
       ...fresh.map((c) =>
         flow
           ? childMark(c)
           : c.content === 'inline'
-            ? childNode(c)
+            ? childNode(c, flagOf(c.tag), authoring)
             : atomNode(c.tag, null, '', zones.has(c.tag) ? 'zone' : 'child'),
       ),
     ];
@@ -1600,12 +1803,77 @@ const contentAttributes = Extension.create({
  * page's join button) and a node for every type of `manifests` (default: the authoring's), labelled in the authoring
  * locale, with the `astlWrap` command of rich blocks.
  */
+/**
+ * The text an inline component names in another element (a drop's word in its bank, `options: { from, tag }` on an
+ * attribute field), for its chip: a node decoration whose spec carries it, so the chip follows edits of that text.
+ */
+function referencesExtension(authoring: Authoring, manifests: readonly ComponentManifest[]): Extension {
+  const fields = new Map<string, { readonly name: string; readonly from: string; readonly tag: string }>();
+  for (const m of manifests) {
+    for (const field of authoring.descriptor(m.tag)?.fields ?? []) {
+      if (field.kind === 'attribute' && field.options !== undefined && !fields.has(nodeName(m.tag)))
+        fields.set(nodeName(m.tag), { name: field.name, ...field.options });
+    }
+  }
+  const decorate = (doc: PMNode): DecorationSet => {
+    if (fields.size === 0) return DecorationSet.empty;
+    const owners = new Map<string, PMNode>();
+    doc.descendants((node) => {
+      const id = (node.attrs.attributes as Attributes | undefined)?.id;
+      if (id !== undefined && !owners.has(id) && !node.isText) owners.set(id, node);
+      return true;
+    });
+    const decorations: Decoration[] = [];
+    doc.descendants((node, pos) => {
+      const field = fields.get(node.type.name);
+      if (field === undefined) return true;
+      const attributes = node.attrs.attributes as Attributes;
+      const owner = owners.get(attributes[field.from] ?? '');
+      const value = attributes[field.name] ?? '';
+      let text: string | null = null;
+      owner?.descendants((child) => {
+        if (text !== null) return false;
+        if (child.type.name === nodeName(field.tag) && (child.attrs.attributes as Attributes).id === value)
+          text = child.textContent.trim();
+        return text === null;
+      });
+      if (owner !== undefined && text === null) {
+        // A bank kept as data: its children as written.
+        for (const kept of (owner.attrs.children as readonly Kept[] | undefined) ?? []) {
+          if (typeof kept !== 'string' && kept.tag === field.tag && kept.attributes.id === value)
+            text = textOf(kept).trim();
+        }
+      }
+      decorations.push(Decoration.node(pos, pos + node.nodeSize, {}, { [REFERENCE]: text ?? value }));
+      return false;
+    });
+    return DecorationSet.create(doc, decorations);
+  };
+  return Extension.create({
+    name: 'astlReferences',
+    addProseMirrorPlugins: () => [
+      new Plugin<DecorationSet>({
+        state: {
+          init: (_, state) => decorate(state.doc),
+          apply: (tr, previous) => (tr.docChanged ? decorate(tr.doc) : previous),
+        },
+        props: {
+          decorations(state) {
+            return this.getState(state) ?? DecorationSet.empty;
+          },
+        },
+      }),
+    ],
+  });
+}
+
 export function astrolabeExtensions(
   authoring: Authoring,
   manifests: readonly ComponentManifest[] = authoring.engine.manifests,
   options: { readonly pictures?: PictureHooks } = {},
 ): Extensions {
   const hooks = options.pictures;
+  const types = new Map(manifests.map((m) => [nodeName(m.tag), m]));
   const label = (tag: string) => {
     const descriptor = authoring.descriptor(tag);
     if (descriptor === null) return tag;
@@ -1628,9 +1896,11 @@ export function astrolabeExtensions(
     pagesExtension,
     pictureNode(authoring, hooks),
     figureNode(authoring, hooks),
-    ...componentNodes(manifests, label, zonesView(authoring)),
+    ...componentNodes(manifests, label, zonesView(authoring), authoring),
+    referencesExtension(authoring, manifests),
     childrenExtension(manifests),
     richBlocksExtension(authoring, manifests),
     pastedIdsExtension(authoring, manifests, hooks),
+    blocksExtension(authoring, (node) => types.get(node.type.name) ?? null),
   ];
 }

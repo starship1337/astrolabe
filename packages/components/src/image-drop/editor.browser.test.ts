@@ -8,7 +8,14 @@ import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../../editor/src/testing/kit.js';
 import type { AstlEditor } from '../../../editor-tiptap/src/element.js';
-import { kit, mountEditor, settled, surface } from '../../../editor-tiptap/src/testing/editor.js';
+import {
+  kit,
+  mountEditor,
+  openMore,
+  pictureDialog,
+  settled,
+  surface,
+} from '../../../editor-tiptap/src/testing/editor.js';
 
 const PICTURE = new URL(
   '/packages/components/src/image-drop/fixtures/image-drop-polish/mapa.svg',
@@ -27,16 +34,15 @@ it('inserts the starter "Drag labels onto the picture" with its picture, edits a
     attributes: { locale: 'pl' },
     value: '<astl-doc lang="pl"><p>Mapa.</p></astl-doc>',
   });
-  const { menu, inspector, preview } = kit(editor);
+  const { inspector, preview } = kit(editor);
   await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
+  const menu = await openMore(editor);
   await userEvent.click(
     root(menu).querySelector(
       '[aria-labelledby="group-exercises"] [data-template="drag-labels-onto-the-picture"]',
     ) as HTMLElement,
   );
-  const dialog = await waitFor(() =>
-    root(menu).querySelector('astl-picture-dialog')?.shadowRoot?.querySelector('dialog[open]'),
-  );
+  const dialog = await waitFor(() => pictureDialog(editor));
   const [address, alt] = [
     ...dialog.querySelectorAll<HTMLInputElement>('input[type="url"], input[type="text"]'),
   ];
@@ -61,7 +67,8 @@ it('inserts the starter "Drag labels onto the picture" with its picture, edits a
 
   await userEvent.click(surface(editor)?.querySelector('.astl-child') as HTMLElement);
   await settled(editor);
-  expect(text(root(inspector).querySelector('h2'))).toBe('Podpisy na obrazku image-drop-1');
+  expect(text(root(inspector).querySelector('h2'))).toBe('Podpisy na obrazku');
+  expect(root(inspector).querySelector('h2')?.getAttribute('data-id')).toBe('image-drop-1');
   const field = root(inspector).querySelector('astl-picture-field') as HTMLElement;
   // Rectangles only: no shape to choose.
   expect(root(field).querySelectorAll('select')).toHaveLength(0);

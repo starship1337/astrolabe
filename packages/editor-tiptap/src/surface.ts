@@ -8,8 +8,9 @@ import { type Authoring, EDITOR_NAMESPACE } from '@astl/editor';
 import { Editor } from '@tiptap/core';
 import { EditorState } from '@tiptap/pm/state';
 import { createTiptapAdapter } from './adapter.js';
+import { BLOCK_CHANGE, type BlockChange } from './blocks.js';
 import { astrolabeExtensions, PAGE_CHANGE, type PageChange, type PictureHooks } from './nodes.js';
-import { SURFACE_CLASS } from './styles.js';
+import { adoptSurfaceStyles, SURFACE_CLASS } from './styles.js';
 
 export interface Surface {
   readonly adapter: EditorAdapter;
@@ -21,8 +22,8 @@ export interface Surface {
 
 /**
  * A TipTap editor on `source`, appended to `host` in the `surface` slot. `manifests` are every registered type: the
- * schema keeps them all, so content of a type the authoring leaves out is never dropped. `pages` hears of each page
- * added or joined, before the change event of its edit.
+ * schema keeps them all, so content of a type the authoring leaves out is never dropped. `changes` hears of each page
+ * added or joined and each block moved or deleted, before the change event of its edit.
  */
 export function createSurface(
   host: HTMLElement,
@@ -30,8 +31,9 @@ export function createSurface(
   manifests: readonly ComponentManifest[],
   source: string,
   pictures?: PictureHooks,
-  pages?: (change: PageChange) => void,
+  changes?: (change: PageChange | BlockChange) => void,
 ): Surface {
+  adoptSurfaceStyles(host);
   const mount = document.createElement('div');
   mount.slot = 'surface';
   mount.className = SURFACE_CLASS;
@@ -60,8 +62,11 @@ export function createSurface(
     adapter.setSource(source);
     // TipTap tells of a transaction before the update that its change listeners hear.
     editor.on('transaction', ({ transaction }) => {
-      const change = transaction.getMeta(PAGE_CHANGE) as PageChange | undefined;
-      if (change !== undefined) pages?.(change);
+      const change = (transaction.getMeta(PAGE_CHANGE) ?? transaction.getMeta(BLOCK_CHANGE)) as
+        | PageChange
+        | BlockChange
+        | undefined;
+      if (change !== undefined) changes?.(change);
     });
     // Loading is not an edit: a fresh state, so undo never goes back to an empty page.
     editor.view.updateState(EditorState.create({ doc: editor.state.doc, plugins: editor.state.plugins }));

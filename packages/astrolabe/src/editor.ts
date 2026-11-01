@@ -27,16 +27,30 @@ export {
 };
 
 /**
- * Defines `<astl-editor>` with `components: builtInDefinitions` and `styleTemplates: builtInStyleTemplates`, and as
- * `editors` and `elements` the built-in entries of the `components` tags (so a subset of components brings its own
- * editors and elements). An option replaces its default (extend with `[...builtInDefinitions, mine]`); a second call
- * adds.
+ * The toolbar's default featured inserts: text, a gap, a choice, an ordering task and sorting into groups, then a
+ * picture; the other types and every starter are under "More". `featured` replaces it.
+ */
+export const DEFAULT_FEATURED: readonly string[] = [
+  'text',
+  'astl-gap',
+  'astl-choice',
+  'astl-order',
+  'astl-categorise',
+  'picture',
+];
+
+/**
+ * Defines `<astl-editor>` with `components: builtInDefinitions`, `styleTemplates: builtInStyleTemplates` and
+ * `featured: DEFAULT_FEATURED`, and as `editors` and `elements` the built-in entries of the `components` tags (so a
+ * subset of components brings its own editors and elements). An option replaces its default (extend with
+ * `[...builtInDefinitions, mine]`); a second call adds.
  */
 export function defineEditor(options: Partial<DefineEditorOptions> = {}): void {
   const components = options.components ?? builtInDefinitions;
   const tags = new Set(components.map((definition) => definition.manifest.tag));
   defineBaseEditor({
     styleTemplates: builtInStyleTemplates,
+    featured: DEFAULT_FEATURED,
     ...options,
     components,
     editors: options.editors ?? builtInEditors.filter((editor) => tags.has(editor.manifest.tag)),

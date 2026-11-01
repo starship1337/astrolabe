@@ -98,7 +98,8 @@ it.each([
 
 it('shows the words in a table: each row named by its clue, with its answer, row, column and direction', async () => {
   const kit = await insertStarter('en');
-  expect(text(root(kit.inspector).querySelector('h2'))).toBe('Crossword crossword-1');
+  expect(text(root(kit.inspector).querySelector('h2'))).toBe('Crossword');
+  expect(root(kit.inspector).querySelector('h2')?.getAttribute('data-id')).toBe('crossword-1');
   const rows = [...table(kit).querySelectorAll('fieldset.row')];
   expect(
     rows.map((r) => [
@@ -133,10 +134,11 @@ it.each(['pl', 'en'] as const)(
     await userEvent.type(answer, crossing);
     await waitFor(() => issues(kit).some((i) => i.dataset.code === 'CROSSWORD_CROSSING'));
     const [issue] = issues(kit);
+    // The crossword is the page's block 2, after the intro's text.
     const expected =
       locale === 'pl'
-        ? 'Błąd: Krzyżówka crossword-1: „ŻABA” i „BÓBR” krzyżują się w kratce, w której jedno ma „Ż”, a drugie „B”.'
-        : 'Error: Crossword crossword-1: “FROG” and “BASS” cross where one has “F” and the other “B”.';
+        ? 'Błąd: Krzyżówka 2 na stronie 1: „ŻABA” i „BÓBR” krzyżują się w kratce, w której jedno ma „Ż”, a drugie „B”.'
+        : 'Error: Crossword 2 on page 1: “FROG” and “BASS” cross where one has “F” and the other “B”.';
     expect([issue?.dataset.code, text(issue)]).toEqual(['CROSSWORD_CROSSING', expected]);
     // Turned the other way, the word no longer crosses: the issue goes.
     await userEvent.selectOptions(cell(kit, 1, 'direction'), 'across');

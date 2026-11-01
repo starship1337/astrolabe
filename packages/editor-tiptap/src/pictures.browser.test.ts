@@ -10,7 +10,7 @@ import { userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../editor/src/testing/kit.js';
 import { defineEditor } from './define.js';
 import type { AstlEditor } from './element.js';
-import { builtIns, caretAfter, kit, mountEditor, settled, surface } from './testing/editor.js';
+import { builtIns, caretAfter, kit, mountEditor, openMore, settled, surface } from './testing/editor.js';
 
 /** A picture the test server serves (the URL policy needs an absolute http address). */
 const SRC = new URL('/packages/components/src/gap/fixtures/gap-picture/tree.svg', location.href).href;
@@ -52,17 +52,20 @@ const dialogOf = (editor: AstlEditor) =>
   root(editor).querySelector('astl-picture-dialog') as AstlPictureDialog;
 const nativeOf = (dialog: AstlPictureDialog) => root(dialog).querySelector('dialog') as HTMLDialogElement;
 const statusOf = (editor: AstlEditor) => root(editor).querySelector<HTMLElement>('.status') as HTMLElement;
+/** The status line has nothing to say: out of sight, still a live region for its next message. */
+const quiet = (editor: AstlEditor) => statusOf(editor).classList.contains('idle');
 const t = (editor: AstlEditor, key: string) => editor.authoring.t(EDITOR_NAMESPACE, key);
 
 const caretAtEnd = (editor: AstlEditor) => caretAfter(editor, 'underground.');
 
 describe('without an upload', () => {
-  it('inserts a picture from Insert, Picture: by address, with its alt text and caption', async () => {
+  it('inserts a picture from "More", Picture: by address, with its alt text and caption', async () => {
     const { editor } = await mountEditor({ value: START });
     await caretAtEnd(editor);
-    const menu = kit(editor).menu;
+    const menu = await openMore(editor);
     await userEvent.click(root(menu).querySelector('[data-content="picture"]') as HTMLElement);
-    const dialog = root(menu).querySelector('astl-picture-dialog') as AstlPictureDialog;
+    // The toolbar's dialog: outside "More", which closes while the dialog asks.
+    const dialog = root(kit(editor).toolbar).querySelector('astl-picture-dialog') as AstlPictureDialog;
     await waitFor(() => nativeOf(dialog).open);
     expect([...root(dialog).querySelectorAll('.note')].map(text)).toContain(t(editor, 'picture.urlOnly'));
     // The address field has the focus: type it, then the alt text and the caption, and Enter inserts.
@@ -83,11 +86,11 @@ describe('without an upload', () => {
     const { editor } = await mountEditor({ value: START });
     await caretAtEnd(editor);
     const before = editor.value;
-    expect(statusOf(editor).hidden).toBe(true);
+    expect(quiet(editor)).toBe(true);
     paste(editor, png());
     await settled(editor);
     expect(editor.value).toBe(before);
-    expect(statusOf(editor).hidden).toBe(false);
+    expect(quiet(editor)).toBe(false);
     expect(statusOf(editor).getAttribute('role')).toBe('status');
     expect(text(statusOf(editor))).toBe(t(editor, 'picture.pasteRefused'));
     expect(nativeOf(dialogOf(editor)).open).toBe(false);
@@ -97,15 +100,15 @@ describe('without an upload', () => {
     await userEvent.keyboard('!');
     await settled(editor);
     expect(editor.value).toContain('underground.!</p>');
-    expect(statusOf(editor).hidden).toBe(true);
+    expect(quiet(editor)).toBe(true);
     // A file that is not a picture is not ours to refuse.
     paste(editor, new File(['x'], 'notes.txt', { type: 'text/plain' }));
     await settled(editor);
-    expect(statusOf(editor).hidden).toBe(true);
+    expect(quiet(editor)).toBe(true);
     // Text with a picture (a word processor's copy) pastes as text.
     paste(editor, png(), ' Moles dig.');
     await settled(editor);
-    expect(statusOf(editor).hidden).toBe(true);
+    expect(quiet(editor)).toBe(true);
     expect(editor.value).toContain('underground.! Moles dig.</p>');
   });
 
@@ -193,7 +196,7 @@ describe('with an upload', () => {
     expect(editor.value).toBe(
       `<astl-doc lang="en"><p>A mole lives underground.<img src="${SRC}" alt="A mole" width="320" height="200"></p></astl-doc>`,
     );
-    expect(statusOf(editor).hidden).toBe(true);
+    expect(quiet(editor)).toBe(true);
   });
 
   it('asks for a dropped picture too, and inserts nothing when the author cancels', async () => {

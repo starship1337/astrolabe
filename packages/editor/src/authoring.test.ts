@@ -727,7 +727,7 @@ describe('validate and describe', () => {
     ]);
   });
 
-  it('names a component by its number among its type on its page, given the document (#31)', () => {
+  it('names a block component by its block on its page, a component in text by its number among its type (#31)', () => {
     const source = `<astl-doc lang="pl">
       <astl-page id="p1"><p><astl-gap id="g1" answer="a"></astl-gap></p>
         <astl-choice id="q1"><astl-option id="a" correct>A</astl-option><astl-option id="b">B</astl-option></astl-choice>
@@ -742,12 +742,15 @@ describe('validate and describe', () => {
       if (issue === undefined) throw new Error(`no ${code} on ${element}`);
       return issue;
     };
+    // The second question is block 3 of page 1, after the gap's text and the first question: its card's head says
+    // "Block 3".
     expect(pl.describe(of('CHOICE_CORRECT_MISSING', 'q2'), source)).toBe(
-      'Pytanie 2 na stronie 1 nie ma poprawnej odpowiedzi.',
+      'Pytanie 3 na stronie 1 nie ma poprawnej odpowiedzi.',
     );
     expect(en.describe(of('CHOICE_CORRECT_MISSING', 'q2'), source)).toBe(
-      'Question 2 on page 1 has no correct answer.',
+      'Question 3 on page 1 has no correct answer.',
     );
+    expect(pl.outline(source).pages[0]?.blocks.map((b) => b.id ?? b.label)).toEqual(['Luka', 'q1', 'q2']);
     expect(en.describe(of('CHOICE_CORRECT_MISSING', 'q3'), source)).toBe(
       'Question 1 on page 2 has no correct answer.',
     );

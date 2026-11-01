@@ -7,7 +7,14 @@ import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../../editor/src/testing/kit.js';
 import type { AstlEditor } from '../../../editor-tiptap/src/element.js';
-import { kit, mountEditor, settled, surface } from '../../../editor-tiptap/src/testing/editor.js';
+import {
+  kit,
+  mountEditor,
+  openMore,
+  pictureDialog,
+  settled,
+  surface,
+} from '../../../editor-tiptap/src/testing/editor.js';
 import { centre, click } from '../testing/pointer.js';
 
 const PICTURE = new URL(
@@ -27,16 +34,15 @@ it('inserts the starter "Label the picture" with its picture, places a pin, edit
     attributes: { locale: 'en' },
     value: '<astl-doc lang="en"><p>Compass.</p></astl-doc>',
   });
-  const { menu, inspector, preview } = kit(editor);
+  const { inspector, preview } = kit(editor);
   await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
+  const menu = await openMore(editor);
   await userEvent.click(
     root(menu).querySelector(
       '[aria-labelledby="group-exercises"] [data-template="label-the-picture"]',
     ) as HTMLElement,
   );
-  const dialog = await waitFor(() =>
-    root(menu).querySelector('astl-picture-dialog')?.shadowRoot?.querySelector('dialog[open]'),
-  );
+  const dialog = await waitFor(() => pictureDialog(editor));
   const [address, alt] = [
     ...dialog.querySelectorAll<HTMLInputElement>('input[type="url"], input[type="text"]'),
   ];
@@ -54,7 +60,8 @@ it('inserts the starter "Label the picture" with its picture, places a pin, edit
 
   await userEvent.click(surface(editor)?.querySelector('.astl-child') as HTMLElement);
   await settled(editor);
-  expect(text(root(inspector).querySelector('h2'))).toBe('Label the picture image-label-1');
+  expect(text(root(inspector).querySelector('h2'))).toBe('Label the picture');
+  expect(root(inspector).querySelector('h2')?.getAttribute('data-id')).toBe('image-label-1');
   // Other accepted answers, listed by each pin's answer.
   const others = [
     ...root(inspector).querySelectorAll<HTMLInputElement>('fieldset[data-tag="astl-image-label-pin"] input'),

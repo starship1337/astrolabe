@@ -183,8 +183,9 @@ describe('every manifest shape', () => {
     const shown = [...editor.view.dom.querySelectorAll('.astl-chip, .astl-atom')].map((el) =>
       el.textContent?.trim(),
     );
-    expect(shown).toEqual(['[grey]', '[cat | dog]', 'test-poll · p1Yes | No', '[because]']);
-    expect(editor.view.dom.querySelector('.astl-chip')?.getAttribute('title')).toBe('Gap g1');
+    // A gap's answer, a select's correct option, a block's summary (its card names it), a child's text.
+    expect(shown).toEqual(['grey', 'cat', 'Yes | No', '[because]']);
+    expect(editor.view.dom.querySelector('.astl-chip')?.getAttribute('title')).toBe('Gap: grey');
     // The surface never creates a component's custom element.
     expect(editor.view.dom.querySelector('astl-gap, astl-select, test-poll, test-quiz')).toBeNull();
   });

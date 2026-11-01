@@ -97,7 +97,8 @@ describe('a video in the authoring kit', () => {
     kit.adapter.select('v1');
     await settle(kit);
     const inspector = root(kit.inspector);
-    expect(text(inspector.querySelector('h2'))).toBe('Video v1');
+    expect(text(inspector.querySelector('h2'))).toBe('Video');
+    expect(inspector.querySelector('h2')?.getAttribute('data-id')).toBe('v1');
     const labels = [...inspector.querySelectorAll('.field > label')].map(text);
     expect(labels).toEqual([
       'Title',
@@ -126,7 +127,7 @@ describe('a video in the authoring kit', () => {
     await kit.issues.validate();
     await settle(kit);
     expect(text(root(kit.issues).querySelector('li[data-code="VIDEO_LINK_INVALID"] .message'))).toBe(
-      'Video v1: “https://www.example.org/watch?v=dQw4w9WgXcQ” is neither a YouTube link nor a video id. Paste the link of a video on YouTube.',
+      'Video 1: “https://www.example.org/watch?v=dQw4w9WgXcQ” is neither a YouTube link nor a video id. Paste the link of a video on YouTube.',
     );
     await kit.preview.refresh();
     expect(kit.preview.state).toBe('invalid');

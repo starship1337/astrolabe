@@ -5,7 +5,15 @@
 import type { AstlPlayer } from '@astl/player';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { authoringFor, mountKit, root, settle, text, waitFor } from '../../../editor/src/testing/kit.js';
+import {
+  authoringFor,
+  inspects,
+  mountKit,
+  root,
+  settle,
+  text,
+  waitFor,
+} from '../../../editor/src/testing/kit.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -21,7 +29,7 @@ it('names the buttons "Tak" and "Nie" in the inspector, and the preview shows an
   );
   await settle(kit);
   kit.adapter.select('tf-1');
-  await waitFor(() => text(root(kit.inspector).querySelector('h2')) === 'Prawda czy fałsz tf-1');
+  await waitFor(() => inspects(kit.inspector, 'Prawda czy fałsz', 'tf-1'));
 
   const field = (name: string) =>
     root(kit.inspector).querySelector<HTMLInputElement>(`input[data-name="${name}"]`) as HTMLInputElement;

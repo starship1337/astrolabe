@@ -90,7 +90,8 @@ describe('long answer in the authoring kit', () => {
     await caretAt(kit, '</astl-doc>');
     (root(kit.menu).querySelector('[data-template="write-your-answer"]') as HTMLElement).click();
     await caretAt(kit, 'Which book');
-    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Long answer answer-1');
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Long answer');
+    expect(root(kit.inspector).querySelector('h2')?.getAttribute('data-id')).toBe('answer-1');
     const rows = control(kit, 'rows');
     expect([labelOf(kit, rows), rows.value, rows.min, rows.max]).toEqual([
       'Lines in the box',

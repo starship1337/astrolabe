@@ -1,93 +1,11 @@
-import { tokens, tokensCss } from '@astl/tokens';
-import { type CSSResult, type CSSResultGroup, css, unsafeCSS } from 'lit';
+/**
+ * The built-in surface's stylesheet. Only `surface.ts` imports it, so it loads with TipTap, never in the first load of
+ * `<astl-editor>` (whose own shadow styles are in `element.ts`).
+ */
+import { type CSSResult, css, unsafeCSS } from 'lit';
 
 /** Class of the element the built-in surface mounts TipTap in, a light-DOM child of `<astl-editor>`. */
 export const SURFACE_CLASS = 'astl-surface';
-
-/**
- * Every token as `inherit` on `selector`, for elements that redeclare the tokens on their own `:host` (the kit
- * elements): a rule from the outer tree wins over `:host`, so tokens set on `<astl-editor>` reach them. The kit's
- * preview forwards them to its player the same way.
- */
-function inheritTokens(selector: string): CSSResult {
-  const names = [tokens.scale, tokens.themes.light, tokens.themeScale.light].flatMap(Object.keys);
-  const lines = ['color-scheme: inherit;', ...names.map((name) => `--astl-${name}: inherit;`)];
-  return unsafeCSS(`${selector} {\n${lines.join('\n')}\n}`);
-}
-
-/** The shadow root of `<astl-editor>`: tokens, the surface beside the kit, everything in one column when narrow. */
-export const editorStyles: CSSResultGroup = [
-  // Tokens sit on :host so host pages can override any --astl-* property on <astl-editor> itself.
-  unsafeCSS(tokensCss(':host')),
-  inheritTokens('astl-insert-menu, astl-inspector, astl-issues, astl-preview, astl-picture-dialog'),
-  css`
-    :host {
-      display: block;
-      container-type: inline-size;
-      color: var(--astl-ink);
-      font-family: var(--astl-font-body);
-      font-size: var(--astl-size-ui);
-      line-height: 1.4;
-    }
-    :host([hidden]) {
-      display: none;
-    }
-    .layout {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--astl-space-4);
-    }
-    .surface,
-    .side {
-      display: flex;
-      flex-direction: column;
-      gap: var(--astl-space-4);
-      min-inline-size: 0;
-    }
-    ::slotted(*) {
-      box-sizing: border-box;
-      inline-size: 100%;
-      max-inline-size: 100%;
-    }
-    .tools {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--astl-space-2);
-    }
-    .tools button {
-      min-block-size: var(--astl-target-min);
-      min-inline-size: var(--astl-target-min);
-      padding-inline: var(--astl-space-3);
-      border: var(--astl-outline-width) solid var(--astl-outline);
-      border-radius: var(--astl-radius-m);
-      background: var(--astl-surface);
-      color: var(--astl-ink);
-      font: inherit;
-      cursor: pointer;
-    }
-    .tools button:focus-visible {
-      outline: var(--astl-focus-width) solid var(--astl-focus);
-      outline-offset: var(--astl-focus-offset);
-    }
-    .status {
-      margin: 0;
-      padding: var(--astl-space-4);
-      border: var(--astl-outline-width) solid var(--astl-line);
-      border-radius: var(--astl-radius-l);
-      background: var(--astl-surface);
-      color: var(--astl-ink-muted);
-    }
-    @container (min-inline-size: 48rem) {
-      .layout {
-        grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr);
-        align-items: start;
-      }
-      .preview {
-        grid-column: 1 / -1;
-      }
-    }
-  `,
-];
 
 /**
  * The surface's own stylesheet, adopted by the document (or shadow root) that holds `<astl-editor>`, since the surface
@@ -261,38 +179,209 @@ const baseSurfaceStyles: CSSResult = css`
     cursor: pointer;
   }
 
-  /* An inline component (a gap): a chip with its answer, a long word broken inside it rather than past the column. */
+  /* A component in text (a gap): a chip with an icon, its answer and a badge counting the other answers, a long word
+     broken inside it rather than past the column. Without an answer it says so, dashed and with a warning icon: never
+     by colour alone. */
   .astl-surface .astl-chip {
-    display: inline-block;
-    padding-inline: var(--astl-space-1);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    max-inline-size: 100%;
+    padding-inline: 0.35em;
     border: var(--astl-outline-width) solid var(--astl-accent);
     border-radius: var(--astl-radius-s);
     background: var(--astl-accent-soft);
     color: var(--astl-ink);
     font-weight: 600;
     line-height: 1.3;
+    vertical-align: baseline;
     overflow-wrap: anywhere;
     cursor: pointer;
   }
+  .astl-surface .astl-chip-icon {
+    flex: none;
+    inline-size: 0.9em;
+    block-size: 0.9em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .astl-surface .astl-chip-answer {
+    min-inline-size: 0;
+  }
+  .astl-surface .astl-chip-more {
+    flex: none;
+    padding-inline: 0.35em;
+    border-radius: var(--astl-radius-pill);
+    background: var(--astl-surface);
+    color: var(--astl-ink-muted);
+    font-size: var(--astl-size-small);
+    font-weight: 600;
+  }
+  .astl-surface .astl-chip[data-empty] {
+    border-style: dashed;
+    border-color: var(--astl-danger);
+    background: var(--astl-danger-soft);
+    font-style: italic;
+    font-weight: 400;
+  }
+  .astl-surface .astl-chip[data-empty] .astl-chip-icon {
+    color: var(--astl-danger);
+  }
 
-  /* A block component (a closed question): framed, its name and id on top, one line per rich child. */
-  .astl-surface .astl-block {
-    margin-block: 0 var(--astl-space-3);
-    padding: var(--astl-space-3);
+  /* Blocks: each block on a page is a card. Its head (a widget) is the card's top, its nodes the rest, the last one
+     closing it; spacing inside a card is padding, so its sides run unbroken. The card with the cursor is accented. */
+  .astl-surface .astl-card-head {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--astl-space-1) var(--astl-space-2);
+    margin-block-start: var(--astl-space-3);
+    padding-block: var(--astl-space-1) 0;
+    padding-inline: var(--astl-space-3) var(--astl-space-1);
     border: var(--astl-outline-width) solid var(--astl-line);
-    border-inline-start: var(--astl-space-1) solid var(--astl-accent);
+    border-block-end: 0;
+    border-start-start-radius: var(--astl-radius-l);
+    border-start-end-radius: var(--astl-radius-l);
+    background: var(--astl-surface);
+    font-family: var(--astl-font-body);
+    font-size: var(--astl-size-small);
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1.3;
+    user-select: none;
+  }
+  .astl-surface .astl-page-head + .astl-card-head,
+  .astl-surface .ProseMirror > .astl-card-head:first-child,
+  .astl-surface .astl-page > div > .astl-card-head:first-child {
+    margin-block-start: 0;
+  }
+  .astl-surface .astl-card-title {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    min-block-size: var(--astl-target-min);
+    min-inline-size: 0;
+    color: var(--astl-ink-muted);
+    font-family: var(--astl-font-mono);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .astl-surface .astl-card-points {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--astl-space-1);
+    color: var(--astl-ink-muted);
+  }
+  .astl-surface .astl-card-points input {
+    box-sizing: border-box;
+    inline-size: 4.5rem;
+    min-block-size: var(--astl-target-min);
+    margin: 0;
+    padding-inline: var(--astl-space-2);
+    border: var(--astl-outline-width) solid var(--astl-outline);
+    border-radius: var(--astl-radius-s);
+    background: var(--astl-surface);
+    color: var(--astl-ink);
+    font: inherit;
+    font-size: var(--astl-size-ui);
+    text-align: center;
+  }
+  .astl-surface .astl-card-actions {
+    display: inline-flex;
+    margin-inline-start: auto;
+  }
+  .astl-surface .astl-card-actions button,
+  .astl-surface .astl-flag,
+  .astl-surface .astl-block-add button,
+  .astl-surface .astl-add-block button {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--astl-space-2);
+    min-block-size: var(--astl-target-min);
+    min-inline-size: var(--astl-target-min);
+    margin: 0;
+    padding: 0;
+    border: var(--astl-outline-width) solid transparent;
     border-radius: var(--astl-radius-m);
-    background: var(--astl-surface-raised);
+    background: transparent;
+    color: var(--astl-ink);
+    font: inherit;
+    cursor: pointer;
+  }
+  .astl-surface .astl-card-actions button:hover,
+  .astl-surface .astl-block-add button:hover,
+  .astl-surface .astl-add-block button:hover {
+    border-color: var(--astl-line);
+    background: var(--astl-accent-soft);
+  }
+  .astl-surface .astl-card-actions button[hidden] {
+    display: none;
+  }
+  .astl-surface .astl-card-remove {
+    color: var(--astl-danger);
+  }
+  .astl-surface :is(.astl-card-head, .astl-add-block, .astl-block-add) :focus-visible,
+  .astl-surface .astl-flag:focus-visible {
+    outline: var(--astl-focus-width) solid var(--astl-focus);
+    outline-offset: var(--astl-focus-offset);
+  }
+  .astl-surface .astl-icon {
+    flex: none;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .astl-surface .astl-card-part {
+    margin-block: 0;
+    padding-block: var(--astl-space-2) 0;
+    padding-inline: var(--astl-space-3);
+    border-inline: var(--astl-outline-width) solid var(--astl-line);
+    background: var(--astl-surface);
+  }
+  .astl-surface :is(ul, ol).astl-card-part {
+    padding-inline-start: calc(var(--astl-space-3) + 1.5em);
+  }
+  .astl-surface .astl-card-last {
+    padding-block-end: var(--astl-space-3);
+    border-block-end: var(--astl-outline-width) solid var(--astl-line);
+    border-end-start-radius: var(--astl-radius-l);
+    border-end-end-radius: var(--astl-radius-l);
+  }
+  .astl-surface .astl-card-current,
+  .astl-surface .astl-card-head:has(+ .astl-card-current) {
+    border-color: var(--astl-accent);
+  }
+  .astl-surface .astl-add-block {
+    margin-block-start: var(--astl-space-3);
+  }
+  .astl-surface .astl-add-block button {
+    inline-size: 100%;
+    padding-inline: var(--astl-space-3);
+    border: var(--astl-outline-width) dashed var(--astl-outline);
+    border-radius: var(--astl-radius-l);
+    font-weight: 600;
+  }
+
+  /* A block component (a closed question) in its card: one line per rich child, its picture below. */
+  .astl-surface .astl-block {
+    min-inline-size: 0;
   }
   .astl-surface .astl-block.astl-atom {
     cursor: pointer;
   }
-  .astl-surface .astl-block-head {
-    margin-block-end: var(--astl-space-2);
-    color: var(--astl-ink-muted);
-    font-size: var(--astl-size-small);
-    font-weight: 600;
-    user-select: none;
+  .astl-surface .astl-atom-summary {
+    color: var(--astl-ink);
   }
   .astl-surface .astl-child {
     padding-block: var(--astl-space-1);
@@ -313,6 +402,56 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .astl-child.astl-single::before {
     content: none;
   }
+  /* A child with a flag (an option): its marker, a round toggle, before its text; set, filled with a check and the
+     line tinted. */
+  .astl-surface .astl-child.astl-flaggable {
+    display: flex;
+    align-items: center;
+    gap: var(--astl-space-2);
+    padding-inline-start: 0;
+    border-radius: var(--astl-radius-m);
+  }
+  .astl-surface .astl-child.astl-flaggable::before {
+    content: none;
+  }
+  .astl-surface .astl-child-text {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+  .astl-surface .astl-flag {
+    flex: none;
+    border-radius: var(--astl-radius-pill);
+  }
+  .astl-surface .astl-flag .astl-icon {
+    box-sizing: border-box;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    padding: 0.2rem;
+    border: calc(2 * var(--astl-outline-width)) solid var(--astl-outline);
+    border-radius: var(--astl-radius-pill);
+    stroke: transparent;
+    stroke-width: 2.6;
+  }
+  .astl-surface .astl-flag[aria-pressed='true'] .astl-icon {
+    border-color: var(--astl-success);
+    background: var(--astl-success);
+    stroke: var(--astl-on-success);
+  }
+  .astl-surface .astl-child[data-flagged] {
+    background: var(--astl-success-soft);
+  }
+  .astl-surface .astl-block-add {
+    padding-block-start: var(--astl-space-1);
+  }
+  .astl-surface .astl-block-add button {
+    padding-inline: var(--astl-space-2) var(--astl-space-3);
+    color: var(--astl-accent);
+    font-weight: 600;
+  }
+  .astl-surface .astl-block-add button:disabled {
+    color: var(--astl-ink-muted);
+    cursor: not-allowed;
+  }
   .astl-surface div.astl-chip {
     display: block;
     inline-size: fit-content;
@@ -332,6 +471,17 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .ProseMirror-selectednode {
     outline: var(--astl-focus-width) solid var(--astl-focus);
     outline-offset: var(--astl-focus-offset);
+  }
+  @media (forced-colors: active) {
+    .astl-surface .astl-card-current,
+    .astl-surface .astl-card-head:has(+ .astl-card-current) {
+      border-color: Highlight;
+    }
+    .astl-surface .astl-flag[aria-pressed='true'] .astl-icon {
+      border-color: CanvasText;
+      background: CanvasText;
+      stroke: Canvas;
+    }
   }
 
   .astl-surface .astl-picture {

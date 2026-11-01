@@ -1,0 +1,309 @@
+/**
+ * `<astl-toolbar>` in `<astl-editor>` (TipTap), as an author uses it: one tab stop walked with the arrow keys, buttons
+ * that show the format at the cursor and never move it, the text style menu, the link dialog with the URL policy,
+ * "More" with its search, and the host's featured inserts. A pointer press keeps the focus in the text; a key press
+ * gives it back there.
+ */
+import { afterEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { expectTargets, root, text, waitFor } from '../../editor/src/testing/kit.js';
+import { deepActiveElement } from '../../player/src/testing/dom.js';
+import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
+import type { AstlEditor } from './element.js';
+import { caretAfter, kit, mountEditor, selectText, settled, surface } from './testing/editor.js';
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+const DOC =
+  '<astl-doc lang="en"><p>The <strong>cat</strong> sleeps.</p>' +
+  '<astl-choice id="q1"><astl-prompt>Which one flies?</astl-prompt>' +
+  '<astl-option id="a" correct="">an owl</astl-option><astl-option id="b">a mole</astl-option></astl-choice>' +
+  '<p>The end.</p></astl-doc>';
+const body = (editor: AstlEditor) => editor.value.replace(/^<astl-doc lang="en">|<\/astl-doc>$/g, '');
+
+const bar = (editor: AstlEditor) =>
+  root(kit(editor).toolbar).querySelector('[role="toolbar"]') as HTMLElement;
+const item = (editor: AstlEditor, id: string) =>
+  root(kit(editor).toolbar).querySelector<HTMLButtonElement>(`.bar [data-id="${id}"]`) as HTMLButtonElement;
+const ids = (editor: AstlEditor) =>
+  [...root(kit(editor).toolbar).querySelectorAll<HTMLElement>('.bar button')].map((b) => b.dataset.id);
+const popup = (editor: AstlEditor, id: 'style' | 'link' | 'more') =>
+  root(kit(editor).toolbar).querySelector<HTMLElement>(`#${id}`) as HTMLElement;
+const focused = () => deepActiveElement() as HTMLElement | null;
+/** The TipTap selection, as text positions. */
+const selection = (editor: AstlEditor) => {
+  const editing = surface(editor) as HTMLElement & {
+    editor: { state: { selection: { from: number; to: number } } };
+  };
+  const { from, to } = editing.editor.state.selection;
+  return [from, to];
+};
+
+describe('the bar', () => {
+  it('is one tab stop: the arrow keys, Home and End move along it, Tab goes on to the text', async () => {
+    const { editor } = await mountEditor({ value: DOC });
+    const start = document.createElement('button');
+    start.textContent = 'Start';
+    editor.before(start);
+    start.focus();
+    await userEvent.tab();
+    expect(focused()?.dataset.id).toBe('style');
+    expect(bar(editor).ariaLabel).toBe('Format and insert');
+    // Only one button of the bar is in the tab order.
+    expect([...bar(editor).querySelectorAll('button[tabindex="0"]')]).toHaveLength(1);
+    await userEvent.keyboard('{ArrowRight}');
+    expect(focused()?.dataset.id).toBe('bold');
+    await userEvent.keyboard('{End}');
+    expect(focused()?.dataset.id).toBe('more');
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(focused()?.dataset.id).toBe(ids(editor).at(-2));
+    await userEvent.keyboard('{Home}');
+    expect(focused()?.dataset.id).toBe('style');
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+    await userEvent.tab();
+    expect(document.activeElement).toBe(surface(editor));
+    // Back with Shift+Tab: the bar remembers its button.
+    await userEvent.tab({ shift: true });
+    expect(focused()?.dataset.id).toBe('italic');
+  });
+
+  it('holds, in order, the style, the marks and link, the lists, undo and redo, the commands, then "More"', async () => {
+    const { editor } = await mountEditor({ value: DOC });
+    expect(ids(editor)).toEqual([
+      'style',
+      'bold',
+      'italic',
+      'underline',
+      'link',
+      'bulleted',
+      'numbered',
+      'undo',
+      'redo',
+      'wrap-astl-mark-words',
+      'more',
+    ]);
+    const names = [...bar(editor).querySelectorAll<HTMLButtonElement>('button')].map(
+      (b) => b.ariaLabel ?? text(b),
+    );
+    expect(names).toEqual([
+      'Text style: Paragraph',
+      'Bold',
+      'Italic',
+      'Underline',
+      'Link',
+      'Bulleted list',
+      'Numbered list',
+      'Undo',
+      'Redo',
+      expect.any(String),
+      'More',
+    ]);
+  });
+
+  it('shows the format at the cursor: pressed marks, unavailable commands, the style by name', async () => {
+    const { editor } = await mountEditor({ value: DOC });
+    selectText(editor, 'cat');
+    await settled(editor);
+    expect(item(editor, 'bold').getAttribute('aria-pressed')).toBe('true');
+    expect(item(editor, 'italic').getAttribute('aria-pressed')).toBe('false');
+    // Nothing to undo yet: unavailable, still reachable by the arrow keys, and dashed, not by colour alone.
+    expect(item(editor, 'undo').getAttribute('aria-disabled')).toBe('true');
+    expect(getComputedStyle(item(editor, 'undo')).borderBlockStartStyle).toBe('dashed');
+    // In an option: marks only.
+    selectText(editor, 'owl');
+    await settled(editor);
+    expect(item(editor, 'bold').getAttribute('aria-pressed')).toBe('false');
+    expect(item(editor, 'bold').hasAttribute('aria-disabled')).toBe(false);
+    for (const id of ['style', 'bulleted', 'numbered'])
+      expect(item(editor, id).getAttribute('aria-disabled'), id).toBe('true');
+    // A press on an unavailable button does nothing.
+    const before = editor.value;
+    item(editor, 'bulleted').click();
+    expect(editor.value).toBe(before);
+    selectText(editor, 'The end');
+    editor.adapter?.format?.('heading');
+    await settled(editor);
+    expect(item(editor, 'style').ariaLabel).toBe('Text style: Heading');
+    expect(text(item(editor, 'style'))).toBe('Heading');
+    expect(item(editor, 'undo').hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  it('formats without moving the cursor: a pointer press keeps the focus in the text, a key press gives it back', async () => {
+    const { editor } = await mountEditor({ value: DOC });
+    await caretAfter(editor, 'The end');
+    selectText(editor, 'end');
+    const at = selection(editor);
+    await userEvent.click(item(editor, 'italic'));
+    expect(body(editor)).toContain('<p>The <em>end</em>.</p>');
+    expect(document.activeElement).toBe(surface(editor));
+    expect(selection(editor)).toEqual(at);
+    await userEvent.tab({ shift: true });
+    expect(focused()?.dataset.id).toBe('italic');
+    await userEvent.keyboard('{ArrowLeft}{Enter}');
+    expect(body(editor)).toContain('<p>The <strong><em>end</em></strong>.</p>');
+    expect(document.activeElement).toBe(surface(editor));
+    expect(selection(editor)).toEqual(at);
+    // Undo from the bar: one press, one step.
+    await userEvent.click(item(editor, 'undo'));
+    expect(body(editor)).toContain('<p>The <em>end</em>.</p>');
+    expect(item(editor, 'redo').hasAttribute('aria-disabled')).toBe(false);
+    await userEvent.click(item(editor, 'redo'));
+    expect(body(editor)).toContain('<p>The <strong><em>end</em></strong>.</p>');
+  });
+});
+
+describe('the text style menu', () => {
+  it('opens with Down on its button, checks the style in use, sets another, and Escape gives the focus back', async () => {
+    const { editor } = await mountEditor({ value: DOC });
+    await caretAfter(editor, 'The end');
+    await userEvent.tab({ shift: true });
+    expect(focused()?.dataset.id).toBe('style');
+    await userEvent.keyboard('{ArrowDown}');
+    const menu = popup(editor, 'style');
+    await waitFor(() => menu.matches(':popover-open'));
+    expect(menu.getAttribute('role')).toBe('menu');
+    expect(item(editor, 'style').getAttribute('aria-expanded')).toBe('true');
+    const options = [...menu.querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
+    expect(options.map((o) => [text(o), o.getAttribute('aria-checked')])).toEqual([
+      ['Paragraph', 'true'],
+      ['Heading', 'false'],
+      ['Subheading', 'false'],
+    ]);
+    expect(focused()).toBe(options[0]);
+    await userEvent.keyboard('{Escape}');
+    expect(menu.matches(':popover-open')).toBe(false);
+    expect(focused()?.dataset.id).toBe('style');
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => menu.matches(':popover-open'));
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    expect(body(editor)).toContain('<h4>The end.</h4>');
+    expect(menu.matches(':popover-open')).toBe(false);
+    expect(document.activeElement).toBe(surface(editor));
+  });
+});
+
+describe('the link dialog', () => {
+  it('links the selection with an address the URL policy allows, refuses another, and removes the link', async () => {
+    const { editor } = await mountEditor({ value: DOC });
+    await caretAfter(editor, 'The end');
+    selectText(editor, 'end');
+    await userEvent.tab({ shift: true });
+    await userEvent.keyboard('{Home}');
+    for (let i = 0; i < 4; i++) await userEvent.keyboard('{ArrowRight}');
+    expect(focused()?.dataset.id).toBe('link');
+    await userEvent.keyboard('{Enter}');
+    const dialog = popup(editor, 'link');
+    await waitFor(() => dialog.matches(':popover-open'));
+    expect(dialog.getAttribute('role')).toBe('dialog');
+    expect(focused()?.getAttribute('type')).toBe('url');
+    await userEvent.keyboard('javascript:alert(1){Enter}');
+    expect(text(dialog.querySelector('[role="alert"]'))).toBe('This address is not allowed here.');
+    expect(focused()?.getAttribute('aria-invalid')).toBe('true');
+    expect(body(editor)).not.toContain('<a ');
+    await userEvent.clear(focused() as HTMLInputElement);
+    await userEvent.keyboard('https://example.org/end{Enter}');
+    expect(body(editor)).toContain('<p>The <a href="https://example.org/end">end</a>.</p>');
+    expect(dialog.matches(':popover-open')).toBe(false);
+    expect(document.activeElement).toBe(surface(editor));
+    expect(item(editor, 'link').getAttribute('aria-pressed')).toBe('true');
+    // Again on the link: its address to change, and a button to remove it.
+    await userEvent.click(item(editor, 'link'));
+    await waitFor(() => dialog.matches(':popover-open'));
+    expect((dialog.querySelector('input') as HTMLInputElement).value).toBe('https://example.org/end');
+    await userEvent.click(
+      [...dialog.querySelectorAll('button')].find((b) => text(b) === 'Remove link') as HTMLButtonElement,
+    );
+    expect(body(editor)).toContain('<p>The end.</p>');
+  });
+});
+
+describe('"More"', () => {
+  it('searches every insert, inserts the first match with Enter, and gives the focus back to the text', async () => {
+    const { editor } = await mountEditor({ value: DOC });
+    await caretAfter(editor, 'The end');
+    await userEvent.click(item(editor, 'more'));
+    const more = popup(editor, 'more');
+    await waitFor(() => more.matches(':popover-open'));
+    expect(item(editor, 'more').getAttribute('aria-expanded')).toBe('true');
+    expect(focused()?.ariaLabel).toBe('Search components');
+    await userEvent.keyboard('order');
+    await settled(editor);
+    // Each entry left names or describes it.
+    const shown = [...root(kit(editor).menu).querySelectorAll<HTMLElement>('button.insert')].map((b) =>
+      text(b),
+    );
+    expect(shown.length).toBeGreaterThan(0);
+    for (const entry of shown) expect(entry.toLowerCase()).toContain('order');
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => body(editor).includes('<astl-order id="order-1">'));
+    expect(more.matches(':popover-open')).toBe(false);
+    expect(document.activeElement).toBe(surface(editor));
+    // No match: said in words. Escape closes and gives the focus back to the button.
+    await userEvent.click(item(editor, 'more'));
+    await waitFor(() => more.matches(':popover-open'));
+    await userEvent.keyboard('zzzz');
+    await settled(editor);
+    expect(text(root(kit(editor).menu).querySelector('[part="no-match"]'))).toBe('Nothing matches “zzzz”.');
+    await userEvent.keyboard('{Escape}');
+    expect(more.matches(':popover-open')).toBe(false);
+    expect(focused()?.dataset.id).toBe('more');
+    // A press outside closes it too.
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => more.matches(':popover-open'));
+    await userEvent.click(surface(editor)?.querySelector('p') as HTMLElement);
+    expect(more.matches(':popover-open')).toBe(false);
+  });
+
+  it('passes axe and keeps 44px targets with each popup open', async () => {
+    const { editor } = await mountEditor({ value: DOC, width: 390 });
+    await caretAfter(editor, 'The end');
+    selectText(editor, 'end');
+    for (const id of ['style', 'link', 'more'] as const) {
+      await userEvent.click(item(editor, id));
+      await waitFor(() => popup(editor, id).matches(':popover-open'));
+      expectTargets(root(kit(editor).toolbar), `toolbar with ${id}`);
+      await expectNoSeriousViolations(editor);
+      await userEvent.keyboard('{Escape}');
+    }
+  });
+});
+
+describe('featured inserts', () => {
+  it("are the host's list in its order: tags, named starters and kit items; unknown names are left out", async () => {
+    const { editor } = await mountEditor({
+      value: DOC,
+      attributes: {
+        featured: 'text astl-gap astl-choice:multiple-choice nope:x astl-nope picture page-break',
+      },
+    });
+    expect(ids(editor).slice(ids(editor).indexOf('wrap-astl-mark-words') + 1)).toEqual([
+      'insert-text',
+      'insert-astl-gap',
+      'insert-astl-choice:multiple-choice',
+      'insert-picture',
+      'insert-page-break',
+      'more',
+    ]);
+    expect([...bar(editor).querySelectorAll('.inserts button')].map((b) => text(b))).toEqual([
+      'Text',
+      'Gap',
+      expect.any(String),
+      'Picture',
+      'Page break',
+      'More',
+    ]);
+  });
+
+  it('insert as "More" does: "Text" adds an empty paragraph after the block, a gap goes at the cursor', async () => {
+    const { editor } = await mountEditor({ value: DOC, attributes: { featured: 'text astl-gap' } });
+    await caretAfter(editor, 'sleeps');
+    await userEvent.click(item(editor, 'insert-text'));
+    expect(body(editor)).toMatch(/^<p>The <strong>cat<\/strong> sleeps\.<\/p><p><\/p><astl-choice/);
+    expect(document.activeElement).toBe(surface(editor));
+    await userEvent.keyboard('Dogs bark ');
+    await userEvent.click(item(editor, 'insert-astl-gap'));
+    expect(body(editor)).toContain('<p>Dogs bark <astl-gap id="gap-1" answer=""></astl-gap></p>');
+  });
+});

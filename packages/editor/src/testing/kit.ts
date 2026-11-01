@@ -162,3 +162,9 @@ export function expectNoOverflow(kit: Kit): void {
 export function text(node: Element | null | undefined): string {
   return (node?.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
+
+/** Whether the inspector shows the element `id`: its heading names the type (never the id), and carries the id. */
+export function inspects(inspector: HTMLElement, label: string, id: string): boolean {
+  const heading = root(inspector).querySelector('h2');
+  return text(heading) === label && heading?.getAttribute('data-id') === id;
+}

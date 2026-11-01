@@ -21,7 +21,9 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-const button = (editor: AstlEditor) => root(editor).querySelector<HTMLButtonElement>('.tools button');
+/** The toolbar's command on the selection (`EditorDescriptor.wrap`). */
+const button = (editor: AstlEditor) =>
+  root(kit(editor).toolbar).querySelector<HTMLButtonElement>('button[data-id^="wrap-"]');
 
 const body = (editor: AstlEditor) =>
   editor.value.replace(/^<astl-doc lang="pl">|<\/astl-doc>$/g, '').replace(/ correct=""/g, ' correct');

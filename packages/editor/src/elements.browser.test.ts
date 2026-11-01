@@ -184,7 +184,7 @@ describe('<astl-insert-menu>', () => {
     ]);
     expect(text(buttons[0])).toBe('Luka: Uczeń wpisuje słowo lub liczbę.');
     expect(text(buttons[0]?.querySelector('.description'))).toBe('Uczeń wpisuje słowo lub liczbę.');
-    expect(buttons[1]?.querySelector('[part="icon"]')?.getAttribute('data-icon')).toBe('list-checks');
+    expect(buttons[1]?.querySelector('[part~="icon"]')?.getAttribute('data-icon')).toBe('list-checks');
     const english = await mountKit(START, { authoring: en });
     expect([...root(english.menu).querySelectorAll('.label')].map(text).slice(0, 2)).toEqual([
       'Gap:',
@@ -313,7 +313,7 @@ describe('<astl-insert-menu>', () => {
       expect(button.closest('[role="group"]')?.getAttribute('aria-labelledby')).toBe('group-content');
       expect(text(button.querySelector('.label'))).toBe(label);
       expect(text(button.querySelector('.description'))).toBe(description);
-      expect(button.querySelector('[part="icon"]')?.getAttribute('data-icon')).toBe('files');
+      expect(button.querySelector('[part~="icon"]')?.getAttribute('data-icon')).toBe('files');
       await caretAt(kit, '<p>Kot to');
       await userEvent.click(button);
       expect(kit.textarea.value).toBe(
@@ -572,14 +572,16 @@ describe('<astl-inspector>', () => {
   it('edits a gap: answer as you type, selects, numbers on commit, alternatives', async () => {
     const kit = await mountKit(START, { authoring: pl });
     await caretAt(kit, '<astl-gap id="g2"');
-    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Luka g2');
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Luka');
+    expect(root(kit.inspector).querySelector('h2')?.getAttribute('data-id')).toBe('g2');
     const answer = control(kit, 'answer') as HTMLInputElement;
     expect(root(kit.inspector).querySelector(`label[for="${answer.id}"]`)?.textContent).toBe('Odpowiedź');
     await userEvent.click(answer);
     await userEvent.keyboard('kot');
     expect(kit.adapter.getElement('g2')).toBe('<astl-gap id="g2" answer="kot"></astl-gap>');
     await settle(kit);
-    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Luka g2');
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Luka');
+    expect(root(kit.inspector).querySelector('h2')?.getAttribute('data-id')).toBe('g2');
     expect(deepActiveElement()).toBe(answer);
 
     const caseSelect = control(kit, 'case') as HTMLSelectElement;
@@ -617,7 +619,8 @@ describe('<astl-inspector>', () => {
   it('edits a choice: correct options by their text, booleans, scoring', async () => {
     const kit = await mountKit(CHOICE, { authoring: pl });
     await caretAt(kit, 'Wydra');
-    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Pytanie zamknięte q1');
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Pytanie zamknięte');
+    expect(root(kit.inspector).querySelector('h2')?.getAttribute('data-id')).toBe('q1');
     const flags = [
       ...root(kit.inspector).querySelectorAll<HTMLInputElement>('fieldset[data-tag="astl-option"] input'),
     ];
@@ -640,7 +643,8 @@ describe('<astl-inspector>', () => {
   it('edits a true/false block: a True / False choice per statement, named by its text; scoring', async () => {
     const kit = await mountKit(TRUE_FALSE, { authoring: pl });
     await caretAt(kit, 'Ziemia');
-    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Prawda czy fałsz tf1');
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Prawda czy fałsz');
+    expect(root(kit.inspector).querySelector('h2')?.getAttribute('data-id')).toBe('tf1');
     const field = () =>
       root(kit.inspector).querySelector('fieldset[data-tag="astl-statement"]') as HTMLElement;
     const radio = (statement: number, value: string) =>
@@ -695,7 +699,8 @@ describe('<astl-inspector>', () => {
   it('edits a categorise: the group of each card, picked by the names of the groups, and the colour of each group', async () => {
     const kit = await mountKit(CATEGORISE, { authoring: pl });
     await caretAt(kit, 'Wróbel');
-    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Sortowanie do grup c1');
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Sortowanie do grup');
+    expect(root(kit.inspector).querySelector('h2')?.getAttribute('data-id')).toBe('c1');
     const fieldset = root(kit.inspector).querySelector('fieldset[data-tag="astl-card"]') as HTMLElement;
     expect(text(fieldset.querySelector('legend'))).toBe('Grupa każdej karty');
     // Ids of other children: a select per card, no radios.
@@ -760,7 +765,8 @@ describe('<astl-inspector>', () => {
   it('edits a word search: the hidden word of each clue typed per entry, the size and a checkbox per direction', async () => {
     const kit = await mountKit(WORD_SEARCH, { authoring: pl });
     await caretAt(kit, 'Szczeka');
-    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Wykreślanka ws1');
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Wykreślanka');
+    expect(root(kit.inspector).querySelector('h2')?.getAttribute('data-id')).toBe('ws1');
     const fieldset = root(kit.inspector).querySelector(
       'fieldset[data-tag="astl-search-word"]',
     ) as HTMLElement;
@@ -862,7 +868,8 @@ describe('<astl-issues>', () => {
     expect(document.activeElement).toBe(kit.textarea);
     expect(kit.textarea.selectionStart).toBe(START.indexOf('<astl-gap id="g2"'));
     await settle(kit);
-    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Luka g2');
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Luka');
+    expect(root(kit.inspector).querySelector('h2')?.getAttribute('data-id')).toBe('g2');
   });
 
   it('shows document issues without a button and speaks English too', async () => {
@@ -953,7 +960,9 @@ describe('keyboard only', () => {
     expect(deepActiveElement()?.getAttribute('data-tag')).toBe('astl-gap');
     await userEvent.keyboard('{Enter}');
     await settle(kit);
-    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Luka gap-1');
+    // The type, never the id (#31); the id stays in data for a host.
+    expect(text(root(kit.inspector).querySelector('h2'))).toBe('Luka');
+    expect(root(kit.inspector).querySelector('h2')?.getAttribute('data-id')).toBe('gap-1');
     await tabInto(kit.inspector);
     expect(deepActiveElement()).toBe(control(kit, 'answer'));
     await userEvent.keyboard('ssak');

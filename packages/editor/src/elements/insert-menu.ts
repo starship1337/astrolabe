@@ -1,5 +1,14 @@
 import type { EditorDescriptor, EditorTemplate } from '@astl/core';
-import { type CSSResultGroup, css, html, nothing, svg, type TemplateResult } from 'lit';
+import {
+  type CSSResultGroup,
+  css,
+  html,
+  nothing,
+  type PropertyDeclarations,
+  type SVGTemplateResult,
+  svg,
+  type TemplateResult,
+} from 'lit';
 import { type Authoring, type PictureFields, pictureHtml } from '../authoring.js';
 import { scanElements } from '../scan.js';
 import { AuthoringElement } from './base.js';
@@ -7,17 +16,24 @@ import type { AstlPictureDialog } from './picture-dialog.js';
 import { inheritTokens, kitStyles } from './styles.js';
 
 /**
- * Generic glyphs by display, for pictures and for a page break (hosts restyle `::part(icon)`; `data-icon` carries the
- * icon name).
+ * Generic glyphs by display, for pictures and for a page break: shapes only, stroked by the `.icon` rule of the element
+ * showing them (hosts restyle `::part(icon)`; `data-icon` carries the icon name).
  */
-const GLYPHS = {
-  inline: svg`<rect x="2.5" y="6.5" width="15" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 10h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
-  block: svg`<path d="M3.5 5h13M3.5 10h13M3.5 15h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
-  picture: svg`<rect x="2.5" y="3.5" width="15" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 14l4-4.5 3 3 2-2 2.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="13.5" cy="7" r="1.5" fill="currentColor"/>`,
-  page: svg`<path d="M4.5 2.5v4h11v-4M4.5 17.5v-4h11v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M2.5 10h2.5M8.75 10h2.5M15 10h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
+export const GLYPHS: Readonly<Record<'inline' | 'block' | 'picture' | 'page', SVGTemplateResult>> = {
+  inline: svg`<rect x="2.5" y="6.5" width="15" height="7" rx="1.5"/><path d="M6 10h5"/>`,
+  block: svg`<path d="M3.5 5h13M3.5 10h13M3.5 15h8"/>`,
+  picture: svg`<rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M4.5 14l4-4.5 3 3 2-2 2.5 3.5"/><circle cx="13.5" cy="7" r="1.5"/>`,
+  page: svg`<path d="M4.5 2.5v4h11v-4M4.5 17.5v-4h11v4M2.5 10h2.5M8.75 10h2.5M15 10h2.5"/>`,
 };
 
-type Glyph = keyof typeof GLYPHS;
+export type Glyph = keyof typeof GLYPHS;
+
+/** The event `<astl-insert-menu>` fires after it inserted something; `detail.html` is what it inserted. */
+export const INSERTED = 'astl-inserted';
+
+/** Text compared by a search: lower case, without accents. */
+export const searchable = (text: string): string =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
 
 /** The attribute with the picture of a type whose zones or pins sit on one (its picture field's `src`), or null. */
 function pictureAttribute(descriptor: EditorDescriptor): string | null {
@@ -62,6 +78,30 @@ function withPicture(
  * description, as shown; a press inserts at the cursor.
  */
 export class AstlInsertMenu extends AuthoringElement {
+  static override properties: PropertyDeclarations = {
+    ...AuthoringElement.properties,
+    filter: {},
+    dialog: { attribute: false },
+  };
+
+  /**
+   * Shows only the entries whose label or description holds this text (any case, accents ignored), and a note when
+   * none does. Default `''`: every entry.
+   */
+  declare filter: string;
+  /** The picture dialog to ask with; null (default): this element's own. */
+  declare dialog: AstlPictureDialog | null;
+
+  constructor() {
+    super();
+    this.filter = '';
+    this.dialog = null;
+  }
+
+  #dialog(): AstlPictureDialog | null {
+    return this.dialog ?? this.renderRoot.querySelector<AstlPictureDialog>('astl-picture-dialog');
+  }
+
   static override styles: CSSResultGroup = [
     kitStyles,
     // The dialog redeclares the tokens on its :host: it takes this element's (theme, host overrides).
@@ -100,6 +140,17 @@ export class AstlInsertMenu extends AuthoringElement {
       button:disabled .description {
         color: inherit;
       }
+      .icon {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .icon circle {
+        fill: currentColor;
+        stroke: none;
+      }
     `,
   ];
 
@@ -113,21 +164,40 @@ export class AstlInsertMenu extends AuthoringElement {
   insert(tag: string, template?: string, picture?: PictureFields): string | null {
     const { authoring, adapter } = this;
     if (authoring === null || adapter === null) return null;
-    const instantiated = authoring.instantiate(tag, adapter.getSource(), template);
+    // A template that takes the selected text (a gap's answer) puts the element in its place.
+    const raw =
+      template === undefined
+        ? authoring.descriptor(tag)?.template
+        : authoring.templates(tag).find((t) => t.id === template)?.template;
+    const selected = raw?.includes('{{selection}}') === true ? (adapter.selectedText?.() ?? '') : '';
+    const instantiated = authoring.instantiate(tag, adapter.getSource(), template, selected);
     const descriptor = authoring.descriptor(tag);
     const attribute = descriptor === null ? null : pictureAttribute(descriptor);
     const source =
       picture === undefined || attribute === null
         ? instantiated
         : withPicture(authoring, instantiated, tag, attribute, picture);
-    adapter.insert(source);
+    adapter.insert(source, selected === '' ? undefined : { replaceSelection: true });
     const id = scanElements(source)[0]?.id ?? undefined;
     const next = template === undefined ? authoring.withCompanion(tag, adapter.getSource(), id) : null;
     if (next !== null) {
       adapter.setSource(next);
       if (id) adapter.select(id);
     }
+    this.#inserted(source);
     return source;
+  }
+
+  #inserted(html: string): void {
+    this.dispatchEvent(new CustomEvent(INSERTED, { detail: { html }, bubbles: true, composed: true }));
+  }
+
+  /**
+   * What a press on a component or exercise entry does: inserts it (`insert`), after asking for its picture when the
+   * type needs one. Resolves with the inserted HTML, or null when cancelled.
+   */
+  add(tag: string, template?: string): Promise<string | null> {
+    return this.#press(tag, template);
   }
 
   /**
@@ -135,28 +205,36 @@ export class AstlInsertMenu extends AuthoringElement {
    * (an upload or an address, and its alt text, which it needs): no template can name a picture that loads on every
    * host, so none ever shows a broken one. Cancelling inserts nothing.
    */
-  async #press(tag: string, template?: string): Promise<void> {
+  async #press(tag: string, template?: string): Promise<string | null> {
     const descriptor = this.authoring?.descriptor(tag) ?? null;
     const attribute = descriptor === null ? null : pictureAttribute(descriptor);
-    if (attribute === null) {
-      this.insert(tag, template);
-      return;
-    }
-    const dialog = this.renderRoot.querySelector<AstlPictureDialog>('astl-picture-dialog');
-    const picture = await dialog?.ask({ caption: false, altRequired: true, target: { tag, attribute } });
-    if (picture !== undefined && picture !== null) this.insert(tag, template, picture);
+    if (attribute === null) return this.insert(tag, template);
+    const picture = await this.#dialog()?.ask({
+      caption: false,
+      altRequired: true,
+      target: { tag, attribute },
+    });
+    return picture !== undefined && picture !== null ? this.insert(tag, template, picture) : null;
   }
 
   /** Asks for a picture in the dialog and inserts it at the cursor. Resolves with its HTML, or null when cancelled. */
   async insertPicture(): Promise<string | null> {
-    const dialog = this.renderRoot.querySelector<AstlPictureDialog>('astl-picture-dialog');
+    const dialog = this.#dialog();
     if (dialog === null || this.adapter === null) return null;
     const fields = await dialog.ask();
     const adapter = this.adapter;
     if (fields === null || adapter === null) return null;
     const source = pictureHtml(fields);
     adapter.insert(source);
+    this.#inserted(source);
     return source;
+  }
+
+  /** Inserts a page break at the cursor (`EditorAdapter.splitPage`): the new page's id, or null. */
+  insertPageBreak(): string | null {
+    const id = this.adapter?.splitPage?.() ?? null;
+    if (id !== null) this.#inserted('');
+    return id;
   }
 
   #button(
@@ -166,7 +244,9 @@ export class AstlInsertMenu extends AuthoringElement {
     description: string | null,
     data: Readonly<Record<string, string>>,
     press: () => void,
-  ): TemplateResult {
+  ): TemplateResult | null {
+    const query = searchable(this.filter.trim());
+    if (query !== '' && !searchable(`${label} ${description ?? ''}`).includes(query)) return null;
     return html`<li>
       <button
         type="button"
@@ -178,7 +258,7 @@ export class AstlInsertMenu extends AuthoringElement {
         ?disabled=${this.adapter === null}
         @click=${press}
       >
-        <svg class="icon" part="icon" data-icon=${icon} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+        <svg class="icon" part="icon icon-${icon}" data-icon=${icon} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
           ${GLYPHS[glyph]}
         </svg>
         <span class="text">
@@ -189,7 +269,12 @@ export class AstlInsertMenu extends AuthoringElement {
     </li>`;
   }
 
-  #group(id: string, title: string, items: readonly TemplateResult[]): TemplateResult | typeof nothing {
+  #group(
+    id: string,
+    title: string,
+    entries: readonly (TemplateResult | null)[],
+  ): TemplateResult | typeof nothing {
+    const items = entries.filter((item) => item !== null);
     if (items.length === 0) return nothing;
     return html`<div class="group" role="group" aria-labelledby=${id}>
       <h3 class="group-title" id=${id} part="group-title">${title}</h3>
@@ -248,16 +333,20 @@ export class AstlInsertMenu extends AuthoringElement {
           this.t('insert.pageBreak'),
           this.t('insert.pageBreak.description'),
           { content: 'page-break' },
-          () => this.adapter?.splitPage?.(),
+          () => {
+            this.insertPageBreak();
+          },
         ),
       );
     }
+    const none = [components, exercises, content].every((list) => list.every((item) => item === null));
     return html`<section class="kit" part="root" lang=${lang} dir=${dir} aria-labelledby="title">
         <h2 class="title" id="title" part="title">${this.t('insert.title')}</h2>
         ${this.#group('group-components', this.t('insert.components'), components)}
         ${this.#group('group-exercises', this.t('insert.exercises'), exercises)}
         ${this.#group('group-content', this.t('insert.content'), content)}
+        ${none ? html`<p class="note" part="no-match">${this.t('insert.noMatch', { query: this.filter.trim() })}</p>` : nothing}
       </section>
-      <astl-picture-dialog .authoring=${authoring}></astl-picture-dialog>`;
+      ${this.dialog === null ? html`<astl-picture-dialog .authoring=${authoring}></astl-picture-dialog>` : nothing}`;
   }
 }

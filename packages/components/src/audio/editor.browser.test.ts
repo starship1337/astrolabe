@@ -71,7 +71,8 @@ describe('an audio in the authoring kit', () => {
     const kit = await mountKit(EMPTY('en'), { authoring: authoringFor('en'), width: 480 });
     await insertAudio(kit, EMPTY('en'));
     const inspector = root(kit.inspector);
-    expect(text(inspector.querySelector('h2'))).toBe('Audio audio-1');
+    expect(text(inspector.querySelector('h2'))).toBe('Audio');
+    expect(inspector.querySelector('h2')?.getAttribute('data-id')).toBe('audio-1');
     await userEvent.fill(
       inspector.querySelector('[data-name="src"]') as HTMLInputElement,
       'https://media.example.org/bakery.mp3',
