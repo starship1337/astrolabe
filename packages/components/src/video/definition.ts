@@ -4,8 +4,8 @@ import {
   element,
   LANGUAGE_TAG_PATTERN,
   type ValidateContext,
-} from '@astrolabe/core';
-import { kit } from '@astrolabe/engine';
+} from '@astl/core';
+import { kit } from '@astl/engine';
 import { videoManifest } from './manifest.js';
 import { videoMessages } from './messages.js';
 

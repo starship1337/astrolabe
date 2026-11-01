@@ -1,11 +1,5 @@
-import type {
-  CompileContext,
-  ComponentDefinition,
-  ElementNode,
-  SlotSpec,
-  ValidateContext,
-} from '@astrolabe/core';
-import { kit, normalise } from '@astrolabe/engine';
+import type { CompileContext, ComponentDefinition, ElementNode, SlotSpec, ValidateContext } from '@astl/core';
+import { kit, normalise } from '@astl/engine';
 import { trueFalseManifest } from './manifest.js';
 import { trueFalseMessages } from './messages.js';
 

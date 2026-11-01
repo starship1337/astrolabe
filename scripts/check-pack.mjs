@@ -1,6 +1,6 @@
 // What npm users get. Packs every public package the way the release does (`pnpm pack`, as Changesets runs it),
 // extracts the tarballs into a temporary node_modules and checks them: the files (no tests, test helpers, fixtures
-// or build caches, except the conformance fixtures of @astrolabe/components), the manifest, that every exports and
+// or build caches, except the conformance fixtures of @astl/components), the manifest, that every exports and
 // types target exists, and that every entry a server can load imports in Node from the tarballs, with `astl` run
 // from its tarball. Needs `pnpm build` first (`pnpm check:pack` does both); `--keep` keeps the temporary folder.
 // Exits 1 on any problem.
@@ -27,9 +27,9 @@ const NODE_ENGINE = '>=22.12';
 /** The third-party runtime dependencies a package may have. Anything else is a mistake (very-nice-mermaid, say). */
 const THIRD_PARTY = /^(?:lit|parse5|@tiptap\/(?:core|pm|starter-kit))$/;
 /** Entries that need a DOM when they load; the browser tests import them. */
-const BROWSER_ONLY = new Set(['@astrolabe/editor-tiptap/tiptap']);
+const BROWSER_ONLY = new Set(['@astl/editor-tiptap/tiptap']);
 /** Entries behind a pattern export (`./*`): the ones the docs name. */
-const PATTERN_ENTRIES = { '@astrolabe/components': ['definitions', 'manifests', 'editors', 'elements'] };
+const PATTERN_ENTRIES = { '@astl/components': ['definitions', 'manifests', 'editors', 'elements'] };
 const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
 const INSTALL_SCRIPTS = ['preinstall', 'install', 'postinstall', 'prepare'];
 
@@ -124,7 +124,7 @@ try {
     for (const file of ['package.json', 'LICENSE']) if (!has.has(file)) report(where, `has no ${file}`);
 
     // The manifest.
-    if (m.name !== `@astrolabe/${folder}`) report(where, `is named ${m.name}, not @astrolabe/${folder}`);
+    if (m.name !== `@astl/${folder}`) report(where, `is named ${m.name}, not @astl/${folder}`);
     if (m.version !== version) report(where, `is at ${m.version}, the others at ${version}`);
     if (m.license !== 'Apache-2.0') report(where, `has license ${m.license}`);
     if (m.type !== 'module') report(where, 'is not "type": "module"');
@@ -142,7 +142,7 @@ try {
       for (const [dep, range] of Object.entries(m[field] ?? {})) {
         if (/^(?:workspace|catalog):/.test(range)) report(where, `keeps ${field} ${dep}@${range}`);
         if (field === 'devDependencies') continue;
-        if (dep.startsWith('@astrolabe/')) {
+        if (dep.startsWith('@astl/')) {
           if (!names.has(dep)) report(where, `depends on ${dep}, which is not a public package`);
           else if (range !== version) report(where, `depends on ${dep}@${range}, not ${version}`);
         } else if (!THIRD_PARTY.test(dep)) report(where, `depends on ${dep}, which is not on the list`);
@@ -196,7 +196,7 @@ try {
 
     // Third-party dependencies, as installed in the repository at the pinned version.
     for (const [dep, range] of Object.entries(m.dependencies ?? {})) {
-      if (dep.startsWith('@astrolabe/')) continue;
+      if (dep.startsWith('@astl/')) continue;
       const link = join(modules, ...dep.split('/'));
       const installed = join(root, 'packages', folder, 'node_modules', ...dep.split('/'));
       if (!existsSync(installed)) {
@@ -257,11 +257,11 @@ console.log(JSON.stringify(problems));
   if (probed.status !== 0) report('node import', probed.stderr.trim().split('\n').slice(-3).join(' '));
   else for (const p of JSON.parse(probed.stdout)) report('node import', p);
 
-  // `astl` from its tarball: the help, and the conformance fixtures shipped in @astrolabe/components.
+  // `astl` from its tarball: the help, and the conformance fixtures shipped in @astl/components.
   let fixtures = 0;
   const devkit = packages.find((p) => p.folder === 'devkit');
   const cli = devkit?.manifest.bin?.astl;
-  if (cli === undefined) report('@astrolabe/devkit', 'has no astl bin');
+  if (cli === undefined) report('@astl/devkit', 'has no astl bin');
   else {
     const run = (...args) =>
       spawnSync(process.execPath, [join(devkit.into, cli), ...args], { cwd: tmp, encoding: 'utf8' });

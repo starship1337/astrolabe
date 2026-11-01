@@ -4,8 +4,8 @@ import {
   type Node,
   OPEN_SLOT_KIND,
   type ValidateContext,
-} from '@astrolabe/core';
-import { kit } from '@astrolabe/engine';
+} from '@astl/core';
+import { kit } from '@astl/engine';
 import { longAnswerManifest } from './manifest.js';
 import { longAnswerMessages } from './messages.js';
 

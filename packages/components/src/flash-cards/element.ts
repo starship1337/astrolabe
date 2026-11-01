@@ -1,6 +1,6 @@
-import type { Answers, ComponentManifest, MessageCatalog, Units } from '@astrolabe/core';
-import { AstlElement, type ElementRegistration } from '@astrolabe/player';
-import { arrowDelta } from '@astrolabe/player/interaction';
+import type { Answers, ComponentManifest, MessageCatalog, Units } from '@astl/core';
+import { AstlElement, type ElementRegistration } from '@astl/player';
+import { arrowDelta } from '@astl/player/interaction';
 import {
   type CSSResultGroup,
   css,

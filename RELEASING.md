@@ -1,10 +1,10 @@
 # Releasing
 
-The ten public packages (`@astrolabe/astrolabe` and the single packages it is built from) share one version: they
+The ten public packages (`@astl/astrolabe` and the single packages it is built from) share one version: they
 form one fixed group in [.changeset/config.json](.changeset/config.json), so a change to any of them moves all ten.
 [.github/workflows/release.yml](.github/workflows/release.yml) publishes them to npm with trusted publishing (OIDC,
-no npm token) and provenance, pushes a tag per package (`@astrolabe/core@0.1.0`) and creates one GitHub release,
-`@astrolabe/astrolabe@<version>`, with the script-tag bundles of `packages/astrolabe/dist/cdn/` attached as
+no npm token) and provenance, pushes a tag per package (`@astl/core@0.1.0`) and creates one GitHub release,
+`@astl/astrolabe@<version>`, with the script-tag bundles of `packages/astrolabe/dist/cdn/` attached as
 `astrolabe-cdn-<version>.zip`.
 
 Nothing is published yet. The workflow skips every job until the repository is public and its Actions variable
@@ -16,11 +16,11 @@ npm adds a trusted publisher only to a package that exists, so each package is p
 placeholder, before the workflow publishes the real 0.1.0. The order matters:
 
 1. **npm account.** Turn on two-factor authentication (`npm trust` needs it, and so does the lock-down in step 10).
-2. **The npm org `astrolabe`** (the scope `@astrolabe`), on the free plan, "Unlimited public packages"
-   (<https://docs.npmjs.com/creating-an-organization>). Check first that the scope is yours: on 2026-10-31 the
-   registry already answered for it (`https://registry.npmjs.org/-/org/astrolabe/package` returns `{}`, where a
-   free scope returns 404 "Scope not found"). If another account holds it, npm does not hand names over on request
-   (<https://docs.npmjs.com/policies/disputes>), and the packages need another scope.
+2. **The npm org `astl`** (the scope `@astl`), on the free plan, "Unlimited public packages"
+   (<https://docs.npmjs.com/creating-an-organization>). Check first that the scope is still free: on 2026-11-01
+   `https://registry.npmjs.org/-/org/astl/package` returned 404 "Scope not found" (a scope someone holds returns
+   `{}`). The scope `@astrolabe` belongs to another account, and npm does not hand names over on request
+   (<https://docs.npmjs.com/policies/disputes>).
 3. **The repository stays public** ([after the first push](#after-the-first-push)): npm generates no provenance
    for a private repository, "even when publishing public packages" (<https://docs.npmjs.com/trusted-publishers>).
 4. **GitHub settings.**
@@ -34,7 +34,7 @@ placeholder, before the workflow publishes the real 0.1.0. The order matters:
    for name in astrolabe components core devkit editor editor-tiptap engine player server tokens; do
      dir=$(mktemp -d)
      printf '{
-     "name": "@astrolabe/%s",
+     "name": "@astl/%s",
      "version": "0.0.0",
      "description": "Placeholder for the trusted publishing setup. Use 0.1.0 or later.",
      "license": "Apache-2.0",
@@ -55,7 +55,7 @@ placeholder, before the workflow publishes the real 0.1.0. The order matters:
 
    ```sh
    for name in astrolabe components core devkit editor editor-tiptap engine player server tokens; do
-     npm trust github "@astrolabe/$name" --file release.yml --repo starship1337/astrolabe --env npm --allow-publish
+     npm trust github "@astl/$name" --file release.yml --repo starship1337/astrolabe --env npm --allow-publish
    done
    ```
 
@@ -67,7 +67,7 @@ placeholder, before the workflow publishes the real 0.1.0. The order matters:
 9. **Release**: [every release](#every-release) from step 2 on. Then check the result: each package page on
    npmjs.com shows its provenance, and `npm audit signatures` in a project that installs the packages verifies them
    (<https://docs.npmjs.com/generating-provenance-statements>). Mark the placeholders:
-   `npm deprecate "@astrolabe/<name>@0.0.0" "Placeholder; use 0.1.0 or later."` for each package.
+   `npm deprecate "@astl/<name>@0.0.0" "Placeholder; use 0.1.0 or later."` for each package.
 10. **Lock publishing down**: each package > Settings > Publishing access > "Require two-factor authentication and
     disallow tokens" (<https://docs.npmjs.com/trusted-publishers>). From then on only the workflow publishes.
 
@@ -93,7 +93,7 @@ and adds provenance on its own to a public package from a public repository (<ht
 4. **Merge it.** The push publishes: `pack` runs lint, types, the node tests, the build with its budgets and
    `pnpm check:pack`, then packs; `publish` publishes each version not on npm yet, pushes the tags and creates the
    GitHub release with the notes from the changelogs and `astrolabe-cdn-<version>.zip`. jsDelivr and unpkg serve
-   the npm tarball, so `https://cdn.jsdelivr.net/npm/@astrolabe/astrolabe@0.1/dist/cdn/astrolabe.js` works as soon
+   the npm tarball, so `https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.1/dist/cdn/astrolabe.js` works as soon
    as the version is on npm.
 5. **If `publish` fails part-way**, re-run the failed jobs of that run: the versions already on npm (and tagged) are
    skipped, the rest are published and tagged, and the GitHub release follows.

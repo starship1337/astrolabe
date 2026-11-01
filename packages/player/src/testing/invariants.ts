@@ -1,5 +1,5 @@
 /** Invariant assertions shared by element, player and matrix tests (test-only, excluded from the build). */
-import type { GroupVerdict, Translate } from '@astrolabe/core';
+import type { GroupVerdict, Translate } from '@astl/core';
 import axe from 'axe-core';
 import { expect } from 'vitest';
 import type { ElementCase } from './datasets.js';

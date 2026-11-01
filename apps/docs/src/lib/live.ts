@@ -3,11 +3,11 @@
  * with an `<astl-doc>` source inside is compiled in the browser and graded with `localChecker`; nothing leaves the
  * page. One call per page: it registers the player for every element the page plays.
  */
-import { FIXTURE_ASSETS } from '@astrolabe/components/testing/assets';
-import type { ComponentDefinition } from '@astrolabe/core';
-import { createEngine, localChecker } from '@astrolabe/engine';
-import { type AstlPlayer, definePlayer, type ElementRegistration } from '@astrolabe/player';
-import { builtInStyleTemplates } from '@astrolabe/tokens';
+import { FIXTURE_ASSETS } from '@astl/components/testing/assets';
+import type { ComponentDefinition } from '@astl/core';
+import { createEngine, localChecker } from '@astl/engine';
+import { type AstlPlayer, definePlayer, type ElementRegistration } from '@astl/player';
+import { builtInStyleTemplates } from '@astl/tokens';
 import { followSiteTheme } from './theme.js';
 
 /** Public on purpose, like astrolabe.js: the answers are in the page, so the secret protects nothing here. */

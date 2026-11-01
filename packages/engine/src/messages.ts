@@ -1,4 +1,4 @@
-import { ENGINE_NAMESPACE, type MessageCatalog } from '@astrolabe/core';
+import { ENGINE_NAMESPACE, type MessageCatalog } from '@astl/core';
 import en from './messages/en.json' with { type: 'json' };
 import pl from './messages/pl.json' with { type: 'json' };
 

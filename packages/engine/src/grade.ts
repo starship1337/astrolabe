@@ -20,7 +20,7 @@ import {
   type SlotKind,
   type SlotVerdict,
   type Solution,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { round6 } from './round.js';
 
 export type SlotKinds = ReadonlyMap<string, SlotKind>;

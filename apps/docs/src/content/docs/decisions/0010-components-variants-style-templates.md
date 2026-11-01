@@ -5,7 +5,7 @@ title: "0010 Components, versions, variants and style templates"
 - Status: accepted (2026-10-29)
 
 ## Decision
-- **Components.** Every element type is a component (`@astrolabe/components`, `ComponentManifest`,
+- **Components.** Every element type is a component (`@astl/components`, `ComponentManifest`,
   `ComponentDefinition`), graded or not, so blocks such as images and callouts fit the same model. Tags stay
   `astl-*`. The built-ins are listed once, in `definitions.ts`, `elements.ts`, `editors.ts` and `manifests.ts`.
 - **Versions.** `manifest.version` is the element format version, written as `v` in every view. A breaking change

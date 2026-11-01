@@ -12,8 +12,8 @@ import {
   PRACTICE_POLICY,
   type ProblemCodeValue,
   TEST_POLICY,
-} from '@astrolabe/core';
-import { localChecker } from '@astrolabe/engine';
+} from '@astl/core';
+import { localChecker } from '@astl/engine';
 import { describe, expect, it } from 'vitest';
 import {
   compileFixture,

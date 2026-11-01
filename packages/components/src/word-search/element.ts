@@ -1,6 +1,6 @@
-import type { Answers, ComponentManifest, MessageCatalog, MessageParams, Units } from '@astrolabe/core';
-import { AstlElement, type ElementRegistration, renderVerdict, verdictIcon } from '@astrolabe/player';
-import { RovingFocus } from '@astrolabe/player/interaction';
+import type { Answers, ComponentManifest, MessageCatalog, MessageParams, Units } from '@astl/core';
+import { AstlElement, type ElementRegistration, renderVerdict, verdictIcon } from '@astl/player';
+import { RovingFocus } from '@astl/player/interaction';
 import {
   type CSSResultGroup,
   css,

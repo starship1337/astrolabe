@@ -2,8 +2,8 @@
  * A document with nothing graded and nothing for the teacher (flash cards alone, maximum 0, no open slots) is practice
  * only: a check or a hand-in says so instead of a score. Graded parts beside the cards keep their score.
  */
-import { type AttemptPolicy, PRACTICE_POLICY, TEST_POLICY } from '@astrolabe/core';
-import { type AstlPlayer, definePlayer } from '@astrolabe/player';
+import { type AttemptPolicy, PRACTICE_POLICY, TEST_POLICY } from '@astl/core';
+import { type AstlPlayer, definePlayer } from '@astl/player';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { flashCardsElement } from '../../../components/src/flash-cards/element.js';
 import { gapElement } from '../../../components/src/gap/element.js';

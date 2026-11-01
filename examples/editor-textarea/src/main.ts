@@ -3,7 +3,7 @@
  * inspector, the live issues list and a preview that grades. The textarea is in `slot="surface"`, so TipTap is never
  * loaded. English UI (`<astl-editor locale="pl">` switches it to Polish).
  */
-import { createTextareaAdapter, defineEditor, tokensCss } from '@astrolabe/astrolabe/editor';
+import { createTextareaAdapter, defineEditor, tokensCss } from '@astl/astrolabe/editor';
 import './style.css';
 
 const START = `<astl-doc lang="en">

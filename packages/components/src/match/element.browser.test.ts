@@ -3,7 +3,7 @@
  * and the keyboard, either side first; lines removed three ways; the select fallback; line geometry and palette
  * colours; announcements; the grid's accessible names; cards on a phone. The brief's Gherkin scenarios are marked.
  */
-import { type Answers, type ChangeDetail, PlayerEvent } from '@astrolabe/core';
+import { type Answers, type ChangeDetail, PlayerEvent } from '@astl/core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import {

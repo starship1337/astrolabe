@@ -1,4 +1,4 @@
-import type { MessageCatalog } from '@astrolabe/core';
+import type { MessageCatalog } from '@astl/core';
 import en from './messages/ui/en.json' with { type: 'json' };
 import pl from './messages/ui/pl.json' with { type: 'json' };
 

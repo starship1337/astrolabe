@@ -1,4 +1,4 @@
-/** `@astrolabe/astrolabe/player` with options: each option replaces its default and is never merged with it. */
+/** `@astl/astrolabe/player` with options: each option replaces its default and is never merged with it. */
 import { afterEach, expect, it } from 'vitest';
 import { gapElement } from '../../components/src/gap/element.js';
 import { tokens } from '../../tokens/src/index.js';

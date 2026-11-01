@@ -3,7 +3,7 @@
  * the first clue), then each Tab the next clue (its first empty square, else its first: the same square twice in a
  * row when two clues start there), then the clue list. Every open square is a `letter` slot. Test-only.
  */
-import type { GroupVerdict, Translate } from '@astrolabe/core';
+import type { GroupVerdict, Translate } from '@astl/core';
 import {
   type Check,
   type ComponentDriver,

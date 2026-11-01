@@ -3,7 +3,7 @@
  * text edited in place, its kind changed in the inspector, previewed as a note, and removed with Delete while its
  * text stays.
  */
-import type { AstlPlayer } from '@astrolabe/player';
+import type { AstlPlayer } from '@astl/player';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../../editor/src/testing/kit.js';

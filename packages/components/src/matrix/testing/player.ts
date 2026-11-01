@@ -13,9 +13,9 @@ import {
   type ReadyDetail,
   type Snapshot,
   type SubmitRequest,
-} from '@astrolabe/core';
-import { localChecker } from '@astrolabe/engine';
-import { type AstlPlayer, definePlayer, type ElementRegistration } from '@astrolabe/player';
+} from '@astl/core';
+import { localChecker } from '@astl/engine';
+import { type AstlPlayer, definePlayer, type ElementRegistration } from '@astl/player';
 import { vi } from 'vitest';
 import { testElements } from '../../../../player/src/testing/components/index.js';
 import { focusRingWidth, type TEST_THEMES } from '../../../../player/src/testing/index.js';

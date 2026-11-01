@@ -1,5 +1,5 @@
-import { type Issue, isSafeUrl, PlayerEvent, PRACTICE_POLICY } from '@astrolabe/core';
-import { type AstlPlayer, definePlayer } from '@astrolabe/player';
+import { type Issue, isSafeUrl, PlayerEvent, PRACTICE_POLICY } from '@astl/core';
+import { type AstlPlayer, definePlayer } from '@astl/player';
 import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'lit';
 import type { Authoring } from '../authoring.js';
 import { AuthoringElement } from './base.js';

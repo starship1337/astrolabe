@@ -3,9 +3,9 @@
  * text, kept only inside a block that declares them, each with its own id; Delete on a selected block keeps its
  * text; the `wrap` command (`EditorDescriptor.wrap`) marks and unmarks the selected words.
  */
-import type { ComponentDefinition, ComponentManifest, EditorDescriptor } from '@astrolabe/core';
-import { createAuthoring } from '@astrolabe/editor';
-import { createEngine, kit } from '@astrolabe/engine';
+import type { ComponentDefinition, ComponentManifest, EditorDescriptor } from '@astl/core';
+import { createAuthoring } from '@astl/editor';
+import { createEngine, kit } from '@astl/engine';
 import { Editor } from '@tiptap/core';
 import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { afterEach, describe, expect, it } from 'vitest';

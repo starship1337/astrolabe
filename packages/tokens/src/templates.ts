@@ -1,5 +1,5 @@
 /**
- * Style templates on the token side: the shape of `@astrolabe/core`'s StyleTemplate restated structurally (this
+ * Style templates on the token side: the shape of `@astl/core`'s StyleTemplate restated structurally (this
  * package depends on nothing; a type-checked test keeps both in step), WCAG contrast, the colours a theme gets with
  * templates applied, and `checkStyleTemplate`, the check built-in templates pass and hosts can run in CI.
  */
@@ -18,7 +18,7 @@ export interface TemplateCatalog {
   readonly messages: Readonly<Record<string, string>>;
 }
 
-/** The shape of core's `StyleTemplate` (see `@astrolabe/core` style.ts for the meaning of each field). */
+/** The shape of core's `StyleTemplate` (see `@astl/core` style.ts for the meaning of each field). */
 export interface StyleTemplateShape {
   readonly name: string;
   readonly version: number;

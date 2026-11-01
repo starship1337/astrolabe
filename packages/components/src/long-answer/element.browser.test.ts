@@ -9,9 +9,9 @@ import {
   PRACTICE_POLICY,
   type SubmitRequest,
   TEST_POLICY,
-} from '@astrolabe/core';
-import { localChecker } from '@astrolabe/engine';
-import { type AstlPlayer, definePlayer } from '@astrolabe/player';
+} from '@astl/core';
+import { localChecker } from '@astl/engine';
+import { type AstlPlayer, definePlayer } from '@astl/player';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { press } from '../matrix/testing/keyboard.js';

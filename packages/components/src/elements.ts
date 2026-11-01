@@ -4,7 +4,7 @@
  * Eager users load them all: `await Promise.all(builtInElements.map((e) => e.load()))`. Player side only: nothing
  * here may import the engine or a definition, and no element statically.
  */
-import type { LazyElement } from '@astrolabe/player';
+import type { LazyElement } from '@astl/player';
 
 export const builtInElements: readonly LazyElement[] = [
   { tag: 'astl-gap', load: async () => (await import('./gap/element.js')).gapElement },

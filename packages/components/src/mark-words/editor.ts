@@ -1,4 +1,4 @@
-import type { EditorDescriptor } from '@astrolabe/core';
+import type { EditorDescriptor } from '@astl/core';
 import { markWordsManifest } from './manifest.js';
 import { markWordsMessages } from './messages.js';
 

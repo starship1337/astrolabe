@@ -1,6 +1,6 @@
 /** Browser test helpers for `<astl-editor>` (test-only, excluded from the build). */
-import type { AstlInsertMenu, AstlInspector, AstlIssues, AstlPreview } from '@astrolabe/editor';
-import { builtInStyleTemplates, type Theme } from '@astrolabe/tokens';
+import type { AstlInsertMenu, AstlInspector, AstlIssues, AstlPreview } from '@astl/editor';
+import { builtInStyleTemplates, type Theme } from '@astl/tokens';
 import type { Editor } from '@tiptap/core';
 import { expect } from 'vitest';
 import { builtInDefinitions } from '../../../components/src/definitions.js';

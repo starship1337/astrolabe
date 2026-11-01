@@ -1,5 +1,5 @@
 /**
- * `@astrolabe/astrolabe/engine` and `@astrolabe/astrolabe/server`: with no options the engine knows every built-in
+ * `@astl/astrolabe/engine` and `@astl/astrolabe/server`: with no options the engine knows every built-in
  * component and look; an option replaces its default and is never merged with it; there is no default secret.
  */
 import { describe, expect, it } from 'vitest';
@@ -55,7 +55,7 @@ describe('createEngine', () => {
   });
 });
 
-describe('@astrolabe/astrolabe/server', () => {
+describe('@astl/astrolabe/server', () => {
   it('offers the grading endpoint with the same default engine', () => {
     expect(typeof server.createGradingHandler).toBe('function');
     expect(typeof server.createMemoryAttemptStore).toBe('function');

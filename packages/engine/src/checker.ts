@@ -18,7 +18,7 @@ import {
   type ProblemCodeValue,
   type SubmitRequest,
   type SubmitResponse,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { round6 } from './round.js';
 
 export interface LocalChecker extends Checker {

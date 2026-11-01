@@ -156,15 +156,15 @@ The check reports it as `pick-distance`.
 
   ```html
   <html data-theme="auto">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@astrolabe/astrolabe@0.1/dist/cdn/astrolabe.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.1/dist/cdn/astrolabe.css" />
   ```
 
-- With a bundler, write the stylesheet for any selector with `tokensCss` from `@astrolabe/astrolabe/player` or
-  `@astrolabe/astrolabe/editor`, as the editor examples do. An adopted stylesheet is not an inline style, so it
+- With a bundler, write the stylesheet for any selector with `tokensCss` from `@astl/astrolabe/player` or
+  `@astl/astrolabe/editor`, as the editor examples do. An adopted stylesheet is not an inline style, so it
   works under a strict Content Security Policy:
 
   ```ts
-  import { tokensCss } from '@astrolabe/astrolabe/player';
+  import { tokensCss } from '@astl/astrolabe/player';
 
   const page = new CSSStyleSheet();
   page.replaceSync(tokensCss(':root'));
@@ -242,7 +242,7 @@ parts: {
 ## Write your own look
 
 ```ts title="storybook.ts"
-import type { StyleTemplate } from '@astrolabe/astrolabe/player';
+import type { StyleTemplate } from '@astl/astrolabe/player';
 
 export const storybook: StyleTemplate = {
   name: 'storybook',
@@ -282,7 +282,7 @@ export const storybook: StyleTemplate = {
 Rules the player enforces:
 
 - **Part properties are limited** to shape, spacing and type: corner radii, `box-shadow`, padding, gaps,
-  `font-family`, `font-style`, `letter-spacing` and `line-height` (`PART_PROPERTIES` in `@astrolabe/tokens`). A
+  `font-family`, `font-style`, `letter-spacing` and `line-height` (`PART_PROPERTIES` in `@astl/tokens`). A
   `::part()` rule from outside beats the component's own styles, so borders, outlines, colours, display and text size
   stay with the component: they carry the verdict border styles, focus rings, selection and contrast. Other
   properties are dropped.
@@ -298,9 +298,9 @@ where the component paints none; [the check](#check-a-look-in-ci) covers both.
 alone would leave only storybook and the default look):
 
 ```ts
-import { builtInStyleTemplates, definePlayer } from '@astrolabe/astrolabe/player';
-import { createEngine } from '@astrolabe/astrolabe/server';
-import { defineEditor } from '@astrolabe/astrolabe/editor';
+import { builtInStyleTemplates, definePlayer } from '@astl/astrolabe/player';
+import { createEngine } from '@astl/astrolabe/server';
+import { defineEditor } from '@astl/astrolabe/editor';
 import { storybook } from './storybook.js';
 
 const styleTemplates = [...builtInStyleTemplates, storybook];
@@ -318,11 +318,11 @@ defineEditor({ styleTemplates }); // the inspector offers it and the preview sho
   `defineEditor`), so a page adds its own look with one more call, such as `definePlayer({ styleTemplates: [storybook] })`.
   For the in-browser engine of `astrolabe.js` that look is unknown, which is only a warning: the exercise compiles
   and the player applies the look.
-- With the `@astrolabe/*` packages, pass the same list to `definePlayer`, `createEngine` and `createAuthoring`.
+- With the `@astl/*` packages, pass the same list to `definePlayer`, `createEngine` and `createAuthoring`.
 
 ## Check a look in CI
 
-`checkStyleTemplate` from `@astrolabe/tokens` (add it as a dev dependency) returns the problems of a look, an empty
+`checkStyleTemplate` from `@astl/tokens` (add it as a dev dependency) returns the problems of a look, an empty
 list when it is fine: the name, version, scopes, component tags, messages, token names, unsafe values, colours that
 are not `#rgb` or `#rrggbb` (their contrast cannot be checked), part properties and names, accessible minimums
 (`--astl-target-min` at least 44px, `--astl-focus-width` 2px, `--astl-outline-width` 1px and text sizes 14px, written
@@ -331,8 +331,8 @@ light and in dark (the pairs are on the [Design tokens](/reference/tokens/#contr
 checked against the backgrounds around them.
 
 ```ts
-import { builtInManifests } from '@astrolabe/astrolabe/engine';
-import { builtInStyleTemplates, checkStyleTemplate } from '@astrolabe/tokens';
+import { builtInManifests } from '@astl/astrolabe/engine';
+import { builtInStyleTemplates, checkStyleTemplate } from '@astl/tokens';
 import { storybook } from './storybook.js';
 
 // Tags and part names must exist in the manifests.

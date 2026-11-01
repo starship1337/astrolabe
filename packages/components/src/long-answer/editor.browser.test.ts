@@ -2,7 +2,7 @@
  * Authoring a long answer with the kit: the default template and the "Write your answer" starter from the grouped
  * insert menu, the inspector (rows, minimum, maximum, placeholder) and the preview, in English and Polish.
  */
-import type { AstlPlayer } from '@astrolabe/player';
+import type { AstlPlayer } from '@astl/player';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import {

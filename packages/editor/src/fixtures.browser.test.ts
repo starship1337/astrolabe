@@ -3,9 +3,9 @@
  * list (pl and en), the inspector for each component, the preview grading each grading case; axe and overflow
  * checks on each.
  */
-import type { Engine } from '@astrolabe/core';
-import type { AstlPlayer } from '@astrolabe/player';
-import { THEMES, tokens } from '@astrolabe/tokens';
+import type { Engine } from '@astl/core';
+import type { AstlPlayer } from '@astl/player';
+import { THEMES, tokens } from '@astl/tokens';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   CONFORMANCE_SALT,

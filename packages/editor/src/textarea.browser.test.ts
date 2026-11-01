@@ -1,4 +1,4 @@
-import type { EditorSelection } from '@astrolabe/core';
+import type { EditorSelection } from '@astl/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { fixtures } from '../../components/src/testing/fixtures.js';

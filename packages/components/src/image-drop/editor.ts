@@ -1,4 +1,4 @@
-import type { EditorDescriptor } from '@astrolabe/core';
+import type { EditorDescriptor } from '@astl/core';
 import { imageDropManifest } from './manifest.js';
 import { imageDropMessages } from './messages.js';
 

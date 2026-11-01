@@ -3,7 +3,7 @@
  * file's address and the transcript in the inspector (a text area: its line breaks stay), and the preview, where the
  * student opens the transcript.
  */
-import type { AstlPlayer } from '@astrolabe/player';
+import type { AstlPlayer } from '@astl/player';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import {

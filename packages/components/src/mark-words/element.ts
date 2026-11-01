@@ -4,9 +4,9 @@ import {
   FLAG_SELECTED,
   type MessageCatalog,
   type Units,
-} from '@astrolabe/core';
-import { AstlElement, type ElementRegistration, verdictIcon } from '@astrolabe/player';
-import { RovingFocus } from '@astrolabe/player/interaction';
+} from '@astl/core';
+import { AstlElement, type ElementRegistration, verdictIcon } from '@astl/player';
+import { RovingFocus } from '@astl/player/interaction';
 import {
   type CSSResultGroup,
   css,

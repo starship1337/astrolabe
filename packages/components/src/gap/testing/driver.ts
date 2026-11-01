@@ -1,5 +1,5 @@
 /** The fixture matrix driver of `<astl-gap>` (see testing/driver.ts): one text input, typed into. Test-only. */
-import { MAX_ANSWER_LENGTH } from '@astrolabe/core';
+import { MAX_ANSWER_LENGTH } from '@astl/core';
 import {
   type ComponentDriver,
   inputsOf,

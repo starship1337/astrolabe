@@ -2,7 +2,7 @@
  * Accessibility helpers shared by the player and component elements: a visually hidden class, the verdict
  * renderer (icon + word + border style, never colour alone) and polite announcements.
  */
-import type { GroupVerdict, Translate } from '@astrolabe/core';
+import type { GroupVerdict, Translate } from '@astl/core';
 import { type CSSResult, css, html, svg, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 

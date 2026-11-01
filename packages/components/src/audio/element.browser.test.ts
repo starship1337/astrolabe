@@ -2,7 +2,7 @@
  * `<astl-audio>` in a real player, for what the fixture matrix does not see: the transcript opened from the keyboard,
  * its lines as written, and the browser's own player beside it. The brief's Gherkin scenario is marked.
  */
-import { PRACTICE_POLICY } from '@astrolabe/core';
+import { PRACTICE_POLICY } from '@astl/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { expectNoSeriousViolations } from '../../../player/src/testing/invariants.js';

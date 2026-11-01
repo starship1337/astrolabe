@@ -1,5 +1,5 @@
-import type { ComponentManifest, MessageCatalog } from '@astrolabe/core';
-import { type ElementRegistration, SingleSlotElement, verdictIcon } from '@astrolabe/player';
+import type { ComponentManifest, MessageCatalog } from '@astl/core';
+import { type ElementRegistration, SingleSlotElement, verdictIcon } from '@astl/player';
 import { type CSSResultGroup, css, html, LitElement, nothing, type TemplateResult, unsafeCSS } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';

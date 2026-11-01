@@ -1,4 +1,4 @@
-import type { EditorDescriptor } from '@astrolabe/core';
+import type { EditorDescriptor } from '@astl/core';
 import { hotspotManifest } from './manifest.js';
 import { hotspotMessages } from './messages.js';
 

@@ -1,5 +1,5 @@
 {
-  "name": "@astrolabe/player",
+  "name": "@astl/player",
   "version": "0.0.0",
   "description": "<astl-player> runtime, element base classes, attempt controller, checkers and a11y helpers. Contains no answer logic.",
   "license": "Apache-2.0",
@@ -16,12 +16,12 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "@astrolabe/source": "./src/index.ts",
+      "@astl/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./interaction": {
-      "@astrolabe/source": "./src/interaction/index.ts",
+      "@astl/source": "./src/interaction/index.ts",
       "types": "./dist/interaction/index.d.ts",
       "default": "./dist/interaction/index.js"
     },
@@ -41,8 +41,8 @@
     "access": "public"
   },
   "dependencies": {
-    "@astrolabe/core": "workspace:*",
-    "@astrolabe/tokens": "workspace:*",
+    "@astl/core": "workspace:*",
+    "@astl/tokens": "workspace:*",
     "lit": "catalog:"
   }
 }

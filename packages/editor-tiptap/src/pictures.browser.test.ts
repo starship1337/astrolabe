@@ -4,7 +4,7 @@
  * and alt text later, from the keyboard (Enter) or with its button. The upload is registered last: `defineEditor`
  * keeps it for every later editor of the page.
  */
-import { type AstlPictureDialog, EDITOR_NAMESPACE } from '@astrolabe/editor';
+import { type AstlPictureDialog, EDITOR_NAMESPACE } from '@astl/editor';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../editor/src/testing/kit.js';

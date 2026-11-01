@@ -1,5 +1,5 @@
-import type { Answers, ComponentManifest, MessageCatalog, Units } from '@astrolabe/core';
-import { AstlElement, type ElementRegistration } from '@astrolabe/player';
+import type { Answers, ComponentManifest, MessageCatalog, Units } from '@astl/core';
+import { AstlElement, type ElementRegistration } from '@astl/player';
 import { type CSSResultGroup, css, html, LitElement, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { blockStyles } from '../block-styles.js';

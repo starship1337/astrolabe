@@ -1,13 +1,13 @@
 /**
  * Shared CSS of the built-in question blocks (`display: 'block'`); fields in running text take `inline-styles.ts`.
  * Built-ins only: it loads with the element chunks, never with the player (other elements take `verdictStyles` and
- * `visuallyHidden` from `@astrolabe/player`). One file per kind, neither importing the other, so each element loads
+ * `visuallyHidden` from `@astl/player`). One file per kind, neither importing the other, so each element loads
  * one shared chunk holding only rules it uses (the element budget counts that chunk for every element).
  *
  * An element lists these after its own rules: its own rules never restate them, and the verdict on a box wins over
  * the element's own states of the same specificity (selected, picked up). To refine one, use a more specific selector.
  */
-import { verdictStyles, visuallyHidden } from '@astrolabe/player';
+import { verdictStyles, visuallyHidden } from '@astl/player';
 import { type CSSResultGroup, css } from 'lit';
 
 export const blockStyles: CSSResultGroup = [

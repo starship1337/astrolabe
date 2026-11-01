@@ -1,4 +1,4 @@
-import type { ElementContext } from '@astrolabe/core';
+import type { ElementContext } from '@astl/core';
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import { type Axis, arrowDelta } from './keys.js';
 

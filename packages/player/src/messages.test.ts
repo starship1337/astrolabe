@@ -1,10 +1,4 @@
-import {
-  checkCatalog,
-  compareCatalogs,
-  icuFormatter,
-  type MessageCatalog,
-  ProblemCode,
-} from '@astrolabe/core';
+import { checkCatalog, compareCatalogs, icuFormatter, type MessageCatalog, ProblemCode } from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import en from './messages/en.json' with { type: 'json' };
 import pl from './messages/pl.json' with { type: 'json' };

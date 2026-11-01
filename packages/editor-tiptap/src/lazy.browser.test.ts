@@ -3,7 +3,7 @@
  * TipTap, ProseMirror or the built-in surface is requested. The last case is the control: an editor without an adapter
  * does request them, so the check sees such requests. This file imports only the main entry.
  */
-import type { EditorAdapter } from '@astrolabe/core';
+import type { EditorAdapter } from '@astl/core';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { root, waitFor } from '../../editor/src/testing/kit.js';

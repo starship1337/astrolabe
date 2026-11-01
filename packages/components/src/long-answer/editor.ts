@@ -1,4 +1,4 @@
-import type { EditorDescriptor } from '@astrolabe/core';
+import type { EditorDescriptor } from '@astl/core';
 import { longAnswerManifest } from './manifest.js';
 import { longAnswerMessages } from './messages.js';
 

@@ -1,5 +1,5 @@
-import type { Answers, ComponentManifest, GroupVerdict, MessageCatalog } from '@astrolabe/core';
-import { type ElementRegistration, SingleSlotElement, verdictIcon } from '@astrolabe/player';
+import type { Answers, ComponentManifest, GroupVerdict, MessageCatalog } from '@astl/core';
+import { type ElementRegistration, SingleSlotElement, verdictIcon } from '@astl/player';
 import {
   type CSSResultGroup,
   css,

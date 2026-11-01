@@ -3,7 +3,7 @@
  * Exercises in the grouped insert menu (pl and en), inserted at the cursor, edited in the inspector and played in the
  * preview.
  */
-import type { AstlPlayer } from '@astrolabe/player';
+import type { AstlPlayer } from '@astl/player';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import {

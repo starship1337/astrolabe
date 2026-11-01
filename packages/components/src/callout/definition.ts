@@ -1,5 +1,5 @@
-import type { ComponentDefinition } from '@astrolabe/core';
-import { kit } from '@astrolabe/engine';
+import type { ComponentDefinition } from '@astl/core';
+import { kit } from '@astl/engine';
 import { calloutManifest } from './manifest.js';
 import { calloutMessages } from './messages.js';
 

@@ -1,4 +1,4 @@
-import { CheckerError, type CheckResponse, type SubmitResponse } from '@astrolabe/core';
+import { CheckerError, type CheckResponse, type SubmitResponse } from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { httpChecker } from './http.js';
 

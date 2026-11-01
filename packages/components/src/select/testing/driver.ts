@@ -3,7 +3,7 @@
  * select-only combobox), a native select (dropdown with `native`), a combobox with a list (search) or a radio group of
  * buttons (buttons), inside text. Test-only.
  */
-import { type ElementNode, textContent } from '@astrolabe/core';
+import { type ElementNode, textContent } from '@astl/core';
 import {
   type ComponentDriver,
   isVisible,

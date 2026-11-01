@@ -2,7 +2,7 @@
  * The fixture matrix driver of `<astl-hotspot>` (see testing/driver.ts): a radio group (one right place) or one
  * checkbox per area (`multiple`), each area a flag slot. Test-only.
  */
-import { type ElementNode, FLAG_SELECTED } from '@astrolabe/core';
+import { type ElementNode, FLAG_SELECTED } from '@astl/core';
 import {
   type ComponentDriver,
   groupShown,

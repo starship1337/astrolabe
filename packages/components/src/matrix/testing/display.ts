@@ -13,7 +13,7 @@ import {
   roundScore,
   type SubmitResponse,
   type Translate,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { type ComponentModel, isVisible, text } from '../../testing/driver.js';
 
 const VERDICTS: readonly GroupVerdict[] = ['correct', 'partial', 'incorrect', 'empty'];

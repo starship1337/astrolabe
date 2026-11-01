@@ -1,8 +1,8 @@
 # `<astl-editor>` on TipTap
 
-The exercise editor with everything on: `defineEditor()` from `@astrolabe/astrolabe/editor`, with no options, gives
+The exercise editor with everything on: `defineEditor()` from `@astl/astrolabe/editor`, with no options, gives
 `<astl-editor>` TipTap, every built-in component and look, the insert menu, the inspector, the live issues list and a
-preview that grades. The example depends on the `@astrolabe/astrolabe` package only.
+preview that grades. The example depends on the `@astl/astrolabe` package only.
 
 The page, the kit and the starting exercise are in English. `<astl-editor locale="pl">` switches the UI to Polish;
 `lang="pl"` on `<astl-doc>` is the content language.
@@ -22,7 +22,7 @@ page, or its join button ("Join with page 1" on page 2), joins it back
 
 `<astl-editor>` imports TipTap, as a chunk of its own, only when it creates its own surface. With another editor (a
 textarea, CKEditor, Lexical), put its element in `slot="surface"` and set `adapter`; TipTap is then never loaded (see
-`examples/editor-textarea`). To build your own TipTap editor around the kit, install `@astrolabe/editor-tiptap` and take
+`examples/editor-textarea`). To build your own TipTap editor around the kit, install `@astl/editor-tiptap` and take
 `astrolabeExtensions` and `createTiptapAdapter` from its `/tiptap` entry.
 
 The kit never publishes. When the author saves, take `editor.value`, validate it (`editor.authoring.validate`) and

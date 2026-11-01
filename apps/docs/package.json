@@ -1,5 +1,5 @@
 {
-  "name": "@astrolabe/docs",
+  "name": "@astl/docs",
   "private": true,
   "description": "The Astrolabe documentation site (Astro Starlight): guides, hand-written and generated reference, API, live examples and a playground.",
   "license": "Apache-2.0",
@@ -11,14 +11,14 @@
     "preview": "node scripts/astro.mjs preview --port 4321"
   },
   "dependencies": {
-    "@astrolabe/core": "workspace:*",
-    "@astrolabe/editor": "workspace:*",
-    "@astrolabe/editor-tiptap": "workspace:*",
-    "@astrolabe/engine": "workspace:*",
-    "@astrolabe/components": "workspace:*",
-    "@astrolabe/player": "workspace:*",
-    "@astrolabe/server": "workspace:*",
-    "@astrolabe/tokens": "workspace:*",
+    "@astl/core": "workspace:*",
+    "@astl/editor": "workspace:*",
+    "@astl/editor-tiptap": "workspace:*",
+    "@astl/engine": "workspace:*",
+    "@astl/components": "workspace:*",
+    "@astl/player": "workspace:*",
+    "@astl/server": "workspace:*",
+    "@astl/tokens": "workspace:*",
     "lit": "catalog:"
   },
   "devDependencies": {

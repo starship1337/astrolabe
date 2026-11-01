@@ -7,7 +7,7 @@ import { Aside, Code } from '@astrojs/starlight/components';
 import LivePlayer from '../../../components/LivePlayer.astro';
 import { pageWith, staticExercise } from '../../../lib/examples.ts';
 
-Astrolabe is one package, `@astrolabe/astrolabe`, with everything on by default: every built-in component, the
+Astrolabe is one package, `@astl/astrolabe`, with everything on by default: every built-in component, the
 default look plus `playful` and `notebook`, English and Polish, and TipTap as the editor. Each way to use it is one
 snippet; every default is one option away.
 
@@ -20,7 +20,7 @@ will be published.
 ## Install
 
 ```sh
-npm install @astrolabe/astrolabe
+npm install @astl/astrolabe
 ```
 
 The script-tag bundles need no install: they are the files of `dist/cdn/` in the package, on any CDN.
@@ -44,10 +44,10 @@ More: [HTML with answers](/guides/html-with-answers/).
 ## HTML + backend
 
 Your server compiles the source into a public view and a private answer key, serves the view and grades checks and
-submits. `@astrolabe/astrolabe/server` has the engine with every built-in and the grading endpoint:
+submits. `@astl/astrolabe/server` has the engine with every built-in and the grading endpoint:
 
 ```ts title="server.ts"
-import { createEngine, createGradingHandler, createMemoryAttemptStore, PRACTICE_POLICY } from '@astrolabe/astrolabe/server';
+import { createEngine, createGradingHandler, createMemoryAttemptStore, PRACTICE_POLICY } from '@astl/astrolabe/server';
 
 // At least 16 bytes and stable: it decides every view. Only compile needs it; there is no default.
 const engine = createEngine({ secret: process.env.ASTL_SECRET });
@@ -66,11 +66,11 @@ The page loads `astrolabe-player.js`, which contains no engine and no answers; `
 player refuses a view that changed on the way:
 
 ```html title="exercise page"
-<script type="module" src="https://cdn.jsdelivr.net/npm/@astrolabe/astrolabe@0.1/dist/cdn/astrolabe-player.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.1/dist/cdn/astrolabe-player.js"></script>
 <astl-player locale="en" src="/v/3b1f....html" integrity="3b1f..." endpoint="/api/attempts/123"></astl-player>
 ```
 
-With a bundler, call `definePlayer()` from `@astrolabe/astrolabe/player` instead of the script tag.
+With a bundler, call `definePlayer()` from `@astl/astrolabe/player` instead of the script tag.
 `pnpm dev:server` starts `examples/node-server` (set `ASTL_SECRET` first:
 `export ASTL_SECRET="$(openssl rand -base64 32)"`). More: [HTML + backend](/guides/html-with-backend/), with Node,
 Hono and Cloudflare Workers snippets.
@@ -84,7 +84,7 @@ picks the types authors can insert:
 ```html title="editor page"
 <astl-editor locale="en" components="astl-gap astl-choice"></astl-editor>
 <script type="module">
-  import { defineEditor } from '@astrolabe/astrolabe/editor';
+  import { defineEditor } from '@astl/astrolabe/editor';
 
   defineEditor();
   const editor = document.querySelector('astl-editor');
@@ -93,7 +93,7 @@ picks the types authors can insert:
 </script>
 ```
 
-A bundler resolves `@astrolabe/astrolabe/editor`; without one, load `astrolabe-editor.js` from the CDN instead,
+A bundler resolves `@astl/astrolabe/editor`; without one, load `astrolabe-editor.js` from the CDN instead,
 which defines the editor on load and exports `defineEditor` and the rest. TipTap is a chunk of its own, loaded only
 when the editor creates its own surface: with your editor in `slot="surface"` and its `adapter`, it is never loaded.
 The kit never publishes: validate the source (`editor.authoring.validate(editor.value)`) and store it. More:
@@ -115,13 +115,13 @@ kinds and `DEFAULT_PROFILE` are always on; `catalogs`, `slotKinds` and `profile`
 | `catalogs` (all three) | None: English and Polish are always on. `[myWording]` adds yours, and its keys win. |
 | `slotKinds`, `profile`, `urlPolicy` (`createEngine`, `defineEditor`; `urlPolicy` in `definePlayer` too) | None, `DEFAULT_PROFILE`, `isSafeUrl`. Slot kinds add, profile fields override, `urlPolicy` replaces: give every part the same one ([URLs](/guides/security/#urls-links-and-pictures)). |
 | `secret` (`createEngine`) | None: `compile` throws. Pass `{ secret: process.env.ASTL_SECRET }`. |
-| `compileSource` (`definePlayer`) | None: views only. `createSourceCompiler()` from `@astrolabe/astrolabe/engine` compiles sources in the page. |
+| `compileSource` (`definePlayer`) | None: views only. `createSourceCompiler()` from `@astl/astrolabe/engine` compiles sources in the page. |
 | `locale`, `theme` (`<astl-player>`, `<astl-editor>`) | Own `lang`, else the browser, else `en`; `auto`. Set the attribute. |
 | `style-template` (`<astl-player>`) | None: the default look. `playful`, `notebook` or your own. |
 | `components`, `adapter` (`<astl-editor>`) | Every registered type; TipTap. A tag list; any adapter with a `slot="surface"` child. |
 
-`createEngine` is in `@astrolabe/astrolabe/engine` and `@astrolabe/astrolabe/server`, `definePlayer` in
-`@astrolabe/astrolabe/player`, `defineEditor` in `@astrolabe/astrolabe/editor`. The [Looks](/guides/looks/) guide
+`createEngine` is in `@astl/astrolabe/engine` and `@astl/astrolabe/server`, `definePlayer` in
+`@astl/astrolabe/player`, `defineEditor` in `@astl/astrolabe/editor`. The [Looks](/guides/looks/) guide
 shows the three looks and how to write your own.
 
 ## Next steps

@@ -1,5 +1,5 @@
-import { compareCatalogs } from '@astrolabe/core';
-import { createEngine, leakProbe } from '@astrolabe/engine';
+import { compareCatalogs } from '@astl/core';
+import { createEngine, leakProbe } from '@astl/engine';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { CONFORMANCE_SECRET, conformanceEngine } from '../testing/fixtures.js';

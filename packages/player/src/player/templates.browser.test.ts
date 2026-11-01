@@ -3,9 +3,9 @@
  * default), light, dark and auto, never in hc or under forced colours, unknown names ignored, unsafe input dropped,
  * one shared stylesheet that follows later registrations.
  */
-import { PRACTICE_POLICY, type StyleTemplate } from '@astrolabe/core';
-import { type AstlPlayer, definePlayer } from '@astrolabe/player';
-import { tokens } from '@astrolabe/tokens';
+import { PRACTICE_POLICY, type StyleTemplate } from '@astl/core';
+import { type AstlPlayer, definePlayer } from '@astl/player';
+import { tokens } from '@astl/tokens';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cdp } from 'vitest/browser';
 import { choiceElement } from '../../../components/src/choice/element.js';

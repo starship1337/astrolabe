@@ -1,5 +1,5 @@
 /**
- * createEngine: the reference Engine (see `@astrolabe/core` engine.ts). Options are checked eagerly, so a broken
+ * createEngine: the reference Engine (see `@astl/core` engine.ts). Options are checked eagerly, so a broken
  * registration fails at start-up instead of on the first exercise.
  */
 import {
@@ -25,7 +25,7 @@ import {
   STYLE_TEMPLATE_NAME,
   type StyleTemplate,
   strictUrlPolicy,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { analyse } from './analyse.js';
 import { compileDocument } from './compile.js';
 import { gradeKey, solutionOf } from './grade.js';

@@ -19,11 +19,11 @@ import uiMessages from '../../../examples/yes-no/ui-messages.ts?raw';
 A component is one folder with five small parts. Nothing in Astrolabe's core changes: you register your parts with
 the engine, the player and the authoring kit, exactly like the built-ins.
 
-| Part | Contract (`@astrolabe/core`) | Used by |
+| Part | Contract (`@astl/core`) | Used by |
 |---|---|---|
 | `manifest.ts` | `ComponentManifest`: tag, attributes with visibility, children, scoring modes, slot kinds, issue codes | everything |
 | `definition.ts` | `ComponentDefinition`: `validate`, `slots`, `toView` | `createEngine({ components })` |
-| `element.ts` | `PlayerElementApi` (Lit base classes in `@astrolabe/player`) | `definePlayer({ elements })` |
+| `element.ts` | `PlayerElementApi` (Lit base classes in `@astl/player`) | `definePlayer({ elements })` |
 | `editor.ts` | `EditorDescriptor`: label, icon, template, inspector fields | `defineEditor({ editors })` or `createAuthoring({ descriptors })` |
 | `messages/` | ICU MessageFormat 1 catalogs in your namespace: the student strings and the authoring strings | all three; the element only the student ones |
 
@@ -106,23 +106,23 @@ for zones and pins on it: [Authoring kit](/reference/authoring-kit/#named-starte
 
 ## 6. Register
 
-An option replaces its default, so spread the built-ins first. With the `@astrolabe/astrolabe` package, each where
+An option replaces its default, so spread the built-ins first. With the `@astl/astrolabe` package, each where
 it runs:
 
 ```ts title="the server"
-import { builtInDefinitions, createEngine } from '@astrolabe/astrolabe/server';
+import { builtInDefinitions, createEngine } from '@astl/astrolabe/server';
 
 const engine = createEngine({ components: [...builtInDefinitions, yesNoDefinition], secret });
 ```
 
 ```ts title="the student's page"
-import { builtInElements, definePlayer } from '@astrolabe/astrolabe/player';
+import { builtInElements, definePlayer } from '@astl/astrolabe/player';
 
 definePlayer({ elements: [...builtInElements, yesNoElement] });
 ```
 
 ```ts title="the author's page"
-import { builtInDefinitions, builtInEditors, builtInElements, defineEditor } from '@astrolabe/astrolabe/editor';
+import { builtInDefinitions, builtInEditors, builtInElements, defineEditor } from '@astl/astrolabe/editor';
 
 defineEditor({
   components: [...builtInDefinitions, yesNoDefinition],
@@ -131,7 +131,7 @@ defineEditor({
 });
 ```
 
-With the `@astrolabe/*` packages, the kit pieces take the same lists:
+With the `@astl/*` packages, the kit pieces take the same lists:
 
 ```ts
 createAuthoring({
@@ -147,10 +147,10 @@ createAuthoring({
 Add `fixtures/<case>/source.html` and a hand-written `grading.json`, then run the conformance runner to generate and
 check the view, key and metadata goldens and the grading cases; the leak probe fails the run if a private value
 reaches the view. `astl conformance [dir]` registers the built-in components only, so run your own through
-`@astrolabe/devkit`:
+`@astl/devkit`:
 
 ```ts
-import { CONFORMANCE_SECRET, runConformance } from '@astrolabe/devkit';
+import { CONFORMANCE_SECRET, runConformance } from '@astl/devkit';
 
 const engine = createEngine({ components: [...builtInDefinitions, yesNoDefinition], secret: CONFORMANCE_SECRET });
 const outcomes = await runConformance('src/yes-no/fixtures', engine, { update: false });

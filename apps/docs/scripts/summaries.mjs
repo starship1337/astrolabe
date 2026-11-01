@@ -27,7 +27,7 @@ export const KEY_FACTS = [
     'a public view (opaque ids, no answers), a private answer key and metadata.',
   '- Grading protocol 1: `POST {endpoint}/check` (practice only) and `POST {endpoint}/submit` (once) with ' +
     '`{ "answers": { slotId: string } }`; errors are `application/problem+json` with a `code`.',
-  '- Every boundary is a TypeScript interface in `@astrolabe/core` (ComponentManifest, ComponentDefinition, Engine, ' +
+  '- Every boundary is a TypeScript interface in `@astl/core` (ComponentManifest, ComponentDefinition, Engine, ' +
     'Checker, AttemptPolicy, PlayerElementApi, EditorAdapter).',
   '- Validate with `astl validate file.html --locale en`: issues are codes with params, listed on the Issue codes ' +
     'page.',
@@ -185,8 +185,8 @@ export function llmsText(manifests, editors) {
 async function main() {
   const { values } = parseArgs({ options: { check: { type: 'boolean' }, root: { type: 'string' } } });
   const root = values.root ?? repoRoot;
-  const { builtInManifests } = await load('@astrolabe/components/manifests');
-  const { builtInEditors } = await load('@astrolabe/components/editors');
+  const { builtInManifests } = await load('@astl/components/manifests');
+  const { builtInEditors } = await load('@astl/components/editors');
   const readmePath = join(root, 'README.md');
   const llmsPath = join(root, 'llms.txt');
   const files = [

@@ -17,7 +17,7 @@ import {
   type SlotKind,
   type StyleTemplate,
   type UrlPolicy,
-} from '@astrolabe/core';
+} from '@astl/core';
 import {
   type AstlPictureDialog,
   type Authoring,
@@ -25,10 +25,10 @@ import {
   EDITOR_NAMESPACE,
   editorMessages,
   type UploadAsset,
-} from '@astrolabe/editor';
-import { createEngine } from '@astrolabe/engine';
-import type { ElementEntry } from '@astrolabe/player';
-import type { ThemeSetting } from '@astrolabe/tokens';
+} from '@astl/editor';
+import { createEngine } from '@astl/engine';
+import type { ElementEntry } from '@astl/player';
+import type { ThemeSetting } from '@astl/tokens';
 import {
   type CSSResultGroup,
   html,

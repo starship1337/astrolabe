@@ -2,7 +2,7 @@
  * The fixture matrix driver of `<astl-mark-words>` (see testing/driver.ts): one checkbox per word, one tab stop for the
  * passage; Tab lands on the first word, the arrow keys move along the words, Space selects. Test-only.
  */
-import { type ElementNode, FLAG_SELECTED, type Node, textContent } from '@astrolabe/core';
+import { type ElementNode, FLAG_SELECTED, type Node, textContent } from '@astl/core';
 import {
   type Check,
   type ComponentDriver,

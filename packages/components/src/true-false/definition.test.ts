@@ -1,4 +1,4 @@
-import { checkCatalog, compareCatalogs, isOpaqueId } from '@astrolabe/core';
+import { checkCatalog, compareCatalogs, isOpaqueId } from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { conformanceEngine } from '../testing/fixtures.js';
 import { trueFalseManifest } from './manifest.js';

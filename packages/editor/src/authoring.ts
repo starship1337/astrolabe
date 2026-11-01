@@ -25,9 +25,9 @@ import {
   strictUrlPolicy,
   type UrlPolicy,
   type ValidationReport,
-} from '@astrolabe/core';
-import { engineMessages, type LocalChecker, localChecker, parseHtml } from '@astrolabe/engine';
-import type { ElementEntry } from '@astrolabe/player';
+} from '@astl/core';
+import { engineMessages, type LocalChecker, localChecker, parseHtml } from '@astl/engine';
+import type { ElementEntry } from '@astl/player';
 import { type InspectorChange, updateElement } from './edit.js';
 import { type InspectorModel, type InspectorOption, inspectorModel, styleTemplateField } from './inspect.js';
 import { EDITOR_NAMESPACE, editorMessages } from './messages.js';

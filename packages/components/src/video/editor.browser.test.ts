@@ -4,7 +4,7 @@
  * keeps the id, a link to another site is refused with a message) and the preview. The starter in `<astl-editor>`:
  * starter.browser.test.ts.
  */
-import type { AstlPlayer } from '@astrolabe/player';
+import type { AstlPlayer } from '@astl/player';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import {

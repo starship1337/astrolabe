@@ -1,5 +1,5 @@
 /** The lazy built-in element list: one entry per built-in manifest, each loading its own type. */
-import type { MessageCatalog } from '@astrolabe/core';
+import type { MessageCatalog } from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { builtInDefinitions } from './definitions.js';
 import { builtInElements } from './elements.js';

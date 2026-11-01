@@ -2,8 +2,8 @@
  * Rich blocks in views (`content: 'flow'`): the player keeps their rich content and their public inline children
  * with their public attributes, and cleans the rest as it cleans a page, without pages or components inside.
  */
-import { type ComponentManifest, PRACTICE_POLICY } from '@astrolabe/core';
-import { AstlElement, type AstlPlayer, definePlayer } from '@astrolabe/player';
+import { type ComponentManifest, PRACTICE_POLICY } from '@astl/core';
+import { AstlElement, type AstlPlayer, definePlayer } from '@astl/player';
 import { html, type TemplateResult } from 'lit';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { gapElement } from '../../../components/src/gap/element.js';

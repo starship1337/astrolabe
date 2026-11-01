@@ -1,4 +1,4 @@
-import { type Answers, compareCatalogs, createI18n } from '@astrolabe/core';
+import { type Answers, compareCatalogs, createI18n } from '@astl/core';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { conformanceEngine } from '../testing/fixtures.js';

@@ -3,7 +3,7 @@
  * optional (never counted as empty) and gets no verdict and no solution; the counter and the hint follow it.
  * Test-only.
  */
-import { MAX_OPEN_ANSWER_LENGTH } from '@astrolabe/core';
+import { MAX_OPEN_ANSWER_LENGTH } from '@astl/core';
 import { type ComponentDriver, shownChildren, text } from '../../testing/driver.js';
 import { longAnswerManifest } from '../manifest.js';
 

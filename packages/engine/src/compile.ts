@@ -23,7 +23,7 @@ import {
   type SlotKind,
   STYLE_TEMPLATE_ATTRIBUTE,
   type UrlPolicy,
-} from '@astrolabe/core';
+} from '@astl/core';
 import type { ComponentRecord, DocRecord } from './analyse.js';
 import { guardView } from './guard.js';
 import { parseHtml, serializeHtml } from './html.js';

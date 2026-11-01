@@ -1,4 +1,4 @@
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 
 /**
  * The words that gaps in the text take (`<astl-drop bank>`), distractors included. Ungraded: no slots, locked with the

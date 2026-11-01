@@ -1,4 +1,4 @@
-import { compareCatalogs } from '@astrolabe/core';
+import { compareCatalogs } from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { conformanceEngine } from '../testing/fixtures.js';
 import { imageDropManifest } from './manifest.js';

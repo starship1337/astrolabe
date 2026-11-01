@@ -6,8 +6,8 @@ import {
   type MessageParams,
   type PlayerElementApi,
   type Translate,
-} from '@astrolabe/core';
-import { type Theme, tokensCss } from '@astrolabe/tokens';
+} from '@astl/core';
+import { type Theme, tokensCss } from '@astl/tokens';
 import { userEvent } from 'vitest/browser';
 import { elementTranslator, PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 import type { ElementRegistration } from '../runtime.js';

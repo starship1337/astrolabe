@@ -1,4 +1,4 @@
-import type { EditorDescriptor, EditorTemplate } from '@astrolabe/core';
+import type { EditorDescriptor, EditorTemplate } from '@astl/core';
 import { type CSSResultGroup, css, html, nothing, svg, type TemplateResult } from 'lit';
 import { type Authoring, type PictureFields, pictureHtml } from '../authoring.js';
 import { scanElements } from '../scan.js';

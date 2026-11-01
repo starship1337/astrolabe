@@ -1,5 +1,5 @@
-import type { ComponentDefinition, ElementNode, Node, SlotSpec } from '@astrolabe/core';
-import { kit } from '@astrolabe/engine';
+import type { ComponentDefinition, ElementNode, Node, SlotSpec } from '@astl/core';
+import { kit } from '@astl/engine';
 import { markWordsManifest } from './manifest.js';
 import { markWordsMessages } from './messages.js';
 

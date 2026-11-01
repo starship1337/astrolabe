@@ -4,8 +4,8 @@
  * that comes from its test driver (`<type>/testing/driver.ts`, see testing/driver.ts), found by glob. Framework-free:
  * no test runner, no DOM (the view is read with the engine's parser).
  */
-import type { Answers, Compilation, ElementNode, GroupVerdict, Node } from '@astrolabe/core';
-import { parseHtml } from '@astrolabe/engine';
+import type { Answers, Compilation, ElementNode, GroupVerdict, Node } from '@astl/core';
+import { parseHtml } from '@astl/engine';
 import type { ComponentDriver, ComponentModel } from './driver.js';
 import {
   compileFixture,

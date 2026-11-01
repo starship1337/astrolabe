@@ -4,8 +4,8 @@ import {
   FLAG_SELECTED,
   type MessageCatalog,
   type Units,
-} from '@astrolabe/core';
-import { AstlElement, type ElementRegistration, verdictIcon } from '@astrolabe/player';
+} from '@astl/core';
+import { AstlElement, type ElementRegistration, verdictIcon } from '@astl/player';
 import {
   type CSSResultGroup,
   css,

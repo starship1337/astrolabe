@@ -7,10 +7,10 @@ import { mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promis
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type ParseArgsConfig, parseArgs } from 'node:util';
-import { builtInDefinitions } from '@astrolabe/components/definitions';
-import type { Engine, Issue } from '@astrolabe/core';
-import { createEngine } from '@astrolabe/engine';
-import { builtInStyleTemplates } from '@astrolabe/tokens';
+import { builtInDefinitions } from '@astl/components/definitions';
+import type { Engine, Issue } from '@astl/core';
+import { createEngine } from '@astl/engine';
+import { builtInStyleTemplates } from '@astl/tokens';
 import { CONFORMANCE_SECRET, runConformance } from './conformance.js';
 import { documentsIn } from './sources.js';
 
@@ -186,8 +186,7 @@ async function compile(
 }
 
 async function conformance(dir: string | undefined, update: boolean, io: Io): Promise<number> {
-  const root =
-    dir ?? fileURLToPath(new URL('./src/', import.meta.resolve('@astrolabe/components/package.json')));
+  const root = dir ?? fileURLToPath(new URL('./src/', import.meta.resolve('@astl/components/package.json')));
   const outcomes = await runConformance(root, builtInEngine(CONFORMANCE_SECRET), { update });
   for (const outcome of outcomes) {
     io.stdout(`${outcome.failures.length === 0 ? 'ok  ' : 'FAIL'} ${outcome.id}\n`);

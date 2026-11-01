@@ -1,5 +1,5 @@
-import { compareCatalogs, MAX_ANSWER_LENGTH } from '@astrolabe/core';
-import { createEngine } from '@astrolabe/engine';
+import { compareCatalogs, MAX_ANSWER_LENGTH } from '@astl/core';
+import { createEngine } from '@astl/engine';
 import { describe, expect, it } from 'vitest';
 import { CONFORMANCE_SECRET, conformanceEngine } from '../testing/fixtures.js';
 import { gapDefinition } from './definition.js';

@@ -1,4 +1,4 @@
-import { DEFAULT_PROFILE, type NormalisationProfile } from '@astrolabe/core';
+import { DEFAULT_PROFILE, type NormalisationProfile } from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { fastest } from './testing/timing.js';
 import { formatNumber, normalise, parseNumber } from './text.js';

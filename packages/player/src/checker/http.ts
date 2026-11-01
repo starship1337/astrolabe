@@ -15,7 +15,7 @@ import {
   ProtocolPath,
   type SubmitRequest,
   type SubmitResponse,
-} from '@astrolabe/core';
+} from '@astl/core';
 
 export interface HttpCheckerOptions {
   /** URL of one attempt, e.g. `/api/attempts/123`; `/check` and `/submit` are appended. */

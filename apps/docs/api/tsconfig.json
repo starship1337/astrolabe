@@ -3,7 +3,7 @@
     "target": "ES2023",
     "module": "esnext",
     "moduleResolution": "bundler",
-    "customConditions": ["@astrolabe/source"],
+    "customConditions": ["@astl/source"],
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": [],
     "strict": true,

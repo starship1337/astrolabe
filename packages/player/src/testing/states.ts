@@ -1,5 +1,5 @@
 /** State appliers: put elements into a state the way a player would (test-only, excluded from the build). */
-import type { Answers, ElementFeedback, Solution } from '@astrolabe/core';
+import type { Answers, ElementFeedback, Solution } from '@astl/core';
 import { userEvent } from 'vitest/browser';
 import {
   type Dataset,

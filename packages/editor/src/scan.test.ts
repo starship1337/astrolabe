@@ -1,5 +1,5 @@
-import { type ElementNode, isElement, type Node } from '@astrolabe/core';
-import { parseHtml } from '@astrolabe/engine';
+import { type ElementNode, isElement, type Node } from '@astl/core';
+import { parseHtml } from '@astl/engine';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { applyEdits, decodeAttribute, escapeHtml, scanElements, tokenize, usedIds } from './scan.js';

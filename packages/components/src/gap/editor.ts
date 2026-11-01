@@ -1,4 +1,4 @@
-import type { EditorDescriptor } from '@astrolabe/core';
+import type { EditorDescriptor } from '@astl/core';
 import { gapManifest } from './manifest.js';
 import { gapMessages } from './messages.js';
 

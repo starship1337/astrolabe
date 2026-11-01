@@ -1,5 +1,5 @@
-import { type Issue, isOpaqueId, type StyleTemplate } from '@astrolabe/core';
-import { createEngine, leakProbe, refResolver } from '@astrolabe/engine';
+import { type Issue, isOpaqueId, type StyleTemplate } from '@astl/core';
+import { createEngine, leakProbe, refResolver } from '@astl/engine';
 import { describe, expect, it } from 'vitest';
 import { categoriseDefinition } from '../../components/src/categorise/definition.js';
 import { categoriseEditor } from '../../components/src/categorise/editor.js';

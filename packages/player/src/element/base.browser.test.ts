@@ -1,4 +1,4 @@
-import { type ChangeDetail, type ComponentManifest, createI18n, PlayerEvent } from '@astrolabe/core';
+import { type ChangeDetail, type ComponentManifest, createI18n, PlayerEvent } from '@astl/core';
 import { html, LitElement, type TemplateResult } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
 import { elementTranslator, PLAYER_NAMESPACE, playerMessages } from '../messages.js';

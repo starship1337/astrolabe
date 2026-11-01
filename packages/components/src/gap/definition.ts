@@ -6,8 +6,8 @@ import {
   type NormalisationProfile,
   type SlotSpec,
   type ValidateContext,
-} from '@astrolabe/core';
-import { kit, normalise, parseNumber } from '@astrolabe/engine';
+} from '@astl/core';
+import { kit, normalise, parseNumber } from '@astl/engine';
 import { gapManifest } from './manifest.js';
 import { gapMessages } from './messages.js';
 

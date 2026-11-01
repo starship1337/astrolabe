@@ -1,4 +1,4 @@
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 
 /**
  * A passage of rich text in which the student selects words: highlights them, or crosses them out (the `strike`

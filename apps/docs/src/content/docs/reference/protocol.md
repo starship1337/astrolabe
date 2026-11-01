@@ -5,7 +5,7 @@ sidebar:
   label: Grading protocol
 ---
 
-How a player that holds only the view gets verdicts from a backend. Any language can implement it; `@astrolabe/server`
+How a player that holds only the view gets verdicts from a backend. Any language can implement it; `@astl/server`
 is the reference implementation for Fetch-API runtimes (Node 22+, Deno, Bun, Cloudflare Workers, Hono).
 
 ## Endpoints
@@ -29,7 +29,7 @@ segment, the action.
 
 ## Bodies
 
-TypeScript definitions live in `@astrolabe/core` (`checker.ts`, `result.ts`, `answers.ts`). JSON:
+TypeScript definitions live in `@astl/core` (`checker.ts`, `result.ts`, `answers.ts`). JSON:
 
 ```jsonc
 // CheckRequest
@@ -93,6 +93,6 @@ Errors are `application/problem+json` (RFC 9457) with a machine-readable `code`:
 
 ## Grading rules
 
-The server grades with `engine.grade(key, answers, { page })` from `@astrolabe/engine` (or a port that passes the
+The server grades with `engine.grade(key, answers, { page })` from `@astl/engine` (or a port that passes the
 conformance fixtures). Rules: see [Scoring](/reference/content-format/#scoring). Deadlines are enforced by the server; the
 player only shows a countdown.

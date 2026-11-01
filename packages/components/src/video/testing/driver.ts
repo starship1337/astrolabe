@@ -5,7 +5,7 @@
  * fixtures' media hosts do not resolve here, so the element is all). A provider video is its Play button: the matrix
  * never presses it, so nothing loads from the provider. Test-only.
  */
-import type { ElementNode } from '@astrolabe/core';
+import type { ElementNode } from '@astl/core';
 import { type ComponentDriver, isVisible, tabs, text } from '../../testing/driver.js';
 import { videoManifest } from '../manifest.js';
 

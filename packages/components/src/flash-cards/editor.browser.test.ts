@@ -2,7 +2,7 @@
  * Authoring flash cards with the kit: the default template and the "Flash cards" starter (four cards, two pictures)
  * from the grouped insert menu, the backs in the inspector, and the preview, in English and Polish.
  */
-import type { AstlPlayer } from '@astrolabe/player';
+import type { AstlPlayer } from '@astl/player';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import {

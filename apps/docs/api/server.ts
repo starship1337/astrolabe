@@ -1,6 +1,6 @@
 /**
  * The grading endpoint (protocol 1) on the standard Fetch API, with the attempt store contract and an in-memory store.
  *
- * @module @astrolabe/server
+ * @module @astl/server
  */
-export * from '@astrolabe/server';
+export * from '@astl/server';

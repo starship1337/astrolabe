@@ -3,8 +3,8 @@
  * key, the same component ids and no new issues, and every manifest shape (inline atoms, rich blocks, block atoms,
  * text children of rich blocks, inline elements with rich children) survives as written.
  */
-import type { ComponentManifest } from '@astrolabe/core';
-import { createAuthoring, scanElements } from '@astrolabe/editor';
+import type { ComponentManifest } from '@astl/core';
+import { createAuthoring, scanElements } from '@astl/editor';
 import { Editor } from '@tiptap/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';

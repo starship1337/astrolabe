@@ -1,5 +1,5 @@
-import { visuallyHidden } from '@astrolabe/player';
-import { tokens, tokensCss } from '@astrolabe/tokens';
+import { visuallyHidden } from '@astl/player';
+import { tokens, tokensCss } from '@astl/tokens';
 import { type CSSResult, type CSSResultGroup, css, unsafeCSS } from 'lit';
 
 /**

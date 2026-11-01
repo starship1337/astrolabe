@@ -1,8 +1,8 @@
 /**
- * The built-in style templates against the built-in components, and the type link between `@astrolabe/tokens`
+ * The built-in style templates against the built-in components, and the type link between `@astl/tokens`
  * (which depends on nothing and restates StyleTemplate structurally) and core's contract.
  */
-import { STYLE_TEMPLATE_NAME, type StyleTemplate } from '@astrolabe/core';
+import { STYLE_TEMPLATE_NAME, type StyleTemplate } from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import {
   builtInStyleTemplates,

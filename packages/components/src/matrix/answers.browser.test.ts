@@ -2,7 +2,7 @@
  * The matrix sends what the UI cannot produce (overlong strings, unknown option ids, flags other than "true") through
  * `setAnswers`. The player's answers must stay what its elements show: they are what gets checked and handed in.
  */
-import type { Answers, Snapshot } from '@astrolabe/core';
+import type { Answers, Snapshot } from '@astl/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { fixtureModels } from '../testing/models.js';
 import { type Mounted, mountPlayer, settle } from './testing/player.js';

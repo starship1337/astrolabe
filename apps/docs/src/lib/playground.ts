@@ -2,17 +2,17 @@
  * The playground: live issues through the authoring kit's `<astl-issues>` (English or Polish), the compiled view,
  * key and metadata, and `<astl-player>` grading with `localChecker`. Everything runs in this page.
  */
-import { PRACTICE_POLICY } from '@astrolabe/core';
+import { PRACTICE_POLICY } from '@astl/core';
 import {
   type AstlIssues,
   type Authoring,
   createAuthoring,
   createTextareaAdapter,
   defineAuthoringElements,
-} from '@astrolabe/editor';
-import { createEngine, localChecker } from '@astrolabe/engine';
-import { type AstlPlayer, definePlayer } from '@astrolabe/player';
-import { builtInStyleTemplates as styleTemplates, type ThemeSetting } from '@astrolabe/tokens';
+} from '@astl/editor';
+import { createEngine, localChecker } from '@astl/engine';
+import { type AstlPlayer, definePlayer } from '@astl/player';
+import { builtInStyleTemplates as styleTemplates, type ThemeSetting } from '@astl/tokens';
 import { componentDefinitions, componentEditors, componentElements } from './components.js';
 import { decodeSource, encodeSource } from './share.js';
 import { STARTERS } from './starters.js';

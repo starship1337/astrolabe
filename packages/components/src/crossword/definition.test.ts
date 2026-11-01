@@ -10,8 +10,8 @@ import {
   type ElementNode,
   isElement,
   type Node,
-} from '@astrolabe/core';
-import { leakProbe, parseHtml, refResolver } from '@astrolabe/engine';
+} from '@astl/core';
+import { leakProbe, parseHtml, refResolver } from '@astl/engine';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { CONFORMANCE_SALT, CONFORMANCE_SECRET, conformanceEngine, getFixture } from '../testing/fixtures.js';

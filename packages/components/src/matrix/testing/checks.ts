@@ -3,7 +3,7 @@
  * target sizes, keyboard focus rings, content `lang`/`dir`, chrome strings in the UI locale. What one component type
  * adds (its texts, content controls, parts, layout checks) comes from its driver (testing/driver.ts). Test-only.
  */
-import { directionOf, type Translate } from '@astrolabe/core';
+import { directionOf, type Translate } from '@astl/core';
 import { expect } from 'vitest';
 import {
   expectControlsAtInlineStart,

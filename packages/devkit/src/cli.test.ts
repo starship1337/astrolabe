@@ -19,8 +19,8 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { builtInDefinitions } from '@astrolabe/components/definitions';
-import { createEngine } from '@astrolabe/engine';
+import { builtInDefinitions } from '@astl/components/definitions';
+import { createEngine } from '@astl/engine';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 // Every test spawns the CLI, which slows down a lot under machine load.
@@ -369,7 +369,7 @@ describe('astl conformance', () => {
   });
 
   it('Given the components installed from npm, Then their fixtures in node_modules are checked, and folders named node_modules or dist inside the folder are not', () => {
-    const installed = join(temp(), 'node_modules/@astrolabe/components/src');
+    const installed = join(temp(), 'node_modules/@astl/components/src');
     for (const at of ['', 'dist/', 'node_modules/other/']) {
       cpSync(join(fixtures, 'gap/fixtures/gap-basic'), join(installed, `${at}gap/fixtures/gap-basic`), {
         recursive: true,

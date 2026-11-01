@@ -2,8 +2,8 @@
  * EditorAdapter over a TipTap editor. Everything crosses the boundary as source HTML in the content format, so the
  * authoring kit never sees a ProseMirror node, and this file is the whole integration.
  */
-import type { ComponentManifest, EditorAdapter, EditorSelection } from '@astrolabe/core';
-import { scanElements } from '@astrolabe/editor';
+import type { ComponentManifest, EditorAdapter, EditorSelection } from '@astl/core';
+import { scanElements } from '@astl/editor';
 import type { Editor } from '@tiptap/core';
 import { DOMSerializer, type Node as PMNode, DOMParser as SchemaParser } from '@tiptap/pm/model';
 import { NodeSelection, type Selection, TextSelection, type Transaction } from '@tiptap/pm/state';

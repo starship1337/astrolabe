@@ -1,5 +1,5 @@
-import { type AnswerKey, compareCatalogs, MAX_OPEN_ANSWER_LENGTH } from '@astrolabe/core';
-import { leakProbe } from '@astrolabe/engine';
+import { type AnswerKey, compareCatalogs, MAX_OPEN_ANSWER_LENGTH } from '@astl/core';
+import { leakProbe } from '@astl/engine';
 import { describe, expect, it } from 'vitest';
 import { conformanceEngine } from '../testing/fixtures.js';
 import { longAnswerManifest } from './manifest.js';

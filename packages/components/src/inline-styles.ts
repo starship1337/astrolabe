@@ -2,7 +2,7 @@
  * Shared CSS of the built-in fields in running text (`display: 'inline'`); question blocks take `block-styles.ts`
  * (why two files, and why an element lists these after its own rules: see there).
  */
-import { verdictStyles, visuallyHidden } from '@astrolabe/player';
+import { verdictStyles, visuallyHidden } from '@astl/player';
 import { type CSSResultGroup, css } from 'lit';
 
 export const inlineStyles: CSSResultGroup = [

@@ -1,5 +1,5 @@
-import type { MessageParams } from '@astrolabe/core';
-import { PALETTE } from '@astrolabe/tokens';
+import type { MessageParams } from '@astl/core';
+import { PALETTE } from '@astl/tokens';
 import {
   type CSSResultGroup,
   css,

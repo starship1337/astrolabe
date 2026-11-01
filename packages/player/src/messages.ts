@@ -1,4 +1,4 @@
-import type { I18n, MessageCatalog, Translate } from '@astrolabe/core';
+import type { I18n, MessageCatalog, Translate } from '@astl/core';
 import en from './messages/en.json' with { type: 'json' };
 import pl from './messages/pl.json' with { type: 'json' };
 

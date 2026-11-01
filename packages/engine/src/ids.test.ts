@@ -1,4 +1,4 @@
-import { OPAQUE_ID_PATTERN } from '@astrolabe/core';
+import { OPAQUE_ID_PATTERN } from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { base32, createHmac, fnv1a, idMessage, opaqueId, permutation, seedWords, sha256Hex } from './ids.js';
 

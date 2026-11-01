@@ -1,9 +1,9 @@
 ---
 title: Server
-description: "@astrolabe/server - createGradingHandler, the attempt store contract, the in-memory store, responses and limits."
+description: "@astl/server - createGradingHandler, the attempt store contract, the in-memory store, responses and limits."
 ---
 
-`@astrolabe/server` implements the [grading protocol](/reference/protocol/) on the standard Fetch API, so it runs
+`@astl/server` implements the [grading protocol](/reference/protocol/) on the standard Fetch API, so it runs
 unchanged on Node 22+, Deno, Bun, Cloudflare Workers and Hono. Its rules mirror the engine's `localChecker`: a player
 behaves the same against a server as with local grading. Platform snippets:
 [HTML + backend](/guides/html-with-backend/#run-it-on-your-platform).
@@ -11,7 +11,7 @@ behaves the same against a server as with local grading. Platform snippets:
 ## createGradingHandler
 
 ```ts
-import { createGradingHandler, createMemoryAttemptStore } from '@astrolabe/server';
+import { createGradingHandler, createMemoryAttemptStore } from '@astl/server';
 
 const grading = createGradingHandler({ engine, attempts: createMemoryAttemptStore() });
 const response = await grading(request, { attemptId: '123' });
@@ -104,4 +104,4 @@ An `AttemptStore` in a `Map`, for examples, tests and single-process servers. At
 
 `createGradingHandler`, `createMemoryAttemptStore`, `ATTEMPT_ID_PATTERN`, `DEADLINE_GRACE_MS`, and the types
 `GradingHandler`, `GradingHandlerOptions`, `GradingContext`, `AttemptStore`, `AttemptRecord`, `NewAttempt`,
-`Submission`, `MemoryAttemptStore`. Full signatures: [API reference](/reference/api/astrolabe/server/).
+`Submission`, `MemoryAttemptStore`. Full signatures: [API reference](/reference/api/astl/server/).

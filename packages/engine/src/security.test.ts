@@ -17,7 +17,7 @@ import {
   TAG_ATTRIBUTES,
   text,
   type UrlPolicy,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { createEngine } from './engine.js';
 import { containsToken } from './guard.js';

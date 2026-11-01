@@ -1,4 +1,4 @@
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 
 /**
  * Word search: the student finds hidden words in a grid of letters by marking each word's first and last letter.

@@ -1,9 +1,9 @@
 /** Browser test helpers for the authoring kit (test-only, excluded from the build). */
 
-import type { Engine } from '@astrolabe/core';
-import { createEngine } from '@astrolabe/engine';
-import type { ElementRegistration } from '@astrolabe/player';
-import type { Theme } from '@astrolabe/tokens';
+import type { Engine } from '@astl/core';
+import { createEngine } from '@astl/engine';
+import type { ElementRegistration } from '@astl/player';
+import type { Theme } from '@astl/tokens';
 import { expect } from 'vitest';
 import { builtInDefinitions } from '../../../components/src/definitions.js';
 import { builtInEditors } from '../../../components/src/editors.js';

@@ -1,11 +1,5 @@
-import {
-  type ComponentDefinition,
-  type ElementNode,
-  element,
-  text,
-  type ValidateContext,
-} from '@astrolabe/core';
-import { kit } from '@astrolabe/engine';
+import { type ComponentDefinition, type ElementNode, element, text, type ValidateContext } from '@astl/core';
+import { kit } from '@astl/engine';
 import { audioManifest } from './manifest.js';
 import { audioMessages } from './messages.js';
 

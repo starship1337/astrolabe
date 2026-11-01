@@ -3,7 +3,7 @@
 //   - one page per component in packages/components/src/<type>/ (manifest, catalogs, editor descriptor, a live
 //     example from a fixture), found by folder, so a new component gets its page without editing the docs, and the
 //     overview with one row per component;
-//   - the element tables of the content format page: rich text from @astrolabe/core, and every component and child
+//   - the element tables of the content format page: rich text from @astl/core, and every component and child
 //     element from the manifests, as `_*.md` partials (Starlight makes no page of a file starting with `_`);
 //   - every engine and component issue code with severity, params and each locale's message;
 //   - every design token per theme, with swatches and the contrast ratios the themes guarantee;
@@ -222,9 +222,9 @@ function severityOf(severities, issue, owner) {
 
 // Load everything.
 
-const core = await load('@astrolabe/core');
-const { engineMessages } = await load('@astrolabe/engine');
-const tokensModule = await load('@astrolabe/tokens');
+const core = await load('@astl/core');
+const { engineMessages } = await load('@astl/engine');
+const tokensModule = await load('@astl/tokens');
 
 const types = readdirSync(componentsSrc)
   .filter((name) => existsSync(join(componentsSrc, name, 'manifest.ts')))
@@ -233,18 +233,10 @@ const types = readdirSync(componentsSrc)
 const components = [];
 for (const type of types) {
   const dir = join(componentsSrc, type);
-  const manifest = pick(await load(`@astrolabe/components/${type}/manifest`), isManifest, `${type} manifest`);
-  const catalogs = pick(
-    await load(`@astrolabe/components/${type}/messages`),
-    isCatalogList,
-    `${type} messages`,
-  );
+  const manifest = pick(await load(`@astl/components/${type}/manifest`), isManifest, `${type} manifest`);
+  const catalogs = pick(await load(`@astl/components/${type}/messages`), isCatalogList, `${type} messages`);
   const editor = existsSync(join(dir, 'editor.ts'))
-    ? pick(
-        await load(`@astrolabe/components/${type}/editor`),
-        isEditorDescriptor,
-        `${type} editor descriptor`,
-      )
+    ? pick(await load(`@astl/components/${type}/editor`), isEditorDescriptor, `${type} editor descriptor`)
     : null;
   const severities = reportedSeverities(tsFiles(dir), 'component');
   components.push({
@@ -800,7 +792,7 @@ function contentFormatPartials(slugOf) {
   write(
     join(outDir, '_rich-text.md'),
     [
-      from('@astrolabe/core (content.ts)'),
+      from('@astl/core (content.ts)'),
       table(
         ['Kind', 'Elements', 'Attributes'],
         [
@@ -821,7 +813,7 @@ function contentFormatPartials(slugOf) {
   write(
     join(outDir, '_common-attributes.md'),
     [
-      from('@astrolabe/core (manifest.ts)'),
+      from('@astl/core (manifest.ts)'),
       table(
         ['Attribute', 'Visibility', 'Meaning'],
         [
@@ -1107,7 +1099,7 @@ function styleTemplatesPage() {
     ),
     `import LivePlayer from '${live}';`,
     '',
-    'The looks in `builtInStyleTemplates`, next to the default look (no template). The script-tag bundles register them, and so do `definePlayer()`, `createEngine()` and `defineEditor()` of the `@astrolabe/astrolabe` package; with the `@astrolabe/*` packages, pass them to `definePlayer`, `createEngine` and `createAuthoring`. Authors pick one with `style-template` on `<astl-doc>` or on a component. How looks work and how to write your own: [Looks](/guides/looks/).',
+    'The looks in `builtInStyleTemplates`, next to the default look (no template). The script-tag bundles register them, and so do `definePlayer()`, `createEngine()` and `defineEditor()` of the `@astl/astrolabe` package; with the `@astl/*` packages, pass them to `definePlayer`, `createEngine` and `createAuthoring`. Authors pick one with `style-template` on `<astl-doc>` or on a component. How looks work and how to write your own: [Looks](/guides/looks/).',
     '',
     'Generated from `packages/tokens/src/built-in-templates.ts`. Every template passes `checkStyleTemplate` (computed again below with the WCAG 2 formula): text pairs at least 4.5:1 and borders, focus rings and verdict colours at least 3:1, in light and in dark, also when any template is used on a component inside a document with any other. None of them applies in the high contrast theme or under forced colours.',
     '',

@@ -1,5 +1,5 @@
-import type { ComponentManifest, MessageCatalog } from '@astrolabe/core';
-import { type ElementRegistration, SingleSlotElement } from '@astrolabe/player';
+import type { ComponentManifest, MessageCatalog } from '@astl/core';
+import { type ElementRegistration, SingleSlotElement } from '@astl/player';
 import { type CSSResultGroup, css, html, LitElement, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
@@ -7,7 +7,7 @@ import { blockStyles } from '../block-styles.js';
 import { longAnswerManifest } from './manifest.js';
 import { longAnswerUiMessages } from './ui-messages.js';
 
-/** MAX_OPEN_ANSWER_LENGTH of @astrolabe/core, in the UTF-16 units `maxlength` counts: never more code points. */
+/** MAX_OPEN_ANSWER_LENGTH of @astl/core, in the UTF-16 units `maxlength` counts: never more code points. */
 const MAX_LENGTH = 2000;
 
 /** The counter is announced once typing pauses this long, never on every key. */

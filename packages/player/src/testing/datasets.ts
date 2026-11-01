@@ -16,7 +16,7 @@ import {
   type Solution,
   type SubmitRequest,
   type Translate,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { seededShuffle } from '../element/base.js';
 
 export type VerdictState = 'correct' | 'incorrect' | 'partial' | 'empty';

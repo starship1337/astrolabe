@@ -1,4 +1,4 @@
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 
 /** A statement the student answers with yes or no. */
 export const yesNoManifest: ComponentManifest = {

@@ -1,5 +1,5 @@
 /** Table-driven component tests over datasets x states x themes x locales (test-only, excluded from the build). */
-import type { Theme } from '@astrolabe/tokens';
+import type { Theme } from '@astl/tokens';
 import { afterEach, describe, it } from 'vitest';
 import type { ElementRegistration } from '../runtime.js';
 import type { Dataset } from './datasets.js';

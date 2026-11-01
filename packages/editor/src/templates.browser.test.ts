@@ -2,8 +2,8 @@
  * Variants and style templates in the authoring kit: the inspector's variant and look selects for a component, the
  * document's look when the cursor is outside every component, and a preview that renders the templates.
  */
-import { createEngine } from '@astrolabe/engine';
-import type { AstlPlayer } from '@astrolabe/player';
+import { createEngine } from '@astl/engine';
+import type { AstlPlayer } from '@astl/player';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { builtInDefinitions } from '../../components/src/definitions.js';

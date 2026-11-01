@@ -44,21 +44,21 @@ for (const pkg of readdirSync(join(root, 'packages'))) {
       if (pkg === 'core' && bare) report(file, `core must not import anything (${spec})`);
       if (spec.startsWith('node:') && pkg !== 'devkit')
         report(file, `Node built-in outside devkit (${spec})`);
-      if (pkg === 'player' && (spec.startsWith('@astrolabe/engine') || /definition(\.js)?$/.test(spec))) {
+      if (pkg === 'player' && (spec.startsWith('@astl/engine') || /definition(\.js)?$/.test(spec))) {
         report(file, `player must not import answer logic (${spec})`);
       }
-      // `@astrolabe/player/interaction` is a subpath of its own: it loads with the element chunks that use it, never
+      // `@astl/player/interaction` is a subpath of its own: it loads with the element chunks that use it, never
       // with the player, so nothing else in the player may import it.
       if (pkg === 'player' && !rel.startsWith('interaction/') && /(^|\/)interaction(\/|\.js$|$)/.test(spec)) {
         report(file, `the player must not import its interaction controllers (${spec})`);
       }
       if (pkg === 'astrolabe') {
-        if (spec.startsWith('@astrolabe/devkit'))
+        if (spec.startsWith('@astl/devkit'))
           report(file, `the umbrella must not import the devkit (${spec})`);
         // The student path: what astrolabe-player.js is built from.
         if (
           (rel === 'player.ts' || rel === 'bundles/astrolabe-player.ts') &&
-          (/^@astrolabe\/(engine|server|editor)/.test(spec) ||
+          (/^@astl\/(engine|server|editor)/.test(spec) ||
             /(^|\/)(engine|server|definitions?|editors?)(\.js)?$/.test(spec))
         ) {
           report(
@@ -69,7 +69,7 @@ for (const pkg of readdirSync(join(root, 'packages'))) {
         // Servers import these: no DOM code.
         if (
           (rel === 'engine.ts' || rel === 'server.ts') &&
-          (/^(@astrolabe\/(player|editor)|lit(\/|$)|@lit\/)/.test(spec) ||
+          (/^(@astl\/(player|editor)|lit(\/|$)|@lit\/)/.test(spec) ||
             /(^|\/)(player|elements?)(\.js)?$/.test(spec))
         ) {
           report(file, `the engine and server entries must not import DOM code (${spec})`);
@@ -87,18 +87,18 @@ for (const pkg of readdirSync(join(root, 'packages'))) {
         // The list files (`elements.ts`, `definitions.ts`) follow the rules of what they list.
         if (
           (base === 'element.ts' || base === 'elements.ts') &&
-          (/^@astrolabe\/(engine|server|editor)/.test(spec) || /definitions?(\.js)?$/.test(spec))
+          (/^@astl\/(engine|server|editor)/.test(spec) || /definitions?(\.js)?$/.test(spec))
         ) {
           report(file, `element must not import answer logic, the server or the editor (${spec})`);
         }
         if (
           (base === 'definition.ts' || base === 'definitions.ts') &&
-          (/^@astrolabe\/(player|editor)/.test(spec) || /(element|editor)s?(\.js)?$/.test(spec))
+          (/^@astl\/(player|editor)/.test(spec) || /(element|editor)s?(\.js)?$/.test(spec))
         ) {
           report(file, `definition must not import player or editor (${spec})`);
         }
-        if (base === 'editor.ts' && bare && spec !== '@astrolabe/core') {
-          report(file, `editor descriptor may import only @astrolabe/core (${spec})`);
+        if (base === 'editor.ts' && bare && spec !== '@astl/core') {
+          report(file, `editor descriptor may import only @astl/core (${spec})`);
         }
       }
     }

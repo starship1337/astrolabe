@@ -1,5 +1,5 @@
 {
-  "name": "@astrolabe/components",
+  "name": "@astl/components",
   "version": "0.0.0",
   "description": "Built-in Astrolabe components. One folder per type: manifest, definition (engine), element (player), editor, messages, fixtures.",
   "license": "Apache-2.0",
@@ -15,7 +15,7 @@
   "sideEffects": false,
   "exports": {
     "./*": {
-      "@astrolabe/source": "./src/*.ts",
+      "@astl/source": "./src/*.ts",
       "types": "./dist/*.d.ts",
       "default": "./dist/*.js"
     },
@@ -36,9 +36,9 @@
     "access": "public"
   },
   "dependencies": {
-    "@astrolabe/core": "workspace:*",
-    "@astrolabe/engine": "workspace:*",
-    "@astrolabe/player": "workspace:*",
+    "@astl/core": "workspace:*",
+    "@astl/engine": "workspace:*",
+    "@astl/player": "workspace:*",
     "lit": "catalog:"
   }
 }

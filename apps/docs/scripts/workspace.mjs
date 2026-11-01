@@ -1,4 +1,4 @@
-// Loads workspace packages from their TypeScript sources ("@astrolabe/source" condition) through Vite's module runner,
+// Loads workspace packages from their TypeScript sources ("@astl/source" condition) through Vite's module runner,
 // for the scripts that write docs from the manifests (generate-reference.mjs, summaries.mjs): no build needed.
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,8 +16,8 @@ const runnerConfig = {
   environments: {
     inline: {
       resolve: {
-        noExternal: [/^@astrolabe\//],
-        conditions: ['@astrolabe/source', ...defaultServerConditions],
+        noExternal: [/^@astl\//],
+        conditions: ['@astl/source', ...defaultServerConditions],
       },
     },
   },

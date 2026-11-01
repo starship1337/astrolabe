@@ -5,7 +5,7 @@ import {
   DEFAULT_PROFILE,
   PRACTICE_POLICY,
   TEST_POLICY,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { localChecker } from './checker.js';
 import { createEngine } from './engine.js';

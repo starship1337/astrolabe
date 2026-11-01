@@ -2,7 +2,7 @@
  * The fixture matrix driver of `<astl-choice>` (see testing/driver.ts): a radio group (single) or one checkbox per
  * option (`multiple`). Test-only.
  */
-import { type ElementNode, FLAG_SELECTED, textContent } from '@astrolabe/core';
+import { type ElementNode, FLAG_SELECTED, textContent } from '@astl/core';
 import {
   type ComponentDriver,
   groupShown,

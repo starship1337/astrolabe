@@ -1,13 +1,13 @@
 ---
 title: TipTap integration
-description: <astl-editor> on TipTap 3 with no options, and how @astrolabe/editor-tiptap derives its editor nodes and adapter from the manifests.
+description: <astl-editor> on TipTap 3 with no options, and how @astl/editor-tiptap derives its editor nodes and adapter from the manifests.
 sidebar:
   label: TipTap
 ---
 
 `examples/tiptap-editor` in the repository is `<astl-editor>` with everything on: `defineEditor()` from
-`@astrolabe/astrolabe/editor`, with no options, gives TipTap 3, every built-in component and look, the insert menu,
-the inspector, the live issues list and a preview that grades. The example depends on the `@astrolabe/astrolabe`
+`@astl/astrolabe/editor`, with no options, gives TipTap 3, every built-in component and look, the insert menu,
+the inspector, the live issues list and a preview that grades. The example depends on the `@astl/astrolabe`
 package only.
 
 ```sh
@@ -15,7 +15,7 @@ pnpm dev:tiptap        # http://localhost:5302 (from the repository root)
 ```
 
 ```ts title="examples/tiptap-editor/src/main.ts (the wiring)"
-import { defineEditor } from '@astrolabe/astrolabe/editor';
+import { defineEditor } from '@astl/astrolabe/editor';
 
 defineEditor();
 const editor = document.querySelector('astl-editor');
@@ -23,7 +23,7 @@ editor.value = '<astl-doc lang="en"><astl-page id="animals" label="Animals">...<
 editor.addEventListener('astl-editor-change', () => show(editor.value));
 ```
 
-TipTap lives in `@astrolabe/editor-tiptap`, the only package that imports it. Nothing in it is specific to the gap or
+TipTap lives in `@astl/editor-tiptap`, the only package that imports it. Nothing in it is specific to the gap or
 the closed question: its editor nodes are derived from the component manifests.
 
 | File | What it does |
@@ -34,7 +34,7 @@ the closed question: its editor nodes are derived from the component manifests.
 | `packages/editor-tiptap/src/element.ts` | `<astl-editor>`: the kit around the surface, or around your editor in `slot="surface"` |
 
 To build your own TipTap editor around the kit, take `astrolabeExtensions` and `createTiptapAdapter` from
-`@astrolabe/editor-tiptap/tiptap` ([Editor](/reference/editor/#your-own-tiptap-editor)).
+`@astl/editor-tiptap/tiptap` ([Editor](/reference/editor/#your-own-tiptap-editor)).
 
 ## The pattern
 

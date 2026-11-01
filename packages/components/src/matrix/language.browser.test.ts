@@ -4,7 +4,7 @@
  * with the content's voice (an English voice for "Jeszcze nie"). Both ways: Polish content with an English UI, and
  * English content with a Polish UI.
  */
-import { PRACTICE_POLICY, TEST_POLICY } from '@astrolabe/core';
+import { PRACTICE_POLICY, TEST_POLICY } from '@astl/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type FixtureModel, fixtureModels } from '../testing/models.js';
 import { languageOfText } from './testing/checks.js';

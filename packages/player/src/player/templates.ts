@@ -13,8 +13,8 @@
  * - Values are checked again here (`isSafeStyleValue`, `PART_PROPERTIES`): templates are trusted, but one bad value
  *   must not break the sheet every player shares.
  */
-import type { Declarations, StyleTemplate, TokenOverrides } from '@astrolabe/core';
-import { isSafeStyleValue, PART_PROPERTIES } from '@astrolabe/tokens';
+import type { Declarations, StyleTemplate, TokenOverrides } from '@astl/core';
+import { isSafeStyleValue, PART_PROPERTIES } from '@astl/tokens';
 import { runtime } from '../runtime.js';
 
 /** The attribute on `.root` that mirrors the mounted view's `<astl-doc style-template>`. */

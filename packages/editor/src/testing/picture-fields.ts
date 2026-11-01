@@ -3,12 +3,7 @@
  * (`<test-pin>`), to prove the `picture-regions` and `picture-points` inspector fields until Phase 3's picture
  * components ship. Ungraded and without slots: the kit only edits it, nothing plays it.
  */
-import type {
-  ComponentDefinition,
-  ComponentManifest,
-  EditorDescriptor,
-  MessageCatalog,
-} from '@astrolabe/core';
+import type { ComponentDefinition, ComponentManifest, EditorDescriptor, MessageCatalog } from '@astl/core';
 
 export const PICTURE_ZONES_TAG = 'test-picture-zones';
 const NAMESPACE = 'test.picture-zones';

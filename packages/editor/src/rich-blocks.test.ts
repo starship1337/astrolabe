@@ -2,8 +2,8 @@
  * The inspector of a rich block (`content: 'flow'`): its inline children sit in its text, and child fields list and
  * change them wherever they are; a child flag's label and help get the counts.
  */
-import type { ComponentDefinition, ComponentManifest, EditorDescriptor } from '@astrolabe/core';
-import { createEngine, kit } from '@astrolabe/engine';
+import type { ComponentDefinition, ComponentManifest, EditorDescriptor } from '@astl/core';
+import { createEngine, kit } from '@astl/engine';
 import { describe, expect, it } from 'vitest';
 import { createAuthoring } from './authoring.js';
 

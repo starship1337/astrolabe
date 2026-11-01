@@ -1,9 +1,9 @@
 // HTML + backend with plain Node (no framework). The exercise is compiled once at startup and its answer key stays
-// in this process; the browser gets the public view, and checks and submits go through @astrolabe/astrolabe/server.
+// in this process; the browser gets the public view, and checks and submits go through @astl/astrolabe/server.
 //
 //   GET  /?mode=practice|test              a new attempt and a page with <astl-player> (mode: a demo switch)
 //   GET  /v/<viewHash>.html                the view (immutable: its name is its hash)
-//   GET  /astrolabe-player.js, /chunks/*.js, /astrolabe.css   the files of @astrolabe/astrolabe's dist/cdn/
+//   GET  /astrolabe-player.js, /chunks/*.js, /astrolabe.css   the files of @astl/astrolabe's dist/cdn/
 //   POST /api/attempts/<id>/check|submit   grading protocol 1
 
 import { randomBytes } from 'node:crypto';
@@ -19,11 +19,11 @@ import {
   createMemoryAttemptStore,
   PRACTICE_POLICY,
   TEST_POLICY,
-} from '@astrolabe/astrolabe/server';
+} from '@astl/astrolabe/server';
 
 const POLICIES = { practice: PRACTICE_POLICY, test: TEST_POLICY };
 const MODES = { practice: 'Practice', test: 'Test' };
-const cdn = new URL('./dist/cdn/', import.meta.resolve('@astrolabe/astrolabe/package.json'));
+const cdn = new URL('./dist/cdn/', import.meta.resolve('@astl/astrolabe/package.json'));
 /** Served from dist/cdn/: the bundles, their chunks (the player loads each element's chunk on first use), the tokens. */
 const ASSET_TYPES = {
   '.js': 'text/javascript; charset=utf-8',

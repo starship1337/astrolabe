@@ -9,7 +9,7 @@ Key facts for writing and grading exercises:
 - Content format 1: one `<astl-doc lang="..">` root, optional `<astl-page id label>` pages, rich text (p, h2-h4, lists, blockquote, inline formatting, links, pictures as `<img src alt>` and `<figure>`) and component elements.
 - Ids match `[A-Za-z][A-Za-z0-9_-]{0,63}` and are unique; `engine.compile(source, { salt })` turns a source into a public view (opaque ids, no answers), a private answer key and metadata.
 - Grading protocol 1: `POST {endpoint}/check` (practice only) and `POST {endpoint}/submit` (once) with `{ "answers": { slotId: string } }`; errors are `application/problem+json` with a `code`.
-- Every boundary is a TypeScript interface in `@astrolabe/core` (ComponentManifest, ComponentDefinition, Engine, Checker, AttemptPolicy, PlayerElementApi, EditorAdapter).
+- Every boundary is a TypeScript interface in `@astl/core` (ComponentManifest, ComponentDefinition, Engine, Checker, AttemptPolicy, PlayerElementApi, EditorAdapter).
 - Validate with `astl validate file.html --locale en`: issues are codes with params, listed on the Issue codes page.
 
 ## Components

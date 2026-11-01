@@ -3,8 +3,8 @@
  * descriptions and the preview's local grading.
  */
 
-import { type ElementNode, type Engine, isElement, type Node, PAGE_TAG, textContent } from '@astrolabe/core';
-import { parseHtml } from '@astrolabe/engine';
+import { type ElementNode, type Engine, isElement, type Node, PAGE_TAG, textContent } from '@astl/core';
+import { parseHtml } from '@astl/engine';
 import { describe, expect, it } from 'vitest';
 import { builtInEditors } from '../../components/src/editors.js';
 import {

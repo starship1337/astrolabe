@@ -1,4 +1,4 @@
-import { element, text } from '@astrolabe/core';
+import { element, text } from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { parseHtml, serializeHtml } from './html.js';
 

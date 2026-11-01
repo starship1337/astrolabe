@@ -4,7 +4,7 @@
  * sees the element once; the fixtures' media hosts do not resolve here); then the transcript's summary, closed.
  * Test-only.
  */
-import { type ElementNode, textContent } from '@astrolabe/core';
+import { type ElementNode, textContent } from '@astl/core';
 import { type ComponentDriver, isVisible, tabs, text } from '../../testing/driver.js';
 import { audioManifest } from '../manifest.js';
 

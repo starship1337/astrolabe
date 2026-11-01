@@ -1,4 +1,4 @@
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 
 /**
  * Label the picture: the student writes a name for each numbered pin on a picture, in text fields beside the picture

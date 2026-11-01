@@ -84,7 +84,7 @@ not different content.
 | `reveal` | what a submit returns: `nothing`, `score`, or `answers` (score and solution). |
 | `seed` | per-attempt shuffle seed, or `null` to keep the view order. |
 
-`PRACTICE_POLICY` and `TEST_POLICY` in `@astrolabe/core` are the two common ones. Whoever grades is authoritative:
+`PRACTICE_POLICY` and `TEST_POLICY` in `@astl/core` are the two common ones. Whoever grades is authoritative:
 the player only shows the buttons the policy allows.
 
 ## Pages

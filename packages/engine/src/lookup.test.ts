@@ -9,7 +9,7 @@ import {
   type ElementNode,
   isElement,
   type Node,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { createEngine } from './engine.js';
 import { parseHtml } from './html.js';

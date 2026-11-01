@@ -1,5 +1,5 @@
 /**
- * `@astrolabe/editor-tiptap/tiptap`: for hosts that build their own TipTap editor around the authoring kit. A separate
+ * `@astl/editor-tiptap/tiptap`: for hosts that build their own TipTap editor around the authoring kit. A separate
  * entry, because it imports TipTap: the main entry never does, so `<astl-editor>` with another editor never loads it.
  *
  * @packageDocumentation

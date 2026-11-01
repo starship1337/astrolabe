@@ -7,7 +7,7 @@ import {
   type NormalisationProfile,
   OPEN_SLOT_KIND,
   type SlotKind,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { formatNumber, normalise, parseNumber } from './text.js';
 
 /** A NormalisationProfile as JSON data (an object type, so it fits JsonObject). */

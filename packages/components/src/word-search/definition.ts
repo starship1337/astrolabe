@@ -6,8 +6,8 @@ import {
   type SlotSpec,
   text,
   type ValidateContext,
-} from '@astrolabe/core';
-import { kit } from '@astrolabe/engine';
+} from '@astl/core';
+import { kit } from '@astl/engine';
 import { wordSearchManifest } from './manifest.js';
 import { wordSearchMessages } from './messages.js';
 import { type Cell, formatSpan } from './span.js';

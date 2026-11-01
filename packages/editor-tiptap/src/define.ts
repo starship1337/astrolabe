@@ -1,6 +1,6 @@
-import type { EditorDescriptor, EngineOptions } from '@astrolabe/core';
-import { defineAuthoringElements, type UploadAsset } from '@astrolabe/editor';
-import type { ElementEntry } from '@astrolabe/player';
+import type { EditorDescriptor, EngineOptions } from '@astl/core';
+import { defineAuthoringElements, type UploadAsset } from '@astl/editor';
+import type { ElementEntry } from '@astl/player';
 import { AstlEditor, register } from './element.js';
 
 /** The same option names, types and meanings as `createEngine` and `definePlayer`; the editor makes its own secret. */

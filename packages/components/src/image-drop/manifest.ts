@@ -1,4 +1,4 @@
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 
 /**
  * Drag labels onto the picture: the student moves labels from a tray onto the numbered zones of a picture. One

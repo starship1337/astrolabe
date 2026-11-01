@@ -2,8 +2,8 @@
  * Every component in `packages/components/src/<type>/`, discovered by folder: the live examples and the
  * playground register all of them, so a new component works here without editing the docs.
  */
-import type { ComponentDefinition, EditorDescriptor } from '@astrolabe/core';
-import type { ElementRegistration } from '@astrolabe/player';
+import type { ComponentDefinition, EditorDescriptor } from '@astl/core';
+import type { ElementRegistration } from '@astl/player';
 
 type Module = Record<string, unknown>;
 

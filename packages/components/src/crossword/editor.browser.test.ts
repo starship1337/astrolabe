@@ -3,7 +3,7 @@
  * insert menu (pl and en), the word table in the inspector (edit, add, remove), live issues in the UI locale (the
  * brief's Gherkin scenario "[author] crossing letters disagree"), and the preview playing the grid.
  */
-import type { AstlPlayer } from '@astrolabe/player';
+import type { AstlPlayer } from '@astl/player';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import {

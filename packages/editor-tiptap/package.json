@@ -1,5 +1,5 @@
 {
-  "name": "@astrolabe/editor-tiptap",
+  "name": "@astl/editor-tiptap",
   "version": "0.0.0",
   "description": "<astl-editor>: the authoring kit around a TipTap surface, loaded only when no other editor is plugged in through an adapter.",
   "license": "Apache-2.0",
@@ -16,12 +16,12 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "@astrolabe/source": "./src/index.ts",
+      "@astl/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./tiptap": {
-      "@astrolabe/source": "./src/tiptap.ts",
+      "@astl/source": "./src/tiptap.ts",
       "types": "./dist/tiptap.d.ts",
       "default": "./dist/tiptap.js"
     },
@@ -41,11 +41,11 @@
     "access": "public"
   },
   "dependencies": {
-    "@astrolabe/core": "workspace:*",
-    "@astrolabe/editor": "workspace:*",
-    "@astrolabe/engine": "workspace:*",
-    "@astrolabe/player": "workspace:*",
-    "@astrolabe/tokens": "workspace:*",
+    "@astl/core": "workspace:*",
+    "@astl/editor": "workspace:*",
+    "@astl/engine": "workspace:*",
+    "@astl/player": "workspace:*",
+    "@astl/tokens": "workspace:*",
     "@tiptap/core": "catalog:",
     "@tiptap/pm": "catalog:",
     "@tiptap/starter-kit": "catalog:",

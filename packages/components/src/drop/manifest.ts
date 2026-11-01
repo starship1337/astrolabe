@@ -1,4 +1,4 @@
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 
 /**
  * A gap in running text that takes a word from a word bank (`<astl-word-bank>`) on the same page: `answer` (private)

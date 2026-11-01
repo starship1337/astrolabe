@@ -3,7 +3,7 @@
  * default) and unmarks them, the inspector lists the marked words with their counts and changes them, the preview
  * plays the result, and deleting the selected passage keeps its text. The brief's Gherkin scenario is marked.
  */
-import type { AstlPlayer } from '@astrolabe/player';
+import type { AstlPlayer } from '@astl/player';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../../editor/src/testing/kit.js';

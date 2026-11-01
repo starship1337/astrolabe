@@ -5,8 +5,8 @@ import {
   isElement,
   type SlotSpec,
   type ValidateContext,
-} from '@astrolabe/core';
-import { kit } from '@astrolabe/engine';
+} from '@astl/core';
+import { kit } from '@astl/engine';
 import { centreOf, type Read, readingOrder, readRegion, regionProblem } from '../picture.js';
 import { hotspotManifest } from './manifest.js';
 import { hotspotMessages } from './messages.js';

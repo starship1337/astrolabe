@@ -4,7 +4,7 @@ import {
   type EditorAdapter,
   type EditorSelection,
   type MessageParams,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { LitElement, type PropertyDeclarations, type PropertyValues } from 'lit';
 import type { Authoring } from '../authoring.js';
 import { EDITOR_NAMESPACE } from '../messages.js';

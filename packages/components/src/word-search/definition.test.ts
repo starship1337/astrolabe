@@ -10,8 +10,8 @@ import {
   type ElementNode,
   isElement,
   type Node,
-} from '@astrolabe/core';
-import { createEngine, parseHtml } from '@astrolabe/engine';
+} from '@astl/core';
+import { createEngine, parseHtml } from '@astl/engine';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { builtInDefinitions } from '../definitions.js';

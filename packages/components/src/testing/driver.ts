@@ -17,7 +17,7 @@ import type {
   PlayerElementApi,
   Solution,
   Translate,
-} from '@astrolabe/core';
+} from '@astl/core';
 
 export type PlayerElement = HTMLElement & PlayerElementApi;
 

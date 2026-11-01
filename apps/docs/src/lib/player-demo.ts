@@ -1,7 +1,7 @@
 /** The player examples page: an event log for the live player, and the backend flow with a stand-in checker. */
-import { type AttemptPolicy, PlayerEvent, PRACTICE_POLICY, TEST_POLICY } from '@astrolabe/core';
-import { createEngine, localChecker } from '@astrolabe/engine';
-import type { AstlPlayer } from '@astrolabe/player';
+import { type AttemptPolicy, PlayerEvent, PRACTICE_POLICY, TEST_POLICY } from '@astl/core';
+import { createEngine, localChecker } from '@astl/engine';
+import type { AstlPlayer } from '@astl/player';
 import { componentDefinitions, componentElements } from './components.js';
 import { staticExercise } from './examples.js';
 import { startLivePlayers } from './live.js';

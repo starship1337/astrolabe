@@ -7,7 +7,7 @@ import {
   type StyleTemplate,
   strictUrlPolicy,
   type UrlPolicy,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { AstlPlayer } from './player/player.js';
 import { refreshStyleTemplateSheet } from './player/templates.js';
 import {

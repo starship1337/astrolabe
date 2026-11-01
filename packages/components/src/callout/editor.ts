@@ -1,4 +1,4 @@
-import type { EditorDescriptor } from '@astrolabe/core';
+import type { EditorDescriptor } from '@astl/core';
 import { calloutManifest } from './manifest.js';
 import { calloutMessages } from './messages.js';
 

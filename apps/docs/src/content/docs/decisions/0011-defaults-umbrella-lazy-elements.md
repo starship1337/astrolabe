@@ -12,6 +12,9 @@ title: "0011 Defaults: one install, TipTap by default, lazy elements"
 - Amended 2026-10-31: the umbrella is published as `@astrolabe/astrolabe` in the npm scope `@astrolabe`, as
   `astrolabe` on npm is another package. Its entries are `@astrolabe/astrolabe/engine`, `/player`, `/editor` and
   `/server`; the folder stays `packages/astrolabe`, and the single packages keep their names.
+- Amended 2026-11-01: the scope `@astrolabe` belongs to another npm account, so the packages use the scope `@astl`: the
+  umbrella is `@astl/astrolabe` (entries `@astl/astrolabe/engine`, `/player`, `/editor` and `/server`), the single
+  packages are `@astl/core`, `@astl/player` and so on.
 
 ## Context
 Hosts wired everything by hand: `createEngine({ components: builtInDefinitions })`, `definePlayer({ elements })` and
@@ -20,8 +23,8 @@ the authoring kit around their own editor, with TipTap only as an example. The s
 defaults that are easy to override.
 
 ## Decision
-- **E3, the editor.** A package `@astrolabe/editor-tiptap` with a ready `<astl-editor>`: a TipTap surface, the insert
-  menu, the inspector, the issues list and the preview. `@astrolabe/editor` stays free of any WYSIWYG engine (the
+- **E3, the editor.** A package `@astl/editor-tiptap` with a ready `<astl-editor>`: a TipTap surface, the insert
+  menu, the inspector, the issues list and the preview. `@astl/editor` stays free of any WYSIWYG engine (the
   adapter contract, the kit and the textarea adapter); another editor is another adapter, with its element in
   `slot="surface"`. Only `editor-tiptap` imports TipTap: its main entry through a dynamic `import()` of the surface
   only, and its `/tiptap` entry (`astrolabeExtensions`, `createTiptapAdapter`) for hosts with their own TipTap
@@ -31,7 +34,7 @@ defaults that are easy to override.
   `astrolabe-player.js` and `astrolabe-editor.js`. The defaults are every built-in component, the playful and
   notebook looks next to the default look, English and Polish, and TipTap. Nothing is defined on import:
   `definePlayer()` and `defineEditor()` with no arguments wire everything, and the bundles call them on load. The
-  engine secret is optional and only `compile` needs it; there is no default secret. The `@astrolabe/*` packages stay
+  engine secret is optional and only `compile` needs it; there is no default secret. The `@astl/*` packages stay
   for lean installs.
 - **E5, lazy elements.** The player loads component elements per tag (`LazyElement { tag, load }`): a page with only
   gaps downloads only the gap element. The built-in lists are lazy one-liners.
@@ -60,7 +63,7 @@ defaults that are easy to override.
   restricted, and every option would need two rules.
 - **Defining elements on import:** server-side imports would register custom elements.
 - **A default secret:** it undoes the keyed option order.
-- **TipTap inside `@astrolabe/editor`**, or any WYSIWYG engine in every install: hosts with their own editor would
+- **TipTap inside `@astl/editor`**, or any WYSIWYG engine in every install: hosts with their own editor would
   load it for nothing ([0006](/decisions/0006-editor-agnostic-authoring/) stays for the kit).
 - **Eager built-in elements in the student bundle:** it grows with every component.
 - **Folding the `calm` look into the default look:** that would change the default. `calm` is dropped instead, and a
@@ -74,7 +77,7 @@ defaults that are easy to override.
 - Element chunks wait for the view to be parsed (one round trip). A chunk that fails fails the view with
   `load_failed`, and the next view retries it.
 - A missing secret fails at the first `compile`, not at startup.
-- Server-only users of the umbrella still install TipTap; `@astrolabe/*` stay for lean installs.
+- Server-only users of the umbrella still install TipTap; `@astl/*` stay for lean installs.
 - The published name of the umbrella waits for the npm scope: unscoped `astrolabe` is a 2014 Protractor package.
 - After every build, `packages/astrolabe/scripts/check-bundles.mjs` checks no answer logic in `astrolabe-player.js`,
   no editor code in either player bundle, TipTap only behind a dynamic import in `astrolabe-editor.js`, no chunk that

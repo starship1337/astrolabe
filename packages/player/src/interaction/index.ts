@@ -1,5 +1,5 @@
 /**
- * `@astrolabe/player/interaction`: Lit reactive controllers for component elements that move things (pick and place)
+ * `@astl/player/interaction`: Lit reactive controllers for component elements that move things (pick and place)
  * or move a roving focus, with keyboard, tap and tap, pointer, touch and announcements done once. A subpath of its
  * own, not the main entry: bundles load it with the element chunks that use it, never with the player.
  */

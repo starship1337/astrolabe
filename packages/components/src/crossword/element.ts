@@ -5,9 +5,9 @@ import type {
   MessageCatalog,
   SlotVerdict,
   Units,
-} from '@astrolabe/core';
-import { AstlElement, type ElementRegistration, verdictIcon } from '@astrolabe/player';
-import { arrowDelta, RovingFocus } from '@astrolabe/player/interaction';
+} from '@astl/core';
+import { AstlElement, type ElementRegistration, verdictIcon } from '@astl/player';
+import { arrowDelta, RovingFocus } from '@astl/player/interaction';
 import {
   type CSSResultGroup,
   css,

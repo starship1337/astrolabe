@@ -3,8 +3,8 @@
  * a flag or set a value on a child. Everything the change does not touch stays byte-identical (formatting, quotes,
  * other children).
  */
-import { isElement, textContent } from '@astrolabe/core';
-import { parseHtml } from '@astrolabe/engine';
+import { isElement, textContent } from '@astl/core';
+import { parseHtml } from '@astl/engine';
 import {
   applyEdits,
   attributeValue,

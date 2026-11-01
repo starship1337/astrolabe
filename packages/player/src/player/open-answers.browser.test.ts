@@ -9,8 +9,8 @@ import {
   PRACTICE_POLICY,
   type ReadyDetail,
   TEST_POLICY,
-} from '@astrolabe/core';
-import { type AstlPlayer, definePlayer } from '@astrolabe/player';
+} from '@astl/core';
+import { type AstlPlayer, definePlayer } from '@astl/player';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { choiceElement } from '../../../components/src/choice/element.js';
 import { gapElement } from '../../../components/src/gap/element.js';

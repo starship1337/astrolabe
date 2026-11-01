@@ -1,4 +1,4 @@
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 
 /**
  * Memory: cards lie face down, each in set A or set B; the student turns one card of each set and pairs the two that

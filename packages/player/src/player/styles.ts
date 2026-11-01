@@ -1,4 +1,4 @@
-import { tokensCss } from '@astrolabe/tokens';
+import { tokensCss } from '@astl/tokens';
 import { type CSSResultGroup, css, unsafeCSS } from 'lit';
 import { verdictStyles, visuallyHidden } from '../a11y.js';
 

@@ -5,8 +5,8 @@
  */
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { type GradeResult, isOpaqueId, type Node } from '@astrolabe/core';
-import { leakProbe, parseHtml } from '@astrolabe/engine';
+import { type GradeResult, isOpaqueId, type Node } from '@astl/core';
+import { leakProbe, parseHtml } from '@astl/engine';
 import { describe, expect, it } from 'vitest';
 import {
   compileFixture,

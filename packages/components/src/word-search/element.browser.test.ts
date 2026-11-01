@@ -6,7 +6,7 @@
  * focus in view with its whole ring where the grid scrolls, and announcements. The brief's Gherkin scenarios are
  * marked with their role.
  */
-import { type Answers, type ChangeDetail, PlayerEvent } from '@astrolabe/core';
+import { type Answers, type ChangeDetail, PlayerEvent } from '@astl/core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cdp, page } from 'vitest/browser';
 import {

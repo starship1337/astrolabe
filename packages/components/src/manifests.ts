@@ -1,5 +1,5 @@
 /** The built-in manifests (plain data), for tools that only need the schemas: docs, agent tools, scanners. */
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 import { audioManifest } from './audio/manifest.js';
 import { calloutManifest } from './callout/manifest.js';
 import { categoriseManifest } from './categorise/manifest.js';

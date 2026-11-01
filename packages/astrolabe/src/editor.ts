@@ -1,21 +1,21 @@
 /**
- * `@astrolabe/astrolabe/editor`: `<astl-editor>` with every built-in component, editor descriptor, preview element
- * and look. Only the main entry of `@astrolabe/editor-tiptap`, never its `/tiptap` entry: importing this module
+ * `@astl/astrolabe/editor`: `<astl-editor>` with every built-in component, editor descriptor, preview element
+ * and look. Only the main entry of `@astl/editor-tiptap`, never its `/tiptap` entry: importing this module
  * never loads TipTap, which `<astl-editor>` imports on demand when it creates its own surface. Hosts that build
- * their own TipTap editor install `@astrolabe/editor-tiptap` and take `astrolabeExtensions` and
+ * their own TipTap editor install `@astl/editor-tiptap` and take `astrolabeExtensions` and
  * `createTiptapAdapter` from its `/tiptap` entry.
  */
-import { builtInDefinitions } from '@astrolabe/components/definitions';
-import { builtInEditors } from '@astrolabe/components/editors';
-import { builtInElements } from '@astrolabe/components/elements';
-import { createTextareaAdapter } from '@astrolabe/editor';
-import { type DefineEditorOptions, defineEditor as defineBaseEditor } from '@astrolabe/editor-tiptap';
-import { builtInStyleTemplates, tokensCss } from '@astrolabe/tokens';
+import { builtInDefinitions } from '@astl/components/definitions';
+import { builtInEditors } from '@astl/components/editors';
+import { builtInElements } from '@astl/components/elements';
+import { createTextareaAdapter } from '@astl/editor';
+import { type DefineEditorOptions, defineEditor as defineBaseEditor } from '@astl/editor-tiptap';
+import { builtInStyleTemplates, tokensCss } from '@astl/tokens';
 
-export * from '@astrolabe/core';
-export type { TextareaAdapter, UploadAsset, UploadedAsset } from '@astrolabe/editor';
-export type { DefineEditorOptions } from '@astrolabe/editor-tiptap';
-export { AstlEditor } from '@astrolabe/editor-tiptap';
+export * from '@astl/core';
+export type { TextareaAdapter, UploadAsset, UploadedAsset } from '@astl/editor';
+export type { DefineEditorOptions } from '@astl/editor-tiptap';
+export { AstlEditor } from '@astl/editor-tiptap';
 // `tokensCss`: the --astl-* tokens for the page around the editor, with the same themes.
 export {
   builtInDefinitions,

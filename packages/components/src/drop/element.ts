@@ -1,5 +1,5 @@
-import type { Answers, ComponentManifest, MessageCatalog } from '@astrolabe/core';
-import { type ElementRegistration, renderVerdict, SingleSlotElement, verdictIcon } from '@astrolabe/player';
+import type { Answers, ComponentManifest, MessageCatalog } from '@astl/core';
+import { type ElementRegistration, renderVerdict, SingleSlotElement, verdictIcon } from '@astl/player';
 import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { inlineStyles } from '../inline-styles.js';

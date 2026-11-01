@@ -13,7 +13,7 @@ import {
   MAX_NESTING_DEPTH,
   MAX_SOURCE_LENGTH,
   type SlotKind,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { refResolver } from './conformance.js';
 import { createEngine } from './engine.js';

@@ -5,7 +5,7 @@ sidebar:
   label: CLI (astl)
 ---
 
-`astl` comes with `@astrolabe/devkit`. It registers the built-in components (`<astl-gap>`, `<astl-choice>`). In
+`astl` comes with `@astl/devkit`. It registers the built-in components (`<astl-gap>`, `<astl-choice>`). In
 this repository, run it as `pnpm astl ...` after `pnpm build`.
 
 ```txt
@@ -83,5 +83,5 @@ FAIL choice/fixtures/choice-shuffle
 32 fixtures, 1 failed
 ```
 
-To run the fixtures of your own components, use `runConformance` from `@astrolabe/devkit` with an engine that
+To run the fixtures of your own components, use `runConformance` from `@astl/devkit` with an engine that
 registers them; see [Write your own component](/guides/custom-component/#7-prove-it).

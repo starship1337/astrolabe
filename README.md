@@ -18,7 +18,7 @@ One package has everything on by default: every built-in component, three looks,
 Every default is one option away ([quick start](apps/docs/src/content/docs/start/quick-start.mdx)).
 
 ```bash
-npm install @astrolabe/astrolabe   # not published yet: it comes with the first release
+npm install @astl/astrolabe   # not published yet: it comes with the first release
 ```
 
 ## Two ways to use it
@@ -27,7 +27,7 @@ npm install @astrolabe/astrolabe   # not published yet: it comes with the first 
 the browser. Good for homework pages, blogs and quick practice; the answers are visible in the page source.
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/@astrolabe/astrolabe@0.1/dist/cdn/astrolabe.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.1/dist/cdn/astrolabe.js"></script>
 
 <astl-player locale="en">
   <astl-doc lang="en">
@@ -43,10 +43,10 @@ the browser. Good for homework pages, blogs and quick practice; the answers are 
 
 **2. HTML + backend (answers stay on the server).** Compile the same source on your server, send only the view to
 the browser and grade through a two-endpoint JSON protocol. Any language can implement it;
-`@astrolabe/astrolabe/server` does it for Node, Deno, Bun and Workers.
+`@astl/astrolabe/server` does it for Node, Deno, Bun and Workers.
 
 ```ts
-import { createEngine } from '@astrolabe/astrolabe/server';
+import { createEngine } from '@astl/astrolabe/server';
 
 const engine = createEngine({ secret: process.env.ASTL_SECRET }); // every built-in; only compile needs the secret
 const compiled = await engine.compile(source, { salt: 'exercise-42' });
@@ -54,7 +54,7 @@ const compiled = await engine.compile(source, { salt: 'exercise-42' });
 ```
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/@astrolabe/astrolabe@0.1/dist/cdn/astrolabe-player.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.1/dist/cdn/astrolabe-player.js"></script>
 <astl-player endpoint="/api/attempts/123" src="/v/3b1f....html"></astl-player>
 ```
 
@@ -66,7 +66,7 @@ that grades. With your own editor in its `slot="surface"`, TipTap is never loade
 ```html
 <astl-editor components="astl-gap astl-choice"></astl-editor>
 <script type="module">
-  import { defineEditor } from '@astrolabe/astrolabe/editor'; // or the script tag astrolabe-editor.js
+  import { defineEditor } from '@astl/astrolabe/editor'; // or the script tag astrolabe-editor.js
 
   defineEditor();
   const editor = document.querySelector('astl-editor');
@@ -91,16 +91,16 @@ catalogs and tokens), the TypeScript API, live examples and a playground. `pnpm 
 
 | Package | What it does |
 |---|---|
-| `@astrolabe/astrolabe` | Everything on by default: `@astrolabe/astrolabe/engine`, `/player`, `/editor` and `/server` with every built-in, and the script-tag bundles in `dist/cdn/`: `astrolabe.js` (grades in the browser), `astrolabe-player.js` (server grading) and `astrolabe-editor.js` (the editor). |
-| `@astrolabe/core` | Contracts (TypeScript interfaces) and the i18n runtime. No dependencies. |
-| `@astrolabe/engine` | Parse, sanitise, validate, compile (view + answer key + metadata) and grade. Runs anywhere: browser, Node, Deno, Bun, Workers. |
-| `@astrolabe/server` | Grading endpoint (check / submit) on the standard Fetch API. |
-| `@astrolabe/player` | `<astl-player>`: pages, practice and test modes, snapshots, accessible chrome. No answer logic. |
-| `@astrolabe/editor` | Authoring kit for any WYSIWYG editor: insert menu, inspector, issues, preview, a textarea adapter. No WYSIWYG engine. |
-| `@astrolabe/editor-tiptap` | `<astl-editor>`: the authoring kit around a TipTap surface, loaded only when no other editor is plugged in. |
-| `@astrolabe/components` | The built-in components (below), one folder per type. |
-| `@astrolabe/tokens` | Neutral `--astl-*` design tokens with light, dark and high-contrast themes, and the built-in looks. |
-| `@astrolabe/devkit` | `astl` CLI: validate, compile, conformance. |
+| `@astl/astrolabe` | Everything on by default: `@astl/astrolabe/engine`, `/player`, `/editor` and `/server` with every built-in, and the script-tag bundles in `dist/cdn/`: `astrolabe.js` (grades in the browser), `astrolabe-player.js` (server grading) and `astrolabe-editor.js` (the editor). |
+| `@astl/core` | Contracts (TypeScript interfaces) and the i18n runtime. No dependencies. |
+| `@astl/engine` | Parse, sanitise, validate, compile (view + answer key + metadata) and grade. Runs anywhere: browser, Node, Deno, Bun, Workers. |
+| `@astl/server` | Grading endpoint (check / submit) on the standard Fetch API. |
+| `@astl/player` | `<astl-player>`: pages, practice and test modes, snapshots, accessible chrome. No answer logic. |
+| `@astl/editor` | Authoring kit for any WYSIWYG editor: insert menu, inspector, issues, preview, a textarea adapter. No WYSIWYG engine. |
+| `@astl/editor-tiptap` | `<astl-editor>`: the authoring kit around a TipTap surface, loaded only when no other editor is plugged in. |
+| `@astl/components` | The built-in components (below), one folder per type. |
+| `@astl/tokens` | Neutral `--astl-*` design tokens with light, dark and high-contrast themes, and the built-in looks. |
+| `@astl/devkit` | `astl` CLI: validate, compile, conformance. |
 
 ## Components
 
@@ -138,7 +138,7 @@ Variants change the presentation only, never the grading. Three looks ship: the 
 
 ## Principles
 
-- **Contracts first.** Every boundary is a TypeScript interface in `@astrolabe/core`; implementations are swappable.
+- **Contracts first.** Every boundary is a TypeScript interface in `@astl/core`; implementations are swappable.
 - **One schema per component.** The manifest drives sanitising, validation, the view, the player and the editor.
 - **Answers never leak by accident.** Views carry no answers, ids are opaque, results carry no key data.
 - **Accessible and multilingual from day one.** WCAG 2.2 AA, keyboard alternatives, ICU plurals; the UI language and

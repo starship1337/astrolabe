@@ -1,4 +1,4 @@
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 
 /**
  * Items to put in order: steps of a process, words of a sentence, dates. The source lists the items in the correct

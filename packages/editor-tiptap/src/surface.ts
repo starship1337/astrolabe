@@ -3,8 +3,8 @@
  * is unreliable inside shadow roots), slotted into its `surface` slot. Only `element.ts` loads this module, by dynamic
  * import, and only when no other editor is plugged in.
  */
-import type { ComponentManifest, EditorAdapter } from '@astrolabe/core';
-import { type Authoring, EDITOR_NAMESPACE } from '@astrolabe/editor';
+import type { ComponentManifest, EditorAdapter } from '@astl/core';
+import { type Authoring, EDITOR_NAMESPACE } from '@astl/editor';
 import { Editor } from '@tiptap/core';
 import { EditorState } from '@tiptap/pm/state';
 import { createTiptapAdapter } from './adapter.js';

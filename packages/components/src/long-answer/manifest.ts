@@ -1,4 +1,4 @@
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 
 /**
  * A question the student answers in their own words, for the teacher: one `open` slot, stored with the attempt and

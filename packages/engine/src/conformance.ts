@@ -2,7 +2,7 @@
  * Conformance helpers for fixture suites (pure, no file access): a leak probe for compiled views and a resolver from
  * fixture refs to opaque ids.
  */
-import type { ComponentManifest, ElementNode, Node } from '@astrolabe/core';
+import type { ComponentManifest, ElementNode, Node } from '@astl/core';
 import { findLeaks } from './guard.js';
 import { parseHtml } from './html.js';
 import { createHmac, elementPath, idMessage, opaqueId, secretBytes } from './ids.js';

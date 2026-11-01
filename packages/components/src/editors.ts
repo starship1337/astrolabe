@@ -1,5 +1,5 @@
 /** The built-in editor descriptors, for the authoring kit (`createAuthoring`, `defineAuthoringElements`). */
-import type { EditorDescriptor } from '@astrolabe/core';
+import type { EditorDescriptor } from '@astl/core';
 import { audioEditor } from './audio/editor.js';
 import { calloutEditor } from './callout/editor.js';
 import { categoriseEditor } from './categorise/editor.js';

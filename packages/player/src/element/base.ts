@@ -24,7 +24,7 @@ import {
   type Solution,
   type Translate,
   type Units,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { html, LitElement, nothing, type PropertyDeclarations, type TemplateResult } from 'lit';
 import { announce, documentLiveRegion, renderVerdict, type VerdictOptions } from '../a11y.js';
 import { elementTranslator, PLAYER_NAMESPACE, playerMessages } from '../messages.js';

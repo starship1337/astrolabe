@@ -10,8 +10,8 @@ import {
   CheckerError,
   PRACTICE_POLICY,
   TEST_POLICY,
-} from '@astrolabe/core';
-import { httpChecker } from '@astrolabe/player';
+} from '@astl/core';
+import { httpChecker } from '@astl/player';
 import { describe, expect, it } from 'vitest';
 import {
   compileFixture,

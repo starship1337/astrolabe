@@ -9,7 +9,7 @@ import {
   type SubmitRequest,
   type SubmitResponse,
   TEST_POLICY,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { type AttemptChange, AttemptController, type AttemptPage } from './controller.js';
 

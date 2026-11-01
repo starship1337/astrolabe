@@ -2,9 +2,9 @@ import { playwright } from '@vitest/browser-playwright';
 import { defaultClientConditions, defaultServerConditions } from 'vite';
 import { defineConfig } from 'vitest/config';
 
-// Workspace packages resolve to their TypeScript sources through the "@astrolabe/source" export condition,
+// Workspace packages resolve to their TypeScript sources through the "@astl/source" export condition,
 // so tests never run against a stale dist/.
-const source = '@astrolabe/source';
+const source = '@astl/source';
 
 export default defineConfig({
   resolve: { conditions: [source, ...defaultClientConditions] },

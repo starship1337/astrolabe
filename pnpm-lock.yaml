@@ -287,28 +287,28 @@ importers:
 
   apps/docs:
     dependencies:
-      '@astrolabe/components':
+      '@astl/components':
         specifier: workspace:*
         version: link:../../packages/components
-      '@astrolabe/core':
+      '@astl/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@astrolabe/editor':
+      '@astl/editor':
         specifier: workspace:*
         version: link:../../packages/editor
-      '@astrolabe/editor-tiptap':
+      '@astl/editor-tiptap':
         specifier: workspace:*
         version: link:../../packages/editor-tiptap
-      '@astrolabe/engine':
+      '@astl/engine':
         specifier: workspace:*
         version: link:../../packages/engine
-      '@astrolabe/player':
+      '@astl/player':
         specifier: workspace:*
         version: link:../../packages/player
-      '@astrolabe/server':
+      '@astl/server':
         specifier: workspace:*
         version: link:../../packages/server
-      '@astrolabe/tokens':
+      '@astl/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
       lit:
@@ -354,7 +354,7 @@ importers:
 
   examples/editor-textarea:
     dependencies:
-      '@astrolabe/astrolabe':
+      '@astl/astrolabe':
         specifier: workspace:*
         version: link:../../packages/astrolabe
     devDependencies:
@@ -364,19 +364,19 @@ importers:
 
   examples/gallery:
     dependencies:
-      '@astrolabe/components':
+      '@astl/components':
         specifier: workspace:*
         version: link:../../packages/components
-      '@astrolabe/core':
+      '@astl/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@astrolabe/engine':
+      '@astl/engine':
         specifier: workspace:*
         version: link:../../packages/engine
-      '@astrolabe/player':
+      '@astl/player':
         specifier: workspace:*
         version: link:../../packages/player
-      '@astrolabe/tokens':
+      '@astl/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
     devDependencies:
@@ -392,13 +392,13 @@ importers:
 
   examples/node-server:
     dependencies:
-      '@astrolabe/astrolabe':
+      '@astl/astrolabe':
         specifier: workspace:*
         version: link:../../packages/astrolabe
 
   examples/tiptap-editor:
     dependencies:
-      '@astrolabe/astrolabe':
+      '@astl/astrolabe':
         specifier: workspace:*
         version: link:../../packages/astrolabe
     devDependencies:
@@ -408,28 +408,28 @@ importers:
 
   packages/astrolabe:
     dependencies:
-      '@astrolabe/components':
+      '@astl/components':
         specifier: workspace:*
         version: link:../components
-      '@astrolabe/core':
+      '@astl/core':
         specifier: workspace:*
         version: link:../core
-      '@astrolabe/editor':
+      '@astl/editor':
         specifier: workspace:*
         version: link:../editor
-      '@astrolabe/editor-tiptap':
+      '@astl/editor-tiptap':
         specifier: workspace:*
         version: link:../editor-tiptap
-      '@astrolabe/engine':
+      '@astl/engine':
         specifier: workspace:*
         version: link:../engine
-      '@astrolabe/player':
+      '@astl/player':
         specifier: workspace:*
         version: link:../player
-      '@astrolabe/server':
+      '@astl/server':
         specifier: workspace:*
         version: link:../server
-      '@astrolabe/tokens':
+      '@astl/tokens':
         specifier: workspace:*
         version: link:../tokens
     devDependencies:
@@ -439,13 +439,13 @@ importers:
 
   packages/components:
     dependencies:
-      '@astrolabe/core':
+      '@astl/core':
         specifier: workspace:*
         version: link:../core
-      '@astrolabe/engine':
+      '@astl/engine':
         specifier: workspace:*
         version: link:../engine
-      '@astrolabe/player':
+      '@astl/player':
         specifier: workspace:*
         version: link:../player
       lit:
@@ -456,16 +456,16 @@ importers:
 
   packages/devkit:
     dependencies:
-      '@astrolabe/components':
+      '@astl/components':
         specifier: workspace:*
         version: link:../components
-      '@astrolabe/core':
+      '@astl/core':
         specifier: workspace:*
         version: link:../core
-      '@astrolabe/engine':
+      '@astl/engine':
         specifier: workspace:*
         version: link:../engine
-      '@astrolabe/tokens':
+      '@astl/tokens':
         specifier: workspace:*
         version: link:../tokens
     devDependencies:
@@ -475,16 +475,16 @@ importers:
 
   packages/editor:
     dependencies:
-      '@astrolabe/core':
+      '@astl/core':
         specifier: workspace:*
         version: link:../core
-      '@astrolabe/engine':
+      '@astl/engine':
         specifier: workspace:*
         version: link:../engine
-      '@astrolabe/player':
+      '@astl/player':
         specifier: workspace:*
         version: link:../player
-      '@astrolabe/tokens':
+      '@astl/tokens':
         specifier: workspace:*
         version: link:../tokens
       lit:
@@ -493,19 +493,19 @@ importers:
 
   packages/editor-tiptap:
     dependencies:
-      '@astrolabe/core':
+      '@astl/core':
         specifier: workspace:*
         version: link:../core
-      '@astrolabe/editor':
+      '@astl/editor':
         specifier: workspace:*
         version: link:../editor
-      '@astrolabe/engine':
+      '@astl/engine':
         specifier: workspace:*
         version: link:../engine
-      '@astrolabe/player':
+      '@astl/player':
         specifier: workspace:*
         version: link:../player
-      '@astrolabe/tokens':
+      '@astl/tokens':
         specifier: workspace:*
         version: link:../tokens
       '@tiptap/core':
@@ -523,7 +523,7 @@ importers:
 
   packages/engine:
     dependencies:
-      '@astrolabe/core':
+      '@astl/core':
         specifier: workspace:*
         version: link:../core
       parse5:
@@ -532,10 +532,10 @@ importers:
 
   packages/player:
     dependencies:
-      '@astrolabe/core':
+      '@astl/core':
         specifier: workspace:*
         version: link:../core
-      '@astrolabe/tokens':
+      '@astl/tokens':
         specifier: workspace:*
         version: link:../tokens
       lit:
@@ -544,14 +544,14 @@ importers:
 
   packages/server:
     dependencies:
-      '@astrolabe/core':
+      '@astl/core':
         specifier: workspace:*
         version: link:../core
-      '@astrolabe/engine':
+      '@astl/engine':
         specifier: workspace:*
         version: link:../engine
     devDependencies:
-      '@astrolabe/player':
+      '@astl/player':
         specifier: workspace:*
         version: link:../player
 

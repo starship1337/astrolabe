@@ -1,4 +1,4 @@
-import type { Issue } from '@astrolabe/core';
+import type { Issue } from '@astl/core';
 import { type CSSResultGroup, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { AuthoringElement } from './base.js';
 import { issueStyles, renderIssues } from './issue-list.js';

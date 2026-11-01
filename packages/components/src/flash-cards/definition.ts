@@ -1,5 +1,5 @@
-import type { ComponentDefinition, ElementNode, Node, ValidateContext } from '@astrolabe/core';
-import { kit } from '@astrolabe/engine';
+import type { ComponentDefinition, ElementNode, Node, ValidateContext } from '@astl/core';
+import { kit } from '@astl/engine';
 import { flashCardsManifest } from './manifest.js';
 import { flashCardsMessages } from './messages.js';
 

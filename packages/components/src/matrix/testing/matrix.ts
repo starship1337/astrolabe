@@ -13,7 +13,7 @@ import {
   type Solution,
   type SubmitResponse,
   TEST_POLICY,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import {

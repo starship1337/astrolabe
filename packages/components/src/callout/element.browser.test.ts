@@ -3,7 +3,7 @@
  * name, the icon and label of each kind, the content inside the box, and nothing on the keyboard path. The brief's
  * Gherkin scenario is marked.
  */
-import { PRACTICE_POLICY } from '@astrolabe/core';
+import { PRACTICE_POLICY } from '@astl/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { expectNoSeriousViolations } from '../../../player/src/testing/invariants.js';

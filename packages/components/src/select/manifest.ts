@@ -1,4 +1,4 @@
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 
 /**
  * A choice inside running text: the student picks one of the options ("The otter is a [mammal|fish|bird].").

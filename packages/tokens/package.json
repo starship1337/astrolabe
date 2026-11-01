@@ -1,5 +1,5 @@
 {
-  "name": "@astrolabe/tokens",
+  "name": "@astl/tokens",
   "version": "0.0.0",
   "description": "Neutral design tokens (--astl-*) and themes for the Astrolabe player and editor.",
   "license": "Apache-2.0",
@@ -16,7 +16,7 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "@astrolabe/source": "./src/index.ts",
+      "@astl/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },

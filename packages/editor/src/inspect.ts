@@ -15,7 +15,7 @@ import {
   type Node,
   STYLE_TEMPLATE_ATTRIBUTE,
   textContent,
-} from '@astrolabe/core';
+} from '@astl/core';
 
 export interface InspectorOption {
   readonly value: string;

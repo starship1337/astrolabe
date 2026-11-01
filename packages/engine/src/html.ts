@@ -9,7 +9,7 @@ import {
   MAX_NESTING_DEPTH,
   type Node,
   text,
-} from '@astrolabe/core';
+} from '@astl/core';
 import {
   type DefaultTreeAdapterMap,
   type DefaultTreeAdapterTypes,

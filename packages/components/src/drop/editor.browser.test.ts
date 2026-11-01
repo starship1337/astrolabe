@@ -4,7 +4,7 @@
  * the preview playing the result; the starter "Drag words into gaps" from the Exercises group, edited and previewed
  * the same way.
  */
-import type { AstlPlayer } from '@astrolabe/player';
+import type { AstlPlayer } from '@astl/player';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../../editor/src/testing/kit.js';

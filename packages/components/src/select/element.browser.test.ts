@@ -6,8 +6,8 @@ import {
   type MessageCatalog,
   PlayerEvent,
   type SlotVerdict,
-} from '@astrolabe/core';
-import { seededShuffle } from '@astrolabe/player';
+} from '@astl/core';
+import { seededShuffle } from '@astl/player';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
 import { parseView } from '../../../player/src/player/view.js';

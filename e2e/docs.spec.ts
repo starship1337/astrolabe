@@ -417,7 +417,7 @@ test('Given an agent, When it fetches /llms.txt and /llms-full.txt, Then it gets
     '# Astrolabe',
     'Content format 1',
     'POST {endpoint}/check',
-    '@astrolabe/core',
+    '@astl/core',
     'llms-full.txt',
   ])
     expect(summary).toContain(text);

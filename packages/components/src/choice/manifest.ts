@@ -1,4 +1,4 @@
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 
 /**
  * A closed question: one answer (radio buttons) or several (`multiple`, checkboxes).

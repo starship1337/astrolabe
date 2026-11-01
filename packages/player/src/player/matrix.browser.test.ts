@@ -1,6 +1,6 @@
-import { PRACTICE_POLICY, roundScore, type Translate } from '@astrolabe/core';
-import { type AstlPlayer, definePlayer } from '@astrolabe/player';
-import { tokens } from '@astrolabe/tokens';
+import { PRACTICE_POLICY, roundScore, type Translate } from '@astl/core';
+import { type AstlPlayer, definePlayer } from '@astl/player';
+import { tokens } from '@astl/tokens';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { builtInElements } from '../../../components/src/elements.js';
 import {

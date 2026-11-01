@@ -7,8 +7,8 @@ import {
   type Node,
   type SlotSpec,
   type ValidateContext,
-} from '@astrolabe/core';
-import { kit } from '@astrolabe/engine';
+} from '@astl/core';
+import { kit } from '@astl/engine';
 import { type Direction, squareId, squaresOf } from './grid.js';
 import { crosswordManifest } from './manifest.js';
 import { crosswordMessages } from './messages.js';

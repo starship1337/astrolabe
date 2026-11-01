@@ -38,8 +38,8 @@ flowchart TD
 ## 1. Compile
 
 ```ts
-import { createEngine } from '@astrolabe/engine';
-import { builtInDefinitions } from '@astrolabe/components/definitions';
+import { createEngine } from '@astl/engine';
+import { builtInDefinitions } from '@astl/components/definitions';
 
 const engine = createEngine({
   components: builtInDefinitions, // or only some, e.g. [gapDefinition]
@@ -55,8 +55,8 @@ if (!result.ok) {
 }
 ```
 
-- With the `@astrolabe/astrolabe` package, `createEngine({ secret })` from `@astrolabe/astrolabe/server` knows every
-  built-in component and look, and `@astrolabe/astrolabe/server` also has the grading handler below
+- With the `@astl/astrolabe` package, `createEngine({ secret })` from `@astl/astrolabe/server` knows every
+  built-in component and look, and `@astl/astrolabe/server` also has the grading handler below
   ([quick start](/start/quick-start/#html--backend)).
 - `salt` (e.g. the exercise id) makes opaque ids unique per exercise.
 - Compiling the same source with the same secret and salt gives the same view and `viewHash`.
@@ -65,15 +65,15 @@ if (!result.ok) {
 ## 2. Grade
 
 Implement the [grading protocol](/reference/protocol/): `POST {endpoint}/check` and `POST {endpoint}/submit`. With
-`@astrolabe/server` it is one handler on the standard Fetch API:
+`@astl/server` it is one handler on the standard Fetch API:
 
 ```ts
-import { createGradingHandler, createMemoryAttemptStore } from '@astrolabe/server';
+import { createGradingHandler, createMemoryAttemptStore } from '@astl/server';
 
 const attempts = createMemoryAttemptStore(); // replace with your database (AttemptStore interface)
 const grading = createGradingHandler({ engine, attempts });
 
-// Start an attempt for a student: practice or test policy, from @astrolabe/core.
+// Start an attempt for a student: practice or test policy, from @astl/core.
 const attempt = await attempts.create({ key: version.key, policy: TEST_POLICY });
 
 // Hono / Workers / Deno / Bun: anything that speaks Request -> Response. Authorise first (does this student own
@@ -163,9 +163,9 @@ request. The memory store lives only as long as one isolate; keep attempts in D1
 own `AttemptStore`.
 
 ```ts
-import { createEngine } from '@astrolabe/engine';
-import { builtInDefinitions } from '@astrolabe/components/definitions';
-import { createGradingHandler, createMemoryAttemptStore, type GradingHandler } from '@astrolabe/server';
+import { createEngine } from '@astl/engine';
+import { builtInDefinitions } from '@astl/components/definitions';
+import { createGradingHandler, createMemoryAttemptStore, type GradingHandler } from '@astl/server';
 
 let grading: GradingHandler | undefined;
 
@@ -189,7 +189,7 @@ export default {
 ## 3. Play
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/@astrolabe/astrolabe@0.1/dist/cdn/astrolabe-player.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.1/dist/cdn/astrolabe-player.js"></script>
 <astl-player locale="en" src="https://cdn.example.com/v/3b1f....html" integrity="3b1f..."
              endpoint="/api/attempts/123"></astl-player>
 ```

@@ -8,7 +8,7 @@
  * they drive comes from the built packages in dist/). Functions given to `page.evaluate` are serialised into the
  * page, so they must be self-contained: no outer variables, no imports. Test-only (excluded from the build).
  */
-import type { Answers, ElementNode } from '@astrolabe/core';
+import type { Answers, ElementNode } from '@astl/core';
 import type { Page } from '@playwright/test';
 import type { Key } from './driver.js';
 

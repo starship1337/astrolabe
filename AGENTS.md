@@ -23,7 +23,7 @@ WYSIWYG editor.
 | `editor-tiptap` | `<astl-editor>` and `defineEditor`: the kit around a TipTap surface imported on demand; `/tiptap` for hosts with their own TipTap editor | core, engine, editor, player, tokens, lit, `@tiptap/*` |
 | `components` | built-ins, one folder per type | core, engine (definitions), player (elements) |
 | `devkit` | `astl` CLI | core, engine, components, tokens |
-| `astrolabe` | the umbrella, published as `@astrolabe/astrolabe`: default-wired entries (`@astrolabe/astrolabe/engine`, `/player`, `/editor`, `/server`) and the script-tag bundles in `dist/cdn/` | everything above except devkit |
+| `astrolabe` | the umbrella, published as `@astl/astrolabe`: default-wired entries (`@astl/astrolabe/engine`, `/player`, `/editor`, `/server`) and the script-tag bundles in `dist/cdn/` | everything above except devkit |
 
 Hard rules (checked by `scripts/check-boundaries.mjs`):
 
@@ -33,12 +33,12 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
   `src/bundles/astrolabe-player.ts`: no engine, server, definitions, editor or editor-tiptap.
 - No student-path file (`components/src/elements.ts`, the umbrella's `src/player.ts` and `src/bundles/*`) imports an
   `element.ts` statically: elements are lazy, one `import()` each.
-- Nothing in `player` outside `src/interaction/` imports `@astrolabe/player/interaction`: the controllers load with
+- Nothing in `player` outside `src/interaction/` imports `@astl/player/interaction`: the controllers load with
   the element chunks that use them, never with the first load (the umbrella's `RUNTIME` group leaves them out).
 - The umbrella's `engine` and `server` entries import no DOM code (no player, editor, Lit or elements).
 - `<type>/definition.ts` never imports `player` or `editor`; `<type>/editor.ts` imports only `core` and its manifest.
 - Only `editor-tiptap` imports TipTap, and its main entry only through the dynamic import of its surface;
-  `@astrolabe/editor` stays free of any WYSIWYG engine, and no package ships another (no ProseMirror, CKEditor,
+  `@astl/editor` stays free of any WYSIWYG engine, and no package ships another (no ProseMirror, CKEditor,
   Lexical). Other integrations live in `examples/` or with the host.
 - Core code never names a component type. Adding a component changes zero files outside its folder, plus one line
   in each built-in list (`packages/components/src/{definitions,elements,editors,manifests}.ts`); hosts and tests take
@@ -51,7 +51,7 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
 
 Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-defaults-umbrella-lazy-elements.md)):
 
-- Defaults that need the built-ins live only in the umbrella (`packages/astrolabe`); the `@astrolabe/*` packages take
+- Defaults that need the built-ins live only in the umbrella (`packages/astrolabe`); the `@astl/*` packages take
   explicit lists.
 - Options replace defaults: an option is never merged with its default. Export the built-in lists so hosts extend
   (`[...builtIns, mine]`) or restrict (`.filter(...)`).
@@ -92,7 +92,7 @@ translator translates both files of a locale. `components/src/elements.browser.t
 - a11y: WCAG 2.2 AA. Native controls first, one live region per player, visible focus, 44px targets (a target inside
   running text, such as a gap or a marked word, at least 24 px: the WCAG 2.5.8 inline exception), verdicts never by
   colour alone (icon + text + border style).
-- Elements that move things or keep a roving tab stop use `@astrolabe/player/interaction` (`PickAndPlace`,
+- Elements that move things or keep a roving tab stop use `@astl/player/interaction` (`PickAndPlace`,
   `RovingFocus`, `arrowDelta`), not handlers of their own.
 - Groups take `--astl-palette-<n>` and `--astl-palette-<n>-soft` in slot order (`PALETTE`): never red or green, and
   never colour alone (a label or pattern too).
@@ -108,7 +108,7 @@ translator translates both files of a locale. `components/src/elements.browser.t
 - A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found
   mid-run, it makes Vite reload the browser and test files fail to import.
 - Issues are codes + params; never English sentences in code.
-- Content format 1 (`@astrolabe/core` content.ts): rich text, pictures (inline `img` with `src` and a required
+- Content format 1 (`@astl/core` content.ts): rich text, pictures (inline `img` with `src` and a required
   `alt`, `alt=""` for decoration; block `figure` directly on a page) and components. A block with
   `content: 'flow'` (a callout, a passage to mark words in) wraps rich content, and its declared children are inline
   children in that text. One `UrlPolicy` for the engine, the player and the editor.

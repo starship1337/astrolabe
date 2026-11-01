@@ -4,7 +4,7 @@
  * heading that names its topic, an instruction, the content) that validates without issues, its components get fresh
  * ids and the inspector, and the preview plays it.
  */
-import type { AstlPlayer } from '@astrolabe/player';
+import type { AstlPlayer } from '@astl/player';
 import { afterEach, describe, expect, it } from 'vitest';
 import { authoringFor, engine, mountKit, root, settle, waitFor } from '../../editor/src/testing/kit.js';
 import { builtInEditors } from './editors.js';

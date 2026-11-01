@@ -18,7 +18,7 @@ import {
   type Snapshot,
   type Solution,
   type SubmitResponse,
-} from '@astrolabe/core';
+} from '@astl/core';
 
 export interface AttemptPage {
   /** View page id. */

@@ -4,8 +4,8 @@
  * tried again by the next view; a registration for another tag fails; a tag nobody registered stays a notice. The
  * loaded type's catalogs and style template rules join the shared tables.
  */
-import { type ErrorDetail, PlayerEvent, type StyleTemplate } from '@astrolabe/core';
-import { type AstlPlayer, definePlayer, type ElementRegistration, type LazyElement } from '@astrolabe/player';
+import { type ErrorDetail, PlayerEvent, type StyleTemplate } from '@astl/core';
+import { type AstlPlayer, definePlayer, type ElementRegistration, type LazyElement } from '@astl/player';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { categoriseElement } from '../../../components/src/categorise/element.js';
 import { choiceElement } from '../../../components/src/choice/element.js';

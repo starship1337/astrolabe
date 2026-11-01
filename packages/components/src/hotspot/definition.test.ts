@@ -1,4 +1,4 @@
-import { compareCatalogs, FLAG_SELECTED } from '@astrolabe/core';
+import { compareCatalogs, FLAG_SELECTED } from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { conformanceEngine } from '../testing/fixtures.js';
 import { hotspotManifest } from './manifest.js';

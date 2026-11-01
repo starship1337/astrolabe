@@ -1,4 +1,4 @@
-import type { EditorDescriptor } from '@astrolabe/core';
+import type { EditorDescriptor } from '@astl/core';
 import { videoManifest } from './manifest.js';
 import { videoMessages } from './messages.js';
 

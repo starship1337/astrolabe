@@ -5,7 +5,7 @@ import {
   EngineIssue,
   type Issue,
   type StyleTemplate,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { createEngine } from './engine.js';
 import * as kit from './kit/index.js';

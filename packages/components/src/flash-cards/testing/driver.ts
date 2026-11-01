@@ -2,7 +2,7 @@
  * The fixture matrix driver of `<astl-flash-cards>` (see testing/driver.ts): nothing to answer. The matrix only Tabs
  * past the deck (card, previous, next), so in every state it shows the front of the first card. Test-only.
  */
-import type { ElementNode, Node } from '@astrolabe/core';
+import type { ElementNode, Node } from '@astl/core';
 import { type ComponentDriver, isVisible, tabs, text } from '../../testing/driver.js';
 import { flashCardsManifest } from '../manifest.js';
 

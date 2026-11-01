@@ -3,7 +3,7 @@
  * of the label on it. The keyboard enters from the zones: Enter on an empty zone makes it wait, the arrow keys choose
  * a label, Enter puts it there. Test-only.
  */
-import type { ElementNode, Node } from '@astrolabe/core';
+import type { ElementNode, Node } from '@astl/core';
 import {
   byId,
   type ComponentDriver,

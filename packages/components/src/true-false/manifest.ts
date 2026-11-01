@@ -1,4 +1,4 @@
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 
 /**
  * Statements the student marks true or false, each with its own pair of radio buttons, numbered when there are several.

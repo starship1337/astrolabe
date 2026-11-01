@@ -10,8 +10,8 @@ import {
   isOpaqueId,
   MAX_ANSWER_LENGTH,
   type Node,
-} from '@astrolabe/core';
-import { leakProbe, parseHtml } from '@astrolabe/engine';
+} from '@astl/core';
+import { leakProbe, parseHtml } from '@astl/engine';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { compileFixture, conformanceEngine, fixtures } from './testing/fixtures.js';

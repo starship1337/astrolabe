@@ -3,8 +3,8 @@
  * entry), the inspector's places on the picture (drawn with a pointer, then typed exactly), the right places and the
  * preview playing the result.
  */
-import { FLAG_SELECTED } from '@astrolabe/core';
-import type { AstlPlayer } from '@astrolabe/player';
+import { FLAG_SELECTED } from '@astl/core';
+import type { AstlPlayer } from '@astl/player';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { authoringFor, mountKit, root, settle, text, waitFor } from '../../../editor/src/testing/kit.js';

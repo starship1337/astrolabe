@@ -3,7 +3,7 @@
  * switches it to buttons in the inspector, and the preview plays and grades the buttons; a dropdown offers "Lista
  * systemowa" (the browser's own select), which the preview shows, and no other variant does.
  */
-import type { AstlPlayer } from '@astrolabe/player';
+import type { AstlPlayer } from '@astl/player';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { authoringFor, mountKit, root, settle, text, waitFor } from '../../../editor/src/testing/kit.js';

@@ -12,8 +12,8 @@ import {
   type Node,
   type SlotVerdict,
   textContent,
-} from '@astrolabe/core';
-import { parseHtml, serializeHtml } from '@astrolabe/engine';
+} from '@astl/core';
+import { parseHtml, serializeHtml } from '@astl/engine';
 import type { Dataset, ElementCase, VerdictCase } from '../../../../player/src/testing/index.js';
 import { compileFixture, conformanceEngine, fixtures } from '../../testing/fixtures.js';
 

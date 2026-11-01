@@ -2,7 +2,7 @@
  * Authoring a labelled picture: the starter "Label the picture" after the picture dialog, a pin placed with a click,
  * the other accepted answers listed by each pin's answer, capital letters, and the preview playing the result.
  */
-import type { AstlPlayer } from '@astrolabe/player';
+import type { AstlPlayer } from '@astl/player';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../../editor/src/testing/kit.js';

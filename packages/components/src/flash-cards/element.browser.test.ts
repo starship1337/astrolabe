@@ -3,9 +3,9 @@
  * a card over with Enter, Space and a click, moving with the buttons and the arrow keys round the deck, the
  * announcements after a student action only, reduced motion, and nothing kept in the attempt.
  */
-import { PRACTICE_POLICY } from '@astrolabe/core';
-import { localChecker } from '@astrolabe/engine';
-import { type AstlPlayer, definePlayer } from '@astrolabe/player';
+import { PRACTICE_POLICY } from '@astl/core';
+import { localChecker } from '@astl/engine';
+import { type AstlPlayer, definePlayer } from '@astl/player';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { expectNoSeriousViolations } from '../../../player/src/testing/invariants.js';

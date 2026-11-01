@@ -18,7 +18,7 @@ import {
   TAG_ATTRIBUTES,
   URL_ATTRIBUTES,
   type UrlPolicy,
-} from '@astrolabe/core';
+} from '@astl/core';
 
 /** A load failure with a message code (`error.<code>` in the player catalog). */
 export class LoadError extends Error {
@@ -232,7 +232,7 @@ export function viewTags(fragment: DocumentFragment): Set<string> {
 
 /**
  * Cleans a read view in place. Views are engine output; the cleaning is defence in depth against a tampered or
- * hand-edited view: the content format's allow-list (`@astrolabe/core` content.ts), each registered component's
+ * hand-edited view: the content format's allow-list (`@astl/core` content.ts), each registered component's
  * manifest and the URL policy (the engine's, so the URLs it kept stay).
  */
 export function cleanView(

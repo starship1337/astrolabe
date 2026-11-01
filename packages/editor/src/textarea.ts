@@ -2,7 +2,7 @@
  * The reference EditorAdapter: the source edited as text in a `<textarea>`. Elements are found with `scanElements`,
  * edits are string splices, so the author's formatting outside the edited element is never touched.
  */
-import { DOC_TAG, type EditorAdapter, type EditorSelection, PAGE_TAG } from '@astrolabe/core';
+import { DOC_TAG, type EditorAdapter, type EditorSelection, PAGE_TAG } from '@astl/core';
 import { addPageSource, mergePageSource, type PageEdit, splitPageSource } from './pages.js';
 import { type ScannedElement, scanElements, tokenize } from './scan.js';
 

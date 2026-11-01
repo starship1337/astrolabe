@@ -42,7 +42,7 @@ import {
   TAG_ATTRIBUTES,
   URL_ATTRIBUTES,
   type UrlPolicy,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { appendText, isHtmlWhitespace, parseSource } from './html.js';
 import { isBooleanValue, parseDecimalValue, parseIntegerValue } from './kit/attributes.js';
 import { mostAttributes } from './limits.js';

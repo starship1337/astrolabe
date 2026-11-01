@@ -5,7 +5,7 @@ import {
   type SourceCompiler,
   type StyleTemplate,
   type UrlPolicy,
-} from '@astrolabe/core';
+} from '@astl/core';
 
 /** One component element type for the player: its manifest, element class and message catalogs. */
 export interface ElementRegistration {

@@ -3,7 +3,7 @@
  * `splitPage`, `addPage` and `mergePage`): the rules of `EditorAdapter`, on the element ranges of `scan.ts`, so
  * everything around an edit stays as written.
  */
-import { DOC_TAG, PAGE_TAG } from '@astrolabe/core';
+import { DOC_TAG, PAGE_TAG } from '@astl/core';
 import { attributeValue, type ElementRange, elementTree, tokenize, usedIds } from './scan.js';
 
 /** A source after a page edit, and the offset of the caret in it. */

@@ -1,4 +1,4 @@
-import { tokens, tokensCss } from '@astrolabe/tokens';
+import { tokens, tokensCss } from '@astl/tokens';
 import { type CSSResult, type CSSResultGroup, css, unsafeCSS } from 'lit';
 
 /** Class of the element the built-in surface mounts TipTap in, a light-DOM child of `<astl-editor>`. */

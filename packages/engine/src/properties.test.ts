@@ -14,7 +14,7 @@ import {
   type Node,
   type NormalisationProfile,
   PAGE_TAG,
-} from '@astrolabe/core';
+} from '@astl/core';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { analyse } from './analyse.js';

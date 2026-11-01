@@ -19,7 +19,7 @@ import {
   TAG_ATTRIBUTES,
   URL_ATTRIBUTES,
   type UrlPolicy,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { isHtmlWhitespace } from './html.js';
 
 export interface GuardContext {

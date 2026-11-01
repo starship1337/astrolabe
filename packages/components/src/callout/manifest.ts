@@ -1,4 +1,4 @@
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 
 /**
  * A note beside the exercise: a tip, information or a warning, with an icon and the kind as a label above its rich

@@ -9,9 +9,9 @@
  * `fixture` (one fixture name; default: all). `document.body.dataset.ready` becomes "true" when every player is set.
  */
 
-import { builtInElements } from '@astrolabe/components/elements';
-import { conformanceEngine } from '@astrolabe/components/testing/fixtures';
-import { type FixtureModel, fixtureModels } from '@astrolabe/components/testing/models';
+import { builtInElements } from '@astl/components/elements';
+import { conformanceEngine } from '@astl/components/testing/fixtures';
+import { type FixtureModel, fixtureModels } from '@astl/components/testing/models';
 import {
   type AttemptPolicy,
   type Checker,
@@ -19,10 +19,10 @@ import {
   SNAPSHOT_FORMAT,
   type Snapshot,
   TEST_POLICY,
-} from '@astrolabe/core';
-import { localChecker } from '@astrolabe/engine';
-import { type AstlPlayer, definePlayer } from '@astrolabe/player';
-import { builtInStyleTemplates, THEMES, type Theme, tokensCss } from '@astrolabe/tokens';
+} from '@astl/core';
+import { localChecker } from '@astl/engine';
+import { type AstlPlayer, definePlayer } from '@astl/player';
+import { builtInStyleTemplates, THEMES, type Theme, tokensCss } from '@astl/tokens';
 import './gallery.css';
 
 const STATES = ['pristine', 'answered', 'checked', 'solution', 'disabled'] as const;

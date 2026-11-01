@@ -4,7 +4,7 @@
  * locked grid, units, a wide grid on a phone, the whole focus ring of squares at the grid's edges (themes, both
  * directions); in a player, a verdict per word and what an edit leaves. The brief's Gherkin scenarios are marked.
  */
-import { type Answers, type ChangeDetail, PlayerEvent } from '@astrolabe/core';
+import { type Answers, type ChangeDetail, PlayerEvent } from '@astl/core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import {

@@ -1,7 +1,7 @@
 /**
  * Text comparison and number parsing for grading. Pure functions: a stored key grades the same way on every runtime.
  */
-import type { NormalisationProfile } from '@astrolabe/core';
+import type { NormalisationProfile } from '@astl/core';
 
 /**
  * A global character class from code points. They stay numbers on purpose: formatters turn \u escapes into the raw

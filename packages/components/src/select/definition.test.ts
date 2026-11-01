@@ -1,5 +1,5 @@
-import { compareCatalogs, type GradeResult } from '@astrolabe/core';
-import { leakProbe } from '@astrolabe/engine';
+import { compareCatalogs, type GradeResult } from '@astl/core';
+import { leakProbe } from '@astl/engine';
 import { describe, expect, it } from 'vitest';
 import { createAuthoring } from '../../../editor/src/authoring.js';
 import { scanElements } from '../../../editor/src/scan.js';

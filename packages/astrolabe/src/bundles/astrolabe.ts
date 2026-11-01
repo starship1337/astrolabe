@@ -1,5 +1,5 @@
 /**
- * astrolabe.js, for HTML with answers: `@astrolabe/astrolabe/player` and `@astrolabe/astrolabe/engine`, defined on
+ * astrolabe.js, for HTML with answers: `@astl/astrolabe/player` and `@astl/astrolabe/engine`, defined on
  * load. A source `<astl-doc>` inside `<astl-player>` is compiled in the browser and graded with `localChecker`, so
  * the page needs no backend.
  */

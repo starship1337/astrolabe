@@ -3,7 +3,7 @@
  * a small area inside a large one, undoing a pick, the markers at the centres, names and roles, the outline under the
  * pointer, and the student's scenario in a player.
  */
-import { FLAG_SELECTED } from '@astrolabe/core';
+import { FLAG_SELECTED } from '@astl/core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { elementContext, installTokens } from '../../../player/src/testing/index.js';

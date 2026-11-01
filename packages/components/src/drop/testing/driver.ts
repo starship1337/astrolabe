@@ -3,7 +3,7 @@
  * gap itself, with no Shift+Tab back to the bank: Enter makes it wait for a word, the arrow keys step through the
  * bank's words, Enter puts the word there. Test-only.
  */
-import { isOpaqueId } from '@astrolabe/core';
+import { isOpaqueId } from '@astl/core';
 import {
   type ComponentDriver,
   isVisible,

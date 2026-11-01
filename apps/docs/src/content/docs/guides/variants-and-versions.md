@@ -22,7 +22,7 @@ A component changes in two independent ways: its **format** (a version, for the 
   whose `v` is newer than the player's manifest is replaced by the "unsupported" notice instead of being guessed at.
 
 ```ts
-import type { ComponentDefinition } from '@astrolabe/core';
+import type { ComponentDefinition } from '@astl/core';
 
 export const blankDefinition: ComponentDefinition = {
   manifest: { ...blankManifest, version: 2 },
@@ -48,7 +48,7 @@ Not breaking: adding an optional attribute, a child type, a scoring mode or a va
 ## Variants
 
 `manifest.variants` is `{ default, values }` (or `null` for one presentation). It gives the element a public `variant`
-attribute, an enum of `values` (`variantAttribute` in `@astrolabe/core`), that authors pick per element:
+attribute, an enum of `values` (`variantAttribute` in `@astl/core`), that authors pick per element:
 
 ```html
 <p>An apple a day <astl-gap id="apple" answer="keeps the doctor away" variant="resizable"></astl-gap>.</p>

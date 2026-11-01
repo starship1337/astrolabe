@@ -2,9 +2,9 @@
  * `<astl-preview>` as a boundary: tokens set on it reach its player, the player's events stay inside, and the page's
  * player policy changes only for a policy of the editor's own.
  */
-import { isSafeUrl, PlayerEvent } from '@astrolabe/core';
-import { type AstlPlayer, definePlayer } from '@astrolabe/player';
-import { tokens } from '@astrolabe/tokens';
+import { isSafeUrl, PlayerEvent } from '@astl/core';
+import { type AstlPlayer, definePlayer } from '@astl/player';
+import { tokens } from '@astl/tokens';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { authoringFor, authoringWithTests, type Kit, mountKit, root } from './testing/kit.js';

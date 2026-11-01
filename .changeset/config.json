@@ -8,16 +8,16 @@
   "ignore": [],
   "fixed": [
     [
-      "@astrolabe/astrolabe",
-      "@astrolabe/components",
-      "@astrolabe/core",
-      "@astrolabe/devkit",
-      "@astrolabe/editor",
-      "@astrolabe/editor-tiptap",
-      "@astrolabe/engine",
-      "@astrolabe/player",
-      "@astrolabe/server",
-      "@astrolabe/tokens"
+      "@astl/astrolabe",
+      "@astl/components",
+      "@astl/core",
+      "@astl/devkit",
+      "@astl/editor",
+      "@astl/editor-tiptap",
+      "@astl/engine",
+      "@astl/player",
+      "@astl/server",
+      "@astl/tokens"
     ]
   ],
   "linked": [],

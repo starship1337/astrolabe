@@ -9,8 +9,8 @@ runs one attempt. It never holds answer logic: verdicts come from a [checker](/r
 Define it once with the elements you use (`astrolabe.js` and `astrolabe-player.js` do this for the built-ins):
 
 ```ts
-import { definePlayer } from '@astrolabe/player';
-import { builtInElements } from '@astrolabe/components/elements';
+import { definePlayer } from '@astl/player';
+import { builtInElements } from '@astl/components/elements';
 
 definePlayer({ elements: builtInElements }); // or only some, e.g. [gapElement]
 ```
@@ -76,7 +76,7 @@ The player loads the first of these that it finds:
 
 ## Events
 
-All events bubble and are composed (they cross shadow roots). Names are in `PlayerEvent` of `@astrolabe/core`.
+All events bubble and are composed (they cross shadow roots). Names are in `PlayerEvent` of `@astl/core`.
 
 | Event | Detail | When |
 |---|---|---|
@@ -89,7 +89,7 @@ All events bubble and are composed (they cross shadow roots). Names are in `Play
 | `astl-error` | `ErrorDetail`: `{ code: string; message: string }` | loading, checking or handing in failed; `message` is in the UI locale |
 
 ```ts
-import { PlayerEvent, type Snapshot } from '@astrolabe/core';
+import { PlayerEvent, type Snapshot } from '@astl/core';
 
 const player = document.querySelector('astl-player')!;
 player.addEventListener(PlayerEvent.snapshot, (event) => {
@@ -131,8 +131,8 @@ zero (the server stays authoritative).
 
 ## Element contract
 
-Component elements talk to the player only through `PlayerElementApi` (`@astrolabe/core`): `slotIds`,
+Component elements talk to the player only through `PlayerElementApi` (`@astl/core`): `slotIds`,
 `getAnswers()`, `setAnswers()`, `feedback`, `solution`, `disabled`, `units()` and `attach(context)`; an element graded
 in parts also lists its `groupIds` and gets their verdicts in `feedback.groups`. The base classes
-`AstlElement` and `SingleSlotElement` in `@astrolabe/player` implement most of it; see
-[Write your own component](/guides/custom-component/) and the [API reference](/reference/api/astrolabe/player/).
+`AstlElement` and `SingleSlotElement` in `@astl/player` implement most of it; see
+[Write your own component](/guides/custom-component/) and the [API reference](/reference/api/astl/player/).

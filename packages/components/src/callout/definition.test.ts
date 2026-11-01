@@ -1,5 +1,5 @@
-import { compareCatalogs } from '@astrolabe/core';
-import { leakProbe } from '@astrolabe/engine';
+import { compareCatalogs } from '@astl/core';
+import { leakProbe } from '@astl/engine';
 import { describe, expect, it } from 'vitest';
 import { CONFORMANCE_SALT, conformanceEngine } from '../testing/fixtures.js';
 import { calloutManifest } from './manifest.js';

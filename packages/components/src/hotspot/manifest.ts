@@ -1,4 +1,4 @@
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 
 /**
  * Find it in the picture: the student picks the right place on a picture (`multiple`: every right place). The areas

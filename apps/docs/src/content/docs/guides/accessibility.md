@@ -64,7 +64,7 @@ above.
 - **Name every control.** Use the context's `number` for numbered labels ("Gap 3") and messages from your catalog,
   never text in code.
 - **Verdicts: icon, word and border style.** Render them with `renderVerdict(verdict, t, options)` and
-  `verdictStyles` from `@astrolabe/player`; pass `lang` and `dir` of the UI locale (the element's `uiLanguage`) when
+  `verdictStyles` from `@astl/player`; pass `lang` and `dir` of the UI locale (the element's `uiLanguage`) when
   the word sits inside content.
 - **Announce through the player.** Call `context.announce(message)` (the element's `announce`) instead of adding a
   live region; the player has exactly one.

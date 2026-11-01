@@ -1,5 +1,5 @@
 {
-  "name": "@astrolabe/server",
+  "name": "@astl/server",
   "version": "0.0.0",
   "description": "Fetch-API grading endpoint for Astrolabe (check and submit) that runs on Node, Deno, Bun and Workers.",
   "license": "Apache-2.0",
@@ -16,7 +16,7 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "@astrolabe/source": "./src/index.ts",
+      "@astl/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
@@ -36,10 +36,10 @@
     "access": "public"
   },
   "dependencies": {
-    "@astrolabe/core": "workspace:*",
-    "@astrolabe/engine": "workspace:*"
+    "@astl/core": "workspace:*",
+    "@astl/engine": "workspace:*"
   },
   "devDependencies": {
-    "@astrolabe/player": "workspace:*"
+    "@astl/player": "workspace:*"
   }
 }

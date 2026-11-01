@@ -1,10 +1,10 @@
 /**
- * `@astrolabe/astrolabe/editor` with options: each option replaces its default and is never merged with it, and
+ * `@astl/astrolabe/editor` with options: each option replaces its default and is never merged with it, and
  * `components` alone brings the built-in editors and preview elements of its types. The module state is shared by
  * the whole file and a call adds to the ones before, so the cases run in this order.
  */
-import type { StyleTemplate } from '@astrolabe/core';
-import type { AstlPlayer, ElementEntry } from '@astrolabe/player';
+import type { StyleTemplate } from '@astl/core';
+import type { AstlPlayer, ElementEntry } from '@astl/player';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { getFixture } from '../../components/src/testing/fixtures.js';

@@ -5,8 +5,8 @@ import {
   isElement,
   type SlotSpec,
   type ValidateContext,
-} from '@astrolabe/core';
-import { kit, normalise } from '@astrolabe/engine';
+} from '@astl/core';
+import { kit, normalise } from '@astl/engine';
 import { regionProblem } from '../picture.js';
 import { imageDropManifest } from './manifest.js';
 import { imageDropMessages } from './messages.js';

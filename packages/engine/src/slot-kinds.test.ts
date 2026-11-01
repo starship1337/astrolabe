@@ -1,4 +1,4 @@
-import { DEFAULT_PROFILE, type JsonObject } from '@astrolabe/core';
+import { DEFAULT_PROFILE, type JsonObject } from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { choiceSlot, flagSlot, letterSlot, numberSlot, openSlot, textSlot } from './slot-kinds.js';
 

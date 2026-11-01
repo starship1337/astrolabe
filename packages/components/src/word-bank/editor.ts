@@ -1,4 +1,4 @@
-import type { EditorDescriptor } from '@astrolabe/core';
+import type { EditorDescriptor } from '@astl/core';
 import { wordBankManifest } from './manifest.js';
 import { wordBankMessages } from './messages.js';
 

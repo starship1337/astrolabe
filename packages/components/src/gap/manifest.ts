@@ -1,4 +1,4 @@
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 
 /** A gap in running text: the student types a word or a number. */
 export const gapManifest: ComponentManifest = {

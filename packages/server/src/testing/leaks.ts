@@ -2,7 +2,7 @@
  * Leak scan for grading responses (test-only, excluded from the build): finds answer-key data in a JSON body that the
  * student's own request does not already reveal. Shared by the server contract test and the e2e suite.
  */
-import { type AnswerKey, type Answers, isOpaqueId } from '@astrolabe/core';
+import { type AnswerKey, type Answers, isOpaqueId } from '@astl/core';
 
 /** What must never reach a student before a revealing submit. */
 export interface KeySecrets {

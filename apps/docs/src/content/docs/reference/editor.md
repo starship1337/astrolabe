@@ -8,7 +8,7 @@ issues list, preview) around an editing surface. The surface is TipTap by defaul
 through an `EditorAdapter` and a `slot="surface"` child, and then TipTap is never loaded.
 
 ```ts
-import { defineEditor } from '@astrolabe/astrolabe/editor';
+import { defineEditor } from '@astl/astrolabe/editor';
 
 defineEditor(); // every built-in component, editor descriptor, preview element and look
 ```
@@ -18,14 +18,14 @@ defineEditor(); // every built-in component, editor descriptor, preview element 
 <astl-editor><textarea slot="surface"></textarea></astl-editor>                    <!-- another editor -->
 ```
 
-- `@astrolabe/astrolabe/editor`: `defineEditor(options?)` with every built-in as default, `AstlEditor`,
+- `@astl/astrolabe/editor`: `defineEditor(options?)` with every built-in as default, `AstlEditor`,
   `createTextareaAdapter`, `tokensCss`, the built-in lists (`builtInDefinitions`, `builtInEditors`,
-  `builtInElements`, `builtInStyleTemplates`) and `@astrolabe/core`.
-- `astrolabe-editor.js`: the script-tag bundle of `@astrolabe/astrolabe/editor` (in `dist/cdn/`); it calls
+  `builtInElements`, `builtInStyleTemplates`) and `@astl/core`.
+- `astrolabe-editor.js`: the script-tag bundle of `@astl/astrolabe/editor` (in `dist/cdn/`); it calls
   `defineEditor()` on load and exports the same.
-- `@astrolabe/editor-tiptap`: `defineEditor(options)` without defaults (`components`, `editors` and `elements` are
+- `@astl/editor-tiptap`: `defineEditor(options)` without defaults (`components`, `editors` and `elements` are
   required) and `AstlEditor`, for lean installs.
-- `@astrolabe/editor-tiptap/tiptap`: `astrolabeExtensions` and `createTiptapAdapter`, for
+- `@astl/editor-tiptap/tiptap`: `astrolabeExtensions` and `createTiptapAdapter`, for
   [your own TipTap editor](#your-own-tiptap-editor); the only entry that imports TipTap.
 
 None of the first three imports TipTap: `<astl-editor>` imports its surface, with TipTap, as a chunk of its own when it
@@ -37,7 +37,7 @@ creates it.
 elements. Nothing is defined on import. A second call adds to the first; a tag, a look or a slot kind already
 registered by another object throws, as two copies would otherwise mix silently.
 
-| Option | Type and meaning, and the default in `@astrolabe/astrolabe/editor` |
+| Option | Type and meaning, and the default in `@astl/astrolabe/editor` |
 |---|---|
 | `components` | `ComponentDefinition[]`: the types documents may contain, as for `createEngine`. Default: `builtInDefinitions` |
 | `editors` | `EditorDescriptor[]`: insert menu and inspector entries, one per type authors can add. Default: the `builtInEditors` of the `components` types |
@@ -52,7 +52,7 @@ An option replaces its default and is never merged with it. Extend a list with t
 example a [component of your own](/guides/custom-component/):
 
 ```ts
-import { builtInDefinitions, builtInEditors, builtInElements, defineEditor } from '@astrolabe/astrolabe/editor';
+import { builtInDefinitions, builtInEditors, builtInElements, defineEditor } from '@astl/astrolabe/editor';
 
 defineEditor({
   components: [...builtInDefinitions, yesNoDefinition],
@@ -108,7 +108,7 @@ source as text and keeps your formatting:
 ```
 
 ```ts
-import { createTextareaAdapter, defineEditor } from '@astrolabe/astrolabe/editor';
+import { createTextareaAdapter, defineEditor } from '@astl/astrolabe/editor';
 
 defineEditor();
 const editor = document.querySelector('astl-editor');
@@ -200,8 +200,8 @@ defineEditor({
 
 ## Your own TipTap editor
 
-Install `@astrolabe/editor-tiptap`: its `/tiptap` entry has the same building blocks for a TipTap editor you create
-yourself (`@astrolabe/astrolabe/editor` does not export them, so that importing it never loads TipTap):
+Install `@astl/editor-tiptap`: its `/tiptap` entry has the same building blocks for a TipTap editor you create
+yourself (`@astl/astrolabe/editor` does not export them, so that importing it never loads TipTap):
 
 - `astrolabeExtensions(authoring, manifests?, { pictures? })`: the extensions of the content format: StarterKit
   restricted to it, `sub`, `sup`, `mark`, `span`, `lang` and `dir`, pictures and figures, the document, pages (with
@@ -215,7 +215,7 @@ yourself (`@astrolabe/astrolabe/editor` does not export them, so that importing 
 
 ```ts
 import { Editor } from '@tiptap/core';
-import { astrolabeExtensions, createTiptapAdapter } from '@astrolabe/editor-tiptap/tiptap';
+import { astrolabeExtensions, createTiptapAdapter } from '@astl/editor-tiptap/tiptap';
 
 const editor = new Editor({ element, injectCSS: false, extensions: astrolabeExtensions(authoring) });
 const adapter = createTiptapAdapter(editor, authoring.engine.manifests);

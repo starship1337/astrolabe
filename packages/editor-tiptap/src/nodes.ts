@@ -30,7 +30,7 @@ import {
   isSourceId,
   type MessageParams,
   TAG_ATTRIBUTES,
-} from '@astrolabe/core';
+} from '@astl/core';
 import {
   type Authoring,
   EDITOR_NAMESPACE,
@@ -38,7 +38,7 @@ import {
   type PictureRequest,
   pictureHtml,
   pictureSize,
-} from '@astrolabe/editor';
+} from '@astl/editor';
 import { type Editor, Extension, type Extensions, Mark, Node } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import type { DOMOutputSpec, Mark as PMMark, Node as PMNode } from '@tiptap/pm/model';

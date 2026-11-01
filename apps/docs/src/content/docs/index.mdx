@@ -143,20 +143,20 @@ Each one is an HTML element with its own page: attributes, scoring, issue codes,
 
 | Package | What it does |
 |---|---|
-| `@astrolabe/astrolabe` | Everything on by default: `@astrolabe/astrolabe/engine`, `/player`, `/editor` and `/server` with every built-in, and the script-tag bundles in `dist/cdn/` (`astrolabe.js` grades in the browser, `astrolabe-player.js` plays views graded by a server, `astrolabe-editor.js` is the editor). |
-| `@astrolabe/core` | Contracts (TypeScript interfaces) and the i18n runtime. No dependencies. |
-| `@astrolabe/engine` | Parse, sanitise, validate, compile (view, answer key, metadata) and grade. Runs in browsers, Node, Deno, Bun and Workers. |
-| `@astrolabe/server` | The grading endpoint (check and submit) on the standard Fetch API. |
-| `@astrolabe/player` | `<astl-player>`: pages, practice and test modes, snapshots, accessible chrome. No answer logic. |
-| `@astrolabe/editor` | The authoring kit for any WYSIWYG editor: insert menu, inspector, issues, preview and a textarea adapter. No WYSIWYG engine. |
-| `@astrolabe/editor-tiptap` | `<astl-editor>`: the kit around a TipTap surface, loaded only when no other editor is plugged in. |
-| `@astrolabe/components` | Every built-in component, one folder per type. |
-| `@astrolabe/tokens` | Neutral `--astl-*` design tokens with light, dark and high-contrast themes, and the built-in looks `playful` and `notebook`. |
-| `@astrolabe/devkit` | The `astl` CLI: validate, compile, conformance. |
+| `@astl/astrolabe` | Everything on by default: `@astl/astrolabe/engine`, `/player`, `/editor` and `/server` with every built-in, and the script-tag bundles in `dist/cdn/` (`astrolabe.js` grades in the browser, `astrolabe-player.js` plays views graded by a server, `astrolabe-editor.js` is the editor). |
+| `@astl/core` | Contracts (TypeScript interfaces) and the i18n runtime. No dependencies. |
+| `@astl/engine` | Parse, sanitise, validate, compile (view, answer key, metadata) and grade. Runs in browsers, Node, Deno, Bun and Workers. |
+| `@astl/server` | The grading endpoint (check and submit) on the standard Fetch API. |
+| `@astl/player` | `<astl-player>`: pages, practice and test modes, snapshots, accessible chrome. No answer logic. |
+| `@astl/editor` | The authoring kit for any WYSIWYG editor: insert menu, inspector, issues, preview and a textarea adapter. No WYSIWYG engine. |
+| `@astl/editor-tiptap` | `<astl-editor>`: the kit around a TipTap surface, loaded only when no other editor is plugged in. |
+| `@astl/components` | Every built-in component, one folder per type. |
+| `@astl/tokens` | Neutral `--astl-*` design tokens with light, dark and high-contrast themes, and the built-in looks `playful` and `notebook`. |
+| `@astl/devkit` | The `astl` CLI: validate, compile, conformance. |
 
 ## Principles
 
-- **Contracts first.** Every boundary is a TypeScript interface in `@astrolabe/core`, so each part can be swapped.
+- **Contracts first.** Every boundary is a TypeScript interface in `@astl/core`, so each part can be swapped.
   [Contracts](/reference/contracts/).
 - **One schema per component.** The manifest drives validation, the view, the player, the editor and the
   [reference](/reference/components/).

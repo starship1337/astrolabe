@@ -1,5 +1,5 @@
-import type { EditorAdapter, EditorSelection } from '@astrolabe/core';
-import type { AstlPlayer } from '@astrolabe/player';
+import type { EditorAdapter, EditorSelection } from '@astl/core';
+import type { AstlPlayer } from '@astl/player';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
 import { deepActiveElement, tabInto } from '../../player/src/testing/dom.js';

@@ -4,7 +4,7 @@ import {
   compareCatalogs,
   type InspectorField,
   type MessageCatalog,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { builtInEditors } from '../../components/src/editors.js';
 import { testEditors } from '../../player/src/testing/components/index.js';

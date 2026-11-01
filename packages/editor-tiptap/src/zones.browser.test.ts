@@ -5,8 +5,8 @@
  * the zones drawn at once.
  */
 
-import { createAuthoring } from '@astrolabe/editor';
-import { createEngine } from '@astrolabe/engine';
+import { createAuthoring } from '@astl/editor';
+import { createEngine } from '@astl/engine';
 import { Editor } from '@tiptap/core';
 import { afterEach, expect, it } from 'vitest';
 import { builtInDefinitions } from '../../components/src/definitions.js';

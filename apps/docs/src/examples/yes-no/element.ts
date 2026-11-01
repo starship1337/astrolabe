@@ -1,5 +1,5 @@
-import type { ComponentManifest, MessageCatalog } from '@astrolabe/core';
-import { type ElementRegistration, renderVerdict, SingleSlotElement, verdictStyles } from '@astrolabe/player';
+import type { ComponentManifest, MessageCatalog } from '@astl/core';
+import { type ElementRegistration, renderVerdict, SingleSlotElement, verdictStyles } from '@astl/player';
 import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'lit';
 import { yesNoManifest } from './manifest.js';
 import { yesNoUiMessages } from './ui-messages.js';

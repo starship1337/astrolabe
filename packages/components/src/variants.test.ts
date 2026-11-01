@@ -3,8 +3,8 @@
  * each variant in turn, compiles to the same answer key and metadata, grades every grading case the same, and gives
  * the same view except for the `variant` attribute itself.
  */
-import type { Compilation, Node } from '@astrolabe/core';
-import { parseHtml, serializeHtml } from '@astrolabe/engine';
+import type { Compilation, Node } from '@astl/core';
+import { parseHtml, serializeHtml } from '@astl/engine';
 import { describe, expect, it } from 'vitest';
 import { builtInManifests } from './manifests.js';
 import { CONFORMANCE_SALT, conformanceEngine, fixtures, resolveCase } from './testing/fixtures.js';

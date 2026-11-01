@@ -3,7 +3,7 @@
  * sanitises and validates that content, counts the children wherever they are, keeps them in the view without their
  * private attributes, and the view guard checks the content and the leaks.
  */
-import { type ComponentDefinition, type ComponentManifest, EngineIssue, isOpaqueId } from '@astrolabe/core';
+import { type ComponentDefinition, type ComponentManifest, EngineIssue, isOpaqueId } from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { createEngine } from './engine.js';
 import { parseHtml } from './html.js';

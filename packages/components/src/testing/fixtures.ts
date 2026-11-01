@@ -19,8 +19,8 @@ import {
   type GroupVerdict,
   type Metadata,
   type Severity,
-} from '@astrolabe/core';
-import { createEngine, type RefResolver, refResolver } from '@astrolabe/engine';
+} from '@astl/core';
+import { createEngine, type RefResolver, refResolver } from '@astl/engine';
 import { testDefinitions } from '../../../player/src/testing/components/index.js';
 import { builtInStyleTemplates } from '../../../tokens/src/index.js';
 import { builtInDefinitions } from '../definitions.js';

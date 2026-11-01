@@ -15,7 +15,7 @@ and offline use. For tests and anything with stakes, use [HTML + backend](/guide
 1. Load the bundle (it registers `<astl-player>`, the built-in components and the in-browser compiler):
 
    ```html
-   <script type="module" src="https://cdn.jsdelivr.net/npm/@astrolabe/astrolabe@0.1/dist/cdn/astrolabe.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.1/dist/cdn/astrolabe.js"></script>
    <style>astl-player:not(:defined) { visibility: hidden; }</style>
    ```
 
@@ -79,10 +79,10 @@ attribute, property, method and event: [Player reference](/reference/player/).
 The bundle is a thin wrapper. With a bundler:
 
 ```ts
-import { createEngine, localChecker } from '@astrolabe/engine';
-import { definePlayer } from '@astrolabe/player';
-import { builtInDefinitions } from '@astrolabe/components/definitions';
-import { builtInElements } from '@astrolabe/components/elements';
+import { createEngine, localChecker } from '@astl/engine';
+import { definePlayer } from '@astl/player';
+import { builtInDefinitions } from '@astl/components/definitions';
+import { builtInElements } from '@astl/components/elements';
 
 // Answers are public in this mode, so a fixed secret is fine and keeps ids stable across reloads.
 const engine = createEngine({ components: builtInDefinitions, secret: 'astrolabe-in-browser-key' });

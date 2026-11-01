@@ -1,4 +1,4 @@
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 
 /**
  * Cards to learn from, one at a time: the student turns a card over to see its back and moves between cards. Nothing

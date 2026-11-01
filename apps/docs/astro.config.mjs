@@ -9,9 +9,9 @@ import { defaultClientConditions, defaultServerConditions } from 'vite';
 import { diagramErrors, mermaidDiagrams } from './scripts/diagrams.ts';
 import { DESCRIPTION, KEY_FACTS } from './scripts/summaries.mjs';
 
-// Workspace packages resolve to their TypeScript sources ("@astrolabe/source" export condition), like the examples:
+// Workspace packages resolve to their TypeScript sources ("@astl/source" export condition), like the examples:
 // live examples and the playground run the real code, never a stale dist/.
-const source = '@astrolabe/source';
+const source = '@astl/source';
 
 // Where the site is published (canonical URLs, sitemap, llms.txt). The deploy sets ASTL_DOCS_SITE (scripts/deploy.mjs).
 const site = process.env.ASTL_DOCS_SITE ?? 'http://localhost:4321';

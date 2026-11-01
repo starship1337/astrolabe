@@ -1,4 +1,4 @@
-import type { EditorDescriptor } from '@astrolabe/core';
+import type { EditorDescriptor } from '@astl/core';
 import { yesNoManifest } from './manifest.js';
 import { yesNoMessages } from './messages.js';
 

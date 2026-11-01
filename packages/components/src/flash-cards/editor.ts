@@ -1,4 +1,4 @@
-import type { EditorDescriptor } from '@astrolabe/core';
+import type { EditorDescriptor } from '@astl/core';
 import { flashCardsManifest } from './manifest.js';
 import { flashCardsMessages } from './messages.js';
 

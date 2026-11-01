@@ -1,4 +1,4 @@
-import type { EditorDescriptor } from '@astrolabe/core';
+import type { EditorDescriptor } from '@astl/core';
 import { wordSearchManifest } from './manifest.js';
 import { wordSearchMessages } from './messages.js';
 

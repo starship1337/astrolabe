@@ -1,4 +1,4 @@
-import { type AnswerKey, DEFAULT_PROFILE, type KeySlot, type ScoringGroup } from '@astrolabe/core';
+import { type AnswerKey, DEFAULT_PROFILE, type KeySlot, type ScoringGroup } from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { createEngine } from './engine.js';
 

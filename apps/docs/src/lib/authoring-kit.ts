@@ -2,9 +2,9 @@
  * The authoring kit demo: the same wiring as examples/editor-textarea/src/main.ts (`<astl-editor>` with a textarea
  * in its surface slot), with every component of `packages/components` and the docs site's theme.
  */
-import { createTextareaAdapter } from '@astrolabe/editor';
-import { defineEditor } from '@astrolabe/editor-tiptap';
-import { builtInStyleTemplates } from '@astrolabe/tokens';
+import { createTextareaAdapter } from '@astl/editor';
+import { defineEditor } from '@astl/editor-tiptap';
+import { builtInStyleTemplates } from '@astl/tokens';
 import { componentDefinitions, componentEditors, componentElements } from './components.js';
 import { followSiteTheme } from './theme.js';
 

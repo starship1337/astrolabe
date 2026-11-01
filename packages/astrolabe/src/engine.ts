@@ -1,16 +1,16 @@
 /**
- * `@astrolabe/astrolabe/engine`: the engine with the built-in components and looks, and the in-browser source
+ * `@astl/astrolabe/engine`: the engine with the built-in components and looks, and the in-browser source
  * compiler of HTML with answers. It imports no DOM code, so servers use it too; only the compiler it creates reads
  * the page (`location`), when it compiles.
  */
-import { builtInDefinitions } from '@astrolabe/components/definitions';
-import { builtInManifests } from '@astrolabe/components/manifests';
-import type { Engine, EngineOptions, SourceCompiler } from '@astrolabe/core';
-import { createEngine as createBaseEngine, localChecker } from '@astrolabe/engine';
-import { builtInStyleTemplates } from '@astrolabe/tokens';
+import { builtInDefinitions } from '@astl/components/definitions';
+import { builtInManifests } from '@astl/components/manifests';
+import type { Engine, EngineOptions, SourceCompiler } from '@astl/core';
+import { createEngine as createBaseEngine, localChecker } from '@astl/engine';
+import { builtInStyleTemplates } from '@astl/tokens';
 
-export * from '@astrolabe/core';
-export * from '@astrolabe/engine';
+export * from '@astl/core';
+export * from '@astl/engine';
 export { builtInDefinitions, builtInManifests, builtInStyleTemplates };
 
 /**

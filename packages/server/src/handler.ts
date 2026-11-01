@@ -22,7 +22,7 @@ import {
   type ProblemDetails,
   ProtocolPath,
   type SubmitResponse,
-} from '@astrolabe/core';
+} from '@astl/core';
 import type { AttemptRecord, AttemptStore } from './store.js';
 
 export interface GradingHandlerOptions {

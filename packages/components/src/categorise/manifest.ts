@@ -1,4 +1,4 @@
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 
 /**
  * A sorting task: the student puts every card into one of the groups (animals into birds, fish and mammals).

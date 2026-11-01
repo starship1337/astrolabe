@@ -2,7 +2,7 @@
  * The fixture matrix driver of `<astl-callout>` (see testing/driver.ts): nothing to answer and nothing to focus; in
  * every state it shows its icon, its kind label and its content. Test-only.
  */
-import { textContent } from '@astrolabe/core';
+import { textContent } from '@astl/core';
 import { type ComponentDriver, isVisible, tabs, text } from '../../testing/driver.js';
 import { calloutManifest } from '../manifest.js';
 

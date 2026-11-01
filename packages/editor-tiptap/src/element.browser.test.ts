@@ -3,8 +3,8 @@
  * inspect / preview flow, the `components` filter, `value` before the surface exists, the change event, adapters,
  * token forwarding and the preview boundary.
  */
-import type { AstlPlayer } from '@astrolabe/player';
-import { THEMES, tokens } from '@astrolabe/tokens';
+import type { AstlPlayer } from '@astl/player';
+import { THEMES, tokens } from '@astl/tokens';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { builtInDefinitions } from '../../components/src/definitions.js';

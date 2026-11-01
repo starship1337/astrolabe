@@ -1,4 +1,4 @@
-import type { EditorDescriptor } from '@astrolabe/core';
+import type { EditorDescriptor } from '@astl/core';
 import { matchManifest } from './manifest.js';
 import { matchMessages } from './messages.js';
 

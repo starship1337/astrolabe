@@ -18,8 +18,8 @@ import {
   type GroupVerdict,
   isOpaqueId,
   type Node,
-} from '@astrolabe/core';
-import { leakProbe, parseHtml, type RefResolver, refResolver } from '@astrolabe/engine';
+} from '@astl/core';
+import { leakProbe, parseHtml, type RefResolver, refResolver } from '@astl/engine';
 
 export const CONFORMANCE_SECRET = 'astrolabe-conformance-secret';
 export const CONFORMANCE_SALT = 'fixture';

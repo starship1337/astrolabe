@@ -1,4 +1,4 @@
-import type { ComponentManifest } from '@astrolabe/core';
+import type { ComponentManifest } from '@astl/core';
 
 /**
  * A video between paragraphs, with its title: a file (mp4 or webm, with an optional poster and WebVTT captions) in the

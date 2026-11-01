@@ -3,7 +3,7 @@
  * Enter and Space; the one tab stop moving with the arrow keys, Home and End; the look of a selected and of a wrong
  * word in each variant; a locked passage; names and states for screen readers. The brief's Gherkin scenario is marked.
  */
-import { PRACTICE_POLICY } from '@astrolabe/core';
+import { PRACTICE_POLICY } from '@astl/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { expectNoSeriousViolations } from '../../../player/src/testing/invariants.js';

@@ -3,7 +3,7 @@
  * zones (rectangles only, so no shape to choose and none written), the right label of each zone listed by the zone's
  * name, and the preview playing the result.
  */
-import type { AstlPlayer } from '@astrolabe/player';
+import type { AstlPlayer } from '@astl/player';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../../editor/src/testing/kit.js';

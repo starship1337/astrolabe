@@ -3,8 +3,8 @@
  * can splice the source and leave everything else byte-identical. Reading values the way a browser would (entities,
  * tree construction) is the engine's `parseHtml`.
  */
-import { PAGE_TAG } from '@astrolabe/core';
-import { parseHtml } from '@astrolabe/engine';
+import { PAGE_TAG } from '@astl/core';
+import { parseHtml } from '@astl/engine';
 
 export interface AttributeToken {
   /** Lowercase name. */

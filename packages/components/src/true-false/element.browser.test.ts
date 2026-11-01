@@ -8,8 +8,8 @@ import {
   type MessageCatalog,
   PlayerEvent,
   type Translate,
-} from '@astrolabe/core';
-import { playerMessages } from '@astrolabe/player';
+} from '@astl/core';
+import { playerMessages } from '@astl/player';
 import axe from 'axe-core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';

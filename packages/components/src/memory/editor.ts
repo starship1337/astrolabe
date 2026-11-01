@@ -1,4 +1,4 @@
-import type { EditorDescriptor } from '@astrolabe/core';
+import type { EditorDescriptor } from '@astl/core';
 import { memoryManifest } from './manifest.js';
 import { memoryMessages } from './messages.js';
 

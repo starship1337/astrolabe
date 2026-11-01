@@ -1,4 +1,4 @@
-import type { EditorAdapter, Issue, Severity } from '@astrolabe/core';
+import type { EditorAdapter, Issue, Severity } from '@astl/core';
 import { type CSSResult, css, html, nothing, svg, type TemplateResult } from 'lit';
 import type { Authoring } from '../authoring.js';
 import { EDITOR_NAMESPACE } from '../messages.js';

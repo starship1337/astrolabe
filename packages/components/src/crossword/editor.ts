@@ -1,4 +1,4 @@
-import type { EditorDescriptor } from '@astrolabe/core';
+import type { EditorDescriptor } from '@astl/core';
 import { crosswordManifest } from './manifest.js';
 import { crosswordMessages } from './messages.js';
 

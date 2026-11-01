@@ -1,7 +1,7 @@
 /**
  * Layout defects found in the gallery screenshots (examples/gallery), pinned as checks at a phone width.
  */
-import { TEST_POLICY } from '@astrolabe/core';
+import { TEST_POLICY } from '@astl/core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { type FixtureModel, fixtureModels } from '../testing/models.js';

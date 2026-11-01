@@ -4,7 +4,7 @@
  * the arrow keys from a word and from a gap, taking a word out, reuse, dragging with a mouse and a finger, two banks,
  * the locked state, announcements in Polish and English, focus, axe while something is picked, reduced motion.
  */
-import { type ChangeDetail, type PlayerElementApi, PlayerEvent } from '@astrolabe/core';
+import { type ChangeDetail, type PlayerElementApi, PlayerEvent } from '@astl/core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cdp, page } from 'vitest/browser';
 import {

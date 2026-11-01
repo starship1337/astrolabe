@@ -1,5 +1,5 @@
 /**
- * The engine contract. `@astrolabe/engine` implements it with `createEngine(options)`; other implementations
+ * The engine contract. `@astl/engine` implements it with `createEngine(options)`; other implementations
  * (a remote validator, a port in another language) must pass the same conformance fixtures.
  */
 import type { Answers } from './answers.js';

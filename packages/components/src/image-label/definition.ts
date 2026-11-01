@@ -7,8 +7,8 @@ import {
   type NormalisationProfile,
   type SlotSpec,
   type ValidateContext,
-} from '@astrolabe/core';
-import { kit, normalise } from '@astrolabe/engine';
+} from '@astl/core';
+import { kit, normalise } from '@astl/engine';
 import { imageLabelManifest } from './manifest.js';
 import { imageLabelMessages } from './messages.js';
 

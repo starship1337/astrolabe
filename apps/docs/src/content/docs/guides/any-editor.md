@@ -11,8 +11,8 @@ ProseMirror, CKEditor, Lexical, Quill, a plain textarea, your own) through one s
 
 - [`<astl-editor>`](/reference/editor/) is the kit around a surface, ready to use: TipTap by default, or your editor
   in its `slot="surface"` with your adapter in `adapter`, and then TipTap is never loaded.
-- `@astrolabe/editor` has the kit's pieces, for a layout of your own: `createAuthoring` and the four elements. It
-  contains no WYSIWYG engine; only `@astrolabe/editor-tiptap` imports TipTap.
+- `@astl/editor` has the kit's pieces, for a layout of your own: `createAuthoring` and the four elements. It
+  contains no WYSIWYG engine; only `@astl/editor-tiptap` imports TipTap.
 
 ```mermaid
 flowchart TD
@@ -58,7 +58,7 @@ interface EditorAdapter {
 }
 ```
 
-The comments of `EditorAdapter` in `@astrolabe/core` give the rules of each method, such as where a page breaks and
+The comments of `EditorAdapter` in `@astl/core` give the rules of each method, such as where a page breaks and
 which page keeps its title when two join. An adapter without `splitPage` gets no "Page break" in the insert menu.
 
 ## Quick start with the built-in textarea adapter
@@ -73,7 +73,7 @@ which page keeps its title when two join. An adapter without `splitPage` gets no
 ```
 
 ```ts
-import { createTextareaAdapter, defineEditor } from '@astrolabe/astrolabe/editor';
+import { createTextareaAdapter, defineEditor } from '@astl/astrolabe/editor';
 
 defineEditor(); // every built-in; nothing is defined on import
 const editor = document.querySelector('astl-editor')!;
@@ -85,7 +85,7 @@ Your own editor plugs in the same way: its element in `slot="surface"`, your ada
 ### The pieces on their own
 
 For a layout of your own, place the four kit elements yourself and give each the same `authoring` and `adapter`. With
-the `@astrolabe/*` packages, every list is explicit:
+the `@astl/*` packages, every list is explicit:
 
 ```html
 <textarea id="source" rows="20" cols="80"></textarea>
@@ -96,11 +96,11 @@ the `@astrolabe/*` packages, every list is explicit:
 ```
 
 ```ts
-import { createEngine } from '@astrolabe/engine';
-import { createAuthoring, createTextareaAdapter, defineAuthoringElements } from '@astrolabe/editor';
-import { builtInDefinitions } from '@astrolabe/components/definitions';
-import { builtInEditors } from '@astrolabe/components/editors';
-import { builtInElements } from '@astrolabe/components/elements';
+import { createEngine } from '@astl/engine';
+import { createAuthoring, createTextareaAdapter, defineAuthoringElements } from '@astl/editor';
+import { builtInDefinitions } from '@astl/components/definitions';
+import { builtInEditors } from '@astl/components/editors';
+import { builtInElements } from '@astl/components/elements';
 
 const engine = createEngine({ components: builtInDefinitions, secret: 'editor-preview-only-key' });
 const authoring = createAuthoring({
@@ -179,7 +179,7 @@ caret changes.
 4. Fire `onChange` after every document change and `onSelectionChange` when the cursor enters or leaves an
    component.
 
-The TipTap integration is the package `@astrolabe/editor-tiptap`: `<astl-editor>` uses it, and its `/tiptap` entry
+The TipTap integration is the package `@astl/editor-tiptap`: `<astl-editor>` uses it, and its `/tiptap` entry
 has the extensions and the adapter for a TipTap editor of your own ([how it maps the manifests](/examples/tiptap/)).
 The textarea version is `examples/editor-textarea`, live on the [authoring kit example](/examples/authoring-kit/)
 page. Every option, method and element: [Editor](/reference/editor/) and the

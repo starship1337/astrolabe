@@ -13,7 +13,7 @@ import {
   element,
   type Node,
   textContent,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { parseDecimalValue, parseIntegerValue } from './attributes.js';
 
 /** The attribute value, or null when absent. */

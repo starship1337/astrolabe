@@ -1,6 +1,6 @@
 /**
- * Authoring contracts, independent of any WYSIWYG editor. These contracts and the authoring kit (`@astrolabe/editor`)
- * need no editor engine; `@astrolabe/editor-tiptap` brings TipTap as the default, and any other editor (ProseMirror,
+ * Authoring contracts, independent of any WYSIWYG editor. These contracts and the authoring kit (`@astl/editor`)
+ * need no editor engine; `@astl/editor-tiptap` brings TipTap as the default, and any other editor (ProseMirror,
  * CKEditor, Lexical, a plain textarea) plugs in by implementing EditorAdapter. The kit builds inspectors, insert
  * menus, issue lists and previews on top of this contract.
  */

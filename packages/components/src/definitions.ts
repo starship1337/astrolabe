@@ -3,7 +3,7 @@
  * nothing here may import a player element or the editor. A new built-in adds one line to each list file
  * (`definitions.ts`, `elements.ts`, `editors.ts`, `manifests.ts`); hosts and tests take the lists from here.
  */
-import type { ComponentDefinition } from '@astrolabe/core';
+import type { ComponentDefinition } from '@astl/core';
 import { audioDefinition } from './audio/definition.js';
 import { calloutDefinition } from './callout/definition.js';
 import { categoriseDefinition } from './categorise/definition.js';

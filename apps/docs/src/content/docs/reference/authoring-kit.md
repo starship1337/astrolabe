@@ -1,9 +1,9 @@
 ---
 title: Authoring kit
-description: "@astrolabe/editor - createAuthoring, the kit elements, pictures and uploads, the textarea adapter, scanElements and inspector changes."
+description: "@astl/editor - createAuthoring, the kit elements, pictures and uploads, the textarea adapter, scanElements and inspector changes."
 ---
 
-`@astrolabe/editor` adds the Astrolabe parts of an editor to the WYSIWYG editor you already have: an insert menu, an
+`@astl/editor` adds the Astrolabe parts of an editor to the WYSIWYG editor you already have: an insert menu, an
 inspector for answers and settings, a live issues list and a preview that grades. Your editor connects through one
 interface, `EditorAdapter`. How to use it: [Any WYSIWYG editor](/guides/any-editor/). The kit assembled around a
 surface, ready to use, is [`<astl-editor>`](/reference/editor/); a running example on a textarea:
@@ -129,7 +129,7 @@ the parts `root` and `title` (plus `button`, `icon` and `player` where they have
 
 ## Adapters
 
-`EditorAdapter` (`@astrolabe/core`) is the only thing an editor integration implements:
+`EditorAdapter` (`@astl/core`) is the only thing an editor integration implements:
 
 | Member | Meaning |
 |---|---|

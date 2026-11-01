@@ -14,7 +14,7 @@ function tokensStylesheet(): Plugin {
   return {
     name: 'astrolabe:tokens-css',
     generateBundle() {
-      const source = readFileSync(require.resolve('@astrolabe/tokens/tokens.css'), 'utf8');
+      const source = readFileSync(require.resolve('@astl/tokens/tokens.css'), 'utf8');
       this.emitFile({ type: 'asset', fileName: 'astrolabe.css', source });
     },
   };
@@ -23,7 +23,7 @@ function tokensStylesheet(): Plugin {
 /**
  * What both bundles share: the player with its contracts and tokens, the lazy element list and the umbrella's player
  * entry, plus what they import (Lit). Lit directives only elements use stay with the elements, and so do the
- * player's interaction controllers (`@astrolabe/player/interaction`).
+ * player's interaction controllers (`@astl/player/interaction`).
  */
 const RUNTIME =
   /[\\/]packages[\\/](?:(?:core|tokens)[\\/]src[\\/]|player[\\/]src[\\/](?!interaction[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
@@ -50,7 +50,7 @@ function chunkFileName(chunk: {
 
 export default defineConfig({
   // Workspace packages are bundled from their TypeScript sources, never from a stale dist/.
-  resolve: { conditions: ['@astrolabe/source', ...defaultClientConditions] },
+  resolve: { conditions: ['@astl/source', ...defaultClientConditions] },
   plugins: [tokensStylesheet()],
   build: {
     outDir: 'dist/cdn',

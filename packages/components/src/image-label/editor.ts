@@ -1,4 +1,4 @@
-import type { EditorDescriptor } from '@astrolabe/core';
+import type { EditorDescriptor } from '@astl/core';
 import { imageLabelManifest } from './manifest.js';
 import { imageLabelMessages } from './messages.js';
 

@@ -2,7 +2,7 @@
  * The fixture matrix driver of `<astl-image-label>` (see testing/driver.ts): one text field per pin, typed into in
  * order. Test-only.
  */
-import { type ElementNode, MAX_ANSWER_LENGTH } from '@astrolabe/core';
+import { type ElementNode, MAX_ANSWER_LENGTH } from '@astl/core';
 import {
   type ComponentDriver,
   groupShown,

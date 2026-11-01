@@ -9,7 +9,7 @@ import {
   isAnswerKey,
   isAttemptPolicy,
   type SubmitResponse,
-} from '@astrolabe/core';
+} from '@astl/core';
 
 /** One attempt as the grading handler sees it. The key never leaves the server. */
 export interface AttemptRecord {

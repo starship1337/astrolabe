@@ -1,5 +1,5 @@
 {
-  "name": "@astrolabe/astrolabe",
+  "name": "@astl/astrolabe",
   "version": "0.0.0",
   "description": "Astrolabe with everything on by default: the engine, player, editor and server entries wired with the built-in components and looks, plus the script-tag bundles in dist/cdn/ (astrolabe.js grades in the browser, astrolabe-player.js plays views graded by a server, astrolabe-editor.js is the exercise editor).",
   "license": "Apache-2.0",
@@ -18,22 +18,22 @@
   ],
   "exports": {
     "./engine": {
-      "@astrolabe/source": "./src/engine.ts",
+      "@astl/source": "./src/engine.ts",
       "types": "./dist/engine.d.ts",
       "default": "./dist/engine.js"
     },
     "./player": {
-      "@astrolabe/source": "./src/player.ts",
+      "@astl/source": "./src/player.ts",
       "types": "./dist/player.d.ts",
       "default": "./dist/player.js"
     },
     "./editor": {
-      "@astrolabe/source": "./src/editor.ts",
+      "@astl/source": "./src/editor.ts",
       "types": "./dist/editor.d.ts",
       "default": "./dist/editor.js"
     },
     "./server": {
-      "@astrolabe/source": "./src/server.ts",
+      "@astl/source": "./src/server.ts",
       "types": "./dist/server.d.ts",
       "default": "./dist/server.js"
     },
@@ -58,14 +58,14 @@
     "build:assets": "vite build && node scripts/check-bundles.mjs"
   },
   "dependencies": {
-    "@astrolabe/components": "workspace:*",
-    "@astrolabe/core": "workspace:*",
-    "@astrolabe/editor": "workspace:*",
-    "@astrolabe/editor-tiptap": "workspace:*",
-    "@astrolabe/engine": "workspace:*",
-    "@astrolabe/player": "workspace:*",
-    "@astrolabe/server": "workspace:*",
-    "@astrolabe/tokens": "workspace:*"
+    "@astl/components": "workspace:*",
+    "@astl/core": "workspace:*",
+    "@astl/editor": "workspace:*",
+    "@astl/editor-tiptap": "workspace:*",
+    "@astl/engine": "workspace:*",
+    "@astl/player": "workspace:*",
+    "@astl/server": "workspace:*",
+    "@astl/tokens": "workspace:*"
   },
   "devDependencies": {
     "vite": "catalog:"

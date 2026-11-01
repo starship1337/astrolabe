@@ -34,8 +34,8 @@ import {
   type StateDetail,
   type SubmitResponse,
   type Translate,
-} from '@astrolabe/core';
-import type { ThemeSetting } from '@astrolabe/tokens';
+} from '@astl/core';
+import type { ThemeSetting } from '@astl/tokens';
 import {
   type CSSResultGroup,
   html,

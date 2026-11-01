@@ -1,13 +1,13 @@
 {
-  "name": "@astrolabe/example-node-server",
+  "name": "@astl/example-node-server",
   "private": true,
-  "description": "HTML + backend: plain Node compiles the exercise, keeps the answer key and grades through @astrolabe/astrolabe/server.",
+  "description": "HTML + backend: plain Node compiles the exercise, keeps the answer key and grades through @astl/astrolabe/server.",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "start": "node server.mjs"
   },
   "dependencies": {
-    "@astrolabe/astrolabe": "workspace:*"
+    "@astl/astrolabe": "workspace:*"
   }
 }

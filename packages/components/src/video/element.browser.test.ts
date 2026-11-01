@@ -3,7 +3,7 @@
  * the frame it puts in its place (the provider's sites are blocked here: nothing reaches them), and the browser's
  * player of a file with its captions on. What loads from where, under a strict CSP, is e2e/media.spec.ts.
  */
-import { PRACTICE_POLICY, TEST_POLICY } from '@astrolabe/core';
+import { PRACTICE_POLICY, TEST_POLICY } from '@astl/core';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { expectNoSeriousViolations } from '../../../player/src/testing/invariants.js';

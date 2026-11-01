@@ -4,8 +4,8 @@ import {
   type ElementNode,
   isElement,
   type ValidateContext,
-} from '@astrolabe/core';
-import { kit, normalise } from '@astrolabe/engine';
+} from '@astl/core';
+import { kit, normalise } from '@astl/engine';
 import { wordBankManifest } from './manifest.js';
 import { wordBankMessages } from './messages.js';
 

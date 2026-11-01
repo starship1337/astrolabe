@@ -15,9 +15,9 @@ import {
   type StateDetail,
   type SubmitRequest,
   TEST_POLICY,
-} from '@astrolabe/core';
-import { type AstlPlayer, definePlayer } from '@astrolabe/player';
-import { tokens } from '@astrolabe/tokens';
+} from '@astl/core';
+import { type AstlPlayer, definePlayer } from '@astl/player';
+import { tokens } from '@astl/tokens';
 import axe from 'axe-core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';

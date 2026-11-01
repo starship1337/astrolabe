@@ -2,7 +2,7 @@
  * The editor side of the true-false's own button names in a real browser: an author inserts "Prawda czy fałsz", names
  * the buttons "Tak" and "Nie" in the inspector, and the preview shows and grades them.
  */
-import type { AstlPlayer } from '@astrolabe/player';
+import type { AstlPlayer } from '@astl/player';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { authoringFor, mountKit, root, settle, text, waitFor } from '../../../editor/src/testing/kit.js';

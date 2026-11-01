@@ -3,7 +3,7 @@
  * video, then a sentence with a gap) and previewed. A file of its own: a page has one registry of
  * player elements, and the kit's tests (editor.browser.test.ts) preview with loaded elements, the editor with lazy ones.
  */
-import type { AstlPlayer } from '@astrolabe/player';
+import type { AstlPlayer } from '@astl/player';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { root, waitFor } from '../../../editor/src/testing/kit.js';

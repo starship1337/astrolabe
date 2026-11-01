@@ -12,7 +12,7 @@ import {
   PlayerEvent,
   type Solution,
   type Translate,
-} from '@astrolabe/core';
+} from '@astl/core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import {

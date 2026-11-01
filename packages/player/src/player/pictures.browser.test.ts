@@ -3,8 +3,8 @@
  * asynchronous decoding), the URL policy it cleans with (the engine's, set with `definePlayer({ urlPolicy })`) and
  * the layout of a wide picture in a narrow player.
  */
-import { isSafeUrl, PRACTICE_POLICY, type UrlPolicy } from '@astrolabe/core';
-import { type AstlPlayer, definePlayer } from '@astrolabe/player';
+import { isSafeUrl, PRACTICE_POLICY, type UrlPolicy } from '@astl/core';
+import { type AstlPlayer, definePlayer } from '@astl/player';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { choiceElement } from '../../../components/src/choice/element.js';
 import { gapElement } from '../../../components/src/gap/element.js';
