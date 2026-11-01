@@ -71,7 +71,7 @@ Authors write `style-template` on `<astl-doc>` for the whole exercise, or on one
 - **Scopes.** The document's look styles the whole player: the exercise canvas and the chrome (page navigation,
   timer, buttons, result). A component's look styles that element and everything inside it; tokens it does not set
   come from the document's look.
-- **In the editor.** The inspector of `<astl-editor>` shows **Look** after every component's own fields ("Same as the
+- **In the editor.** The inspector of `<astl-editor>` shows **Element style** ("Styl elementu") after every component's own fields ("Same as the
   exercise" removes it), and **Look of the whole exercise** for `<astl-doc>` when the cursor is outside every
   component: "Default look", "Playful", "Notebook", or your own looks, labelled from their catalogs. The preview plays
   the exercise in its looks, the way a student sees it. With no looks registered, the editor offers no look controls.
@@ -203,9 +203,10 @@ Parts are named elements inside a shadow root that you can style with `::part()`
 | Element | Parts |
 |---|---|
 | `<astl-player>` | `player` (the root), `header` (page counter, progress, timer), `canvas` (the exercise), `result` (score and counts), `footer` (navigation and actions), `problem-details` (the errors of an invalid source) |
-| `<astl-editor>` | `surface`, `insert-menu`, `inspector`, `issues`, `preview` |
+| `<astl-editor>` | `work`, `start`, `end`, `surface`, `toolbar` (and its `toolbar-*` parts), `status-line`, `side`, `inspector` (and its `inspector-*` parts), `issues`, `preview` ([the editor's reference](/reference/editor/)) |
 | `<astl-insert-menu>` | `root`, `title`, `button`, `icon` |
-| `<astl-inspector>`, `<astl-issues>` | `root`, `title` |
+| `<astl-inspector>` | `root`, `title`, `header` (also `head`), `id`, `actions`, `issue`, `field`, `label` |
+| `<astl-issues>` | `root`, `title` |
 | `<astl-preview>` | `root`, `title`, `button`, `player` (the `<astl-player>` inside) |
 
 ```css

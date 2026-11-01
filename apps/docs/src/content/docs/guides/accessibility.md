@@ -30,7 +30,8 @@ loading or grading problems.
 **Focus management.** Going to another page moves the focus to the page heading. Handing in moves it to the result.
 The confirmation before a hand-in with empty answers takes the focus, and Escape returns it to the button.
 
-**Structure.** Page headings are `<h2>`; the page progress is a `<nav>` with a list, the current page marked with
+**Structure.** Page headings are `<h2>`; a page without a label gets a generated "Page 2" heading that is visually
+hidden but still in the accessibility tree and still takes the focus ([untitled pages](/reference/player/#untitled-pages)); the page progress is a `<nav>` with a list, the current page marked with
 `aria-current="step"` and each page's state in words ("Page 2, partly answered"). The countdown is a labelled
 `role="timer"`. While loading, the player is `aria-busy`.
 

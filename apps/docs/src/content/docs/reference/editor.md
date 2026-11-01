@@ -97,13 +97,19 @@ published ones.
 | `astl-editor-change` (event) | no detail | | after every change of the document, the author's or `value`; bubbles and is composed |
 | `astl-editor-ready` (event) | no detail | | each time an editor becomes ready: first, and again with a new `adapter` (a swap, a reconnect); bubbles and is composed |
 | `view-{name}` (slot) | a host view's elements | | shown in the surface's place while `view` is `{name}` |
+| `start` (slot) | your elements | no column | a column before the surface, in the work row ([your own layout](#your-own-layout)); there only while the slot has elements |
+| `end` (slot) | your elements | no column | a column after the surface and after the side column, if there is one; there only while the slot has elements |
 | `astl-editor-view` (event) | `detail: { view }` | | after each change of `view`, the author's or the host's; bubbles and is composed |
 
 The TipTap schema keeps every registered type, whatever `components` says, so pasted content is never dropped. To
 check a source as the editor does: `editor.authoring.validate(editor.value)`.
 
-Parts: `surface`, `toolbar` (with `toolbar-bar`, `toolbar-button`, `toolbar-icon`, `insert` and `insert-menu` inside
-it), `status-line`, `source`, `side`, `inspector`, `issues` and `preview`. The insert menus have no part of their own:
+Parts: `work` (the row of the columns), `start` and `end` (the host's columns), `surface`, `toolbar` (with
+`toolbar-bar`, `toolbar-button`, `toolbar-icon-button` for the buttons that are an icon alone, `toolbar-views` for the
+view switch and `toolbar-view` for each of its options, `toolbar-separator` for the rule between groups,
+`toolbar-icon`, `insert` and `insert-menu` inside it), `status-line`, `source`, `side`, `inspector` (with
+`inspector-header`, `inspector-id`, `inspector-actions`, `inspector-issue`, `inspector-field` and `inspector-label`
+inside it: [the inspector](#the-inspector)), `issues` and `preview`. The insert menus have no part of their own:
 they are "Elements" and "Templates" in the toolbar (`insert-menu`). Tokens set on `<astl-editor>` reach the kit elements, the preview player and the surface; see
 [Looks](/guides/looks/#override-tokens-with-css). The surface has hooks of its own: [Theming the
 surface](#theming-the-surface).
@@ -211,7 +217,10 @@ source stays as it is.
 - A frame has a label tab at its top start: the type's icon, its name in bold and a summary, how many items it holds
   of the kinds it repeats (options, words, cards) and its points: "Closed question · 4 items · 1 pt" ("4 elementy ·
   1 pkt" in Polish). Never an id.
-- The frame with the cursor is marked: its border in the accent colour, its tab filled.
+- The frame with the cursor is marked: its border in the accent colour, its tab filled. In the light DOM it carries
+  the attribute `data-astl-current` (and the class `astl-frame-current`), on that one frame: a host finds it with
+  `editor.querySelector('[data-astl-current]')` to draw a line from it to its own panel, and gets none while the
+  cursor is in text.
 - A frame whose component has errors or warnings is dashed, in the colour of its worst issue, and says them under its
   tab as the issues list does, without the page ("Question 2 has no correct answer."), the severity word first for a
   screen reader. Nothing in the notes takes the focus. The frames follow a moment after each change.
@@ -232,9 +241,27 @@ adapter?.removeBlock?.({ page: 'animals', index: 0 });
 
 ## The inspector
 
-With the cursor in a block component, the inspector's head (`part="head"`) gives its type and, in `part="actions"`,
-"Move up", "Move down" and "Delete". They act on the cursor's block through the adapter's `moveBlock` and
+With the cursor in a component, the inspector's header (`part="header"`, also `part="head"`; `<astl-editor>` exports it
+as `inspector-header`, and the other parts below as `inspector-id`, `inspector-actions`, `inspector-issue`,
+`inspector-field` and `inspector-label`) shows its icon (the
+descriptor's), its type as the heading and its `id` in a small monospace chip (`part="id"`) when it has one. For a
+block component the header goes on with icon buttons, in `part="actions"`: "Move up", "Move down" and "Delete". Their
+texts are their accessible names and tooltips. They act on the cursor's block through the adapter's `moveBlock` and
 `removeBlock`; an adapter without one of them, or without `getCursor`, gets no button for it.
+
+Under the header come the element's own issues, the sentences its frame shows, each a banner (`part="issue"`) in its
+severity's colour with an icon and the severity word for a screen reader: never colour alone. Below them, the form:
+each field is a `part="field"` and its label a `part="label"`. The form has one column; set the custom property
+`--astl-inspector-columns` to `2` (on `astl-editor::part(inspector)`, or on your own `<astl-inspector>`) and short fields (a
+select, a number, a short text) take one column each, while checkbox groups, lists and fields with an upload span the
+row. The per-element look is called "Element style" ("Styl elementu"), so it does not clash with a host's own "Look"
+view.
+
+```css
+astl-editor::part(inspector) {
+  --astl-inspector-columns: 2;
+}
+```
 
 - A move or a delete is one undo step (Ctrl+Z), and the editor's one live region says what happened ("Block moved up,
   now block 1", "Block 2 deleted"). Moving a question past text joins the text around it into one block.
@@ -268,6 +295,27 @@ region: the editor's notice line stays its one live region.
 
 ## Your own layout
 
+The work row, `part="work"`, is one row from 48rem of the editor's width: the `start` column, the surface, the side
+column, the `end` column. Below it the columns stack: `start` above the surface, `end` below it and the side column.
+A host puts its own elements in the `start` and `end` slots (a page list, a card). A column is there only while its slot
+has elements; an empty slot takes no room and leaves no gap. In another view (HTML, a host view) both are hidden, as the
+side column is. Size the column by its content (`width` on your element) or by `astl-editor::part(start)`.
+
+```html
+<astl-editor panels="inspector">
+  <nav slot="start" style="inline-size: 13rem">The pages</nav>
+</astl-editor>
+```
+
+The side column and both host columns stay in view while the content scrolls, within the work row, and each scrolls on
+its own when taller than the window. Two hooks, set on `<astl-editor>` or an element around it:
+
+- `--astl-editor-sticky-top`: where the sticky columns stop below the top of the window (`--astl-space-4`), e.g. under
+  your own header.
+- `--astl-editor-layout-gap`: the space between the toolbar, the status line, the work row and the preview
+  (`--astl-space-4`); `0px` makes them bands that touch, which you then style with `::part(toolbar)`,
+  `::part(status-line)`, `::part(work)` and `::part(preview)`.
+
 `panels` decides the side column. With `panels=""` there is none, and the surface takes the width; put your own
 `<astl-inspector>` (or `<astl-issues>`) where you want it, with the editor's `authoring` and `adapter` once it is
 ready. It follows the cursor as the built-in one does.
@@ -290,10 +338,16 @@ await editor.preview(); // the preview of the current value, as its own button d
 ## Pages
 
 A document is one page, or several that students see one at a time. In the TipTap surface each page has a head: its
-number of all ("Page 2 of 3"), its title field under the label "Page title" (named "Page title Page 2 of 3") and,
-from the second page on, a "Join with page 1" button and, while there are other pages, a "Delete page" button (named
-"Delete page Page 2 of 3"). The numbers follow every change, so every control has a name of its own that holds the text
-it shows.
+number of all ("Page 2 of 3"), a small "Add title" button and, from the second page on, a "Join with page 1" button
+and, while there are other pages, a "Delete page" button (named "Delete page Page 2 of 3"). The numbers follow every
+change, so every control has a name of its own that holds the text it shows.
+
+A title is optional: a page without a `label` shows no title field, and the player gives it a generated heading nobody
+sees ([the player](/reference/player/#untitled-pages)). "Add title" shows the field, with the placeholder "Page title"
+and the name "Title of page 2" (no visible label), and puts the cursor in it. Left empty, the field goes again when it
+loses the focus, and the document is not touched. A page with a title shows the field with a "Remove title" button
+beside it: it removes the label in one undo step, hides the field, moves the focus to "Add title" and says "Removed the
+title of page 2" on the notice line.
 
 - Ctrl+Enter (Cmd+Enter on macOS), or "Page break" in the toolbar's "Elements", breaks the page at the
   cursor. A paragraph or a heading splits there (at its start the page breaks before it, at its end after it); in a
@@ -372,6 +426,18 @@ astl-editor {
   `--astl-editor-frame-padding` the space inside them (`--astl-space-3`).
 - The frame with the cursor: `--astl-editor-frame-current-ring` the width of a ring in the accent colour inside its
   border (`0px`, none).
+- Two states for a frame, the rest and the cursor's: `--astl-editor-frame-border-width` the border width at rest
+  (`--astl-outline-width`) and `--astl-editor-frame-current-border-width` the width with the cursor (the rest width;
+  the frame keeps its size, the wider border takes from the padding); at rest the tab takes
+  `--astl-editor-frame-tab-background` (`--astl-surface`), `--astl-editor-frame-tab-ink` (`--astl-ink-muted`, its type
+  name `--astl-ink`) and `--astl-editor-frame-tab-border` its border colour (the frame's). With the cursor the tab
+  stays the accent, filled, whatever these say, and a frame with issues keeps its dashed colour on frame and tab. A
+  soft tab with no border, in the accent: `--astl-editor-frame-tab-background: var(--astl-accent-soft)`,
+  `--astl-editor-frame-tab-ink: var(--astl-accent)`, `--astl-editor-frame-tab-border: transparent`.
+- The page heads: for the number `--astl-editor-page-number-font-family` (`--astl-font-body`),
+  `--astl-editor-page-number-size` (`--astl-editor-kicker-size`), `--astl-editor-page-number-letter-spacing` (`normal`)
+  and `--astl-editor-page-number-text-transform` (`none`); for the title field `--astl-editor-page-title-font-family`
+  (`--astl-font-display`), `--astl-editor-page-title-size` (`1.3em`) and `--astl-editor-page-title-weight` (`700`).
 - `--astl-editor-kicker-size`: the size of the frames' tabs and the pages' numbers (`--astl-size-small`).
 - The cards' hooks of earlier versions are renamed: `--astl-editor-card-radius`, `--astl-editor-card-padding` and
   `--astl-editor-card-current-ring` are the `--astl-editor-frame-*` hooks above; `--astl-editor-card-current-kicker`
@@ -411,7 +477,8 @@ const adapter = createTiptapAdapter(editor, authoring.engine.manifests);
 
 ## Messages
 
-The surface strings (`surface.label`, `surface.pageNumber`, `surface.pageTitle`, `surface.pageJoin`,
+The surface strings (`surface.label`, `surface.pageNumber`, `surface.pageTitle`, `surface.pageTitleOf`,
+`surface.pageAddTitle`, `surface.pageRemoveTitle`, `surface.pageTitleRemoved`, `surface.pageJoin`,
 `surface.pageDelete`, `surface.pageAdded`, `surface.pageJoined`, `surface.pageDeleted`, `surface.loading`,
 `surface.failed`, `surface.picture.*`, the frames' `surface.items` and `surface.points`, `surface.blockMoved*`,
 `surface.blockRemoved`, `surface.addOption`, the chips' `surface.chip.*`), the block types (`block.*`), the toolbar's

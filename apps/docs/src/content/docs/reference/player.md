@@ -125,6 +125,13 @@ With `navigation: 'linear'` there is no "Back" button and the page progress is n
 header shows a countdown, the live region announces 5 and 1 minutes left, and the player hands in when it reaches
 zero (the server stays authoritative).
 
+## Untitled pages
+
+A page with a `label` shows it as its heading. A page without one, in a view of several pages, gets a generated
+heading, "Page 2" in the UI language, which is visually hidden: it is still an `<h2>` in the accessibility tree, and the
+focus goes to it when the page changes, but nothing is drawn, so a lesson of untitled pages is not a stack of "Page n"
+headings. A view of one page without a label has no generated heading; the canvas takes the focus.
+
 ## Parts
 
 `player`, `header`, `canvas`, `result`, `footer`, `problem-details`. See [Looks](/guides/looks/#parts).
