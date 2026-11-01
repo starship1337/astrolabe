@@ -1,8 +1,8 @@
 /**
  * Pages in the TipTap surface: a page break at the cursor (Ctrl+Enter, Cmd+Enter on macOS, or Insert, Page break),
  * joins from the keyboard (Backspace at the very start of a page, Delete at the very end of the page before) and from
- * the join button of every page but the first, each said on the status line, and the adapter's `splitPage`, `addPage`
- * and `mergePage`, each one undo step.
+ * the join button of every page but the first, a page deleted from its delete button, each said on the status line,
+ * and the adapter's `splitPage`, `addPage`, `mergePage` and `removePage`, each one undo step.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { page as screen, userEvent } from 'vitest/browser';
@@ -50,6 +50,8 @@ const labels = (editor: AstlEditor) =>
   [...editor.querySelectorAll<HTMLInputElement>('.astl-page-label')].map((input) => input.value);
 const joinButtons = (editor: AstlEditor) =>
   [...editor.querySelectorAll<HTMLButtonElement>('.astl-page-join')].filter((b) => b.checkVisibility());
+const deleteButtons = (editor: AstlEditor) =>
+  [...editor.querySelectorAll<HTMLButtonElement>('.astl-page-delete')].filter((b) => b.checkVisibility());
 
 /**
  * What the page heads show and name: each page's number, its title field's label and the name a screen reader gives the
@@ -220,6 +222,8 @@ describe.each([
       `Page title Page ${page} of ${pages}`,
       page === 1 ? null : `Join with page ${page - 1}`,
     ],
+    remove: 'Delete page',
+    deleted: (page: number) => `Deleted page ${page}`,
   },
   {
     locale: 'pl',
@@ -229,8 +233,10 @@ describe.each([
       `Tytuł strony Strona ${page} z ${pages}`,
       page === 1 ? null : `Połącz ze stroną ${page - 1}`,
     ],
+    remove: 'Usuń stronę',
+    deleted: (page: number) => `Usunięto stronę ${page}`,
   },
-])('the page heads in $locale', ({ locale, names }) => {
+])('the page heads in $locale', ({ locale, names, remove, deleted }) => {
   /** The heads of `pages` pages, numbered. */
   const all = (pages: number) => Array.from({ length: pages }, (_, i) => names(i + 1, pages));
   const threePages = doc(
@@ -282,6 +288,50 @@ describe.each([
     await userEvent.keyboard(mod('z'));
     expect(editor.value).toBe(threePages);
     expect(heads(editor)).toEqual(all(3));
+  });
+
+  it('delete their page with its content from the keyboard, the cursor at the start of the page before', async () => {
+    const { editor } = await mountEditor({ value: threePages, attributes: { locale }, width: 390 });
+    // On every page while there are others, named by its text and the page's number: 44px.
+    const buttons = deleteButtons(editor);
+    expect(buttons.map((b) => b.closest('.astl-page'))).toEqual([...editor.querySelectorAll('.astl-page')]);
+    for (const [i, button] of buttons.entries()) {
+      const name = `${remove} ${names(i + 1, 3)[0]}`;
+      expect(screen.getByRole('button', { name, exact: true }).query()).toBe(button);
+      expect(button.lang).toBe(locale);
+      const box = button.getBoundingClientRect();
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    }
+    // From the page's title, Tab reaches its join button, then its delete button.
+    await userEvent.click(editor.querySelectorAll('.astl-page-label')[1] as HTMLElement);
+    await userEvent.keyboard('{Tab}{Tab}');
+    expect(document.activeElement).toBe(buttons[1]);
+    await userEvent.keyboard('{Enter}');
+    expect(editor.value).toBe(
+      doc(
+        '<astl-page id="p1" label="Rozgrzewka"><p>Jeden.</p></astl-page><astl-page id="p3"><p>Trzy.</p></astl-page>',
+      ),
+    );
+    expect(document.activeElement).toBe(surface(editor));
+    expect(caret(editor)).toEqual({ page: 1, block: 'Jeden.', offset: 0 });
+    expect(heads(editor)).toEqual(all(2));
+    expect(await status(editor)).toBe(deleted(2));
+    await userEvent.keyboard(mod('z'));
+    expect(editor.value).toBe(threePages);
+    expect(heads(editor)).toEqual(all(3));
+  });
+
+  it('delete the first page, the cursor at the start of the next one; the only page has no delete button', async () => {
+    const { editor } = await mountEditor({
+      value: doc('<astl-page id="p1"><p>Jeden.</p></astl-page><astl-page id="p2"><p>Dwa.</p></astl-page>'),
+      attributes: { locale },
+    });
+    await userEvent.click(deleteButtons(editor)[0] as HTMLButtonElement);
+    expect(editor.value).toBe(doc('<astl-page id="p2"><p>Dwa.</p></astl-page>'));
+    expect(caret(editor)).toEqual({ page: 1, block: 'Dwa.', offset: 0 });
+    expect(deleteButtons(editor)).toEqual([]);
+    expect(await status(editor)).toBe(deleted(1));
   });
 
   it('number the pages again after a page break before them', async () => {
@@ -393,5 +443,31 @@ describe('the adapter', () => {
       await userEvent.keyboard(mod('z'));
       expect(editor.value).toBe(value);
     }
+  });
+
+  it('deletes a page and everything on it: refusals, one undo step, the cursor at the start of the page before', async () => {
+    const source = doc(
+      '<astl-page id="p1"><p>Jeden.</p></astl-page>' +
+        '<astl-page id="p2"><p>Dwa <astl-gap id="g1" answer="kot"></astl-gap>.</p><p>Trzy.</p></astl-page>',
+    );
+    const { editor } = await mountEditor({ value: source });
+    const adapter = editor.adapter;
+    if (adapter?.removePage === undefined) throw new Error('no removePage');
+    // An id that is not a page's (a component's either): nothing changes.
+    expect(adapter.removePage('nope')).toBe(false);
+    expect(adapter.removePage('g1')).toBe(false);
+    expect(editor.value).toBe(source);
+    expect(adapter.removePage('p2')).toBe(true);
+    expect(editor.value).toBe(doc('<astl-page id="p1"><p>Jeden.</p></astl-page>'));
+    // The only page stays.
+    expect(adapter.removePage('p1')).toBe(false);
+    (surface(editor) as HTMLElement).focus();
+    await userEvent.keyboard(mod('z'));
+    expect(editor.value).toBe(source);
+    expect(adapter.removePage('p2')).toBe(true);
+    (surface(editor) as HTMLElement).focus();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await userEvent.keyboard('X');
+    expect(editor.value).toBe(doc('<astl-page id="p1"><p>XJeden.</p></astl-page>'));
   });
 });

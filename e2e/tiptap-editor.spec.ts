@@ -196,10 +196,11 @@ test('Given the TipTap example, When an author breaks the page by keyboard, titl
   );
   await expect(status).toHaveText('Page 2 added');
   await expect(editor(page).locator('.astl-page-number')).toHaveText(['Page 1 of 2', 'Page 2 of 2']);
-  // The page's controls follow the text in the Tab order: the first page's title, then the new page's title (the
-  // text runs unframed, with no controls of its own).
+  // The page's controls follow the text in the Tab order: the first page's title and its "Delete page" (it has no join
+  // button), then the new page's title (the text runs unframed, with no controls of its own).
   await tabThrough(page, [
     ['textbox', 'Page title Page 1 of 2'],
+    ['button', 'Delete page Page 1 of 2'],
     ['textbox', 'Page title Page 2 of 2'],
   ]);
   await page.keyboard.type('Moles');

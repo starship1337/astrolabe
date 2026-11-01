@@ -128,6 +128,8 @@
   "surface.pageJoin": "Join with page {previous}",
   "surface.pageAdded": "Page {page} added",
   "surface.pageJoined": "Page {page} joined with page {previous}",
+  "surface.pageDelete": "Delete page",
+  "surface.pageDeleted": "Deleted page {n}",
   "surface.points": "{points, plural, one {# pt} other {# pts}}",
   "surface.items": "{n, plural, one {# item} other {# items}}",
   "surface.blockMovedUp": "Block moved up, now block {n}",

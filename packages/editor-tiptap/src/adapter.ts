@@ -15,7 +15,7 @@ import { closeHistory } from '@tiptap/pm/history';
 import { DOMSerializer, type Node as PMNode, DOMParser as SchemaParser } from '@tiptap/pm/model';
 import { NodeSelection, type Selection, TextSelection, type Transaction } from '@tiptap/pm/state';
 import { cursorIn, isBlockOf, moveBlockIn, removeBlockIn } from './blocks.js';
-import { addPageIn, attributesOf, mergePageIn, nodeName, splitPageIn } from './nodes.js';
+import { addPageIn, attributesOf, mergePageIn, nodeName, removePageIn, splitPageIn } from './nodes.js';
 import { inert, sourceOf, toHtml } from './source.js';
 
 const MARKS: readonly EditorFormat[] = ['bold', 'italic', 'underline', 'link'];
@@ -323,6 +323,12 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       const joined = mergePageIn(tr, id);
       if (joined) editor.view.dispatch(tr);
       return joined;
+    },
+    removePage(id) {
+      const tr = editor.state.tr;
+      const removed = removePageIn(tr, id);
+      if (removed) editor.view.dispatch(tr);
+      return removed;
     },
     format(format, href) {
       if (!allowed().includes(format)) return false;

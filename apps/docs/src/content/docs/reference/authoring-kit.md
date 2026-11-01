@@ -187,6 +187,7 @@ the parts `root` and `title` (plus `button`, `icon` and `player` where they have
 | `splitPage()` (optional) | a page break at the cursor (a paragraph or a heading splits there; any other block stays whole, the break after it): the new page's id (`page-<n>`, with the `lang` and `dir` of its page), or `null` when the cursor is on no page |
 | `addPage(after?)` (optional) | an empty page after the page `after`, else after the last page: its id |
 | `mergePage(id)` (optional) | joins the page to the page before it, which keeps its id, title, `lang` and `dir`; `false` for the first page or an unknown id |
+| `removePage(id)` (optional) | deletes the page and everything on it, the cursor at the start of the page before (of the next one for the first page); `false` for the only page or an unknown id |
 | `format(format, href?)`, `formatState()` (optional) | toggles `bold`, `italic`, `underline`, `link` (with `href`; without, removes it), `paragraph`, `heading`, `subheading`, `bulleted` or `numbered` on the selection, one undo step; the state is `{ active, enabled, href, undo, redo }` at the cursor, for the toolbar's pressed and unavailable buttons |
 | `undo()`, `redo()` (optional) | the editor's history; each returns whether the document changed |
 | `moveBlock(place, direction)`, `removeBlock(place)` (optional) | moves a [block](#outline-and-blocks) `{ page, index }` one place `'up'` or `'down'` within its page, the cursor with it, or deletes it; one undo step each, `false` when nothing changes |

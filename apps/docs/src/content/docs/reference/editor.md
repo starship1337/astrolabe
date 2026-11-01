@@ -85,7 +85,7 @@ published ones.
 | `components` (attribute, property) | space-separated tags, or `string[] \| null` | `null`: every registered type | the types of the toolbar, the inspector, validation and the preview; other types stay in the document and show `ELEMENT_UNKNOWN` |
 | `featured` (attribute, property) | space-separated names, or `string[] \| null` | `null` | the toolbar's inserts as buttons, for this editor, in place of the `featured` list of `defineEditor`; `null` keeps that list |
 | `view` (attribute, property) | `visual`, `source`, or a host view's name | `visual` | what the editor shows: the text, its HTML, or a host's view ([views](#views)); an unknown name shows the text |
-| `views` (attribute, property) | JSON `[{"name","label"}]`, or `{ name, label }[] \| null` | `null`: the `views` of `defineEditor` | the host's views, for this editor |
+| `views` (attribute, property) | a list of `{ name, label }`, as JSON in the attribute; or `null` | `null` | the host's views, for this editor, in place of the `views` of `defineEditor`; `null` keeps those |
 | `panels` (attribute, property) | space-separated `issues`, `inspector`, or `string[] \| null` | `null`: issues, then inspector | the side column's panels, in order; empty: no side column, the surface takes the width ([your own layout](#your-own-layout)) |
 | `theme` (attribute, property) | `light`, `dark`, `hc`, `auto` | `auto` | written to `data-theme` and passed to the kit elements and the preview |
 | `value` (property) | source HTML (`<astl-doc>`) | an empty `<astl-doc>` in the UI locale's `lang` | reads `adapter.getSource()`, writes `adapter.setSource()`; kept until there is an adapter |
@@ -291,8 +291,9 @@ await editor.preview(); // the preview of the current value, as its own button d
 
 A document is one page, or several that students see one at a time. In the TipTap surface each page has a head: its
 number of all ("Page 2 of 3"), its title field under the label "Page title" (named "Page title Page 2 of 3") and,
-from the second page on, a "Join with page 1" button. The numbers follow every change, so every control has a name of
-its own that holds the text it shows.
+from the second page on, a "Join with page 1" button and, while there are other pages, a "Delete page" button (named
+"Delete page Page 2 of 3"). The numbers follow every change, so every control has a name of its own that holds the text
+it shows.
 
 - Ctrl+Enter (Cmd+Enter on macOS), or "Page break" in the toolbar's "Elements", breaks the page at the
   cursor. A paragraph or a heading splits there (at its start the page breaks before it, at its end after it); in a
@@ -301,14 +302,17 @@ its own that holds the text it shows.
   to its first line. A document without pages becomes two. Shift+Enter is still a line break.
 - Backspace at the very start of a page, Delete at the very end of the page before it, or the page's join button
   joins it to the page before: its content follows that page's, which keeps its id, title, `lang` and `dir`.
-- Each is one undo step, and the status message says what happened ("Page 2 added", "Page 2 joined with page 1")
-  until the next edit. A page left with nothing a student would see (empty paragraphs, line breaks) gets the warning
-  `PAGE_EMPTY` in the issues list, which names the page by its number and title ("Page 3 (“Animals”) is empty").
+- The page's "Delete page" button deletes the page and everything on it; the cursor goes to the start of the page
+  before, or of the next one when it was the first.
+- Each is one undo step, and the status message says what happened ("Page 2 added", "Page 2 joined with page 1",
+  "Deleted page 2") until the next edit. A page left with nothing a student would see (empty paragraphs, line
+  breaks) gets the warning `PAGE_EMPTY` in the issues list, which names the page by its number and title ("Page 3
+  (“Animals”) is empty").
 - A component that needs another one, such as a gap for a word and its word bank, names one on its own page, or the
   insert adds one at the end of that page.
 
-The host drives pages through the adapter: the TipTap and the textarea adapters have the three methods, which are
-optional in `EditorAdapter`.
+The host drives pages through the adapter: the TipTap adapter has the four methods, the textarea adapter the first
+three; all are optional in `EditorAdapter`.
 
 ```ts
 const { pages } = editor.authoring.outline(editor.value); // [{ id, label, errors, warnings, points, components, blocks }]
@@ -317,6 +321,7 @@ adapter?.select('intro'); // the cursor to the start of the page "intro"
 adapter?.splitPage?.(); // a page break at the cursor: the new page's id, or null when there is no page there
 adapter?.addPage?.('intro'); // an empty page after the page "intro" (else after the last one): its id
 adapter?.mergePage?.('page-2'); // joins it to the page before: false for the first page or an unknown id
+adapter?.removePage?.('page-2'); // deletes it and everything on it: false for the only page or an unknown id
 ```
 
 ## Pictures
@@ -393,8 +398,8 @@ yourself (`@astl/astrolabe/editor` does not export them, so that importing it ne
   any selection.
 - `createTiptapAdapter(editor, manifests)`: the `EditorAdapter` over that editor, with every optional capability
   (`format`, `formatState`, `undo`, `redo`, `moveBlock`, `removeBlock`, `getCursor`, `onCursorChange`,
-  `selectedText`, `focus`, `splitPage`, `addPage` and `mergePage`), for the kit elements or for `<astl-editor>`'s
-  `adapter`.
+  `selectedText`, `focus`, `splitPage`, `addPage`, `mergePage` and `removePage`), for the kit elements or for
+  `<astl-editor>`'s `adapter`.
 
 ```ts
 import { Editor } from '@tiptap/core';
@@ -407,10 +412,11 @@ const adapter = createTiptapAdapter(editor, authoring.engine.manifests);
 ## Messages
 
 The surface strings (`surface.label`, `surface.pageNumber`, `surface.pageTitle`, `surface.pageJoin`,
-`surface.pageAdded`, `surface.pageJoined`, `surface.loading`, `surface.failed`, `surface.picture.*`, the frames'
-`surface.items` and `surface.points`, `surface.blockMoved*`, `surface.blockRemoved`, `surface.addOption`, the chips'
-`surface.chip.*`), the block types (`block.*`), the toolbar's (`toolbar.*`), the insert menus' (`insert.*`), the
-inspector's actions (`inspector.moveUp`, `inspector.moveDown`, `inspector.delete`), the views' (`view.*`), the status
-line's (`status.*`), the picture dialog's (`picture.*`) and `label.text`, a label and its text as one name
-("Gap: grey", for the chips, the markers, the issues and the insert menu's entries) are in the kit's namespace
-`astl.editor`, in English and Polish. `catalogs` rewords any of them ([Internationalisation](/guides/i18n/)).
+`surface.pageDelete`, `surface.pageAdded`, `surface.pageJoined`, `surface.pageDeleted`, `surface.loading`,
+`surface.failed`, `surface.picture.*`, the frames' `surface.items` and `surface.points`, `surface.blockMoved*`,
+`surface.blockRemoved`, `surface.addOption`, the chips' `surface.chip.*`), the block types (`block.*`), the toolbar's
+(`toolbar.*`), the insert menus' (`insert.*`), the inspector's actions (`inspector.moveUp`, `inspector.moveDown`,
+`inspector.delete`), the views' (`view.*`), the status line's (`status.*`), the picture dialog's (`picture.*`) and
+`label.text`, a label and its text as one name ("Gap: grey", for the chips, the markers, the issues and the insert
+menu's entries) are in the kit's namespace `astl.editor`, in English and Polish. `catalogs` rewords any of them
+([Internationalisation](/guides/i18n/)).

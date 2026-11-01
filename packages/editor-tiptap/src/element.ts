@@ -46,9 +46,8 @@ import {
   unsafeCSS,
 } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
-import type { BlockChange } from './blocks.js';
+import type { SurfaceChange } from './blocks.js';
 import type { DefineEditorOptions, EditorHostView } from './define.js';
-import type { PageChange } from './nodes.js';
 import type { Surface } from './surface.js';
 
 /**
@@ -480,19 +479,9 @@ export class AstlEditor extends LitElement {
     },
   };
 
-  /** What the surface tells of pages and blocks: a page added or joined, a block moved or deleted. */
-  #pages = (change: PageChange | BlockChange) => {
-    this.#pageNotice =
-      'added' in change
-        ? { key: 'surface.pageAdded', params: { page: change.added } }
-        : 'joined' in change
-          ? { key: 'surface.pageJoined', params: { page: change.joined, previous: change.joined - 1 } }
-          : 'moved' in change
-            ? {
-                key: change.moved === 'up' ? 'surface.blockMovedUp' : 'surface.blockMovedDown',
-                params: { n: change.block },
-              }
-            : { key: 'surface.blockRemoved', params: { n: change.removed } };
+  /** What the surface tells of pages and blocks: a page added, joined or deleted, a block moved or deleted. */
+  #pages = (change: SurfaceChange) => {
+    this.#pageNotice = change;
   };
 
   /** The source view's text while it is shown, and the errors that kept it there. */

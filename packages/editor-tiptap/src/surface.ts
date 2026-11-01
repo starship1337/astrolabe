@@ -8,8 +8,8 @@ import { type Authoring, EDITOR_NAMESPACE } from '@astl/editor';
 import { Editor } from '@tiptap/core';
 import { EditorState } from '@tiptap/pm/state';
 import { createTiptapAdapter } from './adapter.js';
-import { BLOCK_CHANGE, type BlockChange } from './blocks.js';
-import { astrolabeExtensions, PAGE_CHANGE, type PageChange, type PictureHooks } from './nodes.js';
+import { BLOCK_CHANGE, type SurfaceChange } from './blocks.js';
+import { astrolabeExtensions, PAGE_CHANGE, type PictureHooks } from './nodes.js';
 import { adoptSurfaceStyles, SURFACE_CLASS } from './styles.js';
 
 export interface Surface {
@@ -31,7 +31,7 @@ export function createSurface(
   manifests: readonly ComponentManifest[],
   source: string,
   pictures?: PictureHooks,
-  changes?: (change: PageChange | BlockChange) => void,
+  changes?: (change: SurfaceChange) => void,
 ): Surface {
   adoptSurfaceStyles(host);
   const mount = document.createElement('div');
@@ -75,8 +75,7 @@ export function createSurface(
     // TipTap tells of a transaction before the update that its change listeners hear.
     editor.on('transaction', ({ transaction }) => {
       const change = (transaction.getMeta(PAGE_CHANGE) ?? transaction.getMeta(BLOCK_CHANGE)) as
-        | PageChange
-        | BlockChange
+        | SurfaceChange
         | undefined;
       if (change !== undefined) changes?.(change);
     });

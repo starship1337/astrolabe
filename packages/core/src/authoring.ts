@@ -303,6 +303,12 @@ export interface EditorAdapter {
    */
   mergePage?(id: string): boolean;
   /**
+   * Deletes the page `id` and everything on it. The cursor goes to the start of the page before it, or of the next
+   * page when it was the first. Returns false, changing nothing, for the only page or an id that is not a page's. One
+   * undo step.
+   */
+  removePage?(id: string): boolean;
+  /**
    * Toggles a format on the selection and focuses the editor; returns whether the document changed. A mark goes on
    * all of the selected text, or off when all of it has it; `link` with an `href` links the selected text (or changes
    * the link at the cursor) and without one removes the link at the cursor; a text style sets the blocks of the

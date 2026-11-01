@@ -55,6 +55,7 @@ interface EditorAdapter {
   splitPage?(): string | null;                 // a page break at the cursor: the new page's id
   addPage?(after?: string): string;            // an empty page after the page `after` (else the last): its id
   mergePage?(id: string): boolean;             // joins a page to the page before it
+  removePage?(id: string): boolean;            // deletes a page and everything on it, not the only one
   format?(format: EditorFormat, href?: string): boolean; // bold, italic, underline, link, text styles, lists
   formatState?(): EditorFormatState;           // { active, enabled, href, undo, redo } at the cursor
   undo?(): boolean;

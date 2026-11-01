@@ -66,12 +66,16 @@ export const isBlockOf =
   (node) =>
     typeOf(node)?.display === 'block';
 
-/** What a block transaction did, numbered from 1 on its page: a block moved (to `block`), or block `removed`. */
-export type BlockChange =
-  | { readonly moved: 'up' | 'down'; readonly block: number }
-  | { readonly removed: number };
+/**
+ * What a block or a page transaction did, as the status line says it: a key of the kit's namespace and its parameters,
+ * blocks numbered from 1 on their page and pages from 1 ("Block 2 deleted", "Page 2 added").
+ */
+export interface SurfaceChange {
+  readonly key: string;
+  readonly params: MessageParams;
+}
 
-/** The transaction meta of a block transaction: its `BlockChange`, for the surface to announce. */
+/** The transaction meta of a block transaction: its `SurfaceChange`, for the surface to announce. */
 export const BLOCK_CHANGE = 'astlBlockChange';
 
 function blocksIn(node: PMNode, start: number, isBlock: IsBlock): BlockRange[] {
@@ -168,7 +172,10 @@ export function moveBlockIn(
   tr.setSelection(selectionAt(tr.doc, at));
   const index = indexAt(tr.doc, place.page, at, isBlock);
   closeHistory(tr)
-    .setMeta(BLOCK_CHANGE, { moved: direction, block: index + 1 } satisfies BlockChange)
+    .setMeta(BLOCK_CHANGE, {
+      key: direction === 'up' ? 'surface.blockMovedUp' : 'surface.blockMovedDown',
+      params: { n: index + 1 },
+    } satisfies SurfaceChange)
     .scrollIntoView();
   return index;
 }
@@ -193,7 +200,10 @@ export function removeBlockIn(tr: Transaction, place: EditorBlockPlace, isBlock:
         : selectionAt(tr.doc, block.from),
   );
   closeHistory(tr)
-    .setMeta(BLOCK_CHANGE, { removed: place.index + 1 } satisfies BlockChange)
+    .setMeta(BLOCK_CHANGE, {
+      key: 'surface.blockRemoved',
+      params: { n: place.index + 1 },
+    } satisfies SurfaceChange)
     .scrollIntoView();
   return true;
 }

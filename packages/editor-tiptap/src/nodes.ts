@@ -53,7 +53,7 @@ import {
 } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { StarterKit } from '@tiptap/starter-kit';
-import { blocksExtension, historyKey } from './blocks.js';
+import { blocksExtension, historyKey, type SurfaceChange } from './blocks.js';
 
 type Attributes = Record<string, string>;
 
@@ -963,10 +963,10 @@ let pageHeads = 0;
 
 /**
  * `<astl-page>` with a head: the page's number of all (`surface.pageNumber`), its label editable in place under a
- * visible label (`surface.pageTitle`) and, from the second page on, a button that joins it to the page before
- * (`surface.pageJoin`). The title field is named by its label and the number, the join button by the page before, so
- * each control has a name of its own. A node view never learns its index: a plugin numbers the heads after every
- * change of the document.
+ * visible label (`surface.pageTitle`), from the second page on a button that joins it to the page before
+ * (`surface.pageJoin`) and, while there are other pages, one that deletes it (`surface.pageDelete`). The title field and
+ * the delete button are named by their text and the number, the join button by the page before, so each control has a
+ * name of its own. A node view never learns its index: a plugin numbers the heads after every change of the document.
  */
 export function pageNode(authoring: Authoring): Node {
   const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
@@ -1031,6 +1031,15 @@ export function pageNode(authoring: Authoring): Node {
           hidden: true,
           ...ui,
         });
+        const remove = Object.assign(document.createElement('button'), {
+          type: 'button',
+          className: 'astl-page-delete',
+          id: `${id}-delete`,
+          hidden: true,
+          textContent: t('surface.pageDelete'),
+          ...ui,
+        });
+        remove.setAttribute('aria-labelledby', `${remove.id} ${number.id}`);
         let shown = '';
         heads.set(dom, (page, pages) => {
           if (`${page}/${pages}` === shown) return;
@@ -1038,6 +1047,7 @@ export function pageNode(authoring: Authoring): Node {
           number.textContent = t('surface.pageNumber', { page, pages });
           join.textContent = t('surface.pageJoin', { previous: page - 1 });
           join.hidden = page === 1;
+          remove.hidden = pages === 1;
         });
         join.addEventListener('click', () => {
           const pos = getPos();
@@ -1048,7 +1058,15 @@ export function pageNode(authoring: Authoring): Node {
           // The button went with its page: the editor takes the focus, the cursor at the joined content.
           editor.view.focus();
         });
-        head.append(number, field, join);
+        remove.addEventListener('click', () => {
+          const pos = getPos();
+          const tr = editor.state.tr;
+          if (typeof pos !== 'number' || !removePageAt(tr, pos)) return;
+          editor.view.dispatch(tr);
+          // As after a join: the editor takes the focus, the cursor at the start of the page it went to.
+          editor.view.focus();
+        });
+        head.append(number, field, join, remove);
         const contentDOM = document.createElement('div');
         dom.append(head, contentDOM);
         let attributes = node.attrs.attributes as Attributes;
@@ -1088,17 +1106,14 @@ export const docNode: Node = Node.create({
   addAttributes: () => ({ attributes: { default: {}, rendered: false } }),
 });
 
-/** What a page transaction did, numbered from 1: a page added, or a page joined to the page before it. */
-export type PageChange = { readonly added: number } | { readonly joined: number };
-
-/** The transaction meta of a page transaction: its `PageChange`, for the surface to announce. */
+/** The transaction meta of a page transaction: its `SurfaceChange`, for the surface to announce. */
 export const PAGE_CHANGE = 'astlPageChange';
 
 /** Blocks directly on a page that break at the cursor; any other block breaks after itself. */
 const BREAKING: ReadonlySet<string> = new Set(['paragraph', 'heading']);
 
 /** A page transaction: one undo step of its own, announced, scrolled to. */
-function pageStep(tr: Transaction, change: PageChange): void {
+function pageStep(tr: Transaction, change: SurfaceChange): void {
   closeHistory(tr).setMeta(PAGE_CHANGE, change).scrollIntoView();
 }
 
@@ -1170,7 +1185,7 @@ export function splitPageIn(tr: Transaction): string | null {
     start = pos + 1;
   }
   tr.setSelection(Selection.near(tr.doc.resolve(start + 1)));
-  pageStep(tr, { added: tr.doc.resolve(start).index(0) + 1 });
+  pageStep(tr, { key: 'surface.pageAdded', params: { page: tr.doc.resolve(start).index(0) + 1 } });
   return id;
 }
 
@@ -1186,7 +1201,7 @@ export function addPageIn(tr: Transaction, after?: string): string {
   const id = freshId('page', taken);
   tr.insert(at, page.create({ attributes: { id } }, paragraph.create()));
   tr.setSelection(TextSelection.create(tr.doc, at + 2));
-  pageStep(tr, { added: tr.doc.resolve(at).index(0) + 1 });
+  pageStep(tr, { key: 'surface.pageAdded', params: { page: tr.doc.resolve(at).index(0) + 1 } });
   return id;
 }
 
@@ -1201,12 +1216,38 @@ export function mergePageIn(tr: Transaction, id: string): boolean {
   return true;
 }
 
+/**
+ * Deletes the page `id` with its content in `tr` (`EditorAdapter.removePage`): false, changing nothing, for the only
+ * page or an id that is not a page's.
+ */
+export function removePageIn(tr: Transaction, id: string): boolean {
+  const target = findPage(tr.doc, id);
+  return target !== null && removePageAt(tr, target.pos);
+}
+
+/**
+ * Deletes the page at `pos` with its content, the cursor at the start of the page before it, or of the next one for
+ * the first page: false, changing nothing, for the only page.
+ */
+function removePageAt(tr: Transaction, pos: number): boolean {
+  const { doc } = tr;
+  const index = doc.resolve(pos).index(0);
+  const page = doc.child(index);
+  if (doc.childCount === 1) return false;
+  // Before the page, nothing moves: the page before starts where it did, the next one where this one did.
+  const start = index === 0 ? pos : pos - doc.child(index - 1).nodeSize;
+  tr.delete(pos, pos + page.nodeSize);
+  tr.setSelection(Selection.near(tr.doc.resolve(start + 1)));
+  pageStep(tr, { key: 'surface.pageDeleted', params: { n: index + 1 } });
+  return true;
+}
+
 /** Joins the page at `pos` to the one before it, the cursor kept, or at the start of the joined content (`place`). */
 function joinPage(tr: Transaction, pos: number, place: boolean): void {
   const joined = tr.doc.resolve(pos).index(0) + 1;
   tr.join(pos);
   if (place) tr.setSelection(Selection.near(tr.doc.resolve(pos - 1)));
-  pageStep(tr, { joined });
+  pageStep(tr, { key: 'surface.pageJoined', params: { page: joined, previous: joined - 1 } });
 }
 
 /** With the cursor at the very start of a page but the first, that page's position (where it joins the page before). */

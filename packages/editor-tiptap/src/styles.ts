@@ -128,8 +128,8 @@ const baseSurfaceStyles: CSSResult = css`
     padding-block-start: var(--astl-space-4);
     border-block-start: var(--astl-outline-width) solid var(--astl-line);
   }
-  /* The number on a line of its own; a join button that does not fit beside the field goes below it, at the end: on a
-     phone, on every page alike. */
+  /* The number on a line of its own; the join and delete buttons that do not fit beside the field go below it, at the
+     end: on a phone, on every page alike. */
   .astl-surface .astl-page-head {
     display: flex;
     flex-wrap: wrap;
@@ -168,12 +168,16 @@ const baseSurfaceStyles: CSSResult = css`
     font-weight: 700;
   }
   .astl-surface .astl-page-label:focus-visible,
-  .astl-surface .astl-page-join:focus-visible {
+  .astl-surface :is(.astl-page-join, .astl-page-delete):focus-visible {
     outline: var(--astl-focus-width) solid var(--astl-focus);
     outline-offset: var(--astl-focus-offset);
   }
-  .astl-surface .astl-page-join {
+  /* The page's buttons at the end of the head, the delete button too on the first page, which has no join button. */
+  .astl-surface .astl-page-join,
+  .astl-surface .astl-page-join[hidden] + .astl-page-delete {
     margin-inline-start: auto;
+  }
+  .astl-surface :is(.astl-page-join, .astl-page-delete) {
     min-block-size: var(--astl-target-min);
     min-inline-size: var(--astl-target-min);
     padding-inline: var(--astl-space-3);
