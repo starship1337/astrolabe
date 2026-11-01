@@ -804,7 +804,8 @@ export class AstlPlayer extends LitElement {
     });
 
     // A single page without a label gets no "Page 1" heading on top of its own content (the canvas is the focus
-    // target then); labelled pages and pages of a multi-page view always have one.
+    // target then); labelled pages and pages of a multi-page view always have one. The generated "Page n" is for
+    // screen readers and for the focus after a page change, not for the eyes: visually hidden, still a heading.
     const headings = pages.map((page, index) => {
       if (pages.length === 1 && !page.getAttribute('label')) return null;
       const heading = document.createElement('h2');
@@ -818,6 +819,7 @@ export class AstlPlayer extends LitElement {
         heading.textContent = label;
       } else {
         heading.lang = locale;
+        heading.classList.add('astl-vh');
         const generated = document.createElement('bdi');
         generated.textContent = t('page.heading', { n: index + 1 });
         heading.append(generated);

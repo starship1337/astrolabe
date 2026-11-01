@@ -20,7 +20,7 @@ import { type AstlPlayer, definePlayer } from '@astl/player';
 import { tokens } from '@astl/tokens';
 import axe from 'axe-core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { choiceElement } from '../../../components/src/choice/element.js';
 import { gapElement } from '../../../components/src/gap/element.js';
 
@@ -222,8 +222,9 @@ describe('<astl-player> mounting', () => {
       generated.hasAttribute('dir'),
       generated.querySelector('bdi')?.textContent,
     ]).toEqual(['pl', false, 'Strona 2']);
-    // No space above the page heading: it opens the card (content heading margins must not win).
-    expect(headings.map((h) => getComputedStyle(h).marginBlockStart)).toEqual(['0px', '0px']);
+    // No space above the page heading: it opens the card (content heading margins must not win). The generated one is
+    // out of the flow (visually hidden, with the margin that technique gives).
+    expect(getComputedStyle(headings[0] as HTMLElement).marginBlockStart).toBe('0px');
     expect($(player, '.counter')?.textContent).toBe('Strona 1 z 2');
     const segments = $$(player, 'nav ol button');
     expect(segments).toHaveLength(2);
@@ -239,6 +240,23 @@ describe('<astl-player> mounting', () => {
     expect(player.viewHash).toMatch(/^[0-9a-f]{64}$/);
     // The light DOM is never rendered: no default slot.
     expect(shadow(player).querySelector('slot')).toBeNull();
+  });
+
+  it('hides a generated page heading from the eyes only: still a focusable heading in the accessibility tree', async () => {
+    const player = await mount();
+    const [labelled, generated] = $$(player, '.astl-page-heading') as [HTMLElement, HTMLElement];
+    const size = (h: HTMLElement) => [h.getBoundingClientRect().width, h.getBoundingClientRect().height];
+    // A labelled page keeps its heading on show.
+    expect(size(labelled)[1]).toBeGreaterThan(1);
+    expect(labelled.classList.contains('astl-vh')).toBe(false);
+    button(player, 'Dalej')?.click();
+    await player.updateComplete;
+    // The generated "Strona 2": one clipped pixel, but rendered (not display: none), a heading with its name, focused.
+    expect(size(generated)).toEqual([1, 1]);
+    expect(getComputedStyle(generated).clipPath).toBe('inset(50%)');
+    expect(generated.checkVisibility()).toBe(true);
+    expect(page.getByRole('heading', { name: 'Strona 2' }).elements()).toEqual([generated]);
+    expect(deepActive()).toBe(generated);
   });
 
   it('marks answered pages by how full they are, never with a verdict glyph', async () => {

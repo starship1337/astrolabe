@@ -158,7 +158,10 @@ export function expectTexts(mounted: Mounted, t: Translators, locale: string): v
     // A single page without a label: no generated "Page 1" heading on top of the content's own headings.
     expect(heading, 'no generated heading on a single unlabelled page').toBeNull();
   } else if (heading !== null) {
-    expect(visible(heading), 'page heading visible').toBe(true);
+    // A generated "Page n" is for assistive technology and the focus after a page change: visually hidden, rendered
+    // all the same (not display: none), so it stays a heading in the accessibility tree. An authored label shows.
+    expect(visible(heading), 'page heading rendered').toBe(true);
+    expect(heading.getBoundingClientRect().width > 1, 'page heading on show').toBe(label !== null);
     expect(text(heading), 'page heading').toBe(label ?? t.player('page.heading', { n: page + 1 }));
     expect(languageOfText(heading), 'page heading language').toBe(
       label === null ? locale : model.metadata.lang,
