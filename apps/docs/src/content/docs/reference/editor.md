@@ -20,7 +20,7 @@ defineEditor(); // every built-in component, editor descriptor, preview element 
 
 - `@astl/astrolabe/editor`: `defineEditor(options?)` with every built-in as default, `AstlEditor`,
   `createAuthoring` (the kit's logic without an element, which imports no DOM: validate, outline and describe a draft
-  on a server or in a test), `createTextareaAdapter`, `tokensCss`, `DEFAULT_FEATURED`, the built-in lists
+  on a server or in a test), `createTextareaAdapter`, `tokensCss`, `DEFAULT_FEATURED` (empty), the built-in lists
   (`builtInDefinitions`, `builtInEditors`, `builtInElements`, `builtInStyleTemplates`) and `@astl/core`.
 - `astrolabe-editor.js`: the script-tag bundle of `@astl/astrolabe/editor` (in `dist/cdn/`); it calls
   `defineEditor()` on load and exports the same.
@@ -41,13 +41,15 @@ registered by another object throws, as two copies would otherwise mix silently.
 | Option | Type and meaning, and the default in `@astl/astrolabe/editor` |
 |---|---|
 | `components` | `ComponentDefinition[]`: the types documents may contain, as for `createEngine`. Default: `builtInDefinitions` |
-| `editors` | `EditorDescriptor[]`: toolbar, "More" and inspector entries, one per type authors can add. Default: the `builtInEditors` of the `components` types |
+| `editors` | `EditorDescriptor[]`: toolbar, insert menu and inspector entries, one per type authors can add. Default: the `builtInEditors` of the `components` types |
 | `elements` | `ElementEntry[]`: player elements for the preview, eager or lazy, as for `definePlayer`. Default: the `builtInElements` (lazy) of the `components` types |
 | `styleTemplates` | `StyleTemplate[]`: looks the inspector offers and the preview renders; `[]`: only the default look. Default: `builtInStyleTemplates` (`playful`, `notebook`) |
 | `catalogs` | `MessageCatalog[]`: more or overriding messages, whose keys win; English and Polish are always there. Default: none |
+| `menuMessages` | `() => Promise<MessageCatalog[]>`: the insert menus' one-line descriptions, loaded when a menu first opens, so the editor's first load goes without them. Default: the built-ins' (`builtInMenuMessages` of `@astl/components/menu-messages`); without the umbrella none, and the menus show names only |
+| `views` | `{ name, label }[]`: [views](#views) of the host's own, after "Visual" and "HTML". Default: none |
 | `slotKinds`, `profile`, `urlPolicy` | as for `createEngine`. Defaults: none, `DEFAULT_PROFILE`, `isSafeUrl` |
 | `uploadAsset` | `(file, { signal }) => Promise<{ src, width?, height? }>`: your upload, for pictures (below). Its address must pass `urlPolicy`. Default: none, so pictures are added by address only |
-| `featured` | `string[]`: the [toolbar](#the-toolbar)'s inserts shown as buttons, in order, before "More": component tags, `tag:template` for a named starter, and `text`, `picture`, `page-break`. Unknown names are left out. Default: `DEFAULT_FEATURED` (`text`, `astl-gap`, `astl-choice`, `astl-order`, `astl-categorise`, `picture`); without the umbrella none |
+| `featured` | `string[]`: the [toolbar](#the-toolbar)'s inserts shown as buttons, in order, before "Elements": component tags, `tag:template` for a named starter, and `text`, `picture`, `page-break`. Unknown names are left out. Default: `DEFAULT_FEATURED`, empty (every insert is in "Elements" and "Templates") |
 | `registry` | `CustomElementRegistry`: where the elements are defined. Default: the global `customElements` |
 
 An option replaces its default and is never merged with it. Extend a list with the built-ins spread first, for
@@ -82,6 +84,8 @@ published ones.
 | `locale` (attribute, property) | `en`, `pl` | the editor's `lang`, else the browser languages, else `en` | UI locale of the kit and the surface; also the `lang` of a new document |
 | `components` (attribute, property) | space-separated tags, or `string[] \| null` | `null`: every registered type | the types of the toolbar, the inspector, validation and the preview; other types stay in the document and show `ELEMENT_UNKNOWN` |
 | `featured` (attribute, property) | space-separated names, or `string[] \| null` | `null` | the toolbar's inserts as buttons, for this editor, in place of the `featured` list of `defineEditor`; `null` keeps that list |
+| `view` (attribute, property) | `visual`, `source`, or a host view's name | `visual` | what the editor shows: the text, its HTML, or a host's view ([views](#views)); an unknown name shows the text |
+| `views` (attribute, property) | JSON `[{"name","label"}]`, or `{ name, label }[] \| null` | `null`: the `views` of `defineEditor` | the host's views, for this editor |
 | `panels` (attribute, property) | space-separated `issues`, `inspector`, or `string[] \| null` | `null`: issues, then inspector | the side column's panels, in order; empty: no side column, the surface takes the width ([your own layout](#your-own-layout)) |
 | `theme` (attribute, property) | `light`, `dark`, `hc`, `auto` | `auto` | written to `data-theme` and passed to the kit elements and the preview |
 | `value` (property) | source HTML (`<astl-doc>`) | an empty `<astl-doc>` in the UI locale's `lang` | reads `adapter.getSource()`, writes `adapter.setSource()`; kept until there is an adapter |
@@ -92,14 +96,15 @@ published ones.
 | `surface` (slot) | your editor's elements | the TipTap surface | with an `adapter` set (also before `defineEditor` runs) or a `slot="surface"` child when the editor first renders, TipTap is never loaded |
 | `astl-editor-change` (event) | no detail | | after every change of the document, the author's or `value`; bubbles and is composed |
 | `astl-editor-ready` (event) | no detail | | each time an editor becomes ready: first, and again with a new `adapter` (a swap, a reconnect); bubbles and is composed |
-| `astl-add-block` (event) | no detail | | from the surface, when the author presses "Add block" (the cursor is then in a new empty paragraph); bubbles and is composed. `<astl-editor>` opens "More" for it; a host may offer its own choice |
+| `view-{name}` (slot) | a host view's elements | | shown in the surface's place while `view` is `{name}` |
+| `astl-editor-view` (event) | `detail: { view }` | | after each change of `view`, the author's or the host's; bubbles and is composed |
 
 The TipTap schema keeps every registered type, whatever `components` says, so pasted content is never dropped. To
 check a source as the editor does: `editor.authoring.validate(editor.value)`.
 
-Parts: `surface`, `toolbar` (with `toolbar-bar`, `toolbar-button`, `toolbar-icon`, `more` and `more-menu` inside it),
-`side`, `inspector`, `issues` and `preview`. The insert menu has no part of its own: it is "More" in the toolbar
-(`more-menu`). Tokens set on `<astl-editor>` reach the kit elements, the preview player and the surface; see
+Parts: `surface`, `toolbar` (with `toolbar-bar`, `toolbar-button`, `toolbar-icon`, `insert` and `insert-menu` inside
+it), `status-line`, `source`, `side`, `inspector`, `issues` and `preview`. The insert menus have no part of their own:
+they are "Elements" and "Templates" in the toolbar (`insert-menu`). Tokens set on `<astl-editor>` reach the kit elements, the preview player and the surface; see
 [Looks](/guides/looks/#override-tokens-with-css). The surface has hooks of its own: [Theming the
 surface](#theming-the-surface).
 
@@ -127,8 +132,8 @@ editor.adapter = createTextareaAdapter(editor.querySelector('textarea'));
 ```
 
 Until the adapter is set, the kit waits: its buttons are disabled and the issues list is empty. The toolbar shows what
-the adapter can do: the textarea adapter has no formats, history or blocks, so it gets the featured inserts and "More"
-only, and they put the snippet at the caret. It runs live on the
+the adapter can do: the textarea adapter has no formats, history or blocks, so it gets the featured inserts, the insert
+menus and the views only, and the inserts put the snippet at the caret. It runs live on the
 [authoring kit example](/examples/authoring-kit/) page (`examples/editor-textarea`).
 
 ## Your own editor
@@ -163,16 +168,20 @@ the strict policy of the [security checklist](/guides/security/).
 
 ## The toolbar
 
-The toolbar (`<astl-toolbar>`) spans the editor, above the text and the side column. Its groups wrap into rows, the
-inserts on a row of their own, so every button is in view; under 30rem (a phone) it is one row that scrolls sideways,
-with a shade at an edge where more buttons lie. In order: the text style (a menu of paragraph, heading and
-subheading), bold, italic, underline, link, the bulleted and numbered lists, undo and redo, the types' commands on the
-selection ("Mark word"), then the `featured` inserts as buttons and "More", a popover with every component, starter,
-picture and "Page break", searchable as you type (any case, accents ignored). Enter in the search inserts the first
-match.
+The toolbar (`<astl-toolbar>`) spans the editor, above the status line, the text and the side column. In order: the
+text style (a menu of paragraph, heading and subheading), bold, italic, underline, link, the bulleted and numbered
+lists; the `featured` inserts as buttons, "Elements" and "Templates"; the types' commands on the selection ("Mark
+word"); the view switch; undo and redo. Its groups wrap into rows when they do not fit in one (at 624 px, with 44 px
+targets, they take two or three), so every button is in view; under 30rem (a phone) it is one row that scrolls
+sideways, with a shade at an edge where more buttons lie.
 
-- It is one tab stop: the arrow keys, Home and End move along it, Tab goes on to the text. Up or Down on the text
-  style opens its menu.
+- "Elements" opens a popover with every component, "Picture" and "Page break"; "Templates" one with every starter.
+  Each entry has its icon, its name and a line on what it does; the lines load when a menu first opens
+  (`menuMessages`). Both search as you type (any case, accents ignored); Enter in the search inserts the first match,
+  the arrow keys move along the entries.
+
+- It is one tab stop: the arrow keys, Home and End move along it (the view switch included), Tab goes on to the text.
+  Up or Down on the text style opens its menu.
 - A press never moves the cursor: a pointer press leaves the focus in the text, and a key press gives it back there,
   the selection kept.
 - Each format button shows the state at the cursor: pressed (`aria-pressed`), or unavailable (`aria-disabled`, dashed,
@@ -183,6 +192,8 @@ match.
 - A featured gap on a selected word makes that word its answer: the word becomes the gap (`{{selection}}` in its
   template). A featured block (a question) goes after the block with the cursor; "Text" adds an empty paragraph
   after it.
+- The view switch is a radio group ("Visual", "HTML", then the host's views): the view on show is checked. Away from
+  the text, the format and insert buttons are unavailable.
 - An adapter without a capability gets no button for it: no format buttons without `format`, no undo and redo
   without `undo`.
 
@@ -192,21 +203,19 @@ match.
 
 ## Blocks
 
-Each page is a list of blocks, shown as cards: a block component directly on the page (a closed question) is one
-block, and the content between two of them (paragraphs, headings, lists, pictures, with the gaps in their text) is one
-text block. The content format has no blocks: they are a way to show and move a page's content, and the source stays
-as it is.
+Each page is one flowing text, as in a word processor. A block component directly on the page (a closed question, a
+word bank) is framed; the content between two of them (paragraphs, headings, lists, pictures, with the gaps in their
+text) runs unframed. The content format has no blocks: they are a way to show and move a page's content, and the
+source stays as it is.
 
-- A card's head gives its number and type ("Block 2 · Closed question"; a text block is "Gap" when it holds a graded
-  component, else "Text"), its points (a field for a component, "2 pts" summed for a text block) and buttons to move
-  it up or down within its page and to delete it, named with its number ("Move block 2 up").
-- A move or a delete is one undo step (Ctrl+Z, also with the focus on the head's buttons), and the status message
-  says what happened ("Block moved up, now block 1"); the focus stays on the moved block's button. Moving a question
-  past a text block joins the text around it into one block.
-- "Add block" at the end of each page adds an empty paragraph there, puts the cursor in it and opens "More".
-- The card with the cursor is marked: its border takes the accent colour.
-- A card whose block has errors or warnings is dashed, in the colour of its worst issue, and says them under its head
-  as the issues list does, without the page ("Gap 1 has no answer."). The cards follow a moment after each change.
+- A frame has a label tab at its top start: the type's icon, its name in bold and a summary, how many items it holds
+  of the kinds it repeats (options, words, cards) and its points: "Closed question · 4 items · 1 pt" ("4 elementy ·
+  1 pkt" in Polish). Never an id.
+- The frame with the cursor is marked: its border in the accent colour, its tab filled.
+- A frame whose component has errors or warnings is dashed, in the colour of its worst issue, and says them under its
+  tab as the issues list does, without the page ("Question 2 has no correct answer."), the severity word first for a
+  screen reader. Nothing in the notes takes the focus. The frames follow a moment after each change.
+- The [inspector](#the-inspector) moves and deletes the component with the cursor.
 
 A host reads the blocks from the outline and follows the cursor to show the page being edited:
 
@@ -219,6 +228,42 @@ adapter?.onCursorChange?.(() => {
 });
 adapter?.moveBlock?.({ page: 'animals', index: 1 }, 'up'); // false at the page's start
 adapter?.removeBlock?.({ page: 'animals', index: 0 });
+```
+
+## The inspector
+
+With the cursor in a block component, the inspector's head (`part="head"`) gives its type and, in `part="actions"`,
+"Move up", "Move down" and "Delete". They act on the cursor's block through the adapter's `moveBlock` and
+`removeBlock`; an adapter without one of them, or without `getCursor`, gets no button for it.
+
+- A move or a delete is one undo step (Ctrl+Z), and the editor's one live region says what happened ("Block moved up,
+  now block 1", "Block 2 deleted"). Moving a question past text joins the text around it into one block.
+- At the page's start or end, a move is unavailable (`aria-disabled`, dashed) and keeps the focus; after a delete the
+  focus goes back to the text.
+
+## The status line
+
+Under the toolbar, the status line (`part="status-line"`) counts the document's elements and points from its outline,
+then says "Ready to share" when it has no errors, or how many errors and warnings it has: "4 elements · 5 pts ·
+Ready to share", "2 błędy · 0 ostrzeżeń". It follows a moment after each change. It is text to read, not a live
+region: the editor's notice line stays its one live region.
+
+## Views
+
+`view` says what the editor shows; the toolbar's view switch sets it, and so may the host. Each change dispatches
+`astl-editor-view` (`detail: { view }`).
+
+- `visual` (the default): the text, with the inspector and the issues.
+- `source`: the document's HTML ([content format](/reference/content-format/) 1) in a monospace text area, labelled
+  "The exercise as HTML". Switching back to `visual` applies the edit as one change. With errors it stays on the HTML
+  and lists them under it, and the live region says how many: no text is lost.
+- A host view: `views` (an option, an attribute or a property) adds `{ name, label }` entries after the two; with
+  `view` set to a name, the surface and the side column give way to the `view-{name}` slot. The umbrella has none.
+
+```html
+<astl-editor views='[{"name":"lesson","label":"Lesson"}]'>
+  <div slot="view-lesson">The host's own view of the exercise</div>
+</astl-editor>
 ```
 
 ## Your own layout
@@ -249,7 +294,7 @@ number of all ("Page 2 of 3"), its title field under the label "Page title" (nam
 from the second page on, a "Join with page 1" button. The numbers follow every change, so every control has a name of
 its own that holds the text it shows.
 
-- Ctrl+Enter (Cmd+Enter on macOS), or "Page break" in the toolbar's "More", breaks the page at the
+- Ctrl+Enter (Cmd+Enter on macOS), or "Page break" in the toolbar's "Elements", breaks the page at the
   cursor. A paragraph or a heading splits there (at its start the page breaks before it, at its end after it); in a
   component or any other block, the page breaks after that block, which stays whole. The new page gets a fresh id
   (`page-<n>`, which no page or component uses), no title and the `lang` and `dir` of its page, and the cursor goes
@@ -276,7 +321,7 @@ adapter?.mergePage?.('page-2'); // joins it to the page before: false for the fi
 
 ## Pictures
 
-"Picture" in the toolbar (or under "More") asks for a picture in a dialog: a file, which `uploadAsset` stores, or
+"Picture" in the toolbar's "Elements" (or a featured button) asks for a picture in a dialog: a file, which `uploadAsset` stores, or
 its address (the only way without `uploadAsset`, as the dialog says); then the alt text, required unless the picture
 is decorative (`alt=""`), and an optional caption, which makes it a `<figure>`. The address must pass `urlPolicy`, an
 uploaded one too, and the surface shows only pictures whose address passes.
@@ -307,7 +352,7 @@ in brackets.
 
 ```css
 astl-editor {
-  --astl-editor-card-current-ring: 2px;
+  --astl-editor-frame-current-ring: 2px;
   --astl-editor-option-border: var(--astl-line);
   --astl-editor-option-gap: var(--astl-space-2);
 }
@@ -317,13 +362,15 @@ astl-editor {
   `--astl-editor-sheet-padding` its padding (`--astl-space-4`), `--astl-editor-sheet-border` its border colour
   (`--astl-outline`) and `--astl-editor-sheet-focus-ring` its focus outline, an `outline` value
   (`var(--astl-focus-width) solid var(--astl-focus)`). A host with a focus cue of its own, such as a ring on the
-  selected card, may make the outline quieter; the focus must stay visible.
-- The cards: `--astl-editor-card-radius` their corners (`--astl-radius-l`) and `--astl-editor-card-padding` the space
-  inside their sides and below their last line (`--astl-space-3`).
-- The card with the cursor: `--astl-editor-card-current-ring` the width of a ring in the accent colour inside its
-  border (`0px`, none) and `--astl-editor-card-current-kicker` the colour of its kicker, "Block 2 · Gap"
-  (`--astl-ink-muted`).
-- `--astl-editor-kicker-size`: the size of the cards' kickers and the pages' numbers (`--astl-size-small`).
+  selected frame, may make the outline quieter; the focus must stay visible.
+- The frames: `--astl-editor-frame-radius` their corners but the one under the tab (`--astl-radius-m`) and
+  `--astl-editor-frame-padding` the space inside them (`--astl-space-3`).
+- The frame with the cursor: `--astl-editor-frame-current-ring` the width of a ring in the accent colour inside its
+  border (`0px`, none).
+- `--astl-editor-kicker-size`: the size of the frames' tabs and the pages' numbers (`--astl-size-small`).
+- The cards' hooks of earlier versions are renamed: `--astl-editor-card-radius`, `--astl-editor-card-padding` and
+  `--astl-editor-card-current-ring` are the `--astl-editor-frame-*` hooks above; `--astl-editor-card-current-kicker`
+  is gone (the tab of the frame with the cursor is filled in the accent).
 - The chips (a gap, a choice in the text, a drop): `--astl-editor-chip-background` (`--astl-accent-soft`),
   `--astl-editor-chip-border` the border colour (`--astl-accent`), `--astl-editor-chip-ink` the text colour
   (`--astl-ink`) and `--astl-editor-chip-height` the least height (`auto`).
@@ -360,10 +407,10 @@ const adapter = createTiptapAdapter(editor, authoring.engine.manifests);
 ## Messages
 
 The surface strings (`surface.label`, `surface.pageNumber`, `surface.pageTitle`, `surface.pageJoin`,
-`surface.pageAdded`, `surface.pageJoined`, `surface.loading`, `surface.failed`, `surface.picture.*`, the block cards'
-`surface.blockTitle`, `surface.points`, `surface.pointsField`, `surface.pointsUnit`, `surface.moveUp`,
-`surface.moveDown`, `surface.remove`, `surface.addBlock`, `surface.blockMoved*`, `surface.blockRemoved`,
-`surface.addOption`, the chips' `surface.chip.*`), the block types (`block.*`), the toolbar's (`toolbar.*`), the
-insert menu's (`insert.*`), the picture dialog's (`picture.*`) and `label.text`, a label and its text as one name
+`surface.pageAdded`, `surface.pageJoined`, `surface.loading`, `surface.failed`, `surface.picture.*`, the frames'
+`surface.items` and `surface.points`, `surface.blockMoved*`, `surface.blockRemoved`, `surface.addOption`, the chips'
+`surface.chip.*`), the block types (`block.*`), the toolbar's (`toolbar.*`), the insert menus' (`insert.*`), the
+inspector's actions (`inspector.moveUp`, `inspector.moveDown`, `inspector.delete`), the views' (`view.*`), the status
+line's (`status.*`), the picture dialog's (`picture.*`) and `label.text`, a label and its text as one name
 ("Gap: grey", for the chips, the markers, the issues and the insert menu's entries) are in the kit's namespace
 `astl.editor`, in English and Polish. `catalogs` rewords any of them ([Internationalisation](/guides/i18n/)).
