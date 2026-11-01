@@ -362,6 +362,28 @@ describe('value', () => {
     expect(editor.querySelectorAll('.astl-surface')).toHaveLength(1);
   });
 
+  it('gives the caret to an author who tabs in: at the start the first time, then where it was', async () => {
+    const { editor } = await mountEditor({
+      value: '<astl-doc lang="en"><astl-page id="p1" label="Animals"><p>A cat.</p></astl-page></astl-doc>',
+    });
+    const start = document.createElement('button');
+    start.textContent = 'Start';
+    editor.before(start);
+    start.focus();
+    // The toolbar, then the text, whose page starts with its title field.
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(surface(editor));
+    await waitFor(() => surface(editor)?.contains(document.getSelection()?.anchorNode ?? null));
+    await userEvent.keyboard('X');
+    expect(editor.value).toContain('<p>XA cat.</p>');
+    await userEvent.tab({ shift: true });
+    await userEvent.tab();
+    await waitFor(() => surface(editor)?.contains(document.getSelection()?.anchorNode ?? null));
+    await userEvent.keyboard('Y');
+    expect(editor.value).toContain('<p>XYA cat.</p>');
+  });
+
   it('undoes edits, but never back past the loaded document', async () => {
     const { editor } = await mountEditor({ value: DATASETS.en.source });
     const loaded = editor.value;

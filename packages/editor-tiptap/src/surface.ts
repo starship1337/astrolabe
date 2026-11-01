@@ -56,6 +56,18 @@ export function createSurface(
           // The content language, for spell checking and screen readers.
           lang: (state.doc.attrs.attributes as Record<string, string>).lang ?? '',
         }),
+        handleDOMEvents: {
+          // Tab into the text leaves no caret (a page starts with its title field, not text), and ProseMirror only
+          // restores a caret the browser moved. Once the browser has placed its own: the editor's, where it was.
+          focus: (view) => {
+            setTimeout(() => {
+              const anchor = document.getSelection()?.anchorNode ?? null;
+              if (!view.isDestroyed && view.hasFocus() && (anchor === null || !view.dom.contains(anchor)))
+                view.focus();
+            });
+            return false;
+          },
+        },
       },
     });
     const adapter = createTiptapAdapter(editor, manifests);
