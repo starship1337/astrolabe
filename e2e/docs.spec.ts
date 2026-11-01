@@ -213,8 +213,13 @@ for (const type of types) {
   }) => {
     const manifest = await manifestOf(type);
     const editor = await editorOf(type);
-    const en = catalog(`packages/components/src/${type}/messages/en.json`);
-    const pl = catalog(`packages/components/src/${type}/messages/pl.json`);
+    // The authoring strings, and the insert menus' lines (a catalog of their own).
+    const messagesIn = (locale: string) => ({
+      ...catalog(`packages/components/src/${type}/messages/${locale}.json`),
+      ...catalog(`packages/components/src/${type}/messages/menu/${locale}.json`),
+    });
+    const en = messagesIn('en');
+    const pl = messagesIn('pl');
     /** A message in English and in Polish. */
     const both = (key: string | undefined) =>
       key === undefined
@@ -283,7 +288,8 @@ test('Given the components overview, Then one table lists every component with i
     for (const variant of manifest.variants?.values ?? []) await expect(row).toContainText(variant);
     if (editor !== null)
       await expect(row).toContainText(
-        catalog(`packages/components/src/${type}/messages/en.json`)[editor.description] ?? editor.description,
+        catalog(`packages/components/src/${type}/messages/menu/en.json`)[editor.description] ??
+          editor.description,
       );
   }
 });

@@ -139,6 +139,7 @@ test('Given the strict CSP, When an author types, inserts a gap, sets its answer
   const surface = editor.getByRole('textbox', { name: 'Exercise content' });
   await surface.click();
   await page.keyboard.type('A young cat is a ');
+  await editor.getByRole('button', { name: 'Elements', exact: true }).click();
   await editor.getByRole('button', { name: /^Gap\b/ }).click();
   await expect(editor.locator('astl-inspector h2')).toHaveText('Gap');
   await expect(editor.locator('astl-inspector h2')).toHaveAttribute('data-id', 'gap-1');
@@ -184,6 +185,7 @@ editor.adapter = createTextareaAdapter(editor.querySelector('textarea'));`,
     el.setSelectionRange(at, at);
     el.dispatchEvent(new Event('select'));
   });
+  await editor.getByRole('button', { name: 'Elements', exact: true }).click();
   await editor.getByRole('button', { name: /^Gap\b/ }).click();
   await expect(editor.locator('astl-inspector h2')).toHaveText('Gap');
   await expect(editor.locator('astl-inspector h2')).toHaveAttribute('data-id', 'gap-1');

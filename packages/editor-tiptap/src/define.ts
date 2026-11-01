@@ -15,8 +15,8 @@ export interface DefineEditorOptions extends Omit<EngineOptions, 'secret'> {
    */
   readonly uploadAsset?: UploadAsset;
   /**
-   * Catalogs only the insert menus show (their one-line descriptions), loaded when a menu first opens: the built-ins'
-   * are `builtInMenuMessages` of `@astl/components/menu-messages`. Default: none (the menus show the names alone).
+   * Catalogs only the insert menus show (their one-line descriptions), loaded when a menu first opens;
+   * `@astl/astrolabe` passes the built-in ones. Default: none (the menus show the names alone).
    */
   readonly menuMessages?: () => Promise<readonly MessageCatalog[]>;
   /** Default: the global `customElements`. */
@@ -28,9 +28,9 @@ export interface DefineEditorOptions extends Omit<EngineOptions, 'secret'> {
    */
   readonly featured?: readonly string[];
   /**
-   * The host's views, after "Visual" and "HTML" in the view switch (`AstlEditor.views`): each shows the host's
-   * `slot="view-<name>"` content in place of the editor. A later call's list replaces it; an element's `views`
-   * overrides it. Default: none.
+   * The host's views, after "Visual" and "HTML" in the view switch: each shows the host's content in the slot
+   * `view-<name>` in place of the editor. A later call's list replaces it; an element's `views` overrides it.
+   * Default: none.
    */
   readonly views?: readonly EditorHostView[];
 }

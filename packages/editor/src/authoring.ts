@@ -58,8 +58,8 @@ export interface AuthoringOptions {
   readonly catalogs?: readonly MessageCatalog[];
   /**
    * Catalogs only insert menus show (the one-line descriptions), loaded when a menu first opens rather than with the
-   * editor (`loadMenuMessages`): the built-ins' are `builtInMenuMessages` of `@astl/components/menu-messages`. The
-   * host's `catalogs` override them.
+   * editor (`loadMenuMessages`): the built-ins' are the components package's `builtInMenuMessages`. The host's
+   * `catalogs` override them.
    */
   readonly menuMessages?: () => Promise<readonly MessageCatalog[]>;
   /**
