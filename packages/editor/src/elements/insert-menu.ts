@@ -28,6 +28,19 @@ export const GLYPHS: Readonly<Record<'inline' | 'block' | 'picture' | 'page', SV
 
 export type Glyph = keyof typeof GLYPHS;
 
+/**
+ * Glyphs of their own for the block types that toolbars feature by default (a choice, an ordering task, sorting into
+ * groups), by their descriptor's `icon` name, so featured buttons side by side differ; other types get their display's.
+ */
+export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
+  [
+    'list-checks',
+    svg`<path d="M3 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m0 8a2 2 0 1 0 4 0 2 2 0 1 0-4 0M10 6h7m-7 8h7"/><circle cx="5" cy="6" r="1"/>`,
+  ],
+  ['list-numbers', svg`<path d="M6.5 16V4M3.5 7l3-3 3 3m4 9V4m-3 9l3 3 3-3"/>`],
+  ['kanban', svg`<path d="M3.5 3.5h5v5h-5zm8 0h5v5h-5zm-8 8h5v5h-5zm8 0h5v5h-5z"/>`],
+]);
+
 /** The event `<astl-insert-menu>` fires after it inserted something; `detail.html` is what it inserted. */
 export const INSERTED = 'astl-inserted';
 
@@ -259,7 +272,7 @@ export class AstlInsertMenu extends AuthoringElement {
         @click=${press}
       >
         <svg class="icon" part="icon icon-${icon}" data-icon=${icon} viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-          ${GLYPHS[glyph]}
+          ${TYPE_GLYPHS.get(icon) ?? GLYPHS[glyph]}
         </svg>
         <span class="text">
           <span class="label">${label}${description === null ? nothing : html`<span class="astl-vh">:</span>`}</span>

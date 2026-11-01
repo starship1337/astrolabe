@@ -13,7 +13,7 @@ import {
   type TemplateResult,
 } from 'lit';
 import { AuthoringElement } from './base.js';
-import { type AstlInsertMenu, GLYPHS, type Glyph } from './insert-menu.js';
+import { type AstlInsertMenu, GLYPHS, type Glyph, TYPE_GLYPHS } from './insert-menu.js';
 import { inheritTokens, kitStyles } from './styles.js';
 
 /** Kit items a host can feature besides component tags (`tag`) and starters (`tag:template`). */
@@ -104,7 +104,8 @@ const barStyles: CSSResult = css`
 
 /**
  * In a narrow editor (a phone) the bar is one row that scrolls sideways, as a mobile editor's: wrapped, it would push
- * the text below the fold. The arrow keys scroll the focused button into view. Then the buttons: hovered, pressed.
+ * the text below the fold. A shade at an edge says more buttons lie that way (the covers scroll with the buttons and
+ * hide it at either end), and the arrow keys scroll the focused button into view. Then the buttons: hovered, pressed.
  */
 const buttonStyles: CSSResult = css`
   @container (inline-size < 44rem) {
@@ -112,6 +113,12 @@ const buttonStyles: CSSResult = css`
       flex-wrap: nowrap;
       overflow-x: auto;
       scrollbar-width: thin;
+      background:
+        linear-gradient(90deg, var(--astl-surface) 50%, #0000) left / 1.5rem no-repeat local,
+        linear-gradient(-90deg, var(--astl-surface) 50%, #0000) right / 1.5rem no-repeat local,
+        radial-gradient(farthest-side at 0, var(--astl-outline), #0000) left / 0.5rem no-repeat,
+        radial-gradient(farthest-side at 100%, var(--astl-outline), #0000) right / 0.5rem no-repeat,
+        var(--astl-surface);
     }
     .group,
     .group.inserts {
@@ -485,7 +492,7 @@ export class AstlToolbar extends AuthoringElement {
         id: `insert-${name}`,
         label,
         text: label,
-        icon: GLYPHS[descriptor.manifest.display as Glyph],
+        icon: TYPE_GLYPHS.get(icon) ?? GLYPHS[descriptor.manifest.display as Glyph],
         iconName: icon,
         disabled,
         data: template === undefined ? { tag } : { tag, template },

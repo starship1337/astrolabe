@@ -163,10 +163,11 @@ the strict policy of the [security checklist](/guides/security/).
 ## The toolbar
 
 The toolbar (`<astl-toolbar>`) spans the editor, above the text and the side column; in a narrow editor (under 44rem)
-it is one row that scrolls sideways. In order: the text style (a menu of paragraph, heading and subheading),
-bold, italic, underline, link, the bulleted and numbered lists, undo and redo, the types' commands on the selection
-("Mark words"), then the `featured` inserts as buttons and "More", a popover with every component, starter, picture
-and "Page break", searchable as you type (any case, accents ignored). Enter in the search inserts the first match.
+it is one row that scrolls sideways, with a shade at an edge where more buttons lie. In order: the text style (a menu
+of paragraph, heading and subheading), bold, italic, underline, link, the bulleted and numbered lists, undo and redo,
+the types' commands on the selection ("Mark word"), then the `featured` inserts as buttons and "More", a popover with
+every component, starter, picture and "Page break", searchable as you type (any case, accents ignored). Enter in the
+search inserts the first match.
 
 - It is one tab stop: the arrow keys, Home and End move along it, Tab goes on to the text. Up or Down on the text
   style opens its menu.

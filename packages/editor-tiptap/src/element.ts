@@ -661,29 +661,18 @@ export class AstlEditor extends LitElement {
         : html`<astl-inspector part="inspector" data-theme=${theme} .authoring=${authoring} .adapter=${adapter}></astl-inspector>`;
     // The toolbar spans the editor, as a word processor's: above the text and the side column.
     return html`<div class=${panels.length === 0 ? 'layout solo' : 'layout'}>
-      <astl-toolbar
-        class="toolbar"
-        part="toolbar"
-        exportparts=${exported}
-        data-theme=${theme}
-        .authoring=${authoring}
-        .adapter=${adapter}
-        .featured=${featured}
-      ></astl-toolbar>
+      <astl-toolbar part="toolbar" exportparts=${exported} data-theme=${theme} .authoring=${authoring}
+        .adapter=${adapter} .featured=${featured}></astl-toolbar>
       <div class="work">
         <div class="surface" part="surface">
           <slot name="surface"></slot>
-          <p
-            class=${waiting === null ? 'status idle' : 'status'}
-            role="status"
-            lang=${lang}
-            dir=${directionOf(lang)}
+          <p class=${waiting === null ? 'status idle' : 'status'} role="status" lang=${lang} dir=${directionOf(lang)}
           >${keyed(this.#notices, waiting === null ? '' : authoring.t(EDITOR_NAMESPACE, waiting.key, waiting.params))}</p>
           <astl-picture-dialog data-theme=${theme} .authoring=${authoring}></astl-picture-dialog>
         </div>
         ${panels.length === 0 ? nothing : html`<div class="side" part="side">${panels.map(panel)}</div>`}
       </div>
-      <astl-preview class="preview" part="preview" data-theme=${theme} .authoring=${authoring} .adapter=${adapter}></astl-preview>
+      <astl-preview part="preview" data-theme=${theme} .authoring=${authoring} .adapter=${adapter}></astl-preview>
     </div>`;
   }
 }
