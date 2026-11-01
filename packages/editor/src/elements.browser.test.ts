@@ -824,7 +824,7 @@ describe('<astl-issues>', () => {
       ['error', 'GAP_ANSWER_MISSING'],
       ['warning', 'ATTRIBUTE_REMOVED'],
     ]);
-    expect(text(items[0])).toBe('Błąd: Luka g1 nie ma odpowiedzi.');
+    expect(text(items[0])).toBe('Błąd: Luka 1 na stronie 1 nie ma odpowiedzi.');
     expect(items[0]?.querySelector('svg')).not.toBeNull();
     expect(text(items[2])).toBe(
       'Ostrzeżenie: Atrybut bogus jest niedozwolony w elemencie astl-gap i został usunięty.',

@@ -15,6 +15,8 @@ export class AstlIssues extends AuthoringElement {
   static override styles: CSSResultGroup = [kitStyles, issueStyles];
 
   #issues: readonly Issue[] | null = null;
+  /** The source the issues are about. */
+  #source = '';
   #timer: ReturnType<typeof setTimeout> | undefined;
 
   /** The issues on screen (null before the first validation). */
@@ -26,9 +28,7 @@ export class AstlIssues extends AuthoringElement {
   validate(): void {
     clearTimeout(this.#timer);
     this.#timer = undefined;
-    const { authoring, adapter } = this;
-    this.#issues =
-      authoring === null || adapter === null ? null : authoring.validate(adapter.getSource()).issues;
+    this.#check();
     this.requestUpdate();
   }
 
@@ -46,11 +46,13 @@ export class AstlIssues extends AuthoringElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed);
-    if (changed.has('authoring') || changed.has('adapter')) {
-      const { authoring, adapter } = this;
-      this.#issues =
-        authoring === null || adapter === null ? null : authoring.validate(adapter.getSource()).issues;
-    }
+    if (changed.has('authoring') || changed.has('adapter')) this.#check();
+  }
+
+  #check(): void {
+    const { authoring, adapter } = this;
+    this.#source = adapter?.getSource() ?? '';
+    this.#issues = authoring === null || adapter === null ? null : authoring.validate(this.#source).issues;
   }
 
   protected override sourceChanged(): void {
@@ -81,7 +83,7 @@ export class AstlIssues extends AuthoringElement {
     return html`<section class="kit" part="root" lang=${lang} dir=${dir} aria-labelledby="title">
       <h2 class="title" id="title" part="title">${this.t('issues.title')}</h2>
       <p class="note summary" role="status" ?hidden=${issues === null}>${summary}</p>
-      ${issues === null ? nothing : renderIssues(issues, authoring, adapter)}
+      ${issues === null ? nothing : renderIssues(issues, authoring, adapter, this.#source)}
     </section>`;
   }
 }

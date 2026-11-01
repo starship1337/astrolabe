@@ -25,7 +25,8 @@ export interface EditorDescriptor {
   readonly idPrefix: string;
   /**
    * Source HTML that insert menus add. Placeholders: `{{id}}` = a fresh unique id, `{{t:key}}` = a message from the
-   * manifest's namespace in the author's UI locale (escaped). Local child ids (option ids) stay as written.
+   * manifest's namespace in the author's UI locale (escaped), `{{selection}}` = the text the author selected (escaped,
+   * `''` without one), which the snippet then replaces. Local child ids (option ids) stay as written.
    */
   readonly template: string;
   /**
@@ -186,6 +187,65 @@ export interface EditorSelection {
 }
 
 /**
+ * A text format a toolbar toggles (`EditorAdapter.format`), each one of content format 1: the marks `bold` (`<b>`),
+ * `italic` (`<i>`), `underline` (`<u>`) and `link` (`<a href>`); the text styles `paragraph` (`<p>`), `heading`
+ * (`<h3>`, below the page title the player shows as `<h2>`) and `subheading` (`<h4>`); the lists `bulleted` (`<ul>`)
+ * and `numbered` (`<ol>`).
+ */
+export type EditorFormat =
+  | 'bold'
+  | 'italic'
+  | 'underline'
+  | 'link'
+  | 'paragraph'
+  | 'heading'
+  | 'subheading'
+  | 'bulleted'
+  | 'numbered';
+
+/** The formats at the cursor (`EditorAdapter.formatState`), for a toolbar's pressed and disabled buttons. */
+export interface EditorFormatState {
+  /**
+   * The formats in effect: each mark on all of the selected text (at a cursor: the text before it), the text style of
+   * the block at the cursor (an `<h2>` counts as `heading`) and the list it is in.
+   */
+  readonly active: readonly EditorFormat[];
+  /**
+   * The formats that can be toggled here: none while a component is selected, marks only in text a component holds
+   * (an option, a word), all of them in a page's own text.
+   */
+  readonly enabled: readonly EditorFormat[];
+  /** The address of the link at the cursor, or null. */
+  readonly href: string | null;
+  /** Whether `undo` would change the document. */
+  readonly undo: boolean;
+  /** Whether `redo` would change the document. */
+  readonly redo: boolean;
+}
+
+/**
+ * A block by its place. A page's content is a list of blocks: each block component (`display: 'block'`) directly on
+ * the page is one block, and the content between two of them (paragraphs, headings, lists, quotes, pictures, with the
+ * inline components in their text) is one text block. The authoring kit's outline lists the same blocks
+ * (`OutlinePage.blocks`). The content format has no blocks: they are a way to show and move a page's content.
+ */
+export interface EditorBlockPlace {
+  /** The page's source id, or null for the content of a document without pages. */
+  readonly page: string | null;
+  /** The block's index on its page, from 0. */
+  readonly index: number;
+}
+
+/** How `EditorAdapter.insert` places a snippet. */
+export interface EditorInsertOptions {
+  /**
+   * The snippet replaces the selected text (`EditorAdapter.selectedText`), e.g. a gap whose answer is that text.
+   * Default false: it goes after the cursor and the selection stays.
+   */
+  readonly replaceSelection?: boolean;
+}
+
+/**
  * What a WYSIWYG integration must provide so the authoring kit can drive it. Everything is in source HTML
  * (the `<astl-doc>` format), so an adapter is free to use any internal model.
  */
@@ -194,8 +254,13 @@ export interface EditorAdapter {
   getSource(): string;
   /** Replaces the whole document. */
   setSource(source: string): void;
-  /** Inserts a source snippet (an instantiated template) at the cursor. */
-  insert(html: string): void;
+  /**
+   * Inserts a source snippet (an instantiated template) at the cursor, never into a component: after the component the
+   * cursor is in. A snippet of blocks (a block component, a paragraph) goes after the element the cursor is in
+   * directly on its page (a paragraph, a heading, a list), or in the place of that element when it is an empty
+   * paragraph. An inline one goes at the cursor, or in the place of the selected text with `replaceSelection`.
+   */
+  insert(html: string, options?: EditorInsertOptions): void;
   /** Source HTML of one component element, or null when the id is not in the document. */
   getElement(id: string): string | null;
   /** Replaces one component element in place (inspector edits); the rest of the document is untouched. */
@@ -236,4 +301,45 @@ export interface EditorAdapter {
    * the first page or an id that is not a page's. One undo step.
    */
   mergePage?(id: string): boolean;
+  /**
+   * Toggles a format on the selection and focuses the editor; returns whether the document changed. A mark goes on
+   * all of the selected text, or off when all of it has it; `link` with an `href` links the selected text (or changes
+   * the link at the cursor) and without one removes the link at the cursor; a text style sets the blocks of the
+   * selection to it (`heading` or `subheading` again sets `paragraph`); a list wraps them in that list, turns the
+   * other list into it, or lifts them out of it. One undo step. Absent (with `formatState`): no formatting commands.
+   */
+  format?(format: EditorFormat, href?: string): boolean;
+  /** The formats at the cursor and whether undo or redo can run. Present with `format`. */
+  formatState?(): EditorFormatState;
+  /** Undoes the last step and focuses the editor; returns whether the document changed. Absent: no history. */
+  undo?(): boolean;
+  /** Redoes the last undone step and focuses the editor; returns whether the document changed. */
+  redo?(): boolean;
+  /**
+   * Moves a block one place up or down within its page, the cursor with it; returns false, changing nothing, at the
+   * page's start or end or for a place that holds no block. One undo step. Absent: blocks do not move.
+   */
+  moveBlock?(block: EditorBlockPlace, direction: 'up' | 'down'): boolean;
+  /**
+   * Deletes a block: its component, or all of its text; a page left without content keeps one empty paragraph.
+   * Returns false, changing nothing, for a place that holds no block. One undo step.
+   */
+  removeBlock?(block: EditorBlockPlace): boolean;
+  /**
+   * The block holding the cursor (in a document without pages: `page` null), or null while the editor has no cursor
+   * in content. A host follows it to show the page being edited.
+   */
+  getCursor?(): EditorBlockPlace | null;
+  /**
+   * Subscribe to every move of the cursor and every change of the document or its history: what `getCursor` and
+   * `formatState` return may have changed. Returns an unsubscribe function. Present with either.
+   */
+  onCursorChange?(listener: () => void): () => void;
+  /**
+   * The plain text of the selection when it lies within one text block (trimmed), else `''`. A template's
+   * `{{selection}}` takes it, and `insert` with `replaceSelection` puts the snippet in its place. Absent: `''`.
+   */
+  selectedText?(): string;
+  /** Focuses the editor, its cursor where it was (after a toolbar press from the keyboard). */
+  focus?(): void;
 }

@@ -13,7 +13,11 @@ export type { ElementNode, Node, TextNode } from './ast.js';
 export { childElements, element, isElement, text, textContent } from './ast.js';
 export type {
   EditorAdapter,
+  EditorBlockPlace,
   EditorDescriptor,
+  EditorFormat,
+  EditorFormatState,
+  EditorInsertOptions,
   EditorSelection,
   EditorTemplate,
   EditorWrap,

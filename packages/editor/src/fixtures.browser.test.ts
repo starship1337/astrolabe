@@ -71,7 +71,9 @@ describe.each(fixtures)('$id', (fixture) => {
       error: authoring.t('astl.editor', 'severity.error'),
       warning: authoring.t('astl.editor', 'severity.warning'),
     };
-    expect(items.map(text)).toEqual(expected.map((i) => `${word[i.severity]}: ${authoring.describe(i)}`));
+    expect(items.map(text)).toEqual(
+      expected.map((i) => `${word[i.severity]}: ${authoring.describe(i, fixture.source)}`),
+    );
     if (expected.length === 0) {
       expect(text(root(kit.issues).querySelector('.summary'))).toBe(
         authoring.t('astl.editor', 'issues.none'),

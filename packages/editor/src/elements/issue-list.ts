@@ -61,18 +61,22 @@ export const issueStyles: CSSResult = css`
   }
 `;
 
-/** One issue: severity icon + word + message; a button that selects its element when it has one. */
+/**
+ * One issue: severity icon + word + message; a button that selects its element when it has one. With the document the
+ * issue is about (`source`), the message names components as authors see them, not by id.
+ */
 export function renderIssue(
   issue: Issue,
   authoring: Authoring,
   adapter: EditorAdapter | null,
+  source?: string,
 ): TemplateResult {
   const target = issueTarget(issue);
   const content = html`<span class="severity"
       ><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">${ICONS[issue.severity]}</svg
       >${authoring.t(EDITOR_NAMESPACE, `severity.${issue.severity}`)}<span class="astl-vh">:</span></span
     >
-    <span class="message">${authoring.describe(issue)}</span>`;
+    <span class="message">${authoring.describe(issue, source)}</span>`;
   return html`<li class="issue" data-code=${issue.code} data-severity=${issue.severity}>
     ${
       target === null || adapter === null
@@ -87,9 +91,10 @@ export function renderIssues(
   issues: readonly Issue[],
   authoring: Authoring,
   adapter: EditorAdapter | null,
+  source?: string,
 ): TemplateResult | typeof nothing {
   if (issues.length === 0) return nothing;
   return html`<ul class="issues" role="list">
-    ${sortIssues(issues).map((issue) => renderIssue(issue, authoring, adapter))}
+    ${sortIssues(issues).map((issue) => renderIssue(issue, authoring, adapter, source))}
   </ul>`;
 }

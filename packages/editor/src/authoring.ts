@@ -9,6 +9,7 @@ import {
   type EditorDescriptor,
   type EditorTemplate,
   type ElementNode,
+  ENGINE_NAMESPACE,
   type Engine,
   element,
   type Issue,
@@ -19,6 +20,7 @@ import {
   type MessageParams,
   type Node,
   PAGE_TAG,
+  SCORING_ATTRIBUTES,
   STYLE_TEMPLATE_ATTRIBUTE,
   type StyleScope,
   type StyleTemplate,
@@ -128,7 +130,33 @@ export interface OutlineComponent {
   readonly tag: string;
   /** Translated type label (the tag when there is no descriptor). */
   readonly label: string;
+  /** Its `points` (default 1) when the type is graded, else null. */
+  readonly points: number | null;
   /** Issues located on this component or its children. */
+  readonly errors: number;
+  readonly warnings: number;
+}
+
+/**
+ * One block of a page (`EditorBlockPlace`): a block component directly on the page, or the content between two of
+ * them (paragraphs, headings, lists, quotes, pictures, with the inline components in their text).
+ */
+export interface OutlineBlock {
+  readonly kind: 'component' | 'text';
+  /** The component's source id (null when it has none), or null for a text block. */
+  readonly id: string | null;
+  /** The component's tag, or null for a text block. */
+  readonly tag: string | null;
+  /**
+   * The block's type: the component's label, else `block.gap` ("Gap") for text that holds a graded component and
+   * `block.text` ("Text") for the rest.
+   */
+  readonly label: string;
+  /** The sum of its components' points, or null when none of them is graded. */
+  readonly points: number | null;
+  /** Its component, or the components in its text, in document order. */
+  readonly components: readonly OutlineComponent[];
+  /** Issues located on its components. */
   readonly errors: number;
   readonly warnings: number;
 }
@@ -141,6 +169,10 @@ export interface OutlinePage {
   readonly errors: number;
   readonly warnings: number;
   readonly components: readonly OutlineComponent[];
+  /** Its content as blocks, in order. */
+  readonly blocks: readonly OutlineBlock[];
+  /** The sum of its blocks' points, or null when nothing on it is graded. */
+  readonly points: number | null;
 }
 
 export interface Outline {
@@ -148,6 +180,8 @@ export interface Outline {
   /** Every issue of the document. */
   readonly errors: number;
   readonly warnings: number;
+  /** The sum of its pages' points, or null when nothing is graded. */
+  readonly points: number | null;
 }
 
 /** A playable preview, or the issues that block compiling. */
@@ -179,12 +213,13 @@ export interface Authoring {
   t(namespace: string, key: string, params?: MessageParams): string;
   /**
    * The descriptor's template, or its named starter `templateId`, ready to insert into `source`: `{{id}}` becomes
-   * `<idPrefix>-<n>` with the smallest n whose id `source` does not use, `{{t:key}}` an escaped message of the
+   * `<idPrefix>-<n>` with the smallest n whose id `source` does not use, `{{selection}}` the escaped `selection` (the
+   * text the author selected, `EditorAdapter.selectedText`; default `''`), `{{t:key}}` an escaped message of the
    * manifest namespace, and other components written without an id get fresh ones too. An element of a type with a
    * `companion` and an empty attribute names the first such element of the template, else of `source`, else the one
    * `withCompanion` adds. Throws for a tag without a descriptor or an unknown starter.
    */
-  instantiate(tag: string, source: string, templateId?: string): string;
+  instantiate(tag: string, source: string, templateId?: string, selection?: string): string;
   /**
    * `source` (with an inserted `tag` element) where that element, the one with the id `id` (default: the first whose
    * companion attribute names none on its page), names a companion element of its own page, as pages play one at a
@@ -208,11 +243,15 @@ export interface Authoring {
   /** The element HTML with one inspector change applied; everything else stays byte-identical. */
   update(elementHtml: string, change: InspectorChange): string;
   validate(source: string): ValidationReport;
-  /** An issue as a sentence in the authoring locale. */
-  describe(issue: Issue): string;
+  /**
+   * An issue as a sentence in the authoring locale. With the document it is about (`source`), a component's issue
+   * names the component as the author sees it, by its number among the components of its type on its page ("Question
+   * 2 on page 1"), never by its id; the id stays in `issue.at` for "Show".
+   */
+  describe(issue: Issue, source?: string): string;
   /** `source` with fresh ids on pages and components that lack one (or have an empty one). */
   assignIds(source: string): string;
-  /** Pages, their components and issue counts. */
+  /** Pages, their blocks and components, points and issue counts. */
   outline(source: string): Outline;
   /** Compiles with a random per-session salt and grades locally. The source is not stored anywhere. */
   preview(source: string): Promise<PreviewResult>;
@@ -240,6 +279,16 @@ function firstElement(nodes: readonly Node[]): ElementNode | null {
 interface Counts {
   errors: number;
   warnings: number;
+}
+
+/** A graded component's points when its `points` is absent or not a number (`SCORING_ATTRIBUTES`). */
+const DEFAULT_POINTS = Number(SCORING_ATTRIBUTES.find((a) => a.name === 'points')?.default ?? 1);
+
+/** The sum of the numbers (to the hundredth, as points are written), or null when there are none. */
+function sum(values: readonly (number | null)[]): number | null {
+  const numbers = values.filter((v): v is number => v !== null);
+  if (numbers.length === 0) return null;
+  return Math.round(numbers.reduce((a, b) => a + b, 0) * 100) / 100;
 }
 
 function count(issues: readonly Issue[], where: (issue: Issue) => boolean): Counts {
@@ -322,29 +371,79 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     return label === descriptor.label ? tag : label;
   };
 
+  const pointsOf = (node: ElementNode): number | null => {
+    if (registered.get(node.tag)?.graded !== true) return null;
+    const n = Object.hasOwn(node.attrs, 'points') ? Number(node.attrs.points) : Number.NaN;
+    return Number.isFinite(n) && n > 0 ? n : DEFAULT_POINTS;
+  };
+
   const outline = (source: string): Outline => {
     const { issues } = engine.validate(source);
+    const idOf = (node: ElementNode) => (Object.hasOwn(node.attrs, 'id') ? (node.attrs.id ?? null) : null);
+    const entry = (node: ElementNode): OutlineComponent => {
+      const id = idOf(node);
+      const counts = count(issues, (i) => id !== null && i.at.element === id);
+      return { id, tag: node.tag, label: labelOf(node.tag), points: pointsOf(node), ...counts };
+    };
     const components = (nodes: readonly Node[], out: OutlineComponent[] = []): OutlineComponent[] => {
       for (const node of nodes) {
         if (node.type !== 'element') continue;
-        if (registered.has(node.tag)) {
-          const id = Object.hasOwn(node.attrs, 'id') ? (node.attrs.id ?? null) : null;
-          const counts = count(issues, (i) => id !== null && i.at.element === id);
-          out.push({ id, tag: node.tag, label: labelOf(node.tag), ...counts });
-        } else {
-          components(node.children, out);
-        }
+        if (registered.has(node.tag)) out.push(entry(node));
+        else components(node.children, out);
       }
       return out;
     };
-    const page = (id: string | null, label: string | null, content: readonly Node[]): OutlinePage => ({
-      id,
-      label,
-      ...count(issues, (i) =>
-        id === null ? i.at.page === null && i.at.tag !== null && i.at.tag !== DOC_TAG : i.at.page === id,
-      ),
-      components: components(content),
-    });
+    const block = (
+      kind: OutlineBlock['kind'],
+      node: ElementNode | null,
+      parts: readonly OutlineComponent[],
+    ): OutlineBlock => {
+      const ids = new Set(parts.flatMap((part) => (part.id === null ? [] : [part.id])));
+      const points = sum(parts.map((part) => part.points));
+      const label =
+        node !== null ? labelOf(node.tag) : t(EDITOR_NAMESPACE, points === null ? 'block.text' : 'block.gap');
+      return {
+        kind,
+        id: node === null ? null : idOf(node),
+        tag: node?.tag ?? null,
+        label,
+        points,
+        components: parts,
+        ...count(issues, (i) => i.at.element !== null && ids.has(i.at.element)),
+      };
+    };
+    const blocks = (content: readonly Node[]): OutlineBlock[] => {
+      const out: OutlineBlock[] = [];
+      let run: Node[] = [];
+      const flush = () => {
+        if (run.some((n) => n.type === 'element' || n.value.trim() !== ''))
+          out.push(block('text', null, components(run)));
+        run = [];
+      };
+      for (const node of content) {
+        if (node.type === 'element' && registered.get(node.tag)?.display === 'block') {
+          flush();
+          out.push(block('component', node, [entry(node)]));
+        } else {
+          run.push(node);
+        }
+      }
+      flush();
+      return out;
+    };
+    const page = (id: string | null, label: string | null, content: readonly Node[]): OutlinePage => {
+      const list = blocks(content);
+      return {
+        id,
+        label,
+        ...count(issues, (i) =>
+          id === null ? i.at.page === null && i.at.tag !== null && i.at.tag !== DOC_TAG : i.at.page === id,
+        ),
+        components: components(content),
+        blocks: list,
+        points: sum(list.map((b) => b.points)),
+      };
+    };
     const nodes = parseHtml(source);
     const doc = nodes.find((n): n is ElementNode => isElement(n, DOC_TAG));
     const content = doc?.children ?? nodes;
@@ -370,7 +469,44 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     } else {
       pages.push(page(null, null, content));
     }
-    return { pages, ...count(issues, () => true) };
+    return { pages, ...count(issues, () => true), points: sum(pages.map((p) => p.points)) };
+  };
+
+  /**
+   * How authors know each component with an id: its number among the components of its type on its page (document
+   * order), and that page's number when the document has pages. The last source's names are kept.
+   */
+  let named: { readonly source: string; readonly names: Map<string, string> } | null = null;
+  const namesIn = (source: string): Map<string, string> => {
+    if (named?.source === source) return named.names;
+    const names = new Map<string, string>();
+    const nodes = parseHtml(source);
+    const content = nodes.find((n): n is ElementNode => isElement(n, DOC_TAG))?.children ?? nodes;
+    const paged = content.some((n) => isElement(n, PAGE_TAG));
+    const name = (nodes: readonly Node[], page: number | null, seen: Map<string, number>) => {
+      for (const node of nodes) {
+        if (node.type !== 'element') continue;
+        if (!registered.has(node.tag)) {
+          name(node.children, page, seen);
+          continue;
+        }
+        const n = (seen.get(node.tag) ?? 0) + 1;
+        seen.set(node.tag, n);
+        const id = Object.hasOwn(node.attrs, 'id') ? node.attrs.id : undefined;
+        if (id === undefined || id === '' || names.has(id)) continue;
+        names.set(id, page === null ? String(n) : t(EDITOR_NAMESPACE, 'issue.onPage', { n, page }));
+      }
+    };
+    if (paged) {
+      const pages = content.filter((n): n is ElementNode => isElement(n, PAGE_TAG));
+      pages.forEach((page, i) => {
+        name(page.children, i + 1, new Map());
+      });
+    } else {
+      name(content, null, new Map());
+    }
+    named = { source, names };
+    return names;
   };
 
   /** `source` with fresh ids, none of them in `used` (which takes them), on pages and components without one. */
@@ -413,7 +549,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     return applyEdits(html, edits);
   }
 
-  function instantiate(tag: string, source: string, templateId?: string): string {
+  function instantiate(tag: string, source: string, templateId?: string, selection = ''): string {
     const descriptor = byTag.get(tag);
     if (descriptor === undefined) throw new TypeError(`No editor descriptor for <${tag}>`);
     const named = templateId === undefined ? null : descriptor.templates?.find((x) => x.id === templateId);
@@ -424,7 +560,9 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     const namespace = descriptor.manifest.messages;
     const html = (named?.template ?? descriptor.template)
       .replace(/\{\{t:([^}]+)\}\}/g, (_, key: string) => escapeHtml(t(namespace, key.trim())))
-      .replace(/\{\{id\}\}/g, id);
+      .replace(/\{\{id\}\}/g, id)
+      // Last: the author's text is never read for placeholders.
+      .replace(/\{\{selection\}\}/g, () => escapeHtml(selection));
     for (const written of usedIds(html)) used.add(written);
     // A starter can hold more components (gaps and their word bank): those it writes without an id get fresh ones.
     return linkCompanions(withIds(html, used), source, used);
@@ -514,9 +652,18 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     },
     update: updateElement,
     validate: (source) => engine.validate(source),
-    describe(issue) {
-      const own = t(issue.namespace, issue.code, issue.params);
-      return own === issue.code ? engine.describe(issue, locale) : own;
+    describe(issue, source) {
+      const { id } = issue.params;
+      const name =
+        source !== undefined &&
+        issue.namespace !== ENGINE_NAMESPACE &&
+        id === issue.at.element &&
+        typeof id === 'string'
+          ? namesIn(source).get(id)
+          : undefined;
+      const named = name === undefined ? issue : { ...issue, params: { ...issue.params, id: name } };
+      const own = t(named.namespace, named.code, named.params);
+      return own === named.code ? engine.describe(named, locale) : own;
     },
     assignIds: (source) => withIds(source, usedIds(source)),
     outline,

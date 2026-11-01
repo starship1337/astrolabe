@@ -41,6 +41,8 @@ export class AstlPreview extends AuthoringElement {
 
   #state: PreviewState = 'idle';
   #issues: readonly Issue[] = [];
+  /** The source the issues are about. */
+  #source = '';
   #stale = false;
   #generation = 0;
 
@@ -79,10 +81,12 @@ export class AstlPreview extends AuthoringElement {
         registered.add(authoring);
       }
       this.#set('loading');
-      const result = await authoring.preview(adapter.getSource());
+      const source = adapter.getSource();
+      const result = await authoring.preview(source);
       if (generation !== this.#generation) return;
       if (!result.ok) {
         this.#issues = result.issues.filter((i) => i.severity === 'error');
+        this.#source = source;
         this.#set('invalid');
         await this.updateComplete;
         return;
@@ -129,7 +133,7 @@ export class AstlPreview extends AuthoringElement {
     else if (state === 'failed') message = html`<p class="note">${this.t('preview.failed')}</p>`;
     else if (state === 'invalid') {
       message = html`<p class="note">${this.t('preview.invalid', { count: this.#issues.length })}</p>
-        ${renderIssues(this.#issues, authoring, adapter)}`;
+        ${renderIssues(this.#issues, authoring, adapter, this.#source)}`;
     }
     const theme = this.getAttribute('data-theme') ?? 'light';
     return html`<section class="kit" part="root" lang=${lang} dir=${dir} aria-labelledby="title">

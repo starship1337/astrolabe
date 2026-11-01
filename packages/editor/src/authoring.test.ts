@@ -727,6 +727,43 @@ describe('validate and describe', () => {
     ]);
   });
 
+  it('names a component by its number among its type on its page, given the document (#31)', () => {
+    const source = `<astl-doc lang="pl">
+      <astl-page id="p1"><p><astl-gap id="g1" answer="a"></astl-gap></p>
+        <astl-choice id="q1"><astl-option id="a" correct>A</astl-option><astl-option id="b">B</astl-option></astl-choice>
+        <astl-choice id="q2"><astl-option id="a">A</astl-option><astl-option id="b">B</astl-option></astl-choice>
+      </astl-page>
+      <astl-page id="p2"><astl-choice id="q3"><astl-option id="a">A</astl-option><astl-option id="b">B</astl-option></astl-choice>
+        <p><astl-gap id="g2" answer=""></astl-gap><astl-gap answer="x"></astl-gap></p></astl-page>
+    </astl-doc>`;
+    const issues = pl.validate(source).issues;
+    const of = (code: string, element: string | null) => {
+      const issue = issues.find((i) => i.code === code && i.at.element === element);
+      if (issue === undefined) throw new Error(`no ${code} on ${element}`);
+      return issue;
+    };
+    expect(pl.describe(of('CHOICE_CORRECT_MISSING', 'q2'), source)).toBe(
+      'Pytanie 2 na stronie 1 nie ma poprawnej odpowiedzi.',
+    );
+    expect(en.describe(of('CHOICE_CORRECT_MISSING', 'q2'), source)).toBe(
+      'Question 2 on page 1 has no correct answer.',
+    );
+    expect(en.describe(of('CHOICE_CORRECT_MISSING', 'q3'), source)).toBe(
+      'Question 1 on page 2 has no correct answer.',
+    );
+    expect(en.describe(of('GAP_ANSWER_MISSING', 'g2'), source)).toBe('Gap 1 on page 2 has no answer.');
+    expect(en.describe(of('CHOICE_CORRECT_MISSING', 'q2'))).toBe('Question q2 has no correct answer.');
+    // Engine messages about the id itself keep it.
+    expect(en.describe(of('ID_MISSING', null), source)).toBe(
+      'Element astl-gap has no id. Add an id attribute.',
+    );
+    const flat =
+      '<astl-doc lang="en"><p><astl-gap id="g1" answer="a"></astl-gap><astl-gap id="g2" answer=""></astl-gap></p></astl-doc>';
+    const [missing] = en.validate(flat).issues;
+    if (missing === undefined) throw new Error('no issue');
+    expect(en.describe(missing, flat)).toBe('Gap 2 has no answer.');
+  });
+
   it('falls back to the engine for namespaces it has no catalogs for', () => {
     const issue: Issue = {
       code: 'X_UNKNOWN',
@@ -765,11 +802,21 @@ describe('assignIds', () => {
 });
 
 describe('outline', () => {
-  it('lists pages, labels, components and issue counts', () => {
+  it('lists pages, labels, blocks, components, points and issue counts', () => {
     const broken = DOC.replace('answer="0.5"', 'answer=""').replace(
       '<astl-option id="c" correct>',
       '<astl-option id="c">',
     );
+    const g1 = { id: 'g1', tag: 'astl-gap', label: 'Luka', points: 1, errors: 0, warnings: 0 };
+    const q1 = {
+      id: 'q1',
+      tag: 'astl-choice',
+      label: 'Pytanie zamknięte',
+      points: 1,
+      errors: 0,
+      warnings: 0,
+    };
+    const g2 = { id: 'g2', tag: 'astl-gap', label: 'Luka', points: 1, errors: 1, warnings: 0 };
     expect(pl.outline(broken)).toEqual({
       pages: [
         {
@@ -777,26 +824,61 @@ describe('outline', () => {
           label: 'Rozgrzewka',
           errors: 0,
           warnings: 0,
-          components: [
-            { id: 'g1', tag: 'astl-gap', label: 'Luka', errors: 0, warnings: 0 },
-            { id: 'q1', tag: 'astl-choice', label: 'Pytanie zamknięte', errors: 0, warnings: 0 },
+          components: [g1, q1],
+          blocks: [
+            {
+              kind: 'text',
+              id: null,
+              tag: null,
+              label: 'Luka',
+              points: 1,
+              components: [g1],
+              errors: 0,
+              warnings: 0,
+            },
+            {
+              kind: 'component',
+              id: 'q1',
+              tag: 'astl-choice',
+              label: 'Pytanie zamknięte',
+              points: 1,
+              components: [q1],
+              errors: 0,
+              warnings: 0,
+            },
           ],
+          points: 2,
         },
         {
           id: 'numbers',
           label: 'Liczby',
           errors: 1,
           warnings: 0,
-          components: [{ id: 'g2', tag: 'astl-gap', label: 'Luka', errors: 1, warnings: 0 }],
+          components: [g2],
+          blocks: [
+            {
+              kind: 'text',
+              id: null,
+              tag: null,
+              label: 'Luka',
+              points: 1,
+              components: [g2],
+              errors: 1,
+              warnings: 0,
+            },
+          ],
+          points: 1,
         },
       ],
       errors: 1,
       warnings: 0,
+      points: 3,
     });
   });
 
   it('uses one implicit page without pages and counts document issues in the total only', () => {
     const outline = en.outline('<astl-doc><p><astl-gap id="g" answer="a"></astl-gap></p></astl-doc>');
+    const g = { id: 'g', tag: 'astl-gap', label: 'Gap', points: 1, errors: 0, warnings: 0 };
     expect(outline).toEqual({
       pages: [
         {
@@ -804,11 +886,25 @@ describe('outline', () => {
           label: null,
           errors: 0,
           warnings: 0,
-          components: [{ id: 'g', tag: 'astl-gap', label: 'Gap', errors: 0, warnings: 0 }],
+          components: [g],
+          blocks: [
+            {
+              kind: 'text',
+              id: null,
+              tag: null,
+              label: 'Gap',
+              points: 1,
+              components: [g],
+              errors: 0,
+              warnings: 0,
+            },
+          ],
+          points: 1,
         },
       ],
       errors: 1,
       warnings: 0,
+      points: 1,
     });
   });
 
@@ -820,6 +916,42 @@ describe('outline', () => {
       [null, ['g']],
       ['p', []],
     ]);
+  });
+
+  it('makes each block component a block and the content between two of them one text block', () => {
+    const source = `<astl-doc lang="en"><astl-page id="p1">
+      <h3>Animals</h3>
+      <p>A <astl-gap id="g1" answer="fox" points="2"></astl-gap> and a <astl-gap id="g2" answer="owl" points="0.5"></astl-gap>.</p>
+      <ul><li>one</li></ul>
+      ${CHOICE.replace('id="q1"', 'id="q1" points="3"')}
+      <astl-categorise id="s1"><astl-category id="x">X</astl-category><astl-card id="c1" category="x">c</astl-card></astl-categorise>
+      <p>Just text.</p>
+      <p>More text.</p>
+    </astl-page><astl-page id="p2"><p>Nothing graded</p></astl-page><astl-page id="p3"></astl-page></astl-doc>`;
+    const outline = en.outline(source);
+    const [p1, p2, p3] = outline.pages;
+    expect(p1?.blocks.map((b) => [b.kind, b.id, b.label, b.points, b.components.map((c) => c.id)])).toEqual([
+      ['text', null, 'Gap', 2.5, ['g1', 'g2']],
+      ['component', 'q1', 'Closed question', 3, ['q1']],
+      ['component', 's1', en.t('astl.categorise', categoriseEditor.label), 1, ['s1']],
+      ['text', null, 'Text', null, []],
+    ]);
+    expect(p1?.points).toBe(6.5);
+    expect(p2?.blocks.map((b) => [b.kind, b.label, b.points])).toEqual([['text', 'Text', null]]);
+    expect(p2?.points).toBeNull();
+    expect(p3?.blocks).toEqual([]);
+    expect(outline.points).toBe(6.5);
+  });
+
+  it('counts the issues of a block on its components and reads points that are not a number as 1', () => {
+    const source =
+      '<astl-doc lang="en"><p><astl-gap id="g1" answer="" points="x"></astl-gap></p><astl-choice id="q"><astl-option id="a">A</astl-option><astl-option id="b">B</astl-option></astl-choice></astl-doc>';
+    const errorsOn = (id: string) =>
+      en.validate(source).issues.filter((i) => i.severity === 'error' && i.at.element === id).length;
+    const [text, choice] = en.outline(source).pages[0]?.blocks ?? [];
+    expect([text?.points, text?.errors, choice?.errors]).toEqual([1, errorsOn('g1'), errorsOn('q')]);
+    expect(errorsOn('g1')).toBeGreaterThan(0);
+    expect(errorsOn('q')).toBeGreaterThan(0);
   });
 });
 

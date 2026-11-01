@@ -9,7 +9,7 @@ export const gapEditor: EditorDescriptor = {
   description: 'editor.description',
   icon: 'text-t',
   idPrefix: 'gap',
-  template: '<astl-gap id="{{id}}" answer=""></astl-gap>',
+  template: '<astl-gap id="{{id}}" answer="{{selection}}"></astl-gap>',
   templates: [
     {
       id: 'fill-the-gaps',
