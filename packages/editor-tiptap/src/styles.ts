@@ -32,6 +32,14 @@ const baseSurfaceStyles: CSSResult = css`
     outline: var(--astl-focus-width) solid var(--astl-focus);
     outline-offset: var(--astl-focus-offset);
   }
+  .astl-surface .astl-vh {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 
   /* What ProseMirror needs; TipTap would inject the same as a <style> element, which strict CSP blocks. */
   .astl-surface .ProseMirror {
@@ -227,9 +235,11 @@ const baseSurfaceStyles: CSSResult = css`
     color: var(--astl-danger);
   }
 
-  /* Blocks: each block on a page is a card. Its head (a widget) is the card's top, its nodes the rest, the last one
-     closing it; spacing inside a card is padding, so its sides run unbroken. The card with the cursor is accented. */
+  /* Blocks: each block on a page is a card. Its head (a widget) is the card's top, then its notes (a widget, when it
+     has issues), its nodes the rest, the last one closing it; spacing inside a card is padding, so its sides run
+     unbroken. The card with the cursor is accented; one with an error or a warning is dashed in that colour. */
   .astl-surface .astl-card-head {
+    --card-line: solid;
     box-sizing: border-box;
     display: flex;
     flex-wrap: wrap;
@@ -238,7 +248,7 @@ const baseSurfaceStyles: CSSResult = css`
     margin-block-start: var(--astl-space-3);
     padding-block: var(--astl-space-1) 0;
     padding-inline: var(--astl-space-3) var(--astl-space-1);
-    border: var(--astl-outline-width) solid var(--astl-line);
+    border: var(--astl-outline-width) var(--card-line) var(--astl-line);
     border-block-end: 0;
     border-start-start-radius: var(--astl-radius-l);
     border-start-end-radius: var(--astl-radius-l);
@@ -338,11 +348,12 @@ const baseSurfaceStyles: CSSResult = css`
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .astl-surface .astl-card-part {
+  .astl-surface :is(.astl-card-part, .astl-card-notes) {
+    --card-line: solid;
     margin-block: 0;
     padding-block: var(--astl-space-2) 0;
     padding-inline: var(--astl-space-3);
-    border-inline: var(--astl-outline-width) solid var(--astl-line);
+    border-inline: var(--astl-outline-width) var(--card-line) var(--astl-line);
     background: var(--astl-surface);
   }
   .astl-surface :is(ul, ol).astl-card-part {
@@ -350,13 +361,55 @@ const baseSurfaceStyles: CSSResult = css`
   }
   .astl-surface .astl-card-last {
     padding-block-end: var(--astl-space-3);
-    border-block-end: var(--astl-outline-width) solid var(--astl-line);
+    border-block-end: var(--astl-outline-width) var(--card-line) var(--astl-line);
     border-end-start-radius: var(--astl-radius-l);
     border-end-end-radius: var(--astl-radius-l);
   }
   .astl-surface .astl-card-current,
   .astl-surface .astl-card-head:has(+ .astl-card-current) {
     border-color: var(--astl-accent);
+  }
+  .astl-surface .astl-card-error,
+  .astl-surface .astl-card-head:has(+ .astl-card-error) {
+    --card-line: dashed;
+    border-color: var(--astl-danger);
+  }
+  .astl-surface .astl-card-warning,
+  .astl-surface .astl-card-head:has(+ .astl-card-warning) {
+    --card-line: dashed;
+    border-color: var(--astl-warning);
+  }
+  /* The card's issues, as the issues list says them, without the page: an icon, the severity for a screen reader and
+     the sentence, in a box dashed in its colour. */
+  .astl-surface .astl-card-notes {
+    display: grid;
+    gap: var(--astl-space-1);
+    font-family: var(--astl-font-body);
+    font-size: var(--astl-size-ui);
+    font-style: normal;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .astl-surface .astl-card-note {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--astl-space-2);
+    padding-block: var(--astl-space-2);
+    padding-inline: var(--astl-space-3);
+    border: var(--astl-outline-width) dashed var(--astl-danger);
+    border-radius: var(--astl-radius-m);
+    background: var(--astl-danger-soft);
+    color: var(--astl-ink);
+  }
+  .astl-surface .astl-card-note .astl-icon {
+    color: var(--astl-danger);
+  }
+  .astl-surface .astl-card-note[data-severity='warning'] {
+    border-color: var(--astl-warning);
+    background: var(--astl-warning-soft);
+  }
+  .astl-surface .astl-card-note[data-severity='warning'] .astl-icon {
+    color: var(--astl-warning);
   }
   .astl-surface .astl-add-block {
     margin-block-start: var(--astl-space-3);

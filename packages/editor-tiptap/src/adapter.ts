@@ -16,9 +16,7 @@ import { DOMSerializer, type Node as PMNode, DOMParser as SchemaParser } from '@
 import { NodeSelection, type Selection, TextSelection, type Transaction } from '@tiptap/pm/state';
 import { cursorIn, isBlockOf, moveBlockIn, removeBlockIn } from './blocks.js';
 import { addPageIn, attributesOf, mergePageIn, nodeName, splitPageIn } from './nodes.js';
-
-/** A document without a window: nothing created or parsed in it is upgraded into a player element. */
-const inert = document.implementation.createHTMLDocument('');
+import { inert, sourceOf, toHtml } from './source.js';
 
 const MARKS: readonly EditorFormat[] = ['bold', 'italic', 'underline', 'link'];
 const FORMATS: readonly EditorFormat[] = [
@@ -210,21 +208,8 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
     return editor.state.doc !== before;
   };
 
-  const toHtml = (nodes: DocumentFragment | globalThis.Node): string => {
-    const box = inert.createElement('div');
-    box.append(nodes);
-    return box.innerHTML;
-  };
-
   return {
-    getSource: () => {
-      const quote = (value: string) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
-      const attributes = Object.entries(editor.state.doc.attrs.attributes as Record<string, string>)
-        .map(([name, value]) => ` ${name}="${quote(value)}"`)
-        .join('');
-      const body = toHtml(serializer.serializeFragment(editor.state.doc.content, { document: inert }));
-      return `<astl-doc${attributes}>${body}</astl-doc>`;
-    },
+    getSource: () => sourceOf(editor.state.doc),
     setSource(source) {
       const body = new DOMParser().parseFromString(source, 'text/html').body;
       const doc = body.querySelector('astl-doc');

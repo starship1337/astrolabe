@@ -69,6 +69,11 @@ const computed = (column: HTMLElement, property: string, value: string) => {
   probe.remove();
   return out;
 };
+/** The card part (a node of a block) whose text holds `needle`. */
+const part = (editor: AstlEditor, needle: string) =>
+  [...(surface(editor)?.querySelectorAll<HTMLElement>('.astl-card-part') ?? [])].find((p) =>
+    text(p).includes(needle),
+  ) as HTMLElement;
 
 describe('block cards', () => {
   it('shows each page as cards: number, type and points in the head, buttons named by the number', async () => {
@@ -271,6 +276,86 @@ describe('block cards', () => {
     const seen = moves.length;
     await caretAfter(editor, 'A cat');
     expect(moves).toHaveLength(seen);
+  });
+});
+
+describe('cards with issues', () => {
+  /** Page 1: a gap without its answer, a question without a correct option, one with every option correct, text. */
+  const FAULTY =
+    '<astl-doc lang="en"><astl-page id="p1" label="Animals">' +
+    '<p>A cat is a <astl-gap id="g1" answer=""></astl-gap>.</p>' +
+    '<astl-choice id="q1"><astl-prompt>Which one flies?</astl-prompt>' +
+    '<astl-option id="a">an owl</astl-option><astl-option id="b">a mole</astl-option></astl-choice>' +
+    '<astl-choice id="q2" multiple=""><astl-prompt>Which are birds?</astl-prompt>' +
+    '<astl-option id="a" correct="">an owl</astl-option><astl-option id="b" correct="">a hen</astl-option></astl-choice>' +
+    '<p>The end.</p></astl-page></astl-doc>';
+  /** Each card's notes, in page order: [severity, the word a screen reader hears first, the sentence]. */
+  const notes = (editor: AstlEditor) =>
+    [...(surface(editor)?.querySelectorAll<HTMLElement>('.astl-card-notes') ?? [])].map((box) =>
+      [...box.querySelectorAll<HTMLElement>('.astl-card-note')].map((note) => [
+        note.dataset.severity,
+        text(note.querySelector('.astl-vh')),
+        text(note.querySelector('.astl-card-note-text')),
+      ]),
+    );
+
+  it('marks a card with an error or a warning by a dashed border in its colour, and says the issue inside', async () => {
+    const { editor, column } = await mountEditor({ value: FAULTY });
+    // The sentences of the issues list, without the page: the sheet shows it.
+    expect(notes(editor)).toEqual([
+      [['error', 'Error', 'Gap 1 has no answer.']],
+      [['error', 'Error', 'Question 2 has no correct answer.']],
+      [['warning', 'Warning', 'Question 3: every option is marked correct.']],
+    ]);
+    const danger = computed(column, 'color', 'var(--astl-danger)');
+    const warning = computed(column, 'color', 'var(--astl-warning)');
+    const border = (el: Element | undefined) => {
+      const style = getComputedStyle(el as Element);
+      return [style.borderInlineStartStyle, style.borderInlineStartColor];
+    };
+    expect(border(part(editor, 'A cat'))).toEqual(['dashed', danger]);
+    expect(border(heads(editor)[1])).toEqual(['dashed', danger]);
+    expect(border(part(editor, 'Which are birds'))).toEqual(['dashed', warning]);
+    expect(border(heads(editor)[2])).toEqual(['dashed', warning]);
+    expect(border(part(editor, 'The end'))[0]).toBe('solid');
+    expect(border(heads(editor)[3])[0]).toBe('solid');
+    // With the cursor in it, the card still says its error.
+    await caretAfter(editor, 'Which one');
+    await settled(editor);
+    expect(part(editor, 'Which one').classList.contains('astl-card-current')).toBe(true);
+    expect(border(part(editor, 'Which one'))).toEqual(['dashed', danger]);
+    // The notes are no part of the source, and hold nothing to tab to.
+    expect(editor.value).toBe(FAULTY);
+    expect(surface(editor)?.querySelectorAll('.astl-card-notes :is(button, input, [tabindex])')).toHaveLength(
+      0,
+    );
+    await expectNoSeriousViolations(editor);
+  });
+
+  it('follows a fix after a pause: the note goes once the question has a correct answer', async () => {
+    const { editor } = await mountEditor({ value: FAULTY });
+    const owl = surface(editor)?.querySelector<HTMLButtonElement>('.astl-flag') as HTMLButtonElement;
+    await userEvent.click(owl);
+    await waitFor(() => notes(editor).length === 2);
+    expect(notes(editor).map((card) => card.map(([, , sentence]) => sentence))).toEqual([
+      ['Gap 1 has no answer.'],
+      ['Question 3: every option is marked correct.'],
+    ]);
+    expect(getComputedStyle(part(editor, 'Which one')).borderInlineStartStyle).toBe('solid');
+    await undoKey();
+    await waitFor(() => notes(editor).length === 3);
+  });
+
+  it('says the issues in Polish too', async () => {
+    const { editor } = await mountEditor({
+      value: FAULTY.replace('lang="en"', 'lang="pl"'),
+      attributes: { locale: 'pl' },
+    });
+    expect(notes(editor)).toEqual([
+      [['error', 'Błąd', 'Luka 1 nie ma odpowiedzi.']],
+      [['error', 'Błąd', 'Pytanie 2 nie ma poprawnej odpowiedzi.']],
+      [['warning', 'Ostrzeżenie', 'Pytanie 3: wszystkie odpowiedzi są oznaczone jako poprawne.']],
+    ]);
   });
 });
 

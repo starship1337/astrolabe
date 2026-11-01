@@ -2,10 +2,17 @@
  * Blocks (`EditorBlockPlace`): a page's content shown as a list of cards. Each block component directly on a page is
  * one block; the nodes between two of them are one text block. The content format has no blocks, so nothing here
  * changes the schema: decorations draw each card (a head with its number, its type, its points and buttons that move
- * or delete it, then its nodes framed below) and an "Add block" button at the end of each page; the adapter and the
- * heads move and delete blocks, each as one undo step.
+ * or delete it, the block's issues, then its nodes framed below) and an "Add block" button at the end of each page;
+ * the adapter and the heads move and delete blocks, each as one undo step.
  */
-import { type ComponentManifest, directionOf, type EditorBlockPlace, type MessageParams } from '@astl/core';
+import {
+  type ComponentManifest,
+  directionOf,
+  type EditorBlockPlace,
+  type Issue,
+  type MessageParams,
+  type Severity,
+} from '@astl/core';
 import { type Authoring, EDITOR_NAMESPACE } from '@astl/editor';
 import { Extension } from '@tiptap/core';
 import { closeHistory, redo, undo } from '@tiptap/pm/history';
@@ -20,8 +27,12 @@ import {
   type Transaction,
 } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
+import { sourceOf } from './source.js';
 
 const PAGE = 'astlPage';
+
+/** The cards validate this long after the last change, as the issues list does, so typing is not interrupted. */
+const CHECK_DELAY_MS = 300;
 
 /** One block of a page: its nodes' positions (`from` before the first, `to` after the last) and child indices. */
 export interface BlockRange {
@@ -197,6 +208,17 @@ interface Head {
   readonly component: number | null;
 }
 
+/** The document's issues, and the source they are about (it names their components). */
+interface Checked {
+  readonly issues: readonly Issue[];
+  readonly source: string;
+}
+
+interface BlocksState {
+  readonly checked: Checked;
+  readonly decorations: DecorationSet;
+}
+
 /** The points a graded component holds: its own `points`, else the default 1. */
 export function pointsOf(node: PMNode): number {
   const n = Number((node.attrs.attributes as Record<string, string> | undefined)?.points);
@@ -209,6 +231,8 @@ const ICONS = {
   down: 'M10 4v12M5 11l5 5 5-5',
   remove: 'M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10',
   add: 'M10 4v12M4 10h12',
+  error: 'M10 2.5a7.5 7.5 0 1 1 0 15a7.5 7.5 0 1 1 0-15zM7 7l6 6m0-6l-6 6',
+  warning: 'M10 2.8l7.6 13.4H2.4zM10 8v3.6M10 14.2v.01',
 };
 
 function icon(name: keyof typeof ICONS): SVGSVGElement {
@@ -261,9 +285,11 @@ function refocus(view: EditorView, page: string | null, index: number, action: s
 /**
  * Block cards over the pages: decorations only. Each block gets a head (`surface.blockTitle`, its points, move up,
  * move down, delete: named with its number) and its nodes the classes `astl-card-part` (`-first`, `-last`,
- * `-current` for the block with the cursor); each page an "Add block" button at its end (`surface.addBlock`), which
- * adds an empty paragraph there, puts the cursor in it and fires `astl-add-block` (bubbling, composed) for a host to
- * offer what to add.
+ * `-current` for the block with the cursor, `-error` or `-warning` for a block with issues); each page an "Add block"
+ * button at its end (`surface.addBlock`), which adds an empty paragraph there, puts the cursor in it and fires
+ * `astl-add-block` (bubbling, composed) for a host to offer what to add. The cards validate the document a moment after
+ * each change: a block with issues (those of its components, as the outline counts them) says them after its head,
+ * errors first, as `authoring.describe` names them without the page.
  */
 export function blocksExtension(authoring: Authoring, typeOf: TypeOf): Extension {
   const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
@@ -367,6 +393,26 @@ export function blocksExtension(authoring: Authoring, typeOf: TypeOf): Extension
     return dom;
   };
 
+  /** A block's issues: the severity word for a screen reader, then the sentence, after an icon. */
+  const notesDom = (severity: Severity, notes: readonly (readonly [Severity, string])[]): HTMLElement => {
+    const dom = Object.assign(document.createElement('div'), {
+      className: `astl-card-notes astl-card-${severity}`,
+      ...ui,
+    });
+    dom.contentEditable = 'false';
+    for (const [level, sentence] of notes) {
+      const note = dom.appendChild(document.createElement('div'));
+      note.className = 'astl-card-note';
+      note.dataset.severity = level;
+      const word = Object.assign(document.createElement('span'), { className: 'astl-vh' });
+      word.textContent = t(`severity.${level}`);
+      const said = Object.assign(document.createElement('span'), { className: 'astl-card-note-text' });
+      said.textContent = sentence;
+      note.append(icon(level), word, said);
+    }
+    return dom;
+  };
+
   const addDom = (view: EditorView, page: string | null): HTMLElement => {
     const dom = Object.assign(document.createElement('div'), { className: 'astl-add-block', ...ui });
     dom.contentEditable = 'false';
@@ -395,7 +441,21 @@ export function blocksExtension(authoring: Authoring, typeOf: TypeOf): Extension
     return dom;
   };
 
-  const decorate = (state: EditorState): DecorationSet => {
+  /** The issues of a block: those of its components (a child's are its component's), errors first. */
+  const issuesOf = (state: EditorState, block: BlockRange, checked: Checked): Issue[] => {
+    const ids = new Set<string>();
+    state.doc.nodesBetween(block.from, block.to, (node) => {
+      if (typeOf(node) === null) return true;
+      const id = (node.attrs.attributes as Record<string, string> | undefined)?.id;
+      if (id !== undefined) ids.add(id);
+      return false;
+    });
+    return checked.issues
+      .filter((issue) => issue.at.element !== null && ids.has(issue.at.element))
+      .sort((a, b) => Number(a.severity !== 'error') - Number(b.severity !== 'error'));
+  };
+
+  const decorate = (state: EditorState, checked: Checked): DecorationSet => {
     const decorations: Decoration[] = [];
     const cursor = cursorIn(state, isBlock);
     for (const container of blockContainers(state.doc, isBlock)) {
@@ -410,6 +470,8 @@ export function blocksExtension(authoring: Authoring, typeOf: TypeOf): Extension
             return true;
           });
         }
+        const issues = issuesOf(state, block, checked);
+        const severity = issues[0]?.severity ?? null;
         const points = component === null ? sum(inner) : own;
         const head: Head = {
           page: container.page,
@@ -420,14 +482,28 @@ export function blocksExtension(authoring: Authoring, typeOf: TypeOf): Extension
           component: own === null ? null : block.from,
         };
         const key = `head\n${JSON.stringify(head)}`;
+        // The head first, then the notes: the lower side comes first at one position.
         decorations.push(
           Decoration.widget(block.from, (view) => headDom(view, head), {
             key,
-            side: -1,
+            side: -2,
             stopEvent: () => true,
             ignoreSelection: true,
           }),
         );
+        if (severity !== null) {
+          const notes = issues.map(
+            (issue) => [issue.severity, authoring.describe(issue, checked.source, { page: false })] as const,
+          );
+          decorations.push(
+            Decoration.widget(block.from, () => notesDom(severity, notes), {
+              key: `notes\n${JSON.stringify(notes)}`,
+              side: -1,
+              stopEvent: () => true,
+              ignoreSelection: true,
+            }),
+          );
+        }
         const current = cursor !== null && cursor.page === container.page && cursor.index === index;
         let pos = block.from;
         for (let i = block.start; i < block.end; i++) {
@@ -436,6 +512,7 @@ export function blocksExtension(authoring: Authoring, typeOf: TypeOf): Extension
           if (i === block.start) classes.push('astl-card-first');
           if (i === block.end - 1) classes.push('astl-card-last');
           if (current) classes.push('astl-card-current');
+          if (severity !== null) classes.push(`astl-card-${severity}`);
           decorations.push(Decoration.node(pos, pos + node.nodeSize, { class: classes.join(' ') }));
           pos += node.nodeSize;
         }
@@ -453,17 +530,46 @@ export function blocksExtension(authoring: Authoring, typeOf: TypeOf): Extension
     return DecorationSet.create(state.doc, decorations);
   };
 
-  const key = new PluginKey<DecorationSet>('astlBlocks');
+  const key = new PluginKey<BlocksState>('astlBlocks');
+  const check = (doc: PMNode): Checked => {
+    const source = sourceOf(doc);
+    return { issues: authoring.validate(source).issues, source };
+  };
   return Extension.create({
     name: 'astlBlocks',
     addProseMirrorPlugins: () => [
-      new Plugin<DecorationSet>({
+      new Plugin<BlocksState>({
         key,
         state: {
-          init: (_, state) => decorate(state),
-          apply: (tr, previous, _, state) => (tr.docChanged || tr.selectionSet ? decorate(state) : previous),
+          init: (_, state) => {
+            const checked = check(state.doc);
+            return { checked, decorations: decorate(state, checked) };
+          },
+          apply: (tr, previous, _, state) => {
+            const checked = (tr.getMeta(key) as Checked | undefined) ?? previous.checked;
+            return tr.docChanged || tr.selectionSet || checked !== previous.checked
+              ? { checked, decorations: decorate(state, checked) }
+              : previous;
+          },
         },
-        props: { decorations: (state) => key.getState(state) ?? DecorationSet.empty },
+        props: { decorations: (state) => key.getState(state)?.decorations ?? DecorationSet.empty },
+        // A change is validated once typing pauses; until then, the cards keep the issues they had, by component.
+        view: () => {
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          return {
+            update: (view, previous) => {
+              if (view.state.doc === previous.doc) return;
+              clearTimeout(timer);
+              timer = setTimeout(() => {
+                if (view.isDestroyed) return;
+                view.dispatch(
+                  view.state.tr.setMeta(key, check(view.state.doc)).setMeta('addToHistory', false),
+                );
+              }, CHECK_DELAY_MS);
+            },
+            destroy: () => clearTimeout(timer),
+          };
+        },
       }),
     ],
   });
