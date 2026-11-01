@@ -359,6 +359,117 @@ describe('cards with issues', () => {
   });
 });
 
+describe('hooks for a host', () => {
+  /** Each documented custom property, with a value no token has. */
+  const HOOKS = {
+    '--astl-editor-sheet-radius': '3px',
+    '--astl-editor-sheet-padding': '5px',
+    '--astl-editor-sheet-border': 'rgb(1, 2, 3)',
+    '--astl-editor-sheet-focus-ring': '4px dotted rgb(4, 5, 6)',
+    '--astl-editor-card-radius': '6px',
+    '--astl-editor-card-padding': '7px',
+    '--astl-editor-card-current-ring': '2px',
+    '--astl-editor-card-current-kicker': 'rgb(7, 8, 9)',
+    '--astl-editor-kicker-size': '11px',
+    '--astl-editor-chip-background': 'rgb(10, 11, 12)',
+    '--astl-editor-chip-border': 'rgb(13, 14, 15)',
+    '--astl-editor-chip-ink': 'rgb(16, 17, 18)',
+    '--astl-editor-chip-height': '36px',
+    '--astl-editor-flag': 'rgb(19, 20, 21)',
+    '--astl-editor-option-border': 'rgb(22, 23, 24)',
+    '--astl-editor-option-background': 'rgb(25, 26, 27)',
+    '--astl-editor-option-gap': '9px',
+  };
+  /** The styles each hook drives, on the sheet, block 2's card (the question, with the cursor), a chip, the options. */
+  const styles = (editor: AstlEditor) => {
+    const sheet = getComputedStyle(surface(editor) as HTMLElement);
+    const head = heads(editor)[1] as HTMLElement;
+    const card = getComputedStyle(head);
+    const question = getComputedStyle(part(editor, 'Which one'));
+    const kicker = getComputedStyle(head.querySelector('.astl-card-title') as HTMLElement);
+    const other = getComputedStyle(heads(editor)[0]?.querySelector('.astl-card-title') as HTMLElement);
+    const page = getComputedStyle(editor.querySelector('.astl-page-number') as HTMLElement);
+    const chip = getComputedStyle(surface(editor)?.querySelector('span.astl-chip') as HTMLElement);
+    const [owl, mole] = [
+      ...(surface(editor)?.querySelectorAll<HTMLElement>('.astl-child.astl-flaggable') ?? []),
+    ];
+    const set = getComputedStyle(owl?.querySelector('.astl-flag .astl-icon') as Element);
+    const option = getComputedStyle(mole as HTMLElement);
+    return {
+      sheet: [sheet.borderStartStartRadius, sheet.paddingInlineStart, sheet.borderBlockStartColor],
+      card: [card.borderStartStartRadius, card.paddingInlineStart, question.paddingInlineStart],
+      ring: question.boxShadow,
+      kicker: [kicker.color, other.color, kicker.fontSize, page.fontSize],
+      chip: [chip.backgroundColor, chip.borderBlockStartColor, chip.color, chip.minBlockSize],
+      flag: [set.backgroundColor, set.borderBlockStartColor],
+      option: [
+        option.boxShadow,
+        option.backgroundColor,
+        getComputedStyle(owl as HTMLElement).backgroundColor,
+        option.marginBlockStart,
+      ],
+    };
+  };
+
+  it('keep the defaults without them, and draw the sheet, the cards, the chips and the options with them', async () => {
+    const { editor, column } = await mountEditor({ value: DOC });
+    await caretAfter(editor, 'Which one');
+    await settled(editor);
+    const token = (property: string, value: string) => computed(column, property, value);
+    const muted = token('color', 'var(--astl-ink-muted)');
+    const small = token('font-size', 'var(--astl-size-small)');
+    const success = token('color', 'var(--astl-success)');
+    const successSoft = token('color', 'var(--astl-success-soft)');
+    expect(styles(editor)).toEqual({
+      sheet: [
+        token('border-start-start-radius', 'var(--astl-radius-l)'),
+        token('padding-inline-start', 'var(--astl-space-4)'),
+        token('color', 'var(--astl-outline)'),
+      ],
+      card: [
+        token('border-start-start-radius', 'var(--astl-radius-l)'),
+        token('padding-inline-start', 'var(--astl-space-3)'),
+        token('padding-inline-start', 'var(--astl-space-3)'),
+      ],
+      // No ring: its width is 0.
+      ring: expect.not.stringMatching(/[1-9]px/),
+      kicker: [muted, muted, small, small],
+      chip: [
+        token('color', 'var(--astl-accent-soft)'),
+        token('color', 'var(--astl-accent)'),
+        token('color', 'var(--astl-ink)'),
+        '0px',
+      ],
+      flag: [success, success],
+      option: [expect.stringContaining('rgba(0, 0, 0, 0)'), 'rgba(0, 0, 0, 0)', successSoft, '0px'],
+    });
+    for (const [name, value] of Object.entries(HOOKS)) editor.style.setProperty(name, value);
+    expect(styles(editor)).toEqual({
+      sheet: ['3px', '5px', 'rgb(1, 2, 3)'],
+      card: ['6px', '7px', '7px'],
+      ring: expect.stringMatching(/2px 0px 0px 0px inset.*-2px 0px 0px 0px inset/),
+      kicker: ['rgb(7, 8, 9)', muted, '11px', '11px'],
+      chip: ['rgb(10, 11, 12)', 'rgb(13, 14, 15)', 'rgb(16, 17, 18)', '36px'],
+      flag: ['rgb(19, 20, 21)', 'rgb(19, 20, 21)'],
+      option: [expect.stringContaining('rgb(22, 23, 24)'), 'rgb(25, 26, 27)', successSoft, '9px'],
+    });
+    // The sheet's focus ring, from the keyboard: the host's own.
+    const start = document.createElement('button');
+    start.textContent = 'Start';
+    column.before(start);
+    start.focus();
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(surface(editor));
+    const ring = getComputedStyle(surface(editor) as HTMLElement);
+    expect([ring.outlineStyle, ring.outlineWidth, ring.outlineColor]).toEqual([
+      'dotted',
+      '4px',
+      'rgb(4, 5, 6)',
+    ]);
+  });
+});
+
 describe('chips', () => {
   it('show the answer with an icon and the count of other accepted answers; no answer is said in words', async () => {
     const { editor } = await mountEditor({ value: DOC });

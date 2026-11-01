@@ -9,7 +9,9 @@ export const SURFACE_CLASS = 'astl-surface';
 
 /**
  * The surface's own stylesheet, adopted by the document (or shadow root) that holds `<astl-editor>`, since the surface
- * lives in the light DOM. Generic: it styles atoms, blocks and pages, never a component type.
+ * lives in the light DOM. Generic: it styles atoms, blocks and pages, never a component type. A host themes it with the
+ * `--astl-editor-*` custom properties (reference/editor.md, "Theming the surface"), each with today's token as its
+ * fallback.
  */
 const baseSurfaceStyles: CSSResult = css`
   .astl-surface {
@@ -19,17 +21,18 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .tiptap {
     box-sizing: border-box;
     min-block-size: 16rem;
-    padding: var(--astl-space-4);
-    border: var(--astl-outline-width) solid var(--astl-outline);
-    border-radius: var(--astl-radius-l);
+    padding: var(--astl-editor-sheet-padding, var(--astl-space-4));
+    border: var(--astl-outline-width) solid var(--astl-editor-sheet-border, var(--astl-outline));
+    border-radius: var(--astl-editor-sheet-radius, var(--astl-radius-l));
     background: var(--astl-surface);
     color: var(--astl-ink);
     font-family: var(--astl-font-body);
     font-size: var(--astl-size-content);
     line-height: var(--astl-line-height-content);
   }
+  /* A host with a focus cue of its own (the card with the cursor) may set the sheet's ring to a quieter one. */
   .astl-surface .tiptap:focus-visible {
-    outline: var(--astl-focus-width) solid var(--astl-focus);
+    outline: var(--astl-editor-sheet-focus-ring, var(--astl-focus-width) solid var(--astl-focus));
     outline-offset: var(--astl-focus-offset);
   }
   .astl-surface .astl-vh {
@@ -137,7 +140,7 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .astl-page-number {
     flex: 1 0 100%;
     color: var(--astl-ink-muted);
-    font-size: var(--astl-size-small);
+    font-size: var(--astl-editor-kicker-size, var(--astl-size-small));
   }
   .astl-surface .astl-page-field {
     flex: 1 1 16rem;
@@ -187,15 +190,17 @@ const baseSurfaceStyles: CSSResult = css`
      broken inside it rather than past the column. Without an answer it says so, dashed and with a warning icon: never
      by colour alone. */
   .astl-surface .astl-chip {
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     gap: 0.25em;
     max-inline-size: 100%;
+    min-block-size: var(--astl-editor-chip-height, auto);
     padding-inline: 0.35em;
-    border: var(--astl-outline-width) solid var(--astl-accent);
+    border: var(--astl-outline-width) solid var(--astl-editor-chip-border, var(--astl-accent));
     border-radius: var(--astl-radius-s);
-    background: var(--astl-accent-soft);
-    color: var(--astl-ink);
+    background: var(--astl-editor-chip-background, var(--astl-accent-soft));
+    color: var(--astl-editor-chip-ink, var(--astl-ink));
     font-weight: 600;
     line-height: 1.3;
     vertical-align: baseline;
@@ -247,11 +252,11 @@ const baseSurfaceStyles: CSSResult = css`
     gap: var(--astl-space-1) var(--astl-space-2);
     margin-block-start: var(--astl-space-3);
     padding-block: var(--astl-space-1) 0;
-    padding-inline: var(--astl-space-3) var(--astl-space-1);
+    padding-inline: var(--astl-editor-card-padding, var(--astl-space-3)) var(--astl-space-1);
     border: var(--astl-outline-width) var(--card-line) var(--astl-line);
     border-block-end: 0;
-    border-start-start-radius: var(--astl-radius-l);
-    border-start-end-radius: var(--astl-radius-l);
+    border-start-start-radius: var(--astl-editor-card-radius, var(--astl-radius-l));
+    border-start-end-radius: var(--astl-editor-card-radius, var(--astl-radius-l));
     background: var(--astl-surface);
     font-family: var(--astl-font-body);
     font-size: var(--astl-size-small);
@@ -273,6 +278,7 @@ const baseSurfaceStyles: CSSResult = css`
     min-inline-size: 0;
     color: var(--astl-ink-muted);
     font-family: var(--astl-font-mono);
+    font-size: var(--astl-editor-kicker-size, var(--astl-size-small));
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -352,22 +358,39 @@ const baseSurfaceStyles: CSSResult = css`
     --card-line: solid;
     margin-block: 0;
     padding-block: var(--astl-space-2) 0;
-    padding-inline: var(--astl-space-3);
+    padding-inline: var(--astl-editor-card-padding, var(--astl-space-3));
     border-inline: var(--astl-outline-width) var(--card-line) var(--astl-line);
     background: var(--astl-surface);
   }
   .astl-surface :is(ul, ol).astl-card-part {
-    padding-inline-start: calc(var(--astl-space-3) + 1.5em);
+    padding-inline-start: calc(var(--astl-editor-card-padding, var(--astl-space-3)) + 1.5em);
   }
   .astl-surface .astl-card-last {
-    padding-block-end: var(--astl-space-3);
+    padding-block-end: var(--astl-editor-card-padding, var(--astl-space-3));
     border-block-end: var(--astl-outline-width) var(--card-line) var(--astl-line);
-    border-end-start-radius: var(--astl-radius-l);
-    border-end-end-radius: var(--astl-radius-l);
+    border-end-start-radius: var(--astl-editor-card-radius, var(--astl-radius-l));
+    border-end-end-radius: var(--astl-editor-card-radius, var(--astl-radius-l));
   }
   .astl-surface .astl-card-current,
   .astl-surface .astl-card-head:has(+ .astl-card-current) {
     border-color: var(--astl-accent);
+  }
+  /* A host's ring inside the card with the cursor (0 wide unless set): a band on each side of every part, the head's
+     top and the last part's bottom. Then the card's kicker, in the host's colour. */
+  .astl-surface :is(.astl-card-current, .astl-card-notes:has(+ .astl-card-current)),
+  .astl-surface .astl-card-head:has(+ .astl-card-current, + .astl-card-notes + .astl-card-current) {
+    --ring: var(--astl-editor-card-current-ring, 0px);
+    --sides: inset var(--ring) 0 var(--astl-accent), inset calc(-1 * var(--ring)) 0 var(--astl-accent);
+    box-shadow: var(--sides);
+  }
+  .astl-surface .astl-card-head:has(+ .astl-card-current, + .astl-card-notes + .astl-card-current) {
+    box-shadow: var(--sides), inset 0 var(--ring) var(--astl-accent);
+  }
+  .astl-surface .astl-card-last.astl-card-current {
+    box-shadow: var(--sides), inset 0 calc(-1 * var(--ring)) var(--astl-accent);
+  }
+  .astl-surface .astl-card-head:has(+ .astl-card-current, + .astl-card-notes + .astl-card-current) .astl-card-title {
+    color: var(--astl-editor-card-current-kicker, var(--astl-ink-muted));
   }
   .astl-surface .astl-card-error,
   .astl-surface .astl-card-head:has(+ .astl-card-error) {
@@ -457,8 +480,13 @@ const baseSurfaceStyles: CSSResult = css`
     display: flex;
     align-items: center;
     gap: var(--astl-space-2);
-    padding-inline-start: 0;
+    padding-inline: 0 var(--astl-space-2);
     border-radius: var(--astl-radius-m);
+    background: var(--astl-editor-option-background, transparent);
+    box-shadow: inset 0 0 0 var(--astl-outline-width) var(--astl-editor-option-border, transparent);
+  }
+  .astl-surface .astl-flaggable + .astl-flaggable {
+    margin-block-start: var(--astl-editor-option-gap, 0px);
   }
   .astl-surface .astl-child.astl-flaggable::before {
     content: none;
@@ -482,8 +510,8 @@ const baseSurfaceStyles: CSSResult = css`
     stroke-width: 2.6;
   }
   .astl-surface .astl-flag[aria-pressed='true'] .astl-icon {
-    border-color: var(--astl-success);
-    background: var(--astl-success);
+    border-color: var(--astl-editor-flag, var(--astl-success));
+    background: var(--astl-editor-flag, var(--astl-success));
     stroke: var(--astl-on-success);
   }
   .astl-surface .astl-child[data-flagged] {
