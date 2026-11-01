@@ -1,9 +1,9 @@
 ---
 title: Editor
-description: "<astl-editor> - defineEditor and its defaults, the attributes, properties, slot, parts and event, pages, a textarea or your own editor instead of TipTap, and the TipTap extensions for your own TipTap editor."
+description: "<astl-editor> - defineEditor and its defaults, the attributes, properties, slot, parts and events, the toolbar, blocks and pages, a host's own layout, a textarea or your own editor instead of TipTap, and the TipTap extensions for your own TipTap editor."
 ---
 
-`<astl-editor>` is a ready exercise editor: the [authoring kit](/reference/authoring-kit/) (insert menu, inspector,
+`<astl-editor>` is a ready exercise editor: the [authoring kit](/reference/authoring-kit/) (toolbar, inspector,
 issues list, preview) around an editing surface. The surface is TipTap by default. Any other editor plugs in
 through an `EditorAdapter` and a `slot="surface"` child, and then TipTap is never loaded.
 
@@ -19,8 +19,9 @@ defineEditor(); // every built-in component, editor descriptor, preview element 
 ```
 
 - `@astl/astrolabe/editor`: `defineEditor(options?)` with every built-in as default, `AstlEditor`,
-  `createTextareaAdapter`, `tokensCss`, the built-in lists (`builtInDefinitions`, `builtInEditors`,
-  `builtInElements`, `builtInStyleTemplates`) and `@astl/core`.
+  `createAuthoring` (the kit's logic without an element, which imports no DOM: validate, outline and describe a draft
+  on a server or in a test), `createTextareaAdapter`, `tokensCss`, `DEFAULT_FEATURED`, the built-in lists
+  (`builtInDefinitions`, `builtInEditors`, `builtInElements`, `builtInStyleTemplates`) and `@astl/core`.
 - `astrolabe-editor.js`: the script-tag bundle of `@astl/astrolabe/editor` (in `dist/cdn/`); it calls
   `defineEditor()` on load and exports the same.
 - `@astl/editor-tiptap`: `defineEditor(options)` without defaults (`components`, `editors` and `elements` are
@@ -40,12 +41,13 @@ registered by another object throws, as two copies would otherwise mix silently.
 | Option | Type and meaning, and the default in `@astl/astrolabe/editor` |
 |---|---|
 | `components` | `ComponentDefinition[]`: the types documents may contain, as for `createEngine`. Default: `builtInDefinitions` |
-| `editors` | `EditorDescriptor[]`: insert menu and inspector entries, one per type authors can add. Default: the `builtInEditors` of the `components` types |
+| `editors` | `EditorDescriptor[]`: toolbar, "More" and inspector entries, one per type authors can add. Default: the `builtInEditors` of the `components` types |
 | `elements` | `ElementEntry[]`: player elements for the preview, eager or lazy, as for `definePlayer`. Default: the `builtInElements` (lazy) of the `components` types |
 | `styleTemplates` | `StyleTemplate[]`: looks the inspector offers and the preview renders; `[]`: only the default look. Default: `builtInStyleTemplates` (`playful`, `notebook`) |
 | `catalogs` | `MessageCatalog[]`: more or overriding messages, whose keys win; English and Polish are always there. Default: none |
 | `slotKinds`, `profile`, `urlPolicy` | as for `createEngine`. Defaults: none, `DEFAULT_PROFILE`, `isSafeUrl` |
 | `uploadAsset` | `(file, { signal }) => Promise<{ src, width?, height? }>`: your upload, for pictures (below). Its address must pass `urlPolicy`. Default: none, so pictures are added by address only |
+| `featured` | `string[]`: the [toolbar](#the-toolbar)'s inserts shown as buttons, in order, before "More": component tags, `tag:template` for a named starter, and `text`, `picture`, `page-break`. Unknown names are left out. Default: `DEFAULT_FEATURED` (`text`, `astl-gap`, `astl-choice`, `astl-order`, `astl-categorise`, `picture`); without the umbrella none |
 | `registry` | `CustomElementRegistry`: where the elements are defined. Default: the global `customElements` |
 
 An option replaces its default and is never merged with it. Extend a list with the built-ins spread first, for
@@ -78,19 +80,27 @@ published ones.
 | Name | Values | Default | Meaning |
 |---|---|---|---|
 | `locale` (attribute, property) | `en`, `pl` | the editor's `lang`, else the browser languages, else `en` | UI locale of the kit and the surface; also the `lang` of a new document |
-| `components` (attribute, property) | space-separated tags, or `string[] \| null` | `null`: every registered type | the types of the menu, the inspector, validation and the preview; other types stay in the document and show `ELEMENT_UNKNOWN` |
+| `components` (attribute, property) | space-separated tags, or `string[] \| null` | `null`: every registered type | the types of the toolbar, the inspector, validation and the preview; other types stay in the document and show `ELEMENT_UNKNOWN` |
+| `featured` (attribute, property) | space-separated names, or `string[] \| null` | `null` | the toolbar's inserts as buttons, for this editor, in place of the `featured` list of `defineEditor`; `null` keeps that list |
+| `panels` (attribute, property) | space-separated `issues`, `inspector`, or `string[] \| null` | `null`: issues, then inspector | the side column's panels, in order; empty: no side column, the surface takes the width ([your own layout](#your-own-layout)) |
 | `theme` (attribute, property) | `light`, `dark`, `hc`, `auto` | `auto` | written to `data-theme` and passed to the kit elements and the preview |
 | `value` (property) | source HTML (`<astl-doc>`) | an empty `<astl-doc>` in the UI locale's `lang` | reads `adapter.getSource()`, writes `adapter.setSource()`; kept until there is an adapter |
 | `adapter` (property) | `EditorAdapter \| null` | TipTap, on a surface the editor creates | setting another adapter swaps the editor; `null` brings the TipTap surface back, with its document, unless a `slot="surface"` child is there |
-| `authoring` (read-only property) | `Authoring` | | the kit's logic for these registrations, locale and components: `validate`, `describe`, `preview` and more |
+| `authoring` (read-only property) | `Authoring` | | the kit's logic for these registrations, locale and components: `validate`, `describe`, `outline`, `preview` and more |
+| `ready` (read-only property) | `Promise<void>` | | resolves when the editor is first ready: its surface loaded (or your `adapter` set) and the value in place, so `adapter`, `authoring` and `value` are usable |
+| `preview()` (method) | `Promise<void>` | | compiles the value and plays it in the preview, as the preview's own button does; resolves when it plays or shows why it cannot |
 | `surface` (slot) | your editor's elements | the TipTap surface | with an `adapter` set (also before `defineEditor` runs) or a `slot="surface"` child when the editor first renders, TipTap is never loaded |
 | `astl-editor-change` (event) | no detail | | after every change of the document, the author's or `value`; bubbles and is composed |
+| `astl-editor-ready` (event) | no detail | | each time an editor becomes ready: first, and again with a new `adapter` (a swap, a reconnect); bubbles and is composed |
+| `astl-add-block` (event) | no detail | | from the surface, when the author presses "Add block" (the cursor is then in a new empty paragraph); bubbles and is composed. `<astl-editor>` opens "More" for it; a host may offer its own choice |
 
 The TipTap schema keeps every registered type, whatever `components` says, so pasted content is never dropped. To
 check a source as the editor does: `editor.authoring.validate(editor.value)`.
 
-Parts: `surface`, `insert-menu`, `inspector`, `issues` and `preview`. Tokens set on `<astl-editor>` reach the kit
-elements, the preview player and the surface; see [Looks](/guides/looks/#override-tokens-with-css).
+Parts: `surface`, `toolbar` (with `toolbar-bar`, `toolbar-button`, `toolbar-icon`, `more` and `more-menu` inside it),
+`side`, `inspector`, `issues` and `preview`. The insert menu has no part of its own: it is "More" in the toolbar
+(`more-menu`). Tokens set on `<astl-editor>` reach the kit elements, the preview player and the surface; see
+[Looks](/guides/looks/#override-tokens-with-css).
 
 The kit never publishes. When the author saves, take `editor.value`, validate it (`editor.authoring.validate`) and
 store it; a source with zero errors compiles, warnings are advice.
@@ -115,13 +125,16 @@ const editor = document.querySelector('astl-editor');
 editor.adapter = createTextareaAdapter(editor.querySelector('textarea'));
 ```
 
-Until the adapter is set, the kit waits: its buttons are disabled and the issues list is empty. It runs live on the
+Until the adapter is set, the kit waits: its buttons are disabled and the issues list is empty. The toolbar shows what
+the adapter can do: the textarea adapter has no formats, history or blocks, so it gets the featured inserts and "More"
+only, and they put the snippet at the caret. It runs live on the
 [authoring kit example](/examples/authoring-kit/) page (`examples/editor-textarea`).
 
 ## Your own editor
 
 Any editor works the same way: its element in `slot="surface"`, and an `EditorAdapter` over it in `adapter` (source
-in and out, one element by id, the selection, change events). How to write one for CKEditor, Lexical or ProseMirror:
+in and out, one element by id, the selection, change events). Its optional capabilities turn on more of the toolbar:
+`format` and `formatState` the format buttons, `undo` and `redo` the history buttons, `wrap` the types' commands. How to write one for CKEditor, Lexical or ProseMirror:
 [Any WYSIWYG editor](/guides/any-editor/#writing-an-adapter-for-your-editor).
 
 ## The TipTap surface
@@ -130,10 +143,15 @@ The surface is a TipTap editor (StarterKit restricted to the content format) in 
 `surface`: ProseMirror selection is unreliable inside shadow roots. It is imported on demand, as its own chunk; while
 it loads, the surface says "Loading the editor…" in a status message, and if the chunk cannot be loaded, "The editor
 could not be loaded. Reload the page to try again." while the kit stays disabled. Its nodes come from the manifests:
-inline types are atoms shown as chips (`[grey]`), blocks with rich children are framed with their children editable,
-other blocks are atoms. TipTap adds no `<style>` element: the surface stylesheet is adopted, so the editor works under
+inline types are atoms shown as chips, blocks with rich children are framed with their children editable, other
+blocks are atoms. A chip shows its answer: an icon, the answer (a gap's, a select's correct option, a drop's word)
+and "+2" when two more answers count; without one it says "No answer" with a warning icon and a dashed border, not by
+colour alone. Its title names the type and the answer ("Gap: grey"). TipTap adds no `<style>` element: the surface stylesheet is adopted, so the editor works under
 the strict policy of the [security checklist](/guides/security/).
 
+- An option, a statement or any child with a flag (a choice's `correct`) has a marker before its text: a toggle
+  button named by the flag and the text ("Correct answers: an owl", pressed when set). Space, Enter or a click sets
+  or clears it, one undo step. "Add option" under the last child adds an empty one with the cursor in it.
 - Enter in a child adds a sibling: another option after an option, the first option after the prompt. Nothing of
   the answer is copied (an option's `correct`), and each child keeps a local id of its own: a new or pasted copy
   gets `<tag>-<n>`, for example `option-1`.
@@ -142,13 +160,90 @@ the strict policy of the [security checklist](/guides/security/).
   to it and stay. Cut and paste is a move: the id stays.
 - `<astl-doc>` keeps its attributes as written; rich text keeps `lang` and `dir`, never other attributes.
 
+## The toolbar
+
+The toolbar (`<astl-toolbar>`) spans the editor, above the text and the side column; in a narrow editor (under 44rem)
+it is one row that scrolls sideways. In order: the text style (a menu of paragraph, heading and subheading),
+bold, italic, underline, link, the bulleted and numbered lists, undo and redo, the types' commands on the selection
+("Mark words"), then the `featured` inserts as buttons and "More", a popover with every component, starter, picture
+and "Page break", searchable as you type (any case, accents ignored). Enter in the search inserts the first match.
+
+- It is one tab stop: the arrow keys, Home and End move along it, Tab goes on to the text. Up or Down on the text
+  style opens its menu.
+- A press never moves the cursor: a pointer press leaves the focus in the text, and a key press gives it back there,
+  the selection kept.
+- Each format button shows the state at the cursor: pressed (`aria-pressed`), or unavailable (`aria-disabled`, dashed,
+  still in the arrow-key order). In a component's text (an option) only the marks are available; with a component
+  selected, none.
+- Link asks for the address in a small dialog. An address `urlPolicy` refuses is not applied, and the dialog says so;
+  "Remove link" takes the link off.
+- A featured gap on a selected word makes that word its answer: the word becomes the gap (`{{selection}}` in its
+  template). A featured block (a question) goes after the block with the cursor; "Text" adds an empty paragraph
+  after it.
+- An adapter without a capability gets no button for it: no format buttons without `format`, no undo and redo
+  without `undo`.
+
+```html
+<astl-editor featured="text astl-gap astl-choice picture"></astl-editor>
+```
+
+## Blocks
+
+Each page is a list of blocks, shown as cards: a block component directly on the page (a closed question) is one
+block, and the content between two of them (paragraphs, headings, lists, pictures, with the gaps in their text) is one
+text block. The content format has no blocks: they are a way to show and move a page's content, and the source stays
+as it is.
+
+- A card's head gives its number and type ("Block 2 · Closed question"; a text block is "Gap" when it holds a graded
+  component, else "Text"), its points (a field for a component, "2 pts" summed for a text block) and buttons to move
+  it up or down within its page and to delete it, named with its number ("Move block 2 up").
+- A move or a delete is one undo step (Ctrl+Z, also with the focus on the head's buttons), and the status message
+  says what happened ("Block moved up, now block 1"); the focus stays on the moved block's button. Moving a question
+  past a text block joins the text around it into one block.
+- "Add block" at the end of each page adds an empty paragraph there, puts the cursor in it and opens "More".
+- The card with the cursor is marked.
+
+A host reads the blocks from the outline and follows the cursor to show the page being edited:
+
+```ts
+const { pages } = editor.authoring.outline(editor.value);
+// pages[0].blocks: [{ kind: 'text', label: 'Gap', points: 1, errors: 0, ... }, { kind: 'component', tag: 'astl-choice', ... }]
+const adapter = editor.adapter;
+adapter?.onCursorChange?.(() => {
+  const at = adapter.getCursor?.(); // { page: 'animals', index: 1 }, or null
+});
+adapter?.moveBlock?.({ page: 'animals', index: 1 }, 'up'); // false at the page's start
+adapter?.removeBlock?.({ page: 'animals', index: 0 });
+```
+
+## Your own layout
+
+`panels` decides the side column. With `panels=""` there is none, and the surface takes the width; put your own
+`<astl-inspector>` (or `<astl-issues>`) where you want it, with the editor's `authoring` and `adapter` once it is
+ready. It follows the cursor as the built-in one does.
+
+```html
+<astl-editor panels=""></astl-editor>
+<aside><astl-inspector></astl-inspector></aside>
+```
+
+```ts
+const editor = document.querySelector('astl-editor');
+const inspector = document.querySelector('astl-inspector');
+const wire = () => Object.assign(inspector, { authoring: editor.authoring, adapter: editor.adapter });
+editor.addEventListener('astl-editor-ready', wire); // again after a swap of the adapter
+await editor.ready;
+wire();
+await editor.preview(); // the preview of the current value, as its own button does
+```
+
 ## Pages
 
 A document is one page, or several that students see one at a time. In the TipTap surface each page has a head: its
 number ("Page 2"), its title field (named "Page 2 title") and, from the second page on, a "Join with page 1" button.
 The numbers follow every change, so every control has a name of its own that holds the text it shows.
 
-- Ctrl+Enter (Cmd+Enter on macOS), or "Page break" in the insert menu's "Content" group, breaks the page at the
+- Ctrl+Enter (Cmd+Enter on macOS), or "Page break" in the toolbar's "More", breaks the page at the
   cursor. A paragraph or a heading splits there (at its start the page breaks before it, at its end after it); in a
   component or any other block, the page breaks after that block, which stays whole. The new page gets a fresh id
   (`page-<n>`, which no page or component uses), no title and the `lang` and `dir` of its page, and the cursor goes
@@ -165,7 +260,7 @@ The host drives pages through the adapter: the TipTap and the textarea adapters 
 optional in `EditorAdapter`.
 
 ```ts
-const { pages } = editor.authoring.outline(editor.value); // [{ id, label, errors, warnings, components }]
+const { pages } = editor.authoring.outline(editor.value); // [{ id, label, errors, warnings, points, components, blocks }]
 const adapter = editor.adapter; // TipTap's once its surface is open, or the one you set
 adapter?.select('intro'); // the cursor to the start of the page "intro"
 adapter?.splitPage?.(); // a page break at the cursor: the new page's id, or null when there is no page there
@@ -175,7 +270,7 @@ adapter?.mergePage?.('page-2'); // joins it to the page before: false for the fi
 
 ## Pictures
 
-"Picture" in the insert menu's "Content" group asks for a picture in a dialog: a file, which `uploadAsset` stores, or
+"Picture" in the toolbar (or under "More") asks for a picture in a dialog: a file, which `uploadAsset` stores, or
 its address (the only way without `uploadAsset`, as the dialog says); then the alt text, required unless the picture
 is decorative (`alt=""`), and an optional caption, which makes it a `<figure>`. The address must pass `urlPolicy`, an
 uploaded one too, and the surface shows only pictures whose address passes.
@@ -210,8 +305,10 @@ yourself (`@astl/astrolabe/editor` does not export them, so that importing it ne
   picture dialog (`<astl-picture-dialog>`'s `ask` does) and `refuse()` says that a pasted or dropped file was not
   inserted (no upload). Without it, picture files are left to the browser and Enter on a picture does what it does on
   any selection.
-- `createTiptapAdapter(editor, manifests)`: the `EditorAdapter` over that editor, with `splitPage`, `addPage` and
-  `mergePage`, for the kit elements or for `<astl-editor>`'s `adapter`.
+- `createTiptapAdapter(editor, manifests)`: the `EditorAdapter` over that editor, with every optional capability
+  (`format`, `formatState`, `undo`, `redo`, `moveBlock`, `removeBlock`, `getCursor`, `onCursorChange`,
+  `selectedText`, `focus`, `splitPage`, `addPage` and `mergePage`), for the kit elements or for `<astl-editor>`'s
+  `adapter`.
 
 ```ts
 import { Editor } from '@tiptap/core';
@@ -225,5 +322,8 @@ const adapter = createTiptapAdapter(editor, authoring.engine.manifests);
 
 The surface strings (`surface.label`, `surface.pageNumber`, `surface.pageTitle`, `surface.pageTitleName`,
 `surface.pageJoin`, `surface.pageAdded`, `surface.pageJoined`, `surface.loading`, `surface.failed`,
-`surface.picture.*`), the insert menu's (`insert.*`) and the picture dialog's (`picture.*`) are in the kit's namespace
-`astl.editor`, in English and Polish. `catalogs` rewords any of them ([Internationalisation](/guides/i18n/)).
+`surface.picture.*`, the block cards' `surface.blockTitle`, `surface.points`, `surface.pointsField`,
+`surface.pointsUnit`, `surface.moveUp`, `surface.moveDown`, `surface.remove`, `surface.addBlock`, `surface.blockMoved*`,
+`surface.blockRemoved`, the markers' `surface.flag` and `surface.addOption`, the chips' `surface.chip.*`), the block
+types (`block.*`), the toolbar's (`toolbar.*`), the insert menu's (`insert.*`) and the picture dialog's (`picture.*`)
+are in the kit's namespace `astl.editor`, in English and Polish. `catalogs` rewords any of them ([Internationalisation](/guides/i18n/)).

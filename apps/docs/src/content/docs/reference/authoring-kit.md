@@ -1,10 +1,10 @@
 ---
 title: Authoring kit
-description: "@astl/editor - createAuthoring, the kit elements, pictures and uploads, the textarea adapter, scanElements and inspector changes."
+description: "@astl/editor - createAuthoring, the outline and its blocks, the kit elements and the toolbar, pictures and uploads, the adapter and its capabilities, the textarea adapter, scanElements and inspector changes."
 ---
 
-`@astl/editor` adds the Astrolabe parts of an editor to the WYSIWYG editor you already have: an insert menu, an
-inspector for answers and settings, a live issues list and a preview that grades. Your editor connects through one
+`@astl/editor` adds the Astrolabe parts of an editor to the WYSIWYG editor you already have: a toolbar with an
+insert menu, an inspector for answers and settings, a live issues list and a preview that grades. Your editor connects through one
 interface, `EditorAdapter`. How to use it: [Any WYSIWYG editor](/guides/any-editor/). The kit assembled around a
 surface, ready to use, is [`<astl-editor>`](/reference/editor/); a running example on a textarea:
 [Authoring kit](/examples/authoring-kit/).
@@ -12,7 +12,21 @@ surface, ready to use, is [`<astl-editor>`](/reference/editor/); a running examp
 ## createAuthoring
 
 `createAuthoring(options)` returns the editor-independent logic (no DOM, so it also runs in workers, servers and
-agent tools).
+agent tools). `@astl/astrolabe/editor` exports it too, with the built-in lists, and importing that entry in Node
+touches no DOM: a server validates a draft and names its issues as the editor does.
+
+```ts
+import { builtInEditors, createAuthoring } from '@astl/astrolabe/editor';
+import { createEngine } from '@astl/astrolabe/engine';
+
+const authoring = createAuthoring({
+  engine: createEngine({ secret: 'editor-preview-only-key' }), // every built-in
+  descriptors: builtInEditors,
+  locale: 'en',
+});
+const { issues } = authoring.validate(draft);
+const sentences = issues.map((issue) => authoring.describe(issue, draft)); // "Question 1 on page 1 has no correct answer."
+```
 
 | Option | Type | Meaning |
 |---|---|---|
@@ -27,16 +41,16 @@ agent tools).
 
 | Member | Returns | Meaning |
 |---|---|---|
-| `instantiate(tag, source)` | `string` | the descriptor's template with a fresh id: `<idPrefix>-<n>`, the smallest n `source` does not use; `{{t:key}}` becomes an escaped message; other components written without an id get fresh ones too; an element of a type with a `companion` and that attribute empty names the first such element of the template, else of `source` (`withCompanion` then names one of the element's own page). A third argument, the id of a named starter, instantiates that starter instead. Throws for an unknown tag or starter |
+| `instantiate(tag, source)` | `string` | the descriptor's template with a fresh id: `<idPrefix>-<n>`, the smallest n `source` does not use; `{{t:key}}` becomes an escaped message; other components written without an id get fresh ones too; an element of a type with a `companion` and that attribute empty names the first such element of the template, else of `source` (`withCompanion` then names one of the element's own page). A third argument, the id of a named starter, instantiates that starter instead. A fourth, the text the author selected (default `''`), escaped, takes the place of `{{selection}}`, so a gap made from a word takes it as its answer. Throws for an unknown tag or starter |
 | `withCompanion(tag, source, id?)` | `string \| null` | for a descriptor with a `companion` (`{ tag, attribute }`, a gap and its word bank): `source` where the element `id` (default: the first whose companion is not on its page) names a companion element of its own page, as pages play one at a time: the first one there, else that tag's template added at the end of the page; `null` when nothing changes. `<astl-insert-menu>` applies it after inserting a default template and keeps the new element selected |
 | `templates(tag)` | `EditorTemplate[]` | the [named starters](#named-starters) of a type (its descriptor's `templates`), none without |
 | `inspect(elementHtml, source?)` | `InspectorModel \| null` | the inspector model of one component element: `{ tag, id, label, icon, fields }`; with the whole document `source`, fields offer what other elements hold (a drop lists the words of its bank) |
 | `inspectDocument(source)` | `InspectorModel \| null` | the look of the whole exercise: a `style-template` field for `<astl-doc>`; `null` when no template allows the document scope and none is written ([Looks](/guides/looks/#pick-a-look)) |
 | `update(elementHtml, change)` | `string` | the element with one `InspectorChange` applied; everything else stays byte-identical |
 | `validate(source)` | `ValidationReport` | `{ ok, issues }` from the engine |
-| `describe(issue)` | `string` | an issue as a sentence in the authoring locale |
+| `describe(issue, source?)` | `string` | an issue as a sentence in the authoring locale; with the document it is about, a component is named as the author sees it, never by its id (`issue.at` keeps the id): a block component by its block's number on its page, as its card's head shows it ("Question 2 on page 1" for block 2), a component in text by its number among its type on its page ("Gap 3 on page 1") |
 | `assignIds(source)` | `string` | `source` with fresh ids on pages and components that lack one |
-| `outline(source)` | `Outline` | pages, their components and error and warning counts |
+| `outline(source)` | `Outline` | pages with their [blocks](#outline-and-blocks), components, points and error and warning counts |
 | `preview(source)` | `Promise<PreviewResult>` | compiles with a random per-session salt and grades locally (`{ ok, view, checker, issues }`) |
 | `descriptor(tag)` | `EditorDescriptor \| null` | the descriptor of a tag |
 | `t(namespace, key, params?)` | `string` | a message in the authoring locale |
@@ -47,6 +61,35 @@ agent tools).
 `pictureHtml({ src, alt, width?, height?, caption? })` writes the source of a picture as the picture dialog gives it:
 an `<img>` (it sits in text), or with a caption a `<figure>` with its `<figcaption>`. Every value is escaped and only the
 attributes of the [content format](/reference/content-format/#pictures) are written; `alt: ''` is a decorative picture.
+
+### Outline and blocks
+
+`outline(source)` is what a host shows next to the editor: a list of pages, each with its blocks. A block is a block
+component directly on the page, or the content between two of them (paragraphs, headings, lists, pictures, with the
+inline components in their text): the same blocks `EditorAdapter.moveBlock`, `removeBlock` and `getCursor` take by
+their place, `{ page, index }`. The content format has no blocks.
+
+```ts
+interface Outline { pages: OutlinePage[]; errors: number; warnings: number; points: number | null }
+interface OutlinePage {
+  id: string | null; // null for a document without pages
+  label: string | null;
+  errors: number; warnings: number; // on the page, its content and its components
+  points: number | null; // the sum of its blocks' points, null when nothing on it is graded
+  components: OutlineComponent[];
+  blocks: OutlineBlock[];
+}
+interface OutlineBlock {
+  kind: 'component' | 'text';
+  id: string | null; tag: string | null; // the component's, null for a text block
+  label: string; // the component's type ("Closed question"), else "Gap" for text with a graded component, else "Text"
+  points: number | null; // a component's points (default 1), or the sum of those in the text
+  components: OutlineComponent[]; // its component, or those in its text
+  errors: number; warnings: number;
+}
+```
+
+The page with the cursor is `adapter.getCursor?.()?.page`, which changes on `onCursorChange`.
 
 ### Named starters
 
@@ -116,11 +159,12 @@ Call `defineAuthoringElements()` once (nothing is defined on import), then give 
 
 | Element | Members | What it does |
 |---|---|---|
-| `<astl-insert-menu>` | `insert(tag, template?): string \| null`, `insertPicture(): Promise<string \| null>` | buttons in named groups: "Components" (each type with its default template), "Exercises" (the named starters, when any) and "Content" ("Picture", and "Page break" when the adapter has `splitPage`); each button's name is its label and description. A press inserts at the cursor |
-| `<astl-inspector>` | `model: InspectorModel \| null` | the form for the component at the cursor: answers, alternatives, correct options, scoring, points |
+| `<astl-toolbar>` | `featured: string[]`, `menu`, `openMore(returnTo?)` | a word processor's toolbar: text style, bold, italic, underline, link, lists, undo, redo, the types' commands, then the `featured` inserts (component tags, `tag:template`, `text`, `picture`, `page-break`) and "More" (the insert menu in a popover, with a search). One tab stop with the arrow keys; a press never moves the cursor, and buttons the adapter has no capability for are left out. `openMore('editor')` opens "More" and gives the focus back to the editor when it closes |
+| `<astl-insert-menu>` | `insert(tag, template?): string \| null`, `add(tag, template?)`, `insertPicture(): Promise<string \| null>`, `insertPageBreak()`, `filter`, `dialog` | buttons in named groups: "Components" (each type with its default template), "Exercises" (the named starters, when any) and "Content" ("Picture", and "Page break" when the adapter has `splitPage`); each button's name is its label and description. A press inserts at the cursor, and `astl-inserted` fires (`detail.html`). `filter` shows only the entries whose label or description holds it (any case, accents ignored); `dialog` is a picture dialog to use instead of its own |
+| `<astl-inspector>` | `model: InspectorModel \| null` | the form for the component at the cursor: answers, alternatives, correct options, scoring, points. Its heading names the type ("Gap"), never the id, which is in its `data-id` for a host |
 | `<astl-issues>` | `issues: Issue[] \| null`, `validate()` | live validation in the UI locale, 300 ms after the last change, errors first; choosing an issue calls `adapter.select(id)` |
 | `<astl-preview>` | `state`, `player`, `refresh(): Promise<void>` | compiles on request and plays the result in `<astl-player>` with local grading; an invalid source shows its errors instead. `state`: `idle`, `loading`, `ready`, `invalid` or `failed` |
-| `<astl-picture-dialog>` | `ask(request?): Promise<PictureFields \| null>` | a modal dialog for one picture: a file (uploaded with `uploadAsset`) or an address, the alt text (required, or "decorative" for `alt=""`) and, for a new picture, an optional caption. The address must pass `urlPolicy`. `request`: `{ current?, file?, caption?, decorative? }`; `null` when the author cancels. The insert menu has its own |
+| `<astl-picture-dialog>` | `ask(request?): Promise<PictureFields \| null>` | a modal dialog for one picture: a file (uploaded with `uploadAsset`) or an address, the alt text (required, or "decorative" for `alt=""`) and, for a new picture, an optional caption. The address must pass `urlPolicy`. `request`: `{ current?, file?, caption?, decorative? }`; `null` when the author cancels. The insert menu has its own unless given one |
 | `<astl-picture-field>` | `field`, `authoring` | the inspector's picture fields (above); it fires `astl-field-change` with an `InspectorChange` |
 
 All of them use native controls, the `--astl-*` tokens (override them on the elements), `data-theme` for the theme, and
@@ -134,7 +178,7 @@ the parts `root` and `title` (plus `button`, `icon` and `player` where they have
 | Member | Meaning |
 |---|---|
 | `getSource()` / `setSource(source)` | the whole `<astl-doc>` as source HTML |
-| `insert(html)` | insert an instantiated template at the cursor |
+| `insert(html, options?)` | insert an instantiated template at the cursor, never into a component (after it). A rich-text editor puts a snippet of blocks after the element the cursor is in on its page, or in the place of an empty paragraph. With `{ replaceSelection: true }`, an inline snippet takes the place of the selected text |
 | `getElement(id)` / `replaceElement(id, html)` | one component element as source HTML, read and replaced in place |
 | `getSelection()` | `{ id, tag }` of the component at the cursor, or `null` |
 | `select(id)` | move the cursor to a component or a page and focus the editor |
@@ -143,9 +187,16 @@ the parts `root` and `title` (plus `button`, `icon` and `player` where they have
 | `splitPage()` (optional) | a page break at the cursor (a paragraph or a heading splits there; any other block stays whole, the break after it): the new page's id (`page-<n>`, with the `lang` and `dir` of its page), or `null` when the cursor is on no page |
 | `addPage(after?)` (optional) | an empty page after the page `after`, else after the last page: its id |
 | `mergePage(id)` (optional) | joins the page to the page before it, which keeps its id, title, `lang` and `dir`; `false` for the first page or an unknown id |
+| `format(format, href?)`, `formatState()` (optional) | toggles `bold`, `italic`, `underline`, `link` (with `href`; without, removes it), `paragraph`, `heading`, `subheading`, `bulleted` or `numbered` on the selection, one undo step; the state is `{ active, enabled, href, undo, redo }` at the cursor, for the toolbar's pressed and unavailable buttons |
+| `undo()`, `redo()` (optional) | the editor's history; each returns whether the document changed |
+| `moveBlock(place, direction)`, `removeBlock(place)` (optional) | moves a [block](#outline-and-blocks) `{ page, index }` one place `'up'` or `'down'` within its page, the cursor with it, or deletes it; one undo step each, `false` when nothing changes |
+| `getCursor()`, `onCursorChange(listener)` (optional) | the block with the cursor, `{ page, index }` or `null`, and a subscription to every cursor move and change (what `getCursor` and `formatState` return may have changed) |
+| `selectedText()` (optional) | the plain text of the selection within one text block, else `''`: what `{{selection}}` takes |
+| `focus()` (optional) | focuses the editor with its cursor where it was; the toolbar calls it after a key press |
 
 `createTextareaAdapter(textarea)` is the reference implementation: it edits the source as text, keeps your
-formatting and finds elements by id. `destroy()` removes its listeners. `insert(html)` replaces the selection unless
+formatting and finds elements by id. It has the page methods and none of the other optional capabilities: the
+toolbar shows its inserts only, and they go at the caret. `destroy()` removes its listeners. `insert(html)` replaces the selection unless
 that would break the source: inside a tag it inserts after the tag, inside or on a component after that
 component, outside `<astl-doc>` at the end of the last page. Its page methods change only what a break or a join
 needs (page tags, the tags of a paragraph broken in the middle, an empty paragraph for a page left without one), so

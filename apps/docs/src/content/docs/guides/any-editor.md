@@ -1,18 +1,18 @@
 ---
 title: "Authoring with any WYSIWYG editor"
-description: "Plug the authoring kit (insert menu, inspector, issues, preview) into the editor you already use through one small adapter."
+description: "Plug the authoring kit (toolbar and insert menu, inspector, issues, preview) into the editor you already use through one small adapter."
 sidebar:
   label: Any WYSIWYG editor
 ---
 
-The Astrolabe-specific parts of an editor are an **authoring kit**: an insert menu, an inspector for answers and
-settings, a live issues list and a preview that grades. It works with the editor you already use (TipTap,
+The Astrolabe-specific parts of an editor are an **authoring kit**: a toolbar with an insert menu, an inspector for
+answers and settings, a live issues list and a preview that grades. It works with the editor you already use (TipTap,
 ProseMirror, CKEditor, Lexical, Quill, a plain textarea, your own) through one small interface, `EditorAdapter`.
 
 - [`<astl-editor>`](/reference/editor/) is the kit around a surface, ready to use: TipTap by default, or your editor
   in its `slot="surface"` with your adapter in `adapter`, and then TipTap is never loaded.
-- `@astl/editor` has the kit's pieces, for a layout of your own: `createAuthoring` and the four elements. It
-  contains no WYSIWYG engine; only `@astl/editor-tiptap` imports TipTap.
+- `@astl/editor` has the kit's pieces, for a layout of your own: `createAuthoring` and the elements. It contains no
+  WYSIWYG engine; only `@astl/editor-tiptap` imports TipTap.
 
 ```mermaid
 flowchart TD
@@ -55,11 +55,23 @@ interface EditorAdapter {
   splitPage?(): string | null;                 // a page break at the cursor: the new page's id
   addPage?(after?: string): string;            // an empty page after the page `after` (else the last): its id
   mergePage?(id: string): boolean;             // joins a page to the page before it
+  format?(format: EditorFormat, href?: string): boolean; // bold, italic, underline, link, text styles, lists
+  formatState?(): EditorFormatState;           // { active, enabled, href, undo, redo } at the cursor
+  undo?(): boolean;
+  redo?(): boolean;
+  moveBlock?(block: EditorBlockPlace, direction: 'up' | 'down'): boolean; // { page, index }, within its page
+  removeBlock?(block: EditorBlockPlace): boolean;
+  getCursor?(): EditorBlockPlace | null;       // the block with the cursor: the page being edited
+  onCursorChange?(listener: () => void): () => void;
+  selectedText?(): string;                     // plain text selected in one block, for {{selection}}
+  focus?(): void;                              // back to the editor, the cursor where it was
 }
 ```
 
-The comments of `EditorAdapter` in `@astl/core` give the rules of each method, such as where a page breaks and
-which page keeps its title when two join. An adapter without `splitPage` gets no "Page break" in the insert menu.
+The comments of `EditorAdapter` in `@astl/core` give the rules of each method, such as where a page breaks, which
+page keeps its title when two join, and what a block is. Each capability turns on its controls and nothing breaks
+without it: an adapter without `splitPage` gets no "Page break", one without `format` no format buttons in the
+toolbar, one without `undo` no undo and redo buttons. Format, history and block changes are one undo step each.
 
 ## Quick start with the built-in textarea adapter
 
@@ -80,14 +92,16 @@ const editor = document.querySelector('astl-editor')!;
 editor.adapter = createTextareaAdapter(editor.querySelector('textarea')!);
 ```
 
-Your own editor plugs in the same way: its element in `slot="surface"`, your adapter in `adapter`.
+Your own editor plugs in the same way: its element in `slot="surface"`, your adapter in `adapter`. `await
+editor.ready` (or the `astl-editor-ready` event) tells when `editor.adapter` and `editor.value` are usable.
 
 ### The pieces on their own
 
-For a layout of your own, place the four kit elements yourself and give each the same `authoring` and `adapter`. With
+For a layout of your own, place the kit elements yourself and give each the same `authoring` and `adapter`. With
 the `@astl/*` packages, every list is explicit:
 
 ```html
+<astl-toolbar></astl-toolbar>
 <textarea id="source" rows="20" cols="80"></textarea>
 <astl-insert-menu></astl-insert-menu>
 <astl-inspector></astl-inspector>
@@ -113,16 +127,18 @@ const authoring = createAuthoring({
 
 defineAuthoringElements(); // nothing is defined on import
 const adapter = createTextareaAdapter(document.querySelector<HTMLTextAreaElement>('#source')!);
-for (const el of document.querySelectorAll('astl-insert-menu, astl-inspector, astl-issues, astl-preview')) {
+for (const el of document.querySelectorAll('astl-toolbar, astl-insert-menu, astl-inspector, astl-issues, astl-preview')) {
   Object.assign(el, { authoring, adapter });
 }
+document.querySelector('astl-toolbar')!.featured = ['astl-gap', 'astl-choice']; // buttons before "More"
 ```
 
 ## The pieces
 
 | Piece | What it does |
 |---|---|
-| `createAuthoring(options)` | Pure helpers (no DOM): `instantiate(tag, source, templateId?)` (the template, or a named starter, with a fresh id: `<idPrefix>-<n>`, the smallest n the source does not use), `templates(tag)` (named starters), `inspect(html, source?)` (inspector model; with the document, a drop lists the words of its bank), `update(html, change)`, `validate(source)`, `describe(issue)`, `assignIds(source)`, `outline(source)`, `preview(source)`, `t(namespace, key)` |
+| `createAuthoring(options)` | Pure helpers (no DOM): `instantiate(tag, source, templateId?, selection?)` (the template, or a named starter, with a fresh id: `<idPrefix>-<n>`, the smallest n the source does not use, and `{{selection}}` the selected text), `templates(tag)` (named starters), `inspect(html, source?)` (inspector model; with the document, a drop lists the words of its bank), `update(html, change)`, `validate(source)`, `describe(issue, source?)` (with the document, a component named by its block's number on its page, or in text by its number among its type, never by its id), `assignIds(source)`, `outline(source)` (pages and their blocks), `preview(source)`, `t(namespace, key)` |
+| `<astl-toolbar>` | A word processor's toolbar: text style, marks, link, lists, undo and redo (each when the adapter can), the `featured` inserts as buttons and "More" (the insert menu in a searchable popover). One tab stop with the arrow keys; a press never moves the cursor |
 | `<astl-insert-menu>` | Named groups: "Components" (one button per type: label, icon name, description from its descriptor), "Exercises" (named starters) and "Content" ("Picture", through `<astl-picture-dialog>`: upload with `uploadAsset` or an address, alt text, caption); a press inserts at the cursor |
 | `<astl-inspector>` | Form for the component at the cursor: answers, alternatives, which options are correct, scoring, points, zones and pins on a picture. Fields come from the `EditorDescriptor` (or the manifest), controls from the attribute types |
 | `<astl-issues>` | Live validation in the UI language (300 ms after the last change), errors first; selecting an issue calls `adapter.select(id)` |
@@ -176,8 +192,11 @@ caret changes.
    the inspector edits.
 2. Serialise your document to the content format in `getSource()` and parse it back in `setSource()`.
 3. Implement `getElement` / `replaceElement` for one component by id (the inspector uses them).
-4. Fire `onChange` after every document change and `onSelectionChange` when the cursor enters or leaves an
+4. Fire `onChange` after every document change and `onSelectionChange` when the cursor enters or leaves a
    component.
+5. Optionally, the capabilities: `format` and `formatState` for the toolbar's formats, `undo` and `redo`,
+   `moveBlock`, `removeBlock` and `getCursor` over the page's blocks (as `outline(source)` lists them), and
+   `onCursorChange` so the toolbar and a host follow the cursor.
 
 The TipTap integration is the package `@astl/editor-tiptap`: `<astl-editor>` uses it, and its `/tiptap` entry
 has the extensions and the adapter for a TipTap editor of your own ([how it maps the manifests](/examples/tiptap/)).
