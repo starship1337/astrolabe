@@ -21,6 +21,23 @@ function tokensStylesheet(): Plugin {
 }
 
 /**
+ * Lit styles ship as written: the indentation of a `css` literal is about a fifth of its size. This drops it from the
+ * workspace's own `css` literals that have no `${}`. The lines stay, so source maps stay aligned.
+ */
+function trimCss(): Plugin {
+  return {
+    name: 'astrolabe:trim-css',
+    transform(code, id) {
+      if (!/[\\/]packages[\\/][^\\/]+[\\/]src[\\/]/.test(id) || !code.includes('css`')) return null;
+      const out = code.replace(/\bcss`([^`]*)`/g, (whole, body: string) =>
+        body.includes('${') ? whole : `css\`${body.replace(/[ \t]*\n[ \t]*/g, '\n')}\``,
+      );
+      return out === code ? null : { code: out, map: null };
+    },
+  };
+}
+
+/**
  * What both bundles share: the player with its contracts and tokens, the lazy element list and the umbrella's player
  * entry, plus what they import (Lit). Lit directives only elements use stay with the elements, and so do the
  * player's interaction controllers (`@astl/player/interaction`).
@@ -51,7 +68,7 @@ function chunkFileName(chunk: {
 export default defineConfig({
   // Workspace packages are bundled from their TypeScript sources, never from a stale dist/.
   resolve: { conditions: ['@astl/source', ...defaultClientConditions] },
-  plugins: [tokensStylesheet()],
+  plugins: [tokensStylesheet(), trimCss()],
   build: {
     outDir: 'dist/cdn',
     emptyOutDir: true,

@@ -63,6 +63,9 @@ const BUDGETS = {
   // Per type: 10 KiB raw and 3.5 KiB gzip, the measured average of match, word bank, drop and word search (9.6 /
   // 3.25; word search alone 15.4 / 5.6 with its generator) with a little room; 3 gzip until 2026-10-30.
   // Raw per type 11 since the picture types and the crossword (18.8 KiB raw); 10 until 2026-10-30.
+  // 2026-11-01: the inspector's header and issue banners, the host columns, the toolbar's parts and the page title
+  // messages came to 605.7 KiB raw, 4.7 over; the build now drops the indentation of the `css` literals
+  // (vite.config.ts, trimCss: about 7 KiB raw here, 1.7 KiB in the player), so the budget stays as it was.
   editorFirstLoad: (types) => ({ raw: (370 + 11 * types) * KIB, gzip: (112 + 3.5 * types) * KIB }),
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
