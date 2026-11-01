@@ -375,16 +375,16 @@ test('Given the playground, When an author loads a choice without a correct opti
   const playground = page.locator('[data-docs-playground]');
   const issues = playground.locator('astl-issues');
   await playground.getByRole('button', { name: 'With an error' }).click();
-  await expect(issues).toContainText('Question q1 has no correct answer.');
+  await expect(issues).toContainText('Question 1 has no correct answer.');
   await playground.getByLabel('UI language').selectOption('pl');
-  await expect(issues).toContainText('Pytanie q1 nie ma poprawnej odpowiedzi.');
+  await expect(issues).toContainText('Pytanie 1 nie ma poprawnej odpowiedzi.');
   await playground.getByRole('tab', { name: 'View' }).click();
   await expect(playground.locator('#docs-pg-panel-view')).toContainText('The source has errors');
 
   const source = playground.getByLabel('Source (HTML)');
   const fixed = (await source.inputValue()).replace('<astl-option id="b">', '<astl-option id="b" correct>');
   await source.fill(fixed);
-  await expect(issues).not.toContainText('Pytanie q1');
+  await expect(issues).not.toContainText('Pytanie 1');
 
   const view = playground.locator('[data-pg-out="view"]');
   await expect(view).toContainText('<astl-doc format="1" lang="en" dir="ltr">');

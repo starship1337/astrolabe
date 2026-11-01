@@ -140,9 +140,10 @@ test('Given the strict CSP, When an author types, inserts a gap, sets its answer
   await surface.click();
   await page.keyboard.type('A young cat is a ');
   await editor.getByRole('button', { name: /^Gap\b/ }).click();
-  await expect(editor.locator('astl-inspector h2')).toHaveText('Gap gap-1');
+  await expect(editor.locator('astl-inspector h2')).toHaveText('Gap');
+  await expect(editor.locator('astl-inspector h2')).toHaveAttribute('data-id', 'gap-1');
   await editor.getByRole('textbox', { name: 'Answer', exact: true }).fill('kitten');
-  await expect(surface.locator('.astl-chip')).toHaveText('[kitten]');
+  await expect(surface.locator('.astl-chip')).toHaveText('kitten');
   await expect(editor.locator('astl-issues .summary')).toHaveText('No errors or warnings.');
 
   await editor.getByRole('button', { name: 'Preview', exact: true }).click();
@@ -184,7 +185,8 @@ editor.adapter = createTextareaAdapter(editor.querySelector('textarea'));`,
     el.dispatchEvent(new Event('select'));
   });
   await editor.getByRole('button', { name: /^Gap\b/ }).click();
-  await expect(editor.locator('astl-inspector h2')).toHaveText('Gap gap-1');
+  await expect(editor.locator('astl-inspector h2')).toHaveText('Gap');
+  await expect(editor.locator('astl-inspector h2')).toHaveAttribute('data-id', 'gap-1');
   await editor.getByRole('textbox', { name: 'Answer', exact: true }).fill('kitten');
   await expect(textarea).toHaveValue(
     '<astl-doc lang="en"><p>A young cat is a <astl-gap id="gap-1" answer="kitten"></astl-gap>.</p></astl-doc>',

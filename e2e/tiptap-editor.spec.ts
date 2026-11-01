@@ -1,8 +1,9 @@
 /**
  * examples/tiptap-editor, built for production: `<astl-editor>` with its TipTap surface. An author inserts a gap,
- * answers it and tries the exercise in the preview; breaks the page and joins it back by keyboard; under the strict
- * CSP of the security checklist the editor works with no violation, and TipTap adds no `<style>` element; a TipTap
- * chunk that fails to load is reported in place.
+ * answers it and tries the exercise in the preview; breaks the page and joins it back by keyboard; works by keyboard
+ * alone through the toolbar, the block cards and a question's correct markers; under the strict CSP of the security
+ * checklist the editor works with no violation, and TipTap adds no `<style>` element; a TipTap chunk that fails to
+ * load is reported in place.
  */
 import { expect, type Page, test } from '@playwright/test';
 import { TIPTAP_ORIGIN } from './support/env.js';
@@ -68,10 +69,58 @@ async function insertGap(page: Page, paragraph: string, answer: string): Promise
   await editor(page)
     .getByRole('button', { name: /^Gap\b/ })
     .click();
-  await expect(editor(page).locator('astl-inspector h2')).toHaveText('Gap gap-2');
+  await expect(editor(page).locator('astl-inspector h2')).toHaveText('Gap');
+  await expect(editor(page).locator('astl-inspector h2')).toHaveAttribute('data-id', 'gap-2');
   await editor(page).getByRole('textbox', { name: 'Answer', exact: true }).fill(answer);
-  await expect(surface(page).locator('.astl-chip').nth(1)).toHaveText(`[${answer}]`);
+  // The chip shows the answer.
+  await expect(surface(page).locator('.astl-chip').nth(1)).toHaveText(answer);
 }
+
+/**
+ * Presses Tab once for each control and checks that it has the focus: its role and accessible name (each page has its
+ * own "Delete block 1", so the focused one).
+ */
+async function tabThrough(page: Page, controls: readonly (readonly [Role, string])[]): Promise<void> {
+  for (const [role, name] of controls) {
+    await page.keyboard.press('Tab');
+    await expect(
+      editor(page).getByRole(role, { name, exact: true }).and(page.locator(':focus')),
+    ).toBeFocused();
+  }
+}
+type Role = 'button' | 'textbox' | 'spinbutton';
+
+/**
+ * The text block with the caret as an author sees it (a chip shows its answer): `|` at the caret, the selection in
+ * `[` and `]`. Null while the caret is not in the surface's text.
+ */
+const caret = (page: Page) =>
+  surface(page).evaluate((root) => {
+    const selection = document.getSelection();
+    const range = selection !== null && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+    const node = range?.startContainer ?? null;
+    const block = (node instanceof Element ? node : node?.parentElement)?.closest(
+      'p, .astl-child-text, .astl-child',
+    );
+    if (range === null || block === null || block === undefined || !root.contains(block)) return null;
+    const before = document.createRange();
+    before.selectNodeContents(block);
+    before.setEnd(range.startContainer, range.startOffset);
+    const after = document.createRange();
+    after.selectNodeContents(block);
+    after.setStart(range.endContainer, range.endOffset);
+    const mark = range.collapsed ? '|' : `[${range.toString()}]`;
+    return `${before.toString()}${mark}${after.toString()}`;
+  });
+
+/**
+ * What the editor holds as selected, read from its adapter: the browser shows a selection before the editor reads
+ * it, and a key that moves the focus in between would lose it.
+ */
+const selected = (page: Page) =>
+  editor(page).evaluate((el) =>
+    (el as unknown as { adapter: { selectedText(): string } }).adapter.selectedText(),
+  );
 
 test('Given the TipTap example, When an author inserts a gap, answers it and previews, Then the page has the new source and the student view grades it', async ({
   page,
@@ -107,11 +156,13 @@ test('Given the TipTap example, When an author copies the gap and pastes it at t
   const chips = surface(page).locator('.astl-chip');
   // A click on the chip selects the whole gap.
   await chips.first().click();
-  await expect(editor(page).locator('astl-inspector h2')).toHaveText('Gap gap-1');
+  await expect(editor(page).locator('astl-inspector h2')).toHaveText('Gap');
+  await expect(editor(page).locator('astl-inspector h2')).toHaveAttribute('data-id', 'gap-1');
   await page.keyboard.press('ControlOrMeta+C');
   await caretAtEnd(page, 'A mole lives underground');
   await page.keyboard.press('ControlOrMeta+V');
-  await expect(chips).toHaveText(['[grey]', '[grey]']);
+  // Each chip shows the answer and how many others count.
+  await expect(chips).toHaveText(['grey+1', 'grey+1']);
   // The id of the menu's next gap; the answer and the alternative come along.
   await expect(page.locator('#source-out')).toContainText(
     'by the river.<astl-gap id="gap-2" answer="grey"><astl-alt>gray</astl-alt></astl-gap></p>',
@@ -144,11 +195,14 @@ test('Given the TipTap example, When an author breaks the page by keyboard, titl
   );
   await expect(status).toHaveText('Page 2 added');
   await expect(editor(page).locator('.astl-page-number')).toHaveText(['Page 1', 'Page 2']);
-  // The title fields follow the text in the Tab order: the first page's, then the new one's.
-  await page.keyboard.press('Tab');
-  await expect(editor(page).getByRole('textbox', { name: 'Page 1 title' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(editor(page).getByRole('textbox', { name: 'Page 2 title' })).toBeFocused();
+  // The page's controls follow the text in the Tab order: the first page's title, its block's head and "Add block",
+  // then the new page's title.
+  await tabThrough(page, [
+    ['textbox', 'Page 1 title'],
+    ['button', 'Delete block 1'],
+    ['button', 'Add block'],
+    ['textbox', 'Page 2 title'],
+  ]);
   await page.keyboard.type('Moles');
   await expect(out).toContainText('<astl-page id="page-1" label="Moles"><p>A mole');
   await expect(editor(page).locator('astl-issues .summary')).toHaveText('No errors or warnings.');
@@ -177,6 +231,122 @@ test('Given the TipTap example, When an author breaks the page by keyboard, titl
       '<astl-alt>gray</astl-alt></astl-gap>.</p><p>A mole lives underground, and an otter lives by the river.</p>' +
       '</astl-page></astl-doc>',
   );
+});
+
+test('Given the TipTap example, When an author works by keyboard alone: bold from the toolbar, a gap from a word, a question from "More", its correct answer, a block moved and the move undone, Then the source follows each step', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(`${TIPTAP_ORIGIN}/`);
+  await expect(surface(page)).toBeVisible();
+  const out = page.locator('#source-out');
+  const toolbar = editor(page).getByRole('toolbar', { name: 'Format and insert' });
+  const status = editor(page).locator('.status');
+  const lineStart = process.platform === 'darwin' ? 'Meta+ArrowLeft' : 'Home';
+
+  // The toolbar is one tab stop; the next is the text, the caret at its start.
+  await page.keyboard.press('Tab');
+  await expect(toolbar.getByRole('button', { name: 'Text style: Paragraph' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(surface(page)).toBeFocused();
+  await expect.poll(() => caret(page)).toBe('|An elephant is grey+1.');
+
+  // Bold: select a word, Shift+Tab to the toolbar, the arrow key to Bold, Enter; the text keeps the focus and the
+  // selection.
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+  for (let i = 0; i < 8; i++) await page.keyboard.press('Shift+ArrowRight');
+  await expect.poll(() => selected(page)).toBe('elephant');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('ArrowRight');
+  const bold = toolbar.getByRole('button', { name: 'Bold', exact: true });
+  await expect(bold).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(out).toContainText('<p>An <strong>elephant</strong> is <astl-gap id="gap-1"');
+  await expect(surface(page)).toBeFocused();
+  await expect.poll(() => caret(page)).toBe('An [elephant] is grey+1.');
+  await expect(bold).toHaveAttribute('aria-pressed', 'true');
+
+  // A gap from a word: the word becomes the gap's answer, and its chip shows it.
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press(lineStart);
+  for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowRight');
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Shift+ArrowRight');
+  await expect.poll(() => selected(page)).toBe('mole');
+  await page.keyboard.press('Shift+Tab');
+  await expect(bold).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(toolbar.getByRole('button', { name: 'More', exact: true })).toBeFocused();
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft');
+  await expect(toolbar.getByRole('button', { name: 'Gap', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(out).toContainText('<p>A <astl-gap id="gap-2" answer="mole"></astl-gap> lives underground');
+  await expect(surface(page).locator('.astl-chip').nth(1)).toHaveText('mole');
+  await expect(surface(page)).toBeFocused();
+
+  // A closed question from "More": its search takes the focus, Enter inserts the first match after the block.
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  const search = editor(page).getByRole('searchbox', { name: 'Search components' });
+  await expect(search).toBeFocused();
+  await page.keyboard.type('closed question');
+  await page.keyboard.press('Enter');
+  await expect(search).toBeHidden();
+  await expect(out).toContainText(
+    'by the river.</p><astl-choice id="choice-1"><astl-prompt>Type the question</astl-prompt>' +
+      '<astl-option id="a" correct="">Correct answer</astl-option><astl-option id="b">Wrong answer</astl-option>',
+  );
+  await expect(surface(page)).toBeFocused();
+  await expect.poll(() => caret(page)).toBe('|Type the question');
+
+  // Its correct answer by the markers: Tab walks the page's controls in order; Space toggles a marker, and the
+  // issues follow.
+  await tabThrough(page, [
+    ['textbox', 'Page 1 title'],
+    ['button', 'Move block 1 down'],
+    ['button', 'Delete block 1'],
+    ['spinbutton', 'Points for block 2'],
+    ['button', 'Move block 2 up'],
+    ['button', 'Delete block 2'],
+    ['button', 'Correct answers: Correct answer'],
+  ]);
+  await page.keyboard.press('Space');
+  await expect(editor(page).getByRole('button', { name: 'Correct answers: Correct answer' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await expect(editor(page).locator('astl-issues .issue')).toHaveText([
+    /Question 2 on page 1 has no correct answer\./,
+  ]);
+  await tabThrough(page, [['button', 'Correct answers: Wrong answer']]);
+  await page.keyboard.press('Space');
+  await expect(out).toContainText(
+    '<astl-option id="a">Correct answer</astl-option><astl-option id="b" correct="">Wrong answer</astl-option>',
+  );
+  await expect(editor(page).locator('astl-issues .summary')).toHaveText('No errors or warnings.');
+
+  // The question moved up above the text, said on the status line; one undo puts it back.
+  const before = await out.textContent();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(editor(page).getByRole('button', { name: 'Move block 2 up' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(status).toHaveText('Block moved up, now block 1');
+  await expect(editor(page).getByRole('button', { name: 'Move block 1 down' })).toBeFocused();
+  await expect(out).toContainText('<astl-page id="animals" label="Animals"><astl-choice id="choice-1">');
+  await expect(editor(page).locator('.astl-card-title')).toHaveText([
+    'Block 1 · Closed question',
+    'Block 2 · Gap',
+  ]);
+  await page.keyboard.press('ControlOrMeta+Z');
+  await expect(out).toHaveText(before ?? '');
+  await expect(editor(page).locator('.astl-card-title')).toHaveText([
+    'Block 1 · Gap',
+    'Block 2 · Closed question',
+  ]);
+  expect(errors).toEqual([]);
 });
 
 test('Given the strict CSP of the security checklist, When an author edits and previews in the TipTap example, Then there is no policy violation and no <style> element', async ({
