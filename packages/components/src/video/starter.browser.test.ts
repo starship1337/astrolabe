@@ -7,7 +7,7 @@ import type { AstlPlayer } from '@astl/player';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { root, waitFor } from '../../../editor/src/testing/kit.js';
-import { mountEditor, kit as parts, settled } from '../../../editor-tiptap/src/testing/editor.js';
+import { mountEditor, openMenu, kit as parts, settled } from '../../../editor-tiptap/src/testing/editor.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -18,7 +18,8 @@ it('inserts the tip and the video, then the sentence with its gap, into an empty
     attributes: { locale: 'pl' },
     value: '<astl-doc lang="pl"></astl-doc>',
   });
-  const { menu, preview } = parts(editor);
+  const { preview } = parts(editor);
+  const menu = await openMenu(editor, 'templates');
   (root(menu).querySelector('[data-template="watch-then-answer"]') as HTMLElement).click();
   await settled(editor);
   await waitFor(() => editor.value.includes('astl-video'));
