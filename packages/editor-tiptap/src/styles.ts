@@ -275,10 +275,10 @@ const baseSurfaceStyles: CSSResult = css`
   }
   .astl-surface .astl-card-points input {
     box-sizing: border-box;
-    inline-size: 4.5rem;
+    inline-size: 3.5rem;
     min-block-size: var(--astl-target-min);
     margin: 0;
-    padding-inline: var(--astl-space-2);
+    padding-inline: var(--astl-space-1);
     border: var(--astl-outline-width) solid var(--astl-outline);
     border-radius: var(--astl-radius-s);
     background: var(--astl-surface);
@@ -320,7 +320,7 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .astl-card-actions button[hidden] {
     display: none;
   }
-  .astl-surface .astl-card-remove {
+  .astl-surface .astl-card-actions .astl-card-remove {
     color: var(--astl-danger);
   }
   .astl-surface :is(.astl-card-head, .astl-add-block, .astl-block-add) :focus-visible,

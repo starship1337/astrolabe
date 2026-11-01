@@ -61,6 +61,14 @@ const status = (editor: AstlEditor) => {
   return line === null || line.classList.contains('idle') ? null : text(line);
 };
 const undoKey = () => userEvent.keyboard('{ControlOrMeta>}z{/ControlOrMeta}');
+/** What `value` computes to for `property` in the editor's column (its theme's tokens), read from a probe. */
+const computed = (column: HTMLElement, property: string, value: string) => {
+  const probe = column.appendChild(document.createElement('div'));
+  probe.style.setProperty(property, value);
+  const out = getComputedStyle(probe).getPropertyValue(property);
+  probe.remove();
+  return out;
+};
 
 describe('block cards', () => {
   it('shows each page as cards: number, type and points in the head, buttons named by the number', async () => {
@@ -103,6 +111,23 @@ describe('block cards', () => {
     const { editor } = await mountEditor({ value: DOC, theme, width: 390 });
     expectTargets(surface(editor) as HTMLElement, `surface ${theme}`);
     await expectNoSeriousViolations(editor);
+  });
+
+  it('draws the delete button in the danger colour and the move buttons in ink', async () => {
+    const { editor, column } = await mountEditor({ value: DOC });
+    const color = (name: string) => getComputedStyle(button(editor, name) as HTMLButtonElement).color;
+    expect(color('Delete block 2')).toBe(computed(column, 'color', 'var(--astl-danger)'));
+    expect(color('Move block 2 up')).toBe(computed(column, 'color', 'var(--astl-ink)'));
+  });
+
+  it('keeps the points field 56px wide, a 44px target that shows three digits', async () => {
+    const { editor } = await mountEditor({ value: DOC });
+    const field = heads(editor)[1]?.querySelector('input') as HTMLInputElement;
+    field.value = '100';
+    const box = field.getBoundingClientRect();
+    expect(box.width).toBe(56);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(field.scrollWidth).toBeLessThanOrEqual(field.clientWidth);
   });
 
   it('moves a block down by its button: one undo step, said on the status line, the focus on its button', async () => {
