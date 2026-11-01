@@ -8,20 +8,33 @@
 import { builtInDefinitions } from '@astl/components/definitions';
 import { builtInEditors } from '@astl/components/editors';
 import { builtInElements } from '@astl/components/elements';
-import { createTextareaAdapter } from '@astl/editor';
+import { createAuthoring, createTextareaAdapter } from '@astl/editor';
 import { type DefineEditorOptions, defineEditor as defineBaseEditor } from '@astl/editor-tiptap';
 import { builtInStyleTemplates, tokensCss } from '@astl/tokens';
 
 export * from '@astl/core';
-export type { TextareaAdapter, UploadAsset, UploadedAsset } from '@astl/editor';
+export type {
+  Authoring,
+  AuthoringOptions,
+  Outline,
+  OutlineBlock,
+  OutlineComponent,
+  OutlinePage,
+  PreviewResult,
+  TextareaAdapter,
+  UploadAsset,
+  UploadedAsset,
+} from '@astl/editor';
 export type { DefineEditorOptions } from '@astl/editor-tiptap';
 export { AstlEditor } from '@astl/editor-tiptap';
 // `tokensCss`: the --astl-* tokens for the page around the editor, with the same themes.
+// `createAuthoring`: the kit's logic without the element (validate, outline, preview), Node-safe.
 export {
   builtInDefinitions,
   builtInEditors,
   builtInElements,
   builtInStyleTemplates,
+  createAuthoring,
   createTextareaAdapter,
   tokensCss,
 };

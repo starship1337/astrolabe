@@ -1,0 +1,36 @@
+/**
+ * `@astl/astrolabe/editor` in Node (#33): a server or a test validates a draft and reads its outline with
+ * `createAuthoring`, imported from the umbrella's editor entry without a DOM; it reports what the editor shows.
+ */
+import { expect, it } from 'vitest';
+import { createEngine } from './engine.js';
+
+const DRAFT = `<astl-doc lang="pl"><astl-page id="p1" label="Zwierzęta">
+  <p>Lis to <astl-gap id="g1" answer="ssak"></astl-gap>.</p>
+  <astl-choice id="q1">
+    <astl-prompt>Kto pływa?</astl-prompt>
+    <astl-option id="a">Pstrąg</astl-option>
+    <astl-option id="b">Kret</astl-option>
+  </astl-choice>
+</astl-page></astl-doc>`;
+
+it('imports createAuthoring with no DOM, and validates and outlines a draft as the editor does', async () => {
+  expect(typeof document).toBe('undefined');
+  const { builtInDefinitions, builtInEditors, createAuthoring } = await import('./editor.js');
+  const authoring = createAuthoring({
+    engine: createEngine({ components: builtInDefinitions }),
+    descriptors: builtInEditors,
+    locale: 'pl',
+  });
+  const issues = authoring.validate(DRAFT).issues;
+  expect(issues.map((issue) => issue.code)).toEqual(['CHOICE_CORRECT_MISSING']);
+  // Named as the author sees it, never by id (#31).
+  expect(authoring.describe(issues[0] as (typeof issues)[number], DRAFT)).toBe(
+    'Pytanie 2 na stronie 1 nie ma poprawnej odpowiedzi.',
+  );
+  const [page] = authoring.outline(DRAFT).pages;
+  expect(page?.blocks.map((block) => [block.label, block.points, block.errors])).toEqual([
+    ['Luka', 1, 0],
+    ['Pytanie zamknięte', 1, 1],
+  ]);
+});
