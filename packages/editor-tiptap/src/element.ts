@@ -80,10 +80,14 @@ const editorStyles: CSSResultGroup = [
     :host([hidden]) {
       display: none;
     }
-    .layout {
+    .layout,
+    .work {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: var(--astl-space-4);
+    }
+    .work {
+      align-items: start;
     }
     .surface,
     .side {
@@ -123,17 +127,12 @@ const editorStyles: CSSResultGroup = [
       white-space: nowrap;
     }
   `,
-  // Wide: the side column beside the surface, the toolbar and the preview across both. The side column stays in view
-  // while the content scrolls, scrolling on its own when taller than the window.
+  // Wide: the side column beside the surface, between the toolbar and the preview. It stays in view while the content
+  // scrolls, within the surface's row only (never over the preview), scrolling on its own when taller than the window.
   css`
     @container (min-inline-size: 48rem) {
-      .layout:not(.solo) {
+      .layout:not(.solo) .work {
         grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr);
-        align-items: start;
-      }
-      .toolbar,
-      .preview {
-        grid-column: 1 / -1;
       }
       .side {
         position: sticky;
@@ -671,17 +670,19 @@ export class AstlEditor extends LitElement {
         .adapter=${adapter}
         .featured=${featured}
       ></astl-toolbar>
-      <div class="surface" part="surface">
-        <slot name="surface"></slot>
-        <p
-          class=${waiting === null ? 'status idle' : 'status'}
-          role="status"
-          lang=${lang}
-          dir=${directionOf(lang)}
-        >${keyed(this.#notices, waiting === null ? '' : authoring.t(EDITOR_NAMESPACE, waiting.key, waiting.params))}</p>
-        <astl-picture-dialog data-theme=${theme} .authoring=${authoring}></astl-picture-dialog>
+      <div class="work">
+        <div class="surface" part="surface">
+          <slot name="surface"></slot>
+          <p
+            class=${waiting === null ? 'status idle' : 'status'}
+            role="status"
+            lang=${lang}
+            dir=${directionOf(lang)}
+          >${keyed(this.#notices, waiting === null ? '' : authoring.t(EDITOR_NAMESPACE, waiting.key, waiting.params))}</p>
+          <astl-picture-dialog data-theme=${theme} .authoring=${authoring}></astl-picture-dialog>
+        </div>
+        ${panels.length === 0 ? nothing : html`<div class="side" part="side">${panels.map(panel)}</div>`}
       </div>
-      ${panels.length === 0 ? nothing : html`<div class="side" part="side">${panels.map(panel)}</div>`}
       <astl-preview class="preview" part="preview" data-theme=${theme} .authoring=${authoring} .adapter=${adapter}></astl-preview>
     </div>`;
   }
