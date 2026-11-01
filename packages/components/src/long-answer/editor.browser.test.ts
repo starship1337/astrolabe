@@ -52,8 +52,8 @@ async function retype(field: HTMLInputElement, value: string): Promise<void> {
 describe('long answer in the authoring kit', () => {
   it('inserts its default template and the "Write your answer" starter from their groups, in English and Polish', async () => {
     for (const [locale, components, exercises, label, prompt] of [
-      ['en', 'Components', 'Exercises', 'Write your answer:', 'Type the question'],
-      ['pl', 'Elementy', 'Ćwiczenia', 'Napisz odpowiedź:', 'Wpisz pytanie'],
+      ['en', 'Components', 'Exercises', 'Write your answer', 'Type the question'],
+      ['pl', 'Elementy', 'Ćwiczenia', 'Napisz odpowiedź', 'Wpisz pytanie'],
     ] as const) {
       const kit = await mountKit(START, { authoring: authoringFor(locale), width: 640 });
       const item = root(kit.menu).querySelector(

@@ -55,11 +55,11 @@ describe('flash cards in the authoring kit', () => {
         'en',
         'Components',
         'Exercises',
-        'Flash cards:',
+        'Flash cards',
         'Type the front of the card',
         'Type the back of the card',
       ],
-      ['pl', 'Elementy', 'Ćwiczenia', 'Fiszki:', 'Wpisz przód karty', 'Wpisz tył karty'],
+      ['pl', 'Elementy', 'Ćwiczenia', 'Fiszki', 'Wpisz przód karty', 'Wpisz tył karty'],
     ] as const) {
       const kit = await mountKit(START, { authoring: authoringFor(locale), width: 640 });
       const item = root(kit.menu).querySelector(

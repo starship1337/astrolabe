@@ -63,7 +63,7 @@ it.each([
     const kit = await mountKit(START(locale), { authoring, width: 640 });
     expect(text(root(kit.menu).querySelector('#group-exercises'))).toBe(group);
     expect(starter(kit)?.dataset.template).toBe('memory');
-    expect(text(starter(kit))).toBe(name);
+    expect(starter(kit)?.ariaLabel).toBe(name);
     await caretAt(kit, '</astl-page>');
     await userEvent.click(starter(kit) as HTMLButtonElement);
     await settle(kit);

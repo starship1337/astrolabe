@@ -52,8 +52,8 @@ it.each([
     const title = root(kit.menu).querySelector('#group-exercises');
     expect(text(title)).toBe(group);
     expect(starters(kit).map((b) => [b.dataset.template, text(b.querySelector('.label'))])).toEqual([
-      ['matching', `${grid}:`],
-      ['join-the-lines', `${lines}:`],
+      ['matching', grid],
+      ['join-the-lines', lines],
     ]);
     for (const template of ['matching', 'join-the-lines']) {
       await caretAt(kit, '</astl-page>');

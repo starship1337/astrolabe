@@ -85,7 +85,7 @@ it('inserts the starter "Drag words into gaps" from Exercises, switches reuse on
   const starter = root(menu).querySelector<HTMLElement>(
     '[aria-labelledby="group-exercises"] [data-template="drag-words"]',
   );
-  expect(text(starter?.querySelector('.label'))).toBe('Drag words into gaps:');
+  expect(text(starter?.querySelector('.label'))).toBe('Drag words into gaps');
   await userEvent.click(starter as HTMLElement);
   await settled(editor);
   // Fresh ids for the bank and both gaps, each gap linked to the bank it came with: valid at once.
