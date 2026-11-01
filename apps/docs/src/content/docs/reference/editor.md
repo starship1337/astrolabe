@@ -1,6 +1,6 @@
 ---
 title: Editor
-description: "<astl-editor> - defineEditor and its defaults, the attributes, properties, slot, parts and events, the toolbar, blocks and pages, a host's own layout, a textarea or your own editor instead of TipTap, and the TipTap extensions for your own TipTap editor."
+description: "<astl-editor> - defineEditor and its defaults, the attributes, properties, slot, parts and events, the toolbar, blocks and pages, theming the surface, a host's own layout, a textarea or your own editor instead of TipTap, and the TipTap extensions for your own TipTap editor."
 ---
 
 `<astl-editor>` is a ready exercise editor: the [authoring kit](/reference/authoring-kit/) (toolbar, inspector,
@@ -100,7 +100,8 @@ check a source as the editor does: `editor.authoring.validate(editor.value)`.
 Parts: `surface`, `toolbar` (with `toolbar-bar`, `toolbar-button`, `toolbar-icon`, `more` and `more-menu` inside it),
 `side`, `inspector`, `issues` and `preview`. The insert menu has no part of its own: it is "More" in the toolbar
 (`more-menu`). Tokens set on `<astl-editor>` reach the kit elements, the preview player and the surface; see
-[Looks](/guides/looks/#override-tokens-with-css).
+[Looks](/guides/looks/#override-tokens-with-css). The surface has hooks of its own: [Theming the
+surface](#theming-the-surface).
 
 The kit never publishes. When the author saves, take `editor.value`, validate it (`editor.authoring.validate`) and
 store it; a source with zero errors compiles, warnings are advice.
@@ -162,12 +163,13 @@ the strict policy of the [security checklist](/guides/security/).
 
 ## The toolbar
 
-The toolbar (`<astl-toolbar>`) spans the editor, above the text and the side column; in a narrow editor (under 44rem)
-it is one row that scrolls sideways, with a shade at an edge where more buttons lie. In order: the text style (a menu
-of paragraph, heading and subheading), bold, italic, underline, link, the bulleted and numbered lists, undo and redo,
-the types' commands on the selection ("Mark word"), then the `featured` inserts as buttons and "More", a popover with
-every component, starter, picture and "Page break", searchable as you type (any case, accents ignored). Enter in the
-search inserts the first match.
+The toolbar (`<astl-toolbar>`) spans the editor, above the text and the side column. Its groups wrap into rows, the
+inserts on a row of their own, so every button is in view; under 30rem (a phone) it is one row that scrolls sideways,
+with a shade at an edge where more buttons lie. In order: the text style (a menu of paragraph, heading and
+subheading), bold, italic, underline, link, the bulleted and numbered lists, undo and redo, the types' commands on the
+selection ("Mark word"), then the `featured` inserts as buttons and "More", a popover with every component, starter,
+picture and "Page break", searchable as you type (any case, accents ignored). Enter in the search inserts the first
+match.
 
 - It is one tab stop: the arrow keys, Home and End move along it, Tab goes on to the text. Up or Down on the text
   style opens its menu.
@@ -202,7 +204,9 @@ as it is.
   says what happened ("Block moved up, now block 1"); the focus stays on the moved block's button. Moving a question
   past a text block joins the text around it into one block.
 - "Add block" at the end of each page adds an empty paragraph there, puts the cursor in it and opens "More".
-- The card with the cursor is marked.
+- The card with the cursor is marked: its border takes the accent colour.
+- A card whose block has errors or warnings is dashed, in the colour of its worst issue, and says them under its head
+  as the issues list does, without the page ("Gap 1 has no answer."). The cards follow a moment after each change.
 
 A host reads the blocks from the outline and follows the cursor to show the page being edited:
 
@@ -241,8 +245,9 @@ await editor.preview(); // the preview of the current value, as its own button d
 ## Pages
 
 A document is one page, or several that students see one at a time. In the TipTap surface each page has a head: its
-number ("Page 2"), its title field (named "Page 2 title") and, from the second page on, a "Join with page 1" button.
-The numbers follow every change, so every control has a name of its own that holds the text it shows.
+number of all ("Page 2 of 3"), its title field under the label "Page title" (named "Page title Page 2 of 3") and,
+from the second page on, a "Join with page 1" button. The numbers follow every change, so every control has a name of
+its own that holds the text it shows.
 
 - Ctrl+Enter (Cmd+Enter on macOS), or "Page break" in the toolbar's "More", breaks the page at the
   cursor. A paragraph or a heading splits there (at its start the page breaks before it, at its end after it); in a
@@ -294,6 +299,39 @@ defineEditor({
 - Store the file where students can load it: the player shows only pictures its own URL policy allows, and your
   Content Security Policy needs the asset origin in `img-src` ([URLs](/guides/security/#urls-links-and-pictures)).
 
+## Theming the surface
+
+The TipTap surface follows the [tokens](/guides/looks/#override-tokens-with-css), and has hooks of its own for a
+host's design: custom properties set on `<astl-editor>` or an element around it. Unset, each one keeps the look given
+in brackets.
+
+```css
+astl-editor {
+  --astl-editor-card-current-ring: 2px;
+  --astl-editor-option-border: var(--astl-line);
+  --astl-editor-option-gap: var(--astl-space-2);
+}
+```
+
+- The sheet, the page the author writes on: `--astl-editor-sheet-radius` its corners (`--astl-radius-l`),
+  `--astl-editor-sheet-padding` its padding (`--astl-space-4`), `--astl-editor-sheet-border` its border colour
+  (`--astl-outline`) and `--astl-editor-sheet-focus-ring` its focus outline, an `outline` value
+  (`var(--astl-focus-width) solid var(--astl-focus)`). A host with a focus cue of its own, such as a ring on the
+  selected card, may make the outline quieter; the focus must stay visible.
+- The cards: `--astl-editor-card-radius` their corners (`--astl-radius-l`) and `--astl-editor-card-padding` the space
+  inside their sides and below their last line (`--astl-space-3`).
+- The card with the cursor: `--astl-editor-card-current-ring` the width of a ring in the accent colour inside its
+  border (`0px`, none) and `--astl-editor-card-current-kicker` the colour of its kicker, "Block 2 · Gap"
+  (`--astl-ink-muted`).
+- `--astl-editor-kicker-size`: the size of the cards' kickers and the pages' numbers (`--astl-size-small`).
+- The chips (a gap, a choice in the text, a drop): `--astl-editor-chip-background` (`--astl-accent-soft`),
+  `--astl-editor-chip-border` the border colour (`--astl-accent`), `--astl-editor-chip-ink` the text colour
+  (`--astl-ink`) and `--astl-editor-chip-height` the least height (`auto`).
+- The children with a flag (options, statements): `--astl-editor-flag` the colour of a set marker, a correct answer
+  (`--astl-success`); `--astl-editor-option-border` a border around each row, drawn inside it so nothing moves
+  (`transparent`), `--astl-editor-option-background` its background (`transparent`; a row whose flag is set keeps
+  `--astl-success-soft`) and `--astl-editor-option-gap` the space between rows (`0px`).
+
 ## Your own TipTap editor
 
 Install `@astl/editor-tiptap`: its `/tiptap` entry has the same building blocks for a TipTap editor you create
@@ -321,10 +359,11 @@ const adapter = createTiptapAdapter(editor, authoring.engine.manifests);
 
 ## Messages
 
-The surface strings (`surface.label`, `surface.pageNumber`, `surface.pageTitle`, `surface.pageTitleName`,
-`surface.pageJoin`, `surface.pageAdded`, `surface.pageJoined`, `surface.loading`, `surface.failed`,
-`surface.picture.*`, the block cards' `surface.blockTitle`, `surface.points`, `surface.pointsField`,
-`surface.pointsUnit`, `surface.moveUp`, `surface.moveDown`, `surface.remove`, `surface.addBlock`, `surface.blockMoved*`,
-`surface.blockRemoved`, the markers' `surface.flag` and `surface.addOption`, the chips' `surface.chip.*`), the block
-types (`block.*`), the toolbar's (`toolbar.*`), the insert menu's (`insert.*`) and the picture dialog's (`picture.*`)
-are in the kit's namespace `astl.editor`, in English and Polish. `catalogs` rewords any of them ([Internationalisation](/guides/i18n/)).
+The surface strings (`surface.label`, `surface.pageNumber`, `surface.pageTitle`, `surface.pageJoin`,
+`surface.pageAdded`, `surface.pageJoined`, `surface.loading`, `surface.failed`, `surface.picture.*`, the block cards'
+`surface.blockTitle`, `surface.points`, `surface.pointsField`, `surface.pointsUnit`, `surface.moveUp`,
+`surface.moveDown`, `surface.remove`, `surface.addBlock`, `surface.blockMoved*`, `surface.blockRemoved`,
+`surface.addOption`, the chips' `surface.chip.*`), the block types (`block.*`), the toolbar's (`toolbar.*`), the
+insert menu's (`insert.*`), the picture dialog's (`picture.*`) and `label.text`, a label and its text as one name
+("Gap: grey", for the chips, the markers, the issues and the insert menu's entries) are in the kit's namespace
+`astl.editor`, in English and Polish. `catalogs` rewords any of them ([Internationalisation](/guides/i18n/)).
