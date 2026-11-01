@@ -213,8 +213,8 @@ describe('moving and deleting blocks', () => {
     await settled(editor);
     const names = () => [...root(inspector).querySelectorAll('[part="actions"] button')].map((b) => text(b));
     expect(names()).toEqual(['Przenieś wyżej', 'Przenieś niżej', 'Usuń']);
-    const adapter = editor.adapter as NonNullable<AstlEditor['adapter']>;
-    inspector.adapter = { ...adapter, moveBlock: undefined };
+    const { moveBlock: _, ...rest } = editor.adapter as NonNullable<AstlEditor['adapter']>;
+    inspector.adapter = rest;
     await settled(editor);
     expect(names()).toEqual(['Usuń']);
   });
