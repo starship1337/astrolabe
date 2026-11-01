@@ -7,6 +7,7 @@ import type { ComponentManifest, EditorAdapter } from '@astl/core';
 import { type Authoring, EDITOR_NAMESPACE } from '@astl/editor';
 import { Editor } from '@tiptap/core';
 import { EditorState } from '@tiptap/pm/state';
+import type { LitElement } from 'lit';
 import { createTiptapAdapter } from './adapter.js';
 import { BLOCK_CHANGE, type SurfaceChange } from './blocks.js';
 import { astrolabeExtensions, PAGE_CHANGE, type PictureHooks } from './nodes.js';
@@ -21,12 +22,12 @@ export interface Surface {
 }
 
 /**
- * A TipTap editor on `source`, appended to `host` in the `surface` slot. `manifests` are every registered type: the
- * schema keeps them all, so content of a type the authoring leaves out is never dropped. `changes` hears of each page
- * added or joined and each block moved or deleted, before the change event of its edit.
+ * A TipTap editor on `source`, appended to `host` (the `<astl-editor>`) in the `surface` slot. `manifests` are every
+ * registered type: the schema keeps them all, so content of a type the authoring leaves out is never dropped. `changes`
+ * hears of each page added or joined and each block moved or deleted, before the change event of its edit.
  */
 export function createSurface(
-  host: HTMLElement,
+  host: LitElement,
   authoring: Authoring,
   manifests: readonly ComponentManifest[],
   source: string,
@@ -39,7 +40,22 @@ export function createSurface(
   mount.className = SURFACE_CLASS;
   host.append(mount);
   let editor: Editor | null = null;
+  // A host may keep the toolbar in view (a sticky `::part(toolbar)`, the editor reference): what the editor scrolls
+  // into view (the caret, a picked page or element) then stops below it, not under it. Read when its size changes.
+  const covered = new ResizeObserver(([entry]) => {
+    const toolbar = entry?.target;
+    if (!(toolbar instanceof HTMLElement) || editor === null || editor.isDestroyed) return;
+    const style = getComputedStyle(toolbar);
+    const offset = Number.parseFloat(style.insetBlockStart);
+    const top = style.position === 'sticky' && !Number.isNaN(offset) ? offset + toolbar.offsetHeight : 0;
+    // ProseMirror's defaults on the other sides: no threshold, a 5px margin.
+    editor.view.setProps({
+      scrollThreshold: { top, right: 0, bottom: 0, left: 0 },
+      scrollMargin: { top: top + 5, right: 5, bottom: 5, left: 5 },
+    });
+  });
   const destroy = () => {
+    covered.disconnect();
     editor?.destroy();
     mount.remove();
   };
@@ -81,6 +97,11 @@ export function createSurface(
     });
     // Loading is not an edit: a fresh state, so undo never goes back to an empty page.
     editor.view.updateState(EditorState.create({ doc: editor.state.doc, plugins: editor.state.plugins }));
+    // The toolbar is there once the host has rendered: this may be its first update.
+    void host.updateComplete.then(() => {
+      const toolbar = host.renderRoot.querySelector('[part~="toolbar"]');
+      if (toolbar !== null && editor?.isDestroyed === false) covered.observe(toolbar);
+    });
     return { adapter, authoring, destroy };
   } catch (error) {
     destroy();

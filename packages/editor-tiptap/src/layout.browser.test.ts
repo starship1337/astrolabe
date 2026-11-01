@@ -1,8 +1,9 @@
 /**
  * The hooks a host meets when it lays `<astl-editor>` out itself: the `start` and `end` columns of the work row (there
  * only while their slots have elements, stacked when narrow, sticky, hidden in another view), `part="work"`, the gap
- * between the bands, the toolbar's new parts, and the frames: the attribute that finds the frame with the cursor and
- * the hooks that draw its two states.
+ * between the bands, a sticky toolbar (it holds through the editor, and what scrolls into view stops below it), the
+ * toolbar's new parts, and the frames: the attribute that finds the frame with the cursor and the hooks that draw its
+ * two states.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { root, text, waitFor } from '../../editor/src/testing/kit.js';
@@ -133,6 +134,46 @@ describe('the bands and the work row', () => {
     const bands = ['toolbar', 'status-line', 'work', 'preview'].map((name) => box(name, editor));
     for (const [i, band] of bands.slice(0, -1).entries())
       expect(Math.abs(band.bottom - (bands[i + 1]?.top ?? 0))).toBeLessThanOrEqual(1);
+  });
+
+  it('let a host keep the toolbar in view: a sticky ::part(toolbar) holds through the whole editor, not its row', async () => {
+    const { editor, column } = await mountEditor({ value: DOC });
+    await waitFor(() => part(editor, 'status-line') !== null);
+    expect(getComputedStyle(part(editor, 'toolbar')).position).toBe('static');
+    style('astl-editor::part(toolbar) { position: sticky; inset-block-start: 0; z-index: 2; }');
+    // The column scrolls, 300px high, the editor in it much taller.
+    column.style.blockSize = '300px';
+    expect(column.scrollHeight).toBeGreaterThan(550);
+    column.scrollTop = 250;
+    await waitFor(() => Math.abs(box('toolbar', editor).top - column.getBoundingClientRect().top) <= 1);
+  });
+
+  /** From the end of a long text in a 300px column, back up to the question: where the caret stops in the column. */
+  const backToQuestion = async (editor: AstlEditor, column: HTMLElement) => {
+    // ProseMirror scrolls only to a selection in the editor (not to one elsewhere in the page).
+    editor.adapter?.focus?.();
+    column.style.blockSize = '300px';
+    column.scrollTop = column.scrollHeight;
+    // The toolbar's size is read on the next frame.
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    editor.adapter?.select('q1');
+    const caret = document.getSelection()?.getRangeAt(0).getClientRects()[0];
+    return (caret?.top ?? Number.NaN) - column.getBoundingClientRect().top;
+  };
+  const LONG = DOC.replace('<p>The end.</p>', '<p>More to scroll through.</p>'.repeat(30));
+
+  it('scroll what comes into view (the caret, a picked element) to just below a sticky toolbar, not under it', async () => {
+    style('astl-editor::part(toolbar) { position: sticky; inset-block-start: 0; z-index: 2; }');
+    const { editor, column } = await mountEditor({ value: LONG });
+    const top = await backToQuestion(editor, column);
+    // ProseMirror's 5px margin, below the toolbar.
+    expect(Math.abs(top - (box('toolbar', editor).height + 5))).toBeLessThanOrEqual(1.5);
+  });
+
+  it("keep ProseMirror's own 5px margin with a toolbar that scrolls away", async () => {
+    const { editor, column } = await mountEditor({ value: LONG });
+    expect(Math.abs((await backToQuestion(editor, column)) - 5)).toBeLessThanOrEqual(1.5);
   });
 
   it('name the work row, and its two host columns, parts a host restyles', async () => {

@@ -316,6 +316,25 @@ its own when taller than the window. Two hooks, set on `<astl-editor>` or an ele
   (`--astl-space-4`); `0px` makes them bands that touch, which you then style with `::part(toolbar)`,
   `::part(status-line)`, `::part(work)` and `::part(preview)`.
 
+To keep the toolbar in view while the page scrolls, make its part sticky (it then travels the whole editor), above the
+frames' tabs, and let the columns stop under it:
+
+```css
+astl-editor::part(toolbar) {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+astl-editor {
+  --astl-editor-sticky-top: 5rem; /* the toolbar's height and a gap */
+}
+```
+
+What the editor scrolls into view (the caret, an element or a page picked through the adapter's `select`) then stops
+just below the toolbar, not under it: the editor reads the toolbar's sticky offset and height whenever its size
+changes (one row or two). A toolbar that wraps changes its height, so measure it if your columns must stop right under
+it, and set `--astl-editor-sticky-top` from that.
+
 `panels` decides the side column. With `panels=""` there is none, and the surface takes the width; put your own
 `<astl-inspector>` (or `<astl-issues>`) where you want it, with the editor's `authoring` and `adapter` once it is
 ready. It follows the cursor as the built-in one does.

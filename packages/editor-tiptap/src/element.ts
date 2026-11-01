@@ -81,15 +81,18 @@ const editorStyles: CSSResultGroup = [
     :host([hidden]) {
       display: none;
     }
-    .layout,
-    .work {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-    }
+  `,
+  // The bands are a column of flex items, not a grid: the spec makes a grid item's containing block its grid area,
+  // which may hold a host's sticky toolbar (`::part(toolbar)`) to its own row; a flex item's is the whole column.
+  css`
     .layout {
+      display: flex;
+      flex-direction: column;
       gap: var(--astl-editor-layout-gap, var(--astl-space-4));
     }
     .work {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
       align-items: start;
       gap: var(--astl-space-4);
     }
