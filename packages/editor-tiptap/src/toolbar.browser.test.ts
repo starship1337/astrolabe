@@ -307,3 +307,46 @@ describe('featured inserts', () => {
     expect(body(editor)).toContain('<p>Dogs bark <astl-gap id="gap-1" answer=""></astl-gap></p>');
   });
 });
+
+describe('a narrow editor', () => {
+  /** A host's featured inserts, as many as Starship's editor shows. */
+  const FEATURED = 'text astl-gap astl-choice astl-order astl-categorise picture';
+  const scrolls = (el: HTMLElement) => el.scrollWidth > el.clientWidth;
+
+  it('wraps the bar into rows at 624 px: every featured insert is on show, nothing scrolls', async () => {
+    for (const locale of ['en', 'pl']) {
+      const { editor } = await mountEditor({
+        value: DOC,
+        width: 624,
+        attributes: { featured: FEATURED, locale },
+      });
+      const box = bar(editor).getBoundingClientRect();
+      expect(scrolls(bar(editor)), locale).toBe(false);
+      const inserts = [...bar(editor).querySelectorAll<HTMLElement>('.inserts button')];
+      expect(inserts).toHaveLength(7);
+      for (const button of inserts) {
+        const at = button.getBoundingClientRect();
+        expect(at.left >= box.left && at.right <= box.right, `${locale} ${text(button)}`).toBe(true);
+      }
+      // A few rows: the formats, then the inserts. A group that starts a row has its rule on the bar's border.
+      const rows = new Set(
+        [...bar(editor).querySelectorAll('button')].map((b) => b.getBoundingClientRect().top),
+      );
+      expect(rows.size, locale).toBeLessThanOrEqual(4);
+      const starts = [...bar(editor).querySelectorAll('.group + .group:not(.inserts)')]
+        .map((group) => group.getBoundingClientRect().left)
+        .filter((left) => left < box.left + 10);
+      expect(starts.length, `${locale}: a group starts a row`).toBeGreaterThan(0);
+      for (const left of starts) expect(left, locale).toBe(box.left);
+      document.body.replaceChildren();
+    }
+  });
+
+  it('keeps one row that scrolls at 358 px (a phone), with a shade at the edge where more buttons lie', async () => {
+    const { editor } = await mountEditor({ value: DOC, width: 358, attributes: { featured: FEATURED } });
+    expect(scrolls(bar(editor))).toBe(true);
+    const style = getComputedStyle(bar(editor));
+    expect(style.flexWrap).toBe('nowrap');
+    expect(style.backgroundImage).toContain('radial-gradient');
+  });
+});

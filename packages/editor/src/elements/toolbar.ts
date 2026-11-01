@@ -61,17 +61,24 @@ interface Item {
 
 const NO_STATE: EditorFormatState = { active: [], enabled: [], href: null, undo: false, redo: false };
 
-/** The bar: groups of buttons with a thin rule between them, the inserts on a row of their own. */
+/**
+ * The bar: groups of buttons with a thin rule between them, the inserts on a row of their own. A group that wraps to
+ * the start of a row has its rule on the bar's own border, where it does not show. Wider than a phone, the groups wrap
+ * into rows, so every button is on show; on a phone the bar is one row that scrolls sideways, as a mobile editor's:
+ * wrapped, it would push the text below the fold. A shade at an edge says more buttons lie that way (the covers scroll
+ * with the buttons and hide it at either end), and the arrow keys scroll the focused button into view.
+ */
 const barStyles: CSSResult = css`
   :host {
     display: block;
+    container-type: inline-size;
   }
   .bar {
     box-sizing: border-box;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--astl-space-1);
+    gap: var(--astl-space-1) calc(2 * var(--astl-space-2) + var(--astl-outline-width));
     padding: var(--astl-space-2);
     border: var(--astl-outline-width) solid var(--astl-line);
     border-radius: var(--astl-radius-l);
@@ -84,31 +91,25 @@ const barStyles: CSSResult = css`
     gap: var(--astl-space-1);
   }
   .group + .group {
-    margin-inline-start: var(--astl-space-1);
+    margin-inline-start: calc(-1 * var(--astl-space-2) - var(--astl-outline-width));
     padding-inline-start: var(--astl-space-2);
     border-inline-start: var(--astl-outline-width) solid var(--astl-line);
   }
-  .group.inserts {
-    flex: 1 1 100%;
-    margin-inline-start: 0;
-    padding-block-start: var(--astl-space-1);
-    padding-inline-start: 0;
-    border-block-start: var(--astl-outline-width) solid var(--astl-line);
-    border-inline-start: 0;
+  @container (inline-size >= 30rem) {
+    .group.inserts {
+      flex: 1 1 100%;
+      margin-inline-start: 0;
+      padding-block-start: var(--astl-space-1);
+      padding-inline-start: 0;
+      border-block-start: var(--astl-outline-width) solid var(--astl-line);
+      border-inline-start: 0;
+    }
+    .group.inserts:first-child {
+      padding-block-start: 0;
+      border-block-start: 0;
+    }
   }
-  .group.inserts:first-child {
-    padding-block-start: 0;
-    border-block-start: 0;
-  }
-`;
-
-/**
- * In a narrow editor (a phone) the bar is one row that scrolls sideways, as a mobile editor's: wrapped, it would push
- * the text below the fold. A shade at an edge says more buttons lie that way (the covers scroll with the buttons and
- * hide it at either end), and the arrow keys scroll the focused button into view. Then the buttons: hovered, pressed.
- */
-const buttonStyles: CSSResult = css`
-  @container (inline-size < 44rem) {
+  @container (inline-size < 30rem) {
     .bar {
       flex-wrap: nowrap;
       overflow-x: auto;
@@ -120,19 +121,15 @@ const buttonStyles: CSSResult = css`
         radial-gradient(farthest-side at 100%, var(--astl-outline), #0000) right / 0.5rem no-repeat,
         var(--astl-surface);
     }
-    .group,
-    .group.inserts {
+    .group {
       flex: none;
       flex-wrap: nowrap;
     }
-    .group.inserts:not(:first-child) {
-      margin-inline-start: var(--astl-space-1);
-      padding-block-start: 0;
-      padding-inline-start: var(--astl-space-2);
-      border-block-start: 0;
-      border-inline-start: var(--astl-outline-width) solid var(--astl-line);
-    }
   }
+`;
+
+/** The buttons: hovered, pressed. */
+const buttonStyles: CSSResult = css`
   .bar button {
     justify-content: center;
     padding-inline: var(--astl-space-2);
