@@ -962,11 +962,14 @@ const PAGE = 'astlPage';
 let pageHeads = 0;
 
 /**
- * `<astl-page>` with a head: the page's number of all (`surface.pageNumber`), its label editable in place under a
- * visible label (`surface.pageTitle`), from the second page on a button that joins it to the page before
- * (`surface.pageJoin`) and, while there are other pages, one that deletes it (`surface.pageDelete`). The title field and
- * the delete button are named by their text and the number, the join button by the page before, so each control has a
- * name of its own. A node view never learns its index: a plugin numbers the heads after every change of the document.
+ * `<astl-page>` with a head: the page's number of all (`surface.pageNumber`), "Add title" (`surface.pageAddTitle`: a
+ * page has no title until it gets one), from the second page on a button that joins it to the page before
+ * (`surface.pageJoin`) and, while there are other pages, one that deletes it (`surface.pageDelete`). A title shows under
+ * the head in its field, named by the page's number (`surface.pageTitleOf`, placeholder `surface.pageTitle`), with
+ * "Remove title". The field opens while the page has a label and while it has the focus, and closes when it loses the
+ * focus empty, without touching the document. The buttons are named by their text and the number, the join button by
+ * the page before, so each control has a name of its own. A node view never learns its index: a plugin numbers the
+ * heads after every change of the document.
  */
 export function pageNode(authoring: Authoring): Node {
   const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
@@ -1014,40 +1017,87 @@ export function pageNode(authoring: Authoring): Node {
           id: `${id}-number`,
           ...ui,
         });
-        const field = Object.assign(document.createElement('label'), { className: 'astl-page-field' });
-        const title = Object.assign(document.createElement('span'), {
-          className: 'astl-page-title',
-          id: `${id}-title`,
-          textContent: t('surface.pageTitle'),
-          ...ui,
-        });
-        const input = Object.assign(document.createElement('input'), { className: 'astl-page-label' });
-        input.setAttribute('aria-labelledby', `${title.id} ${number.id}`);
-        field.append(title, input);
-        // Hidden until numbered: the first page has none.
+        /** A button named by its text and the page's number, so each page's has a name of its own. */
+        const named = (suffix: string, text: string): HTMLButtonElement => {
+          const button = Object.assign(document.createElement('button'), {
+            type: 'button',
+            className: `astl-page-${suffix}`,
+            id: `${id}-${suffix}`,
+            textContent: text,
+            ...ui,
+          });
+          button.setAttribute('aria-labelledby', `${button.id} ${number.id}`);
+          return button;
+        };
+        const addTitle = named('add-title', t('surface.pageAddTitle'));
+        // Hidden until numbered: the first page has no join button, the only page no delete button.
         const join = Object.assign(document.createElement('button'), {
           type: 'button',
           className: 'astl-page-join',
           hidden: true,
           ...ui,
         });
-        const remove = Object.assign(document.createElement('button'), {
-          type: 'button',
-          className: 'astl-page-delete',
-          id: `${id}-delete`,
+        const remove = named('delete', t('surface.pageDelete'));
+        remove.hidden = true;
+        const field = Object.assign(document.createElement('div'), {
+          className: 'astl-page-field',
           hidden: true,
-          textContent: t('surface.pageDelete'),
-          ...ui,
         });
-        remove.setAttribute('aria-labelledby', `${remove.id} ${number.id}`);
+        const input = Object.assign(document.createElement('input'), {
+          className: 'astl-page-label',
+          placeholder: t('surface.pageTitle'),
+        });
+        const removeTitle = named('remove-title', t('surface.pageRemoveTitle'));
+        field.append(input, removeTitle);
+        let attributes = node.attrs.attributes as Attributes;
+        // The author is in the field, or just asked for it: it stays while empty, till the focus leaves.
+        let editing = false;
+        const sync = () => {
+          const titled = (attributes.label ?? '') !== '';
+          field.hidden = !(titled || editing);
+          addTitle.hidden = titled || editing;
+          removeTitle.hidden = !titled;
+        };
         let shown = '';
         heads.set(dom, (page, pages) => {
           if (`${page}/${pages}` === shown) return;
           shown = `${page}/${pages}`;
           number.textContent = t('surface.pageNumber', { page, pages });
+          input.setAttribute('aria-label', t('surface.pageTitleOf', { page }));
           join.textContent = t('surface.pageJoin', { previous: page - 1 });
           join.hidden = page === 1;
           remove.hidden = pages === 1;
+        });
+        addTitle.addEventListener('click', () => {
+          editing = true;
+          sync();
+          input.focus();
+        });
+        input.addEventListener('focus', () => {
+          editing = true;
+        });
+        input.addEventListener('blur', () => {
+          editing = false;
+          sync();
+        });
+        removeTitle.addEventListener('click', () => {
+          const pos = getPos();
+          if (typeof pos !== 'number') return;
+          const { label: _, ...rest } = attributes;
+          const page = editor.state.doc.resolve(pos).index(0) + 1;
+          // One undo step of its own, said on the notice line; the cursor and the scroll stay where they are.
+          const tr = closeHistory(editor.state.tr.setNodeAttribute(pos, 'attributes', rest)).setMeta(
+            PAGE_CHANGE,
+            {
+              key: 'surface.pageTitleRemoved',
+              params: { page },
+            } satisfies SurfaceChange,
+          );
+          editor.view.dispatch(tr);
+          // The button went with the field: the focus goes to "Add title".
+          editing = false;
+          sync();
+          addTitle.focus();
         });
         join.addEventListener('click', () => {
           const pos = getPos();
@@ -1066,11 +1116,11 @@ export function pageNode(authoring: Authoring): Node {
           // As after a join: the editor takes the focus, the cursor at the start of the page it went to.
           editor.view.focus();
         });
-        head.append(number, field, join, remove);
+        head.append(number, addTitle, join, remove, field);
         const contentDOM = document.createElement('div');
         dom.append(head, contentDOM);
-        let attributes = node.attrs.attributes as Attributes;
         input.value = attributes.label ?? '';
+        sync();
         input.addEventListener('input', () => {
           const pos = getPos();
           if (typeof pos !== 'number') return;
@@ -1081,12 +1131,13 @@ export function pageNode(authoring: Authoring): Node {
         const render = (attrs: Record<string, unknown>) => {
           attributes = attrs.attributes as Attributes;
           if (input.value !== (attributes.label ?? '')) input.value = attributes.label ?? '';
+          sync();
         };
         return {
           dom,
           contentDOM,
           update: updater(PAGE, render),
-          // The head (the number, the label, the join button) is not document content: ProseMirror must leave its
+          // The head (the number, the buttons, the title field) is not document content: ProseMirror must leave its
           // events and mutations alone.
           stopEvent: (event) => head.contains(event.target as HTMLElement),
           ignoreMutation: (m) => head.contains(m.target),

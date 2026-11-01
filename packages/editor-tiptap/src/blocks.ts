@@ -270,7 +270,7 @@ interface Tab {
  * Frames over the pages: decorations only. Text runs flow on the sheet unframed; each block component directly on a
  * page is framed (`astl-frame` on its node), with a label tab at the frame's top start (`astl-frame-tab`: the type's
  * icon, its label and a summary: how many repeated children it holds, `surface.items`, and its points). The frame with
- * the cursor takes `astl-frame-current` (the accent; its tab filled). The frames validate the document a moment after
+ * the cursor takes `astl-frame-current` and `data-astl-current` (the accent; its tab filled). The frames validate the document a moment after
  * each change: one with issues (those of its components, as the outline counts them) takes `astl-frame-error` or
  * `astl-frame-warning`, dashed in that colour, and says them under its tab, errors first, as `authoring.describe`
  * names them without the page. `name` maps a tag to its node type's name.
@@ -327,9 +327,13 @@ export function blocksExtension(
   };
 
   /** A frame's issues: the severity word for a screen reader, then the sentence, after an icon. */
-  const notesDom = (severity: Severity, notes: readonly (readonly [Severity, string])[]): HTMLElement => {
+  const notesDom = (
+    severity: Severity,
+    notes: readonly (readonly [Severity, string])[],
+    current: boolean,
+  ): HTMLElement => {
     const dom = Object.assign(document.createElement('div'), {
-      className: `astl-frame-notes astl-frame-${severity}`,
+      className: `astl-frame-notes astl-frame-${severity}${current ? ' astl-frame-current' : ''}`,
       ...ui,
     });
     dom.contentEditable = 'false';
@@ -399,15 +403,21 @@ export function blocksExtension(
             (issue) => [issue.severity, authoring.describe(issue, checked.source, { page: false })] as const,
           );
           decorations.push(
-            Decoration.widget(block.from, () => notesDom(severity, notes), {
-              key: `notes\n${JSON.stringify(notes)}`,
+            Decoration.widget(block.from, () => notesDom(severity, notes, current), {
+              key: `notes\n${JSON.stringify(notes)}\n${current}`,
               side: -1,
               stopEvent: () => true,
               ignoreSelection: true,
             }),
           );
         }
-        decorations.push(Decoration.node(block.from, block.to, { class: classes.join(' ') }));
+        // `data-astl-current` is how a host finds the frame with the cursor in the light DOM.
+        decorations.push(
+          Decoration.node(block.from, block.to, {
+            class: classes.join(' '),
+            ...(current ? { 'data-astl-current': '' } : {}),
+          }),
+        );
       });
     }
     return DecorationSet.create(state.doc, decorations);

@@ -85,13 +85,18 @@ const editorStyles: CSSResultGroup = [
     .work {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--astl-space-4);
+    }
+    .layout {
+      gap: var(--astl-editor-layout-gap, var(--astl-space-4));
     }
     .work {
       align-items: start;
+      gap: var(--astl-space-4);
     }
     .surface,
-    .side {
+    .side,
+    .start,
+    .end {
       display: flex;
       flex-direction: column;
       gap: var(--astl-space-4);
@@ -114,10 +119,13 @@ const editorStyles: CSSResultGroup = [
       color: var(--astl-ink-muted);
     }
   `,
-  // The side column in another view: out of the way. The notice line with nothing to say: out of sight, but still in
-  // the accessibility tree, so its next message is announced.
+  // The side column and the host's columns in another view, and a host column with nothing slotted: out of the way (the
+  // grid keeps no track and no gap for them). The notice line with nothing to say: out of sight, but still in the
+  // accessibility tree, so its next message is announced.
   css`
-    .side[hidden] {
+    .side[hidden],
+    .start[hidden],
+    .end[hidden] {
       display: none;
     }
     .status.idle {
@@ -158,17 +166,32 @@ const editorStyles: CSSResultGroup = [
       color: var(--astl-danger);
     }
   `,
-  // Wide: the side column beside the surface, between the toolbar and the preview. It stays in view while the content
-  // scrolls, within the surface's row only (never over the preview), scrolling on its own when taller than the window.
+  // Wide: one row, between the toolbar and the preview: the host's `start` column, the surface, the side column (3:2 with
+  // the surface, at least 18rem), the host's `end` column. A row, not a grid, so a column that is not there takes no
+  // track and no gap. The side column and the host's columns stay in view while the content scrolls, within the work
+  // row only (never over the preview), each scrolling on its own when taller than the window.
   css`
     @container (min-inline-size: 48rem) {
-      .layout:not(.solo) .work {
-        grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr);
+      .work {
+        display: flex;
+      }
+      .surface {
+        flex: 3 1 0;
       }
       .side {
+        flex: 2 1 0;
+        min-inline-size: 18rem;
+      }
+      .start,
+      .end {
+        flex: none;
+      }
+      .side,
+      .start,
+      .end {
         position: sticky;
-        inset-block-start: var(--astl-space-4);
-        max-block-size: calc(100dvh - 2 * var(--astl-space-4));
+        inset-block-start: var(--astl-editor-sticky-top, var(--astl-space-4));
+        max-block-size: calc(100dvh - var(--astl-editor-sticky-top, var(--astl-space-4)) - var(--astl-space-4));
         overflow-y: auto;
         padding: var(--astl-focus-width);
         margin: calc(-1 * var(--astl-focus-width));
@@ -388,6 +411,10 @@ const KIT_ICONS: readonly string[] = [
   'templates',
 ];
 
+/** The inspector's parts, forwarded so hosts can restyle its header, banners and fields (`::part(inspector-issue)`). */
+const INSPECTOR_PARTS =
+  'header: inspector-header, id: inspector-id, actions: inspector-actions, issue: inspector-issue, field: inspector-field, label: inspector-label';
+
 /** The built-in surface module, once imported. */
 let surfaces: typeof import('./surface.js') | null = null;
 /** The source view's module, once imported (when the view first opens). */
@@ -482,6 +509,17 @@ export class AstlEditor extends LitElement {
   /** What the surface tells of pages and blocks: a page added, joined or deleted, a block moved or deleted. */
   #pages = (change: SurfaceChange) => {
     this.#pageNotice = change;
+  };
+
+  /** Whether the host's `start` and `end` slots have elements: a column exists only while its slot does. */
+  #slotted = { start: false, end: false };
+  #slotChange = (event: Event): void => {
+    const slot = event.target as HTMLSlotElement;
+    const name = slot.name === 'end' ? 'end' : 'start';
+    const has = slot.assignedElements().length > 0;
+    if (this.#slotted[name] === has) return;
+    this.#slotted[name] = has;
+    this.requestUpdate();
   };
 
   /** The source view's text while it is shown, and the errors that kept it there. */
@@ -780,6 +818,10 @@ export class AstlEditor extends LitElement {
     const exported = [
       'toolbar: toolbar-bar',
       'button: toolbar-button',
+      'icon-button: toolbar-icon-button',
+      'views: toolbar-views',
+      'view: toolbar-view',
+      'separator: toolbar-separator',
       'icon: toolbar-icon',
       'insert',
       'menu: insert-menu',
@@ -789,7 +831,7 @@ export class AstlEditor extends LitElement {
     const panel = (name: string) =>
       name === 'issues'
         ? html`<astl-issues part="issues" data-theme=${theme} .authoring=${authoring} .adapter=${adapter}></astl-issues>`
-        : html`<astl-inspector part="inspector" data-theme=${theme} .authoring=${authoring} .adapter=${adapter}></astl-inspector>`;
+        : html`<astl-inspector part="inspector" exportparts=${INSPECTOR_PARTS} data-theme=${theme} .authoring=${authoring} .adapter=${adapter}></astl-inspector>`;
     const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
     const view = this.#view();
     const views: ToolbarView[] = [
@@ -806,7 +848,10 @@ export class AstlEditor extends LitElement {
           this.view = event.detail.view;
         }}></astl-toolbar>
       ${this.#statusLine()}
-      <div class="work">
+      <div class="work" part="work">
+        <div class="start" part="start" ?hidden=${away || !this.#slotted.start}>
+          <slot name="start" @slotchange=${this.#slotChange}></slot>
+        </div>
         <div class="surface" part="surface">
           ${away ? nothing : html`<slot name="surface"></slot>`}
           ${view === 'source' ? this.#source() : away ? html`<slot name="view-${view}"></slot>` : nothing}
@@ -815,6 +860,9 @@ export class AstlEditor extends LitElement {
           <astl-picture-dialog data-theme=${theme} .authoring=${authoring}></astl-picture-dialog>
         </div>
         ${panels.length === 0 ? nothing : html`<div class="side" part="side" ?hidden=${away}>${panels.map(panel)}</div>`}
+        <div class="end" part="end" ?hidden=${away || !this.#slotted.end}>
+          <slot name="end" @slotchange=${this.#slotChange}></slot>
+        </div>
       </div>
       <astl-preview part="preview" data-theme=${theme} .authoring=${authoring} .adapter=${adapter}></astl-preview>
     </div>`;

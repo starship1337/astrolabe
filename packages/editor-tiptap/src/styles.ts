@@ -118,8 +118,10 @@ const baseSurfaceStyles: CSSResult = css`
     font-family: var(--astl-font-mono);
   }
 
-  /* A page: a head at the top with its number of all, its title field under a label and, from the second page on, a
-     button that joins it to the page before. */
+  /* A page: a head at the top with its number of all and its buttons: "Add title" (a page has no title until it gets
+     one), from the second page on one that joins it to the page before, and one that deletes it. A title shows under
+     the head, in its field with "Remove title". The number takes the room, so the buttons sit at the end of its line,
+     and wrap under it when it does not fit: on a phone, on every page alike. */
   .astl-surface .astl-page {
     padding-block-end: var(--astl-space-2);
   }
@@ -128,32 +130,34 @@ const baseSurfaceStyles: CSSResult = css`
     padding-block-start: var(--astl-space-4);
     border-block-start: var(--astl-outline-width) solid var(--astl-line);
   }
-  /* The number on a line of its own; the join and delete buttons that do not fit beside the field go below it, at the
-     end: on a phone, on every page alike. */
   .astl-surface .astl-page-head {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: center;
     gap: var(--astl-space-2);
     margin-block: 0 var(--astl-space-3);
   }
   .astl-surface .astl-page-number {
-    flex: 1 0 100%;
+    flex: 1 1 auto;
     color: var(--astl-ink-muted);
-    font-size: var(--astl-editor-kicker-size, var(--astl-size-small));
+    font-family: var(--astl-editor-page-number-font-family, var(--astl-font-body));
+    font-size: var(--astl-editor-page-number-size, var(--astl-editor-kicker-size, var(--astl-size-small)));
+    letter-spacing: var(--astl-editor-page-number-letter-spacing, normal);
+    text-transform: var(--astl-editor-page-number-text-transform, none);
   }
   .astl-surface .astl-page-field {
-    flex: 1 1 16rem;
-    display: grid;
-    gap: var(--astl-space-1);
+    flex: 1 0 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--astl-space-2);
     min-inline-size: 0;
   }
-  .astl-surface .astl-page-title {
-    font-size: var(--astl-size-small);
-    font-weight: 600;
+  .astl-surface .astl-page-field[hidden] {
+    display: none;
   }
   .astl-surface .astl-page-label {
     box-sizing: border-box;
+    flex: 1 1 auto;
     min-inline-size: 0;
     min-block-size: var(--astl-target-min);
     margin: 0;
@@ -163,21 +167,17 @@ const baseSurfaceStyles: CSSResult = css`
     background: var(--astl-surface);
     color: var(--astl-ink);
     font: inherit;
-    font-family: var(--astl-font-display);
-    font-size: 1.3em;
-    font-weight: 700;
+    font-family: var(--astl-editor-page-title-font-family, var(--astl-font-display));
+    font-size: var(--astl-editor-page-title-size, 1.3em);
+    font-weight: var(--astl-editor-page-title-weight, 700);
   }
   .astl-surface .astl-page-label:focus-visible,
-  .astl-surface :is(.astl-page-join, .astl-page-delete):focus-visible {
+  .astl-surface
+    :is(.astl-page-join, .astl-page-delete, .astl-page-add-title, .astl-page-remove-title):focus-visible {
     outline: var(--astl-focus-width) solid var(--astl-focus);
     outline-offset: var(--astl-focus-offset);
   }
-  /* The page's buttons at the end of the head, the delete button too on the first page, which has no join button. */
-  .astl-surface .astl-page-join,
-  .astl-surface .astl-page-join[hidden] + .astl-page-delete {
-    margin-inline-start: auto;
-  }
-  .astl-surface :is(.astl-page-join, .astl-page-delete) {
+  .astl-surface :is(.astl-page-join, .astl-page-delete, .astl-page-add-title, .astl-page-remove-title) {
     min-block-size: var(--astl-target-min);
     min-inline-size: var(--astl-target-min);
     padding-inline: var(--astl-space-3);
@@ -188,6 +188,9 @@ const baseSurfaceStyles: CSSResult = css`
     font: inherit;
     font-size: var(--astl-size-small);
     cursor: pointer;
+  }
+  .astl-surface :is(.astl-page-join, .astl-page-delete, .astl-page-add-title, .astl-page-remove-title)[hidden] {
+    display: none;
   }
 
   /* A component in text (a gap): a chip with an icon, its answer and a badge counting the other answers, a long word
@@ -247,9 +250,11 @@ const baseSurfaceStyles: CSSResult = css`
   /* The page is one flowing text; a block component on it is framed, with a label tab at the frame's top start (its
      type's icon, its label, a summary). The tab sits on the frame's top border, covering it. The frame with the cursor
      is the accent, its tab filled; one with an error or a warning is dashed in that colour and says its issues under
-     the tab, inside the frame. */
+     the tab, inside the frame. A host draws two states with the hooks: the rest (border width, tab background, ink and
+     border) and the cursor's (border width; the tab stays the accent). */
   .astl-surface .astl-frame-tab {
     --frame: var(--astl-line);
+    --frame-width: var(--astl-editor-frame-border-width, var(--astl-outline-width));
     position: relative;
     z-index: 1;
     box-sizing: border-box;
@@ -259,15 +264,15 @@ const baseSurfaceStyles: CSSResult = css`
     gap: 0 var(--astl-space-1);
     inline-size: fit-content;
     max-inline-size: 100%;
-    margin-block: var(--astl-space-4) calc(-1 * var(--astl-outline-width));
+    margin-block: var(--astl-space-4) calc(-1 * var(--frame-width));
     padding-block: var(--astl-space-1);
     padding-inline: var(--astl-space-2) var(--astl-space-3);
-    border: var(--astl-outline-width) var(--frame-line, solid) var(--frame);
+    border: var(--frame-width) var(--frame-line, solid) var(--astl-editor-frame-tab-border, var(--frame));
     border-block-end: 0;
     border-start-start-radius: var(--astl-radius-s);
     border-start-end-radius: var(--astl-radius-s);
-    background: var(--astl-surface);
-    color: var(--astl-ink-muted);
+    background: var(--astl-editor-frame-tab-background, var(--astl-surface));
+    color: var(--astl-editor-frame-tab-ink, var(--astl-ink-muted));
     font-family: var(--astl-font-body);
     font-size: var(--astl-editor-kicker-size, var(--astl-size-small));
     font-style: normal;
@@ -281,7 +286,7 @@ const baseSurfaceStyles: CSSResult = css`
     margin-block-start: 0;
   }
   .astl-surface .astl-frame-type {
-    color: var(--astl-ink);
+    color: var(--astl-editor-frame-tab-ink, var(--astl-ink));
     font-weight: 700;
   }
   .astl-surface .astl-frame-meta::before {
@@ -291,10 +296,11 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface :is(.astl-frame, .astl-frame-notes) {
     --frame: var(--astl-line);
     --frame-line: solid;
+    --frame-width: var(--astl-editor-frame-border-width, var(--astl-outline-width));
     box-sizing: border-box;
     margin-block: 0;
-    padding: var(--astl-editor-frame-padding, var(--astl-space-3));
-    border: var(--astl-outline-width) var(--frame-line) var(--frame);
+    padding: var(--frame-pad, var(--astl-editor-frame-padding, var(--astl-space-3)));
+    border: var(--frame-width) var(--frame-line) var(--frame);
     border-radius: var(--astl-editor-frame-radius, var(--astl-radius-m));
     border-start-start-radius: 0;
   }
@@ -318,14 +324,29 @@ const baseSurfaceStyles: CSSResult = css`
     border-block-start: 0;
     border-start-end-radius: 0;
   }
+  /* The frame with the cursor, its notes and its tab. A wider border takes from the padding, so the frame keeps its size
+     when the cursor moves in and the text under it does not jump. */
   .astl-surface .astl-frame-current {
     --frame: var(--astl-accent);
+    --frame-width: var(
+      --astl-editor-frame-current-border-width,
+      var(--astl-editor-frame-border-width, var(--astl-outline-width))
+    );
+    --frame-pad: max(
+      0px,
+      calc(
+        var(--astl-editor-frame-padding, var(--astl-space-3)) +
+          var(--astl-editor-frame-border-width, var(--astl-outline-width)) - var(--frame-width)
+      )
+    );
+  }
+  .astl-surface .astl-frame.astl-frame-current {
     box-shadow: inset 0 0 0 var(--astl-editor-frame-current-ring, 0px) var(--astl-accent);
   }
   .astl-surface .astl-frame-tab.astl-frame-current {
+    border-color: var(--frame);
     background: var(--astl-accent);
     color: var(--astl-on-accent);
-    box-shadow: none;
   }
   .astl-surface .astl-frame-tab.astl-frame-current .astl-frame-type {
     color: inherit;
@@ -337,6 +358,10 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface :is(.astl-frame, .astl-frame-notes, .astl-frame-tab).astl-frame-warning {
     --frame: var(--astl-warning);
     --frame-line: dashed;
+  }
+  /* A tab with issues keeps its dashed issue colour, whatever border a host gives the others. */
+  .astl-surface .astl-frame-tab:is(.astl-frame-error, .astl-frame-warning) {
+    border-color: var(--frame);
   }
   .astl-surface .astl-frame-note {
     display: flex;

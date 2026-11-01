@@ -196,13 +196,17 @@ test('Given the TipTap example, When an author breaks the page by keyboard, titl
   );
   await expect(status).toHaveText('Page 2 added');
   await expect(editor(page).locator('.astl-page-number')).toHaveText(['Page 1 of 2', 'Page 2 of 2']);
-  // The page's controls follow the text in the Tab order: the first page's title and its "Delete page" (it has no join
-  // button), then the new page's title (the text runs unframed, with no controls of its own).
+  // The page's controls follow the text in the Tab order: the first page's "Delete page" (it has no join button), its
+  // title and "Remove title", then the new page's "Add title" (the text runs unframed, with no controls of its own).
+  // "Add title" shows the field and puts the cursor in it.
   await tabThrough(page, [
-    ['textbox', 'Page title Page 1 of 2'],
     ['button', 'Delete page Page 1 of 2'],
-    ['textbox', 'Page title Page 2 of 2'],
+    ['textbox', 'Title of page 1'],
+    ['button', 'Remove title Page 1 of 2'],
+    ['button', 'Add title Page 2 of 2'],
   ]);
+  await page.keyboard.press('Enter');
+  await expect(editor(page).getByRole('textbox', { name: 'Title of page 2', exact: true })).toBeFocused();
   await page.keyboard.type('Moles');
   await expect(out).toContainText('<astl-page id="page-1" label="Moles"><p>A mole');
   await expect(editor(page).locator('astl-issues .summary')).toHaveText('No errors or warnings.');
@@ -216,9 +220,10 @@ test('Given the TipTap example, When an author breaks the page by keyboard, titl
   await expect(player.getByRole('heading', { name: 'Moles' })).toBeVisible();
   await expect(player.getByText('A mole lives underground')).toBeVisible();
 
-  // From the new page's title, Tab reaches its join button.
+  // From the new page's title, two steps back reach its join button (before its "Delete page").
   await titles.nth(1).click();
-  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
   const join = editor(page).getByRole('button', { name: 'Join with page 1' });
   await expect(join).toBeFocused();
   await page.keyboard.press('Enter');
@@ -307,7 +312,8 @@ test('Given the TipTap example, When an author works by keyboard alone: bold fro
   // Its correct answer by the markers: Tab walks the page's controls in order; Space toggles a marker, and the
   // issues follow.
   await tabThrough(page, [
-    ['textbox', 'Page title Page 1 of 1'],
+    ['textbox', 'Title of page 1'],
+    ['button', 'Remove title Page 1 of 1'],
     ['button', 'Correct answers: Correct answer'],
   ]);
   await page.keyboard.press('Space');

@@ -164,16 +164,18 @@ describe('moving and deleting blocks', () => {
       root(inspector).querySelector<HTMLButtonElement>(`[data-action="${name}"]`) as HTMLButtonElement;
     await caretAfter(editor, 'Which one');
     await settled(editor);
-    expect(text(root(inspector).querySelector('[part="head"] h2'))).toBe('Closed question');
+    expect(text(root(inspector).querySelector('[part~="head"] h2'))).toBe('Closed question');
     expect(
       [...(actions()?.querySelectorAll('button') ?? [])].map((b) => [
+        b.getAttribute('aria-label'),
+        b.title,
         text(b),
         b.getAttribute('aria-disabled'),
       ]),
     ).toEqual([
-      ['Move up', null],
-      ['Move down', null],
-      ['Delete', null],
+      ['Move up', 'Move up', '', null],
+      ['Move down', 'Move down', '', null],
+      ['Delete', 'Delete', '', null],
     ]);
     await userEvent.click(action('moveDown'));
     await settled(editor);
@@ -211,7 +213,10 @@ describe('moving and deleting blocks', () => {
     const { inspector } = kit(editor);
     await caretAfter(editor, 'Which one');
     await settled(editor);
-    const names = () => [...root(inspector).querySelectorAll('[part="actions"] button')].map((b) => text(b));
+    const names = () =>
+      [...root(inspector).querySelectorAll('[part="actions"] button')].map((b) =>
+        b.getAttribute('aria-label'),
+      );
     expect(names()).toEqual(['Przenieś wyżej', 'Przenieś niżej', 'Usuń']);
     const { moveBlock: _, ...rest } = editor.adapter as NonNullable<AstlEditor['adapter']>;
     inspector.adapter = rest;

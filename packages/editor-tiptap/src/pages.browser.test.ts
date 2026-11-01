@@ -53,23 +53,28 @@ const joinButtons = (editor: AstlEditor) =>
 const deleteButtons = (editor: AstlEditor) =>
   [...editor.querySelectorAll<HTMLButtonElement>('.astl-page-delete')].filter((b) => b.checkVisibility());
 
+const addTitleButtons = (editor: AstlEditor) =>
+  [...editor.querySelectorAll<HTMLButtonElement>('.astl-page-add-title')].filter((b) => b.checkVisibility());
+/** Which pages show their title field. */
+const fields = (editor: AstlEditor) =>
+  [...editor.querySelectorAll<HTMLElement>('.astl-page-field')].map((field) => field.checkVisibility());
+
 /**
- * What the page heads show and name: each page's number, its title field's label and the name a screen reader gives the
- * field (the one control of that name), and its join button's name.
+ * What the page heads show and name: each page's number, its "Add title" button (a page without a title) or the name a
+ * screen reader gives its title field (the one control of that name), and its join button's name.
  */
-const heads = (editor: AstlEditor) =>
-  [...editor.querySelectorAll('.astl-page-head')].map((head) => {
+const heads = (editor: AstlEditor, texts: { addTitle: string; titleOf: (page: number) => string }) =>
+  [...editor.querySelectorAll('.astl-page-head')].map((head, i) => {
     const join = head.querySelector<HTMLButtonElement>('.astl-page-join');
-    const [number, title] = [
-      text(head.querySelector('.astl-page-number')),
-      text(head.querySelector('.astl-page-title')),
-    ];
-    const name = `${title} ${number}`;
+    const add = head.querySelector<HTMLButtonElement>('.astl-page-add-title');
+    const input = head.querySelector<HTMLInputElement>('.astl-page-label');
+    const number = text(head.querySelector('.astl-page-number'));
+    const name = texts.titleOf(i + 1);
     const named = screen.getByRole('textbox', { name, exact: true }).query();
     return [
       number,
-      title,
-      named !== null && named === head.querySelector('.astl-page-label') ? name : null,
+      add?.checkVisibility() ? text(add) : null,
+      named !== null && named === input ? name : null,
       join?.checkVisibility() ? text(join) : null,
     ];
   });
@@ -216,27 +221,37 @@ describe('joining pages', () => {
 describe.each([
   {
     locale: 'en',
-    names: (page: number, pages: number) => [
-      `Page ${page} of ${pages}`,
-      'Page title',
-      `Page title Page ${page} of ${pages}`,
-      page === 1 ? null : `Join with page ${page - 1}`,
-    ],
+    number: (page: number, pages: number) => `Page ${page} of ${pages}`,
+    join: (page: number) => `Join with page ${page - 1}`,
+    addTitle: 'Add title',
+    removeTitle: 'Remove title',
+    placeholder: 'Page title',
+    titleOf: (page: number) => `Title of page ${page}`,
+    titleRemoved: (page: number) => `Removed the title of page ${page}`,
     remove: 'Delete page',
     deleted: (page: number) => `Deleted page ${page}`,
   },
   {
     locale: 'pl',
-    names: (page: number, pages: number) => [
-      `Strona ${page} z ${pages}`,
-      'Tytuł strony',
-      `Tytuł strony Strona ${page} z ${pages}`,
-      page === 1 ? null : `Połącz ze stroną ${page - 1}`,
-    ],
+    number: (page: number, pages: number) => `Strona ${page} z ${pages}`,
+    join: (page: number) => `Połącz ze stroną ${page - 1}`,
+    addTitle: 'Dodaj tytuł',
+    removeTitle: 'Usuń tytuł',
+    placeholder: 'Tytuł strony',
+    titleOf: (page: number) => `Tytuł strony ${page}`,
+    titleRemoved: (page: number) => `Usunięto tytuł strony ${page}`,
     remove: 'Usuń stronę',
     deleted: (page: number) => `Usunięto stronę ${page}`,
   },
-])('the page heads in $locale', ({ locale, names, remove, deleted }) => {
+])('the page heads in $locale', (texts) => {
+  const { locale, remove, deleted } = texts;
+  /** The page's title field (the first page has a title, the others none) or its "Add title" button, and its join button. */
+  const names = (page: number, pages: number) => [
+    texts.number(page, pages),
+    page === 1 ? null : texts.addTitle,
+    page === 1 ? texts.titleOf(1) : null,
+    page === 1 ? null : texts.join(page),
+  ];
   /** The heads of `pages` pages, numbered. */
   const all = (pages: number) => Array.from({ length: pages }, (_, i) => names(i + 1, pages));
   const threePages = doc(
@@ -244,10 +259,19 @@ describe.each([
       '<astl-page id="p3"><p>Trzy.</p></astl-page>',
   );
 
-  it('number every page of all, label its title field and name it and the join button after it: 44px, axe', async () => {
+  it('number every page of all, show a title field only for a titled page and name every control: 44px, axe', async () => {
     const { editor } = await mountEditor({ value: threePages, attributes: { locale }, width: 390 });
-    // Every control has a name of its own, which holds the text it shows.
-    expect(heads(editor)).toEqual(all(3));
+    // Every control has a name of its own: the title field by the page's number, the buttons by their text and it.
+    expect(heads(editor, texts)).toEqual(all(3));
+    expect(fields(editor)).toEqual([true, false, false]);
+    expect(addTitleButtons(editor).map((b) => b.getAttribute('aria-labelledby')?.split(' ').length)).toEqual([
+      2, 2,
+    ]);
+    for (const [i, button] of addTitleButtons(editor).entries()) {
+      const name = `${texts.addTitle} ${texts.number(i + 2, 3)}`;
+      expect(screen.getByRole('button', { name, exact: true }).query()).toBe(button);
+      expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    }
     const buttons = joinButtons(editor);
     expect(buttons.map((b) => b.closest('.astl-page'))).toEqual(
       [...editor.querySelectorAll('.astl-page')].slice(1),
@@ -258,22 +282,85 @@ describe.each([
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.width).toBeGreaterThanOrEqual(44);
     }
-    for (const number of editor.querySelectorAll<HTMLElement>('.astl-page-number, .astl-page-title'))
+    for (const number of editor.querySelectorAll<HTMLElement>('.astl-page-number, .astl-page-add-title'))
       expect(number.lang).toBe(locale);
-    // The label is on show above an empty title field too, and a press on it puts the cursor in the field.
-    const label = editor.querySelectorAll<HTMLElement>('.astl-page-title')[1] as HTMLElement;
-    expect(label.checkVisibility()).toBe(true);
-    await userEvent.click(label);
-    expect(document.activeElement).toBe(editor.querySelectorAll('.astl-page-label')[1]);
+    // A press on "Add title" shows the field, with its placeholder and no label of its own, and puts the cursor in it.
+    await userEvent.click(addTitleButtons(editor)[0] as HTMLElement);
+    const field = editor.querySelectorAll<HTMLInputElement>('.astl-page-label')[1] as HTMLInputElement;
+    expect(document.activeElement).toBe(field);
+    expect([field.placeholder, field.getAttribute('aria-label')]).toEqual([
+      texts.placeholder,
+      texts.titleOf(2),
+    ]);
+    expect(field.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     const editing = surface(editor) as HTMLElement;
     expect(editing.scrollWidth).toBeLessThanOrEqual(editing.clientWidth);
     await expectNoSeriousViolations(editor);
   });
 
+  it('add a title on request: the field shows and takes the focus, and goes again when left empty, the document untouched', async () => {
+    const { editor } = await mountEditor({ value: threePages, attributes: { locale } });
+    const add = screen.getByRole('button', {
+      name: `${texts.addTitle} ${texts.number(2, 3)}`,
+      exact: true,
+    });
+    await userEvent.click(add);
+    expect(fields(editor)).toEqual([true, true, false]);
+    const input = editor.querySelectorAll<HTMLInputElement>('.astl-page-label')[1] as HTMLInputElement;
+    expect(document.activeElement).toBe(input);
+    expect(addTitleButtons(editor)).toHaveLength(1);
+    // Empty, it stays while it has the focus, and is gone with it: no change to the document.
+    await userEvent.keyboard('{Tab}');
+    expect(fields(editor)).toEqual([true, false, false]);
+    expect(addTitleButtons(editor)).toHaveLength(2);
+    expect(editor.value).toBe(threePages);
+    // A title typed in stays, with "Remove title" beside it.
+    await userEvent.click(add);
+    await userEvent.keyboard('Dalej');
+    expect(editor.value).toContain('<astl-page id="p2" label="Dalej">');
+    await userEvent.keyboard('{Tab}');
+    expect(fields(editor)).toEqual([true, true, false]);
+    expect(editor.querySelectorAll<HTMLElement>('.astl-page-remove-title')[1]?.checkVisibility()).toBe(true);
+    // Clearing it removes the label from the document; the field stays while it has the focus.
+    input.focus();
+    await userEvent.fill(input, '');
+    expect(editor.value).toBe(threePages);
+    expect(fields(editor)).toEqual([true, true, false]);
+    await userEvent.keyboard('{Tab}');
+    expect(fields(editor)).toEqual([true, false, false]);
+  });
+
+  it('remove a title in one undo step: the field goes, the focus moves to "Add title", the notice line says it', async () => {
+    const { editor } = await mountEditor({ value: threePages, attributes: { locale } });
+    // A title typed just before is a step of its own: removing it undoes alone.
+    await userEvent.click(addTitleButtons(editor)[0] as HTMLElement);
+    await userEvent.keyboard('Dalej');
+    await userEvent.click(
+      screen.getByRole('button', { name: `${texts.removeTitle} ${texts.number(2, 3)}`, exact: true }),
+    );
+    expect(editor.value).toBe(threePages);
+    expect(fields(editor)).toEqual([true, false, false]);
+    expect(document.activeElement).toBe(addTitleButtons(editor)[0]);
+    expect(await status(editor)).toBe(texts.titleRemoved(2));
+    expect(editor.adapter?.undo?.()).toBe(true);
+    expect(editor.value).toContain('<astl-page id="p2" label="Dalej">');
+    expect(fields(editor)).toEqual([true, true, false]);
+    // The first page's title: removed the same way.
+    await userEvent.click(
+      screen.getByRole('button', { name: `${texts.removeTitle} ${texts.number(1, 3)}`, exact: true }),
+    );
+    expect(editor.value).not.toContain('Rozgrzewka');
+    expect(editor.value).toContain('<astl-page id="p1">');
+    expect(document.activeElement).toBe(editor.querySelector('.astl-page-add-title'));
+    expect(await status(editor)).toBe(texts.titleRemoved(1));
+    expect(editor.adapter?.undo?.()).toBe(true);
+    expect(editor.value).toContain('<astl-page id="p1" label="Rozgrzewka">');
+  });
+
   it('joins its page to the one before from the keyboard; the cursor goes to the joined content', async () => {
     const { editor } = await mountEditor({ value: threePages, attributes: { locale } });
-    // From the page's title, Tab reaches its join button.
-    await userEvent.click(editor.querySelectorAll('.astl-page-label')[2] as HTMLElement);
+    // From the page's "Add title" button, Tab reaches its join button.
+    (addTitleButtons(editor)[1] as HTMLElement).focus();
     await userEvent.keyboard('{Tab}');
     expect(document.activeElement).toBe(joinButtons(editor)[1]);
     await userEvent.keyboard('{Enter}');
@@ -284,10 +371,10 @@ describe.each([
     );
     expect(document.activeElement).toBe(surface(editor));
     expect(caret(editor)).toEqual({ page: 2, block: 'Trzy.', offset: 0 });
-    expect(heads(editor)).toEqual(all(2));
+    expect(heads(editor, texts)).toEqual(all(2));
     await userEvent.keyboard(mod('z'));
     expect(editor.value).toBe(threePages);
-    expect(heads(editor)).toEqual(all(3));
+    expect(heads(editor, texts)).toEqual(all(3));
   });
 
   it('delete their page with its content from the keyboard, the cursor at the start of the page before', async () => {
@@ -303,8 +390,8 @@ describe.each([
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.width).toBeGreaterThanOrEqual(44);
     }
-    // From the page's title, Tab reaches its join button, then its delete button.
-    await userEvent.click(editor.querySelectorAll('.astl-page-label')[1] as HTMLElement);
+    // From the page's "Add title" button, Tab reaches its join button, then its delete button.
+    (addTitleButtons(editor)[0] as HTMLElement).focus();
     await userEvent.keyboard('{Tab}{Tab}');
     expect(document.activeElement).toBe(buttons[1]);
     await userEvent.keyboard('{Enter}');
@@ -315,11 +402,11 @@ describe.each([
     );
     expect(document.activeElement).toBe(surface(editor));
     expect(caret(editor)).toEqual({ page: 1, block: 'Jeden.', offset: 0 });
-    expect(heads(editor)).toEqual(all(2));
+    expect(heads(editor, texts)).toEqual(all(2));
     expect(await status(editor)).toBe(deleted(2));
     await userEvent.keyboard(mod('z'));
     expect(editor.value).toBe(threePages);
-    expect(heads(editor)).toEqual(all(3));
+    expect(heads(editor, texts)).toEqual(all(3));
   });
 
   it('delete the first page, the cursor at the start of the next one; the only page has no delete button', async () => {
@@ -338,7 +425,7 @@ describe.each([
     const { editor } = await mountEditor({ value: threePages, attributes: { locale } });
     await caretBefore(editor, 'Jeden.');
     await userEvent.keyboard(mod('{Enter}'));
-    expect(heads(editor)).toEqual(all(4));
+    expect(heads(editor, texts)).toEqual(all(4));
     expect(labels(editor)).toEqual(['Rozgrzewka', '', '', '']);
   });
 });
