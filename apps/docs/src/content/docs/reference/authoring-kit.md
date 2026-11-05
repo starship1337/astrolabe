@@ -37,7 +37,8 @@ const sentences = issues.map((issue) => authoring.describe(issue, draft)); // "Q
 | `catalogs` | `MessageCatalog[]` | more or overriding messages (any namespace), for example another locale |
 | `styleTemplates` | `StyleTemplate[]` | looks the inspector offers per component and for the document, rendered by `<astl-preview>` ([Looks](/guides/looks/)); the inspector also offers each type's [variants](/guides/variants-and-versions/#variants) |
 | `urlPolicy` | `UrlPolicy` | the engine's URL policy: editors show only pictures it allows, and `<astl-preview>` sets it as the page's player policy (the default never replaces a policy the page set). Default `isSafeUrl` ([URLs](/guides/security/#urls-links-and-pictures)) |
-| `uploadAsset` | `UploadAsset` | the host's upload, `(file, { signal })` to a Promise of `{ src, width?, height? }`: stores a picture file (or a component's media file, through a `url` field with `accept`) and gives its address (and size in pixels). The picture dialog, pasted and dropped pictures, picture fields and `url` fields with `accept` use it; the address must pass `urlPolicy`, or nothing is written. `signal` aborts when the author cancels or picks another file. Without it, pictures are added by address only, and the UI says so; files too |
+| `uploadAsset` | `UploadAsset` | the host's upload, `(file, { signal })` to a Promise of `{ src, width?, height? }`: stores a picture file (or a component's media file, through a `url` field with `accept`) and gives its address (and size in pixels). The picture dialog, pasted and dropped pictures, picture fields and `url` fields with `accept` use it; the address must pass `urlPolicy`, or nothing is written. `signal` aborts when the author cancels or picks another file. Reject with `UploadRefused` to tell the author why. Without it, pictures are added by address only (or from `pickPicture`), and the UI says so; files too |
+| `pickPicture` | `PickPicture` | the host's own picture library, `({ signal })` to a Promise of `{ src, width?, height? }`, or `null` when the author closes it without one. The picture dialog and picture fields offer it beside the upload; the address must pass `urlPolicy`, or nothing is written. The picture dialog closes while the library is open, keeping what the author typed, so a modal of the host's own takes the pointer and the keys; it opens again when the library settles. `signal` aborts when the editor no longer waits (the picture dialog was asked for another picture or left the page, the picture field started another upload or pick): close the library then |
 
 | Member | Returns | Meaning |
 |---|---|---|
@@ -57,6 +58,12 @@ const sentences = issues.map((issue) => authoring.describe(issue, draft)); // "Q
 | `engine`, `locale`, `descriptors`, `elements` | | the options |
 | `styleTemplates`, `urlPolicy` | | the options, with their defaults |
 | `uploadAsset` | `UploadAsset \| null` | the host's upload, or `null` |
+| `pickPicture` | `PickPicture \| null` | the host's picture library, or `null` |
+
+`UploadRefused` is what `uploadAsset` or `pickPicture` rejects with to tell the author why: `new UploadRefused(message,
+options?)` is an `Error` whose message, already in the editor's locale, is shown as it is instead of the generic
+failure text (a blank one keeps that text). It is known by its name, `UploadRefused`, so another copy of the package
+counts too.
 
 `pictureHtml({ src, alt, width?, height?, caption? })` writes the source of a picture as the picture dialog gives it:
 an `<img>` (it sits in text), or with a caption a `<figure>` with its `<figcaption>`. Every value is escaped and only the
@@ -147,7 +154,7 @@ Two field kinds are for components with a picture (`<astl-picture-field>` draws 
 - `{ kind: 'picture-points', tag, src, label, help? }`: pins on the picture, one child of `tag` each, with `id`, `x`, `y`
   (percent) and `label`.
 
-Both show the picture, take its address or an upload, and draw each zone or pin in the palette colour of its number
+Both show the picture, take its address, an upload or a picture from `pickPicture`, and draw each zone or pin in the palette colour of its number
 (`--astl-palette-1` to `-8`) with the number on it, so no zone is told apart by colour alone. Authors drag on the
 picture to draw a zone or click it to place a pin, and edit every value in number fields (no pointer needed):
 add, remove, change the shape around the same centre, add or remove polygon points, label.
@@ -164,7 +171,7 @@ Call `defineAuthoringElements()` once (nothing is defined on import), then give 
 | `<astl-inspector>` | `model: InspectorModel \| null` | the form for the component at the cursor: answers, alternatives, correct options, scoring, points. Its header (`part="header"`, also `part="head"`) shows the type's icon, the type as the heading ("Gap") and the `id` in a monospace chip (`part="id"`, also in `data-id` of the heading); for a block component it has the icon buttons "Move up", "Move down" and "Delete" (`part="actions"`, their texts the names and tooltips), through the adapter's `moveBlock` and `removeBlock`. Under it the element's own issues as banners (`part="issue"`: icon, severity word, the sentence its frame shows), then the fields (`part="field"`, each label `part="label"`). `--astl-inspector-columns` (default `1`) sets the form's columns: with `2`, selects, numbers and short texts sit side by side and everything else spans the row |
 | `<astl-issues>` | `issues: Issue[] \| null`, `validate()` | live validation in the UI locale, 300 ms after the last change, errors first; choosing an issue calls `adapter.select(id)` |
 | `<astl-preview>` | `state`, `player`, `refresh(): Promise<void>` | compiles on request and plays the result in `<astl-player>` with local grading; an invalid source shows its errors instead. `state`: `idle`, `loading`, `ready`, `invalid` or `failed` |
-| `<astl-picture-dialog>` | `ask(request?): Promise<PictureFields \| null>` | a modal dialog for one picture: a file (uploaded with `uploadAsset`) or an address, the alt text (required, or "decorative" for `alt=""`) and, for a new picture, an optional caption. The address must pass `urlPolicy`. `request`: `{ current?, file?, caption?, decorative? }`; `null` when the author cancels. The insert menu has its own unless given one |
+| `<astl-picture-dialog>` | `ask(request?): Promise<PictureFields \| null>` | a modal dialog for one picture: a file (uploaded with `uploadAsset`), a picture from the host's library (`pickPicture`: the dialog closes while the library is open, then opens again with the picture and the focus on the alt text) or an address, the alt text (required, or "decorative" for `alt=""`) and, for a new picture, an optional caption. The address must pass `urlPolicy`. `request`: `{ current?, file?, caption?, decorative? }`; `null` when the author cancels. The insert menu has its own unless given one |
 | `<astl-picture-field>` | `field`, `authoring` | the inspector's picture fields (above); it fires `astl-field-change` with an `InspectorChange` |
 
 All of them use native controls, the `--astl-*` tokens (override them on the elements), `data-theme` for the theme, and

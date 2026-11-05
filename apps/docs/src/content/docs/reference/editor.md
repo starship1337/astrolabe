@@ -48,7 +48,8 @@ registered by another object throws, as two copies would otherwise mix silently.
 | `menuMessages` | `() => Promise<MessageCatalog[]>`: the insert menus' one-line descriptions, loaded when a menu first opens, so the editor's first load goes without them. Default: the built-ins' (`builtInMenuMessages` of `@astl/components/menu-messages`); without the umbrella none, and the menus show names only |
 | `views` | `{ name, label }[]`: [views](#views) of the host's own, after "Visual" and "HTML". Default: none |
 | `slotKinds`, `profile`, `urlPolicy` | as for `createEngine`. Defaults: none, `DEFAULT_PROFILE`, `isSafeUrl` |
-| `uploadAsset` | `(file, { signal }) => Promise<{ src, width?, height? }>`: your upload, for pictures (below). Its address must pass `urlPolicy`. Default: none, so pictures are added by address only |
+| `uploadAsset` | `(file, { signal }) => Promise<{ src, width?, height? }>`: your upload, for pictures (below). Its address must pass `urlPolicy`. Reject with `UploadRefused` to tell the author why. Default: none, so pictures are added by address only (or from `pickPicture`) |
+| `pickPicture` | `({ signal }) => Promise<{ src, width?, height? } \| null>`: your own picture library, for pictures (below); `null` when the author closes it without one. Its address must pass `urlPolicy`. Default: none |
 | `featured` | `string[]`: the [toolbar](#the-toolbar)'s inserts shown as buttons, in order, before "Elements": component tags, `tag:template` for a named starter, and `text`, `picture`, `page-break`. Unknown names are left out. Default: `DEFAULT_FEATURED`, empty (every insert is in "Elements" and "Templates") |
 | `registry` | `CustomElementRegistry`: where the elements are defined. Default: the global `customElements` |
 
@@ -399,19 +400,46 @@ adapter?.removePage?.('page-2'); // deletes it and everything on it: false for t
 
 ## Pictures
 
-"Picture" in the toolbar's "Elements" (or a featured button) asks for a picture in a dialog: a file, which `uploadAsset` stores, or
-its address (the only way without `uploadAsset`, as the dialog says); then the alt text, required unless the picture
-is decorative (`alt=""`), and an optional caption, which makes it a `<figure>`. The address must pass `urlPolicy`, an
-uploaded one too, and the surface shows only pictures whose address passes.
+"Picture" in the toolbar's "Elements" (or a featured button) asks for a picture in a dialog: a file, which `uploadAsset` stores,
+a picture from your own library (`pickPicture`, below), or its address (the only way without either, as the dialog
+says); then the alt text, required unless the picture is decorative (`alt=""`), and an optional caption, which makes it
+a `<figure>`. The address must pass `urlPolicy`, an uploaded or chosen one too, and the surface shows only pictures
+whose address passes.
 
 ```ts
+import { defineEditor, UploadRefused } from '@astl/astrolabe/editor';
+
 defineEditor({
   // `signal` aborts when the author cancels or picks another file. Check type and size on your server.
   uploadAsset: async (file, { signal }) => {
     const response = await fetch('/assets', { method: 'POST', body: file, signal });
+    // Your own words, in the editor's language, shown as they are instead of the generic failure message.
+    if (response.status === 413) throw new UploadRefused('This file is too large: the limit is 5 MB.');
     const { url, width, height } = await response.json();
     return { src: url, width, height };
   },
+});
+```
+
+With `pickPicture`, the dialog offers "Choose from the library" beside the upload (alone without one), and so do the
+inspector's [picture fields](/reference/authoring-kit/#inspector-changes). The dialog closes while your library is open,
+keeping what the author typed, so a modal of your own takes the pointer and the keys with no top layer to fight; it
+opens again when the promise settles, with the picture's address and size and the focus on the alt text. Resolve with
+`null` when the author closes the library without a picture: nothing changes. `signal` aborts when the editor no
+longer waits (it asked for another picture, or left the page): close your library then. A rejection says the library
+did not open, or, with `UploadRefused`, says your words.
+
+```ts
+defineEditor({
+  // `openLibrary` is your own modal: it calls back with the chosen asset, or on close without one.
+  pickPicture: ({ signal }) =>
+    new Promise((resolve) => {
+      const library = openLibrary({
+        onChoose: ({ url, width, height }) => resolve({ src: url, width, height }),
+        onClose: () => resolve(null),
+      });
+      signal.addEventListener('abort', () => library.close(), { once: true });
+    }),
 });
 ```
 
