@@ -410,6 +410,10 @@ export class AstlPictureField extends LitElement {
     this.#abort = null;
     this.#status = this.element === element ? status : null;
     this.requestUpdate();
+    // The focus goes back to the library's button, as the dialog gives it back: a host's modal restoring its own
+    // cannot see into this shadow root, and the author's place would be lost.
+    await this.updateComplete;
+    if (this.isConnected) this.renderRoot.querySelector<HTMLElement>('[data-library]')?.focus();
   }
 
   /** Pointer position in percent of the picture: the canvas inside its border. */

@@ -425,9 +425,10 @@ With `pickPicture`, the dialog offers "Choose from the library" beside the uploa
 inspector's [picture fields](/reference/authoring-kit/#inspector-changes). The dialog closes while your library is open,
 keeping what the author typed, so a modal of your own takes the pointer and the keys with no top layer to fight; it
 opens again when the promise settles, with the picture's address and size and the focus on the alt text. Resolve with
-`null` when the author closes the library without a picture: nothing changes. `signal` aborts when the editor no
-longer waits (it asked for another picture, or left the page): close your library then. A rejection says the library
-did not open, or, with `UploadRefused`, says your words.
+`null` when the author closes the library without a picture: nothing changes. Settle once your library has closed, so
+that its own focus trap is gone: the dialog and the fields then give the focus back themselves (a picture field to its
+library button). `signal` aborts when the editor no longer waits (it asked for another picture, or left the page):
+close your library then. A rejection says the library did not open, or, with `UploadRefused`, says your words.
 
 ```ts
 defineEditor({

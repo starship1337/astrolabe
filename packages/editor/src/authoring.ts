@@ -101,8 +101,9 @@ export type UploadAsset = (file: File, options: { readonly signal: AbortSignal }
 
 /**
  * Opens the host's own picture library and resolves with the chosen picture (its address, and its size when known),
- * or null when the author closes it without one. The address must pass `urlPolicy`. `signal` aborts when the editor
- * no longer waits for it (the picture dialog was asked for another picture or left the page, the picture field
+ * or null when the author closes it without one. The address must pass `urlPolicy`. Settle once the library has
+ * closed: the picture dialog and the picture fields then give the focus back themselves. `signal` aborts when the
+ * editor no longer waits for it (the picture dialog was asked for another picture or left the page, the picture field
  * started another upload or pick): the host should then close its library.
  */
 export type PickPicture = (options: { readonly signal: AbortSignal }) => Promise<UploadedAsset | null>;

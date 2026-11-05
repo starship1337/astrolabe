@@ -490,10 +490,15 @@ describe('picture-regions and picture-points fields', () => {
     expect(alert()).toBe('The library is offline.');
     await choose(new Error('offline'));
     expect(alert()).toBe(en.t(EDITOR_NAMESPACE, 'picture.pickFailed'));
+    // The focus is back on the library's button: a host's modal cannot restore it into this shadow root.
+    const onLibrary = () => root(zones).activeElement === root(zones).querySelector('[data-library]');
+    await waitFor(onLibrary);
     expect(zonesSource(kit)).toContain(`<test-picture-zones id="z1" src="${PICTURE}">`);
     const chosen = 'https://cdn.example.org/library/map.svg';
     await choose({ src: ` ${chosen} ` });
     expect(zonesSource(kit)).toContain(`<test-picture-zones id="z1" src="${chosen}">`);
+    // The same field, with the picture changed under it, keeps the focus on its button.
+    await waitFor(onLibrary);
     ({ zones } = await inspect(kit));
     expect(status()).toBe(en.t(EDITOR_NAMESPACE, 'picture.picked'));
     // A pick replaces the upload under way, and an upload the pick; what comes late is dropped.
