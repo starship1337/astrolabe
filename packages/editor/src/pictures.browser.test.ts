@@ -684,6 +684,27 @@ describe('the host library in the picture dialog', () => {
     expect(await asked).toBeNull();
   });
 
+  it('asks for the next picture with empty fields, whatever was typed for the last one', async () => {
+    const { dialog, asked } = await asking({});
+    const at = parts(dialog);
+    const caption = () => root(dialog).querySelector('input[type="text"]:not(#alt)') as HTMLInputElement;
+    for (const [input, value] of [
+      [at.address, PICTURE],
+      [at.alt, 'A map of the forest'],
+      [caption(), 'The forest in 1900'],
+    ] as const) {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+    at.submit.click();
+    expect(await asked).toEqual({ src: PICTURE, alt: 'A map of the forest', caption: 'The forest in 1900' });
+    const again = dialog.ask();
+    await waitFor(() => at.native.open);
+    expect([at.address.value, at.alt.value, caption().value]).toEqual(['', '', '']);
+    at.cancel.click();
+    expect(await again).toBeNull();
+  });
+
   it.each([
     ['the library fails', new Error('offline'), 'picture.pickFailed'],
     ['the library refuses', new UploadRefused('Your library is full.'), 'Your library is full.'],

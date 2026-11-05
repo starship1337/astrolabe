@@ -411,7 +411,7 @@ export class AstlPictureDialog extends AuthoringElement {
             type="text"
             id="alt"
             aria-describedby="alt-help"
-            .value=${this.#alt}
+            .value=${live(this.#alt)}
             ?disabled=${this.#decorative}
             @input=${(event: Event) => {
               this.#alt = (event.target as HTMLInputElement).value;
@@ -440,7 +440,7 @@ export class AstlPictureDialog extends AuthoringElement {
                 ${this.t('picture.caption')}
                 <input
                   type="text"
-                  .value=${this.#caption}
+                  .value=${live(this.#caption)}
                   @input=${(event: Event) => {
                     this.#caption = (event.target as HTMLInputElement).value;
                   }}
