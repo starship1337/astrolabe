@@ -9,7 +9,7 @@ import { builtInDefinitions } from '@astl/components/definitions';
 import { builtInEditors } from '@astl/components/editors';
 import { builtInElements } from '@astl/components/elements';
 import type { MessageCatalog } from '@astl/core';
-import { createAuthoring, createTextareaAdapter } from '@astl/editor';
+import { createAuthoring, createTextareaAdapter, UploadRefused } from '@astl/editor';
 import { type DefineEditorOptions, defineEditor as defineBaseEditor } from '@astl/editor-tiptap';
 import { builtInStyleTemplates, tokensCss } from '@astl/tokens';
 
@@ -22,6 +22,7 @@ export type {
   OutlineBlock,
   OutlineComponent,
   OutlinePage,
+  PickPicture,
   PreviewResult,
   TextareaAdapter,
   UploadAsset,
@@ -31,6 +32,7 @@ export type { DefineEditorOptions } from '@astl/editor-tiptap';
 export { AstlEditor } from '@astl/editor-tiptap';
 // `tokensCss`: the --astl-* tokens for the page around the editor, with the same themes.
 // `createAuthoring`: the kit's logic without the element (validate, outline, preview), Node-safe.
+// `UploadRefused`: what a host's upload or picture library rejects with to tell the author why.
 export {
   builtInDefinitions,
   builtInEditors,
@@ -39,6 +41,7 @@ export {
   createAuthoring,
   createTextareaAdapter,
   tokensCss,
+  UploadRefused,
 };
 
 /**

@@ -27,6 +27,7 @@ import {
   EDITOR_NAMESPACE,
   editorMessages,
   type Outline,
+  type PickPicture,
   type ToolbarView,
   type UploadAsset,
 } from '@astl/editor';
@@ -214,6 +215,7 @@ interface Registered {
   readonly profile: Partial<NormalisationProfile>;
   readonly urlPolicy: UrlPolicy | null;
   readonly uploadAsset: UploadAsset | null;
+  readonly pickPicture: PickPicture | null;
   /** The toolbar's featured inserts (`DefineEditorOptions.featured`). */
   readonly featured: readonly string[];
   /** The host's views (`DefineEditorOptions.views`). */
@@ -267,6 +269,7 @@ const EMPTY: Lists = {
   profile: {},
   urlPolicy: null,
   uploadAsset: null,
+  pickPicture: null,
   featured: [],
   views: [],
   menuMessages: null,
@@ -314,6 +317,7 @@ export function register(options: DefineEditorOptions): void {
     profile: { ...before.profile, ...options.profile },
     urlPolicy: options.urlPolicy ?? before.urlPolicy,
     uploadAsset: options.uploadAsset ?? before.uploadAsset,
+    pickPicture: options.pickPicture ?? before.pickPicture,
     featured: options.featured ?? before.featured,
     views: options.views ?? before.views,
     menuMessages: options.menuMessages ?? before.menuMessages,
@@ -327,6 +331,7 @@ export function register(options: DefineEditorOptions): void {
     lists.catalogs.length === before.catalogs.length &&
     lists.urlPolicy === before.urlPolicy &&
     lists.uploadAsset === before.uploadAsset &&
+    lists.pickPicture === before.pickPicture &&
     lists.menuMessages === before.menuMessages &&
     lists.featured.join(' ') === before.featured.join(' ') &&
     JSON.stringify(lists.views) === JSON.stringify(before.views) &&
@@ -354,6 +359,7 @@ function authoringFor(r: Registered, locale: string, allowed: readonly string[] 
     styleTemplates: [...r.styleTemplates.values()],
     ...(r.urlPolicy === null ? {} : { urlPolicy: r.urlPolicy }),
     ...(r.uploadAsset === null ? {} : { uploadAsset: r.uploadAsset }),
+    ...(r.pickPicture === null ? {} : { pickPicture: r.pickPicture }),
     ...(r.menuMessages === null ? {} : { menuMessages: r.menuMessages }),
   });
 }

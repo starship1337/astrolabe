@@ -75,14 +75,22 @@ export interface AuthoringOptions {
   /**
    * Stores a picture file and returns its address (and size): the host's upload, used by the picture dialog, by
    * pictures pasted or dropped into the editor and by picture fields; also by `url` fields with `accept` (a video,
-   * its captions). The address must pass `urlPolicy`. Without it, pictures and files are added by address only.
-   * `signal` aborts when the author cancels or picks another file. The file's type is the browser's guess: check type
-   * and size on the server, and serve SVG with `nosniff`.
+   * its captions). The address must pass `urlPolicy`. Without it, files are added by address only (pictures also
+   * from `pickPicture`). `signal` aborts when the author cancels or picks another file. The file's type is the
+   * browser's guess: check type and size on the server, and serve SVG with `nosniff`. Reject with `UploadRefused` to
+   * tell the author why.
    */
   readonly uploadAsset?: UploadAsset;
+  /**
+   * Opens the host's own picture library: the picture dialog and picture fields offer it beside the upload. The
+   * address it gives must pass `urlPolicy`. The picture dialog closes while the library is open, keeping what the
+   * author typed, so a modal of the host's own takes the pointer and the keys; it opens again when the library
+   * settles. Reject with `UploadRefused` to tell the author why.
+   */
+  readonly pickPicture?: PickPicture;
 }
 
-/** A stored picture, as `uploadAsset` returns it: its address, and its size in pixels when known. */
+/** A stored picture, as `uploadAsset` and `pickPicture` give it: its address, and its size in pixels when known. */
 export interface UploadedAsset {
   readonly src: string;
   readonly width?: number;
@@ -90,6 +98,35 @@ export interface UploadedAsset {
 }
 
 export type UploadAsset = (file: File, options: { readonly signal: AbortSignal }) => Promise<UploadedAsset>;
+
+/**
+ * Opens the host's own picture library and resolves with the chosen picture (its address, and its size when known),
+ * or null when the author closes it without one. The address must pass `urlPolicy`. `signal` aborts when the editor
+ * no longer waits for it (the picture dialog was asked for another picture or left the page, the picture field
+ * started another upload or pick): the host should then close its library.
+ */
+export type PickPicture = (options: { readonly signal: AbortSignal }) => Promise<UploadedAsset | null>;
+
+/**
+ * What a host's `uploadAsset` or `pickPicture` rejects with to tell the author why: its message, already in the
+ * editor's locale, is shown as it is, instead of the generic failure text.
+ */
+export class UploadRefused extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = 'UploadRefused';
+  }
+}
+
+/**
+ * The words of a host's refusal: the message of an `UploadRefused`, known by its name so that another copy of this
+ * package counts too; undefined for any other error and for a refusal without words.
+ */
+export function refusalOf(error: unknown): string | undefined {
+  return error instanceof Error && error.name === 'UploadRefused' && error.message.trim() !== ''
+    ? error.message
+    : undefined;
+}
 
 /** A picture as the picture dialog asks for it: `alt` is `''` for a decorative picture. */
 export interface PictureFields {
@@ -218,8 +255,10 @@ export interface Authoring {
   readonly elements: readonly ElementEntry[];
   readonly styleTemplates: readonly StyleTemplate[];
   readonly urlPolicy: UrlPolicy;
-  /** The host's upload, or null: pictures are added by address only. */
+  /** The host's upload, or null: files are added by address only. */
   readonly uploadAsset: UploadAsset | null;
+  /** The host's picture library, or null. */
+  readonly pickPicture: PickPicture | null;
   /** The descriptor of a component tag, or null. */
   descriptor(tag: string): EditorDescriptor | null;
   /** The named starters of a component tag (`EditorDescriptor.templates`); none without a descriptor. */
@@ -628,6 +667,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     styleTemplates,
     urlPolicy: strictUrlPolicy(options.urlPolicy ?? isSafeUrl),
     uploadAsset: options.uploadAsset ?? null,
+    pickPicture: options.pickPicture ?? null,
     descriptor: (tag) => byTag.get(tag) ?? null,
     templates: (tag) => byTag.get(tag)?.templates ?? [],
     t,

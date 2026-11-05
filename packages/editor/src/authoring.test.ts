@@ -19,7 +19,14 @@ import { wordBankDefinition } from '../../components/src/word-bank/definition.js
 import { wordBankEditor } from '../../components/src/word-bank/editor.js';
 import { wordSearchDefinition } from '../../components/src/word-search/definition.js';
 import { wordSearchEditor } from '../../components/src/word-search/editor.js';
-import { type Authoring, createAuthoring, pictureHtml, pictureSize } from './authoring.js';
+import {
+  type Authoring,
+  createAuthoring,
+  pictureHtml,
+  pictureSize,
+  refusalOf,
+  UploadRefused,
+} from './authoring.js';
 import type { InspectorChange } from './edit.js';
 import type { InspectorFieldModel, InspectorModel } from './inspect.js';
 import { scanElements } from './scan.js';
@@ -1221,7 +1228,7 @@ describe('named starters', () => {
   });
 });
 
-describe('pictureHtml and uploadAsset', () => {
+describe('pictureHtml, uploadAsset and pickPicture', () => {
   const SRC = 'https://assets.example.org/mole.svg';
 
   it('writes an img with only the attributes of the content format, every value escaped', () => {
@@ -1253,13 +1260,36 @@ describe('pictureHtml and uploadAsset', () => {
     expect(pl.validate(source).issues).toEqual([]);
   });
 
-  it('keeps the host upload, none by default', async () => {
+  it('keeps the host upload and picture library, none by default', async () => {
     expect(pl.uploadAsset).toBeNull();
+    expect(pl.pickPicture).toBeNull();
     const upload = async (file: File) => ({ src: `${SRC}#${file.name}` });
-    const kit = authoring('pl', { uploadAsset: upload });
+    const pick = async () => ({ src: SRC, width: 40 });
+    const kit = authoring('pl', { uploadAsset: upload, pickPicture: pick });
     expect(kit.uploadAsset).toBe(upload);
+    expect(kit.pickPicture).toBe(pick);
     const { signal } = new AbortController();
     expect(await kit.uploadAsset?.(new File(['x'], 'a.png'), { signal })).toEqual({ src: `${SRC}#a.png` });
+    expect(await kit.pickPicture?.({ signal })).toEqual({ src: SRC, width: 40 });
+  });
+
+  it('tells a refusal by its name, so a refusal from another copy of the package counts too', () => {
+    const cause = new Error('413');
+    const refused = new UploadRefused('Plik jest za duży.', { cause });
+    expect(refused).toBeInstanceOf(Error);
+    expect(refused).toMatchObject({ name: 'UploadRefused', message: 'Plik jest za duży.', cause });
+    expect(refusalOf(refused)).toBe('Plik jest za duży.');
+    const elsewhere = Object.assign(new Error('Too large.'), { name: 'UploadRefused' });
+    expect(refusalOf(elsewhere)).toBe('Too large.');
+    // Anything else, and a refusal without words, leaves the generic failure text.
+    for (const error of [
+      new Error('offline'),
+      new UploadRefused('  '),
+      { name: 'UploadRefused', message: 'x' },
+      'x',
+    ]) {
+      expect(refusalOf(error)).toBeUndefined();
+    }
   });
 
   it('reads a size once, as a positive safe integer, whatever a caller passes', () => {

@@ -6,12 +6,13 @@ export type {
   OutlineBlock,
   OutlineComponent,
   OutlinePage,
+  PickPicture,
   PictureFields,
   PreviewResult,
   UploadAsset,
   UploadedAsset,
 } from './authoring.js';
-export { createAuthoring, pictureHtml, pictureSize } from './authoring.js';
+export { createAuthoring, pictureHtml, pictureSize, UploadRefused } from './authoring.js';
 export { defineAuthoringElements } from './define.js';
 export type { InspectorChange } from './edit.js';
 export type { InsertGroup } from './elements/insert-menu.js';

@@ -1,6 +1,7 @@
 /**
  * `@astl/astrolabe/editor` in Node (#33): a server or a test validates a draft and reads its outline with
- * `createAuthoring`, imported from the umbrella's editor entry without a DOM; it reports what the editor shows.
+ * `createAuthoring`, imported from the umbrella's editor entry without a DOM; it reports what the editor shows. A host's
+ * upload or picture library takes `UploadRefused` from the same entry.
  */
 import { expect, it } from 'vitest';
 import { createEngine } from './engine.js';
@@ -33,4 +34,11 @@ it('imports createAuthoring with no DOM, and validates and outlines a draft as t
     ['Luka', 1, 0],
     ['Pytanie zamknięte', 1, 1],
   ]);
+});
+
+it('gives UploadRefused with no DOM, for a host upload or picture library to tell the author why', async () => {
+  const { UploadRefused } = await import('./editor.js');
+  const refused = new UploadRefused('Plik jest za duży.');
+  expect(refused).toBeInstanceOf(Error);
+  expect(refused).toMatchObject({ name: 'UploadRefused', message: 'Plik jest za duży.' });
 });

@@ -1,5 +1,5 @@
 import type { EditorDescriptor, EngineOptions, MessageCatalog } from '@astl/core';
-import { defineAuthoringElements, type UploadAsset } from '@astl/editor';
+import { defineAuthoringElements, type PickPicture, type UploadAsset } from '@astl/editor';
 import type { ElementEntry } from '@astl/player';
 import { AstlEditor, register } from './element.js';
 
@@ -11,9 +11,16 @@ export interface DefineEditorOptions extends Omit<EngineOptions, 'secret'> {
   readonly elements: readonly ElementEntry[];
   /**
    * Stores a picture file and returns its address (it must pass `urlPolicy`): the picture dialog, pasted and dropped
-   * pictures and picture fields use it. Without it, pictures are added by address only.
+   * pictures and picture fields use it. Without it, pictures are added by address only (or from `pickPicture`).
+   * Reject with `UploadRefused` to tell the author why.
    */
   readonly uploadAsset?: UploadAsset;
+  /**
+   * Opens the host's own picture library and gives the chosen picture (its address must pass `urlPolicy`), or null:
+   * the picture dialog and picture fields offer it beside the upload. The picture dialog closes while the library is
+   * open, keeping what the author typed, so a modal of the host's own takes the pointer and the keys.
+   */
+  readonly pickPicture?: PickPicture;
   /**
    * Catalogs only the insert menus show (their one-line descriptions), loaded when a menu first opens;
    * `@astl/astrolabe` passes the built-in ones. Default: none (the menus show the names alone).
