@@ -10,6 +10,7 @@ import {
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
+import { refusalOf } from '../authoring.js';
 import type { InspectorChange } from '../edit.js';
 import type {
   CheckboxFieldModel,
@@ -278,12 +279,16 @@ export class AstlInspector extends AuthoringElement {
   #document = false;
   #model: InspectorModel | null = null;
   #focus: PendingFocus | null = null;
-  /** The last upload of a `url` field: its element and attribute, and what it says (a message key). */
+  /**
+   * The last upload of a `url` field: its element and attribute, and what it says (a message key, or with `text` a
+   * host's own words, `UploadRefused`).
+   */
   #upload: {
     readonly element: string | null;
     readonly name: string;
     readonly key: string;
     readonly error: boolean;
+    readonly text?: string | undefined;
   } | null = null;
   /** Aborts the upload under way (its `signal`): another pick replaces it. */
   #abort: AbortController | null = null;
@@ -366,6 +371,7 @@ export class AstlInspector extends AuthoringElement {
   #uploadControl(field: TextFieldModel, accept: string): TemplateResult {
     const said = this.#upload;
     const status = said?.element === this.#shown && said.name === field.name ? said : null;
+    const words = status === null ? '' : (status.text ?? this.t(status.key));
     const pick = (event: Event) => {
       const input = event.target as HTMLInputElement;
       const file = input.files?.[0];
@@ -381,8 +387,8 @@ export class AstlInspector extends AuthoringElement {
         ${this.t('inspector.upload')}
       </button>
       <input type="file" accept=${accept} hidden data-name=${field.name} @change=${pick} />
-      <div role="status">${status !== null && !status.error ? html`<p class="help">${this.t(status.key)}</p>` : nothing}</div>
-      <div role="alert">${status?.error ? html`<p class="error">${this.t(status.key)}</p>` : nothing}</div>
+      <div role="status">${status !== null && !status.error ? html`<p class="help">${words}</p>` : nothing}</div>
+      <div role="alert">${status?.error ? html`<p class="error">${words}</p>` : nothing}</div>
     </div>`;
   }
 
@@ -399,8 +405,8 @@ export class AstlInspector extends AuthoringElement {
     this.#abort?.abort();
     const abort = new AbortController();
     this.#abort = abort;
-    const say = (key: string, error = false) => {
-      this.#upload = { element, name: field.name, key, error };
+    const say = (key: string, error = false, text?: string) => {
+      this.#upload = { element, name: field.name, key, error, text };
       this.requestUpdate();
     };
     say('inspector.uploading');
@@ -414,8 +420,8 @@ export class AstlInspector extends AuthoringElement {
       }
       this.#apply({ kind: 'attribute', name: field.name, value: src }, element);
       say('inspector.uploaded');
-    } catch {
-      if (!abort.signal.aborted) say('inspector.uploadFailed', true);
+    } catch (error) {
+      if (!abort.signal.aborted) say('inspector.uploadFailed', true, refusalOf(error));
     }
   }
 

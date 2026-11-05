@@ -1,13 +1,22 @@
 /**
  * The kit's picture UI: the two picture fields of the inspector (`picture-regions`, `picture-points`, on the
- * test-only `<test-picture-zones>`), drawn with a pointer and typed in number fields; and the matrix of the grouped
- * insert menu, the picture dialog and both fields: Polish and English, every theme, axe, 44px targets, a 320px column.
+ * test-only `<test-picture-zones>`), drawn with a pointer and typed in number fields; the host's picture library
+ * (`pickPicture`) in the picture dialog and the fields; and the matrix of the grouped insert menu, the picture dialog
+ * and both fields: Polish and English, every theme, axe, 44px targets, a 320px column.
  */
 import { builtInStyleTemplates, PALETTE, THEMES, tokens } from '@astl/tokens';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
+import { deepActiveElement } from '../../player/src/testing/dom.js';
 import { expectKeyboardFocusRings, expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
-import type { Authoring } from './authoring.js';
+import {
+  type Authoring,
+  type PickPicture,
+  type PictureFields,
+  type UploadAsset,
+  type UploadedAsset,
+  UploadRefused,
+} from './authoring.js';
 import type { AstlPictureDialog } from './elements/picture-dialog.js';
 import { EDITOR_NAMESPACE } from './messages.js';
 import {
@@ -77,6 +86,25 @@ function pickFile(field: Field, name: string): void {
   input.files = transfer.files;
   input.dispatchEvent(new Event('change'));
 }
+/** One opening of a host library the test answers by hand: its signal, and how it ends. */
+interface Opening {
+  readonly signal: AbortSignal;
+  readonly settle: (result: UploadedAsset | null | Error) => void;
+}
+
+/** A host picture library whose openings stay open until the test settles them. */
+function library(): { readonly openings: Opening[]; readonly pickPicture: PickPicture } {
+  const openings: Opening[] = [];
+  const pickPicture: PickPicture = ({ signal }) =>
+    new Promise((resolve, reject) => {
+      openings.push({
+        signal,
+        settle: (result) => (result instanceof Error ? reject(result) : resolve(result)),
+      });
+    });
+  return { openings, pickPicture };
+}
+
 const numbers = (item: Element | null | undefined) => [
   ...(item?.querySelectorAll<HTMLInputElement>('input[type="number"]') ?? []),
 ];
@@ -424,6 +452,63 @@ describe('picture-regions and picture-points fields', () => {
     expect(kit.adapter.getElement('z1')).not.toContain('one.png');
   });
 
+  it('chooses the picture from the host library: on its element, never a blocked address, refusals as the host says them', async () => {
+    const { openings, pickPicture } = library();
+    const uploads: AbortSignal[] = [];
+    let upload: UploadAsset = async () => {
+      throw new UploadRefused('Pictures over 5 MB do not fit.');
+    };
+    const authoring = authoringWithTests('en', {
+      pickPicture,
+      uploadAsset: (file, options) => {
+        uploads.push(options.signal);
+        return upload(file, options);
+      },
+    });
+    const kit = await mountKit(source(), { authoring });
+    let { zones } = await inspect(kit);
+    // Beside the upload, in its block; no "address only" note.
+    expect([...root(zones).querySelectorAll('.upload .sources button')].map(text)).toEqual([
+      en.t(EDITOR_NAMESPACE, 'picture.file'),
+      en.t(EDITOR_NAMESPACE, 'picture.library'),
+    ]);
+    expect(notes(zones)).not.toContain(en.t(EDITOR_NAMESPACE, 'picture.urlOnly'));
+    const alert = () => text(root(zones).querySelector('.upload [role="alert"]'));
+    const status = () => text(root(zones).querySelector('.upload [role="status"]'));
+    pickFile(zones, 'map.png');
+    await waitFor(() => alert() === 'Pictures over 5 MB do not fit.');
+    const choose = async (result: UploadedAsset | Error) => {
+      (root(zones).querySelector('[data-library]') as HTMLButtonElement).click();
+      await zones.updateComplete;
+      expect([alert(), status()]).toEqual(['', '']);
+      openings.at(-1)?.settle(result);
+      await waitFor(() => alert() !== '' || status() !== '');
+    };
+    await choose({ src: 'javascript:alert(1)' });
+    expect(alert()).toBe(en.t(EDITOR_NAMESPACE, 'picture.pickBlocked'));
+    await choose(new UploadRefused('The library is offline.'));
+    expect(alert()).toBe('The library is offline.');
+    await choose(new Error('offline'));
+    expect(alert()).toBe(en.t(EDITOR_NAMESPACE, 'picture.pickFailed'));
+    expect(zonesSource(kit)).toContain(`<test-picture-zones id="z1" src="${PICTURE}">`);
+    const chosen = 'https://cdn.example.org/library/map.svg';
+    await choose({ src: ` ${chosen} ` });
+    expect(zonesSource(kit)).toContain(`<test-picture-zones id="z1" src="${chosen}">`);
+    ({ zones } = await inspect(kit));
+    expect(status()).toBe(en.t(EDITOR_NAMESPACE, 'picture.picked'));
+    // A pick replaces the upload under way, and an upload the pick; what comes late is dropped.
+    upload = () => new Promise(() => undefined);
+    pickFile(zones, 'slow.png');
+    (root(zones).querySelector('[data-library]') as HTMLButtonElement).click();
+    expect(uploads.at(-1)?.aborted).toBe(true);
+    const late = openings.at(-1);
+    pickFile(zones, 'slower.png');
+    expect(late?.signal.aborted).toBe(true);
+    late?.settle({ src: 'https://cdn.example.org/library/late.svg' });
+    await delay(50);
+    expect(zonesSource(kit)).not.toContain('late.svg');
+  });
+
   it("asks the URL policy with the element's tag and attribute, as the engine does, and sends no referrer", async () => {
     const asked: string[] = [];
     const authoring = authoringWithTests('en', {
@@ -483,8 +568,181 @@ function expectFits(el: Element, at: string): void {
   }
 }
 
+describe('the host library in the picture dialog', () => {
+  const parts = (dialog: AstlPictureDialog) => {
+    const shadow = root(dialog);
+    return {
+      native: shadow.querySelector('dialog') as HTMLDialogElement,
+      address: shadow.querySelector('input[type="url"]') as HTMLInputElement,
+      alt: shadow.querySelector('#alt') as HTMLInputElement,
+      library: shadow.querySelector('[data-library]') as HTMLButtonElement,
+      submit: shadow.querySelector('button[type="submit"]') as HTMLButtonElement,
+      cancel: shadow.querySelector('.actions button[type="button"]') as HTMLButtonElement,
+      status: () => text(shadow.querySelector('.upload [role="status"]')),
+      alert: () => text(shadow.querySelector('.upload [role="alert"]')),
+    };
+  };
+
+  /** The insert menu's own picture dialog, asking for a new picture. */
+  async function asking(
+    options: Parameters<typeof authoringWithTests>[1],
+  ): Promise<{ kit: Kit; dialog: AstlPictureDialog; asked: Promise<PictureFields | null> }> {
+    const kit = await mountKit(source(), { authoring: authoringWithTests('en', options), width: 480 });
+    const dialog = root(kit.menu).querySelector('astl-picture-dialog') as AstlPictureDialog;
+    const asked = dialog.ask();
+    await waitFor(() => root(dialog).querySelector('dialog')?.open);
+    return { kit, dialog, asked };
+  }
+
+  const upload: UploadAsset = async () => ({ src: PICTURE });
+  const pickPicture: PickPicture = async () => null;
+  it.each([
+    ['neither hook', {}, [], true],
+    ['an upload', { uploadAsset: upload }, ['picture.file'], false],
+    ['a library', { pickPicture }, ['picture.library'], false],
+    ['both', { uploadAsset: upload, pickPicture }, ['picture.file', 'picture.library'], false],
+  ] as const)(
+    'with %s, offers its buttons side by side, and says "by address only" only without both',
+    async (_, hooks, buttons, urlOnly) => {
+      const { dialog } = await asking(hooks);
+      const shadow = root(dialog);
+      expect([...shadow.querySelectorAll('.upload .sources button')].map(text)).toEqual(
+        buttons.map((key) => en.t(EDITOR_NAMESPACE, key)),
+      );
+      expect(shadow.querySelectorAll('input[type="file"]')).toHaveLength('uploadAsset' in hooks ? 1 : 0);
+      expect(
+        [...shadow.querySelectorAll('.note')].map(text).includes(en.t(EDITOR_NAMESPACE, 'picture.urlOnly')),
+      ).toBe(urlOnly);
+    },
+  );
+
+  it('steps aside while the library is open, so a host element takes the click, and comes back with the picture and the focus on its alt text', async () => {
+    const { openings, pickPicture } = library();
+    const { dialog, asked } = await asking({ pickPicture, uploadAsset: upload });
+    const at = parts(dialog);
+    at.alt.value = 'A map of the forest';
+    at.alt.dispatchEvent(new Event('input'));
+    // The host's library is a modal of its own, outside the top layer: a modal dialog would make it inert.
+    const host = document.body.appendChild(document.createElement('button'));
+    host.textContent = 'Forest map';
+    let clicks = 0;
+    host.addEventListener('click', () => clicks++);
+    await userEvent.click(at.library);
+    expect(at.native.open).toBe(false);
+    await userEvent.click(host);
+    expect(clicks).toBe(1);
+    expect(openings.map((o) => o.signal.aborted)).toEqual([false]);
+    openings[0]?.settle({ src: PICTURE, width: 640, height: 480 });
+    await waitFor(() => at.native.open && at.status() !== '');
+    expect([at.address.value, at.alt.value]).toEqual([PICTURE, 'A map of the forest']);
+    expect(root(dialog).querySelector('img.preview')?.getAttribute('src')).toBe(PICTURE);
+    expect(at.status()).toBe(en.t(EDITOR_NAMESPACE, 'picture.picked'));
+    expect(deepActiveElement()).toBe(at.alt);
+    expectTargets(root(dialog), 'the dialog after a pick');
+    expectFits(dialog, 'the dialog after a pick');
+    await expectNoSeriousViolations(dialog);
+    // A decorative picture has no alt text to type: the focus goes to Insert.
+    await userEvent.click(root(dialog).querySelector('input[type="checkbox"]') as HTMLInputElement);
+    await userEvent.click(at.library);
+    openings[1]?.settle({ src: PICTURE });
+    await waitFor(() => at.native.open);
+    expect(deepActiveElement()).toBe(at.submit);
+    at.submit.click();
+    expect(await asked).toEqual({ src: PICTURE, alt: '' });
+    // A library that settled is never aborted afterwards.
+    expect(openings.map((o) => o.signal.aborted)).toEqual([false, false]);
+  });
+
+  it('changes nothing when the library closes without a picture, and gives the focus back to its button', async () => {
+    const { openings, pickPicture } = library();
+    const { dialog, asked } = await asking({ pickPicture });
+    const at = parts(dialog);
+    for (const [input, value] of [
+      [at.address, 'https://assets.example.org/typed.png'],
+      [at.alt, 'Typed'],
+    ] as const) {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+    at.library.click();
+    openings[0]?.settle(null);
+    await waitFor(() => at.native.open);
+    await dialog.updateComplete;
+    expect([at.address.value, at.alt.value, at.status(), at.alert()]).toEqual([
+      'https://assets.example.org/typed.png',
+      'Typed',
+      '',
+      '',
+    ]);
+    expect(deepActiveElement()).toBe(at.library);
+    at.cancel.click();
+    expect(await asked).toBeNull();
+  });
+
+  it.each([
+    ['the library fails', new Error('offline'), 'picture.pickFailed'],
+    ['the library refuses', new UploadRefused('Your library is full.'), 'Your library is full.'],
+    ['the library refuses without words', new UploadRefused(' '), 'picture.pickFailed'],
+    [
+      'the library gives an address the URL policy blocks',
+      { src: 'javascript:alert(1)' },
+      'picture.pickBlocked',
+    ],
+  ] as const)('says so when %s, and keeps the address', async (_, result, said) => {
+    const { openings, pickPicture } = library();
+    const { dialog } = await asking({ pickPicture });
+    const at = parts(dialog);
+    at.library.click();
+    openings[0]?.settle(result);
+    await waitFor(() => at.native.open && at.alert() !== '');
+    expect(at.alert()).toBe(said.startsWith('picture.') ? en.t(EDITOR_NAMESPACE, said) : said);
+    expect(at.address.value).toBe('');
+    expect(deepActiveElement()).toBe(at.library);
+  });
+
+  it("shows an upload's refusal in the host's words", async () => {
+    const { dialog } = await asking({
+      uploadAsset: async () => {
+        throw new UploadRefused('This file is too big.');
+      },
+    });
+    dialog.ask({ file: new File(['x'], 'big.png', { type: 'image/png' }) });
+    await waitFor(() => parts(dialog).alert() !== '');
+    expect(parts(dialog).alert()).toBe('This file is too big.');
+  });
+
+  it.each(['cancelled', 'asked again', 'disconnected'] as const)(
+    'aborts the library and drops what it gives late when the ask is %s meanwhile',
+    async (how) => {
+      const { openings, pickPicture } = library();
+      const { kit, dialog, asked } = await asking({ pickPicture });
+      const at = parts(dialog);
+      at.library.click();
+      expect(at.native.open).toBe(false);
+      const again = how === 'asked again' ? dialog.ask() : null;
+      if (how === 'cancelled') at.cancel.click();
+      if (how === 'disconnected') kit.menu.remove();
+      expect(await asked).toBeNull();
+      expect(openings[0]?.signal.aborted).toBe(true);
+      openings[0]?.settle({ src: PICTURE });
+      await delay(50);
+      // The ask that ended stays ended; one asked since keeps its own fields.
+      expect([at.native.open, at.address.value]).toEqual([how === 'asked again', '']);
+      if (again !== null) {
+        at.cancel.click();
+        expect(await again).toBeNull();
+      }
+    },
+  );
+});
+
+// Polish with an upload and a library (their buttons side by side), English with neither (the note instead).
+const hosted = authoringWithTests('pl', {
+  uploadAsset: async () => ({ src: PICTURE }),
+  pickPicture: async () => null,
+});
 describe.each([
-  ['pl', pl],
+  ['pl', hosted],
   ['en', en],
 ] as const)('the picture UI in %s', (locale, authoring: Authoring) => {
   it.each(THEMES)('passes axe, keeps 44px targets and fits 320px in the %s theme', async (theme) => {

@@ -1,5 +1,6 @@
 import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'lit';
-import { type PictureFields, pictureSize } from '../authoring.js';
+import { live } from 'lit/directives/live.js';
+import { type PictureFields, pictureSize, refusalOf, type UploadedAsset } from '../authoring.js';
 import { AuthoringElement } from './base.js';
 import { kitStyles } from './styles.js';
 
@@ -19,16 +20,19 @@ export interface PictureRequest {
   readonly target?: { readonly tag: string; readonly attribute: string };
 }
 
-type Message = { readonly key: string; readonly error: boolean } | null;
+/** A message of the kit's catalog, or with `text` a host's own words in its place (`UploadRefused`). */
+type Message = { readonly key: string; readonly error: boolean; readonly text?: string | undefined } | null;
 
 /** How long typing in the address pauses before the preview loads it: one request per address, not per keystroke. */
 export const PREVIEW_DELAY_MS = 600;
 
 /**
- * `<astl-picture-dialog>`: asks for a picture in a modal dialog: a file, uploaded with the host's `uploadAsset`, or
- * an address (the only way without one, as it says); the alt text, required unless the picture is decorative
- * (`alt=""`); and, for a new picture, an optional caption. The address must pass the authoring's URL policy, an
- * uploaded one too. `ask` resolves with the fields, or null when the author cancels.
+ * `<astl-picture-dialog>`: asks for a picture in a modal dialog: a file, uploaded with the host's `uploadAsset`, one
+ * from the host's library (`pickPicture`), or an address (the only way without either, as it says); the alt text,
+ * required unless the picture is decorative (`alt=""`); and, for a new picture, an optional caption. The address must
+ * pass the authoring's URL policy, an uploaded or picked one too. `ask` resolves with the fields, or null when the
+ * author cancels. While the library is open the dialog steps aside: it closes and keeps every field, so a modal of
+ * the host's own, outside the top layer, takes the pointer and the keys; it opens again when the library settles.
  */
 export class AstlPictureDialog extends AuthoringElement {
   static override styles: CSSResultGroup = [
@@ -72,6 +76,11 @@ export class AstlPictureDialog extends AuthoringElement {
         flex-direction: column;
         align-items: flex-start;
       }
+      .sources {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--astl-space-2);
+      }
       .upload :is(.note, .error),
       .messages :is(.note, .error) {
         margin-block-start: var(--astl-space-2);
@@ -112,12 +121,15 @@ export class AstlPictureDialog extends AuthoringElement {
   #height: number | undefined;
   /** What the last submit found wrong, shown by the buttons. */
   #message: Message = null;
-  /** How the upload goes, shown by its button. */
+  /** How the upload or the pick goes, shown by their buttons. */
   #uploadMessage: Message = null;
+  /** An upload is under way: nothing is inserted before it ends. */
   #busy = false;
-  /** Bumped by every upload, `ask` and close: an upload that finishes after one is dropped. */
-  #uploads = 0;
-  /** Aborts the upload under way (its `signal`). */
+  /** The host's library is open: the dialog stepped aside for it, and its close is no cancel. */
+  #picking = false;
+  /** Bumped by every upload, pick, `ask` and close: an upload or a pick that ends after one is dropped. */
+  #generation = 0;
+  /** Aborts the upload or the pick under way (its `signal`). */
   #abort: AbortController | null = null;
   /** The address the preview shows: the current one, the uploaded one, or a typed one once typing pauses. */
   #preview = '';
@@ -140,7 +152,7 @@ export class AstlPictureDialog extends AuthoringElement {
     this.#preview = this.#src;
     this.#message = null;
     this.#uploadMessage = null;
-    this.#stopUpload();
+    this.#stop();
     this.requestUpdate();
     await this.updateComplete;
     const result = new Promise<PictureFields | null>((resolve) => {
@@ -151,6 +163,12 @@ export class AstlPictureDialog extends AuthoringElement {
     return result;
   }
 
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    // Out of the document the dialog is out of the top layer, and a pick that ends later could not open it again.
+    this.#finish(null);
+  }
+
   #dialog(): HTMLDialogElement | null {
     return this.renderRoot.querySelector('dialog');
   }
@@ -159,18 +177,19 @@ export class AstlPictureDialog extends AuthoringElement {
     const resolve = this.#resolve;
     this.#resolve = null;
     clearTimeout(this.#previewTimer);
-    this.#stopUpload();
+    this.#stop();
     const dialog = this.#dialog();
     if (dialog?.open) dialog.close();
     resolve?.(fields);
   }
 
-  /** Aborts the upload under way and drops its result. */
-  #stopUpload(): void {
+  /** Aborts the upload or the pick under way and drops its result. */
+  #stop(): void {
     this.#abort?.abort();
     this.#abort = null;
-    this.#uploads++;
+    this.#generation++;
     this.#busy = false;
+    this.#picking = false;
   }
 
   #allowed(src: string): boolean {
@@ -178,11 +197,22 @@ export class AstlPictureDialog extends AuthoringElement {
     return src.trim() !== '' && policy !== undefined && policy(src, this.#target);
   }
 
+  /** Takes an uploaded or picked picture when the URL policy allows its address: the address, the preview, the size. */
+  #take(asset: UploadedAsset): boolean {
+    const src = typeof asset?.src === 'string' ? asset.src.trim() : '';
+    if (!this.#allowed(src)) return false;
+    this.#src = src;
+    this.#preview = src;
+    this.#width = pictureSize(asset.width);
+    this.#height = pictureSize(asset.height);
+    return true;
+  }
+
   async #upload(file: File): Promise<void> {
     const upload = this.authoring?.uploadAsset ?? null;
     if (upload === null) return;
-    this.#stopUpload();
-    const id = this.#uploads;
+    this.#stop();
+    const id = this.#generation;
     const abort = new AbortController();
     this.#abort = abort;
     this.#busy = true;
@@ -191,30 +221,78 @@ export class AstlPictureDialog extends AuthoringElement {
     let message: Message;
     try {
       const asset = await upload(file, { signal: abort.signal });
-      if (id !== this.#uploads) return;
-      const src = typeof asset?.src === 'string' ? asset.src.trim() : '';
-      if (!this.#allowed(src)) {
-        message = { key: 'picture.uploadBlocked', error: true };
-      } else {
-        this.#src = src;
-        this.#preview = src;
-        this.#width = pictureSize(asset.width);
-        this.#height = pictureSize(asset.height);
-        message = { key: 'picture.uploaded', error: false };
-      }
-    } catch {
-      if (id !== this.#uploads) return;
-      message = { key: 'picture.uploadFailed', error: true };
+      if (id !== this.#generation) return;
+      message = this.#take(asset)
+        ? { key: 'picture.uploaded', error: false }
+        : { key: 'picture.uploadBlocked', error: true };
+    } catch (error) {
+      if (id !== this.#generation) return;
+      message = { key: 'picture.uploadFailed', error: true, text: refusalOf(error) };
     }
+    this.#abort = null;
     this.#busy = false;
+    this.#uploadMessage = message;
+    this.requestUpdate();
+  }
+
+  /**
+   * Opens the host's library (`pickPicture`), stopping the upload under way. The dialog steps aside meanwhile: closed,
+   * every field kept, so a modal of the host's own takes the pointer and the keys. When the library settles, the
+   * dialog opens again with what it gave (unless the ask ended meanwhile), and the focus goes to the alt text after a
+   * picture (to Insert or Save for a decorative one), else back to the library's button.
+   */
+  async #pick(): Promise<void> {
+    const pick = this.authoring?.pickPicture ?? null;
+    const dialog = this.#dialog();
+    if (pick === null || dialog === null || !dialog.open) return;
+    this.#stop();
+    const id = this.#generation;
+    const abort = new AbortController();
+    this.#abort = abort;
+    this.#picking = true;
+    // What the buttons said was about an earlier upload or pick.
+    this.#uploadMessage = null;
+    dialog.close();
+    let message: Message = null;
+    let picked = false;
+    try {
+      const asset = await pick({ signal: abort.signal });
+      if (id !== this.#generation) return;
+      // Null: the author closed the library, and nothing changes.
+      if (asset != null) {
+        picked = this.#take(asset);
+        message = picked
+          ? { key: 'picture.picked', error: false }
+          : { key: 'picture.pickBlocked', error: true };
+      }
+    } catch (error) {
+      if (id !== this.#generation) return;
+      message = { key: 'picture.pickFailed', error: true, text: refusalOf(error) };
+    }
+    this.#abort = null;
+    // The fields render before the dialog opens again; the message after, so its live region changes in sight.
+    this.requestUpdate();
+    await this.updateComplete;
+    if (id !== this.#generation) return;
+    // Gone with the authoring meanwhile: nothing to open again.
+    const shown = this.#dialog();
+    if (shown === null) {
+      this.#finish(null);
+      return;
+    }
+    this.#picking = false;
+    shown.showModal();
+    const next = picked ? (this.#decorative ? 'button[type="submit"]' : '#alt') : '[data-library]';
+    this.renderRoot.querySelector<HTMLElement>(next)?.focus();
     this.#uploadMessage = message;
     this.requestUpdate();
   }
 
   /** A polite status, or an alert for an error: both regions are always there, so screen readers hear the change. */
   #live(message: Message): TemplateResult {
-    return html`<div role="status">${message !== null && !message.error ? html`<p class="note">${this.t(message.key)}</p>` : nothing}</div>
-      <div role="alert">${message?.error ? html`<p class="error">${this.t(message.key)}</p>` : nothing}</div>`;
+    const said = message === null ? '' : (message.text ?? this.t(message.key));
+    return html`<div role="status">${message !== null && !message.error ? html`<p class="note">${said}</p>` : nothing}</div>
+      <div role="alert">${message?.error ? html`<p class="error">${said}</p>` : nothing}</div>`;
   }
 
   #submit(event: Event): void {
@@ -244,6 +322,7 @@ export class AstlPictureDialog extends AuthoringElement {
     if (this.authoring === null) return nothing;
     const { lang, dir } = this.ui;
     const upload = this.authoring.uploadAsset !== null;
+    const library = this.authoring.pickPicture !== null;
     const message = this.#message;
     return html`<dialog
       part="dialog"
@@ -251,35 +330,53 @@ export class AstlPictureDialog extends AuthoringElement {
       dir=${dir}
       aria-labelledby="picture-title"
       @close=${() => {
-        // Escape, or a close the page made. The event comes a task later: a dialog opened again since stays.
-        if (!this.#dialog()?.open) this.#finish(null);
+        // Escape, or a close the page made. The event comes a task later: a dialog opened again since stays, and one
+        // that stepped aside for the host's library still asks.
+        if (!this.#picking && !this.#dialog()?.open) this.#finish(null);
       }}
     >
       <form @submit=${(event: Event) => this.#submit(event)} novalidate>
         <h2 class="title" id="picture-title">${this.t(this.#editing ? 'picture.editTitle' : 'picture.title')}</h2>
         ${
-          upload
+          upload || library
             ? html`<div class="upload">
-                <button
-                  type="button"
-                  part="button"
-                  ?disabled=${this.#busy}
-                  @click=${() => this.renderRoot.querySelector<HTMLInputElement>('input[type="file"]')?.click()}
-                >
-                  ${this.t('picture.file')}
-                </button>
-                <input
-                  type="file"
-                  accept="image/*"
-                  hidden
-                  @change=${(event: Event) => {
-                    const input = event.target as HTMLInputElement;
-                    const file = input.files?.[0];
-                    // Picking the same file again uploads it again.
-                    input.value = '';
-                    if (file !== undefined) void this.#upload(file);
-                  }}
-                />
+                <div class="sources">
+                  ${
+                    upload
+                      ? html`<button
+                          type="button"
+                          part="button"
+                          ?disabled=${this.#busy}
+                          @click=${() => this.renderRoot.querySelector<HTMLInputElement>('input[type="file"]')?.click()}
+                        >
+                          ${this.t('picture.file')}
+                        </button>`
+                      : nothing
+                  }
+                  ${
+                    library
+                      ? html`<button type="button" part="button" data-library @click=${() => void this.#pick()}>
+                          ${this.t('picture.library')}
+                        </button>`
+                      : nothing
+                  }
+                </div>
+                ${
+                  upload
+                    ? html`<input
+                        type="file"
+                        accept="image/*"
+                        hidden
+                        @change=${(event: Event) => {
+                          const input = event.target as HTMLInputElement;
+                          const file = input.files?.[0];
+                          // Picking the same file again uploads it again.
+                          input.value = '';
+                          if (file !== undefined) void this.#upload(file);
+                        }}
+                      />`
+                    : nothing
+                }
                 ${this.#live(this.#uploadMessage)}
               </div>`
             : html`<p class="note">${this.t('picture.urlOnly')}</p>`
@@ -290,7 +387,7 @@ export class AstlPictureDialog extends AuthoringElement {
             type="url"
             inputmode="url"
             autocomplete="off"
-            .value=${this.#src}
+            .value=${live(this.#src)}
             @input=${(event: Event) => {
               this.#src = (event.target as HTMLInputElement).value;
               this.#width = undefined;
@@ -312,6 +409,7 @@ export class AstlPictureDialog extends AuthoringElement {
           ${this.t('picture.alt')}
           <input
             type="text"
+            id="alt"
             aria-describedby="alt-help"
             .value=${this.#alt}
             ?disabled=${this.#decorative}

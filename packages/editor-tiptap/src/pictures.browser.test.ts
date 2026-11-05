@@ -1,13 +1,14 @@
 /**
  * Pictures in `<astl-editor>`: "Picture" in the insert menu; picture files pasted or dropped into the surface, through
  * the host's upload and the picture dialog, or refused with a message without an upload; editing a picture's address
- * and alt text later, from the keyboard (Enter) or with its button. The upload is registered last: `defineEditor`
- * keeps it for every later editor of the page.
+ * and alt text later, from the keyboard (Enter) or with its button; a picture chosen from the host's library. The upload
+ * and the library are registered last: `defineEditor` keeps them for every later editor of the page.
  */
 import { type AstlPictureDialog, EDITOR_NAMESPACE } from '@astl/editor';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../editor/src/testing/kit.js';
+import { deepActiveElement } from '../../player/src/testing/dom.js';
 import { defineEditor } from './define.js';
 import type { AstlEditor } from './element.js';
 import { builtIns, caretAfter, kit, mountEditor, openMenu, settled, surface } from './testing/editor.js';
@@ -228,5 +229,60 @@ describe('with an upload', () => {
     await userEvent.click(root(dialog).querySelector('button[type="submit"]') as HTMLElement);
     await waitFor(() => editor.value.includes('<img'));
     expect(editor.value).toContain(`underground.<img src="${SRC}" alt=""></p>`);
+  });
+});
+
+describe('with a library', () => {
+  it('keeps the surface when the same library is registered again, and rebuilds it for another', async () => {
+    const pickPicture = async () => null;
+    defineEditor({ ...builtIns, pickPicture });
+    const { editor } = await mountEditor({ value: START });
+    const editing = surface(editor);
+    defineEditor({ ...builtIns, pickPicture });
+    await settled(editor);
+    expect(surface(editor)).toBe(editing);
+    expect(editor.authoring.pickPicture).toBe(pickPicture);
+    const another = async () => null;
+    defineEditor({ ...builtIns, pickPicture: another });
+    await settled(editor);
+    expect(surface(editor)).not.toBe(editing);
+    expect(editor.authoring.pickPicture).toBe(another);
+  });
+
+  it('inserts a picture chosen in a modal of the host, while the dialog steps aside', async () => {
+    // The host's library: a button of its own page that gives the picture once clicked.
+    const choose = document.createElement('button');
+    choose.textContent = 'Tree';
+    const signals: AbortSignal[] = [];
+    defineEditor({
+      ...builtIns,
+      pickPicture: ({ signal }) => {
+        signals.push(signal);
+        document.body.append(choose);
+        return new Promise((resolve) =>
+          choose.addEventListener('click', () => resolve({ src: SRC, width: 320, height: 200 }), {
+            once: true,
+          }),
+        );
+      },
+    });
+    const { editor } = await mountEditor({ value: START });
+    await caretAtEnd(editor);
+    const menu = await openMenu(editor);
+    await userEvent.click(root(menu).querySelector('[data-content="picture"]') as HTMLElement);
+    const dialog = root(kit(editor).toolbar).querySelector('astl-picture-dialog') as AstlPictureDialog;
+    await waitFor(() => nativeOf(dialog).open);
+    await userEvent.click(root(dialog).querySelector('[data-library]') as HTMLElement);
+    await waitFor(() => !nativeOf(dialog).open);
+    // Out of the way, so the host's button takes the pointer; the dialog comes back with the picture.
+    await userEvent.click(choose);
+    await waitFor(() => nativeOf(dialog).open);
+    expect((root(dialog).querySelector('input[type="url"]') as HTMLInputElement).value).toBe(SRC);
+    expect(text(root(dialog).querySelector('[role="status"]'))).toBe(t(editor, 'picture.picked'));
+    expect(deepActiveElement()).toBe(root(dialog).querySelector('#alt'));
+    await userEvent.keyboard('A tree{Enter}');
+    await waitFor(() => editor.value.includes('alt="A tree"'));
+    expect(editor.value).toContain(`<img src="${SRC}" alt="A tree" width="320" height="200">`);
+    expect(signals.map((s) => s.aborted)).toEqual([false]);
   });
 });

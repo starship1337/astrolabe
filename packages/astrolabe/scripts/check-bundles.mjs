@@ -66,7 +66,9 @@ const BUDGETS = {
   // 2026-11-01: the inspector's header and issue banners, the host columns, the toolbar's parts and the page title
   // messages came to 605.7 KiB raw, 4.7 over; the build now drops the indentation of the `css` literals
   // (vite.config.ts, trimCss: about 7 KiB raw here, 1.7 KiB in the player), so the budget stays as it was.
-  editorFirstLoad: (types) => ({ raw: (370 + 11 * types) * KIB, gzip: (112 + 3.5 * types) * KIB }),
+  // 370 raw until 2026-11-05: the host's picture library (its buttons and flow in the picture dialog and the picture
+  // fields, four messages in en and pl) and UploadRefused came to 601.9 KiB raw, 0.9 over (gzip 185.2, within).
+  editorFirstLoad: (types) => ({ raw: (380 + 11 * types) * KIB, gzip: (112 + 3.5 * types) * KIB }),
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

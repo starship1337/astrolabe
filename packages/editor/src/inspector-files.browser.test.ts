@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
-import type { UploadAsset } from './authoring.js';
+import { type UploadAsset, UploadRefused } from './authoring.js';
 import { EDITOR_NAMESPACE } from './messages.js';
 import {
   authoringWithTests,
@@ -116,6 +116,12 @@ describe('a url field with accept', () => {
     };
     pick(captions, 'ramp.vtt', 'text/vtt');
     await waitFor(() => alert() === authoring.t(EDITOR_NAMESPACE, 'inspector.uploadFailed'));
+    // A refusal is the host's own words, already in the editor's language: shown as it is.
+    next = async () => {
+      throw new UploadRefused('Plik napisów jest za duży.');
+    };
+    pick(captions, 'ramp.vtt', 'text/vtt');
+    await waitFor(() => alert() === 'Plik napisów jest za duży.');
   });
 
   it('writes a late upload on the element it was for, and aborts it when another file is picked', async () => {
@@ -148,6 +154,13 @@ describe('a url field with accept', () => {
     const kit = await mountKit(VIDEO, { authoring: authoringWithTests('en'), width: 480 });
     const inspector = await show(kit, 'v1');
     expect(inspector.querySelectorAll('.upload, input[type="file"]')).toHaveLength(0);
+    // A picture library alone offers no upload here: the inspector's fields take files only.
+    const library = await mountKit(VIDEO, {
+      authoring: authoringWithTests('en', { pickPicture: async () => null }),
+      width: 480,
+    });
+    const libraryInspector = await show(library, 'v1');
+    expect(libraryInspector.querySelectorAll('.upload, input[type="file"], [data-library]')).toHaveLength(0);
     const model = authoringWithTests('en', {
       uploadAsset: async () => ({ src: 'https://x.example/' }),
     }).inspect('<astl-video id="v1" label="A"></astl-video>');

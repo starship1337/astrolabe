@@ -12,7 +12,7 @@ import {
   svg,
   type TemplateResult,
 } from 'lit';
-import type { Authoring } from '../authoring.js';
+import { type Authoring, refusalOf, type UploadedAsset } from '../authoring.js';
 import type { InspectorChange } from '../edit.js';
 import type {
   PicturePointModel,
@@ -34,6 +34,8 @@ export interface FieldChange {
 
 type Field = PictureRegionsFieldModel | PicturePointsFieldModel;
 type Shape = PictureRegionModel['shape'];
+/** What the field says of its upload or pick: a key of the kit's catalog, or a host's own words (`UploadRefused`). */
+type Status = { readonly key: string; readonly error: boolean; readonly text?: string | undefined };
 
 const round = (n: number) => Math.round(Math.min(100, Math.max(0, n)) * 10) / 10;
 const num = (n: number) => String(round(n));
@@ -95,9 +97,9 @@ function anchorOf(region: PictureRegionModel): readonly [number, number] {
 
 /**
  * `<astl-picture-field>`: the inspector's `picture-regions` and `picture-points` fields. The picture (by address,
- * or uploaded with the host's `uploadAsset`) with its zones or pins drawn on it in palette colours and numbered;
- * drag on it to draw a zone, click to place a pin; and every value in number fields, so nothing needs a pointer.
- * Changes go to the inspector as `astl-field-change` events.
+ * uploaded with the host's `uploadAsset` or chosen from its library, `pickPicture`) with its zones or pins drawn on
+ * it in palette colours and numbered; drag on it to draw a zone, click to place a pin; and every value in number
+ * fields, so nothing needs a pointer. Changes go to the inspector as `astl-field-change` events.
  */
 export class AstlPictureField extends LitElement {
   static override properties: PropertyDeclarations = {
@@ -229,6 +231,11 @@ export class AstlPictureField extends LitElement {
       .upload :is(.note, .error) {
         margin-block-start: var(--astl-space-2);
       }
+      .sources {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--astl-space-2);
+      }
       .error {
         padding: var(--astl-space-2);
         border-inline-start: var(--astl-space-1) solid var(--astl-danger);
@@ -273,8 +280,8 @@ export class AstlPictureField extends LitElement {
   #draft: { readonly x0: number; readonly y0: number; x1: number; y1: number } | null = null;
   /** Width over height of the picture (1 until it loads), so circles stay round. */
   #aspect = 1;
-  #status: { readonly key: string; readonly error: boolean } | null = null;
-  /** Aborts the upload under way (its `signal`). */
+  #status: Status | null = null;
+  /** Aborts the upload or the pick under way (its `signal`). */
   #abort: AbortController | null = null;
 
   constructor() {
@@ -338,34 +345,69 @@ export class AstlPictureField extends LitElement {
     });
   }
 
+  /** Writes the address of an uploaded or picked picture into the field's attribute of `element`, if the policy allows. */
+  #write(field: Field, asset: UploadedAsset, element: string | null): boolean {
+    const src = typeof asset?.src === 'string' ? asset.src.trim() : '';
+    if (!this.#allowed(field, src)) return false;
+    this.#change({ kind: 'attribute', name: field.srcAttribute, value: src }, element);
+    return true;
+  }
+
   async #upload(field: Field, file: File): Promise<void> {
     const upload = this.authoring?.uploadAsset ?? null;
     if (upload === null) return;
     // The address goes to the element of this field, wherever the cursor is when the upload ends.
     const element = this.element;
-    // Another pick replaces this upload.
+    // Another upload or pick replaces this upload.
     this.#abort?.abort();
     const abort = new AbortController();
     this.#abort = abort;
     this.#status = { key: 'picture.uploading', error: false };
     this.requestUpdate();
-    let status: { readonly key: string; readonly error: boolean };
+    let status: Status;
     try {
       const asset = await upload(file, { signal: abort.signal });
       if (abort.signal.aborted) return;
-      const src = typeof asset?.src === 'string' ? asset.src.trim() : '';
-      if (!this.#allowed(field, src)) {
-        status = { key: 'picture.uploadBlocked', error: true };
-      } else {
-        status = { key: 'picture.uploaded', error: false };
-        this.#change({ kind: 'attribute', name: field.srcAttribute, value: src }, element);
-      }
-    } catch {
+      status = this.#write(field, asset, element)
+        ? { key: 'picture.uploaded', error: false }
+        : { key: 'picture.uploadBlocked', error: true };
+    } catch (error) {
       if (abort.signal.aborted) return;
-      status = { key: 'picture.uploadFailed', error: true };
+      status = { key: 'picture.uploadFailed', error: true, text: refusalOf(error) };
     }
     this.#abort = null;
     // Said where it happened only: the field may show another element by now.
+    this.#status = this.element === element ? status : null;
+    this.requestUpdate();
+  }
+
+  /** Opens the host's library (`pickPicture`) and writes the address it gives, as an upload does. */
+  async #pick(field: Field): Promise<void> {
+    const pick = this.authoring?.pickPicture ?? null;
+    if (pick === null) return;
+    const element = this.element;
+    // Another upload or pick replaces this pick.
+    this.#abort?.abort();
+    const abort = new AbortController();
+    this.#abort = abort;
+    // What the field said was about an earlier upload or pick.
+    this.#status = null;
+    this.requestUpdate();
+    let status: Status | null = null;
+    try {
+      const asset = await pick({ signal: abort.signal });
+      if (abort.signal.aborted) return;
+      // Null: the author closed the library, and nothing changes.
+      if (asset != null) {
+        status = this.#write(field, asset, element)
+          ? { key: 'picture.picked', error: false }
+          : { key: 'picture.pickBlocked', error: true };
+      }
+    } catch (error) {
+      if (abort.signal.aborted) return;
+      status = { key: 'picture.pickFailed', error: true, text: refusalOf(error) };
+    }
+    this.#abort = null;
     this.#status = this.element === element ? status : null;
     this.requestUpdate();
   }
@@ -646,7 +688,9 @@ export class AstlPictureField extends LitElement {
     if (field === null || this.authoring === null) return nothing;
     const regions = field.kind === 'picture-regions';
     const upload = this.authoring.uploadAsset !== null;
+    const library = this.authoring.pickPicture !== null;
     const status = this.#status;
+    const said = status === null ? '' : (status.text ?? this.#t(status.key));
     return html`<fieldset data-tag=${field.tag}>
       <legend>${field.label}</legend>
       ${field.help === null ? nothing : html`<p class="note">${field.help}</p>`}
@@ -663,27 +707,44 @@ export class AstlPictureField extends LitElement {
         />
       </label>
       ${
-        upload
+        upload || library
           ? html`<div class="upload">
-              <button
-                type="button"
-                @click=${() => this.renderRoot.querySelector<HTMLInputElement>('input[type="file"]')?.click()}
-              >
-                ${this.#t('picture.file')}
-              </button>
-              <input
-                type="file"
-                accept="image/*"
-                hidden
-                @change=${(event: Event) => {
-                  const input = event.target as HTMLInputElement;
-                  const file = input.files?.[0];
-                  input.value = '';
-                  if (file !== undefined) void this.#upload(field, file);
-                }}
-              />
-              <div role="status">${status !== null && !status.error ? html`<p class="note">${this.#t(status.key)}</p>` : nothing}</div>
-              <div role="alert">${status?.error ? html`<p class="error">${this.#t(status.key)}</p>` : nothing}</div>
+              <div class="sources">
+                ${
+                  upload
+                    ? html`<button
+                        type="button"
+                        @click=${() => this.renderRoot.querySelector<HTMLInputElement>('input[type="file"]')?.click()}
+                      >
+                        ${this.#t('picture.file')}
+                      </button>`
+                    : nothing
+                }
+                ${
+                  library
+                    ? html`<button type="button" data-library @click=${() => void this.#pick(field)}>
+                        ${this.#t('picture.library')}
+                      </button>`
+                    : nothing
+                }
+              </div>
+              ${
+                upload
+                  ? html`<input
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      @change=${(event: Event) => {
+                        const input = event.target as HTMLInputElement;
+                        const file = input.files?.[0];
+                        input.value = '';
+                        if (file !== undefined) void this.#upload(field, file);
+                      }}
+                    />`
+                  : nothing
+              }
+              <div role="status">${status !== null && !status.error ? html`<p class="note">${said}</p>` : nothing}</div>
+              <div role="alert">${status?.error ? html`<p class="error">${said}</p>` : nothing}</div>
             </div>`
           : html`<p class="note">${this.#t('picture.urlOnly')}</p>`
       }
