@@ -177,6 +177,7 @@ export function applyStyles(taken: TakenStyles, fragment: DocumentFragment, cont
 // Pages hold their floats. `:not([hidden])` because `.canvas astl-page` would otherwise beat `astl-page[hidden]`.
 // An author's `display` must not bring back what the player or a component hides.
 // A page never scrolls sideways whatever is nested in it: the caps stop one element, not ten inside each other.
+// On a narrow player only what an author set gives way, so a coloured word gets no padding; `auto` margins centre.
 const styledSheet = css`
   .canvas {
     container-type: inline-size;
@@ -217,13 +218,15 @@ const styledSheet = css`
     --astl-author-ground: transparent;
   }
   @container (max-inline-size: 30rem) {
-    .canvas [style] {
-      float: none !important;
-      margin-inline: 0 !important;
-      padding-inline: min(var(--astl-space-3), 5%) !important;
-    }
     .canvas [style*='float'] {
+      float: none !important;
       inline-size: auto !important;
+    }
+    .canvas [style*='margin']:not([style*='auto']) {
+      margin-inline: 0 !important;
+    }
+    .canvas [style*='padding'] {
+      padding-inline: min(var(--astl-space-3), 5%) !important;
     }
     .canvas img[style*='float'] {
       display: block;

@@ -236,6 +236,22 @@ describe('sizes', () => {
     expect(computed(picture).cssFloat).toBe('none');
     expect(computed(picture).display).toBe('block');
   });
+
+  it('Given a narrow player, Then a coloured word stays in its sentence and a centred picture stays centred', async () => {
+    const player = await mount(
+      doc(
+        '<p>Some <span style="color: #aa0000">coloured</span> words.</p>' +
+          '<p><img src="https://example.org/a.png" alt="A" style="display: block; width: 50%; margin-left: auto; margin-right: auto"></p>',
+      ),
+      320,
+    );
+    const word = computed(find(player, 'span'));
+    expect([word.paddingInlineStart, word.paddingInlineEnd]).toEqual(['0px', '0px']);
+    const picture = computed(find(player, 'img'));
+    expect(Number.parseFloat(picture.marginInlineStart)).toBeGreaterThan(0);
+    expect(picture.marginInlineStart).toBe(picture.marginInlineEnd);
+    expectInside(player);
+  });
 });
 
 describe('layouts', () => {
