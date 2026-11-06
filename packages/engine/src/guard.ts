@@ -10,7 +10,6 @@ import {
   CAPTION_TAG,
   CONTENT_ATTRIBUTES,
   type ComponentManifest,
-  cleanStyle,
   type ElementNode,
   FIGURE_TAG,
   INLINE_TAGS,
@@ -21,6 +20,7 @@ import {
   URL_ATTRIBUTES,
   type UrlPolicy,
 } from '@astl/core';
+import { cleanStyle } from '@astl/core/declarations';
 import { isHtmlWhitespace } from './html.js';
 
 export interface GuardContext {

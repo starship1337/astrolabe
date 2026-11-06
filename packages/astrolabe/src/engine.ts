@@ -10,6 +10,7 @@ import { createEngine as createBaseEngine, localChecker } from '@astl/engine';
 import { builtInStyleTemplates, tokens } from '@astl/tokens';
 
 export * from '@astl/core';
+export * from '@astl/core/declarations';
 export * from '@astl/engine';
 export { builtInDefinitions, builtInManifests, builtInStyleTemplates };
 

@@ -3,15 +3,8 @@
  * `gap-style-rules`, `choice-in-columns` and the `-invalid-` ones); here, what a golden cannot say: precedence, limits,
  * contrast, and what the guard refuses.
  */
-import {
-  type ComponentDefinition,
-  type ComponentManifest,
-  ENGINE_NAMESPACE,
-  EngineIssue,
-  MAX_INLINED_STYLES,
-  MAX_STYLE_LENGTH,
-  MAX_STYLE_RULES,
-} from '@astl/core';
+import { type ComponentDefinition, type ComponentManifest, ENGINE_NAMESPACE, EngineIssue } from '@astl/core';
+import { MAX_INLINED_STYLES, MAX_STYLE_LENGTH, MAX_STYLE_RULES } from '@astl/core/declarations';
 import { describe, expect, it } from 'vitest';
 import { createEngine } from './engine.js';
 import * as kit from './kit/index.js';

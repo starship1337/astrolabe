@@ -23,7 +23,6 @@ import {
   isStyleTemplate,
   type NormalisationProfile,
   PAGE_TAG,
-  parseStyleColor,
   SCORING_RULES,
   type SlotKind,
   STYLE_TAG,
@@ -31,6 +30,7 @@ import {
   type StyleTemplate,
   strictUrlPolicy,
 } from '@astl/core';
+import { parseStyleColor } from '@astl/core/declarations';
 import { analyse } from './analyse.js';
 import { compileDocument } from './compile.js';
 import { gradeKey, solutionOf } from './grade.js';

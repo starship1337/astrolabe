@@ -20,6 +20,11 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./declarations": {
+      "@astl/source": "./src/declarations.ts",
+      "types": "./dist/declarations.d.ts",
+      "default": "./dist/declarations.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

@@ -49,22 +49,6 @@ export {
   TAG_ATTRIBUTES,
   URL_ATTRIBUTES,
 } from './content.js';
-export type { CleanedStyle, StyleColor, StyleDeclaration } from './declarations.js';
-export {
-  cleanClass,
-  cleanStyle,
-  isStyleName,
-  MAX_INLINED_STYLES,
-  MAX_STYLE_LENGTH,
-  MAX_STYLE_RULES,
-  mergeStyles,
-  overStyleColor,
-  parseStyleColor,
-  STYLE_PROPERTIES,
-  styleContrast,
-  styleLuminance,
-  styleText,
-} from './declarations.js';
 export type {
   CompileContext,
   ComponentDefinition,

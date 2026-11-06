@@ -10,13 +10,11 @@ import {
   isOpaqueId,
   type JsonObject,
   MAX_ATTRIBUTES_PER_ELEMENT,
-  MAX_INLINED_STYLES,
   MAX_NESTING_DEPTH,
   MAX_SOURCE_LENGTH,
-  MAX_STYLE_LENGTH,
-  MAX_STYLE_RULES,
   type SlotKind,
 } from '@astl/core';
+import { MAX_INLINED_STYLES, MAX_STYLE_LENGTH, MAX_STYLE_RULES } from '@astl/core/declarations';
 import { describe, expect, it } from 'vitest';
 import { refResolver } from './conformance.js';
 import { createEngine } from './engine.js';

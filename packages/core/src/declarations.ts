@@ -4,7 +4,8 @@
  * an unclosed parenthesis) never reaches a browser. Exercises play on public pages: nothing here can leave its box,
  * cover other content, load anything or hide text.
  *
- * Not in `content.ts`: that file loads with every player, and this table only with exercises that use styles.
+ * `@astl/core/declarations`, not in the main entry: every bundle re-exports that one, so this table would load with every
+ * player, and it is needed only by exercises that use styles.
  */
 
 /** Longest `style` value read; a longer one is dropped whole. */
