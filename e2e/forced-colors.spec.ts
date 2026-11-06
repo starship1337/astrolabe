@@ -6,9 +6,9 @@
  * on a phone keeps its frame's edge, with no fades.
  */
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { DOCS_ORIGIN, STATIC_ORIGIN } from './support/env.js';
+import { DOCS_ORIGIN, FIXTURES_ORIGIN, STATIC_ORIGIN } from './support/env.js';
 import { LABELS, player, waitReady } from './support/player.js';
-import { decodePng, distance } from './support/png.js';
+import { decodePng, distance, type Rgb } from './support/png.js';
 
 /**
  * How a filled control shows its label: the share of pixels in the visible text's box that are the fill colour
@@ -75,6 +75,28 @@ test('Given forced colours, Then the player\'s "Check" button and current page s
   await expect(check).not.toHaveAttribute('aria-disabled', 'true');
   await expectReadable(check, '"Check"');
   await expectReadable(player(page).locator('.segment[aria-current="step"]'), 'current page segment');
+});
+
+test("Given forced colours, When a view has an author's colours, Then the system's colours show, and the author's size and layout stay", async ({
+  page,
+}) => {
+  const authorsBlue: Rgb = [47, 86, 217];
+  const pixelsInAuthorsBlue = async (shown: Locator) => {
+    const image = decodePng(await shown.screenshot({ animations: 'disabled' }));
+    let count = 0;
+    for (let y = 0; y < image.height; y++) {
+      for (let x = 0; x < image.width; x++) if (distance(image.at(x, y), authorsBlue) < 40) count++;
+    }
+    return count;
+  };
+  await page.goto(`${FIXTURES_ORIGIN}/?exercise=gap/gap-styled&mode=practice`);
+  await waitReady(page);
+  const heading = player(page).locator('h2');
+  await expect.poll(() => pixelsInAuthorsBlue(heading)).toBeGreaterThan(0);
+  await forced(page);
+  await expect.poll(() => pixelsInAuthorsBlue(heading)).toBe(0);
+  await expect(heading).toHaveCSS('font-size', '32px');
+  await expect(heading).toHaveCSS('text-align', 'center');
 });
 
 test("Given forced colours, Then the authoring kit's preview button shows its label", async ({ page }) => {
