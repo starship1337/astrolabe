@@ -231,6 +231,89 @@ test('Given the strict CSP, When an author types, inserts a gap, sets its answer
   expect(await violations(page)).toEqual([]);
 });
 
+/** All three: a named style and a tag's rule, an element's own style, and a layout with a gap in a column. */
+const STYLED_SOURCE = `<astl-doc lang="en">
+  <astl-style name="note" label="Note" style="padding-inline-start: 8px"></astl-style>
+  <astl-style for="h2" style="color: rgb(47, 86, 217)"></astl-style>
+  <h2>Animal homes</h2>
+  <p class="note" style="font-weight: 700">Read this first.</p>
+  <astl-columns style="gap: 24px">
+    <astl-column style="flex-grow: 2">
+      <p>Bees live in a <astl-gap id="bees" answer="hive" style="color: rgb(47, 86, 217)"></astl-gap>.</p>
+    </astl-column>
+    <astl-column><p>Ants live in a nest.</p></astl-column>
+  </astl-columns>
+</astl-doc>`;
+
+test('Given the strict CSP and a source with styles, a layout and named styles, When an author opens it on the TipTap surface, edits a gap in a column, pastes styled text and previews, Then all of it shows and stays in the source with no policy violation and no <style> element', async ({
+  page,
+}) => {
+  const { scripts } = await strict(
+    page,
+    `${STATIC_ORIGIN}/strict-csp-editor-styled.html`,
+    editorPage('<astl-editor locale="en"></astl-editor>'),
+  );
+  await page.goto(`${STATIC_ORIGIN}/strict-csp-editor-styled.html`);
+  const editor = page.locator('astl-editor');
+  const surface = editor.getByRole('textbox', { name: 'Exercise content' });
+  await surface.click();
+  await editor.evaluate((el, source) => {
+    (el as HTMLElement & { value: string }).value = source;
+  }, STYLED_SOURCE);
+
+  await expect(surface.locator('h2')).toHaveCSS('color', 'rgb(47, 86, 217)');
+  const note = surface.locator('p', { hasText: 'Read this first.' });
+  await expect(note).toHaveCSS('padding-inline-start', '8px');
+  await expect(note).toHaveCSS('font-weight', '700');
+  const columns = surface.locator('astl-column');
+  await expect(columns).toHaveCount(2);
+  const [left, right] = [await columns.nth(0).boundingBox(), await columns.nth(1).boundingBox()];
+  expect(right?.y).toBe(left?.y);
+  expect(right?.x).toBeGreaterThan((left?.x ?? 0) + (left?.width ?? 0));
+
+  // The inspector writes the component back through the adapter, from a source that holds a style.
+  await surface.locator('.astl-chip').click();
+  await editor.getByRole('textbox', { name: 'Answer', exact: true }).fill('beehive');
+  await expect(surface.locator('.astl-chip')).toHaveText('beehive');
+
+  // The first and last pasted blocks join the text around them: the middle one keeps its own look.
+  await note.click();
+  await expect(editor.locator('astl-inspector h2')).not.toHaveText('Gap');
+  await surface.evaluate((el) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData(
+      'text/html',
+      '<p>Head</p><p style="color: rgb(47, 86, 217); position: fixed">Pasted line</p><p>Tail</p>',
+    );
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+  });
+  const pasted = surface.locator('p', { hasText: 'Pasted line' });
+  await expect(pasted).toHaveCSS('color', 'rgb(47, 86, 217)');
+  await expect(pasted).toHaveCSS('position', 'static');
+
+  const value = await editor.evaluate((el) => (el as HTMLElement & { value: string }).value);
+  expect(value).toContain(
+    '<astl-style name="note" label="Note" style="padding-inline-start: 8px"></astl-style>',
+  );
+  expect(value).toContain('<astl-style for="h2" style="color: rgb(47, 86, 217)"></astl-style>');
+  expect(value).toContain('<astl-columns style="gap: 24px;">');
+  expect(value).toContain('<astl-column style="flex-grow: 2;">');
+  expect(value).toMatch(/<astl-gap id="bees" answer="beehive" style="color: rgb\(47, 86, 217\);">/);
+
+  await editor.getByRole('button', { name: 'Preview', exact: true }).click();
+  const preview = editor.locator('astl-preview astl-player');
+  await expect(preview.locator('h2')).toHaveCSS('color', 'rgb(47, 86, 217)');
+  await expect(preview.locator('astl-column')).toHaveCount(2);
+  await preview.locator('astl-gap input').fill('beehive');
+  await preview.getByRole('button', { name: LABELS.check }).click();
+  await expect(preview.locator('.result .score')).toHaveText(scoreText({ score: 1, max: 1 }));
+
+  expect(scripts.filter((script) => script.startsWith(TIPTAP_CHUNK))).toHaveLength(1);
+  expect(scripts.filter((script) => script.includes('/chunks/styled-'))).toHaveLength(1);
+  expect(await page.locator('style').count()).toBe(0);
+  expect(await violations(page)).toEqual([]);
+});
+
 test('Given astrolabe-editor.js with a <textarea slot="surface"> and its adapter, When an author inserts a gap and previews, Then no TipTap chunk is requested', async ({
   page,
 }) => {
