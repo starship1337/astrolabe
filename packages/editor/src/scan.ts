@@ -3,7 +3,7 @@
  * can splice the source and leave everything else byte-identical. Reading values the way a browser would (entities,
  * tree construction) is the engine's `parseHtml`.
  */
-import { PAGE_TAG } from '@astl/core';
+import { COLUMN_TAG, COLUMNS_TAG, PAGE_TAG, STYLE_TAG } from '@astl/core';
 import { parseHtml } from '@astl/engine';
 
 export interface AttributeToken {
@@ -291,6 +291,12 @@ export function scanRanges(source: string): ScannedElementRange[] {
   const walk = (ranges: readonly ElementRange[]) => {
     for (const range of ranges) {
       const { name } = range;
+      // Neither a named style nor a layout is a component; what a layout holds is on its page.
+      if (name === STYLE_TAG) continue;
+      if (name === COLUMNS_TAG || name === COLUMN_TAG) {
+        walk(range.children);
+        continue;
+      }
       if (name === PAGE_TAG || (isCustom(name) && name !== DOC_TAG)) {
         const id = attributeValue(range.startTag, 'id');
         out.push({ tag: name, id, start: range.start, end: range.end, range });
@@ -306,9 +312,9 @@ export function scanRanges(source: string): ScannedElementRange[] {
 
 /**
  * Pages (`astl-page`) and components in document order, with offsets into `source`, for text-based adapters. An
- * component is any custom element outside another component (so a misspelt tag is found too); custom elements
- * inside a component are its children. Tolerant of messy input: comments, quoted `>` in attributes, any case,
- * unclosed or self-closed elements.
+ * component is any custom element outside another component (so a misspelt tag is found too), but for the tags of the
+ * format: a layout's are looked through, named styles are skipped; custom elements inside a component are its children.
+ * Tolerant of messy input: comments, quoted `>` in attributes, any case, unclosed or self-closed elements.
  */
 export function scanElements(source: string): ScannedElement[] {
   return scanRanges(source).map(({ tag, id, start, end }) => ({ tag, id, start, end }));

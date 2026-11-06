@@ -3,7 +3,7 @@
  * `splitPage`, `addPage` and `mergePage`): the rules of `EditorAdapter`, on the element ranges of `scan.ts`, so
  * everything around an edit stays as written.
  */
-import { DOC_TAG, PAGE_TAG } from '@astl/core';
+import { CLASS_ATTRIBUTE, CONTENT_ATTRIBUTES, DOC_TAG, PAGE_TAG, STYLE_TAG } from '@astl/core';
 import { attributeValue, type ElementRange, elementTree, tokenize, usedIds } from './scan.js';
 
 /** A source after a page edit, and the offset of the caret in it. */
@@ -23,13 +23,18 @@ const TEXT_BLOCKS: ReadonlySet<string> = new Set(['p', 'h2', 'h3', 'h4']);
 /** Where an element's content ends: at its end tag, or where it was closed. */
 const contentEnd = (range: ElementRange): number => range.endTag?.start ?? range.end;
 
-/** The content of `<astl-doc>` (the whole source without one), its blocks and its pages. */
+/**
+ * The content of `<astl-doc>` (the whole source without one), its blocks and its pages. It starts after the named styles
+ * at its head: they stay there, out of any page.
+ */
 function documentOf(source: string) {
   const roots = elementTree(source);
   const doc = roots.find((range) => range.name === DOC_TAG);
-  const blocks = doc?.children ?? roots;
+  const children = doc?.children ?? roots;
+  const content = children.findIndex((range) => range.name !== STYLE_TAG);
+  const blocks = content < 0 ? [] : children.slice(content);
   return {
-    start: doc?.startTag.end ?? 0,
+    start: (content < 0 ? children.at(-1) : children[content - 1])?.end ?? doc?.startTag.end ?? 0,
     end: doc === undefined ? source.length : contentEnd(doc),
     blocks,
     pages: blocks.filter((range) => range.name === PAGE_TAG),
@@ -75,8 +80,8 @@ function inlinePath(block: ElementRange, caret: number): ElementRange[] | null {
 /**
  * A page break at `caret` (`EditorAdapter.splitPage`): in a paragraph or a heading on a page, at the caret (the
  * formatting around it closed before the break and opened again after it); at its start before it, at its end after
- * it; in any other block, or in a tag, after that block. Null when the caret is not in a page's content (or in the
- * document's, without pages).
+ * it; in any other block (a layout, whatever holds the caret in it), or in a tag, after that block. Null when the caret
+ * is not in a page's content (or in the document's, without pages).
  */
 export function splitPageSource(source: string, caret: number): AddedPage | null {
   const doc = documentOf(source);
@@ -105,9 +110,9 @@ export function splitPageSource(source: string, caret: number): AddedPage | null
   const used = usedIds(source);
   const first = page === undefined ? `<astl-page id="${freshPage(used)}">` : '';
   const id = freshPage(used);
-  // The new page keeps the content language of what moves to it, as written.
+  // The new page keeps the content language and the look of what moves to it, as written.
   const language = (page?.startTag.attributes ?? [])
-    .filter((a) => a.name === 'lang' || a.name === 'dir')
+    .filter((a) => CONTENT_ATTRIBUTES.has(a.name) || a.name === CLASS_ATTRIBUTE)
     .map((a) => ` ${source.slice(a.start, a.end)}`)
     .join('');
   // A side left without blocks gets an empty paragraph, as an editor needs one to put the cursor in.

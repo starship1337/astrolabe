@@ -3,6 +3,8 @@
  * use it in any runtime; the web components and adapters are thin layers on top.
  */
 import {
+  COLUMN_TAG,
+  COLUMNS_TAG,
   type ComponentManifest,
   createI18n,
   DOC_TAG,
@@ -21,6 +23,7 @@ import {
   type Node,
   PAGE_TAG,
   SCORING_ATTRIBUTES,
+  STYLE_TAG,
   STYLE_TEMPLATE_ATTRIBUTE,
   type StyleScope,
   type StyleTemplate,
@@ -334,6 +337,10 @@ function freshId(prefix: string, used: ReadonlySet<string>): string {
   }
 }
 
+/** The content of a document without its named styles: they are not on any page. */
+const withoutRules = (nodes: readonly Node[]): readonly Node[] =>
+  nodes.filter((node): boolean => !isElement(node, STYLE_TAG));
+
 function firstElement(nodes: readonly Node[]): ElementNode | null {
   return nodes.find((n): n is ElementNode => n.type === 'element') ?? null;
 }
@@ -488,7 +495,13 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
         run = [];
       };
       for (const node of content) {
-        if (node.type === 'element' && registered.get(node.tag)?.display === 'block') {
+        if (node.type === 'element' && node.tag === COLUMNS_TAG) {
+          // In reading order, as the surface numbers them: a layout is no block, what is in its columns is.
+          flush();
+          for (const column of node.children) {
+            if (isElement(column, COLUMN_TAG)) out.push(...blocks(column.children));
+          }
+        } else if (node.type === 'element' && registered.get(node.tag)?.display === 'block') {
           flush();
           out.push(block('component', node, [entry(node)]));
         } else {
@@ -513,7 +526,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     };
     const nodes = parseHtml(source);
     const doc = nodes.find((n): n is ElementNode => isElement(n, DOC_TAG));
-    const content = doc?.children ?? nodes;
+    const content = withoutRules(doc?.children ?? nodes);
     const pages: OutlinePage[] = [];
     if (content.some((n) => isElement(n, PAGE_TAG))) {
       // Loose content between pages (an error) is listed as an implicit page where it has components.
@@ -551,7 +564,9 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     if (named?.source === source) return named.names;
     const names = new Map<string, Name>();
     const nodes = parseHtml(source);
-    const content = nodes.find((n): n is ElementNode => isElement(n, DOC_TAG))?.children ?? nodes;
+    const content = withoutRules(
+      nodes.find((n): n is ElementNode => isElement(n, DOC_TAG))?.children ?? nodes,
+    );
     const paged = content.some((n) => isElement(n, PAGE_TAG));
     const set = (node: ElementNode, n: number, page: number | null) => {
       const id = Object.hasOwn(node.attrs, 'id') ? node.attrs.id : undefined;
@@ -574,20 +589,31 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       const seen = new Map<string, number>();
       let block = 0;
       let text = false;
-      for (const node of nodes) {
-        if (node.type === 'element' && registered.get(node.tag)?.display === 'block') {
-          block++;
-          text = false;
-          set(node, block, page);
-          continue;
+      const walk = (nodes: readonly Node[]) => {
+        for (const node of nodes) {
+          if (node.type === 'element' && node.tag === COLUMNS_TAG) {
+            for (const column of node.children) {
+              text = false;
+              if (isElement(column, COLUMN_TAG)) walk(column.children);
+            }
+            text = false;
+            continue;
+          }
+          if (node.type === 'element' && registered.get(node.tag)?.display === 'block') {
+            block++;
+            text = false;
+            set(node, block, page);
+            continue;
+          }
+          // A text block starts with its first element or words, as in `outline`.
+          if (!text && (node.type === 'element' || node.value.trim() !== '')) {
+            block++;
+            text = true;
+          }
+          inText([node], page, seen);
         }
-        // A text block starts with its first element or words, as in `outline`.
-        if (!text && (node.type === 'element' || node.value.trim() !== '')) {
-          block++;
-          text = true;
-        }
-        inText([node], page, seen);
-      }
+      };
+      walk(nodes);
     };
     if (paged) {
       const pages = content.filter((n): n is ElementNode => isElement(n, PAGE_TAG));

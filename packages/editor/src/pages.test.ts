@@ -211,3 +211,45 @@ describe('mergePageSource', () => {
     );
   });
 });
+
+describe('named styles and layouts', () => {
+  const RULE = '<astl-style name="note" label="Note" style="color: #000"></astl-style>';
+  const LAYOUT =
+    '<astl-columns><astl-column><p>One</p></astl-column><astl-column><p>Two</p></astl-column></astl-columns>';
+
+  it('Given the caret in a column, When the page breaks, Then the break goes after the layout', () => {
+    const source = `<astl-doc lang="en"><astl-page id="p1">${LAYOUT}<p>End</p></astl-page></astl-doc>`;
+    const edit = splitPageSource(source, offset(source, 'One'));
+    expect(shown(edit)).toBe(
+      source.replace('</astl-columns>', '</astl-columns></astl-page><astl-page id="page-1">|'),
+    );
+    expect(codes(edit?.source ?? '')).toEqual(['NO_COMPONENTS']);
+  });
+
+  it('Given a page with a look, When it breaks, Then both pages keep it', () => {
+    const look = 'class="note" style="color: #000"';
+    const source = `<astl-doc lang="en">${RULE}<astl-page id="p1" ${look}><p>One</p><p>Two</p></astl-page></astl-doc>`;
+    expect(shown(splitPageSource(source, offset(source, '<p>Two')))).toBe(
+      source.replace('<p>Two', `</astl-page><astl-page id="page-1" ${look}>|<p>Two`),
+    );
+  });
+
+  it('Given named styles and no pages, When pages are made, Then the styles stay first, out of any page', () => {
+    const source = `<astl-doc lang="en">${RULE}<p>One</p><p>Two</p></astl-doc>`;
+    const split = splitPageSource(source, offset(source, '<p>Two'));
+    expect(shown(split)).toBe(
+      `<astl-doc lang="en">${RULE}<astl-page id="page-1"><p>One</p></astl-page><astl-page id="page-2">|<p>Two</p></astl-page></astl-doc>`,
+    );
+    expect(codes(split?.source ?? '')).toEqual(['NO_COMPONENTS']);
+    const added = addPageSource(source);
+    expect(shown(added)).toBe(
+      `<astl-doc lang="en">${RULE}<astl-page id="page-1"><p>One</p><p>Two</p></astl-page><astl-page id="page-2"><p>|</p></astl-page></astl-doc>`,
+    );
+    expect(codes(added.source)).toEqual(['NO_COMPONENTS', 'PAGE_EMPTY']);
+  });
+
+  it('Given the caret in a named style, Then no page breaks there', () => {
+    const source = `<astl-doc lang="en">${RULE}<p>One</p></astl-doc>`;
+    expect(splitPageSource(source, offset(source, 'label'))).toBeNull();
+  });
+});

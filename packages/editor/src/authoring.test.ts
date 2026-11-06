@@ -1497,3 +1497,83 @@ describe('picture fields', () => {
     expect(pictures.update(added, { kind: 'child-remove', tag: 'test-pin', index: 1 })).toBe(ZONES);
   });
 });
+
+describe('layouts and named styles', () => {
+  const RULE = '<astl-style name="note" label="Note" style="color: #000"></astl-style>';
+  const question = (id: string, attrs = '') =>
+    `<astl-choice id="${id}"${attrs}><astl-prompt>Which?</astl-prompt><astl-option id="a" correct>One</astl-option><astl-option id="b">Two</astl-option></astl-choice>`;
+  const SOURCE =
+    `<astl-doc lang="en">${RULE}<astl-page id="p1"><p>Top</p><astl-columns>` +
+    `<astl-column><p>A <astl-gap id="g1" answer="x"></astl-gap></p>${question('q1')}</astl-column>` +
+    `<astl-column>${question('q2')}</astl-column></astl-columns><p>End</p></astl-page></astl-doc>`;
+
+  it('Given components in columns, Then the outline lists its blocks in reading order, and no named style', () => {
+    const { pages, points } = en.outline(SOURCE);
+    expect(pages).toHaveLength(1);
+    expect(pages[0]?.blocks.map((b) => [b.kind, b.id])).toEqual([
+      ['text', null],
+      ['text', null],
+      ['component', 'q1'],
+      ['component', 'q2'],
+      ['text', null],
+    ]);
+    expect(pages[0]?.components.map((c) => c.id)).toEqual(['g1', 'q1', 'q2']);
+    expect(points).toBe(3);
+  });
+
+  it('Given only named styles and a component, Then the outline has no text block', () => {
+    const { pages } = en.outline(`<astl-doc lang="en">${RULE}${question('q1')}</astl-doc>`);
+    expect(pages[0]?.blocks.map((b) => b.id)).toEqual(['q1']);
+  });
+
+  it('Given an issue of a component in a column, Then it is named by the same number as in the outline', () => {
+    const source = SOURCE.replaceAll('id="a" correct', 'id="a"');
+    const issue = (id: string) => {
+      const found = en.validate(source).issues.find((i) => i.at.element === id);
+      if (found === undefined) throw new Error(`no issue of ${id}`);
+      return found;
+    };
+    expect(en.describe(issue('q1'), source)).toContain('3');
+    expect(en.describe(issue('q2'), source)).toContain('4');
+  });
+
+  it('Given components without ids in columns, Then each gets one, and neither a layout nor a named style does', () => {
+    const out = en.assignIds(SOURCE.replace('id="q2"', '').replace('id="g1"', ''));
+    expect(out).toContain('<astl-columns>');
+    expect(out).toContain('<astl-column>');
+    expect(out).toContain(RULE);
+    expect(out).not.toMatch(/<astl-gap answer|<astl-choice>/);
+    expect(en.validate(out).issues.filter((i) => i.code.includes('ID'))).toEqual([]);
+  });
+
+  it('Given a component with a style and a class, When the inspector edits it, Then both stay as written', () => {
+    const look = ' class="note" style="color: #123456; margin: 0 0 8px"';
+    const html = question('q1', look);
+    expect(en.inspect(html)?.tag).toBe('astl-choice');
+    const edited = en.update(html, { kind: 'attribute', name: 'points', value: '2' });
+    expect(edited).toContain(look);
+    expect(edited).toContain('points="2"');
+    const flagged = en.update(edited, {
+      kind: 'child-flag',
+      tag: 'astl-option',
+      attribute: 'correct',
+      index: 1,
+      value: true,
+    });
+    expect(flagged).toContain(look);
+  });
+
+  it('Given a child with a style and a class, When the inspector edits it, Then both stay as written', () => {
+    const child = '<astl-option id="b" class="note" style="color: #123456">Two</astl-option>';
+    const html = question('q1').replace('<astl-option id="b">Two</astl-option>', child);
+    const flagged = en.update(html, {
+      kind: 'child-flag',
+      tag: 'astl-option',
+      attribute: 'correct',
+      index: 1,
+      value: true,
+    });
+    expect(flagged).toContain('class="note" style="color: #123456"');
+    expect(flagged).toMatch(/<astl-option id="b"[^>]* correct/);
+  });
+});

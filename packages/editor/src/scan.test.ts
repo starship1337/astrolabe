@@ -11,6 +11,15 @@ const found = (source: string) =>
 const GAP = '<astl-gap id="g1" answer="ssak"><astl-alt>ssaki</astl-alt></astl-gap>';
 
 describe('scanElements', () => {
+  it('Given named styles and a layout, Then it skips the styles and finds what the columns hold', () => {
+    const match = '<astl-match id="m1"><astl-column id="c1">x</astl-column></astl-match>';
+    const source =
+      '<astl-doc lang="en"><astl-style name="note" label="Note" style="color: #000"></astl-style>' +
+      `<astl-page id="p1"><astl-columns><astl-column><p>${GAP}</p></astl-column><astl-column>${match}</astl-column></astl-columns></astl-page></astl-doc>`;
+    expect(found(source).map((e) => e.tag)).toEqual(['astl-page', 'astl-gap', 'astl-match']);
+    expect(found(source)[2]?.text).toBe(match);
+  });
+
   it('finds pages and components with exact offsets, in document order', () => {
     const page = `<astl-page id="p1" label="Rozgrzewka"><p>Lis to ${GAP}.</p></astl-page>`;
     const source = `<astl-doc lang="pl">\n  ${page}\n</astl-doc>\n`;

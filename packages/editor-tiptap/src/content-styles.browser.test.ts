@@ -539,6 +539,31 @@ describe('layouts', () => {
   });
 });
 
+describe('the inspector', () => {
+  it('Given a component with a look in a column, When the inspector edits it, Then the look and the place stay', () => {
+    const question = CHOICE('q1').replace('id="q1"', `id="q1" ${LOOK}`);
+    const { adapter } = open(doc(LAYOUT(question, '<p>two</p>')));
+    const html = adapter.getElement('q1');
+    expect(html).toBe(question);
+    adapter.replaceElement(
+      'q1',
+      authoring.update(html ?? '', { kind: 'attribute', name: 'points', value: '2' }),
+    );
+    const out = body(adapter.getSource());
+    expect(out).toContain('<astl-columns><astl-column><astl-choice id="q1" class="note" points="2"');
+    expect(out).toContain('style="color: rgb(47, 86, 217);"');
+  });
+
+  it('Given the picture of a refused style in the inspector HTML, When it comes back, Then the surface cleans it', () => {
+    const { adapter } = open(doc(LAYOUT('<p><astl-gap id="g" answer="x"></astl-gap></p>', '<p>two</p>')));
+    adapter.replaceElement(
+      'g',
+      '<astl-gap id="g" answer="y" style="position: fixed; color: #000"></astl-gap>',
+    );
+    expect(body(adapter.getSource())).toContain('<astl-gap id="g" answer="y" style="color: rgb(0, 0, 0);">');
+  });
+});
+
 describe('named styles', () => {
   const NOTE = `<astl-style name="note" label="Note" style="color: ${RED}"></astl-style>`;
   const H3 = `<astl-style for="h3" style="color: ${BLUE}"></astl-style>`;
