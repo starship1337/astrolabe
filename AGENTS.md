@@ -106,15 +106,21 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
   (its border shows `data-verdict`) and `astl-ring` (it draws the focus ring of its control). Own rules never restate
   shared ones; refine one only with a more specific selector.
 - Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 96 KiB raw /
-  32 KiB gzip; a type's own chunks at most 32 / 10 KiB, its first use (shared chunks included) at most 40 / 14 KiB;
-  the editor's first load 380 + 11 KiB raw and 112 + 3.5 KiB gzip per built-in type.
+  32.25 KiB gzip; a type's own chunks at most 32 / 10 KiB, its first use (shared chunks included) at most 40 / 14 KiB;
+  the module of styles and layouts at most 12 / 5 KiB; the editor's first load 390 + 11 KiB raw and 118 + 3.5 KiB gzip
+  per built-in type.
 - A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found
   mid-run, it makes Vite reload the browser and test files fail to import.
 - Issues are codes + params; never English sentences in code.
 - Content format 1 (`@astl/core` content.ts): rich text, pictures (inline `img` with `src` and a required
-  `alt`, `alt=""` for decoration; block `figure` directly on a page) and components. A block with
+  `alt`, `alt=""` for decoration; block `figure` directly on a page or in a column) and components. A block with
   `content: 'flow'` (a callout, a passage to mark words in) wraps rich content, and its declared children are inline
   children in that text. One `UrlPolicy` for the engine, the player and the editor.
+- Authors' styles: `style` on any element, checked by `cleanStyle` (`@astl/core/declarations`, never in the player's
+  first load) in the engine, again in the player's chunk (`player/styled.ts`), and at parse on the surface. Layouts:
+  `astl-columns` with 2-4 `astl-column` on a page. Named styles: `astl-style` first in `astl-doc`, applied by `class`,
+  inlined by the engine: a view holds only `style`. Parse HTML with `style` through `inertStyles` (Chromium reports
+  the attribute under a strict CSP from any parser, inert documents too).
 - Slot kinds: `text`, `number`, `choice`, `flag`, `letter` are graded; `open` (`SlotKind.graded: false`) is stored
   for the teacher, never graded, at most 2000 code points (500 for the others), and only ungraded types produce it.
 - Comments explain why, not what. No em dash characters; use "-".

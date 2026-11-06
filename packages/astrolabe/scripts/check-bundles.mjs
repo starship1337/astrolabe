@@ -49,8 +49,10 @@ const MENU_CATALOG = /\/components\/src\/[a-z][a-z0-9-]*\/messages\/menu\/[^/]+\
 const KIB = 1024;
 const BUDGETS = {
   // 90 / 30 until 2026-10-29: the group palette took the player to 29.9 KiB gzip, and pictures, the URL policy and
-  // open answers belong in the first load too.
-  firstLoad: { raw: 96 * KIB, gzip: 32 * KIB },
+  // open answers belong in the first load too. 32 gzip until 2026-11-06: what every view needs to know of styles and
+  // layouts (inertStyles, finding them, the import of their module, the walk through columns) came to 32.2 KiB, with
+  // raw down to 94.6.
+  firstLoad: { raw: 96 * KIB, gzip: 32.25 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog.
   element: { raw: 32 * KIB, gzip: 10 * KIB },
@@ -70,9 +72,12 @@ const BUDGETS = {
   // (vite.config.ts, trimCss: about 7 KiB raw here, 1.7 KiB in the player), so the budget stays as it was.
   // 370 raw until 2026-11-05: the host's picture library (its buttons and flow in the picture dialog and the picture
   // fields, four messages in en and pl) and UploadRefused came to 601.9 KiB raw, 0.9 over (gzip 185.2, within).
+  // 380 / 112 until 2026-11-06: the engine now holds the style allow-list, layouts, named styles and their issues in
+  // en and pl, which came to 617.8 KiB raw, 6.8 over, and 191.1 KiB gzip, 5.6 over.
+  editorFirstLoad: (types) => ({ raw: (390 + 11 * types) * KIB, gzip: (118 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
-  styled: { raw: 16 * KIB, gzip: 6 * KIB },
-  editorFirstLoad: (types) => ({ raw: (380 + 11 * types) * KIB, gzip: (112 + 3.5 * types) * KIB }),
+  // Measured 10.1 / 4.5 on 2026-11-06.
+  styled: { raw: 12 * KIB, gzip: 5 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
