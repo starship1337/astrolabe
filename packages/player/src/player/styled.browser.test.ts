@@ -1,0 +1,439 @@
+/**
+ * Authors' styles and layouts in the player, across widths and themes: what is drawn, on real pages. The datasets are
+ * the fixtures (`gap-styled`, `gap-style-rules`, `choice-in-columns`, `gap-columns-pages`, `callout-in-columns`).
+ */
+import { isSafeUrl, PRACTICE_POLICY } from '@astl/core';
+import { type AstlPlayer, definePlayer } from '@astl/player';
+import type { Theme } from '@astl/tokens';
+import { tokens } from '@astl/tokens';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { calloutElement } from '../../../components/src/callout/element.js';
+import { choiceElement } from '../../../components/src/choice/element.js';
+import { gapElement } from '../../../components/src/gap/element.js';
+import { markWordsElement } from '../../../components/src/mark-words/element.js';
+import { matchElement } from '../../../components/src/match/element.js';
+import { fixtures } from '../../../components/src/testing/fixtures.js';
+import { expectNoSeriousViolations } from '../testing/invariants.js';
+import { isStyled, parseView, readView } from './view.js';
+
+const id = (name: string) => `k${name.padEnd(16, 'a')}`;
+const PAGE = id('page');
+const doc = (body: string, attrs = '') =>
+  `<astl-doc format="1" lang="en" dir="ltr"${attrs}><astl-page id="${PAGE}">${body}</astl-page></astl-doc>`;
+
+const viewOf = (name: string): string => {
+  const view = fixtures.find((f) => f.name === name)?.view;
+  if (view === undefined || view === null) throw new Error(`No view for ${name}`);
+  return view;
+};
+
+beforeAll(() => {
+  definePlayer({ elements: [gapElement, choiceElement, calloutElement, markWordsElement, matchElement] });
+});
+
+afterEach(() => {
+  definePlayer({ elements: [], urlPolicy: isSafeUrl });
+  document.body.replaceChildren();
+});
+
+async function mount(view: string, width: number, theme: Theme | 'auto' = 'light'): Promise<AstlPlayer> {
+  const player = document.createElement('astl-player');
+  player.setAttribute('locale', 'en');
+  player.setAttribute('theme', theme);
+  player.style.inlineSize = `${width}px`;
+  document.body.append(player);
+  await player.load({ view, policy: PRACTICE_POLICY, checker: null, snapshot: null });
+  await player.updateComplete;
+  return player;
+}
+
+const canvas = (player: AstlPlayer) => player.shadowRoot?.querySelector('.canvas') as HTMLElement;
+const find = (player: AstlPlayer, selector: string) => canvas(player).querySelector(selector) as HTMLElement;
+const computed = (el: Element) => getComputedStyle(el);
+
+const channels = (color: string): [number, number, number] => {
+  const match = /rgba?\((\d+)[, ]+(\d+)[, ]+(\d+)/.exec(color);
+  if (match === null) throw new Error(`Not a colour: ${color}`);
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+};
+const hexChannels = (hex: string): [number, number, number] => [
+  Number.parseInt(hex.slice(1, 3), 16),
+  Number.parseInt(hex.slice(3, 5), 16),
+  Number.parseInt(hex.slice(5, 7), 16),
+];
+const luminance = ([r, g, b]: readonly [number, number, number]): number => {
+  const c = (v: number) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * c(r) + 0.7152 * c(g) + 0.0722 * c(b);
+};
+const contrast = (a: readonly [number, number, number], b: readonly [number, number, number]): number => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+/** Nothing sticks out of the player, or scrolls sideways inside it. */
+function expectInside(player: AstlPlayer): void {
+  const root = player.shadowRoot?.querySelector('.root') as HTMLElement;
+  expect(player.scrollWidth, 'the player').toBeLessThanOrEqual(player.clientWidth);
+  expect(root.scrollWidth, '.root').toBeLessThanOrEqual(root.clientWidth);
+  const box = canvas(player);
+  expect(box.scrollWidth, '.canvas').toBeLessThanOrEqual(box.clientWidth);
+}
+
+describe('without the module', () => {
+  it('Given a view with no style and no layout, Then it does not ask for the module', () => {
+    expect(isStyled(readView(viewOf('gap-picture')))).toBe(false);
+    expect(isStyled(readView(viewOf('gap-styled')))).toBe(true);
+    expect(isStyled(readView(viewOf('gap-columns-pages')))).toBe(true);
+    // The columns of astl-match are its own.
+    expect(isStyled(readView(viewOf('match-capitals')))).toBe(false);
+  });
+
+  it('Given only the cleaning, Then a style attribute is simply removed, on every element', () => {
+    const fragment = parseView(
+      doc(
+        '<p style="color: #111111">x <span style="color: #111111">y</span> <img src="https://example.org/a.png" alt="" style="width: 50%"></p>' +
+          '<figure style="width: 50%"><img src="https://example.org/a.png" alt="" style="width: 50%"><figcaption style="color: #111111">c</figcaption></figure>' +
+          '<astl-columns style="gap: 8px"><astl-column style="flex-grow: 2"><p>1</p></astl-column><astl-column><p>2</p></astl-column></astl-columns>',
+        ' style="color: #111111"',
+      ),
+      new Map(),
+    );
+    expect(fragment.querySelectorAll('[style]')).toHaveLength(0);
+    expect(fragment.querySelectorAll('astl-columns > astl-column')).toHaveLength(2);
+  });
+
+  it('Given a layout in the wrong place of a tampered view, Then what is in it is still cleaned', () => {
+    const fragment = parseView(
+      doc(
+        '<p><em><astl-columns onclick="x"><img src="https://example.org/a.png" alt=""><script>x</script></astl-columns></em></p>',
+      ),
+      new Map(),
+    );
+    expect(fragment.querySelector('astl-columns img')).not.toBeNull();
+    expect(fragment.querySelector('astl-columns script')).toBeNull();
+    expect(fragment.querySelector('astl-columns')?.hasAttribute('onclick')).toBe(false);
+  });
+});
+
+describe('declarations', () => {
+  it('Given a style, Then it is applied by the CSSOM, whatever the element', async () => {
+    const player = await mount(viewOf('gap-styled'), 800);
+    expect(computed(find(player, 'astl-doc')).fontFamily).toContain('Georgia');
+    const heading = find(player, 'h2');
+    expect(computed(heading).textAlign).toBe('center');
+    expect(channels(computed(heading).color)).toEqual([47, 86, 217]);
+    expect(computed(find(player, 'astl-gap')).fontWeight).toBe('700');
+    expect(computed(find(player, 'figure')).cssFloat).toBe('right');
+    expect(computed(find(player, 'ul')).listStylePosition).toBe('inside');
+  });
+
+  it('Given what a tampered view holds, Then what the allow-list refuses is not there, and the rest is', async () => {
+    const player = await mount(
+      doc(
+        '<p id="x" style="position: fixed; top: 0; color: #111111; background-image: url(https://example.org/x.png); opacity: 0; display: none; width: calc(100vw + 1px); --astl-ink: #ff0000">x</p>' +
+          `<p style="color: #111111 !important; font-size: 0; display: block">y</p>`,
+        ' style="display: none; transform: scale(0)"',
+      ),
+      800,
+    );
+    const first = find(player, 'p');
+    expect(computed(first).position).toBe('static');
+    expect(computed(first).opacity).toBe('1');
+    expect(computed(first).display).toBe('block');
+    expect(computed(first).backgroundImage).toBe('none');
+    expect(first.style.getPropertyValue('--astl-ink')).toBe('');
+    expect(first.style.getPropertyValue('color')).toContain('#111111');
+    expect(computed(find(player, 'astl-doc')).display).not.toBe('none');
+    const second = canvas(player).querySelectorAll('p')[1] as HTMLElement;
+    expect(second.style.getPropertyValue('color')).toBe('');
+    expect(second.style.getPropertyValue('font-size')).toBe('');
+    expect(computed(second).display).toBe('block');
+  });
+
+  it('Given an author writing display on a hidden page, Then the page stays hidden', async () => {
+    const player = await mount(
+      `<astl-doc format="1" lang="en" dir="ltr">` +
+        `<astl-page id="${id('one')}" label="One" style="display: block"><p>first</p></astl-page>` +
+        `<astl-page id="${id('two')}" label="Two" style="display: block"><p>second</p></astl-page></astl-doc>`,
+      800,
+    );
+    const pages = canvas(player).querySelectorAll('astl-page');
+    expect(pages[1]?.hasAttribute('hidden')).toBe(true);
+    expect(computed(pages[1] as Element).display).toBe('none');
+    expect(computed(pages[0] as Element).display).toBe('block');
+  });
+
+  it('Given a page, Then it holds its floats, and hidden ones stay hidden', async () => {
+    const player = await mount(
+      `<astl-doc format="1" lang="en" dir="ltr">` +
+        `<astl-page id="${id('one')}" label="One"><p style="float: left; width: 40%; padding: 64px">tall float</p></astl-page>` +
+        `<astl-page id="${id('two')}" label="Two"><p>second</p></astl-page></astl-doc>`,
+      800,
+    );
+    const [one, two] = canvas(player).querySelectorAll('astl-page');
+    expect(computed(one as Element).display).toBe('flow-root');
+    expect(computed(two as Element).display).toBe('none');
+    const float = find(player, 'p');
+    expect((one as Element).getBoundingClientRect().bottom).toBeGreaterThanOrEqual(
+      float.getBoundingClientRect().bottom,
+    );
+  });
+});
+
+describe('sizes', () => {
+  const HOSTILE =
+    '<h2 style="font-size: 96px">Averyveryverylongunbreakablewordthatisnotgoingtofit</h2>' +
+    '<p style="font-size: 6em"><span style="font-size: 6em"><span style="font-size: 600%">Compounding</span></span></p>' +
+    '<p style="width: 1200px; max-width: 1200px; padding: 64px; margin: 0 128px; border: 16px solid #111111">wide</p>' +
+    '<p style="margin-left: 128px; margin-right: 128px">margins</p>' +
+    '<p style="text-indent: 64px; letter-spacing: 16px">Letters spaced far apart</p>' +
+    '<p style="display: inline-block; width: 100%; padding: 64px; border: 16px solid #111111">inline block</p>' +
+    '<figure style="float: left; width: 100%; margin: 128px"><img src="https://example.org/a.png" alt="A" width="1200" height="800" style="float: right; margin: 128px; width: 1200px"><figcaption style="padding: 64px">caption</figcaption></figure>' +
+    `<p>A <astl-gap id="${id('gap')}" v="1" size="60" style="font-size: 96px; width: 1200px; margin-left: 128px; display: block"></astl-gap>.</p>` +
+    '<blockquote style="padding: 64px; margin: 128px; border: 16px solid #111111"><blockquote style="padding: 64px; margin: 128px; border: 16px solid #111111"><blockquote style="padding: 64px; margin: 128px; border: 16px solid #111111"><p>Deep in quotes.</p></blockquote></blockquote></blockquote>' +
+    '<astl-columns style="gap: 64px"><astl-column style="width: 1200px; padding: 64px; margin: 128px"><p>one</p></astl-column><astl-column style="flex-grow: 12; min-width: 100%"><p>two</p></astl-column></astl-columns>' +
+    '<ul style="margin: 128px; padding: 64px"><li style="margin: 128px; padding: 64px">item</li></ul>';
+
+  it.each([320, 390, 768, 1280])('Given hostile sizes at %ipx, Then nothing overflows', async (width) => {
+    const player = await mount(
+      doc(HOSTILE, ' style="padding: 64px; margin: 128px; border: 16px solid #111111"'),
+      width,
+    );
+    expectInside(player);
+  });
+
+  it('Given a relative size nested inside itself, Then it stays readable', async () => {
+    const player = await mount(
+      doc(
+        '<p style="font-size: 600%"><span style="font-size: 600%"><span id="big" style="font-size: 600%">big</span></span></p>' +
+          '<p style="font-size: 62.5%"><span style="font-size: 62.5%"><span id="small" style="font-size: 62.5%">small</span></span></p>',
+      ),
+      800,
+    );
+    const root = Number.parseFloat(computed(document.documentElement).fontSize);
+    const size = (selector: string) => Number.parseFloat(computed(find(player, selector)).fontSize);
+    expect(size('#big, p span span')).toBeLessThanOrEqual(6 * root);
+    expect(size('p:nth-of-type(2) span span')).toBeGreaterThanOrEqual(0.625 * root);
+  });
+
+  // This test's window is narrower than the wide player: what counts is the player's width, not the window's.
+  it('Given floats, Then they give way on a narrow player and stay on a wide one', async () => {
+    const view = doc(
+      '<figure id="f" style="float: right; width: 40%; margin: 0 0 8px 16px"><img src="https://example.org/a.png" alt="A"></figure>' +
+        '<p><img src="https://example.org/a.png" alt="B" style="float: left; margin: 8px"> text</p>',
+    );
+    const wide = await mount(view, 800);
+    expect(computed(find(wide, 'figure')).cssFloat).toBe('right');
+    expect(computed(find(wide, 'p img')).cssFloat).toBe('left');
+    document.body.replaceChildren();
+    const narrow = await mount(view, 320);
+    expect(computed(find(narrow, 'figure')).cssFloat).toBe('none');
+    expect(computed(find(narrow, 'figure')).marginInlineStart).toBe('0px');
+    const picture = find(narrow, 'p img');
+    expect(computed(picture).cssFloat).toBe('none');
+    expect(computed(picture).display).toBe('block');
+  });
+});
+
+describe('layouts', () => {
+  const tops = (player: AstlPlayer, selector = 'astl-columns > astl-column') =>
+    Array.from(canvas(player).querySelectorAll(selector), (el) => el.getBoundingClientRect());
+
+  it.each([320, 390])('Given %ipx, Then a phone gets one column, in reading order', async (width) => {
+    const player = await mount(viewOf('choice-in-columns'), width);
+    const [one, two] = tops(player) as [DOMRect, DOMRect];
+    expect(two.top).toBeGreaterThanOrEqual(one.bottom);
+    expect(Math.round(one.left)).toBe(Math.round(two.left));
+    expectInside(player);
+  });
+
+  it('Given a wide player, Then columns sit side by side, and flex-grow shares the room', async () => {
+    const player = await mount(viewOf('choice-in-columns'), 800);
+    const [one, two] = tops(player) as [DOMRect, DOMRect];
+    expect(Math.round(one.top)).toBe(Math.round(two.top));
+    expect(one.right).toBeLessThanOrEqual(two.left);
+    expect(one.width).toBeGreaterThan(two.width);
+    expect(computed(find(player, 'astl-columns')).alignItems).toBe('start');
+    expect(computed(find(player, 'astl-columns')).columnGap).toBe('24px');
+  });
+
+  it('Given four columns at 800px, Then they all fit on a line', async () => {
+    const player = await mount(viewOf('gap-columns-pages'), 800);
+    player.goTo(2);
+    await player.updateComplete;
+    const columns = tops(player, 'astl-page:last-of-type astl-columns > astl-column');
+    expect(columns).toHaveLength(4);
+    expect(new Set(columns.map((box) => Math.round(box.top))).size).toBe(1);
+  });
+
+  it('Given components in columns, Then they are found and answered, page by page', async () => {
+    const player = await mount(viewOf('gap-columns-pages'), 800);
+    const gaps = canvas(player).querySelectorAll('astl-gap');
+    expect(gaps).toHaveLength(4);
+    const input = gaps[0]?.shadowRoot?.querySelector('input') as HTMLInputElement;
+    input.value = 'hive';
+    input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    await player.updateComplete;
+    expect(Object.values(player.getAnswers())).toContain('hive');
+  });
+
+  it('Given a page with a layout, Then the page finds what is focused in it', async () => {
+    const player = await mount(viewOf('choice-in-columns'), 800);
+    expect(canvas(player).querySelectorAll('astl-page')).toHaveLength(1);
+    expect(find(player, 'astl-columns astl-choice').shadowRoot).not.toBeNull();
+  });
+
+  it('Given astl-match in a view that has a layout, Then its own columns are not a layout', async () => {
+    const match = /<astl-match[\s\S]*<\/astl-match>/.exec(viewOf('match-capitals'))?.[0] ?? '';
+    const player = await mount(
+      doc(
+        `<astl-columns><astl-column><p>x</p></astl-column><astl-column><p>y</p></astl-column></astl-columns>${match}`,
+      ),
+      800,
+    );
+    expect(computed(find(player, 'astl-columns > astl-column')).flexGrow).toBe('1');
+    const own = find(player, 'astl-match astl-column');
+    expect(own.parentElement?.localName).toBe('astl-match');
+    expect(computed(own).flexGrow).toBe('0');
+  });
+});
+
+describe('themes', () => {
+  const SURFACE = (theme: 'light' | 'dark') => hexChannels(tokens.themes[theme].surface);
+  const INK = (theme: 'light' | 'dark' | 'hc') => hexChannels(tokens.themes[theme].ink);
+
+  it('Given light, Then the author colours are as written', async () => {
+    const player = await mount(doc('<p style="color: #2f56d9; background-color: #fff8e1">x</p>'), 800);
+    const p = find(player, 'p');
+    expect(channels(computed(p).color)).toEqual([47, 86, 217]);
+    expect(channels(computed(p).backgroundColor)).toEqual([255, 248, 225]);
+  });
+
+  it('Given dark, Then lightness is inverted with hue and saturation kept', async () => {
+    const player = await mount(doc('<p style="background-color: #fff8e1">x</p>'), 800, 'dark');
+    const fill = channels(computed(find(player, 'p')).backgroundColor);
+    // #fff8e1 is 94% light: its inverse is dark, and still warmer than it is blue.
+    expect(luminance(fill)).toBeLessThan(0.1);
+    expect(fill[0]).toBeGreaterThan(fill[2]);
+  });
+
+  it.each(['#2f56d9', '#808080', '#000000', '#16191d', '#ff0000', '#ffff00', '#ffffff', '#777777'])(
+    'Given the text colour %s in dark, Then it can be read on the page',
+    async (color) => {
+      const player = await mount(doc(`<p style="color: ${color}">x</p>`), 800, 'dark');
+      const ink = channels(computed(find(player, 'p')).color);
+      expect(contrast(ink, SURFACE('dark'))).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  it.each([
+    ['#2f56d9', '#ffffff'],
+    ['#ffffff', '#2f56d9'],
+    ['#000000', '#ffffff'],
+    ['#ffffff', '#000000'],
+    ['#3b2f00', '#fff8e1'],
+    ['#ffffff', '#808080'],
+  ])('Given %s on %s in dark, Then the text can be read on its ground', async (color, fill) => {
+    const player = await mount(
+      doc(`<blockquote style="background-color: ${fill}"><p style="color: ${color}">x</p></blockquote>`),
+      800,
+      'dark',
+    );
+    const ink = channels(computed(find(player, 'p')).color);
+    const ground = channels(computed(find(player, 'blockquote')).backgroundColor);
+    expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(['#808080', '#2f56d9', '#ffffff', '#000000'])(
+    'Given only the fill %s in dark, Then the theme ink can be read on it',
+    async (fill) => {
+      const player = await mount(doc(`<p style="background-color: ${fill}">x</p>`), 800, 'dark');
+      const p = find(player, 'p');
+      expect(
+        contrast(channels(computed(p).color), channels(computed(p).backgroundColor)),
+      ).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  it('Given hc, Then author colours are off, and sizes and layout stay', async () => {
+    const player = await mount(
+      doc(
+        '<p style="color: #2f56d9; background-color: #ffeb3b; border: 4px solid #ff0000; box-shadow: 1px 1px 2px #ff0000; text-decoration: underline wavy #ff0000; font-size: 24px; padding: 8px; text-align: center">x</p>',
+      ),
+      800,
+      'hc',
+    );
+    const p = find(player, 'p');
+    const style = computed(p);
+    const ink = channels(computed(find(player, 'astl-page')).color);
+    expect(channels(style.color)).toEqual(ink);
+    expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(channels(style.borderTopColor)).toEqual(ink);
+    expect(channels(style.textDecorationColor)).toEqual(ink);
+    expect(style.boxShadow).toContain('rgba(0, 0, 0, 0)');
+    expect(style.fontSize).toBe('24px');
+    expect(style.paddingTop).toBe('8px');
+    expect(style.borderTopWidth).toBe('4px');
+    expect(style.textAlign).toBe('center');
+    expect(ink).toEqual(INK('hc'));
+  });
+
+  it('Given hc, Then palette tokens stay', async () => {
+    const player = await mount(
+      doc('<p style="color: var(--astl-palette-2); background-color: var(--astl-palette-2-soft)">x</p>'),
+      800,
+      'hc',
+    );
+    const p = find(player, 'p');
+    expect(channels(computed(p).color)).toEqual(hexChannels(tokens.themes.hc['palette-2']));
+    expect(channels(computed(p).backgroundColor)).toEqual(hexChannels(tokens.themes.hc['palette-2-soft']));
+  });
+
+  it('Given hc, Then author colours are off in the copies a component keeps in its shadow root too', async () => {
+    const view = doc(
+      `<astl-mark-words id="${id('mark')}" v="1"><p><span style="color: #ff0000">one <astl-mark-word id="${id('word')}">two</astl-mark-word></span> three</p></astl-mark-words>`,
+    );
+    const inHc = await mount(view, 800, 'hc');
+    const element = find(inHc, 'astl-mark-words') as HTMLElement & { updateComplete: Promise<boolean> };
+    await element.updateComplete;
+    const copy = element.shadowRoot?.querySelector('span[style]') as HTMLElement;
+    expect(copy).not.toBeNull();
+    expect(channels(computed(copy).color)).toEqual(channels(computed(copy.parentElement as Element).color));
+    document.body.replaceChildren();
+    const inLight = await mount(view, 800, 'light');
+    const same = find(inLight, 'astl-mark-words') as HTMLElement & { updateComplete: Promise<boolean> };
+    await same.updateComplete;
+    const painted = same.shadowRoot?.querySelector('span[style]') as HTMLElement;
+    expect(channels(computed(painted).color)).toEqual([255, 0, 0]);
+  });
+
+  it('Given a theme change on a mounted player, Then colours follow without another load', async () => {
+    const player = await mount(doc('<p style="color: #2f56d9">x</p>'), 800, 'light');
+    expect(channels(computed(find(player, 'p')).color)).toEqual([47, 86, 217]);
+    player.setAttribute('theme', 'hc');
+    await player.updateComplete;
+    expect(channels(computed(find(player, 'p')).color)).toEqual(INK('hc'));
+    player.setAttribute('theme', 'dark');
+    await player.updateComplete;
+    expect(contrast(channels(computed(find(player, 'p')).color), SURFACE('dark'))).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
+  describe.each([320, 800])('axe at %ipx', (width) => {
+    it.each(
+      (['light', 'dark', 'hc'] as const).flatMap((theme) =>
+        ['gap-styled', 'gap-style-rules', 'choice-in-columns', 'gap-columns-pages', 'callout-in-columns'].map(
+          (name) => [name, theme] as const,
+        ),
+      ),
+    )('Given %s in %s, Then 0 serious or critical', async (name, theme) => {
+      const player = await mount(viewOf(name), width, theme);
+      await expectNoSeriousViolations(player);
+      expectInside(player);
+    });
+  });
+});

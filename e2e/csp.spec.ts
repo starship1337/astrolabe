@@ -108,14 +108,7 @@ test('Given the strict CSP and a backend, When a student checks an answer, Then 
   page,
 }) => {
   // A real attempt of the fixture backend; its page carries an inline script, so this page has the player only.
-  const backend = await (
-    await page.request.get(`${FIXTURES_ORIGIN}/?exercise=gap/gap-basic&mode=practice`)
-  ).text();
-  const element = /<astl-player [^>]*><\/astl-player>/.exec(backend)?.[0];
-  expect(element).toBeDefined();
-  const body = `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>Strict CSP, backend</title>
-    <script type="module" src="/astrolabe-player.js"></script></head><body>${element}</body></html>`;
-  const { scripts } = await strict(page, `${FIXTURES_ORIGIN}/strict-csp.html`, body);
+  const { scripts } = await strictAttempt(page, 'gap/gap-basic');
   await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
   await waitReady(page);
   await player(page).locator('astl-gap input').first().fill('Paris');
@@ -123,7 +116,85 @@ test('Given the strict CSP and a backend, When a student checks an answer, Then 
   await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 4 }));
   expect(scripts.every((script) => script.startsWith(`${FIXTURES_ORIGIN}/`))).toBe(true);
   expect(scripts.some((script) => script.startsWith(`${FIXTURES_ORIGIN}/chunks/gap-`))).toBe(true);
+  // A view with no style and no layout never asks for them.
+  expect(scripts.some((script) => script.includes('/chunks/styled-'))).toBe(false);
   expect(await violations(page)).toEqual([]);
+});
+
+/** A page with the player only, on the attempt the fixture backend makes of a fixture, served under the policy. */
+async function strictAttempt(page: Page, exercise: string) {
+  const backend = await (
+    await page.request.get(`${FIXTURES_ORIGIN}/?exercise=${exercise}&mode=practice`)
+  ).text();
+  const element = /<astl-player [^>]*><\/astl-player>/.exec(backend)?.[0];
+  expect(element).toBeDefined();
+  const body = `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>Strict CSP, backend</title>
+    <script type="module" src="/astrolabe-player.js"></script></head><body>${element}</body></html>`;
+  return strict(page, `${FIXTURES_ORIGIN}/strict-csp.html`, body);
+}
+
+/** What the policy says of styles. The pictures of a dataset come from an address it does not list, on purpose. */
+const styleViolations = async (page: Page) =>
+  (await violations(page)).filter((violation) => violation.startsWith('style-src'));
+
+test("Given the strict CSP, When a view has authors' styles and layouts, Then they are drawn with no policy violation, and only then the module of styles is requested", async ({
+  page,
+}) => {
+  const { scripts } = await strictAttempt(page, 'gap/gap-styled');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  await expect(player(page).locator('h2')).toHaveCSS('color', 'rgb(47, 86, 217)');
+  await expect(player(page).locator('h2')).toHaveCSS('text-align', 'center');
+  await expect(player(page).locator('astl-doc')).toHaveCSS('font-family', /Georgia/);
+  await expect(player(page).locator('astl-gap').first()).toHaveCSS('font-weight', '700');
+  await player(page).locator('astl-gap input').first().fill('hive');
+  await player(page).getByRole('button', { name: LABELS.check }).click();
+  await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 3 }));
+  expect(scripts.filter((script) => script.includes('/chunks/styled-'))).toHaveLength(1);
+  expect(await styleViolations(page)).toEqual([]);
+});
+
+test('Given the strict CSP, When a component copies its styled content into its shadow root, Then the copy keeps its style with no policy violation', async ({
+  page,
+}) => {
+  await strictAttempt(page, 'mark-words/mark-words-styled');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  await expect(player(page).locator('astl-mark-words .text span[style]').first()).toHaveCSS(
+    'color',
+    'rgb(138, 59, 18)',
+  );
+  expect(await styleViolations(page)).toEqual([]);
+});
+
+test('Given the strict CSP, When a layout has columns with a block component, Then at 320 px a student gets one column in reading order with no policy violation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await strictAttempt(page, 'choice/choice-in-columns');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const [first, second] = await player(page)
+    .locator('astl-columns > astl-column')
+    .evaluateAll((columns) => columns.map((column) => column.getBoundingClientRect().toJSON()));
+  expect(second.top).toBeGreaterThanOrEqual(first.bottom);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  expect(await styleViolations(page)).toEqual([]);
+});
+
+test('Given a view with styles, When the module of styles cannot be fetched, Then the exercise still plays, unstyled', async ({
+  page,
+}) => {
+  await strictAttempt(page, 'gap/gap-styled');
+  await page.route('**/chunks/styled-*', (route) => route.abort());
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  await expect(player(page).locator('h2')).not.toHaveCSS('color', 'rgb(47, 86, 217)');
+  expect(await player(page).locator('[style]').count()).toBe(0);
+  await player(page).locator('astl-gap input').first().fill('hive');
+  await player(page).getByRole('button', { name: LABELS.check }).click();
+  await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 3 }));
+  expect(await styleViolations(page)).toEqual([]);
 });
 
 test('Given the strict CSP, When an author types, inserts a gap, sets its answer and previews in astrolabe-editor.js, Then TipTap loads as its own chunk with no policy violation and no <style> element', async ({

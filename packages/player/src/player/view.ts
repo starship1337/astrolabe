@@ -4,12 +4,16 @@ import {
   BLOCK_TAGS,
   CAPTION_TAG,
   type ChildSpec,
+  COLUMN_TAG,
+  COLUMNS_TAG,
   CONTENT_ATTRIBUTES,
   type ComponentManifest,
   DOC_ATTRIBUTES,
   DOC_TAG,
   FIGURE_TAG,
+  INERT_STYLE,
   INLINE_TAGS,
+  inertStyles,
   isOpaqueId,
   isSafeUrl,
   PAGE_ATTRIBUTES,
@@ -58,7 +62,10 @@ interface Cleaning {
   readonly urlPolicy: UrlPolicy;
 }
 
-/** Removes every attribute not in `allowed`, and URL attributes whose URL the policy blocks. */
+/**
+ * Removes every attribute not in `allowed`, and URL attributes whose URL the policy blocks. `style` always goes: a
+ * strict CSP would block it. What can be kept of it was taken before the cleaning, under its parsing name (`styled.ts`).
+ */
 function keepAttributes(
   el: Element,
   allowed: Iterable<string>,
@@ -68,7 +75,8 @@ function keepAttributes(
   const names = new Set(allowed);
   const tag = el.localName;
   for (const { name, value } of Array.from(el.attributes)) {
-    if (!names.has(name) || (urls.has(name) && !policy(value, { tag, attribute: name }))) {
+    const blocked = urls.has(name) && !policy(value, { tag, attribute: name });
+    if (name === 'style' || !names.has(name) || blocked) {
       el.removeAttribute(name);
     }
   }
@@ -142,6 +150,9 @@ function cleanContent(
     } else if (tag === PAGE_TAG && components && !inline) {
       keepAttributes(el, PAGE_ATTRIBUTES);
       cleanContent(el, cleaning, false);
+    } else if ((tag === COLUMNS_TAG || tag === COLUMN_TAG) && components && !inline) {
+      keepAttributes(el, CONTENT_ATTRIBUTES);
+      cleanContent(el, cleaning, false);
     } else if (tag === 'img') {
       cleanPicture(el, urlPolicy);
     } else if (tag === FIGURE_TAG && !inline) {
@@ -214,7 +225,7 @@ function cleanComponent(el: Element, manifest: ComponentManifest, cleaning: Clea
  */
 export function readView(view: string): DocumentFragment {
   const template = document.createElement('template');
-  template.innerHTML = view;
+  template.innerHTML = inertStyles(view);
   const roots = Array.from(template.content.children);
   const doc = roots[0];
   if (roots.length !== 1 || doc === undefined || doc.localName !== DOC_TAG)
@@ -226,8 +237,15 @@ export function readView(view: string): DocumentFragment {
 /** The custom element tags in a read view: the lazy elements to load before it is cleaned. */
 export function viewTags(fragment: DocumentFragment): Set<string> {
   return new Set(
-    Array.from(fragment.querySelectorAll('*'), (el) => el.localName).filter((tag) => tag.includes('-')),
+    Array.from(fragment.querySelectorAll('*'), (el) => el.localName).filter(
+      (tag) => tag.includes('-') && tag !== COLUMNS_TAG && tag !== COLUMN_TAG,
+    ),
   );
+}
+
+/** Whether a read view needs the module of styles and layouts. */
+export function isStyled(fragment: DocumentFragment): boolean {
+  return fragment.querySelector(`[${INERT_STYLE}],${COLUMNS_TAG}`) !== null;
 }
 
 /**

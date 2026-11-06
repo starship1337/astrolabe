@@ -13,8 +13,10 @@
 //   through the definitions, otherwise the marker is stale.
 // - The insert menus' descriptions (messages/menu/<locale>.json) are in no first load: astrolabe-editor.js reaches
 //   them through a dynamic import only.
-// - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), and what each element
-//   adds to the player's.
+// - The style allow-list (core's declarations.ts) is in the player's first load only behind a dynamic import: it comes
+//   with the views that have styles or layouts. astrolabe-player.js must reach it, or the marker is stale.
+// - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), what each element adds to
+//   the player's, and what styles and layouts add to it.
 // Prints raw and gzip sizes. Exits 1 on a problem.
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -68,6 +70,8 @@ const BUDGETS = {
   // (vite.config.ts, trimCss: about 7 KiB raw here, 1.7 KiB in the player), so the budget stays as it was.
   // 370 raw until 2026-11-05: the host's picture library (its buttons and flow in the picture dialog and the picture
   // fields, four messages in en and pl) and UploadRefused came to 601.9 KiB raw, 0.9 over (gzip 185.2, within).
+  // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
+  styled: { raw: 16 * KIB, gzip: 6 * KIB },
   editorFirstLoad: (types) => ({ raw: (380 + 11 * types) * KIB, gzip: (112 + 3.5 * types) * KIB }),
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
@@ -76,6 +80,7 @@ const WYSIWYG_SOURCES = [
   ['ProseMirror', /\/prosemirror-/],
 ];
 const EDITOR_SOURCES = [...WYSIWYG_SOURCES, ['an editor package', /\/editor[^/]*\/src\//]];
+const STYLE_SOURCES = [['the style allow-list', /\/core\/src\/declarations\.ts$/]];
 
 /** Manifest keys reachable from `key` through static imports, and dynamic ones too when `dynamic`. */
 function closure(key, dynamic) {
@@ -155,6 +160,12 @@ const eagerWysiwyg = markers(closure(editor, false), WYSIWYG_SOURCES);
 if (eagerWysiwyg.length > 0) {
   problems.push(`astrolabe-editor.js loads ${eagerWysiwyg.join(', ')} up front, not behind a dynamic import`);
 }
+if (markers(closure(player, false), STYLE_SOURCES).length > 0) {
+  problems.push('astrolabe-player.js loads the style allow-list up front, not behind a dynamic import');
+}
+if (markers(closure(player, true), STYLE_SOURCES).length !== STYLE_SOURCES.length) {
+  problems.push('astrolabe-player.js does not reach the style allow-list: update the check');
+}
 for (const chunk of Object.values(manifest)) {
   for (const imported of [...(chunk.imports ?? []), ...(chunk.dynamicImports ?? [])]) {
     if (manifest[imported]?.isEntry)
@@ -223,6 +234,13 @@ for (const [key, chunk] of elements) {
   line(`  + ${type}`, `${firstUse.text}   own ${own.text.trim()}`);
   over(`the ${type} element's own chunks`, own, BUDGETS.element);
   over(`the first use of ${type}`, firstUse, BUDGETS.elementFirstUse);
+}
+const styled = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/styled.ts'));
+if (styled.length === 0) problems.push('astrolabe-player.js has no chunk of styles and layouts');
+for (const key of styled) {
+  const adding = adds(key, player);
+  line('  + styles and layouts', adding.text);
+  over('styles and layouts', adding, BUDGETS.styled);
 }
 // The editor's own surface: the dynamic imports of astrolabe-editor.js that bring TipTap.
 const surfaces = [...closure(editor, true)].filter(

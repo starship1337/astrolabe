@@ -69,6 +69,24 @@ export const CONTENT_ATTRIBUTES: ReadonlySet<string> = new Set(['lang', 'dir', '
 /** A source attribute naming named styles (`<astl-style name>`); no view ever holds it. */
 export const CLASS_ATTRIBUTE = 'class';
 
+/** What `inertStyles` renames `style` to. */
+export const INERT_STYLE = 'data-astl-style';
+
+const START_TAG = /<[a-z](?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
+const STYLE_IN_TAG = /"[^"]*"|'[^']*'|(\s)style\s*=/gi;
+
+/**
+ * The HTML with every `style` attribute under another name, for parsing. Under a strict CSP any HTML parser reports a
+ * `style` attribute as a violation the moment it meets one, in a template or a DOMParser document too (seen in Chromium
+ * on all of them), though nothing in those documents is ever drawn. Only start tags change, never text or values.
+ */
+export const inertStyles = (html: string): string =>
+  html.replace(START_TAG, (tag) =>
+    tag.replace(STYLE_IN_TAG, (found, space?: string) =>
+      space === undefined ? found : `${space}${INERT_STYLE}=`,
+    ),
+  );
+
 /**
  * A rule, first in `<astl-doc>`: `name` and `label` (a named style, applied with `class`) or `for` (every element of
  * that tag), with its declarations in `style`. Sources only: the engine inlines it.

@@ -1,5 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { INERT_STYLE, inertStyles } from './content.js';
 import {
   cleanClass,
   cleanStyle,
@@ -199,5 +200,34 @@ describe('contrast', () => {
     expect(parseStyleColor('#abc')).toEqual([170, 187, 204, 1]);
     expect(parseStyleColor('#aabbcc80')?.slice(0, 3)).toEqual([170, 187, 204]);
     expect(parseStyleColor('#abc8')?.[3]).toBeCloseTo(0.533, 2);
+  });
+});
+
+describe('inertStyles, the name a style attribute has while HTML is parsed', () => {
+  it.each([
+    ['<p style="color: red">x</p>', `<p ${INERT_STYLE}="color: red">x</p>`],
+    [
+      '<astl-doc format="1" style="a: b"><img src="x" style="c: d" alt=""></astl-doc>',
+      `<astl-doc format="1" ${INERT_STYLE}="a: b"><img src="x" ${INERT_STYLE}="c: d" alt=""></astl-doc>`,
+    ],
+    ['<P\nSTYLE = \'x\' title=">">', `<P\n${INERT_STYLE}= 'x' title=">">`],
+    ['<p title="a > b" style="x">', `<p title="a > b" ${INERT_STYLE}="x">`],
+    ['<br style=x>', `<br ${INERT_STYLE}=x>`],
+  ])('Given %s, Then the attribute is renamed', (html, inert) => {
+    expect(inertStyles(html)).toBe(inert);
+  });
+
+  it.each([
+    'no tags, style="x"',
+    '<p>text with style="x" in it</p>',
+    '<p title=" style=x">y</p>',
+    '<p title=\' style="x"\'>y</p>',
+    '<p data-style="x" nostyle="y">z</p>',
+    '</p style="x">',
+    '<!-- style="x" -->',
+    'a &lt;p style="x"&gt; b',
+    '1 < 2 style="x" > 3',
+  ])('Given %s, Then nothing changes', (html) => {
+    expect(inertStyles(html)).toBe(html);
   });
 });

@@ -51,7 +51,7 @@ describe('pictures in a view', () => {
     const player = await mount(
       doc(
         `<p>A <img src="${SRC}" alt="A mole" width="120" height="80" loading="eager" decoding="sync" ` +
-          `onerror="${run}" onload="${run}" srcset="x.png 2x" class="c" style="border:9px solid" title="t"> digs ` +
+          `onerror="${run}" onload="${run}" srcset="x.png 2x" class="c" style="position: fixed" title="t"> digs ` +
           `<astl-gap id="${GAP}" v="1"></astl-gap>.</p>` +
           `<figure lang="en" class="f"><img src="${SRC}" alt=""><figcaption onclick="${run}">A <em>mole</em></figcaption>` +
           '<p>Not a caption</p></figure>' +

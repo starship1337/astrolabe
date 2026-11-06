@@ -10,6 +10,8 @@ import {
   type Checker,
   CheckerError,
   type CheckResponse,
+  COLUMN_TAG,
+  COLUMNS_TAG,
   type ComponentManifest,
   createI18n,
   directionOf,
@@ -53,7 +55,7 @@ import { elementTranslator, PLAYER_NAMESPACE, playerMessages } from '../messages
 import { loadElements, runtime } from '../runtime.js';
 import { playerStyles } from './styles.js';
 import { refreshStyleTemplateSheet, styleTemplateSheet } from './templates.js';
-import { cleanView, isView, LoadError, readView, sha256Hex, viewTags } from './view.js';
+import { cleanView, isStyled, isView, LoadError, readView, sha256Hex, viewTags } from './view.js';
 
 type PlayerElement = HTMLElement & PlayerElementApi;
 
@@ -765,6 +767,13 @@ export class AstlPlayer extends LitElement {
   ): Promise<void> {
     await this.updateComplete;
     const fragment = readView(view);
+    // Never fails the view: without its styles the exercise still plays, unstyled.
+    const styling = isStyled(fragment)
+      ? import('./styled.js').catch((error) => {
+          console.error(error);
+          return null;
+        })
+      : null;
     try {
       await loadElements(viewTags(fragment));
     } catch (error) {
@@ -773,8 +782,11 @@ export class AstlPlayer extends LitElement {
       console.error(error);
       throw new LoadError('load_failed');
     }
+    const styled = await styling;
     if (generation !== this.#generation) return;
     refreshStyleTemplateSheet();
+    const styles = styled?.takeStyles(fragment);
+    styled?.adoptStyledSheet(this.renderRoot);
     cleanView(
       fragment,
       new Map([...runtime.elements].map(([tag, registration]) => [tag, registration.manifest])),
@@ -786,6 +798,7 @@ export class AstlPlayer extends LitElement {
     const i18n = this.#i18n();
     const t = i18n.translator(locale, PLAYER_NAMESPACE);
     const content = document.importNode(fragment, true);
+    if (styles !== undefined) styled?.applyStyles(styles, fragment, content);
     customElements.upgrade(content);
     const doc = content.firstElementChild as HTMLElement;
     if (!doc.dir) doc.dir = directionOf(doc.lang || locale);
@@ -908,7 +921,7 @@ export class AstlPlayer extends LitElement {
   ): void {
     for (const child of Array.from(parent.children)) {
       const tag = child.localName;
-      if (tag === 'astl-page' || !tag.includes('-')) {
+      if (tag === 'astl-page' || tag === COLUMNS_TAG || tag === COLUMN_TAG || !tag.includes('-')) {
         this.#collect(child, found, notice);
         continue;
       }

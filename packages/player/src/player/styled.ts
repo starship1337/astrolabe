@@ -1,0 +1,238 @@
+/**
+ * Authors' styles and layouts in the player, in a module of its own: a view that has neither never loads it. Without it
+ * (or when its chunk fails) `cleanView` removes every `style`, and the exercise plays unstyled.
+ *
+ * A view is engine output, and is still read as hostile here: each `style` goes through `cleanStyle` again. Declarations
+ * are written with `el.style.setProperty`, on the mounted copy of the view: a strict CSP (`style-src 'self'`) blocks a
+ * `style` attribute, and allows the CSSOM.
+ *
+ * What an author writes for a light page is changed in four ways, which is why nothing here is a plain copy:
+ * - a colour becomes `light-dark(as written, lightness inverted)`, so it follows the player's `color-scheme`; text keeps
+ *   the nearest lightness that can be read on its ground, because inverting a colour of middle lightness changes nothing;
+ * - in `hc` a colour resolves to `--astl-author-ink` or `--astl-author-ground`, set only there. A custom property, not
+ *   `!important` in the sheet, because it also reaches the copies components keep of their content in shadow roots;
+ * - a font size is clamped: relative sizes compound through nesting;
+ * - a width stays within its box: an inline `max-width` would beat any cap in a sheet.
+ */
+import { INERT_STYLE } from '@astl/core';
+import {
+  cleanStyle,
+  overStyleColor,
+  parseStyleColor,
+  type StyleColor,
+  type StyleDeclaration,
+  styleContrast,
+} from '@astl/core/declarations';
+import { tokens } from '@astl/tokens';
+import { css } from 'lit';
+
+/** The contrast text keeps on its ground in the dark, the one the engine asks of the light page (WCAG AA). */
+const MIN_CONTRAST = 4.5;
+const RAW_COLOR = /#[0-9a-f]+|rgba?\([^()]*\)/g;
+const LENGTH = /^[\d.]/;
+const MEASURES: ReadonlySet<string> = new Set(['width', 'max-width', 'inline-size', 'max-inline-size']);
+
+/** Off in `hc`: what is drawn on (a fill, a shadow) goes; what is drawn with (text, lines) takes the text colour. */
+const offWith = (name: string): string =>
+  name === 'background-color' || name === 'box-shadow' ? '--astl-author-ground' : '--astl-author-ink';
+
+const hex = (value: string): StyleColor => parseStyleColor(value) as StyleColor;
+const DARK_SURFACE = hex(tokens.themes.dark.surface);
+const DARK_INK = hex(tokens.themes.dark.ink);
+
+/** Hue (0 to 6), saturation and lightness (0 to 1). */
+type Hsl = readonly [hue: number, saturation: number, lightness: number];
+
+function toHsl([red, green, blue]: StyleColor): Hsl {
+  const [r, g, b] = [red / 255, green / 255, blue / 255];
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const lightness = (max + min) / 2;
+  const chroma = max - min;
+  if (chroma === 0) return [0, 0, lightness];
+  const hue =
+    max === r ? ((g - b) / chroma + 6) % 6 : max === g ? (b - r) / chroma + 2 : (r - g) / chroma + 4;
+  return [hue, chroma / (1 - Math.abs(2 * lightness - 1)), lightness];
+}
+
+function fromHsl([hue, saturation, lightness]: Hsl, alpha: number): StyleColor {
+  const a = saturation * Math.min(lightness, 1 - lightness);
+  const channel = (at: number): number => {
+    const k = (at + hue * 2) % 12;
+    return Math.round((lightness - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255);
+  };
+  return [channel(0), channel(8), channel(4), alpha];
+}
+
+/** The author's lightness inverted, with hue and saturation kept. */
+function inverted(color: StyleColor): StyleColor {
+  const [hue, saturation, lightness] = toHsl(color);
+  return fromHsl([hue, saturation, 1 - lightness], color[3]);
+}
+
+const contrastOn = (ink: StyleColor, ground: StyleColor): number =>
+  styleContrast(overStyleColor(ink, ground), ground);
+
+/** `color` with the lightness nearest its own that can be read on `ground`, hue and saturation kept. */
+function legible(color: StyleColor, ground: StyleColor): StyleColor {
+  if (contrastOn(color, ground) >= MIN_CONTRAST) return color;
+  const [hue, saturation, lightness] = toHsl(color);
+  const at = (l: number) => fromHsl([hue, saturation, l], color[3]);
+  let reads = contrastOn(at(1), ground) >= contrastOn(at(0), ground) ? 1 : 0;
+  let fails = lightness;
+  for (let step = 0; step < 8; step++) {
+    const middle = (reads + fails) / 2;
+    if (contrastOn(at(middle), ground) >= MIN_CONTRAST) reads = middle;
+    else fails = middle;
+  }
+  return at(reads);
+}
+
+const written = ([red, green, blue, alpha]: StyleColor): string => {
+  const channels = [red, green, blue].map(Math.round).join(', ');
+  return alpha === 1 ? `rgb(${channels})` : `rgba(${channels}, ${alpha})`;
+};
+
+/** What is known of the dark theme at an element: the ground, and whether an author's colour is the text colour. */
+interface DarkContext {
+  readonly ground: StyleColor;
+  readonly inked: boolean;
+}
+
+const declared = (declarations: readonly StyleDeclaration[], name: string): StyleColor | null => {
+  const value = declarations.find(([property]) => property === name)?.[1];
+  return value === undefined ? null : parseStyleColor(value);
+};
+
+/** The dark theme at an element with these declarations, inside `around`. */
+function darkContext(declarations: readonly StyleDeclaration[], around: DarkContext): DarkContext {
+  const inked = around.inked || declared(declarations, 'color') !== null;
+  const fill = declared(declarations, 'background-color');
+  if (fill === null) return { ground: around.ground, inked };
+  const dark = overStyleColor(inverted(fill), around.ground);
+  // Without an author's colour, the text is the theme's: the fill is what has to give way.
+  return { ground: inked ? dark : legible(dark, DARK_INK), inked };
+}
+
+/** A declaration as it is written on the mounted element. */
+function painted(name: string, value: string, context: DarkContext): string {
+  if (name === 'font-family') return value;
+  if (name === 'font-size') return LENGTH.test(value) ? `clamp(0.625rem, ${value}, 6rem)` : value;
+  if (MEASURES.has(name)) return LENGTH.test(value) && !value.endsWith('%') ? `min(${value}, 100%)` : value;
+  return value.replace(RAW_COLOR, (raw) => {
+    const color = hex(raw);
+    const dark =
+      name === 'color'
+        ? legible(inverted(color), context.ground)
+        : name === 'background-color'
+          ? context.ground
+          : inverted(color);
+    return `var(${offWith(name)}, light-dark(${raw}, ${written(dark)}))`;
+  });
+}
+
+/** Styles taken from a view, by element of the fragment, as they will be written. */
+export type TakenStyles = ReadonlyMap<Element, readonly StyleDeclaration[]>;
+
+/** Takes every `style` (read under its parsing name) out of a read view, before `cleanView` removes what is left. */
+export function takeStyles(fragment: DocumentFragment): TakenStyles {
+  const taken = new Map<Element, readonly StyleDeclaration[]>();
+  const contexts = new Map<Element, DarkContext>();
+  const page: DarkContext = { ground: DARK_SURFACE, inked: false };
+  // In document order, so what is around an element has been read before it.
+  for (const el of Array.from(fragment.querySelectorAll(`[${INERT_STYLE}]`))) {
+    const { declarations } = cleanStyle(el.getAttribute(INERT_STYLE) ?? '');
+    el.removeAttribute(INERT_STYLE);
+    let around = page;
+    for (let up = el.parentElement; up !== null; up = up.parentElement) {
+      const known = contexts.get(up);
+      if (known !== undefined) {
+        around = known;
+        break;
+      }
+    }
+    const context = darkContext(declarations, around);
+    contexts.set(el, context);
+    taken.set(
+      el,
+      declarations.map(([name, value]): StyleDeclaration => [name, painted(name, value, context)]),
+    );
+  }
+  return taken;
+}
+
+/** Writes taken styles on `content`, the copy of the cleaned `fragment` that gets mounted: same shape, same order. */
+export function applyStyles(taken: TakenStyles, fragment: DocumentFragment, content: DocumentFragment): void {
+  const copies = content.querySelectorAll<HTMLElement>('*');
+  fragment.querySelectorAll('*').forEach((el, index) => {
+    for (const [name, value] of taken.get(el) ?? []) copies[index]?.style.setProperty(name, value);
+  });
+}
+
+// Pages hold their floats. `:not([hidden])` because `.canvas astl-page` would otherwise beat `astl-page[hidden]`.
+// An author's `display` must not bring back what the player or a component hides.
+// A page never scrolls sideways whatever is nested in it: the caps stop one element, not ten inside each other.
+const styledSheet = css`
+  .canvas {
+    container-type: inline-size;
+  }
+  .canvas astl-doc,
+  .canvas astl-page:not([hidden]) {
+    display: flow-root;
+  }
+  .canvas astl-page {
+    overflow-x: clip;
+    overflow-clip-margin: var(--astl-space-5);
+  }
+  .canvas [style][hidden] {
+    display: none !important;
+  }
+  .canvas [style] {
+    box-sizing: border-box;
+    max-inline-size: 100%;
+  }
+  .canvas astl-columns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--astl-space-4);
+    margin-block-end: var(--astl-space-4);
+  }
+  .canvas astl-columns > astl-column {
+    flex: 1 1 0;
+    min-inline-size: min(10rem, 100%);
+  }
+  .canvas astl-columns > astl-column > :first-child {
+    margin-block-start: 0;
+  }
+  .canvas astl-columns > astl-column > :last-child {
+    margin-block-end: 0;
+  }
+  :host([data-theme='hc']) {
+    --astl-author-ink: currentcolor;
+    --astl-author-ground: transparent;
+  }
+  @container (max-inline-size: 30rem) {
+    .canvas [style] {
+      float: none !important;
+      margin-inline: 0 !important;
+      padding-inline: min(var(--astl-space-3), 5%) !important;
+    }
+    .canvas [style*='float'] {
+      inline-size: auto !important;
+    }
+    .canvas img[style*='float'] {
+      display: block;
+    }
+  }
+`.styleSheet;
+
+/** Adopts the stylesheet of styles and layouts in a player's root, once. */
+export function adoptStyledSheet(root: Node): void {
+  if (
+    styledSheet !== undefined &&
+    root instanceof ShadowRoot &&
+    !root.adoptedStyleSheets.includes(styledSheet)
+  ) {
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, styledSheet];
+  }
+}

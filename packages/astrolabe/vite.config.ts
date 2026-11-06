@@ -40,10 +40,11 @@ function trimCss(): Plugin {
 /**
  * What both bundles share: the player with its contracts and tokens, the lazy element list and the umbrella's player
  * entry, plus what they import (Lit). Lit directives only elements use stay with the elements, and so do the
- * player's interaction controllers (`@astl/player/interaction`).
+ * player's interaction controllers (`@astl/player/interaction`). Nor is what only styled views need in it: the style
+ * allow-list, and the module that reads it.
  */
 const RUNTIME =
-  /[\\/]packages[\\/](?:(?:core|tokens)[\\/]src[\\/]|player[\\/]src[\\/](?!interaction[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
+  /[\\/]packages[\\/](?:tokens[\\/]src[\\/]|core[\\/]src[\\/](?!declarations\.ts$)|player[\\/]src[\\/](?!interaction[\\/]|player[\\/]styled\.ts$)|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
 
 const ELEMENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/;
 const COMPONENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]/;
