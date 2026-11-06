@@ -683,7 +683,34 @@ const zonePalette = unsafeCSS(
   ).join(''),
 );
 
-const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${zoneStyles}${zonePalette}`;
+// Authors' styles and layouts, as the player draws them: floats stay in their page, no style makes the surface scroll
+// sideways, and columns wrap by themselves. A column's edge is the surface's own: the student sees none.
+const layoutStyles = css`
+  .astl-surface .ProseMirror,
+  .astl-surface .astl-page > div {
+    display: flow-root;
+  }
+  .astl-surface .ProseMirror [style] {
+    box-sizing: border-box;
+    max-inline-size: 100%;
+  }
+  .astl-surface astl-columns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--astl-space-4);
+    margin-block-end: var(--astl-space-4);
+  }
+  .astl-surface astl-columns > astl-column {
+    box-sizing: border-box;
+    flex: 1 1 0;
+    min-inline-size: min(10rem, 100%);
+    padding: var(--astl-space-2);
+    border: var(--astl-outline-width) dashed var(--astl-line);
+    border-radius: var(--astl-radius-s);
+  }
+`;
+
+const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${zoneStyles}${zonePalette}${layoutStyles}`;
 
 /** Adopts the surface stylesheet into the document or shadow root holding `node`, once. */
 export function adoptSurfaceStyles(node: Node): void {

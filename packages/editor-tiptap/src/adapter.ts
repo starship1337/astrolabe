@@ -2,19 +2,21 @@
  * EditorAdapter over a TipTap editor. Everything crosses the boundary as source HTML in the content format, so the
  * authoring kit never sees a ProseMirror node, and this file is the whole integration.
  */
-import type {
-  ComponentManifest,
-  EditorAdapter,
-  EditorFormat,
-  EditorFormatState,
-  EditorSelection,
+import {
+  type ComponentManifest,
+  type EditorAdapter,
+  type EditorFormat,
+  type EditorFormatState,
+  type EditorSelection,
+  inertStyles,
+  STYLE_TAG,
 } from '@astl/core';
 import { scanElements } from '@astl/editor';
 import type { ChainedCommands, Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import { DOMSerializer, type Node as PMNode, DOMParser as SchemaParser } from '@tiptap/pm/model';
 import { NodeSelection, type Selection, TextSelection, type Transaction } from '@tiptap/pm/state';
-import { cursorIn, isBlockOf, moveBlockIn, removeBlockIn } from './blocks.js';
+import { cursorIn, isBlockOf, LAYOUT, LAYOUT_COLUMN, moveBlockIn, removeBlockIn } from './blocks.js';
 import { addPageIn, attributesOf, mergePageIn, nodeName, removePageIn, splitPageIn } from './nodes.js';
 import { inert, sourceOf, toHtml } from './source.js';
 
@@ -211,19 +213,28 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
   return {
     getSource: () => sourceOf(editor.state.doc),
     setSource(source) {
-      const body = new DOMParser().parseFromString(source, 'text/html').body;
+      const body = new DOMParser().parseFromString(inertStyles(source), 'text/html').body;
       const doc = body.querySelector('astl-doc');
+      // The document's rules are kept on its node, wherever among its children they are: they print first.
+      const rules = doc === null ? [] : [...doc.children].filter((el) => el.localName === STYLE_TAG);
+      for (const rule of rules) rule.remove();
       const { content } = parser.parse(doc ?? body);
       const tr = editor.state.tr;
       // A change of the document's own attributes (its look, from the inspector) keeps the content and the cursor.
       if (!content.eq(editor.state.doc.content)) tr.replaceWith(0, editor.state.doc.content.size, content);
+      const kept = rules.map(attributesOf);
+      if (JSON.stringify(kept) !== JSON.stringify(editor.state.doc.attrs.rules))
+        tr.setDocAttribute('rules', kept);
       editor.view.dispatch(tr.setDocAttribute('attributes', doc === null ? {} : attributesOf(doc)));
     },
     insert(html, options = {}) {
       const { doc, selection: current } = editor.state;
+      const parsed = inertStyles(html);
       const box = inert.createElement('div');
-      box.innerHTML = html;
-      const inline = parser.parseSlice(box).content.firstChild?.isInline ?? true;
+      box.innerHTML = parsed;
+      const first = parser.parseSlice(box).content.firstChild;
+      const inline = first?.isInline ?? true;
+      const layout = first?.type.name === LAYOUT;
       // Never replace or nest into the component at the cursor: insert after it. A selected component in text takes
       // inline snippets after it; a block goes after its block, below.
       const selected = current instanceof NodeSelection && isComponent(current.node) ? current.node : null;
@@ -231,6 +242,10 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
         selected !== null && (inline || !selected.isInline) ? current.to : null;
       for (let depth = current.$from.depth; at === null && depth > 0; depth--) {
         if (isComponent(current.$from.node(depth))) at = current.$from.after(depth);
+      }
+      // A layout never nests: from inside one, a new one goes after it.
+      for (let depth = current.$from.depth; layout && depth > 0; depth--) {
+        if (current.$from.node(depth).type.name === LAYOUT) at = current.$from.after(depth);
       }
       const replace = options.replaceSelection === true && at === null && selectedText() !== '';
       if (at === null && replace) {
@@ -241,9 +256,13 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
           to: current.to - (text.length - text.trimEnd().length),
         };
       } else if (at === null && !inline) {
-        // Blocks go after the element the cursor is in on its page, or in the place of an empty paragraph.
-        const top = doc.firstChild?.type.name === 'astlPage' ? 1 : 0;
+        // Blocks go after the element the cursor is in on its page or in its column, or in the place of an empty
+        // paragraph.
         const { $from } = current;
+        let top = doc.firstChild?.type.name === 'astlPage' ? 1 : 0;
+        for (let depth = $from.depth; depth > top; depth--) {
+          if ($from.node(depth).type.name === LAYOUT_COLUMN) top = depth;
+        }
         if ($from.depth > top) {
           const node = $from.node(top + 1);
           at =
@@ -254,7 +273,7 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       }
       editor
         .chain()
-        .insertContentAt(at ?? current.to, html)
+        .insertContentAt(at ?? current.to, parsed)
         .run();
       // The new element becomes the selection, so the inspector shows it (focus stays where it is); a word that
       // became an inline element keeps the cursor after it, for the author to write on.
@@ -274,7 +293,7 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       const hit = find(id);
       if (hit === null || !isComponent(hit.node)) return;
       const box = inert.createElement('div');
-      box.innerHTML = html;
+      box.innerHTML = inertStyles(html);
       let next: PMNode | null = null;
       parser.parseSlice(box).content.descendants((node) => {
         if (next === null && node.type === hit.node.type) next = node;

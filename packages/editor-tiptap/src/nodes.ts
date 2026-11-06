@@ -21,6 +21,9 @@
 import {
   CAPTION_TAG,
   type ChildSpec,
+  CLASS_ATTRIBUTE,
+  COLUMN_TAG,
+  COLUMNS_TAG,
   CONTENT_ATTRIBUTES,
   type ComponentManifest,
   childTagConflict,
@@ -28,10 +31,15 @@ import {
   type EditorDescriptor,
   type EditorWrap,
   FIGURE_TAG,
+  INERT_STYLE,
+  inertStyles,
   isSourceId,
+  MAX_COLUMNS,
   type MessageParams,
+  MIN_COLUMNS,
   TAG_ATTRIBUTES,
 } from '@astl/core';
+import { cleanClass, cleanStyle, isStyleName } from '@astl/core/declarations';
 import {
   type Authoring,
   EDITOR_NAMESPACE,
@@ -42,7 +50,13 @@ import {
 } from '@astl/editor';
 import { type Editor, Extension, type Extensions, Mark, Node } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
-import type { DOMOutputSpec, Mark as PMMark, Node as PMNode } from '@tiptap/pm/model';
+import {
+  type DOMOutputSpec,
+  Fragment,
+  type Mark as PMMark,
+  type Node as PMNode,
+  Slice,
+} from '@tiptap/pm/model';
 import {
   type EditorState,
   NodeSelection,
@@ -53,7 +67,7 @@ import {
 } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { StarterKit } from '@tiptap/starter-kit';
-import { blocksExtension, historyKey, type SurfaceChange } from './blocks.js';
+import { blocksExtension, historyKey, LAYOUT, LAYOUT_COLUMN, type SurfaceChange } from './blocks.js';
 
 type Attributes = Record<string, string>;
 
@@ -72,13 +86,40 @@ const ATTRIBUTE_NAME = /^[A-Za-z_:][\w.:-]*$/;
 /** ProseMirror marks the first element it copies with this attribute: clipboard data, never content. */
 const CLIPBOARD_MARK = 'data-pm-slice';
 
-/** An element's attributes as written, in order. */
+/**
+ * An element's attributes as written, in order, for every node and mark: only what the allow-list keeps of a `style`
+ * (read under its parsing name too: `inertStyles`), and only the classes that can name a style. Nothing else ever
+ * reaches the editing DOM or the source.
+ */
 export const attributesOf = (el: Element): Attributes =>
   Object.fromEntries(
-    [...el.attributes]
-      .filter((a) => ATTRIBUTE_NAME.test(a.name) && a.name !== CLIPBOARD_MARK)
-      .map((a) => [a.name, a.value]),
+    [...el.attributes].flatMap(({ name, value }): [string, string][] => {
+      if (!ATTRIBUTE_NAME.test(name) || name === CLIPBOARD_MARK) return [];
+      if (name !== 'style' && name !== INERT_STYLE && name !== CLASS_ATTRIBUTE) return [[name, value]];
+      const kept = name === CLASS_ATTRIBUTE ? cleanClass(value) : cleanStyle(value).style;
+      return kept === '' ? [] : [[name === INERT_STYLE ? 'style' : name, kept]];
+    }),
   );
+
+/**
+ * Draws an element's own `style` and classes on what shows it, and names its tag there for the document's rules (a node
+ * view's dom is rarely that tag). Through the CSSOM, which a strict CSP allows. ProseMirror and decorations put classes
+ * on the same dom, so an author's come and go one by one.
+ */
+function painter(dom: HTMLElement, tag: string): (attributes: Attributes) => void {
+  dom.dataset.astlTag = tag;
+  let shown = '';
+  let classes: readonly string[] = [];
+  return (attributes) => {
+    const style = attributes.style ?? '';
+    if (style !== shown) dom.style.cssText = style;
+    shown = style;
+    const next = (attributes.class ?? '').split(' ').filter(Boolean);
+    dom.classList.remove(...classes);
+    dom.classList.add(...next);
+    classes = next;
+  };
+}
 
 const keep = (node: ChildNode): Kept[] => {
   if (node.nodeType === globalThis.Node.TEXT_NODE) return [node.textContent ?? ''];
@@ -429,7 +470,9 @@ function atomNode(
           // A component in text: a chip with an icon, its answer and how many others count, or "no answer" (dashed).
           const dom = document.createElement('span');
           dom.className = 'astl-chip';
+          const paint = painter(dom, tag);
           const render = (attrs: Record<string, unknown>, reference: string | null) => {
+            paint(attrs.attributes as Attributes);
             const { answer, more } = chipText(manifest, descriptor, attrs, reference);
             dom.replaceChildren(lineIcon(answer === '' ? 'warning' : 'check', 'astl-chip-icon'));
             const text = dom.appendChild(document.createElement('span'));
@@ -457,7 +500,9 @@ function atomNode(
           // A text child of a block sits on its own line.
           const dom = document.createElement('div');
           dom.className = 'astl-chip';
+          const paint = painter(dom, tag);
           const render = (attrs: Record<string, unknown>) => {
+            paint(attrs.attributes as Attributes);
             dom.textContent = `[${summary(manifest, attrs) || '?'}]`;
           };
           render(node.attrs);
@@ -470,7 +515,10 @@ function atomNode(
         if (picture !== null) dom.append(picture.dom);
         const body = dom.appendChild(document.createElement('div'));
         body.className = 'astl-atom-summary';
+        // Inside the frame, not on it: an author's border must not hide what the frame says.
+        const paint = painter(body, tag);
         const render = (attrs: Record<string, unknown>) => {
+          paint(attrs.attributes as Attributes);
           picture?.render(attrs.attributes as Attributes, placedOf(attrs.children as readonly Kept[]));
           // The picture shows the zones and pins; a summary of them would only repeat them.
           body.textContent = picture === null ? summary(manifest, attrs) : '';
@@ -532,6 +580,8 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
         dom.className = 'astl-block';
         const picture = pictures?.layers(manifest.tag).length ? pictures.create(manifest.tag) : null;
         const contentDOM = document.createElement('div');
+        // Inside the frame, not on it: an author's border must not hide what the frame says.
+        const paint = painter(contentDOM, manifest.tag);
         // The picture under the task (and an image drop's labels), as the student sees them.
         dom.append(contentDOM, ...(picture === null ? [] : [picture.dom]));
         let add: HTMLButtonElement | null = null;
@@ -562,6 +612,7 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
         }
         // The picture draws the block's children too: every change of the block reaches it.
         const render = (next: PMNode) => {
+          paint(next.attrs.attributes as Attributes);
           picture?.render(next.attrs.attributes as Attributes, placed(next));
           if (add !== null && repeated !== undefined) {
             let count = 0;
@@ -610,8 +661,14 @@ function childNode(
       ({ node, getPos, editor }) => {
         const dom = document.createElement('div');
         dom.className = child.max === 1 ? 'astl-child astl-single' : 'astl-child';
+        const paint = painter(dom, child.tag);
+        paint(node.attrs.attributes as Attributes);
         if (flag === undefined || authoring === undefined)
-          return { dom, contentDOM: dom, update: (next: NodeLike) => next.type.name === name };
+          return {
+            dom,
+            contentDOM: dom,
+            update: updater(name, (attrs) => paint(attrs.attributes as Attributes)),
+          };
         // A marker before the text sets the child's flag (an option's `correct`): a toggle button named by the flag's
         // label and the child's text.
         dom.classList.add('astl-flaggable');
@@ -628,6 +685,7 @@ function childNode(
         let current = node;
         const render = (next: PMNode) => {
           current = next;
+          paint(next.attrs.attributes as Attributes);
           const on = Object.hasOwn(next.attrs.attributes as Attributes, flag.attribute);
           marker.setAttribute('aria-pressed', String(on));
           dom.toggleAttribute('data-flagged', on);
@@ -687,6 +745,7 @@ function childMark(child: ChildSpec): Mark {
       ({ mark }) => {
         const dom = document.createElement('span');
         dom.className = 'astl-mark';
+        painter(dom, child.tag)(mark.attrs.attributes as Attributes);
         if (flags.some((flag) => Object.hasOwn(mark.attrs.attributes, flag))) dom.dataset.flagged = '';
         return { dom, contentDOM: dom };
       },
@@ -752,6 +811,7 @@ export function componentNodes(
 const PICTURE_ATTRIBUTES: ReadonlySet<string> = new Set([
   ...(TAG_ATTRIBUTES.img ?? []),
   ...CONTENT_ATTRIBUTES,
+  CLASS_ATTRIBUTE,
 ]);
 
 const only =
@@ -762,7 +822,7 @@ const only =
       : Object.fromEntries(Object.entries(attributesOf(el)).filter(([name]) => names.has(name)));
 
 const pictureAttributesOf = only(PICTURE_ATTRIBUTES);
-const languageOf = only(CONTENT_ATTRIBUTES);
+const languageOf = only(new Set([...CONTENT_ATTRIBUTES, CLASS_ATTRIBUTE]));
 
 /**
  * A picture as the surface shows it: the image, only when the URL policy allows its address, above a line with its
@@ -794,7 +854,9 @@ function pictureView(authoring: Authoring, tag: 'span' | 'div', edit: (() => voi
       edit();
     });
   }
+  const paint = painter(dom, 'img');
   const render = (attributes: Attributes) => {
+    paint(attributes);
     const src = attributes.src ?? '';
     const shown = src.trim() !== '' && authoring.urlPolicy(src, { tag: 'img', attribute: 'src' });
     if (shown) {
@@ -850,11 +912,11 @@ async function editPicture(editor: Editor, hooks: PictureHooks, pos: number, key
   const changed: Attributes = { src: fields.src, alt: fields.alt };
   if (fields.width !== undefined) changed.width = String(fields.width);
   if (fields.height !== undefined) changed.height = String(fields.height);
-  // In the order written: new values in place, the language kept, a size the dialog dropped left out.
+  // In the order written: new values in place, the language and the look kept, a size the dialog dropped left out.
   const next: Attributes = {};
   for (const [name, value] of Object.entries(attrs)) {
     if (Object.hasOwn(changed, name)) next[name] = changed[name] as string;
-    else if (CONTENT_ATTRIBUTES.has(name)) next[name] = value;
+    else if (CONTENT_ATTRIBUTES.has(name) || name === CLASS_ATTRIBUTE) next[name] = value;
   }
   editor.view.dispatch(editor.state.tr.setNodeAttribute(pos, key, { ...next, ...changed }));
 }
@@ -944,11 +1006,17 @@ function figureNode(authoring: Authoring, hooks: PictureHooks | undefined): Node
         const picture = pictureView(authoring, 'div', hooks === undefined ? null : edit);
         const contentDOM = document.createElement(CAPTION_TAG);
         dom.append(...(node.attrs.captionFirst ? [contentDOM, picture.dom] : [picture.dom, contentDOM]));
-        picture.render(node.attrs.picture as Attributes);
+        const [paintFigure, paintCaption] = [painter(dom, FIGURE_TAG), painter(contentDOM, CAPTION_TAG)];
+        const render = (attrs: Record<string, unknown>) => {
+          picture.render(attrs.picture as Attributes);
+          paintFigure(attrs.attributes as Attributes);
+          paintCaption(attrs.caption as Attributes);
+        };
+        render(node.attrs);
         return {
           dom,
           contentDOM,
-          update: updater('astlFigure', (attrs) => picture.render(attrs.picture as Attributes)),
+          update: updater('astlFigure', render),
           ignoreMutation: (m) => picture.dom.contains(m.target),
         };
       },
@@ -957,6 +1025,39 @@ function figureNode(authoring: Authoring, hooks: PictureHooks | undefined): Node
 
 /** The node name of `<astl-page>`. */
 const PAGE = 'astlPage';
+
+/** What a page or a document without pages holds: blocks and layouts. */
+const PAGE_CONTENT = `(block | ${LAYOUT})+`;
+
+/**
+ * A layout: `<astl-columns>` with its `<astl-column>`s, under their real tags (nothing in them asks for a node view).
+ * Outside the `block` group, so one holds no other, nor does a list or a rich block. Isolating: Backspace at the start
+ * of a column or Delete at its end stays in it. `astl-match` has a child `astl-column` too, kept apart by the parse
+ * rules' context: only a layout's direct child is a layout's column, and there these rules go first.
+ */
+const layoutNodes: readonly Node[] = [
+  Node.create({
+    name: LAYOUT,
+    content: `${LAYOUT_COLUMN}{${MIN_COLUMNS},${MAX_COLUMNS}}`,
+    isolating: true,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [{ tag: COLUMNS_TAG }],
+    renderHTML: ({ node }) => [COLUMNS_TAG, { ...node.attrs.attributes }, 0],
+  }),
+  Node.create({
+    name: LAYOUT_COLUMN,
+    content: 'block+',
+    isolating: true,
+    selectable: false,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [
+      { tag: COLUMN_TAG, context: `${LAYOUT}/`, priority: 60 },
+      // Out of place, its content stays where it is: no match made up to hold it.
+      { tag: COLUMN_TAG, context: `doc/|${PAGE}/|${LAYOUT_COLUMN}/`, skip: true, priority: 60 },
+    ],
+    renderHTML: ({ node }) => [COLUMN_TAG, { ...node.attrs.attributes }, 0],
+  }),
+];
 
 /** Page heads made so far: each gets ids of its own for its title field's name. */
 let pageHeads = 0;
@@ -996,7 +1097,7 @@ export function pageNode(authoring: Authoring): Node {
   });
   return Node.create({
     name: PAGE,
-    content: 'block+',
+    content: PAGE_CONTENT,
     defining: true,
     isolating: true,
     addAttributes: () => sourceAttributes,
@@ -1118,6 +1219,9 @@ export function pageNode(authoring: Authoring): Node {
         });
         head.append(number, addTitle, join, remove, field);
         const contentDOM = document.createElement('div');
+        // The page's look is for its content, not for the controls in its head.
+        const paint = painter(contentDOM, 'astl-page');
+        paint(attributes);
         dom.append(head, contentDOM);
         input.value = attributes.label ?? '';
         sync();
@@ -1130,6 +1234,7 @@ export function pageNode(authoring: Authoring): Node {
         });
         const render = (attrs: Record<string, unknown>) => {
           attributes = attrs.attributes as Attributes;
+          paint(attributes);
           if (input.value !== (attributes.label ?? '')) input.value = attributes.label ?? '';
           sync();
         };
@@ -1147,14 +1252,18 @@ export function pageNode(authoring: Authoring): Node {
 }
 
 /**
- * The document: loose blocks (one implicit page; an empty document gets a paragraph), or pages. `attributes` are those
- * of `<astl-doc>` as written: its content language, direction and look (set in the inspector).
+ * The document: loose blocks and layouts (one implicit page; an empty document gets a paragraph), or pages. `attributes`
+ * are those of `<astl-doc>` as written: its content language, direction and look (set in the inspector). `rules` are its
+ * `<astl-style>` elements, as the attributes of each: on the node, so undo covers them.
  */
 export const docNode: Node = Node.create({
   name: 'doc',
   topNode: true,
-  content: '(block+ | astlPage+)',
-  addAttributes: () => ({ attributes: { default: {}, rendered: false } }),
+  content: `(${PAGE_CONTENT} | astlPage+)`,
+  addAttributes: () => ({
+    attributes: { default: {}, rendered: false },
+    rules: { default: [], rendered: false },
+  }),
 });
 
 /** The transaction meta of a page transaction: its `SurfaceChange`, for the surface to announce. */
@@ -1212,8 +1321,8 @@ export function splitPageIn(tr: Transaction): string | null {
   } else if ($from.depth > top) at = $from.after(top + 1);
   const taken = idsIn(doc);
   const language = Object.fromEntries(
-    Object.entries(paged ? ($from.node(1).attrs.attributes as Attributes) : {}).filter(([name]) =>
-      CONTENT_ATTRIBUTES.has(name),
+    Object.entries(paged ? ($from.node(1).attrs.attributes as Attributes) : {}).filter(
+      ([name]) => CONTENT_ATTRIBUTES.has(name) || name === CLASS_ATTRIBUTE,
     ),
   );
   intoPages(tr, taken);
@@ -1301,10 +1410,14 @@ function joinPage(tr: Transaction, pos: number, place: boolean): void {
   pageStep(tr, { key: 'surface.pageJoined', params: { page: joined, previous: joined - 1 } });
 }
 
+/** Whether a position on a page is in a layout: a column's edge is not the page's, even at the very start of the page. */
+const inLayout = ($pos: Selection['$from']): boolean => $pos.depth > 1 && $pos.node(2).type.name === LAYOUT;
+
 /** With the cursor at the very start of a page but the first, that page's position (where it joins the page before). */
 function pageStartAt(selection: Selection): number | null {
   const { $from, empty } = selection;
-  if (!(selection instanceof TextSelection) || !empty || $from.parentOffset !== 0) return null;
+  if (!(selection instanceof TextSelection) || !empty || $from.parentOffset !== 0 || inLayout($from))
+    return null;
   if ($from.depth < 2 || $from.node(1).type.name !== PAGE || $from.index(0) === 0) return null;
   for (let depth = 1; depth < $from.depth; depth++) if ($from.index(depth) !== 0) return null;
   return $from.before(1);
@@ -1313,7 +1426,12 @@ function pageStartAt(selection: Selection): number | null {
 /** With the cursor at the very end of a page but the last, the next page's position (where it joins this one). */
 function nextPageAt(selection: Selection): number | null {
   const { $to, empty } = selection;
-  if (!(selection instanceof TextSelection) || !empty || $to.parentOffset !== $to.parent.content.size)
+  if (
+    !(selection instanceof TextSelection) ||
+    !empty ||
+    $to.parentOffset !== $to.parent.content.size ||
+    inLayout($to)
+  )
     return null;
   if ($to.depth < 2 || $to.node(1).type.name !== PAGE || $to.index(0) === $to.node(0).childCount - 1)
     return null;
@@ -1624,7 +1742,7 @@ function wrapWords(
   }
   let block: number | null = null;
   if (!inside) {
-    const range = $from.blockRange($to, (node) => node.type.name === 'doc' || node.type.name === 'astlPage');
+    const range = $from.blockRange($to, (node) => ['doc', PAGE, LAYOUT_COLUMN].includes(node.type.name));
     if (range === null) return false;
     for (let i = range.startIndex; i < range.endIndex; i++) {
       if (!FLOW_NODES.includes(range.parent.child(i).type.name)) return false;
@@ -1849,32 +1967,36 @@ function pastedIdsExtension(
 }
 
 /**
- * `lang` and `dir`, the only attributes the content format allows on rich text: the content language of a paragraph
- * or a phrase. Marks have no node views, so ProseMirror renders their attributes into the live editing DOM; nothing
- * else (an `onclick` in pasted HTML) may get there.
+ * The attributes the content format allows on all of rich text: `lang`, `dir`, `style`, and `class` for the surface to
+ * keep. Marks have no node views, so ProseMirror renders their attributes into the live editing DOM (`style` through
+ * the CSSOM); nothing else (an `onclick` in pasted HTML) may get there.
  */
-const languageAttributes = Object.fromEntries(
-  [...CONTENT_ATTRIBUTES].map((name) => [
-    name,
-    {
-      default: null,
-      parseHTML: (el: HTMLElement) => el.getAttribute(name),
-      renderHTML: (attrs: Record<string, unknown>) => (attrs[name] ? { [name]: attrs[name] } : {}),
-    },
-  ]),
-);
+const richAttribute = (name: string) => [
+  name,
+  {
+    default: null,
+    parseHTML: (el: HTMLElement) => attributesOf(el)[name] ?? null,
+    renderHTML: (attrs: Record<string, unknown>) => (attrs[name] ? { [name]: attrs[name] } : {}),
+  },
+];
+const languageAttributes = Object.fromEntries([...CONTENT_ATTRIBUTES].map(richAttribute));
+const richAttributes = Object.fromEntries([...CONTENT_ATTRIBUTES, CLASS_ATTRIBUTE].map(richAttribute));
 
-/** Inline formatting of the content format that StarterKit has no mark for. */
+/**
+ * Inline formatting of the content format that StarterKit has no mark for. Spans do not exclude each other: text in two
+ * of them, or in one that holds part of another, keeps both.
+ */
 const formatMarks = ['sub', 'sup', 'mark', 'span'].map((tag) =>
   Mark.create({
     name: tag === 'span' ? 'textSpan' : tag,
-    addAttributes: () => languageAttributes,
+    ...(tag === 'span' ? { excludes: '' } : {}),
+    addAttributes: () => richAttributes,
     parseHTML: () => [{ tag }],
     renderHTML: ({ HTMLAttributes }) => [tag, HTMLAttributes, 0],
   }),
 );
 
-/** The same on the formatting StarterKit adds. */
+/** The same on the formatting StarterKit adds. A link has a `class` of its own in StarterKit, which goes first. */
 const contentAttributes = Extension.create({
   name: 'astlContentAttributes',
   addGlobalAttributes: () => [
@@ -1891,11 +2013,133 @@ const contentAttributes = Extension.create({
         'underline',
         'strike',
         'code',
-        'link',
       ],
-      attributes: languageAttributes,
+      attributes: richAttributes,
     },
+    { types: ['link'], attributes: languageAttributes },
   ],
+});
+
+/** A record of attributes (or a list of them, a child kept as data), with only the classes in `known`. */
+function withKnownClasses(value: unknown, known: ReadonlySet<string>): unknown {
+  if (Array.isArray(value)) return value.map((inner) => withKnownClasses(inner, known));
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([name, inner]) => {
+      if (name !== CLASS_ATTRIBUTE) return [[name, withKnownClasses(inner, known)]];
+      const classes = String(inner ?? '').split(/\s+/);
+      const kept = classes.filter((one) => known.has(one)).join(' ');
+      return kept === '' ? [] : [[name, kept]];
+    }),
+  );
+}
+
+/** Nodes and marks of what was pasted, with only the classes in `known`. */
+function pastedWith(content: Fragment, known: ReadonlySet<string>): Fragment {
+  const nodes: PMNode[] = [];
+  content.forEach((node) => {
+    const marks = node.marks.map((mark) =>
+      mark.type.create(withKnownClasses(mark.attrs, known) as Record<string, unknown>),
+    );
+    nodes.push(
+      node.isText
+        ? node.mark(marks)
+        : node.type.create(
+            withKnownClasses(node.attrs, known) as Record<string, unknown>,
+            pastedWith(node.content, known),
+            marks,
+          ),
+    );
+  });
+  return Fragment.fromArray(nodes);
+}
+
+const RULE_TAG = /^[a-z][a-z0-9-]*$/;
+
+/**
+ * The document's rules as a stylesheet of its surface: the rules for a tag, then the named styles, as the engine applies
+ * them. A rule the engine refuses draws nothing. Twice the attribute: the surface's own text styles are more specific
+ * than one, and the rules must win. What a tag's rule reaches is the tag itself, or the node view that stands for it.
+ */
+function rulesCss(rules: readonly Attributes[], id: string): string {
+  const scope = `[data-astl-rules='${id}']`.repeat(2);
+  const named = (tag: string) => `[data-astl-tag='${tag}']`;
+  const selector = ({ name, for: target }: Attributes): string | null => {
+    if (name !== undefined) return isStyleName(name) ? `${scope} .${CSS.escape(name)}` : null;
+    if (target === undefined || !RULE_TAG.test(target)) return null;
+    if (target === 'astl-doc') return scope;
+    // A picture's node view holds the image: only the view takes the rule, or a width would count twice.
+    if (target === 'img') return `${scope} ${named(target)}`;
+    // A document without pages is its own page, as for the engine.
+    const implicit = target === 'astl-page' ? `, ${scope}:not(:has(${named(target)}))` : '';
+    return `${scope} :is(${target}, ${named(target)})${implicit}`;
+  };
+  const ordered = [...rules].sort((a, b) => Number(a.name !== undefined) - Number(b.name !== undefined));
+  return ordered
+    .flatMap((rule) => {
+      const style = cleanStyle(rule.style ?? '').style;
+      const target = selector(rule);
+      return style === '' || target === null ? [] : [`${target} { ${style}; }`];
+    })
+    .join('\n');
+}
+
+/** Editors made so far: each scopes its rules with a number of its own. */
+let ruleSheets = 0;
+
+/**
+ * The document's rules on the surface (an adopted stylesheet, rebuilt when they change, undo included), and paste:
+ * parsing cleans what is pasted like any source, and no class stays that the document does not define. Silently: the
+ * author asked for the text, not for a report on another page's styles.
+ */
+const rulesExtension: Extension = Extension.create({
+  name: 'astlRules',
+  addProseMirrorPlugins: () => {
+    const id = String(++ruleSheets);
+    return [
+      new Plugin({
+        props: {
+          // The document's own look, on the element that stands for it; the rules' scope.
+          attributes: (state) => {
+            const { style, class: classes } = state.doc.attrs.attributes as Attributes;
+            return {
+              'data-astl-rules': id,
+              ...(style === undefined ? {} : { style }),
+              ...(classes === undefined ? {} : { class: classes }),
+            };
+          },
+          transformPastedHTML: (html) => inertStyles(html),
+          transformPasted: (slice, view) => {
+            const rules = view.state.doc.attrs.rules as readonly Attributes[];
+            const known = new Set(rules.flatMap((rule) => rule.name ?? []));
+            return new Slice(pastedWith(slice.content, known), slice.openStart, slice.openEnd);
+          },
+        },
+        view: (view) => {
+          const sheet = new CSSStyleSheet();
+          let root: Partial<DocumentOrShadowRoot> | null = null;
+          let shown: unknown = [];
+          const leave = () => {
+            if (root?.adoptedStyleSheets !== undefined)
+              root.adoptedStyleSheets = root.adoptedStyleSheets.filter((one) => one !== sheet);
+          };
+          const show = () => {
+            const rules = view.state.doc.attrs.rules as readonly Attributes[];
+            if (rules !== shown) sheet.replaceSync(rulesCss(rules, id));
+            shown = rules;
+            // Only once there are rules, and again if the editor was moved to another root since.
+            const next = view.dom.getRootNode() as Partial<DocumentOrShadowRoot>;
+            if (rules.length === 0 || next === root || next.adoptedStyleSheets === undefined) return;
+            leave();
+            root = next;
+            next.adoptedStyleSheets = [...next.adoptedStyleSheets, sheet];
+          };
+          show();
+          return { update: show, destroy: leave };
+        },
+      }),
+    ];
+  },
 });
 
 /**
@@ -1996,6 +2240,8 @@ export function astrolabeExtensions(
     contentAttributes,
     docNode,
     pageNode(authoring),
+    ...layoutNodes,
+    rulesExtension,
     pagesExtension,
     pictureNode(authoring, hooks),
     figureNode(authoring, hooks),

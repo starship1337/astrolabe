@@ -1,4 +1,5 @@
 /** The source of the TipTap document, as the adapter hands it to the host and the frames validate it. */
+import { STYLE_TAG } from '@astl/core';
 import { DOMSerializer, type Node as PMNode } from '@tiptap/pm/model';
 
 /** A document without a window: nothing created or parsed in it is upgraded into a player element. */
@@ -11,12 +12,16 @@ export function toHtml(nodes: DocumentFragment | globalThis.Node): string {
   return box.innerHTML;
 }
 
-/** The source of a document: `<astl-doc>` with its own attributes, around its content. */
+/** The source of a document: `<astl-doc>` with its own attributes, around its rules and then its content. */
 export function sourceOf(doc: PMNode): string {
   const quote = (value: string) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
-  const attributes = Object.entries(doc.attrs.attributes as Record<string, string>)
-    .map(([name, value]) => ` ${name}="${quote(value)}"`)
+  const attributes = (record: Record<string, string>) =>
+    Object.entries(record)
+      .map(([name, value]) => ` ${name}="${quote(value)}"`)
+      .join('');
+  const rules = (doc.attrs.rules as readonly Record<string, string>[])
+    .map((rule) => `<${STYLE_TAG}${attributes(rule)}></${STYLE_TAG}>`)
     .join('');
   const serializer = DOMSerializer.fromSchema(doc.type.schema);
-  return `<astl-doc${attributes}>${toHtml(serializer.serializeFragment(doc.content, { document: inert }))}</astl-doc>`;
+  return `<astl-doc${attributes(doc.attrs.attributes)}>${rules}${toHtml(serializer.serializeFragment(doc.content, { document: inert }))}</astl-doc>`;
 }

@@ -197,9 +197,9 @@ describe('every manifest shape', () => {
     adapter.setSource(`<astl-doc lang="en">${unsafe}</astl-doc>`);
     editor.commands.insertContent(unsafe);
     const dom = editor.view.dom;
-    expect(dom.querySelector('[onclick], [onmouseover], [style], mark[class]')).toBeNull();
+    expect(dom.querySelector('[onclick], [onmouseover], [style]')).toBeNull();
     expect(dom.querySelectorAll('span[lang="de"]')).toHaveLength(2);
-    expect(adapter.getSource()).not.toMatch(/onclick|onmouseover|style=|class=/);
+    expect(adapter.getSource()).not.toMatch(/onclick|onmouseover|style=/);
     expect(adapter.getSource()).toContain('<span lang="de">Hund</span>');
   });
 
@@ -230,7 +230,8 @@ describe('pictures', () => {
           ...new DOMParser().parseFromString(source, 'text/html').querySelectorAll('img, figure, figcaption'),
         ].map(
           (el) =>
-            `${el.localName} ${[...el.attributes].map((a) => `${a.name}=${a.value}`).join(' ')} ${el.textContent?.trim()}`,
+            // A style prints in the browser's own form.
+            `${el.localName} ${[...el.attributes].map((a) => `${a.name}=${a.name === 'style' ? (el as HTMLElement).style.cssText : a.value}`).join(' ')} ${el.textContent?.trim()}`,
         );
       expect(pictures(roundTrip(f.source))).toEqual(pictures(f.source));
     },
@@ -269,8 +270,8 @@ describe('pictures', () => {
     editor.commands.insertContent(unsafe);
     expect(editor.view.dom.querySelector('[onerror], [style], [srcset], [loading], img.c')).toBeNull();
     const out = adapter.getSource();
-    expect(out).not.toMatch(/onerror|style=|srcset|loading|class=/);
-    expect(out.split(`<img src="${SRC}" alt="A tree">`)).toHaveLength(3);
+    expect(out).not.toMatch(/onerror|style=|srcset|loading/);
+    expect(out.split(`<img src="${SRC}" alt="A tree" class="c">`)).toHaveLength(3);
   });
 
   it('shows each picture with its alt text, and loads only addresses the URL policy allows', () => {

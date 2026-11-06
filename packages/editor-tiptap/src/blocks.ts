@@ -1,8 +1,9 @@
 /**
  * Blocks (`EditorBlockPlace`): a page's content as the adapter moves and deletes it. Each block component directly on a
- * page is one block; the nodes between two of them are one text block. The content format has no blocks, so nothing
- * here changes the schema: the page is one flowing text, and decorations frame each block component, with a label tab
- * and its issues; the adapter (and the inspector through it) moves and deletes blocks, each as one undo step.
+ * page or in a column of a layout is one block; the nodes between two of them are one text block; they are numbered in
+ * reading order, through the columns. The content format has no blocks, so nothing here changes the schema: the page is
+ * one flowing text, and decorations frame each block component, with a label tab and its issues; the adapter (and the
+ * inspector through it) moves and deletes blocks, each as one undo step.
  */
 import {
   type ComponentManifest,
@@ -32,6 +33,10 @@ import { sourceOf } from './source.js';
 
 const PAGE = 'astlPage';
 
+/** The nodes of `<astl-columns>` and its `<astl-column>`s (`astlColumn` is the child of an `astl-match`). */
+export const LAYOUT = 'astlLayout';
+export const LAYOUT_COLUMN = 'astlLayoutColumn';
+
 /** The frames validate this long after the last change, as the issues list does, so typing is not interrupted. */
 const CHECK_DELAY_MS = 300;
 
@@ -39,11 +44,14 @@ const CHECK_DELAY_MS = 300;
 export interface BlockRange {
   readonly from: number;
   readonly to: number;
-  /** Its first node's index among the page's children, and one past its last. */
+  /** Its first node's index among its parent's children, and one past its last. */
   readonly start: number;
   readonly end: number;
   /** The component of a component block; null for a text block. */
   readonly component: PMNode | null;
+  /** The page, document or column it is directly in, and where that one's content starts. */
+  readonly parent: PMNode;
+  readonly parentStart: number;
 }
 
 /** A page, or a document without pages: its id, its node, where its content starts, its blocks. */
@@ -78,25 +86,41 @@ export interface SurfaceChange {
 /** The transaction meta of a block transaction: its `SurfaceChange`, for the surface to announce. */
 export const BLOCK_CHANGE = 'astlBlockChange';
 
-function blocksIn(node: PMNode, start: number, isBlock: IsBlock): BlockRange[] {
+/** The blocks directly in `node`. A layout is one here: it is what the blocks around it move past. */
+function levelIn(node: PMNode, start: number, isBlock: IsBlock): BlockRange[] {
   const out: BlockRange[] = [];
+  const place = { parent: node, parentStart: start };
   let run: BlockRange | null = null;
   node.forEach((child, offset, index) => {
     const from = start + offset;
     const to = from + child.nodeSize;
-    if (isBlock(child)) {
+    const layout = child.type.name === LAYOUT;
+    if (layout || isBlock(child)) {
       if (run !== null) out.push(run);
       run = null;
-      out.push({ from, to, start: index, end: index + 1, component: child });
+      out.push({ from, to, start: index, end: index + 1, component: layout ? null : child, ...place });
     } else {
       run =
         run === null
-          ? { from, to, start: index, end: index + 1, component: null }
+          ? { from, to, start: index, end: index + 1, component: null, ...place }
           : { ...run, to, end: index + 1 };
     }
   });
   if (run !== null) out.push(run);
   return out;
+}
+
+/** The blocks of a page in reading order: a layout is not one, the blocks in its columns are. */
+function blocksIn(node: PMNode, start: number, isBlock: IsBlock): BlockRange[] {
+  return levelIn(node, start, isBlock).flatMap((block) => {
+    const layout = node.child(block.start);
+    if (layout.type.name !== LAYOUT) return [block];
+    const inColumns: BlockRange[] = [];
+    layout.forEach((column, offset) => {
+      inColumns.push(...blocksIn(column, block.from + offset + 2, isBlock));
+    });
+    return inColumns;
+  });
 }
 
 /** The pages of `doc` (one container for a document without pages), each with its blocks. */
@@ -128,9 +152,11 @@ export function cursorIn(state: EditorState, isBlock: IsBlock): EditorBlockPlace
   if ($from.depth < depth) return null;
   const containers = blockContainers(doc, isBlock);
   const container = paged ? containers[$from.index(0)] : containers[0];
-  if (container === undefined || container.node.childCount === 0) return null;
-  const index = Math.min($from.index(depth), container.node.childCount - 1);
-  const block = container.blocks.findIndex((b) => index >= b.start && index < b.end);
+  const last = container?.blocks.at(-1);
+  if (container === undefined || last === undefined) return null;
+  // Past the last block, the last block. On a layout itself (selected whole), no block.
+  const at = Math.min($from.pos, last.to - 1);
+  const block = container.blocks.findIndex((b) => at >= b.from && at < b.to);
   return block < 0 ? null : { page: container.page, index: block };
 }
 
@@ -147,8 +173,9 @@ function selectionAt(doc: PMNode, pos: number): Selection {
 }
 
 /**
- * Moves a block one place up or down on its page in `tr` (`EditorAdapter.moveBlock`), the cursor with it: its index
- * there after the move, or null, changing nothing, at the page's start or end or for a place without a block.
+ * Moves a block one place up or down among its siblings in `tr` (`EditorAdapter.moveBlock`), the cursor with it: its
+ * index on the page after the move, or null, changing nothing, at the start or end of its page or column (a block
+ * never leaves its column) or for a place without a block.
  */
 export function moveBlockIn(
   tr: Transaction,
@@ -156,14 +183,14 @@ export function moveBlockIn(
   direction: 'up' | 'down',
   isBlock: IsBlock,
 ): number | null {
-  const container = containerOf(tr.doc, place.page, isBlock);
-  const block = container?.blocks[place.index];
-  const other = container?.blocks[place.index + (direction === 'up' ? -1 : 1)];
-  if (container === null || container === undefined || block === undefined || other === undefined)
-    return null;
+  const block = containerOf(tr.doc, place.page, isBlock)?.blocks[place.index];
+  if (block === undefined) return null;
+  const level = levelIn(block.parent, block.parentStart, isBlock);
+  const other = level[level.findIndex((b) => b.from === block.from) + (direction === 'up' ? -1 : 1)];
+  if (other === undefined) return null;
   const [first, second] = direction === 'up' ? [other, block] : [block, other];
   const nodes: PMNode[] = [];
-  for (let i = second.start; i < second.end; i++) nodes.push(container.node.child(i));
+  for (let i = second.start; i < second.end; i++) nodes.push(block.parent.child(i));
   const content = Fragment.from(nodes);
   // The second goes before the first: deleting it first leaves the first's position as it is.
   tr.delete(second.from, second.to);
@@ -181,19 +208,20 @@ export function moveBlockIn(
 }
 
 /**
- * Deletes a block in `tr` (`EditorAdapter.removeBlock`); the page's only block leaves an empty paragraph. The cursor
- * goes to the block that took its place, else the one before. False, changing nothing, for a place without a block.
+ * Deletes a block in `tr` (`EditorAdapter.removeBlock`); the only block of a page or a column leaves an empty paragraph.
+ * The cursor goes to the block that took its place, else the one before. False, changing nothing, for a place without
+ * a block.
  */
 export function removeBlockIn(tr: Transaction, place: EditorBlockPlace, isBlock: IsBlock): boolean {
-  const container = containerOf(tr.doc, place.page, isBlock);
-  const block = container?.blocks[place.index];
+  const block = containerOf(tr.doc, place.page, isBlock)?.blocks[place.index];
   const paragraph = tr.doc.type.schema.nodes.paragraph;
-  if (container === null || block === undefined || paragraph === undefined) return false;
-  const last = place.index === container.blocks.length - 1;
-  if (container.blocks.length === 1) tr.replaceWith(block.from, block.to, paragraph.create());
+  if (block === undefined || paragraph === undefined) return false;
+  const last = block.end === block.parent.childCount;
+  const only = last && block.start === 0;
+  if (only) tr.replaceWith(block.from, block.to, paragraph.create());
   else tr.delete(block.from, block.to);
   tr.setSelection(
-    container.blocks.length === 1
+    only
       ? TextSelection.create(tr.doc, block.from + 1)
       : last
         ? Selection.near(tr.doc.resolve(block.from), -1)
