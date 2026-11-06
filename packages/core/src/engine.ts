@@ -44,6 +44,12 @@ export interface EngineOptions {
    * stays in the view). Same name twice = error.
    */
   readonly styleTemplates?: readonly StyleTemplate[];
+  /**
+   * The colours a page shows text on (hex), for the warning STYLE_LOW_CONTRAST: a colour declared in a `style` is
+   * compared with these where nothing else is declared around it. Without them, only colours both declared are
+   * compared.
+   */
+  readonly groundColors?: { readonly surface: string; readonly ink: string };
 }
 
 export interface CompileOptions {

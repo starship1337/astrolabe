@@ -60,8 +60,27 @@ export const REMOVED_WITH_CONTENT: ReadonlySet<string> = new Set([
   'button',
 ]);
 
-/** Attributes allowed on every content element. */
-export const CONTENT_ATTRIBUTES: ReadonlySet<string> = new Set(['lang', 'dir']);
+/**
+ * Attributes allowed on every content element. `style` goes through the allow-list of `declarations.ts` at each side
+ * that reads it. `class` is not here on purpose: it exists in sources only, and the engine inlines it.
+ */
+export const CONTENT_ATTRIBUTES: ReadonlySet<string> = new Set(['lang', 'dir', 'style']);
+
+/** A source attribute naming named styles (`<astl-style name>`); no view ever holds it. */
+export const CLASS_ATTRIBUTE = 'class';
+
+/**
+ * A rule, first in `<astl-doc>`: `name` and `label` (a named style, applied with `class`) or `for` (every element of
+ * that tag), with its declarations in `style`. Sources only: the engine inlines it.
+ */
+export const STYLE_TAG = 'astl-style';
+
+/** A layout: 2 to 4 columns directly on a page or in the document, wrapping by themselves; no nesting. */
+export const COLUMNS_TAG = 'astl-columns';
+/** One column of a layout: blocks, figures and block components, as a page holds them. */
+export const COLUMN_TAG = 'astl-column';
+export const MIN_COLUMNS = 2;
+export const MAX_COLUMNS = 4;
 
 /**
  * Extra attributes allowed on specific rich-text elements. A picture: `src` and `alt` (required; `alt=""` marks
@@ -77,8 +96,8 @@ export const TAG_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
 export const URL_ATTRIBUTES: Readonly<Record<string, string>> = { a: 'href', img: 'src' };
 
 /** Attributes the document and page elements may carry in a view. */
-export const DOC_ATTRIBUTES: readonly string[] = ['format', 'lang', 'dir', 'style-template'];
-export const PAGE_ATTRIBUTES: readonly string[] = ['id', 'label', 'lang', 'dir'];
+export const DOC_ATTRIBUTES: readonly string[] = ['format', 'lang', 'dir', 'style', 'style-template'];
+export const PAGE_ATTRIBUTES: readonly string[] = ['id', 'label', 'lang', 'dir', 'style'];
 
 /** Most attributes one element may carry in a source (beyond it: SOURCE_TOO_COMPLEX, checked before parsing). */
 export const MAX_ATTRIBUTES_PER_ELEMENT = 256;

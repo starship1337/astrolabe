@@ -70,6 +70,22 @@ export const EngineIssue = {
   POINTS_INVALID: 'POINTS_INVALID',
   VERSION_UNSUPPORTED: 'VERSION_UNSUPPORTED',
   STYLE_TEMPLATE_UNKNOWN: 'STYLE_TEMPLATE_UNKNOWN',
+  /** A declaration the `style` allow-list refuses (`declarations.ts`): it goes, the rest of the style stays. */
+  STYLE_REMOVED: 'STYLE_REMOVED',
+  /** A `style` over MAX_STYLE_LENGTH: it goes whole. */
+  STYLE_TOO_LONG: 'STYLE_TOO_LONG',
+  /** A class no `<astl-style>` defines. */
+  STYLE_UNKNOWN: 'STYLE_UNKNOWN',
+  /** An `<astl-style>` that defines nothing usable: a bad or reserved `name`, an unknown `for`, or both or neither. */
+  STYLE_NAME_INVALID: 'STYLE_NAME_INVALID',
+  /** More `<astl-style>` rules than MAX_STYLE_RULES. */
+  STYLE_RULES_TOO_MANY: 'STYLE_RULES_TOO_MANY',
+  /** Inlining the rules would write more than MAX_INLINED_STYLES into the view. */
+  STYLE_TOO_LARGE: 'STYLE_TOO_LARGE',
+  /** Text and background of an element too close to read: the author decides. */
+  STYLE_LOW_CONTRAST: 'STYLE_LOW_CONTRAST',
+  /** A layout of the wrong shape: `<astl-columns>` directly on a page, holding 2 to 4 `<astl-column>`, not nested. */
+  COLUMNS_INVALID: 'COLUMNS_INVALID',
 } as const;
 
 export type EngineIssueCode = (typeof EngineIssue)[keyof typeof EngineIssue];
