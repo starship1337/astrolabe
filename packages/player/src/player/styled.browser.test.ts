@@ -5,7 +5,7 @@
 import { isSafeUrl, PRACTICE_POLICY } from '@astl/core';
 import { type AstlPlayer, definePlayer } from '@astl/player';
 import type { Theme } from '@astl/tokens';
-import { tokens } from '@astl/tokens';
+import { builtInStyleTemplates, tokens } from '@astl/tokens';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { calloutElement } from '../../../components/src/callout/element.js';
 import { choiceElement } from '../../../components/src/choice/element.js';
@@ -321,11 +321,15 @@ describe('themes', () => {
   });
 
   it.each(['#2f56d9', '#808080', '#000000', '#16191d', '#ff0000', '#ffff00', '#ffffff', '#777777'])(
-    'Given the text colour %s in dark, Then it can be read on the page',
+    'Given the text colour %s in dark, Then it can be read on the surfaces of the theme and of every built-in look',
     async (color) => {
       const player = await mount(doc(`<p style="color: ${color}">x</p>`), 800, 'dark');
       const ink = channels(computed(find(player, 'p')).color);
-      expect(contrast(ink, SURFACE('dark'))).toBeGreaterThanOrEqual(4.5);
+      const schemes = [tokens.themes.dark, ...builtInStyleTemplates.map((template) => template.dark)];
+      const grounds = schemes.flatMap((scheme) => [scheme?.surface, scheme?.['surface-raised']]);
+      for (const ground of grounds) {
+        if (ground !== undefined) expect(contrast(ink, hexChannels(ground))).toBeGreaterThanOrEqual(4.5);
+      }
     },
   );
 

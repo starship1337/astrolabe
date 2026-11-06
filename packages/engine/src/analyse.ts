@@ -23,6 +23,7 @@ import {
   EngineIssue,
   element,
   FIGURE_TAG,
+  type GroundColors,
   INLINE_TAGS,
   type Issue,
   type IssueParams,
@@ -141,7 +142,7 @@ export interface AnalyseOptions {
   /** Registered style templates by name, for `style-template` values. Default: none. */
   readonly styleTemplates?: ReadonlyMap<string, StyleTemplate>;
   /** The colours of the page, for STYLE_LOW_CONTRAST. Default: only colours declared together are compared. */
-  readonly groundColors?: { readonly surface: string; readonly ink: string };
+  readonly groundColors?: GroundColors;
 }
 
 export function analyse(source: string, options: AnalyseOptions): Analysis {

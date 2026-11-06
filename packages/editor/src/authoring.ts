@@ -337,9 +337,14 @@ function freshId(prefix: string, used: ReadonlySet<string>): string {
   }
 }
 
-/** The content of a document without its named styles: they are not on any page. */
+/**
+ * The content of a document without its named styles: they are not on any page. What one holds stays: all that follows
+ * a self-closed one, as HTML reads it.
+ */
 const withoutRules = (nodes: readonly Node[]): readonly Node[] =>
-  nodes.filter((node): boolean => !isElement(node, STYLE_TAG));
+  nodes.flatMap((node): readonly Node[] =>
+    isElement(node, STYLE_TAG) ? withoutRules(node.children) : [node],
+  );
 
 function firstElement(nodes: readonly Node[]): ElementNode | null {
   return nodes.find((n): n is ElementNode => n.type === 'element') ?? null;

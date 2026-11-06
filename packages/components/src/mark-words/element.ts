@@ -108,7 +108,8 @@ export class MarkWordsElement extends AstlElement {
       }
     `,
     // A word is a chip that moves to the next line whole (a long one wraps inside it), with its verdict icon, at
-    // least 24 px tall (WCAG 2.5.8, inline targets), on lines far enough apart that chips never touch. Selected: the
+    // least 24 px tall (WCAG 2.5.8, inline targets), on lines far enough apart that chips never touch, also in the line
+    // height of an author's style: their margin stays in the line's height. Selected: the
     // theme's selection fill and a thicker lower edge (in hc the selected bar: its shape in every theme), or crossed
     // out and muted in `strike`; a word checked wrong in `highlight` is crossed out too.
     css`
@@ -119,6 +120,7 @@ export class MarkWordsElement extends AstlElement {
         display: inline-block;
         box-sizing: border-box;
         max-inline-size: 100%;
+        margin-block: 1px;
         padding-block: 0.1em;
         padding-inline: var(--astl-space-1);
         border: var(--astl-outline-width) solid var(--astl-outline);

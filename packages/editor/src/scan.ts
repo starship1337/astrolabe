@@ -291,9 +291,9 @@ export function scanRanges(source: string): ScannedElementRange[] {
   const walk = (ranges: readonly ElementRange[]) => {
     for (const range of ranges) {
       const { name } = range;
-      // Neither a named style nor a layout is a component; what a layout holds is on its page.
-      if (name === STYLE_TAG) continue;
-      if (name === COLUMNS_TAG || name === COLUMN_TAG) {
+      // Neither a named style nor a layout is a component; what a layout holds is on its page, and so is what follows
+      // a self-closed named style, which HTML reads as its content.
+      if (name === STYLE_TAG || name === COLUMNS_TAG || name === COLUMN_TAG) {
         walk(range.children);
         continue;
       }

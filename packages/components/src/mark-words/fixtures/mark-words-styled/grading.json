@@ -2,31 +2,87 @@
   {
     "name": "empty",
     "answers": {},
-    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "river": "empty" } }
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "colours": "empty"
+      }
+    }
   },
   {
     "name": "all correct",
-    "answers": { "river/fox": "true", "river/heron": "true" },
-    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "river": "correct" } }
+    "answers": {
+      "colours/blue": "true",
+      "colours/green": "true"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "colours": "correct"
+      }
+    }
   },
   {
     "name": "all wrong",
-    "answers": { "river/stream": "true", "river/mill": "true" },
-    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "river": "incorrect" } }
+    "answers": {
+      "colours/sky": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "colours": "incorrect"
+      }
+    }
   },
   {
-    "name": "one animal missing: all or nothing",
-    "answers": { "river/fox": "true" },
-    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "river": "incorrect" } }
+    "name": "one colour missing: all or nothing",
+    "answers": {
+      "colours/blue": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "colours": "incorrect"
+      }
+    }
   },
   {
     "name": "one word too many",
-    "answers": { "river/fox": "true", "river/heron": "true", "river/mill": "true" },
-    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "river": "incorrect" } }
+    "answers": {
+      "colours/blue": "true",
+      "colours/green": "true",
+      "colours/sky": "true"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "colours": "incorrect"
+      }
+    }
   },
   {
     "name": "malformed answers count as unanswered",
-    "answers": { "river/fox": true, "river/heron": 1 },
-    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "river": "empty" } }
+    "answers": {
+      "colours/blue": true,
+      "colours/green": 1
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "colours": "empty"
+      }
+    }
   }
 ]

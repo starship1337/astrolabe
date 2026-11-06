@@ -64,6 +64,7 @@ export type {
   Engine,
   EngineOptions,
   GradeOptions,
+  GroundColors,
   UrlPolicy,
   ValidationReport,
 } from './engine.js';

@@ -49,7 +49,13 @@ export interface EngineOptions {
    * compared with these where nothing else is declared around it. Without them, only colours both declared are
    * compared.
    */
-  readonly groundColors?: { readonly surface: string; readonly ink: string };
+  readonly groundColors?: GroundColors;
+}
+
+/** The colours a page shows text on (hex or `rgb()`). */
+export interface GroundColors {
+  readonly surface: string;
+  readonly ink: string;
 }
 
 export interface CompileOptions {

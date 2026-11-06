@@ -26,8 +26,12 @@ import {
 import { tokens } from '@astl/tokens';
 import { css } from 'lit';
 
-/** The contrast text keeps on its ground in the dark, the one the engine asks of the light page (WCAG AA). */
-const MIN_CONTRAST = 4.5;
+/**
+ * The contrast text keeps on its ground in the dark: the one the engine asks of the light page (WCAG AA), and a little
+ * more, because this module knows the theme's surfaces and not those of the looks, a shade lighter (a test holds the
+ * built-in ones to 4.5).
+ */
+const MIN_CONTRAST = 4.6;
 const RAW_COLOR = /#[0-9a-f]+|rgba?\([^()]*\)/g;
 const LENGTH = /^[\d.]/;
 const MEASURES: ReadonlySet<string> = new Set(['width', 'max-width', 'inline-size', 'max-inline-size']);
@@ -37,7 +41,8 @@ const offWith = (name: string): string =>
   name === 'background-color' || name === 'box-shadow' ? '--astl-author-ground' : '--astl-author-ink';
 
 const hex = (value: string): StyleColor => parseStyleColor(value) as StyleColor;
-const DARK_SURFACE = hex(tokens.themes.dark.surface);
+/** The lighter of the theme's surfaces: text sits on both. */
+const DARK_SURFACE = hex(tokens.themes.dark['surface-raised']);
 const DARK_INK = hex(tokens.themes.dark.ink);
 
 /** Hue (0 to 6), saturation and lightness (0 to 1). */

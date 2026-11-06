@@ -2,19 +2,19 @@
   "format": 1,
   "lang": "en",
   "dir": "ltr",
-  "viewHash": "d3087e0e85b83abd2149daa945866043ff5f78493f45b59ceb4252a51bd9d5b1",
+  "viewHash": "b9f20dbcaced5afa05e72bba7bf8b930a94bfeb4cdb3cd7b6058a3456dde52a2",
   "pages": [
     {
       "id": "kfsmxysojuu42fz3d",
       "label": null,
-      "slots": 2,
+      "slots": 3,
       "maxScore": 1
     }
   ],
   "elements": {
     "astl-mark-words": 1
   },
-  "slots": 2,
+  "slots": 3,
   "open": [],
   "groups": 1,
   "maxScore": 1,
