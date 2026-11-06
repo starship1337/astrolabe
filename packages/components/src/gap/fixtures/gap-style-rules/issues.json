@@ -1,0 +1,12 @@
+[
+  {
+    "code": "STYLE_REMOVED",
+    "severity": "warning",
+    "path": "astl-doc > astl-style[6]"
+  },
+  {
+    "code": "STYLE_UNKNOWN",
+    "severity": "warning",
+    "path": "astl-doc > p[3]"
+  }
+]

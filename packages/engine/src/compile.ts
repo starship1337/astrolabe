@@ -123,8 +123,18 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
           ? viewNode(n)
           : viewPage(n, pageIds[index] as string);
       })
-    : [element(PAGE_TAG, { id: pageIds[0] as string }, doc.root.children.map(viewNode))];
+    : [
+        element(
+          PAGE_TAG,
+          doc.pageStyle === null
+            ? { id: pageIds[0] as string }
+            : { id: pageIds[0] as string, style: doc.pageStyle },
+          doc.root.children.map(viewNode),
+        ),
+      ];
   const rootAttrs: Record<string, string> = { format: String(FORMAT_VERSION), lang: doc.lang, dir: doc.dir };
+  const style = own(doc.root.attrs, 'style');
+  if (style !== undefined) rootAttrs.style = style;
   // Kept as written, also when this engine does not know it: the players that show the view may.
   const template = own(doc.root.attrs, STYLE_TEMPLATE_ATTRIBUTE);
   if (template !== undefined) rootAttrs[STYLE_TEMPLATE_ATTRIBUTE] = template;

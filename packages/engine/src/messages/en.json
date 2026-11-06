@@ -30,5 +30,13 @@
   "SCORING_MODE_INVALID": "Element {tag} has no scoring mode “{mode}”. Use one of: {modes}.",
   "POINTS_INVALID": "“{value}” is not a valid number of points. Use a number from 0.01 to 1000.",
   "VERSION_UNSUPPORTED": "Element {tag} uses version {version}, which this version of Astrolabe does not support. Update Astrolabe or check the v attribute.",
-  "STYLE_TEMPLATE_UNKNOWN": "Style template “{name}” cannot be used on element {tag}: it is not registered, or not made for this element, so it is ignored."
+  "STYLE_TEMPLATE_UNKNOWN": "Style template “{name}” cannot be used on element {tag}: it is not registered, or not made for this element, so it is ignored.",
+  "STYLE_REMOVED": "The style of element {tag} sets {property}, which an exercise may not use, or to a value it may not use, so that declaration is removed.",
+  "STYLE_TOO_LONG": "The style of element {tag} is longer than {max} characters, so it is removed.",
+  "STYLE_UNKNOWN": "Element {tag} uses the style “{class}”, which no <astl-style> defines.",
+  "STYLE_NAME_INVALID": "The rule <astl-style> “{name}” cannot be used: it needs either a name (letters, digits, - and _, starting with a letter, not starting with astl-, tiptap or prosemirror, and used once) or a for naming an element of the format.",
+  "STYLE_RULES_TOO_MANY": "An exercise can have at most {max} <astl-style> rules.",
+  "STYLE_TOO_LARGE": "The <astl-style> rules write more than {max} characters of styles into the exercise. Use fewer rules, or shorter ones.",
+  "STYLE_LOW_CONTRAST": "The text of element {tag} is hard to read on its background: contrast {ratio}:1, at least {min}:1 is recommended.",
+  "COLUMNS_INVALID": "Element {tag} is not a valid layout: <astl-columns> goes directly on a page and holds 2 to 4 <astl-column> elements, with nothing else between them, and layouts do not nest."
 }

@@ -1,0 +1,57 @@
+[
+  {
+    "code": "STYLE_NAME_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-style[1]"
+  },
+  {
+    "code": "STYLE_NAME_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-style[2]"
+  },
+  {
+    "code": "STYLE_NAME_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-style[3]"
+  },
+  {
+    "code": "STYLE_NAME_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-style[4]"
+  },
+  {
+    "code": "STYLE_NAME_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-style[6]"
+  },
+  {
+    "code": "STYLE_NAME_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-style[8]"
+  },
+  {
+    "code": "STYLE_NAME_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-style[9]"
+  },
+  {
+    "code": "STYLE_NAME_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-style[10]"
+  },
+  {
+    "code": "STYLE_NAME_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-style[11]"
+  },
+  {
+    "code": "STYLE_NAME_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-style[12]"
+  },
+  {
+    "code": "ATTRIBUTE_REQUIRED",
+    "severity": "error",
+    "path": "astl-doc > astl-style[13]"
+  }
+]

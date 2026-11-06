@@ -10,8 +10,11 @@ import {
   isOpaqueId,
   type JsonObject,
   MAX_ATTRIBUTES_PER_ELEMENT,
+  MAX_INLINED_STYLES,
   MAX_NESTING_DEPTH,
   MAX_SOURCE_LENGTH,
+  MAX_STYLE_LENGTH,
+  MAX_STYLE_RULES,
   type SlotKind,
 } from '@astl/core';
 import { describe, expect, it } from 'vitest';
@@ -162,6 +165,10 @@ describe('generic issues', () => {
     'ATTRIBUTE_REMOVED',
     'URL_BLOCKED',
     'STYLE_TEMPLATE_UNKNOWN',
+    'STYLE_REMOVED',
+    'STYLE_TOO_LONG',
+    'STYLE_UNKNOWN',
+    'STYLE_LOW_CONTRAST',
   ]);
   const cases: [string, string, Partial<Issue['at']>][] = [
     [EngineIssue.SOURCE_TOO_LARGE, 'x'.repeat(MAX_SOURCE_LENGTH + 1), { path: '' }],
@@ -232,9 +239,11 @@ describe('generic issues', () => {
     ],
     [EngineIssue.ELEMENT_REMOVED, doc(`<p>${GAP}<script>x</script></p>`), {}],
     [EngineIssue.ELEMENT_REMOVED, doc(`<div><p>${GAP}</p></div>`), { path: 'astl-doc > div[1]' }],
-    [EngineIssue.ATTRIBUTE_REMOVED, doc(`<p class="x">${GAP}</p>`), { tag: 'p' }],
+    [EngineIssue.ATTRIBUTE_REMOVED, doc(`<p title="x">${GAP}</p>`), { tag: 'p' }],
     [EngineIssue.ATTRIBUTE_REMOVED, doc('<p><x-blank id="b1" answer="cat" size="40"></x-blank></p>'), {}],
-    [EngineIssue.ATTRIBUTE_REMOVED, doc(`<p>${GAP}</p>`, 'lang="en" style="x"'), { tag: 'astl-doc' }],
+    [EngineIssue.ATTRIBUTE_REMOVED, doc(`<p>${GAP}</p>`, 'lang="en" title="x"'), { tag: 'astl-doc' }],
+    [EngineIssue.STYLE_REMOVED, doc(`<p style="position: fixed">${GAP}</p>`), { tag: 'p' }],
+    [EngineIssue.STYLE_UNKNOWN, doc(`<p class="x">${GAP}</p>`), { tag: 'p' }],
     [EngineIssue.ATTRIBUTE_INVALID, doc('<p><x-blank id="b1" answer="c" wide="false"></x-blank></p>'), {}],
     [EngineIssue.ATTRIBUTE_INVALID, doc('<p><x-blank id="b1" answer="c" wide="true"></x-blank></p>'), {}],
     [EngineIssue.ATTRIBUTE_INVALID, doc('<p><x-blank id="b1" answer="c" mode="medium"></x-blank></p>'), {}],
@@ -323,6 +332,38 @@ describe('generic issues', () => {
       doc('<p><x-blank id="b1" answer="c" style-template="x"></x-blank></p>'),
       { element: 'b1', tag: 'x-blank' },
     ],
+    [
+      EngineIssue.STYLE_TOO_LONG,
+      doc(`<p style="${' '.repeat(MAX_STYLE_LENGTH + 1)}">${GAP}</p>`),
+      { tag: 'p', path: 'astl-doc > p[1]' },
+    ],
+    [
+      EngineIssue.STYLE_NAME_INVALID,
+      doc(`<astl-style name="astl-x" label="X"></astl-style><p>${GAP}</p>`),
+      { tag: 'astl-style', path: 'astl-doc > astl-style[1]' },
+    ],
+    [
+      EngineIssue.STYLE_RULES_TOO_MANY,
+      doc(`${'<astl-style for="x-blank"></astl-style>'.repeat(MAX_STYLE_RULES + 1)}<p>${GAP}</p>`),
+      { tag: 'astl-style' },
+    ],
+    [
+      EngineIssue.STYLE_TOO_LARGE,
+      doc(
+        `<astl-style for="p" style="padding: 1px; margin: 1px"></astl-style><p>${GAP}</p>${'<p>x</p>'.repeat(MAX_INLINED_STYLES / 20)}`,
+      ),
+      { tag: 'p' },
+    ],
+    [
+      EngineIssue.STYLE_LOW_CONTRAST,
+      doc(`<p style="color: #111111; background-color: #000000">${GAP}</p>`),
+      { tag: 'p' },
+    ],
+    [
+      EngineIssue.COLUMNS_INVALID,
+      doc(`<astl-columns><astl-column><p>${GAP}</p></astl-column></astl-columns>`),
+      { tag: 'astl-columns', path: 'astl-doc > astl-columns[1]' },
+    ],
   ];
 
   it.each(cases)('%s: %s', (code, source, at) => {
@@ -374,7 +415,7 @@ describe('generic issues', () => {
   it('reports in document order with readable paths and locations', () => {
     const source = doc(
       '<astl-page id="one"><p>a</p><p>b <x-blank id="b1"></x-blank></p></astl-page>' +
-        '<astl-page id="two"><x-pick id="p1"><x-item id="a" class="c">A</x-item></x-pick><div>x</div></astl-page>',
+        '<astl-page id="two"><x-pick id="p1"><x-item id="a" title="c">A</x-item></x-pick><div>x</div></astl-page>',
     );
     expect(engine.validate(source).issues.map((i) => [i.code, i.at])).toEqual([
       [
@@ -467,7 +508,7 @@ describe('sanitiser', () => {
     expect(result.issues.map((i) => `${i.code}:${i.at.tag}`)).toEqual([
       'ELEMENT_REMOVED:div',
       'ATTRIBUTE_REMOVED:p',
-      'ATTRIBUTE_REMOVED:p',
+      'STYLE_REMOVED:p',
       'ELEMENT_REMOVED:font',
       'ELEMENT_REMOVED:script',
       'ELEMENT_REMOVED:video',
@@ -522,7 +563,7 @@ describe('pictures', () => {
   it('keeps src, alt, width, height, lang and dir on a picture in text and in inline children, nothing else', async () => {
     const picture =
       `<img src="${SRC}" alt="A mole" width="120" height="80" lang="en" ` +
-      'loading="eager" decoding="sync" srcset="b.png 2x" class="x" title="t" onerror="x()">';
+      'loading="eager" decoding="sync" srcset="b.png 2x" title="t" onerror="x()">';
     const result = await compiled(
       doc(
         `<h2>${picture}</h2><p>${picture} digs. ${GAP}</p>` +

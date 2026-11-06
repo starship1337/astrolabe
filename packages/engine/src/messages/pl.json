@@ -30,5 +30,13 @@
   "SCORING_MODE_INVALID": "Element {tag} nie ma trybu punktacji „{mode}”. Użyj jednego z: {modes}.",
   "POINTS_INVALID": "„{value}” nie jest poprawną liczbą punktów. Użyj liczby od 0,01 do 1000.",
   "VERSION_UNSUPPORTED": "Element {tag} używa wersji {version}, której ta wersja Astrolabe nie obsługuje. Zaktualizuj Astrolabe albo sprawdź atrybut v.",
-  "STYLE_TEMPLATE_UNKNOWN": "Szablonu stylu „{name}” nie można użyć w elemencie {tag}: nie jest zarejestrowany albo nie jest przeznaczony dla tego elementu, więc zostanie pominięty."
+  "STYLE_TEMPLATE_UNKNOWN": "Szablonu stylu „{name}” nie można użyć w elemencie {tag}: nie jest zarejestrowany albo nie jest przeznaczony dla tego elementu, więc zostanie pominięty.",
+  "STYLE_REMOVED": "Styl elementu {tag} ustawia {property}, czego ćwiczenie nie może używać, albo używa niedozwolonej wartości, więc ta deklaracja zostanie usunięta.",
+  "STYLE_TOO_LONG": "Styl elementu {tag} jest dłuższy niż {max} znaków, więc zostanie usunięty.",
+  "STYLE_UNKNOWN": "Element {tag} używa stylu „{class}”, którego nie definiuje żadne <astl-style>.",
+  "STYLE_NAME_INVALID": "Reguły <astl-style> „{name}” nie można użyć: potrzebuje albo nazwy (litery, cyfry, - i _, na początku litera, bez przedrostków astl-, tiptap i prosemirror, użytej raz), albo atrybutu for z elementem formatu.",
+  "STYLE_RULES_TOO_MANY": "Ćwiczenie może mieć najwyżej {max} reguł <astl-style>.",
+  "STYLE_TOO_LARGE": "Reguły <astl-style> wpisują do ćwiczenia ponad {max} znaków stylów. Użyj mniejszej liczby reguł albo krótszych.",
+  "STYLE_LOW_CONTRAST": "Tekst elementu {tag} jest trudny do odczytania na swoim tle: kontrast {ratio}:1, zalecane co najmniej {min}:1.",
+  "COLUMNS_INVALID": "Element {tag} nie tworzy poprawnego układu: <astl-columns> stoi bezpośrednio na stronie i zawiera od 2 do 4 elementów <astl-column>, bez niczego między nimi, a układów nie można zagnieżdżać."
 }

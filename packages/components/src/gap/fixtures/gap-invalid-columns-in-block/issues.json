@@ -1,0 +1,7 @@
+[
+  {
+    "code": "COLUMNS_INVALID",
+    "severity": "error",
+    "path": "astl-doc > blockquote[1] > astl-columns[1]"
+  }
+]

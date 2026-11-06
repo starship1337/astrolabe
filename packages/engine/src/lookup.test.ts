@@ -126,7 +126,7 @@ describe('ValidateContext.find', () => {
     found.clear();
     const source =
       '<astl-doc lang="en"><p>Pick <x-ref id="r1" to="t1" want="b"></x-ref>.</p>' +
-      '<x-target id="t1" class="loud"><x-entry id="a">one</x-entry><b>stray</b><x-entry id="b">two</x-entry></x-target>' +
+      '<x-target id="t1" title="loud"><x-entry id="a">one</x-entry><b>stray</b><x-entry id="b">two</x-entry></x-target>' +
       '</astl-doc>';
     expect(codes(source)).toEqual([
       'ATTRIBUTE_REMOVED astl-doc > x-target#t1',

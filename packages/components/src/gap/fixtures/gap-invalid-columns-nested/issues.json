@@ -1,0 +1,7 @@
+[
+  {
+    "code": "COLUMNS_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-columns[1] > astl-column[1] > astl-columns[1]"
+  }
+]

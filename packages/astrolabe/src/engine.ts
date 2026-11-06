@@ -7,7 +7,7 @@ import { builtInDefinitions } from '@astl/components/definitions';
 import { builtInManifests } from '@astl/components/manifests';
 import type { Engine, EngineOptions, SourceCompiler } from '@astl/core';
 import { createEngine as createBaseEngine, localChecker } from '@astl/engine';
-import { builtInStyleTemplates } from '@astl/tokens';
+import { builtInStyleTemplates, tokens } from '@astl/tokens';
 
 export * from '@astl/core';
 export * from '@astl/engine';
@@ -20,13 +20,17 @@ export { builtInDefinitions, builtInManifests, builtInStyleTemplates };
 export const IN_BROWSER_SECRET = 'astrolabe-in-browser-key';
 
 /**
- * An engine with `components: builtInDefinitions` and `styleTemplates: builtInStyleTemplates`. An option replaces
- * its default (extend with `[...builtInDefinitions, mine]`). There is no default secret: `compile` needs one.
+ * An engine with `components: builtInDefinitions`, `styleTemplates: builtInStyleTemplates` and the light theme's
+ * `groundColors`: what an author sees while writing, and the theme whose colours are the author's own in the player.
+ * An option replaces its default (extend with `[...builtInDefinitions, mine]`). There is no default secret: `compile`
+ * needs one.
  */
 export function createEngine(options: Partial<EngineOptions> = {}): Engine {
+  const { surface, ink } = tokens.themes.light;
   return createBaseEngine({
     components: builtInDefinitions,
     styleTemplates: builtInStyleTemplates,
+    groundColors: { surface, ink },
     ...options,
   });
 }

@@ -4,6 +4,9 @@
  */
 import {
   allAttributes,
+  CLASS_ATTRIBUTE,
+  COLUMN_TAG,
+  COLUMNS_TAG,
   CONTENT_ATTRIBUTES,
   type CompileOptions,
   type CompileResult,
@@ -20,8 +23,10 @@ import {
   isStyleTemplate,
   type NormalisationProfile,
   PAGE_TAG,
+  parseStyleColor,
   SCORING_RULES,
   type SlotKind,
+  STYLE_TAG,
   STYLE_TEMPLATE_NAME,
   type StyleTemplate,
   strictUrlPolicy,
@@ -36,13 +41,15 @@ import { BUILT_IN_SLOT_KINDS, isProfile } from './slot-kinds.js';
 const MIN_SECRET_BYTES = 16;
 const NAME_PATTERN = /^[a-z][a-z0-9-]*$/;
 const KEBAB = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+/** Elements of the format itself, which no component can be. A child can share a tag: inside its host it wins. */
+const FORMAT_TAGS: ReadonlySet<string> = new Set([DOC_TAG, PAGE_TAG, STYLE_TAG, COLUMNS_TAG, COLUMN_TAG]);
 
 function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<string, SlotKind>): void {
   const tag = manifest.tag;
   const bad = (why: string): never => {
     throw new TypeError(`Component manifest ${tag}: ${why}`);
   };
-  if (!ELEMENT_TAG_PATTERN.test(tag) || tag === DOC_TAG || tag === PAGE_TAG) {
+  if (!ELEMENT_TAG_PATTERN.test(tag) || FORMAT_TAGS.has(tag)) {
     bad('tag must be a lowercase custom element name');
   }
   if (!Number.isInteger(manifest.version) || manifest.version < 1) bad('version must be a positive integer');
@@ -78,6 +85,7 @@ function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<strin
         !NAME_PATTERN.test(name) ||
         name.startsWith('on') ||
         CONTENT_ATTRIBUTES.has(name) ||
+        name === CLASS_ATTRIBUTE ||
         seen.has(name)
       ) {
         bad(`attribute "${name}" of ${owner} is invalid, reserved or declared twice`);
@@ -209,7 +217,20 @@ export function createEngine(options: EngineOptions): Engine {
     ],
   });
   const styleTemplates = templateRegistry(options.styleTemplates ?? []);
-  const analyseOptions = { definitions, urlPolicy, profile, styleTemplates };
+  const { groundColors } = options;
+  if (
+    groundColors !== undefined &&
+    (parseStyleColor(groundColors.surface) === null || parseStyleColor(groundColors.ink) === null)
+  ) {
+    throw new TypeError('groundColors must be colours written in hex or rgb()');
+  }
+  const analyseOptions = {
+    definitions,
+    urlPolicy,
+    profile,
+    styleTemplates,
+    ...(groundColors === undefined ? {} : { groundColors }),
+  };
 
   return {
     manifests: registered.map((d) => d.manifest),

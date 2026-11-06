@@ -10,6 +10,7 @@ import {
   CAPTION_TAG,
   CONTENT_ATTRIBUTES,
   type ComponentManifest,
+  cleanStyle,
   type ElementNode,
   FIGURE_TAG,
   INLINE_TAGS,
@@ -99,6 +100,9 @@ function attributeProblem(
   urlPolicy: UrlPolicy,
 ): string | null {
   if (/^on/i.test(name)) return `writes the event handler ${name} on <${tag}>`;
+  if (name === 'style') {
+    return cleanStyle(value).removed.length === 0 ? null : `writes a style the format refuses on <${tag}>`;
+  }
   if (CONTENT_ATTRIBUTES.has(name)) {
     const valid = name === 'lang' ? LANGUAGE_TAG_PATTERN.test(value) : DIRECTIONS.has(value);
     return valid ? null : `writes an invalid ${name} on <${tag}>`;

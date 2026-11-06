@@ -1,0 +1,12 @@
+[
+  {
+    "code": "DOC_EMPTY",
+    "severity": "error",
+    "path": "astl-doc"
+  },
+  {
+    "code": "CHILD_UNEXPECTED",
+    "severity": "error",
+    "path": "astl-doc > astl-style[1]"
+  }
+]

@@ -7,10 +7,14 @@ import {
   allAttributes,
   BLOCK_TAGS,
   CAPTION_TAG,
+  CLASS_ATTRIBUTE,
+  COLUMN_TAG,
+  COLUMNS_TAG,
   type ChildSpec,
   CONTENT_ATTRIBUTES,
   type ComponentDefinition,
   type ComponentManifest,
+  cleanStyle,
   type Direction,
   DOC_ATTRIBUTES,
   DOC_TAG,
@@ -25,19 +29,33 @@ import {
   type IssueParams,
   isElement,
   isSourceId,
+  isStyleName,
   LANGUAGE_TAG_PATTERN,
   MAX_ATTRIBUTES_PER_ELEMENT,
+  MAX_COLUMNS,
+  MAX_INLINED_STYLES,
   MAX_NESTING_DEPTH,
   MAX_SOURCE_LENGTH,
+  MAX_STYLE_LENGTH,
+  MAX_STYLE_RULES,
+  MIN_COLUMNS,
+  mergeStyles,
   type Node,
   type NormalisationProfile,
+  overStyleColor,
   PAGE_ATTRIBUTES,
   PAGE_TAG,
+  parseStyleColor,
   REMOVED_WITH_CONTENT,
   type Severity,
+  STYLE_TAG,
   STYLE_TEMPLATE_ATTRIBUTE,
+  type StyleColor,
+  type StyleDeclaration,
   type StyleScope,
   type StyleTemplate,
+  styleContrast,
+  styleText,
   SUPPORTED_FORMATS,
   TAG_ATTRIBUTES,
   URL_ATTRIBUTES,
@@ -58,6 +76,20 @@ const TEXT_PARENTS: ReadonlySet<string> = new Set([
 ]);
 
 const DIRECTIONS: ReadonlySet<string> = new Set(['ltr', 'rtl', 'auto']);
+
+/** The attributes of `<astl-style>`. */
+const RULE_ATTRIBUTES: readonly string[] = ['name', 'label', 'for', 'style'];
+/** The tags of the format a `for` rule can name, besides inline and block tags and what components declare. */
+const RULE_TARGETS: ReadonlySet<string> = new Set([
+  DOC_TAG,
+  PAGE_TAG,
+  COLUMNS_TAG,
+  COLUMN_TAG,
+  FIGURE_TAG,
+  CAPTION_TAG,
+]);
+/** The contrast WCAG asks of normal text (AA); large text may have less, and then the warning is only stricter. */
+const MIN_CONTRAST = 4.5;
 
 export interface ComponentRecord {
   readonly definition: ComponentDefinition;
@@ -85,6 +117,8 @@ export interface DocRecord {
   readonly dir: Direction;
   readonly explicitPages: boolean;
   readonly pages: readonly PageRecord[];
+  /** The `style` of the implicit page of a document without pages, which only the view has: its rule's, or null. */
+  readonly pageStyle: string | null;
   /** Sanitised page elements by identity, to their index in `pages`. */
   readonly pageNodes: ReadonlyMap<ElementNode, number>;
   /** Components by sanitised node identity, in document order. */
@@ -104,6 +138,8 @@ export interface AnalyseOptions {
   readonly profile: NormalisationProfile;
   /** Registered style templates by name, for `style-template` values. Default: none. */
   readonly styleTemplates?: ReadonlyMap<string, StyleTemplate>;
+  /** The colours of the page, for STYLE_LOW_CONTRAST. Default: only colours declared together are compared. */
+  readonly groundColors?: { readonly surface: string; readonly ink: string };
 }
 
 export function analyse(source: string, options: AnalyseOptions): Analysis {
@@ -133,6 +169,10 @@ interface Scope {
   readonly pageName: IssueParams;
   readonly lang: string;
   readonly dir: Direction;
+  /** The text colour here, null where it cannot be known (a palette token, or no page colours to start from). */
+  readonly ink: StyleColor | null;
+  /** The opaque colour text is seen on here; null as above. */
+  readonly ground: StyleColor | null;
 }
 
 interface Place {
@@ -169,7 +209,10 @@ function hasContent(nodes: readonly Node[]): boolean {
 /** Nothing a student would see: whitespace, line breaks and paragraphs of those (an editor's empty line). */
 function isBlank(nodes: readonly Node[]): boolean {
   return nodes.every((n) =>
-    n.type === 'text' ? n.value.trim() === '' : n.tag === 'br' || (n.tag === 'p' && isBlank(n.children)),
+    n.type === 'text'
+      ? n.value.trim() === ''
+      : n.tag === 'br' ||
+        ((n.tag === 'p' || n.tag === COLUMNS_TAG || n.tag === COLUMN_TAG) && isBlank(n.children)),
   );
 }
 
@@ -188,7 +231,7 @@ function isSupportedFormat(value: string): boolean {
 
 function placementAllowed(display: 'inline' | 'block', scope: Scope): boolean {
   if (display === 'inline') return !scope.inLink && TEXT_PARENTS.has(scope.parent);
-  return scope.parent === PAGE_TAG || scope.parent === DOC_TAG;
+  return scope.parent === PAGE_TAG || scope.parent === DOC_TAG || scope.parent === COLUMN_TAG;
 }
 
 function outOfRange(value: number, spec: AttributeSpec): boolean {
@@ -206,6 +249,29 @@ function languageOf(
     lang: lang ?? scope.lang,
     dir: dir === 'ltr' || dir === 'rtl' ? dir : lang !== undefined ? directionOf(lang) : scope.dir,
   };
+}
+
+type Colours = Pick<Scope, 'ink' | 'ground'>;
+
+const NO_COLOURS: Colours = { ink: null, ground: null };
+
+/** The text colour and the ground of an element with these (already clean) attributes, inside `around`. */
+function coloursOf(attrs: Readonly<Record<string, string>>, around: Colours): Colours {
+  const style = own(attrs, 'style');
+  if (style === undefined) return around;
+  let { ink, ground } = around;
+  for (const [name, value] of cleanStyle(style).declarations) {
+    if (name === 'color') {
+      // On `color`, `currentcolor` is the inherited colour.
+      if (value !== 'currentcolor') ink = parseStyleColor(value);
+    } else if (name === 'background-color' && value !== 'transparent') {
+      const color = parseStyleColor(value);
+      if (color === null) ground = null;
+      else if (color[3] === 1) ground = color;
+      else if (ground !== null) ground = overStyleColor(color, ground);
+    }
+  }
+  return { ink, ground };
 }
 
 class Analyser {
@@ -226,9 +292,23 @@ class Analyser {
   private componentCount = 0;
   /** The components that declare each child tag, as listed in CHILD_OUTSIDE. */
   private readonly owners = new Map<string, string>();
+  /** The rules of the document: named styles by name, the others by tag. */
+  private readonly namedStyles = new Map<string, readonly StyleDeclaration[]>();
+  private readonly tagStyles = new Map<string, readonly StyleDeclaration[]>();
+  /** Characters of `style` written so far: rules are short, the elements they reach may be many. */
+  private inlined = 0;
+  /** The colour pairs already warned about: one rule on every paragraph is one thing to fix. */
+  private readonly lowContrast = new Set<string>();
+  /** The colours of the page, or none; everything below is compared with them only if there are any. */
+  private readonly page: Colours;
+  private readonly tracksColours: boolean;
 
   constructor(options: AnalyseOptions) {
     this.options = options;
+    const surface = options.groundColors && parseStyleColor(options.groundColors.surface);
+    const ink = options.groundColors && parseStyleColor(options.groundColors.ink);
+    this.tracksColours = surface != null && ink != null;
+    this.page = this.tracksColours ? { ink: ink ?? null, ground: surface ?? null } : NO_COLOURS;
     for (const { manifest } of options.definitions.values()) {
       for (const { tag } of manifest.children) {
         const known = this.owners.get(tag);
@@ -265,9 +345,11 @@ class Analyser {
       return this.result(null);
     }
 
+    const content = this.readRules(raw);
     const attrs: Record<string, string> = {};
     const onRoot: Where = { ...doc, tag: DOC_TAG };
     for (const [name, value] of Object.entries(raw.attrs)) {
+      if (name === 'style' || name === CLASS_ATTRIBUTE) continue;
       if (!DOC_ATTRIBUTES.includes(name)) {
         this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: DOC_TAG, attribute: name }, onRoot, 'warning');
       } else if (name === 'lang') {
@@ -281,12 +363,13 @@ class Analyser {
         if (name === STYLE_TEMPLATE_ATTRIBUTE) this.styleTemplate(value, DOC_TAG, 'document', onRoot);
       }
     }
+    this.inline(attrs, raw.attrs, DOC_TAG, onRoot, this.page);
     if (own(raw.attrs, 'lang') === undefined) this.add(EngineIssue.DOC_LANG_MISSING, {}, doc);
     const lang = attrs.lang ?? 'und';
     const dir: Direction = attrs.dir === 'ltr' || attrs.dir === 'rtl' ? attrs.dir : directionOf(lang);
 
-    const explicit = raw.children.some((c) => isElement(c, PAGE_TAG));
-    const loose = raw.children.some((c) =>
+    const explicit = content.some((c) => isElement(c, PAGE_TAG));
+    const loose = content.some((c) =>
       c.type === 'element' ? c.tag !== PAGE_TAG : !isHtmlWhitespace(c.value),
     );
     if (explicit && loose) this.add(EngineIssue.DOC_MIXED_PAGES, {}, doc);
@@ -301,12 +384,21 @@ class Analyser {
       pageName: namePage(0, undefined),
       lang,
       dir,
+      ...this.coloursBelow(attrs, this.page),
     };
+    const body: ElementNode = { ...raw, children: content };
     const pages: PageRecord[] = [];
     const pageNodes = new Map<ElementNode, number>();
     let children: Node[];
+    // The implicit page exists only in the view: what styles it is its rule, and what is on it sees that.
+    const implicit: Record<string, string> = {};
+    let scope = base;
+    if (!explicit) {
+      this.inline(implicit, {}, PAGE_TAG, { ...onRoot, tag: PAGE_TAG }, base);
+      scope = { ...base, ...this.coloursBelow(implicit, base) };
+    }
     if (explicit) {
-      children = this.visitNodes(raw, base, DOC_TAG, (el, place) => {
+      children = this.visitNodes(body, base, DOC_TAG, (el, place) => {
         if (el.tag !== PAGE_TAG) return null;
         const index = pages.length;
         const page = this.visitPage(el, index, place, base);
@@ -316,7 +408,7 @@ class Analyser {
       });
     } else {
       pages.push({ sourceId: null, label: null });
-      children = this.visitNodes(raw, base, DOC_TAG);
+      children = this.visitNodes(body, scope, DOC_TAG);
     }
 
     if (!explicit && !hasContent(children)) this.add(EngineIssue.DOC_EMPTY, {}, doc);
@@ -329,6 +421,7 @@ class Analyser {
       dir,
       explicitPages: explicit,
       pages,
+      pageStyle: own(implicit, 'style') ?? null,
       pageNodes,
       components: this.components,
     });
@@ -377,6 +470,154 @@ class Analyser {
     return out;
   }
 
+  /**
+   * The rules: the `<astl-style>`s that come first in the document. Returns what follows them; one anywhere else is
+   * misplaced, and reported where it is met.
+   */
+  private readRules(raw: ElementNode): readonly Node[] {
+    let rules = 0;
+    let after = 0;
+    for (const [at, child] of raw.children.entries()) {
+      if (child.type === 'text') {
+        if (isHtmlWhitespace(child.value)) continue;
+        break;
+      }
+      if (child.tag !== STYLE_TAG) break;
+      rules++;
+      after = at + 1;
+      const path = `${DOC_TAG} > ${STYLE_TAG}[${rules}]`;
+      const where: Where = { order: this.order++, page: null, element: null, tag: STYLE_TAG, path };
+      if (rules <= MAX_STYLE_RULES) this.readRule(child, where);
+      else if (rules === MAX_STYLE_RULES + 1)
+        this.add(EngineIssue.STYLE_RULES_TOO_MANY, { max: MAX_STYLE_RULES }, where);
+    }
+    return raw.children.slice(after);
+  }
+
+  /** One rule: `name` and `label`, or `for`. Holding anything is the trap of `<astl-style ... />`, which HTML leaves open. */
+  private readRule(el: ElementNode, where: Where): void {
+    for (const attribute of Object.keys(el.attrs)) {
+      if (!RULE_ATTRIBUTES.includes(attribute)) {
+        this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: STYLE_TAG, attribute }, where, 'warning');
+      }
+    }
+    if (hasContent(el.children)) {
+      const inside = el.children.find((n) => n.type === 'element');
+      const child = inside === undefined ? 'text' : inside.tag;
+      this.add(EngineIssue.CHILD_UNEXPECTED, { tag: STYLE_TAG, child }, where);
+    }
+    const declarations = this.cleaned(own(el.attrs, 'style') ?? '', STYLE_TAG, where);
+    const name = own(el.attrs, 'name');
+    const target = own(el.attrs, 'for');
+    if (name !== undefined && target === undefined) {
+      if (isStyleName(name) && !this.namedStyles.has(name)) this.namedStyles.set(name, declarations);
+      else this.add(EngineIssue.STYLE_NAME_INVALID, { name }, where);
+      if ((own(el.attrs, 'label') ?? '').trim() === '') {
+        this.add(EngineIssue.ATTRIBUTE_REQUIRED, { tag: STYLE_TAG, attribute: 'label' }, where);
+      }
+    } else if (target !== undefined && name === undefined) {
+      if (this.isRuleTarget(target) && !this.tagStyles.has(target)) this.tagStyles.set(target, declarations);
+      else this.add(EngineIssue.STYLE_NAME_INVALID, { name: target }, where);
+    } else {
+      this.add(EngineIssue.STYLE_NAME_INVALID, { name: name ?? '' }, where);
+    }
+  }
+
+  private isRuleTarget(tag: string): boolean {
+    return (
+      BLOCK_TAGS.has(tag) ||
+      INLINE_TAGS.has(tag) ||
+      RULE_TARGETS.has(tag) ||
+      this.options.definitions.has(tag) ||
+      this.owners.has(tag)
+    );
+  }
+
+  /** A `style` as written through the allow-list; what it refuses is reported. */
+  private cleaned(value: string, tag: string, where: Where): readonly StyleDeclaration[] {
+    const { declarations, removed } = cleanStyle(value);
+    if (value.length > MAX_STYLE_LENGTH) {
+      this.add(EngineIssue.STYLE_TOO_LONG, { tag, max: MAX_STYLE_LENGTH }, where, 'warning');
+    } else {
+      for (const property of removed)
+        this.add(EngineIssue.STYLE_REMOVED, { tag, property }, where, 'warning');
+    }
+    return declarations;
+  }
+
+  /**
+   * Writes an element's `style` into `attrs`, as everything after the analyser sees it: its tag's rule, then its
+   * classes in order, then its own `style`, per property. `class` ends here: no view holds it.
+   */
+  private inline(
+    attrs: Record<string, string>,
+    raw: Readonly<Record<string, string>>,
+    tag: string,
+    where: Where,
+    around: Colours,
+  ): void {
+    const written = own(raw, 'style');
+    const classes = own(raw, CLASS_ATTRIBUTE);
+    const rule = this.tagStyles.get(tag);
+    if (written === undefined && classes === undefined && rule === undefined) return;
+    const lists: (readonly StyleDeclaration[])[] = rule === undefined ? [] : [rule];
+    for (const name of classes?.split(/\s+/) ?? []) {
+      if (name === '') continue;
+      const named = this.namedStyles.get(name);
+      if (named === undefined) this.add(EngineIssue.STYLE_UNKNOWN, { tag, class: name }, where, 'warning');
+      else lists.push(named);
+    }
+    if (written !== undefined) lists.push(this.cleaned(written, tag, where));
+    const declarations = mergeStyles(...lists);
+    if (declarations.length === 0) return;
+    const style = styleText(declarations);
+    const before = this.inlined;
+    this.inlined += style.length;
+    if (this.inlined > MAX_INLINED_STYLES) {
+      if (before <= MAX_INLINED_STYLES) {
+        this.add(EngineIssue.STYLE_TOO_LARGE, { max: MAX_INLINED_STYLES }, where);
+      }
+      return;
+    }
+    attrs.style = style;
+    this.checkContrast(declarations, attrs, tag, where, around);
+  }
+
+  /** STYLE_LOW_CONTRAST: on an element that declares a colour, as what it declares is seen, once per pair of colours. */
+  private checkContrast(
+    declarations: readonly StyleDeclaration[],
+    attrs: Readonly<Record<string, string>>,
+    tag: string,
+    where: Where,
+    around: Colours,
+  ): void {
+    if (tag === 'img') return;
+    if (!declarations.some(([name]) => name === 'color' || name === 'background-color')) return;
+    const { ink, ground } = coloursOf(attrs, around);
+    if (ink === null || ground === null) return;
+    const seen = overStyleColor(ink, ground);
+    const ratio = styleContrast(seen, ground);
+    if (ratio >= MIN_CONTRAST) return;
+    const pair = `${seen.map(Math.round).join()}/${ground.map(Math.round).join()}`;
+    if (this.lowContrast.has(pair)) return;
+    this.lowContrast.add(pair);
+    const params = { tag, ratio: Math.round(ratio * 100) / 100, min: MIN_CONTRAST };
+    this.add(EngineIssue.STYLE_LOW_CONTRAST, params, where, 'warning');
+  }
+
+  /** The colours content inside an element is compared with; without the page's, each element stands alone. */
+  private coloursBelow(attrs: Readonly<Record<string, string>>, around: Colours): Colours {
+    return this.tracksColours ? coloursOf(attrs, around) : NO_COLOURS;
+  }
+
+  /** What content inside an element inherits from it. */
+  private below(
+    attrs: Readonly<Record<string, string>>,
+    scope: Scope,
+  ): Pick<Scope, 'lang' | 'dir' | 'ink' | 'ground'> {
+    return { ...languageOf(attrs, scope), ...this.coloursBelow(attrs, scope) };
+  }
+
   private visitElement(el: ElementNode, scope: Scope, place: Place): Node[] {
     const tag = el.tag;
     const where = this.where(scope, place, tag);
@@ -422,6 +663,17 @@ class Analyser {
         host.children.push(node);
         return [node];
       }
+      if (tag === STYLE_TAG) {
+        this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
+        return [];
+      }
+      if (tag === COLUMNS_TAG) return [this.visitColumns(el, scope, place, where)];
+      // A column without its layout (`astl-match` has columns of its own, which it reads itself). The content stays,
+      // to be validated.
+      if (tag === COLUMN_TAG && !(host && spec)) {
+        this.add(EngineIssue.COLUMNS_INVALID, { tag }, where);
+        return this.visitNodes(el, scope, place.path);
+      }
       const owners = this.owners.get(tag);
       if (host && spec) this.add(EngineIssue.CHILD_UNEXPECTED, { tag: host.manifest.tag, child: tag }, where);
       else if (owners !== undefined)
@@ -434,10 +686,10 @@ class Analyser {
   }
 
   private visitRichText(el: ElementNode, scope: Scope, place: Place, where: Where): ElementNode {
-    const attrs = this.richAttributes(el, where);
+    const attrs = this.richAttributes(el, where, scope);
     const inner: Scope = {
       ...scope,
-      ...languageOf(attrs, scope),
+      ...this.below(attrs, scope),
       parent: el.tag,
       inLink: scope.inLink || el.tag === 'a',
     };
@@ -445,14 +697,47 @@ class Analyser {
   }
 
   /**
-   * The attributes a rich-text element keeps: `lang` and `dir`, plus its own (TAG_ATTRIBUTES). A picture also needs a
-   * `src` the URL policy accepts (else an error: a picture without one cannot be shown) and an `alt`.
+   * A layout: 2 to 4 columns, directly on a page or in the document, outside components. Whatever its shape, its
+   * content is still validated, each piece as what it is.
    */
-  private richAttributes(el: ElementNode, where: Where): Record<string, string> {
+  private visitColumns(el: ElementNode, scope: Scope, place: Place, where: Where): ElementNode {
+    const attrs = this.richAttributes(el, where, scope);
+    const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: COLUMNS_TAG };
+    let columns = 0;
+    let stray = false;
+    const children = this.visitNodes(el, inner, place.path, (child, childPlace) => {
+      if (child.tag !== COLUMN_TAG) {
+        stray = true;
+        return this.visitElement(child, scope, childPlace);
+      }
+      columns++;
+      const column = this.richAttributes(child, this.where(inner, childPlace, COLUMN_TAG), inner);
+      const content: Scope = { ...inner, ...this.below(column, inner), parent: COLUMN_TAG };
+      return [element(COLUMN_TAG, column, this.visitNodes(child, content, childPlace.path))];
+    });
+    if (children.some((n) => n.type === 'text' && !isHtmlWhitespace(n.value))) stray = true;
+    const placed = scope.host === null && (scope.parent === PAGE_TAG || scope.parent === DOC_TAG);
+    if (!placed || stray || columns < MIN_COLUMNS || columns > MAX_COLUMNS) {
+      this.add(EngineIssue.COLUMNS_INVALID, { tag: COLUMNS_TAG }, where);
+    }
+    return element(
+      COLUMNS_TAG,
+      attrs,
+      children.filter((n) => n.type === 'element'),
+    );
+  }
+
+  /**
+   * The attributes a rich-text element keeps: `lang`, `dir` and its `style` after the rules, plus its own
+   * (TAG_ATTRIBUTES). A picture also needs a `src` the URL policy accepts (else an error: a picture without one cannot
+   * be shown) and an `alt`.
+   */
+  private richAttributes(el: ElementNode, where: Where, around: Colours): Record<string, string> {
     const attrs: Record<string, string> = {};
     const extra = Object.hasOwn(TAG_ATTRIBUTES, el.tag) ? (TAG_ATTRIBUTES[el.tag] ?? []) : [];
     const picture = el.tag === 'img';
     for (const [name, value] of Object.entries(el.attrs)) {
+      if (name === 'style' || name === CLASS_ATTRIBUTE) continue;
       if (CONTENT_ATTRIBUTES.has(name)) {
         if (this.globalAttribute(name, value, el.tag, where)) attrs[name] = value;
       } else if (!extra.includes(name)) {
@@ -469,6 +754,7 @@ class Analyser {
         attrs[name] = value;
       }
     }
+    this.inline(attrs, el.attrs, el.tag, where, around);
     if (picture) {
       if ((own(el.attrs, 'src') ?? '').trim() === '') {
         this.add(EngineIssue.ATTRIBUTE_REQUIRED, { tag: el.tag, attribute: 'src' }, where);
@@ -479,15 +765,20 @@ class Analyser {
   }
 
   /**
-   * A figure: directly in a page or the document (a block), or in a rich block, with exactly one picture and at most
+   * A figure: directly in a page, a column or the document (a block), or in a rich block, with exactly one picture and at most
    * one caption. A caption holds rich inline text, which may hold inline components like any text.
    */
   private visitFigure(el: ElementNode, scope: Scope, place: Place, where: Where): ElementNode {
-    if (scope.parent !== PAGE_TAG && scope.parent !== DOC_TAG && scope.parent !== scope.host?.manifest.tag) {
+    if (
+      scope.parent !== PAGE_TAG &&
+      scope.parent !== DOC_TAG &&
+      scope.parent !== COLUMN_TAG &&
+      scope.parent !== scope.host?.manifest.tag
+    ) {
       this.add(EngineIssue.PLACEMENT_INVALID, { tag: el.tag }, where);
     }
-    const attrs = this.richAttributes(el, where);
-    const inner: Scope = { ...scope, ...languageOf(attrs, scope), parent: FIGURE_TAG };
+    const attrs = this.richAttributes(el, where, scope);
+    const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: FIGURE_TAG };
     let pictures = 0;
     let captions = 0;
     let other = false;
@@ -495,8 +786,8 @@ class Analyser {
       if (child.tag === 'img') pictures++;
       else if (child.tag === CAPTION_TAG) {
         captions++;
-        const caption = this.richAttributes(child, this.where(inner, childPlace, child.tag));
-        const text: Scope = { ...inner, ...languageOf(caption, inner), parent: CAPTION_TAG, mode: 'inline' };
+        const caption = this.richAttributes(child, this.where(inner, childPlace, child.tag), inner);
+        const text: Scope = { ...inner, ...this.below(caption, inner), parent: CAPTION_TAG, mode: 'inline' };
         return [element(CAPTION_TAG, caption, this.visitNodes(child, text, childPlace.path))];
       } else other = true;
       return null;
@@ -517,6 +808,7 @@ class Analyser {
     };
     const attrs: Record<string, string> = {};
     for (const [name, value] of Object.entries(el.attrs)) {
+      if (name === 'style' || name === CLASS_ATTRIBUTE) continue;
       if (!PAGE_ATTRIBUTES.includes(name)) {
         this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: PAGE_TAG, attribute: name }, where, 'warning');
       } else if (CONTENT_ATTRIBUTES.has(name)) {
@@ -526,10 +818,11 @@ class Analyser {
         if (name === 'id') this.sourceId(value, PAGE_TAG, where);
       }
     }
+    this.inline(attrs, el.attrs, PAGE_TAG, where, base);
     if (id === undefined) this.add(EngineIssue.ID_MISSING, { tag: PAGE_TAG }, where);
     const scope: Scope = {
       ...base,
-      ...languageOf(attrs, base),
+      ...this.below(attrs, base),
       parent: PAGE_TAG,
       page: id ?? null,
       pageIndex: index,
@@ -558,6 +851,7 @@ class Analyser {
     const specs = allAttributes(manifest);
     const attrs: Record<string, string> = {};
     for (const [name, value] of Object.entries(el.attrs)) {
+      if (name === 'style' || name === CLASS_ATTRIBUTE) continue;
       if (CONTENT_ATTRIBUTES.has(name)) {
         if (this.globalAttribute(name, value, tag, where)) attrs[name] = value;
         continue;
@@ -590,6 +884,7 @@ class Analyser {
         this.checkValue(spec, value, tag, where);
       }
     }
+    this.inline(attrs, el.attrs, tag, where, scope);
     this.checkRequired(specs, attrs, tag, where);
 
     const language = languageOf(attrs, scope);
@@ -597,7 +892,7 @@ class Analyser {
     // A Set, so a source with thousands of children cannot make the duplicate check quadratic.
     const localIds = new Set<string>();
     const host: Host = { manifest, id: id ?? null, children: [], places: childPlaces, localIds };
-    const inner: Scope = { ...scope, ...language, parent: tag, host };
+    const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: tag, host };
     // A rich block's content is rich text (its inline children are collected on the way); others hold children only.
     let children: Node[];
     if (manifest.content === 'flow') children = this.visitNodes(el, { ...inner, mode: 'flow' }, place.path);
@@ -690,6 +985,10 @@ class Analyser {
         this.add(EngineIssue.ELEMENT_REMOVED, { tag: child.tag }, where, 'warning');
       } else if (this.options.definitions.has(child.tag)) {
         this.add(EngineIssue.COMPONENT_NESTED, { tag: child.tag, parent: tag }, where);
+      } else if (child.tag === COLUMNS_TAG || child.tag === COLUMN_TAG) {
+        this.add(EngineIssue.COLUMNS_INVALID, { tag: child.tag }, where);
+      } else if (child.tag === STYLE_TAG) {
+        this.add(EngineIssue.PLACEMENT_INVALID, { tag: child.tag }, where);
       } else if (child.tag.includes('-') && child.tag !== DOC_TAG && child.tag !== PAGE_TAG) {
         // A child another type declares is known, just not accepted here.
         if (this.owners.has(child.tag))
@@ -712,6 +1011,7 @@ class Analyser {
   ): ElementNode {
     const attrs: Record<string, string> = {};
     for (const [name, value] of Object.entries(child.attrs)) {
+      if (name === 'style' || name === CLASS_ATTRIBUTE) continue;
       if (CONTENT_ATTRIBUTES.has(name)) {
         if (this.globalAttribute(name, value, child.tag, where)) attrs[name] = value;
         continue;
@@ -731,8 +1031,9 @@ class Analyser {
       else if (localIds.has(value)) this.add(EngineIssue.ID_DUPLICATE, { id: value }, where);
       else localIds.add(value);
     }
+    this.inline(attrs, child.attrs, child.tag, where, scope);
     this.checkRequired(spec.attributes, attrs, child.tag, where);
-    const inner: Scope = { ...scope, ...languageOf(attrs, scope), parent: child.tag, mode: spec.content };
+    const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: child.tag, mode: spec.content };
     return element(child.tag, attrs, this.visitNodes(child, inner, place.path));
   }
 
@@ -784,7 +1085,7 @@ class Analyser {
     return false;
   }
 
-  /** `lang` and `dir`, allowed on every element. Returns whether the value is kept. */
+  /** `lang` and `dir`, allowed on every element (`style` is `inline`'s). Returns whether the value is kept. */
   private globalAttribute(name: string, value: string, tag: string, where: Where): boolean {
     const valid = name === 'lang' ? LANGUAGE_TAG_PATTERN.test(value) : DIRECTIONS.has(value);
     if (!valid && name === 'lang') this.invalid(tag, name, value, 'string', [], where);

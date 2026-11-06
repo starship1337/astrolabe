@@ -1,0 +1,63 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "ul": "empty",
+        "gniazdo": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "ul": "ulu",
+      "gniazdo": "gnieździe"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "ul": "correct",
+        "gniazdo": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "ul": "zzz",
+      "gniazdo": "zzz"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "ul": "incorrect",
+        "gniazdo": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "ul": ["ulu"],
+      "gniazdo": ["gnieździe"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "ul": "empty",
+        "gniazdo": "empty"
+      }
+    }
+  }
+]

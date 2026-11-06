@@ -1,0 +1,21 @@
+<astl-doc lang="en">
+  <h2>The planets</h2>
+  <astl-columns style="gap: 24px; align-items: start">
+    <astl-column style="flex-grow: 2">
+      <p>Look at the picture, then answer.</p>
+      <astl-choice id="planet" style="background-color: #f5fbff; padding: 8px">
+        <astl-prompt style="font-weight: 700">Which planet is closest to the <em>Sun</em>?</astl-prompt>
+        <astl-option id="venus">Venus</astl-option>
+        <astl-option id="mercury" correct style="font-style: italic">Mercury</astl-option>
+        <astl-option id="mars">Mars</astl-option>
+      </astl-choice>
+    </astl-column>
+    <astl-column style="padding: 8px">
+      <figure>
+        <img src="https://assets.astrolabe.test/gap/fixtures/gap-picture/tree.svg" alt="An old apple tree with red apples in a meadow" width="320" height="200">
+        <figcaption>Not a planet.</figcaption>
+      </figure>
+    </astl-column>
+  </astl-columns>
+  <p>The text after a layout goes on below it.</p>
+</astl-doc>

@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "lang": "en",
+  "dir": "ltr",
+  "viewHash": "b9627fbef70d24e1a755100e662512677e46bf0a254bb0def21fbdd7162a00c3",
+  "pages": [
+    {
+      "id": "kvi2bgeujj4cbhwwp",
+      "label": "Two columns",
+      "slots": 2,
+      "maxScore": 2
+    },
+    {
+      "id": "k7xbrysgiprsxa5nl",
+      "label": "Three columns",
+      "slots": 1,
+      "maxScore": 1
+    },
+    {
+      "id": "ka3bi7dsurcotz44r",
+      "label": "Four columns",
+      "slots": 1,
+      "maxScore": 1
+    }
+  ],
+  "elements": {
+    "astl-gap": 4
+  },
+  "slots": 4,
+  "open": [],
+  "groups": 4,
+  "maxScore": 4,
+  "words": 37,
+  "extra": {}
+}

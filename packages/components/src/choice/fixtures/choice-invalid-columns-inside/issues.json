@@ -1,0 +1,12 @@
+[
+  {
+    "code": "COLUMNS_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-choice#planet > astl-columns[1]"
+  },
+  {
+    "code": "PLACEMENT_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-choice#planet > astl-style[1]"
+  }
+]

@@ -1,0 +1,70 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "bees": "empty",
+        "robin": "empty",
+        "spider": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "bees": "hive",
+      "robin": "nest",
+      "spider": "web"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "bees": "correct",
+        "robin": "correct",
+        "spider": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "bees": "zzz",
+      "robin": "zzz",
+      "spider": "zzz"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "bees": "incorrect",
+        "robin": "incorrect",
+        "spider": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "bees": ["hive"],
+      "robin": ["nest"],
+      "spider": ["web"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "bees": "empty",
+        "robin": "empty",
+        "spider": "empty"
+      }
+    }
+  }
+]
