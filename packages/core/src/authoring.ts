@@ -227,7 +227,9 @@ export interface EditorFormatState {
  * A block by its place. A page's content is a list of blocks: each block component (`display: 'block'`) directly on
  * the page is one block, and the content between two of them (paragraphs, headings, lists, quotes, pictures, with the
  * inline components in their text) is one text block. The authoring kit's outline lists the same blocks
- * (`OutlinePage.blocks`). The content format has no blocks: they are a way to show and move a page's content.
+ * (`OutlinePage.blocks`). The content format has no blocks: they are a way to show and move a page's content. A
+ * layout is not a block either: the blocks in its columns are on the page's list, in reading order, and a column's
+ * content divides as a page's does.
  */
 export interface EditorBlockPlace {
   /** The page's source id, or null for the content of a document without pages. */
@@ -258,8 +260,9 @@ export interface EditorAdapter {
    * Inserts a source snippet (an instantiated template) at the cursor, never into a component: after the component the
    * cursor is in. With `replaceSelection`, an inline snippet takes the place of the selected text. A rich-text editor
    * keeps the text whole: a snippet of blocks (a block component, a paragraph) goes after the element the cursor is in
-   * directly on its page (a paragraph, a heading, a list), or in the place of that element when it is an empty
-   * paragraph. A source editor (the textarea adapter) puts any snippet at the caret, as the author would type it.
+   * directly on its page or column (a paragraph, a heading, a list), or in the place of that element when it is an
+   * empty paragraph; a layout goes after the layout the cursor is in, as layouts do not nest. A source editor (the
+   * textarea adapter) puts any snippet at the caret, as the author would type it.
    */
   insert(html: string, options?: EditorInsertOptions): void;
   /** Source HTML of one component element, or null when the id is not in the document. */
@@ -283,7 +286,7 @@ export interface EditorAdapter {
    * A page break at the cursor (at the start of a selection, which stays): a new page from there on, whose id it
    * returns, or null when the cursor is in no page's content. In a paragraph or a heading directly on a page, the page
    * breaks at the cursor (at its start: before it; at its end: after it); anywhere else (a component, a rich block, a
-   * list) after the block directly on the page, which stays whole. A side left without content gets one empty
+   * list, a column of a layout) after the block directly on the page, which stays whole. A side left without content gets one empty
    * paragraph. The new page has a fresh id `page-<n>` (pages and components share one namespace), no `label`, and the
    * `lang` and `dir` of the page it comes from; the cursor goes to the start of its first line. A document without
    * pages becomes pages in the same step, the first with a fresh id too. One undo step. Absent: the editor cannot
@@ -324,11 +327,13 @@ export interface EditorAdapter {
   redo?(): boolean;
   /**
    * Moves a block one place up or down within its page, the cursor with it; returns false, changing nothing, at the
-   * page's start or end or for a place that holds no block. One undo step. Absent: blocks do not move.
+   * page's start or end or for a place that holds no block. One undo step. Absent: blocks do not move. A block in a
+   * column stays in its column; a block directly on the page moves past a whole layout, which itself never moves.
    */
   moveBlock?(block: EditorBlockPlace, direction: 'up' | 'down'): boolean;
   /**
-   * Deletes a block: its component, or all of its text; a page left without content keeps one empty paragraph.
+   * Deletes a block: its component, or all of its text; a page or a column left without content keeps one empty
+   * paragraph.
    * Returns false, changing nothing, for a place that holds no block. One undo step.
    */
   removeBlock?(block: EditorBlockPlace): boolean;

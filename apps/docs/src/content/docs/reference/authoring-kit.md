@@ -74,7 +74,8 @@ attributes of the [content format](/reference/content-format/#pictures) are writ
 `outline(source)` is what a host shows next to the editor: a list of pages, each with its blocks. A block is a block
 component directly on the page, or the content between two of them (paragraphs, headings, lists, pictures, with the
 inline components in their text): the same blocks `EditorAdapter.moveBlock`, `removeBlock` and `getCursor` take by
-their place, `{ page, index }`. The content format has no blocks.
+their place, `{ page, index }`. The content format has no blocks. A layout is not one: the blocks in its columns are on
+the page's list, in reading order.
 
 ```ts
 interface Outline { pages: OutlinePage[]; errors: number; warnings: number; points: number | null }

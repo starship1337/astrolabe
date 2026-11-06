@@ -37,10 +37,11 @@ The same file works in both usage modes: paste it into a page with `astrolabe.js
 
 | Element | Attributes | Content |
 |---|---|---|
-| `<astl-doc>` | `lang` (required, BCP 47), `format` (optional, `1`), `dir` (optional, as in HTML but without `auto`; default from `lang`) | `<astl-page>` elements only, or flow content (= one implicit page) |
-| `<astl-page>` | `id` (required), `label` (optional, shown as the page heading) | flow content; pages do not nest |
+| `<astl-doc>` | `lang` (required, BCP 47), `format` (optional, `1`), `dir` (optional, as in HTML but without `auto`; default from `lang`), `style` ([Authors' styles](#authors-styles)) | `<astl-page>` elements only, or flow content (= one implicit page) |
+| `<astl-page>` | `id` (required), `label` (optional, shown as the page heading), `style` | flow content; pages do not nest |
 
-- Exactly one `<astl-doc>`; whitespace and comments around it are ignored.
+- Exactly one `<astl-doc>`; whitespace and comments around it are ignored. Before its content it may hold
+  [named styles](#named-styles).
 - Do not mix pages and loose content at the top level (`DOC_MIXED_PAGES`).
 - `lang` is required (`DOC_LANG_MISSING`). Text in another language goes in `<span lang="en">`.
 - Limits: at most 1,000,000 characters (UTF-16 code units, `SOURCE_TOO_LARGE`), at most 256 attributes on one
@@ -72,7 +73,9 @@ The allow-list of `@astl/core` (generated from `content.ts`):
 - Other HTML elements are unwrapped: the element goes, its content stays (warning `ELEMENT_REMOVED`).
 - Unknown custom elements (a tag with a hyphen that no registered component declares) are errors
   (`ELEMENT_UNKNOWN`): a typo or a missing component must not be silently dropped.
-- Other attributes (`class`, `style`, `on*`, `data-*`, ...) are removed (warning `ATTRIBUTE_REMOVED`).
+- `style` is kept as far as an allow-list says, on every element ([Authors' styles](#authors-styles)); `class` names a
+  style of the document ([Named styles](#named-styles)).
+- Other attributes (`on*`, `data-*`, ...) are removed (warning `ATTRIBUTE_REMOVED`).
 - Comments are removed.
 
 ### Pictures
@@ -97,10 +100,10 @@ The allow-list of `@astl/core` (generated from `content.ts`):
   marks a decorative picture, which screen readers skip.
 - `width` and `height` are optional positive integers (`ATTRIBUTE_INVALID` otherwise): the space in pixels the
   picture takes while it loads. It scales down to the width of the column and keeps its aspect ratio.
-- Nothing else stays: `srcset`, `loading`, `title`, `class`, `style` and event handlers are removed
-  (`ATTRIBUTE_REMOVED`). The player adds `loading="lazy"` and `decoding="async"`.
-- `<figure>` is a block for a picture with a caption: directly on a page (or in the document), like a block
-  component (`PLACEMENT_INVALID` elsewhere). It holds exactly one `<img>` and at most one `<figcaption>`, before or
+- Besides `style` and `class`, as on any element, nothing else stays: `srcset`, `loading`, `title` and event handlers
+  are removed (`ATTRIBUTE_REMOVED`). The player adds `loading="lazy"` and `decoding="async"`.
+- `<figure>` is a block for a picture with a caption: directly on a page (or in the document, or in a column of a
+  layout), like a block component (`PLACEMENT_INVALID` elsewhere). It holds exactly one `<img>` and at most one `<figcaption>`, before or
   after it, and nothing else (`FIGURE_INVALID`). In a prompt, an option or a card a figure is unwrapped
   (`ELEMENT_REMOVED`): use an `<img>` there, the option's text is its caption.
 - `<figcaption>` holds rich inline text, inline components included (a gap in a caption). Outside a figure it is
@@ -111,6 +114,105 @@ The allow-list of `@astl/core` (generated from `content.ts`):
   `--astl-picture-display: block` on that child from its shadow root: its own CSS cannot reach the pictures inside.
 - In HTML with answers the browser may fetch the pictures of the source as the page loads, before the engine checks
   them: the source is part of the page.
+
+### Authors' styles
+
+```html
+<h2 style="color: #2f56d9; text-align: center">Animal homes</h2>
+<figure style="float: right; width: 40%; margin: 0 0 8px 16px">...</figure>
+<p style="background-color: #fff8e1; padding: 8px 12px; border-left: 4px solid #b58900">Bees live in a
+  <astl-gap id="bees" answer="hive" style="font-weight: 700"></astl-gap>.</p>
+```
+
+`style` works on every element of rich text, a picture, a figure and its caption, a component and its children, a page,
+the document and a layout. Each declaration is checked by property and by value. What is not in the table goes, one
+declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest of the style stays. Lengths may be
+`px`, `pt`, `em` or `rem` (1em counts as 16px, 1pt as 4/3 px) and the bounds are in px.
+
+| Property | Values and bounds |
+| --- | --- |
+| `color` | `#rgb`, `#rrggbb`, with alpha too, `rgb()`, `rgba()`, `var(--astl-palette-1)` to `-8`, and `-soft`, `currentcolor`; alpha at least 0.4; no named colours |
+| `background-color`, `background` (a colour only) | as `color`, any alpha, and `transparent` |
+| `font-family` | at most 8 names of at most 64 characters: letters, digits, spaces, `_`, `-` |
+| `font-size` | `xx-small` to `xx-large`, 10 to 96 px, 62.5% to 600% |
+| `font-weight`, `font-style` | `normal`, `bold`, `bolder`, `lighter`, 100 to 900; `normal`, `italic`, `oblique` |
+| `text-decoration`, `-line`, `-style`, `-color` | lines, `solid`, `double`, `dotted`, `dashed`, `wavy`, a colour |
+| `text-align`, `text-indent`, `text-transform` | `left`, `right`, `center`, `justify`, `start`, `end`; 0 to 64 px, 0 to 25%; `none`, `uppercase`, `lowercase`, `capitalize` |
+| `line-height`, `letter-spacing` | `normal`, a number from 0.8 to 4, 8 to 160 px, 80% to 400%; `normal`, 0 to 16 px |
+| `margin` and its sides | `auto`, 0 to 128 px, 0 to 50% |
+| `padding` and its sides | 0 to 64 px, 0 to 25% |
+| `border` and its sides, `-width`, `-style`, `-color` | `thin`, `medium`, `thick`, 0 to 16 px; `none`, `hidden`, `solid`, `dashed`, `dotted`, `double`, `groove`, `ridge`, `inset`, `outset`; a colour (`border-image` only as `none`, which browsers write with `border`) |
+| `border-radius` and its corners | 0 to 128 px, 0 to 50% |
+| `box-shadow` | `none`, or at most 3 shadows: offsets 0 to 32 px, blur 0 to 64, spread 0 to 16, `inset`, a colour |
+| `width`, `inline-size`, `max-width`, `max-inline-size` | `auto` (`none` for a maximum), 8 to 1200 px, 1% to 100% |
+| `float`, `clear` | `none`, `left`, `right`, `inline-start`, `inline-end`; and `both` |
+| `display`, `vertical-align` | `block`, `inline`, `inline-block`; `baseline`, `top`, `middle`, `bottom`, `sub`, `super`, `text-top`, `text-bottom` |
+| `list-style`, `-type`, `-position` | `none`, `disc`, `circle`, `square`, `decimal`, `decimal-leading-zero`, `lower-alpha`, `upper-alpha`, `lower-latin`, `upper-latin`, `lower-roman`, `upper-roman`, `lower-greek`; `inside`, `outside` |
+| `gap`, `column-gap`, `row-gap` | `normal`, 0 to 64 px, 0 to 10% |
+| `align-items`, `flex-grow` | `normal`, `stretch`, `start`, `end`, `center`, `baseline`, `flex-start`, `flex-end`; 0 to 12 |
+
+- Nothing else stays: not `position`, `transform`, `z-index`, `opacity`, `filter`, `overflow`, `visibility`, `content`,
+  `cursor`, `pointer-events`, `clip-path`, `mask`, `animation`, `transition` or `background-image`, and in no value
+  `url()`, `image-set()`, `expression()`, `@`, comments, backslash escapes, `!important`, custom properties, any other
+  `var()` or a negative length.
+- A style of more than 2000 characters is removed whole (warning `STYLE_TOO_LONG`).
+- `STYLE_LOW_CONTRAST` warns about text below 4.5:1, on each element where `color` or `background-color` is declared,
+  once per pair of colours, against the light theme's page where the other colour is not declared (the option
+  `groundColors`, which `createEngine` of `@astl/astrolabe` passes; without it, only colours declared together). Palette
+  colours and `currentcolor` have no value to compare and are skipped.
+- A style stays in the view, and the player checks it again. The module that does it loads only for a view with a style
+  or a layout; without it (a chunk that fails to load) the style goes and the exercise plays. It writes through the
+  CSSOM, so a strict CSP (`style-src 'self'`) allows it, and it changes what it writes in four ways:
+  - colours follow the theme: `light-dark(as written, the lightness inverted)`, text keeping at least 4.5:1 on its
+    ground in the dark. In `hc`, authors' colours are off, sizes and layout stay. Palette colours stay as they are;
+  - a font size is clamped to 10 to 96 px, because relative sizes compound through nesting;
+  - no width passes its column, whatever is nested in it, so a page never scrolls sideways;
+  - in a player narrower than 30rem floats and side margins give way, so a phone reads one column.
+- On a page of HTML with answers the source is part of the page, so the browser itself reports each of its `style`
+  attributes under a strict CSP, before the engine sees them. Nothing is drawn from them, and the player draws what
+  the allow-list keeps: to have no reports, keep the source out of the page ([HTML + backend](/guides/security/)).
+
+### Layouts
+
+```html
+<astl-columns style="gap: 24px; align-items: center">
+  <astl-column style="flex-grow: 2">
+    <p>Which of these lives in a tree?</p>
+    <astl-choice id="q1">...</astl-choice>
+  </astl-column>
+  <astl-column>
+    <figure>...</figure>
+  </astl-column>
+</astl-columns>
+```
+
+- `<astl-columns>` goes directly on a page or in the document and holds 2 to 4 `<astl-column>`, nothing else; a column
+  holds rich blocks, figures and block components (`COLUMNS_INVALID` otherwise, also for a layout in a layout or a
+  column outside one, and `PLACEMENT_INVALID` for a layout inside a component or a rich block).
+- Columns wrap by themselves: a phone gets one column, in reading order. Their settings are styles: `gap` and
+  `align-items` on the layout, `flex-grow` on a column.
+- `<astl-match>` has a child of the same name: in a match, `<astl-column>` is the match's.
+
+### Named styles
+
+```html
+<astl-doc lang="en">
+  <astl-style name="note" label="Note box" style="padding: 8px; border-left: 4px solid #b58900"></astl-style>
+  <astl-style for="h3" style="color: #2f56d9"></astl-style>
+  <astl-style for="astl-doc" style="font-family: Georgia, serif"></astl-style>
+  <p class="note">Bees live in a <astl-gap id="bees" answer="hive"></astl-gap>.</p>
+</astl-doc>
+```
+
+- `<astl-style>` comes first in `<astl-doc>` (`PLACEMENT_INVALID` anywhere else), at most 100 of them. It has `name` and
+  `label`, a style applied with `class`, or `for`, a tag that gets it everywhere (`astl-doc` and `astl-page` too, and a
+  tag that is also a child of a component reaches that too: `for="astl-column"` reaches the columns of a match).
+- A name has letters, digits, `-` and `_`, starts with a letter and does not start with `astl-`, `tiptap` or
+  `prosemirror` (`STYLE_NAME_INVALID`).
+- The engine writes rules into each element, per property: the tag's rule, then the classes in order, then the
+  element's own `style`. **A view holds only `style`: no `class`, no `<astl-style>`.** A class nothing defines gets a
+  warning (`STYLE_UNKNOWN`), and at most 1,000,000 characters of styles may be written this way (`STYLE_TOO_LARGE`).
+- `class` is not kept for anything else: it never reaches the view, and the editor keeps it only in the source.
 
 ## Components
 
@@ -233,8 +335,9 @@ The compiled view is what students download. For the example above (ids shortene
 - Private attributes and children are gone, derived attributes are added, `v` is written on every component.
 - Every component's view is checked against its manifest before it is written: `id` and `v` first, only public and
   derived attributes, only declared public children, rich text inside `inline` children limited to the allow-list
-  above, no event handler attributes, every URL through the URL policy, and none of the element's private strings or
-  private child texts (unless the author also wrote them in public content). A violation fails the compile: it is a
+  above, no event handler attributes, no `class` and no `<astl-style>`, no style the allow-list refuses, every URL
+  through the URL policy, and none of the element's private strings or private child texts (unless the author also
+  wrote them in public content). A violation fails the compile: it is a
   bug in the component's definition.
 - The view is what a browser builds from it: when unwrapping leaves nesting the HTML parser would rebuild (a list
   item directly in a list item, once a table around it is gone), the compiler writes the rebuilt structure.

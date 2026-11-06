@@ -60,7 +60,7 @@ interface EditorAdapter {
   formatState?(): EditorFormatState;           // { active, enabled, href, undo, redo } at the cursor
   undo?(): boolean;
   redo?(): boolean;
-  moveBlock?(block: EditorBlockPlace, direction: 'up' | 'down'): boolean; // { page, index }, within its page
+  moveBlock?(block: EditorBlockPlace, direction: 'up' | 'down'): boolean; // { page, index }, within its page or column
   removeBlock?(block: EditorBlockPlace): boolean;
   getCursor?(): EditorBlockPlace | null;       // the block with the cursor: the page being edited
   onCursorChange?(listener: () => void): () => void;

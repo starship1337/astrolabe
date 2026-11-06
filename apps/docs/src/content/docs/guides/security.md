@@ -60,7 +60,9 @@ each item says why it matters.
   elements use constructable stylesheets, and the TipTap surface of `<astl-editor>` an adopted stylesheet). The
   end-to-end tests play an exercise with `astrolabe.js` and with `astrolabe-player.js`, and author one with
   `astrolabe-editor.js`, under this policy; add your API origin to `connect-src` when the endpoint or the views live
-  elsewhere:
+  elsewhere. Authors' styles are drawn through the CSSOM, which the policy allows. A `style` attribute in the HTML of
+  your own page is another matter: the browser reports it as soon as it parses the page (a source pasted into it, in
+  HTML with answers):
 
   ```http
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'self'
