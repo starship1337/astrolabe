@@ -158,7 +158,8 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
 - A style of more than 2000 characters is removed whole (warning `STYLE_TOO_LONG`).
 - `STYLE_LOW_CONTRAST` warns about text below 4.5:1, on each element where `color` or `background-color` is declared,
   once per pair of colours, against the light theme's page where the other colour is not declared (the option
-  `groundColors`, which `createEngine` of `@astl/astrolabe` passes; without it, only colours declared together). Palette
+  `groundColors`, which `createEngine` and `defineEditor` of `@astl/astrolabe` pass; without it, only colours declared
+  together). Palette
   colours and `currentcolor` have no value to compare and are skipped.
 - A style stays in the view, and the player checks it again. The module that does it loads only for a view with a style
   or a layout; without it (a chunk that fails to load) the style goes and the exercise plays. It writes through the

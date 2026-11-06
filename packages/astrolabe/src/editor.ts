@@ -11,7 +11,7 @@ import { builtInElements } from '@astl/components/elements';
 import type { MessageCatalog } from '@astl/core';
 import { createAuthoring, createTextareaAdapter, UploadRefused } from '@astl/editor';
 import { type DefineEditorOptions, defineEditor as defineBaseEditor } from '@astl/editor-tiptap';
-import { builtInStyleTemplates, tokensCss } from '@astl/tokens';
+import { builtInStyleTemplates, tokens, tokensCss } from '@astl/tokens';
 
 export * from '@astl/core';
 export type {
@@ -55,7 +55,8 @@ const loadMenuMessages = async (): Promise<readonly MessageCatalog[]> =>
   (await import('@astl/components/menu-messages')).builtInMenuMessages;
 
 /**
- * Defines `<astl-editor>` with `components: builtInDefinitions`, `styleTemplates: builtInStyleTemplates`,
+ * Defines `<astl-editor>` with `components: builtInDefinitions`, `styleTemplates: builtInStyleTemplates`, the light
+ * theme's `groundColors` (what an author sees while writing),
  * the built-ins' `menuMessages` and `featured: DEFAULT_FEATURED`, and as `editors` and `elements` the built-in entries of the `components` tags (so a
  * subset of components brings its own editors and elements). An option replaces its default (extend with
  * `[...builtInDefinitions, mine]`); a second call adds.
@@ -63,8 +64,10 @@ const loadMenuMessages = async (): Promise<readonly MessageCatalog[]> =>
 export function defineEditor(options: Partial<DefineEditorOptions> = {}): void {
   const components = options.components ?? builtInDefinitions;
   const tags = new Set(components.map((definition) => definition.manifest.tag));
+  const { surface, ink } = tokens.themes.light;
   defineBaseEditor({
     styleTemplates: builtInStyleTemplates,
+    groundColors: { surface, ink },
     featured: DEFAULT_FEATURED,
     menuMessages: loadMenuMessages,
     ...options,

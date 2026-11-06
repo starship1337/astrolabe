@@ -10,6 +10,7 @@ import {
   type EditorAdapter,
   type EditorDescriptor,
   type Engine,
+  type GroundColors,
   type Issue,
   type MessageCatalog,
   type MessageParams,
@@ -214,6 +215,7 @@ interface Registered {
   readonly catalogs: readonly MessageCatalog[];
   readonly profile: Partial<NormalisationProfile>;
   readonly urlPolicy: UrlPolicy | null;
+  readonly groundColors: GroundColors | null;
   readonly uploadAsset: UploadAsset | null;
   readonly pickPicture: PickPicture | null;
   /** The toolbar's featured inserts (`DefineEditorOptions.featured`). */
@@ -256,6 +258,7 @@ function engineOf(lists: Lists, components: readonly ComponentDefinition[]): Eng
     catalogs: lists.catalogs,
     styleTemplates: [...lists.styleTemplates.values()],
     ...(lists.urlPolicy === null ? {} : { urlPolicy: lists.urlPolicy }),
+    ...(lists.groundColors === null ? {} : { groundColors: lists.groundColors }),
   });
 }
 
@@ -268,6 +271,7 @@ const EMPTY: Lists = {
   catalogs: [],
   profile: {},
   urlPolicy: null,
+  groundColors: null,
   uploadAsset: null,
   pickPicture: null,
   featured: [],
@@ -316,6 +320,7 @@ export function register(options: DefineEditorOptions): void {
     catalogs: [...new Set([...before.catalogs, ...(options.catalogs ?? [])])],
     profile: { ...before.profile, ...options.profile },
     urlPolicy: options.urlPolicy ?? before.urlPolicy,
+    groundColors: options.groundColors ?? before.groundColors,
     uploadAsset: options.uploadAsset ?? before.uploadAsset,
     pickPicture: options.pickPicture ?? before.pickPicture,
     featured: options.featured ?? before.featured,
@@ -330,6 +335,7 @@ export function register(options: DefineEditorOptions): void {
     maps.every((list) => lists[list].size === before[list].size) &&
     lists.catalogs.length === before.catalogs.length &&
     lists.urlPolicy === before.urlPolicy &&
+    JSON.stringify(lists.groundColors) === JSON.stringify(before.groundColors) &&
     lists.uploadAsset === before.uploadAsset &&
     lists.pickPicture === before.pickPicture &&
     lists.menuMessages === before.menuMessages &&

@@ -137,3 +137,14 @@ it('throws for explicit lists that do not match the components, and registers no
   expect(codes(editor, getFixture('order/order-basic').source)).toContain('ELEMENT_UNKNOWN');
   expect(menuTags(editor)).toEqual(['astl-gap', 'astl-choice']);
 });
+
+it('warns about text the page does not let anyone read, on the light theme by default; an option replaces that', async () => {
+  const pale = '<astl-doc lang="en"><p style="color: #ffee00">Pale.</p></astl-doc>';
+  defineEditor();
+  const editor = await mount(pale);
+  expect(codes(editor, pale)).toContain('STYLE_LOW_CONTRAST');
+  document.body.replaceChildren();
+  defineEditor({ groundColors: { surface: '#000000', ink: '#ffffff' } });
+  const onBlack = await mount(pale);
+  expect(codes(onBlack, pale)).not.toContain('STYLE_LOW_CONTRAST');
+});
