@@ -166,12 +166,6 @@ function panel(context: StylePopupContext, target: StyleOpen['target']): Templat
     tabindex="-1"
     aria-label=${title}
     part="style-panel"
-    @keydown=${(event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        context.close(true);
-      }
-    }}
   >
     <div class="panel-head">
       <span>${title}</span>

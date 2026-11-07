@@ -467,12 +467,14 @@ export class AstlToolbar extends AuthoringElement {
     super.connectedCallback();
     this.#follow();
     document.addEventListener('pointerdown', this.#outside, true);
+    document.addEventListener('keydown', this.#escape);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.#follow();
     document.removeEventListener('pointerdown', this.#outside, true);
+    document.removeEventListener('keydown', this.#escape);
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -503,6 +505,20 @@ export class AstlToolbar extends AuthoringElement {
     // The picture dialog of an insert menu sits outside the popover in the top layer, above it.
     if (path.some((node) => node instanceof Element && node.localName === 'astl-picture-dialog')) return;
     this.#close(false);
+  };
+
+  /**
+   * The style panel is not modal: the focus can leave it, by Tab or to the surface after an undo, and it stays open
+   * over what it covers. Escape closes it from there too; only from inside does the focus go back to its button.
+   */
+  #escape = (event: KeyboardEvent): void => {
+    if (this.#popup !== 'panel' || event.key !== 'Escape') return;
+    const panel = this.renderRoot.querySelector('#panel');
+    const inside = panel !== null && event.composedPath().includes(panel);
+    // Inside, a field may have its own use for the key (a rename). ProseMirror claims every Escape, with no use for it.
+    if (inside && event.defaultPrevented) return;
+    event.preventDefault();
+    this.#close(inside);
   };
 
   async #open(popup: Popup): Promise<void> {

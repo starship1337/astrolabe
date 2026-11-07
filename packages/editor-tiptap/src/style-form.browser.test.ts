@@ -66,8 +66,12 @@ describe('the form of the block at the cursor', () => {
     expect(body(editor)).toBe('<p>One two</p><p>Other</p>');
     await settled(editor);
     await waitFor(() => field(form, 'font-size').value === '');
+    // The adapter's undo focuses the surface a frame later. The panel stays open, and Escape closes it from there.
+    await waitFor(() => surface(editor)?.contains(deepActiveElement()));
+    expect(panel.matches(':popover-open')).toBe(true);
     await userEvent.keyboard('{Escape}');
     await waitFor(() => !panel.isConnected);
+    expect(surface(editor)?.contains(deepActiveElement())).toBe(true);
     expect(text(bar(editor).querySelector('[data-id="style"]'))).toBe('Paragraph');
   });
 
@@ -451,6 +455,19 @@ describe('<astl-style-rules>', () => {
     await waitFor(() => text(shadow.querySelector('li[data-style="note"] [data-edit]')) === 'Ramka');
     editor.adapter?.undo?.();
     expect(editor.value).toBe(before);
+  });
+
+  it('in the popup, the first Escape leaves a rename, the next one the popup', async () => {
+    const { editor } = await mountEditor({ value: THREE });
+    const shadow = await panelForm(editor, 'rules');
+    await userEvent.click(shadow.querySelector('li[data-style="note"] [data-rename]') as HTMLElement);
+    const input = await waitFor(() => shadow.querySelector<HTMLInputElement>('li[data-style="note"] input'));
+    input.focus();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => shadow.querySelector('li[data-style="note"] input') === null);
+    expect(bar(editor).querySelector('#panel:popover-open')).not.toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => bar(editor).querySelector('#panel') === null);
   });
 
   it('Escape leaves a rename without changing anything', async () => {
