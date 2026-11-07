@@ -248,6 +248,90 @@ export interface EditorInsertOptions {
 }
 
 /**
+ * What takes a style besides the selected text (`EditorStyles`): a picture in text or in a figure, a figure, the text
+ * block with the cursor (a paragraph, a heading, a caption, an option), a component, a column or a layout.
+ */
+export type EditorStyleTargetKind = 'picture' | 'figure' | 'block' | 'component' | 'column' | 'layout';
+
+/** An element at the cursor that takes a style (`EditorStyleState.targets`). */
+export interface EditorStyleTarget {
+  readonly kind: EditorStyleTargetKind;
+  /** Its tag in the source: `p`, `img`, `astl-choice`. */
+  readonly tag: string;
+  /** Its own `style` in the allow-list's normal form (`name: value; name: value`), `''` without one. */
+  readonly style: string;
+  /** The named style on it (the first, for a source written by hand with more), or null. */
+  readonly className: string | null;
+}
+
+/** The state at the cursor (`EditorStyles.state`), for a toolbar and a form. */
+export interface EditorStyleState {
+  /** Whether styles can go on text here: not with a component or a picture selected. */
+  readonly textEnabled: boolean;
+  /** Text is selected; without it, only a cursor. */
+  readonly hasSelection: boolean;
+  /** The declarations all of the selected text has, or what typing would get at the cursor. */
+  readonly text: Readonly<Record<string, string>>;
+  /** The properties that differ across the selected text. */
+  readonly mixed: readonly string[];
+  /** The named style on all of the selected text, or at the cursor; null: none, or not the same throughout. */
+  readonly textClass: string | null;
+  /** What the cursor is in, from the inside out. */
+  readonly targets: readonly EditorStyleTarget[];
+}
+
+/** Declarations to set; null removes one. Only what the style allow-list keeps is ever written. */
+export type EditorStyleChanges = Readonly<Record<string, string | null>>;
+
+/** A rule of the document (`<astl-style>`): a named style (`name`, `label`), or the style of a tag (`for`). */
+export interface EditorStyleRule {
+  readonly name?: string;
+  readonly label?: string;
+  readonly for?: string;
+  readonly style: string;
+}
+
+/**
+ * The styling commands of an editor (`EditorAdapter.style`). Each is one undo step, keeps the cursor and leaves the
+ * focus where it is, so a form beside the text can call them on every change.
+ */
+export interface EditorStyles {
+  state(): EditorStyleState;
+  /**
+   * Sets declarations on the selected text; with only a cursor, on what is typed next. Text ends up in one span, whose
+   * language and classes stay; a span left with nothing goes. Returns whether anything changed.
+   */
+  setText(changes: EditorStyleChanges): boolean;
+  /** Sets declarations on the target of this kind at the cursor; `block`: on each text block of the selection. */
+  setTarget(kind: EditorStyleTargetKind, changes: EditorStyleChanges): boolean;
+  /** Replaces the target's own style with what the allow-list keeps of `style` (the "Own CSS" field). */
+  replaceTarget(kind: EditorStyleTargetKind, style: string): boolean;
+  /** Sets the named style on the selected text (`text`) or a target, in the place of any other; null clears it. */
+  setClass(where: 'text' | EditorStyleTargetKind, name: string | null): boolean;
+  /**
+   * Clears formatting: the marks and styles of the selected text (a language and a link stay), and the style and named
+   * style of the blocks it covers whole; with only a cursor, of its block.
+   */
+  clear(): boolean;
+  /** The document's rules, in order. */
+  rules(): readonly EditorStyleRule[];
+  /**
+   * Adds a rule, or changes the one with its `name` or `for`, in place. A tag's rule without declarations goes. Returns
+   * false, changing nothing, for a name the format refuses, or a new rule past the limit.
+   */
+  setRule(rule: EditorStyleRule): boolean;
+  /** Deletes a rule; a named style's class goes from every element too. Returns false for an unknown rule. */
+  removeRule(rule: Pick<EditorStyleRule, 'name' | 'for'>): boolean;
+  /**
+   * Makes the target's own style a named style: a new rule labelled `label`, the target's `style` gone and its class
+   * the new name, which it returns. Null, changing nothing, past the limit or without a target of this kind.
+   */
+  saveRule(kind: EditorStyleTargetKind, label: string): string | null;
+  /** Inserts a layout (source HTML, one `<astl-columns>`) as `insert` does, the cursor in its first empty block. */
+  insertLayout(html: string): boolean;
+}
+
+/**
  * What a WYSIWYG integration must provide so the authoring kit can drive it. Everything is in source HTML
  * (the `<astl-doc>` format), so an adapter is free to use any internal model.
  */
@@ -354,4 +438,6 @@ export interface EditorAdapter {
   selectedText?(): string;
   /** Focuses the editor, its cursor where it was (after a toolbar press from the keyboard). */
   focus?(): void;
+  /** Styles at the cursor, named styles and layouts. Absent: an editor of source text (the textarea), no controls. */
+  readonly style?: EditorStyles;
 }
