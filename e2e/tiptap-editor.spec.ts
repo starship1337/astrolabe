@@ -361,22 +361,26 @@ test('Given the strict CSP of the security checklist, When an author edits and p
   await page.goto(`${TIPTAP_ORIGIN}/`);
   await expect(surface(page)).toBeVisible();
   await insertGap(page, 'A mole lives underground', 'lake');
-  // Styles through the toolbar and the form, which loads now: the CSSOM writes them, a parser never meets them.
+  // Styles through the toolbar and the form, which loads now: the CSSOM writes them, a parser never meets them. The
+  // gap is still selected and takes no text style, so back to the text: the last character of the first paragraph.
+  await caretAtEnd(page, 'An elephant is');
+  await page.keyboard.press('Shift+ArrowLeft');
   const toolbar = editor(page).getByRole('toolbar', { name: 'Format and insert' });
   await toolbar.getByRole('button', { name: 'Text colour', exact: true }).click();
   await editor(page).locator('#color button.swatch[data-n="3"]').click();
   await toolbar.getByRole('button', { name: /^Font: / }).click();
   await editor(page).locator('#font [data-value^="Georgia"]').click();
+  await expect(surface(page).locator('p span[style*="Georgia"]')).toHaveText('.');
   await toolbar.getByRole('button', { name: /^Text style: / }).click();
   await editor(page).getByRole('menuitem', { name: 'Manage styles…' }).click();
-  await editor(page).locator('astl-style-rules #new-style').fill('Frame');
-  await editor(page).locator('astl-style-rules [data-add]').click();
-  const form = editor(page).locator('astl-style-rules li[data-style="frame"] astl-style-form');
+  const rules = editor(page).locator('#panel astl-style-rules');
+  await rules.locator('#new-style').fill('Frame');
+  await rules.locator('[data-add]').click();
+  const form = rules.locator('li[data-style="frame"] astl-style-form');
   await form.locator('#own').fill('background-color: #fff3cd; position: fixed');
   await form.locator('#own').press('Tab');
   await expect(form.locator('li[data-refused="position"]')).toBeVisible();
   await editor(page).locator('#panel [data-close]').click();
-  await expect(surface(page).locator('p').first()).toBeVisible();
   await editor(page).getByRole('button', { name: 'Preview', exact: true }).click();
   const player = editor(page).locator('astl-preview astl-player');
   await expect(player.getByRole('button', { name: LABELS.check })).toBeVisible();
