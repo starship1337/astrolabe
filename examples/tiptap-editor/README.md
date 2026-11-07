@@ -22,6 +22,9 @@ page, or its join button ("Join with page 1" on page 2), joins it back
 ([Pages](../../apps/docs/src/content/docs/reference/editor.md#pages)). The inspector moves the element with the cursor
 up or down or deletes it, one undo step each ([The inspector](../../apps/docs/src/content/docs/reference/editor.md#the-inspector)).
 
+The toolbar styles text and blocks, the style menu leads to the form of what the cursor is in, and the view "Styles"
+shows `<astl-style-rules>` ([Styles](../../apps/docs/src/content/docs/reference/editor.md#styles)).
+
 `<astl-editor>` imports TipTap, as a chunk of its own, only when it creates its own surface. With another editor (a
 textarea, CKEditor, Lexical), put its element in `slot="surface"` and set `adapter`; TipTap is then never loaded (see
 `examples/editor-textarea`). To build your own TipTap editor around the kit, install `@astl/editor-tiptap` and take

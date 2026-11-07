@@ -198,8 +198,9 @@ caret changes.
 4. Fire `onChange` after every document change and `onSelectionChange` when the cursor enters or leaves a
    component.
 5. Optionally, the capabilities: `format` and `formatState` for the toolbar's formats, `undo` and `redo`,
-   `moveBlock`, `removeBlock` and `getCursor` over the page's blocks (as `outline(source)` lists them), and
-   `onCursorChange` so the toolbar and a host follow the cursor.
+   `moveBlock`, `removeBlock` and `getCursor` over the page's blocks (as `outline(source)` lists them),
+   `onCursorChange` so the toolbar and a host follow the cursor, and `style` for the
+   [style controls and layouts](/reference/authoring-kit/#adapters).
 
 The TipTap integration is the package `@astl/editor-tiptap`: `<astl-editor>` uses it, and its `/tiptap` entry
 has the extensions and the adapter for a TipTap editor of your own ([how it maps the manifests](/examples/tiptap/)).

@@ -50,6 +50,7 @@ registered by another object throws, as two copies would otherwise mix silently.
 | `slotKinds`, `profile`, `urlPolicy` | as for `createEngine`. Defaults: none, `DEFAULT_PROFILE`, `isSafeUrl` |
 | `uploadAsset` | `(file, { signal }) => Promise<{ src, width?, height? }>`: your upload, for pictures (below). Its address must pass `urlPolicy`. Reject with `UploadRefused` to tell the author why. Default: none, so pictures are added by address only (or from `pickPicture`) |
 | `pickPicture` | `({ signal }) => Promise<{ src, width?, height? } \| null>`: your own picture library, for pictures (below); `null` when the author closes it without one. Its address must pass `urlPolicy`. Default: none |
+| `fonts` | `{ name, stack }[]`: the fonts the [toolbar](#the-toolbar) and the [style form](#styles) offer, by name, with a CSS stack the [allow-list](/reference/content-format/) takes. A stack it refuses throws. Default: `DEFAULT_FONTS`, five system stacks (Arial, Verdana, Georgia, Times New Roman, Courier New) |
 | `featured` | `string[]`: the [toolbar](#the-toolbar)'s inserts shown as buttons, in order, before "Elements": component tags, `tag:template` for a named starter, and `text`, `picture`, `page-break`. Unknown names are left out. Default: `DEFAULT_FEATURED`, empty (every insert is in "Elements" and "Templates") |
 | `registry` | `CustomElementRegistry`: where the elements are defined. Default: the global `customElements` |
 
@@ -147,7 +148,8 @@ menus and the views only, and the inserts put the snippet at the caret. It runs 
 
 Any editor works the same way: its element in `slot="surface"`, and an `EditorAdapter` over it in `adapter` (source
 in and out, one element by id, the selection, change events). Its optional capabilities turn on more of the toolbar:
-`format` and `formatState` the format buttons, `undo` and `redo` the history buttons, `wrap` the types' commands. How to write one for CKEditor, Lexical or ProseMirror:
+`format` and `formatState` the format buttons, `undo` and `redo` the history buttons, `wrap` the types' commands,
+`style` the [style controls](#styles) and the layouts. How to write one for CKEditor, Lexical or ProseMirror:
 [Any WYSIWYG editor](/guides/any-editor/#writing-an-adapter-for-your-editor).
 
 ## The TipTap surface
@@ -176,24 +178,26 @@ the strict policy of the [security checklist](/guides/security/).
 ## The toolbar
 
 The toolbar (`<astl-toolbar>`) spans the editor, above the status line, the text and the side column. In order: the
-text style (a menu of paragraph, heading and subheading), bold, italic, underline, link, the bulleted and numbered
-lists; the `featured` inserts as buttons, "Elements" and "Templates"; the types' commands on the selection ("Mark
-word"); the view switch; undo and redo. Its groups wrap into rows when they do not fit in one (at 624 px, with 44 px
-targets, they take two or three), so every button is in view; under 30rem (a phone) it is one row that scrolls
-sideways, with a shade at an edge where more buttons lie.
+style menu (paragraph, heading, subheading, your own styles); font and size; bold, italic, underline, link; text colour
+and highlight; alignment and spacing; the bulleted and numbered lists and clear formatting; the `featured` inserts as
+buttons, "Elements" and "Templates"; the types' commands on the selection ("Mark word"); the view switch; undo and redo.
+Its groups wrap into rows when they do not fit in one (at 624 px, with 44 px targets, they take three to five), so every
+button is in view; under 30rem (a phone) it is one row that scrolls sideways, with a shade at an edge where more buttons
+lie.
 
-- "Elements" opens a popover with every component, "Picture" and "Page break"; "Templates" one with every starter.
+- "Elements" opens a popover with every component, "Picture", "Page break" and the [layouts](#styles); "Templates" one
+  with every starter.
   Each entry has its icon, its name and a line on what it does; the lines load when a menu first opens
   (`menuMessages`). Both search as you type (any case, accents ignored); Enter in the search inserts the first match,
   the arrow keys move along the entries.
 
 - It is one tab stop: the arrow keys, Home and End move along it (the view switch included), Tab goes on to the text.
-  Up or Down on the text style opens its menu.
+  Up or Down on a button with a popup (the style menu, font, size, the colours, alignment, spacing) opens it.
 - A press never moves the cursor: a pointer press leaves the focus in the text, and a key press gives it back there,
   the selection kept.
 - Each format button shows the state at the cursor: pressed (`aria-pressed`), or unavailable (`aria-disabled`, dashed,
-  still in the arrow-key order). In a component's text (an option) only the marks are available; with a component
-  selected, none.
+  still in the arrow-key order). In a component's text (an option) only the marks and text styles are available; with a
+  component selected, none of them, and the style menu leads to its form.
 - Link asks for the address in a small dialog. An address `urlPolicy` refuses is not applied, and the dialog says so;
   "Remove link" takes the link off.
 - A featured gap on a selected word makes that word its answer: the word becomes the gap (`{{selection}}` in its
@@ -451,6 +455,75 @@ defineEditor({
 - Store the file where students can load it: the player shows only pictures its own URL policy allows, and your
   Content Security Policy needs the asset origin in `img-src` ([URLs](/guides/security/#urls-links-and-pictures)).
 
+## Styles
+
+With an adapter that has `style` (the TipTap surface has it, a textarea does not) authors style what they write. All of
+it goes through the [allow-list](/reference/content-format/), lands in the source as `style`, `class` and `<astl-style>`,
+keeps the cursor and undoes in one step.
+
+- **Text.** Font, size, text colour and highlight go on the selected words, one span per run. With only a cursor they
+  apply to what is typed next. Colours offer the theme's palette first (`var(--astl-palette-N)`, in its soft form for a
+  highlight or a background), then a custom colour: the native picker and a hex field.
+- **Blocks.** Alignment and spacing go on the block at the cursor and on every block of a selection. Clear formatting
+  takes the marks and text styles of the selection, and the style of each block it covers whole.
+- **The style menu.** "Paragraph", "Heading", "Subheading", then "My styles", the document's named styles. With text
+  selected a named style goes on a span, with only a cursor on the block. An element carries one through these controls:
+  another replaces it, the same one again takes it away.
+- **The form.** `<astl-style-form>` edits one element: text, background and border, spacing, size and position, its
+  named style, "Own CSS" and "Save as a style". "Own CSS" shows each declaration the allow-list refused and why; the
+  source never holds them. "Save as a style" turns the element's own style into a named one, and an element's own style
+  still wins over a named one.
+- **The rules.** `<astl-style-rules>` has "Text styles" (`<astl-style for>` rules for paragraphs, headings, subheadings,
+  quotes, lists, captions and pictures) and "My styles" (add, rename, edit, delete). Renaming changes the label; the name
+  elements carry stays. Deleting removes the class everywhere, in one undo step.
+- **Pictures and figures.** Selected, a picture shows its position and width, and a corner handle. Positions are "In the
+  text", "On the left", "On the right", "Centred" and "Full width", written in logical forms (`float: inline-start`,
+  `margin-inline-end`, `margin-inline: auto`). The width field and the handle write the same percentage; a figure takes
+  the position and the width, its picture fills it. On a narrow page a floated picture gets a line of its own, as in the
+  player.
+- **Layouts.** "Elements" has a group "Layout": two columns, three columns, wide + narrow, narrow + wide, picture beside
+  text (which asks for the picture first). The cursor lands in the first empty column. A layout that ends its page gets
+  an empty paragraph after it, to go on writing in.
+
+### Opening the form and the rules
+
+The style menu and the inspector's style section list what the cursor is in, from the inside out (the block, the
+component, the column, the layout; a picture, its figure). Choosing one, or "Manage styles" for the rules, fires
+`astl-style-open` (`STYLE_OPEN`), which bubbles out of the editor. `detail.target` is `picture`, `figure`, `block`,
+`component`, `column`, `layout` or `rules`.
+
+Do nothing, and it gets a default: the toolbar shows the form or the rules in a popup (`part="style-panel"`), the
+inspector shows the form in place. Cancel the event and show them yourself, for instance in a side card:
+
+```ts
+import { loadStyleElements, STYLE_OPEN, type StyleOpen } from '@astl/astrolabe/editor';
+
+editor.addEventListener(STYLE_OPEN, async (event) => {
+  event.preventDefault();
+  const { target } = (event as CustomEvent<StyleOpen>).detail;
+  await loadStyleElements(); // defines both elements, outside the editor's first load
+  const element = document.createElement(target === 'rules' ? 'astl-style-rules' : 'astl-style-form');
+  element.authoring = editor.authoring;
+  element.adapter = editor.adapter;
+  if (target !== 'rules') element.target = target; // unset: whatever the cursor is in
+  card.replaceChildren(element);
+});
+```
+
+A text block has no id, so the form follows the block at the cursor. `toolbar.openStyle(target)` asks as the style menu
+does. `<astl-style-rules>` has its own "Undo", as a host's view disables the toolbar's. The
+[TipTap example](https://github.com/starship1337/astrolabe/tree/main/examples/tiptap-editor) places it in a view of its
+own, with the editor's `authoring` and `adapter` once it is ready:
+
+```html
+<astl-editor views='[{"name":"styles","label":"Styles"}]'>
+  <astl-style-rules slot="view-styles"></astl-style-rules>
+</astl-editor>
+```
+
+The toolbar's popups export `style-menu`, `style-colors` and `style-panel`, the inspector's section `inspector-style`.
+`<astl-style-form>` has the parts `root`, `section`, `field` and `label`; `<astl-style-rules>` has `root` and `title`.
+
 ## Theming the surface
 
 The TipTap surface follows the [tokens](/guides/looks/#override-tokens-with-css), and has hooks of its own for a
@@ -486,6 +559,9 @@ astl-editor {
   `--astl-editor-page-number-size` (`--astl-editor-kicker-size`), `--astl-editor-page-number-letter-spacing` (`normal`)
   and `--astl-editor-page-number-text-transform` (`none`); for the title field `--astl-editor-page-title-font-family`
   (`--astl-font-display`), `--astl-editor-page-title-size` (`1.3em`) and `--astl-editor-page-title-weight` (`700`).
+- `--astl-editor-column-with-component`: the least width of a layout's column that holds a component
+  (`20rem`, or the column's whole width when less): under it the column takes the room it needs from the others, or a
+  line of its own, so the editing chrome leaves its text whole.
 - `--astl-editor-kicker-size`: the size of the frames' tabs and the pages' numbers (`--astl-size-small`).
 - The cards' hooks of earlier versions are renamed: `--astl-editor-card-radius`, `--astl-editor-card-padding` and
   `--astl-editor-card-current-ring` are the `--astl-editor-frame-*` hooks above; `--astl-editor-card-current-kicker`
@@ -512,7 +588,7 @@ yourself (`@astl/astrolabe/editor` does not export them, so that importing it ne
   any selection.
 - `createTiptapAdapter(editor, manifests)`: the `EditorAdapter` over that editor, with every optional capability
   (`format`, `formatState`, `undo`, `redo`, `moveBlock`, `removeBlock`, `getCursor`, `onCursorChange`,
-  `selectedText`, `focus`, `splitPage`, `addPage`, `mergePage` and `removePage`), for the kit elements or for
+  `selectedText`, `focus`, `splitPage`, `addPage`, `mergePage`, `removePage` and `style`), for the kit elements or for
   `<astl-editor>`'s `adapter`.
 
 ```ts
@@ -530,7 +606,8 @@ The surface strings (`surface.label`, `surface.pageNumber`, `surface.pageTitle`,
 `surface.pageDelete`, `surface.pageAdded`, `surface.pageJoined`, `surface.pageDeleted`, `surface.loading`,
 `surface.failed`, `surface.picture.*`, the frames' `surface.items` and `surface.points`, `surface.blockMoved*`,
 `surface.blockRemoved`, `surface.addOption`, the chips' `surface.chip.*`), the block types (`block.*`), the toolbar's
-(`toolbar.*`), the insert menus' (`insert.*`), the inspector's actions (`inspector.moveUp`, `inspector.moveDown`,
+(`toolbar.*`), the insert menus' (`insert.*`), the [style controls'](#styles) (`style.*`, those only the form and the
+rules show load with them), the inspector's actions (`inspector.moveUp`, `inspector.moveDown`,
 `inspector.delete`), the views' (`view.*`), the status line's (`status.*`), the picture dialog's (`picture.*`) and
 `label.text`, a label and its text as one name ("Gap: grey", for the chips, the markers, the issues and the insert
 menu's entries) are in the kit's namespace `astl.editor`, in English and Polish. `catalogs` rewords any of them

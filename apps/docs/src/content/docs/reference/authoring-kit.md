@@ -38,10 +38,13 @@ const sentences = issues.map((issue) => authoring.describe(issue, draft)); // "Q
 | `styleTemplates` | `StyleTemplate[]` | looks the inspector offers per component and for the document, rendered by `<astl-preview>` ([Looks](/guides/looks/)); the inspector also offers each type's [variants](/guides/variants-and-versions/#variants) |
 | `urlPolicy` | `UrlPolicy` | the engine's URL policy: editors show only pictures it allows, and `<astl-preview>` sets it as the page's player policy (the default never replaces a policy the page set). Default `isSafeUrl` ([URLs](/guides/security/#urls-links-and-pictures)) |
 | `uploadAsset` | `UploadAsset` | the host's upload, `(file, { signal })` to a Promise of `{ src, width?, height? }`: stores a picture file (or a component's media file, through a `url` field with `accept`) and gives its address (and size in pixels). The picture dialog, pasted and dropped pictures, picture fields and `url` fields with `accept` use it; the address must pass `urlPolicy`, or nothing is written. `signal` aborts when the author cancels or picks another file. Reject with `UploadRefused` to tell the author why. Without it, pictures are added by address only (or from `pickPicture`), and the UI says so; files too |
+| `fonts` | `EditorFont[]` | what the font menus offer, `{ name, stack }`: `stack` must pass the [allow-list](/reference/content-format/), or this throws a `TypeError`. Default `DEFAULT_FONTS`, five system stacks |
 | `pickPicture` | `PickPicture` | the host's own picture library, `({ signal })` to a Promise of `{ src, width?, height? }`, or `null` when the author closes it without one. The picture dialog and picture fields offer it beside the upload; the address must pass `urlPolicy`, or nothing is written. The picture dialog closes while the library is open, keeping what the author typed, so a modal of the host's own takes the pointer and the keys; it opens again when the library settles. `signal` aborts when the editor no longer waits (the picture dialog was asked for another picture or left the page, the picture field started another upload or pick): close the library then |
 
 | Member | Returns | Meaning |
 |---|---|---|
+| `fonts` | `EditorFont[]` | the `fonts` option, or its default |
+| `addMessages(catalogs)` | `void` | adds the catalogs of a part of the kit that loads later, under the host's `catalogs`, which may override them; `t` has them at once |
 | `instantiate(tag, source)` | `string` | the descriptor's template with a fresh id: `<idPrefix>-<n>`, the smallest n `source` does not use; `{{t:key}}` becomes an escaped message; other components written without an id get fresh ones too; an element of a type with a `companion` and that attribute empty names the first such element of the template, else of `source` (`withCompanion` then names one of the element's own page). A third argument, the id of a named starter, instantiates that starter instead. A fourth, the text the author selected (default `''`), escaped, takes the place of `{{selection}}`, so a gap made from a word takes it as its answer. Throws for an unknown tag or starter |
 | `withCompanion(tag, source, id?)` | `string \| null` | for a descriptor with a `companion` (`{ tag, attribute }`, a gap and its word bank): `source` where the element `id` (default: the first whose companion is not on its page) names a companion element of its own page, as pages play one at a time: the first one there, else that tag's template added at the end of the page; `null` when nothing changes. `<astl-insert-menu>` applies it after inserting a default template and keeps the new element selected |
 | `templates(tag)` | `EditorTemplate[]` | the [named starters](#named-starters) of a type (its descriptor's `templates`), none without |
@@ -167,17 +170,27 @@ Call `defineAuthoringElements()` once (nothing is defined on import), then give 
 
 | Element | Members | What it does |
 |---|---|---|
-| `<astl-toolbar>` | `featured: string[]`, `views: { name, label }[]`, `view`, `menu`, `openMenu(menu)` | a word processor's toolbar: text style, bold, italic, underline, link, lists, then the `featured` inserts (component tags, `tag:template`, `text`, `picture`, `page-break`), "Elements" and "Templates" (the insert menu in a popover, with a search: the components, "Picture" and "Page break", or the starters), the types' commands, the `views` as a radio group (a press fires `astl-toolbar-view`, `detail.view`; away from the first view the other buttons are unavailable), undo and redo. One tab stop with the arrow keys; a press never moves the cursor, and buttons the adapter has no capability for are left out. `openMenu('elements' \| 'templates')` opens a menu. Parts: `toolbar`, `button` (every button), `icon-button` (the ones that are an icon alone), `views` (the view switch) and `view` (each of its options), `separator` (the rule that opens each group but the first and the view switch), `icon`, `insert`, `menu` |
-| `<astl-insert-menu>` | `insert(tag, template?): string \| null`, `add(tag, template?)`, `insertPicture(): Promise<string \| null>`, `insertPageBreak()`, `filter`, `groups`, `dialog` | buttons in the named groups of `groups` (default all three): "Components" (each type with its default template), "Exercises" (the named starters, when any) and "Content" ("Picture", and "Page break" when the adapter has `splitPage`); each button's name is its label and description. A press inserts at the cursor, and `astl-inserted` fires (`detail.html`). `filter` shows only the entries whose label or description holds it (any case, accents ignored); `dialog` is a picture dialog to use instead of its own |
-| `<astl-inspector>` | `model: InspectorModel \| null` | the form for the component at the cursor: answers, alternatives, correct options, scoring, points. Its header (`part="header"`, also `part="head"`) shows the type's icon, the type as the heading ("Gap") and the `id` in a monospace chip (`part="id"`, also in `data-id` of the heading); for a block component it has the icon buttons "Move up", "Move down" and "Delete" (`part="actions"`, their texts the names and tooltips), through the adapter's `moveBlock` and `removeBlock`. Under it the element's own issues as banners (`part="issue"`: icon, severity word, the sentence its frame shows), then the fields (`part="field"`, each label `part="label"`). `--astl-inspector-columns` (default `1`) sets the form's columns: with `2`, selects, numbers and short texts sit side by side and everything else spans the row |
+| `<astl-toolbar>` | `featured: string[]`, `views: { name, label }[]`, `view`, `menu`, `openMenu(menu)`, `openStyle(target)` | a word processor's toolbar: text style, with an adapter that has `style` also font, size, colours, alignment, spacing and clear formatting; bold, italic, underline, link, lists, then the `featured` inserts (component tags, `tag:template`, `text`, `picture`, `page-break`), "Elements" and "Templates" (the insert menu in a popover, with a search: the components, "Picture" and "Page break", or the starters), the types' commands, the `views` as a radio group (a press fires `astl-toolbar-view`, `detail.view`; away from the first view the other buttons are unavailable), undo and redo. One tab stop with the arrow keys; a press never moves the cursor, and buttons the adapter has no capability for are left out. `openMenu('elements' \| 'templates')` opens a menu; `openStyle(target)` asks for a form or the rules ([below](#styles)). Parts: `toolbar`, `button` (every button), `icon-button` (the ones that are an icon alone), `views` (the view switch) and `view` (each of its options), `separator` (the rule that opens each group but the first and the view switch), `icon`, `insert`, `menu`, `style-menu`, `style-colors`, `style-panel` |
+| `<astl-insert-menu>` | `insert(tag, template?): string \| null`, `add(tag, template?)`, `insertPicture(): Promise<string \| null>`, `insertPageBreak()`, `insertLayout(name): Promise<string \| null>`, `filter`, `groups`, `dialog` | buttons in the named groups of `groups` (default all four): "Components" (each type with its default template), "Exercises" (the named starters, when any), "Content" ("Picture", and "Page break" when the adapter has `splitPage`) and "Layout" (when the adapter has `style`; `layoutHtml(name)` is the source of each); each button's name is its label and description. A press inserts at the cursor, and `astl-inserted` fires (`detail.html`). `filter` shows only the entries whose label or description holds it (any case, accents ignored); `dialog` is a picture dialog to use instead of its own |
+| `<astl-inspector>` | `model: InspectorModel \| null` | the form for the component at the cursor: answers, alternatives, correct options, scoring, points. Its header (`part="header"`, also `part="head"`) shows the type's icon, the type as the heading ("Gap") and the `id` in a monospace chip (`part="id"`, also in `data-id` of the heading); for a block component it has the icon buttons "Move up", "Move down" and "Delete" (`part="actions"`, their texts the names and tooltips), through the adapter's `moveBlock` and `removeBlock`. Under it the element's own issues as banners (`part="issue"`: icon, severity word, the sentence its frame shows), then the fields (`part="field"`, each label `part="label"`), and with an adapter that has `style` a section (`part="style"`) with what the cursor is in, each opening its form ([below](#styles)). `--astl-inspector-columns` (default `1`) sets the form's columns: with `2`, selects, numbers and short texts sit side by side and everything else spans the row |
 | `<astl-issues>` | `issues: Issue[] \| null`, `validate()` | live validation in the UI locale, 300 ms after the last change, errors first; choosing an issue calls `adapter.select(id)` |
 | `<astl-preview>` | `state`, `player`, `refresh(): Promise<void>` | compiles on request and plays the result in `<astl-player>` with local grading; an invalid source shows its errors instead. `state`: `idle`, `loading`, `ready`, `invalid` or `failed` |
 | `<astl-picture-dialog>` | `ask(request?): Promise<PictureFields \| null>` | a modal dialog for one picture: a file (uploaded with `uploadAsset`), a picture from the host's library (`pickPicture`: the dialog closes while the library is open, then opens again with the picture and the focus on the alt text) or an address, the alt text (required, or "decorative" for `alt=""`) and, for a new picture, an optional caption. The address must pass `urlPolicy`. `request`: `{ current?, file?, caption?, decorative? }`; `null` when the author cancels. The insert menu has its own unless given one |
 | `<astl-picture-field>` | `field`, `authoring` | the inspector's picture fields (above); it fires `astl-field-change` with an `InspectorChange` |
+| `<astl-style-form>` | `target`, `rule` | the [style form](#styles) of an element at the cursor (`target`: a kind, or `null` for the innermost) or of a rule (`rule`: `{ name }` or `{ for }`). Call `loadStyleElements()` first. Parts: `root`, `section`, `field`, `label` |
+| `<astl-style-rules>` | | the document's [rules](#styles): text styles and named styles. Call `loadStyleElements()` first. Parts: `root`, `title` |
 
 All of them use native controls, the `--astl-*` tokens (override them on the elements), `data-theme` for the theme, and
 the parts `root` and `title` (plus `button`, `icon` and `player` where they have them). See
 [Looks](/guides/looks/#override-tokens-with-css).
+
+### Styles
+
+`<astl-style-form>` and `<astl-style-rules>` are outside the kit's first load: `loadStyleElements()` defines them where
+`defineAuthoringElements` defined the kit, once, and resolves when they are. The toolbar and the inspector do that
+themselves on first use. Each asks for a form or the rules with the event `astl-style-open` (`STYLE_OPEN`, cancelable,
+`detail: { target }`, a target kind or `'rules'`), and shows them itself unless a host cancels it. How an author uses them:
+[Styles in the editor](/reference/editor/#styles).
 
 ## Adapters
 
@@ -202,6 +215,24 @@ the parts `root` and `title` (plus `button`, `icon` and `player` where they have
 | `getCursor()`, `onCursorChange(listener)` (optional) | the block with the cursor, `{ page, index }` or `null`, and a subscription to every cursor move and change (what `getCursor` and `formatState` return may have changed) |
 | `selectedText()` (optional) | the plain text of the selection within one text block, else `''`: what `{{selection}}` takes |
 | `focus()` (optional) | focuses the editor with its cursor where it was; the toolbar calls it after a key press |
+| `style` (optional) | `EditorStyles`, below: turns on the style controls, the form, the rules and the layouts. `onCursorChange` tells them when to read it again |
+
+`EditorStyles`, each command one undo step that keeps the cursor. What it writes passes the allow-list
+(`@astl/core/declarations`); every change returns whether the document changed:
+
+| Member | Meaning |
+|---|---|
+| `state()` | at the cursor: `textEnabled` (the text takes styles), `hasSelection`, `text` (the declarations of the selected text, those it has throughout), `mixed` (the properties with more than one value), `textClass`, and `targets`, what the cursor is in from the inside out, each `{ kind, tag, style, className }` |
+| `setText(changes)` | declarations on the selected text, one span per run, its other declarations kept; a value of `null` removes one. With only a cursor, on what is typed next |
+| `setTarget(kind, changes)` | declarations on a target: `picture`, `figure` (its picture then fills it), `block` (every text block of the selection), `component`, `column`, `layout` |
+| `replaceTarget(kind, style)` | a target's whole style |
+| `setClass('text' \| kind, name \| null)` | sets the named style, replacing any, or takes it away |
+| `clear()` | takes the marks and text styles of the selection, and the styles of the blocks it covers whole |
+| `rules()` | the document's rules, `{ name?, label?, for?, style }`, in order |
+| `setRule(rule)` | adds or changes a rule, found by its `name` or its `for`; a `for` rule with no style goes |
+| `removeRule({ name } \| { for })` | removes a rule; a named one's class leaves every element |
+| `saveRule(kind, label)` | turns a target's own style into a new named style with this label, the target carrying it: its name, or `null` |
+| `insertLayout(html)` | inserts a layout's source at the cursor, the cursor in its first empty block |
 
 `createTextareaAdapter(textarea)` is the reference implementation: it edits the source as text, keeps your
 formatting and finds elements by id. It has the page methods and none of the other optional capabilities: the
@@ -217,5 +248,6 @@ text-based adapters. It tolerates comments, quoting, case and unclosed tags.
 
 ## Messages
 
-The kit's own strings are in the namespace `astl.editor` (`editorMessages`, English and Polish). Labels, help texts
+The kit's own strings are in the namespace `astl.editor` (`editorMessages`, English and Polish; what only the style form
+and rules say loads with them, and `catalogs` rewords those too). Labels, help texts
 and templates of each component come from its own catalogs (`editor.*`, `template.*` keys).
