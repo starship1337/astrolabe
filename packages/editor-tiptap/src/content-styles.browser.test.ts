@@ -537,6 +537,16 @@ describe('layouts', () => {
     const [left, right] = [...dom.querySelectorAll('astl-column')].map((c) => c.getBoundingClientRect());
     expect(left?.top).toBe(right?.top);
   });
+
+  it('Then a layout starts below what floats before it, its columns side by side', () => {
+    const floated = `<p style="float: right; width: 40%">${'word '.repeat(60)}</p>`;
+    const { dom } = open(doc(`${floated}${LAYOUT('<p>one</p>', '<p>two</p>')}`));
+    (dom.parentElement as HTMLElement).style.inlineSize = '600px';
+    const above = dom.querySelector('p') as HTMLElement;
+    const [left, right] = [...dom.querySelectorAll('astl-column')].map((c) => c.getBoundingClientRect());
+    expect(left?.top).toBeGreaterThanOrEqual(above.getBoundingClientRect().bottom);
+    expect(left?.top).toBe(right?.top);
+  });
 });
 
 describe('the inspector', () => {

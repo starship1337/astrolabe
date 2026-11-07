@@ -200,6 +200,7 @@ const styledSheet = css`
   .canvas astl-columns {
     display: flex;
     flex-wrap: wrap;
+    clear: both;
     gap: var(--astl-space-4);
     margin-block-end: var(--astl-space-4);
   }

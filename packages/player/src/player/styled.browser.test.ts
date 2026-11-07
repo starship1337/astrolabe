@@ -276,6 +276,19 @@ describe('layouts', () => {
     expect(computed(find(player, 'astl-columns')).columnGap).toBe('24px');
   });
 
+  it('Given something floated before a layout, Then the layout starts below it, its columns side by side', async () => {
+    const player = await mount(
+      doc(
+        `<p style="float: right; width: 40%">${'word '.repeat(60)}</p>` +
+          '<astl-columns><astl-column><p>one</p></astl-column><astl-column><p>two</p></astl-column></astl-columns>',
+      ),
+      800,
+    );
+    const [left, right] = tops(player) as [DOMRect, DOMRect];
+    expect(left.top).toBeGreaterThanOrEqual(find(player, 'p').getBoundingClientRect().bottom);
+    expect(left.top).toBe(right.top);
+  });
+
   it('Given four columns at 800px, Then they all fit on a line', async () => {
     const player = await mount(viewOf('gap-columns-pages'), 800);
     player.goTo(2);

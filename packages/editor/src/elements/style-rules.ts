@@ -48,6 +48,15 @@ export class AstlStyleRules extends AuthoringElement {
         flex: 1 1 8rem;
         justify-content: flex-start;
       }
+      .line > .name::after {
+        content: '';
+        margin-inline-start: auto;
+        border-block: 0.3em solid transparent;
+        border-inline-start: 0.45em solid currentColor;
+      }
+      .line > .name[aria-expanded='true']::after {
+        rotate: 90deg;
+      }
       .line > input {
         flex: 1 1 8rem;
         inline-size: auto;

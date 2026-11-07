@@ -259,6 +259,8 @@ export class AstlStyleForm extends AuthoringElement {
 
   /** The refused declarations of the last edit: shown until the next one. */
   #refused: readonly Refusal[] = [];
+  /** New refusals to bring into view: in a host's card or sheet the form is taller than its box. */
+  #revealRefused = false;
   /** Colour fields whose typed colour was refused. */
   #badColors = new Set<string>();
   /** The field's text when it was refused, kept so the author can correct it. */
@@ -288,6 +290,15 @@ export class AstlStyleForm extends AuthoringElement {
       this.#badColors.clear();
     }
     this.#shown = key;
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed);
+    if (!this.#revealRefused) return;
+    this.#revealRefused = false;
+    const note = this.renderRoot.querySelector('#own-refused');
+    note?.closest('details')?.setAttribute('open', '');
+    note?.scrollIntoView({ block: 'nearest' });
   }
 
   #styles() {
@@ -346,6 +357,7 @@ export class AstlStyleForm extends AuthoringElement {
       const { removed } = cleanStyle(`${property}: ${value}`);
       if (removed.length > 0) {
         this.#refused = refusals('', removed);
+        this.#revealRefused = true;
         this.requestUpdate();
         return;
       }
@@ -365,6 +377,7 @@ export class AstlStyleForm extends AuthoringElement {
       if (element !== null) styles.replaceTarget(element.kind, clean.style);
     }
     this.#refused = refusals(text, clean.removed);
+    this.#revealRefused = this.#refused.length > 0;
     // The field then shows what stays; the refusals say what went.
     this.#draft = null;
     this.requestUpdate();

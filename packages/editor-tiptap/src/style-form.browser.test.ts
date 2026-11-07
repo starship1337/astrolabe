@@ -315,6 +315,26 @@ describe('"Own CSS"', () => {
     expect(body(editor)).toBe('<p>One two</p><p>Other</p>');
   });
 
+  it('brings the reason into view in a box shorter than the form', async () => {
+    const { editor } = await mountEditor({ value: `<astl-doc lang="en">${CHOICE}</astl-doc>` });
+    await loadStyleElements();
+    const box = document.createElement('div');
+    box.style.cssText = 'block-size: 200px; overflow: auto';
+    const form = document.createElement('astl-style-form');
+    form.authoring = editor.authoring;
+    form.adapter = editor.adapter;
+    box.append(form);
+    document.body.append(box);
+    selectNode(editor, 'astl-choice');
+    await waitFor(() => root(form).querySelector('#own'));
+    await commit(root(form).querySelector('#own') as HTMLTextAreaElement, 'position: fixed');
+    const note = await waitFor(() => root(form).querySelector('#own-refused'));
+    await form.updateComplete;
+    const [at, shown] = [note.getBoundingClientRect(), box.getBoundingClientRect()];
+    expect(at.top).toBeGreaterThanOrEqual(shown.top - 1);
+    expect(at.bottom).toBeLessThanOrEqual(shown.bottom + 1);
+  });
+
   it('forgets the refusals of another element', async () => {
     const { editor } = await mountEditor({ value: `<astl-doc lang="en"><p>One</p>${CHOICE}</astl-doc>` });
     await loadStyleElements();

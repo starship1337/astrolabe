@@ -190,8 +190,8 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
 - `<astl-columns>` goes directly on a page or in the document and holds 2 to 4 `<astl-column>`, nothing else; a column
   holds rich blocks, figures and block components (`COLUMNS_INVALID` otherwise, also for a layout in a layout or a
   column outside one, and `PLACEMENT_INVALID` for a layout inside a component or a rich block).
-- Columns wrap by themselves: a phone gets one column, in reading order. Their settings are styles: `gap` and
-  `align-items` on the layout, `flex-grow` on a column.
+- Columns wrap by themselves: a phone gets one column, in reading order. A layout starts below a floated picture, not
+  squeezed beside it. Their settings are styles: `gap` and `align-items` on the layout, `flex-grow` on a column.
 - `<astl-match>` has a child of the same name: in a match, `<astl-column>` is the match's.
 
 ### Named styles
