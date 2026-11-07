@@ -160,6 +160,35 @@ describe('text', () => {
   });
 });
 
+describe('the preview', () => {
+  it('shows the two words as the toolbar wrote them: a font, a size and a colour, each one undo step', async () => {
+    const { editor } = await mountEditor({ value: ONE });
+    selectText(editor, 'two');
+    await choose(editor, 'font', '[data-value^="Georgia"]');
+    await choose(editor, 'size', '[data-value="18px"]');
+    await choose(editor, 'color', '.swatch[data-n="3"]');
+    expect(body(editor)).toBe(
+      '<p>One <span style="font-family: Georgia, serif; font-size: 18px; color: var(--astl-palette-3);">two</span> three</p>',
+    );
+    const { preview } = kit(editor);
+    await preview.refresh();
+    expect(preview.state).toBe('ready');
+    const player = preview.player as HTMLElement;
+    const span = await waitFor(() => root(player).querySelector<HTMLElement>('span[style*="font-size"]'));
+    expect(text(span)).toBe('two');
+    expect(getComputedStyle(span).fontSize).toBe('18px');
+    expect(getComputedStyle(span).fontFamily).toContain('Georgia');
+    for (const left of [
+      '<span style="font-family: Georgia, serif; font-size: 18px;">two</span>',
+      '<span style="font-family: Georgia, serif;">two</span>',
+      'two',
+    ]) {
+      editor.adapter?.undo?.();
+      expect(body(editor)).toBe(`<p>One ${left} three</p>`);
+    }
+  });
+});
+
 describe('blocks', () => {
   const TWO = '<astl-doc lang="en"><p>First one</p><p>Second two</p><p>Third</p></astl-doc>';
   const CASES: readonly {
