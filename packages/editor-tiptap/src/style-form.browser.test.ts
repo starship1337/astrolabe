@@ -12,7 +12,16 @@ import { expectTargets, root, text, waitFor } from '../../editor/src/testing/kit
 import { deepActiveElement } from '../../player/src/testing/dom.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import type { AstlEditor } from './element.js';
-import { caretAfter, kit, mountEditor, selectNode, selectText, settled, surface } from './testing/editor.js';
+import {
+  caretAfter,
+  focusCommandRun,
+  kit,
+  mountEditor,
+  selectNode,
+  selectText,
+  settled,
+  surface,
+} from './testing/editor.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -24,6 +33,7 @@ const bar = (editor: AstlEditor) => root(kit(editor).toolbar);
 /** The form of a target through the toolbar's default: its popup, the elements loaded. */
 async function panelForm(editor: AstlEditor, target: StyleOpen['target']): Promise<HTMLElement> {
   await settled(editor);
+  await focusCommandRun();
   await kit(editor).toolbar.openStyle(target);
   const panel = await waitFor(() => bar(editor).querySelector<HTMLElement>('#panel:popover-open'));
   const form = await waitFor(() => panel.querySelector<HTMLElement>('astl-style-form, astl-style-rules'));

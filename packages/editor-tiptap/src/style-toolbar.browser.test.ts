@@ -8,7 +8,7 @@ import { expectTargets, root, text, waitFor } from '../../editor/src/testing/kit
 import { deepActiveElement } from '../../player/src/testing/dom.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import type { AstlEditor } from './element.js';
-import { caretAfter, kit, mountEditor, selectText, settled } from './testing/editor.js';
+import { caretAfter, focusCommandRun, kit, mountEditor, selectText, settled } from './testing/editor.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -25,6 +25,7 @@ const body = (editor: AstlEditor) => editor.value.replace(/^<astl-doc[^>]*>|<\/a
 /** Opens a popup by its button, as the pointer does. */
 async function open(editor: AstlEditor, id: string): Promise<HTMLElement> {
   await settled(editor);
+  await focusCommandRun();
   await userEvent.click(item(editor, id));
   return waitFor(() => {
     const popup = bar(editor).querySelector<HTMLElement>(`#${id}`);

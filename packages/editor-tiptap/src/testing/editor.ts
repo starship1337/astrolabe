@@ -125,6 +125,13 @@ export function surface(editor: AstlEditor): HTMLElement | null {
 }
 
 /** The TipTap editor behind the surface (TipTap keeps it on its editing element). */
+/**
+ * Waits for a `.focus()` command that has just run (in the adapter's undo, for one): TipTap focuses in the next frame.
+ * Until then it can take the focus from a popup just opened, and put ProseMirror's selection back over a caret just set.
+ */
+export const focusCommandRun = (): Promise<number> =>
+  new Promise((resolve) => requestAnimationFrame(resolve));
+
 function tiptap(editor: AstlEditor): Editor {
   const editing = surface(editor) as (HTMLElement & { editor?: Editor }) | null;
   if (editing?.editor === undefined) throw new Error('no TipTap surface');
@@ -149,6 +156,7 @@ export function selectText(editor: AstlEditor, from: string, to: string = from):
 
 /** Puts the cursor `offset` characters into the first text of the surface with `needle` (a DOM selection, which ProseMirror follows). */
 async function caretIn(editor: AstlEditor, needle: string, offset: (at: number) => number): Promise<void> {
+  await focusCommandRun();
   const editing = surface(editor) as HTMLElement;
   editing.focus();
   const walker = document.createTreeWalker(editing, NodeFilter.SHOW_TEXT);
@@ -160,7 +168,8 @@ async function caretIn(editor: AstlEditor, needle: string, offset: (at: number) 
     await new Promise((resolve) => setTimeout(resolve, 50));
     const { view } = tiptap(editor);
     const target = view.posAtDOM(node, offset(at));
-    for (let waited = 0; waited < 1000 && view.state.selection.head !== target; waited += 10) {
+    for (let waited = 0; view.state.selection.head !== target; waited += 10) {
+      if (waited >= 1000) throw new Error(`the caret did not reach "${needle}"`);
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     return;

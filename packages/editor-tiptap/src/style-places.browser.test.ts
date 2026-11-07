@@ -15,6 +15,7 @@ import {
   caretAfter,
   caretBefore,
   expectNoOverflow,
+  focusCommandRun,
   kit,
   mountEditor,
   openMenu,
@@ -42,6 +43,7 @@ const bar = (editor: AstlEditor) => root(kit(editor).toolbar);
 
 async function panelForm(editor: AstlEditor, target: StyleOpen['target']): Promise<ParentNode> {
   await settled(editor);
+  await focusCommandRun();
   await kit(editor).toolbar.openStyle(target);
   const panel = await waitFor(() => bar(editor).querySelector<HTMLElement>('#panel:popover-open'));
   const form = await waitFor(() => panel.querySelector<AstlStyleForm>('astl-style-form'));
