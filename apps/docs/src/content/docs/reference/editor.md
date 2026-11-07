@@ -512,8 +512,8 @@ editor.addEventListener(STYLE_OPEN, async (event) => {
 
 A text block has no id, so the form follows the block at the cursor. `toolbar.openStyle(target)` asks as the style menu
 does. `<astl-style-rules>` has its own "Undo", as a host's view disables the toolbar's. The
-[TipTap example](https://github.com/starship1337/astrolabe/tree/main/examples/tiptap-editor) places it in a view of its
-own, with the editor's `authoring` and `adapter` once it is ready:
+[TipTap example](/examples/tiptap/) places it in a view of its own, with the editor's `authoring` and `adapter` once it
+is ready:
 
 ```html
 <astl-editor views='[{"name":"styles","label":"Styles"}]'>

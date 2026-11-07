@@ -156,8 +156,13 @@ async function caretIn(editor: AstlEditor, needle: string, offset: (at: number) 
     const at = node.textContent?.indexOf(needle) ?? -1;
     if (at < 0) continue;
     getSelection()?.collapse(node, offset(at));
-    // ProseMirror reads the DOM selection on selectionchange, a task later.
+    // ProseMirror reads the DOM selection on selectionchange, a task later, and much later on a busy machine.
     await new Promise((resolve) => setTimeout(resolve, 50));
+    const { view } = tiptap(editor);
+    const target = view.posAtDOM(node, offset(at));
+    for (let waited = 0; waited < 1000 && view.state.selection.head !== target; waited += 10) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
     return;
   }
   throw new Error(`no "${needle}" in the surface`);
