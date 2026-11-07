@@ -19,6 +19,7 @@ import { NodeSelection, type Selection, TextSelection, type Transaction } from '
 import { cursorIn, isBlockOf, LAYOUT, LAYOUT_COLUMN, moveBlockIn, removeBlockIn } from './blocks.js';
 import { addPageIn, attributesOf, mergePageIn, nodeName, removePageIn, splitPageIn } from './nodes.js';
 import { inert, sourceOf, toHtml } from './source.js';
+import { createStyles } from './style.js';
 
 const MARKS: readonly EditorFormat[] = ['bold', 'italic', 'underline', 'link'];
 const FORMATS: readonly EditorFormat[] = [
@@ -91,6 +92,9 @@ function patch(tr: Transaction, pos: number, from: PMNode, to: PMNode): void {
 export function createTiptapAdapter(editor: Editor, manifests: readonly ComponentManifest[]): EditorAdapter {
   const tags = new Map(manifests.map((m) => [nodeName(m.tag), m.tag]));
   const types = new Map(manifests.map((m) => [nodeName(m.tag), m]));
+  const childTags = new Map(
+    manifests.flatMap((m) => (m.children ?? []).map((child) => [nodeName(child.tag), child.tag] as const)),
+  );
   const isBlock = isBlockOf((node) => types.get(node.type.name) ?? null);
   const serializer = DOMSerializer.fromSchema(editor.schema);
   const parser = SchemaParser.fromSchema(editor.schema);
@@ -210,7 +214,7 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
     return editor.state.doc !== before;
   };
 
-  return {
+  const adapter: EditorAdapter = {
     getSource: () => sourceOf(editor.state.doc),
     setSource(source) {
       const body = new DOMParser().parseFromString(inertStyles(source), 'text/html').body;
@@ -405,5 +409,12 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
         editor.off('update', run);
       };
     },
+    style: createStyles(
+      editor,
+      isComponent,
+      (node) => tags.get(node.type.name) ?? childTags.get(node.type.name) ?? node.type.name,
+      (html) => adapter.insert(html),
+    ),
   };
+  return adapter;
 }

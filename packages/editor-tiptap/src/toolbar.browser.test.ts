@@ -54,7 +54,7 @@ describe('the bar', () => {
     // Only one button of the bar is in the tab order.
     expect([...bar(editor).querySelectorAll('button[tabindex="0"]')]).toHaveLength(1);
     await userEvent.keyboard('{ArrowRight}');
-    expect(focused()?.dataset.id).toBe('bold');
+    expect(focused()?.dataset.id).toBe('font');
     await userEvent.keyboard('{End}');
     expect(focused()?.dataset.id).toBe('redo');
     await userEvent.keyboard('{ArrowLeft}');
@@ -66,19 +66,26 @@ describe('the bar', () => {
     expect(document.activeElement).toBe(surface(editor));
     // Back with Shift+Tab: the bar remembers its button.
     await userEvent.tab({ shift: true });
-    expect(focused()?.dataset.id).toBe('italic');
+    expect(focused()?.dataset.id).toBe('size');
   });
 
-  it('holds, in order, the style, the marks and link, the lists, the menus, the commands, the views, undo and redo', async () => {
+  it('holds, in order, the style, the font, the marks and link, the colours, the block, the lists, the menus, the commands, the views, undo and redo', async () => {
     const { editor } = await mountEditor({ value: DOC });
     expect(ids(editor)).toEqual([
       'style',
+      'font',
+      'size',
       'bold',
       'italic',
       'underline',
       'link',
+      'color',
+      'highlight',
+      'align',
+      'spacing',
       'bulleted',
       'numbered',
+      'clear',
       'elements',
       'templates',
       'wrap-astl-mark-words',
@@ -92,12 +99,19 @@ describe('the bar', () => {
     );
     expect(names).toEqual([
       'Text style: Paragraph',
+      expect.stringContaining('Font'),
+      expect.stringContaining('Size'),
       'Bold',
       'Italic',
       'Underline',
       'Link',
+      'Text colour',
+      'Highlight',
+      'Alignment',
+      'Spacing',
       'Bulleted list',
       'Numbered list',
+      'Clear formatting',
       'Elements',
       'Templates',
       expect.any(String),
@@ -129,8 +143,10 @@ describe('the bar', () => {
     await settled(editor);
     expect(item(editor, 'bold').getAttribute('aria-pressed')).toBe('false');
     expect(item(editor, 'bold').hasAttribute('aria-disabled')).toBe(false);
-    for (const id of ['style', 'bulleted', 'numbered'])
+    for (const id of ['bulleted', 'numbered'])
       expect(item(editor, id).getAttribute('aria-disabled'), id).toBe('true');
+    // The style menu stays: an option's text can take a named style, and it leads to the form of the element.
+    expect(item(editor, 'style').hasAttribute('aria-disabled')).toBe(false);
     // A press on an unavailable button does nothing.
     const before = editor.value;
     item(editor, 'bulleted').click();
@@ -204,7 +220,7 @@ describe('the link dialog', () => {
     selectText(editor, 'end');
     await userEvent.tab({ shift: true });
     await userEvent.keyboard('{Home}');
-    for (let i = 0; i < 4; i++) await userEvent.keyboard('{ArrowRight}');
+    for (let i = 0; i < 6; i++) await userEvent.keyboard('{ArrowRight}');
     expect(focused()?.dataset.id).toBe('link');
     await userEvent.keyboard('{Enter}');
     const dialog = popup(editor, 'link');
@@ -299,8 +315,17 @@ describe('"Elements" and "Templates"', () => {
     await userEvent.click(item(editor, 'elements'));
     await waitFor(() => popup(editor, 'insert').matches(':popover-open'));
     const elements = entries();
-    expect(elements).toHaveLength(editor.authoring.descriptors.length + 2);
-    expect(elements.slice(-2)).toEqual(['picture', 'page-break']);
+    // The group "Layout" comes last, its five after the two the kit always had.
+    expect(elements).toHaveLength(editor.authoring.descriptors.length + 7);
+    expect(elements.slice(-7)).toEqual([
+      'picture',
+      'page-break',
+      'layout-two',
+      'layout-three',
+      'layout-wide-narrow',
+      'layout-narrow-wide',
+      'layout-picture-text',
+    ]);
     expect(root(kit(editor).menu).querySelectorAll('[data-template]')).toHaveLength(0);
     await userEvent.keyboard('{Escape}');
     await userEvent.click(item(editor, 'templates'));
@@ -403,7 +428,7 @@ describe('a narrow editor', () => {
       const rows = new Set(
         [...bar(editor).querySelectorAll('button')].map((b) => b.getBoundingClientRect().top),
       );
-      expect(rows.size, locale).toBeLessThanOrEqual(4);
+      expect(rows.size, locale).toBeLessThanOrEqual(5);
       const starts = [...bar(editor).querySelectorAll('.group + .group:not(.inserts)')]
         .map((group) => group.getBoundingClientRect().left)
         .filter((left) => left < box.left + 10);
@@ -413,14 +438,14 @@ describe('a narrow editor', () => {
     }
   });
 
-  it('keeps every button on show at 624 px without featured inserts, in three rows at most', async () => {
+  it('keeps every button on show at 624 px without featured inserts, in four rows at most', async () => {
     for (const locale of ['en', 'pl']) {
       const { editor } = await mountEditor({ value: DOC, width: 624, attributes: { locale } });
       expect(scrolls(bar(editor)), locale).toBe(false);
       const rows = new Set(
         [...bar(editor).querySelectorAll('button')].map((b) => b.getBoundingClientRect().top),
       );
-      expect(rows.size, locale).toBeLessThanOrEqual(3);
+      expect(rows.size, locale).toBeLessThanOrEqual(4);
       document.body.replaceChildren();
     }
   });

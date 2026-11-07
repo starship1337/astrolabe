@@ -566,13 +566,92 @@ const baseSurfaceStyles: CSSResult = css`
     line-height: 1.3;
     overflow-wrap: anywhere;
   }
-  .astl-surface .astl-picture-edit {
+  .astl-surface .astl-picture-edit,
+  .astl-surface .astl-picture-place,
+  .astl-surface .astl-picture-handle {
     display: none;
   }
-  .astl-surface .astl-picture.ProseMirror-selectednode .astl-picture-edit,
-  .astl-surface .astl-figure .astl-picture-edit {
+  .astl-surface .astl-picture.ProseMirror-selectednode :is(.astl-picture-edit, .astl-picture-place),
+  .astl-surface .astl-figure .astl-picture-edit,
+  .astl-surface .astl-figure-current .astl-picture-place,
+  .astl-surface .astl-figure.ProseMirror-selectednode .astl-picture-place {
     display: inline-flex;
     align-items: center;
+  }
+  .astl-surface .astl-picture.ProseMirror-selectednode > .astl-picture-handle,
+  .astl-surface .astl-figure-current .astl-picture-handle,
+  .astl-surface .astl-figure.ProseMirror-selectednode .astl-picture-handle {
+    display: block;
+  }
+  .astl-surface .astl-picture {
+    position: relative;
+  }
+  .astl-surface .astl-picture-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--astl-space-1);
+  }
+  .astl-surface .astl-picture-alt {
+    display: block;
+  }
+  .astl-surface .astl-picture[style*='width'] img,
+  .astl-surface .astl-figure[style*='width'] .astl-picture img {
+    inline-size: 100%;
+  }
+  .astl-surface .astl-picture[data-astl-position='center'],
+  .astl-surface .astl-picture[data-astl-position='full'] {
+    inline-size: fit-content;
+  }
+  .astl-surface .astl-picture[style*='display'] img {
+    display: block;
+  }
+  .astl-surface .astl-figure > .astl-picture {
+    inline-size: auto;
+  }
+  .astl-surface .astl-picture-handle {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    inline-size: var(--astl-target-min);
+    block-size: var(--astl-target-min);
+    translate: 25% -25%;
+    cursor: nesw-resize;
+    touch-action: none;
+  }
+  .astl-surface .astl-picture-handle::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    inline-size: var(--astl-space-3);
+    block-size: var(--astl-space-3);
+    border: var(--astl-focus-width) solid var(--astl-surface);
+    border-radius: 50%;
+    background: var(--astl-accent);
+    box-shadow: 0 0 0 var(--astl-outline-width) var(--astl-accent);
+  }
+  .astl-surface .astl-picture[data-astl-position='end'] > .astl-picture-handle {
+    inset-inline: 0 auto;
+    translate: -25% -25%;
+    cursor: nwse-resize;
+  }
+  .astl-surface .astl-picture-place {
+    align-self: flex-start;
+    color: var(--astl-ink-muted);
+    font-size: var(--astl-size-small);
+  }
+  .astl-surface button.astl-picture-place {
+    min-block-size: var(--astl-target-min);
+    min-inline-size: var(--astl-target-min);
+    padding-inline: var(--astl-space-2);
+    border: var(--astl-outline-width) solid var(--astl-outline);
+    border-radius: var(--astl-radius-s);
+    background: var(--astl-surface);
+    color: var(--astl-ink);
+    font: inherit;
+    font-size: var(--astl-size-small);
+    cursor: pointer;
   }
   .astl-surface .astl-picture-edit {
     align-self: flex-start;
@@ -694,6 +773,18 @@ const layoutStyles = css`
     box-sizing: border-box;
     max-inline-size: 100%;
   }
+  .astl-surface {
+    container-type: inline-size;
+  }
+  @container (max-inline-size: 30rem) {
+    .astl-surface .ProseMirror [style*='float'] {
+      float: none !important;
+      inline-size: auto !important;
+    }
+    .astl-surface .ProseMirror [style*='margin']:not([style*='auto']) {
+      margin-inline: 0 !important;
+    }
+  }
   .astl-surface astl-columns {
     display: flex;
     flex-wrap: wrap;
@@ -707,6 +798,9 @@ const layoutStyles = css`
     padding: var(--astl-space-2);
     border: var(--astl-outline-width) dashed var(--astl-line);
     border-radius: var(--astl-radius-s);
+  }
+  .astl-surface astl-columns > astl-column:has(.astl-frame) {
+    min-inline-size: min(var(--astl-editor-column-with-component, 20rem), 100%);
   }
 `;
 

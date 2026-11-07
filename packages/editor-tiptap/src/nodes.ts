@@ -44,9 +44,13 @@ import {
   type Authoring,
   EDITOR_NAMESPACE,
   type PictureFields,
+  type PicturePosition,
   type PictureRequest,
   pictureHtml,
   pictureSize,
+  positionOf,
+  widthChanges,
+  widthPercent,
 } from '@astl/editor';
 import { type Editor, Extension, type Extensions, Mark, Node } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
@@ -68,6 +72,7 @@ import {
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { StarterKit } from '@tiptap/starter-kit';
 import { blocksExtension, historyKey, LAYOUT, LAYOUT_COLUMN, type SurfaceChange } from './blocks.js';
+import { setPictureStyle } from './style.js';
 
 type Attributes = Record<string, string>;
 
@@ -824,12 +829,90 @@ const only =
 const pictureAttributesOf = only(PICTURE_ATTRIBUTES);
 const languageOf = only(new Set([...CONTENT_ATTRIBUTES, CLASS_ATTRIBUTE]));
 
+/** What the surface offers on a picture for where it sits and how wide it is. */
+interface PicturePlacing {
+  /** The element that sits on the page: the picture's view, or its figure. */
+  box(): HTMLElement;
+  /** A new width chosen with the corner handle, in percent of what holds it. */
+  commit(percent: number): void;
+  /** Opens the form with the position and the width (for the keyboard: the same, through the toolbar's style menu). */
+  open: (() => void) | null;
+}
+
+/** What a pointer can make of a picture: never so small that its handle is out of reach, never wider than its column. */
+const MIN_DRAGGED_WIDTH = 5;
+
+/**
+ * The handle on a picture's corner: a drag sizes `box` in percent of what holds it, shown as it goes, and one commit at
+ * the end, one undo step. On the corner away from the edge the picture is anchored to; a centred picture grows both
+ * ways. Dragging has a single-pointer alternative, the width field of the style form (WCAG 2.5.7), so the handle is
+ * for the pointer alone.
+ */
+function pictureHandle(
+  placing: PicturePlacing,
+  position: () => PicturePosition,
+  preview: (percent: number | null) => void,
+): HTMLElement {
+  const handle = document.createElement('span');
+  handle.className = 'astl-picture-handle';
+  handle.setAttribute('aria-hidden', 'true');
+  // No drag of the picture itself, whose node is draggable, from its handle.
+  handle.addEventListener('mousedown', (event) => event.preventDefault());
+  handle.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const box = placing.box();
+    const holder = box.parentElement;
+    if (holder === null) return;
+    const style = getComputedStyle(holder);
+    const room =
+      holder.clientWidth -
+      Number.parseFloat(style.paddingInlineStart) -
+      Number.parseFloat(style.paddingInlineEnd);
+    if (room <= 0) return;
+    const start = box.getBoundingClientRect().width;
+    const startX = event.clientX;
+    const rtl = getComputedStyle(box).direction === 'rtl';
+    const where = position();
+    const pull = (where === 'end' ? -1 : 1) * (where === 'center' ? 2 : 1) * (rtl ? -1 : 1);
+    const written = box.style.cssText;
+    let percent: number | null = null;
+    handle.setPointerCapture(event.pointerId);
+    const move = (moved: PointerEvent) => {
+      const width = start + pull * (moved.clientX - startX);
+      percent = Math.round(Math.min(100, Math.max(MIN_DRAGGED_WIDTH, (width / room) * 100)));
+      box.style.setProperty('width', `${percent}%`);
+      preview(percent);
+    };
+    const end = (ended: PointerEvent) => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', end);
+      handle.removeEventListener('pointercancel', end);
+      // What the document says draws it again; a press without a move changes nothing.
+      box.style.cssText = written;
+      preview(null);
+      if (ended.type === 'pointerup' && percent !== null) placing.commit(percent);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+  });
+  return handle;
+}
+
 /**
  * A picture as the surface shows it: the image, only when the URL policy allows its address, above a line with its
  * alt text, so a sighted author sees what a screen reader reads. The image itself is presentational there: the line
- * says it for screen readers too, decorative pictures included.
+ * says it for screen readers too, decorative pictures included. Once selected it also says where it sits and how wide
+ * it is, and has a handle on its corner.
  */
-function pictureView(authoring: Authoring, tag: 'span' | 'div', edit: (() => void) | null) {
+function pictureView(
+  authoring: Authoring,
+  tag: 'span' | 'div',
+  edit: (() => void) | null,
+  placing: PicturePlacing | null = null,
+) {
   const dom = document.createElement(tag);
   dom.className = 'astl-picture';
   dom.contentEditable = 'false';
@@ -841,10 +924,12 @@ function pictureView(authoring: Authoring, tag: 'span' | 'div', edit: (() => voi
   const label = dom.appendChild(document.createElement('span'));
   label.className = 'astl-picture-alt';
   const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
+  const tools = dom.appendChild(document.createElement('span'));
+  tools.className = 'astl-picture-tools';
   if (edit !== null) {
     // For the pointer (shown once a picture in text is selected: a click selects it; always in a figure); from the
     // keyboard, Enter on the picture (or in its caption) does the same.
-    const button = dom.appendChild(document.createElement('button'));
+    const button = tools.appendChild(document.createElement('button'));
     button.type = 'button';
     button.className = 'astl-picture-edit';
     button.tabIndex = -1;
@@ -853,6 +938,36 @@ function pictureView(authoring: Authoring, tag: 'span' | 'div', edit: (() => voi
       event.preventDefault();
       edit();
     });
+  }
+  let place: HTMLElement | null = null;
+  let position: PicturePosition = 'inline';
+  let width: number | null = null;
+  /** The line that says the position and the width: a drag's width while it lasts, then the document's. */
+  const sayPlace = (percent: number | null) => {
+    if (place === null) return;
+    const shownWidth = percent ?? width;
+    const where = t(`style.position.${position}`);
+    place.textContent = shownWidth === null ? where : `${where} · ${shownWidth}%`;
+    place.setAttribute(
+      'aria-label',
+      shownWidth === null
+        ? t('surface.picture.placeAuto', { position: where })
+        : t('surface.picture.place', { position: where, width: `${shownWidth}%` }),
+    );
+  };
+  if (placing !== null) {
+    const open = placing.open;
+    place = tools.appendChild(document.createElement(open === null ? 'span' : 'button'));
+    place.className = 'astl-picture-place';
+    if (open !== null) {
+      place.tabIndex = -1;
+      (place as HTMLButtonElement).type = 'button';
+      place.addEventListener('click', (event) => {
+        event.preventDefault();
+        open();
+      });
+    }
+    dom.append(pictureHandle(placing, () => position, sayPlace));
   }
   const paint = painter(dom, 'img');
   const render = (attributes: Attributes) => {
@@ -877,7 +992,14 @@ function pictureView(authoring: Authoring, tag: 'span' | 'div', edit: (() => voi
           : t('surface.picture.alt', { alt });
     label.textContent = shown ? text : `${text} ${t('surface.picture.blocked')}`;
   };
-  return { dom, render };
+  /** Says the position and the width a `style` value gives; the handle's corner follows. */
+  const showPlace = (style: string | undefined) => {
+    position = positionOf(style ?? '');
+    width = widthPercent(style ?? '');
+    dom.dataset.astlPosition = position;
+    sayPlace(null);
+  };
+  return { dom, render, showPlace };
 }
 
 /**
@@ -889,6 +1011,19 @@ export interface PictureHooks {
   ask(request: PictureRequest): Promise<PictureFields | null>;
   /** A picture file was pasted or dropped, but there is no upload: say why nothing was inserted. */
   refuse(): void;
+  /** Opens the style form of the selected picture or figure (`<astl-editor>`: as its toolbar's style menu does). */
+  style?(kind: 'picture' | 'figure'): void;
+}
+
+/** A width from the corner handle on the node at `pos`, one undo step; a figure's picture follows. */
+function commitWidth(editor: Editor, pos: unknown, percent: number): void {
+  if (typeof pos !== 'number') return;
+  const node = editor.state.doc.nodeAt(pos);
+  if (node === null) return;
+  const tr = editor.state.tr;
+  closeHistory(tr);
+  setPictureStyle(tr, pos, node, widthChanges((node.attrs.attributes as Attributes).style ?? '', percent));
+  if (tr.docChanged) editor.view.dispatch(tr);
 }
 
 /** Asks for a picture's address and alt text again and writes them on the node at `pos` (`attributes` or `picture`). */
@@ -941,11 +1076,20 @@ function pictureNode(authoring: Authoring, hooks: PictureHooks | undefined): Nod
           if (hooks !== undefined && typeof pos === 'number')
             void editPicture(editor, hooks, pos, 'attributes');
         };
-        const view = pictureView(authoring, 'span', hooks === undefined ? null : edit);
-        view.render(node.attrs.attributes as Attributes);
+        const view = pictureView(authoring, 'span', hooks === undefined ? null : edit, {
+          box: () => view.dom,
+          commit: (percent) => commitWidth(editor, getPos(), percent),
+          open: hooks?.style === undefined ? null : () => hooks.style?.('picture'),
+        });
+        const render = (attributes: Attributes) => {
+          view.render(attributes);
+          view.showPlace(attributes.style);
+        };
+        render(node.attrs.attributes as Attributes);
         return {
           dom: view.dom,
-          update: updater('astlPicture', (attrs) => view.render(attrs.attributes as Attributes)),
+          update: updater('astlPicture', (attrs) => render(attrs.attributes as Attributes)),
+          stopEvent: (event) => (event.target as Element).closest?.('.astl-picture-handle') !== null,
         };
       },
   });
@@ -1003,12 +1147,17 @@ function figureNode(authoring: Authoring, hooks: PictureHooks | undefined): Node
           const pos = getPos();
           if (hooks !== undefined && typeof pos === 'number') void editPicture(editor, hooks, pos, 'picture');
         };
-        const picture = pictureView(authoring, 'div', hooks === undefined ? null : edit);
+        const picture = pictureView(authoring, 'div', hooks === undefined ? null : edit, {
+          box: () => dom,
+          commit: (percent) => commitWidth(editor, getPos(), percent),
+          open: hooks?.style === undefined ? null : () => hooks.style?.('figure'),
+        });
         const contentDOM = document.createElement(CAPTION_TAG);
         dom.append(...(node.attrs.captionFirst ? [contentDOM, picture.dom] : [picture.dom, contentDOM]));
         const [paintFigure, paintCaption] = [painter(dom, FIGURE_TAG), painter(contentDOM, CAPTION_TAG)];
         const render = (attrs: Record<string, unknown>) => {
           picture.render(attrs.picture as Attributes);
+          picture.showPlace((attrs.attributes as Attributes).style);
           paintFigure(attrs.attributes as Attributes);
           paintCaption(attrs.caption as Attributes);
         };
@@ -1017,7 +1166,10 @@ function figureNode(authoring: Authoring, hooks: PictureHooks | undefined): Node
           dom,
           contentDOM,
           update: updater('astlFigure', render),
-          ignoreMutation: (m) => picture.dom.contains(m.target),
+          stopEvent: (event) => (event.target as Element).closest?.('.astl-picture-handle') !== null,
+          // A drag of the handle writes the figure's width as it goes.
+          ignoreMutation: (m) =>
+            picture.dom.contains(m.target) || (m.target === dom && m.type === 'attributes'),
         };
       },
   });
@@ -2142,6 +2294,28 @@ const rulesExtension: Extension = Extension.create({
   },
 });
 
+/** The figure with the cursor: where it sits and its handle show there, as they do on a selected picture. */
+const currentFigureExtension: Extension = Extension.create({
+  name: 'astlCurrentFigure',
+  addProseMirrorPlugins: () => [
+    new Plugin({
+      props: {
+        decorations: ({ doc, selection }) => {
+          const { $from } = selection;
+          for (let depth = $from.depth; depth > 0; depth--) {
+            if ($from.node(depth).type.name !== 'astlFigure') continue;
+            const figure = Decoration.node($from.before(depth), $from.after(depth), {
+              class: 'astl-figure-current',
+            });
+            return DecorationSet.create(doc, [figure]);
+          }
+          return DecorationSet.empty;
+        },
+      },
+    }),
+  ],
+});
+
 /**
  * The TipTap extensions of the content format, for `new Editor({ extensions })`: StarterKit restricted to the rich
  * text the format allows (no code blocks, rules or trailing paragraph; headings 2 to 4; links with `href` only), the
@@ -2245,6 +2419,7 @@ export function astrolabeExtensions(
     pagesExtension,
     pictureNode(authoring, hooks),
     figureNode(authoring, hooks),
+    currentFigureExtension,
     ...componentNodes(manifests, label, zonesView(authoring), authoring),
     referencesExtension(authoring, manifests),
     childrenExtension(manifests),

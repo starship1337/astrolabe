@@ -1,0 +1,608 @@
+/**
+ * `EditorAdapter.style` over TipTap: reading and writing `style` and `class` on what the cursor is in, and the
+ * document's rules. A mark holds the style of text, a node's attributes that of a block or an object. Everything goes
+ * through the allow-list, so nothing refused ever reaches the document.
+ */
+import type {
+  EditorStyleChanges,
+  EditorStyleRule,
+  EditorStyleState,
+  EditorStyles,
+  EditorStyleTarget,
+  EditorStyleTargetKind,
+} from '@astl/core';
+import { CAPTION_TAG, COLUMN_TAG, COLUMNS_TAG, FIGURE_TAG } from '@astl/core';
+import {
+  cleanClass,
+  cleanStyle,
+  isStyleName,
+  MAX_STYLE_RULES,
+  mergeStyles,
+  type StyleDeclaration,
+  styleText,
+} from '@astl/core/declarations';
+import { styleNameFrom } from '@astl/editor';
+import type { Editor } from '@tiptap/core';
+import { closeHistory } from '@tiptap/pm/history';
+import type { Mark as PMMark, Node as PMNode } from '@tiptap/pm/model';
+import { type EditorState, NodeSelection, TextSelection, type Transaction } from '@tiptap/pm/state';
+import { LAYOUT, LAYOUT_COLUMN } from './blocks.js';
+
+type Attributes = Record<string, string>;
+
+/** The mark of `<span>`, the one that holds styles of text. */
+const SPAN = 'textSpan';
+const FIGURE = 'astlFigure';
+const PICTURE = 'astlPicture';
+
+/** The marks "clear formatting" takes off; links and a language stay, as do the words of a component. */
+const CLEARED_MARKS: ReadonlySet<string> = new Set([
+  'bold',
+  'italic',
+  'underline',
+  'strike',
+  'code',
+  'sub',
+  'sup',
+  'mark',
+]);
+
+/** A node's attributes that hold `style` and `class`: a record (`attributes`, or a figure's), or `null`: the node's own. */
+type Holder = 'attributes' | 'picture' | 'caption' | null;
+
+/** An element that takes a style, at `pos`. */
+interface Place {
+  readonly kind: EditorStyleTargetKind;
+  readonly tag: string;
+  readonly pos: number;
+  readonly node: PMNode;
+  readonly holder: Holder;
+}
+
+const readHolder = (node: PMNode, holder: Holder): Attributes =>
+  holder === null
+    ? Object.fromEntries(
+        ['style', 'class'].flatMap((name) => (node.attrs[name] ? [[name, node.attrs[name] as string]] : [])),
+      )
+    : (node.attrs[holder] as Attributes);
+
+/** Writes the holder's `style` and `class`: gone when empty, the other attributes as written. */
+function writeHolder(tr: Transaction, place: Place, style: string, classes: string): void {
+  if (place.holder === null) {
+    tr.setNodeAttribute(place.pos, 'style', style === '' ? null : style);
+    tr.setNodeAttribute(place.pos, 'class', classes === '' ? null : classes);
+    return;
+  }
+  const next = { ...(place.node.attrs[place.holder] as Attributes) };
+  if (style === '') delete next.style;
+  else next.style = style;
+  if (classes === '') delete next.class;
+  else next.class = classes;
+  tr.setNodeAttribute(place.pos, place.holder, next);
+}
+
+/** The declarations of `style` with `changes` made: what the allow-list keeps of the new ones, null ones gone. */
+function changed(style: string, changes: EditorStyleChanges): readonly StyleDeclaration[] {
+  const adding = cleanStyle(
+    Object.entries(changes)
+      .flatMap(([name, value]) => (value === null ? [] : [`${name}: ${value}`]))
+      .join('; '),
+  ).declarations;
+  const gone = new Set(Object.keys(changes));
+  return mergeStyles(
+    cleanStyle(style).declarations.filter(([name]) => !gone.has(name)),
+    adding,
+  );
+}
+
+/**
+ * Declarations on a figure, its picture following: a figure with a width has its picture fill it, or a small picture
+ * would stay small in a wide figure and the size would mean nothing to the eye.
+ */
+export function setPictureStyle(
+  tr: Transaction,
+  pos: number,
+  node: PMNode,
+  changes: EditorStyleChanges,
+): void {
+  const attrs = node.attrs.attributes as Attributes;
+  const place: Place = { kind: 'figure', tag: FIGURE_TAG, pos, node, holder: 'attributes' };
+  writeHolder(tr, place, styleText(changed(attrs.style ?? '', changes)), attrs.class ?? '');
+  if (node.type.name !== FIGURE || !Object.hasOwn(changes, 'width')) return;
+  const picture = node.attrs.picture as Attributes;
+  const fill = changes.width === null ? { width: null } : { width: '100%' };
+  writeHolder(
+    tr,
+    { ...place, kind: 'picture', holder: 'picture' },
+    styleText(changed(picture.style ?? '', fill)),
+    picture.class ?? '',
+  );
+}
+
+const firstClass = (classes: string | undefined): string | null =>
+  (classes ?? '').split(/\s+/).find((one) => one !== '') ?? null;
+
+/** One text or inline atom in a range, with the part of it in the range. */
+interface Run {
+  readonly from: number;
+  readonly to: number;
+  readonly spans: readonly PMMark[];
+}
+
+/** Attribute values with `name` taken from every class list, deep: a child kept as data holds attributes too. */
+function withoutClass(value: unknown, name: string): unknown {
+  if (Array.isArray(value)) return value.map((inner) => withoutClass(inner, name));
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([key, inner]) => {
+      if (key !== 'class') return [[key, withoutClass(inner, name)]];
+      if (typeof inner !== 'string') return [[key, inner]];
+      const kept = inner
+        .split(/\s+/)
+        .filter((one) => one !== name && one !== '')
+        .join(' ');
+      return kept === '' ? [[key, null]] : [[key, kept]];
+    }),
+  );
+}
+
+/** Attributes without the keys `withoutClass` emptied: a record's `class` is left out, a mark's or a node's is null. */
+const noEmptyClass = (attrs: unknown): unknown =>
+  Array.isArray(attrs)
+    ? attrs.map(noEmptyClass)
+    : attrs === null || typeof attrs !== 'object'
+      ? attrs
+      : Object.fromEntries(
+          Object.entries(attrs)
+            .filter(([key, inner]) => key !== 'class' || inner !== null)
+            .map(([key, inner]) => [key, noEmptyClass(inner)]),
+        );
+
+export function createStyles(
+  editor: Editor,
+  isComponent: (node: PMNode) => boolean,
+  tagOf: (node: PMNode) => string,
+  insert: (html: string) => void,
+): EditorStyles {
+  const spanType = () => editor.schema.marks[SPAN];
+
+  /** A new undo step: a command never joins the typing before it. */
+  const step = (build: (tr: Transaction) => boolean): boolean => {
+    const tr = editor.state.tr;
+    closeHistory(tr);
+    if (!build(tr)) return false;
+    editor.view.dispatch(tr);
+    return true;
+  };
+
+  /** The text block `node` as a target, with what holds its style. */
+  const blockPlace = (node: PMNode, pos: number): Place => {
+    const figure = node.type.name === FIGURE;
+    const rich = node.type.name === 'paragraph' || node.type.name === 'heading';
+    return {
+      kind: 'block',
+      tag: figure
+        ? CAPTION_TAG
+        : node.type.name === 'paragraph'
+          ? 'p'
+          : node.type.name === 'heading'
+            ? `h${node.attrs.level as number}`
+            : tagOf(node),
+      pos,
+      node,
+      holder: figure ? 'caption' : rich ? null : 'attributes',
+    };
+  };
+
+  /** What the cursor is in, from the inside out. */
+  const places = (state: EditorState): Place[] => {
+    const { selection } = state;
+    const { $from } = selection;
+    const out: Place[] = [];
+    const figure = (node: PMNode, pos: number) => {
+      out.push(
+        { kind: 'figure', tag: FIGURE_TAG, pos, node, holder: 'attributes' },
+        { kind: 'picture', tag: 'img', pos, node, holder: 'picture' },
+      );
+    };
+    const selected = selection instanceof NodeSelection ? selection.node : null;
+    if (selected !== null) {
+      if (selected.type.name === PICTURE)
+        out.push({ kind: 'picture', tag: 'img', pos: selection.from, node: selected, holder: 'attributes' });
+      else if (selected.type.name === FIGURE) {
+        out.push(blockPlace(selected, selection.from));
+        figure(selected, selection.from);
+      } else if (isComponent(selected))
+        out.push({
+          kind: 'component',
+          tag: tagOf(selected),
+          pos: selection.from,
+          node: selected,
+          holder: 'attributes',
+        });
+      else if (selected.type.name === LAYOUT)
+        out.push({
+          kind: 'layout',
+          tag: COLUMNS_TAG,
+          pos: selection.from,
+          node: selected,
+          holder: 'attributes',
+        });
+    }
+    if (selected === null && $from.parent.isTextblock)
+      out.push(blockPlace($from.parent, $from.before($from.depth)));
+    // An atom next to the cursor counts as its component, as for `getSelection`.
+    if (selected === null) {
+      const before = $from.nodeBefore;
+      const after = $from.nodeAfter;
+      if (after !== null && isComponent(after))
+        out.push({ kind: 'component', tag: tagOf(after), pos: $from.pos, node: after, holder: 'attributes' });
+      else if (before !== null && isComponent(before))
+        out.push({
+          kind: 'component',
+          tag: tagOf(before),
+          pos: $from.pos - before.nodeSize,
+          node: before,
+          holder: 'attributes',
+        });
+    }
+    for (let depth = $from.depth; depth > 0; depth--) {
+      const node = $from.node(depth);
+      const pos = $from.before(depth);
+      if (node.type.name === FIGURE) figure(node, pos);
+      else if (isComponent(node))
+        out.push({ kind: 'component', tag: tagOf(node), pos, node, holder: 'attributes' });
+      else if (node.type.name === LAYOUT_COLUMN)
+        out.push({ kind: 'column', tag: COLUMN_TAG, pos, node, holder: 'attributes' });
+      else if (node.type.name === LAYOUT)
+        out.push({ kind: 'layout', tag: COLUMNS_TAG, pos, node, holder: 'attributes' });
+    }
+    return out;
+  };
+
+  /** The targets of a kind: every text block of the selection, or the one element around the cursor. */
+  const placesOf = (state: EditorState, kind: EditorStyleTargetKind): Place[] => {
+    const first = places(state).find((place) => place.kind === kind);
+    if (first === undefined) return [];
+    if (kind !== 'block') return [first];
+    const { from, to } = state.selection;
+    const blocks: Place[] = [];
+    state.doc.nodesBetween(from, to, (node, pos) => {
+      if (node.isTextblock) blocks.push(blockPlace(node, pos));
+      return !node.isTextblock;
+    });
+    return blocks.length === 0 ? [first] : blocks;
+  };
+
+  /** The text and inline atoms between two positions that can take a span. */
+  const runs = (doc: PMNode, from: number, to: number): Run[] => {
+    const type = spanType();
+    const out: Run[] = [];
+    if (type === undefined) return out;
+    doc.nodesBetween(from, to, (node, pos, parent) => {
+      if (!node.isInline || parent?.type.allowsMarkType(type) !== true) return true;
+      out.push({
+        from: Math.max(pos, from),
+        to: Math.min(pos + node.nodeSize, to),
+        spans: node.marks.filter((mark) => mark.type === type),
+      });
+      return false;
+    });
+    return out;
+  };
+
+  /** What the spans of a run come to as one: their attributes, the later over the earlier, their styles merged. */
+  const flat = (
+    spans: readonly PMMark[],
+  ): { attrs: Record<string, string | null>; style: string; classes: string } => {
+    const attrs: Record<string, string | null> = {};
+    const lists: (readonly StyleDeclaration[])[] = [];
+    const classes: string[] = [];
+    for (const span of spans) {
+      for (const [name, value] of Object.entries(span.attrs)) {
+        if (name === 'style') lists.push(cleanStyle(String(value ?? '')).declarations);
+        else if (name === 'class') classes.push(String(value ?? ''));
+        else if (value !== null) attrs[name] = String(value);
+      }
+    }
+    return { attrs, style: styleText(mergeStyles(...lists)), classes: cleanClass(classes.join(' ')) };
+  };
+
+  /** The mark of one span with these attributes, or null when it would hold nothing. */
+  const spanWith = (attrs: Record<string, string | null>, style: string, classes: string): PMMark | null => {
+    const empty = style === '' && classes === '' && Object.values(attrs).every((value) => value === null);
+    return empty
+      ? null
+      : (spanType()?.create({
+          ...attrs,
+          style: style === '' ? null : style,
+          class: classes === '' ? null : classes,
+        }) ?? null);
+  };
+
+  /** Makes each run of the selected text one span: `rewrite` says what it holds. */
+  const rewriteText = (
+    tr: Transaction,
+    rewrite: (style: string, classes: string) => { style: string; classes: string },
+  ): boolean => {
+    const { from, to, empty } = tr.selection;
+    if (empty) {
+      // Only a cursor: what is typed next.
+      const $from = tr.selection.$from;
+      const marks = tr.storedMarks ?? editor.state.storedMarks ?? $from.marks();
+      const spans = marks.filter((mark) => mark.type === spanType());
+      const { attrs, style, classes } = flat(spans);
+      const next = rewrite(style, classes);
+      const span = spanWith(attrs, next.style, next.classes);
+      const others = marks.filter((mark) => mark.type !== spanType());
+      tr.setStoredMarks(span === null ? others : span.addToSet(others));
+      return true;
+    }
+    const type = spanType();
+    if (type === undefined) return false;
+    const before = tr.doc;
+    for (const run of runs(tr.doc, from, to)) {
+      const { attrs, style, classes } = flat(run.spans);
+      const next = rewrite(style, classes);
+      const span = spanWith(attrs, next.style, next.classes);
+      if (run.spans.length === 1 && span !== null && run.spans[0]?.eq(span)) continue;
+      tr.removeMark(run.from, run.to, type);
+      if (span !== null) tr.addMark(run.from, run.to, span);
+    }
+    return tr.doc !== before;
+  };
+
+  const textState = (
+    state: EditorState,
+  ): Pick<EditorStyleState, 'text' | 'mixed' | 'textClass' | 'textEnabled' | 'hasSelection'> => {
+    const { selection } = state;
+    const type = spanType();
+    const parentTakes = selection.$from.parent.inlineContent && type !== undefined;
+    const textEnabled =
+      !(selection instanceof NodeSelection) &&
+      parentTakes &&
+      selection.$from.parent.type.allowsMarkType(type as NonNullable<typeof type>);
+    const list = selection.empty
+      ? [(state.storedMarks ?? selection.$from.marks()).filter((mark) => mark.type === type)]
+      : runs(state.doc, selection.from, selection.to).map((run) => run.spans);
+    const seen = list.map(flat);
+    const text: Record<string, string> = {};
+    const mixed = new Set<string>();
+    const all = seen.map(({ style }) => new Map(cleanStyle(style).declarations));
+    for (const name of new Set(all.flatMap((one) => [...one.keys()]))) {
+      const values = new Set(all.map((one) => one.get(name)));
+      if (values.size === 1) text[name] = [...values][0] as string;
+      else mixed.add(name);
+    }
+    const classes = new Set(seen.map(({ classes: found }) => found));
+    return {
+      textEnabled,
+      hasSelection: !selection.empty && !(selection instanceof NodeSelection),
+      text,
+      mixed: [...mixed],
+      textClass: classes.size === 1 ? firstClass([...classes][0]) : null,
+    };
+  };
+
+  const toTarget = (place: Place): EditorStyleTarget => {
+    const held = readHolder(place.node, place.holder);
+    return {
+      kind: place.kind,
+      tag: place.tag,
+      style: cleanStyle(held.style ?? '').style,
+      className: firstClass(held.class),
+    };
+  };
+
+  const rulesOf = (state: EditorState) => state.doc.attrs.rules as readonly Attributes[];
+  const toRule = ({ name, label, for: target, style }: Attributes): EditorStyleRule => ({
+    ...(name === undefined ? {} : { name }),
+    ...(label === undefined ? {} : { label }),
+    ...(target === undefined ? {} : { for: target }),
+    style: cleanStyle(style ?? '').style,
+  });
+  const sameRule = (a: Pick<EditorStyleRule, 'name' | 'for'>, b: Pick<EditorStyleRule, 'name' | 'for'>) =>
+    (a.name !== undefined && a.name === b.name) || (a.for !== undefined && a.for === b.for);
+
+  const writeTargets = (
+    kind: EditorStyleTargetKind,
+    rewrite: (style: string, classes: string) => { style: string; classes: string },
+  ): boolean =>
+    step((tr) => {
+      const targets = placesOf(editor.state, kind);
+      for (const place of targets) {
+        const held = readHolder(place.node, place.holder);
+        const now = cleanStyle(held.style ?? '').style;
+        const classes = held.class ?? '';
+        const next = rewrite(now, classes);
+        if (next.style !== now || next.classes !== classes) writeHolder(tr, place, next.style, next.classes);
+      }
+      return tr.docChanged;
+    });
+
+  return {
+    state(): EditorStyleState {
+      // A kit element may draw once more after its surface went away.
+      if (editor.isDestroyed)
+        return { textEnabled: false, hasSelection: false, text: {}, mixed: [], textClass: null, targets: [] };
+      const state = editor.state;
+      return { ...textState(state), targets: places(state).map(toTarget) };
+    },
+    setText(changes) {
+      return step((tr) =>
+        rewriteText(tr, (style, classes) => ({ style: styleText(changed(style, changes)), classes })),
+      );
+    },
+    setTarget(kind, changes) {
+      if (kind === 'figure') {
+        return step((tr) => {
+          const place = places(editor.state).find((one) => one.kind === 'figure');
+          if (place === undefined) return false;
+          setPictureStyle(tr, place.pos, place.node, changes);
+          return tr.docChanged;
+        });
+      }
+      return writeTargets(kind, (style, classes) => ({ style: styleText(changed(style, changes)), classes }));
+    },
+    replaceTarget(kind, style) {
+      return writeTargets(kind, (_, classes) => ({ style: cleanStyle(style).style, classes }));
+    },
+    setClass(where, name) {
+      if (name !== null && !isStyleName(name)) return false;
+      const classes = name ?? '';
+      if (where === 'text') return step((tr) => rewriteText(tr, (style) => ({ style, classes })));
+      return writeTargets(where, (style) => ({ style, classes }));
+    },
+    clear() {
+      return step((tr) => {
+        const { from, to, empty } = tr.selection;
+        if (tr.selection instanceof NodeSelection) return false;
+        if (empty) tr.setStoredMarks([]);
+        else {
+          tr.doc.nodesBetween(from, to, (node, pos) => {
+            if (!node.isInline) return true;
+            for (const mark of node.marks) {
+              if (!CLEARED_MARKS.has(mark.type.name)) continue;
+              tr.removeMark(Math.max(pos, from), Math.min(pos + node.nodeSize, to), mark);
+            }
+            return false;
+          });
+          rewriteText(tr, () => ({ style: '', classes: '' }));
+        }
+        for (const place of blocksCovered(editor.state)) {
+          const held = readHolder(place.node, place.holder);
+          if (held.style !== undefined || held.class !== undefined) writeHolder(tr, place, '', '');
+        }
+        return tr.docChanged || empty;
+      });
+    },
+    rules: () => (editor.isDestroyed ? [] : rulesOf(editor.state).map(toRule)),
+    setRule(rule) {
+      if (rule.name !== undefined && !isStyleName(rule.name)) return false;
+      return step((tr) => {
+        const rules = rulesOf(editor.state);
+        const style = cleanStyle(rule.style).style;
+        const at = rules.findIndex((one) => sameRule(toRule(one), rule));
+        const gone = rule.for !== undefined && style === '';
+        if (at < 0 && (gone || rules.length >= MAX_STYLE_RULES)) return false;
+        const record: Attributes = {
+          ...(rule.name === undefined ? {} : { name: rule.name }),
+          ...(rule.label === undefined ? {} : { label: rule.label }),
+          ...(rule.for === undefined ? {} : { for: rule.for }),
+          ...(style === '' ? {} : { style }),
+        };
+        const next = gone
+          ? rules.filter((_, i) => i !== at)
+          : at < 0
+            ? [...rules, record]
+            : rules.map((one, i) => (i === at ? record : one));
+        if (JSON.stringify(next) === JSON.stringify(rules)) return false;
+        tr.setDocAttribute('rules', next);
+        return true;
+      });
+    },
+    removeRule(rule) {
+      return step((tr) => {
+        const rules = rulesOf(editor.state);
+        const next = rules.filter((one) => !sameRule(toRule(one), rule));
+        if (next.length === rules.length) return false;
+        tr.setDocAttribute('rules', next);
+        const { name } = rule;
+        if (name === undefined) return true;
+        const docAttrs = noEmptyClass(withoutClass(tr.doc.attrs.attributes, name));
+        tr.setDocAttribute('attributes', docAttrs);
+        // No class of a style that is gone stays behind: it would be a warning, and a surprise if the name came back.
+        editor.state.doc.descendants((node, pos) => {
+          for (const [key, value] of Object.entries(node.attrs)) {
+            const kept = key === 'class' ? null : withoutClass(value, name);
+            if (key === 'class' && typeof value === 'string' && value.split(/\s+/).includes(name)) {
+              const others = value.split(/\s+/).filter((one) => one !== name && one !== '');
+              tr.setNodeAttribute(pos, key, others.length === 0 ? null : others.join(' '));
+            } else if (key !== 'class' && JSON.stringify(kept) !== JSON.stringify(value))
+              tr.setNodeAttribute(pos, key, noEmptyClass(kept));
+          }
+          for (const mark of node.marks) {
+            const classes = String(mark.attrs.class ?? '').split(/\s+/);
+            if (!classes.includes(name)) continue;
+            const others = classes.filter((one) => one !== name && one !== '').join(' ');
+            const attrs = { ...mark.attrs, class: others === '' ? null : others };
+            const end = pos + node.nodeSize;
+            tr.removeMark(pos, end, mark);
+            const empty = mark.type === spanType() && Object.values(attrs).every((value) => value === null);
+            if (!empty) tr.addMark(pos, end, mark.type.create(attrs));
+          }
+          return true;
+        });
+        return true;
+      });
+    },
+    saveRule(kind, label) {
+      const rules = rulesOf(editor.state);
+      const place = places(editor.state).find((one) => one.kind === kind);
+      if (place === undefined || rules.length >= MAX_STYLE_RULES) return null;
+      const held = readHolder(place.node, place.holder);
+      const name = styleNameFrom(label, new Set(rules.flatMap((rule) => rule.name ?? [])));
+      const style = cleanStyle(held.style ?? '').style;
+      step((tr) => {
+        tr.setDocAttribute('rules', [...rules, { name, label, ...(style === '' ? {} : { style }) }]);
+        writeHolder(tr, place, '', name);
+        return true;
+      });
+      return name;
+    },
+    insertLayout(html) {
+      const before = editor.state.doc;
+      closeHistoryNow();
+      insert(html);
+      if (editor.state.doc === before) return false;
+      // The cursor into the first empty block of the new layout (the text column, beside a picture).
+      const { $from } = editor.state.selection;
+      let at: number | null = null;
+      for (let depth = $from.depth; at === null && depth > 0; depth--) {
+        if ($from.node(depth).type.name === LAYOUT) at = $from.before(depth);
+      }
+      if (at === null) {
+        // After a layout at the end of its page, the selection is on what follows it.
+        at = $from.nodeBefore?.type.name === LAYOUT ? $from.pos - $from.nodeBefore.nodeSize : null;
+      }
+      const layout = at === null ? null : editor.state.doc.nodeAt(at);
+      if (at === null || layout === null) {
+        closeHistoryNow();
+        return true;
+      }
+      const start = at;
+      let target: number | null = null;
+      layout.descendants((node, pos) => {
+        if (target === null && node.isTextblock && node.content.size === 0) target = start + 1 + pos + 1;
+        return target === null;
+      });
+      const tr = editor.state.tr;
+      if (target !== null) tr.setSelection(TextSelection.create(tr.doc, target));
+      // A layout that ends its page leaves nowhere to go on writing: a line after it, in the same step.
+      const end = start + layout.nodeSize;
+      const paragraph = editor.schema.nodes.paragraph;
+      if (tr.doc.resolve(end).nodeAfter === null && paragraph !== undefined)
+        tr.insert(end, paragraph.create());
+      editor.view.dispatch(tr);
+      // What is written in it next is an undo step of its own, however fast it follows.
+      closeHistoryNow();
+      return true;
+    },
+  };
+
+  /** Starts a new undo step for a command that goes through `insert`. */
+  function closeHistoryNow(): void {
+    editor.view.dispatch(closeHistory(editor.state.tr));
+  }
+
+  /** The blocks the selection covers whole; with only a cursor, its block. */
+  function blocksCovered(state: EditorState): Place[] {
+    const { from, to, empty } = state.selection;
+    return placesOf(state, 'block').filter((place) => {
+      if (empty) return true;
+      const start = place.pos + 1;
+      const end = place.pos + 1 + place.node.content.size;
+      return from <= start && to >= end;
+    });
+  }
+}
