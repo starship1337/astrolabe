@@ -149,6 +149,11 @@ describe('a picture in a paragraph', () => {
     expect(picture.getBoundingClientRect().width).toBeCloseTo(paragraph.clientWidth * 0.4, -1);
     expect(picture.getBoundingClientRect().right).toBeCloseTo(paragraph.getBoundingClientRect().right, 0);
     document.body.replaceChildren();
+    // A page beside a host's card is narrow too, and the author must see the place they chose there.
+    const beside = await mountEditor({ value, width: 440 });
+    await settled(beside.editor);
+    expect(getComputedStyle(pictureOf(beside.editor)).float).toBe('inline-end');
+    document.body.replaceChildren();
     const narrow = await mountEditor({ value, width: 320 });
     await settled(narrow.editor);
     const small = pictureOf(narrow.editor);

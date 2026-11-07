@@ -776,7 +776,8 @@ const layoutStyles = css`
   .astl-surface {
     container-type: inline-size;
   }
-  @container (max-inline-size: 30rem) {
+  /* Under the player's 30rem: a page beside a host's card is about 28rem wide and must show the place the author chose. */
+  @container (max-inline-size: 24rem) {
     .astl-surface .ProseMirror [style*='float'] {
       float: none !important;
       inline-size: auto !important;
