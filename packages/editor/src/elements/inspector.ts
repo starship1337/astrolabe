@@ -1,4 +1,4 @@
-import type { EditorBlockPlace } from '@astl/core';
+import type { EditorBlockPlace, EditorStyleTargetKind } from '@astl/core';
 import {
   type CSSResultGroup,
   css,
@@ -29,6 +29,7 @@ import { AuthoringElement } from './base.js';
 import { GLYPHS, TYPE_GLYPHS } from './insert-menu.js';
 import { SEVERITY_ICONS, sortIssues } from './issue-list.js';
 import type { FieldChange } from './picture-field.js';
+import { loadStyleElements, STYLE_OPEN, type StyleOpen } from './style-load.js';
 import { inheritTokens, kitStyles } from './styles.js';
 
 /** A control to focus after the next render (text list rows come and go). */
@@ -68,8 +69,24 @@ export class AstlInspector extends AuthoringElement {
   static override styles: CSSResultGroup = [
     kitStyles,
     // The picture fields redeclare the tokens on their :host: they take this element's (theme, host overrides).
-    inheritTokens('astl-picture-field'),
+    inheritTokens('astl-picture-field, astl-style-form'),
     css`
+      .style {
+        display: flex;
+        flex-direction: column;
+        gap: var(--astl-space-2);
+        padding-block-start: var(--astl-space-3);
+        border-block-start: var(--astl-outline-width) solid var(--astl-line);
+      }
+      .style-title {
+        margin: 0;
+        font-size: 1rem;
+      }
+      .style-targets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--astl-space-1);
+      }
       .fields {
         display: grid;
         grid-template-columns: repeat(var(--astl-inspector-columns, 1), minmax(0, 1fr));
@@ -815,6 +832,69 @@ export class AstlInspector extends AuthoringElement {
     </div>`;
   }
 
+  /** The kinds at the cursor: when they change, so does the style section. */
+  #styleKinds = '';
+  /** The target whose form is open here, while it is at the cursor. */
+  #styleOpen: EditorStyleTargetKind | null = null;
+
+  protected override cursorChanged(): void {
+    const targets = this.adapter?.style?.state().targets ?? [];
+    const kinds = targets.map((target) => target.kind).join(' ');
+    if (kinds === this.#styleKinds) return;
+    this.#styleKinds = kinds;
+    // A picture has nothing else to set here, and its position and size are why it was selected.
+    const first = targets[0]?.kind;
+    this.#styleOpen = first === 'picture' ? first : null;
+    if (this.#styleOpen !== null) void this.#showStyle(this.#styleOpen);
+    this.requestUpdate();
+  }
+
+  /** Shows a form here, the module loaded first. */
+  async #showStyle(kind: EditorStyleTargetKind): Promise<void> {
+    await loadStyleElements();
+    this.#styleOpen = kind;
+    this.requestUpdate();
+  }
+
+  /** A press on a target: a host may take it (`astl-style-open`); otherwise its form opens here, or closes. */
+  #askStyle(kind: EditorStyleTargetKind): void {
+    if (this.#styleOpen === kind) {
+      this.#styleOpen = null;
+      this.requestUpdate();
+      return;
+    }
+    const detail: StyleOpen = { target: kind };
+    const event = new CustomEvent(STYLE_OPEN, { detail, bubbles: true, composed: true, cancelable: true });
+    if (this.dispatchEvent(event)) void this.#showStyle(kind);
+  }
+
+  /** The style of what the cursor is in: a button per target, and the open one's form. */
+  #styleSection(): TemplateResult | typeof nothing {
+    const targets = this.adapter?.style?.state().targets ?? [];
+    if (targets.length === 0) return nothing;
+    const open = targets.some((target) => target.kind === this.#styleOpen) ? this.#styleOpen : null;
+    return html`<div class="style" part="style">
+      <h3 class="style-title">${this.t('inspector.style')}</h3>
+      <div class="style-targets">
+        ${targets.map(
+          (target) => html`<button
+            type="button"
+            data-style-target=${target.kind}
+            aria-expanded=${String(open === target.kind)}
+            @click=${() => this.#askStyle(target.kind)}
+          >
+            ${this.t(`style.target.${target.kind}`)}
+          </button>`,
+        )}
+      </div>
+      ${
+        open === null
+          ? nothing
+          : html`<astl-style-form .authoring=${this.authoring} .adapter=${this.adapter} .target=${open}></astl-style-form>`
+      }
+    </div>`;
+  }
+
   protected override render(): TemplateResult | typeof nothing {
     const { authoring, adapter } = this;
     if (authoring === null) return nothing;
@@ -847,6 +927,6 @@ export class AstlInspector extends AuthoringElement {
       body = html`${this.#head(model)}${this.#issues(model)}
         <div class="fields" data-tag=${model.tag}>${model.fields.map((f, i) => this.#field(f, i))}</div>`;
     }
-    return html`<section class="kit" part="root" lang=${lang} dir=${dir} aria-labelledby="title">${body}</section>`;
+    return html`<section class="kit" part="root" lang=${lang} dir=${dir} aria-labelledby="title">${body}${this.#styleSection()}</section>`;
   }
 }

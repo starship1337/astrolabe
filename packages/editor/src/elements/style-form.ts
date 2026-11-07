@@ -1,0 +1,623 @@
+import type {
+  EditorStyleChanges,
+  EditorStyleRule,
+  EditorStyleTarget,
+  EditorStyleTargetKind,
+} from '@astl/core';
+import {
+  cleanStyle,
+  MAX_STYLE_LENGTH,
+  mergeStyles,
+  STYLE_PROPERTIES,
+  styleText,
+} from '@astl/core/declarations';
+import {
+  type CSSResultGroup,
+  css,
+  html,
+  nothing,
+  type PropertyDeclarations,
+  type PropertyValues,
+  type TemplateResult,
+} from 'lit';
+import { live } from 'lit/directives/live.js';
+import { styleMessages } from '../style-messages.js';
+import {
+  PICTURE_POSITIONS,
+  type PicturePosition,
+  positionChanges,
+  positionOf,
+  widthChanges,
+} from '../style-placing.js';
+import { AuthoringElement } from './base.js';
+import { colorControl, colorStyles } from './color-control.js';
+import { kitStyles } from './styles.js';
+
+/** A field of the form, table-driven: one property, with the control its values ask for. */
+type Field =
+  | {
+      readonly kind: 'number';
+      readonly property: string;
+      readonly unit: 'px' | '%' | '';
+      readonly min: number;
+      readonly max: number;
+      readonly step?: number;
+    }
+  | { readonly kind: 'select'; readonly property: string; readonly options: readonly string[] }
+  | { readonly kind: 'font'; readonly property: 'font-family' }
+  | { readonly kind: 'color'; readonly property: string }
+  | { readonly kind: 'position'; readonly property: 'position' };
+
+type Section = 'text' | 'box' | 'spacing' | 'size';
+
+const FONT: Field = { kind: 'font', property: 'font-family' };
+const WIDTH: Field = { kind: 'number', property: 'width', unit: '%', min: 1, max: 100 };
+const POSITION: Field = { kind: 'position', property: 'position' };
+
+const TEXT_FIELDS: readonly Field[] = [
+  FONT,
+  { kind: 'number', property: 'font-size', unit: 'px', min: 10, max: 96 },
+  { kind: 'select', property: 'font-weight', options: ['normal', 'bold'] },
+  { kind: 'select', property: 'font-style', options: ['normal', 'italic'] },
+  { kind: 'color', property: 'color' },
+  { kind: 'select', property: 'text-align', options: ['start', 'center', 'end', 'justify'] },
+  { kind: 'number', property: 'line-height', unit: '', min: 0.8, max: 4, step: 0.05 },
+];
+const BOX_FIELDS: readonly Field[] = [
+  { kind: 'color', property: 'background-color' },
+  { kind: 'number', property: 'border-width', unit: 'px', min: 0, max: 16 },
+  { kind: 'select', property: 'border-style', options: ['none', 'solid', 'dashed', 'dotted', 'double'] },
+  { kind: 'color', property: 'border-color' },
+  { kind: 'number', property: 'border-radius', unit: 'px', min: 0, max: 128 },
+];
+const SPACING_FIELDS: readonly Field[] = [
+  { kind: 'number', property: 'padding', unit: 'px', min: 0, max: 64 },
+  { kind: 'number', property: 'margin-block-start', unit: 'px', min: 0, max: 128 },
+  { kind: 'number', property: 'margin-block-end', unit: 'px', min: 0, max: 128 },
+];
+
+/** What each kind of element can sensibly change, in the order it comes to mind; the first section starts open. */
+const sectionsOf = (
+  kind: EditorStyleTargetKind | 'tag' | 'named',
+  inFigure: boolean,
+): readonly (readonly [Section, readonly Field[]])[] => {
+  const text: [Section, readonly Field[]] = ['text', TEXT_FIELDS];
+  const box: [Section, readonly Field[]] = ['box', BOX_FIELDS];
+  const spacing: [Section, readonly Field[]] = ['spacing', SPACING_FIELDS];
+  const place: [Section, readonly Field[]] = ['size', [POSITION, WIDTH]];
+  switch (kind) {
+    case 'picture':
+      // A figure's picture fills the figure, which is what sits on the page.
+      return inFigure ? [box] : [place, box];
+    case 'figure':
+      return [place, box, spacing, text];
+    case 'layout':
+      return [
+        [
+          'size',
+          [
+            { kind: 'number', property: 'gap', unit: 'px', min: 0, max: 64 },
+            {
+              kind: 'select',
+              property: 'align-items',
+              options: ['stretch', 'start', 'center', 'end'],
+            },
+          ],
+        ],
+        box,
+        spacing,
+        text,
+      ];
+    case 'column':
+      return [
+        ['size', [{ kind: 'number', property: 'flex-grow', unit: '', min: 0, max: 12 }]],
+        box,
+        spacing,
+        text,
+      ];
+    case 'named':
+    case 'component':
+    case 'block':
+      return [text, box, spacing, ['size', [WIDTH]]];
+    default:
+      return [text, box, spacing];
+  }
+};
+
+/** A refused declaration, with the reason a message says. */
+interface Refusal {
+  readonly name: string;
+  readonly reason: 'property' | 'value' | 'text' | 'length';
+}
+
+/** Why the allow-list refused a declaration, from the name `cleanStyle` reports. */
+function refusals(style: string, removed: readonly string[]): readonly Refusal[] {
+  if (style.length > MAX_STYLE_LENGTH) return [{ name: 'style', reason: 'length' }];
+  return removed.map((name) => ({
+    name,
+    reason: STYLE_PROPERTIES.includes(name)
+      ? 'value'
+      : /^-{0,2}[a-z][a-z-]*$/.test(name)
+        ? 'property'
+        : 'text',
+  }));
+}
+
+/** A number in the field's unit, or null for what the field cannot show (it says it as a placeholder). */
+const numberIn = (value: string | undefined, unit: string): string | null => {
+  const match = /^(\d*\.?\d+)([a-z%]*)$/.exec(value ?? '');
+  if (match === null) return null;
+  const [, number, written] = match;
+  return written === unit || number === '0' || (unit === '' && written === '') ? (number as string) : null;
+};
+
+/**
+ * `<astl-style-form>`: the style of an element at the cursor (`target`, or what the cursor is innermost in), or of a
+ * rule of the document (`rule`): text, background and border, spacing, size and position, the named style, and "Own
+ * CSS", which says what the allow-list refused and why. "Save as a style" makes the element's own style a named one.
+ * Each commit of a field (a `change`) is one undo step, and the focus stays in the form. The adapter's `style`
+ * (`EditorStyles`) does the work; without it the form says so. Comes with `loadStyleElements`, on first use.
+ */
+export class AstlStyleForm extends AuthoringElement {
+  static override properties: PropertyDeclarations = {
+    ...AuthoringElement.properties,
+    target: {},
+    rule: { attribute: false },
+  };
+
+  static override styles: CSSResultGroup = [
+    kitStyles,
+    colorStyles,
+    // A summary stays a list item, which keeps the marker that says it opens; its padding makes the line a target.
+    css`
+      .form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--astl-space-2);
+      }
+      details {
+        border: var(--astl-outline-width) solid var(--astl-line);
+        border-radius: var(--astl-radius-m);
+      }
+      summary {
+        box-sizing: border-box;
+        min-block-size: var(--astl-target-min);
+        padding-block: calc((var(--astl-target-min) - 1lh) / 2);
+        padding-inline: var(--astl-space-3);
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+        gap: var(--astl-space-3);
+        padding: var(--astl-space-3);
+        padding-block-start: var(--astl-space-1);
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--astl-space-1);
+        min-inline-size: 0;
+      }
+      .field.wide,
+      .fields > fieldset {
+        grid-column: 1 / -1;
+      }
+      fieldset {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        min-inline-size: 0;
+      }
+      legend,
+      label {
+        padding: 0;
+        font-weight: 600;
+      }
+      legend {
+        margin-block-end: var(--astl-space-1);
+      }
+      .unit {
+        display: flex;
+        align-items: center;
+        gap: var(--astl-space-1);
+      }
+      .unit span {
+        flex: none;
+        color: var(--astl-ink-muted);
+      }
+      textarea {
+        font-family: var(--astl-font-mono, monospace);
+        font-size: var(--astl-size-small);
+      }
+      .refused {
+        margin: 0;
+        padding: var(--astl-space-2);
+        border-inline-start: var(--astl-space-1) solid var(--astl-danger);
+        background: var(--astl-danger-soft);
+      }
+      .refused ul {
+        gap: var(--astl-space-1);
+      }
+      .save {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: var(--astl-space-2);
+        align-items: end;
+      }
+      .save label {
+        grid-column: 1 / -1;
+      }
+    `,
+  ];
+
+  /** What the form styles, of what the cursor is in; null: the innermost. */
+  declare target: EditorStyleTargetKind | null;
+  /** A rule to edit in place of an element: by its `name`, or `for` a tag. */
+  declare rule: Pick<EditorStyleRule, 'name' | 'for'> | null;
+
+  /** The refused declarations of the last edit: shown until the next one. */
+  #refused: readonly Refusal[] = [];
+  /** Colour fields whose typed colour was refused. */
+  #badColors = new Set<string>();
+  /** The field's text when it was refused, kept so the author can correct it. */
+  #draft: string | null = null;
+  #saveLabel = '';
+  /** What the form was last showing: moving to another element forgets the last refusals. */
+  #shown = '';
+
+  constructor() {
+    super();
+    this.target = null;
+    this.rule = null;
+  }
+
+  protected override cursorChanged(): void {
+    this.requestUpdate();
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed);
+    if (changed.has('authoring')) this.authoring?.addMessages(styleMessages);
+    const key =
+      this.rule === null ? (this.#element()?.kind ?? '') : `rule ${this.rule.name ?? this.rule.for}`;
+    if (key !== this.#shown) {
+      this.#refused = [];
+      this.#draft = null;
+      this.#badColors.clear();
+    }
+    this.#shown = key;
+  }
+
+  #styles() {
+    return this.adapter?.style ?? null;
+  }
+
+  #element(): EditorStyleTarget | null {
+    const targets = this.#styles()?.state().targets ?? [];
+    return (this.target === null ? targets[0] : targets.find((one) => one.kind === this.target)) ?? null;
+  }
+
+  #currentRule(): EditorStyleRule | null {
+    const rule = this.rule;
+    if (rule === null) return null;
+    return (
+      this.#styles()
+        ?.rules()
+        .find((one) => (rule.name !== undefined ? one.name === rule.name : one.for === rule.for)) ?? {
+        ...(rule.name === undefined ? {} : { name: rule.name }),
+        ...(rule.for === undefined ? {} : { for: rule.for }),
+        style: '',
+      }
+    );
+  }
+
+  #write(changes: EditorStyleChanges): void {
+    const styles = this.#styles();
+    if (styles === null) return;
+    const rule = this.#currentRule();
+    if (rule !== null) {
+      const gone = new Set(Object.keys(changes));
+      const adding = cleanStyle(
+        Object.entries(changes)
+          .flatMap(([name, value]) => (value === null ? [] : [`${name}: ${value}`]))
+          .join('; '),
+      ).declarations;
+      const style = styleText(
+        mergeStyles(
+          cleanStyle(rule.style).declarations.filter(([name]) => !gone.has(name)),
+          adding,
+        ),
+      );
+      styles.setRule({ ...rule, style });
+    } else {
+      const element = this.#element();
+      if (element !== null) styles.setTarget(element.kind, changes);
+    }
+    this.#refused = [];
+    this.#draft = null;
+    this.requestUpdate();
+  }
+
+  /** One field's value: what the allow-list refuses is said, not written. */
+  #commit(property: string, value: string | null): void {
+    if (value !== null) {
+      const { removed } = cleanStyle(`${property}: ${value}`);
+      if (removed.length > 0) {
+        this.#refused = refusals('', removed);
+        this.requestUpdate();
+        return;
+      }
+    }
+    this.#write({ [property]: value });
+  }
+
+  /** The "Own CSS" field: what the allow-list keeps is the new style, what it refuses is said and never written. */
+  #applyOwn(text: string): void {
+    const styles = this.#styles();
+    if (styles === null) return;
+    const clean = cleanStyle(text);
+    const rule = this.#currentRule();
+    if (rule !== null) styles.setRule({ ...rule, style: clean.style });
+    else {
+      const element = this.#element();
+      if (element !== null) styles.replaceTarget(element.kind, clean.style);
+    }
+    this.#refused = refusals(text, clean.removed);
+    // The field then shows what stays; the refusals say what went.
+    this.#draft = null;
+    this.requestUpdate();
+  }
+
+  #fieldLabel(field: Field): string {
+    return this.t(`style.field.${field.property}`);
+  }
+
+  #field(field: Field, declared: ReadonlyMap<string, string>, style: string, at: string): TemplateResult {
+    const id = `${at}-${field.property}`;
+    const label = this.#fieldLabel(field);
+    const value = declared.get(field.property);
+    switch (field.kind) {
+      case 'number': {
+        const shown = numberIn(value, field.unit);
+        return html`<div class="field" part="field">
+          <label for=${id} part="label">${label}</label>
+          <div class="unit">
+            <input
+              id=${id}
+              type="number"
+              inputmode="decimal"
+              data-property=${field.property}
+              min=${field.min}
+              max=${field.max}
+              step=${field.step ?? 1}
+              placeholder=${shown === null ? (value ?? '') : ''}
+              .value=${live(shown ?? '')}
+              @change=${(event: Event) => {
+                const text = (event.target as HTMLInputElement).value.trim();
+                // The field writes what the corner handle writes.
+                if (
+                  field.property === 'width' &&
+                  text !== '' &&
+                  cleanStyle(`width: ${text}%`).removed.length === 0
+                )
+                  this.#write(widthChanges(style, Number(text)));
+                else this.#commit(field.property, text === '' ? null : `${text}${field.unit}`);
+              }}
+            />
+            ${field.unit === '' ? nothing : html`<span aria-hidden="true">${field.unit}</span>`}
+          </div>
+        </div>`;
+      }
+      case 'select':
+        return html`<div class="field" part="field">
+          <label for=${id} part="label">${label}</label>
+          <select
+            id=${id}
+            data-property=${field.property}
+            .value=${live(value ?? '')}
+            @change=${(event: Event) => {
+              const next = (event.target as HTMLSelectElement).value;
+              this.#commit(field.property, next === '' ? null : next);
+            }}
+          >
+            <option value="">${this.t('toolbar.default')}</option>
+            ${field.options.map(
+              (option) =>
+                html`<option value=${option} ?selected=${option === value}>${this.t(`style.value.${option}`)}</option>`,
+            )}
+          </select>
+        </div>`;
+      case 'font': {
+        const fonts = this.authoring?.fonts ?? [];
+        const other = value !== undefined && !fonts.some((font) => font.stack === value);
+        return html`<div class="field wide" part="field">
+          <label for=${id} part="label">${label}</label>
+          <select
+            id=${id}
+            data-property=${field.property}
+            .value=${live(value ?? '')}
+            @change=${(event: Event) => {
+              const next = (event.target as HTMLSelectElement).value;
+              this.#commit(field.property, next === '' ? null : next);
+            }}
+          >
+            <option value="">${this.t('toolbar.default')}</option>
+            ${fonts.map(
+              (font) =>
+                html`<option value=${font.stack} ?selected=${font.stack === value}>${font.name}</option>`,
+            )}
+            ${other ? html`<option value=${value} selected>${value}</option>` : nothing}
+          </select>
+        </div>`;
+      }
+      case 'position': {
+        const position = positionOf(style);
+        return html`<div class="field wide" part="field">
+          <label for=${id} part="label">${label}</label>
+          <select
+            id=${id}
+            data-property="position"
+            .value=${live(position)}
+            @change=${(event: Event) => {
+              const next = (event.target as HTMLSelectElement).value as PicturePosition;
+              this.#write(positionChanges(next, style, this.#element()?.kind === 'figure'));
+            }}
+          >
+            ${PICTURE_POSITIONS.map(
+              (one) =>
+                html`<option value=${one} ?selected=${one === position}>${this.t(`style.position.${one}`)}</option>`,
+            )}
+          </select>
+        </div>`;
+      }
+      case 'color':
+        return html`<fieldset part="field" data-property=${field.property}>
+          <legend part="label">${label}</legend>
+          ${colorControl({
+            id,
+            value: value ?? null,
+            t: (key, params) => this.t(key, params),
+            invalid: this.#badColors.has(field.property),
+            ground: field.property === 'background-color',
+            pick: (next) => {
+              this.#badColors.delete(field.property);
+              this.#commit(field.property, next);
+            },
+            refuse: () => {
+              this.#badColors.add(field.property);
+              this.requestUpdate();
+            },
+          })}
+        </fieldset>`;
+    }
+  }
+
+  #refusedList(): TemplateResult | typeof nothing {
+    if (this.#refused.length === 0) return nothing;
+    return html`<div class="refused" id="own-refused">
+      <ul>
+        ${this.#refused.map(
+          ({ name, reason }) =>
+            html`<li data-refused=${name}>${this.t(`style.refused.${reason}`, { name, max: MAX_STYLE_LENGTH })}</li>`,
+        )}
+      </ul>
+    </div>`;
+  }
+
+  /** The named style of the element, and saving its own style as one. */
+  #named(element: EditorStyleTarget): TemplateResult {
+    const named = (this.#styles()?.rules() ?? []).filter((rule) => rule.name !== undefined);
+    return html`<details part="section" data-section="named">
+      <summary>${this.t('style.section.named')}</summary>
+      <div class="fields">
+        <div class="field wide" part="field">
+          <label for="named" part="label">${this.t('style.field.named')}</label>
+          <select
+            id="named"
+            .value=${live(element.className ?? '')}
+            @change=${(event: Event) => {
+              const next = (event.target as HTMLSelectElement).value;
+              this.#styles()?.setClass(element.kind, next === '' ? null : next);
+              this.requestUpdate();
+            }}
+          >
+            <option value="">${this.t('style.named.none')}</option>
+            ${named.map(
+              (rule) =>
+                html`<option value=${rule.name ?? ''} ?selected=${rule.name === element.className}>${rule.label ?? rule.name}</option>`,
+            )}
+          </select>
+        </div>
+        <div class="save field wide">
+          <label for="save-label" part="label">${this.t('style.save.label')}</label>
+          <input
+            id="save-label"
+            type="text"
+            autocomplete="off"
+            .value=${this.#saveLabel}
+            @input=${(event: Event) => {
+              this.#saveLabel = (event.target as HTMLInputElement).value;
+            }}
+            @keydown=${(event: KeyboardEvent) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                this.#save(element);
+              }
+            }}
+          />
+          <button type="button" data-save @click=${() => this.#save(element)}>${this.t('style.save')}</button>
+        </div>
+      </div>
+    </details>`;
+  }
+
+  #save(element: EditorStyleTarget): void {
+    const label = this.#saveLabel.trim();
+    if (label === '') {
+      this.renderRoot.querySelector<HTMLInputElement>('#save-label')?.focus();
+      return;
+    }
+    if (this.#styles()?.saveRule(element.kind, label) !== null) this.#saveLabel = '';
+    this.requestUpdate();
+  }
+
+  protected override render(): TemplateResult | typeof nothing {
+    const styles = this.#styles();
+    if (this.authoring === null) return nothing;
+    const { lang, dir } = this.ui;
+    const rule = this.#currentRule();
+    const element = rule === null ? this.#element() : null;
+    if (styles === null || (rule === null && element === null)) {
+      return html`<p class="note" lang=${lang} dir=${dir}>${this.t('style.form.none')}</p>`;
+    }
+    const style = rule?.style ?? element?.style ?? '';
+    const declared = new Map(cleanStyle(style).declarations);
+    const inFigure =
+      element?.kind === 'picture' && styles.state().targets.some((one) => one.kind === 'figure');
+    const kind =
+      rule === null
+        ? (element?.kind as EditorStyleTargetKind)
+        : rule.name !== undefined
+          ? 'named'
+          : rule.for === 'img'
+            ? 'picture'
+            : 'tag';
+    const sections = sectionsOf(kind, inFigure);
+    const own = this.#draft ?? style;
+    return html`<div class="form" part="root" lang=${lang} dir=${dir} data-kind=${kind}>
+      ${sections.map(
+        ([section, fields], at) => html`<details ?open=${at === 0} part="section" data-section=${section}>
+          <summary>${this.t(`style.section.${section}`)}</summary>
+          <div class="fields">${fields.map((field) => this.#field(field, declared, style, section))}</div>
+        </details>`,
+      )}
+      ${element === null ? nothing : this.#named(element)}
+      <details open part="section" data-section="own">
+        <summary>${this.t('style.section.own')}</summary>
+        <div class="fields">
+          <div class="field wide" part="field">
+            <label for="own" part="label">${this.t('style.field.own')}</label>
+            <textarea
+              id="own"
+              rows="3"
+              spellcheck="false"
+              placeholder="background-color: #fff3cd; padding: 12px"
+              aria-describedby=${this.#refused.length > 0 ? 'own-refused' : nothing}
+              .value=${live(own)}
+              @change=${(event: Event) => this.#applyOwn((event.target as HTMLTextAreaElement).value)}
+            ></textarea>
+            <div role="alert">${this.#refusedList()}</div>
+          </div>
+        </div>
+      </details>
+    </div>`;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'astl-style-form': AstlStyleForm;
+  }
+}

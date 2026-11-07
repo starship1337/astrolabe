@@ -15,6 +15,8 @@
 //   them through a dynamic import only.
 // - The style allow-list (core's declarations.ts) is in the player's first load only behind a dynamic import: it comes
 //   with the views that have styles or layouts. astrolabe-player.js must reach it, or the marker is stale.
+// - The style form and the style rules are outside the editor's first load and in no player: a dynamic import brings
+//   them. astrolabe-editor.js must reach them, or the markers are stale.
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), what each element adds to
 //   the player's, and what styles and layouts add to it.
 // Prints raw and gzip sizes. Exits 1 on a problem.
@@ -74,7 +76,10 @@ const BUDGETS = {
   // fields, four messages in en and pl) and UploadRefused came to 601.9 KiB raw, 0.9 over (gzip 185.2, within).
   // 380 / 112 until 2026-11-06: the engine now holds the style allow-list, layouts, named styles and their issues in
   // en and pl, which came to 617.8 KiB raw, 6.8 over, and 191.1 KiB gzip, 5.6 over.
-  editorFirstLoad: (types) => ({ raw: (390 + 11 * types) * KIB, gzip: (118 + 3.5 * types) * KIB }),
+  // 390 / 118 until 2026-11-07: the toolbar's style controls (font, size, colours, alignment, spacing, clear, with their
+  // icons and labels in en and pl), the insert menu's layouts and the option `fonts` came to 633.4 KiB raw, 12.4 over,
+  // and 196.0 KiB gzip, 4.5 over. Their popups, the form, the rules and what those say load on first use.
+  editorFirstLoad: (types) => ({ raw: (410 + 11 * types) * KIB, gzip: (124 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06.
   styled: { raw: 12 * KIB, gzip: 5 * KIB },
@@ -86,6 +91,10 @@ const WYSIWYG_SOURCES = [
 ];
 const EDITOR_SOURCES = [...WYSIWYG_SOURCES, ['an editor package', /\/editor[^/]*\/src\//]];
 const STYLE_SOURCES = [['the style allow-list', /\/core\/src\/declarations\.ts$/]];
+const STYLE_FORM_SOURCES = [
+  ['the style form', /\/editor\/src\/elements\/style-form\.ts$/],
+  ['the style rules', /\/editor\/src\/elements\/style-rules\.ts$/],
+];
 
 /** Manifest keys reachable from `key` through static imports, and dynamic ones too when `dynamic`. */
 function closure(key, dynamic) {
@@ -164,6 +173,15 @@ if (editing.length !== EDITOR_SOURCES.length) {
 const eagerWysiwyg = markers(closure(editor, false), WYSIWYG_SOURCES);
 if (eagerWysiwyg.length > 0) {
   problems.push(`astrolabe-editor.js loads ${eagerWysiwyg.join(', ')} up front, not behind a dynamic import`);
+}
+const eagerForm = markers(closure(editor, false), STYLE_FORM_SOURCES);
+if (eagerForm.length > 0) problems.push(`astrolabe-editor.js loads ${eagerForm.join(', ')} up front`);
+if (markers(closure(editor, true), STYLE_FORM_SOURCES).length !== STYLE_FORM_SOURCES.length) {
+  problems.push('astrolabe-editor.js does not reach the style form and rules: update the check');
+}
+for (const key of [player, full]) {
+  const reached = markers(closure(key, true), STYLE_FORM_SOURCES);
+  if (reached.length > 0) problems.push(`${manifest[key].file} reaches ${reached.join(', ')}`);
 }
 if (markers(closure(player, false), STYLE_SOURCES).length > 0) {
   problems.push('astrolabe-player.js loads the style allow-list up front, not behind a dynamic import');

@@ -9,21 +9,32 @@ import { builtInDefinitions } from '@astl/components/definitions';
 import { builtInEditors } from '@astl/components/editors';
 import { builtInElements } from '@astl/components/elements';
 import type { MessageCatalog } from '@astl/core';
-import { createAuthoring, createTextareaAdapter, UploadRefused } from '@astl/editor';
+import {
+  createAuthoring,
+  createTextareaAdapter,
+  DEFAULT_FONTS,
+  loadStyleElements,
+  STYLE_OPEN,
+  UploadRefused,
+} from '@astl/editor';
 import { type DefineEditorOptions, defineEditor as defineBaseEditor } from '@astl/editor-tiptap';
 import { builtInStyleTemplates, tokens, tokensCss } from '@astl/tokens';
 
 export * from '@astl/core';
 export type {
+  AstlStyleForm,
+  AstlStyleRules,
   Authoring,
   AuthoringOptions,
   DescribeOptions,
+  EditorFont,
   Outline,
   OutlineBlock,
   OutlineComponent,
   OutlinePage,
   PickPicture,
   PreviewResult,
+  StyleOpen,
   TextareaAdapter,
   UploadAsset,
   UploadedAsset,
@@ -33,6 +44,8 @@ export { AstlEditor } from '@astl/editor-tiptap';
 // `tokensCss`: the --astl-* tokens for the page around the editor, with the same themes.
 // `createAuthoring`: the kit's logic without the element (validate, outline, preview), Node-safe.
 // `UploadRefused`: what a host's upload or picture library rejects with to tell the author why.
+// `DEFAULT_FONTS`: the `fonts` default, to extend. `loadStyleElements`: for a host that places `<astl-style-form>` or
+// `<astl-style-rules>` itself. `STYLE_OPEN`: the event of a request for them.
 export {
   builtInDefinitions,
   builtInEditors,
@@ -40,6 +53,9 @@ export {
   builtInStyleTemplates,
   createAuthoring,
   createTextareaAdapter,
+  DEFAULT_FONTS,
+  loadStyleElements,
+  STYLE_OPEN,
   tokensCss,
   UploadRefused,
 };

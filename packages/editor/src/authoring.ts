@@ -31,6 +31,7 @@ import {
   type UrlPolicy,
   type ValidationReport,
 } from '@astl/core';
+import { cleanStyle } from '@astl/core/declarations';
 import { engineMessages, type LocalChecker, localChecker, parseHtml } from '@astl/engine';
 import type { ElementEntry } from '@astl/player';
 import { type InspectorChange, updateElement } from './edit.js';
@@ -48,6 +49,7 @@ import {
   tokenize,
   usedIds,
 } from './scan.js';
+import { DEFAULT_FONTS, type EditorFont } from './style-model.js';
 
 export interface AuthoringOptions {
   readonly engine: Engine;
@@ -76,6 +78,11 @@ export interface AuthoringOptions {
    */
   readonly urlPolicy?: UrlPolicy;
   /**
+   * The fonts the style controls offer, in order. Default `DEFAULT_FONTS`, stacks every system has. A stack the style
+   * allow-list refuses throws.
+   */
+  readonly fonts?: readonly EditorFont[];
+  /**
    * Stores a picture file and returns its address (and size): the host's upload, used by the picture dialog, by
    * pictures pasted or dropped into the editor and by picture fields; also by `url` fields with `accept` (a video,
    * its captions). The address must pass `urlPolicy`. Without it, files are added by address only (pictures also
@@ -91,6 +98,13 @@ export interface AuthoringOptions {
    * settles. Reject with `UploadRefused` to tell the author why.
    */
   readonly pickPicture?: PickPicture;
+}
+
+/** A host's font with its stack in the allow-list's normal form, what a style then holds. */
+function normalFont(font: EditorFont): EditorFont {
+  const stack = cleanStyle(`font-family: ${font.stack}`).declarations[0]?.[1];
+  if (stack === undefined) throw new TypeError(`Font "${font.name}": the style allow-list refuses its stack`);
+  return { name: font.name, stack };
 }
 
 /** A stored picture, as `uploadAsset` and `pickPicture` give it: its address, and its size in pixels when known. */
@@ -259,6 +273,8 @@ export interface Authoring {
   readonly elements: readonly ElementEntry[];
   readonly styleTemplates: readonly StyleTemplate[];
   readonly urlPolicy: UrlPolicy;
+  /** The fonts the style controls offer, each stack in the allow-list's normal form (`AuthoringOptions.fonts`). */
+  readonly fonts: readonly EditorFont[];
   /** The host's upload, or null: files are added by address only. */
   readonly uploadAsset: UploadAsset | null;
   /** The host's picture library, or null. */
@@ -274,6 +290,11 @@ export interface Authoring {
    * failed load resolves too, and the next call tries again.
    */
   loadMenuMessages(): Promise<void>;
+  /**
+   * Adds the catalogs of a part of the kit that loads later, under the host's `catalogs`, which may override them; `t`
+   * has them at once. Adding the same ones again does nothing.
+   */
+  addMessages(catalogs: readonly MessageCatalog[]): void;
   /**
    * The descriptor's template, or its named starter `templateId`, ready to insert into `source`: `{{id}}` becomes
    * `<idPrefix>-<n>` with the smallest n whose id `source` does not use, `{{selection}}` the escaped `selection` (the
@@ -396,19 +417,26 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     byTag.set(tag, descriptor);
   }
   const styleTemplates = options.styleTemplates ?? [];
-  // The menus' catalogs go before the host's, which may override them.
-  const i18nWith = (menus: readonly MessageCatalog[]) =>
+  // Catalogs that load later go before the host's, which may override them.
+  const i18nWith = (later: readonly MessageCatalog[]) =>
     createI18n({
       catalogs: [
         ...editorMessages,
         ...engineMessages,
         ...options.descriptors.flatMap((d) => d.messages ?? []),
-        ...menus,
+        ...later,
         ...styleTemplates.flatMap((template) => template.catalogs ?? []),
         ...(options.catalogs ?? []),
       ],
     });
   let i18n = i18nWith([]);
+  let later: readonly MessageCatalog[] = [];
+  const addMessages = (catalogs: readonly MessageCatalog[]): void => {
+    const added = catalogs.filter((catalog) => !later.includes(catalog));
+    if (added.length === 0) return;
+    later = [...later, ...added];
+    i18n = i18nWith(later);
+  };
   let menus: Promise<void> | null = null;
   const t = (namespace: string, key: string, params?: MessageParams): string =>
     i18n.t(locale, namespace, key, params);
@@ -698,21 +726,18 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     elements: options.elements ?? [],
     styleTemplates,
     urlPolicy: strictUrlPolicy(options.urlPolicy ?? isSafeUrl),
+    fonts: (options.fonts ?? DEFAULT_FONTS).map(normalFont),
     uploadAsset: options.uploadAsset ?? null,
     pickPicture: options.pickPicture ?? null,
     descriptor: (tag) => byTag.get(tag) ?? null,
     templates: (tag) => byTag.get(tag)?.templates ?? [],
     t,
     loadMenuMessages: () =>
-      (menus ??= Promise.resolve(options.menuMessages?.() ?? []).then(
-        (catalogs) => {
-          i18n = i18nWith(catalogs);
-        },
-        (error: unknown) => {
-          menus = null;
-          console.error(error);
-        },
-      )),
+      (menus ??= Promise.resolve(options.menuMessages?.() ?? []).then(addMessages, (error: unknown) => {
+        menus = null;
+        console.error(error);
+      })),
+    addMessages,
     instantiate,
     withCompanion(tag, source, id) {
       const companion = byTag.get(tag)?.companion;

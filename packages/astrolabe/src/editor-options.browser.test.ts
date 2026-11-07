@@ -8,15 +8,17 @@ import type { AstlPlayer, ElementEntry } from '@astl/player';
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { getFixture } from '../../components/src/testing/fixtures.js';
-import { root } from '../../editor/src/testing/kit.js';
+import { root, text, waitFor } from '../../editor/src/testing/kit.js';
 import type { AstlEditor } from '../../editor-tiptap/src/element.js';
-import { kit, settled } from '../../editor-tiptap/src/testing/editor.js';
+import { kit, ready, settled, surface } from '../../editor-tiptap/src/testing/editor.js';
 import {
   builtInDefinitions,
   builtInEditors,
   builtInElements,
   createTextareaAdapter,
+  DEFAULT_FONTS,
   defineEditor,
+  loadStyleElements,
 } from './editor.js';
 
 const ink: StyleTemplate = {
@@ -147,4 +149,83 @@ it('warns about text the page does not let anyone read, on the light theme by de
   defineEditor({ groundColors: { surface: '#000000', ink: '#ffffff' } });
   const onBlack = await mount(pale);
   expect(codes(onBlack, pale)).not.toContain('STYLE_LOW_CONTRAST');
+});
+
+/** `<astl-editor>` on its own TipTap surface. */
+async function mountSurface(source: string): Promise<AstlEditor> {
+  const editor = document.createElement('astl-editor') as AstlEditor;
+  editor.value = source;
+  document.body.append(editor);
+  await ready(editor);
+  return editor;
+}
+
+const PLAIN = '<astl-doc lang="en"><p>One two</p></astl-doc>';
+
+it('`fonts` reaches the font menus; the same list keeps the surface, a new one replaces it, a refused stack throws', async () => {
+  defineEditor();
+  let editor = await mountSurface(PLAIN);
+  expect(editor.authoring.fonts).toEqual(DEFAULT_FONTS);
+  document.body.replaceChildren();
+
+  const fonts = [
+    { name: 'Lora', stack: 'Lora, serif' },
+    { name: 'Inter', stack: 'Inter, "Helvetica Neue", sans-serif' },
+  ];
+  defineEditor({ fonts });
+  editor = await mountSurface(PLAIN);
+  const bar = root(kit(editor).toolbar);
+  await userEvent.click(bar.querySelector('[data-id="font"]') as HTMLElement);
+  const menu = await waitFor(() => bar.querySelector<HTMLElement>('#font:popover-open'));
+  expect([...menu.querySelectorAll('button')].map((button) => [button.dataset.value, text(button)])).toEqual([
+    ['', 'Default'],
+    ['Lora, serif', 'Lora'],
+    ['Inter, "Helvetica Neue", sans-serif', 'Inter'],
+  ]);
+  await userEvent.keyboard('{Escape}');
+
+  const same = surface(editor);
+  defineEditor({ fonts: fonts.map((font) => ({ ...font })) });
+  await settled(editor);
+  expect(surface(editor)).toBe(same);
+  expect(editor.authoring.fonts).toEqual(fonts);
+  // Another option leaves them, as any option left out does.
+  defineEditor();
+  await settled(editor);
+  expect(editor.authoring.fonts).toEqual(fonts);
+
+  defineEditor({ fonts: [{ name: 'Lora', stack: 'Lora, serif' }] });
+  await waitFor(() => editor.authoring.fonts.length === 1);
+  expect(editor.authoring.fonts).toEqual([{ name: 'Lora', stack: 'Lora, serif' }]);
+
+  expect(() =>
+    defineEditor({ fonts: [{ name: 'Hostile', stack: 'url(https://example.org/font)' }] }),
+  ).toThrow(TypeError);
+});
+
+it('a textarea adapter has no styling: no style controls, no layouts, no style section, and the form says so', async () => {
+  defineEditor();
+  const editor = await mount(PLAIN);
+  const bar = root(kit(editor).toolbar);
+  const ids = [...bar.querySelectorAll<HTMLElement>('[data-id]')].map((button) => button.dataset.id);
+  expect(ids.length).toBeGreaterThan(0);
+  for (const id of ['style', 'font', 'size', 'color', 'highlight', 'align', 'spacing', 'clear'])
+    expect(ids, id).not.toContain(id);
+  await userEvent.click(bar.querySelector('[data-id="elements"]') as HTMLElement);
+  await waitFor(() => bar.querySelector('#insert:popover-open'));
+  expect(root(kit(editor).menu).querySelector('[data-content^="layout-"]')).toBeNull();
+  expect(root(kit(editor).menu).querySelector('[data-content="picture"]')).not.toBeNull();
+  await userEvent.keyboard('{Escape}');
+  expect(root(kit(editor).inspector).querySelector('[data-style-target], astl-style-form')).toBeNull();
+  await loadStyleElements();
+  for (const tag of ['astl-style-form', 'astl-style-rules'] as const) {
+    const element = document.createElement(tag);
+    element.authoring = editor.authoring;
+    element.adapter = editor.adapter;
+    document.body.append(element);
+    await element.updateComplete;
+    expect(text(root(element).querySelector('.note'))).toBe(
+      editor.authoring.t('astl.editor', 'style.form.none'),
+    );
+  }
 });

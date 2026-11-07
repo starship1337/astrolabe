@@ -23,9 +23,12 @@ import {
 import {
   type AstlPictureDialog,
   type AstlPreview,
+  type AstlToolbar,
   type Authoring,
   createAuthoring,
+  DEFAULT_FONTS,
   EDITOR_NAMESPACE,
+  type EditorFont,
   editorMessages,
   type Outline,
   type PickPicture,
@@ -218,6 +221,8 @@ interface Registered {
   readonly groundColors: GroundColors | null;
   readonly uploadAsset: UploadAsset | null;
   readonly pickPicture: PickPicture | null;
+  /** The style controls' fonts (`DefineEditorOptions.fonts`). */
+  readonly fonts: readonly EditorFont[];
   /** The toolbar's featured inserts (`DefineEditorOptions.featured`). */
   readonly featured: readonly string[];
   /** The host's views (`DefineEditorOptions.views`). */
@@ -274,6 +279,7 @@ const EMPTY: Lists = {
   groundColors: null,
   uploadAsset: null,
   pickPicture: null,
+  fonts: DEFAULT_FONTS,
   featured: [],
   views: [],
   menuMessages: null,
@@ -323,6 +329,7 @@ export function register(options: DefineEditorOptions): void {
     groundColors: options.groundColors ?? before.groundColors,
     uploadAsset: options.uploadAsset ?? before.uploadAsset,
     pickPicture: options.pickPicture ?? before.pickPicture,
+    fonts: options.fonts ?? before.fonts,
     featured: options.featured ?? before.featured,
     views: options.views ?? before.views,
     menuMessages: options.menuMessages ?? before.menuMessages,
@@ -339,6 +346,7 @@ export function register(options: DefineEditorOptions): void {
     lists.uploadAsset === before.uploadAsset &&
     lists.pickPicture === before.pickPicture &&
     lists.menuMessages === before.menuMessages &&
+    JSON.stringify(lists.fonts) === JSON.stringify(before.fonts) &&
     lists.featured.join(' ') === before.featured.join(' ') &&
     JSON.stringify(lists.views) === JSON.stringify(before.views) &&
     profile(lists.profile) === profile(before.profile)
@@ -347,7 +355,7 @@ export function register(options: DefineEditorOptions): void {
   }
   // The engine and the kit check definitions and descriptors now, not when an editor first renders.
   const engine = engineOf(lists, [...lists.components.values()]);
-  createAuthoring({ engine, descriptors: [...lists.editors.values()], locale: 'en' });
+  createAuthoring({ engine, descriptors: [...lists.editors.values()], locale: 'en', fonts: lists.fonts });
   registered = { ...lists, engine, version: before.version + 1 };
   for (const editor of connected) editor.requestUpdate();
 }
@@ -363,6 +371,7 @@ function authoringFor(r: Registered, locale: string, allowed: readonly string[] 
     locale,
     catalogs: r.catalogs,
     styleTemplates: [...r.styleTemplates.values()],
+    fonts: r.fonts,
     ...(r.urlPolicy === null ? {} : { urlPolicy: r.urlPolicy }),
     ...(r.uploadAsset === null ? {} : { uploadAsset: r.uploadAsset }),
     ...(r.pickPicture === null ? {} : { pickPicture: r.pickPicture }),
@@ -428,7 +437,7 @@ const KIT_ICONS: readonly string[] = [
 
 /** The inspector's parts, forwarded so hosts can restyle its header, banners and fields (`::part(inspector-issue)`). */
 const INSPECTOR_PARTS =
-  'header: inspector-header, id: inspector-id, actions: inspector-actions, issue: inspector-issue, field: inspector-field, label: inspector-label';
+  'header: inspector-header, id: inspector-id, actions: inspector-actions, issue: inspector-issue, field: inspector-field, label: inspector-label, style: inspector-style';
 
 /** The built-in surface module, once imported. */
 let surfaces: typeof import('./surface.js') | null = null;
@@ -518,6 +527,9 @@ export class AstlEditor extends LitElement {
     refuse: () => {
       this.#notice = { key: 'picture.pasteRefused' };
       this.requestUpdate();
+    },
+    style: (kind: 'picture' | 'figure') => {
+      void this.renderRoot.querySelector<AstlToolbar>('astl-toolbar')?.openStyle(kind);
     },
   };
 
@@ -840,6 +852,9 @@ export class AstlEditor extends LitElement {
       'icon: toolbar-icon',
       'insert',
       'menu: insert-menu',
+      'style-menu',
+      'style-colors',
+      'style-panel',
     ]
       .concat([...icons].map((name) => `icon-${name}`))
       .join(', ');

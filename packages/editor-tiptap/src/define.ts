@@ -1,5 +1,5 @@
 import type { EditorDescriptor, EngineOptions, MessageCatalog } from '@astl/core';
-import { defineAuthoringElements, type PickPicture, type UploadAsset } from '@astl/editor';
+import { defineAuthoringElements, type EditorFont, type PickPicture, type UploadAsset } from '@astl/editor';
 import type { ElementEntry } from '@astl/player';
 import { AstlEditor, register } from './element.js';
 
@@ -26,6 +26,11 @@ export interface DefineEditorOptions extends Omit<EngineOptions, 'secret'> {
    * `@astl/astrolabe` passes the built-in ones. Default: none (the menus show the names alone).
    */
   readonly menuMessages?: () => Promise<readonly MessageCatalog[]>;
+  /**
+   * The fonts the toolbar and the style form offer, in order: a name and a CSS stack the style allow-list keeps (any
+   * other throws). A later call's list replaces it. Default: `DEFAULT_FONTS`, stacks every system has.
+   */
+  readonly fonts?: readonly EditorFont[];
   /** Default: the global `customElements`. */
   readonly registry?: CustomElementRegistry;
   /**

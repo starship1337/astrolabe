@@ -10,6 +10,7 @@ import { builtInEditors } from '../../components/src/editors.js';
 import { builtInMenuMessages } from '../../components/src/menu-messages.js';
 import { testEditors } from '../../player/src/testing/components/index.js';
 import { editorMessages } from './messages.js';
+import { styleMessages } from './style-messages.js';
 import { pictureZonesEditor } from './testing/picture-fields.js';
 
 const DASH = String.fromCodePoint(0x2014);
@@ -22,14 +23,17 @@ function pair(catalogs: readonly MessageCatalog[]): [MessageCatalog, MessageCata
 }
 
 describe('kit catalogs', () => {
-  it('are complete in Polish, with every plural category', () => {
-    const [en, pl] = pair(editorMessages);
+  it.each([
+    ['the kit', editorMessages],
+    ['the style form and rules', styleMessages],
+  ])('are complete in Polish, with every plural category: %s', (_, catalogs) => {
+    const [en, pl] = pair(catalogs);
     expect(checkCatalog(en)).toEqual([]);
     expect(compareCatalogs(en, pl)).toEqual([]);
   });
 
   it('contain no em dash', () => {
-    for (const catalog of editorMessages) {
+    for (const catalog of [...editorMessages, ...styleMessages]) {
       for (const message of Object.values(catalog.messages)) expect(message).not.toContain(DASH);
     }
   });

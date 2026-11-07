@@ -1,4 +1,12 @@
-import type { EditorAdapter, EditorFormat, EditorFormatState } from '@astl/core';
+import type {
+  EditorAdapter,
+  EditorFormat,
+  EditorFormatState,
+  EditorStyleChanges,
+  EditorStyleState,
+  EditorStyleTarget,
+  EditorStyleTargetKind,
+} from '@astl/core';
 import { RovingFocus } from '@astl/player/interaction';
 import {
   type CSSResult,
@@ -12,8 +20,11 @@ import {
   svg,
   type TemplateResult,
 } from 'lit';
+import { styleMapOf } from '../style-model.js';
 import { AuthoringElement } from './base.js';
 import { type AstlInsertMenu, GLYPHS, type Glyph, type InsertGroup, TYPE_GLYPHS } from './insert-menu.js';
+import { loadStyleElements, STYLE_OPEN, type StyleOpen } from './style-load.js';
+import type { StylePopup } from './style-popups.js';
 import { inheritTokens, kitStyles } from './styles.js';
 
 /** Kit items a host can feature besides component tags (`tag`) and starters (`tag:template`). */
@@ -33,24 +44,37 @@ const ICONS = {
   templates: svg`<rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 8h14M8 8v9"/>`,
   wrap: svg`<path d="M3 6h14M3 10h6M11 10h6M3 14h14" stroke-width="1.6"/><rect x="8" y="8" width="4" height="4" rx="1" stroke-width="1.4"/>`,
   chevron: svg`<path d="M6 8l4 4 4-4"/>`,
+  color: svg`<path d="M5.5 13L10 3l4.5 10M7 10h6" stroke-width="1.8"/>`,
+  highlight: svg`<path d="M12.5 3.5l4 4-7.5 7.5H5v-4zM3.5 16.5h6" stroke-width="1.6"/>`,
+  'align-start': svg`<path d="M3.5 5h13M3.5 9h8M3.5 13h13M3.5 17h8"/>`,
+  'align-center': svg`<path d="M3.5 5h13M6 9h8M3.5 13h13M6 17h8"/>`,
+  'align-end': svg`<path d="M3.5 5h13M8.5 9h8M3.5 13h13M8.5 17h8"/>`,
+  'align-justify': svg`<path d="M3.5 5h13M3.5 9h13M3.5 13h13M3.5 17h13"/>`,
+  spacing: svg`<path d="M9 5h8M9 10h8M9 15h8M4.5 4v12M2.5 6l2-2 2 2M2.5 14l2 2 2-2"/>`,
+  clear: svg`<path d="M5 5V4h10v1M10 4l-1.5 7M4 16h7M13 11.5l4 4M17 11.5l-4 4"/>`,
 } satisfies Readonly<Record<string, SVGTemplateResult>>;
 
 /** The formats with a button of their own (the text styles are in a menu). */
 type Toggle = 'bold' | 'italic' | 'underline' | 'link' | 'bulleted' | 'numbered';
 
 const STYLES: readonly EditorFormat[] = ['paragraph', 'heading', 'subheading'];
-const ELEMENT_GROUPS: readonly InsertGroup[] = ['components', 'content'];
+const ELEMENT_GROUPS: readonly InsertGroup[] = ['components', 'content', 'layouts'];
 const TEMPLATE_GROUPS: readonly InsertGroup[] = ['exercises'];
 const MARKS: readonly Toggle[] = ['bold', 'italic', 'underline'];
 const LISTS: readonly Toggle[] = ['bulleted', 'numbered'];
 
-type Popup = 'style' | 'link' | InsertMenu;
+const STYLE_POPUPS: ReadonlySet<string> = new Set(['font', 'size', 'color', 'highlight', 'align', 'spacing']);
+
+/** `panel`: the style form or the rules, the default of a request nobody else took (`astl-style-open`). */
+type Popup = 'style' | 'link' | 'panel' | InsertMenu | StylePopup;
 
 /** The toolbar's two insert menus: every component and content insert, or the named starters. */
 export type InsertMenu = 'elements' | 'templates';
 
 /** The popover a popup opens: both insert menus share one. */
-const popoverOf = (popup: Popup) => (popup === 'style' || popup === 'link' ? popup : 'insert');
+const popoverOf = (popup: Popup) => (popup === 'elements' || popup === 'templates' ? 'insert' : popup);
+/** The button a popup hangs from: the panel, reached from the style menu, hangs from that. */
+const openerOf = (popup: Popup) => (popup === 'panel' ? 'style' : popup);
 
 /** A view the toolbar's view switch offers (`AstlToolbar.views`). */
 export interface ToolbarView {
@@ -75,6 +99,10 @@ interface Item {
   readonly checked?: boolean;
   readonly disabled?: boolean;
   readonly popup?: Popup;
+  /** A button that says its value (the text style, the font, the size): a chevron after its text. */
+  readonly menu?: boolean;
+  /** A bar under the icon in this colour (the colour now). */
+  readonly bar?: string | null;
   readonly data?: Readonly<Record<string, string>>;
   press(): void;
 }
@@ -262,6 +290,39 @@ const popupStyles: CSSResult = css`
     flex-direction: column;
     inline-size: min(22rem, calc(100vw - 2 * var(--astl-space-4)));
   }
+  .menu .menu-section {
+    display: contents;
+  }
+  .menu .menu-group {
+    margin-block: var(--astl-space-2) 0;
+    padding-inline: var(--astl-space-2);
+    color: var(--astl-ink-muted);
+    font-size: var(--astl-size-small);
+    font-weight: 600;
+  }
+  .menu hr {
+    inline-size: 100%;
+    margin-block: var(--astl-space-1);
+    border: 0;
+    border-block-start: var(--astl-outline-width) solid var(--astl-line);
+  }
+  .bar button .value {
+    max-inline-size: 8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .color-mark {
+    position: absolute;
+    inset-inline: 25%;
+    inset-block-end: var(--astl-space-1);
+    block-size: 0.2rem;
+    border: var(--astl-outline-width) solid var(--astl-outline);
+    forced-color-adjust: none;
+  }
+  .bar button[data-popup='color'],
+  .bar button[data-popup='highlight'] {
+    position: relative;
+  }
   .link > * + * {
     margin-block-start: var(--astl-space-2);
   }
@@ -312,7 +373,7 @@ export class AstlToolbar extends AuthoringElement {
 
   static override styles: CSSResultGroup = [
     kitStyles,
-    inheritTokens('astl-insert-menu, astl-picture-dialog'),
+    inheritTokens('astl-insert-menu, astl-picture-dialog, astl-style-form, astl-style-rules'),
     barStyles,
     buttonStyles,
     popupStyles,
@@ -334,7 +395,14 @@ export class AstlToolbar extends AuthoringElement {
   declare view: string;
 
   #state: EditorFormatState = NO_STATE;
+  #styles: EditorStyleState | null = null;
   #popup: Popup | null = null;
+  /** The popups of the style controls, once one was asked for. */
+  #stylePopupsModule: typeof import('./style-popups.js') | null = null;
+  /** What the panel shows. */
+  #panel: StyleOpen['target'] = 'block';
+  /** A typed colour was refused, in the open colours popup. */
+  #colorError = false;
   /** The insert menu shown last: its groups stay while closed. */
   #menu: InsertMenu = 'elements';
   #query = '';
@@ -364,6 +432,37 @@ export class AstlToolbar extends AuthoringElement {
     await this.#open(menu);
   }
 
+  /**
+   * Asks for the style form of a target at the cursor, or the rules, as the style menu does: fires `astl-style-open`,
+   * and unless a host cancels it, shows them in a popup (they load now).
+   */
+  async openStyle(target: StyleOpen['target']): Promise<void> {
+    const detail: StyleOpen = { target };
+    this.#close(false);
+    const event = new CustomEvent(STYLE_OPEN, { detail, bubbles: true, composed: true, cancelable: true });
+    if (!this.dispatchEvent(event)) return;
+    await loadStyleElements();
+    this.#panel = target;
+    await this.#open('panel');
+  }
+
+  /** Loads the popups of the style controls and their styles, once; false if that failed (it says so in the console). */
+  async #loadStylePopups(): Promise<boolean> {
+    if (this.#stylePopupsModule !== null) return true;
+    try {
+      const module = await import('./style-popups.js');
+      const root = this.renderRoot as ShadowRoot;
+      const sheet = module.stylePopupStyles.styleSheet;
+      if (this.#stylePopupsModule === null && sheet !== undefined)
+        root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+      this.#stylePopupsModule = module;
+      return true;
+    } catch (error) {
+      console.error(error);
+      return false;
+    }
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
     this.#follow();
@@ -380,6 +479,7 @@ export class AstlToolbar extends AuthoringElement {
     super.willUpdate(changed);
     if (changed.has('adapter')) this.#follow();
     this.#state = this.adapter?.formatState?.() ?? NO_STATE;
+    this.#styles = this.adapter?.style?.state() ?? null;
   }
 
   /** Follows the cursor of the adapter: every move may change the state at it. */
@@ -398,7 +498,7 @@ export class AstlToolbar extends AuthoringElement {
     if (this.#popup === null) return;
     const path = event.composedPath();
     const popup = this.renderRoot.querySelector(`#${popoverOf(this.#popup)}`);
-    const opener = this.renderRoot.querySelector(`[data-popup="${this.#popup}"]`);
+    const opener = this.renderRoot.querySelector(`[data-popup="${openerOf(this.#popup)}"]`);
     if ((popup !== null && path.includes(popup)) || (opener !== null && path.includes(opener))) return;
     // The picture dialog of an insert menu sits outside the popover in the top layer, above it.
     if (path.some((node) => node instanceof Element && node.localName === 'astl-picture-dialog')) return;
@@ -406,9 +506,11 @@ export class AstlToolbar extends AuthoringElement {
   };
 
   async #open(popup: Popup): Promise<void> {
+    if ((popup === 'panel' || STYLE_POPUPS.has(popup)) && !(await this.#loadStylePopups())) return;
     if (this.#popup !== null && this.#popup !== popup) this.#close(false);
     this.#popup = popup;
     this.#linkError = false;
+    this.#colorError = false;
     if (popup === 'elements' || popup === 'templates') {
       this.#query = '';
       this.#menu = popup;
@@ -416,16 +518,19 @@ export class AstlToolbar extends AuthoringElement {
     this.requestUpdate();
     await this.updateComplete;
     const element = this.renderRoot.querySelector<HTMLElement>(`#${popoverOf(popup)}`);
-    const opener = this.renderRoot.querySelector<HTMLElement>(`[data-popup="${popup}"]`);
+    const opener = this.renderRoot.querySelector<HTMLElement>(`[data-popup="${openerOf(popup)}"]`);
     if (element === null || opener === null) return;
     if (!element.matches(':popover-open')) element.showPopover();
     // Its descriptions load now (`menuMessages`), not with the editor.
     this.menu?.requestUpdate();
     this.#place(element, opener);
     const first =
-      popup === 'style'
-        ? (element.querySelector<HTMLElement>('[aria-checked="true"]') ?? element.querySelector('button'))
-        : element.querySelector<HTMLElement>('input');
+      popup === 'style' || STYLE_POPUPS.has(popup)
+        ? (element.querySelector<HTMLElement>('[aria-checked="true"], [aria-pressed="true"]') ??
+          element.querySelector('button'))
+        : popup === 'panel'
+          ? element
+          : element.querySelector<HTMLElement>('input');
     first?.focus();
   }
 
@@ -436,7 +541,7 @@ export class AstlToolbar extends AuthoringElement {
     this.#popup = null;
     const element = this.renderRoot.querySelector<HTMLElement>(`#${popoverOf(popup)}`);
     if (element?.matches(':popover-open') === true) element.hidePopover();
-    if (back) this.renderRoot.querySelector<HTMLElement>(`[data-popup="${popup}"]`)?.focus();
+    if (back) this.renderRoot.querySelector<HTMLElement>(`[data-popup="${openerOf(popup)}"]`)?.focus();
     this.requestUpdate();
   }
 
@@ -449,7 +554,9 @@ export class AstlToolbar extends AuthoringElement {
     const start = rtl ? room - rect.right : rect.left;
     const inset = Math.max(8, Math.min(start, room - width - 8));
     popup.style.setProperty('inset-inline-start', `${inset}px`);
-    popup.style.setProperty('inset-block-start', `${rect.bottom + 4}px`);
+    // Below the button, or as low as it fits: a tall popup (the style form) from a bar far down the page.
+    const below = document.documentElement.clientHeight - popup.offsetHeight - 8;
+    popup.style.setProperty('inset-block-start', `${Math.max(8, Math.min(rect.bottom + 4, below))}px`);
   }
 
   /** After a command: the editor gets the focus back when a key pressed the button (a pointer never took it). */
@@ -462,6 +569,135 @@ export class AstlToolbar extends AuthoringElement {
     this.adapter?.format?.(format, href);
     this.#done();
     this.requestUpdate();
+  }
+
+  /** A style on the selected text (with only a cursor, on what is typed next), the popup closed. */
+  #setText(changes: EditorStyleChanges): void {
+    this.adapter?.style?.setText(changes);
+    this.#close(false);
+    this.#done();
+    this.requestUpdate();
+  }
+
+  /** A style on each text block of the selection, the popup closed. */
+  #setBlock(changes: EditorStyleChanges): void {
+    this.adapter?.style?.setTarget('block', changes);
+    this.#close(false);
+    this.#done();
+    this.requestUpdate();
+  }
+
+  /** Where a named style goes: on the selected text; with only a cursor, on what the cursor is in. */
+  #namedTarget(): 'text' | EditorStyleTargetKind | null {
+    const styles = this.#styles;
+    if (styles === null) return null;
+    return styles.hasSelection ? 'text' : (styles.targets[0]?.kind ?? null);
+  }
+
+  /** The named style on that target. */
+  #namedNow(): string | null {
+    const where = this.#namedTarget();
+    return where === 'text'
+      ? (this.#styles?.textClass ?? null)
+      : (this.#styles?.targets.find((target) => target.kind === where)?.className ?? null);
+  }
+
+  #setNamed(name: string): void {
+    const where = this.#namedTarget();
+    if (where !== null) this.adapter?.style?.setClass(where, this.#namedNow() === name ? null : name);
+    this.#close(false);
+    this.#done();
+    this.requestUpdate();
+  }
+
+  /** The style at the cursor as a font's name: the host's, else the stack's first name; '' with none or a mix. */
+  #fontName(): string {
+    const stack = this.#styles?.text['font-family'];
+    if (stack === undefined) return '';
+    const known = this.authoring?.fonts.find((font) => font.stack === stack);
+    return known?.name ?? (stack.split(',')[0] ?? '').replace(/"/g, '').trim();
+  }
+
+  /** The bar's style controls, by group (font and size; colours; alignment and spacing), and clear formatting. */
+  #styleGroups(): { fonts: Item[]; colors: Item[]; blocks: Item[]; clear: Item[] } {
+    const styles = this.#styles;
+    if (styles === null) return { fonts: [], colors: [], blocks: [], clear: [] };
+    const { text, textEnabled, targets } = styles;
+    const hasBlock = targets.some((target) => target.kind === 'block');
+    const popupItem = (
+      popup: StylePopup,
+      label: string,
+      enabled: boolean,
+      icon: SVGTemplateResult,
+      iconName: string,
+    ): Item => ({
+      id: popup,
+      label,
+      text: null,
+      icon,
+      iconName,
+      disabled: !enabled,
+      popup,
+      press: () => {
+        if (this.#popup === popup) this.#close(true);
+        else void this.#open(popup);
+      },
+    });
+    const font = this.#fontName();
+    const size = /^(\d+(?:\.\d+)?)px$/.exec(text['font-size'] ?? '')?.[1] ?? text['font-size'] ?? '';
+    const valued = (popup: StylePopup, label: string, value: string): Item => ({
+      ...popupItem(
+        popup,
+        this.t(label, { value: value === '' ? this.t('toolbar.default') : value }),
+        textEnabled,
+        ICONS.chevron,
+        'chevron',
+      ),
+      text: value === '' ? this.t(`toolbar.${popup}.name`) : value,
+      menu: true,
+    });
+    const blockStyle = targets.find((target) => target.kind === 'block')?.style ?? '';
+    const align = styleMapOf(blockStyle).get('text-align');
+    const alignIcon =
+      align === 'right' || align === 'end'
+        ? 'align-end'
+        : align === 'center'
+          ? 'align-center'
+          : align === 'justify'
+            ? 'align-justify'
+            : 'align-start';
+    return {
+      fonts: [valued('font', 'toolbar.font', font), valued('size', 'toolbar.size', size)],
+      colors: [
+        {
+          ...popupItem('color', this.t('toolbar.color'), textEnabled, ICONS.color, 'color'),
+          bar: text.color ?? null,
+        },
+        {
+          ...popupItem('highlight', this.t('toolbar.highlight'), textEnabled, ICONS.highlight, 'highlight'),
+          bar: text['background-color'] ?? null,
+        },
+      ],
+      blocks: [
+        popupItem('align', this.t('toolbar.align'), hasBlock, ICONS[alignIcon], alignIcon),
+        popupItem('spacing', this.t('toolbar.spacing'), hasBlock, ICONS.spacing, 'spacing'),
+      ],
+      clear: [
+        {
+          id: 'clear',
+          label: this.t('toolbar.clear'),
+          text: null,
+          icon: ICONS.clear,
+          iconName: 'clear',
+          disabled: !textEnabled && !hasBlock,
+          press: () => {
+            this.adapter?.style?.clear();
+            this.#done();
+            this.requestUpdate();
+          },
+        },
+      ],
+    };
   }
 
   async #insert(name: string): Promise<void> {
@@ -560,7 +796,11 @@ export class AstlToolbar extends AuthoringElement {
     });
     if (adapter?.format !== undefined && adapter.formatState !== undefined) {
       const current = STYLES.find((style) => state.active.includes(style));
-      const styleName = this.t(`toolbar.${current ?? 'paragraph'}`);
+      // The named style on what the menu would change says more than the tag.
+      const named = this.#namedNow();
+      const rule = named === null ? undefined : adapter.style?.rules().find((one) => one.name === named);
+      const styleName = rule?.label ?? rule?.name ?? this.t(`toolbar.${current ?? 'paragraph'}`);
+      const style = this.#styleGroups();
       groups.push([
         'group',
         [
@@ -570,14 +810,20 @@ export class AstlToolbar extends AuthoringElement {
             text: styleName,
             icon: ICONS.chevron,
             iconName: 'chevron',
-            disabled: !STYLES.some((style) => state.enabled.includes(style)),
+            menu: true,
+            // A selected picture or component has no text style, but its style form is in this menu.
+            disabled:
+              !STYLES.some((one) => state.enabled.includes(one)) && (this.#styles?.targets.length ?? 0) === 0,
             popup: 'style',
             press: () => void this.#open('style'),
           },
         ],
       ]);
+      if (style.fonts.length > 0) groups.push(['group', style.fonts]);
       groups.push(['group', [...MARKS.map((mark) => formatItem(mark)), formatItem('link', 'link')]]);
-      groups.push(['group', LISTS.map((list) => formatItem(list))]);
+      if (style.colors.length > 0) groups.push(['group', style.colors]);
+      if (style.blocks.length > 0) groups.push(['group', style.blocks]);
+      groups.push(['group', [...LISTS.map((list) => formatItem(list)), ...style.clear]]);
     }
     const menu = (popup: InsertMenu, icon: 'add' | 'templates'): Item => ({
       id: popup,
@@ -666,9 +912,10 @@ export class AstlToolbar extends AuthoringElement {
     if (target === null) return;
     const index = Number(target.dataset.item);
     const item = this.#items[index];
-    if (item?.popup === 'style' && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+    const menu = item?.popup === 'style' || STYLE_POPUPS.has(item?.popup ?? '');
+    if (menu && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault();
-      if (item.disabled !== true) void this.#open('style');
+      if (item?.disabled !== true && item?.popup !== undefined) void this.#open(item.popup);
       return;
     }
     this.#roving.keydown(event, index);
@@ -690,13 +937,19 @@ export class AstlToolbar extends AuthoringElement {
       data-content=${item.data?.content ?? nothing}
       data-popup=${item.popup ?? nothing}
       tabindex=${this.#roving.tabIndex(index)}
-      aria-label=${item.text === null || item.id === 'style' ? item.label : nothing}
+      aria-label=${item.text === null || item.menu === true ? item.label : nothing}
       title=${item.text === null ? item.label : nothing}
       aria-pressed=${item.pressed === undefined ? nothing : String(item.pressed)}
       role=${item.checked === undefined ? nothing : 'radio'}
       aria-checked=${item.checked === undefined ? nothing : String(item.checked)}
       aria-disabled=${unavailable ? 'true' : nothing}
-      aria-haspopup=${item.popup === undefined ? nothing : item.popup === 'style' ? 'menu' : 'dialog'}
+      aria-haspopup=${
+        item.popup === undefined
+          ? nothing
+          : item.popup === 'style' || item.menu === true || item.popup === 'align' || item.popup === 'spacing'
+            ? 'menu'
+            : 'dialog'
+      }
       aria-expanded=${item.popup === undefined ? nothing : String(this.#popup === item.popup)}
       aria-controls=${item.popup === undefined ? nothing : popoverOf(item.popup)}
       @click=${() => {
@@ -705,13 +958,114 @@ export class AstlToolbar extends AuthoringElement {
       }}
     >
       ${
-        item.id === 'style'
-          ? html`<span>${item.text}</span>
+        item.menu === true
+          ? html`<span class="value">${item.text}</span>
             <svg class="icon chevron" part="icon icon-chevron" viewBox="0 0 20 20" aria-hidden="true" focusable="false">${item.icon}</svg>`
           : html`${item.icon === null ? nothing : html`<svg class="icon" part="icon icon-${item.iconName}" data-icon=${item.iconName} viewBox="0 0 20 20" aria-hidden="true" focusable="false">${item.icon}</svg>`}
-            ${item.text === null ? nothing : html`<span>${item.text}</span>`}`
+            ${item.text === null ? nothing : html`<span>${item.text}</span>`}${
+              item.bar === undefined || item.bar === null
+                ? nothing
+                : html`<span class="color-mark" data-color=${item.bar}></span>`
+            }`
       }
     </button>`;
+  }
+
+  /** The arrows, Home and End along a menu's buttons; Escape closes it, back on its button; Tab goes on. */
+  #menuKeydown = (event: KeyboardEvent): void => {
+    const buttons = [...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('button')];
+    const at = buttons.indexOf(event.target as HTMLElement);
+    const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+    if (step !== 0) {
+      event.preventDefault();
+      buttons[(at + step + buttons.length) % buttons.length]?.focus();
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      buttons[event.key === 'Home' ? 0 : buttons.length - 1]?.focus();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      this.#close(true);
+    } else if (event.key === 'Tab') this.#close(false);
+  };
+
+  /** The rest of the style menu: the document's named styles, then the forms of what the cursor is in. */
+  #styleMenuMore(): TemplateResult | typeof nothing {
+    const styles = this.#styles;
+    if (styles === null) return nothing;
+    const named = this.adapter?.style?.rules().filter((rule) => rule.name !== undefined) ?? [];
+    const now = this.#namedNow();
+    const none = this.#namedTarget() === null;
+    const targets: readonly EditorStyleTarget[] = styles.targets;
+    return html`${
+      named.length === 0
+        ? nothing
+        : html`<hr />
+          <div class="menu-section" role="group" aria-label=${this.t('toolbar.myStyles')}>
+            <div class="menu-group" aria-hidden="true">${this.t('toolbar.myStyles')}</div>
+            ${named.map(
+              (rule) => html`<button
+                type="button"
+                role="menuitemradio"
+                tabindex="-1"
+                data-named=${rule.name ?? ''}
+                aria-checked=${String(now === rule.name)}
+                aria-disabled=${none ? 'true' : nothing}
+                @click=${() => {
+                  if (!none) this.#setNamed(rule.name ?? '');
+                }}
+              >
+                ${rule.label ?? rule.name}
+              </button>`,
+            )}
+          </div>`
+    }
+      <hr />
+      ${targets.map(
+        (target) => html`<button
+          type="button"
+          role="menuitem"
+          tabindex="-1"
+          data-style-target=${target.kind}
+          @click=${() => void this.openStyle(target.kind)}
+        >
+          ${this.t('style.target.more', { target: this.t(`style.target.${target.kind}`) })}
+        </button>`,
+      )}
+      <button
+        type="button"
+        role="menuitem"
+        tabindex="-1"
+        data-style-target="rules"
+        @click=${() => void this.openStyle('rules')}
+      >
+        ${this.t('style.rules.open')}
+      </button>`;
+  }
+
+  /** The open popup of the style controls, from its module. */
+  #stylePopup(): TemplateResult | typeof nothing {
+    const module = this.#stylePopupsModule;
+    const popup = this.#popup;
+    const styles = this.#styles;
+    if (module === null || styles === null || (popup !== 'panel' && !STYLE_POPUPS.has(popup ?? '')))
+      return nothing;
+    return module.stylePopup({
+      popup: popup === 'panel' ? { panel: this.#panel } : (popup as StylePopup),
+      styles,
+      fonts: this.authoring?.fonts ?? [],
+      colorError: this.#colorError,
+      authoring: this.authoring,
+      adapter: this.adapter,
+      t: (key, params) => this.t(key, params),
+      setText: (changes) => this.#setText(changes),
+      setBlock: (changes) => this.#setBlock(changes),
+      refuseColor: () => {
+        this.#colorError = true;
+        this.requestUpdate();
+      },
+      close: (back) => this.#close(back),
+      menuKeydown: this.#menuKeydown,
+    });
   }
 
   #styleMenu(): TemplateResult {
@@ -721,21 +1075,6 @@ export class AstlToolbar extends AuthoringElement {
       if (!state.active.includes(style) || style === 'paragraph') this.#format(style);
       else this.#done();
     };
-    const keydown = (event: KeyboardEvent) => {
-      const buttons = [...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('button')];
-      const at = buttons.indexOf(event.target as HTMLElement);
-      const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
-      if (step !== 0) {
-        event.preventDefault();
-        buttons[(at + step + buttons.length) % buttons.length]?.focus();
-      } else if (event.key === 'Home' || event.key === 'End') {
-        event.preventDefault();
-        buttons[event.key === 'Home' ? 0 : buttons.length - 1]?.focus();
-      } else if (event.key === 'Escape') {
-        event.preventDefault();
-        this.#close(true);
-      } else if (event.key === 'Tab') this.#close(false);
-    };
     return html`<div
       id="style"
       class="menu"
@@ -743,7 +1082,7 @@ export class AstlToolbar extends AuthoringElement {
       role="menu"
       aria-label=${this.t('toolbar.style', { style: this.t(`toolbar.${STYLES.find((s) => state.active.includes(s)) ?? 'paragraph'}`) })}
       part="style-menu"
-      @keydown=${keydown}
+      @keydown=${this.#menuKeydown}
     >
       ${STYLES.map(
         (style) => html`<button
@@ -758,6 +1097,7 @@ export class AstlToolbar extends AuthoringElement {
           ${this.t(`toolbar.${style}`)}
         </button>`,
       )}
+      ${this.#styleMenuMore()}
     </div>`;
   }
 
@@ -923,7 +1263,9 @@ export class AstlToolbar extends AuthoringElement {
           </div>`,
         )}
       </div>
-      <div lang=${lang} dir=${dir}>${this.#styleMenu()} ${this.#linkPopup()} ${this.#insertPopup()}</div>
+      <div lang=${lang} dir=${dir}>
+        ${this.#styleMenu()} ${this.#linkPopup()} ${this.#insertPopup()} ${this.#stylePopup()}
+      </div>
       <astl-picture-dialog .authoring=${this.authoring}></astl-picture-dialog>`;
   }
 
@@ -931,10 +1273,18 @@ export class AstlToolbar extends AuthoringElement {
     super.updated(changed);
     const menu = this.menu;
     if (menu !== null) menu.dialog = this.renderRoot.querySelector('astl-picture-dialog');
+    // Through the CSSOM: a strict Content Security Policy blocks a style attribute, which Lit's styleMap writes on its
+    // first render.
+    for (const mark of this.renderRoot.querySelectorAll<HTMLElement>('.color-mark')) {
+      mark.style.background = mark.dataset.color ?? '';
+    }
+    for (const choice of this.renderRoot.querySelectorAll<HTMLElement>('[data-font]')) {
+      choice.style.fontFamily = choice.dataset.font ?? '';
+    }
     // Popups stay where their buttons are while the page scrolls or the bar wraps.
     if (this.#popup === null) return;
     const element = this.renderRoot.querySelector<HTMLElement>(`#${popoverOf(this.#popup)}`);
-    const opener = this.renderRoot.querySelector<HTMLElement>(`[data-popup="${this.#popup}"]`);
+    const opener = this.renderRoot.querySelector<HTMLElement>(`[data-popup="${openerOf(this.#popup)}"]`);
     if (element !== null && opener !== null && element.matches(':popover-open')) this.#place(element, opener);
   }
 }

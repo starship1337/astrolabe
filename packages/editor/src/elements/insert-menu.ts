@@ -12,6 +12,7 @@ import {
 } from 'lit';
 import { type Authoring, type PictureFields, pictureHtml } from '../authoring.js';
 import { scanElements } from '../scan.js';
+import { LAYOUTS, type LayoutName, layoutHtml } from '../style-model.js';
 import { AuthoringElement } from './base.js';
 import type { AstlPictureDialog } from './picture-dialog.js';
 import { inheritTokens, kitStyles } from './styles.js';
@@ -20,11 +21,14 @@ import { inheritTokens, kitStyles } from './styles.js';
  * Generic glyphs by display, for pictures and for a page break: shapes only, stroked by the `.icon` rule of the element
  * showing them (hosts restyle `::part(icon)`; `data-icon` carries the icon name).
  */
-export const GLYPHS: Readonly<Record<'inline' | 'block' | 'picture' | 'page', SVGTemplateResult>> = {
+export const GLYPHS: Readonly<
+  Record<'inline' | 'block' | 'picture' | 'page' | 'columns', SVGTemplateResult>
+> = {
   inline: svg`<rect x="2.5" y="6.5" width="15" height="7" rx="1.5"/><path d="M6 10h5"/>`,
   block: svg`<path d="M3.5 5h13M3.5 10h13M3.5 15h8"/>`,
   picture: svg`<rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M4.5 14l4-4.5 3 3 2-2 2.5 3.5"/><circle cx="13.5" cy="7" r="1.5"/>`,
   page: svg`<path d="M4.5 2.5v4h11v-4M4.5 17.5v-4h11v4M2.5 10h2.5M8.75 10h2.5M15 10h2.5"/>`,
+  columns: svg`<rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M10 3.5v13"/>`,
 };
 
 export type Glyph = keyof typeof GLYPHS;
@@ -43,9 +47,9 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
 ]);
 
 /** The groups of `<astl-insert-menu>`, in the order it shows them. */
-export type InsertGroup = 'components' | 'exercises' | 'content';
+export type InsertGroup = 'components' | 'exercises' | 'content' | 'layouts';
 
-const GROUPS: readonly InsertGroup[] = ['components', 'exercises', 'content'];
+const GROUPS: readonly InsertGroup[] = ['components', 'exercises', 'content', 'layouts'];
 
 /** The event `<astl-insert-menu>` fires after it inserted something; `detail.html` is what it inserted. */
 export const INSERTED = 'astl-inserted';
@@ -267,6 +271,23 @@ export class AstlInsertMenu extends AuthoringElement {
     return source;
   }
 
+  /**
+   * Inserts a layout at the cursor (`EditorStyles.insertLayout`), the cursor in its first empty block. Beside a picture
+   * it asks for the picture first, as "Picture" does, and cancelling inserts nothing. Resolves with its HTML, or null.
+   */
+  async insertLayout(name: LayoutName): Promise<string | null> {
+    let picture = '';
+    if (name === 'picture-text') {
+      const fields = await this.#dialog()?.ask();
+      if (fields === null || fields === undefined) return null;
+      picture = pictureHtml(fields);
+    }
+    const source = layoutHtml(name, picture);
+    if (this.adapter?.style?.insertLayout(source) !== true) return null;
+    this.#inserted(source);
+    return source;
+  }
+
   /** Inserts a page break at the cursor (`EditorAdapter.splitPage`): the new page's id, or null. */
   insertPageBreak(): string | null {
     const id = this.adapter?.splitPage?.() ?? null;
@@ -388,12 +409,28 @@ export class AstlInsertMenu extends AuthoringElement {
         ),
       );
     }
-    const none = [components, exercises, content].every((list) => list.every((item) => item === null));
+    const layouts: (TemplateResult | null)[] =
+      shows('layouts') && this.adapter?.style !== undefined
+        ? LAYOUTS.map((name) =>
+            this.#button(
+              'columns',
+              'columns',
+              this.t(`insert.layout.${name}`),
+              this.t(`insert.layout.${name}.description`),
+              { content: `layout-${name}` },
+              () => void this.insertLayout(name),
+            ),
+          )
+        : [];
+    const none = [components, exercises, content, layouts].every((list) =>
+      list.every((item) => item === null),
+    );
     return html`<section class="kit" part="root" lang=${lang} dir=${dir} aria-labelledby="title">
         <h2 class="title" id="title" part="title">${this.t('insert.title')}</h2>
         ${this.#group('group-components', this.t('insert.components'), components)}
         ${this.#group('group-exercises', this.t('insert.exercises'), exercises)}
         ${this.#group('group-content', this.t('insert.content'), content)}
+        ${this.#group('group-layouts', this.t('insert.layouts'), layouts)}
         ${none ? html`<p class="note" part="no-match">${this.t('insert.noMatch', { query: this.filter.trim() })}</p>` : nothing}
       </section>
       ${this.dialog === null ? html`<astl-picture-dialog .authoring=${authoring}></astl-picture-dialog>` : nothing}`;

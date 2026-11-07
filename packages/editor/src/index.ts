@@ -25,6 +25,10 @@ export { AstlPictureDialog } from './elements/picture-dialog.js';
 export type { FieldChange } from './elements/picture-field.js';
 export { AstlPictureField, FIELD_CHANGE } from './elements/picture-field.js';
 export { AstlPreview } from './elements/preview.js';
+export type { AstlStyleForm } from './elements/style-form.js';
+export type { StyleOpen } from './elements/style-load.js';
+export { loadStyleElements, STYLE_OPEN } from './elements/style-load.js';
+export type { AstlStyleRules } from './elements/style-rules.js';
 export type { InsertMenu, ToolbarView } from './elements/toolbar.js';
 export { AstlToolbar, FEATURED_ITEMS, VIEW_PICKED } from './elements/toolbar.js';
 export type {
@@ -51,5 +55,16 @@ export type {
 export { EDITOR_NAMESPACE, editorMessages } from './messages.js';
 export type { ScannedElement } from './scan.js';
 export { scanElements } from './scan.js';
+export type { EditorFont, LayoutName } from './style-model.js';
+export { DEFAULT_FONTS, LAYOUTS, layoutHtml } from './style-model.js';
+export type { PicturePosition } from './style-placing.js';
+export {
+  PICTURE_POSITIONS,
+  positionChanges,
+  positionOf,
+  styleNameFrom,
+  widthChanges,
+  widthPercent,
+} from './style-placing.js';
 export type { TextareaAdapter } from './textarea.js';
 export { createTextareaAdapter } from './textarea.js';

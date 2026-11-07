@@ -52,6 +52,7 @@ export class AuthoringElement extends LitElement {
     const offs = [
       adapter.onChange(() => this.sourceChanged()),
       adapter.onSelectionChange((selection) => this.selectionChanged(selection)),
+      adapter.onCursorChange?.(() => this.cursorChanged()) ?? (() => {}),
     ];
     this.#subscription = {
       adapter,
@@ -75,6 +76,9 @@ export class AuthoringElement extends LitElement {
   protected selectionChanged(_selection: EditorSelection | null): void {
     this.requestUpdate();
   }
+
+  /** The cursor moved, or the document or its history changed. Most elements have nothing to do. */
+  protected cursorChanged(): void {}
 
   /** A kit message (`astl.editor`) in the authoring locale. */
   protected t(key: string, params?: MessageParams): string {
