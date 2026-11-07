@@ -273,7 +273,7 @@ export interface Authoring {
   readonly elements: readonly ElementEntry[];
   readonly styleTemplates: readonly StyleTemplate[];
   readonly urlPolicy: UrlPolicy;
-  /** The fonts the style controls offer, each stack in the allow-list's normal form (`AuthoringOptions.fonts`). */
+  /** The fonts the style controls offer, each stack in the allow-list's normal form. */
   readonly fonts: readonly EditorFont[];
   /** The host's upload, or null: files are added by address only. */
   readonly uploadAsset: UploadAsset | null;
