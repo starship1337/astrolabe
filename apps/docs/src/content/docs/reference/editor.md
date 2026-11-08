@@ -51,6 +51,7 @@ registered by another object throws, as two copies would otherwise mix silently.
 | `uploadAsset` | `(file, { signal }) => Promise<{ src, width?, height? }>`: your upload, for pictures (below). Its address must pass `urlPolicy`. Reject with `UploadRefused` to tell the author why. Default: none, so pictures are added by address only (or from `pickPicture`) |
 | `pickPicture` | `({ signal }) => Promise<{ src, width?, height? } \| null>`: your own picture library, for pictures (below); `null` when the author closes it without one. Its address must pass `urlPolicy`. Default: none |
 | `fonts` | `{ name, stack }[]`: the fonts the [toolbar](#the-toolbar) and the [style form](#styles) offer, by name, with a CSS stack the [allow-list](/reference/content-format/) takes. A stack it refuses throws. Default: `DEFAULT_FONTS`, five system stacks (Arial, Verdana, Georgia, Times New Roman, Courier New) |
+| `styles` | `{ name, style, label?, text? }[]` (`EditorStylePreset`): the [ready styles](#ready-styles) the style menu and the style form offer, in order; `[]`: none. A name the format refuses, a declaration the [allow-list](/reference/content-format/) refuses or a name given twice throws. Default: `DEFAULT_STYLES`, eight styles (below) |
 | `featured` | `string[]`: the [toolbar](#the-toolbar)'s inserts shown as buttons, in order, before "Elements": component tags, `tag:template` for a named starter, and `text`, `picture`, `page-break`. Unknown names are left out. Default: `DEFAULT_FEATURED`, empty (every insert is in "Elements" and "Templates") |
 | `registry` | `CustomElementRegistry`: where the elements are defined. Default: the global `customElements` |
 
@@ -466,13 +467,13 @@ keeps the cursor and undoes in one step.
   highlight or a background), then a custom colour: the native picker and a hex field.
 - **Blocks.** Alignment and spacing go on the block at the cursor and on every block of a selection. Clear formatting
   takes the marks and text styles of the selection, and the style of each block it covers whole.
-- **The style menu.** "Paragraph", "Heading", "Subheading", then "My styles", the document's named styles. With text
-  selected a named style goes on a span, with only a cursor on the block. An element carries one through these controls:
-  another replaces it, the same one again takes it away.
+- **The style menu.** "Paragraph", "Heading", "Subheading", then "My styles", the document's named styles, then
+  "Ready styles" (below). With text selected a named style goes on a span, with only a cursor on the block. An element
+  carries one through these controls: another replaces it, the same one again takes it away.
 - **The form.** `<astl-style-form>` edits one element: text, background and border, spacing, size and position, its
-  named style, "Own CSS" and "Save as a style". "Own CSS" shows each declaration the allow-list refused and why; the
-  source never holds them. "Save as a style" turns the element's own style into a named one, and an element's own style
-  still wins over a named one.
+  named style (with the ready styles in a group of their own), "Own CSS" and "Save as a style". "Own CSS" shows each
+  declaration the allow-list refused and why; the source never holds them. "Save as a style" turns the element's own
+  style into a named one, and an element's own style still wins over a named one.
 - **The rules.** `<astl-style-rules>` has "Text styles" (`<astl-style for>` rules for paragraphs, headings, subheadings,
   quotes, lists, captions and pictures) and "My styles" (add, rename, edit, delete). Renaming changes the label; the name
   elements carry stays. Deleting removes the class everywhere, in one undo step.
@@ -484,6 +485,52 @@ keeps the cursor and undoes in one step.
 - **Layouts.** "Elements" has a group "Layout": two columns, three columns, wide + narrow, narrow + wide, picture beside
   text (which asks for the picture first). The cursor lands in the first empty column. A layout that ends its page gets
   an empty paragraph after it, to go on writing in.
+
+### Ready styles
+
+Like a word processor's built-in styles, ready styles apply with one click. Picking one writes its `<astl-style>` rule
+into the document, labelled in the editor's language at that moment, and sets the class: one undo step takes both.
+From then on it is a named style of that exercise: it is listed under "My styles", editable in `<astl-style-rules>`,
+and no longer offered under "Ready styles". A document that already has a rule of that name keeps its own, and is not
+offered the ready one. The document stays self-contained: the engine and the player see an ordinary named style.
+
+A style of boxes (no `text`) goes on what the cursor is in (the block, the component, the column), words selected or
+not, as a paragraph style does. A style of words (`text: true`) goes on the selected words, and with only a cursor on
+what the cursor is in. Under "My styles" a rule with the name of a ready style of boxes keeps that way of going on;
+the author's own styles go on the selected words.
+
+`DEFAULT_STYLES`, in order (labels are the messages `style.preset.<name>`):
+
+| Name | English | Polish | Kind | Style |
+|---|---|---|---|---|
+| `note` | Note | Uwaga | boxes | `background-color: #fff4d6; border-inline-start: 4px solid #b7791f; padding: 12px 16px; border-radius: 6px` |
+| `tip` | Tip | Wskazówka | boxes | `background-color: #e7f6ec; border-inline-start: 4px solid #2f855a; padding: 12px 16px; border-radius: 6px` |
+| `important` | Important | Ważne | boxes | `background-color: #fdecec; border-inline-start: 4px solid #c53030; padding: 12px 16px; border-radius: 6px` |
+| `definition` | Definition | Definicja | boxes | `background-color: #eef1fe; border: 1px solid #5a67d8; padding: 12px 16px; border-radius: 6px` |
+| `example` | Example | Przykład | boxes | `border: 2px dashed #718096; padding: 12px 16px; border-radius: 6px` |
+| `quote` | Quote | Cytat | boxes | `border-inline-start: 3px solid #a0aec0; padding-inline-start: 16px; font-style: italic; color: #4a5568` |
+| `highlight` | Highlight | Wyróżnienie | words | `background-color: #fff3a3` |
+| `small-print` | Small print | Mały druk | words | `font-size: 14px; color: #4a5568` |
+
+Their text reads at 4.5:1 or more in the light and the dark theme. Pass your own list to replace them, or extend it:
+
+```ts
+import { DEFAULT_STYLES, defineEditor } from '@astl/astrolabe/editor';
+
+defineEditor({
+  styles: [
+    ...DEFAULT_STYLES.filter((style) => style.name !== 'small-print'),
+    { name: 'task', label: 'Task', style: 'border: 2px solid #2f56d9; padding: 12px 16px' },
+  ],
+});
+```
+
+A label you give is used in every language; without one the kit's message `style.preset.<name>` is used (add it to
+`catalogs` for each language), else the name. Keep padding and margin out of a style of words: on a phone the player
+gives whatever has a padding its own, which would pad a word inside its sentence.
+
+An adapter of your own takes a ready style as `style.setClass(where, name, rule)`: the rule goes in with the class in
+the same undo step, unless the document has a rule of that name ([EditorStyles](/reference/authoring-kit/)).
 
 ### Opening the form and the rules
 
