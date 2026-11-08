@@ -3,6 +3,7 @@
  * style on a span or a block, one class at a time, targets from the inside out, rules, a layout, each one undo step.
  */
 import type { EditorStyles } from '@astl/core';
+import { MAX_STYLE_RULES } from '@astl/core/declarations';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import type { AstlEditor } from './element.js';
@@ -153,6 +154,51 @@ describe('named styles', () => {
     expect(styles(editor).setClass('block', 'astl-frame')).toBe(false);
     editor.adapter?.undo?.();
     expect(body(editor)).toContain('<p class="note">One two</p>');
+  });
+
+  describe("with a ready style's rule", () => {
+    const TIP = { name: 'tip', label: 'Tip', style: 'background-color: #e7f6ec; padding: 12px 16px' };
+    const RULE =
+      '<astl-style name="tip" label="Tip" style="background-color: #e7f6ec; padding: 12px 16px"></astl-style>';
+    const PLAIN = '<astl-doc lang="en"><p>One two</p></astl-doc>';
+
+    it('adds the rule with the class, on a block and on text, one undo step taking both', async () => {
+      const { editor } = await mountEditor({ value: PLAIN });
+      await caretAfter(editor, 'One');
+      expect(styles(editor).setClass('block', 'tip', TIP)).toBe(true);
+      expect(body(editor)).toBe(`${RULE}<p class="tip">One two</p>`);
+      editor.adapter?.undo?.();
+      expect(body(editor)).toBe('<p>One two</p>');
+      selectText(editor, 'two');
+      expect(styles(editor).setClass('text', 'tip', TIP)).toBe(true);
+      expect(body(editor)).toBe(`${RULE}<p>One <span class="tip">two</span></p>`);
+      editor.adapter?.undo?.();
+      expect(body(editor)).toBe('<p>One two</p>');
+    });
+
+    it("keeps the document's own rule of its name; refuses another name, nothing to style and a rule past the limit", async () => {
+      const own = '<astl-style name="tip" label="Mine" style="color: #111111"></astl-style>';
+      const { editor } = await mountEditor({ value: `<astl-doc lang="en">${own}<p>One two</p></astl-doc>` });
+      await caretAfter(editor, 'One');
+      expect(styles(editor).setClass('block', 'tip', TIP)).toBe(true);
+      expect(body(editor)).toBe(`${own}<p class="tip">One two</p>`);
+      expect(styles(editor).setClass('block', 'note', TIP)).toBe(false);
+      expect(styles(editor).setClass('column', 'tip', TIP)).toBe(false);
+      expect(body(editor)).toBe(`${own}<p class="tip">One two</p>`);
+
+      document.body.replaceChildren();
+      const full = Array.from(
+        { length: MAX_STYLE_RULES },
+        (_, i) => `<astl-style name="s${i}" style="padding: 1px"></astl-style>`,
+      ).join('');
+      const { editor: crowded } = await mountEditor({
+        value: `<astl-doc lang="en">${full}<p>One two</p></astl-doc>`,
+      });
+      await caretAfter(crowded, 'One');
+      const before = crowded.value;
+      expect(styles(crowded).setClass('block', 'tip', TIP)).toBe(false);
+      expect(crowded.value).toBe(before);
+    });
   });
 });
 

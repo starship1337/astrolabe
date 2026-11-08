@@ -306,8 +306,13 @@ export interface EditorStyles {
   setTarget(kind: EditorStyleTargetKind, changes: EditorStyleChanges): boolean;
   /** Replaces the target's own style with what the allow-list keeps of `style` (the "Own CSS" field). */
   replaceTarget(kind: EditorStyleTargetKind, style: string): boolean;
-  /** Sets the named style on the selected text (`text`) or a target, in the place of any other; null clears it. */
-  setClass(where: 'text' | EditorStyleTargetKind, name: string | null): boolean;
+  /**
+   * Sets the named style on the selected text (`text`) or a target, in the place of any other; null clears it. With
+   * `rule` (a ready style: a named rule of the same `name`), a document without a rule of that name gets it in the same
+   * undo step; a rule of the document's own by that name stays as it is. Returns false, changing nothing, for a `rule`
+   * of another name or with `for`, a new rule past the limit, or a class that changes nothing (no target, or there).
+   */
+  setClass(where: 'text' | EditorStyleTargetKind, name: string | null, rule?: EditorStyleRule): boolean;
   /**
    * Clears formatting: the marks and styles of the selected text (a language and a link stay), and the style and named
    * style of the blocks it covers whole; with only a cursor, of its block.

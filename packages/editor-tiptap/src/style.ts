@@ -404,21 +404,52 @@ export function createStyles(
   const sameRule = (a: Pick<EditorStyleRule, 'name' | 'for'>, b: Pick<EditorStyleRule, 'name' | 'for'>) =>
     (a.name !== undefined && a.name === b.name) || (a.for !== undefined && a.for === b.for);
 
+  /** Rewrites the style and class of each target of a kind in `tr`; returns whether the document changed. */
+  const targetsInto = (
+    tr: Transaction,
+    kind: EditorStyleTargetKind,
+    rewrite: (style: string, classes: string) => { style: string; classes: string },
+  ): boolean => {
+    for (const place of placesOf(editor.state, kind)) {
+      const held = readHolder(place.node, place.holder);
+      const now = cleanStyle(held.style ?? '').style;
+      const classes = held.class ?? '';
+      const next = rewrite(now, classes);
+      if (next.style !== now || next.classes !== classes) writeHolder(tr, place, next.style, next.classes);
+    }
+    return tr.docChanged;
+  };
+
   const writeTargets = (
     kind: EditorStyleTargetKind,
     rewrite: (style: string, classes: string) => { style: string; classes: string },
-  ): boolean =>
-    step((tr) => {
-      const targets = placesOf(editor.state, kind);
-      for (const place of targets) {
-        const held = readHolder(place.node, place.holder);
-        const now = cleanStyle(held.style ?? '').style;
-        const classes = held.class ?? '';
-        const next = rewrite(now, classes);
-        if (next.style !== now || next.classes !== classes) writeHolder(tr, place, next.style, next.classes);
-      }
-      return tr.docChanged;
-    });
+  ): boolean => step((tr) => targetsInto(tr, kind, rewrite));
+
+  /**
+   * Adds a rule in `tr`, or changes the one with its `name` or `for` in place; a tag's rule without declarations goes.
+   * False, writing nothing, when nothing would change or a new rule is past the limit.
+   */
+  const ruleInto = (tr: Transaction, rule: EditorStyleRule): boolean => {
+    const rules = tr.doc.attrs.rules as readonly Attributes[];
+    const style = cleanStyle(rule.style).style;
+    const at = rules.findIndex((one) => sameRule(toRule(one), rule));
+    const gone = rule.for !== undefined && style === '';
+    if (at < 0 && (gone || rules.length >= MAX_STYLE_RULES)) return false;
+    const record: Attributes = {
+      ...(rule.name === undefined ? {} : { name: rule.name }),
+      ...(rule.label === undefined ? {} : { label: rule.label }),
+      ...(rule.for === undefined ? {} : { for: rule.for }),
+      ...(style === '' ? {} : { style }),
+    };
+    const next = gone
+      ? rules.filter((_, i) => i !== at)
+      : at < 0
+        ? [...rules, record]
+        : rules.map((one, i) => (i === at ? record : one));
+    if (JSON.stringify(next) === JSON.stringify(rules)) return false;
+    tr.setDocAttribute('rules', next);
+    return true;
+  };
 
   return {
     state(): EditorStyleState {
@@ -447,11 +478,17 @@ export function createStyles(
     replaceTarget(kind, style) {
       return writeTargets(kind, (_, classes) => ({ style: cleanStyle(style).style, classes }));
     },
-    setClass(where, name) {
+    setClass(where, name, rule) {
       if (name !== null && !isStyleName(name)) return false;
-      const classes = name ?? '';
-      if (where === 'text') return step((tr) => rewriteText(tr, (style) => ({ style, classes })));
-      return writeTargets(where, (style) => ({ style, classes }));
+      if (rule !== undefined && (rule.name !== name || rule.for !== undefined)) return false;
+      const rewrite = (style: string) => ({ style, classes: name ?? '' });
+      return step((tr) => {
+        if (!(where === 'text' ? rewriteText(tr, rewrite) : targetsInto(tr, where, rewrite))) return false;
+        // A ready style's rule rides in the same step, so one undo takes both; the document's own rule of the name wins.
+        return (
+          rule === undefined || rulesOf(editor.state).some((one) => one.name === name) || ruleInto(tr, rule)
+        );
+      });
     },
     clear() {
       return step((tr) => {
@@ -479,27 +516,7 @@ export function createStyles(
     rules: () => (editor.isDestroyed ? [] : rulesOf(editor.state).map(toRule)),
     setRule(rule) {
       if (rule.name !== undefined && !isStyleName(rule.name)) return false;
-      return step((tr) => {
-        const rules = rulesOf(editor.state);
-        const style = cleanStyle(rule.style).style;
-        const at = rules.findIndex((one) => sameRule(toRule(one), rule));
-        const gone = rule.for !== undefined && style === '';
-        if (at < 0 && (gone || rules.length >= MAX_STYLE_RULES)) return false;
-        const record: Attributes = {
-          ...(rule.name === undefined ? {} : { name: rule.name }),
-          ...(rule.label === undefined ? {} : { label: rule.label }),
-          ...(rule.for === undefined ? {} : { for: rule.for }),
-          ...(style === '' ? {} : { style }),
-        };
-        const next = gone
-          ? rules.filter((_, i) => i !== at)
-          : at < 0
-            ? [...rules, record]
-            : rules.map((one, i) => (i === at ? record : one));
-        if (JSON.stringify(next) === JSON.stringify(rules)) return false;
-        tr.setDocAttribute('rules', next);
-        return true;
-      });
+      return step((tr) => ruleInto(tr, rule));
     },
     removeRule(rule) {
       return step((tr) => {
