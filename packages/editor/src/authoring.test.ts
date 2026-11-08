@@ -30,6 +30,7 @@ import {
 import type { InspectorChange } from './edit.js';
 import type { InspectorFieldModel, InspectorModel } from './inspect.js';
 import { scanElements } from './scan.js';
+import { DEFAULT_STYLES } from './style-model.js';
 import { pictureZonesDefinition, pictureZonesEditor } from './testing/picture-fields.js';
 
 const SECRET = 'editor-preview-only-key';
@@ -102,6 +103,68 @@ describe('createAuthoring', () => {
     expect([1, 2, 5, 22, 25].map(errors)).toEqual(['1 błąd', '2 błędy', '5 błędów', '22 błędy', '25 błędów']);
     const warnings = (count: number) => pl.t('astl.editor', 'issues.warnings', { count });
     expect([1, 3, 12].map(warnings)).toEqual(['1 ostrzeżenie', '3 ostrzeżenia', '12 ostrzeżeń']);
+  });
+});
+
+describe('ready styles', () => {
+  it('default to DEFAULT_STYLES, each labelled in the authoring locale', () => {
+    expect(en.styles.map(({ label, ...preset }) => preset)).toEqual(DEFAULT_STYLES);
+    expect(en.styles.map((preset) => preset.label)).toEqual([
+      'Note',
+      'Tip',
+      'Important',
+      'Definition',
+      'Example',
+      'Quote',
+      'Highlight',
+      'Small print',
+    ]);
+    expect(pl.styles.map((preset) => preset.label)).toEqual([
+      'Uwaga',
+      'Wskazówka',
+      'Ważne',
+      'Definicja',
+      'Przykład',
+      'Cytat',
+      'Wyróżnienie',
+      'Mały druk',
+    ]);
+  });
+
+  it("replace the default: each in the allow-list's normal form, labelled by the host, the kit or its name", () => {
+    const styles = authoring('pl', {
+      styles: [
+        { name: 'frame', label: 'Ramka', style: 'BORDER: 2PX Solid #ABCDEF;  padding: 4px;' },
+        { name: 'tip', style: 'color: rgb(17,17,17)', text: true },
+        { name: 'plain', style: '' },
+      ],
+    }).styles;
+    expect(styles).toEqual([
+      { name: 'frame', label: 'Ramka', style: 'border: 2px solid #abcdef; padding: 4px' },
+      { name: 'tip', label: 'Wskazówka', style: 'color: rgb(17, 17, 17)', text: true },
+      { name: 'plain', label: 'plain', style: '' },
+    ]);
+    expect(authoring('pl', { styles: [] }).styles).toEqual([]);
+  });
+
+  it('throw for a declaration the allow-list refuses, a name it refuses and a name given twice', () => {
+    const one =
+      (style: string, name = 'frame') =>
+      () =>
+        authoring('pl', { styles: [{ name, style }] });
+    expect(one('color: #111111; position: fixed; background-image: url(x.png)')).toThrow(
+      new TypeError('Style "frame": the style allow-list refuses position, background-image'),
+    );
+    for (const name of ['', '1st', 'astl-box', 'two words', 'x'.repeat(65)])
+      expect(one('color: #111111', name), name).toThrow(TypeError);
+    expect(() =>
+      authoring('pl', {
+        styles: [
+          { name: 'frame', style: 'padding: 4px' },
+          { name: 'frame', style: 'padding: 8px' },
+        ],
+      }),
+    ).toThrow(new TypeError('Style "frame" is given twice'));
   });
 });
 

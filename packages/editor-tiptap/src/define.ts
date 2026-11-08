@@ -1,5 +1,11 @@
 import type { EditorDescriptor, EngineOptions, MessageCatalog } from '@astl/core';
-import { defineAuthoringElements, type EditorFont, type PickPicture, type UploadAsset } from '@astl/editor';
+import {
+  defineAuthoringElements,
+  type EditorFont,
+  type EditorStylePreset,
+  type PickPicture,
+  type UploadAsset,
+} from '@astl/editor';
 import type { ElementEntry } from '@astl/player';
 import { AstlEditor, register } from './element.js';
 
@@ -31,6 +37,12 @@ export interface DefineEditorOptions extends Omit<EngineOptions, 'secret'> {
    * other throws). A later call's list replaces it. Default: `DEFAULT_FONTS`, stacks every system has.
    */
   readonly fonts?: readonly EditorFont[];
+  /**
+   * The ready styles the style menu and the style form offer, in order; `[]`: none. A name `isStyleName` refuses, a
+   * declaration the style allow-list refuses or a name given twice throws. A later call's list replaces it. Default:
+   * `DEFAULT_STYLES`.
+   */
+  readonly styles?: readonly EditorStylePreset[];
   /** Default: the global `customElements`. */
   readonly registry?: CustomElementRegistry;
   /**

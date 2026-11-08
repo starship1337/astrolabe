@@ -27,8 +27,10 @@ import {
   type Authoring,
   createAuthoring,
   DEFAULT_FONTS,
+  DEFAULT_STYLES,
   EDITOR_NAMESPACE,
   type EditorFont,
+  type EditorStylePreset,
   editorMessages,
   type Outline,
   type PickPicture,
@@ -223,6 +225,8 @@ interface Registered {
   readonly pickPicture: PickPicture | null;
   /** The style controls' fonts (`DefineEditorOptions.fonts`). */
   readonly fonts: readonly EditorFont[];
+  /** The ready styles (`DefineEditorOptions.styles`). */
+  readonly styles: readonly EditorStylePreset[];
   /** The toolbar's featured inserts (`DefineEditorOptions.featured`). */
   readonly featured: readonly string[];
   /** The host's views (`DefineEditorOptions.views`). */
@@ -280,6 +284,7 @@ const EMPTY: Lists = {
   uploadAsset: null,
   pickPicture: null,
   fonts: DEFAULT_FONTS,
+  styles: DEFAULT_STYLES,
   featured: [],
   views: [],
   menuMessages: null,
@@ -330,6 +335,7 @@ export function register(options: DefineEditorOptions): void {
     uploadAsset: options.uploadAsset ?? before.uploadAsset,
     pickPicture: options.pickPicture ?? before.pickPicture,
     fonts: options.fonts ?? before.fonts,
+    styles: options.styles ?? before.styles,
     featured: options.featured ?? before.featured,
     views: options.views ?? before.views,
     menuMessages: options.menuMessages ?? before.menuMessages,
@@ -347,6 +353,7 @@ export function register(options: DefineEditorOptions): void {
     lists.pickPicture === before.pickPicture &&
     lists.menuMessages === before.menuMessages &&
     JSON.stringify(lists.fonts) === JSON.stringify(before.fonts) &&
+    JSON.stringify(lists.styles) === JSON.stringify(before.styles) &&
     lists.featured.join(' ') === before.featured.join(' ') &&
     JSON.stringify(lists.views) === JSON.stringify(before.views) &&
     profile(lists.profile) === profile(before.profile)
@@ -355,7 +362,13 @@ export function register(options: DefineEditorOptions): void {
   }
   // The engine and the kit check definitions and descriptors now, not when an editor first renders.
   const engine = engineOf(lists, [...lists.components.values()]);
-  createAuthoring({ engine, descriptors: [...lists.editors.values()], locale: 'en', fonts: lists.fonts });
+  createAuthoring({
+    engine,
+    descriptors: [...lists.editors.values()],
+    locale: 'en',
+    fonts: lists.fonts,
+    styles: lists.styles,
+  });
   registered = { ...lists, engine, version: before.version + 1 };
   for (const editor of connected) editor.requestUpdate();
 }
@@ -372,6 +385,7 @@ function authoringFor(r: Registered, locale: string, allowed: readonly string[] 
     catalogs: r.catalogs,
     styleTemplates: [...r.styleTemplates.values()],
     fonts: r.fonts,
+    styles: r.styles,
     ...(r.urlPolicy === null ? {} : { urlPolicy: r.urlPolicy }),
     ...(r.uploadAsset === null ? {} : { uploadAsset: r.uploadAsset }),
     ...(r.pickPicture === null ? {} : { pickPicture: r.pickPicture }),

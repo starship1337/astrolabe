@@ -17,6 +17,7 @@ import {
   builtInElements,
   createTextareaAdapter,
   DEFAULT_FONTS,
+  DEFAULT_STYLES,
   defineEditor,
   loadStyleElements,
 } from './editor.js';
@@ -201,6 +202,50 @@ it('`fonts` reaches the font menus; the same list keeps the surface, a new one r
   expect(() =>
     defineEditor({ fonts: [{ name: 'Hostile', stack: 'url(https://example.org/font)' }] }),
   ).toThrow(TypeError);
+});
+
+it('`styles` reaches the style menu; the same list keeps the surface, `[]` offers none, a refused one throws', async () => {
+  /** The style menu's groups, and the names of its ready styles. */
+  const menu = async (editor: AstlEditor) => {
+    const bar = root(kit(editor).toolbar);
+    await userEvent.click(bar.querySelector('[data-id="style"]') as HTMLElement);
+    const open = await waitFor(() => bar.querySelector<HTMLElement>('#style:popover-open'));
+    const seen = {
+      groups: [...open.querySelectorAll<HTMLElement>('[role="group"]')].map((group) => group.ariaLabel),
+      ready: [...open.querySelectorAll<HTMLElement>('[data-ready]')].map((item) => item.dataset.ready),
+    };
+    await userEvent.keyboard('{Escape}');
+    return seen;
+  };
+  defineEditor();
+  let editor = await mountSurface(PLAIN);
+  expect(editor.authoring.styles.map(({ label, ...preset }) => preset)).toEqual(DEFAULT_STYLES);
+  expect((await menu(editor)).ready).toEqual(DEFAULT_STYLES.map((preset) => preset.name));
+  document.body.replaceChildren();
+
+  const styles = [{ name: 'boxed', label: 'Boxed', style: 'border: 1px solid #111111' }];
+  defineEditor({ styles });
+  editor = await mountSurface(PLAIN);
+  expect(await menu(editor)).toEqual({ groups: ['Ready styles'], ready: ['boxed'] });
+  const same = surface(editor);
+  defineEditor({ styles: styles.map((preset) => ({ ...preset })) });
+  await settled(editor);
+  expect(surface(editor)).toBe(same);
+  defineEditor();
+  await settled(editor);
+  expect(editor.authoring.styles).toEqual(styles);
+
+  defineEditor({ styles: [] });
+  await waitFor(() => editor.authoring.styles.length === 0);
+  expect(await menu(editor)).toEqual({ groups: [], ready: [] });
+
+  for (const refused of [
+    [{ name: 'fixed', style: 'position: fixed' }],
+    [{ name: 'astl-box', style: 'padding: 4px' }],
+    [...styles, ...styles],
+  ])
+    expect(() => defineEditor({ styles: refused }), JSON.stringify(refused)).toThrow(TypeError);
+  expect(editor.authoring.styles).toEqual([]);
 });
 
 it('a textarea adapter has no styling: no style controls, no layouts, no style section, and the form says so', async () => {

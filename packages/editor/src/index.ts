@@ -55,8 +55,8 @@ export type {
 export { EDITOR_NAMESPACE, editorMessages } from './messages.js';
 export type { ScannedElement } from './scan.js';
 export { scanElements } from './scan.js';
-export type { EditorFont, LayoutName } from './style-model.js';
-export { DEFAULT_FONTS, LAYOUTS, layoutHtml } from './style-model.js';
+export type { EditorFont, EditorStylePreset, LayoutName } from './style-model.js';
+export { DEFAULT_FONTS, DEFAULT_STYLES, LAYOUTS, layoutHtml } from './style-model.js';
 export type { PicturePosition } from './style-placing.js';
 export {
   PICTURE_POSITIONS,

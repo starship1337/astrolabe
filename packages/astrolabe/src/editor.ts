@@ -13,6 +13,7 @@ import {
   createAuthoring,
   createTextareaAdapter,
   DEFAULT_FONTS,
+  DEFAULT_STYLES,
   loadStyleElements,
   STYLE_OPEN,
   UploadRefused,
@@ -28,6 +29,7 @@ export type {
   AuthoringOptions,
   DescribeOptions,
   EditorFont,
+  EditorStylePreset,
   Outline,
   OutlineBlock,
   OutlineComponent,
@@ -44,8 +46,8 @@ export { AstlEditor } from '@astl/editor-tiptap';
 // `tokensCss`: the --astl-* tokens for the page around the editor, with the same themes.
 // `createAuthoring`: the kit's logic without the element (validate, outline, preview), Node-safe.
 // `UploadRefused`: what a host's upload or picture library rejects with to tell the author why.
-// `DEFAULT_FONTS`: the `fonts` default, to extend. `loadStyleElements`: for a host that places `<astl-style-form>` or
-// `<astl-style-rules>` itself. `STYLE_OPEN`: the event of a request for them.
+// `DEFAULT_FONTS` and `DEFAULT_STYLES`: the `fonts` and `styles` defaults, to extend. `loadStyleElements`: for a host
+// that places `<astl-style-form>` or `<astl-style-rules>` itself. `STYLE_OPEN`: the event of a request for them.
 export {
   builtInDefinitions,
   builtInEditors,
@@ -54,6 +56,7 @@ export {
   createAuthoring,
   createTextareaAdapter,
   DEFAULT_FONTS,
+  DEFAULT_STYLES,
   loadStyleElements,
   STYLE_OPEN,
   tokensCss,

@@ -1,6 +1,6 @@
 /**
- * What the first load of the kit reads: the declarations of a style as a map, the host's fonts and the layouts. A
- * layout's source goes through the format's rules like any other.
+ * What the first load of the kit reads: the declarations of a style as a map, the host's fonts, the ready styles and
+ * the layouts. A layout's source goes through the format's rules like any other.
  */
 
 /** The declarations of a `style` value as a map, read as they are written (they come from the allow-list). */
@@ -35,6 +35,60 @@ export const DEFAULT_FONTS: readonly EditorFont[] = [
   { name: 'Georgia', stack: 'Georgia, serif' },
   { name: 'Times New Roman', stack: '"Times New Roman", Times, serif' },
   { name: 'Courier New', stack: '"Courier New", Courier, monospace' },
+];
+
+/**
+ * A ready style a host offers (`defineEditor({ styles })`), as a word processor has its built-in ones. Picked, it is
+ * written into the document as a named style (`<astl-style>`), which the exercise then owns like any other.
+ */
+export interface EditorStylePreset {
+  /** The name it is applied by (`class`): what `isStyleName` takes. */
+  readonly name: string;
+  /** Its declarations, every one of which the style allow-list must keep. */
+  readonly style: string;
+  /** Its name in the menus and in the rule. Default: the kit's message `style.preset.<name>`, else the name. */
+  readonly label?: string;
+  /**
+   * A style of words: it goes on the selected text, and with only a cursor on what the cursor is in. Without it, a
+   * style of boxes: on what the cursor is in (a block, a component), words selected or not.
+   */
+  readonly text?: true;
+}
+
+/**
+ * The default ready styles: boxes for a note, a tip, a warning, a definition, an example and a quote, then two for
+ * words. Their text reads at 4.5:1 on what is behind it, in the light theme and as the player paints them in the dark
+ * one (`styled.browser.test.ts`). A style of words holds no padding and no margin: on a phone the player gives
+ * whatever has a padding its own (`styled.ts`), which would pad a word inside its sentence.
+ */
+export const DEFAULT_STYLES: readonly EditorStylePreset[] = [
+  {
+    name: 'note',
+    style:
+      'background-color: #fff4d6; border-inline-start: 4px solid #b7791f; padding: 12px 16px; border-radius: 6px',
+  },
+  {
+    name: 'tip',
+    style:
+      'background-color: #e7f6ec; border-inline-start: 4px solid #2f855a; padding: 12px 16px; border-radius: 6px',
+  },
+  {
+    name: 'important',
+    style:
+      'background-color: #fdecec; border-inline-start: 4px solid #c53030; padding: 12px 16px; border-radius: 6px',
+  },
+  {
+    name: 'definition',
+    style: 'background-color: #eef1fe; border: 1px solid #5a67d8; padding: 12px 16px; border-radius: 6px',
+  },
+  { name: 'example', style: 'border: 2px dashed #718096; padding: 12px 16px; border-radius: 6px' },
+  {
+    name: 'quote',
+    style:
+      'border-inline-start: 3px solid #a0aec0; padding-inline-start: 16px; font-style: italic; color: #4a5568',
+  },
+  { name: 'highlight', style: 'background-color: #fff3a3', text: true },
+  { name: 'small-print', style: 'font-size: 14px; color: #4a5568', text: true },
 ];
 
 /** The theme's colours an author can pick, by number: `var(--astl-palette-<n>)`. */

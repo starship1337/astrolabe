@@ -31,7 +31,7 @@ import {
   type UrlPolicy,
   type ValidationReport,
 } from '@astl/core';
-import { cleanStyle } from '@astl/core/declarations';
+import { cleanStyle, isStyleName } from '@astl/core/declarations';
 import { engineMessages, type LocalChecker, localChecker, parseHtml } from '@astl/engine';
 import type { ElementEntry } from '@astl/player';
 import { type InspectorChange, updateElement } from './edit.js';
@@ -49,7 +49,7 @@ import {
   tokenize,
   usedIds,
 } from './scan.js';
-import { DEFAULT_FONTS, type EditorFont } from './style-model.js';
+import { DEFAULT_FONTS, DEFAULT_STYLES, type EditorFont, type EditorStylePreset } from './style-model.js';
 
 export interface AuthoringOptions {
   readonly engine: Engine;
@@ -83,6 +83,11 @@ export interface AuthoringOptions {
    */
   readonly fonts?: readonly EditorFont[];
   /**
+   * The ready styles the style menu and the style form offer, in order; `[]`: none. Default `DEFAULT_STYLES`. A name
+   * `isStyleName` refuses, a declaration the style allow-list refuses, or a name given twice throws.
+   */
+  readonly styles?: readonly EditorStylePreset[];
+  /**
    * Stores a picture file and returns its address (and size): the host's upload, used by the picture dialog, by
    * pictures pasted or dropped into the editor and by picture fields; also by `url` fields with `accept` (a video,
    * its captions). The address must pass `urlPolicy`. Without it, files are added by address only (pictures also
@@ -105,6 +110,28 @@ function normalFont(font: EditorFont): EditorFont {
   const stack = cleanStyle(`font-family: ${font.stack}`).declarations[0]?.[1];
   if (stack === undefined) throw new TypeError(`Font "${font.name}": the style allow-list refuses its stack`);
   return { name: font.name, stack };
+}
+
+/**
+ * A host's ready styles with each style in the allow-list's normal form, what its rule then holds, and each label in
+ * the authoring locale. A name `isStyleName` refuses, a declaration the allow-list refuses or a name given twice
+ * throws: a style that could not be written as it was offered.
+ */
+function readyStyles(
+  presets: readonly EditorStylePreset[],
+  label: (name: string) => string,
+): (EditorStylePreset & { readonly label: string })[] {
+  const names = new Set<string>();
+  return presets.map((preset) => {
+    const { name } = preset;
+    if (!isStyleName(name)) throw new TypeError(`Style "${name}": not a style name`);
+    if (names.has(name)) throw new TypeError(`Style "${name}" is given twice`);
+    names.add(name);
+    const { style, removed } = cleanStyle(preset.style);
+    if (removed.length > 0)
+      throw new TypeError(`Style "${name}": the style allow-list refuses ${removed.join(', ')}`);
+    return { ...preset, style, label: preset.label ?? label(name) };
+  });
 }
 
 /** A stored picture, as `uploadAsset` and `pickPicture` give it: its address, and its size in pixels when known. */
@@ -275,6 +302,11 @@ export interface Authoring {
   readonly urlPolicy: UrlPolicy;
   /** The fonts the style controls offer, each stack in the allow-list's normal form. */
   readonly fonts: readonly EditorFont[];
+  /**
+   * The ready styles the style menu and the style form offer, each style in the allow-list's normal form and each with
+   * its label: the host's, else the kit's message `style.preset.<name>` in the authoring locale, else the name.
+   */
+  readonly styles: readonly (EditorStylePreset & { readonly label: string })[];
   /** The host's upload, or null: files are added by address only. */
   readonly uploadAsset: UploadAsset | null;
   /** The host's picture library, or null. */
@@ -727,6 +759,11 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     styleTemplates,
     urlPolicy: strictUrlPolicy(options.urlPolicy ?? isSafeUrl),
     fonts: (options.fonts ?? DEFAULT_FONTS).map(normalFont),
+    styles: readyStyles(options.styles ?? DEFAULT_STYLES, (name) => {
+      const key = `style.preset.${name}`;
+      const label = t(EDITOR_NAMESPACE, key);
+      return label === key ? name : label;
+    }),
     uploadAsset: options.uploadAsset ?? null,
     pickPicture: options.pickPicture ?? null,
     descriptor: (tag) => byTag.get(tag) ?? null,
