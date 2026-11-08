@@ -1,6 +1,7 @@
 /**
  * Authors' styles and layouts in the player, across widths and themes: what is drawn, on real pages. The datasets are
- * the fixtures (`gap-styled`, `gap-style-rules`, `choice-in-columns`, `gap-columns-pages`, `callout-in-columns`).
+ * the fixtures (`gap-styled`, `gap-style-rules`, `choice-in-columns`, `gap-columns-pages`, `callout-in-columns`) and
+ * the editor's ready styles (`DEFAULT_STYLES`), which every author can pick.
  */
 import { isSafeUrl, PRACTICE_POLICY } from '@astl/core';
 import { type AstlPlayer, definePlayer } from '@astl/player';
@@ -13,6 +14,7 @@ import { gapElement } from '../../../components/src/gap/element.js';
 import { markWordsElement } from '../../../components/src/mark-words/element.js';
 import { matchElement } from '../../../components/src/match/element.js';
 import { fixtures } from '../../../components/src/testing/fixtures.js';
+import { DEFAULT_STYLES } from '../../../editor/src/style-model.js';
 import { expectNoSeriousViolations } from '../testing/invariants.js';
 import { isStyled, parseView, readView } from './view.js';
 
@@ -454,6 +456,36 @@ describe('themes', () => {
     expect(contrast(channels(computed(find(player, 'p')).color), SURFACE('dark'))).toBeGreaterThanOrEqual(
       4.5,
     );
+  });
+
+  describe("the editor's ready styles", () => {
+    /** What is behind an element: the first fill from it outwards, out of the player's shadow root too. */
+    const groundOf = (el: Element): [number, number, number] => {
+      for (
+        let at: Element | null = el;
+        at !== null;
+        at = at.parentElement ?? (at.getRootNode() as ShadowRoot).host
+      ) {
+        const fill = computed(at).backgroundColor;
+        if (fill !== 'rgba(0, 0, 0, 0)' && fill !== 'transparent') return channels(fill);
+      }
+      throw new Error('nothing is behind it');
+    };
+
+    it.each(
+      (['light', 'dark'] as const).flatMap((theme) =>
+        DEFAULT_STYLES.map((preset) => [preset.name, theme, preset] as const),
+      ),
+    )('Given %s in %s, Then its text reads at 4.5:1 on what is behind it', async (name, theme, preset) => {
+      // As the engine inlines it: a box on a paragraph, a style of words on a span.
+      const styled =
+        preset.text === true
+          ? `<p>Words <span style="${preset.style}">styled ${name}</span> in a sentence.</p>`
+          : `<p style="${preset.style}">A paragraph styled ${name}.</p>`;
+      const player = await mount(doc(styled), 800, theme);
+      const el = find(player, preset.text === true ? 'span' : 'p');
+      expect(contrast(channels(computed(el).color), groundOf(el))).toBeGreaterThanOrEqual(4.5);
+    });
   });
 
   describe.each([320, 800])('axe at %ipx', (width) => {
