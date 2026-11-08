@@ -395,7 +395,8 @@ describe('named styles, in the form', () => {
     const form = await panelForm(editor, 'block');
     (form.querySelector('[data-section="named"]') as HTMLDetailsElement).open = true;
     const named = form.querySelector('#named') as HTMLSelectElement;
-    expect([...named.options].map((option) => [option.value, option.text.trim()])).toEqual([
+    const own = named.querySelectorAll<HTMLOptionElement>(':scope > option');
+    expect([...own].map((option) => [option.value, option.text.trim()])).toEqual([
       ['', 'No style'],
       ['note', 'Note'],
       ['big', 'big'],

@@ -256,42 +256,53 @@ describe('blocks', () => {
 
 describe('the style menu', () => {
   const RULES =
-    '<astl-style name="note" label="Note" style="padding: 8px"></astl-style><astl-style name="big" label="Big" style="font-size: 24px"></astl-style>';
+    '<astl-style name="aside" label="Aside" style="padding: 8px"></astl-style><astl-style name="big" label="Big" style="font-size: 24px"></astl-style>';
   const NAMED = `<astl-doc lang="en">${RULES}<p>One two three</p></astl-doc>`;
   const inner = (editor: AstlEditor) => body(editor).replace(RULES, '');
 
-  it('holds the kinds of block, then "My styles" with their labels, then the forms and the rules', async () => {
+  it('holds the kinds of block, then "My styles" with their labels, the ready styles, the forms and the rules', async () => {
     const { editor } = await mountEditor({ value: NAMED });
     await caretAfter(editor, 'two');
     const popup = await open(editor, 'style');
     expect(
       [...popup.querySelectorAll('button')].map((button) => [
-        button.dataset.format ?? button.dataset.named ?? button.dataset.styleTarget,
+        button.dataset.format ?? button.dataset.named ?? button.dataset.ready ?? button.dataset.styleTarget,
         text(button),
       ]),
     ).toEqual([
       ['paragraph', 'Paragraph'],
       ['heading', 'Heading'],
       ['subheading', 'Subheading'],
-      ['note', 'Note'],
+      ['aside', 'Aside'],
       ['big', 'Big'],
+      ['note', 'Note'],
+      ['tip', 'Tip'],
+      ['important', 'Important'],
+      ['definition', 'Definition'],
+      ['example', 'Example'],
+      ['quote', 'Quote'],
+      ['highlight', 'Highlight'],
+      ['small-print', 'Small print'],
       ['block', 'Block style…'],
       ['rules', 'Manage styles…'],
     ]);
-    expect(popup.querySelector('[role="group"]')?.ariaLabel).toBe('My styles');
+    expect([...popup.querySelectorAll('[role="group"]')].map((group) => group.ariaLabel)).toEqual([
+      'My styles',
+      'Ready styles',
+    ]);
   });
 
   it('with text selected a named style goes on a span; with only a cursor, on the block', async () => {
     const { editor } = await mountEditor({ value: NAMED });
     selectText(editor, 'two');
-    await choose(editor, 'style', '[data-named="note"]');
-    expect(inner(editor)).toBe('<p>One <span class="note">two</span> three</p>');
-    expect(item(editor, 'style').ariaLabel).toBe('Text style: Note');
+    await choose(editor, 'style', '[data-named="aside"]');
+    expect(inner(editor)).toBe('<p>One <span class="aside">two</span> three</p>');
+    expect(item(editor, 'style').ariaLabel).toBe('Text style: Aside');
     editor.adapter?.undo?.();
     expect(inner(editor)).toBe('<p>One two three</p>');
     await caretAfter(editor, 'two');
-    await choose(editor, 'style', '[data-named="note"]');
-    expect(inner(editor)).toBe('<p class="note">One two three</p>');
+    await choose(editor, 'style', '[data-named="aside"]');
+    expect(inner(editor)).toBe('<p class="aside">One two three</p>');
     editor.adapter?.undo?.();
     expect(inner(editor)).toBe('<p>One two three</p>');
   });
@@ -299,13 +310,13 @@ describe('the style menu', () => {
   it('carries one named style at a time: another replaces it, the same one takes it away', async () => {
     const { editor } = await mountEditor({ value: NAMED });
     await caretAfter(editor, 'two');
-    await choose(editor, 'style', '[data-named="note"]');
+    await choose(editor, 'style', '[data-named="aside"]');
     await choose(editor, 'style', '[data-named="big"]');
     expect(inner(editor)).toBe('<p class="big">One two three</p>');
     await choose(editor, 'style', '[data-named="big"]');
     expect(inner(editor)).toBe('<p>One two three</p>');
     selectText(editor, 'two');
-    await choose(editor, 'style', '[data-named="note"]');
+    await choose(editor, 'style', '[data-named="aside"]');
     await choose(editor, 'style', '[data-named="big"]');
     expect(inner(editor)).toBe('<p>One <span class="big">two</span> three</p>');
   });

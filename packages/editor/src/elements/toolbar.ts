@@ -3,6 +3,7 @@ import type {
   EditorFormat,
   EditorFormatState,
   EditorStyleChanges,
+  EditorStyleRule,
   EditorStyleState,
   EditorStyleTarget,
   EditorStyleTargetKind,
@@ -258,6 +259,7 @@ const popupStyles: CSSResult = css`
     flex-direction: column;
     gap: var(--astl-space-1);
     min-inline-size: 12rem;
+    max-block-size: calc(100dvh - 2 * var(--astl-space-4));
   }
   .menu button {
     justify-content: flex-start;
@@ -603,24 +605,38 @@ export class AstlToolbar extends AuthoringElement {
     this.requestUpdate();
   }
 
-  /** Where a named style goes: on the selected text; with only a cursor, on what the cursor is in. */
-  #namedTarget(): 'text' | EditorStyleTargetKind | null {
+  /**
+   * Where a named style goes: on the selected text, and with only a cursor on what the cursor is in. A style of boxes
+   * (`box`) goes on what the cursor is in, words selected or not, as a paragraph style does in a word processor.
+   */
+  #namedTarget(box = false): 'text' | EditorStyleTargetKind | null {
     const styles = this.#styles;
     if (styles === null) return null;
-    return styles.hasSelection ? 'text' : (styles.targets[0]?.kind ?? null);
+    return styles.hasSelection && !box ? 'text' : (styles.targets[0]?.kind ?? null);
   }
 
   /** The named style on that target. */
-  #namedNow(): string | null {
-    const where = this.#namedTarget();
+  #namedNow(box = false): string | null {
+    const where = this.#namedTarget(box);
     return where === 'text'
       ? (this.#styles?.textClass ?? null)
       : (this.#styles?.targets.find((target) => target.kind === where)?.className ?? null);
   }
 
-  #setNamed(name: string): void {
-    const where = this.#namedTarget();
-    if (where !== null) this.adapter?.style?.setClass(where, this.#namedNow() === name ? null : name);
+  /** Whether a named style is a ready style of boxes: its rule in the document keeps that way of going on. */
+  #isBox(name: string): boolean {
+    return this.authoring?.styles.some((ready) => ready.name === name && ready.text !== true) ?? false;
+  }
+
+  /** Sets a named style, or takes it away when it is there; a ready style (`rule`) brings its rule in the same step. */
+  #setNamed(name: string, rule?: EditorStyleRule): void {
+    const box = this.#isBox(name);
+    const where = this.#namedTarget(box);
+    if (where !== null) {
+      if (rule === undefined)
+        this.adapter?.style?.setClass(where, this.#namedNow(box) === name ? null : name);
+      else this.adapter?.style?.setClass(where, name, rule);
+    }
     this.#close(false);
     this.#done();
     this.requestUpdate();
@@ -1004,37 +1020,70 @@ export class AstlToolbar extends AuthoringElement {
     } else if (event.key === 'Tab') this.#close(false);
   };
 
-  /** The rest of the style menu: the document's named styles, then the forms of what the cursor is in. */
+  /**
+   * The rest of the style menu: the document's named styles, the ready styles it does not have yet, then the forms of
+   * what the cursor is in.
+   */
   #styleMenuMore(): TemplateResult | typeof nothing {
     const styles = this.#styles;
     if (styles === null) return nothing;
     const named = this.adapter?.style?.rules().filter((rule) => rule.name !== undefined) ?? [];
-    const now = this.#namedNow();
-    const none = this.#namedTarget() === null;
+    const own = new Set(named.map((rule) => rule.name));
+    const ready = (this.authoring?.styles ?? []).filter((preset) => !own.has(preset.name));
     const targets: readonly EditorStyleTarget[] = styles.targets;
+    const group = (label: string, items: readonly TemplateResult[]) => html`<hr />
+      <div class="menu-section" role="group" aria-label=${label}>
+        <div class="menu-group" aria-hidden="true">${label}</div>
+        ${items}
+      </div>`;
     return html`${
       named.length === 0
         ? nothing
-        : html`<hr />
-          <div class="menu-section" role="group" aria-label=${this.t('toolbar.myStyles')}>
-            <div class="menu-group" aria-hidden="true">${this.t('toolbar.myStyles')}</div>
-            ${named.map(
-              (rule) => html`<button
+        : group(
+            this.t('toolbar.myStyles'),
+            named.map((rule) => {
+              const name = rule.name ?? '';
+              const box = this.#isBox(name);
+              const none = this.#namedTarget(box) === null;
+              return html`<button
                 type="button"
                 role="menuitemradio"
                 tabindex="-1"
-                data-named=${rule.name ?? ''}
-                aria-checked=${String(now === rule.name)}
+                data-named=${name}
+                aria-checked=${String(this.#namedNow(box) === name)}
                 aria-disabled=${none ? 'true' : nothing}
                 @click=${() => {
-                  if (!none) this.#setNamed(rule.name ?? '');
+                  if (!none) this.#setNamed(name);
                 }}
               >
-                ${rule.label ?? rule.name}
-              </button>`,
-            )}
-          </div>`
+                ${rule.label ?? name}
+              </button>`;
+            }),
+          )
     }
+      ${
+        ready.length === 0
+          ? nothing
+          : group(
+              this.t('toolbar.readyStyles'),
+              ready.map(({ name, label, style, text }) => {
+                const none = this.#namedTarget(text !== true) === null;
+                return html`<button
+                  type="button"
+                  role="menuitem"
+                  tabindex="-1"
+                  data-ready=${name}
+                  aria-disabled=${none ? 'true' : nothing}
+                  @click=${() => {
+                    // Its label as the author reads it now: from here on it is a style of this exercise.
+                    if (!none) this.#setNamed(name, { name, label, style });
+                  }}
+                >
+                  ${label}
+                </button>`;
+              }),
+            )
+      }
       <hr />
       ${targets.map(
         (target) => html`<button

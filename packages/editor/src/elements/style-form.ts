@@ -519,9 +519,11 @@ export class AstlStyleForm extends AuthoringElement {
     </div>`;
   }
 
-  /** The named style of the element, and saving its own style as one. */
+  /** The named style of the element, the ready styles the document does not have yet, and saving its own style as one. */
   #named(element: EditorStyleTarget): TemplateResult {
     const named = (this.#styles()?.rules() ?? []).filter((rule) => rule.name !== undefined);
+    const own = new Set(named.map((rule) => rule.name));
+    const ready = (this.authoring?.styles ?? []).filter((preset) => !own.has(preset.name));
     return html`<details part="section" data-section="named">
       <summary>${this.t('style.section.named')}</summary>
       <div class="fields">
@@ -532,7 +534,15 @@ export class AstlStyleForm extends AuthoringElement {
             .value=${live(element.className ?? '')}
             @change=${(event: Event) => {
               const next = (event.target as HTMLSelectElement).value;
-              this.#styles()?.setClass(element.kind, next === '' ? null : next);
+              const preset = ready.find((one) => one.name === next);
+              // A ready style brings its rule, labelled as the author reads it now, in the same undo step.
+              if (preset !== undefined)
+                this.#styles()?.setClass(element.kind, next, {
+                  name: next,
+                  label: preset.label,
+                  style: preset.style,
+                });
+              else this.#styles()?.setClass(element.kind, next === '' ? null : next);
               this.requestUpdate();
             }}
           >
@@ -541,6 +551,16 @@ export class AstlStyleForm extends AuthoringElement {
               (rule) =>
                 html`<option value=${rule.name ?? ''} ?selected=${rule.name === element.className}>${rule.label ?? rule.name}</option>`,
             )}
+            ${
+              ready.length === 0
+                ? nothing
+                : html`<optgroup label=${this.t('toolbar.readyStyles')}>
+                  ${ready.map(
+                    (preset) =>
+                      html`<option value=${preset.name} ?selected=${preset.name === element.className}>${preset.label}</option>`,
+                  )}
+                </optgroup>`
+            }
           </select>
         </div>
         <div class="save field wide">
