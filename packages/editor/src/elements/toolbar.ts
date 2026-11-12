@@ -42,6 +42,7 @@ const ICONS = {
   redo: svg`<path d="M12.5 5L16 8.5 12.5 12M16 8.5H8a4 4 0 0 0 0 8h3"/>`,
   text: svg`<path d="M4 5V4h12v1M10 4v12M7.5 16h5"/>`,
   add: svg`<path d="M10 4v12M4 10h12"/>`,
+  layouts: GLYPHS.columns,
   templates: svg`<rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M3 8h14M8 8v9"/>`,
   wrap: svg`<path d="M3 6h14M3 10h6M11 10h6M3 14h14" stroke-width="1.6"/><rect x="8" y="8" width="4" height="4" rx="1" stroke-width="1.4"/>`,
   chevron: svg`<path d="M6 8l4 4 4-4"/>`,
@@ -59,8 +60,15 @@ const ICONS = {
 type Toggle = 'bold' | 'italic' | 'underline' | 'link' | 'bulleted' | 'numbered';
 
 const STYLES: readonly EditorFormat[] = ['paragraph', 'heading', 'subheading'];
-const ELEMENT_GROUPS: readonly InsertGroup[] = ['components', 'content', 'layouts'];
+const ELEMENT_GROUPS: readonly InsertGroup[] = ['components', 'content'];
 const TEMPLATE_GROUPS: readonly InsertGroup[] = ['exercises'];
+const LAYOUT_GROUPS: readonly InsertGroup[] = ['layouts'];
+const MENU_GROUPS: Readonly<Record<InsertMenu, readonly InsertGroup[]>> = {
+  elements: ELEMENT_GROUPS,
+  templates: TEMPLATE_GROUPS,
+  layouts: LAYOUT_GROUPS,
+};
+const INSERT_MENUS: ReadonlySet<string> = new Set(Object.keys(MENU_GROUPS));
 const MARKS: readonly Toggle[] = ['bold', 'italic', 'underline'];
 const LISTS: readonly Toggle[] = ['bulleted', 'numbered'];
 
@@ -69,11 +77,12 @@ const STYLE_POPUPS: ReadonlySet<string> = new Set(['font', 'size', 'color', 'hig
 /** `panel`: the style form or the rules, the default of a request nobody else took (`astl-style-open`). */
 type Popup = 'style' | 'link' | 'panel' | InsertMenu | StylePopup;
 
-/** The toolbar's two insert menus: every component and content insert, or the named starters. */
-export type InsertMenu = 'elements' | 'templates';
+/** The toolbar's insert menus: every component and content insert, the named starters, or the layouts. */
+export type InsertMenu = 'elements' | 'templates' | 'layouts';
 
-/** The popover a popup opens: both insert menus share one. */
-const popoverOf = (popup: Popup) => (popup === 'elements' || popup === 'templates' ? 'insert' : popup);
+const isMenu = (popup: Popup): popup is InsertMenu => INSERT_MENUS.has(popup);
+/** The popover a popup opens: the insert menus share one. */
+const popoverOf = (popup: Popup) => (isMenu(popup) ? 'insert' : popup);
 /** The button a popup hangs from: the panel, reached from the style menu, hangs from that. */
 const openerOf = (popup: Popup) => (popup === 'panel' ? 'style' : popup);
 
@@ -429,7 +438,7 @@ export class AstlToolbar extends AuthoringElement {
     return this.renderRoot.querySelector<AstlInsertMenu>('astl-insert-menu');
   }
 
-  /** Opens "Elements" or "Templates" with its search, as its button does. */
+  /** Opens "Elements", "Templates" or "Layout" with its search, as its button does. */
   async openMenu(menu: InsertMenu): Promise<void> {
     await this.#open(menu);
   }
@@ -529,7 +538,7 @@ export class AstlToolbar extends AuthoringElement {
     this.#popup = popup;
     this.#linkError = false;
     this.#colorError = false;
-    if (popup === 'elements' || popup === 'templates') {
+    if (isMenu(popup)) {
       this.#query = '';
       this.#menu = popup;
     }
@@ -857,7 +866,7 @@ export class AstlToolbar extends AuthoringElement {
       if (style.blocks.length > 0) groups.push(['group', style.blocks]);
       groups.push(['group', [...LISTS.map((list) => formatItem(list)), ...style.clear]]);
     }
-    const menu = (popup: InsertMenu, icon: 'add' | 'templates'): Item => ({
+    const menu = (popup: InsertMenu, icon: 'add' | 'templates' | 'layouts'): Item => ({
       id: popup,
       label: this.t(`toolbar.${popup}`),
       text: this.t(`toolbar.${popup}`),
@@ -877,6 +886,8 @@ export class AstlToolbar extends AuthoringElement {
         ...this.#featuredItems(),
         menu('elements', 'add'),
         ...(starters ? [menu('templates', 'templates')] : []),
+        // Layouts are styles: a host without the style API has none to insert.
+        ...(adapter?.style !== undefined ? [menu('layouts', 'layouts')] : []),
       ],
     ]);
     if (adapter?.wrap !== undefined && authoring !== null) {
@@ -1280,7 +1291,7 @@ export class AstlToolbar extends AuthoringElement {
         .authoring=${authoring}
         .adapter=${this.adapter}
         .filter=${this.#query}
-        .groups=${this.#menu === 'templates' ? TEMPLATE_GROUPS : ELEMENT_GROUPS}
+        .groups=${MENU_GROUPS[this.#menu]}
       ></astl-insert-menu>
     </div>`;
   }

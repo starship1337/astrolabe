@@ -88,6 +88,7 @@ describe('the bar', () => {
       'clear',
       'elements',
       'templates',
+      'layouts',
       'wrap-astl-mark-words',
       'view-visual',
       'view-source',
@@ -114,6 +115,7 @@ describe('the bar', () => {
       'Clear formatting',
       'Elements',
       'Templates',
+      'Layout',
       expect.any(String),
       'Visual',
       'HTML',
@@ -306,7 +308,7 @@ describe('"Elements" and "Templates"', () => {
     }
   });
 
-  it('split the inserts: "Elements" has every component, the picture and the page break; "Templates" the starters', async () => {
+  it('split the inserts: "Elements" has every component, the picture and the page break; "Layout" the layouts; "Templates" the starters', async () => {
     const { editor } = await mountEditor({ value: DOC });
     const entries = () =>
       [...root(kit(editor).menu).querySelectorAll<HTMLElement>('button.insert')].map(
@@ -315,18 +317,21 @@ describe('"Elements" and "Templates"', () => {
     await userEvent.click(item(editor, 'elements'));
     await waitFor(() => popup(editor, 'insert').matches(':popover-open'));
     const elements = entries();
-    // The group "Layout" comes last, its five after the two the kit always had.
-    expect(elements).toHaveLength(editor.authoring.descriptors.length + 7);
-    expect(elements.slice(-7)).toEqual([
-      'picture',
-      'page-break',
+    // No layouts here: they have a button of their own.
+    expect(elements).toHaveLength(editor.authoring.descriptors.length + 2);
+    expect(elements.slice(-2)).toEqual(['picture', 'page-break']);
+    expect(root(kit(editor).menu).querySelectorAll('[data-template]')).toHaveLength(0);
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(item(editor, 'layouts'));
+    await waitFor(() => popup(editor, 'insert').matches(':popover-open'));
+    expect(popup(editor, 'insert').ariaLabel).toBe('Layout');
+    expect(entries()).toEqual([
       'layout-two',
       'layout-three',
       'layout-wide-narrow',
       'layout-narrow-wide',
       'layout-picture-text',
     ]);
-    expect(root(kit(editor).menu).querySelectorAll('[data-template]')).toHaveLength(0);
     await userEvent.keyboard('{Escape}');
     await userEvent.click(item(editor, 'templates'));
     await waitFor(() => popup(editor, 'insert').matches(':popover-open'));
@@ -353,6 +358,7 @@ describe('"Elements" and "Templates"', () => {
       ['link', 'link'],
       ['elements', 'insert'],
       ['templates', 'insert'],
+      ['layouts', 'insert'],
     ] as const) {
       await userEvent.click(item(editor, id));
       await waitFor(() => popup(editor, open).matches(':popover-open'));
@@ -380,6 +386,7 @@ describe('featured inserts', () => {
       'insert-page-break',
       'elements',
       'templates',
+      'layouts',
     ]);
     expect(inserts.map((b) => text(b))).toEqual([
       'Text',
@@ -389,6 +396,7 @@ describe('featured inserts', () => {
       'Page break',
       'Elements',
       'Templates',
+      'Layout',
     ]);
   });
 
@@ -419,7 +427,7 @@ describe('a narrow editor', () => {
       const box = bar(editor).getBoundingClientRect();
       expect(scrolls(bar(editor)), locale).toBe(false);
       const inserts = [...bar(editor).querySelectorAll<HTMLElement>('.inserts button')];
-      expect(inserts).toHaveLength(8);
+      expect(inserts).toHaveLength(9);
       for (const button of inserts) {
         const at = button.getBoundingClientRect();
         expect(at.left >= box.left && at.right <= box.right, `${locale} ${text(button)}`).toBe(true);
@@ -428,7 +436,8 @@ describe('a narrow editor', () => {
       const rows = new Set(
         [...bar(editor).querySelectorAll('button')].map((b) => b.getBoundingClientRect().top),
       );
-      expect(rows.size, locale).toBeLessThanOrEqual(5);
+      // Six featured inserts and the three menus take two rows of their own.
+      expect(rows.size, locale).toBeLessThanOrEqual(6);
       const starts = [...bar(editor).querySelectorAll('.group + .group:not(.inserts)')]
         .map((group) => group.getBoundingClientRect().left)
         .filter((left) => left < box.left + 10);

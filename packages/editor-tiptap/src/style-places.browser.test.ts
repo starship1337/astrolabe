@@ -336,7 +336,7 @@ describe('layouts from the menu', () => {
   ];
 
   async function insertLayout(editor: AstlEditor, name: string): Promise<void> {
-    const menu = await openMenu(editor);
+    const menu = await openMenu(editor, 'layouts');
     await userEvent.click(root(menu).querySelector(`[data-content="layout-${name}"]`) as HTMLElement);
     await settled(editor);
   }
@@ -346,7 +346,7 @@ describe('layouts from the menu', () => {
       const { editor } = await mountEditor({ value: doc('<p>Before</p><p>After</p>') });
       await caretAfter(editor, 'Before');
       const before = editor.value;
-      const menu = await openMenu(editor);
+      const menu = await openMenu(editor, 'layouts');
       const button = root(menu).querySelector(`[data-content="layout-${name}"]`) as HTMLElement;
       expect(text(button)).toContain(label);
       await userEvent.click(button);
@@ -503,7 +503,7 @@ describe('layouts from the menu', () => {
     ] as const) {
       const { editor } = await mountEditor({ value: doc('<p>Before</p>'), attributes: { locale } });
       await caretAfter(editor, 'Before');
-      const menu = await openMenu(editor);
+      const menu = await openMenu(editor, 'layouts');
       const group = root(menu).querySelector('[data-content="layout-two"]')?.closest('.group') as HTMLElement;
       expect(text(group.querySelector('.group-title'))).toBe(names[0]);
       expect([...group.querySelectorAll('.label')].map((label) => text(label))).toEqual(names.slice(1));
