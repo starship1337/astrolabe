@@ -8,7 +8,7 @@
   "insert.pageBreak": "Page break",
   "insert.pageBreak.description": "Split the exercise into steps at the cursor",
   "insert.hint": "Hint",
-  "insert.hint.description": "One students ask for: for the interaction at the cursor, else for the page",
+  "insert.hint.description": "One students ask for: for the question at the cursor, else for the page",
   "insert.explanation": "Explanation",
   "insert.explanation.description": "Why the answer is right, shown once it is checked",
   "insert.feedback": "Feedback",
@@ -248,5 +248,5 @@
   "help.when.partial": "Partly correct",
   "help.when.omitted": "Skipped",
   "help.costLabel": "Cost of the hint",
-  "help.whenLabel": "Shown when the answer is"
+  "help.whenLabel": "For the result"
 }

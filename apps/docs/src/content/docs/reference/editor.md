@@ -279,8 +279,9 @@ astl-editor::part(inspector) {
 A graded element's card ends with "Help for students" ("Pomoc dla ucznia"), loaded on first use: its hints in order,
 each with its text, its cost in percent of the points, "Up" and "Down" (and a drag of its handle) and "Remove", then
 "Add a hint"; the explanation; and the four feedback texts ("Correct", "Wrong", "Partly correct", "Skipped"). An empty
-explanation or feedback text is none. The fields edit plain text: blank lines part paragraphs (text alone in a field
-in a line of text), so a text edited there loses the formatting it had; one left alone keeps it.
+explanation or feedback text is none. The fields edit plain text: blank lines part paragraphs and a single line break
+stays one (text alone in a field in a line of text), so a text edited there loses the formatting it had; one left
+alone keeps it, and a field whose text has formatting says so under it before the first change.
 
 "Elements" has "Hint", "Explanation" and "Feedback": with the cursor in a graded element they add to it (and focus the
 new field in the card), elsewhere they go on the page. On the surface each help element of a block component or a

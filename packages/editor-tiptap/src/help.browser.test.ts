@@ -108,6 +108,38 @@ describe('the card of a graded element', () => {
   });
 });
 
+describe('a formatted help text in the card', () => {
+  it('says that a change there keeps only the text; after one the note goes and Cofnij brings the formatting back', async () => {
+    const value = CHOICE.replace(
+      '</astl-option></astl-choice>',
+      '</astl-option><astl-hint><p>Jak <strong>rzymski</strong> bóg.</p></astl-hint><astl-explanation><p>Najbliżej Słońca.</p></astl-explanation></astl-choice>',
+    );
+    const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value });
+    selectNode(editor, 'astl-choice');
+    await settled(editor);
+    const shadow = await form(editor);
+    const hint = field(shadow, 'hint-0') as HTMLTextAreaElement;
+    expect(hint.value).toBe('Jak rzymski bóg.');
+    const note = shadow.getElementById(hint.getAttribute('aria-describedby') ?? '');
+    expect(text(note)).toBe('Ten tekst ma formatowanie. Zmiana w tym polu zostawi sam tekst.');
+    // A plain text has no note.
+    expect(field(shadow, 'explanation')?.hasAttribute('aria-describedby')).toBe(false);
+    await expectNoSeriousViolations(
+      root(kit(editor).inspector).querySelector('astl-help-form') as HTMLElement,
+    );
+    await type(hint, '!');
+    await settled(editor);
+    expect(editor.value).toContain('<astl-hint><p>Jak rzymski bóg.!</p></astl-hint>');
+    await waitFor(() => !hint.hasAttribute('aria-describedby'));
+    const undo = [
+      ...root(kit(editor).toolbar).querySelectorAll<HTMLButtonElement>('[role="toolbar"] button'),
+    ].find((b) => (b.getAttribute('aria-label') ?? text(b)) === 'Cofnij');
+    await userEvent.click(undo as HTMLButtonElement);
+    await settled(editor);
+    await waitFor(() => editor.value.includes('<strong>rzymski</strong>'));
+  });
+});
+
 describe('the menu', () => {
   it('puts help outside every interaction on the page, a box whose select sets the verdict', async () => {
     const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value: CHOICE });
@@ -121,7 +153,7 @@ describe('the menu', () => {
     expect(editor.value.indexOf('<astl-feedback')).toBeGreaterThan(editor.value.indexOf('</astl-choice>'));
     const box = surface(editor)?.querySelector<HTMLElement>('.astl-help-box[data-help="astl-feedback"]');
     const select = box?.querySelector('select') as HTMLSelectElement;
-    expect(select.getAttribute('aria-label')).toBe('Widoczna, gdy odpowiedź jest');
+    expect(select.getAttribute('aria-label')).toBe('Dla wyniku');
     await userEvent.selectOptions(select, 'omitted');
     await settled(editor);
     expect(editor.value).toContain('<astl-feedback when="omitted">');

@@ -1,7 +1,7 @@
 {
   "help.title": "Help for students",
   "help.hints": "Hints",
-  "help.hintsNote": "Students ask for them one at a time, in this order. A cost takes that share of the question's points when it is answered.",
+  "help.hintsNote": "Students ask for them one at a time, in this order. A cost is the share of the question's points a student loses for using that hint.",
   "help.hintN": "Hint {n}",
   "help.costN": "Cost of hint {n} (% of the points)",
   "help.addHint": "Add a hint",
@@ -12,5 +12,6 @@
   "help.removeN": "Remove hint {n}",
   "help.drag": "Drag to reorder",
   "help.explanationNote": "Students open it under \"Why?\" once their answer is checked. Leave it empty for none.",
-  "help.feedbackNote": "Shown after a check, by the verdict. Leave a text empty for none."
+  "help.feedbackNote": "Shown after a check, by the verdict. Leave a text empty for none.",
+  "help.formatted": "This text has formatting. A change in this field keeps only the text."
 }

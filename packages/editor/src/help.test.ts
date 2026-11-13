@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { helpText, readHelp, textHelp, writeHelp } from './help.js';
+import { helpFormatted, helpText, readHelp, textHelp, writeHelp } from './help.js';
 
 const CHOICE = `<astl-choice id="planet">
     <astl-prompt>Which planet?</astl-prompt>
@@ -72,5 +72,22 @@ describe('the help of an element', () => {
     expect(textHelp(' Nad\nWisłą. ', true)).toBe('Nad Wisłą.');
     expect(helpText('<p>A <strong>Roman god</strong>.</p><p>Second.</p>')).toBe('A Roman god.\n\nSecond.');
     expect(helpText('Nad <em>Wisłą</em>.')).toBe('Nad Wisłą.');
+  });
+
+  it('gives a field back what it wrote, line breaks too', () => {
+    const typed = 'First line\nsecond line\n\nNext one.';
+    expect(helpText(textHelp(typed, false))).toBe(typed);
+    expect(helpText('<p>A<br>B</p>')).toBe('A\nB');
+  });
+
+  it('says when a text has formatting its field would drop', () => {
+    expect(helpFormatted('', false)).toBe(false);
+    expect(helpFormatted('<p>Plain &amp; simple.</p>\n<p>Line<br>break.</p>', false)).toBe(false);
+    expect(helpFormatted('Nad Wisłą.', true)).toBe(false);
+    expect(helpFormatted('<p>A <strong>Roman god</strong>.</p>', false)).toBe(true);
+    expect(helpFormatted('<ul><li>One</li></ul>', false)).toBe(true);
+    expect(helpFormatted('<p lang="la">Mercurius</p>', false)).toBe(true);
+    expect(helpFormatted('<br>', false)).toBe(true);
+    expect(helpFormatted('<p>Text</p>', true)).toBe(true);
   });
 });

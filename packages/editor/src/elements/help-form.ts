@@ -16,7 +16,7 @@ import {
 } from 'lit';
 import { live } from 'lit/directives/live.js';
 import type { Authoring } from '../authoring.js';
-import { type HelpValue, helpText, readHelp, textHelp, writeHelp } from '../help.js';
+import { type HelpValue, helpFormatted, helpText, readHelp, textHelp, writeHelp } from '../help.js';
 import en from '../messages/help/en.json' with { type: 'json' };
 import pl from '../messages/help/pl.json' with { type: 'json' };
 import { EDITOR_NAMESPACE } from '../messages.js';
@@ -215,6 +215,13 @@ export class AstlHelpForm extends AuthoringElement {
     return this.#drafts.get(field) ?? helpText(html);
   }
 
+  /** The note under a field whose text has formatting a change there would drop; null when there is none. */
+  #formatted(field: string, source: string): TemplateResult | null {
+    return helpFormatted(source, this.inline)
+      ? html`<p class="note" id=${`${field}-formatted`}>${this.t('help.formatted')}</p>`
+      : null;
+  }
+
   #typed(field: string, event: Event): string {
     const value = inputValue(event);
     this.#drafts.set(field, value);
@@ -242,6 +249,7 @@ export class AstlHelpForm extends AuthoringElement {
     const n = index + 1;
     const field = `hint-${index}`;
     const last = index === help.hints.length - 1;
+    const formatted = this.#formatted(field, hint.html);
     const over = (event: DragEvent, on: boolean) => {
       if (this.#dragged === null) return;
       event.preventDefault();
@@ -277,6 +285,7 @@ export class AstlHelpForm extends AuthoringElement {
         id=${field}
         data-help=${field}
         dir="auto"
+        aria-describedby=${formatted === null ? nothing : `${field}-formatted`}
         .value=${live(this.#text(field, hint.html))}
         @input=${(e: Event) => {
           const text = this.#typed(field, e);
@@ -287,6 +296,7 @@ export class AstlHelpForm extends AuthoringElement {
         }}
         @change=${() => this.#done(field)}
       ></textarea>
+      ${formatted ?? nothing}
       <div class="row">
         <label class="cost">
           ${this.t('help.costN', { n })}
@@ -332,12 +342,14 @@ export class AstlHelpForm extends AuthoringElement {
     value: string | null | undefined,
     set: (html: string | null) => void,
   ): TemplateResult {
+    const formatted = this.#formatted(field, value ?? '');
     return html`<div class="field">
       <label for=${field}>${label}</label>
       <textarea
         id=${field}
         data-help=${field}
         dir="auto"
+        aria-describedby=${formatted === null ? nothing : `${field}-formatted`}
         .value=${live(this.#text(field, value ?? ''))}
         @input=${(e: Event) => {
           const text = this.#typed(field, e);
@@ -345,6 +357,7 @@ export class AstlHelpForm extends AuthoringElement {
         }}
         @change=${() => this.#done(field)}
       ></textarea>
+      ${formatted ?? nothing}
     </div>`;
   }
 

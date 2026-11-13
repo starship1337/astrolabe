@@ -5,6 +5,7 @@
  * paragraphs (text alone in an element in a line of text); a text not edited keeps its HTML.
  */
 import {
+  type ElementNode,
   EXPLANATION_TAG,
   FEEDBACK_TAG,
   FEEDBACK_VARIANTS,
@@ -108,14 +109,16 @@ export function writeHelp(html: string, help: HelpValue): string {
   return applyEdits(cleared, [{ start: last.end, end: last.end, text: added.map((a) => sep + a).join('') }]);
 }
 
-/** What a help text says, for a text field: its paragraphs apart by a blank line. */
+/** The text of a node with its line breaks, as a field shows them (`textHelp` writes them back as `<br>`). */
+const lines = (node: Node): string =>
+  !isElement(node) ? textContent(node) : node.tag === 'br' ? '\n' : node.children.map(lines).join('');
+
+/** What a help text says, for a text field: its paragraphs apart by a blank line, its line breaks kept. */
 export function helpText(html: string): string {
   const blocks = (nodes: readonly Node[]): string[] =>
     nodes.flatMap((node) => {
       if (!isElement(node)) return [textContent(node)];
-      return node.tag === 'p' || node.tag === 'li'
-        ? [`\n\n${textContent(node).trim()}\n\n`]
-        : [textContent(node)];
+      return node.tag === 'p' || node.tag === 'li' ? [`\n\n${lines(node).trim()}\n\n`] : [lines(node)];
     });
   return blocks(parseHtml(html))
     .join('')
@@ -124,6 +127,21 @@ export function helpText(html: string): string {
     .map((part) => part.trim())
     .filter(Boolean)
     .join('\n\n');
+}
+
+/**
+ * Whether a help text holds more than its field writes back (paragraphs of plain text, or text alone for an element in
+ * a line of text): a change in the field keeps the words and drops the rest, so the form says so first.
+ */
+export function helpFormatted(html: string, inline: boolean): boolean {
+  // What a field writes: paragraphs holding text and line breaks; text alone in a line of text.
+  const plain = (node: ElementNode, depth: number): boolean =>
+    !inline &&
+    Object.keys(node.attrs).length === 0 &&
+    (depth === 0 ? node.tag === 'p' : depth === 1 && node.tag === 'br');
+  const formatted = (nodes: readonly Node[], depth: number): boolean =>
+    nodes.some((node) => isElement(node) && (!plain(node, depth) || formatted(node.children, depth + 1)));
+  return formatted(parseHtml(html), 0);
 }
 
 /** HTML from a field's text: paragraphs (blank lines part them), or text alone for an element in a line of text. */

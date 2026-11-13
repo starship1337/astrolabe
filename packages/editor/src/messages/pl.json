@@ -8,7 +8,7 @@
   "insert.pageBreak": "Podział strony",
   "insert.pageBreak.description": "Podziel ćwiczenie na kroki od miejsca kursora",
   "insert.hint": "Podpowiedź",
-  "insert.hint.description": "Na prośbę ucznia: do interakcji przy kursorze, a poza nią do strony",
+  "insert.hint.description": "Na prośbę ucznia: do pytania przy kursorze, a poza nim do strony",
   "insert.explanation": "Wyjaśnienie",
   "insert.explanation.description": "Dlaczego odpowiedź jest dobra, widoczne po sprawdzeniu",
   "insert.feedback": "Informacja zwrotna",
@@ -248,5 +248,5 @@
   "help.when.partial": "Częściowo dobrze",
   "help.when.omitted": "Pominięte",
   "help.costLabel": "Koszt podpowiedzi",
-  "help.whenLabel": "Widoczna, gdy odpowiedź jest"
+  "help.whenLabel": "Dla wyniku"
 }
