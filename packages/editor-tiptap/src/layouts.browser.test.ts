@@ -30,27 +30,53 @@ const barButton = (editor: AstlEditor, label: string) =>
     (b) => text(b) === label,
   ) as HTMLButtonElement;
 
-const FILLED = doc(`<p>Before</p>${columns('<p>One</p>', '<p>Two</p>', '<p>Three</p>')}<p>After</p>`);
+const FILLED = doc(`<p>Before</p>${columns('<p>One</p>', '<p>Two</p>', '<p>Third</p>')}<p>After</p>`);
 
 describe('the layout bar', () => {
-  it('shows while the cursor is in a layout, and only then; passes axe with its targets', async () => {
+  it('is a tab over every layout, with the commands while the cursor is in it; nothing moves; axe passes', async () => {
     const { editor } = await mountEditor({ value: FILLED, width: 1024 });
     await caretAfter(editor, 'Before');
     await settled(editor);
-    expect(layoutBar(editor)).toBeNull();
+    const idle = await waitFor(() => layoutBar(editor));
+    expect(text(idle.querySelector('.astl-layout-bar-name'))).toBe('Layout');
+    expect(text(idle.querySelector('.astl-layout-bar-shape'))).toBe('Three columns');
+    expect(idle.querySelectorAll('button, select')).toHaveLength(0);
+    const column = surface(editor)?.querySelector('astl-column') as HTMLElement;
+    const height = idle.getBoundingClientRect().height;
+    const top = column.getBoundingClientRect().top;
     await caretAfter(editor, 'Two');
-    const bar = await waitFor(() => layoutBar(editor));
-    expect(bar.getAttribute('role')).toBe('group');
+    const bar = await waitFor(() =>
+      layoutBar(editor)?.getAttribute('role') === 'group' ? layoutBar(editor) : null,
+    );
     expect(bar.ariaLabel).toBe('Layout');
     expect((bar.querySelector('select') as HTMLSelectElement).value).toBe('three');
     expect([...bar.querySelectorAll('button')].map((b) => text(b))).toEqual([
       'Remove layout',
       'Delete with content',
     ]);
+    // As high as the tab was, so the columns stay where they were; the question too.
+    expect(bar.getBoundingClientRect().height).toBe(height);
+    expect(column.getBoundingClientRect().top).toBe(top);
+    await userEvent.click(barButton(editor, 'Delete with content'));
+    expect(layoutBar(editor)?.getBoundingClientRect().height).toBe(height);
+    await userEvent.keyboard('{Escape}');
     expectTargets(surface(editor) as HTMLElement, 'layout bar');
     await expectNoSeriousViolations(editor);
     await caretAfter(editor, 'After');
-    await waitFor(() => layoutBar(editor) === null);
+    await waitFor(() => layoutBar(editor)?.querySelector('select') === null);
+    expect(layoutBar(editor)?.getBoundingClientRect().height).toBe(height);
+    expect(column.getBoundingClientRect().top).toBe(top);
+  });
+
+  it('a press on the tab puts the cursor in the layout, which brings its commands', async () => {
+    const { editor } = await mountEditor({ value: FILLED });
+    await caretAfter(editor, 'Before');
+    await settled(editor);
+    await userEvent.click(await waitFor(() => layoutBar(editor)));
+    await waitFor(() => layoutBar(editor)?.querySelector('select') ?? null);
+    await userEvent.keyboard('X');
+    await settled(editor);
+    expect(body(editor)).toContain('<p>XOne</p>');
   });
 
   it('"Remove layout" keeps the content in place, one column after another; undo brings the columns back', async () => {
@@ -59,7 +85,7 @@ describe('the layout bar', () => {
     const before = body(editor);
     await userEvent.click(await waitFor(() => barButton(editor, 'Remove layout')));
     await settled(editor);
-    expect(body(editor)).toBe('<p>Before</p><p>One</p><p>Two</p><p>Three</p><p>After</p>');
+    expect(body(editor)).toBe('<p>Before</p><p>One</p><p>Two</p><p>Third</p><p>After</p>');
     // The text has the focus again, at the start of what was the layout.
     await userEvent.keyboard('X');
     await settled(editor);
@@ -90,16 +116,16 @@ describe('the layout bar', () => {
 
   it('"Change layout" to two columns puts the third column\'s text at the end of the second', async () => {
     const { editor } = await mountEditor({ value: FILLED });
-    await caretAfter(editor, 'Three');
+    await caretAfter(editor, 'Third');
     const before = body(editor);
     const select = await waitFor(() => layoutBar(editor)?.querySelector('select') ?? null);
     await userEvent.selectOptions(select, 'two');
     await settled(editor);
-    expect(body(editor)).toBe(`<p>Before</p>${columns('<p>One</p>', '<p>Two</p><p>Three</p>')}<p>After</p>`);
+    expect(body(editor)).toBe(`<p>Before</p>${columns('<p>One</p>', '<p>Two</p><p>Third</p>')}<p>After</p>`);
     // The cursor kept its place in the text.
     await userEvent.keyboard('!');
     await settled(editor);
-    expect(body(editor)).toContain('<p>Three!</p>');
+    expect(body(editor)).toContain('<p>Third!</p>');
     editor.adapter?.undo?.();
     editor.adapter?.undo?.();
     expect(body(editor)).toBe(before);
@@ -220,11 +246,11 @@ describe('the layout in its style form', () => {
     await userEvent.selectOptions(section.querySelector('select') as HTMLSelectElement, 'narrow-wide');
     await settled(editor);
     expect(body(editor)).toBe(
-      `<p>Before</p><astl-columns>${column('<p>One</p>')}${column('<p>Two</p><p>Three</p>', 2)}</astl-columns><p>After</p>`,
+      `<p>Before</p><astl-columns>${column('<p>One</p>')}${column('<p>Two</p><p>Third</p>', 2)}</astl-columns><p>After</p>`,
     );
     await form.updateComplete;
     await userEvent.click(button('Remove layout'));
     await settled(editor);
-    expect(body(editor)).toBe('<p>Before</p><p>One</p><p>Two</p><p>Three</p><p>After</p>');
+    expect(body(editor)).toBe('<p>Before</p><p>One</p><p>Two</p><p>Third</p><p>After</p>');
   });
 });

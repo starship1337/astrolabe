@@ -833,11 +833,14 @@ const layoutStyles = css`
   .astl-surface .astl-layout-bar {
     box-sizing: border-box;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: var(--astl-space-1) var(--astl-space-2);
+    gap: var(--astl-space-2);
     inline-size: fit-content;
     max-inline-size: 100%;
+    block-size: calc(var(--astl-target-min) + 2 * var(--astl-space-1) + 2 * var(--astl-outline-width));
+    overflow-x: auto;
+    scrollbar-width: none;
     clear: both;
     margin-block: var(--astl-space-2) var(--astl-space-1);
     padding: var(--astl-space-1) var(--astl-space-2);
@@ -852,9 +855,19 @@ const layoutStyles = css`
     line-height: 1.3;
     user-select: none;
   }
+  .astl-surface .astl-layout-bar:not(.astl-layout-bar-current) {
+    cursor: pointer;
+  }
+  .astl-surface .astl-layout-bar > * {
+    flex: none;
+  }
   .astl-surface .astl-layout-bar-name {
     color: var(--astl-ink);
     font-weight: 700;
+  }
+  .astl-surface .astl-layout-bar-shape::before {
+    content: '\\00b7' / '';
+    margin-inline-end: var(--astl-space-2);
   }
   .astl-surface .astl-layout-bar-ask {
     color: var(--astl-ink);
