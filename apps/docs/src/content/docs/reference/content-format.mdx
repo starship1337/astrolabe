@@ -318,6 +318,47 @@ long answer) still has answers: its `open` slots are stored with the attempt for
   says how many answers go to the teacher. A check says answers for the teacher are not checked. With nothing graded
   and no open answers either (flash cards alone), a check or a hand-in says it is practice only, instead of a score.
 
+## Help for students
+
+Three elements give a student help: hints on request, an explanation, and feedback texts by the verdict. They sit
+directly in a graded component (its help) or directly in a page, or in `<astl-doc>` without pages (the page's help).
+
+```html
+<astl-choice id="planet">
+  <astl-prompt>Which planet is closest to the Sun?</astl-prompt>
+  <astl-option id="mercury" correct>Mercury</astl-option>
+  <astl-option id="venus">Venus</astl-option>
+  <astl-hint><p>It is the smallest planet.</p></astl-hint>
+  <astl-hint cost="0.25"><p>It shares its name with a Roman god.</p></astl-hint>
+  <astl-explanation><p>It orbits about 58 million km from the Sun.</p></astl-explanation>
+  <astl-feedback when="correct"><p>Well done.</p></astl-feedback>
+  <astl-feedback when="incorrect"><p>Think of the order of the planets.</p></astl-feedback>
+</astl-choice>
+```
+
+| Element | Attributes | What it is |
+|---|---|---|
+| `<astl-hint>` | `cost`: a share of the points, `0` to `1` (default `0`, free) | One hint; a student gets them one at a time, in source order |
+| `<astl-explanation>` | none | Why the answer is what it is, under "Why?" after a check; one per element |
+| `<astl-feedback>` | `when` (required): `correct`, `incorrect`, `partial` or `omitted` | The text for that verdict; one per verdict |
+
+- **Content.** Rich text: blocks (paragraphs, lists, pictures) in a block component and on a page; text with inline
+  formatting in an inline component (a gap), where the HTML parser allows nothing else. Never a component.
+- **Costs.** A hint's cost is a share of the points of the element (or of every group on its page, for a page's
+  hint); the costs of the hints used add up, and a score never goes below 0. The verdict stays what the answer
+  earned. Grading takes `hintsUsed` (`{ [element or page id]: count }`), which the checker that gave the hints keeps.
+- **Feedback.** By the element's verdict, a page's by its score (all, some or none of its points). `partial` falls
+  back to `incorrect`; an element with nothing answered gets `omitted`.
+- **When.** The attempt policy says when help comes (`hints`, `checkScope`, `feedback`, `explanations`; see
+  [the protocol](/reference/protocol/#help-for-students)): in practice hints on request and feedback and explanations
+  after each check, in a test nothing until the hand-in, and then only with `reveal: 'answers'`.
+- **The view keeps none of it.** Compiling moves the texts into the key (`help`, below); the view keeps only what is
+  offered: `hints` (the costs, in order), a bare `explanation`, and `feedback` (the verdicts with a text), as in
+  `<astl-gap id="kbz4..." v="1" size="8" hints="0 0.5" feedback="correct incorrect"></astl-gap>`.
+- **Issues.** `HINT_COST_INVALID`, `FEEDBACK_WHEN_INVALID`, `FEEDBACK_DUPLICATE` and `EXPLANATION_DUPLICATE` are
+  errors; help in an ungraded component (`HELP_UNGRADED`) or empty (`HELP_EMPTY`) is a warning, and is dropped. Help
+  anywhere else is `PLACEMENT_INVALID`.
+
 ## View
 
 The compiled view is what students download. For the example above (ids shortened):
@@ -367,3 +408,7 @@ The compiled view is what students download. For the example above (ids shortene
 
 Keys are immutable once published: the normalisation profile is stored inside each text key, so a key grades the
 same way forever.
+
+A key whose source has help also holds `help`, by element or page id: `{ "hints": [{ "html", "cost" }], "explanation":
+html or null, "feedback": { "<verdict>": html } }`, the HTML cleaned like the view's. Only the checker reads it, to
+send what the policy allows; the key of a source without help has no `help`.

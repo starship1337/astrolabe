@@ -105,10 +105,10 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
   (`components/src/block-styles.ts`) or `inlineStyles` (`components/src/inline-styles.ts`). A box takes `astl-box`
   (its border shows `data-verdict`) and `astl-ring` (it draws the focus ring of its control). Own rules never restate
   shared ones; refine one only with a more specific selector.
-- Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 96 KiB raw /
-  32.25 KiB gzip; a type's own chunks at most 32 / 10 KiB, its first use (shared chunks included) at most 40 / 14 KiB;
-  the module of styles and layouts at most 12 / 5 KiB; the editor's first load 390 + 11 KiB raw and 118 + 3.5 KiB gzip
-  per built-in type.
+- Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 98 KiB raw /
+  33.25 KiB gzip; a type's own chunks at most 32 / 10 KiB, its first use (shared chunks included) at most 40 / 14 KiB;
+  the module of styles and layouts at most 12 / 5 KiB, the help for students at most 11 / 4.5 KiB; the editor's first
+  load 420 + 11 KiB raw and 128.75 + 3.5 KiB gzip per built-in type.
 - A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found
   mid-run, it makes Vite reload the browser and test files fail to import.
 - Issues are codes + params; never English sentences in code.
@@ -121,6 +121,10 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
   `astl-columns` with 2-4 `astl-column` on a page. Named styles: `astl-style` first in `astl-doc`, applied by `class`,
   inlined by the engine: a view holds only `style`. Parse HTML with `style` through `inertStyles` (Chromium reports
   the attribute under a strict CSP from any parser, inert documents too).
+- Help for students: `astl-hint` (`cost` 0-1), `astl-explanation`, `astl-feedback` (`when`) directly in a graded
+  component or on a page. Key-side data: compile moves them into `AnswerKey.help`, the view keeps counts only
+  (`hints`, `explanation`, `feedback`), and `findLeaks`/`leakProbe` prove it. `AttemptPolicy`'s help fields are
+  optional (`helpPolicy` gives the defaults by mode). The player's `player/help.ts` and the editor's help form are lazy.
 - Slot kinds: `text`, `number`, `choice`, `flag`, `letter` are graded; `open` (`SlotKind.graded: false`) is stored
   for the teacher, never graded, at most 2000 code points (500 for the others), and only ungraded types produce it.
 - Comments explain why, not what. No em dash characters; use "-".

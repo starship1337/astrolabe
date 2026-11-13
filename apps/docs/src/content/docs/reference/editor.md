@@ -274,6 +274,21 @@ astl-editor::part(inspector) {
 - At the page's start or end, a move is unavailable (`aria-disabled`, dashed) and keeps the focus; after a delete the
   focus goes back to the text.
 
+### Help for students
+
+A graded element's card ends with "Help for students" ("Pomoc dla ucznia"), loaded on first use: its hints in order,
+each with its text, its cost in percent of the points, "Up" and "Down" (and a drag of its handle) and "Remove", then
+"Add a hint"; the explanation; and the four feedback texts ("Correct", "Wrong", "Partly correct", "Skipped"). An empty
+explanation or feedback text is none. The fields edit plain text: blank lines part paragraphs (text alone in a field
+in a line of text), so a text edited there loses the formatting it had; one left alone keeps it.
+
+"Elements" has "Hint", "Explanation" and "Feedback": with the cursor in a graded element they add to it (and focus the
+new field in the card), elsewhere they go on the page. On the surface each help element of a block component or a
+page is a labelled box in place, editable like the rest, with a select for a hint's cost or a feedback text's
+verdict; an inline field's help, and that of a component kept as data, is edited in the card (a component kept as data
+shows its help read only). Boxes stay inside their component's frame, placed or floated. The preview plays the
+exercise under `PRACTICE_POLICY`: hints, a check of one interaction, feedback and "Why?" as students get them.
+
 ## The status line
 
 Under the toolbar, the status line (`part="status-line"`) counts the document's elements and points from its outline,

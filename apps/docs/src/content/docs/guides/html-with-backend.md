@@ -14,8 +14,8 @@ flowchart TD
   accDescr {
     engine.compile turns the author source (with answers) into a view (public HTML) and a key (private JSON). The view
     goes through a CDN or your server to #lt;astl-player src=... endpoint=...#gt;, the key to your database. The player
-    posts the answers to /check and /submit under its endpoint, where engine.grade(key, answers) grades them, backed by
-    your database.
+    posts the answers to /check and /submit under its endpoint (and asks /hint for hints), where engine.grade(key,
+    answers) grades them, backed by your database.
   }
   source["author source (with answers)"]
   compile["engine.compile(source, { salt })"]
@@ -64,7 +64,8 @@ if (!result.ok) {
 
 ## 2. Grade
 
-Implement the [grading protocol](/reference/protocol/): `POST {endpoint}/check` and `POST {endpoint}/submit`. With
+Implement the [grading protocol](/reference/protocol/): `POST {endpoint}/check`, `POST {endpoint}/submit` and, for
+help for students, `POST {endpoint}/hint`. With
 `@astl/server` it is one handler on the standard Fetch API:
 
 ```ts
@@ -82,9 +83,9 @@ app.post('/api/attempts/:id/:action', (c) => grading(c.req.raw, { attemptId: c.r
 ```
 
 The host says which attempt a request is for: the handler takes the attempt id only from its second argument (ids
-match `[A-Za-z0-9_-]{1,128}`, others get `404`) and reads nothing but the action, the final path segment (`check` or
-`submit`; anything else is `404`), from the URL. So extra path segments cannot point it at another attempt than the
-one your middleware authorised.
+match `[A-Za-z0-9_-]{1,128}`, others get `404`) and reads nothing but the action, the final path segment (`check`,
+`submit` or `hint`; anything else is `404`), from the URL. So extra path segments cannot point it at another attempt
+than the one your middleware authorised.
 
 The handler refuses `check` under a test policy (`403 check_not_allowed`), counts practice checks against `maxChecks`
 (`403 checks_exhausted`), closes checks at the policy's deadline, accepts one submit (`409 attempt_closed` after it; a
@@ -94,7 +95,7 @@ every response is `no-store`. Store records that do not validate (policy, key, c
 or grading failures end in a generic `500 internal_error`; pass `onError(error, request)` to log them.
 
 Plug your own storage in by implementing `AttemptStore` (an `AttemptRecord` is `{ id, key, policy, checksUsed,
-submitted, createdAt }`):
+submitted, createdAt, hintsUsed? }`):
 
 ```ts
 interface AttemptStore {
@@ -103,10 +104,12 @@ interface AttemptStore {
   recordCheck(id: string): Promise<AttemptRecord | null>;
   /** Close the attempt; false when it was already submitted. */
   recordSubmit(id: string, submission: { answers: Answers; response: SubmitResponse }): Promise<boolean>;
+  /** Count one hint of a view element or page in `hintsUsed`. Without it, `hint` answers `403 hints_not_allowed`. */
+  recordHint?(id: string, element: string): Promise<AttemptRecord | null>;
 }
 ```
 
-Make both writes atomic per attempt (for example `UPDATE ... RETURNING`, or an update conditional on `submitted =
+Make the writes atomic per attempt (for example `UPDATE ... RETURNING`, or an update conditional on `submitted =
 false`), so parallel requests can neither exceed `maxChecks` nor submit twice.
 
 Not on JavaScript? Store the key as JSON and port `grade` (about 200 lines); the conformance fixtures in

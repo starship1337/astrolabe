@@ -65,7 +65,7 @@ The player loads the first of these that it finds:
 | Method | Meaning |
 |---|---|
 | `load(options): Promise<void>` | Plays a view: `options` is `{ view, policy?, checker?, snapshot? }`, and omitted fields keep the current properties. Resolves when it is mounted (`astl-ready`); rejects with the error code when it cannot. |
-| `check(): Promise<CheckResponse \| null>` | Practice: grades and shows verdicts. Failures are shown and emitted as `astl-error`, never thrown. |
+| `check(element?): Promise<CheckResponse \| null>` | Practice: grades and shows verdicts. With `element` (a view element id, under `checkScope: 'interaction'`), that interaction only: its verdict and help, no `astl-result`, but it counts as a check. Failures are shown and emitted as `astl-error`, never thrown. |
 | `submit(): Promise<SubmitResponse \| null>` | Hands the answers in (final) and moves the focus to the result. Failures are shown and emitted, never thrown. |
 | `goTo(index): boolean` | Goes to a page; `false` when not allowed (linear navigation, unknown page). |
 | `next(): boolean`, `previous(): boolean` | One page forward or back. |
@@ -117,9 +117,27 @@ catalog.
 
 | Policy | Buttons | Notes |
 |---|---|---|
-| `practice` | "Check"; "Start over" after a result | "x checks left" when `maxChecks` is set; "Check" is `aria-disabled` when no check is possible |
+| `practice` | "Check"; "Start over" after a result; per element "Hint" and "Check this question" (help fields) | "x checks left" when `maxChecks` is set; "Check" is `aria-disabled` when no check is possible |
 | `test` | "Hand in" | asks "Hand in anyway?" when answers are empty; shows what `reveal` allows |
 | `review` | none | read only |
+
+## Help for students
+
+A view that offers help (`hints`, `explanation` or `feedback` on an element or a page, see
+[the content format](/reference/content-format/#help-for-students)) loads the player's help module with it; other views
+never download it. Each element with help gets a row under it (after its paragraph, for a field in a line of text;
+at the same float and width, for a placed component), and a page's help sits at the page's foot:
+
+- **"Hint (1/2)"**: asks the checker for the next hint (`Checker.hint`); the hint shows in a list and is read out. A
+  hint that costs says so ("Costs 25% of the points") before it is asked for. Only in practice with `hints`.
+- **"Check this question"**: a check of that interaction only (`check(element)`), under `checkScope: 'interaction'`.
+  The verdict shows on it alone and is read out with its feedback text; the footer's "Check" stays.
+- **The feedback box**: the text for the verdict, in a box coloured by it, after a check (or a revealing hand-in).
+- **"Why?"**: a disclosure with the explanation, once the checker sent it.
+
+What the checker sends is cleaned like view content, in the element's language. Changing an answer clears its
+feedback; "Start over" clears feedback and explanations (hints already given stay, as the checker counts them). Hints
+are not restored from a snapshot: a reload asks the checker again, which continues where it was (`index`, `left`).
 
 With `navigation: 'linear'` there is no "Back" button and the page progress is not clickable. With a `deadline`, the
 header shows a countdown, the live region announces 5 and 1 minutes left, and the player hands in when it reaches
@@ -134,7 +152,8 @@ headings. A view of one page without a label has no generated heading; the canva
 
 ## Parts
 
-`player`, `header`, `canvas`, `result`, `footer`, `problem-details`. See [Looks](/guides/looks/#parts).
+`player`, `header`, `canvas`, `result`, `footer`, `problem-details`, and `help` on each row of help. See
+[Looks](/guides/looks/#parts).
 
 ## Element contract
 
