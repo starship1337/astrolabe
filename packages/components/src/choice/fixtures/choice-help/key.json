@@ -2,9 +2,7 @@
   "format": 1,
   "lang": "en",
   "viewHash": "55540f2d3b7228877928655a544bcb280094eb2632d3059c331f1e121f974d5c",
-  "pages": [
-    "kfsmxysojuu42fz3d"
-  ],
+  "pages": ["kfsmxysojuu42fz3d"],
   "slots": {
     "kn2nelgs4pvqdeymm": {
       "kind": "choice",
@@ -20,9 +18,7 @@
       "id": "kn2nelgs4pvqdeymm",
       "rule": "all-correct",
       "points": 1,
-      "slots": [
-        "kn2nelgs4pvqdeymm"
-      ],
+      "slots": ["kn2nelgs4pvqdeymm"],
       "page": "kfsmxysojuu42fz3d"
     }
   ],

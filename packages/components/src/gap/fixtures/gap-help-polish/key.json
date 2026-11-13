@@ -2,19 +2,14 @@
   "format": 1,
   "lang": "pl",
   "viewHash": "51dd4b46df735860fabe10265c2db38c030ee594106b13a2c805398842f5a6e5",
-  "pages": [
-    "korgugj5gwfme5mjs",
-    "kuc7wahlgmjngxn5h"
-  ],
+  "pages": ["korgugj5gwfme5mjs", "kuc7wahlgmjngxn5h"],
   "slots": {
     "kbz4hfyfwsrba2cht": {
       "kind": "text",
       "group": "kbz4hfyfwsrba2cht",
       "page": "korgugj5gwfme5mjs",
       "key": {
-        "accept": [
-          "Warszawa"
-        ],
+        "accept": ["Warszawa"],
         "profile": {
           "form": "NFC",
           "space": "collapse",
@@ -31,10 +26,7 @@
       "group": "katm67ditr5as5bol",
       "page": "korgugj5gwfme5mjs",
       "key": {
-        "accept": [
-          "Praga",
-          "Praha"
-        ],
+        "accept": ["Praga", "Praha"],
         "profile": {
           "form": "NFC",
           "space": "collapse",
@@ -51,9 +43,7 @@
       "group": "kjjkv7cazic634oiu",
       "page": "kuc7wahlgmjngxn5h",
       "key": {
-        "accept": [
-          "Wisła"
-        ],
+        "accept": ["Wisła"],
         "profile": {
           "form": "NFC",
           "space": "collapse",
@@ -71,27 +61,21 @@
       "id": "kbz4hfyfwsrba2cht",
       "rule": "all-correct",
       "points": 1,
-      "slots": [
-        "kbz4hfyfwsrba2cht"
-      ],
+      "slots": ["kbz4hfyfwsrba2cht"],
       "page": "korgugj5gwfme5mjs"
     },
     {
       "id": "katm67ditr5as5bol",
       "rule": "all-correct",
       "points": 1,
-      "slots": [
-        "katm67ditr5as5bol"
-      ],
+      "slots": ["katm67ditr5as5bol"],
       "page": "korgugj5gwfme5mjs"
     },
     {
       "id": "kjjkv7cazic634oiu",
       "rule": "all-correct",
       "points": 1,
-      "slots": [
-        "kjjkv7cazic634oiu"
-      ],
+      "slots": ["kjjkv7cazic634oiu"],
       "page": "kuc7wahlgmjngxn5h"
     }
   ],

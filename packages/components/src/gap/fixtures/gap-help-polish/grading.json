@@ -2,40 +2,75 @@
   {
     "name": "empty",
     "answers": {},
-    "expect": { "score": 0, "max": 3, "correct": false, "verdicts": { "capital": "empty", "prague": "empty", "river": "empty" } }
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "capital": "empty", "prague": "empty", "river": "empty" }
+    }
   },
   {
     "name": "all correct",
     "answers": { "capital": "Warszawa", "prague": "Praha", "river": "Wisła" },
-    "expect": { "score": 3, "max": 3, "correct": true, "verdicts": { "capital": "correct", "prague": "correct", "river": "correct" } }
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": { "capital": "correct", "prague": "correct", "river": "correct" }
+    }
   },
   {
     "name": "all wrong",
     "answers": { "capital": "Kraków", "prague": "Brno", "river": "Odra" },
-    "expect": { "score": 0, "max": 3, "correct": false, "verdicts": { "capital": "incorrect", "prague": "incorrect", "river": "incorrect" } }
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "capital": "incorrect", "prague": "incorrect", "river": "incorrect" }
+    }
   },
   {
     "name": "malformed answers count as unanswered",
     "answers": { "capital": ["Warszawa"], "prague": null },
-    "expect": { "score": 0, "max": 3, "correct": false, "verdicts": { "capital": "empty", "prague": "empty", "river": "empty" } }
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "capital": "empty", "prague": "empty", "river": "empty" }
+    }
   },
   {
     "name": "the dear hint of a gap costs that gap half its point",
     "hintsUsed": { "capital": 2 },
     "answers": { "capital": "Warszawa", "prague": "Praga", "river": "Wisła" },
-    "expect": { "score": 2.5, "max": 3, "correct": true, "verdicts": { "capital": "correct", "prague": "correct", "river": "correct" } }
+    "expect": {
+      "score": 2.5,
+      "max": 3,
+      "correct": true,
+      "verdicts": { "capital": "correct", "prague": "correct", "river": "correct" }
+    }
   },
   {
     "name": "the page hint costs every group on its page, not the next page",
     "hintsUsed": { "page:p1": 1 },
     "answers": { "capital": "Warszawa", "prague": "Praga", "river": "Wisła" },
-    "expect": { "score": 2.8, "max": 3, "correct": true, "verdicts": { "capital": "correct", "prague": "correct", "river": "correct" } }
+    "expect": {
+      "score": 2.8,
+      "max": 3,
+      "correct": true,
+      "verdicts": { "capital": "correct", "prague": "correct", "river": "correct" }
+    }
   },
   {
     "name": "hints of the gap and of its page add up",
     "hintsUsed": { "capital": 2, "page:p1": 1 },
     "answers": { "capital": "Warszawa", "prague": "Brno" },
-    "expect": { "score": 0.4, "max": 3, "correct": false, "verdicts": { "capital": "correct", "prague": "incorrect", "river": "empty" } }
+    "expect": {
+      "score": 0.4,
+      "max": 3,
+      "correct": false,
+      "verdicts": { "capital": "correct", "prague": "incorrect", "river": "empty" }
+    }
   },
   {
     "name": "a check of one gap",

@@ -2,9 +2,7 @@
   "format": 1,
   "lang": "en",
   "viewHash": "2756e9eef3311b7084b3e7d1902ba22c7acbd121df8eb4673061233dc910c904",
-  "pages": [
-    "kfsmxysojuu42fz3d"
-  ],
+  "pages": ["kfsmxysojuu42fz3d"],
   "slots": {
     "kl3ujgjqb7pgrxwxf": {
       "kind": "flag",
@@ -36,11 +34,7 @@
       "id": "kjjkv7cazic634oiu",
       "rule": "proportional",
       "points": 1,
-      "slots": [
-        "kl3ujgjqb7pgrxwxf",
-        "kdnx3fair3apyblpy",
-        "kpg6vygrm3xlmghlu"
-      ],
+      "slots": ["kl3ujgjqb7pgrxwxf", "kdnx3fair3apyblpy", "kpg6vygrm3xlmghlu"],
       "page": "kfsmxysojuu42fz3d"
     }
   ],
