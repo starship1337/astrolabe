@@ -172,6 +172,12 @@ async function caretIn(editor: AstlEditor, needle: string, offset: (at: number) 
     const placed = () => view.state.selection.empty && view.state.selection.head === target;
     for (let waited = 0; !placed(); waited += 10) {
       if (waited >= 3000) throw new Error(`the caret did not reach "${needle}"`);
+      // ProseMirror writes its own selection over a DOM one it has not read yet (a delayed focus, a redraw), and
+      // then ignores that DOM selection: on a busy machine that happens between the collapse and its read.
+      if (waited > 0 && waited % 200 === 0) {
+        const dom = view.domAtPos(target);
+        getSelection()?.collapse(dom.node, dom.offset);
+      }
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     return;
