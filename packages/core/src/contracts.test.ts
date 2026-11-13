@@ -8,7 +8,6 @@ import {
   maxAnswerLength,
 } from './answers.js';
 import { directionOf, isOpaqueId, isSourceId, LANGUAGE_TAG_PATTERN } from './format.js';
-import { feedbackVariant, helpAttributes, readHelp } from './help.js';
 import {
   type AttributeSpec,
   allAttributes,
@@ -17,14 +16,7 @@ import {
   childTagConflict,
   sameChildSpec,
 } from './manifest.js';
-import {
-  type AttemptPolicy,
-  helpPolicy,
-  helpShown,
-  isAttemptPolicy,
-  PRACTICE_POLICY,
-  TEST_POLICY,
-} from './policy.js';
+import { type AttemptPolicy, helpPolicy, isAttemptPolicy, PRACTICE_POLICY, TEST_POLICY } from './policy.js';
 import { groupMax } from './scoring.js';
 import { isSnapshot } from './snapshot.js';
 import { isStyleTemplate, STYLE_TEMPLATE_NAME } from './style.js';
@@ -127,23 +119,6 @@ describe('guards', () => {
       checkScope: 'interaction',
       feedback: 'never',
       explanations: 'submit',
-    });
-  });
-
-  it('shows feedback and explanations after a check as the policy says, at the hand-in only with the answers', () => {
-    expect(helpShown(PRACTICE_POLICY, 'check')).toEqual({ feedback: true, explanations: true });
-    expect(helpShown(PRACTICE_POLICY, 'submit')).toEqual({ feedback: true, explanations: true });
-    expect(helpShown(TEST_POLICY, 'check')).toEqual({ feedback: false, explanations: false });
-    expect(helpShown(TEST_POLICY, 'submit')).toEqual({ feedback: false, explanations: false });
-    const revealing: AttemptPolicy = { ...TEST_POLICY, reveal: 'answers' };
-    expect(helpShown(revealing, 'submit')).toEqual({ feedback: true, explanations: true });
-    expect(helpShown({ ...revealing, explanations: 'never' }, 'submit')).toEqual({
-      feedback: true,
-      explanations: false,
-    });
-    expect(helpShown({ ...PRACTICE_POLICY, reveal: 'score' }, 'submit')).toEqual({
-      feedback: false,
-      explanations: false,
     });
   });
 
@@ -314,34 +289,5 @@ describe('manifest helpers', () => {
     expect(groupMax('all-correct', 2, 5)).toBe(2);
     expect(groupMax('per-slot', 2, 5)).toBe(10);
     expect(groupMax('proportional', 2, 5)).toBe(2);
-  });
-});
-
-describe('help in views', () => {
-  it('writes and reads what a view says about help, never more', () => {
-    const help = { hints: [0, 0.25], explanation: true, feedback: ['correct', 'omitted'] as const };
-    const attrs = helpAttributes(help);
-    expect(attrs).toEqual({ hints: '0 0.25', explanation: '', feedback: 'correct omitted' });
-    expect(readHelp((name) => attrs[name] ?? null)).toEqual(help);
-    expect(helpAttributes({ hints: [], explanation: false, feedback: [] })).toEqual({});
-    expect(readHelp(() => null)).toBeNull();
-  });
-
-  it('leaves out costs and variants a view cannot hold', () => {
-    const attrs: Record<string, string> = { hints: '0.5 2 -1 x 1', feedback: 'wrong partial' };
-    expect(readHelp((name) => attrs[name] ?? null)).toEqual({
-      hints: [0.5, 1],
-      explanation: false,
-      feedback: ['partial'],
-    });
-  });
-
-  it('maps each verdict to its feedback variant', () => {
-    expect(['correct', 'partial', 'incorrect', 'empty'].map((v) => feedbackVariant(v as 'empty'))).toEqual([
-      'correct',
-      'partial',
-      'incorrect',
-      'omitted',
-    ]);
   });
 });

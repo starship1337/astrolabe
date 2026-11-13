@@ -3,7 +3,7 @@ export { localChecker } from './checker.js';
 export type { Leak, RefResolver } from './conformance.js';
 export { leakProbe, refResolver } from './conformance.js';
 export { createEngine } from './engine.js';
-export { hintCount, isGradedElement, nextHint, resultHelp } from './help.js';
+export { helpShown, hintCount, isGradedElement, nextHint, resultHelp } from './help.js';
 export { parseHtml, serializeHtml } from './html.js';
 export * as kit from './kit/index.js';
 export { engineMessages } from './messages.js';

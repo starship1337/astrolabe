@@ -5,14 +5,13 @@ import {
   type ComponentDefinition,
   type ComponentManifest,
   PRACTICE_POLICY,
-  readHelp,
   TEST_POLICY,
 } from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import { localChecker } from './checker.js';
 import { leakProbe } from './conformance.js';
 import { createEngine } from './engine.js';
-import { hintCount, nextHint, resultHelp } from './help.js';
+import { helpAttributes, helpShown, hintCount, nextHint, resultHelp } from './help.js';
 import { parseHtml } from './html.js';
 import * as kit from './kit/index.js';
 
@@ -107,15 +106,16 @@ describe('compile', () => {
       const el = parseHtml(view).flatMap(function find(n): import('@astl/core').ElementNode[] {
         return n.type !== 'element' ? [] : n.attrs.id === id ? [n] : n.children.flatMap(find);
       })[0];
-      return el === undefined
-        ? null
-        : readHelp((name) => (Object.hasOwn(el.attrs, name) ? (el.attrs[name] ?? '') : null));
+      const attrs = el?.attrs ?? {};
+      return Object.fromEntries(
+        ['hints', 'explanation', 'feedback'].flatMap((a) => (a in attrs ? [[a, attrs[a]]] : [])),
+      );
     };
-    expect(offered(w1)).toEqual({ hints: [0, 0.5], explanation: true, feedback: ['correct', 'incorrect'] });
-    expect(offered(w2)).toBeNull();
-    expect(offered(w3)).toEqual({ hints: [], explanation: false, feedback: ['omitted'] });
-    expect(offered(p1)).toEqual({ hints: [0.2], explanation: true, feedback: ['incorrect', 'partial'] });
-    expect(offered(p2)).toBeNull();
+    expect(offered(w1)).toEqual({ hints: '0 0.5', explanation: '', feedback: 'correct incorrect' });
+    expect(offered(w2)).toEqual({});
+    expect(offered(w3)).toEqual({ feedback: 'omitted' });
+    expect(offered(p1)).toEqual({ hints: '0.2', explanation: '', feedback: 'incorrect partial' });
+    expect(offered(p2)).toEqual({});
     expect(key.help?.[w1]).toEqual({
       hints: [
         { html: 'It purrs.', cost: 0 },
@@ -343,5 +343,35 @@ describe('localChecker', () => {
     expect(revealed.feedback?.[w1]).toEqual({ variant: 'correct', html: 'Purrfect.' });
     const silent = await setup({ ...TEST_POLICY, reveal: 'nothing', feedback: 'check' });
     expect(await silent.checker.submit({ answers: {} })).not.toHaveProperty('feedback');
+  });
+});
+
+describe('policy and view attributes', () => {
+  it('shows feedback and explanations after a check as the policy says, at the hand-in only with the answers', () => {
+    expect(helpShown(PRACTICE_POLICY, 'check')).toEqual({ feedback: true, explanations: true });
+    expect(helpShown(PRACTICE_POLICY, 'submit')).toEqual({ feedback: true, explanations: true });
+    expect(helpShown(TEST_POLICY, 'check')).toEqual({ feedback: false, explanations: false });
+    expect(helpShown(TEST_POLICY, 'submit')).toEqual({ feedback: false, explanations: false });
+    const revealing: AttemptPolicy = { ...TEST_POLICY, reveal: 'answers' };
+    expect(helpShown(revealing, 'submit')).toEqual({ feedback: true, explanations: true });
+    expect(helpShown({ ...revealing, explanations: 'never' }, 'submit')).toEqual({
+      feedback: true,
+      explanations: false,
+    });
+    expect(helpShown({ ...PRACTICE_POLICY, reveal: 'score' }, 'submit')).toEqual({
+      feedback: false,
+      explanations: false,
+    });
+  });
+
+  it('writes only the view attributes with something to say', () => {
+    expect(helpAttributes({ hints: [0, 0.25], explanation: true, feedback: ['correct', 'omitted'] })).toEqual(
+      {
+        hints: '0 0.25',
+        explanation: '',
+        feedback: 'correct omitted',
+      },
+    );
+    expect(helpAttributes({ hints: [], explanation: false, feedback: [] })).toEqual({});
   });
 });

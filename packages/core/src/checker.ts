@@ -20,7 +20,7 @@ export interface CheckRequest {
 }
 
 /**
- * Help that comes with a result when the policy shows it (`helpShown`), for what was graded: absent when there is
+ * Help that comes with a result when the policy shows it (the engine's `helpShown`), for what was graded: absent when there is
  * none, so responses without help stay as they were.
  */
 export interface ResultHelp {

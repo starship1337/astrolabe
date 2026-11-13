@@ -11,11 +11,10 @@ import {
   type Checker,
   CheckerError,
   type CheckRequest,
-  helpShown,
   PRACTICE_POLICY,
   TEST_POLICY,
 } from '@astl/core';
-import { type LocalChecker, localChecker } from '@astl/engine';
+import { helpShown, type LocalChecker, localChecker } from '@astl/engine';
 import { httpChecker } from '@astl/player';
 import { describe, expect, it } from 'vitest';
 import {

@@ -115,12 +115,9 @@ export {
   EXPLANATION_TAG,
   FEEDBACK_TAG,
   FEEDBACK_VARIANTS,
-  feedbackVariant,
   HELP_ATTRIBUTES,
   HELP_TAGS,
   HINT_TAG,
-  helpAttributes,
-  readHelp,
 } from './help.js';
 export type { CatalogProblem } from './i18n/check.js';
 export { checkCatalog, compareCatalogs } from './i18n/check.js';
@@ -170,7 +167,7 @@ export type {
 } from './player.js';
 export { PlayerEvent } from './player.js';
 export type { AttemptMode, AttemptPolicy, CheckScope, HelpMoment, HelpPolicy, Reveal } from './policy.js';
-export { helpPolicy, helpShown, isAttemptPolicy, PRACTICE_POLICY, TEST_POLICY } from './policy.js';
+export { helpPolicy, isAttemptPolicy, PRACTICE_POLICY, TEST_POLICY } from './policy.js';
 export type { ProblemCodeValue, ProblemDetails } from './protocol.js';
 export {
   isProblemDetails,

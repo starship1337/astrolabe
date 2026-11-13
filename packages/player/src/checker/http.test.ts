@@ -150,14 +150,14 @@ describe('httpChecker', () => {
     });
   });
 
-  it('POSTs {element} to {endpoint}/hint and returns the hint; anything else is internal_error', async () => {
+  it('POSTs {element} to {endpoint}/hint and returns the hint; one without html is internal_error', async () => {
     const hint = { html: 'It <em>purrs</em>.', index: 0, left: 1, cost: 0.25 };
     const { calls, fetch } = fakeFetch(() => json(hint));
     const checker = httpChecker({ endpoint: '/api/attempts/1/', fetch });
     expect(await checker.hint?.({ element: 'kd3f' })).toEqual(hint);
     expect(calls[0]?.url).toBe('/api/attempts/1/hint');
     expect(JSON.parse(String(calls[0]?.init.body))).toEqual({ element: 'kd3f' });
-    for (const bad of [{ ...hint, cost: 2 }, { ...hint, cost: '0' }, { ...hint, index: -1 }, { html: 1 }]) {
+    for (const bad of [{ ...hint, html: 1 }, { index: 0 }]) {
       const { fetch: send } = fakeFetch(() => json(bad));
       await expect(
         httpChecker({ endpoint: '/a', fetch: send }).hint?.({ element: 'k' }),
@@ -167,22 +167,17 @@ describe('httpChecker', () => {
     }
   });
 
-  it('keeps feedback and explanations of the protocol shape, drops the rest', async () => {
-    const feedback = {
-      kd3f: { variant: 'partial', html: '<p>Almost.</p>' },
-      kx: { variant: 'great', html: 'x' },
-    };
-    const explanations = { kd3f: 'Because.', kx: 3 };
+  it('passes feedback and explanations on when they are objects', async () => {
+    const feedback = { kd3f: { variant: 'partial', html: '<p>Almost.</p>' } };
+    const explanations = { kd3f: 'Because.' };
     const { fetch } = fakeFetch(() => json({ result: RESULT, checksLeft: null, feedback, explanations }));
     expect(await httpChecker({ endpoint: '/a', fetch }).check({ answers: {}, element: 'kd3f' })).toEqual({
       result: RESULT,
       checksLeft: null,
-      feedback: { kd3f: { variant: 'partial', html: '<p>Almost.</p>' } },
-      explanations: { kd3f: 'Because.' },
+      feedback,
+      explanations,
     });
-    const none = fakeFetch(() =>
-      json({ result: RESULT, checksLeft: null, feedback: [], explanations: { kx: null } }),
-    );
+    const none = fakeFetch(() => json({ result: RESULT, checksLeft: null, feedback: [], explanations: 'x' }));
     expect(await httpChecker({ endpoint: '/a', fetch: none.fetch }).check({ answers: {} })).toEqual({
       result: RESULT,
       checksLeft: null,

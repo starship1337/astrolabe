@@ -14,7 +14,6 @@ import {
   type HintRequest,
   type HintResponse,
   helpPolicy,
-  helpShown,
   isAnswerKey,
   isAttemptPolicy,
   PRACTICE_POLICY,
@@ -23,7 +22,7 @@ import {
   type SubmitRequest,
   type SubmitResponse,
 } from '@astl/core';
-import { hintCount, isGradedElement, nextHint, resultHelp } from './help.js';
+import { helpShown, hintCount, isGradedElement, nextHint, resultHelp } from './help.js';
 import { round6 } from './round.js';
 
 export interface LocalChecker extends Checker {

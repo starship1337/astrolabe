@@ -93,17 +93,6 @@ export function helpPolicy(policy: AttemptPolicy): HelpPolicy {
   };
 }
 
-/** Whether a check or the hand-in brings feedback texts and explanations under a policy. */
-export function helpShown(
-  policy: AttemptPolicy,
-  moment: 'check' | 'submit',
-): { readonly feedback: boolean; readonly explanations: boolean } {
-  const help = helpPolicy(policy);
-  const shown = (when: HelpMoment): boolean =>
-    moment === 'check' ? when === 'check' : when !== 'never' && policy.reveal === 'answers';
-  return { feedback: shown(help.feedback), explanations: shown(help.explanations) };
-}
-
 const isMoment = (x: unknown): boolean => x === 'never' || x === 'check' || x === 'submit';
 
 export function isAttemptPolicy(value: unknown): value is AttemptPolicy {

@@ -5,8 +5,8 @@
  * hints only from a hint request, feedback and explanations only when the policy shows them).
  */
 import { expect, type Page } from '@playwright/test';
-import { type Answers, type AttemptPolicy, helpShown } from '../../packages/core/dist/index.js';
-import { leakProbe } from '../../packages/engine/dist/index.js';
+import type { Answers, AttemptPolicy } from '../../packages/core/dist/index.js';
+import { helpShown, leakProbe } from '../../packages/engine/dist/index.js';
 import { findLeaks, keySecrets } from '../../packages/server/src/testing/leaks.js';
 import type { Exercise } from './exercise.js';
 

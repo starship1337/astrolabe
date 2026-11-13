@@ -14,7 +14,6 @@ import {
   type GradeResult,
   type HintRequest,
   helpPolicy,
-  helpShown,
   isAnswerKey,
   isAnswers,
   isAttemptPolicy,
@@ -27,7 +26,7 @@ import {
   ProtocolPath,
   type SubmitResponse,
 } from '@astl/core';
-import { hintCount, isGradedElement, nextHint, resultHelp } from '@astl/engine';
+import { helpShown, hintCount, isGradedElement, nextHint, resultHelp } from '@astl/engine';
 import type { AttemptRecord, AttemptStore } from './store.js';
 
 export interface GradingHandlerOptions {

@@ -4,14 +4,45 @@
  */
 import {
   type AnswerKey,
+  type AttemptPolicy,
+  type ElementHelp,
   type Feedback,
-  feedbackVariant,
+  type FeedbackVariant,
   type GradeResult,
   type GroupVerdict,
+  type HelpMoment,
   type HintResponse,
+  helpPolicy,
   type KeyHelp,
   type ResultHelp,
 } from '@astl/core';
+
+/**
+ * Whether a check or the hand-in brings feedback texts and explanations under a policy: after a check when the policy
+ * says `check`; at the hand-in when it says `check` or `submit`, and only with the answers (`reveal: 'answers'`), as a
+ * feedback text names the right answer as surely as a solution does.
+ */
+export function helpShown(
+  policy: AttemptPolicy,
+  moment: 'check' | 'submit',
+): { readonly feedback: boolean; readonly explanations: boolean } {
+  const help = helpPolicy(policy);
+  const shown = (when: HelpMoment): boolean =>
+    moment === 'check' ? when === 'check' : when !== 'never' && policy.reveal === 'answers';
+  return { feedback: shown(help.feedback), explanations: shown(help.explanations) };
+}
+
+/** The view attributes (`HELP_ATTRIBUTES`) for what an element or page offers: only those with something to say. */
+export function helpAttributes(help: ElementHelp): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (help.hints.length > 0) out.hints = help.hints.map(String).join(' ');
+  if (help.explanation) out.explanation = '';
+  if (help.feedback.length > 0) out.feedback = help.feedback.join(' ');
+  return out;
+}
+
+const feedbackVariant = (verdict: GroupVerdict): FeedbackVariant =>
+  verdict === 'empty' ? 'omitted' : verdict;
 
 const own = (key: AnswerKey, id: string): KeyHelp | undefined =>
   key.help !== undefined && Object.hasOwn(key.help, id) ? key.help[id] : undefined;

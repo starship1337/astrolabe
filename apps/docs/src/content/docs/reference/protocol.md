@@ -136,7 +136,8 @@ Hints, an explanation and feedback texts (`<astl-hint cost>`, `<astl-explanation
 The fields are optional: a policy without them gets its mode's defaults, so policies stored before keep working.
 `check` sends help with check responses; `submit` (and `check`) with the submit response, and only when the policy
 reveals answers (`reveal: "answers"`), since a feedback text names the right answer as surely as a solution does.
-`helpPolicy(policy)` and `helpShown(policy, "check" | "submit")` from `@astl/core` apply these rules.
+`helpPolicy(policy)` from `@astl/core` and `helpShown(policy, "check" | "submit")` from `@astl/engine` apply these
+rules.
 
 What a response carries is for what it graded: each graded interaction's feedback for its verdict and its explanation,
 and, unless the check named one `element`, each graded page's own, its feedback picked by the page's overall verdict.

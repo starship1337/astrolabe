@@ -7,8 +7,6 @@ import {
   CheckerError,
   type CheckRequest,
   type CheckResponse,
-  FEEDBACK_VARIANTS,
-  type Feedback,
   type HintRequest,
   type HintResponse,
   isProblemDetails,
@@ -62,27 +60,19 @@ function parseJson(text: string): unknown {
   }
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-
-/** The entries of an object field whose values pass `ok`; null when there are none. */
-function entriesOf<T>(value: unknown, ok: (v: unknown) => v is T): Record<string, T> | null {
-  if (!isObject(value)) return null;
-  const out = Object.fromEntries(Object.entries(value).filter((e): e is [string, T] => ok(e[1])));
-  return Object.keys(out).length === 0 ? null : out;
+/**
+ * The help fields of a response when they are objects. Their entries are the player's to check where it shows them
+ * (the help module, loaded with views that offer help), like the HTML in them.
+ */
+function helpOf({ feedback, explanations }: Record<string, unknown>): ResultHelp {
+  const object = (v: unknown) => typeof v === 'object' && v !== null && !Array.isArray(v);
+  return {
+    ...(object(feedback) ? { feedback: feedback as NonNullable<ResultHelp['feedback']> } : {}),
+    ...(object(explanations)
+      ? { explanations: explanations as NonNullable<ResultHelp['explanations']> }
+      : {}),
+  };
 }
-
-const isFeedback = (v: unknown): v is Feedback =>
-  isObject(v) && typeof v.html === 'string' && (FEEDBACK_VARIANTS as readonly unknown[]).includes(v.variant);
-
-/** The help fields of a response, those with the protocol's shape. */
-function helpOf(data: Record<string, unknown>): ResultHelp {
-  const feedback = entriesOf(data.feedback, isFeedback);
-  const explanations = entriesOf(data.explanations, (v): v is string => typeof v === 'string');
-  return { ...(feedback === null ? {} : { feedback }), ...(explanations === null ? {} : { explanations }) };
-}
-
-const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
 
 export function httpChecker(options: HttpCheckerOptions): Checker {
   const base = options.endpoint.replace(/\/+$/, '');
@@ -150,12 +140,10 @@ export function httpChecker(options: HttpCheckerOptions): Checker {
       };
     },
     async hint(request: HintRequest): Promise<HintResponse> {
-      const { html, index, left, cost } = await post(ProtocolPath.hint, request);
-      const costs = typeof cost === 'number' && cost >= 0 && cost <= 1;
-      if (typeof html !== 'string' || !isCount(index) || !isCount(left) || !costs) {
-        throw problem(ProblemCode.internal, 200, 'hint response is not a hint');
-      }
-      return { html, index, left, cost };
+      const data = await post(ProtocolPath.hint, request);
+      if (typeof data.html !== 'string')
+        throw problem(ProblemCode.internal, 200, 'hint response without html');
+      return data as unknown as HintResponse;
     },
   };
 }

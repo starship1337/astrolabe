@@ -12,7 +12,6 @@ import {
   FEEDBACK_VARIANTS,
   FORMAT_VERSION,
   groupMax,
-  helpAttributes,
   KEY_FORMAT_VERSION,
   type KeyHelp,
   type KeySlot,
@@ -29,6 +28,7 @@ import {
 } from '@astl/core';
 import type { ComponentRecord, DocRecord, HelpRecord } from './analyse.js';
 import { guardView } from './guard.js';
+import { helpAttributes } from './help.js';
 import { parseHtml, serializeHtml } from './html.js';
 import {
   elementPath,
