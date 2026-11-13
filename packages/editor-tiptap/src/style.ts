@@ -97,10 +97,10 @@ function changed(style: string, changes: EditorStyleChanges): readonly StyleDecl
 }
 
 /**
- * Declarations on a figure, its picture following: a figure with a width has its picture fill it, or a small picture
- * would stay small in a wide figure and the size would mean nothing to the eye.
+ * Declarations on a placed box: a picture, a figure or a component. A figure's picture follows: a figure with a width
+ * has its picture fill it, or a small picture would stay small in a wide figure and the size would mean nothing to the eye.
  */
-export function setPictureStyle(
+export function setPlacedStyle(
   tr: Transaction,
   pos: number,
   node: PMNode,
@@ -470,7 +470,7 @@ export function createStyles(
         return step((tr) => {
           const place = places(editor.state).find((one) => one.kind === 'figure');
           if (place === undefined) return false;
-          setPictureStyle(tr, place.pos, place.node, changes);
+          setPlacedStyle(tr, place.pos, place.node, changes);
           return tr.docChanged;
         });
       }

@@ -74,7 +74,7 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { StarterKit } from '@tiptap/starter-kit';
 import { blocksExtension, historyKey, LAYOUT, LAYOUT_COLUMN, type SurfaceChange } from './blocks.js';
 import { deleteLayoutIn, isEmptyLayout, layoutAt, layoutBarExtension } from './layouts.js';
-import { setPictureStyle } from './style.js';
+import { setPlacedStyle } from './style.js';
 
 type Attributes = Record<string, string>;
 
@@ -1100,7 +1100,7 @@ function commitWidth(editor: Editor, pos: unknown, percent: number): void {
   if (node === null) return;
   const tr = editor.state.tr;
   closeHistory(tr);
-  setPictureStyle(tr, pos, node, widthChanges((node.attrs.attributes as Attributes).style ?? '', percent));
+  setPlacedStyle(tr, pos, node, widthChanges((node.attrs.attributes as Attributes).style ?? '', percent));
   if (tr.docChanged) editor.view.dispatch(tr);
 }
 
