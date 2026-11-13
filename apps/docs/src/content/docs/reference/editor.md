@@ -227,8 +227,9 @@ source stays as it is.
 - The frame with the cursor is marked: its border in the accent colour, its tab filled. In the light DOM it carries
   the attribute `data-astl-current` (and the class `astl-frame-current`), on that one frame: a host finds it with
   `editor.querySelector('[data-astl-current]')` to draw a line from it to its own panel. With the cursor in a
-  layout's text and in no frame there, the layout carries it instead (with the class `astl-layout-current`); in other
-  text there is none. At most one element has it.
+  layout's text and in no frame there, or the layout or one of its columns selected whole, the layout carries it
+  instead (with the class `astl-layout-current`): the cases where the style targets list the layout before any other
+  element. In other text there is none. At most one element has it.
 - A frame whose component has errors or warnings is dashed, in the colour of its worst issue, and says them under its
   tab as the issues list does, without the page ("Question 2 has no correct answer."), the severity word first for a
   screen reader. Nothing in the notes takes the focus. The frames follow a moment after each change.

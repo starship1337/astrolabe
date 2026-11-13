@@ -74,6 +74,31 @@ describe('the layout with the cursor', () => {
     expect(getComputedStyle(first).borderTopStyle).toBe('dashed');
   });
 
+  it('is marked with it or a column of it selected whole, as its style targets list it first; not for a block in a column', async () => {
+    const { editor } = await mountEditor({ value: FILLED });
+    await caretAfter(editor, 'Before');
+    await settled(editor);
+    const tiptap = (surface(editor) as HTMLElement & { editor: Editor }).editor;
+    let at = -1;
+    tiptap.state.doc.descendants((node, pos) => {
+      if (at === -1 && node.type.name === 'astlLayout') at = pos;
+      return at === -1;
+    });
+    const kinds = () => editor.adapter?.style?.state().targets.map((target) => target.kind);
+    const isMarked = (yes: boolean) =>
+      waitFor(() => (layoutOf(editor).hasAttribute('data-astl-current') === yes ? layoutOf(editor) : null));
+    // Its first column, then that column's paragraph, then the layout.
+    tiptap.commands.setNodeSelection(at + 1);
+    await isMarked(true);
+    expect(kinds()).toEqual(['layout']);
+    tiptap.commands.setNodeSelection(at + 2);
+    await isMarked(false);
+    expect(kinds()).toEqual(['column', 'layout']);
+    tiptap.commands.setNodeSelection(at);
+    await isMarked(true);
+    expect(marked(editor)).toEqual([layoutOf(editor)]);
+  });
+
   it('leaves the mark to a component in a column: its frame is the one with the cursor', async () => {
     const choice =
       '<astl-choice id="q"><astl-prompt>Pick</astl-prompt><astl-option id="a" correct="">Yes</astl-option><astl-option id="b">No</astl-option></astl-choice>';

@@ -167,18 +167,22 @@ export function editLayoutIn(tr: Transaction, at: LayoutAt, edit: EditorLayoutEd
 }
 
 /**
- * The layout whose own settings the cursor brings, as the style targets list them (`EditorStyles.state`): the layout
- * selected whole, or the cursor in its text with nothing of its own between: not in a component or a figure there, nor
- * next to an inline component. Null otherwise, and when the cursor is in no layout.
+ * The layout whose own settings the selection brings, as the style targets list it (`EditorStyles.state`): first when
+ * the layout or one of its columns is selected whole, or past the text blocks and the column with the cursor in its
+ * text, when nothing of its own is between: no component or figure there, no inline component next to the cursor.
+ * Null otherwise (a block selected in a column lists its column first), and with no layout.
  */
 export function currentLayoutAt(
   state: Pick<EditorState, 'selection'>,
   isComponent: (node: PMNode) => boolean,
 ): LayoutAt | null {
   const { selection } = state;
-  if (selection instanceof NodeSelection)
-    return selection.node.type.name === LAYOUT ? { pos: selection.from, node: selection.node } : null;
   const { $from } = selection;
+  if (selection instanceof NodeSelection) {
+    if (selection.node.type.name === LAYOUT) return { pos: selection.from, node: selection.node };
+    return $from.parent.type.name === LAYOUT ? { pos: $from.before($from.depth), node: $from.parent } : null;
+  }
+  if (!$from.parent.isTextblock) return null;
   for (const near of [$from.nodeBefore, $from.nodeAfter]) if (near !== null && isComponent(near)) return null;
   for (let depth = $from.depth; depth > 0; depth--) {
     const node = $from.node(depth);
