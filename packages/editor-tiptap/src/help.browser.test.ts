@@ -80,12 +80,17 @@ describe('the card of a graded element', () => {
       'Podpowiedź 2',
     ]);
     const boxes = [...(surface(editor)?.querySelectorAll<HTMLElement>('.astl-help-box') ?? [])];
-    expect(boxes.map((b) => text(b.querySelector('.astl-help-head span')))).toEqual([
-      'Podpowiedź',
-      'Podpowiedź, koszt 25%',
-      'Wyjaśnienie',
-      'Informacja zwrotna: Dobrze',
-      'Informacja zwrotna: Źle',
+    // Each head says what the box is, its select the cost or the verdict.
+    const head = (b: HTMLElement) => [
+      text(b.querySelector('.astl-help-head span')),
+      b.querySelector('select')?.selectedOptions[0]?.text ?? '',
+    ];
+    expect(boxes.map(head)).toEqual([
+      ['Podpowiedź', '0%'],
+      ['Podpowiedź', '25%'],
+      ['Wyjaśnienie', ''],
+      ['Informacja zwrotna', 'Dobrze'],
+      ['Informacja zwrotna', 'Źle'],
     ]);
     await expectNoSeriousViolations(
       root(kit(editor).inspector).querySelector('astl-help-form') as HTMLElement,

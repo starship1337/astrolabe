@@ -641,7 +641,15 @@ function helpNode(tag: string, authoring?: Authoring): Node {
           head.lang = authoring.locale;
           head.dir = directionOf(authoring.locale);
         }
+        // What the box is; its select says the cost or the verdict (a kept box, without one, says them in its label).
         const label = head.appendChild(document.createElement('span'));
+        label.textContent = t(
+          tag === HINT_TAG
+            ? 'insert.hint'
+            : tag === EXPLANATION_TAG
+              ? 'insert.explanation'
+              : 'insert.feedback',
+        );
         const select = tag === EXPLANATION_TAG ? null : head.appendChild(document.createElement('select'));
         const values = tag === HINT_TAG ? COSTS : FEEDBACK_VARIANTS;
         select?.setAttribute('aria-label', t(tag === HINT_TAG ? 'help.costLabel' : 'help.whenLabel'));
@@ -658,7 +666,6 @@ function helpNode(tag: string, authoring?: Authoring): Node {
         content.className = 'astl-help-content';
         const render = (attrs: Record<string, unknown>) => {
           const attributes = attrs.attributes as Attributes;
-          label.textContent = helpLabel(tag, attributes, t);
           if (select === null) return;
           const value =
             (tag === HINT_TAG ? attributes.cost : attributes.when) ?? (tag === HINT_TAG ? '0' : '');
