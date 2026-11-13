@@ -202,8 +202,15 @@ describe.each(fixtures)('$id', (fixture) => {
         let graded = 0;
         for (const c of fixture.grading) {
           const resolved = await resolveCase(c);
-          // Per-page and malformed cases are graded by the node suite; the player sends whole, well-formed attempts.
-          if (c.page !== undefined || !resolved.wellFormed) continue;
+          // Per-page, per-element and malformed cases are graded by the node suite; the player sends whole, well-formed
+          // attempts. Hint costs: the checker counts the hints it gave (the conformance suite grades those cases).
+          if (
+            c.page !== undefined ||
+            c.element !== undefined ||
+            !resolved.wellFormed ||
+            c.hintsUsed !== undefined
+          )
+            continue;
           player.reset();
           player.setAnswers(resolved.answers);
           // The player keeps what its elements show: a value they reject (an option text for an option id) is never

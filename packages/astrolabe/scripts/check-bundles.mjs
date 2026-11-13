@@ -15,8 +15,9 @@
 //   them through a dynamic import only.
 // - The style allow-list (core's declarations.ts) is in the player's first load only behind a dynamic import: it comes
 //   with the views that have styles or layouts. astrolabe-player.js must reach it, or the marker is stale.
-// - The style form and the style rules are outside the editor's first load and in no player: a dynamic import brings
-//   them. astrolabe-editor.js must reach them, or the markers are stale.
+// - The style form, the style rules and the help form (help for students in the inspector) are outside the editor's
+//   first load and in no player: a dynamic import brings them. astrolabe-editor.js must reach them, or the markers are
+//   stale.
 // - The player's help for students (hints, checks of one interaction, feedback, explanations: player/help.ts) is in
 //   its first load only behind a dynamic import: it comes with the views that offer help. astrolabe-player.js must
 //   reach it, or the marker is stale.
@@ -88,7 +89,10 @@ const BUDGETS = {
   // 410 / 124 until 2026-11-13: the engine now compiles help for students (hints, explanations, feedback) into the key,
   // grades hints used, checks one interaction and serves hints in its local checker, with six issues in en and pl,
   // which came to 647.3 KiB raw, 6.3 over, and 200.8 KiB gzip, 3.3 over.
-  editorFirstLoad: (types) => ({ raw: (420 + 11 * types) * KIB, gzip: (128 + 3.5 * types) * KIB }),
+  // 128 gzip until 2026-11-13: the insert menu's "Hint", "Explanation" and "Feedback" (icons, lines in en and pl), the
+  // inspector's hook for the help form and the surface's labels for help boxes came to 202.0 KiB gzip, 0.5 over (raw
+  // 650.0, within). The help form, its messages and the surface's boxes load on first use.
+  editorFirstLoad: (types) => ({ raw: (420 + 11 * types) * KIB, gzip: (128.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06.
   styled: { raw: 12 * KIB, gzip: 5 * KIB },
@@ -107,6 +111,7 @@ const HELP_SOURCES = [['the help for students', /\/player\/src\/player\/help\.ts
 const STYLE_FORM_SOURCES = [
   ['the style form', /\/editor\/src\/elements\/style-form\.ts$/],
   ['the style rules', /\/editor\/src\/elements\/style-rules\.ts$/],
+  ['the help form', /\/editor\/src\/elements\/help-form\.ts$/],
 ];
 
 /** Manifest keys reachable from `key` through static imports, and dynamic ones too when `dynamic`. */
@@ -190,7 +195,9 @@ if (eagerWysiwyg.length > 0) {
 const eagerForm = markers(closure(editor, false), STYLE_FORM_SOURCES);
 if (eagerForm.length > 0) problems.push(`astrolabe-editor.js loads ${eagerForm.join(', ')} up front`);
 if (markers(closure(editor, true), STYLE_FORM_SOURCES).length !== STYLE_FORM_SOURCES.length) {
-  problems.push('astrolabe-editor.js does not reach the style form and rules: update the check');
+  problems.push(
+    'astrolabe-editor.js does not reach the style form, the rules and the help form: update the check',
+  );
 }
 for (const key of [player, full]) {
   const reached = markers(closure(key, true), STYLE_FORM_SOURCES);

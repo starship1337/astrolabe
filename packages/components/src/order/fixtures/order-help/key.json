@@ -2,18 +2,14 @@
   "format": 1,
   "lang": "en",
   "viewHash": "0d0498a4e1872830025a38063190a05ee1d3a1d1dade223d3d6378e3b123668c",
-  "pages": [
-    "kfsmxysojuu42fz3d"
-  ],
+  "pages": ["kfsmxysojuu42fz3d"],
   "slots": {
     "koqeqczzzptfpxbec": {
       "kind": "number",
       "group": "k7sy53vo3gnonekeu",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "values": [
-          3
-        ],
+        "values": [3],
         "tolerance": 0,
         "lang": "en"
       }
@@ -23,9 +19,7 @@
       "group": "k7sy53vo3gnonekeu",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "values": [
-          1
-        ],
+        "values": [1],
         "tolerance": 0,
         "lang": "en"
       }
@@ -35,9 +29,7 @@
       "group": "k7sy53vo3gnonekeu",
       "page": "kfsmxysojuu42fz3d",
       "key": {
-        "values": [
-          2
-        ],
+        "values": [2],
         "tolerance": 0,
         "lang": "en"
       }
@@ -48,18 +40,14 @@
       "id": "k7sy53vo3gnonekeu",
       "rule": "all-correct",
       "points": 1,
-      "slots": [
-        "koqeqczzzptfpxbec",
-        "kamc35hlycccrc3en",
-        "kplbcewuz4itsgowd"
-      ],
+      "slots": ["koqeqczzzptfpxbec", "kamc35hlycccrc3en", "kplbcewuz4itsgowd"],
       "page": "kfsmxysojuu42fz3d"
     }
   ],
   "help": {
     "k7sy53vo3gnonekeu": {
       "hints": [],
-      "explanation": "\n      <p>Yeast needs time: the dough rises <em>before</em> the oven.</p>\n      <figure><img src=\"https://example.com/loaf.png\" alt=\"A risen loaf\" width=\"320\" height=\"200\"><figcaption>A loaf after rising</figcaption></figure>\n    ",
+      "explanation": "<p>Yeast needs time: the dough rises <em>before</em> the oven.</p><figure><img src=\"https://example.com/loaf.png\" alt=\"A risen loaf\" width=\"320\" height=\"200\"><figcaption>A loaf after rising</figcaption></figure>",
       "feedback": {
         "incorrect": "<p>Think about what the yeast needs first.</p>"
       }

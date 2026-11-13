@@ -40,3 +40,25 @@ export function loadStyleElements(): Promise<void> {
   );
   return loading;
 }
+
+let helping: Promise<void> | null = null;
+
+/**
+ * Defines `<astl-help-form>` (the inspector's help for students) where the kit is defined, and resolves once it is:
+ * a module of its own, outside the editor's first load, like the style elements. The inspector calls this when it shows
+ * a graded element, the insert menu before it adds help.
+ */
+export function loadHelpForm(): Promise<typeof import('./help-form.js')> {
+  const module = import('./help-form.js');
+  helping ??= module.then(
+    ({ AstlHelpForm }) => {
+      const target = registry ?? customElements;
+      if (target.get('astl-help-form') === undefined) target.define('astl-help-form', AstlHelpForm);
+    },
+    (error: unknown) => {
+      helping = null;
+      throw error;
+    },
+  );
+  return helping.then(() => module);
+}

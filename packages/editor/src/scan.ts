@@ -3,7 +3,7 @@
  * can splice the source and leave everything else byte-identical. Reading values the way a browser would (entities,
  * tree construction) is the engine's `parseHtml`.
  */
-import { COLUMN_TAG, COLUMNS_TAG, PAGE_TAG, STYLE_TAG } from '@astl/core';
+import { COLUMN_TAG, COLUMNS_TAG, HELP_TAGS, PAGE_TAG, STYLE_TAG } from '@astl/core';
 import { parseHtml } from '@astl/engine';
 
 export interface AttributeToken {
@@ -293,7 +293,8 @@ export function scanRanges(source: string): ScannedElementRange[] {
       const { name } = range;
       // Neither a named style nor a layout is a component; what a layout holds is on its page, and so is what follows
       // a self-closed named style, which HTML reads as its content.
-      if (name === STYLE_TAG || name === COLUMNS_TAG || name === COLUMN_TAG) {
+      // Nor is help for students on a page: what it holds (a component, wrongly) is on the page too.
+      if (name === STYLE_TAG || name === COLUMNS_TAG || name === COLUMN_TAG || HELP_TAGS.has(name)) {
         walk(range.children);
         continue;
       }

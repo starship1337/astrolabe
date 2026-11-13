@@ -486,6 +486,9 @@ describe.each(fixtures)('$id', (fixture) => {
     if (!result.ok) throw new Error(`${fixture.id} does not preview`);
     expect(result.view).toBe(fixture.view);
     for (const c of fixture.grading) {
+      // Hint costs: a checker counts the hints it gave, so the conformance suite and the server's contract test grade
+      // those cases.
+      if (c.hintsUsed !== undefined) continue;
       const resolved = await resolveCase(c);
       const request = { answers: resolved.answers, ...resolved.options };
       if (

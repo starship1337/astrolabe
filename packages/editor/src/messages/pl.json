@@ -7,6 +7,12 @@
   "insert.picture.description": "Obrazek z tekstem alternatywnym i podpisem do wyboru",
   "insert.pageBreak": "Podział strony",
   "insert.pageBreak.description": "Podziel ćwiczenie na kroki od miejsca kursora",
+  "insert.hint": "Podpowiedź",
+  "insert.hint.description": "Na prośbę ucznia: do interakcji przy kursorze, a poza nią do strony",
+  "insert.explanation": "Wyjaśnienie",
+  "insert.explanation.description": "Dlaczego odpowiedź jest dobra, widoczne po sprawdzeniu",
+  "insert.feedback": "Informacja zwrotna",
+  "insert.feedback.description": "Tekst zależny od wyniku, widoczny po sprawdzeniu",
   "insert.text": "Tekst",
   "insert.text.description": "Akapit po tym bloku",
   "insert.noMatch": "Nic nie pasuje do „{query}”.",
@@ -235,5 +241,12 @@
   "inspector.style": "Styl",
   "surface.picture.place": "Położenie i rozmiar: {position}, {width}",
   "surface.picture.placeAuto": "Położenie i rozmiar: {position}",
-  "style.target.more": "{target}…"
+  "style.target.more": "{target}…",
+  "help.cost": "koszt {percent}%",
+  "help.when.correct": "Dobrze",
+  "help.when.incorrect": "Źle",
+  "help.when.partial": "Częściowo dobrze",
+  "help.when.omitted": "Pominięte",
+  "help.costLabel": "Koszt podpowiedzi",
+  "help.whenLabel": "Widoczna, gdy odpowiedź jest"
 }

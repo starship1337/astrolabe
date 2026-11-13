@@ -15,6 +15,7 @@ export type {
 export { createAuthoring, pictureHtml, pictureSize, UploadRefused } from './authoring.js';
 export { defineAuthoringElements } from './define.js';
 export type { InspectorChange } from './edit.js';
+export type { AstlHelpForm, HelpKind } from './elements/help-form.js';
 export type { InsertGroup } from './elements/insert-menu.js';
 export { AstlInsertMenu, GLYPHS, INSERTED, TYPE_GLYPHS } from './elements/insert-menu.js';
 export { AstlInspector } from './elements/inspector.js';
@@ -27,7 +28,7 @@ export { AstlPictureField, FIELD_CHANGE } from './elements/picture-field.js';
 export { AstlPreview } from './elements/preview.js';
 export type { AstlStyleForm } from './elements/style-form.js';
 export type { StyleOpen } from './elements/style-load.js';
-export { loadStyleElements, STYLE_OPEN } from './elements/style-load.js';
+export { loadHelpForm, loadStyleElements, STYLE_OPEN } from './elements/style-load.js';
 export type { AstlStyleRules } from './elements/style-rules.js';
 export type { InsertMenu, ToolbarView } from './elements/toolbar.js';
 export { AstlToolbar, FEATURED_ITEMS, VIEW_PICKED } from './elements/toolbar.js';

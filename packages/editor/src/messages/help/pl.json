@@ -1,0 +1,16 @@
+{
+  "help.title": "Pomoc dla ucznia",
+  "help.hints": "Podpowiedzi",
+  "help.hintsNote": "Uczeń prosi o nie po kolei, w tej kolejności. Koszt odejmuje taką część punktów za to pytanie, gdy uczeń na nie odpowie.",
+  "help.hintN": "Podpowiedź {n}",
+  "help.costN": "Koszt podpowiedzi {n} (% punktów)",
+  "help.addHint": "Dodaj podpowiedź",
+  "help.up": "W górę",
+  "help.down": "W dół",
+  "help.upN": "Przenieś podpowiedź {n} w górę",
+  "help.downN": "Przenieś podpowiedź {n} w dół",
+  "help.removeN": "Usuń podpowiedź {n}",
+  "help.drag": "Przeciągnij, aby zmienić kolejność",
+  "help.explanationNote": "Uczeń otwiera je pod „Dlaczego?”, gdy jego odpowiedź zostanie sprawdzona. Zostaw puste, jeśli nie ma.",
+  "help.feedbackNote": "Widać ją po sprawdzeniu, zależnie od wyniku. Zostaw tekst pusty, jeśli nie ma."
+}

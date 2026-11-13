@@ -14,7 +14,9 @@ import { type Authoring, type PictureFields, pictureHtml } from '../authoring.js
 import { scanElements } from '../scan.js';
 import { LAYOUTS, type LayoutName, layoutHtml } from '../style-model.js';
 import { AuthoringElement } from './base.js';
+import type { HelpKind } from './help-form.js';
 import type { AstlPictureDialog } from './picture-dialog.js';
+import { loadHelpForm } from './style-load.js';
 import { inheritTokens, kitStyles } from './styles.js';
 
 /**
@@ -44,7 +46,17 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
   ],
   ['list-numbers', svg`<path d="M6.5 16V4M3.5 7l3-3 3 3m4 9V4m-3 9l3 3 3-3"/>`],
   ['kanban', svg`<path d="M3.5 3.5h5v5h-5zm8 0h5v5h-5zm-8 8h5v5h-5zm8 0h5v5h-5z"/>`],
+  // Help for students: a bulb, an "i" in a circle, a speech bubble.
+  [
+    'help-hint',
+    svg`<path d="M7.5 15.5h5M8.5 18h3M10 2.5a5 5 0 0 0-3 9c.6.5 1 1.2 1 2v.5h4v-.5c0-.8.4-1.5 1-2a5 5 0 0 0-3-9z"/>`,
+  ],
+  ['help-explanation', svg`<circle cx="10" cy="10" r="7.5"/><path d="M10 9v5m0-7.5v.5"/>`],
+  ['help-feedback', svg`<path d="M3.5 4.5h13v9h-7l-4 3v-3h-2z"/>`],
 ]);
+
+/** What "Hint", "Explanation" and "Feedback" add (`addHelp`). */
+const HELP_KINDS: readonly HelpKind[] = ['hint', 'explanation', 'feedback'];
 
 /** The groups of `<astl-insert-menu>`, in the order it shows them. */
 export type InsertGroup = 'components' | 'exercises' | 'content' | 'layouts';
@@ -288,6 +300,20 @@ export class AstlInsertMenu extends AuthoringElement {
     return source;
   }
 
+  /**
+   * Adds a hint, the explanation or a feedback text to the graded element at the cursor (the inspector's help form
+   * shows it, focused), or else to the page at the cursor. Resolves with the HTML put on the page, '' when the element
+   * got it, or null without an editor.
+   */
+  async addHelp(kind: HelpKind): Promise<string | null> {
+    const { authoring, adapter } = this;
+    if (authoring === null || adapter === null) return null;
+    const { addHelp } = await loadHelpForm();
+    const added = addHelp(authoring, adapter, kind) ?? '';
+    this.#inserted(added);
+    return added;
+  }
+
   /** Inserts a page break at the cursor (`EditorAdapter.splitPage`): the new page's id, or null. */
   insertPageBreak(): string | null {
     const id = this.adapter?.splitPage?.() ?? null;
@@ -394,6 +420,20 @@ export class AstlInsertMenu extends AuthoringElement {
           },
         ),
       );
+    }
+    if (shows('content')) {
+      for (const kind of HELP_KINDS) {
+        content.push(
+          this.#button(
+            'block',
+            `help-${kind}`,
+            this.t(`insert.${kind}`),
+            this.t(`insert.${kind}.description`),
+            { content: kind },
+            () => void this.addHelp(kind),
+          ),
+        );
+      }
     }
     if (shows('content') && this.adapter?.splitPage !== undefined) {
       content.push(

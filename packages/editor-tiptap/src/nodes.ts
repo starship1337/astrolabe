@@ -30,7 +30,12 @@ import {
   directionOf,
   type EditorDescriptor,
   type EditorWrap,
+  EXPLANATION_TAG,
+  FEEDBACK_TAG,
+  FEEDBACK_VARIANTS,
   FIGURE_TAG,
+  HELP_TAGS,
+  HINT_TAG,
   INERT_STYLE,
   inertStyles,
   isSourceId,
@@ -366,7 +371,10 @@ const updater =
 function summary(manifest: ComponentManifest | null, attrs: Record<string, unknown>): string {
   const main = manifest?.attributes.find((a) => a.type === 'string')?.name;
   if (main !== undefined) return (attrs.attributes as Attributes)[main] ?? '';
-  const children = attrs.children as readonly Kept[];
+  // Its help for students is not what it holds: the frame shows it apart (`keptHelp`).
+  const children = (attrs.children as readonly Kept[]).filter(
+    (c) => typeof c === 'string' || !HELP_TAGS.has(c.tag),
+  );
   const elements = children.filter((c) => typeof c !== 'string');
   return elements.length > 0
     ? elements.map((c) => textOf(c).trim()).join(' | ')
@@ -529,6 +537,9 @@ function atomNode(
         if (picture !== null) dom.append(picture.dom);
         const body = dom.appendChild(document.createElement('div'));
         body.className = 'astl-atom-summary';
+        // Its help for students, read only (the inspector edits it), under what it holds.
+        const help = dom.appendChild(document.createElement('div'));
+        help.className = 'astl-help-kept';
         // Inside the frame, not on it: an author's border must not hide what the frame says.
         const paint = placedPainter(body, tag);
         const showPlace = authoring === undefined ? null : componentPlacing(authoring, dom, editor, getPos);
@@ -539,6 +550,8 @@ function atomNode(
           // The picture shows the zones and pins; a summary of them would only repeat them.
           body.textContent = picture === null ? summary(manifest, attrs) : '';
           body.hidden = picture !== null;
+          if (authoring !== undefined)
+            help.replaceChildren(...keptHelp(attrs.children as readonly Kept[], authoring));
         };
         render(node.attrs);
         return {
@@ -561,6 +574,125 @@ const FLOW_NODES: readonly string[] = [
   'astlFigure',
 ];
 const FLOW = `(${FLOW_NODES.join(' | ')})+`;
+
+/**
+ * The group of the help for students (`<astl-hint>`, `<astl-explanation>`, `<astl-feedback>`): rich content in a page
+ * or in a block component, never in a column or in text (an inline component or an atom keeps its own as data). In
+ * the editor, a labelled box; its select sets a hint's cost or the verdict a feedback text is for.
+ */
+const HELP = 'help';
+
+/** The label of a help element in the UI language: what it is, with its cost or its verdict. */
+function helpLabel(
+  tag: string,
+  attributes: Attributes,
+  t: (key: string, params?: MessageParams) => string,
+): string {
+  if (tag === HINT_TAG) {
+    const percent = Math.round(Number(attributes.cost ?? 0) * 100);
+    return percent > 0 ? `${t('insert.hint')}, ${t('help.cost', { percent })}` : t('insert.hint');
+  }
+  if (tag === EXPLANATION_TAG) return t('insert.explanation');
+  return `${t('insert.feedback')}: ${t(`help.when.${attributes.when ?? ''}`)}`;
+}
+
+/** An atom's help kept as data, as read-only labelled boxes. */
+function keptHelp(children: readonly Kept[], authoring: Authoring): HTMLElement[] {
+  const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
+  return children.flatMap((c) => {
+    if (typeof c === 'string' || !HELP_TAGS.has(c.tag)) return [];
+    const box = document.createElement('div');
+    box.className = 'astl-help-box';
+    box.dataset.help = c.tag;
+    const head = box.appendChild(document.createElement('div'));
+    head.className = 'astl-help-head';
+    head.lang = authoring.locale;
+    head.textContent = helpLabel(c.tag, c.attributes, t);
+    box.appendChild(document.createElement('div')).textContent = textOf(c).trim();
+    return [box];
+  });
+}
+
+/** Costs the select offers, as written in `cost` ('0': free, no attribute). */
+const COSTS: readonly string[] = ['0', '0.1', '0.25', '0.5', '1'];
+
+function helpNode(tag: string, authoring?: Authoring): Node {
+  const name = nodeName(tag);
+  const t = (key: string, params?: MessageParams) => authoring?.t(EDITOR_NAMESPACE, key, params) ?? key;
+  return Node.create({
+    name,
+    group: HELP,
+    content: FLOW,
+    defining: true,
+    isolating: true,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [{ tag }],
+    renderHTML: ({ node }) => [tag, { ...node.attrs.attributes }, 0],
+    addNodeView:
+      () =>
+      ({ node, editor, getPos }) => {
+        const dom = document.createElement('div');
+        dom.className = 'astl-help-box';
+        dom.dataset.help = tag;
+        const head = dom.appendChild(document.createElement('div'));
+        head.className = 'astl-help-head';
+        head.contentEditable = 'false';
+        if (authoring !== undefined) {
+          head.lang = authoring.locale;
+          head.dir = directionOf(authoring.locale);
+        }
+        const label = head.appendChild(document.createElement('span'));
+        const select = tag === EXPLANATION_TAG ? null : head.appendChild(document.createElement('select'));
+        const values = tag === HINT_TAG ? COSTS : FEEDBACK_VARIANTS;
+        select?.setAttribute('aria-label', t(tag === HINT_TAG ? 'help.costLabel' : 'help.whenLabel'));
+        select?.addEventListener('change', () => {
+          const pos = getPos();
+          const current = typeof pos === 'number' ? editor.state.doc.nodeAt(pos) : null;
+          if (current === null || typeof pos !== 'number' || select === null) return;
+          const attributes: Attributes = { ...(current.attrs.attributes as Attributes) };
+          if (tag === HINT_TAG && select.value === '0') delete attributes.cost;
+          else attributes[tag === HINT_TAG ? 'cost' : 'when'] = select.value;
+          editor.view.dispatch(editor.state.tr.setNodeAttribute(pos, 'attributes', attributes));
+        });
+        const content = dom.appendChild(document.createElement('div'));
+        content.className = 'astl-help-content';
+        const render = (attrs: Record<string, unknown>) => {
+          const attributes = attrs.attributes as Attributes;
+          label.textContent = helpLabel(tag, attributes, t);
+          if (select === null) return;
+          const value =
+            (tag === HINT_TAG ? attributes.cost : attributes.when) ?? (tag === HINT_TAG ? '0' : '');
+          const options = values.includes(value) ? values : [...values, value];
+          select.replaceChildren(
+            ...options.map((v) => {
+              const option = document.createElement('option');
+              option.value = v;
+              option.textContent = tag === HINT_TAG ? `${Math.round(Number(v) * 100)}%` : t(`help.when.${v}`);
+              return option;
+            }),
+          );
+          select.value = value;
+        };
+        render(node.attrs);
+        return {
+          dom,
+          contentDOM: content,
+          update: (next: NodeLike) => {
+            if (next.type.name !== name) return false;
+            render(next.attrs);
+            return true;
+          },
+          stopEvent: (event) => head.contains(event.target as globalThis.Node),
+          ignoreMutation: (mutation) => head.contains(mutation.target),
+        };
+      },
+  });
+}
+
+/** The nodes of the help for students. */
+export function helpNodes(authoring?: Authoring): Node[] {
+  return [HINT_TAG, EXPLANATION_TAG, FEEDBACK_TAG].map((tag) => helpNode(tag, authoring));
+}
 
 /**
  * A block with rich children, or with rich content (`content: 'flow'`), framed and labelled in the editor, with its
@@ -587,8 +719,8 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
   return Node.create({
     name,
     group: 'block',
-    content:
-      manifest.content === 'flow' ? FLOW : `(${manifest.children.map((c) => nodeName(c.tag)).join(' | ')})+`,
+    // A block holds help for students among its children (an ungraded one too: the engine says it has none).
+    content: `(${[...(manifest.content === 'flow' ? FLOW_NODES : manifest.children.map((c) => nodeName(c.tag))), HELP].join(' | ')})+`,
     defining: true,
     isolating: true,
     addAttributes: () => sourceAttributes,
@@ -1263,7 +1395,7 @@ function figureNode(authoring: Authoring, hooks: PictureHooks | undefined): Node
 const PAGE = 'astlPage';
 
 /** What a page or a document without pages holds: blocks and layouts. */
-const PAGE_CONTENT = `(block | ${LAYOUT})+`;
+const PAGE_CONTENT = `(block | ${LAYOUT} | ${HELP})+`;
 
 /**
  * A layout: `<astl-columns>` with its `<astl-column>`s, under their real tags (nothing in them asks for a node view).
@@ -2523,6 +2655,7 @@ export function astrolabeExtensions(
     figureNode(authoring, hooks),
     currentFigureExtension,
     ...componentNodes(manifests, label, zonesView(authoring), authoring),
+    ...helpNodes(authoring),
     referencesExtension(authoring, manifests),
     childrenExtension(manifests),
     richBlocksExtension(authoring, manifests),

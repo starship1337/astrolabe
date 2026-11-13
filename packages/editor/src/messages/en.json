@@ -7,6 +7,12 @@
   "insert.picture.description": "A picture with alt text and an optional caption",
   "insert.pageBreak": "Page break",
   "insert.pageBreak.description": "Split the exercise into steps at the cursor",
+  "insert.hint": "Hint",
+  "insert.hint.description": "One students ask for: for the interaction at the cursor, else for the page",
+  "insert.explanation": "Explanation",
+  "insert.explanation.description": "Why the answer is right, shown once it is checked",
+  "insert.feedback": "Feedback",
+  "insert.feedback.description": "A text by the verdict, shown once the answer is checked",
   "insert.text": "Text",
   "insert.text.description": "A paragraph after this block",
   "insert.noMatch": "Nothing matches “{query}”.",
@@ -235,5 +241,12 @@
   "inspector.style": "Style",
   "surface.picture.place": "Position and size: {position}, {width}",
   "surface.picture.placeAuto": "Position and size: {position}",
-  "style.target.more": "{target}…"
+  "style.target.more": "{target}…",
+  "help.cost": "costs {percent}%",
+  "help.when.correct": "Correct",
+  "help.when.incorrect": "Wrong",
+  "help.when.partial": "Partly correct",
+  "help.when.omitted": "Skipped",
+  "help.costLabel": "Cost of the hint",
+  "help.whenLabel": "Shown when the answer is"
 }

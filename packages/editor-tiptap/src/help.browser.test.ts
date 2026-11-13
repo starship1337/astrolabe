@@ -1,0 +1,149 @@
+/**
+ * Help for students in `<astl-editor>`: the "Help for students" section of a graded element's card (hints with their
+ * cost and order, the explanation, the feedback texts), the menu's "Hint", "Explanation" and "Feedback" (into the
+ * interaction at the cursor, else onto the page), labelled boxes on the surface that stay inside a placed component,
+ * and the preview playing them in practice.
+ */
+import type { AstlPlayer } from '@astl/player';
+import { afterEach, describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { root, text, waitFor } from '../../editor/src/testing/kit.js';
+import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
+import type { AstlEditor } from './element.js';
+import { caretAfter, kit, mountEditor, openMenu, selectNode, settled, surface } from './testing/editor.js';
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+const CHOICE = `<astl-doc lang="pl"><astl-page id="p1">
+  <astl-choice id="planet"><astl-prompt>Która planeta jest najbliżej Słońca?</astl-prompt>
+    <astl-option id="mercury" correct>Merkury</astl-option><astl-option id="venus">Wenus</astl-option></astl-choice>
+  <p>Tekst pod pytaniem.</p>
+</astl-page></astl-doc>`;
+
+const form = async (editor: AstlEditor): Promise<ShadowRoot> => {
+  const inspector = kit(editor).inspector;
+  await waitFor(() => root(inspector).querySelector('astl-help-form')?.shadowRoot?.querySelector('section'));
+  return root(inspector).querySelector('astl-help-form')?.shadowRoot as ShadowRoot;
+};
+const field = (shadow: ShadowRoot, name: string) =>
+  shadow.querySelector<HTMLTextAreaElement & HTMLInputElement>(`[data-help="${name}"]`);
+const press = async (shadow: ShadowRoot, label: string) => {
+  const button = [...shadow.querySelectorAll('button')].find(
+    (b) => b.getAttribute('aria-label') === label || text(b) === label,
+  );
+  if (button === undefined) throw new Error(`no button "${label}"`);
+  await userEvent.click(button);
+};
+const type = async (target: HTMLElement | null, value: string) => {
+  if (target === null) throw new Error('no field');
+  await userEvent.click(target);
+  await userEvent.keyboard(value);
+};
+
+describe('the card of a graded element', () => {
+  it('adds two hints, a 25% cost, the explanation and "Dobrze" and "Źle": in order in the card, boxes on the page, in the source', async () => {
+    const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value: CHOICE });
+    selectNode(editor, 'astl-choice');
+    await settled(editor);
+    const shadow = await form(editor);
+    expect(text(shadow.querySelector('h3'))).toBe('Pomoc dla ucznia');
+    // From the card, then from the menu: the menu adds to the interaction at the cursor and focuses its field.
+    await press(shadow, 'Dodaj podpowiedź');
+    await type(field(shadow, 'hint-0'), 'Najmniejsza planeta.');
+    selectNode(editor, 'astl-choice');
+    await (await openMenu(editor)).addHelp('hint');
+    await settled(editor);
+    await waitFor(() => field(shadow, 'hint-1'));
+    await type(field(shadow, 'hint-1'), 'Jak rzymski bóg.');
+    const cost = field(shadow, 'cost-1') as HTMLInputElement;
+    await userEvent.clear(cost);
+    await userEvent.type(cost, '25');
+    cost.dispatchEvent(new Event('change', { bubbles: true }));
+    await type(field(shadow, 'explanation'), 'Krąży 58 mln km od Słońca.');
+    await type(field(shadow, 'feedback-correct'), 'Brawo!');
+    await type(field(shadow, 'feedback-incorrect'), 'To nie ta.');
+    await settled(editor);
+    const choice = editor.value.slice(
+      editor.value.indexOf('<astl-choice'),
+      editor.value.indexOf('</astl-choice>'),
+    );
+    expect(choice).toContain('<astl-hint><p>Najmniejsza planeta.</p></astl-hint>');
+    expect(choice).toContain('<astl-hint cost="0.25"><p>Jak rzymski bóg.</p></astl-hint>');
+    expect(choice).toContain('<astl-explanation><p>Krąży 58 mln km od Słońca.</p></astl-explanation>');
+    expect(choice).toContain('<astl-feedback when="correct"><p>Brawo!</p></astl-feedback>');
+    expect(choice).toContain('<astl-feedback when="incorrect"><p>To nie ta.</p></astl-feedback>');
+    // The card lists the hints in order; the surface shows each under the interaction, labelled.
+    expect([...shadow.querySelectorAll('li label[for^="hint-"]')].map(text)).toEqual([
+      'Podpowiedź 1',
+      'Podpowiedź 2',
+    ]);
+    const boxes = [...(surface(editor)?.querySelectorAll<HTMLElement>('.astl-help-box') ?? [])];
+    expect(boxes.map((b) => text(b.querySelector('.astl-help-head span')))).toEqual([
+      'Podpowiedź',
+      'Podpowiedź, koszt 25%',
+      'Wyjaśnienie',
+      'Informacja zwrotna: Dobrze',
+      'Informacja zwrotna: Źle',
+    ]);
+    await expectNoSeriousViolations(
+      root(kit(editor).inspector).querySelector('astl-help-form') as HTMLElement,
+    );
+    // "W górę" swaps them, in the source too.
+    await press(shadow, 'Przenieś podpowiedź 2 w górę');
+    await settled(editor);
+    expect(editor.value.indexOf('cost="0.25"')).toBeLessThan(editor.value.indexOf('Najmniejsza planeta.'));
+    // The preview plays them in practice.
+    const { preview } = kit(editor);
+    await preview.refresh();
+    const player = preview.player as AstlPlayer;
+    await waitFor(() => player.shadowRoot?.querySelector('.astl-help button'));
+    expect(text(player.shadowRoot?.querySelector('.astl-help button') ?? null)).toBe('Podpowiedź (1/2)');
+  });
+});
+
+describe('the menu', () => {
+  it('puts help outside every interaction on the page, a box whose select sets the verdict', async () => {
+    const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value: CHOICE });
+    await caretAfter(editor, 'Tekst pod');
+    await (await openMenu(editor)).addHelp('feedback');
+    await settled(editor);
+    expect(editor.value).toContain('</astl-choice>');
+    expect(editor.value).toMatch(
+      /<\/p><astl-feedback when="correct"><p><\/p><\/astl-feedback>|<astl-feedback when="correct"><p><\/p><\/astl-feedback>/,
+    );
+    expect(editor.value.indexOf('<astl-feedback')).toBeGreaterThan(editor.value.indexOf('</astl-choice>'));
+    const box = surface(editor)?.querySelector<HTMLElement>('.astl-help-box[data-help="astl-feedback"]');
+    const select = box?.querySelector('select') as HTMLSelectElement;
+    expect(select.getAttribute('aria-label')).toBe('Widoczna, gdy odpowiedź jest');
+    await userEvent.selectOptions(select, 'omitted');
+    await settled(editor);
+    expect(editor.value).toContain('<astl-feedback when="omitted">');
+  });
+});
+
+describe('a placed interaction', () => {
+  it('keeps its help boxes inside its frame, floated or not', async () => {
+    await page.viewport(1280, 900);
+    const { editor } = await mountEditor({
+      value: `<astl-doc lang="en"><astl-choice id="q" style="float: inline-start; width: 40%; margin-inline-end: 16px">
+        <astl-prompt>Pick one</astl-prompt><astl-option id="a" correct>A</astl-option><astl-option id="b">B</astl-option>
+        <astl-hint><p>Not B.</p></astl-hint><astl-explanation><p>A is first.</p></astl-explanation></astl-choice>
+        <p>Text beside the question, long enough to wrap around it and to go on below it as well.</p></astl-doc>`,
+    });
+    const frame = surface(editor)?.querySelector<HTMLElement>(
+      '.astl-block[data-astl-position="start"]',
+    ) as HTMLElement;
+    const outer = frame.getBoundingClientRect();
+    const boxes = [...frame.querySelectorAll<HTMLElement>('.astl-help-box')];
+    expect(boxes).toHaveLength(2);
+    for (const box of boxes) {
+      const r = box.getBoundingClientRect();
+      expect(r.left).toBeGreaterThanOrEqual(outer.left - 1);
+      expect(r.right).toBeLessThanOrEqual(outer.right + 1);
+      expect(r.bottom).toBeLessThanOrEqual(outer.bottom + 1);
+    }
+    expect(getComputedStyle(frame).float).not.toBe('none');
+  });
+});

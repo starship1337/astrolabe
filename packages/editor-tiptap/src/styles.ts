@@ -497,6 +497,39 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .astl-atom-summary {
     color: var(--astl-ink);
   }
+  /* Help for students: a labelled box in its interaction or at its place on the page, never wider than either. */
+  .astl-surface .astl-help-box {
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    margin-block: var(--astl-space-2);
+    padding-block: var(--astl-space-1) var(--astl-space-2);
+    padding-inline: var(--astl-space-3);
+    border: var(--astl-outline-width) dashed var(--astl-outline);
+    border-radius: var(--astl-radius-s);
+    background: var(--astl-surface-raised);
+  }
+  .astl-surface .astl-help-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--astl-space-2);
+    color: var(--astl-ink-muted);
+    font-family: var(--astl-font-body);
+    font-size: var(--astl-size-small);
+    font-style: normal;
+    font-weight: 600;
+  }
+  .astl-surface .astl-help-head select {
+    min-block-size: var(--astl-target-min);
+    font: inherit;
+    font-weight: 400;
+  }
+  .astl-surface .astl-help-content > :first-child {
+    margin-block-start: var(--astl-space-1);
+  }
+  .astl-surface .astl-help-content > :last-child {
+    margin-block-end: 0;
+  }
   .astl-surface .astl-child {
     padding-block: var(--astl-space-1);
     padding-inline-start: var(--astl-space-5);

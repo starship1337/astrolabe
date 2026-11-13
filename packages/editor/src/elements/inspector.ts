@@ -29,7 +29,7 @@ import { AuthoringElement } from './base.js';
 import { GLYPHS, TYPE_GLYPHS } from './insert-menu.js';
 import { SEVERITY_ICONS, sortIssues } from './issue-list.js';
 import type { FieldChange } from './picture-field.js';
-import { loadStyleElements, STYLE_OPEN, type StyleOpen } from './style-load.js';
+import { loadHelpForm, loadStyleElements, STYLE_OPEN, type StyleOpen } from './style-load.js';
 import { inheritTokens, kitStyles } from './styles.js';
 
 /** A control to focus after the next render (text list rows come and go). */
@@ -69,7 +69,7 @@ export class AstlInspector extends AuthoringElement {
   static override styles: CSSResultGroup = [
     kitStyles,
     // The picture fields redeclare the tokens on their :host: they take this element's (theme, host overrides).
-    inheritTokens('astl-picture-field, astl-style-form'),
+    inheritTokens('astl-picture-field, astl-style-form, astl-help-form'),
     css`
       .style {
         display: flex;
@@ -924,8 +924,17 @@ export class AstlInspector extends AuthoringElement {
         }`;
     } else {
       // The heading says the type; the id is beside it in a chip, outside the heading.
+      // A graded element's help for students: a form of its own, loaded on first use.
+      const manifest = authoring.descriptor(model.tag)?.manifest;
+      if (manifest?.graded === true) void loadHelpForm().catch(() => {});
       body = html`${this.#head(model)}${this.#issues(model)}
-        <div class="fields" data-tag=${model.tag}>${model.fields.map((f, i) => this.#field(f, i))}</div>`;
+        <div class="fields" data-tag=${model.tag}>${model.fields.map((f, i) => this.#field(f, i))}</div>
+        ${
+          manifest?.graded === true
+            ? html`<astl-help-form .authoring=${authoring} .adapter=${adapter} .element=${this.#shown}
+                ?inline=${manifest.display === 'inline'}></astl-help-form>`
+            : nothing
+        }`;
     }
     return html`<section class="kit" part="root" lang=${lang} dir=${dir} aria-labelledby="title">${body}${this.#styleSection()}</section>`;
   }

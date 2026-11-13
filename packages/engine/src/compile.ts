@@ -3,6 +3,7 @@
  */
 import {
   type AnswerKey,
+  BLOCK_TAGS,
   type Compilation,
   type CompileContext,
   type ComponentManifest,
@@ -10,8 +11,10 @@ import {
   type ElementNode,
   element,
   FEEDBACK_VARIANTS,
+  FIGURE_TAG,
   FORMAT_VERSION,
   groupMax,
+  isElement,
   KEY_FORMAT_VERSION,
   type KeyHelp,
   type KeySlot,
@@ -239,8 +242,18 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
   return { view, viewHash, key, metadata: metadataOf(doc, root, pageIds, key, open) };
 }
 
-/** The HTML of help content as a browser rebuilds it, like the view's (see the end of `compileDocument`). */
-const helpHtml = (content: readonly Node[]): string => serializeHtml(parseHtml(serializeHtml(content)));
+const isBlock = (node: Node): boolean =>
+  isElement(node) && (BLOCK_TAGS.has(node.tag) || node.tag === FIGURE_TAG);
+
+/**
+ * The HTML of help content as a browser rebuilds it, like the view's (see the end of `compileDocument`). Blocks lose
+ * the white space around them: how a source is laid out (or an editor writes it) does not change the key.
+ */
+const helpHtml = (content: readonly Node[]): string => {
+  const blocks = content.some(isBlock);
+  const kept = blocks ? content.filter((n) => isElement(n) || n.value.trim() !== '') : content;
+  return serializeHtml(parseHtml(serializeHtml(kept)));
+};
 
 function keyHelp(record: HelpRecord): KeyHelp {
   const feedback: Record<string, string> = {};

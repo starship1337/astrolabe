@@ -1,0 +1,16 @@
+{
+  "help.title": "Help for students",
+  "help.hints": "Hints",
+  "help.hintsNote": "Students ask for them one at a time, in this order. A cost takes that share of the question's points when it is answered.",
+  "help.hintN": "Hint {n}",
+  "help.costN": "Cost of hint {n} (% of the points)",
+  "help.addHint": "Add a hint",
+  "help.up": "Up",
+  "help.down": "Down",
+  "help.upN": "Move hint {n} up",
+  "help.downN": "Move hint {n} down",
+  "help.removeN": "Remove hint {n}",
+  "help.drag": "Drag to reorder",
+  "help.explanationNote": "Students open it under \"Why?\" once their answer is checked. Leave it empty for none.",
+  "help.feedbackNote": "Shown after a check, by the verdict. Leave a text empty for none."
+}
