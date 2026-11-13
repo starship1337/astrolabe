@@ -159,18 +159,20 @@ function anchorOf(element: Element): Element {
   return anchor;
 }
 
-/** What a floated or placed block writes of its place: its row takes the same, and clears the float. */
+/**
+ * What a floated or placed block writes of its place: its row takes the same, and clears the float. `margin` brings a
+ * centring an author wrote as `margin: 0 auto`, which the style keeps as the four sides.
+ */
 const PLACING = [
   'float',
   'width',
   'inline-size',
   'max-width',
   'max-inline-size',
+  'margin',
   'margin-inline',
   'margin-inline-start',
   'margin-inline-end',
-  'margin-left',
-  'margin-right',
 ];
 
 function place(box: HTMLElement, anchor: Element): void {

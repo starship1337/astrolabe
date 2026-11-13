@@ -240,4 +240,20 @@ describe('placed interactions', () => {
     await vi.waitFor(() => expect(getComputedStyle(row as Element).float).toBe('none'));
     expect(getComputedStyle(choice).float).toBe('none');
   });
+
+  it('the row of a centred interaction is centred below it at the same width, by logical or by physical margins', async () => {
+    await page.viewport(1280, 800);
+    for (const centring of ['margin-inline: auto', 'margin: 0 auto']) {
+      const { player } = await mount({
+        html: `<astl-doc lang="en"><astl-choice id="q" style="width: 50%; ${centring}">
+          <astl-prompt>Pick one</astl-prompt><astl-option id="a" correct>A</astl-option><astl-option id="b">B</astl-option>
+          <astl-hint>Not B.</astl-hint></astl-choice></astl-doc>`,
+      });
+      const [box, question] = [rows(player)[0], root(player).querySelector('astl-choice')].map((el) =>
+        (el as Element).getBoundingClientRect(),
+      );
+      expect(Math.abs((box?.left ?? 0) - (question?.left ?? 0)), centring).toBeLessThan(1);
+      expect(Math.abs((box?.right ?? 0) - (question?.right ?? 0)), centring).toBeLessThan(1);
+    }
+  });
 });
