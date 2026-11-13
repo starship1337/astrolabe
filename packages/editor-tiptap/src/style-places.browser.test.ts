@@ -346,6 +346,8 @@ describe('an exercise placed like a picture', () => {
     await caretAfter(editor, 'Which one');
     const before = editor.value;
     const form = await panelForm(editor, 'component');
+    // The card opens on its text styles; "Size and position" is its last section.
+    await userEvent.click(form.querySelector('[data-section="size"] > summary') as HTMLElement);
     const position = form.querySelector(POSITION) as HTMLSelectElement;
     await userEvent.selectOptions(position, 'end');
     await typeWidth(form, 50);
