@@ -72,6 +72,7 @@ import {
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { StarterKit } from '@tiptap/starter-kit';
 import { blocksExtension, historyKey, LAYOUT, LAYOUT_COLUMN, type SurfaceChange } from './blocks.js';
+import { deleteLayoutIn, isEmptyLayout, layoutAt, layoutBarExtension } from './layouts.js';
 import { setPictureStyle } from './style.js';
 
 type Attributes = Record<string, string>;
@@ -1193,6 +1194,23 @@ const layoutNodes: readonly Node[] = [
     content: `${LAYOUT_COLUMN}{${MIN_COLUMNS},${MAX_COLUMNS}}`,
     isolating: true,
     addAttributes: () => sourceAttributes,
+    addKeyboardShortcuts() {
+      return {
+        // Isolating keeps Backspace in a column; at the start of an empty layout, it takes the layout away.
+        Backspace: ({ editor }) => {
+          const { selection } = editor.state;
+          const at = layoutAt(editor.state);
+          const { $from } = selection;
+          if (at === null || !selection.empty || $from.parentOffset > 0 || !isEmptyLayout(at.node))
+            return false;
+          if ($from.pos !== at.pos + 3) return false;
+          const tr = closeHistory(editor.state.tr);
+          deleteLayoutIn(tr, at, true);
+          editor.view.dispatch(tr.scrollIntoView());
+          return true;
+        },
+      };
+    },
     parseHTML: () => [{ tag: COLUMNS_TAG }],
     renderHTML: ({ node }) => [COLUMNS_TAG, { ...node.attrs.attributes }, 0],
   }),
@@ -2415,6 +2433,7 @@ export function astrolabeExtensions(
     docNode,
     pageNode(authoring),
     ...layoutNodes,
+    layoutBarExtension(authoring),
     rulesExtension,
     pagesExtension,
     pictureNode(authoring, hooks),

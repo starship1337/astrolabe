@@ -2,6 +2,7 @@
  * What the first load of the kit reads: the declarations of a style as a map, the host's fonts, the ready styles and
  * the layouts. A layout's source goes through the format's rules like any other.
  */
+import type { EditorLayoutShape } from '@astl/core';
 
 /** The declarations of a `style` value as a map, read as they are written (they come from the allow-list). */
 export const styleMapOf = (style: string): ReadonlyMap<string, string> =>
@@ -95,25 +96,30 @@ export const DEFAULT_STYLES: readonly EditorStylePreset[] = [
 export const PALETTE_SIZE = 8;
 
 /** The layouts of the insert menu's "Layout" group. */
-export type LayoutName = 'two' | 'three' | 'wide-narrow' | 'narrow-wide' | 'picture-text';
+export type LayoutName = EditorLayoutShape | 'picture-text';
 
 export const LAYOUTS: readonly LayoutName[] = ['two', 'three', 'wide-narrow', 'narrow-wide', 'picture-text'];
 
-const column = (content = '<p></p>', grow?: number) =>
-  `<astl-column${grow === undefined ? '' : ` style="flex-grow: ${grow}"`}>${content}</astl-column>`;
+/** The shapes a layout can be changed to (`EditorStyles.editLayout`), in the menu's order. */
+export const LAYOUT_SHAPES: readonly EditorLayoutShape[] = ['two', 'three', 'wide-narrow', 'narrow-wide'];
+
+/** Each shape's columns by their `flex-grow`: null for an equal share. */
+export const LAYOUT_COLUMNS: Readonly<Record<EditorLayoutShape, readonly (number | null)[]>> = {
+  two: [null, null],
+  three: [null, null, null],
+  'wide-narrow': [2, null],
+  'narrow-wide': [null, 2],
+};
+
+const column = (content = '<p></p>', grow: number | null = null) =>
+  `<astl-column${grow === null ? '' : ` style="flex-grow: ${grow}"`}>${content}</astl-column>`;
 
 /** The source of a layout; `picture-text` takes the source of its picture. */
 export function layoutHtml(name: LayoutName, picture = ''): string {
   const columns =
-    name === 'two'
-      ? column() + column()
-      : name === 'three'
-        ? column() + column() + column()
-        : name === 'wide-narrow'
-          ? column('<p></p>', 2) + column()
-          : name === 'narrow-wide'
-            ? column() + column('<p></p>', 2)
-            : column(picture.startsWith('<figure') ? picture : `<p>${picture}</p>`) + column();
+    name === 'picture-text'
+      ? column(picture.startsWith('<figure') ? picture : `<p>${picture}</p>`) + column()
+      : LAYOUT_COLUMNS[name].map((grow) => column('<p></p>', grow)).join('');
   const shape = name === 'picture-text' ? ' style="align-items: start"' : '';
   return `<astl-columns${shape}>${columns}</astl-columns>`;
 }

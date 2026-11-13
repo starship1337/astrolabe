@@ -804,6 +804,54 @@ const layoutStyles = css`
   .astl-surface astl-columns > astl-column:has(.astl-frame) {
     min-inline-size: min(var(--astl-editor-column-with-component, 20rem), 100%);
   }
+  .astl-surface .astl-layout-bar {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--astl-space-1) var(--astl-space-2);
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    clear: both;
+    margin-block: var(--astl-space-2) var(--astl-space-1);
+    padding: var(--astl-space-1) var(--astl-space-2);
+    border: var(--astl-outline-width) solid var(--astl-line);
+    border-radius: var(--astl-radius-s);
+    background: var(--astl-surface);
+    color: var(--astl-ink-muted);
+    font-family: var(--astl-font-body);
+    font-size: var(--astl-size-small);
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1.3;
+    user-select: none;
+  }
+  .astl-surface .astl-layout-bar-name {
+    color: var(--astl-ink);
+    font-weight: 700;
+  }
+  .astl-surface .astl-layout-bar-ask {
+    color: var(--astl-ink);
+  }
+  .astl-surface .astl-layout-bar :is(button, select) {
+    box-sizing: border-box;
+    min-block-size: var(--astl-target-min);
+    min-inline-size: var(--astl-target-min);
+    padding-inline: var(--astl-space-2);
+    border: var(--astl-outline-width) solid var(--astl-outline);
+    border-radius: var(--astl-radius-s);
+    background: var(--astl-surface);
+    color: var(--astl-ink);
+    font: inherit;
+    cursor: pointer;
+  }
+  .astl-surface .astl-layout-bar button:hover {
+    background: var(--astl-accent-soft);
+  }
+  .astl-surface .astl-layout-bar :focus-visible {
+    outline: var(--astl-focus-width) solid var(--astl-focus);
+    outline-offset: var(--astl-focus-offset);
+  }
 `;
 
 const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${zoneStyles}${zonePalette}${layoutStyles}`;

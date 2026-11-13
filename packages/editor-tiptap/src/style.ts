@@ -27,6 +27,7 @@ import { closeHistory } from '@tiptap/pm/history';
 import type { Mark as PMMark, Node as PMNode } from '@tiptap/pm/model';
 import { type EditorState, NodeSelection, TextSelection, type Transaction } from '@tiptap/pm/state';
 import { LAYOUT, LAYOUT_COLUMN } from './blocks.js';
+import { editLayoutIn, layoutAt, layoutState } from './layouts.js';
 
 type Attributes = Record<string, string>;
 
@@ -604,6 +605,18 @@ export function createStyles(
       // What is written in it next is an undo step of its own, however fast it follows.
       closeHistoryNow();
       return true;
+    },
+    layout() {
+      if (editor.isDestroyed) return null;
+      const at = layoutAt(editor.state);
+      return at === null ? null : layoutState(at.node);
+    },
+    editLayout(edit) {
+      const at = layoutAt(editor.state);
+      if (at === null) return false;
+      const done = step((tr) => editLayoutIn(tr, at, edit));
+      if (done) editor.view.focus();
+      return done;
     },
   };
 

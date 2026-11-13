@@ -1,4 +1,6 @@
 import type {
+  EditorLayoutEdit,
+  EditorLayoutShape,
   EditorStyleChanges,
   EditorStyleRule,
   EditorStyleTarget,
@@ -22,6 +24,7 @@ import {
 } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { styleMessages } from '../style-messages.js';
+import { LAYOUT_SHAPES } from '../style-model.js';
 import { PLACEMENTS, type Placement, positionChanges, positionOf, widthChanges } from '../style-placing.js';
 import { AuthoringElement } from './base.js';
 import { colorControl, colorStyles } from './color-control.js';
@@ -243,6 +246,12 @@ export class AstlStyleForm extends AuthoringElement {
       .save label {
         grid-column: 1 / -1;
       }
+      .layout {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        gap: var(--astl-space-2);
+      }
     `,
   ];
 
@@ -262,6 +271,8 @@ export class AstlStyleForm extends AuthoringElement {
   #saveLabel = '';
   /** What the form was last showing: moving to another element forgets the last refusals. */
   #shown = '';
+  /** "Delete with content" was pressed on a layout that holds some: the form asks first. */
+  #askDelete = false;
 
   constructor() {
     super();
@@ -279,6 +290,7 @@ export class AstlStyleForm extends AuthoringElement {
     const key =
       this.rule === null ? (this.#element()?.kind ?? '') : `rule ${this.rule.name ?? this.rule.for}`;
     if (key !== this.#shown) {
+      this.#askDelete = false;
       this.#refused = [];
       this.#draft = null;
       this.#badColors.clear();
@@ -590,6 +602,83 @@ export class AstlStyleForm extends AuthoringElement {
     this.requestUpdate();
   }
 
+  #editLayout(edit: EditorLayoutEdit): void {
+    this.#askDelete = false;
+    this.#styles()?.editLayout?.(edit);
+    this.requestUpdate();
+  }
+
+  /**
+   * The layout's own commands, as its bar on the surface has them: another shape, its columns removed with their
+   * content kept, or deleted with it, which asks first when there is content to lose.
+   */
+  #layout(): TemplateResult | typeof nothing {
+    const styles = this.#styles();
+    const state = styles?.layout?.() ?? null;
+    if (styles?.editLayout === undefined || state === null) return nothing;
+    const ask = this.#askDelete;
+    return html`<details open part="section" data-section="layout">
+      <summary>${this.t('layout.bar')}</summary>
+      <div class="fields">
+        <div class="field wide" part="field">
+          <label for="layout-shape" part="label">${this.t('layout.change')}</label>
+          <select
+            id="layout-shape"
+            @change=${(event: Event) => {
+              const value = (event.target as HTMLSelectElement).value;
+              if (value !== '') this.#editLayout(value as EditorLayoutShape);
+            }}
+          >
+            ${state.shape === null ? html`<option value="" selected>${this.t('layout.other')}</option>` : nothing}
+            ${LAYOUT_SHAPES.map(
+              (shape) =>
+                html`<option value=${shape} ?selected=${shape === state.shape}>
+                  ${this.t(`insert.layout.${shape}`)}
+                </option>`,
+            )}
+          </select>
+        </div>
+        <div class="layout wide field" role="group" aria-label=${this.t('layout.bar')}>
+          ${
+            ask
+              ? html`<span role="alert">${this.t('layout.confirm')}</span>
+                  <button type="button" @click=${() => this.#editLayout('delete')}>
+                    ${this.t('layout.confirmDelete')}
+                  </button>
+                  <button
+                    type="button"
+                    data-cancel
+                    @click=${() => {
+                      this.#askDelete = false;
+                      this.requestUpdate();
+                    }}
+                  >
+                    ${this.t('layout.cancel')}
+                  </button>`
+              : html`<button type="button" @click=${() => this.#editLayout('unwrap')}>
+                    ${this.t('layout.unwrap')}
+                  </button>
+                  <button
+                    type="button"
+                    @click=${() => {
+                      if (state.empty) this.#editLayout('delete');
+                      else {
+                        this.#askDelete = true;
+                        this.requestUpdate();
+                        void this.updateComplete.then(() =>
+                          this.renderRoot.querySelector<HTMLElement>('[data-cancel]')?.focus(),
+                        );
+                      }
+                    }}
+                  >
+                    ${this.t('layout.delete')}
+                  </button>`
+          }
+        </div>
+      </div>
+    </details>`;
+  }
+
   protected override render(): TemplateResult | typeof nothing {
     const styles = this.#styles();
     if (this.authoring === null) return nothing;
@@ -620,6 +709,7 @@ export class AstlStyleForm extends AuthoringElement {
           <div class="fields">${fields.map((field) => this.#field(field, declared, style, section))}</div>
         </details>`,
       )}
+      ${element?.kind === 'layout' ? this.#layout() : nothing}
       ${element === null ? nothing : this.#named(element)}
       <details open part="section" data-section="own">
         <summary>${this.t('style.section.own')}</summary>

@@ -334,6 +334,30 @@ export interface EditorStyles {
   saveRule(kind: EditorStyleTargetKind, label: string): string | null;
   /** Inserts a layout (source HTML, one `<astl-columns>`) as `insert` does, the cursor in its first empty block. */
   insertLayout(html: string): boolean;
+  /** The layout the cursor is in, or null. Absent: the editor cannot change a layout once inserted. */
+  layout?(): EditorLayoutState | null;
+  /**
+   * Changes the layout the cursor is in, in one undo step: `unwrap` removes the columns and keeps their content in
+   * place, one column after another; `delete` removes it with its content (a host asks first when it holds any); a
+   * shape gives it that many columns, the content kept: a column that goes gives its content to the last one left.
+   * Returns false, changing nothing, without a layout at the cursor or for the shape it has.
+   */
+  editLayout?(edit: EditorLayoutEdit): boolean;
+}
+
+/** The shapes a layout can be changed to: two or three equal columns, or a wide and a narrow one. */
+export type EditorLayoutShape = 'two' | 'three' | 'wide-narrow' | 'narrow-wide';
+
+/** What `EditorStyles.editLayout` does to the layout at the cursor. */
+export type EditorLayoutEdit = 'unwrap' | 'delete' | EditorLayoutShape;
+
+/** The layout at the cursor (`EditorStyles.layout`). */
+export interface EditorLayoutState {
+  /** Its shape, or null for one of none (four columns, other widths). */
+  readonly shape: EditorLayoutShape | null;
+  readonly columns: number;
+  /** Whether its columns hold nothing but empty paragraphs: it can go without asking. */
+  readonly empty: boolean;
 }
 
 /**
