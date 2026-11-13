@@ -1,0 +1,62 @@
+[
+  {
+    "code": "PLACEMENT_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-choice#q > astl-option#a > astl-hint[1]"
+  },
+  {
+    "code": "HINT_COST_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-choice#q > astl-hint[1]"
+  },
+  {
+    "code": "HINT_COST_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-choice#q > astl-hint[2]"
+  },
+  {
+    "code": "ATTRIBUTE_REMOVED",
+    "severity": "warning",
+    "path": "astl-doc > astl-choice#q > astl-hint[3]"
+  },
+  {
+    "code": "HELP_EMPTY",
+    "severity": "warning",
+    "path": "astl-doc > astl-choice#q > astl-hint[4]"
+  },
+  {
+    "code": "FEEDBACK_WHEN_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-choice#q > astl-feedback[1]"
+  },
+  {
+    "code": "ATTRIBUTE_REQUIRED",
+    "severity": "error",
+    "path": "astl-doc > astl-choice#q > astl-feedback[2]"
+  },
+  {
+    "code": "FEEDBACK_DUPLICATE",
+    "severity": "error",
+    "path": "astl-doc > astl-choice#q > astl-feedback[4]"
+  },
+  {
+    "code": "EXPLANATION_DUPLICATE",
+    "severity": "error",
+    "path": "astl-doc > astl-choice#q > astl-explanation[2]"
+  },
+  {
+    "code": "PLACEMENT_INVALID",
+    "severity": "error",
+    "path": "astl-doc > p[1] > astl-feedback[1]"
+  },
+  {
+    "code": "COMPONENT_NESTED",
+    "severity": "error",
+    "path": "astl-doc > astl-explanation[1] > p[1] > astl-gap#g"
+  },
+  {
+    "code": "PLACEMENT_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-explanation[1] > astl-hint[1]"
+  }
+]

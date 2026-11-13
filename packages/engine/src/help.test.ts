@@ -1,0 +1,347 @@
+import {
+  type AttemptPolicy,
+  CheckerError,
+  type CompileResult,
+  type ComponentDefinition,
+  type ComponentManifest,
+  PRACTICE_POLICY,
+  readHelp,
+  TEST_POLICY,
+} from '@astl/core';
+import { describe, expect, it } from 'vitest';
+import { localChecker } from './checker.js';
+import { leakProbe } from './conformance.js';
+import { createEngine } from './engine.js';
+import { hintCount, nextHint, resultHelp } from './help.js';
+import { parseHtml } from './html.js';
+import * as kit from './kit/index.js';
+
+const SECRET = 'a-test-secret-of-32-characters!!';
+
+const wordManifest: ComponentManifest = {
+  tag: 'x-word',
+  version: 1,
+  display: 'inline',
+  graded: true,
+  attributes: [{ name: 'answer', type: 'string', visibility: 'private', required: true }],
+  children: [],
+  scoring: { default: 'all', modes: { all: 'all-correct' } },
+  variants: null,
+  slotKinds: ['text'],
+  issues: [],
+  messages: 'x.word',
+  a11y: { pattern: 'textbox', keys: [] },
+  cssParts: [],
+};
+
+const word: ComponentDefinition = {
+  manifest: wordManifest,
+  validate() {},
+  slots: (el, ctx) => [
+    {
+      id: ctx.opaque(),
+      kind: 'text',
+      key: { accept: [kit.stringAttr(el, 'answer') ?? ''], profile: { ...ctx.profile }, lang: ctx.lang },
+    },
+  ],
+  toView: (el, ctx) => kit.publicView(el, wordManifest, ctx),
+};
+
+const engine = createEngine({ components: [word], secret: SECRET });
+
+/** Two words on a page with help of its own: hints that cost, an explanation, feedback texts. */
+const SOURCE = `<astl-doc lang="en"><astl-page id="p1">
+  <p>A <x-word id="w1" answer="cat"><astl-hint>It purrs.</astl-hint><astl-hint cost="0.5">Three letters, <em>c</em> first.</astl-hint><astl-feedback when="correct">Purrfect.</astl-feedback><astl-feedback when="incorrect">Not that pet.</astl-feedback><astl-explanation>Cats purr when calm.</astl-explanation></x-word>
+  and a <x-word id="w2" answer="dog"></x-word>.</p>
+  <astl-hint cost="0.2"><p>Both are pets.</p></astl-hint>
+  <astl-feedback when="partial"><p>One of two.</p></astl-feedback>
+  <astl-feedback when="incorrect"><p>Neither.</p></astl-feedback>
+  <astl-explanation><p>Pets live with people.</p></astl-explanation>
+</astl-page><astl-page id="p2"><p>Moo: <x-word id="w3" answer="cow"><astl-feedback when="omitted">Say it.</astl-feedback></x-word></p></astl-page></astl-doc>`;
+
+const HELP_TEXTS = [
+  'It purrs.',
+  'Purrfect.',
+  'Not that pet.',
+  'Cats purr when calm.',
+  'Both are pets.',
+  'One of two.',
+  'Neither.',
+  'Pets live with people.',
+  'Say it.',
+];
+
+async function compiled(source = SOURCE): Promise<CompileResult & { ok: true }> {
+  const result = await engine.compile(source);
+  if (!result.ok) throw new Error(JSON.stringify(result.issues));
+  return result;
+}
+
+/** The view ids of the words and pages, in document order. */
+function idsOf(view: string): { words: string[]; pages: string[] } {
+  const words = [...view.matchAll(/<x-word id="([^"]+)"/g)].map((m) => m[1] as string);
+  const pages = [...view.matchAll(/<astl-page id="([^"]+)"/g)].map((m) => m[1] as string);
+  return { words, pages };
+}
+
+async function problemOf(promise: Promise<unknown>): Promise<string> {
+  try {
+    await promise;
+  } catch (e) {
+    if (!(e instanceof CheckerError)) throw e;
+    return `${e.problem.status} ${e.problem.code}`;
+  }
+  throw new Error('expected a rejection');
+}
+
+describe('compile', () => {
+  it('moves every help text into the key and leaves the view only what to offer', async () => {
+    const { view, key } = await compiled();
+    for (const text of HELP_TEXTS) expect(view).not.toContain(text);
+    expect(view).not.toMatch(/astl-(hint|explanation|feedback)/);
+    expect(leakProbe(SOURCE, view, engine.manifests)).toEqual([]);
+    const { words, pages } = idsOf(view);
+    const [w1, w2, w3] = words as [string, string, string];
+    const [p1, p2] = pages as [string, string];
+    const offered = (id: string) => {
+      const el = parseHtml(view).flatMap(function find(n): import('@astl/core').ElementNode[] {
+        return n.type !== 'element' ? [] : n.attrs.id === id ? [n] : n.children.flatMap(find);
+      })[0];
+      return el === undefined
+        ? null
+        : readHelp((name) => (Object.hasOwn(el.attrs, name) ? (el.attrs[name] ?? '') : null));
+    };
+    expect(offered(w1)).toEqual({ hints: [0, 0.5], explanation: true, feedback: ['correct', 'incorrect'] });
+    expect(offered(w2)).toBeNull();
+    expect(offered(w3)).toEqual({ hints: [], explanation: false, feedback: ['omitted'] });
+    expect(offered(p1)).toEqual({ hints: [0.2], explanation: true, feedback: ['incorrect', 'partial'] });
+    expect(offered(p2)).toBeNull();
+    expect(key.help?.[w1]).toEqual({
+      hints: [
+        { html: 'It purrs.', cost: 0 },
+        { html: 'Three letters, <em>c</em> first.', cost: 0.5 },
+      ],
+      explanation: 'Cats purr when calm.',
+      feedback: { correct: 'Purrfect.', incorrect: 'Not that pet.' },
+    });
+    expect(Object.keys(key.help ?? {}).sort()).toEqual([w1, w3, p1].sort());
+  });
+
+  it('keeps keys and views of sources without help as they were', async () => {
+    const { key, view } = await compiled(
+      '<astl-doc lang="en"><p><x-word id="w1" answer="cat"></x-word></p></astl-doc>',
+    );
+    expect(Object.hasOwn(key, 'help')).toBe(false);
+    expect(view).not.toMatch(/hints|explanation|feedback/);
+  });
+
+  it('a leak probe finds help text or a help element put into a view', async () => {
+    const { view } = await compiled();
+    const leaked = view.replace('</astl-page>', '<p>It purrs.</p></astl-page>');
+    expect(leakProbe(SOURCE, leaked, engine.manifests)).toEqual([
+      { tag: 'astl-hint', element: null, kind: 'value', detail: 'astl-hint "It purrs."' },
+    ]);
+    const element = view.replace('</astl-page>', '<astl-explanation>x</astl-explanation></astl-page>');
+    expect(leakProbe(SOURCE, element, engine.manifests).map((l) => l.kind)).toContain('child');
+    // A text the author also wrote outside help is no leak.
+    const shared = SOURCE.replace('<p>A ', '<p>It purrs. A ');
+    const { view: sharedView } = await compiled(shared);
+    expect(leakProbe(shared, sharedView, engine.manifests)).toEqual([]);
+  });
+
+  it('refuses manifests that take the names help uses', () => {
+    const attribute = {
+      ...word,
+      manifest: {
+        ...wordManifest,
+        tag: 'x-a',
+        attributes: [{ name: 'hints', type: 'string' as const, visibility: 'public' as const }],
+      },
+    };
+    expect(() => createEngine({ components: [attribute] })).toThrow(/reserved/);
+    const child = {
+      ...word,
+      manifest: {
+        ...wordManifest,
+        tag: 'x-b',
+        children: [
+          {
+            tag: 'astl-hint',
+            visibility: 'public' as const,
+            content: 'inline' as const,
+            min: 0,
+            max: 1,
+            attributes: [],
+          },
+        ],
+      },
+    };
+    expect(() => createEngine({ components: [child] })).toThrow(/reserved/);
+  });
+});
+
+describe('grading with hints used', () => {
+  it('takes the costs of an element and of its page off each group, never below 0, and keeps the verdict', async () => {
+    const { key, view } = await compiled();
+    const { words, pages } = idsOf(view);
+    const [w1, w2, w3] = words as [string, string, string];
+    const [p1] = pages as [string];
+    const right = { [w1]: 'cat', [w2]: 'dog', [w3]: 'cow' };
+    const scores = (hintsUsed: Record<string, number>) =>
+      engine.grade(key, right, { hintsUsed }).groups.map((g) => [g.score, g.verdict]);
+    expect(scores({})).toEqual([
+      [1, 'correct'],
+      [1, 'correct'],
+      [1, 'correct'],
+    ]);
+    expect(scores({ [w1]: 1 })[0]).toEqual([1, 'correct']);
+    expect(scores({ [w1]: 2 })[0]).toEqual([0.5, 'correct']);
+    expect(scores({ [w1]: 2, [p1]: 1 })).toEqual([
+      [0.3, 'correct'],
+      [0.8, 'correct'],
+      [1, 'correct'],
+    ]);
+    expect(engine.grade(key, { [w1]: 'dog' }, { hintsUsed: { [w1]: 2 } }).groups[0]?.score).toBe(0);
+    // Counts that are not positive integers, and ids without hints, use nothing.
+    expect(scores({ [w1]: -1, [w2]: 3, unknown: 2 })).toEqual(scores({}));
+    expect(scores({ [w1]: 1.5 })).toEqual(scores({}));
+  });
+
+  it('grades one element alone', async () => {
+    const { key, view } = await compiled();
+    const [w1] = idsOf(view).words as [string];
+    const result = engine.grade(key, { [w1]: 'cat' }, { element: w1 });
+    expect(result.groups.map((g) => g.id)).toEqual([w1]);
+    expect([result.score, result.max, result.correct]).toEqual([1, 1, true]);
+    expect(Object.values(result.pages)).toEqual([{ score: 1, max: 1 }]);
+    expect(engine.grade(key, {}, { element: 'knone' }).counts.total).toBe(0);
+  });
+});
+
+describe('result help', () => {
+  it('gives each graded element and page the text for its verdict; partial falls back to incorrect', async () => {
+    const { key, view } = await compiled();
+    const { words, pages } = idsOf(view);
+    const [w1, , w3] = words as [string, string, string];
+    const [p1] = pages as [string];
+    const all = { feedback: true, explanations: true };
+    const half = resultHelp(key, engine.grade(key, { [w1]: 'cat' }), all);
+    expect(half.feedback).toEqual({
+      [w1]: { variant: 'correct', html: 'Purrfect.' },
+      [w3]: { variant: 'omitted', html: 'Say it.' },
+      [p1]: { variant: 'partial', html: '<p>One of two.</p>' },
+    });
+    expect(half.explanations).toEqual({
+      [w1]: 'Cats purr when calm.',
+      [p1]: '<p>Pets live with people.</p>',
+    });
+    const wrong = resultHelp(key, engine.grade(key, { [w1]: 'dog', [w3]: 'pig' }), all);
+    expect(wrong.feedback?.[w1]).toEqual({ variant: 'incorrect', html: 'Not that pet.' });
+    expect(wrong.feedback?.[p1]).toEqual({ variant: 'incorrect', html: '<p>Neither.</p>' });
+    // w3 has no text for incorrect.
+    expect(wrong.feedback?.[w3]).toBeUndefined();
+  });
+
+  it('brings only what the policy shows, and no page help for a check of one element', async () => {
+    const { key, view } = await compiled();
+    const [w1] = idsOf(view).words as [string];
+    const result = engine.grade(key, { [w1]: 'cat' }, { element: w1 });
+    expect(resultHelp(key, result, { feedback: true, explanations: false }, w1)).toEqual({
+      feedback: { [w1]: { variant: 'correct', html: 'Purrfect.' } },
+    });
+    expect(resultHelp(key, result, { feedback: false, explanations: true }, w1)).toEqual({
+      explanations: { [w1]: 'Cats purr when calm.' },
+    });
+    expect(resultHelp(key, result, { feedback: false, explanations: false })).toEqual({});
+  });
+
+  it('serves hints in order, then none', async () => {
+    const { key, view } = await compiled();
+    const [w1, w2] = idsOf(view).words as [string, string];
+    expect([hintCount(key, w1), hintCount(key, w2)]).toEqual([2, 0]);
+    expect(nextHint(key, w1, 0)).toEqual({ html: 'It purrs.', index: 0, left: 1, cost: 0 });
+    expect(nextHint(key, w1, 1)).toEqual({
+      html: 'Three letters, <em>c</em> first.',
+      index: 1,
+      left: 0,
+      cost: 0.5,
+    });
+    expect(nextHint(key, w1, 2)).toBeNull();
+    expect(nextHint(key, w2, 0)).toBeNull();
+  });
+});
+
+describe('localChecker', () => {
+  const setup = async (policy: AttemptPolicy = PRACTICE_POLICY) => {
+    const { key, view } = await compiled();
+    const { words, pages } = idsOf(view);
+    return { key, words, pages, checker: localChecker(engine, key, policy) };
+  };
+
+  it('checks one interaction, counted like any check, with its feedback and explanation', async () => {
+    const { checker, words, pages } = await setup({ ...PRACTICE_POLICY, maxChecks: 2 });
+    const [w1, w2] = words as [string, string];
+    const response = await checker.check({ answers: { [w1]: 'dog', [w2]: 'dog' }, element: w1 });
+    expect(response.result.groups.map((g) => [g.id, g.verdict])).toEqual([[w1, 'incorrect']]);
+    expect(response.checksLeft).toBe(1);
+    expect(response.feedback).toEqual({ [w1]: { variant: 'incorrect', html: 'Not that pet.' } });
+    expect(response.explanations).toEqual({ [w1]: 'Cats purr when calm.' });
+    expect(await problemOf(checker.check({ answers: {}, element: w1, page: pages[0] as string }))).toBe(
+      '400 invalid_request',
+    );
+    expect(await problemOf(checker.check({ answers: {}, element: 'kunknownelement1' }))).toBe(
+      '404 not_found',
+    );
+    await checker.check({ answers: {} });
+    expect(await problemOf(checker.check({ answers: {}, element: w1 }))).toBe('403 checks_exhausted');
+  });
+
+  it('refuses checks of one interaction when the policy checks the exercise only', async () => {
+    const { checker, words } = await setup({ ...PRACTICE_POLICY, checkScope: 'exercise' });
+    expect(await problemOf(checker.check({ answers: {}, element: words[0] as string }))).toBe(
+      '403 check_not_allowed',
+    );
+  });
+
+  it('gives hints one at a time and takes their costs off every later grade', async () => {
+    const { checker, words, pages } = await setup();
+    const [w1, w2] = words as [string, string];
+    const [p1] = pages as [string];
+    expect(await checker.hint({ element: w1 })).toEqual({ html: 'It purrs.', index: 0, left: 1, cost: 0 });
+    expect((await checker.hint({ element: w1 })).cost).toBe(0.5);
+    expect(await problemOf(checker.hint({ element: w1 }))).toBe('403 hints_exhausted');
+    expect(await problemOf(checker.hint({ element: w2 }))).toBe('404 not_found');
+    expect((await checker.hint({ element: p1 })).html).toBe('<p>Both are pets.</p>');
+    expect(checker.hintsUsed).toEqual({ [w1]: 2, [p1]: 1 });
+    const response = await checker.check({ answers: { [w1]: 'cat', [w2]: 'dog' } });
+    expect(response.result.groups.slice(0, 2).map((g) => g.score)).toEqual([0.3, 0.8]);
+    const submitted = await checker.submit({ answers: { [w1]: 'cat', [w2]: 'dog' } });
+    expect(submitted.result?.score).toBe(1.1);
+    expect(await problemOf(checker.hint({ element: p1 }))).toBe('409 attempt_closed');
+  });
+
+  it('offers no hints when the policy says so, nor in tests', async () => {
+    for (const policy of [{ ...PRACTICE_POLICY, hints: false }, TEST_POLICY]) {
+      const { checker, words } = await setup(policy);
+      expect(await problemOf(checker.hint({ element: words[0] as string }))).toBe('403 hints_not_allowed');
+    }
+  });
+
+  it('brings feedback and explanations as the policy says: after checks, at the hand-in only with the answers', async () => {
+    const quiet = await setup({ ...PRACTICE_POLICY, feedback: 'never', explanations: 'submit' });
+    const [w1] = quiet.words as [string];
+    const checked = await quiet.checker.check({ answers: { [w1]: 'cat' } });
+    expect([checked.feedback, checked.explanations]).toEqual([undefined, undefined]);
+    const handedIn = await quiet.checker.submit({ answers: { [w1]: 'cat' } });
+    expect(handedIn.feedback).toBeUndefined();
+    expect(handedIn.explanations?.[w1]).toBe('Cats purr when calm.');
+
+    const test = await setup(TEST_POLICY);
+    expect(await test.checker.submit({ answers: { [w1]: 'cat' } })).not.toHaveProperty('feedback');
+    const revealing = await setup({ ...TEST_POLICY, reveal: 'answers' });
+    const revealed = await revealing.checker.submit({ answers: { [w1]: 'cat' } });
+    expect(revealed.feedback?.[w1]).toEqual({ variant: 'correct', html: 'Purrfect.' });
+    const silent = await setup({ ...TEST_POLICY, reveal: 'nothing', feedback: 'check' });
+    expect(await silent.checker.submit({ answers: {} })).not.toHaveProperty('feedback');
+  });
+});

@@ -109,7 +109,7 @@ export async function playableCases(fixture: Fixture, exercise: Exercise): Promi
   const open = openSlotsOf(exercise.key);
   const plays: Play[] = [];
   next: for (const c of fixture.grading) {
-    if (c.page !== undefined) continue;
+    if (c.page !== undefined || c.element !== undefined || c.hintsUsed !== undefined) continue;
     const values: Record<string, string> = {};
     for (const [ref, value] of Object.entries(c.answers)) {
       const id = await exercise.resolve(ref);

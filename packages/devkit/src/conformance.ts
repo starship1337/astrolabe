@@ -38,6 +38,11 @@ export const FIXTURE_FILES: readonly string[] = [
 export interface GradingCase {
   readonly name: string;
   readonly page?: string;
+  /** Element ref (`q1`) for a check of one interaction. */
+  readonly element?: string;
+  /** Hints used by element or page ref (`q1`, `page:p1`): their costs come off. */
+  readonly hintsUsed?: Readonly<Record<string, number>>;
+
   readonly answers: Readonly<Record<string, unknown>>;
   readonly expect: {
     readonly score: number;
@@ -82,7 +87,14 @@ async function resolveAnswers(c: GradingCase, resolve: RefResolver, key: AnswerK
     if (typeof value !== 'string' || !fitsAnswer(value, kind)) wellFormed = false;
     answers[id] = typeof value === 'string' && value.startsWith('@') ? await resolve(value.slice(1)) : value;
   }
-  const options = c.page === undefined ? {} : { page: await resolve(c.page) };
+  const options: { page?: string; element?: string; hintsUsed?: Record<string, number> } = {};
+  if (c.page !== undefined) options.page = await resolve(c.page);
+  if (c.element !== undefined) options.element = await resolve(c.element);
+  if (c.hintsUsed !== undefined) {
+    const used: Record<string, number> = {};
+    for (const [ref, n] of Object.entries(c.hintsUsed)) used[await resolve(ref)] = n;
+    options.hintsUsed = used;
+  }
   // Malformed answers are passed on as they are: the engine must count them as unanswered.
   return { answers: answers as Answers, options, wellFormed };
 }

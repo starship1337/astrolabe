@@ -69,9 +69,40 @@ function answerOf(answers: object, id: string, kind: string): string | null {
   return typeof value === 'string' && value !== '' && fitsAnswer(value, kind) ? value : null;
 }
 
-function groupsFor(key: AnswerKey, options: GradeOptions): readonly ScoringGroup[] {
-  return options.page === undefined ? key.groups : key.groups.filter((g) => g.page === options.page);
+/** The view element a group belongs to: the component of its slots (`KeySlot.group`). */
+function elementOf(key: AnswerKey, group: ScoringGroup): string | undefined {
+  const first = group.slots[0];
+  return first !== undefined && Object.hasOwn(key.slots, first) ? key.slots[first]?.group : undefined;
 }
+
+function groupsFor(key: AnswerKey, options: GradeOptions): readonly ScoringGroup[] {
+  const { page, element } = options;
+  return key.groups.filter(
+    (g) =>
+      (page === undefined || g.page === page) && (element === undefined || elementOf(key, g) === element),
+  );
+}
+
+/**
+ * The fraction of its maximum each group loses for the hints used (`GradeOptions.hintsUsed`): the costs of the first
+ * n hints of its element and of its page. Counts that are not positive integers use nothing.
+ */
+function hintCosts(key: AnswerKey, used: Readonly<Record<string, number>>): (group: ScoringGroup) => number {
+  const spent = (id: string | undefined): number => {
+    if (id === undefined || !Object.hasOwn(used, id)) return 0;
+    const n = used[id];
+    if (typeof n !== 'number' || !Number.isInteger(n) || n <= 0) return 0;
+    const hints = key.help !== undefined && Object.hasOwn(key.help, id) ? key.help[id]?.hints : undefined;
+    if (hints === undefined) return 0;
+    if (!Array.isArray(hints) || !hints.every((h) => isCost((h as { cost?: unknown })?.cost))) {
+      throw new TypeError(`Invalid answer key: the hints of ${id} have invalid costs`);
+    }
+    return hints.slice(0, n).reduce((sum, h) => sum + h.cost, 0);
+  };
+  return (group) => spent(elementOf(key, group)) + spent(group.page);
+}
+
+const isCost = (x: unknown): x is number => typeof x === 'number' && x >= 0 && x <= 1;
 
 interface GroupOutcome {
   readonly result: GroupResult;
@@ -136,7 +167,15 @@ export function gradeKey(
   assertKey(key);
   const input: object = typeof answers === 'object' && answers !== null ? answers : {};
   const groups = groupsFor(key, options);
-  const pageIds = options.page === undefined ? key.pages : key.pages.filter((p) => p === options.page);
+  // A check of one element reports its page's score of that element only.
+  const graded = new Set(groups.map((g) => g.page));
+  const pageIds =
+    options.element !== undefined
+      ? key.pages.filter((p) => graded.has(p))
+      : options.page === undefined
+        ? key.pages
+        : key.pages.filter((p) => p === options.page);
+  const costOf = options.hintsUsed === undefined ? null : hintCosts(key, options.hintsUsed);
   const pageTotals = new Map<string, { score: number; max: number }>(
     pageIds.map((p) => [p, { score: 0, max: 0 }]),
   );
@@ -146,7 +185,12 @@ export function gradeKey(
   let score = 0;
   let max = 0;
   for (const group of groups) {
-    const { result, visible } = gradeGroup(group, key, input, kinds);
+    const outcome = gradeGroup(group, key, input, kinds);
+    const cost = costOf?.(group) ?? 0;
+    // Hints lower the score, never the verdict: the answer is still right.
+    const lowered = round6(Math.max(0, outcome.result.score - cost * outcome.result.max));
+    const result = cost > 0 ? { ...outcome.result, score: lowered } : outcome.result;
+    const visible = outcome.visible;
     results.push(result);
     Object.assign(slots, visible);
     counts[result.verdict]++;

@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "55540f2d3b7228877928655a544bcb280094eb2632d3059c331f1e121f974d5c",
+  "pages": [
+    "kfsmxysojuu42fz3d"
+  ],
+  "slots": {
+    "kn2nelgs4pvqdeymm": {
+      "kind": "choice",
+      "group": "kn2nelgs4pvqdeymm",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "kpx3ncu6rxhvkzmzq"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kn2nelgs4pvqdeymm",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": [
+        "kn2nelgs4pvqdeymm"
+      ],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ],
+  "help": {
+    "kn2nelgs4pvqdeymm": {
+      "hints": [
+        {
+          "html": "<p>It is the smallest planet of the Solar System.</p>",
+          "cost": 0
+        },
+        {
+          "html": "<p>It shares its name with a <strong>Roman god</strong> with winged sandals.</p>",
+          "cost": 0.25
+        }
+      ],
+      "explanation": "<p>The planet named after the messenger god orbits about 58 million km from the Sun, nearer than any other.</p>",
+      "feedback": {
+        "correct": "<p>Well done: that is the nearest one.</p>",
+        "incorrect": "<p>Not quite. Think of the order of the planets from the Sun.</p>",
+        "omitted": "<p>Pick one of the planets first.</p>"
+      }
+    }
+  }
+}

@@ -2,8 +2,8 @@
  * Conformance helpers for fixture suites (pure, no file access): a leak probe for compiled views and a resolver from
  * fixture refs to opaque ids.
  */
-import type { ComponentManifest, ElementNode, Node } from '@astl/core';
-import { findLeaks } from './guard.js';
+import { type ComponentManifest, type ElementNode, HELP_TAGS, type Node } from '@astl/core';
+import { containsToken, descendants, findLeaks, wordsOf } from './guard.js';
 import { parseHtml } from './html.js';
 import { createHmac, elementPath, idMessage, opaqueId, secretBytes } from './ids.js';
 
@@ -13,8 +13,9 @@ export interface Leak {
   /** Source id of the component, when known. */
   readonly element: string | null;
   /**
-   * - `value`: a private attribute value or private child text appears in the component's view element;
-   * - `attribute` / `child`: a private attribute or private child tag is present in the view;
+   * - `value`: a private attribute value or private child text appears in the component's view element, or the text
+   *   of a hint, an explanation or a feedback text appears in the view;
+   * - `attribute` / `child`: a private attribute or private child tag is present in the view, or a help element;
    * - `structure`: source and view components do not line up.
    */
   readonly kind: 'value' | 'attribute' | 'child' | 'structure';
@@ -33,18 +34,51 @@ function componentsOf(nodes: readonly Node[], tags: ReadonlySet<string>): Elemen
   return out;
 }
 
+/** The nodes without help elements (and their content), recursively. */
+function withoutHelp(nodes: readonly Node[]): Node[] {
+  return nodes.flatMap((n): Node[] =>
+    n.type === 'text' ? [n] : HELP_TAGS.has(n.tag) ? [] : [{ ...n, children: withoutHelp(n.children) }],
+  );
+}
+
+/**
+ * Help is key data wherever it is (in an interaction or on a page): a view holds no help element, and none of their
+ * texts unless the author also wrote that text outside help.
+ */
+function helpLeaks(source: readonly Node[], view: readonly Node[]): Leak[] {
+  const leaks: Leak[] = [];
+  const all = (nodes: readonly Node[]) =>
+    nodes.flatMap((n) => (n.type === 'element' ? [n, ...descendants(n)] : []));
+  for (const el of all(view)) {
+    if (HELP_TAGS.has(el.tag)) leaks.push({ tag: el.tag, element: null, kind: 'child', detail: el.tag });
+  }
+  const viewText = wordsOf(view);
+  const outside = wordsOf(withoutHelp(source));
+  for (const el of all(source)) {
+    if (!HELP_TAGS.has(el.tag)) continue;
+    const text = wordsOf(el.children).trim();
+    if (text !== '' && containsToken(viewText, text) && !containsToken(outside, text)) {
+      leaks.push({ tag: el.tag, element: null, kind: 'value', detail: `${el.tag} "${text}"` });
+    }
+  }
+  return leaks;
+}
+
 /**
  * Looks for answer data in a compiled view, with the same rules the compiler enforces (see `findLeaks` in the view
  * guard): components are matched by document order; a leak is a private attribute or child present in the view, or
  * a secret value (private strings, private child texts) found in the view's text or free-text attributes that the
- * author did not also write in the element's public content.
+ * author did not also write in the element's public content. Help (hints, explanations, feedback texts) never
+ * reaches a view: a help element there is a leak, and so is the text of one the author did not also write outside it.
  */
 export function leakProbe(source: string, view: string, manifests: readonly ComponentManifest[]): Leak[] {
   const byTag = new Map(manifests.map((m) => [m.tag, m]));
   const tags = new Set(byTag.keys());
-  const sources = componentsOf(parseHtml(source), tags);
-  const views = componentsOf(parseHtml(view), tags);
-  const leaks: Leak[] = [];
+  const sourceNodes = parseHtml(source);
+  const viewNodes = parseHtml(view);
+  const sources = componentsOf(withoutHelp(sourceNodes), tags);
+  const views = componentsOf(viewNodes, tags);
+  const leaks: Leak[] = helpLeaks(sourceNodes, viewNodes);
   if (sources.length !== views.length) {
     const detail = `${sources.length} components in the source, ${views.length} in the view`;
     leaks.push({ tag: '', element: null, kind: 'structure', detail });

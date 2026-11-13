@@ -208,7 +208,9 @@ async function modelOf(fixture: Fixture): Promise<FixtureModel> {
   };
   const { pages, components } = componentsOf(compilation);
   const answerable = Object.keys(compilation.key.slots).length > 0;
-  const cases = fixture.grading.length === 0 && !answerable ? [NOTHING_TO_ANSWER] : fixture.grading;
+  // A case of one interaction or with hints used is a grading option, which no keyboard plays.
+  const played = fixture.grading.filter((c) => c.element === undefined && c.hintsUsed === undefined);
+  const cases = fixture.grading.length === 0 && !answerable ? [NOTHING_TO_ANSWER] : played;
   const plans: AnswerPlan[] = [];
   for (const c of cases)
     plans.push(planOf(c, await resolveCaseIn(c, compilation.key), components, compilation));

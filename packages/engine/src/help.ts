@@ -1,0 +1,110 @@
+/**
+ * Help over an answer key: the feedback texts and explanations a result brings, and the next hint of an interaction
+ * or a page. Pure functions, shared by `localChecker` and the grading endpoint, so both answer the same.
+ */
+import {
+  type AnswerKey,
+  type Feedback,
+  feedbackVariant,
+  type GradeResult,
+  type GroupVerdict,
+  type HintResponse,
+  type KeyHelp,
+  type ResultHelp,
+} from '@astl/core';
+
+const own = (key: AnswerKey, id: string): KeyHelp | undefined =>
+  key.help !== undefined && Object.hasOwn(key.help, id) ? key.help[id] : undefined;
+
+/** The view element of every group (the component of its slots), by group id. */
+function elementsOf(key: AnswerKey): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const group of key.groups) {
+    const first = group.slots[0];
+    const element =
+      first !== undefined && Object.hasOwn(key.slots, first) ? key.slots[first]?.group : undefined;
+    if (element !== undefined) out.set(group.id, element);
+  }
+  return out;
+}
+
+/** Whether `id` is a graded view element of the key: what a check of one interaction may name. */
+export function isGradedElement(key: AnswerKey, id: string): boolean {
+  return [...elementsOf(key).values()].includes(id);
+}
+
+/**
+ * One verdict for several groups (an element graded in parts, a page): nothing answered is `empty`, everything right
+ * `correct`, something right `partial`, else `incorrect`.
+ */
+function overall(verdicts: readonly GroupVerdict[]): GroupVerdict {
+  if (verdicts.every((v) => v === 'empty')) return 'empty';
+  if (verdicts.every((v) => v === 'correct')) return 'correct';
+  return verdicts.some((v) => v === 'correct' || v === 'partial') ? 'partial' : 'incorrect';
+}
+
+/** The text for a verdict; a partial one without its own text gets the `incorrect` one. */
+function feedbackFor(help: KeyHelp, verdict: GroupVerdict): Feedback | null {
+  const variant = feedbackVariant(verdict);
+  const html = help.feedback[variant] ?? (variant === 'partial' ? help.feedback.incorrect : undefined);
+  return typeof html === 'string' ? { variant, html } : null;
+}
+
+/**
+ * The help a result brings, for what it graded: each graded element's feedback for its verdict and its explanation,
+ * and, unless one element was checked (`element`), each graded page's own, its feedback picked by the page's overall
+ * verdict. `shown` says which of the two the policy gives now (`helpShown`). Empty parts are left out.
+ */
+export function resultHelp(
+  key: AnswerKey,
+  result: GradeResult,
+  shown: { readonly feedback: boolean; readonly explanations: boolean },
+  element?: string,
+): ResultHelp {
+  if (key.help === undefined || (!shown.feedback && !shown.explanations)) return {};
+  const elements = elementsOf(key);
+  const pageOf = new Map(key.groups.map((g) => [g.id, g.page]));
+  const byElement = new Map<string, GroupVerdict[]>();
+  const byPage = new Map<string, GroupVerdict[]>();
+  for (const group of result.groups) {
+    const add = (map: Map<string, GroupVerdict[]>, id: string | undefined) => {
+      if (id !== undefined) map.set(id, [...(map.get(id) ?? []), group.verdict]);
+    };
+    add(byElement, elements.get(group.id));
+    add(byPage, pageOf.get(group.id));
+  }
+  const feedback: Record<string, Feedback> = {};
+  const explanations: Record<string, string> = {};
+  const give = (id: string, verdicts: readonly GroupVerdict[]) => {
+    const help = own(key, id);
+    if (help === undefined) return;
+    const text = shown.feedback ? feedbackFor(help, overall(verdicts)) : null;
+    if (text !== null) feedback[id] = text;
+    if (shown.explanations && typeof help.explanation === 'string') explanations[id] = help.explanation;
+  };
+  for (const [id, verdicts] of byElement) give(id, verdicts);
+  if (element === undefined) {
+    for (const page of Object.keys(result.pages)) {
+      const verdicts = byPage.get(page);
+      if (verdicts !== undefined) give(page, verdicts);
+    }
+  }
+  return {
+    ...(Object.keys(feedback).length === 0 ? {} : { feedback }),
+    ...(Object.keys(explanations).length === 0 ? {} : { explanations }),
+  };
+}
+
+/** How many hints an element or a page has. */
+export function hintCount(key: AnswerKey, id: string): number {
+  const hints = own(key, id)?.hints;
+  return Array.isArray(hints) ? hints.length : 0;
+}
+
+/** The hint after the first `used` ones of an element or a page; null when there is none. */
+export function nextHint(key: AnswerKey, id: string, used: number): HintResponse | null {
+  const hints = own(key, id)?.hints ?? [];
+  const hint = Number.isInteger(used) && used >= 0 ? hints[used] : undefined;
+  if (hint === undefined) return null;
+  return { html: hint.html, index: used, left: hints.length - used - 1, cost: hint.cost };
+}

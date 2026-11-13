@@ -19,6 +19,8 @@ import {
   ELEMENT_TAG_PATTERN,
   type Engine,
   type EngineOptions,
+  HELP_ATTRIBUTES,
+  HELP_TAGS,
   isSafeUrl,
   isStyleTemplate,
   type NormalisationProfile,
@@ -85,6 +87,7 @@ function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<strin
         !NAME_PATTERN.test(name) ||
         name.startsWith('on') ||
         CONTENT_ATTRIBUTES.has(name) ||
+        HELP_ATTRIBUTES.includes(name) ||
         name === CLASS_ATTRIBUTE ||
         seen.has(name)
       ) {
@@ -96,8 +99,13 @@ function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<strin
   checkAttributes(allAttributes(manifest), tag);
   const childTags = new Set<string>();
   for (const child of manifest.children) {
-    if (!ELEMENT_TAG_PATTERN.test(child.tag) || childTags.has(child.tag) || child.tag === tag) {
-      bad(`child tag "${child.tag}" is invalid or declared twice`);
+    if (
+      !ELEMENT_TAG_PATTERN.test(child.tag) ||
+      childTags.has(child.tag) ||
+      child.tag === tag ||
+      HELP_TAGS.has(child.tag)
+    ) {
+      bad(`child tag "${child.tag}" is invalid, reserved or declared twice`);
     }
     if (!Number.isInteger(child.min) || child.min < 0 || (child.max !== null && child.max < child.min)) {
       bad(`child ${child.tag} has an invalid min / max`);

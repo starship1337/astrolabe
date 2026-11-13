@@ -167,6 +167,8 @@ describe('generic issues', () => {
     'STYLE_TOO_LONG',
     'STYLE_UNKNOWN',
     'STYLE_LOW_CONTRAST',
+    'HELP_UNGRADED',
+    'HELP_EMPTY',
   ]);
   const cases: [string, string, Partial<Issue['at']>][] = [
     [EngineIssue.SOURCE_TOO_LARGE, 'x'.repeat(MAX_SOURCE_LENGTH + 1), { path: '' }],
@@ -361,6 +363,40 @@ describe('generic issues', () => {
       EngineIssue.COLUMNS_INVALID,
       doc(`<astl-columns><astl-column><p>${GAP}</p></astl-column></astl-columns>`),
       { tag: 'astl-columns', path: 'astl-doc > astl-columns[1]' },
+    ],
+    [
+      EngineIssue.HELP_UNGRADED,
+      doc('<p>Text only.</p><astl-hint><p>Never shown.</p></astl-hint>'),
+      { element: null, tag: 'astl-hint', path: 'astl-doc > astl-hint[1]' },
+    ],
+    [
+      EngineIssue.HELP_EMPTY,
+      doc(`<p>${GAP}</p><astl-explanation><p> </p></astl-explanation>`),
+      { tag: 'astl-explanation', path: 'astl-doc > astl-explanation[1]' },
+    ],
+    [
+      EngineIssue.HINT_COST_INVALID,
+      doc('<p><x-blank id="b1" answer="cat"><astl-hint cost="1.5">A pet.</astl-hint></x-blank></p>'),
+      { element: 'b1', tag: 'astl-hint', path: 'astl-doc > p[1] > x-blank#b1 > astl-hint[1]' },
+    ],
+    [
+      EngineIssue.FEEDBACK_WHEN_INVALID,
+      doc(`<p>${GAP}</p><astl-feedback when="later"><p>Soon.</p></astl-feedback>`),
+      { element: null, tag: 'astl-feedback' },
+    ],
+    [
+      EngineIssue.FEEDBACK_DUPLICATE,
+      doc(
+        `<astl-page id="p1"><p>${GAP}</p><astl-feedback when="omitted"><p>A.</p></astl-feedback><astl-feedback when="omitted"><p>B.</p></astl-feedback></astl-page>`,
+      ),
+      { page: 'p1', tag: 'astl-feedback', path: 'astl-doc > astl-page#p1 > astl-feedback[2]' },
+    ],
+    [
+      EngineIssue.EXPLANATION_DUPLICATE,
+      doc(
+        `${PICK.replace('</x-pick>', '<astl-explanation>A.</astl-explanation><astl-explanation>B.</astl-explanation></x-pick>')}`,
+      ),
+      { element: 'p1', tag: 'astl-explanation' },
     ],
   ];
 

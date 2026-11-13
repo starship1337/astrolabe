@@ -9,9 +9,12 @@ import {
   DOC_TAG,
   type ElementNode,
   element,
+  FEEDBACK_VARIANTS,
   FORMAT_VERSION,
   groupMax,
+  helpAttributes,
   KEY_FORMAT_VERSION,
+  type KeyHelp,
   type KeySlot,
   type Metadata,
   type Node,
@@ -24,7 +27,7 @@ import {
   STYLE_TEMPLATE_ATTRIBUTE,
   type UrlPolicy,
 } from '@astl/core';
-import type { ComponentRecord, DocRecord } from './analyse.js';
+import type { ComponentRecord, DocRecord, HelpRecord } from './analyse.js';
 import { guardView } from './guard.js';
 import { parseHtml, serializeHtml } from './html.js';
 import {
@@ -99,6 +102,17 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
   }
   const contextOf = (rec: ComponentRecord): CompileContext => contexts.get(rec) as CompileContext;
 
+  /** The help by view id (of an element or a page): its content into the key, what it offers into the view. */
+  const help: Record<string, KeyHelp> = {};
+  const offer = (id: string, record: HelpRecord | null): Record<string, string> => {
+    if (record === null) return {};
+    help[id] = keyHelp(record);
+    return helpAttributes({
+      hints: record.hints.map((h) => h.cost),
+      explanation: record.explanation !== null,
+      feedback: FEEDBACK_VARIANTS.filter((v) => Object.hasOwn(record.feedback, v)),
+    });
+  };
   const viewNode = (node: Node): Node => {
     if (node.type === 'text') return node;
     const rec = doc.components.get(node);
@@ -106,30 +120,27 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     const ctx = contextOf(rec);
     const view = rec.definition.toView(rec.element, ctx);
     guardView(view, rec.element, rec.definition.manifest, { id: ctx.opaque(), urlPolicy: setup.urlPolicy });
-    return view;
+    return rec.help === null ? view : { ...view, attrs: { ...view.attrs, ...offer(ctx.opaque(), rec.help) } };
   };
-  const viewPage = (page: ElementNode, id: string): ElementNode => {
+  const viewPage = (page: ElementNode, index: number): ElementNode => {
+    const id = pageIds[index] as string;
     const attrs: Record<string, string> = { id };
     for (const name of PAGE_ATTRIBUTES) {
       const value = own(page.attrs, name);
       if (name !== 'id' && value !== undefined) attrs[name] = value;
     }
-    return element(PAGE_TAG, attrs, page.children.map(viewNode));
+    const children = page.children.map(viewNode);
+    return element(PAGE_TAG, { ...attrs, ...offer(id, doc.pages[index]?.help ?? null) }, children);
   };
   const children = doc.explicitPages
     ? doc.root.children.map((n) => {
         const index = n.type === 'element' ? doc.pageNodes.get(n) : undefined;
-        return index === undefined || n.type !== 'element'
-          ? viewNode(n)
-          : viewPage(n, pageIds[index] as string);
+        return index === undefined || n.type !== 'element' ? viewNode(n) : viewPage(n, index);
       })
     : [
-        element(
-          PAGE_TAG,
-          doc.pageStyle === null
-            ? { id: pageIds[0] as string }
-            : { id: pageIds[0] as string, style: doc.pageStyle },
-          doc.root.children.map(viewNode),
+        viewPage(
+          element(PAGE_TAG, doc.pageStyle === null ? {} : { style: doc.pageStyle }, doc.root.children),
+          0,
         ),
       ];
   const rootAttrs: Record<string, string> = { format: String(FORMAT_VERSION), lang: doc.lang, dir: doc.dir };
@@ -222,8 +233,26 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     pages: pageIds,
     slots,
     groups,
+    // Only with help, so the keys of sources without any stay as they were.
+    ...(Object.keys(help).length === 0 ? {} : { help }),
   };
   return { view, viewHash, key, metadata: metadataOf(doc, root, pageIds, key, open) };
+}
+
+/** The HTML of help content as a browser rebuilds it, like the view's (see the end of `compileDocument`). */
+const helpHtml = (content: readonly Node[]): string => serializeHtml(parseHtml(serializeHtml(content)));
+
+function keyHelp(record: HelpRecord): KeyHelp {
+  const feedback: Record<string, string> = {};
+  for (const variant of FEEDBACK_VARIANTS) {
+    const content = record.feedback[variant];
+    if (content !== undefined) feedback[variant] = helpHtml(content);
+  }
+  return {
+    hints: record.hints.map((h) => ({ html: helpHtml(h.content), cost: h.cost })),
+    explanation: record.explanation === null ? null : helpHtml(record.explanation),
+    feedback,
+  };
 }
 
 function compileContext(

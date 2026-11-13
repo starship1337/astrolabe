@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "2756e9eef3311b7084b3e7d1902ba22c7acbd121df8eb4673061233dc910c904",
+  "pages": [
+    "kfsmxysojuu42fz3d"
+  ],
+  "slots": {
+    "kl3ujgjqb7pgrxwxf": {
+      "kind": "flag",
+      "group": "kjjkv7cazic634oiu",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": true
+      }
+    },
+    "kdnx3fair3apyblpy": {
+      "kind": "flag",
+      "group": "kjjkv7cazic634oiu",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": true
+      }
+    },
+    "kpg6vygrm3xlmghlu": {
+      "kind": "flag",
+      "group": "kjjkv7cazic634oiu",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": false
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kjjkv7cazic634oiu",
+      "rule": "proportional",
+      "points": 1,
+      "slots": [
+        "kl3ujgjqb7pgrxwxf",
+        "kdnx3fair3apyblpy",
+        "kpg6vygrm3xlmghlu"
+      ],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ],
+  "help": {
+    "kjjkv7cazic634oiu": {
+      "hints": [
+        {
+          "html": "<p>Two of the words can move by themselves.</p>",
+          "cost": 0
+        }
+      ],
+      "explanation": null,
+      "feedback": {
+        "correct": "<p>Yes: both of them are animals.</p>",
+        "incorrect": "<p>Look again: which of them are alive?</p>"
+      }
+    },
+    "kfsmxysojuu42fz3d": {
+      "hints": [],
+      "explanation": "<p>An animal is a living thing that moves and feeds; water and places are not.</p>",
+      "feedback": {}
+    }
+  }
+}

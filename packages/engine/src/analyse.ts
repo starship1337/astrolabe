@@ -21,9 +21,15 @@ import {
   type ElementNode,
   ENGINE_NAMESPACE,
   EngineIssue,
+  EXPLANATION_TAG,
   element,
+  FEEDBACK_TAG,
+  FEEDBACK_VARIANTS,
+  type FeedbackVariant,
   FIGURE_TAG,
   type GroundColors,
+  HELP_TAGS,
+  HINT_TAG,
   INLINE_TAGS,
   type Issue,
   type IssueParams,
@@ -67,6 +73,7 @@ import {
 import { appendText, isHtmlWhitespace, parseSource } from './html.js';
 import { isBooleanValue, parseDecimalValue, parseIntegerValue } from './kit/attributes.js';
 import { mostAttributes } from './limits.js';
+import { round6 } from './round.js';
 
 /**
  * Where inline components may sit: text-holding blocks, captions and inline formatting, never inside a link (and a
@@ -105,12 +112,24 @@ export interface ComponentRecord {
   readonly dir: Direction;
   /** Local ids (values of `id`-typed child attributes), in document order. */
   readonly localIds: readonly string[];
+  /** Its help (`astl-hint`, `astl-explanation`, `astl-feedback` children), taken out of the element; null for none. */
+  readonly help: HelpRecord | null;
+}
+
+/** The help of an interaction or a page as the source has it: the sanitised content of each part. */
+export interface HelpRecord {
+  /** In source order; `cost` a fraction 0..1 of the points. */
+  readonly hints: readonly { readonly content: readonly Node[]; readonly cost: number }[];
+  readonly explanation: readonly Node[] | null;
+  readonly feedback: Readonly<Partial<Record<FeedbackVariant, readonly Node[]>>>;
 }
 
 export interface PageRecord {
   /** null for the implicit page of a document without pages. */
   readonly sourceId: string | null;
   readonly label: string | null;
+  /** The help placed directly on the page, taken out of it; null for none. */
+  readonly help: HelpRecord | null;
 }
 
 export interface DocRecord {
@@ -156,7 +175,23 @@ interface Host {
   readonly children: ElementNode[];
   readonly places: Map<ElementNode, Where>;
   readonly localIds: Set<string>;
+  readonly help: HelpParts;
 }
+
+/** Help read so far for one owner; `where` says where each part was, for issues found once the owner is read. */
+interface HelpParts {
+  readonly hints: { readonly content: readonly Node[]; readonly cost: number }[];
+  explanation: readonly Node[] | null;
+  readonly feedback: Partial<Record<FeedbackVariant, readonly Node[]>>;
+  readonly where: { readonly tag: string; readonly at: Where }[];
+}
+
+const noHelp = (): HelpParts => ({ hints: [], explanation: null, feedback: {}, where: [] });
+
+const helpRecord = (parts: HelpParts): HelpRecord | null =>
+  parts.where.length === 0
+    ? null
+    : { hints: parts.hints, explanation: parts.explanation, feedback: parts.feedback };
 
 interface Scope {
   /** Tag of the nearest kept ancestor (unwrapped elements do not count). */
@@ -166,6 +201,8 @@ interface Scope {
   readonly mode: 'flow' | 'inline' | 'text';
   /** The component whose child content this is. */
   readonly host: Host | null;
+  /** Inside help: its tag and the id of the interaction it belongs to (null for a page's). */
+  readonly help: { readonly tag: string; readonly element: string | null } | null;
   readonly page: string | null;
   readonly pageIndex: number;
   /** How messages name the page this content is on (`namePage`). */
@@ -293,6 +330,11 @@ class Analyser {
    * answers for a teacher) is a practice-only exercise, not an empty one.
    */
   private componentCount = 0;
+  /** Pages (by index) with a graded component: a page's own help needs one. */
+  private readonly gradedPages = new Set<number>();
+  /** The help placed directly on each page, by page index. */
+  private readonly pageHelp = new Map<number, HelpParts>();
+  private explicitPages = false;
   /** The components that declare each child tag, as listed in CHILD_OUTSIDE. */
   private readonly owners = new Map<string, string>();
   /** The rules of the document: named styles by name, the others by tag. */
@@ -376,12 +418,14 @@ class Analyser {
       c.type === 'element' ? c.tag !== PAGE_TAG : !isHtmlWhitespace(c.value),
     );
     if (explicit && loose) this.add(EngineIssue.DOC_MIXED_PAGES, {}, doc);
+    this.explicitPages = explicit;
 
     const base: Scope = {
       parent: DOC_TAG,
       inLink: false,
       mode: 'flow',
       host: null,
+      help: null,
       page: null,
       pageIndex: 0,
       pageName: namePage(0, undefined),
@@ -405,13 +449,14 @@ class Analyser {
         if (el.tag !== PAGE_TAG) return null;
         const index = pages.length;
         const page = this.visitPage(el, index, place, base);
-        pages.push({ sourceId: own(el.attrs, 'id') ?? null, label: own(el.attrs, 'label') ?? null });
+        const help = this.pageHelpOf(index);
+        pages.push({ sourceId: own(el.attrs, 'id') ?? null, label: own(el.attrs, 'label') ?? null, help });
         pageNodes.set(page, index);
         return [page];
       });
     } else {
-      pages.push({ sourceId: null, label: null });
       children = this.visitNodes(body, scope, DOC_TAG);
+      pages.push({ sourceId: null, label: null, help: this.pageHelpOf(0) });
     }
 
     if (!explicit && !hasContent(children)) this.add(EngineIssue.DOC_EMPTY, {}, doc);
@@ -449,7 +494,8 @@ class Analyser {
   }
 
   private where(scope: Scope, place: Place, tag: string): Where {
-    return { order: place.order, page: scope.page, element: scope.host?.id ?? null, tag, path: place.path };
+    const element = scope.host?.id ?? scope.help?.element ?? null;
+    return { order: place.order, page: scope.page, element, tag, path: place.path };
   }
 
   /** Visits the children of `parent`; `special` may take over an element (returning null falls back). */
@@ -633,10 +679,24 @@ class Analyser {
       this.add(EngineIssue.PAGE_NESTED, scope.pageName, where);
       return this.visitNodes(el, scope, place.path);
     }
+    if (HELP_TAGS.has(tag)) {
+      const host = scope.host;
+      const own = host !== null && host.manifest.content === 'flow' && scope.parent === host.manifest.tag;
+      const onPage =
+        host === null &&
+        scope.help === null &&
+        (scope.parent === PAGE_TAG || (scope.parent === DOC_TAG && !this.explicitPages));
+      if (own) this.visitHelp(el, scope, place, where, host.help, host);
+      else if (onPage) this.visitHelp(el, scope, place, where, this.pageHelpParts(scope.pageIndex), null);
+      // Misplaced help goes with its content: it may hold the answer, and must not reach the view.
+      else this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
+      return [];
+    }
     const definition = this.options.definitions.get(tag);
     if (definition !== undefined) {
-      if (scope.host !== null) {
-        this.add(EngineIssue.COMPONENT_NESTED, { tag, parent: scope.host.manifest.tag }, where);
+      const parent = scope.host?.manifest.tag ?? scope.help?.tag;
+      if (parent !== undefined) {
+        this.add(EngineIssue.COMPONENT_NESTED, { tag, parent }, where);
         return [];
       }
       return [this.visitComponent(el, definition, scope, place)];
@@ -776,7 +836,8 @@ class Analyser {
       scope.parent !== PAGE_TAG &&
       scope.parent !== DOC_TAG &&
       scope.parent !== COLUMN_TAG &&
-      scope.parent !== scope.host?.manifest.tag
+      scope.parent !== scope.host?.manifest.tag &&
+      !HELP_TAGS.has(scope.parent)
     ) {
       this.add(EngineIssue.PLACEMENT_INVALID, { tag: el.tag }, where);
     }
@@ -848,6 +909,7 @@ class Analyser {
     const id = own(raw.attrs, 'id');
     const where: Where = { order: place.order, page: scope.page, element: id ?? null, tag, path: place.path };
     this.componentCount++;
+    if (manifest.graded) this.gradedPages.add(scope.pageIndex);
     if (!placementAllowed(manifest.display, scope)) this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
 
     const el = this.upgrade(raw, definition, where);
@@ -894,7 +956,14 @@ class Analyser {
     const childPlaces = new Map<ElementNode, Where>();
     // A Set, so a source with thousands of children cannot make the duplicate check quadratic.
     const localIds = new Set<string>();
-    const host: Host = { manifest, id: id ?? null, children: [], places: childPlaces, localIds };
+    const host: Host = {
+      manifest,
+      id: id ?? null,
+      children: [],
+      places: childPlaces,
+      localIds,
+      help: noHelp(),
+    };
     const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: tag, host };
     // A rich block's content is rich text (its inline children are collected on the way); others hold children only.
     let children: Node[];
@@ -925,6 +994,7 @@ class Analyser {
         page: scope.pageIndex,
         ...language,
         localIds: [...localIds],
+        help: helpRecord(host.help),
       };
       this.components.set(node, record);
       if (!this.bySource.has(id)) this.bySource.set(id, record);
@@ -984,6 +1054,8 @@ class Analyser {
         const node = this.visitDeclaredChild(child, spec, scope, childPlace, where, localIds);
         childPlaces.set(node, where);
         out.push(node);
+      } else if (HELP_TAGS.has(child.tag) && scope.host !== null) {
+        this.visitHelp(child, scope, childPlace, where, scope.host.help, scope.host);
       } else if (REMOVED_WITH_CONTENT.has(child.tag)) {
         this.add(EngineIssue.ELEMENT_REMOVED, { tag: child.tag }, where, 'warning');
       } else if (this.options.definitions.has(child.tag)) {
@@ -1038,6 +1110,97 @@ class Analyser {
     this.checkRequired(spec.attributes, attrs, child.tag, where);
     const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: child.tag, mode: spec.content };
     return element(child.tag, attrs, this.visitNodes(child, inner, place.path));
+  }
+
+  private pageHelpParts(index: number): HelpParts {
+    const known = this.pageHelp.get(index);
+    if (known !== undefined) return known;
+    const parts = noHelp();
+    this.pageHelp.set(index, parts);
+    return parts;
+  }
+
+  /** A page's help once the page is read: with no graded component on the page, nothing could ever show it. */
+  private pageHelpOf(index: number): HelpRecord | null {
+    const parts = this.pageHelp.get(index);
+    if (parts === undefined) return null;
+    if (this.gradedPages.has(index)) return helpRecord(parts);
+    for (const { tag, at } of parts.where) this.add(EngineIssue.HELP_UNGRADED, { tag }, at, 'warning');
+    return null;
+  }
+
+  /**
+   * One part of the help of `host` (a component) or of a page, into `parts`, never into the tree (compile puts it into
+   * the key): a hint's `cost`, a feedback text's `when`, no other attribute, and content as a page holds it (inline
+   * for an inline component), without components.
+   */
+  private visitHelp(
+    el: ElementNode,
+    scope: Scope,
+    place: Place,
+    where: Where,
+    parts: HelpParts,
+    host: Host | null,
+  ): void {
+    const tag = el.tag;
+    let cost = 0;
+    let when: FeedbackVariant | null = null;
+    let valid = true;
+    for (const [name, value] of Object.entries(el.attrs)) {
+      if (tag === HINT_TAG && name === 'cost') {
+        const n = parseDecimalValue(value);
+        if (n !== null && n >= 0 && n <= 1) cost = round6(n);
+        else {
+          this.add(EngineIssue.HINT_COST_INVALID, { value }, where);
+          valid = false;
+        }
+      } else if (tag === FEEDBACK_TAG && name === 'when') {
+        const variant = FEEDBACK_VARIANTS.find((v) => v === value);
+        if (variant !== undefined) when = variant;
+        else {
+          this.add(EngineIssue.FEEDBACK_WHEN_INVALID, { value }, where);
+          valid = false;
+        }
+      } else {
+        this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag, attribute: name }, where, 'warning');
+      }
+    }
+    if (tag === FEEDBACK_TAG && own(el.attrs, 'when') === undefined) {
+      this.add(EngineIssue.ATTRIBUTE_REQUIRED, { tag, attribute: 'when' }, where);
+      valid = false;
+    }
+    const inner: Scope = {
+      ...scope,
+      parent: tag,
+      inLink: false,
+      mode: host?.manifest.display === 'inline' ? 'inline' : 'flow',
+      host: null,
+      help: { tag, element: host?.id ?? null },
+    };
+    const content = this.visitNodes(el, inner, place.path);
+    if (host !== null && !host.manifest.graded) {
+      this.add(EngineIssue.HELP_UNGRADED, { tag }, where, 'warning');
+      return;
+    }
+    if (isBlank(content)) {
+      this.add(EngineIssue.HELP_EMPTY, { tag }, where, 'warning');
+      return;
+    }
+    if (!valid) return;
+    if (tag === EXPLANATION_TAG) {
+      if (parts.explanation !== null) {
+        this.add(EngineIssue.EXPLANATION_DUPLICATE, {}, where);
+        return;
+      }
+      parts.explanation = content;
+    } else if (tag === FEEDBACK_TAG && when !== null) {
+      if (Object.hasOwn(parts.feedback, when)) {
+        this.add(EngineIssue.FEEDBACK_DUPLICATE, { when }, where);
+        return;
+      }
+      parts.feedback[when] = content;
+    } else parts.hints.push({ content, cost });
+    parts.where.push({ tag, at: where });
   }
 
   private runDefinition(

@@ -44,6 +44,10 @@ export interface GradingCase {
   readonly name: string;
   /** Page ref (`page:p1`) for a per-page check. */
   readonly page?: string;
+  /** Element ref (`q1`) for a check of one interaction. */
+  readonly element?: string;
+  /** Hints used by element or page ref (`q1`, `page:p1`): their costs come off. */
+  readonly hintsUsed?: Readonly<Record<string, number>>;
   readonly answers: Readonly<Record<string, unknown>>;
   readonly expect: {
     readonly score: number;
@@ -186,6 +190,25 @@ export async function resolveCaseIn(c: GradingCase, key?: AnswerKey): Promise<Re
   const verdicts: Record<string, GroupVerdict> = {};
   for (const [ref, verdict] of Object.entries(c.expect.verdicts ?? {}))
     verdicts[await resolveRef(ref)] = verdict;
-  const options = c.page === undefined ? {} : { page: await resolveRef(c.page) };
-  return { name: c.name, answers: answers as Answers, options, verdicts, wellFormed, expect: c.expect };
+  return {
+    name: c.name,
+    answers: answers as Answers,
+    options: await optionsOf(c),
+    verdicts,
+    wellFormed,
+    expect: c.expect,
+  };
+}
+
+/** A case's grade options with its refs resolved. */
+async function optionsOf(c: GradingCase): Promise<GradeOptions> {
+  const options: { page?: string; element?: string; hintsUsed?: Record<string, number> } = {};
+  if (c.page !== undefined) options.page = await resolveRef(c.page);
+  if (c.element !== undefined) options.element = await resolveRef(c.element);
+  if (c.hintsUsed !== undefined) {
+    const used: Record<string, number> = {};
+    for (const [ref, n] of Object.entries(c.hintsUsed)) used[await resolveRef(ref)] = n;
+    options.hintsUsed = used;
+  }
+  return options;
 }

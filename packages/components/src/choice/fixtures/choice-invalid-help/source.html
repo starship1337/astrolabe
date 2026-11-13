@@ -1,0 +1,19 @@
+<astl-doc lang="en">
+  <astl-choice id="q">
+    <astl-prompt>Pick one.</astl-prompt>
+    <astl-option id="a" correct>A <astl-hint>inside an option</astl-hint></astl-option>
+    <astl-option id="b">B</astl-option>
+    <astl-hint cost="2"><p>Too dear.</p></astl-hint>
+    <astl-hint cost="half"><p>Not a number.</p></astl-hint>
+    <astl-hint lang="en"><p>An attribute help does not take.</p></astl-hint>
+    <astl-hint></astl-hint>
+    <astl-feedback when="wrong"><p>Unknown verdict.</p></astl-feedback>
+    <astl-feedback><p>No verdict.</p></astl-feedback>
+    <astl-feedback when="correct"><p>One.</p></astl-feedback>
+    <astl-feedback when="correct"><p>Two.</p></astl-feedback>
+    <astl-explanation><p>First.</p></astl-explanation>
+    <astl-explanation><p>Second.</p></astl-explanation>
+  </astl-choice>
+  <p>Text <astl-feedback when="correct">inside a paragraph</astl-feedback>.</p>
+  <astl-explanation><p>A page explanation with a <astl-gap id="g" answer="x"></astl-gap> in it.</p><astl-hint>Nested help.</astl-hint></astl-explanation>
+</astl-doc>

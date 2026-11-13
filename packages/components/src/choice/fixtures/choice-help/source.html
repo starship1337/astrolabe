@@ -1,0 +1,14 @@
+<astl-doc lang="en">
+  <astl-choice id="planet">
+    <astl-prompt>Which planet is closest to the Sun?</astl-prompt>
+    <astl-option id="mercury" correct>Mercury</astl-option>
+    <astl-option id="venus">Venus</astl-option>
+    <astl-option id="mars">Mars</astl-option>
+    <astl-hint><p>It is the smallest planet of the Solar System.</p></astl-hint>
+    <astl-hint cost="0.25"><p>It shares its name with a <strong>Roman god</strong> with winged sandals.</p></astl-hint>
+    <astl-explanation><p>The planet named after the messenger god orbits about 58 million km from the Sun, nearer than any other.</p></astl-explanation>
+    <astl-feedback when="correct"><p>Well done: that is the nearest one.</p></astl-feedback>
+    <astl-feedback when="incorrect"><p>Not quite. Think of the order of the planets from the Sun.</p></astl-feedback>
+    <astl-feedback when="omitted"><p>Pick one of the planets first.</p></astl-feedback>
+  </astl-choice>
+</astl-doc>

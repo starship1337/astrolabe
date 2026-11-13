@@ -243,7 +243,7 @@ export function descendants(el: ElementNode): ElementNode[] {
  * too (screen readers read it out), and so are the addresses of pictures and links, as written and decoded: a picture
  * loads by itself, so a value in its address reaches whoever serves it.
  */
-function wordsOf(nodes: readonly Node[]): string {
+export function wordsOf(nodes: readonly Node[]): string {
   const parts: string[] = [];
   const stack: Node[] = [...nodes].reverse();
   for (let node = stack.pop(); node !== undefined; node = stack.pop()) {

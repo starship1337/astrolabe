@@ -1,0 +1,52 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "planet": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "planet": "@planet/mercury" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "planet": "correct" } }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "planet": "@planet/venus" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "planet": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "planet": 3 },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "planet": "empty" } }
+  },
+  {
+    "name": "right after the free hint: no cost",
+    "hintsUsed": { "planet": 1 },
+    "answers": { "planet": "@planet/mercury" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "planet": "correct" } }
+  },
+  {
+    "name": "right after both hints: the second costs a quarter, the verdict stays",
+    "hintsUsed": { "planet": 2 },
+    "answers": { "planet": "@planet/mercury" },
+    "expect": { "score": 0.75, "max": 1, "correct": true, "verdicts": { "planet": "correct" } }
+  },
+  {
+    "name": "wrong after both hints: never below 0",
+    "hintsUsed": { "planet": 2 },
+    "answers": { "planet": "@planet/mars" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "planet": "incorrect" } }
+  },
+  {
+    "name": "more hints used than there are: only theirs cost",
+    "hintsUsed": { "planet": 7 },
+    "answers": { "planet": "@planet/mercury" },
+    "expect": { "score": 0.75, "max": 1, "correct": true, "verdicts": { "planet": "correct" } }
+  },
+  {
+    "name": "a check of the interaction alone",
+    "element": "planet",
+    "answers": { "planet": "@planet/venus" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "planet": "incorrect" } }
+  }
+]
