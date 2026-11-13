@@ -44,8 +44,8 @@ import {
   type Authoring,
   EDITOR_NAMESPACE,
   type PictureFields,
-  type PicturePosition,
   type PictureRequest,
+  type Placement,
   pictureHtml,
   pictureSize,
   positionOf,
@@ -850,7 +850,7 @@ const MIN_DRAGGED_WIDTH = 5;
  */
 function pictureHandle(
   placing: PicturePlacing,
-  position: () => PicturePosition,
+  position: () => Placement,
   preview: (percent: number | null) => void,
 ): HTMLElement {
   const handle = document.createElement('span');
@@ -940,7 +940,7 @@ function pictureView(
     });
   }
   let place: HTMLElement | null = null;
-  let position: PicturePosition = 'inline';
+  let position: Placement = 'inline';
   let width: number | null = null;
   /** The line that says the position and the width: a drag's width while it lasts, then the document's. */
   const sayPlace = (percent: number | null) => {

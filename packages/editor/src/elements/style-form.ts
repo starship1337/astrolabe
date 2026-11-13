@@ -22,13 +22,7 @@ import {
 } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { styleMessages } from '../style-messages.js';
-import {
-  PICTURE_POSITIONS,
-  type PicturePosition,
-  positionChanges,
-  positionOf,
-  widthChanges,
-} from '../style-placing.js';
+import { PLACEMENTS, type Placement, positionChanges, positionOf, widthChanges } from '../style-placing.js';
 import { AuthoringElement } from './base.js';
 import { colorControl, colorStyles } from './color-control.js';
 import { kitStyles } from './styles.js';
@@ -474,11 +468,11 @@ export class AstlStyleForm extends AuthoringElement {
             data-property="position"
             .value=${live(position)}
             @change=${(event: Event) => {
-              const next = (event.target as HTMLSelectElement).value as PicturePosition;
+              const next = (event.target as HTMLSelectElement).value as Placement;
               this.#write(positionChanges(next, style, this.#element()?.kind === 'figure'));
             }}
           >
-            ${PICTURE_POSITIONS.map(
+            ${PLACEMENTS.map(
               (one) =>
                 html`<option value=${one} ?selected=${one === position}>${this.t(`style.position.${one}`)}</option>`,
             )}

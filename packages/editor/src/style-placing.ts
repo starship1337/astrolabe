@@ -1,5 +1,5 @@
 /**
- * How a position of a picture is written, and a new style's name: what the style form and a surface read, outside the
+ * How a placement of a picture, a figure or a component is written, and a new style's name: what the style form and a surface read, outside the
  * kit's first load. Everything a position writes has its logical form in the allow-list, so a page in any direction
  * reads the same; the player's narrow rule keeps `auto` margins and lets the others go.
  */
@@ -7,10 +7,19 @@ import type { EditorStyleChanges } from '@astl/core';
 import { isStyleName } from '@astl/core/declarations';
 import { styleMapOf } from './style-model.js';
 
-/** Where a picture or a figure sits: in the line, floating at either side with text beside it, centred, or filling. */
-export type PicturePosition = 'inline' | 'start' | 'end' | 'center' | 'full';
+/**
+ * Where a picture, a figure or a component sits: in the line, floating at either side with text beside it, centred,
+ * or filling.
+ */
+export type Placement = 'inline' | 'start' | 'end' | 'center' | 'full';
 
-export const PICTURE_POSITIONS: readonly PicturePosition[] = ['inline', 'start', 'end', 'center', 'full'];
+export const PLACEMENTS: readonly Placement[] = ['inline', 'start', 'end', 'center', 'full'];
+
+/** @deprecated Use `Placement`: components are placed the same way. */
+export type PicturePosition = Placement;
+
+/** @deprecated Use `PLACEMENTS`. */
+export const PICTURE_POSITIONS: readonly Placement[] = PLACEMENTS;
 
 /** What a position may have written, also by hand: all of it goes before a new position is written. */
 const POSITION_PROPERTIES = [
@@ -25,7 +34,7 @@ const POSITION_PROPERTIES = [
 ];
 
 /** The declarations of each position. */
-const POSITION_STYLES: Readonly<Record<PicturePosition, Readonly<Record<string, string>>>> = {
+const POSITION_STYLES: Readonly<Record<Placement, Readonly<Record<string, string>>>> = {
   inline: {},
   start: { float: 'inline-start', 'margin-inline-end': '16px', 'margin-block-end': '8px' },
   end: { float: 'inline-end', 'margin-inline-start': '16px', 'margin-block-end': '8px' },
@@ -34,7 +43,7 @@ const POSITION_STYLES: Readonly<Record<PicturePosition, Readonly<Record<string, 
 };
 
 /** The position a `style` value says, also written by hand, with physical sides or `margin: 0 auto`. */
-export function positionOf(style: string): PicturePosition {
+export function positionOf(style: string): Placement {
   const map = styleMapOf(style);
   const float = map.get('float');
   if (float === 'inline-start' || float === 'left') return 'start';
@@ -52,11 +61,7 @@ export function positionOf(style: string): PicturePosition {
  * The changes that put an element whose style is `style` at `position`; leaving "full width" lets go of its width. A
  * figure fills the line unless it has a width, so "centred" would not show on one without it (`figure`).
  */
-export function positionChanges(
-  position: PicturePosition,
-  style: string,
-  figure = false,
-): EditorStyleChanges {
+export function positionChanges(position: Placement, style: string, figure = false): EditorStyleChanges {
   const changes: Record<string, string | null> = {};
   for (const name of POSITION_PROPERTIES) changes[name] = null;
   if (positionOf(style) === 'full') changes.width = null;
