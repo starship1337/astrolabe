@@ -299,9 +299,10 @@ export class AstlHelpForm extends AuthoringElement {
       ${formatted ?? nothing}
       <div class="row">
         <label class="cost">
-          ${this.t('help.costN', { n })}
+          ${this.t('help.cost')}
           <input
             type="number"
+            aria-label=${this.t('help.costN', { n })}
             min="0"
             max="100"
             step="5"

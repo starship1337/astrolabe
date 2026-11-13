@@ -520,9 +520,20 @@ const baseSurfaceStyles: CSSResult = css`
     font-weight: 600;
   }
   .astl-surface .astl-help-head select {
+    box-sizing: border-box;
     min-block-size: var(--astl-target-min);
+    padding-inline: var(--astl-space-2);
+    border: var(--astl-outline-width) solid var(--astl-outline);
+    border-radius: var(--astl-radius-s);
+    background: var(--astl-surface);
+    color: var(--astl-ink);
     font: inherit;
     font-weight: 400;
+    cursor: pointer;
+  }
+  .astl-surface .astl-help-head select:focus-visible {
+    outline: var(--astl-focus-width) solid var(--astl-focus);
+    outline-offset: var(--astl-focus-offset);
   }
   .astl-surface .astl-help-content > :first-child {
     margin-block-start: var(--astl-space-1);

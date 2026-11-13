@@ -35,6 +35,7 @@ export type {
   OutlineComponent,
   OutlinePage,
   PickPicture,
+  PreviewOptions,
   PreviewResult,
   StyleOpen,
   TextareaAdapter,

@@ -1,6 +1,14 @@
-import { type Issue, isSafeUrl, PlayerEvent, PRACTICE_POLICY } from '@astl/core';
+import { type AttemptPolicy, type Issue, isSafeUrl, PlayerEvent, PRACTICE_POLICY } from '@astl/core';
 import { type AstlPlayer, definePlayer } from '@astl/player';
-import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'lit';
+import {
+  type CSSResultGroup,
+  css,
+  html,
+  nothing,
+  type PropertyDeclarations,
+  type PropertyValues,
+  type TemplateResult,
+} from 'lit';
 import type { Authoring } from '../authoring.js';
 import { AuthoringElement } from './base.js';
 import { issueStyles, renderIssues } from './issue-list.js';
@@ -13,10 +21,15 @@ const registered = new WeakSet<Authoring>();
 
 /**
  * `<astl-preview>`: a button that compiles the current source with a throw-away salt and plays it in `<astl-player>`
- * with local grading and the authoring's style templates, the way a student sees it. Invalid sources show their
- * errors instead. Tokens set on the preview reach the player; the player's events stay inside.
+ * with local grading and the authoring's style templates, the way a student sees it, under `policy`. Invalid sources
+ * show their errors instead. Tokens set on the preview reach the player; the player's events stay inside.
  */
 export class AstlPreview extends AuthoringElement {
+  static override properties: PropertyDeclarations = {
+    ...AuthoringElement.properties,
+    policy: { attribute: false },
+  };
+
   static override styles: CSSResultGroup = [
     kitStyles,
     issueStyles,
@@ -39,12 +52,23 @@ export class AstlPreview extends AuthoringElement {
     `,
   ];
 
+  /**
+   * The policy the preview plays and grades under, the one the host's students get (default `PRACTICE_POLICY`). A
+   * change plays the preview again, once it has been shown.
+   */
+  declare policy: AttemptPolicy;
+
   #state: PreviewState = 'idle';
   #issues: readonly Issue[] = [];
   /** The source the issues are about. */
   #source = '';
   #stale = false;
   #generation = 0;
+
+  constructor() {
+    super();
+    this.policy = PRACTICE_POLICY;
+  }
 
   protected override createRenderRoot(): HTMLElement | DocumentFragment {
     const root = super.createRenderRoot();
@@ -82,7 +106,8 @@ export class AstlPreview extends AuthoringElement {
       }
       this.#set('loading');
       const source = adapter.getSource();
-      const result = await authoring.preview(source);
+      const { policy } = this;
+      const result = await authoring.preview(source, { policy });
       if (generation !== this.#generation) return;
       if (!result.ok) {
         this.#issues = result.issues.filter((i) => i.severity === 'error');
@@ -97,7 +122,7 @@ export class AstlPreview extends AuthoringElement {
       await player.load({
         view: result.view,
         checker: result.checker,
-        policy: PRACTICE_POLICY,
+        policy,
         snapshot: null,
       });
       if (generation === this.#generation) this.#set('ready');
@@ -110,6 +135,12 @@ export class AstlPreview extends AuthoringElement {
   #set(state: PreviewState): void {
     this.#state = state;
     this.requestUpdate();
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    super.updated(changed);
+    if (changed.has('policy') && changed.get('policy') !== undefined && this.#state !== 'idle')
+      void this.refresh();
   }
 
   protected override sourceChanged(): void {

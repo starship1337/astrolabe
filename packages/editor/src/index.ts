@@ -8,6 +8,7 @@ export type {
   OutlinePage,
   PickPicture,
   PictureFields,
+  PreviewOptions,
   PreviewResult,
   UploadAsset,
   UploadedAsset,

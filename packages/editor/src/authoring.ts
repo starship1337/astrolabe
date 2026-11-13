@@ -3,6 +3,7 @@
  * use it in any runtime; the web components and adapters are thin layers on top.
  */
 import {
+  type AttemptPolicy,
   COLUMN_TAG,
   COLUMNS_TAG,
   type ComponentManifest,
@@ -273,11 +274,20 @@ export interface Outline {
 }
 
 /** A playable preview, or the issues that block compiling. */
+/** How `Authoring.preview` grades. */
+export interface PreviewOptions {
+  /**
+   * The policy of the local grading, the one the host plays the result under: a host whose students get less help than
+   * practice offers (no hints, no check of one interaction) previews with that. Default `PRACTICE_POLICY`.
+   */
+  readonly policy?: AttemptPolicy;
+}
+
 export type PreviewResult =
   | {
       readonly ok: true;
       readonly view: string;
-      /** Local grading for this preview (practice policy). */
+      /** Local grading for this preview, under its policy (`PreviewOptions.policy`, practice by default). */
       readonly checker: LocalChecker;
       /** Warnings. */
       readonly issues: readonly Issue[];
@@ -371,8 +381,11 @@ export interface Authoring {
   assignIds(source: string): string;
   /** Pages, their blocks and components, points and issue counts. */
   outline(source: string): Outline;
-  /** Compiles with a random per-session salt and grades locally. The source is not stored anywhere. */
-  preview(source: string): Promise<PreviewResult>;
+  /**
+   * Compiles with a random per-session salt and grades locally, under `options.policy` (default `PRACTICE_POLICY`). The
+   * source is not stored anywhere.
+   */
+  preview(source: string, options?: PreviewOptions): Promise<PreviewResult>;
 }
 
 /** 128 random bits as hex: mixed into every preview, so preview ids never match published views. */
@@ -869,13 +882,13 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     },
     assignIds: (source) => withIds(source, usedIds(source)),
     outline,
-    async preview(source) {
+    async preview(source, options) {
       const result = await engine.compile(source, { salt });
       if (!result.ok) return { ok: false, issues: result.issues };
       return {
         ok: true,
         view: result.view,
-        checker: localChecker(engine, result.key),
+        checker: localChecker(engine, result.key, options?.policy),
         issues: result.issues,
       };
     },

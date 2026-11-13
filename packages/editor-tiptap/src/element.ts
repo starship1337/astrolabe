@@ -4,6 +4,7 @@
  * then TipTap is never loaded.
  */
 import {
+  type AttemptPolicy,
   type ComponentDefinition,
   type ComponentManifest,
   directionOf,
@@ -16,6 +17,7 @@ import {
   type MessageParams,
   type NormalisationProfile,
   negotiateLocale,
+  PRACTICE_POLICY,
   type SlotKind,
   type StyleTemplate,
   type UrlPolicy,
@@ -467,6 +469,7 @@ export class AstlEditor extends LitElement {
     view: {},
     views: { converter: viewsAttribute },
     theme: {},
+    previewPolicy: { attribute: false },
     adapter: { attribute: false },
   };
 
@@ -503,6 +506,11 @@ export class AstlEditor extends LitElement {
   declare views: readonly EditorHostView[] | null;
   /** `light`, `dark`, `hc` or `auto` (the system's light or dark), passed on as `data-theme`. */
   declare theme: ThemeSetting | null;
+  /**
+   * The policy the preview plays under: the one the host's students get, when it offers less than practice (no hints,
+   * no check of one interaction). Null: `PRACTICE_POLICY`. A change plays a shown preview again.
+   */
+  declare previewPolicy: AttemptPolicy | null;
   /**
    * The editor the kit drives. Default: TipTap, on a surface this element creates when it first renders without an
    * adapter and without a `slot="surface"` child. Setting another adapter swaps the editor; null brings the TipTap
@@ -581,6 +589,7 @@ export class AstlEditor extends LitElement {
     this.view = 'visual';
     this.views = null;
     this.theme = 'auto';
+    this.previewPolicy = null;
     this.adapter = null;
     // A value set before the element was defined is an own property that hides the accessor.
     if (Object.hasOwn(this, 'value')) {
@@ -908,7 +917,8 @@ export class AstlEditor extends LitElement {
           <slot name="end" @slotchange=${this.#slotChange}></slot>
         </div>
       </div>
-      <astl-preview part="preview" data-theme=${theme} .authoring=${authoring} .adapter=${adapter}></astl-preview>
+      <astl-preview part="preview" data-theme=${theme} .authoring=${authoring} .adapter=${adapter}
+        .policy=${this.previewPolicy ?? PRACTICE_POLICY}></astl-preview>
     </div>`;
   }
 

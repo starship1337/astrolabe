@@ -4,6 +4,7 @@
  * interaction at the cursor, else onto the page), labelled boxes on the surface that stay inside a placed component,
  * and the preview playing them in practice.
  */
+import { PRACTICE_POLICY } from '@astl/core';
 import type { AstlPlayer } from '@astl/player';
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -58,6 +59,11 @@ describe('the card of a graded element', () => {
     await waitFor(() => field(shadow, 'hint-1'));
     await type(field(shadow, 'hint-1'), 'Jak rzymski bóg.');
     const cost = field(shadow, 'cost-1') as HTMLInputElement;
+    // The box says which hint it is: the label stays short, the name says the number.
+    expect(text(cost.closest('label'))).toBe('Koszt (% punktów)');
+    await expect
+      .element(page.getByRole('spinbutton', { name: 'Podpowiedź 2: koszt (% punktów)' }))
+      .toBeVisible();
     await userEvent.clear(cost);
     await userEvent.type(cost, '25');
     cost.dispatchEvent(new Event('change', { bubbles: true }));
@@ -92,6 +98,14 @@ describe('the card of a graded element', () => {
       ['Informacja zwrotna', 'Dobrze'],
       ['Informacja zwrotna', 'Źle'],
     ]);
+    // Their selects are the kit's controls (its outline, corners and surface), at least 44 px high.
+    const select = boxes[0]?.querySelector('select') as HTMLSelectElement;
+    const look = getComputedStyle(select);
+    const box = getComputedStyle(boxes[0] as HTMLElement);
+    expect(look.borderTopStyle).toBe('solid');
+    expect(look.borderTopColor).toBe(box.borderTopColor);
+    expect(look.borderTopLeftRadius).toBe(box.borderTopLeftRadius);
+    expect(select.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     await expectNoSeriousViolations(
       root(kit(editor).inspector).querySelector('astl-help-form') as HTMLElement,
     );
@@ -105,6 +119,19 @@ describe('the card of a graded element', () => {
     const player = preview.player as AstlPlayer;
     await waitFor(() => player.shadowRoot?.querySelector('.astl-help button'));
     expect(text(player.shadowRoot?.querySelector('.astl-help button') ?? null)).toBe('Podpowiedź (1/2)');
+    // Under a host's policy without hints or checks of one interaction, a shown preview plays again without them.
+    editor.previewPolicy = { ...PRACTICE_POLICY, hints: false, checkScope: 'exercise' };
+    await waitFor(() => (preview.player?.shadowRoot?.querySelector('.astl-help button') ? null : true));
+    await waitFor(() => (preview.state === 'ready' ? true : null));
+    const played = preview.player as AstlPlayer;
+    expect([...(played.shadowRoot?.querySelectorAll('.astl-help button') ?? [])]).toHaveLength(0);
+    expect(played.shadowRoot?.querySelector('astl-choice')).not.toBeNull();
+    // Null: practice again.
+    editor.previewPolicy = null;
+    await waitFor(() => preview.player?.shadowRoot?.querySelector('.astl-help button'));
+    expect(text(preview.player?.shadowRoot?.querySelector('.astl-help button') ?? null)).toBe(
+      'Podpowiedź (1/2)',
+    );
   });
 });
 

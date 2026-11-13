@@ -91,6 +91,7 @@ published ones.
 | `views` (attribute, property) | a list of `{ name, label }`, as JSON in the attribute; or `null` | `null` | the host's views, for this editor, in place of the `views` of `defineEditor`; `null` keeps those |
 | `panels` (attribute, property) | space-separated `issues`, `inspector`, or `string[] \| null` | `null`: issues, then inspector | the side column's panels, in order; empty: no side column, the surface takes the width ([your own layout](#your-own-layout)) |
 | `theme` (attribute, property) | `light`, `dark`, `hc`, `auto` | `auto` | written to `data-theme` and passed to the kit elements and the preview |
+| `previewPolicy` (property) | `AttemptPolicy \| null` | `null`: `PRACTICE_POLICY` | the policy the preview plays and grades under: the one your students get, when it offers less than practice (no hints, no check of one interaction); a change plays a shown preview again |
 | `value` (property) | source HTML (`<astl-doc>`) | an empty `<astl-doc>` in the UI locale's `lang` | reads `adapter.getSource()`, writes `adapter.setSource()`; kept until there is an adapter |
 | `adapter` (property) | `EditorAdapter \| null` | TipTap, on a surface the editor creates | setting another adapter swaps the editor; `null` brings the TipTap surface back, with its document, unless a `slot="surface"` child is there |
 | `authoring` (read-only property) | `Authoring` | | the kit's logic for these registrations, locale and components: `validate`, `describe`, `outline`, `preview` and more |
@@ -288,7 +289,9 @@ new field in the card), elsewhere they go on the page. On the surface each help 
 page is a labelled box in place, editable like the rest, with a select for a hint's cost or a feedback text's
 verdict; an inline field's help, and that of a component kept as data, is edited in the card (a component kept as data
 shows its help read only). Boxes stay inside their component's frame, placed or floated. The preview plays the
-exercise under `PRACTICE_POLICY`: hints, a check of one interaction, feedback and "Why?" as students get them.
+exercise under `PRACTICE_POLICY`: hints, a check of one interaction, feedback and "Why?" as students get them. A host
+whose students get less (an author turned hints off, say) sets that policy as `previewPolicy`, and the preview offers
+what they get.
 
 ## The status line
 
