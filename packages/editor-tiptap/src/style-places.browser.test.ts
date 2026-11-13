@@ -407,6 +407,20 @@ describe('an exercise placed like a picture', () => {
     expectNoOverflow(narrow);
   });
 
+  it("its position line opens its card, as a picture's does", async () => {
+    const { editor } = await mountEditor({ value: doc(CHOICE(END) + TEXT) });
+    await caretAfter(editor, 'Which one');
+    await settled(editor);
+    const place = frameOf(editor).querySelector('.astl-place-tools .astl-picture-place') as HTMLElement;
+    expect(place.ariaLabel).toBe('Position and size: On the right, 50%');
+    await userEvent.click(place);
+    const form = await waitFor(() =>
+      bar(editor).querySelector<AstlStyleForm>('#panel:popover-open astl-style-form'),
+    );
+    await form.updateComplete;
+    expect(root(form).querySelector('.form')?.getAttribute('data-kind')).toBe('component');
+  });
+
   it('a text block keeps "Width" alone', async () => {
     const { editor } = await mountEditor({ value: doc(TEXT) });
     await caretAfter(editor, 'Owls');
