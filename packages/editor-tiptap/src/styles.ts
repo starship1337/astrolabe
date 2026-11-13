@@ -907,66 +907,16 @@ const layoutStyles = css`
   .astl-surface astl-columns > astl-column:has(.astl-frame) {
     min-inline-size: min(var(--astl-editor-column-with-component, 20rem), 100%);
   }
-  .astl-surface .astl-layout-bar {
-    box-sizing: border-box;
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: var(--astl-space-2);
-    inline-size: fit-content;
-    max-inline-size: 100%;
-    block-size: calc(var(--astl-target-min) + 2 * var(--astl-space-1) + 2 * var(--astl-outline-width));
-    overflow-x: auto;
-    scrollbar-width: none;
-    clear: both;
-    margin-block: var(--astl-space-2) var(--astl-space-1);
-    padding: var(--astl-space-1) var(--astl-space-2);
-    border: var(--astl-outline-width) solid var(--astl-line);
-    border-radius: var(--astl-radius-s);
-    background: var(--astl-surface);
-    color: var(--astl-ink-muted);
-    font-family: var(--astl-font-body);
-    font-size: var(--astl-size-small);
-    font-style: normal;
-    font-weight: 400;
-    line-height: 1.3;
-    user-select: none;
+  /* The layout with the cursor: its columns' edges solid, in the accent colour, as wide as before, so nothing on the page
+     moves when the cursor comes in. A host's line to the layout meets the last column's edge. */
+  .astl-surface astl-columns.astl-layout-current > astl-column {
+    border-style: solid;
+    border-color: var(--astl-accent);
   }
-  .astl-surface .astl-layout-bar:not(.astl-layout-bar-current) {
-    cursor: pointer;
-  }
-  .astl-surface .astl-layout-bar > * {
-    flex: none;
-  }
-  .astl-surface .astl-layout-bar-name {
-    color: var(--astl-ink);
-    font-weight: 700;
-  }
-  .astl-surface .astl-layout-bar-shape::before {
-    content: '\\00b7' / '';
-    margin-inline-end: var(--astl-space-2);
-  }
-  .astl-surface .astl-layout-bar-ask {
-    color: var(--astl-ink);
-  }
-  .astl-surface .astl-layout-bar :is(button, select) {
-    box-sizing: border-box;
-    min-block-size: var(--astl-target-min);
-    min-inline-size: var(--astl-target-min);
-    padding-inline: var(--astl-space-2);
-    border: var(--astl-outline-width) solid var(--astl-outline);
-    border-radius: var(--astl-radius-s);
-    background: var(--astl-surface);
-    color: var(--astl-ink);
-    font: inherit;
-    cursor: pointer;
-  }
-  .astl-surface .astl-layout-bar button:hover {
-    background: var(--astl-accent-soft);
-  }
-  .astl-surface .astl-layout-bar :focus-visible {
-    outline: var(--astl-focus-width) solid var(--astl-focus);
-    outline-offset: var(--astl-focus-offset);
+  @media (forced-colors: active) {
+    .astl-surface astl-columns.astl-layout-current > astl-column {
+      border-color: Highlight;
+    }
   }
 `;
 

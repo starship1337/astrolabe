@@ -611,8 +611,8 @@ export class AstlStyleForm extends AuthoringElement {
   }
 
   /**
-   * The layout's own commands, as its bar on the surface has them: another shape, its columns removed with their
-   * content kept, or deleted with it, which asks first when there is content to lose.
+   * The layout's own commands, first in its form and open: another shape, its columns removed with their content kept,
+   * or deleted with it, which asks first when there is content to lose. Its style sections follow, closed.
    */
   #layout(): TemplateResult | typeof nothing {
     const styles = this.#styles();
@@ -620,7 +620,7 @@ export class AstlStyleForm extends AuthoringElement {
     if (styles?.editLayout === undefined || state === null) return nothing;
     const ask = this.#askDelete;
     return html`<details open part="section" data-section="layout">
-      <summary>${this.t('layout.bar')}</summary>
+      <summary>${this.t('layout.section')}</summary>
       <div class="fields">
         <div class="field wide" part="field">
           <label for="layout-shape" part="label">${this.t('layout.change')}</label>
@@ -640,7 +640,7 @@ export class AstlStyleForm extends AuthoringElement {
             )}
           </select>
         </div>
-        <div class="layout wide field" role="group" aria-label=${this.t('layout.bar')}>
+        <div class="layout wide field" role="group" aria-label=${this.t('layout.section')}>
           ${
             ask
               ? html`<span role="alert">${this.t('layout.confirm')}</span>
@@ -704,16 +704,21 @@ export class AstlStyleForm extends AuthoringElement {
             : 'tag';
     const sections = sectionsOf(kind, inFigure);
     const own = this.#draft ?? style;
+    // A layout's form starts with its commands; then its style, closed.
+    const layout = element?.kind === 'layout';
     return html`<div class="form" part="root" lang=${lang} dir=${dir} data-kind=${kind}>
+      ${layout ? this.#layout() : nothing}
       ${sections.map(
-        ([section, fields], at) => html`<details ?open=${at === 0} part="section" data-section=${section}>
+        (
+          [section, fields],
+          at,
+        ) => html`<details ?open=${at === 0 && !layout} part="section" data-section=${section}>
           <summary>${this.t(`style.section.${section}`)}</summary>
           <div class="fields">${fields.map((field) => this.#field(field, declared, style, section))}</div>
         </details>`,
       )}
-      ${element?.kind === 'layout' ? this.#layout() : nothing}
       ${element === null ? nothing : this.#named(element)}
-      <details open part="section" data-section="own">
+      <details ?open=${!layout} part="section" data-section="own">
         <summary>${this.t('style.section.own')}</summary>
         <div class="fields">
           <div class="field wide" part="field">

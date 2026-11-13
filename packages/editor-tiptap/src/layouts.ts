@@ -2,21 +2,25 @@
  * The commands on a layout once it is in the document: unwrap it (its columns' content stays in place, one column after
  * another), delete it with its content, or give it another shape (`EditorStyles.editLayout`). Each writes into a
  * transaction, so a caller makes it one undo step; the cursor stays in what it was in, or goes where the layout was.
+ * And the mark on the layout with the cursor, which brings those commands in a host's card.
  */
-import {
-  directionOf,
-  type EditorLayoutEdit,
-  type EditorLayoutShape,
-  type EditorLayoutState,
-} from '@astl/core';
+import type { EditorLayoutEdit, EditorLayoutShape, EditorLayoutState } from '@astl/core';
 import { cleanStyle, styleText } from '@astl/core/declarations';
-import { type Authoring, EDITOR_NAMESPACE, LAYOUT_COLUMNS, LAYOUT_SHAPES } from '@astl/editor';
+import { LAYOUT_COLUMNS, LAYOUT_SHAPES } from '@astl/editor';
 import { Extension } from '@tiptap/core';
-import { closeHistory } from '@tiptap/pm/history';
 import { Fragment, type Node as PMNode } from '@tiptap/pm/model';
-import { type EditorState, Plugin, Selection, TextSelection, type Transaction } from '@tiptap/pm/state';
-import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
+import {
+  type EditorState,
+  NodeSelection,
+  Plugin,
+  Selection,
+  TextSelection,
+  type Transaction,
+} from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { LAYOUT, LAYOUT_COLUMN } from './blocks.js';
+
+const FIGURE = 'astlFigure';
 
 type Attributes = Record<string, string>;
 
@@ -162,127 +166,48 @@ export function editLayoutIn(tr: Transaction, at: LayoutAt, edit: EditorLayoutEd
   return reshapeLayoutIn(tr, at, edit);
 }
 
-function runAt(view: EditorView, pos: number | undefined, edit: EditorLayoutEdit): void {
-  const node = pos === undefined ? null : view.state.doc.nodeAt(pos);
-  if (pos === undefined || node === null || node.type.name !== LAYOUT) return;
-  const tr = closeHistory(view.state.tr);
-  if (!editLayoutIn(tr, { pos, node }, edit)) return;
-  view.dispatch(tr.scrollIntoView());
-  view.focus();
+/**
+ * The layout whose own settings the cursor brings, as the style targets list them (`EditorStyles.state`): the layout
+ * selected whole, or the cursor in its text with nothing of its own between: not in a component or a figure there, nor
+ * next to an inline component. Null otherwise, and when the cursor is in no layout.
+ */
+export function currentLayoutAt(
+  state: Pick<EditorState, 'selection'>,
+  isComponent: (node: PMNode) => boolean,
+): LayoutAt | null {
+  const { selection } = state;
+  if (selection instanceof NodeSelection)
+    return selection.node.type.name === LAYOUT ? { pos: selection.from, node: selection.node } : null;
+  const { $from } = selection;
+  for (const near of [$from.nodeBefore, $from.nodeAfter]) if (near !== null && isComponent(near)) return null;
+  for (let depth = $from.depth; depth > 0; depth--) {
+    const node = $from.node(depth);
+    if (node.type.name === LAYOUT) return { pos: $from.before(depth), node };
+    if (node.type.name === FIGURE || isComponent(node)) return null;
+  }
+  return null;
 }
 
 /**
- * The tab over a layout, always there: "Layout · Two columns". While the cursor is in the layout, the same row holds its
- * commands: "Change layout" (a native select of the shapes), "Remove layout" (the content stays) and "Delete with
- * content", which asks first, in the row, when there is content to lose. The row is as high in every state and does not
- * wrap (it scrolls sideways when narrow), so nothing under it moves when the cursor comes in or goes. Plain buttons in
- * the tab order; the same three are in the layout's style form. A press on the tab elsewhere puts the cursor in the
- * layout, which brings its commands.
+ * The layout with the cursor (`currentLayoutAt`), marked on the surface without a row of its own, so the page keeps
+ * the place the student sees: the class `astl-layout-current` (its columns' edges in the accent colour, as wide as
+ * before) and `data-astl-current`, how a host finds it in the light DOM, as it finds the frame with the cursor. Its
+ * commands are in its style form.
  */
-function layoutBar(
-  authoring: Authoring,
-  view: EditorView,
-  getPos: () => number | undefined,
-  state: EditorLayoutState,
-  current: boolean,
-) {
-  const t = (key: string) => authoring.t(EDITOR_NAMESPACE, key);
-  const bar = document.createElement('div');
-  bar.className = current ? 'astl-layout-bar astl-layout-bar-current' : 'astl-layout-bar';
-  bar.contentEditable = 'false';
-  Object.assign(bar, { lang: authoring.locale, dir: directionOf(authoring.locale) });
-  const name = document.createElement('span');
-  name.className = 'astl-layout-bar-name';
-  name.textContent = t('layout.bar');
-  const shape = document.createElement('span');
-  shape.className = 'astl-layout-bar-shape';
-  shape.textContent = t(state.shape === null ? 'layout.other' : `insert.layout.${state.shape}`);
-  if (!current) {
-    bar.append(name, shape);
-    bar.addEventListener('mousedown', (event) => {
-      const pos = getPos();
-      if (event.button !== 0 || pos === undefined) return;
-      event.preventDefault();
-      // Into its first column's first block: pos is before the layout, + 1 the column, + 1 the block, + 1 its content.
-      view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(pos + 3))));
-      view.focus();
-    });
-    return bar;
-  }
-  bar.setAttribute('role', 'group');
-  bar.setAttribute('aria-label', t('layout.bar'));
-  const button = (key: string, press: () => void) => {
-    const one = document.createElement('button');
-    one.type = 'button';
-    one.textContent = t(key);
-    one.addEventListener('click', (event) => {
-      event.preventDefault();
-      press();
-    });
-    return one;
-  };
-  const shapes = document.createElement('select');
-  shapes.setAttribute('aria-label', t('layout.change'));
-  if (state.shape === null) shapes.append(new Option(t('layout.other'), '', true, true));
-  for (const one of LAYOUT_SHAPES) {
-    shapes.append(new Option(t(`insert.layout.${one}`), one, false, one === state.shape));
-  }
-  shapes.addEventListener('change', () => {
-    if (shapes.value !== '') runAt(view, getPos(), shapes.value as EditorLayoutShape);
-  });
-  const remove = button('layout.delete', () => {
-    if (state.empty) runAt(view, getPos(), 'delete');
-    else ask();
-  });
-  const actions = [name, shapes, button('layout.unwrap', () => runAt(view, getPos(), 'unwrap')), remove];
-  const question = document.createElement('span');
-  question.className = 'astl-layout-bar-ask';
-  question.textContent = t('layout.confirm');
-  const cancel = button('layout.cancel', () => {
-    bar.replaceChildren(...actions);
-    remove.focus();
-  });
-  const confirm = [question, button('layout.confirmDelete', () => runAt(view, getPos(), 'delete')), cancel];
-  const ask = () => {
-    bar.replaceChildren(...confirm);
-    cancel.focus();
-  };
-  bar.append(...actions);
-  bar.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && bar.contains(question)) {
-      event.preventDefault();
-      cancel.click();
-    }
-  });
-  return bar;
-}
-
-/** The tab of every layout on the surface, with the commands of the one the cursor is in. */
-export function layoutBarExtension(authoring: Authoring): Extension {
+export function currentLayoutExtension(isComponent: (node: PMNode) => boolean): Extension {
   return Extension.create({
-    name: 'astlLayoutBar',
+    name: 'astlCurrentLayout',
     addProseMirrorPlugins: () => [
       new Plugin({
         props: {
           decorations(state) {
-            const at = layoutAt(state)?.pos ?? null;
-            const bars: Decoration[] = [];
-            // Layouts are on a page or the document, never deeper.
-            state.doc.descendants((node, pos) => {
-              if (node.type.name !== LAYOUT) return node.type.name === 'astlPage';
-              const shown = layoutState(node);
-              const current = pos === at;
-              bars.push(
-                Decoration.widget(pos, (view, getPos) => layoutBar(authoring, view, getPos, shown, current), {
-                  key: `layout-bar\n${shown.shape}\n${shown.empty}\n${current}`,
-                  side: -1,
-                  stopEvent: () => true,
-                  ignoreSelection: true,
-                }),
-              );
-              return false;
+            const at = currentLayoutAt(state, isComponent);
+            if (at === null) return DecorationSet.empty;
+            const mark = Decoration.node(at.pos, at.pos + at.node.nodeSize, {
+              class: 'astl-layout-current',
+              'data-astl-current': '',
             });
-            return DecorationSet.create(state.doc, bars);
+            return DecorationSet.create(state.doc, [mark]);
           },
         },
       }),

@@ -179,7 +179,7 @@
   "insert.layout.narrow-wide.description": "Wąska kolumna, a po niej szeroka.",
   "insert.layout.picture-text": "Obrazek obok tekstu",
   "insert.layout.picture-text.description": "Wybrany obrazek, a obok niego tekst.",
-  "layout.bar": "Układ",
+  "layout.section": "Kolumny",
   "layout.change": "Zmień układ",
   "layout.other": "Inny układ",
   "layout.unwrap": "Usuń układ",

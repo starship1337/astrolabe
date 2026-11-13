@@ -179,7 +179,7 @@
   "insert.layout.narrow-wide.description": "A narrow column, then a wide one.",
   "insert.layout.picture-text": "Picture beside text",
   "insert.layout.picture-text.description": "A picture you choose, with text next to it.",
-  "layout.bar": "Layout",
+  "layout.section": "Columns",
   "layout.change": "Change layout",
   "layout.other": "Another layout",
   "layout.unwrap": "Remove layout",

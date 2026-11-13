@@ -85,7 +85,7 @@ import {
   placeLabel,
   type SurfaceChange,
 } from './blocks.js';
-import { deleteLayoutIn, isEmptyLayout, layoutAt, layoutBarExtension } from './layouts.js';
+import { currentLayoutExtension, deleteLayoutIn, isEmptyLayout, layoutAt } from './layouts.js';
 import { setPlacedStyle } from './style.js';
 
 type Attributes = Record<string, string>;
@@ -2655,7 +2655,7 @@ export function astrolabeExtensions(
     docNode,
     pageNode(authoring),
     ...layoutNodes,
-    layoutBarExtension(authoring),
+    currentLayoutExtension((node) => types.has(node.type.name)),
     rulesExtension,
     pagesExtension,
     pictureNode(authoring, hooks),

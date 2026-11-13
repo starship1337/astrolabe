@@ -226,8 +226,9 @@ source stays as it is.
   1 pkt" in Polish). Never an id.
 - The frame with the cursor is marked: its border in the accent colour, its tab filled. In the light DOM it carries
   the attribute `data-astl-current` (and the class `astl-frame-current`), on that one frame: a host finds it with
-  `editor.querySelector('[data-astl-current]')` to draw a line from it to its own panel, and gets none while the
-  cursor is in text.
+  `editor.querySelector('[data-astl-current]')` to draw a line from it to its own panel. With the cursor in a
+  layout's text and in no frame there, the layout carries it instead (with the class `astl-layout-current`); in other
+  text there is none. At most one element has it.
 - A frame whose component has errors or warnings is dashed, in the colour of its worst issue, and says them under its
   tab as the issues list does, without the page ("Question 2 has no correct answer."), the severity word first for a
   screen reader. Nothing in the notes takes the focus. The frames follow a moment after each change.
@@ -507,12 +508,15 @@ keeps the cursor and undoes in one step.
   on a phone an exercise stacks above the text that runs beside it on a wide screen. A text block has the width alone.
 - **Layouts.** The toolbar's "Layout" lists them: two columns, three columns, wide + narrow, narrow + wide, picture
   beside text (which asks for the picture first). The cursor lands in the first empty column. A layout that ends its
-  page gets an empty paragraph after it, to go on writing in. Every layout has a tab above it ("Layout · Two columns");
-  a press on it puts the cursor in the layout. While the cursor is in a layout, the same row has "Change layout" (two,
-  three, wide + narrow, narrow + wide: the content stays, a column that goes gives its content to the last one left),
-  "Remove layout" (the columns go, their content stays in place, one column after another) and "Delete with content",
-  which asks first in the row when the columns hold anything. The row keeps its height, so nothing moves. The layout's
-  style form has the same three; Backspace at the start of an empty layout's first column removes it. Undo takes each
+  page gets an empty paragraph after it, to go on writing in. A layout has no row of its own on the surface, so the
+  page keeps the place the student sees; its columns have a thin dashed edge to click into. While the cursor is in its
+  text (in no exercise or figure there), its columns' edges turn solid, in the accent colour, as wide as before so
+  nothing moves, and it carries `data-astl-current`, so a host shows the layout's settings beside the page as it does an exercise's. Its style form
+  starts with them, open, under "Columns": "Change layout" (two, three, wide + narrow, narrow + wide: the content
+  stays, a column that goes gives its content to the last one left), "Remove layout" (the columns go, their content
+  stays in place, one column after another) and "Delete with content", which asks first when the columns hold
+  anything; its style sections follow, closed. A standalone page reaches the form from the toolbar's style menu or the
+  inspector ("Layout style"). Backspace at the start of an empty layout's first column removes it. Undo takes each
   back.
 
 ### Ready styles
