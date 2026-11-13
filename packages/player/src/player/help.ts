@@ -533,6 +533,7 @@ const helpSheet = css`
     display: flex;
     align-items: center;
     min-block-size: var(--astl-target-min);
+    min-inline-size: var(--astl-target-min);
     cursor: pointer;
     font-weight: 600;
   }
