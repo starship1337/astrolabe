@@ -133,6 +133,8 @@ at the same float and width, for a placed component), and a page's help sits at 
 - **"Check this question"**: a check of that interaction only (`check(element)`), under `checkScope: 'interaction'`.
   The verdict shows on it alone and is read out with its feedback text; the footer's "Check" stays.
 - **The feedback box**: the text for the verdict, in a box coloured by it, after a check (or a revealing hand-in).
+  It opens with the verdict's icon and word; under a block, which says its verdict in words right above, the word
+  is left to screen readers and the icon stays on the first line of the text.
 - **"Why?"**: a disclosure with the explanation, once the checker sent it.
 
 What the checker sends is cleaned like view content, in the element's language. Changing an answer clears its

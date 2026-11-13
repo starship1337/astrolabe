@@ -133,6 +133,11 @@ interface Row {
   readonly label: string;
   /** The hidden end of the check button's name ("to pytanie"); null where there is no check of one interaction. */
   readonly check: string | null;
+  /**
+   * Its element says its verdict in words itself (a block, right above): the feedback box then keeps the icon beside
+   * its text and leaves the word to assistive tech. A field in a line of text shows an icon only, a page nothing.
+   */
+  readonly ownVerdict: boolean;
   /** Its groups in a result (an element's own, or those it is graded in); empty for a page. */
   readonly groups: readonly string[];
   /** The slots whose change makes its feedback stale. */
@@ -203,7 +208,7 @@ export function mountHelp(host: HelpHost): Help {
   const row = (
     owner: Element,
     offer: ElementHelp,
-    extra: Pick<Row, 'label' | 'check' | 'groups' | 'slots'>,
+    extra: Pick<Row, 'label' | 'check' | 'ownVerdict' | 'groups' | 'slots'>,
   ) => {
     const box = document.createElement('div');
     box.className = 'astl-help';
@@ -246,6 +251,7 @@ export function mountHelp(host: HelpHost): Help {
             ? t('help.checkField', { n })
             : t('help.check')
           : null,
+      ownVerdict: !inline,
       groups: element.groupIds ?? [element.id],
       slots: new Set(element.slotIds),
     });
@@ -260,6 +266,7 @@ export function mountHelp(host: HelpHost): Help {
     const entry = row(page, offer, {
       label: t('help.labelPage'),
       check: null,
+      ownVerdict: false,
       groups: [],
       slots: new Set(controller.pages[index]?.slotIds ?? []),
     });
@@ -412,8 +419,8 @@ export function mountHelp(host: HelpHost): Help {
     ${
       entry.feedback === null || entry.verdict === null
         ? nothing
-        : html`<div class="help-feedback" data-verdict=${entry.verdict}>
-            ${renderVerdict(entry.verdict, t, { lang: locale })}${entry.feedback}
+        : html`<div class="help-feedback" data-verdict=${entry.verdict} ?data-own=${entry.ownVerdict}>
+            ${renderVerdict(entry.verdict, t, { lang: locale, hiddenWord: entry.ownVerdict })}${entry.feedback}
           </div>`
     }
     ${
@@ -465,7 +472,8 @@ export function mountHelp(host: HelpHost): Help {
 }
 
 // Rows sit in the content's flow, in the UI's type size. A page's row opens with a line across the page, under its
-// floats. The feedback box has the verdict's colour and edge (solid, double, dashed, dotted), never colour alone.
+// floats. The feedback box has the verdict's colour and edge (solid, double, dashed, dotted), never colour alone;
+// under a block, which says its verdict in words right above, it keeps the icon beside the text, the word hidden.
 // A hint's cost stays by its button (closer than the next action), and wraps under it, never beside "Check".
 const helpSheet = css`
   .canvas .astl-help {
@@ -530,6 +538,18 @@ const helpSheet = css`
     border-style: var(--astl-verdict-border);
     border-color: var(--astl-verdict-color);
     background: var(--astl-verdict-soft);
+  }
+  .help-feedback[data-own] {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--astl-space-2);
+  }
+  .help-feedback[data-own] > .astl-verdict {
+    block-size: 1lh;
+  }
+  .help-feedback[data-own] > .help-content {
+    flex: 1;
+    min-inline-size: 0;
   }
   .help-content > :first-child {
     margin-block-start: 0;

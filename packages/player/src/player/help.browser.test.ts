@@ -196,6 +196,41 @@ describe('a check of one interaction', () => {
     expect(row?.querySelector('.help-feedback')?.getAttribute('data-verdict')).toBe('empty');
   });
 
+  it('a block says its verdict in words right above: its feedback box keeps the icon on the first line of the text, the word for screen readers only', async () => {
+    await page.viewport(1280, 800);
+    const { player } = await mount({ fixture: 'choice/choice-help' });
+    const [row] = rows(player);
+    player.setAnswers({ [await resolveRef('planet')]: await resolveRef('planet/venus') });
+    await player.updateComplete;
+    button(row, 1).click();
+    await vi.waitFor(() => expect(row?.querySelector('.help-feedback')).not.toBeNull());
+    await settle(player);
+    const choice = root(player).querySelector('astl-choice');
+    expect(norm(choice?.shadowRoot?.querySelector('.group-verdict'))).toBe('Jeszcze nie');
+    const box = row?.querySelector('.help-feedback') as HTMLElement;
+    const text = 'Not quite. Think of the order of the planets from the Sun.';
+    expect(box.querySelector('.astl-verdict-word')).toBeNull();
+    expect(norm(box.querySelector('.astl-vh'))).toBe('Jeszcze nie');
+    expect(norm(box.querySelector('.help-content'))).toBe(text);
+    await vi.waitFor(() => expect(live(player)).toBe(`Jeszcze nie. ${text}`));
+    for (const width of [1280, 390]) {
+      await page.viewport(width, 800);
+      await settle(player);
+      const icon = (box.querySelector('.astl-verdict-icon') as Element).getBoundingClientRect();
+      const content = (box.querySelector('.help-content') as Element).getBoundingClientRect();
+      const line = Number.parseFloat(
+        getComputedStyle(box.querySelector('.help-content p') as Element).lineHeight,
+      );
+      expect(icon.width).toBeGreaterThan(0);
+      expect(icon.right).toBeLessThanOrEqual(content.left);
+      expect(icon.top).toBeGreaterThanOrEqual(content.top - 1);
+      expect(icon.bottom).toBeLessThanOrEqual(content.top + line + 1);
+      expect(content.right).toBeLessThanOrEqual(box.getBoundingClientRect().right);
+    }
+    await expectNoSeriousViolations(player);
+    await page.viewport(1280, 800);
+  });
+
   it('under checkScope exercise: no check of one interaction, hints stay', async () => {
     const { player } = await mount(
       { fixture: 'choice/choice-help' },
