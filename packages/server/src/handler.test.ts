@@ -43,6 +43,8 @@ const pagesFixture = getFixture('gap/gap-pages-two');
 const JSON_POST = { method: 'POST', headers: { 'content-type': 'application/json' } } as const;
 
 interface Setup {
+  /** Default gap-pages-two. */
+  readonly fixture?: Fixture;
   /** Replaces the memory store (it still holds the attempt). */
   readonly store?: (memory: AttemptStore) => AttemptStore;
   readonly onError?: (error: unknown, request: Request) => void;
@@ -50,7 +52,7 @@ interface Setup {
 }
 
 async function setup(policy: AttemptPolicy = PRACTICE_POLICY, options: Setup = {}) {
-  const key = await keyOf(pagesFixture);
+  const key = await keyOf(options.fixture ?? pagesFixture);
   const memory = createMemoryAttemptStore();
   const attempt = await memory.create({ key, policy });
   let clock = NOW;
@@ -339,6 +341,7 @@ describe('store records are checked and failures fail closed', () => {
     ['checksUsed that is not a count', { checksUsed: Number.NaN }],
     ['a negative checksUsed', { checksUsed: -1 }],
     ['submitted that is not a boolean', { submitted: 'no' }],
+    ['hintsUsed that are not counts', { hintsUsed: { k: -1 } }],
     ['the record of another attempt', { id: 'someone-else' }],
   ])('get returns %s: 500 internal_error, reported, nothing graded', async (_, override) => {
     const errors: unknown[] = [];
@@ -556,7 +559,9 @@ describe('the same answers as localChecker, for every fixture, policy and gradin
       const local: Checker = localChecker(engine, key, policy);
       const cases = await Promise.all(fixture.grading.map(resolveCase));
       for (const c of cases.filter((x) => x.wellFormed)) {
-        const request = { answers: c.answers, ...c.options };
+        // Requests never carry hints used: the grading side records them (see 'help' below).
+        const { hintsUsed: _, ...scope } = c.options;
+        const request = { answers: c.answers, ...scope };
         expect(await viaHandler(post, 'check', request), `${name}: check ${c.name}`).toEqual(
           await viaChecker(() => local.check(request)),
         );
@@ -602,5 +607,142 @@ describe('open answers (the built-in long answer)', () => {
     const dropped = await submit({ [capital]: 'W'.repeat(501), [city]: `${essay}!` });
     expect([dropped.result.score, dropped.result.counts.empty]).toEqual([0, 1]);
     expect(dropped.stored).toEqual({});
+  });
+});
+
+describe('help: checks of one interaction, hints, feedback and explanations', () => {
+  const helpFixture = getFixture('gap/gap-help-polish');
+  const refs = async () => ({
+    capital: await resolveRef('capital'),
+    prague: await resolveRef('prague'),
+    river: await resolveRef('river'),
+    p1: await resolveRef('page:p1'),
+  });
+  const helped = (policy: AttemptPolicy = PRACTICE_POLICY, options: Setup = {}) =>
+    setup(policy, { fixture: helpFixture, ...options });
+
+  it('a check of one interaction grades it alone and brings its feedback and explanation, not the page help', async () => {
+    const { post } = await helped();
+    const { capital, prague } = await refs();
+    const body = await expectJson(
+      await post('check', { answers: { [capital]: 'Kraków', [prague]: 'Praga' }, element: prague }),
+    );
+    expect((body.result as GradeResult).groups.map((g) => [g.id, g.verdict])).toEqual([[prague, 'correct']]);
+    expect(body.feedback).toBeUndefined();
+    expect(body.explanations).toEqual({
+      [prague]: 'Miasto nad Wełtawą, po czesku pisane przez <strong>h</strong>.',
+    });
+    const wrong = await expectJson(
+      await post('check', { answers: { [capital]: 'Kraków' }, element: capital }),
+    );
+    expect(wrong.feedback).toEqual({ [capital]: { variant: 'incorrect', html: 'To nie ta stolica.' } });
+  });
+
+  it('a whole check brings the page feedback for the page result, partial included', async () => {
+    const { post } = await helped();
+    const { capital, prague, p1 } = await refs();
+    const body = await expectJson(
+      await post('check', { answers: { [capital]: 'Warszawa', [prague]: 'Brno' } }),
+    );
+    expect(body.feedback).toEqual({
+      [capital]: { variant: 'correct', html: 'Brawo!' },
+      [p1]: { variant: 'partial', html: '<p>Jedna odpowiedź jest dobra.</p>' },
+    });
+  });
+
+  it('element and page together: 400; an unknown or ungraded element: 404; checkScope exercise: 403', async () => {
+    const { post, memory, attempt } = await helped();
+    const { capital, p1 } = await refs();
+    await expectProblem(
+      await post('check', { answers: {}, element: capital, page: p1 }),
+      'invalid_request',
+      400,
+    );
+    await expectProblem(await post('check', { answers: {}, element: 7 }), 'invalid_request', 400);
+    await expectProblem(await post('check', { answers: {}, element: 'kunknownelement1' }), 'not_found', 404);
+    await expectProblem(await post('check', { answers: {}, element: p1 }), 'not_found', 404);
+    expect((await memory.get(attempt.id))?.checksUsed).toBe(0);
+    const scoped = await helped({ ...PRACTICE_POLICY, checkScope: 'exercise' });
+    await expectProblem(
+      await scoped.post('check', { answers: {}, element: capital }),
+      'check_not_allowed',
+      403,
+    );
+  });
+
+  it('hints come one at a time, in order, then 403 hints_exhausted; their costs come off later grades', async () => {
+    const { post, memory, attempt } = await helped();
+    const { capital, prague, river, p1 } = await refs();
+    expect(await expectJson(await post('hint', { element: capital }))).toEqual({
+      html: 'Leży nad Wisłą.',
+      index: 0,
+      left: 1,
+      cost: 0,
+    });
+    expect(await expectJson(await post('hint', { element: capital }))).toMatchObject({
+      index: 1,
+      left: 0,
+      cost: 0.5,
+    });
+    await expectProblem(await post('hint', { element: capital }), 'hints_exhausted', 403);
+    await expectProblem(await post('hint', { element: prague }), 'not_found', 404);
+    expect(await expectJson(await post('hint', { element: p1 }))).toMatchObject({ index: 0, cost: 0.1 });
+    expect((await memory.get(attempt.id))?.hintsUsed).toEqual({ [capital]: 2, [p1]: 1 });
+    const right = { [capital]: 'Warszawa', [prague]: 'Praga', [river]: 'Wisła' };
+    const checked = await expectJson(await post('check', { answers: right }));
+    expect((checked.result as GradeResult).score).toBe(2.3);
+    const submitted = await expectJson(await post('submit', { answers: right }));
+    expect((submitted.result as GradeResult).score).toBe(2.3);
+    await expectProblem(await post('hint', { element: p1 }), 'attempt_closed', 409);
+  });
+
+  it('parallel hint requests get a hint each, never the same one', async () => {
+    const { post } = await helped();
+    const { capital } = await refs();
+    const responses = await Promise.all([1, 2, 3].map(() => post('hint', { element: capital })));
+    const served = responses.filter((r) => r.status === 200);
+    const indexes = await Promise.all(served.map(async (r) => ((await r.json()) as { index: number }).index));
+    expect(indexes.sort()).toEqual([0, 1]);
+    expect(responses.filter((r) => r.status === 403)).toHaveLength(1);
+  });
+
+  it('no hints: in tests, under hints: false, or from a store without recordHint (403 hints_not_allowed)', async () => {
+    const { capital } = await refs();
+    const withoutRecordHint = (memory: AttemptStore): AttemptStore => ({
+      get: (id) => memory.get(id),
+      recordCheck: (id) => memory.recordCheck(id),
+      recordSubmit: (id, submission) => memory.recordSubmit(id, submission),
+    });
+    for (const [policy, options] of [
+      [TEST_POLICY, {}],
+      [{ ...PRACTICE_POLICY, hints: false }, {}],
+      [PRACTICE_POLICY, { store: withoutRecordHint }],
+    ] as const) {
+      const { post } = await helped(policy, options);
+      await expectProblem(await post('hint', { element: capital }), 'hints_not_allowed', 403);
+    }
+    const { post } = await helped();
+    await expectProblem(await post('hint', {}), 'invalid_request', 400);
+    await expectProblem(await post('hint', { element: ['x'] }), 'invalid_request', 400);
+  });
+
+  it('feedback and explanations as the policy says: none after checks with "never", at the hand-in only with the answers', async () => {
+    const { capital } = await refs();
+    const answers = { [capital]: 'Warszawa' };
+    const quiet = await helped({ ...PRACTICE_POLICY, feedback: 'never', explanations: 'submit' });
+    const checked = await expectJson(await quiet.post('check', { answers }));
+    expect([checked.feedback, checked.explanations]).toEqual([undefined, undefined]);
+    const handedIn = await expectJson(await quiet.post('submit', { answers }));
+    expect(handedIn.feedback).toBeUndefined();
+    expect(Object.keys(handedIn.explanations as object)).toHaveLength(2);
+    const test = await helped({ ...TEST_POLICY, reveal: 'score' });
+    const scored = await expectJson(await test.post('submit', { answers }));
+    expect([scored.feedback, scored.explanations]).toEqual([undefined, undefined]);
+    const revealing = await helped({ ...TEST_POLICY, reveal: 'answers' });
+    const revealed = await expectJson(await revealing.post('submit', { answers }));
+    expect((revealed.feedback as Record<string, unknown>)[capital]).toEqual({
+      variant: 'correct',
+      html: 'Brawo!',
+    });
   });
 });

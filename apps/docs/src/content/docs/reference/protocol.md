@@ -1,6 +1,6 @@
 ---
 title: "Grading protocol 1"
-description: "How a player that holds only the view gets verdicts from a backend: two JSON endpoints any language can implement."
+description: "How a player that holds only the view gets verdicts, hints and feedback from a backend: three JSON endpoints any language can implement."
 sidebar:
   label: Grading protocol
 ---
@@ -20,20 +20,26 @@ segment, the action.
 |---|---|---|
 | `POST {endpoint}/check` | `CheckRequest` | `200` `CheckResponse` |
 | `POST {endpoint}/submit` | `SubmitRequest` | `200` `SubmitResponse` |
+| `POST {endpoint}/hint` | `HintRequest` | `200` `HintResponse` |
 
 - Request and response bodies are JSON (`Content-Type: application/json`), UTF-8, at most 256 KiB.
 - `check` exists only under a practice policy. Under a test policy it answers `403` `check_not_allowed`, so a test
-  never leaks verdicts before submission.
+  never leaks verdicts before submission. With `element` it grades one interaction only, when the policy's
+  `checkScope` is `interaction` (the practice default); it counts against `maxChecks` like any check.
+- `hint` gives the next hint of one interaction or page, only when the practice policy offers hints (`hints`, on by
+  default in practice). The grader records every hint it gives; later checks and the submit take their costs off.
 - `submit` is final: a second submit answers `409` `attempt_closed`.
 - Responses never contain answer-key data. Solutions are sent only by `submit` and only when the policy reveals answers.
+  Hints, feedback texts and explanations are key-side data too: see [Help for students](#help-for-students).
 
 ## Bodies
 
 TypeScript definitions live in `@astl/core` (`checker.ts`, `result.ts`, `answers.ts`). JSON:
 
 ```jsonc
-// CheckRequest
-{ "answers": { "kd3f...": "Gray", "ka0b...": "true" }, "page": "k7q2..." }   // page is optional
+// CheckRequest: page or element, both optional, never both
+{ "answers": { "kd3f...": "Gray", "ka0b...": "true" }, "page": "k7q2..." }
+{ "answers": { "kd3f...": "Gray" }, "element": "kd3f..." }
 
 // CheckResponse
 {
@@ -47,14 +53,23 @@ TypeScript definitions live in `@astl/core` (`checker.ts`, `result.ts`, `answers
     "pages": { "k7q2...": { "score": 1, "max": 2 } },
     "counts": { "correct": 1, "partial": 0, "incorrect": 1, "empty": 0, "total": 2 }
   },
-  "checksLeft": null
+  "checksLeft": null,
+  // only when the policy shows them now, and only those with a text
+  "feedback": { "kd3f...": { "variant": "correct", "html": "Well done." } },
+  "explanations": { "kx91...": "<p>Grey is the British spelling.</p>" }
 }
 
 // SubmitRequest
 { "answers": { "kd3f...": "Gray" } }
 
-// SubmitResponse
+// SubmitResponse (feedback and explanations as in CheckResponse, when the policy shows them at the hand-in)
 { "result": { "...": "as above" }, "solution": { "kd3f...": "grey" }, "passed": true, "submittedAt": "2026-10-29T08:00:00.000Z" }
+
+// HintRequest: a view element id, or a view page id for the page's own hints
+{ "element": "kd3f..." }
+
+// HintResponse: index is 0-based, left counts the hints still to come, cost is the fraction 0..1 it takes off
+{ "html": "It starts with <em>G</em>.", "index": 0, "left": 1, "cost": 0.25 }
 ```
 
 Answers are strings only:
@@ -77,11 +92,13 @@ Errors are `application/problem+json` (RFC 9457) with a machine-readable `code`:
 
 | Status | `code` | When |
 |---|---|---|
-| 400 | `invalid_request` | body is not JSON or does not match the schema |
+| 400 | `invalid_request` | body is not JSON or does not match the schema (a check with both `page` and `element` too) |
 | 401 | `unauthorized` | the host cannot identify the attempt |
-| 403 | `check_not_allowed` | check under a non-practice policy |
+| 403 | `check_not_allowed` | check under a non-practice policy, or of one `element` when `checkScope` is `exercise` |
 | 403 | `checks_exhausted` | practice `maxChecks` used up |
-| 404 | `not_found` | unknown attempt or page |
+| 403 | `hints_not_allowed` | hint under a policy without hints (tests, `hints: false`) or a grader that records none |
+| 403 | `hints_exhausted` | every hint of that interaction or page is used |
+| 404 | `not_found` | unknown attempt, page or element (for `hint`: one without hints) |
 | 405 | `method_not_allowed` | not `POST` |
 | 409 | `attempt_closed` | already submitted |
 | 413 | `payload_too_large` | body over 256 KiB |
@@ -93,6 +110,40 @@ Errors are `application/problem+json` (RFC 9457) with a machine-readable `code`:
 
 ## Grading rules
 
-The server grades with `engine.grade(key, answers, { page })` from `@astl/engine` (or a port that passes the
-conformance fixtures). Rules: see [Scoring](/reference/content-format/#scoring). Deadlines are enforced by the server; the
-player only shows a countdown.
+The server grades with `engine.grade(key, answers, { page, element, hintsUsed })` from `@astl/engine` (or a port that
+passes the conformance fixtures). Rules: see [Scoring](/reference/content-format/#scoring). Deadlines are enforced by
+the server; the player only shows a countdown.
+
+`hintsUsed` counts the hints given by view element or page id. Each hint has a `cost`, a fraction 0..1 of the points:
+the first `n` hints of an interaction take their costs off each group of it, a page's hints off each group on that
+page. A score never goes below 0 and the verdict stays as it was, so a student who needed every hint still sees that
+the answer is right.
+
+## Help for students
+
+Hints, an explanation and feedback texts (`<astl-hint cost>`, `<astl-explanation>`, `<astl-feedback when>` in the
+[content format](/reference/content-format/)) usually give the answer away, so compile moves them into the answer key
+(`AnswerKey.help`). The view only says what an interaction or page offers: `hints="0 0.25"` (the cost of each hint),
+`explanation` and `feedback="correct incorrect"`. A grader sends them as the attempt's policy says:
+
+| `AttemptPolicy` field | Values | Practice default | Test default |
+|---|---|---|---|
+| `hints` | `true`, `false` | `true` | `false` (never in a test) |
+| `checkScope` | `exercise`, `interaction` | `interaction` | `exercise` (always in a test) |
+| `feedback` | `never`, `check`, `submit` | `check` | `submit` |
+| `explanations` | `never`, `check`, `submit` | `check` | `submit` |
+
+The fields are optional: a policy without them gets its mode's defaults, so policies stored before keep working.
+`check` sends help with check responses; `submit` (and `check`) with the submit response, and only when the policy
+reveals answers (`reveal: "answers"`), since a feedback text names the right answer as surely as a solution does.
+`helpPolicy(policy)` and `helpShown(policy, "check" | "submit")` from `@astl/core` apply these rules.
+
+What a response carries is for what it graded: each graded interaction's feedback for its verdict and its explanation,
+and, unless the check named one `element`, each graded page's own, its feedback picked by the page's overall verdict.
+The variants are `correct`, `incorrect`, `partial` (an interaction or page partly right; without its own text it gets
+the `incorrect` one) and `omitted` (nothing answered). `resultHelp(key, result, helpShown(policy, moment), element)`
+and `nextHint(key, id, used)` from `@astl/engine` build these bodies.
+
+A grader records hints itself: the request never says how many were used. `@astl/server` keeps them in
+`AttemptRecord.hintsUsed` through the store's `recordHint`, and passes them to every later grade. A host that
+re-grades a submission later passes them too: `engine.grade(key, answers, { hintsUsed: record.hintsUsed })`.

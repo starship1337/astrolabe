@@ -6,6 +6,7 @@
  * and every invalid fixture's issues reaching the author.
  */
 import { expect, test } from '@playwright/test';
+import { PRACTICE_POLICY, TEST_POLICY } from '../packages/core/dist/index.js';
 import { E2E_SECRET, FIXTURES_ORIGIN, STATIC_ORIGIN } from './support/env.js';
 import { compileExercise, engineFor, IN_BROWSER_SECRET, playableCases, ui } from './support/exercise.js';
 import { allFixtures } from './support/fixtures.mjs';
@@ -82,7 +83,7 @@ for (const fixture of fixtures.filter((f) => f.valid)) {
         } else await expectPracticeOnly(page);
         const all = await exchanges();
         expect(all.filter((e) => e.path.endsWith('/check'))).toHaveLength(answerable ? 1 : 0);
-        expectNoKeyData(all, remote, 'answers');
+        expectNoKeyData(all, remote, PRACTICE_POLICY);
         await expectNoSeriousViolations(page);
       });
     }
@@ -108,7 +109,7 @@ for (const fixture of fixtures.filter((f) => f.valid)) {
       const again = await page.request.post(`${endpoint}/submit`, { data: { answers: play.answers } });
       expect(again.status()).toBe(409);
       expect(await again.json()).toMatchObject({ code: 'attempt_closed' });
-      expectNoKeyData(await exchanges(), remote, 'score');
+      expectNoKeyData(await exchanges(), remote, TEST_POLICY);
     });
   });
 }

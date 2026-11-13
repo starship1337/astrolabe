@@ -150,6 +150,45 @@ describe('httpChecker', () => {
     });
   });
 
+  it('POSTs {element} to {endpoint}/hint and returns the hint; anything else is internal_error', async () => {
+    const hint = { html: 'It <em>purrs</em>.', index: 0, left: 1, cost: 0.25 };
+    const { calls, fetch } = fakeFetch(() => json(hint));
+    const checker = httpChecker({ endpoint: '/api/attempts/1/', fetch });
+    expect(await checker.hint?.({ element: 'kd3f' })).toEqual(hint);
+    expect(calls[0]?.url).toBe('/api/attempts/1/hint');
+    expect(JSON.parse(String(calls[0]?.init.body))).toEqual({ element: 'kd3f' });
+    for (const bad of [{ ...hint, cost: 2 }, { ...hint, cost: '0' }, { ...hint, index: -1 }, { html: 1 }]) {
+      const { fetch: send } = fakeFetch(() => json(bad));
+      await expect(
+        httpChecker({ endpoint: '/a', fetch: send }).hint?.({ element: 'k' }),
+      ).rejects.toMatchObject({
+        problem: { code: 'internal_error' },
+      });
+    }
+  });
+
+  it('keeps feedback and explanations of the protocol shape, drops the rest', async () => {
+    const feedback = {
+      kd3f: { variant: 'partial', html: '<p>Almost.</p>' },
+      kx: { variant: 'great', html: 'x' },
+    };
+    const explanations = { kd3f: 'Because.', kx: 3 };
+    const { fetch } = fakeFetch(() => json({ result: RESULT, checksLeft: null, feedback, explanations }));
+    expect(await httpChecker({ endpoint: '/a', fetch }).check({ answers: {}, element: 'kd3f' })).toEqual({
+      result: RESULT,
+      checksLeft: null,
+      feedback: { kd3f: { variant: 'partial', html: '<p>Almost.</p>' } },
+      explanations: { kd3f: 'Because.' },
+    });
+    const none = fakeFetch(() =>
+      json({ result: RESULT, checksLeft: null, feedback: [], explanations: { kx: null } }),
+    );
+    expect(await httpChecker({ endpoint: '/a', fetch: none.fetch }).check({ answers: {} })).toEqual({
+      result: RESULT,
+      checksLeft: null,
+    });
+  });
+
   it('defaults missing optional submit fields to null', async () => {
     const { fetch } = fakeFetch(() => json({ submittedAt: '2026-10-29T08:00:00.000Z' }));
     expect(await httpChecker({ endpoint: '/a', fetch }).submit({ answers: {} })).toEqual({

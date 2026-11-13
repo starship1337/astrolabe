@@ -10,7 +10,11 @@ import {
   type CheckRequest,
   type Engine,
   fitsAnswer,
+  type GradeOptions,
   type GradeResult,
+  type HintRequest,
+  helpPolicy,
+  helpShown,
   isAnswerKey,
   isAnswers,
   isAttemptPolicy,
@@ -23,6 +27,7 @@ import {
   ProtocolPath,
   type SubmitResponse,
 } from '@astl/core';
+import { hintCount, isGradedElement, nextHint, resultHelp } from '@astl/engine';
 import type { AttemptRecord, AttemptStore } from './store.js';
 
 export interface GradingHandlerOptions {
@@ -43,7 +48,7 @@ export interface GradingContext {
 }
 
 /**
- * Handles `POST {endpoint}/check` and `POST {endpoint}/submit`. The host passes the attempt: the handler reads only the
+ * Handles `POST {endpoint}/check`, `/submit` and `/hint`. The host passes the attempt: the handler reads only the
  * action (the final path segment) from the URL, so no part of the URL can point it at another attempt.
  */
 export type GradingHandler = (request: Request, context: GradingContext) => Promise<Response>;
@@ -63,7 +68,9 @@ const PROBLEMS: Readonly<Record<ProblemCodeValue, { readonly status: number; rea
   unauthorized: { status: 401, title: 'The attempt could not be identified' },
   check_not_allowed: { status: 403, title: 'Checking is not allowed in this attempt' },
   checks_exhausted: { status: 403, title: 'No checks are left in this attempt' },
-  not_found: { status: 404, title: 'Unknown attempt or page' },
+  hints_not_allowed: { status: 403, title: 'Hints are not offered in this attempt' },
+  hints_exhausted: { status: 403, title: 'Every hint of this interaction or page is used' },
+  not_found: { status: 404, title: 'Unknown attempt, page or element' },
   method_not_allowed: { status: 405, title: 'Only POST is allowed' },
   attempt_closed: { status: 409, title: 'The attempt is already submitted' },
   payload_too_large: { status: 413, title: 'The body is larger than 256 KiB' },
@@ -88,13 +95,27 @@ function problem(code: ProblemCodeValue, headers: Readonly<Record<string, string
   });
 }
 
-type Action = typeof ProtocolPath.check | typeof ProtocolPath.submit;
+type Action = typeof ProtocolPath.check | typeof ProtocolPath.submit | typeof ProtocolPath.hint;
 
 /** The final path segment when it is an action; null otherwise (a trailing slash included). */
 function actionOf(url: string): Action | null {
   const last = new URL(url).pathname.split('/').at(-1);
-  return last === ProtocolPath.check || last === ProtocolPath.submit ? last : null;
+  return last === ProtocolPath.check || last === ProtocolPath.submit || last === ProtocolPath.hint
+    ? last
+    : null;
 }
+
+const usedOf = (record: AttemptRecord, id: string): number => {
+  const used = record.hintsUsed;
+  return used !== undefined && Object.hasOwn(used, id) ? (used[id] ?? 0) : 0;
+};
+
+/** Hints used, what grading takes off: valid counts of a record (the store's own data, checked by `isRecord`). */
+const isHintsUsed = (value: unknown): boolean =>
+  typeof value === 'object' &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.values(value).every((n) => Number.isInteger(n) && (n as number) >= 0);
 
 /** A store record the handler can trust: it is the requested attempt, with a valid key, policy and counters. */
 function isRecord(value: unknown, id: string): value is AttemptRecord {
@@ -106,7 +127,8 @@ function isRecord(value: unknown, id: string): value is AttemptRecord {
     isAttemptPolicy(r.policy) &&
     Number.isInteger(r.checksUsed) &&
     (r.checksUsed as number) >= 0 &&
-    typeof r.submitted === 'boolean'
+    typeof r.submitted === 'boolean' &&
+    (r.hintsUsed === undefined || isHintsUsed(r.hintsUsed))
   );
 }
 
@@ -140,13 +162,31 @@ async function readBody(request: Request): Promise<string> {
   return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
 }
 
-/** CheckRequest or SubmitRequest from untrusted JSON; null when it does not match the schema. */
-function parseRequest(action: Action, value: unknown): CheckRequest | null {
+type Parsed =
+  | { readonly action: typeof ProtocolPath.check; readonly request: CheckRequest }
+  | { readonly action: typeof ProtocolPath.submit; readonly answers: Answers }
+  | { readonly action: typeof ProtocolPath.hint; readonly request: HintRequest };
+
+/**
+ * CheckRequest, SubmitRequest or HintRequest from untrusted JSON; null when it does not match the schema (a check
+ * naming both a page and an element included).
+ */
+function parseRequest(action: Action, value: unknown): Parsed | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
-  const { answers, page } = value as { answers?: unknown; page?: unknown };
+  const { answers, page, element } = value as { answers?: unknown; page?: unknown; element?: unknown };
+  const optional = (v: unknown) => v === undefined || typeof v === 'string';
+  if (action === ProtocolPath.hint) {
+    return typeof element === 'string' ? { action, request: { element } } : null;
+  }
   if (!isAnswers(answers)) return null;
-  if (action === ProtocolPath.submit || page === undefined) return { answers };
-  return typeof page === 'string' ? { answers, page } : null;
+  if (action === ProtocolPath.submit) return { action, answers };
+  if (!optional(page) || !optional(element) || (page !== undefined && element !== undefined)) return null;
+  const request: CheckRequest = {
+    answers,
+    ...(page === undefined ? {} : { page: page as string }),
+    ...(element === undefined ? {} : { element: element as string }),
+  };
+  return { action, request };
 }
 
 /**
@@ -161,6 +201,11 @@ function storable(key: AnswerKey, answers: Answers): Answers {
   );
 }
 
+/** The hints used of a record as grading options: nothing when there are none, so old records grade as before. */
+function hintsOf(record: AttemptRecord): GradeOptions {
+  return record.hintsUsed === undefined ? {} : { hintsUsed: record.hintsUsed };
+}
+
 /** Same rule and rounding as the engine's `localChecker`. */
 function passes(result: GradeResult, passMark: number): boolean {
   return result.max === 0 || Math.round((result.score / result.max) * 1e6) / 1e6 >= passMark;
@@ -173,7 +218,8 @@ function pastDeadline(policy: AttemptPolicy, now: number, grace = 0): boolean {
 
 /**
  * Creates the grading endpoint. It answers only protocol-1 requests and never sends key data: check responses carry
- * the GradeResult, and solutions go out with a submit only when the attempt's policy reveals answers.
+ * the GradeResult, hints go out one at a time when the policy offers them, feedback and explanations when the policy
+ * shows them (`helpShown`), and solutions with a submit only when the attempt's policy reveals answers.
  */
 export function createGradingHandler(options: GradingHandlerOptions): GradingHandler {
   const { engine, attempts } = options;
@@ -191,7 +237,12 @@ export function createGradingHandler(options: GradingHandlerOptions): GradingHan
     const { policy, key } = record;
     if (policy.mode !== 'practice') return problem(ProblemCode.checkNotAllowed);
     if (record.submitted || pastDeadline(policy, now())) return problem(ProblemCode.attemptClosed);
-    if (request.page !== undefined && !key.pages.includes(request.page)) return problem(ProblemCode.notFound);
+    const { page, element } = request;
+    if (element !== undefined && helpPolicy(policy).checkScope !== 'interaction') {
+      return problem(ProblemCode.checkNotAllowed);
+    }
+    if (page !== undefined && !key.pages.includes(page)) return problem(ProblemCode.notFound);
+    if (element !== undefined && !isGradedElement(key, element)) return problem(ProblemCode.notFound);
     const max = policy.maxChecks;
     if (max !== null && record.checksUsed >= max) return problem(ProblemCode.checksExhausted);
     // Count first, then decide on the counted record: a parallel check cannot slip past maxChecks.
@@ -199,12 +250,32 @@ export function createGradingHandler(options: GradingHandlerOptions): GradingHan
     if (counted === null) return problem(ProblemCode.notFound);
     if (counted.submitted) return problem(ProblemCode.attemptClosed);
     if (max !== null && counted.checksUsed > max) return problem(ProblemCode.checksExhausted);
-    const result = engine.grade(
-      key,
-      request.answers,
-      request.page === undefined ? {} : { page: request.page },
-    );
-    return json({ result, checksLeft: max === null ? null : Math.max(0, max - counted.checksUsed) });
+    const scope = page !== undefined ? { page } : element !== undefined ? { element } : {};
+    const result = engine.grade(key, request.answers, { ...scope, ...hintsOf(counted) });
+    return json({
+      result,
+      checksLeft: max === null ? null : Math.max(0, max - counted.checksUsed),
+      ...resultHelp(key, result, helpShown(policy, 'check'), element),
+    });
+  }
+
+  async function hint(id: string, request: HintRequest): Promise<Response> {
+    const record = trusted(await attempts.get(id), id, 'get');
+    if (record === null) return problem(ProblemCode.notFound);
+    const { policy, key } = record;
+    if (!helpPolicy(policy).hints || attempts.recordHint === undefined)
+      return problem(ProblemCode.hintsNotAllowed);
+    if (record.submitted || pastDeadline(policy, now())) return problem(ProblemCode.attemptClosed);
+    const { element } = request;
+    const total = hintCount(key, element);
+    if (total === 0) return problem(ProblemCode.notFound);
+    if (usedOf(record, element) >= total) return problem(ProblemCode.hintsExhausted);
+    // Count first, then serve the counted one: parallel requests get a hint each, never the same one twice.
+    const counted = trusted(await attempts.recordHint(id, element), id, 'recordHint');
+    if (counted === null) return problem(ProblemCode.notFound);
+    if (counted.submitted) return problem(ProblemCode.attemptClosed);
+    const next = nextHint(key, element, usedOf(counted, element) - 1);
+    return next === null ? problem(ProblemCode.hintsExhausted) : json(next);
   }
 
   async function submit(id: string, sent: Answers): Promise<Response> {
@@ -215,13 +286,14 @@ export function createGradingHandler(options: GradingHandlerOptions): GradingHan
       return problem(ProblemCode.attemptClosed);
     }
     const answers = storable(key, sent);
-    const result = engine.grade(key, answers);
+    const result = engine.grade(key, answers, hintsOf(record));
     const revealed = policy.reveal !== 'nothing';
     const response: SubmitResponse = {
       result: revealed ? result : null,
       solution: policy.reveal === 'answers' ? engine.solution(key) : null,
       passed: revealed && policy.passMark !== null ? passes(result, policy.passMark) : null,
       submittedAt: new Date(now()).toISOString(),
+      ...(revealed ? resultHelp(key, result, helpShown(policy, 'submit')) : {}),
     };
     // Only an explicit `true` closes the attempt for this request: anything else is treated as "already submitted".
     if ((await attempts.recordSubmit(id, { answers, response })) !== true)
@@ -249,7 +321,8 @@ export function createGradingHandler(options: GradingHandlerOptions): GradingHan
     }
     const parsed = parseRequest(action, body);
     if (parsed === null) return problem(ProblemCode.invalidRequest);
-    return action === ProtocolPath.check ? check(id, parsed) : submit(id, parsed.answers);
+    if (parsed.action === ProtocolPath.check) return check(id, parsed.request);
+    return parsed.action === ProtocolPath.hint ? hint(id, parsed.request) : submit(id, parsed.answers);
   }
 
   return async (request, context) => {

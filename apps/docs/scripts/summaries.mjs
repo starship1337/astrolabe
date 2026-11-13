@@ -26,7 +26,8 @@ export const KEY_FACTS = [
   '- Ids match `[A-Za-z][A-Za-z0-9_-]{0,63}` and are unique; `engine.compile(source, { salt })` turns a source into ' +
     'a public view (opaque ids, no answers), a private answer key and metadata.',
   '- Grading protocol 1: `POST {endpoint}/check` (practice only) and `POST {endpoint}/submit` (once) with ' +
-    '`{ "answers": { slotId: string } }`; errors are `application/problem+json` with a `code`.',
+    '`{ "answers": { slotId: string } }`, and `POST {endpoint}/hint` with `{ "element": id }`; errors are ' +
+    '`application/problem+json` with a `code`.',
   '- Every boundary is a TypeScript interface in `@astl/core` (ComponentManifest, ComponentDefinition, Engine, ' +
     'Checker, AttemptPolicy, PlayerElementApi, EditorAdapter).',
   '- Validate with `astl validate file.html --locale en`: issues are codes with params, listed on the Issue codes ' +
@@ -44,7 +45,11 @@ const DOCS = [
     'apps/docs/src/content/docs/reference/content-format.mdx',
     'document, pages, ids, rich text, pictures, every element and where it may sit, slot kinds, scoring, view, answer key',
   ],
-  ['Grading protocol', 'apps/docs/src/content/docs/reference/protocol.md', 'the check and submit endpoints'],
+  [
+    'Grading protocol',
+    'apps/docs/src/content/docs/reference/protocol.md',
+    'the check, submit and hint endpoints, and help for students',
+  ],
   [
     'Contracts',
     'apps/docs/src/content/docs/reference/contracts.md',

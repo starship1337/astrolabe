@@ -28,8 +28,8 @@ The handler is a `GradingHandler`: `(request: Request, context: { attemptId: str
 
 - **The attempt comes from the host.** The handler takes the attempt id only from `context`, never from the URL,
   the query or the body. Ids must match `ATTEMPT_ID_PATTERN` (`/^[A-Za-z0-9_-]{1,128}$/`); others get `404`.
-- **The action comes from the URL.** Only the final path segment is read: `check` or `submit`. Anything else is
-  `404`; methods other than `POST` are `405`.
+- **The action comes from the URL.** Only the final path segment is read: `check`, `submit` or `hint`. Anything
+  else is `404`; methods other than `POST` are `405`.
 - **Bodies.** `Content-Type: application/json` only, at most 256 KiB (`413` above), validated against the protocol
   schema (`400` otherwise). Every response is `Cache-Control: no-store`.
 
@@ -40,9 +40,15 @@ The handler is a `GradingHandler`: `(request: Request, context: { attemptId: str
 | `check` under a test or review policy | `403 check_not_allowed` |
 | `check` after `maxChecks` | `403 checks_exhausted` |
 | `check` after the deadline | `409 attempt_closed` |
-| `check` with an unknown `page` | `404 not_found` |
-| `check` | `200 CheckResponse`: the result and `checksLeft` |
-| `submit` | `200 SubmitResponse`: what the policy reveals (`nothing`, `score`, `answers`) and `passed` against `passMark` |
+| `check` with an unknown `page`, or an `element` that is not a graded interaction | `404 not_found` |
+| `check` with both `page` and `element` | `400 invalid_request` |
+| `check` with an `element` when the policy's `checkScope` is `exercise` | `403 check_not_allowed` |
+| `check` | `200 CheckResponse`: the result (hints used taken off), `checksLeft`, and feedback and explanations when the policy shows them after checks |
+| `hint` under a policy without hints, or with a store without `recordHint` | `403 hints_not_allowed` |
+| `hint` for an element or page without hints | `404 not_found` |
+| `hint` after the last one | `403 hints_exhausted` |
+| `hint` | `200 HintResponse`, counted in `hintsUsed` first, so parallel requests never get the same hint |
+| `submit` | `200 SubmitResponse`: what the policy reveals (`nothing`, `score`, `answers`), `passed` against `passMark`, and help when the policy shows it at the hand-in |
 | `submit` up to 30 s after the deadline (`DEADLINE_GRACE_MS`) | still accepted: the player hands in when its countdown ends |
 | a second `submit`, or one later than that | `409 attempt_closed` |
 | an unknown attempt | `404 not_found` |
@@ -53,7 +59,7 @@ Error bodies are `application/problem+json` (RFC 9457) with a `code`; see
 
 ## AttemptStore
 
-The handler needs three operations, so any database can back it.
+The handler needs three operations, four with hints, so any database can back it.
 
 ```ts
 interface AttemptStore {
@@ -63,6 +69,8 @@ interface AttemptStore {
   recordCheck(id: string): Promise<AttemptRecord | null>;
   /** Closes the attempt with its submission; resolves false when it was already submitted (or is unknown). */
   recordSubmit(id: string, submission: Submission): Promise<boolean>;
+  /** Counts one hint of a view element or page id; the record after counting, or null. Optional: none, no hints. */
+  recordHint?(id: string, element: string): Promise<AttemptRecord | null>;
 }
 
 interface AttemptRecord {
@@ -72,6 +80,7 @@ interface AttemptRecord {
   readonly checksUsed: number;
   readonly submitted: boolean;
   readonly createdAt: string; // ISO 8601
+  readonly hintsUsed?: Readonly<Record<string, number>>; // by view element or page id; absent: none
 }
 
 interface Submission {
@@ -86,9 +95,13 @@ not stored (the player does not count it as sent either). Open answers are the s
 where a teacher reads them, and guard a CSV export against formulas
 ([Security](/guides/security/#content)).
 
-Make both writes atomic per attempt (for example `UPDATE ... RETURNING`, or an update conditional on
-`submitted = false`), so parallel requests can neither exceed `maxChecks` nor submit twice. The handler validates
-every record it reads (`isAnswerKey`, `isAttemptPolicy`, the counters, the id).
+Make the writes atomic per attempt (for example `UPDATE ... RETURNING`, or an update conditional on
+`submitted = false`), so parallel requests can neither exceed `maxChecks`, get the same hint twice nor submit twice.
+The handler validates every record it reads (`isAnswerKey`, `isAttemptPolicy`, the counters, the id).
+
+`recordHint` adds one to `hintsUsed[element]` (a JSON column works). The handler grades every later check and the
+submit with these counts, so the costs of the hints come off. Re-grading a stored submission later takes them too:
+`engine.grade(key, submission.answers, { hintsUsed: record.hintsUsed })`.
 
 ## createMemoryAttemptStore
 
@@ -98,7 +111,7 @@ An `AttemptStore` in a `Map`, for examples, tests and single-process servers. At
 |---|---|
 | `create({ key, policy })` | starts an attempt with a random id; throws a `TypeError` for an invalid key or policy |
 | `submission(id)` | the stored `Submission` of an attempt, or `null` |
-| `get`, `recordCheck`, `recordSubmit` | the `AttemptStore` methods |
+| `get`, `recordCheck`, `recordSubmit`, `recordHint` | the `AttemptStore` methods |
 
 ## Exports
 

@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
+import { PRACTICE_POLICY, TEST_POLICY } from '../packages/core/dist/index.js';
 import { findLeaks, keySecrets } from '../packages/server/src/testing/leaks.js';
 import { E2E_SECRET, EXAMPLE_ORIGIN } from './support/env.js';
 import { compileExercise, scoreText, ui } from './support/exercise.js';
@@ -65,7 +66,7 @@ test('Given practice mode, When the student checks, Then verdicts come back and 
   const all = await exchanges();
   expect(all.filter((e) => e.path.startsWith('/v/'))).toHaveLength(1);
   expect(all.filter((e) => e.path.endsWith('/check'))).toHaveLength(2);
-  expectNoKeyData(all, exercise, 'answers');
+  expectNoKeyData(all, exercise, PRACTICE_POLICY);
   // The literal markers: accepted answers and the key's shapes never appear; outside the view (which lists every
   // option), correct option ids come back only for options the student ticked, as their verdicts.
   for (const { path, body, answers: sent } of all.filter(
@@ -127,7 +128,7 @@ test('Given test mode, Then there is no "Check", a direct check gets 403, "Hand 
 
   const all = await exchanges();
   expect(all.filter((e) => e.path.endsWith('/submit'))).toHaveLength(1);
-  expectNoKeyData(all, exercise, 'score');
+  expectNoKeyData(all, exercise, TEST_POLICY);
   await expectNoSeriousViolations(page);
   await screenshots(page, 'node-server-test-submitted');
 });

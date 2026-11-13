@@ -1,6 +1,7 @@
 /**
- * Attempt storage for the grading handler. The handler only needs three operations, so any database can back it;
- * `createMemoryAttemptStore` is the reference implementation for examples, tests and single-process servers.
+ * Attempt storage for the grading handler. The handler only needs three operations (four with hints), so any database
+ * can back it; `createMemoryAttemptStore` is the reference implementation for examples, tests and single-process
+ * servers.
  */
 import {
   type AnswerKey,
@@ -21,6 +22,11 @@ export interface AttemptRecord {
   readonly submitted: boolean;
   /** ISO 8601. */
   readonly createdAt: string;
+  /**
+   * Hints given so far, by view element or page id (`recordHint`); absent means none. Grading takes their costs off,
+   * so a host that re-grades a submission later passes them on (`engine.grade(key, answers, { hintsUsed })`).
+   */
+  readonly hintsUsed?: Readonly<Record<string, number>>;
 }
 
 /**
@@ -34,8 +40,8 @@ export interface Submission {
 }
 
 /**
- * Storage the grading handler needs. Both writes must be atomic per attempt (for example `UPDATE ... RETURNING` or a
- * conditional update), so parallel requests can neither exceed `maxChecks` nor submit twice.
+ * Storage the grading handler needs. The writes must be atomic per attempt (for example `UPDATE ... RETURNING` or a
+ * conditional update), so parallel requests can neither exceed `maxChecks`, get the same hint twice nor submit twice.
  */
 export interface AttemptStore {
   /** null for an unknown attempt. */
@@ -44,6 +50,11 @@ export interface AttemptStore {
   recordCheck(id: string): Promise<AttemptRecord | null>;
   /** Closes the attempt with its submission; resolves false when it was already submitted (or is unknown). */
   recordSubmit(id: string, submission: Submission): Promise<boolean>;
+  /**
+   * Counts one hint of `element` (a view element or page id) in `hintsUsed`; resolves to the record after counting, or
+   * null for an unknown attempt. Optional: a store without it offers no hints (`403 hints_not_allowed`).
+   */
+  recordHint?(id: string, element: string): Promise<AttemptRecord | null>;
 }
 
 export interface NewAttempt {
@@ -77,6 +88,7 @@ export function createMemoryAttemptStore(): MemoryAttemptStore {
         checksUsed: 0,
         submitted: false,
         createdAt: new Date().toISOString(),
+        hintsUsed: {},
       };
       entries.set(record.id, { record, submission: null });
       return record;
@@ -88,6 +100,14 @@ export function createMemoryAttemptStore(): MemoryAttemptStore {
       const entry = entries.get(id);
       if (entry === undefined) return null;
       entry.record = { ...entry.record, checksUsed: entry.record.checksUsed + 1 };
+      return entry.record;
+    },
+    async recordHint(id, element) {
+      const entry = entries.get(id);
+      if (entry === undefined) return null;
+      const used = entry.record.hintsUsed ?? {};
+      const count = Object.hasOwn(used, element) ? (used[element] ?? 0) : 0;
+      entry.record = { ...entry.record, hintsUsed: { ...used, [element]: count + 1 } };
       return entry.record;
     },
     async recordSubmit(id, submission) {

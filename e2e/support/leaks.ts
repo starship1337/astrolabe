@@ -1,10 +1,11 @@
 /**
  * Every response the browser gets from a backend, scanned for answer-key data: views with the engine's leak probe,
- * pages for accepted answers and correct option ids, protocol responses with the server's JSON leak scan (selected
- * options may come back with their verdicts; solutions only from a submit whose policy reveals answers).
+ * pages for accepted answers, correct option ids and help texts, protocol responses with the server's JSON leak scan
+ * (selected options may come back with their verdicts; solutions only from a submit whose policy reveals answers;
+ * hints only from a hint request, feedback and explanations only when the policy shows them).
  */
 import { expect, type Page } from '@playwright/test';
-import type { Answers, Reveal } from '../../packages/core/dist/index.js';
+import { type Answers, type AttemptPolicy, helpShown } from '../../packages/core/dist/index.js';
 import { leakProbe } from '../../packages/engine/dist/index.js';
 import { findLeaks, keySecrets } from '../../packages/server/src/testing/leaks.js';
 import type { Exercise } from './exercise.js';
@@ -44,8 +45,12 @@ function containsToken(haystack: string, needle: string): boolean {
   return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'iu').test(haystack);
 }
 
-/** Fails on key data in any exchange. `reveal` is the attempt policy's; it decides whether a submit may carry the solution. */
-export function expectNoKeyData(exchanges: readonly Exchange[], exercise: Exercise, reveal: Reveal): void {
+/** Fails on key data in any exchange. The attempt's policy decides what a response may carry. */
+export function expectNoKeyData(
+  exchanges: readonly Exchange[],
+  exercise: Exercise,
+  policy: AttemptPolicy,
+): void {
   const secrets = keySecrets(exercise.key);
   for (const { path, status, body, answers } of exchanges) {
     const at = `${path} ${status}`;
@@ -54,8 +59,12 @@ export function expectNoKeyData(exchanges: readonly Exchange[], exercise: Exerci
       for (const [, id] of body.matchAll(/\sid="([^"]*)"/g))
         expect(id, `${at}: opaque id`).toMatch(/^k[a-z2-7]{16}$/);
     } else if (path.startsWith('/api/')) {
-      const solution = status === 200 && path.endsWith('/submit') && reveal === 'answers';
-      expect(findLeaks(body, secrets, { answers, solution }), at).toEqual([]);
+      const ok = status === 200;
+      const submit = path.endsWith('/submit');
+      const solution = ok && submit && policy.reveal === 'answers';
+      const shown = ok ? helpShown(policy, submit ? 'submit' : 'check') : {};
+      const help = { ...shown, hint: ok && path.endsWith('/hint') };
+      expect(findLeaks(body, secrets, { answers, solution, help }), at).toEqual([]);
       if (!solution) {
         expect(body, at).not.toContain('"accept"');
         expect(body, at).not.toContain('{"correct":true}');
@@ -63,6 +72,7 @@ export function expectNoKeyData(exchanges: readonly Exchange[], exercise: Exerci
     } else if (path === '/') {
       for (const text of secrets.texts) expect(containsToken(body, text), `${at}: "${text}"`).toBe(false);
       for (const id of secrets.correctOptions) expect(body, at).not.toContain(id);
+      for (const html of secrets.help) expect(body, `${at}: help`).not.toContain(html);
     }
   }
 }

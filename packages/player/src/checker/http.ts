@@ -1,24 +1,29 @@
 /**
- * Checker over the grading protocol (apps/docs/src/content/docs/reference/protocol.md): `POST {endpoint}/check` and
- * `/submit`.
+ * Checker over the grading protocol (apps/docs/src/content/docs/reference/protocol.md): `POST {endpoint}/check`,
+ * `/submit` and `/hint`.
  */
 import {
   type Checker,
   CheckerError,
   type CheckRequest,
   type CheckResponse,
+  FEEDBACK_VARIANTS,
+  type Feedback,
+  type HintRequest,
+  type HintResponse,
   isProblemDetails,
   JSON_MEDIA_TYPE,
   PROBLEM_MEDIA_TYPE,
   ProblemCode,
   type ProblemCodeValue,
   ProtocolPath,
+  type ResultHelp,
   type SubmitRequest,
   type SubmitResponse,
 } from '@astl/core';
 
 export interface HttpCheckerOptions {
-  /** URL of one attempt, e.g. `/api/attempts/123`; `/check` and `/submit` are appended. */
+  /** URL of one attempt, e.g. `/api/attempts/123`; `/check`, `/submit` and `/hint` are appended. */
   readonly endpoint: string;
   /** Extra request headers, e.g. `Authorization`. */
   readonly headers?: Readonly<Record<string, string>>;
@@ -57,11 +62,36 @@ function parseJson(text: string): unknown {
   }
 }
 
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** The entries of an object field whose values pass `ok`; null when there are none. */
+function entriesOf<T>(value: unknown, ok: (v: unknown) => v is T): Record<string, T> | null {
+  if (!isObject(value)) return null;
+  const out = Object.fromEntries(Object.entries(value).filter((e): e is [string, T] => ok(e[1])));
+  return Object.keys(out).length === 0 ? null : out;
+}
+
+const isFeedback = (v: unknown): v is Feedback =>
+  isObject(v) && typeof v.html === 'string' && (FEEDBACK_VARIANTS as readonly unknown[]).includes(v.variant);
+
+/** The help fields of a response, those with the protocol's shape. */
+function helpOf(data: Record<string, unknown>): ResultHelp {
+  const feedback = entriesOf(data.feedback, isFeedback);
+  const explanations = entriesOf(data.explanations, (v): v is string => typeof v === 'string');
+  return { ...(feedback === null ? {} : { feedback }), ...(explanations === null ? {} : { explanations }) };
+}
+
+const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
+
 export function httpChecker(options: HttpCheckerOptions): Checker {
   const base = options.endpoint.replace(/\/+$/, '');
   const send = options.fetch ?? ((input: string, init: RequestInit) => globalThis.fetch(input, init));
 
-  async function post(path: string, body: CheckRequest | SubmitRequest): Promise<Record<string, unknown>> {
+  async function post(
+    path: string,
+    body: CheckRequest | SubmitRequest | HintRequest,
+  ): Promise<Record<string, unknown>> {
     const init: RequestInit = {
       method: 'POST',
       headers: {
@@ -103,6 +133,7 @@ export function httpChecker(options: HttpCheckerOptions): Checker {
       return {
         result: data.result as CheckResponse['result'],
         checksLeft: (data.checksLeft as number | null) ?? null,
+        ...helpOf(data),
       };
     },
     async submit(request: SubmitRequest): Promise<SubmitResponse> {
@@ -115,7 +146,16 @@ export function httpChecker(options: HttpCheckerOptions): Checker {
         solution: (data.solution as SubmitResponse['solution']) ?? null,
         passed: (data.passed as boolean | null) ?? null,
         submittedAt: data.submittedAt,
+        ...helpOf(data),
       };
+    },
+    async hint(request: HintRequest): Promise<HintResponse> {
+      const { html, index, left, cost } = await post(ProtocolPath.hint, request);
+      const costs = typeof cost === 'number' && cost >= 0 && cost <= 1;
+      if (typeof html !== 'string' || !isCount(index) || !isCount(left) || !costs) {
+        throw problem(ProblemCode.internal, 200, 'hint response is not a hint');
+      }
+      return { html, index, left, cost };
     },
   };
 }
