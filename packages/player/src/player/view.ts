@@ -11,6 +11,7 @@ import {
   DOC_ATTRIBUTES,
   DOC_TAG,
   FIGURE_TAG,
+  HELP_ATTRIBUTES,
   INERT_STYLE,
   INLINE_TAGS,
   inertStyles,
@@ -57,7 +58,7 @@ const NONE: ReadonlySet<string> = new Set();
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 
 /** What a cleaning pass needs: the manifests of the registered elements and the URL policy. */
-interface Cleaning {
+export interface Cleaning {
   readonly manifests: ReadonlyMap<string, ComponentManifest>;
   readonly urlPolicy: UrlPolicy;
 }
@@ -128,11 +129,11 @@ function cleanFigure(el: Element, cleaning: Cleaning, components: boolean): void
  * public children. Dangerous elements go with their content; other unknown HTML is unwrapped; unknown custom elements
  * stay (with no content) so the player can show its "unsupported" notice in their place.
  */
-function cleanContent(
+export function cleanContent(
   parent: Element,
   cleaning: Cleaning,
   inline: boolean,
-  components = !inline,
+  components: boolean = !inline,
   host?: ComponentManifest,
 ): void {
   const { manifests, urlPolicy } = cleaning;
@@ -148,7 +149,7 @@ function cleanContent(
     if (REMOVED_WITH_CONTENT.has(tag)) {
       el.remove();
     } else if (tag === PAGE_TAG && components && !inline) {
-      keepAttributes(el, PAGE_ATTRIBUTES);
+      keepAttributes(el, [...PAGE_ATTRIBUTES, ...HELP_ATTRIBUTES]);
       cleanContent(el, cleaning, false);
     } else if ((tag === COLUMNS_TAG || tag === COLUMN_TAG) && components && !inline) {
       keepAttributes(el, CONTENT_ATTRIBUTES);
@@ -183,12 +184,20 @@ function cleanContent(
 const publicChild = (manifest: ComponentManifest, tag: string): ChildSpec | undefined =>
   manifest.children.find((c) => c.tag === tag && c.visibility === 'public');
 
-/** Keeps `lang`, `dir` and the public and derived attributes of `specs`, URLs only where the policy allows them. */
-function keepPublic(el: Element, specs: readonly AttributeSpec[], cleaning: Cleaning): void {
+/**
+ * Keeps `lang`, `dir`, the public and derived attributes of `specs` and the `extra` ones, URLs only where the policy
+ * allows them.
+ */
+function keepPublic(
+  el: Element,
+  specs: readonly AttributeSpec[],
+  cleaning: Cleaning,
+  extra: readonly string[] = [],
+): void {
   const kept = specs.filter((a) => a.visibility !== 'private');
   keepAttributes(
     el,
-    [...CONTENT_ATTRIBUTES, ...kept.map((a) => a.name)],
+    [...CONTENT_ATTRIBUTES, ...kept.map((a) => a.name), ...extra],
     cleaning.urlPolicy,
     new Set(kept.filter((a) => a.type === 'url').map((a) => a.name)),
   );
@@ -202,11 +211,12 @@ function cleanChild(child: Element, spec: ChildSpec, cleaning: Cleaning): void {
 }
 
 /**
- * A component keeps `id`, `v`, `lang`, `dir` and its public and derived attributes (the engine's view keeps a
- * component's language), and its declared public children; a rich block also keeps its rich content around them.
+ * A component keeps `id`, `v`, `lang`, `dir`, its public and derived attributes (the engine's view keeps a
+ * component's language) and what it offers of help (`HELP_ATTRIBUTES`), and its declared public children; a rich
+ * block also keeps its rich content around them.
  */
 function cleanComponent(el: Element, manifest: ComponentManifest, cleaning: Cleaning): void {
-  keepPublic(el, allAttributes(manifest), cleaning);
+  keepPublic(el, allAttributes(manifest), cleaning, manifest.graded ? HELP_ATTRIBUTES : []);
   if (manifest.content === 'flow') {
     cleanContent(el, cleaning, false, false, manifest);
     return;
@@ -241,6 +251,11 @@ export function viewTags(fragment: DocumentFragment): Set<string> {
       (tag) => tag.includes('-') && tag !== COLUMNS_TAG && tag !== COLUMN_TAG,
     ),
   );
+}
+
+/** Whether a read view offers help (hints, explanations, feedback): then the help module loads with it. */
+export function hasHelp(fragment: DocumentFragment): boolean {
+  return fragment.querySelector(HELP_ATTRIBUTES.map((name) => `[${name}]`).join()) !== null;
 }
 
 /** Whether a read view needs the module of styles and layouts. */

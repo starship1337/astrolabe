@@ -192,12 +192,15 @@ export function elementOf(mounted: Mounted, component: ComponentModel): PlayerEl
   return element;
 }
 
-/** A component element of the canvas, or a link (both in DOM order, also for hidden pages). */
+/** A component element of the canvas, or one stop of its own: a link, a control of help (in DOM order, also for hidden pages). */
 type CanvasItem =
   | { readonly component: ComponentModel; readonly element: PlayerElement }
-  | { readonly link: HTMLElement };
+  | { readonly stop: HTMLElement };
 
-/** Components and links with an href of one page in DOM order (components are not entered: their stops are theirs). */
+/**
+ * Components, links with an href and the controls of help rows (hint, check, "Why?") of one page in DOM order
+ * (components are not entered: their stops are theirs).
+ */
 function canvasItems(mounted: Mounted, page: number): CanvasItem[] {
   const pageElement = pageElements(mounted)[page];
   if (pageElement === undefined) return [];
@@ -211,7 +214,14 @@ function canvasItems(mounted: Mounted, page: number): CanvasItem[] {
         items.push({ component, element });
         continue;
       }
-      if (child.localName === 'a' && child.hasAttribute('href')) items.push({ link: child as HTMLElement });
+      if (child.localName === 'a' && child.hasAttribute('href')) items.push({ stop: child as HTMLElement });
+      if (child.classList.contains('astl-help')) {
+        // A row with nothing to show is hidden; on a hidden page its controls are stops once the page shows.
+        if (!(child as HTMLElement).hidden)
+          for (const control of child.querySelectorAll<HTMLElement>('button, summary'))
+            items.push({ stop: control });
+        continue;
+      }
       walk(child);
     }
   };
@@ -228,7 +238,7 @@ export function tabStops(mounted: Mounted): HTMLElement[] {
     (b) => visible(b) && !b.disabled,
   );
   const canvas = canvasItems(mounted, mounted.player.page).flatMap((item): readonly HTMLElement[] =>
-    'link' in item ? [item.link] : item.component.driver.stops(item.element, item.component),
+    'stop' in item ? [item.stop] : item.component.driver.stops(item.element, item.component),
   );
   return [...header, ...canvas, ...footer];
 }
@@ -345,7 +355,7 @@ export function answerScript(mounted: Mounted, plan: AnswerPlan): Script {
   const answer: Step[] = tabs(mounted.root.querySelectorAll('.header button').length);
   for (let page = 0; page < pages; page++) {
     for (const item of canvasItems(mounted, page)) {
-      if ('link' in item) {
+      if ('stop' in item) {
         answer.push('Tab');
         continue;
       }

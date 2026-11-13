@@ -10,6 +10,7 @@ import {
   CheckerError,
   type CheckResponse,
   type GradeResult,
+  helpPolicy,
   isSnapshot,
   type JsonValue,
   ProblemCode,
@@ -45,6 +46,8 @@ export type AttemptChange =
   | { readonly type: 'answers'; readonly answers: Answers }
   | { readonly type: 'page'; readonly index: number; readonly previous: number }
   | { readonly type: 'result'; readonly response: CheckResponse | SubmitResponse }
+  /** A check of one interaction (`checkElement`): its result only, the last whole result stays. */
+  | { readonly type: 'element'; readonly id: string; readonly response: CheckResponse }
   | { readonly type: 'reset' };
 
 export type AttemptListener = (change: AttemptChange) => void;
@@ -225,10 +228,22 @@ export class AttemptController {
 
   /** Practice only. Grades everything, or one view page. A second call while checking joins the first. */
   check(page?: string): Promise<CheckResponse> {
+    return this.#check(page);
+  }
+
+  /**
+   * Practice with `checkScope: 'interaction'` only: grades one interaction (a view element id), counted like any
+   * check. The response comes as an `element` change; `result` and `response` keep the last whole check.
+   */
+  checkElement(id: string): Promise<CheckResponse> {
+    return this.#check(undefined, id);
+  }
+
+  #check(page: string | undefined, element?: string): Promise<CheckResponse> {
     if (this.#pendingCheck) return this.#pendingCheck;
-    const refused = this.#checkRefusal(page);
+    const refused = this.#checkRefusal(page, element);
     if (refused) return Promise.reject(refused);
-    const run = this.#runCheck(page).finally(() => {
+    const run = this.#runCheck(page, element).finally(() => {
       this.#pendingCheck = null;
     });
     this.#pendingCheck = run;
@@ -287,8 +302,11 @@ export class AttemptController {
     return Math.max(0, Date.parse(this.policy.deadline) - this.#now());
   }
 
-  #checkRefusal(page: string | undefined): CheckerError | null {
+  #checkRefusal(page: string | undefined, element: string | undefined): CheckerError | null {
     if (this.policy.mode !== 'practice') return refusal(ProblemCode.checkNotAllowed, 403);
+    if (element !== undefined && helpPolicy(this.policy).checkScope !== 'interaction') {
+      return refusal(ProblemCode.checkNotAllowed, 403);
+    }
     if (this.#state === 'submitting' || this.#state === 'submitted' || this.#state === 'review') {
       return refusal(ProblemCode.attemptClosed, 409);
     }
@@ -298,20 +316,25 @@ export class AttemptController {
     return null;
   }
 
-  async #runCheck(page: string | undefined): Promise<CheckResponse> {
+  async #runCheck(page: string | undefined, element: string | undefined): Promise<CheckResponse> {
     this.start();
     this.#setState('checking');
     try {
       const answers = this.answers;
-      const response = await this.checker.check(page === undefined ? { answers } : { answers, page });
+      const scope = page !== undefined ? { page } : element !== undefined ? { element } : {};
+      const response = await this.checker.check({ answers, ...scope });
       this.#checks++;
       this.#checksLeft =
         response.checksLeft ??
         (this.policy.maxChecks === null ? null : Math.max(0, this.policy.maxChecks - this.#checks));
-      this.#result = response.result;
-      this.#response = response;
+      if (element === undefined) {
+        this.#result = response.result;
+        this.#response = response;
+      }
       this.#setState('active');
-      this.#emit({ type: 'result', response });
+      this.#emit(
+        element === undefined ? { type: 'result', response } : { type: 'element', id: element, response },
+      );
       return response;
     } catch (error) {
       const problem = asCheckerError(error);

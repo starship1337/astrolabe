@@ -1,6 +1,8 @@
 import { checkCatalog, compareCatalogs, icuFormatter, type MessageCatalog, ProblemCode } from '@astl/core';
 import { describe, expect, it } from 'vitest';
 import en from './messages/en.json' with { type: 'json' };
+import helpEn from './messages/help/en.json' with { type: 'json' };
+import helpPl from './messages/help/pl.json' with { type: 'json' };
 import pl from './messages/pl.json' with { type: 'json' };
 import { PLAYER_NAMESPACE, playerMessages } from './messages.js';
 
@@ -11,6 +13,15 @@ describe('astl.player catalogs', () => {
     expect(checkCatalog(catalog('en'))).toEqual([]);
     expect(compareCatalogs(catalog('en'), catalog('pl'))).toEqual([]);
     expect(playerMessages.every((c) => c.namespace === PLAYER_NAMESPACE)).toBe(true);
+    // The help module's strings, loaded with views that offer help.
+    const help = (locale: string, messages: Record<string, string>) => ({
+      namespace: PLAYER_NAMESPACE,
+      locale,
+      messages,
+    });
+    expect(checkCatalog(help('en', helpEn))).toEqual([]);
+    expect(compareCatalogs(help('en', helpEn), help('pl', helpPl))).toEqual([]);
+    expect(Object.keys(helpEn).filter((key) => key in en)).toEqual([]);
   });
 
   it('uses kind verdict words and no em dashes', () => {
@@ -18,7 +29,7 @@ describe('astl.player catalogs', () => {
     expect(pl['verdict.partial']).toBe('Częściowo dobrze');
     expect(pl['verdict.incorrect']).toBe('Jeszcze nie');
     expect(pl['verdict.empty']).toBe('Brak odpowiedzi');
-    for (const messages of [en, pl]) {
+    for (const messages of [en, pl, helpEn, helpPl]) {
       for (const text of Object.values(messages)) {
         expect(text).not.toContain(String.fromCharCode(0x2014));
         expect(text).not.toMatch(/\bBłąd\b/);
@@ -26,10 +37,10 @@ describe('astl.player catalogs', () => {
     }
   });
 
-  it('has a message for every protocol problem code', () => {
+  it('has a message for every protocol problem code, those of hints with the help module', () => {
     for (const code of Object.values(ProblemCode)) {
-      expect(Object.keys(en)).toContain(`error.${code}`);
-      expect(Object.keys(pl)).toContain(`error.${code}`);
+      expect([...Object.keys(en), ...Object.keys(helpEn)]).toContain(`error.${code}`);
+      expect([...Object.keys(pl), ...Object.keys(helpPl)]).toContain(`error.${code}`);
     }
   });
 

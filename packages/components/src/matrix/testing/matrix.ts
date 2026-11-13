@@ -248,7 +248,7 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
         const mounted = await mountPlayer(model, options);
         expectReady(mounted);
         expectUpgradedWithSlots(mounted);
-        expectContentLanguage(mounted);
+        expectContentLanguage(mounted, locale);
         for (let index = 0; index < model.pages.length; index++) {
           if (index !== mounted.player.page) {
             mounted.player.goTo(index);

@@ -53,9 +53,10 @@ import { type AttemptChange, AttemptController } from '../attempt/controller.js'
 import { httpChecker } from '../checker/http.js';
 import { elementTranslator, PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 import { loadElements, runtime } from '../runtime.js';
+import type { Help } from './help.js';
 import { playerStyles } from './styles.js';
 import { refreshStyleTemplateSheet, styleTemplateSheet } from './templates.js';
-import { cleanView, isStyled, isView, LoadError, readView, sha256Hex, viewTags } from './view.js';
+import { cleanView, hasHelp, isStyled, isView, LoadError, readView, sha256Hex, viewTags } from './view.js';
 
 type PlayerElement = HTMLElement & PlayerElementApi;
 
@@ -172,6 +173,8 @@ export class AstlPlayer extends LitElement {
   #mountedLocale: string | null = null;
   #controller: AttemptController | null = null;
   #unsubscribe: (() => void) | null = null;
+  /** The rows of hints, feedback and explanations, when the view offers help. */
+  #help: Help | null = null;
   #mounted: Mounted[] = [];
   #pages: HTMLElement[] = [];
   /** Page headings, null where a page has none (a single page without a label). */
@@ -235,8 +238,12 @@ export class AstlPlayer extends LitElement {
     await this.#loadView(input.view);
   }
 
-  /** Practice: grades the answers and shows verdicts. Failures are shown and emitted, never thrown. */
-  async check(): Promise<CheckResponse | null> {
+  /**
+   * Practice: grades the answers and shows verdicts; with `element` (a view element id, under a policy with
+   * `checkScope: 'interaction'`) that interaction only, which is not an `astl-result`. Failures are shown and emitted,
+   * never thrown.
+   */
+  async check(element?: string): Promise<CheckResponse | null> {
     const controller = this.#controller;
     if (controller === null) return null;
     this.#problem = null;
@@ -245,7 +252,7 @@ export class AstlPlayer extends LitElement {
       return null;
     }
     try {
-      return await controller.check();
+      return await (element === undefined ? controller.check() : controller.checkElement(element));
     } catch (error) {
       this.#showProblem(codeOf(error, 'internal_error'));
       return null;
@@ -741,6 +748,8 @@ export class AstlPlayer extends LitElement {
     this.#flushSnapshot();
     this.#unsubscribe?.();
     this.#unsubscribe = null;
+    this.#help?.destroy();
+    this.#help = null;
     this.#controller = null;
     this.#mounted = [];
     this.#pages = [];
@@ -770,6 +779,13 @@ export class AstlPlayer extends LitElement {
     // Never fails the view: without its styles the exercise still plays, unstyled.
     const styling = isStyled(fragment)
       ? import('./styled.js').catch((error) => {
+          console.error(error);
+          return null;
+        })
+      : null;
+    // The same for help: without its module the exercise plays without hints and feedback texts.
+    const helping = hasHelp(fragment)
+      ? import('./help.js').catch((error) => {
           console.error(error);
           return null;
         })
@@ -895,6 +911,20 @@ export class AstlPlayer extends LitElement {
       element.disabled = controller.readOnly;
     }
     this.#unsubscribe = controller.subscribe((change) => this.#onChange(change));
+    const help = await helping;
+    if (generation !== this.#generation) return;
+    this.#help =
+      help?.mountHelp({
+        controller,
+        mounted,
+        pages,
+        locale,
+        urlPolicy: runtime.urlPolicy,
+        root: this.renderRoot,
+        checker: () => this.#effectiveChecker(),
+        check: (id) => this.check(id),
+        announce: (message) => this.#announce(message),
+      }) ?? null;
     this.#showPage(controller.page, false);
     this.#setState(controller.state);
     this.#syncClock();
@@ -965,6 +995,10 @@ export class AstlPlayer extends LitElement {
         this.#dispatch(PlayerEvent.result, change.response);
         this.#scheduleSnapshot();
         break;
+      case 'element':
+        this.#applyResult(change.id, change.response);
+        this.#scheduleSnapshot();
+        break;
       case 'reset':
         for (const { element } of this.#mounted) {
           element.setAnswers(Object.fromEntries(element.slotIds.map((id) => [id, ''])));
@@ -979,14 +1013,19 @@ export class AstlPlayer extends LitElement {
     this.requestUpdate();
   }
 
-  /** Pushes verdicts (and solutions after a revealing submit) to the elements, then announces the summary. */
-  #applyResult(): void {
+  /**
+   * Pushes verdicts, the help texts the response brings and solutions after a revealing submit to the elements, then
+   * announces the summary. With `only`, the response of a check of that one element: its verdicts, no summary.
+   */
+  #applyResult(only?: string, checked?: CheckResponse): void {
     const controller = this.#controller;
     if (controller === null) return;
-    const result = controller.result;
+    const response = checked ?? controller.response;
+    const result = response?.result ?? null;
     const solution = controller.solution;
     const groups = new Map(result?.groups.map((g) => [g.id, g.verdict]) ?? []);
     for (const { element } of this.#mounted) {
+      if (only !== undefined && element.id !== only) continue;
       if (result === null) {
         element.feedback = null;
       } else {
@@ -1001,13 +1040,23 @@ export class AstlPlayer extends LitElement {
           const verdict = groups.get(id);
           return verdict === undefined ? [] : [[id, verdict] as const];
         });
+        const help = {
+          message: response?.feedback?.[element.id] ?? null,
+          explanation: response?.explanations?.[element.id] ?? null,
+        };
         element.feedback =
-          named === undefined ? { slots, group } : { slots, group, groups: Object.fromEntries(named) };
+          named === undefined
+            ? { slots, group, ...help }
+            : { slots, group, groups: Object.fromEntries(named), ...help };
       }
+      if (only !== undefined) continue;
       element.solution = solution === null ? null : pick(solution, element.slotIds);
       element.disabled = controller.readOnly;
     }
-    const text = this.#resultAnnouncement(this.#i18n().translator(this.#uiLocale(), PLAYER_NAMESPACE));
+    const text =
+      only === undefined
+        ? this.#resultAnnouncement(this.#i18n().translator(this.#uiLocale(), PLAYER_NAMESPACE))
+        : null;
     if (text !== null) this.#announce(text);
   }
 

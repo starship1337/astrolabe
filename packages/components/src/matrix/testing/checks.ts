@@ -178,16 +178,26 @@ export function expectTexts(mounted: Mounted, t: Translators, locale: string): v
   }
 }
 
-/** The content keeps its language and direction: the document, inline `lang` spans, content controls. */
-export function expectContentLanguage(mounted: Mounted): void {
+/**
+ * The content keeps its language and direction: the document, inline `lang` spans, content controls. A row of help is
+ * UI text in the UI language (`locale`); its hints and feedback carry their element's language when they show.
+ */
+export function expectContentLanguage(mounted: Mounted, locale: string): void {
   const { model, root } = mounted;
   const doc = root.querySelector('.canvas > astl-doc') as HTMLElement;
   expect([doc.lang, doc.dir], 'astl-doc lang and dir').toEqual([model.metadata.lang, model.metadata.dir]);
+  for (const row of doc.querySelectorAll<HTMLElement>('.astl-help'))
+    expect(row.lang, 'help row lang').toBe(locale);
   const template = document.createElement('template');
   template.innerHTML = model.view;
   const tagged = (scope: ParentNode) =>
     [...scope.querySelectorAll('[lang], [dir]')]
-      .filter((el) => el.localName !== 'astl-doc' && !el.classList.contains('astl-page-heading'))
+      .filter(
+        (el) =>
+          el.localName !== 'astl-doc' &&
+          !el.classList.contains('astl-page-heading') &&
+          !el.closest('.astl-help'),
+      )
       .map((el) => `${el.localName}[lang=${el.getAttribute('lang')}][dir=${el.getAttribute('dir')}]`);
   expect(tagged(doc), 'inline lang and dir').toEqual(tagged(template.content));
   for (const component of model.components) {

@@ -1,0 +1,14 @@
+{
+  "help.label": "Help with this question",
+  "help.labelField": "Help with field {n}",
+  "help.labelPage": "Help with this page",
+  "help.hint": "Hint ({n}/{total})",
+  "help.hintCost": "Costs {percent}% of the points",
+  "help.hintItem": "Hint {n}",
+  "help.hintAnnounce": "Hint {n}: {text}",
+  "help.check": "this question",
+  "help.checkField": "field {n}",
+  "help.why": "Why?",
+  "error.hints_not_allowed": "Hints are not available in this exercise.",
+  "error.hints_exhausted": "There are no more hints."
+}

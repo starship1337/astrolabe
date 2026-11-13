@@ -1,0 +1,551 @@
+/**
+ * Help for students in the player, in a module of its own: only a view that offers help (`hasHelp`) loads it, and
+ * without it (or when its chunk fails) the exercise plays without help.
+ *
+ * Under each graded interaction that offers help (after the block holding it, for one in a line of text), and at the
+ * foot of each page with help of its own, a row:
+ * - "Podpowiedź (1/2)", one hint at a time from the checker, the cost of the next one said before it is used;
+ * - "Sprawdź" for that interaction alone (practice with `checkScope: 'interaction'`), counted like any check;
+ * - the feedback text of the last verdict, in a box of the verdict's colour and edge;
+ * - "Dlaczego?", a disclosure with the explanation.
+ * The texts come with check and submit responses as the policy says (`helpShown` in the engine); the view only says
+ * what there is (`HELP_ATTRIBUTES`). A row next to a floated or placed interaction floats with it, below it.
+ *
+ * What a checker sends is read as hostile, like a view: counts are checked and the HTML is cleaned like view content.
+ */
+import {
+  type AttemptPolicy,
+  type Checker,
+  CheckerError,
+  type CheckResponse,
+  type ComponentManifest,
+  createI18n,
+  type ElementHelp,
+  FEEDBACK_VARIANTS,
+  type Feedback,
+  type GradeResult,
+  type GroupVerdict,
+  helpPolicy,
+  type MessageCatalog,
+  type PlayerElementApi,
+  type SubmitResponse,
+  type Translate,
+  type UrlPolicy,
+} from '@astl/core';
+import { css, html, nothing, render, type TemplateResult } from 'lit';
+import { renderVerdict } from '../a11y.js';
+import type { AttemptController } from '../attempt/controller.js';
+import en from '../messages/help/en.json' with { type: 'json' };
+import pl from '../messages/help/pl.json' with { type: 'json' };
+import { PLAYER_NAMESPACE, playerMessages } from '../messages.js';
+import { runtime } from '../runtime.js';
+import { cleanContent } from './view.js';
+
+/** The help strings of the player namespace: in this module, so a view without help never loads them. */
+export const helpMessages: readonly MessageCatalog[] = [
+  { namespace: PLAYER_NAMESPACE, locale: 'en', messages: en },
+  { namespace: PLAYER_NAMESPACE, locale: 'pl', messages: pl },
+];
+
+/** What the player gives the help module: the mounted attempt, and how to check, announce and show problems. */
+export interface HelpHost {
+  readonly controller: AttemptController;
+  /** The mounted elements in view order, with their page index. */
+  readonly mounted: readonly {
+    readonly element: HTMLElement & PlayerElementApi;
+    readonly manifest: ComponentManifest;
+    readonly page: number;
+  }[];
+  /** The page elements, in order. */
+  readonly pages: readonly HTMLElement[];
+  /** The UI locale. */
+  readonly locale: string;
+  readonly urlPolicy: UrlPolicy;
+  /** The player's shadow root, for the module's stylesheet. */
+  readonly root: Node;
+  checker(): Checker | null;
+  /** Checks one interaction through the player, which shows a failure; resolves either way. */
+  check(id: string): Promise<unknown>;
+  announce(message: string): void;
+}
+
+export interface Help {
+  /** Removes the rows and stops listening. */
+  destroy(): void;
+}
+
+const COST = /^(?:0|1|0?\.\d{1,6}|1\.0{1,6})$/;
+
+/** What a view element offers, from its `HELP_ATTRIBUTES`; null when nothing. Costs outside 0..1 are left out. */
+export function readHelp(el: Element): ElementHelp | null {
+  const words = (name: string) => (el.getAttribute(name) ?? '').split(' ').filter(Boolean);
+  const hints = words('hints').flatMap((w) => (COST.test(w) ? [Number(w)] : []));
+  const written = new Set(words('feedback'));
+  const feedback = FEEDBACK_VARIANTS.filter((v) => written.has(v));
+  const explanation = el.hasAttribute('explanation');
+  return hints.length === 0 && feedback.length === 0 && !explanation
+    ? null
+    : { hints, explanation, feedback };
+}
+
+/**
+ * Help content from a checker (rich text of format 1) as clean live DOM in a `div`: cleaned in an inert document like
+ * a view's content, without components or other custom elements.
+ */
+export function readContent(content: string, urlPolicy: UrlPolicy): HTMLElement {
+  const template = document.createElement('template');
+  template.innerHTML = content;
+  const holder = template.content.ownerDocument.createElement('div');
+  holder.append(template.content);
+  cleanContent(holder, { manifests: new Map(), urlPolicy }, false, false);
+  for (const el of Array.from(holder.querySelectorAll('*'))) if (el.localName.includes('-')) el.remove();
+  const live = document.importNode(holder, true);
+  live.className = 'help-content';
+  return live;
+}
+
+const isFeedback = (v: unknown): v is Feedback =>
+  typeof v === 'object' &&
+  v !== null &&
+  typeof (v as Feedback).html === 'string' &&
+  FEEDBACK_VARIANTS.includes((v as Feedback).variant);
+
+const own = <T>(record: Readonly<Record<string, T>> | undefined, id: string): T | undefined =>
+  typeof record === 'object' && record !== null && Object.hasOwn(record, id) ? record[id] : undefined;
+
+/** The engine's rule for several groups: nothing answered is empty, all right correct, some right partial. */
+function overall(verdicts: readonly GroupVerdict[]): GroupVerdict | null {
+  if (verdicts.length === 0) return null;
+  if (verdicts.every((v) => v === 'empty')) return 'empty';
+  if (verdicts.every((v) => v === 'correct')) return 'correct';
+  return verdicts.some((v) => v === 'correct' || v === 'partial') ? 'partial' : 'incorrect';
+}
+
+const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
+
+interface Row {
+  /** View element or page id: what the checker's help is keyed by. */
+  readonly id: string;
+  readonly offer: ElementHelp;
+  readonly box: HTMLElement;
+  readonly label: string;
+  /** The hidden end of the check button's name ("to pytanie"); null where there is no check of one interaction. */
+  readonly check: string | null;
+  /** Its groups in a result (an element's own, or those it is graded in); empty for a page. */
+  readonly groups: readonly string[];
+  /** The slots whose change makes its feedback stale. */
+  readonly slots: ReadonlySet<string>;
+  /** The language and direction of its element: its help is content in that language, the row's labels UI text. */
+  readonly lang: string;
+  readonly dir: string;
+  hints: { readonly n: number; readonly content: HTMLElement }[];
+  /** Hints given so far, and how many there are (what the checker says once it was asked). */
+  used: number;
+  total: number;
+  pending: boolean;
+  /** Problem code of the last hint request. */
+  problem: string | null;
+  verdict: GroupVerdict | null;
+  feedback: HTMLElement | null;
+  explanation: HTMLElement | null;
+}
+
+/** Where an element's row goes: after the block of the page (or column) that holds it. */
+function anchorOf(element: Element): Element {
+  let anchor = element;
+  while (anchor.parentElement !== null && !/^astl-(page|column|doc)$/.test(anchor.parentElement.localName)) {
+    anchor = anchor.parentElement;
+  }
+  return anchor;
+}
+
+/** What a floated or placed block writes of its place: its row takes the same, and clears the float. */
+const PLACING = [
+  'float',
+  'width',
+  'inline-size',
+  'max-width',
+  'max-inline-size',
+  'margin-inline',
+  'margin-inline-start',
+  'margin-inline-end',
+  'margin-left',
+  'margin-right',
+];
+
+function place(box: HTMLElement, anchor: Element): void {
+  if (!(anchor instanceof HTMLElement)) return;
+  for (const name of PLACING) {
+    const value = anchor.style.getPropertyValue(name);
+    if (value !== '') box.style.setProperty(name, value);
+  }
+  const float = anchor.style.getPropertyValue('float');
+  if (float !== '' && float !== 'none') box.style.setProperty('clear', float);
+}
+
+/** Mounts the rows into a mounted view and keeps them in step with the attempt. */
+export function mountHelp(host: HelpHost): Help {
+  const { controller, locale } = host;
+  const policy: AttemptPolicy = controller.policy;
+  const help = helpPolicy(policy);
+  const practice = policy.mode === 'practice';
+  const t: Translate = createI18n({
+    catalogs: [...playerMessages, ...helpMessages, ...runtime.catalogs],
+  }).translator(locale, PLAYER_NAMESPACE);
+  adoptHelpSheet(host.root);
+
+  const rows: Row[] = [];
+  const after = new Map<Element, Element>();
+  const row = (
+    owner: Element,
+    offer: ElementHelp,
+    extra: Pick<Row, 'label' | 'check' | 'groups' | 'slots'>,
+  ) => {
+    const box = document.createElement('div');
+    box.className = 'astl-help';
+    box.setAttribute('part', 'help');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', extra.label);
+    box.lang = locale;
+    const entry: Row = {
+      id: owner.id,
+      offer,
+      box,
+      ...extra,
+      lang: owner.closest('[lang]')?.getAttribute('lang') ?? '',
+      dir: owner.closest('[dir]')?.getAttribute('dir') ?? '',
+      hints: [],
+      used: 0,
+      total: offer.hints.length,
+      pending: false,
+      problem: null,
+      verdict: null,
+      feedback: null,
+      explanation: null,
+    };
+    rows.push(entry);
+    return entry;
+  };
+
+  let field = 0;
+  for (const { element, manifest } of host.mounted) {
+    const inline = manifest.display === 'inline';
+    if (inline) field++;
+    const offer = manifest.graded ? readHelp(element) : null;
+    if (offer === null) continue;
+    const n = field;
+    const entry = row(element, offer, {
+      label: inline ? t('help.labelField', { n }) : t('help.label'),
+      check:
+        practice && help.checkScope === 'interaction'
+          ? inline
+            ? t('help.checkField', { n })
+            : t('help.check')
+          : null,
+      groups: element.groupIds ?? [element.id],
+      slots: new Set(element.slotIds),
+    });
+    const anchor = anchorOf(element);
+    (after.get(anchor) ?? anchor).after(entry.box);
+    after.set(anchor, entry.box);
+    place(entry.box, anchor);
+  }
+  host.pages.forEach((page, index) => {
+    const offer = page.localName === 'astl-page' ? readHelp(page) : null;
+    if (offer === null) return;
+    const entry = row(page, offer, {
+      label: t('help.labelPage'),
+      check: null,
+      groups: [],
+      slots: new Set(controller.pages[index]?.slotIds ?? []),
+    });
+    entry.box.dataset.page = '';
+    page.append(entry.box);
+  });
+
+  const content = (value: unknown, entry: Row): HTMLElement | null => {
+    if (typeof value !== 'string') return null;
+    const shown = readContent(value, host.urlPolicy);
+    if (entry.lang) shown.lang = entry.lang;
+    if (entry.dir) shown.dir = entry.dir;
+    return shown;
+  };
+
+  /** Takes in what a response says of the rows it graded (`only`: a check of one interaction). */
+  const apply = (response: CheckResponse | SubmitResponse, only: string | null): void => {
+    const result: GradeResult | null = response.result;
+    if (result === null) return;
+    for (const entry of rows) {
+      if (only !== null && entry.id !== only) continue;
+      const verdicts = result.groups.filter((g) => entry.groups.includes(g.id)).map((g) => g.verdict);
+      const graded = entry.groups.length === 0 ? Object.hasOwn(result.pages, entry.id) : verdicts.length > 0;
+      if (!graded) continue;
+      const feedback = own(response.feedback, entry.id);
+      entry.verdict = isFeedback(feedback)
+        ? feedback.variant === 'omitted'
+          ? 'empty'
+          : feedback.variant
+        : overall(verdicts);
+      entry.feedback = isFeedback(feedback) ? content(feedback.html, entry) : null;
+      entry.explanation = content(own(response.explanations, entry.id), entry) ?? entry.explanation;
+    }
+  };
+
+  const update = (): void => {
+    for (const entry of rows) render(view(entry), entry.box);
+  };
+
+  const ask = async (entry: Row): Promise<void> => {
+    const checker = host.checker();
+    if (entry.pending) return;
+    entry.pending = true;
+    entry.problem = null;
+    update();
+    try {
+      if (checker?.hint === undefined) throw checker === null ? 'no_checker' : 'hints_not_allowed';
+      const hint = await checker.hint({ element: entry.id });
+      const index = isCount(hint.index) ? hint.index : entry.used;
+      const shown = content(hint.html, entry) as HTMLElement;
+      entry.hints = [...entry.hints, { n: index + 1, content: shown }];
+      entry.used = index + 1;
+      entry.total = isCount(hint.left) ? entry.used + hint.left : Math.max(entry.total, entry.used);
+      host.announce(t('help.hintAnnounce', { n: index + 1, text: shown.textContent?.trim() ?? '' }));
+    } catch (error) {
+      const code =
+        error instanceof CheckerError
+          ? error.problem.code
+          : typeof error === 'string'
+            ? error
+            : 'internal_error';
+      if (code === 'hints_exhausted') entry.total = entry.used;
+      entry.problem = code;
+      host.announce(problemText(code));
+    } finally {
+      entry.pending = false;
+      const active = host.root instanceof ShadowRoot ? host.root.activeElement : document.activeElement;
+      const focused = entry.box.contains(active);
+      update();
+      // The last hint takes its button away: the focus goes to that hint, not to the page.
+      if (focused && entry.used >= entry.total) {
+        entry.box.querySelector<HTMLElement>('.help-hints li:last-child')?.focus();
+      }
+    }
+  };
+
+  const problemText = (code: string): string => {
+    const message = t(`error.${code}`);
+    return message === `error.${code}` ? t('error.internal_error') : message;
+  };
+
+  const view = (entry: Row): TemplateResult | typeof nothing => {
+    const open = !controller.readOnly;
+    const next = entry.used < entry.total && help.hints && practice && open ? entry.used : null;
+    const cost = next === null ? 0 : (entry.offer.hints[next] ?? 0);
+    const costId = `astl-help-cost-${rows.indexOf(entry)}`;
+    const check = entry.check !== null && open;
+    const shows =
+      next !== null ||
+      check ||
+      entry.hints.length > 0 ||
+      entry.feedback !== null ||
+      entry.explanation !== null;
+    entry.box.hidden = !shows && entry.problem === null;
+    if (entry.box.hidden) return nothing;
+    return html`${
+      next === null && !check
+        ? nothing
+        : html`<div class="help-actions">
+            ${
+              next === null
+                ? nothing
+                : html`<button
+                      type="button"
+                      class="button"
+                      aria-describedby=${cost > 0 ? costId : nothing}
+                      aria-disabled=${entry.pending ? 'true' : nothing}
+                      @click=${() => void ask(entry)}
+                    >
+                      ${t('help.hint', { n: next + 1, total: entry.total })}
+                    </button>
+                    ${
+                      cost > 0
+                        ? html`<span class="help-cost" id=${costId}
+                            >${t('help.hintCost', { percent: Math.round(cost * 100) })}</span
+                          >`
+                        : nothing
+                    }`
+            }
+            ${
+              check
+                ? html`<button
+                    type="button"
+                    class="button"
+                    aria-disabled=${controller.canCheck() ? nothing : 'true'}
+                    @click=${() => {
+                      if (controller.canCheck()) void host.check(entry.id);
+                    }}
+                  >
+                    ${t('action.check')}<span class="astl-vh"> ${entry.check}</span>
+                  </button>`
+                : nothing
+            }
+          </div>`
+    }
+    ${
+      entry.hints.length === 0
+        ? nothing
+        : html`<ol class="help-hints">
+            ${entry.hints.map(
+              (hint) =>
+                html`<li tabindex="-1">
+                  <span class="help-label">${t('help.hintItem', { n: hint.n })}</span>${hint.content}
+                </li>`,
+            )}
+          </ol>`
+    }
+    ${
+      entry.feedback === null || entry.verdict === null
+        ? nothing
+        : html`<div class="help-feedback" data-verdict=${entry.verdict}>
+            ${renderVerdict(entry.verdict, t, { lang: locale })}${entry.feedback}
+          </div>`
+    }
+    ${
+      entry.explanation === null
+        ? nothing
+        : html`<details class="help-why">
+            <summary>${t('help.why')}</summary>
+            ${entry.explanation}
+          </details>`
+    }
+    ${entry.problem === null ? nothing : html`<p class="help-problem" role="alert">${problemText(entry.problem)}</p>`}`;
+  };
+
+  const unsubscribe = controller.subscribe((change) => {
+    if (change.type === 'result') apply(change.response, null);
+    else if (change.type === 'element') {
+      apply(change.response, change.id);
+      const entry = rows.find((r) => r.id === change.id);
+      if (entry?.verdict != null) {
+        host.announce(
+          [t(`verdict.${entry.verdict}`), entry.feedback?.textContent?.trim()].filter(Boolean).join('. '),
+        );
+      }
+    } else if (change.type === 'answers') {
+      const changed = Object.keys(change.answers);
+      for (const entry of rows) {
+        if (changed.some((id) => entry.slots.has(id))) {
+          entry.verdict = null;
+          entry.feedback = null;
+        }
+      }
+    } else if (change.type === 'reset') {
+      for (const entry of rows) {
+        entry.verdict = null;
+        entry.feedback = null;
+        entry.explanation = null;
+      }
+    }
+    update();
+  });
+  update();
+
+  return {
+    destroy() {
+      unsubscribe();
+      for (const entry of rows) entry.box.remove();
+    },
+  };
+}
+
+// Rows sit in the content's flow, in the UI's type size. A page's row opens with a line across the page, under its
+// floats. The feedback box has the verdict's colour and edge (solid, double, dashed, dotted), never colour alone.
+const helpSheet = css`
+  .canvas .astl-help {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--astl-space-2);
+    margin-block: 0 var(--astl-space-4);
+    font-size: var(--astl-size-ui);
+    line-height: 1.4;
+  }
+  .canvas .astl-help[hidden] {
+    display: none;
+  }
+  .canvas .astl-help[data-page] {
+    clear: both;
+    padding-block-start: var(--astl-space-3);
+    border-block-start: var(--astl-outline-width) solid var(--astl-line);
+  }
+  .help-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--astl-space-2) var(--astl-space-3);
+  }
+  .help-cost {
+    color: var(--astl-ink-muted);
+    font-size: var(--astl-size-small);
+  }
+  .help-hints {
+    display: grid;
+    gap: var(--astl-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .help-hints li,
+  .help-feedback,
+  .help-why {
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    padding-block: var(--astl-space-2);
+    padding-inline: var(--astl-space-3);
+    border: var(--astl-outline-width) solid var(--astl-line);
+    border-radius: var(--astl-radius-m);
+    background: var(--astl-surface-raised);
+    color: var(--astl-ink);
+  }
+  .help-label {
+    display: block;
+    color: var(--astl-ink-muted);
+    font-size: var(--astl-size-small);
+    font-weight: 600;
+  }
+  .help-feedback {
+    border-style: var(--astl-verdict-border);
+    border-color: var(--astl-verdict-color);
+    background: var(--astl-verdict-soft);
+  }
+  .help-content > :first-child {
+    margin-block-start: 0;
+  }
+  .help-content > :last-child {
+    margin-block-end: 0;
+  }
+  .help-why {
+    padding-block: 0;
+  }
+  .help-why summary {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--astl-target-min);
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .help-why[open] {
+    padding-block-end: var(--astl-space-2);
+  }
+  .help-problem {
+    margin: 0;
+    color: var(--astl-ink);
+  }
+`.styleSheet;
+
+/** Adopts the rows' stylesheet in a player's root, once. */
+function adoptHelpSheet(root: Node): void {
+  if (helpSheet !== undefined && root instanceof ShadowRoot && !root.adoptedStyleSheets.includes(helpSheet)) {
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, helpSheet];
+  }
+}

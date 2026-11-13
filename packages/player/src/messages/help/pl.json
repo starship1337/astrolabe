@@ -1,0 +1,14 @@
+{
+  "help.label": "Pomoc do tego pytania",
+  "help.labelField": "Pomoc do pola {n}",
+  "help.labelPage": "Pomoc do tej strony",
+  "help.hint": "Podpowiedź ({n}/{total})",
+  "help.hintCost": "Kosztuje {percent}% punktów",
+  "help.hintItem": "Podpowiedź {n}",
+  "help.hintAnnounce": "Podpowiedź {n}: {text}",
+  "help.check": "to pytanie",
+  "help.checkField": "pole {n}",
+  "help.why": "Dlaczego?",
+  "error.hints_not_allowed": "W tym zadaniu nie ma podpowiedzi.",
+  "error.hints_exhausted": "Nie ma już więcej podpowiedzi."
+}
