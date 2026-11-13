@@ -18,9 +18,11 @@ import {
   type Authoring,
   EDITOR_NAMESPACE,
   GLYPHS,
+  type Placement,
   positionOf,
   splitPlacement,
   TYPE_GLYPHS,
+  widthPercent,
 } from '@astl/editor';
 import { Extension } from '@tiptap/core';
 import { closeHistory, redo, undo } from '@tiptap/pm/history';
@@ -301,6 +303,23 @@ interface Tab {
   readonly classes: string;
   /** Where the component is placed (`placedStyle`): its tab goes with it. */
   readonly place: string;
+  /** What its position line says (`placeLabel`), shown at the row's end while the cursor is in the frame. */
+  readonly line: { readonly text: string; readonly label: string };
+}
+
+/** What a position line says of a box at `position`, `width` percent wide (null: its own width). */
+export function placeLabel(
+  t: (key: string, params?: MessageParams) => string,
+  position: Placement,
+  width: number | null,
+): { readonly text: string; readonly label: string } {
+  const where = t(`style.position.${position}`);
+  return width === null
+    ? { text: where, label: t('surface.picture.placeAuto', { position: where }) }
+    : {
+        text: `${where} · ${width}%`,
+        label: t('surface.picture.place', { position: where, width: `${width}%` }),
+      };
 }
 
 /**
@@ -316,11 +335,11 @@ export function placedStyle(component: PMNode): string {
   return clear === 'none' ? placed : `${placed}; clear: ${clear}`;
 }
 
-/** What of a placement the tab and the notes take: the frame keeps the space under it. */
+/** What of a placement the tab row and the notes take: the frame keeps the space under it, they keep their display. */
 const withoutBlockEnd = (place: string): string =>
   place
     .split('; ')
-    .filter((one) => !one.startsWith('margin-block-end'))
+    .filter((one) => !one.startsWith('margin-block-end') && !one.startsWith('display'))
     .join('; ');
 
 /**
@@ -336,6 +355,7 @@ export function blocksExtension(
   authoring: Authoring,
   typeOf: TypeOf,
   name: (tag: string) => string,
+  openStyle?: () => void,
 ): Extension {
   const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
   const ui = { lang: authoring.locale, dir: directionOf(authoring.locale) };
@@ -368,20 +388,31 @@ export function blocksExtension(
     return count + marked.size;
   };
 
+  /**
+   * The row over a frame: its tab at the start and its position line at the end, which opens the component's style form
+   * (`openStyle`). The row is placed and sized as the frame is, so both stay over it. The line is kept in the row while
+   * hidden, so the row is as high with the cursor in the frame as without it; on a row too narrow for both, it goes
+   * above the tab, never over it.
+   */
   const tabDom = (tab: Tab): HTMLElement => {
-    const dom = Object.assign(document.createElement('div'), { className: tab.classes, ...ui });
-    dom.contentEditable = 'false';
-    if (tab.place !== '') {
-      // The tab is as wide as its text: a box placed and sized as the frame holds it at the frame's start.
-      const place = Object.assign(document.createElement('div'), { className: 'astl-frame-place' });
-      place.contentEditable = 'false';
-      place.style.cssText = withoutBlockEnd(tab.place);
-      place.append(dom);
-      fillTab(dom, tab);
-      return place;
-    }
+    const head = Object.assign(document.createElement('div'), { className: 'astl-frame-head', ...ui });
+    head.contentEditable = 'false';
+    if (tab.place !== '') head.style.cssText = withoutBlockEnd(tab.place);
+    if (tab.classes.includes('astl-frame-current')) head.classList.add('astl-frame-head-current');
+    const dom = head.appendChild(Object.assign(document.createElement('div'), { className: tab.classes }));
     fillTab(dom, tab);
-    return dom;
+    const line = head.appendChild(document.createElement(openStyle === undefined ? 'span' : 'button'));
+    line.className = 'astl-frame-line';
+    line.textContent = tab.line.text;
+    line.setAttribute('aria-label', tab.line.label);
+    if (openStyle !== undefined) {
+      Object.assign(line, { type: 'button', tabIndex: -1 });
+      line.addEventListener('click', (event) => {
+        event.preventDefault();
+        openStyle();
+      });
+    }
+    return head;
   };
 
   const fillTab = (dom: HTMLElement, tab: Tab): void => {
@@ -456,12 +487,14 @@ export function blocksExtension(
           ...(manifest.graded ? [t('surface.points', { points: pointsOf(component) })] : []),
         ];
         const place = placedStyle(component);
+        const style = (component.attrs.attributes as Record<string, string> | undefined)?.style ?? '';
         const tab: Tab = {
           glyph: authoring.descriptor(manifest.tag)?.icon ?? '',
           label: label(manifest),
           meta,
           classes: classes.join(' ').replace('astl-frame', 'astl-frame-tab'),
           place,
+          line: placeLabel(t, positionOf(style), widthPercent(style)),
         };
         // The tab first, then the notes: the lower side comes first at one position.
         decorations.push(

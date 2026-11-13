@@ -280,9 +280,9 @@ const baseSurfaceStyles: CSSResult = css`
     line-height: 1.3;
     user-select: none;
   }
-  .astl-surface .astl-page-head + .astl-frame-tab,
-  .astl-surface .ProseMirror > .astl-frame-tab:first-child,
-  .astl-surface .astl-page > div > .astl-frame-tab:first-child {
+  .astl-surface .astl-page-head + .astl-frame-head > .astl-frame-tab,
+  .astl-surface .ProseMirror > .astl-frame-head:first-child > .astl-frame-tab,
+  .astl-surface .astl-page > div > .astl-frame-head:first-child > .astl-frame-tab {
     margin-block-start: 0;
   }
   .astl-surface .astl-frame-type {
@@ -433,30 +433,63 @@ const baseSurfaceStyles: CSSResult = css`
     position: relative;
     min-inline-size: 0;
   }
-  .astl-surface .astl-place-tools,
   .astl-surface .astl-block > .astl-picture-handle {
     display: none;
   }
-  .astl-surface .astl-block:is(.astl-frame-current, .ProseMirror-selectednode) > .astl-place-tools {
-    float: inline-end;
-    display: flex;
-    margin-inline: var(--astl-space-2) calc(var(--astl-target-min) / 2);
-    margin-block-end: min(0px, calc(1lh - var(--astl-target-min)));
-  }
-  .astl-surface .astl-place-tools .astl-picture-place {
-    display: inline-flex;
-    align-items: center;
-  }
   .astl-surface .astl-block:is(.astl-frame-current, .ProseMirror-selectednode) > .astl-picture-handle {
+    --half: var(--frame-pad, var(--astl-editor-frame-padding, var(--astl-space-3)));
     display: block;
+    inset-block-start: 50%;
+    inset-inline: auto calc(-1 * var(--half));
+    inline-size: calc(2 * var(--half));
+    margin-block-start: calc(var(--astl-target-min) / -2);
+    translate: none;
+    cursor: ew-resize;
   }
-  .astl-surface .astl-block[data-astl-position='end'] > .astl-picture-handle {
-    inset-inline: 0 auto;
-    translate: -25% -25%;
-    cursor: nwse-resize;
+  .astl-surface
+    .astl-block[data-astl-position='end']:is(.astl-frame-current, .ProseMirror-selectednode)
+    > .astl-picture-handle {
+    inset-inline: calc(-1 * var(--half)) auto;
   }
-  .astl-surface .astl-frame-place > .astl-frame-tab {
-    max-inline-size: 100%;
+  .astl-surface .astl-frame-head {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    align-items: flex-start;
+    gap: var(--astl-space-2);
+  }
+  .astl-surface .astl-frame-line {
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
+    visibility: hidden;
+    min-block-size: var(--astl-target-min);
+    margin-block: 0 var(--astl-space-1);
+    margin-inline-start: auto;
+    padding-block: var(--astl-space-1);
+    padding-inline: var(--astl-space-2);
+    border: var(--astl-outline-width) solid var(--astl-outline);
+    border-radius: var(--astl-radius-s);
+    background: var(--astl-surface);
+    color: var(--astl-ink);
+    font: inherit;
+    font-family: var(--astl-font-body);
+    font-size: var(--astl-editor-kicker-size, var(--astl-size-small));
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1.3;
+  }
+  .astl-surface .astl-frame-head-current > .astl-frame-line {
+    visibility: visible;
+  }
+  .astl-surface button.astl-frame-line {
+    cursor: pointer;
+  }
+  .astl-surface button.astl-frame-line:hover {
+    background: var(--astl-accent-soft);
+  }
+  .astl-surface .astl-frame-line:focus-visible {
+    outline: var(--astl-focus-width) solid var(--astl-focus);
+    outline-offset: var(--astl-focus-offset);
   }
   .astl-surface .astl-block.astl-atom {
     cursor: pointer;

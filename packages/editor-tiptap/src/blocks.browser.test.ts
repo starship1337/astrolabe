@@ -78,11 +78,10 @@ describe('frames', () => {
       ['Closed question', ['2 items', '2 pts']],
       ['Word bank', ['2 items']],
     ]);
-    // Each tab before its frame, with its type's icon; the text around stays a plain paragraph.
-    expect(tabs(editor).map((tab) => tab.nextElementSibling?.classList.contains('astl-frame'))).toEqual([
-      true,
-      true,
-    ]);
+    // Each tab in the row before its frame, with its type's icon; the text around stays a plain paragraph.
+    expect(
+      tabs(editor).map((tab) => tab.parentElement?.nextElementSibling?.classList.contains('astl-frame')),
+    ).toEqual([true, true]);
     expect(tabs(editor).every((tab) => tab.querySelector('svg.astl-icon') !== null)).toBe(true);
     expect(surface(editor)?.querySelectorAll('.astl-frame')).toHaveLength(2);
     expect(surface(editor)?.querySelectorAll('p.astl-frame')).toHaveLength(0);
@@ -301,8 +300,9 @@ describe('frames with issues', () => {
     // The notes sit inside the frame's border, under its tab, which takes the frame's colour and line too.
     const box = surface(editor)?.querySelector('.astl-frame-notes') as HTMLElement;
     expect(border(box)).toEqual(['dashed', danger]);
-    expect(box.previousElementSibling?.classList.contains('astl-frame-tab')).toBe(true);
-    expect(border(box.previousElementSibling as HTMLElement)).toEqual(['dashed', danger]);
+    const tab = box.previousElementSibling?.querySelector(':scope > .astl-frame-tab') as HTMLElement;
+    expect(tab).not.toBeNull();
+    expect(border(tab)).toEqual(['dashed', danger]);
     // With the cursor in it, the frame still says its error.
     await caretAfter(editor, 'Which one');
     await settled(editor);

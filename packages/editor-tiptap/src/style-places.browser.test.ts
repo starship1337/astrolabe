@@ -333,6 +333,12 @@ describe('an exercise placed like a picture', () => {
   const END = 'float: inline-end; margin-inline-start: 16px; margin-block-end: 8px; width: 50%;';
   const frameOf = (editor: AstlEditor) => surface(editor)?.querySelector('.astl-block') as HTMLElement;
   const tabOf = (editor: AstlEditor) => surface(editor)?.querySelector('.astl-frame-tab') as HTMLElement;
+  const lineOf = (editor: AstlEditor) => surface(editor)?.querySelector('.astl-frame-line') as HTMLElement;
+  const apart = (one: Element, two: Element): boolean => {
+    const a = one.getBoundingClientRect();
+    const b = two.getBoundingClientRect();
+    return a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+  };
   const paragraphOf = (editor: AstlEditor) =>
     surface(editor)?.querySelector(':scope p, .astl-page p') as HTMLElement;
   const styleIn = (editor: AstlEditor) =>
@@ -373,8 +379,8 @@ describe('an exercise placed like a picture', () => {
     await caretAfter(editor, 'Which one');
     await settled(editor);
     const frame = frameOf(editor);
-    const place = frame.querySelector('.astl-place-tools .astl-picture-place') as HTMLElement;
-    expect(place.checkVisibility()).toBe(true);
+    const place = lineOf(editor);
+    expect(place.checkVisibility({ visibilityProperty: true })).toBe(true);
     expect(text(place)).toBe('On the right · 50%');
     const before = editor.value;
     const handle = frame.querySelector(':scope > .astl-picture-handle') as HTMLElement;
@@ -392,7 +398,7 @@ describe('an exercise placed like a picture', () => {
     const percent = Number(/width: (\d+)%/.exec(styleIn(editor))?.[1]);
     expect(percent).toBeGreaterThanOrEqual(58);
     expect(percent).toBeLessThanOrEqual(62);
-    expect(text(frame.querySelector('.astl-picture-place'))).toBe(`On the right · ${percent}%`);
+    expect(text(lineOf(editor))).toBe(`On the right · ${percent}%`);
     await expectNoSeriousViolations(editor);
     editor.adapter?.undo?.();
     expect(editor.value).toBe(before);
@@ -411,7 +417,7 @@ describe('an exercise placed like a picture', () => {
     const { editor } = await mountEditor({ value: doc(CHOICE(END) + TEXT) });
     await caretAfter(editor, 'Which one');
     await settled(editor);
-    const place = frameOf(editor).querySelector('.astl-place-tools .astl-picture-place') as HTMLElement;
+    const place = lineOf(editor);
     expect(place.ariaLabel).toBe('Position and size: On the right, 50%');
     await userEvent.click(place);
     const form = await waitFor(() =>
@@ -420,6 +426,43 @@ describe('an exercise placed like a picture', () => {
     await form.updateComplete;
     expect(root(form).querySelector('.form')?.getAttribute('data-kind')).toBe('component');
   });
+
+  for (const [where, style] of [
+    ['inline', ''],
+    ['on the left', 'float: inline-start; margin-inline-end: 16px; margin-block-end: 8px; width: 50%;'],
+    ['on the right', END],
+    ['centred', 'display: block; margin-inline: auto; width: 50%;'],
+    ['full width', 'display: block; width: 100%;'],
+  ] as const) {
+    it(`${where}: its position line sits in its tab row and its handle on its free edge, off its options and its tab`, async () => {
+      const { editor } = await mountEditor({ value: doc(CHOICE(style) + TEXT) });
+      await caretAfter(editor, 'Which one');
+      await settled(editor);
+      const frame = frameOf(editor);
+      const tab = tabOf(editor);
+      const line = lineOf(editor);
+      const handle = frame.querySelector(':scope > .astl-picture-handle') as HTMLElement;
+      const option = frame.querySelector('[data-astl-tag="astl-option"]') as HTMLElement;
+      expect(option).not.toBeNull();
+      expect(line.checkVisibility({ visibilityProperty: true })).toBe(true);
+      expect(handle.checkVisibility()).toBe(true);
+      for (const box of [line, handle]) {
+        expect(apart(box, option)).toBe(true);
+        expect(apart(box, tab)).toBe(true);
+      }
+      const f = frame.getBoundingClientRect();
+      const l = line.getBoundingClientRect();
+      const h = handle.getBoundingClientRect();
+      // The line is over the frame at its inline end, the handle on the edge away from the float, halfway down.
+      expect(l.bottom).toBeLessThanOrEqual(f.top + 2);
+      expect(Math.abs(l.right - f.right)).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(h.left + h.width / 2 - (where === 'on the right' ? f.left : f.right)),
+      ).toBeLessThanOrEqual(3);
+      expect(Math.abs(h.top + h.height / 2 - (f.top + f.height / 2))).toBeLessThanOrEqual(3);
+      expect(text(line)).not.toBe('');
+    });
+  }
 
   it('a text block keeps "Width" alone', async () => {
     const { editor } = await mountEditor({ value: doc(TEXT) });

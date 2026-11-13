@@ -72,7 +72,14 @@ import {
 } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { StarterKit } from '@tiptap/starter-kit';
-import { blocksExtension, historyKey, LAYOUT, LAYOUT_COLUMN, type SurfaceChange } from './blocks.js';
+import {
+  blocksExtension,
+  historyKey,
+  LAYOUT,
+  LAYOUT_COLUMN,
+  placeLabel,
+  type SurfaceChange,
+} from './blocks.js';
 import { deleteLayoutIn, isEmptyLayout, layoutAt, layoutBarExtension } from './layouts.js';
 import { setPlacedStyle } from './style.js';
 
@@ -447,7 +454,6 @@ function atomNode(
   place: 'inline' | 'block' | 'child' | 'zone',
   pictures?: PictureView,
   authoring?: Authoring,
-  hooks?: PictureHooks,
 ): Node {
   const name = nodeName(tag);
   const inline = place !== 'block';
@@ -525,8 +531,7 @@ function atomNode(
         body.className = 'astl-atom-summary';
         // Inside the frame, not on it: an author's border must not hide what the frame says.
         const paint = placedPainter(body, tag);
-        const showPlace =
-          authoring === undefined ? null : componentPlacing(authoring, dom, editor, getPos, hooks);
+        const showPlace = authoring === undefined ? null : componentPlacing(authoring, dom, editor, getPos);
         const render = (attrs: Record<string, unknown>) => {
           paint(attrs.attributes as Attributes);
           showPlace?.((attrs.attributes as Attributes).style);
@@ -539,8 +544,7 @@ function atomNode(
         return {
           dom,
           update: updater(name, render),
-          stopEvent: (event) =>
-            (event.target as Element).closest?.('.astl-place-tools, .astl-picture-handle') != null,
+          stopEvent: (event) => (event.target as Element).closest?.('.astl-picture-handle') != null,
           ignoreMutation: () => true,
         };
       },
@@ -562,12 +566,7 @@ const FLOW = `(${FLOW_NODES.join(' | ')})+`;
  * A block with rich children, or with rich content (`content: 'flow'`), framed and labelled in the editor, with its
  * picture when it has picture fields.
  */
-function blockNode(
-  manifest: ComponentManifest,
-  pictures?: PictureView,
-  authoring?: Authoring,
-  hooks?: PictureHooks,
-): Node {
+function blockNode(manifest: ComponentManifest, pictures?: PictureView, authoring?: Authoring): Node {
   const name = nodeName(manifest.tag);
   const tags = new Map(manifest.children.map((c) => [nodeName(c.tag), c.tag]));
   const placed = (node: PMNode): Placed[] => {
@@ -632,8 +631,7 @@ function blockNode(
           });
           add.addEventListener('keydown', (event) => historyKey(editor.view, event));
         }
-        const showPlace =
-          authoring === undefined ? null : componentPlacing(authoring, dom, editor, getPos, hooks);
+        const showPlace = authoring === undefined ? null : componentPlacing(authoring, dom, editor, getPos);
         // The picture draws the block's children too: every change of the block reaches it.
         const render = (next: PMNode) => {
           paint(next.attrs.attributes as Attributes);
@@ -649,7 +647,7 @@ function blockNode(
         };
         render(node);
         const tools = (target: globalThis.Node | null) =>
-          (target as Element | null)?.closest?.('.astl-place-tools, .astl-picture-handle') != null;
+          (target as Element | null)?.closest?.('.astl-picture-handle') != null;
         const own = (target: globalThis.Node) =>
           (picture?.dom.contains(target) ?? false) ||
           (add?.parentElement?.contains(target) ?? false) ||
@@ -796,7 +794,6 @@ export function componentNodes(
   label: (tag: string) => string,
   pictures?: PictureView,
   authoring?: Authoring,
-  hooks?: PictureHooks,
 ): (Node | Mark)[] {
   const clash = (first: string, second: string, tag: string): never => {
     throw new TypeError(
@@ -811,7 +808,7 @@ export function componentNodes(
     const flow = m.content === 'flow';
     const rich = flow || m.children.some((c) => c.content === 'inline');
     if (m.display === 'inline') return [atomNode(m.tag, m, label(m.tag), 'inline', undefined, authoring)];
-    if (!rich) return [atomNode(m.tag, m, label(m.tag), 'block', pictures, authoring, hooks)];
+    if (!rich) return [atomNode(m.tag, m, label(m.tag), 'block', pictures, authoring)];
     for (const c of m.children) {
       const content = flow ? 'mark' : c.content;
       const made = children.get(c.tag);
@@ -828,7 +825,7 @@ export function componentNodes(
       return { attribute: field.attribute, label: authoring.t(descriptor.manifest.messages, field.label) };
     };
     return [
-      blockNode(m, pictures, authoring, hooks),
+      blockNode(m, pictures, authoring),
       ...fresh.map((c) =>
         flow
           ? childMark(c)
@@ -939,32 +936,47 @@ function placedPainter(dom: HTMLElement, tag: string): (attributes: Attributes) 
 }
 
 /**
- * A component's position line and corner handle, as a selected picture has them: shown while the cursor is in its
- * frame or the frame is selected. The line opens the component's style form (`PictureHooks.style`).
+ * A component's handle, on the edge of its frame away from the side it floats to, half in the frame's padding and half
+ * out: never over its content or its tab. Its position line is in the row of its tab (`blocksExtension`), which a drag
+ * keeps up to date. Shown while the cursor is in the frame or the frame is selected.
  */
 function componentPlacing(
   authoring: Authoring,
   dom: HTMLElement,
   editor: Editor,
   getPos: () => number | undefined,
-  hooks: PictureHooks | undefined,
 ): (style: string | undefined) => void {
-  // First in the frame, floated to its end: the task's first line runs beside it, so nothing moves when it shows.
-  const tools = document.createElement('span');
-  dom.prepend(tools);
-  tools.className = 'astl-place-tools';
-  tools.contentEditable = 'false';
-  Object.assign(tools, { lang: authoring.locale, dir: directionOf(authoring.locale) });
-  return placeTools(
-    authoring,
-    {
-      box: () => dom,
-      commit: (percent) => commitWidth(editor, getPos(), percent),
-      open: hooks?.style === undefined ? null : () => hooks.style?.('component'),
-    },
-    tools,
-    dom,
+  const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
+  let position: Placement = 'inline';
+  let width: number | null = null;
+  /** The line in the row over this frame: the widgets before it are its notes and that row. */
+  const line = () => {
+    let at = dom.previousElementSibling;
+    for (let step = 0; at !== null && step < 2; step++, at = at.previousElementSibling) {
+      const found = at.querySelector<HTMLElement>(':scope > .astl-frame-line');
+      if (found !== null) return found;
+    }
+    return null;
+  };
+  const preview = (percent: number | null) => {
+    const shown = line();
+    if (shown === null) return;
+    const said = placeLabel(t, position, percent ?? width);
+    shown.textContent = said.text;
+    shown.setAttribute('aria-label', said.label);
+  };
+  dom.append(
+    placeHandle(
+      { box: () => dom, commit: (percent) => commitWidth(editor, getPos(), percent), open: null },
+      () => position,
+      preview,
+    ),
   );
+  return (style) => {
+    position = positionOf(style ?? '');
+    width = widthPercent(style ?? '');
+    dom.dataset.astlPosition = position;
+  };
 }
 
 /**
@@ -1058,15 +1070,9 @@ function placeTools(
     });
   }
   const sayPlace = (percent: number | null) => {
-    const shownWidth = percent ?? width;
-    const where = t(`style.position.${position}`);
-    place.textContent = shownWidth === null ? where : `${where} · ${shownWidth}%`;
-    place.setAttribute(
-      'aria-label',
-      shownWidth === null
-        ? t('surface.picture.placeAuto', { position: where })
-        : t('surface.picture.place', { position: where, width: `${shownWidth}%` }),
-    );
+    const said = placeLabel(t, position, percent ?? width);
+    place.textContent = said.text;
+    place.setAttribute('aria-label', said.label);
   };
   dom.append(placeHandle(placing, () => position, sayPlace));
   return (style) => {
@@ -2516,11 +2522,16 @@ export function astrolabeExtensions(
     pictureNode(authoring, hooks),
     figureNode(authoring, hooks),
     currentFigureExtension,
-    ...componentNodes(manifests, label, zonesView(authoring), authoring, hooks),
+    ...componentNodes(manifests, label, zonesView(authoring), authoring),
     referencesExtension(authoring, manifests),
     childrenExtension(manifests),
     richBlocksExtension(authoring, manifests),
     pastedIdsExtension(authoring, manifests, hooks),
-    blocksExtension(authoring, (node) => types.get(node.type.name) ?? null, nodeName),
+    blocksExtension(
+      authoring,
+      (node) => types.get(node.type.name) ?? null,
+      nodeName,
+      hooks?.style === undefined ? undefined : () => hooks.style?.('component'),
+    ),
   ];
 }
