@@ -186,8 +186,8 @@ Its groups wrap into rows when they do not fit in one (at 624 px, with 44 px tar
 button is in view; under 30rem (a phone) it is one row that scrolls sideways, with a shade at an edge where more buttons
 lie.
 
-- "Elements" opens a popover with every component, "Picture", "Page break" and the [layouts](#styles); "Templates" one
-  with every starter.
+- "Elements" opens a popover with every component, "Picture" and "Page break"; "Templates" one with every starter;
+  "Layout" (when the adapter has `style`) one with the [layouts](#styles).
   Each entry has its icon, its name and a line on what it does; the lines load when a menu first opens
   (`menuMessages`). Both search as you type (any case, accents ignored); Enter in the search inserts the first match,
   the arrow keys move along the entries.
@@ -477,14 +477,20 @@ keeps the cursor and undoes in one step.
 - **The rules.** `<astl-style-rules>` has "Text styles" (`<astl-style for>` rules for paragraphs, headings, subheadings,
   quotes, lists, captions and pictures) and "My styles" (add, rename, edit, delete). Renaming changes the label; the name
   elements carry stays. Deleting removes the class everywhere, in one undo step.
-- **Pictures and figures.** Selected, a picture shows its position and width, and a corner handle. Positions are "In the
-  text", "On the left", "On the right", "Centred" and "Full width", written in logical forms (`float: inline-start`,
-  `margin-inline-end`, `margin-inline: auto`). The width field and the handle write the same percentage; a figure takes
-  the position and the width, its picture fills it. On a narrow page a floated picture gets a line of its own, as in the
-  player.
-- **Layouts.** "Elements" has a group "Layout": two columns, three columns, wide + narrow, narrow + wide, picture beside
-  text (which asks for the picture first). The cursor lands in the first empty column. A layout that ends its page gets
-  an empty paragraph after it, to go on writing in.
+- **Pictures, figures and exercises.** Selected, a picture shows its position and width, and a corner handle; so does an
+  exercise (a block component) while the cursor is in it, its frame and tab going with it. Positions (`Placement`) are
+  "In the text", "On the left", "On the right", "Centred" and "Full width", written in logical forms
+  (`float: inline-start`, `margin-inline-end`, `margin-inline: auto`). The width field and the handle write the same
+  percentage, one undo step; the field is the keyboard's way. A figure takes the position and the width, its picture
+  fills it. On a narrow page a floated picture or exercise gets a line of its own, as in the player (under 30rem), so
+  on a phone an exercise stacks above the text that runs beside it on a wide screen. A text block has the width alone.
+- **Layouts.** The toolbar's "Layout" lists them: two columns, three columns, wide + narrow, narrow + wide, picture
+  beside text (which asks for the picture first). The cursor lands in the first empty column. A layout that ends its
+  page gets an empty paragraph after it, to go on writing in. While the cursor is in a layout, a bar above it has
+  "Change layout" (two, three, wide + narrow, narrow + wide: the content stays, a column that goes gives its content to
+  the last one left), "Remove layout" (the columns go, their content stays in place, one column after another) and
+  "Delete with content", which asks first in the bar when the columns hold anything. The layout's style form has the
+  same three; Backspace at the start of an empty layout's first column removes it. Undo takes each back.
 
 ### Ready styles
 

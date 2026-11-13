@@ -235,6 +235,8 @@ themselves on first use. Each asks for a form or the rules with the event `astl-
 | `removeRule({ name } \| { for })` | removes a rule; a named one's class leaves every element |
 | `saveRule(kind, label)` | turns a target's own style into a new named style with this label, the target carrying it: its name, or `null` |
 | `insertLayout(html)` | inserts a layout's source at the cursor, the cursor in its first empty block |
+| `layout()` (optional) | the layout the cursor is in, `{ shape, columns, empty }` (`shape`: `two`, `three`, `wide-narrow`, `narrow-wide`, or `null` for another), or `null` |
+| `editLayout(edit)` (optional) | on the layout the cursor is in, one undo step: `unwrap` (its content stays in place, one column after another), `delete` (with its content; ask first when `layout().empty` is false), or a shape (the content stays; a column that goes gives its content to the last one left). `false`, changing nothing, without a layout or for the shape it has |
 
 `createTextareaAdapter(textarea)` is the reference implementation: it edits the source as text, keeps your
 formatting and finds elements by id. It has the page methods and none of the other optional capabilities: the
