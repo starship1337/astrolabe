@@ -167,7 +167,8 @@ export class AstlStyleForm extends AuthoringElement {
   static override styles: CSSResultGroup = [
     kitStyles,
     colorStyles,
-    // A summary stays a list item, which keeps the marker that says it opens; its padding makes the line a target.
+    // A summary stays a list item, which keeps the marker that says it opens; its padding makes the line a target. The
+    // layout's commands go in a row from the start, wrapping when narrow; its question has a line of its own.
     css`
       .form {
         display: flex;
@@ -249,10 +250,13 @@ export class AstlStyleForm extends AuthoringElement {
         grid-column: 1 / -1;
       }
       .layout {
-        display: flex;
+        flex-direction: row;
         flex-wrap: wrap;
-        align-items: end;
+        align-items: center;
         gap: var(--astl-space-2);
+      }
+      .layout [role='alert'] {
+        flex-basis: 100%;
       }
     `,
   ];

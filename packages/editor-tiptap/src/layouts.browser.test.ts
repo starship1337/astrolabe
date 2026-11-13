@@ -221,6 +221,11 @@ describe('the layout in its style form', () => {
       'Remove layout',
       'Delete with content',
     ]);
+    // In a row from the start of the section, as its select.
+    const [remove, wipe] = [...section.querySelectorAll('button')].map((b) => b.getBoundingClientRect());
+    const select = (section.querySelector('select') as HTMLSelectElement).getBoundingClientRect();
+    expect(Math.abs((remove?.left ?? 0) - select.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs((remove?.top ?? 0) - (wipe?.top ?? 1))).toBeLessThanOrEqual(1);
   });
 
   it('"Remove layout" keeps the content in place, one column after another; undo brings the columns back', async () => {
@@ -249,7 +254,11 @@ describe('the layout in its style form', () => {
     await userEvent.click(button('Delete with content'));
     await form.updateComplete;
     expect(text(section)).toContain('Delete the layout and its content?');
-    // The focus on Cancel, the safe answer.
+    // The question on a line of its own, its answers under it; the focus on Cancel, the safe answer.
+    const question = section.querySelector('[role="alert"]') as HTMLElement;
+    expect(question.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      button('Cancel').getBoundingClientRect().top,
+    );
     expect(root(form).activeElement).toBe(button('Cancel'));
     await userEvent.click(button('Cancel'));
     await form.updateComplete;
