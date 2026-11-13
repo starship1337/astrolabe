@@ -180,8 +180,9 @@ describe('every manifest shape', () => {
         '<test-poll id="p1"><test-answer id="y">Yes</test-answer><test-answer id="n">No</test-answer></test-poll>' +
         '<test-quiz id="q1"><test-question id="q">Why?</test-question><test-key id="k">because</test-key></test-quiz></astl-doc>',
     );
+    // (A block's summary, not its position line, shown only while it has the cursor.)
     const shown = [...editor.view.dom.querySelectorAll('.astl-chip, .astl-atom')].map((el) =>
-      el.textContent?.trim(),
+      (el.querySelector('.astl-atom-summary') ?? el).textContent?.trim(),
     );
     // A gap's answer, a select's correct option, a block's summary (its card names it), a child's text.
     expect(shown).toEqual(['grey', 'cat', 'Yes | No', '[because]']);

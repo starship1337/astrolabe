@@ -239,6 +239,36 @@ describe('sizes', () => {
     expect(computed(picture).display).toBe('block');
   });
 
+  it('Given an exercise placed at the end at 50%, Then text runs beside it from 30rem and it stacks above the text below', async () => {
+    const choice = viewOf('choice-formatting')
+      .replace(/^[\s\S]*?(<astl-choice[\s\S]*?<\/astl-choice>)[\s\S]*$/, '$1')
+      .replace(
+        '<astl-choice ',
+        '<astl-choice style="float: inline-end; margin-inline-start: 16px; margin-block-end: 8px; width: 50%" ',
+      );
+    const view = doc(`${choice}<p>${'Owls hunt at night and sleep through the day. '.repeat(6)}</p>`);
+    const wide = await mount(view, 800);
+    const exercise = find(wide, 'astl-choice');
+    const text = find(wide, 'p');
+    expect(computed(exercise).cssFloat).toBe('inline-end');
+    expect(exercise.getBoundingClientRect().width).toBeCloseTo(text.getBoundingClientRect().width * 0.5, -1);
+    expect(exercise.getBoundingClientRect().right).toBeCloseTo(text.getBoundingClientRect().right, 0);
+    // The text's first line is beside the exercise, not under it.
+    const line = document.createRange();
+    line.selectNodeContents(text);
+    expect(line.getClientRects()[0]?.top ?? 0).toBeLessThan(exercise.getBoundingClientRect().bottom);
+    expect(line.getClientRects()[0]?.right ?? 0).toBeLessThanOrEqual(exercise.getBoundingClientRect().left);
+    await expectNoSeriousViolations(wide);
+    document.body.replaceChildren();
+    const narrow = await mount(view, 390);
+    const stacked = find(narrow, 'astl-choice');
+    expect(computed(stacked).cssFloat).toBe('none');
+    expect(find(narrow, 'p').getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      stacked.getBoundingClientRect().bottom,
+    );
+    expectInside(narrow);
+  });
+
   it('Given a narrow player, Then a coloured word stays in its sentence and a centred picture stays centred', async () => {
     const player = await mount(
       doc(

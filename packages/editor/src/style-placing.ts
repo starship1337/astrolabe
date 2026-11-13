@@ -79,6 +79,20 @@ export function widthChanges(style: string, percent: number): EditorStyleChanges
   };
 }
 
+const PLACING: ReadonlySet<string> = new Set([...POSITION_PROPERTIES, 'width']);
+
+/**
+ * A `style` value in two: what places the element (its position and width) and the rest. A surface that frames an
+ * element draws the first on the frame and the rest inside it.
+ */
+export function splitPlacement(style: string): { readonly placed: string; readonly rest: string } {
+  const placed: string[] = [];
+  const rest: string[] = [];
+  for (const [name, value] of styleMapOf(style))
+    (PLACING.has(name) ? placed : rest).push(`${name}: ${value}`);
+  return { placed: placed.join('; '), rest: rest.join('; ') };
+}
+
 /** The width a `style` value gives in percent, or null: none, or another unit. */
 export function widthPercent(style: string): number | null {
   const match = /^(\d+(?:\.\d+)?)%$/.exec(styleMapOf(style).get('width') ?? '');

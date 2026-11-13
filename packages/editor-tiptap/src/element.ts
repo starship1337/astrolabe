@@ -542,7 +542,7 @@ export class AstlEditor extends LitElement {
       this.#notice = { key: 'picture.pasteRefused' };
       this.requestUpdate();
     },
-    style: (kind: 'picture' | 'figure') => {
+    style: (kind: 'picture' | 'figure' | 'component') => {
       void this.renderRoot.querySelector<AstlToolbar>('astl-toolbar')?.openStyle(kind);
     },
   };

@@ -112,8 +112,10 @@ const sectionsOf = (
         spacing,
         text,
       ];
-    case 'named':
     case 'component':
+      // Placed as a picture is, which is what an author comes to its card for: an exercise can float with text beside it.
+      return [place, text, box, spacing];
+    case 'named':
     case 'block':
       return [text, box, spacing, ['size', [WIDTH]]];
     default:

@@ -14,7 +14,14 @@ import {
   type Severity,
 } from '@astl/core';
 
-import { type Authoring, EDITOR_NAMESPACE, GLYPHS, TYPE_GLYPHS } from '@astl/editor';
+import {
+  type Authoring,
+  EDITOR_NAMESPACE,
+  GLYPHS,
+  positionOf,
+  splitPlacement,
+  TYPE_GLYPHS,
+} from '@astl/editor';
 import { Extension } from '@tiptap/core';
 import { closeHistory, redo, undo } from '@tiptap/pm/history';
 import { Fragment, type Node as PMNode } from '@tiptap/pm/model';
@@ -292,7 +299,29 @@ interface Tab {
   readonly label: string;
   readonly meta: readonly string[];
   readonly classes: string;
+  /** Where the component is placed (`placedStyle`): its tab goes with it. */
+  readonly place: string;
 }
+
+/**
+ * Where a component's frame, tab and notes sit: its position and width (the frame's inside draws the rest of its
+ * style). Floated, each clears the one before on its side, so the three stack as one box with text beside them.
+ */
+export function placedStyle(component: PMNode): string {
+  const style = (component.attrs.attributes as Record<string, string> | undefined)?.style ?? '';
+  const { placed } = splitPlacement(style);
+  if (placed === '') return '';
+  const position = positionOf(style);
+  const clear = position === 'start' ? 'inline-start' : position === 'end' ? 'inline-end' : 'none';
+  return clear === 'none' ? placed : `${placed}; clear: ${clear}`;
+}
+
+/** What of a placement the tab and the notes take: the frame keeps the space under it. */
+const withoutBlockEnd = (place: string): string =>
+  place
+    .split('; ')
+    .filter((one) => !one.startsWith('margin-block-end'))
+    .join('; ');
 
 /**
  * Frames over the pages: decorations only. Text runs flow on the sheet unframed; each block component directly on a
@@ -342,6 +371,20 @@ export function blocksExtension(
   const tabDom = (tab: Tab): HTMLElement => {
     const dom = Object.assign(document.createElement('div'), { className: tab.classes, ...ui });
     dom.contentEditable = 'false';
+    if (tab.place !== '') {
+      // The tab is as wide as its text: a box placed and sized as the frame holds it at the frame's start.
+      const place = Object.assign(document.createElement('div'), { className: 'astl-frame-place' });
+      place.contentEditable = 'false';
+      place.style.cssText = withoutBlockEnd(tab.place);
+      place.append(dom);
+      fillTab(dom, tab);
+      return place;
+    }
+    fillTab(dom, tab);
+    return dom;
+  };
+
+  const fillTab = (dom: HTMLElement, tab: Tab): void => {
     const glyphs = TYPE_GLYPHS.get(tab.glyph) ?? GLYPHS.block;
     const type = Object.assign(document.createElement('span'), { className: 'astl-frame-type' });
     type.textContent = tab.label;
@@ -351,7 +394,6 @@ export function blocksExtension(
       meta.className = 'astl-frame-meta';
       meta.textContent = text;
     }
-    return dom;
   };
 
   /** A frame's issues: the severity word for a screen reader, then the sentence, after an icon. */
@@ -359,12 +401,14 @@ export function blocksExtension(
     severity: Severity,
     notes: readonly (readonly [Severity, string])[],
     current: boolean,
+    place: string,
   ): HTMLElement => {
     const dom = Object.assign(document.createElement('div'), {
       className: `astl-frame-notes astl-frame-${severity}${current ? ' astl-frame-current' : ''}`,
       ...ui,
     });
     dom.contentEditable = 'false';
+    if (place !== '') dom.style.cssText = withoutBlockEnd(place);
     for (const [level, sentence] of notes) {
       const note = dom.appendChild(document.createElement('div'));
       note.className = 'astl-frame-note';
@@ -411,11 +455,13 @@ export function blocksExtension(
           ...(items === null ? [] : [t('surface.items', { n: items })]),
           ...(manifest.graded ? [t('surface.points', { points: pointsOf(component) })] : []),
         ];
+        const place = placedStyle(component);
         const tab: Tab = {
           glyph: authoring.descriptor(manifest.tag)?.icon ?? '',
           label: label(manifest),
           meta,
           classes: classes.join(' ').replace('astl-frame', 'astl-frame-tab'),
+          place,
         };
         // The tab first, then the notes: the lower side comes first at one position.
         decorations.push(
@@ -431,8 +477,8 @@ export function blocksExtension(
             (issue) => [issue.severity, authoring.describe(issue, checked.source, { page: false })] as const,
           );
           decorations.push(
-            Decoration.widget(block.from, () => notesDom(severity, notes, current), {
-              key: `notes\n${JSON.stringify(notes)}\n${current}`,
+            Decoration.widget(block.from, () => notesDom(severity, notes, current, place), {
+              key: `notes\n${JSON.stringify(notes)}\n${current}\n${place}`,
               side: -1,
               stopEvent: () => true,
               ignoreSelection: true,
@@ -443,6 +489,7 @@ export function blocksExtension(
         decorations.push(
           Decoration.node(block.from, block.to, {
             class: classes.join(' '),
+            ...(place === '' ? {} : { style: place }),
             ...(current ? { 'data-astl-current': '' } : {}),
           }),
         );

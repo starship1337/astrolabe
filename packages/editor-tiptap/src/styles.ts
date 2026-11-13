@@ -430,7 +430,33 @@ const baseSurfaceStyles: CSSResult = css`
 
   /* A block component (a closed question) in its frame: one line per rich child, its picture below. */
   .astl-surface .astl-block {
+    position: relative;
     min-inline-size: 0;
+  }
+  .astl-surface .astl-place-tools,
+  .astl-surface .astl-block > .astl-picture-handle {
+    display: none;
+  }
+  .astl-surface .astl-block:is(.astl-frame-current, .ProseMirror-selectednode) > .astl-place-tools {
+    float: inline-end;
+    display: flex;
+    margin-inline: var(--astl-space-2) calc(var(--astl-target-min) / 2);
+    margin-block-end: min(0px, calc(1lh - var(--astl-target-min)));
+  }
+  .astl-surface .astl-place-tools .astl-picture-place {
+    display: inline-flex;
+    align-items: center;
+  }
+  .astl-surface .astl-block:is(.astl-frame-current, .ProseMirror-selectednode) > .astl-picture-handle {
+    display: block;
+  }
+  .astl-surface .astl-block[data-astl-position='end'] > .astl-picture-handle {
+    inset-inline: 0 auto;
+    translate: -25% -25%;
+    cursor: nwse-resize;
+  }
+  .astl-surface .astl-frame-place > .astl-frame-tab {
+    max-inline-size: 100%;
   }
   .astl-surface .astl-block.astl-atom {
     cursor: pointer;

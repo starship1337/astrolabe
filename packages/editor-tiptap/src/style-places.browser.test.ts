@@ -325,6 +325,95 @@ describe('a figure', () => {
   });
 });
 
+describe('an exercise placed like a picture', () => {
+  const CHOICE = (style = '') =>
+    `<astl-choice id="q1"${style === '' ? '' : ` style="${style}"`}><astl-prompt>Which one flies?</astl-prompt><astl-option id="a" correct="">An owl</astl-option><astl-option id="b">A mole</astl-option></astl-choice>`;
+  const TEXT =
+    '<p>Owls hunt at night and sleep through the day, and a long line of words goes beside the exercise on its way down the page.</p>';
+  const END = 'float: inline-end; margin-inline-start: 16px; margin-block-end: 8px; width: 50%;';
+  const frameOf = (editor: AstlEditor) => surface(editor)?.querySelector('.astl-block') as HTMLElement;
+  const tabOf = (editor: AstlEditor) => surface(editor)?.querySelector('.astl-frame-tab') as HTMLElement;
+  const paragraphOf = (editor: AstlEditor) =>
+    surface(editor)?.querySelector(':scope p, .astl-page p') as HTMLElement;
+  const styleIn = (editor: AstlEditor) =>
+    new DOMParser()
+      .parseFromString(editor.value, 'text/html')
+      .querySelector('astl-choice')
+      ?.getAttribute('style') ?? '';
+
+  it('its card has "Position" and "Width": "On the right" at 50% floats it, with text beside it, one undo step', async () => {
+    const { editor } = await mountEditor({ value: doc(CHOICE() + TEXT) });
+    await caretAfter(editor, 'Which one');
+    const before = editor.value;
+    const form = await panelForm(editor, 'component');
+    const position = form.querySelector(POSITION) as HTMLSelectElement;
+    await userEvent.selectOptions(position, 'end');
+    await typeWidth(form, 50);
+    await settled(editor);
+    expect(styleIn(editor)).toBe(END);
+    const frame = frameOf(editor);
+    const paragraph = paragraphOf(editor);
+    expect(getComputedStyle(frame).float).toBe('inline-end');
+    // The frame is half the page, its tab goes with it, the text runs beside it.
+    expect(frame.getBoundingClientRect().width).toBeCloseTo(paragraph.clientWidth * 0.5, -1);
+    expect(tabOf(editor).getBoundingClientRect().left).toBeCloseTo(frame.getBoundingClientRect().left, 0);
+    expect(paragraph.getBoundingClientRect().top).toBeLessThan(frame.getBoundingClientRect().bottom);
+    // The author's width is the frame's, not again inside it.
+    const inside = frame.querySelector('[data-astl-tag="astl-choice"]') as HTMLElement;
+    expect(inside.style.width).toBe('');
+    editor.adapter?.undo?.();
+    editor.adapter?.undo?.();
+    expect(editor.value).toBe(before);
+  });
+
+  it('a drag of its corner sizes it, said in its position line, one undo step; at 320 px it stacks', async () => {
+    const { editor } = await mountEditor({ value: doc(CHOICE(END) + TEXT) });
+    await caretAfter(editor, 'Which one');
+    await settled(editor);
+    const frame = frameOf(editor);
+    const place = frame.querySelector('.astl-place-tools .astl-picture-place') as HTMLElement;
+    expect(place.checkVisibility()).toBe(true);
+    expect(text(place)).toBe('On the right · 50%');
+    const before = editor.value;
+    const handle = frame.querySelector(':scope > .astl-picture-handle') as HTMLElement;
+    const from = handle.getBoundingClientRect();
+    const within = (surface(editor) as HTMLElement).getBoundingClientRect();
+    const room = paragraphOf(editor).clientWidth;
+    // Anchored at the end, it grows towards the start: the pointer goes left.
+    await userEvent.dragAndDrop(handle, surface(editor) as HTMLElement, {
+      targetPosition: {
+        x: from.left + from.width / 2 - within.left - room * 0.1,
+        y: from.top + from.height / 2 - within.top,
+      },
+    });
+    await settled(editor);
+    const percent = Number(/width: (\d+)%/.exec(styleIn(editor))?.[1]);
+    expect(percent).toBeGreaterThanOrEqual(58);
+    expect(percent).toBeLessThanOrEqual(62);
+    expect(text(frame.querySelector('.astl-picture-place'))).toBe(`On the right · ${percent}%`);
+    await expectNoSeriousViolations(editor);
+    editor.adapter?.undo?.();
+    expect(editor.value).toBe(before);
+    document.body.replaceChildren();
+    const narrow = await mountEditor({ value: doc(CHOICE(END) + TEXT), width: 320 });
+    await settled(narrow.editor);
+    const small = frameOf(narrow.editor);
+    expect(getComputedStyle(small).float).toBe('none');
+    expect(paragraphOf(narrow.editor).getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      small.getBoundingClientRect().bottom,
+    );
+    expectNoOverflow(narrow);
+  });
+
+  it('a text block keeps "Width" alone', async () => {
+    const { editor } = await mountEditor({ value: doc(TEXT) });
+    await caretAfter(editor, 'Owls');
+    const form = await panelForm(editor, 'block');
+    expect(form.querySelector(WIDTH)).not.toBeNull();
+    expect(form.querySelector(POSITION)).toBeNull();
+  });
+});
+
 describe('layouts from the menu', () => {
   const COLUMN = (grow?: number, content = '<p></p>') =>
     `<astl-column${grow === undefined ? '' : ` style="flex-grow: ${grow};"`}>${content}</astl-column>`;

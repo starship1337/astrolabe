@@ -70,6 +70,7 @@ export {
   PLACEMENTS,
   positionChanges,
   positionOf,
+  splitPlacement,
   styleNameFrom,
   widthChanges,
   widthPercent,
