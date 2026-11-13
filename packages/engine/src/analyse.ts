@@ -335,6 +335,8 @@ class Analyser {
   /** The help placed directly on each page, by page index. */
   private readonly pageHelp = new Map<number, HelpParts>();
   private explicitPages = false;
+  /** While help content is read (`visitHelp`): it takes no style (see `inline`). */
+  private inHelp = false;
   /** The components that declare each child tag, as listed in CHILD_OUTSIDE. */
   private readonly owners = new Map<string, string>();
   /** The rules of the document: named styles by name, the others by tag. */
@@ -605,6 +607,16 @@ class Analyser {
     where: Where,
     around: Colours,
   ): void {
+    if (this.inHelp) {
+      // Help shows in the player's own boxes, a feedback text on its verdict's colour: an author's colours, or a
+      // document rule meant for the page, could make it unreadable there, and no contrast check sees that ground.
+      for (const name of ['style', CLASS_ATTRIBUTE]) {
+        if (own(raw, name) !== undefined) {
+          this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag, attribute: name }, where, 'warning');
+        }
+      }
+      return;
+    }
     const written = own(raw, 'style');
     const classes = own(raw, CLASS_ATTRIBUTE);
     const rule = this.tagStyles.get(tag);
@@ -1177,7 +1189,13 @@ class Analyser {
       host: null,
       help: { tag, element: host?.id ?? null },
     };
-    const content = this.visitNodes(el, inner, place.path);
+    this.inHelp = true;
+    let content: Node[];
+    try {
+      content = this.visitNodes(el, inner, place.path);
+    } finally {
+      this.inHelp = false;
+    }
     if (host !== null && !host.manifest.graded) {
       this.add(EngineIssue.HELP_UNGRADED, { tag }, where, 'warning');
       return;

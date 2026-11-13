@@ -343,7 +343,9 @@ directly in a graded component (its help) or directly in a page, or in `<astl-do
 | `<astl-feedback>` | `when` (required): `correct`, `incorrect`, `partial` or `omitted` | The text for that verdict; one per verdict |
 
 - **Content.** Rich text: blocks (paragraphs, lists, pictures) in a block component and on a page; text with inline
-  formatting in an inline component (a gap), where the HTML parser allows nothing else. Never a component.
+  formatting in an inline component (a gap), where the HTML parser allows nothing else. Never a component, and no
+  style: help shows in the player's own boxes, a feedback text on its verdict's colour, so a `style` or `class` in it
+  goes with an `ATTRIBUTE_REMOVED` warning, and the document's rules (`<astl-style for>`) do not reach it.
 - **Costs.** A hint's cost is a share of the points of the element (or of every group on its page, for a page's
   hint); the costs of the hints used add up, and a score never goes below 0. The verdict stays what the answer
   earned. Grading takes `hintsUsed` (`{ [element or page id]: count }`), which the checker that gave the hints keeps.

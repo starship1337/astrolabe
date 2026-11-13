@@ -17,6 +17,7 @@ import {
 } from '../../../components/src/testing/fixtures.js';
 import { localChecker } from '../../../engine/src/checker.js';
 import { expectNoSeriousViolations } from '../testing/invariants.js';
+import { readContent } from './help.js';
 
 beforeAll(() => {
   definePlayer({ elements: [gapElement, choiceElement] });
@@ -105,6 +106,33 @@ describe('hints', () => {
     // No hint left: no button, and the focus moved to the last hint instead of the page.
     expect(buttons(row)).toEqual(['Sprawdź to pytanie']);
     expect(root(player).activeElement).toBe(row.querySelector('.help-hints li:last-child'));
+  });
+
+  it('a hint\'s cost stays by its button: wide, nearer to it than to "Sprawdź"; narrow, under it, "Sprawdź" below', async () => {
+    await page.viewport(1280, 800);
+    const { player } = await mount({ fixture: 'choice/choice-help' });
+    const [row] = rows(player);
+    if (row === undefined) throw new Error('no help row');
+    button(row).click();
+    await vi.waitFor(() => expect(row.querySelector('.help-cost')).not.toBeNull());
+    await settle(player);
+    const parts = () => ({
+      hint: button(row, 0).getBoundingClientRect(),
+      cost: (row.querySelector('.help-cost') as Element).getBoundingClientRect(),
+      check: button(row, 1).getBoundingClientRect(),
+    });
+    const wide = parts();
+    expect(
+      Math.abs(wide.cost.bottom - wide.cost.height / 2 - (wide.check.bottom - wide.check.height / 2)),
+    ).toBeLessThan(2);
+    expect(wide.cost.left - wide.hint.right).toBeLessThan(wide.check.left - wide.cost.right);
+    await page.viewport(390, 800);
+    await settle(player);
+    const narrow = parts();
+    expect(narrow.cost.top).toBeGreaterThanOrEqual(narrow.hint.bottom - 1);
+    expect(narrow.check.top).toBeGreaterThanOrEqual(narrow.cost.bottom - 1);
+    await expectNoSeriousViolations(player);
+    await page.viewport(1280, 800);
   });
 
   it('English labels, and a field in a line of text gets its row after the paragraph, named by its number', async () => {
@@ -255,5 +283,15 @@ describe('placed interactions', () => {
       expect(Math.abs((box?.left ?? 0) - (question?.left ?? 0)), centring).toBeLessThan(1);
       expect(Math.abs((box?.right ?? 0) - (question?.right ?? 0)), centring).toBeLessThan(1);
     }
+  });
+});
+
+describe('content from a checker', () => {
+  it('is cleaned like a view and loses every style, parsed under its inert name so a strict CSP reports nothing', () => {
+    const shown = readContent(
+      '<p style="color: #b00020" onclick="x()">It <strong style="font-weight: 400">purrs</strong>.<astl-gap></astl-gap></p>',
+      () => true,
+    );
+    expect(shown.innerHTML).toBe('<p>It <strong>purrs</strong>.</p>');
   });
 });

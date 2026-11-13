@@ -135,6 +135,27 @@ describe('compile', () => {
     expect(view).not.toMatch(/hints|explanation|feedback/);
   });
 
+  it('keeps help free of styles: no rule of the document reaches it, one written in it goes with a warning', async () => {
+    const source = `<astl-doc lang="en"><astl-style for="p" style="color: #1a1a1a; padding: 2px"></astl-style><astl-style name="loud" label="Loud" style="font-weight: 700"></astl-style>
+  <p>A <x-word id="w1" answer="cat"><astl-hint>It <strong style="color: #555555">purrs</strong>.</astl-hint></x-word>.</p>
+  <astl-hint><p style="padding: 4px">Both are <em class="loud">pets</em>.</p></astl-hint></astl-doc>`;
+    const result = await compiled(source);
+    const { words, pages } = idsOf(result.view);
+    expect(result.key.help?.[words[0] as string]?.hints[0]?.html).toBe('It <strong>purrs</strong>.');
+    expect(result.key.help?.[pages[0] as string]?.hints[0]?.html).toBe('<p>Both are <em>pets</em>.</p>');
+    // The page's own paragraph keeps the document's rule.
+    expect(result.view).toMatch(/<p style="[^"]*color: #1a1a1a/);
+    expect(
+      result.issues
+        .filter((i) => i.code === 'ATTRIBUTE_REMOVED')
+        .map((i) => ({ ...i.params, severity: i.severity })),
+    ).toEqual([
+      { tag: 'strong', attribute: 'style', severity: 'warning' },
+      { tag: 'p', attribute: 'style', severity: 'warning' },
+      { tag: 'em', attribute: 'class', severity: 'warning' },
+    ]);
+  });
+
   it('a leak probe finds help text or a help element put into a view', async () => {
     const { view } = await compiled();
     const leaked = view.replace('</astl-page>', '<p>It purrs.</p></astl-page>');

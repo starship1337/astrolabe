@@ -26,6 +26,7 @@ import {
   type GradeResult,
   type GroupVerdict,
   helpPolicy,
+  inertStyles,
   type MessageCatalog,
   type PlayerElementApi,
   type SubmitResponse,
@@ -90,11 +91,12 @@ export function readHelp(el: Element): ElementHelp | null {
 
 /**
  * Help content from a checker (rich text of format 1) as clean live DOM in a `div`: cleaned in an inert document like
- * a view's content, without components or other custom elements.
+ * a view's content, without components or other custom elements, and without styles (the engine writes none into
+ * help; a `style` from elsewhere is parsed under its inert name, so a strict CSP reports nothing, and goes).
  */
 export function readContent(content: string, urlPolicy: UrlPolicy): HTMLElement {
   const template = document.createElement('template');
-  template.innerHTML = content;
+  template.innerHTML = inertStyles(content);
   const holder = template.content.ownerDocument.createElement('div');
   holder.append(template.content);
   cleanContent(holder, { manifests: new Map(), urlPolicy }, false, false);
@@ -360,7 +362,8 @@ export function mountHelp(host: HelpHost): Help {
             ${
               next === null
                 ? nothing
-                : html`<button
+                : html`<span class="help-hint"
+                    ><button
                       type="button"
                       class="button"
                       aria-describedby=${cost > 0 ? costId : nothing}
@@ -375,7 +378,8 @@ export function mountHelp(host: HelpHost): Help {
                             >${t('help.hintCost', { percent: Math.round(cost * 100) })}</span
                           >`
                         : nothing
-                    }`
+                    }</span
+                  >`
             }
             ${
               check
@@ -462,6 +466,7 @@ export function mountHelp(host: HelpHost): Help {
 
 // Rows sit in the content's flow, in the UI's type size. A page's row opens with a line across the page, under its
 // floats. The feedback box has the verdict's colour and edge (solid, double, dashed, dotted), never colour alone.
+// A hint's cost stays by its button (closer than the next action), and wraps under it, never beside "Check".
 const helpSheet = css`
   .canvas .astl-help {
     display: flex;
@@ -484,7 +489,13 @@ const helpSheet = css`
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--astl-space-2) var(--astl-space-3);
+    gap: var(--astl-space-2) var(--astl-space-5);
+  }
+  .help-hint {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--astl-space-1) var(--astl-space-2);
   }
   .help-cost {
     color: var(--astl-ink-muted);
