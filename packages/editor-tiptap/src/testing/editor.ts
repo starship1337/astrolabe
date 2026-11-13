@@ -168,8 +168,10 @@ async function caretIn(editor: AstlEditor, needle: string, offset: (at: number) 
     await new Promise((resolve) => setTimeout(resolve, 50));
     const { view } = tiptap(editor);
     const target = view.posAtDOM(node, offset(at));
-    for (let waited = 0; view.state.selection.head !== target; waited += 10) {
-      if (waited >= 1000) throw new Error(`the caret did not reach "${needle}"`);
+    // A collapsed caret at the target: a selection that only ends there (after an undo, say) is not it yet.
+    const placed = () => view.state.selection.empty && view.state.selection.head === target;
+    for (let waited = 0; !placed(); waited += 10) {
+      if (waited >= 3000) throw new Error(`the caret did not reach "${needle}"`);
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     return;
