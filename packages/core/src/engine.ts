@@ -66,6 +66,13 @@ export interface CompileOptions {
 export interface GradeOptions {
   /** Grade one view page only (per-page check). */
   readonly page?: string;
+  /** Grade one view element only (a check of one interaction): the groups of its slots. */
+  readonly element?: string;
+  /**
+   * Hints used, by view element id or view page id (the first n of its hints). A group loses the costs of the hints
+   * used of its element and of its page, each a fraction of the group's maximum, never below 0. Its verdict stays.
+   */
+  readonly hintsUsed?: Readonly<Record<string, number>>;
 }
 
 export interface ValidationReport {

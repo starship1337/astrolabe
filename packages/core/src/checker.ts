@@ -4,6 +4,7 @@
  * apps/docs/src/content/docs/reference/protocol.md).
  */
 import type { Answers } from './answers.js';
+import type { Feedback } from './help.js';
 import type { ProblemDetails } from './protocol.js';
 import type { GradeResult, Solution } from './result.js';
 
@@ -11,9 +12,25 @@ export interface CheckRequest {
   readonly answers: Answers;
   /** View page id: grade only that page. Omit to grade everything. */
   readonly page?: string;
+  /**
+   * View element id: grade that interaction only, under a policy with `checkScope: 'interaction'`. It counts against
+   * `maxChecks` like any check. Never together with `page`.
+   */
+  readonly element?: string;
 }
 
-export interface CheckResponse {
+/**
+ * Help that comes with a result when the policy shows it (`helpShown`), for what was graded: absent when there is
+ * none, so responses without help stay as they were.
+ */
+export interface ResultHelp {
+  /** By view element id, and by view page id for a page's own feedback (picked by the page's score). */
+  readonly feedback?: Readonly<Record<string, Feedback>>;
+  /** HTML by view element id or view page id. */
+  readonly explanations?: Readonly<Record<string, string>>;
+}
+
+export interface CheckResponse extends ResultHelp {
   readonly result: GradeResult;
   /** Checks left in this attempt; null = unlimited. */
   readonly checksLeft: number | null;
@@ -23,7 +40,7 @@ export interface SubmitRequest {
   readonly answers: Answers;
 }
 
-export interface SubmitResponse {
+export interface SubmitResponse extends ResultHelp {
   /** null when the policy reveals nothing yet. */
   readonly result: GradeResult | null;
   /** Only when the policy reveals answers. */
@@ -34,10 +51,32 @@ export interface SubmitResponse {
   readonly submittedAt: string;
 }
 
+export interface HintRequest {
+  /** View element id, or a view page id for the page's own hints. */
+  readonly element: string;
+}
+
+/** The next hint of an interaction or page. Whoever grades records it: a hint's cost counts when it is used. */
+export interface HintResponse {
+  /** HTML of content format 1. */
+  readonly html: string;
+  /** 0-based position of this hint. */
+  readonly index: number;
+  /** Hints still to come after this one. */
+  readonly left: number;
+  /** The fraction 0..1 of the points this hint takes off (0: free). */
+  readonly cost: number;
+}
+
 export interface Checker {
   /** Practice only. Rejects with CheckerError (`check_not_allowed`) under other policies. */
   check(request: CheckRequest): Promise<CheckResponse>;
   submit(request: SubmitRequest): Promise<SubmitResponse>;
+  /**
+   * The next hint, practice only; checkers without hints leave it out. Rejects with CheckerError `hints_not_allowed`
+   * when the policy offers none, `hints_exhausted` when all are used, `not_found` for an unknown element.
+   */
+  hint?(request: HintRequest): Promise<HintResponse>;
 }
 
 /** Thrown by checkers for protocol-level refusals, carrying the RFC 9457 problem document. */

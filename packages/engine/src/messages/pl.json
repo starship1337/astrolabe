@@ -38,5 +38,11 @@
   "STYLE_RULES_TOO_MANY": "Ćwiczenie może mieć najwyżej {max} reguł <astl-style>.",
   "STYLE_TOO_LARGE": "Reguły <astl-style> wpisują do ćwiczenia ponad {max} znaków stylów. Użyj mniejszej liczby reguł albo krótszych.",
   "STYLE_LOW_CONTRAST": "Tekst elementu {tag} jest trudny do odczytania na swoim tle: kontrast {ratio}:1, zalecane co najmniej {min}:1.",
-  "COLUMNS_INVALID": "Element {tag} nie tworzy poprawnego układu: <astl-columns> stoi bezpośrednio na stronie i zawiera od 2 do 4 elementów <astl-column>, bez niczego między nimi, a układów nie można zagnieżdżać."
+  "COLUMNS_INVALID": "Element {tag} nie tworzy poprawnego układu: <astl-columns> stoi bezpośrednio na stronie i zawiera od 2 do 4 elementów <astl-column>, bez niczego między nimi, a układów nie można zagnieżdżać.",
+  "HELP_UNGRADED": "Element <{tag}> działa tylko w ocenianym zadaniu albo na stronie z takim zadaniem. Przenieś go tam: na razie jest pominięty.",
+  "HELP_EMPTY": "Element <{tag}> jest pusty, więc jest pominięty. Wpisz jego treść albo go usuń.",
+  "HINT_COST_INVALID": "Koszt podpowiedzi to część punktów od 0 do 1, np. 0.25, a nie „{value}”.",
+  "FEEDBACK_WHEN_INVALID": "Informacja zwrotna dotyczy jednego wyniku: when=\"correct\", \"incorrect\", \"partial\" albo \"omitted\", a nie „{value}”.",
+  "FEEDBACK_DUPLICATE": "Są tu dwie informacje zwrotne dla wyniku „{when}”. Zostaw jedną.",
+  "EXPLANATION_DUPLICATE": "Są tu dwa wyjaśnienia. Zostaw jedno."
 }

@@ -5,6 +5,7 @@
  */
 import type { Answers, SlotId } from './answers.js';
 import type { Checker } from './checker.js';
+import type { Feedback } from './help.js';
 import type { MessageParams } from './i18n/types.js';
 import type { JsonValue } from './json.js';
 import type { GroupVerdict, SlotVerdict, Solution } from './result.js';
@@ -16,6 +17,12 @@ export interface ElementFeedback {
   readonly group: GroupVerdict | null;
   /** Verdicts of the groups an element graded in parts names in `groupIds` (a crossword's words), by group id. */
   readonly groups?: Readonly<Record<string, GroupVerdict>>;
+  /**
+   * The author's feedback for the element's verdict and its explanation (HTML), when the policy shows them. The player
+   * shows both under the element, so an element needs to do nothing with them.
+   */
+  readonly message?: Feedback | null;
+  readonly explanation?: string | null;
 }
 
 export interface Units {

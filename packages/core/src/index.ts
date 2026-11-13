@@ -32,9 +32,26 @@ export type {
   EditorWrap,
   InspectorField,
 } from './authoring.js';
-export type { Checker, CheckRequest, CheckResponse, SubmitRequest, SubmitResponse } from './checker.js';
+export type {
+  Checker,
+  CheckRequest,
+  CheckResponse,
+  HintRequest,
+  HintResponse,
+  ResultHelp,
+  SubmitRequest,
+  SubmitResponse,
+} from './checker.js';
 export { CheckerError } from './checker.js';
-export type { AnswerKey, Compilation, KeySlot, Metadata, PageMetadata } from './compiled.js';
+export type {
+  AnswerKey,
+  Compilation,
+  KeyHelp,
+  KeyHint,
+  KeySlot,
+  Metadata,
+  PageMetadata,
+} from './compiled.js';
 export { isAnswerKey, KEY_FORMAT_VERSION } from './compiled.js';
 export {
   BLOCK_TAGS,
@@ -93,6 +110,18 @@ export {
   SOURCE_ID_PATTERN,
   SUPPORTED_FORMATS,
 } from './format.js';
+export type { ElementHelp, Feedback, FeedbackVariant } from './help.js';
+export {
+  EXPLANATION_TAG,
+  FEEDBACK_TAG,
+  FEEDBACK_VARIANTS,
+  feedbackVariant,
+  HELP_ATTRIBUTES,
+  HELP_TAGS,
+  HINT_TAG,
+  helpAttributes,
+  readHelp,
+} from './help.js';
 export type { CatalogProblem } from './i18n/check.js';
 export { checkCatalog, compareCatalogs } from './i18n/check.js';
 export type { MessagePart } from './i18n/format.js';
@@ -140,8 +169,8 @@ export type {
   Units,
 } from './player.js';
 export { PlayerEvent } from './player.js';
-export type { AttemptMode, AttemptPolicy, Reveal } from './policy.js';
-export { isAttemptPolicy, PRACTICE_POLICY, TEST_POLICY } from './policy.js';
+export type { AttemptMode, AttemptPolicy, CheckScope, HelpMoment, HelpPolicy, Reveal } from './policy.js';
+export { helpPolicy, helpShown, isAttemptPolicy, PRACTICE_POLICY, TEST_POLICY } from './policy.js';
 export type { ProblemCodeValue, ProblemDetails } from './protocol.js';
 export {
   isProblemDetails,

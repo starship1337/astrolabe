@@ -4,6 +4,7 @@
  * - key: private answer key, only for whoever grades;
  * - metadata: public facts for catalogues and hosts.
  */
+import type { FeedbackVariant } from './help.js';
 import type { JsonObject } from './json.js';
 import type { ScoringGroup } from './scoring.js';
 
@@ -22,6 +23,21 @@ export interface KeySlot {
   readonly page: string;
 }
 
+/** A hint as the key holds it: its content (HTML of format 1) and the fraction 0..1 of the points it costs. */
+export interface KeyHint {
+  readonly html: string;
+  readonly cost: number;
+}
+
+/** The help of one interaction or page (see help.ts): key-side, as it may give the answer away. */
+export interface KeyHelp {
+  readonly hints: readonly KeyHint[];
+  /** HTML; null when there is none. */
+  readonly explanation: string | null;
+  /** HTML by variant, only the variants written. */
+  readonly feedback: Readonly<Partial<Record<FeedbackVariant, string>>>;
+}
+
 export interface AnswerKey {
   readonly format: typeof KEY_FORMAT_VERSION;
   /** Content language of the document. Slots inherit it unless their key says otherwise. */
@@ -32,6 +48,8 @@ export interface AnswerKey {
   readonly groups: readonly ScoringGroup[];
   /** View page ids in order. */
   readonly pages: readonly string[];
+  /** Help by view element id and view page id; absent when the source has none. */
+  readonly help?: Readonly<Record<string, KeyHelp>>;
 }
 
 export interface PageMetadata {
@@ -85,6 +103,7 @@ export function isAnswerKey(value: unknown): value is AnswerKey {
     typeof v.slots === 'object' &&
     v.slots !== null &&
     Array.isArray(v.groups) &&
-    Array.isArray(v.pages)
+    Array.isArray(v.pages) &&
+    (v.help === undefined || (typeof v.help === 'object' && v.help !== null))
   );
 }

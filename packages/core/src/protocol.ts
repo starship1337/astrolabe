@@ -3,6 +3,7 @@
  *
  *   POST {endpoint}/check    body CheckRequest   -> 200 CheckResponse
  *   POST {endpoint}/submit   body SubmitRequest  -> 200 SubmitResponse
+ *   POST {endpoint}/hint     body HintRequest    -> 200 HintResponse
  *
  * `{endpoint}` identifies one attempt (e.g. `/api/attempts/123`); how it is authorised is up to the host
  * (cookie, bearer token). Errors are `application/problem+json` (RFC 9457) with a `code` from ProblemCode.
@@ -16,6 +17,7 @@ export const PROBLEM_MEDIA_TYPE = 'application/problem+json';
 export const ProtocolPath = {
   check: 'check',
   submit: 'submit',
+  hint: 'hint',
 } as const;
 
 export const ProblemCode = {
@@ -27,7 +29,11 @@ export const ProblemCode = {
   checkNotAllowed: 'check_not_allowed',
   /** 403: the practice policy's maxChecks is used up. */
   checksExhausted: 'checks_exhausted',
-  /** 404: unknown attempt or page. */
+  /** 403: the policy offers no hints (tests, or a practice policy with `hints: false`). */
+  hintsNotAllowed: 'hints_not_allowed',
+  /** 403: every hint of that interaction or page is used. */
+  hintsExhausted: 'hints_exhausted',
+  /** 404: unknown attempt, page or element. */
   notFound: 'not_found',
   /** 405: wrong method. */
   methodNotAllowed: 'method_not_allowed',

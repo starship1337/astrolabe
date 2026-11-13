@@ -12,6 +12,15 @@ export type AttemptMode = 'practice' | 'test' | 'review';
  */
 export type Reveal = 'nothing' | 'score' | 'answers';
 
+/** `interaction`: a check may cover one interaction too (`CheckRequest.element`), not only the exercise or a page. */
+export type CheckScope = 'exercise' | 'interaction';
+
+/**
+ * When feedback texts or explanations come: `never`; `check`: after every check and the hand-in; `submit`: after the
+ * hand-in only. At the hand-in they come only with the answers (`reveal: 'answers'`): they may give them away.
+ */
+export type HelpMoment = 'never' | 'check' | 'submit';
+
 export interface AttemptPolicy {
   /** `practice`: check any time. `test`: no check, one submit. `review`: read-only, shows a submitted attempt. */
   readonly mode: AttemptMode;
@@ -26,6 +35,15 @@ export interface AttemptPolicy {
   readonly reveal: Reveal;
   /** Seed for per-attempt UI shuffles. null = keep the view order. */
   readonly seed: string | null;
+  // The help fields may be left out (policies written before them): each absent one is its mode's default, the value
+  // in PRACTICE_POLICY for practice and in TEST_POLICY otherwise (`helpPolicy`). A host merges an author's switches
+  // into them, turning help off.
+  /** Hints on request, one at a time from the checker (`Checker.hint`). Practice only. */
+  readonly hints?: boolean;
+  /** Practice only. */
+  readonly checkScope?: CheckScope;
+  readonly feedback?: HelpMoment;
+  readonly explanations?: HelpMoment;
 }
 
 export const PRACTICE_POLICY: AttemptPolicy = {
@@ -36,6 +54,10 @@ export const PRACTICE_POLICY: AttemptPolicy = {
   passMark: null,
   reveal: 'answers',
   seed: null,
+  hints: true,
+  checkScope: 'interaction',
+  feedback: 'check',
+  explanations: 'check',
 };
 
 export const TEST_POLICY: AttemptPolicy = {
@@ -46,7 +68,43 @@ export const TEST_POLICY: AttemptPolicy = {
   passMark: null,
   reveal: 'score',
   seed: null,
+  hints: false,
+  checkScope: 'exercise',
+  feedback: 'submit',
+  explanations: 'submit',
 };
+
+/** The help fields of a policy, with every absent one taken from its mode's default policy. */
+export interface HelpPolicy {
+  readonly hints: boolean;
+  readonly checkScope: CheckScope;
+  readonly feedback: HelpMoment;
+  readonly explanations: HelpMoment;
+}
+
+export function helpPolicy(policy: AttemptPolicy): HelpPolicy {
+  const base = policy.mode === 'practice' ? PRACTICE_POLICY : TEST_POLICY;
+  const practice = policy.mode === 'practice';
+  return {
+    hints: practice && (policy.hints ?? base.hints) === true,
+    checkScope: practice ? (policy.checkScope ?? base.checkScope ?? 'exercise') : 'exercise',
+    feedback: policy.feedback ?? base.feedback ?? 'never',
+    explanations: policy.explanations ?? base.explanations ?? 'never',
+  };
+}
+
+/** Whether a check or the hand-in brings feedback texts and explanations under a policy. */
+export function helpShown(
+  policy: AttemptPolicy,
+  moment: 'check' | 'submit',
+): { readonly feedback: boolean; readonly explanations: boolean } {
+  const help = helpPolicy(policy);
+  const shown = (when: HelpMoment): boolean =>
+    moment === 'check' ? when === 'check' : when !== 'never' && policy.reveal === 'answers';
+  return { feedback: shown(help.feedback), explanations: shown(help.explanations) };
+}
+
+const isMoment = (x: unknown): boolean => x === 'never' || x === 'check' || x === 'submit';
 
 export function isAttemptPolicy(value: unknown): value is AttemptPolicy {
   if (typeof value !== 'object' || value === null) return false;
@@ -60,6 +118,10 @@ export function isAttemptPolicy(value: unknown): value is AttemptPolicy {
     (v.deadline === null || (typeof v.deadline === 'string' && !Number.isNaN(Date.parse(v.deadline)))) &&
     (v.passMark === null || (typeof v.passMark === 'number' && v.passMark >= 0 && v.passMark <= 1)) &&
     (v.reveal === 'nothing' || v.reveal === 'score' || v.reveal === 'answers') &&
-    (v.seed === null || typeof v.seed === 'string')
+    (v.seed === null || typeof v.seed === 'string') &&
+    (v.hints === undefined || typeof v.hints === 'boolean') &&
+    (v.checkScope === undefined || v.checkScope === 'exercise' || v.checkScope === 'interaction') &&
+    (v.feedback === undefined || isMoment(v.feedback)) &&
+    (v.explanations === undefined || isMoment(v.explanations))
   );
 }

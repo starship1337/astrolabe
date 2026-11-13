@@ -84,6 +84,18 @@ export const EngineIssue = {
   STYLE_TOO_LARGE: 'STYLE_TOO_LARGE',
   /** Text and background of an element too close to read: the author decides. */
   STYLE_LOW_CONTRAST: 'STYLE_LOW_CONTRAST',
+  /** Help (`astl-hint`, `astl-explanation`, `astl-feedback`) with nothing graded around it or on its page: it goes. */
+  HELP_UNGRADED: 'HELP_UNGRADED',
+  /** Help without content: it goes. */
+  HELP_EMPTY: 'HELP_EMPTY',
+  /** A hint `cost` that is not a number from 0 to 1. */
+  HINT_COST_INVALID: 'HINT_COST_INVALID',
+  /** A feedback `when` that is not one of `correct`, `incorrect`, `partial`, `omitted`. */
+  FEEDBACK_WHEN_INVALID: 'FEEDBACK_WHEN_INVALID',
+  /** Two feedback texts for one `when` in one interaction or page. */
+  FEEDBACK_DUPLICATE: 'FEEDBACK_DUPLICATE',
+  /** Two explanations in one interaction or page. */
+  EXPLANATION_DUPLICATE: 'EXPLANATION_DUPLICATE',
   /** A layout of the wrong shape: `<astl-columns>` directly on a page, holding 2 to 4 `<astl-column>`, not nested. */
   COLUMNS_INVALID: 'COLUMNS_INVALID',
 } as const;
