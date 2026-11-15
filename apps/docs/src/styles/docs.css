@@ -566,6 +566,10 @@ astl-player:not(:defined) {
     white-space: nowrap;
   }
 }
+/* Code in the other columns may break anywhere: a long type or call never widens a table past the content column. */
+.sl-markdown-content td:not(:first-child) code {
+  overflow-wrap: anywhere;
+}
 /*
  * Phones: every table stacks its rows, so nothing scrolls sideways and no narrow column turns a row into a tall strip.
  * A row is a block with a line under it: its first cell as the title, then every other cell after its column's name
