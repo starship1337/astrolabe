@@ -332,7 +332,8 @@ editor.adapter = createTextareaAdapter(editor.querySelector('textarea'));`,
   const { scripts } = await strict(page, `${STATIC_ORIGIN}/strict-csp-textarea.html`, editorPage(body));
   await page.goto(`${STATIC_ORIGIN}/strict-csp-textarea.html`);
   const editor = page.locator('astl-editor');
-  const textarea = editor.locator('textarea');
+  // The surface: the inspector's help form has textareas too once the gap is in.
+  const textarea = editor.locator('textarea[slot="surface"]');
   await textarea.evaluate((el: HTMLTextAreaElement) => {
     const at = el.value.indexOf('.</p>');
     el.focus();
