@@ -21,8 +21,11 @@
 // - The player's help for students (hints, checks of one interaction, feedback, explanations: player/help.ts) is in
 //   its first load only behind a dynamic import: it comes with the views that offer help. astrolabe-player.js must
 //   reach it, or the marker is stale.
+// - The player's books (spreads of two pages and their turn: player/book.ts) are in its first load only behind a
+//   dynamic import: they come with the views that are books. astrolabe-player.js must reach them, or the marker is
+//   stale.
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), what each element adds to
-//   the player's, and what styles and layouts and the help add to it.
+//   the player's, and what styles and layouts, the help and books add to it.
 // Prints raw and gzip sizes. Exits 1 on a problem.
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -60,8 +63,10 @@ const BUDGETS = {
   // raw down to 94.6. 96 / 32.25 until 2026-11-13: what every view needs to know of help for students (the policy's
   // help fields and their defaults, the checker's hint request and its problems, the check of one interaction, finding
   // help in a view and the import of its module) came to 97.3 / 33.1. The module itself comes with the views that
-  // offer help (`help` below).
-  firstLoad: { raw: 98 * KIB, gzip: 33.25 * KIB },
+  // offer help (`help` below). 98 / 33.25 until 2026-11-15: what every view needs to know of books (whether a view is
+  // one, the pages a spread shows, its steps and counter, the import of their module) came to 98.5 / 33.6. The module
+  // itself comes with books (`book` below).
+  firstLoad: { raw: 99 * KIB, gzip: 33.75 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog.
   element: { raw: 32 * KIB, gzip: 10 * KIB },
@@ -92,13 +97,17 @@ const BUDGETS = {
   // 128 gzip until 2026-11-13: the insert menu's "Hint", "Explanation" and "Feedback" (icons, lines in en and pl), the
   // inspector's hook for the help form and the surface's labels for help boxes came to 202.0 KiB gzip, 0.5 over (raw
   // 650.0, within). The help form, its messages and the surface's boxes load on first use.
-  editorFirstLoad: (types) => ({ raw: (420 + 11 * types) * KIB, gzip: (128.75 + 3.5 * types) * KIB }),
+  // 420 / 128.75 until 2026-11-15: the document's kind (the engine's check of it) and what the player needs to know of
+  // books came to 652.2 KiB raw, 1.2 over, and 202.7 KiB gzip, 0.4 over. The book's module loads with books.
+  editorFirstLoad: (types) => ({ raw: (430 + 11 * types) * KIB, gzip: (129.25 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06.
   styled: { raw: 12 * KIB, gzip: 5 * KIB },
   // Everything a view with help downloads after the first load: the help module, its messages in en and pl, its
   // stylesheet. Measured 9.5 / 3.7 on 2026-11-13.
   help: { raw: 11 * KIB, gzip: 4.5 * KIB },
+  // Everything a book downloads after the first load: its module with the stylesheet of spreads.
+  book: { raw: 2 * KIB, gzip: 1 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
@@ -108,6 +117,7 @@ const WYSIWYG_SOURCES = [
 const EDITOR_SOURCES = [...WYSIWYG_SOURCES, ['an editor package', /\/editor[^/]*\/src\//]];
 const STYLE_SOURCES = [['the style allow-list', /\/core\/src\/declarations\.ts$/]];
 const HELP_SOURCES = [['the help for students', /\/player\/src\/player\/help\.ts$/]];
+const BOOK_SOURCES = [['the books', /\/player\/src\/player\/book\.ts$/]];
 const STYLE_FORM_SOURCES = [
   ['the style form', /\/editor\/src\/elements\/style-form\.ts$/],
   ['the style rules', /\/editor\/src\/elements\/style-rules\.ts$/],
@@ -215,6 +225,12 @@ if (markers(closure(player, false), HELP_SOURCES).length > 0) {
 if (markers(closure(player, true), HELP_SOURCES).length !== HELP_SOURCES.length) {
   problems.push('astrolabe-player.js does not reach the help for students: update the check');
 }
+if (markers(closure(player, false), BOOK_SOURCES).length > 0) {
+  problems.push('astrolabe-player.js loads the books up front, not behind a dynamic import');
+}
+if (markers(closure(player, true), BOOK_SOURCES).length !== BOOK_SOURCES.length) {
+  problems.push('astrolabe-player.js does not reach the books: update the check');
+}
 for (const chunk of Object.values(manifest)) {
   for (const imported of [...(chunk.imports ?? []), ...(chunk.dynamicImports ?? [])]) {
     if (manifest[imported]?.isEntry)
@@ -297,6 +313,13 @@ for (const key of helping) {
   const adding = adds(key, player);
   line('  + help for students', adding.text);
   over('help for students', adding, BUDGETS.help);
+}
+const books = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/book.ts'));
+if (books.length === 0) problems.push('astrolabe-player.js has no chunk of books');
+for (const key of books) {
+  const adding = adds(key, player);
+  line('  + books', adding.text);
+  over('books', adding, BUDGETS.book);
 }
 // The editor's own surface: the dynamic imports of astrolabe-editor.js that bring TipTap.
 const surfaces = [...closure(editor, true)].filter(

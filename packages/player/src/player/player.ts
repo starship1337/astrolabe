@@ -56,7 +56,17 @@ import { loadElements, runtime } from '../runtime.js';
 import type { Help } from './help.js';
 import { playerStyles } from './styles.js';
 import { refreshStyleTemplateSheet, styleTemplateSheet } from './templates.js';
-import { cleanView, hasHelp, isStyled, isView, LoadError, readView, sha256Hex, viewTags } from './view.js';
+import {
+  cleanView,
+  hasHelp,
+  isBook,
+  isStyled,
+  isView,
+  LoadError,
+  readView,
+  sha256Hex,
+  viewTags,
+} from './view.js';
 
 type PlayerElement = HTMLElement & PlayerElementApi;
 
@@ -177,6 +187,13 @@ export class AstlPlayer extends LitElement {
   #help: Help | null = null;
   #mounted: Mounted[] = [];
   #pages: HTMLElement[] = [];
+  /** The mounted view's `astl-doc`. */
+  #doc: HTMLElement | null = null;
+  /** A book's module (`kind="book"`, more than one page), loaded with it (player/book.ts); null for anything else. */
+  #book: typeof import('./book.js') | null = null;
+  /** Whether the book shows two pages side by side now: its module says the player is wide enough. */
+  #spread = false;
+  #resize: ResizeObserver | null = null;
   /** Page headings, null where a page has none (a single page without a label). */
   #headings: (HTMLElement | null)[] = [];
   #sourceChecker: Checker | null = null;
@@ -284,12 +301,14 @@ export class AstlPlayer extends LitElement {
     return this.#controller?.goTo(index) ?? false;
   }
 
+  /** The next page, or in a spread the next spread. */
   next(): boolean {
-    return this.#controller?.next() ?? false;
+    return this.#controller?.goTo(this.#step(1)) ?? false;
   }
 
+  /** The previous page, or in a spread the previous spread. */
   previous(): boolean {
-    return this.#controller?.previous() ?? false;
+    return this.#controller?.goTo(this.#step(-1)) ?? false;
   }
 
   /** Clears answers and results and goes back to the first page (not after submitting). */
@@ -333,6 +352,7 @@ export class AstlPlayer extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.#syncClock();
+    this.#resize?.observe(this);
     void this.#autoload();
   }
 
@@ -349,6 +369,7 @@ export class AstlPlayer extends LitElement {
     super.disconnectedCallback();
     this.#flushSnapshot();
     this.#syncClock();
+    this.#resize?.disconnect();
   }
 
   protected override firstUpdated(): void {
@@ -388,6 +409,7 @@ export class AstlPlayer extends LitElement {
       lang=${locale}
       dir=${directionOf(locale)}
       data-style-template=${this.#documentTemplate ?? nothing}
+      ?data-spread=${this.#spread}
       aria-busy=${this.#state === 'loading' ? 'true' : 'false'}
     >
       ${this.#state === 'loading' ? html`<p class="status">${t('loading')}</p>` : nothing}
@@ -413,7 +435,7 @@ export class AstlPlayer extends LitElement {
     return html`<div class="header" part="header">
       ${
         pages
-          ? html`<p class="counter">${t('page.counter', { n: c.page + 1, total: c.pageCount })}</p>
+          ? html`<p class="counter">${this.#counter(c, t)}</p>
               <nav aria-label=${t('progress.label')}>
                 <ol class="progress">
                   ${c.pages.map((_, index) => this.#renderSegment(c, t, index))}
@@ -432,9 +454,19 @@ export class AstlPlayer extends LitElement {
     </div>`;
   }
 
+  /** "Strona 2 z 4", or in a spread "Strony 1-2 z 4". */
+  #counter(c: AttemptController, t: Translate): string {
+    const [first, last] = this.#shown(c.page);
+    return last > first
+      ? t('page.counter.spread', { from: first + 1, to: last + 1, total: c.pageCount })
+      : t('page.counter', { n: first + 1, total: c.pageCount });
+  }
+
   #renderSegment(c: AttemptController, t: Translate, index: number): TemplateResult {
     const state = this.#pageState(index);
-    const current = index === c.page ? 'step' : nothing;
+    const [first, last] = this.#shown(c.page);
+    // Both pages of a spread are on screen: both are current.
+    const current = index >= first && index <= last ? 'step' : nothing;
     const label = html`<span aria-hidden="true">${index + 1}</span>${PROGRESS_ICONS[state]}<span class="astl-vh"
         >${t('progress.item', { n: index + 1, state })}</span
       >`;
@@ -544,13 +576,13 @@ export class AstlPlayer extends LitElement {
                   : html`<button
                       type="button"
                       class="button"
-                      ?disabled=${!c.canGoTo(c.page - 1)}
+                      ?disabled=${!c.canGoTo(this.#step(-1))}
                       @click=${() => this.previous()}
                     >
                       ${t('nav.previous')}
                     </button>`
               }
-              <button type="button" class="button" ?disabled=${!c.canGoTo(c.page + 1)} @click=${() => this.next()}>
+              <button type="button" class="button" ?disabled=${!c.canGoTo(this.#step(1))} @click=${() => this.next()}>
                 ${t('nav.next')}
               </button>
             </div>`
@@ -753,6 +785,11 @@ export class AstlPlayer extends LitElement {
     this.#controller = null;
     this.#mounted = [];
     this.#pages = [];
+    this.#doc = null;
+    this.#book = null;
+    this.#spread = false;
+    this.#resize?.disconnect();
+    this.#resize = null;
     this.#headings = [];
     this.#source = null;
     this.#viewHash = null;
@@ -786,6 +823,13 @@ export class AstlPlayer extends LitElement {
     // The same for help: without its module the exercise plays without hints and feedback texts.
     const helping = hasHelp(fragment)
       ? import('./help.js').catch((error) => {
+          console.error(error);
+          return null;
+        })
+      : null;
+    // And for a book: without its module it plays one page at a time, as an exercise.
+    const booking = isBook(fragment)
+      ? import('./book.js').catch((error) => {
           console.error(error);
           return null;
         })
@@ -900,6 +944,7 @@ export class AstlPlayer extends LitElement {
     this.#controller = controller;
     this.#mounted = mounted;
     this.#pages = pages;
+    this.#doc = doc;
     this.#headings = headings;
     this.#viewHash = viewHash;
     this.#documentTemplate = doc.getAttribute(STYLE_TEMPLATE_ATTRIBUTE);
@@ -925,6 +970,13 @@ export class AstlPlayer extends LitElement {
         check: (id) => this.check(id),
         announce: (message) => this.#announce(message),
       }) ?? null;
+    const book = pages.length > 1 ? await booking : null;
+    if (generation !== this.#generation) return;
+    if (book) {
+      this.#book = book;
+      book.adoptBookSheet(this.renderRoot);
+      this.#resize = book.watchSpread(this, (spread) => this.#setSpread(spread));
+    }
     this.#showPage(controller.page, false);
     this.#setState(controller.state);
     this.#syncClock();
@@ -982,7 +1034,7 @@ export class AstlPlayer extends LitElement {
         this.#scheduleSnapshot();
         break;
       case 'page':
-        this.#showPage(change.index, true);
+        this.#showPage(change.index, true, change.previous);
         this.#dispatch(PlayerEvent.page, {
           index: change.index,
           count: this.#pages.length,
@@ -1060,11 +1112,37 @@ export class AstlPlayer extends LitElement {
     if (text !== null) this.#announce(text);
   }
 
-  #showPage(index: number, focus: boolean): void {
+  /** Shows page `index`, in a spread with its neighbour; `from`, the page before, turns the spread when it changes. */
+  #showPage(index: number, focus: boolean, from?: number): void {
+    const [first, last] = this.#shown(index);
     this.#pages.forEach((page, i) => {
-      if (page.localName === 'astl-page') page.hidden = i !== index;
+      if (page.localName === 'astl-page') page.hidden = i < first || i > last;
     });
+    if (from !== undefined && this.#spread && this.#shown(from)[0] !== first) {
+      this.#book?.turn(this.#pages.slice(first, last + 1), from < index ? 1 : -1, this.#doc?.dir === 'rtl');
+    }
     if (focus) (this.#headings[index] ?? this.#query('.canvas'))?.focus();
+  }
+
+  /** First and last page shown with page `index`: its spread in a spread (the last one may hold one page), else it. */
+  #shown(index: number): readonly [number, number] {
+    if (!this.#spread) return [index, index];
+    const first = index - (index % 2);
+    return [first, Math.min(first + 1, this.#pages.length - 1)];
+  }
+
+  /** The page "Dalej" (1) or "Wstecz" (-1) goes to: the first page of the next or previous spread in a spread. */
+  #step(direction: 1 | -1): number {
+    const page = this.#controller?.page ?? 0;
+    return this.#spread ? this.#shown(page)[0] + 2 * direction : page + direction;
+  }
+
+  /** The book's module says whether the player is wide enough for a spread: switching keeps the page, without focus. */
+  #setSpread(spread: boolean): void {
+    if (spread === this.#spread) return;
+    this.#spread = spread;
+    this.#showPage(this.#controller?.page ?? 0, false);
+    this.requestUpdate();
   }
 
   #setState(state: AttemptState): void {

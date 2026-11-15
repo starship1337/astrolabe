@@ -46,7 +46,8 @@ Hard rules (checked by `scripts/check-boundaries.mjs`):
   (`pnpm lint` fails while they are stale).
 - Variants (`manifest.variants`, the `variant` attribute) change presentation only, never grading: every variant of a
   source grades the same. Style templates are host-registered token and `::part()` overrides, off in `hc` and forced
-  colours.
+  colours. A document's `kind` (`exercise`, `book`) is presentation too: a book grades as the same exercise would, and
+  the player's spreads (`player/book.ts`) load only with books.
 - No Node built-ins (`node:*`) outside `devkit` and tests: engine and server run on Workers, Deno and Bun too.
 
 Defaults (the umbrella, [ADR 0011](apps/docs/src/content/docs/decisions/0011-defaults-umbrella-lazy-elements.md)):
@@ -105,10 +106,10 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
   (`components/src/block-styles.ts`) or `inlineStyles` (`components/src/inline-styles.ts`). A box takes `astl-box`
   (its border shows `data-verdict`) and `astl-ring` (it draws the focus ring of its control). Own rules never restate
   shared ones; refine one only with a more specific selector.
-- Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 98 KiB raw /
-  33.25 KiB gzip; a type's own chunks at most 32 / 10 KiB, its first use (shared chunks included) at most 40 / 14 KiB;
-  the module of styles and layouts at most 12 / 5 KiB, the help for students at most 11 / 4.5 KiB; the editor's first
-  load 420 + 11 KiB raw and 128.75 + 3.5 KiB gzip per built-in type.
+- Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 99 KiB raw /
+  33.75 KiB gzip; a type's own chunks at most 32 / 10 KiB, its first use (shared chunks included) at most 40 / 14 KiB;
+  the module of styles and layouts at most 12 / 5 KiB, the help for students at most 11 / 4.5 KiB, the books at most
+  2 / 1 KiB; the editor's first load 430 + 11 KiB raw and 129.25 + 3.5 KiB gzip per built-in type.
 - A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found
   mid-run, it makes Vite reload the browser and test files fail to import.
 - Issues are codes + params; never English sentences in code.

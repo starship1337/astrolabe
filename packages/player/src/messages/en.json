@@ -2,6 +2,7 @@
   "loading": "Loading the exercise…",
   "page.heading": "Page {n}",
   "page.counter": "Page {n} of {total}",
+  "page.counter.spread": "Pages {from}-{to} of {total}",
   "progress.label": "Pages",
   "progress.item": "Page {n}, {state, select, done {answered} partial {partly answered} other {not answered}}",
   "nav.previous": "Back",

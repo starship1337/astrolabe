@@ -152,6 +152,16 @@ heading, "Page 2" in the UI language, which is visually hidden: it is still an `
 focus goes to it when the page changes, but nothing is drawn, so a lesson of untitled pages is not a stack of "Page n"
 headings. A view of one page without a label has no generated heading; the canvas takes the focus.
 
+## Books
+
+A view whose `<astl-doc>` has `kind="book"` and more than one page plays as a book. While the player is at least
+56rem wide (in the page's root font size), it shows two pages side by side, a spread (1-2, 3-4, ...; an odd last
+page alone), with a line between them, and its canvas grows to 1240px. "Next" and "Back" move a spread, both
+pages are current in the progress, the counter says "Pages 1-2 of 5", and the focus goes to the heading of the page
+it turned to (the spread's first for "Next" and "Back"). The new spread slides in (240 ms), not under `prefers-reduced-motion: reduce` or `forced-colors: active`.
+Narrower, or with one page, it plays one page at a time, as an exercise; a resize switches between the two and
+keeps the page. Policies, checks, scores, snapshots and events are the same for every kind.
+
 ## Parts
 
 `player`, `header`, `canvas`, `result`, `footer`, `problem-details`, and `help` on each row of help. See

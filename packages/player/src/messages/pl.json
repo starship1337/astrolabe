@@ -2,6 +2,7 @@
   "loading": "Wczytywanie zadania…",
   "page.heading": "Strona {n}",
   "page.counter": "Strona {n} z {total}",
+  "page.counter.spread": "Strony {from}-{to} z {total}",
   "progress.label": "Strony",
   "progress.item": "Strona {n}, {state, select, done {wszystko uzupełnione} partial {częściowo uzupełniona} other {bez odpowiedzi}}",
   "nav.previous": "Wstecz",

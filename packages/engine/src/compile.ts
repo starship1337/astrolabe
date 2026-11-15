@@ -7,6 +7,7 @@ import {
   type Compilation,
   type CompileContext,
   type ComponentManifest,
+  DEFAULT_DOC_KIND,
   DOC_TAG,
   type ElementNode,
   element,
@@ -152,6 +153,8 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
   // Kept as written, also when this engine does not know it: the players that show the view may.
   const template = own(doc.root.attrs, STYLE_TEMPLATE_ATTRIBUTE);
   if (template !== undefined) rootAttrs[STYLE_TEMPLATE_ATTRIBUTE] = template;
+  // Only a kind other than the default: the views (and their hashes) of every exercise stay as they were.
+  if (doc.kind !== DEFAULT_DOC_KIND) rootAttrs.kind = doc.kind;
   const root = element(DOC_TAG, rootAttrs, children);
 
   const slots: Record<string, KeySlot> = {};
@@ -377,6 +380,7 @@ function metadataOf(
     format: FORMAT_VERSION,
     lang: doc.lang,
     dir: doc.dir,
+    ...(doc.kind === DEFAULT_DOC_KIND ? {} : { kind: doc.kind }),
     viewHash,
     pages,
     elements: sortedRecord(records.map((r) => [r.definition.manifest.tag, 1])),

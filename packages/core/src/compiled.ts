@@ -4,6 +4,7 @@
  * - key: private answer key, only for whoever grades;
  * - metadata: public facts for catalogues and hosts.
  */
+import type { DocKind } from './content.js';
 import type { FeedbackVariant } from './help.js';
 import type { JsonObject } from './json.js';
 import type { ScoringGroup } from './scoring.js';
@@ -65,6 +66,11 @@ export interface Metadata {
   readonly format: number;
   readonly lang: string;
   readonly dir: 'ltr' | 'rtl';
+  /**
+   * The document's `kind` when it is not `exercise`, the default: as in the view, the metadata of every exercise (and
+   * every conformance golden) stays as it was. Absent means `exercise`.
+   */
+  readonly kind?: DocKind;
   readonly viewHash: string;
   readonly pages: readonly PageMetadata[];
   /** Element counts by tag, e.g. `{ "astl-gap": 5 }`. */

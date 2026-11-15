@@ -258,6 +258,11 @@ export function hasHelp(fragment: DocumentFragment): boolean {
   return fragment.querySelector(HELP_ATTRIBUTES.map((name) => `[${name}]`).join()) !== null;
 }
 
+/** Whether a read view is a book (`kind="book"` on its `astl-doc`): then the book's module loads with it. */
+export function isBook(fragment: DocumentFragment): boolean {
+  return fragment.firstElementChild?.getAttribute('kind') === 'book';
+}
+
 /** Whether a read view needs the module of styles and layouts. */
 export function isStyled(fragment: DocumentFragment): boolean {
   return fragment.querySelector(`[${INERT_STYLE}],${COLUMNS_TAG}`) !== null;

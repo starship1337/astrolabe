@@ -14,9 +14,12 @@ import {
   CONTENT_ATTRIBUTES,
   type ComponentDefinition,
   type ComponentManifest,
+  DEFAULT_DOC_KIND,
   type Direction,
   DOC_ATTRIBUTES,
+  DOC_KINDS,
   DOC_TAG,
+  type DocKind,
   directionOf,
   type ElementNode,
   ENGINE_NAMESPACE,
@@ -137,6 +140,7 @@ export interface DocRecord {
   readonly root: ElementNode;
   readonly lang: string;
   readonly dir: Direction;
+  readonly kind: DocKind;
   readonly explicitPages: boolean;
   readonly pages: readonly PageRecord[];
   /** The `style` of the implicit page of a document without pages, which only the view has: its rule's, or null. */
@@ -405,6 +409,9 @@ class Analyser {
       } else if (name === 'dir') {
         if (value === 'ltr' || value === 'rtl') attrs.dir = value;
         else this.invalid(DOC_TAG, name, value, 'enum', ['ltr', 'rtl'], onRoot);
+      } else if (name === 'kind') {
+        if ((DOC_KINDS as readonly string[]).includes(value)) attrs.kind = value;
+        else this.invalid(DOC_TAG, name, value, 'enum', DOC_KINDS, onRoot);
       } else {
         attrs[name] = value;
         if (name === STYLE_TEMPLATE_ATTRIBUTE) this.styleTemplate(value, DOC_TAG, 'document', onRoot);
@@ -414,6 +421,7 @@ class Analyser {
     if (own(raw.attrs, 'lang') === undefined) this.add(EngineIssue.DOC_LANG_MISSING, {}, doc);
     const lang = attrs.lang ?? 'und';
     const dir: Direction = attrs.dir === 'ltr' || attrs.dir === 'rtl' ? attrs.dir : directionOf(lang);
+    const kind = (attrs.kind as DocKind | undefined) ?? DEFAULT_DOC_KIND;
 
     const explicit = content.some((c) => isElement(c, PAGE_TAG));
     const loose = content.some((c) =>
@@ -469,6 +477,7 @@ class Analyser {
       root: element(DOC_TAG, attrs, children),
       lang,
       dir,
+      kind,
       explicitPages: explicit,
       pages,
       pageStyle: own(implicit, 'style') ?? null,

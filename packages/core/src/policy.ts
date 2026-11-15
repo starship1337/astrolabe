@@ -1,5 +1,6 @@
 /**
- * Attempt policies. Practice, quiz and test are policies over the same content, not different content kinds.
+ * Attempt policies. Practice, quiz and test are policies over the same content, not different content: a document's
+ * `kind` (`DOC_KINDS`, exercise or book) is how it shows, never how it grades.
  * The server is authoritative: the player only reflects the policy it is given.
  */
 export type AttemptMode = 'practice' | 'test' | 'review';

@@ -37,13 +37,16 @@ The same file works in both usage modes: paste it into a page with `astrolabe.js
 
 | Element | Attributes | Content |
 |---|---|---|
-| `<astl-doc>` | `lang` (required, BCP 47), `format` (optional, `1`), `dir` (optional, as in HTML but without `auto`; default from `lang`), `style` ([Authors' styles](#authors-styles)) | `<astl-page>` elements only, or flow content (= one implicit page) |
+| `<astl-doc>` | `lang` (required, BCP 47), `format` (optional, `1`), `dir` (optional, as in HTML but without `auto`; default from `lang`), `kind` (optional, `exercise` or `book`; default `exercise`), `style` ([Authors' styles](#authors-styles)) | `<astl-page>` elements only, or flow content (= one implicit page) |
 | `<astl-page>` | `id` (required), `label` (optional, shown as the page heading), `style` | flow content; pages do not nest |
 
 - Exactly one `<astl-doc>`; whitespace and comments around it are ignored. Before its content it may hold
   [named styles](#named-styles).
 - Do not mix pages and loose content at the top level (`DOC_MIXED_PAGES`).
 - `lang` is required (`DOC_LANG_MISSING`). Text in another language goes in `<span lang="en">`.
+- `kind` is how the document shows, never how it grades: `exercise` (the default) one page at a time; `book` two
+  pages side by side (1-2, 3-4, ...) once the player is at least 56rem wide, one page at a time narrower
+  ([Books](/reference/player/#books)). Another value is `ATTRIBUTE_INVALID`.
 - Limits: at most 1,000,000 characters (UTF-16 code units, `SOURCE_TOO_LARGE`), at most 256 attributes on one
   element (`SOURCE_TOO_COMPLEX`) and at most 100 levels of nested elements, counting `<astl-doc>` as level 1
   (`SOURCE_TOO_DEEP`). They stop validation before anything else is checked, and they are enforced before or while
@@ -375,7 +378,8 @@ The compiled view is what students download. For the example above (ids shortene
 </astl-doc>
 ```
 
-- Pages are always explicit, with opaque ids; `format`, `lang` and `dir` are always written.
+- Pages are always explicit, with opaque ids; `format`, `lang` and `dir` are always written; `kind` only when it is
+  not `exercise` (and so in `Metadata.kind`), so the view of an exercise is as it was before kinds.
 - Private attributes and children are gone, derived attributes are added, `v` is written on every component.
 - Every component's view is checked against its manifest before it is written: `id` and `v` first, only public and
   derived attributes, only declared public children, rich text inside `inline` children limited to the allow-list

@@ -114,7 +114,16 @@ export const TAG_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
 export const URL_ATTRIBUTES: Readonly<Record<string, string>> = { a: 'href', img: 'src' };
 
 /** Attributes the document and page elements may carry in a view. */
-export const DOC_ATTRIBUTES: readonly string[] = ['format', 'lang', 'dir', 'style', 'style-template'];
+export const DOC_ATTRIBUTES: readonly string[] = ['format', 'lang', 'dir', 'kind', 'style', 'style-template'];
+
+/**
+ * What a document is, its `kind`: how it shows, never how it grades. An `exercise` (the default when absent) shows one
+ * page at a time; a `book` shows two pages side by side (1-2, 3-4, ...) where the player is wide enough, turning them
+ * a spread at a time. Practice and test are not kinds: they are policies over any kind (policy.ts).
+ */
+export const DOC_KINDS = ['exercise', 'book'] as const;
+export type DocKind = (typeof DOC_KINDS)[number];
+export const DEFAULT_DOC_KIND: DocKind = 'exercise';
 export const PAGE_ATTRIBUTES: readonly string[] = ['id', 'label', 'lang', 'dir', 'style'];
 
 /** Most attributes one element may carry in a source (beyond it: SOURCE_TOO_COMPLEX, checked before parsing). */

@@ -255,6 +255,7 @@ describe('generic issues', () => {
     [EngineIssue.ATTRIBUTE_INVALID, doc(`<p><span lang="english!">${GAP}</span></p>`), { tag: 'span' }],
     [EngineIssue.ATTRIBUTE_INVALID, doc(`<ol start="x"><li>${GAP}</li></ol>`), {}],
     [EngineIssue.ATTRIBUTE_INVALID, doc(`<p>${GAP}</p>`, 'lang="en" dir="auto"'), { tag: 'astl-doc' }],
+    [EngineIssue.ATTRIBUTE_INVALID, doc(`<p>${GAP}</p>`, 'lang="en" kind="album"'), { tag: 'astl-doc' }],
     [EngineIssue.ATTRIBUTE_REQUIRED, doc('<p><x-blank id="b1"></x-blank></p>'), { element: 'b1' }],
     [
       EngineIssue.CHILD_UNEXPECTED,
@@ -735,6 +736,28 @@ describe('compile', () => {
       dir: 'rtl',
       pages: [{ label: null, slots: 1, maxScore: 1 }],
     });
+  });
+
+  it('writes a kind other than the default into the view and the metadata; the default, written or not, stays out of both', async () => {
+    const pages = `<astl-page id="pg1"><p>${GAP}</p></astl-page><astl-page id="pg2">${PICK}</astl-page>`;
+    const book = await compiled(doc(pages, 'lang="pl" kind="book"'));
+    expect(book.view).toMatch(/^<astl-doc format="1" lang="pl" dir="ltr" kind="book"><astl-page /);
+    expect(book.metadata.kind).toBe('book');
+    expect(engine.validate(doc(pages, 'lang="pl" kind="book"')).issues).toEqual([]);
+    const written = await compiled(doc(pages, 'lang="pl" kind="exercise"'));
+    const absent = await compiled(doc(pages, 'lang="pl"'));
+    expect(written.view).toBe(absent.view);
+    expect(written.metadata.viewHash).toBe(absent.metadata.viewHash);
+    expect(written.metadata).toEqual(absent.metadata);
+    expect('kind' in absent.metadata).toBe(false);
+    const album = engine.validate(doc(pages, 'lang="pl" kind="album"')).issues;
+    expect(album.map((i) => [i.code, i.severity, i.params])).toEqual([
+      [
+        'ATTRIBUTE_INVALID',
+        'error',
+        { tag: 'astl-doc', attribute: 'kind', value: 'album', type: 'enum', values: 'exercise, book' },
+      ],
+    ]);
   });
 
   it('keeps explicit pages with label, lang and dir, and an explicit dir on the document', async () => {
