@@ -55,9 +55,12 @@ export class TrueFalseElement extends AstlElement {
         gap: var(--astl-space-2);
       }
     `,
-    // Narrow: the statement, its pair across the full width under it, then its verdict and solution. Wide (see the
-    // container query): the pair beside the statement, the same width in every row, at most half of it (long button
-    // names wrap). A row without a verdict or a solution has no third line, so pristine rows stay compact.
+    // Narrow: the statement, its pair across the full width under it, then its verdict and solution. The two buttons
+    // share the row in equal halves while both names fit whole, else one per row (a column of a layout can be narrower
+    // than the pair): a name never hyphenates and breaks inside a word only when that word is wider than the row. Wide
+    // (see the container query): the pair beside the statement, the same width in every row, at most half of it (long
+    // button names wrap between words). A row without a verdict or a solution has no third line, so pristine rows stay
+    // compact.
     css`
       .statement {
         box-sizing: border-box;
@@ -81,13 +84,23 @@ export class TrueFalseElement extends AstlElement {
         min-inline-size: 0;
       }
       .pair {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
+        display: flex;
+        flex-wrap: wrap;
         gap: var(--astl-space-2);
+      }
+      .pair .option {
+        flex: 1 1 0;
+        max-inline-size: 100%;
+        hyphens: manual;
+        overflow-wrap: break-word;
       }
       @container (min-inline-size: 36rem) {
         .statement {
           grid-template-columns: minmax(0, 1fr) fit-content(50%);
+        }
+        .pair {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
         }
       }
     `,
@@ -124,8 +137,9 @@ export class TrueFalseElement extends AstlElement {
         font-weight: var(--astl-selected-weight);
       }
     `,
-    // The label keeps the width of its selected form (bold in hc): an aria-hidden copy in that weight shares its grid
-    // cell, so a pick never widens its pair out of line with the other rows.
+    // The label keeps the width of the wider name in its selected form (bold in hc): aria-hidden copies of both names
+    // in that weight share its grid cell, so the two buttons are equal halves until they stack, and a pick never
+    // widens its pair out of line with the other rows.
     css`
       .label {
         display: inline-grid;
@@ -281,7 +295,9 @@ export class TrueFalseElement extends AstlElement {
               @change=${() => this.#pick(id, value)}
             />
             <span class="label" lang=${ifDefined(lang.lang)} dir=${ifDefined(lang.dir)}
-              ><span>${label}</span><span class="sizer" aria-hidden="true">${label}</span></span
+              ><span>${label}</span>${VALUES.map(
+                (name) => html`<span class="sizer" aria-hidden="true">${labelOf(name)}</span>`,
+              )}</span
             >
           </label>`;
         })}

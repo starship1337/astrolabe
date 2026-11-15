@@ -643,6 +643,54 @@ describe('astl-true-false layout', () => {
     }
   });
 
+  it('keeps the pair inside the statement in a narrow column: halves while both names fit whole, else one per row', async () => {
+    // A name on one line is a name not broken: "Prawda" and "Fałsz" are single words. A layout's column is at least
+    // 10rem (the canvas adds 2 x 12 px here); at 120 px a name may break, but nothing leaves the border.
+    const lines = (option: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(option.querySelector('.label > span:first-child') as Node);
+      return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+    };
+    const stacked = new Map<number, boolean>();
+    for (const theme of ['light', 'dark', 'hc'] as const) {
+      for (const width of [120, 184, 200, 240, 280, 320, 390]) {
+        const mounted = await mountDataset(dataset, {
+          registrations: [trueFalseElement],
+          locale: 'pl',
+          width,
+          theme,
+        });
+        await settle(mounted.elements);
+        const shadow = mounted.elements[0]?.shadowRoot as ShadowRoot;
+        for (const row of shadow.querySelectorAll('.statement')) {
+          const box = row.getBoundingClientRect();
+          const border = Number.parseFloat(getComputedStyle(row).borderInlineEndWidth);
+          const pair = (row.querySelector('.pair') as HTMLElement).getBoundingClientRect();
+          const options = [...row.querySelectorAll('[part~="option"]')];
+          const [a, b] = options.map((o) => o.getBoundingClientRect()) as [DOMRect, DOMRect];
+          const at = `${theme} ${width}px`;
+          for (const option of options) {
+            const { left, right } = option.getBoundingClientRect();
+            expect(left, at).toBeGreaterThanOrEqual(box.left + border - 0.5);
+            expect(right, at).toBeLessThanOrEqual(box.right - border + 0.5);
+            if (width >= 184) expect(lines(option), at).toBe(1);
+          }
+          if (a.top === b.top) {
+            expect(Math.abs(a.width - b.width), at).toBeLessThanOrEqual(1);
+          } else {
+            expect(b.top, at).toBeGreaterThanOrEqual(a.bottom);
+            expect(Math.abs(a.width - pair.width), at).toBeLessThanOrEqual(1);
+            expect(Math.abs(b.width - pair.width), at).toBeLessThanOrEqual(1);
+          }
+          stacked.set(width, a.top !== b.top);
+        }
+        document.body.replaceChildren();
+      }
+    }
+    expect(stacked.get(184)).toBe(true);
+    expect(stacked.get(390)).toBe(false);
+  });
+
   it('puts the pair beside the statement at 1280 px, in one column for every row', async () => {
     const shown = await boxes(dataset, 1280);
     for (const { text, pair } of shown) {
