@@ -126,7 +126,10 @@ export class AstlInsertMenu extends AuthoringElement {
    * none does. Default `''`: every entry.
    */
   declare filter: string;
-  /** The groups shown, in their own order. Default: all three. */
+  /**
+   * The groups shown, in their own order. Default: all of them. A lone group's title is for screen readers only: the
+   * place that shows the menu names it (the toolbar's "Templates").
+   */
   declare groups: readonly InsertGroup[];
   /** The picture dialog to ask with; null (default): this element's own. */
   declare dialog: AstlPictureDialog | null;
@@ -362,7 +365,7 @@ export class AstlInsertMenu extends AuthoringElement {
     const items = entries.filter((item) => item !== null);
     if (items.length === 0) return nothing;
     return html`<div class="group" role="group" aria-labelledby=${id}>
-      <h3 class="group-title" id=${id} part="group-title">${title}</h3>
+      <h3 class="group-title ${this.groups.length === 1 ? 'astl-vh' : ''}" id=${id} part="group-title">${title}</h3>
       <ul role="list">
         ${items}
       </ul>

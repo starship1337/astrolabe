@@ -219,7 +219,10 @@ const buttonStyles: CSSResult = css`
 
 /**
  * Unavailable here: dimmed and dashed (not by colour alone), still reachable by the arrow keys. Then the icons (shapes
- * stroked here) and the popups: the text style menu, the link and the insert menus.
+ * stroked here) and the popups: the text style menu, the link and the insert menus. Popups are compact: little
+ * padding, items without a frame (the hover's fill shows them; a disabled entry keeps its dashed one), the target kept
+ * (`--astl-target-min`). An insert menu has no visible title: the button that opened it names it, and the title is
+ * still the section's name.
  */
 const popupStyles: CSSResult = css`
   .bar button[aria-disabled='true'] {
@@ -252,9 +255,9 @@ const popupStyles: CSSResult = css`
     position: fixed;
     inset: auto;
     margin: 0;
-    padding: var(--astl-space-3);
-    border: var(--astl-outline-width) solid var(--astl-outline);
-    border-radius: var(--astl-radius-l);
+    padding: var(--astl-space-2);
+    border: var(--astl-outline-width) solid var(--astl-line);
+    border-radius: var(--astl-radius-m);
     background: var(--astl-surface);
     color: var(--astl-ink);
     box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2);
@@ -266,12 +269,13 @@ const popupStyles: CSSResult = css`
   .menu {
     display: flex;
     flex-direction: column;
-    gap: var(--astl-space-1);
+    gap: 2px;
     min-inline-size: 12rem;
     max-block-size: calc(100dvh - 2 * var(--astl-space-4));
   }
   .menu button {
     justify-content: flex-start;
+    padding: var(--astl-space-1) var(--astl-space-2);
     border-color: transparent;
   }
   .menu button[aria-checked='true'] {
@@ -288,13 +292,23 @@ const popupStyles: CSSResult = css`
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
-    padding: var(--astl-space-3);
+    padding: var(--astl-space-2);
     border-block-end: var(--astl-outline-width) solid var(--astl-line);
     background: var(--astl-surface);
   }
   .insert astl-insert-menu::part(root) {
+    padding: var(--astl-space-2);
     border: 0;
     border-radius: 0;
+  }
+  .insert astl-insert-menu::part(title) {
+    display: none;
+  }
+  .insert astl-insert-menu::part(button) {
+    padding-inline: var(--astl-space-2);
+  }
+  .insert astl-insert-menu::part(button):enabled {
+    border-color: transparent;
   }
   .link {
     display: flex;
