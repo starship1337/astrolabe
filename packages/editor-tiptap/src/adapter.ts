@@ -392,7 +392,8 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
     },
     selectedText,
     focus() {
-      editor.view.focus();
+      // A surface that has the focus keeps it: focusing again writes the last known cursor over a click's new one.
+      if (!editor.view.hasFocus()) editor.view.focus();
     },
     onSelectionChange(listener) {
       let last = selection();

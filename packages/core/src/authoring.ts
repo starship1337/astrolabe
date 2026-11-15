@@ -465,7 +465,10 @@ export interface EditorAdapter {
    * `{{selection}}` takes it, and `insert` with `replaceSelection` puts the snippet in its place. Absent: `''`.
    */
   selectedText?(): string;
-  /** Focuses the editor, its cursor where it was (after a toolbar press from the keyboard). */
+  /**
+   * Focuses the editor, its cursor where it was (after a toolbar press from the keyboard). An editor that has the focus
+   * is left as it is, so a click there a moment before keeps its cursor.
+   */
   focus?(): void;
   /** Styles at the cursor, named styles and layouts. Absent: an editor of source text (the textarea), no controls. */
   readonly style?: EditorStyles;
