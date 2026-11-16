@@ -109,7 +109,7 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
 - Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 99 KiB raw /
   33.75 KiB gzip; a type's own chunks at most 32 / 10 KiB, its first use (shared chunks included) at most 40 / 14 KiB;
   the module of styles and layouts at most 12 / 5 KiB, the help for students at most 11 / 4.5 KiB, the books at most
-  2 / 1 KiB; the editor's first load 430 + 11 KiB raw and 129.25 + 3.5 KiB gzip per built-in type.
+  2 / 1 KiB; the editor's first load 430 + 11 KiB raw and 129.5 + 3.5 KiB gzip per built-in type.
 - A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found
   mid-run, it makes Vite reload the browser and test files fail to import.
 - Issues are codes + params; never English sentences in code.

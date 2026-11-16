@@ -571,7 +571,11 @@ export class AstlEditor extends LitElement {
     this.requestUpdate();
   };
 
-  /** The source view's text while it is shown, and the errors that kept it there. */
+  /**
+   * The source view: the value laid out for reading when it opened (null until it shows), the author's text once they
+   * type (null before), and the errors that kept it there.
+   */
+  #shown: string | null = null;
   #draft: string | null = null;
   #errors: readonly Issue[] = [];
   /** What the status line counts, a moment after each change. */
@@ -677,9 +681,13 @@ export class AstlEditor extends LitElement {
     return names.includes(this.view) ? this.view : 'visual';
   }
 
-  /** Applies the source view's text, unless it has errors: then they show and the editor stays there. */
+  /**
+   * Applies the source view's text, unless it has errors: then they show and the editor stays there. Only text that
+   * says something else than what was shown is applied (laid out the same, it is the same document): looking changes
+   * nothing.
+   */
   #leaveSource(): boolean {
-    const text = this.#draft ?? this.value;
+    const text = this.#draft ?? this.#shown ?? this.value;
     const errors = this.authoring.validate(text).issues.filter((issue) => issue.severity === 'error');
     this.#errors = errors;
     if (errors.length > 0) {
@@ -687,7 +695,8 @@ export class AstlEditor extends LitElement {
       this.#notices++;
       return false;
     }
-    if (text !== this.value) this.value = text;
+    if (this.#draft !== null && sourceViews?.formatHtml(this.#draft) !== this.#shown)
+      this.value = this.#draft;
     this.#draft = null;
     return true;
   }
@@ -708,7 +717,7 @@ export class AstlEditor extends LitElement {
       const before = changed.get('view');
       if (before === 'source' && this.view !== 'source' && !this.#leaveSource()) this.view = 'source';
       else if (this.view === 'source' && before !== 'source') {
-        this.#draft = this.value;
+        this.#shown = this.#draft = null;
         this.#errors = [];
         if (sourceViews === null) {
           import('./source-view.js').then(
@@ -948,12 +957,22 @@ export class AstlEditor extends LitElement {
     </p>`;
   }
 
-  /** The source view (`source-view.ts`, nothing until its module has loaded). */
+  /**
+   * The source view (`source-view.ts`, nothing until its module has loaded), with the value laid out for reading once
+   * per opening.
+   */
   #source(): TemplateResult | typeof nothing {
-    return (
-      sourceViews?.renderSource(this.renderRoot, this.authoring, this.#draft ?? '', this.#errors, (text) => {
+    const views = sourceViews;
+    if (views === null) return nothing;
+    this.#shown ??= views.formatHtml(this.value);
+    return views.renderSource(
+      this.renderRoot,
+      this.authoring,
+      this.#draft ?? this.#shown,
+      this.#errors,
+      (text) => {
         this.#draft = text;
-      }) ?? nothing
+      },
     );
   }
 }

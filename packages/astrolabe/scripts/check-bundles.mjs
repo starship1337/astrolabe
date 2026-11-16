@@ -99,7 +99,9 @@ const BUDGETS = {
   // 650.0, within). The help form, its messages and the surface's boxes load on first use.
   // 420 / 128.75 until 2026-11-15: the document's kind (the engine's check of it) and what the player needs to know of
   // books came to 652.2 KiB raw, 1.2 over, and 202.7 KiB gzip, 0.4 over. The book's module loads with books.
-  editorFirstLoad: (types) => ({ raw: (430 + 11 * types) * KIB, gzip: (129.25 + 3.5 * types) * KIB }),
+  // 129.25 gzip until 2026-11-16: the HTML view keeping the source it showed laid out, so that only looking changes
+  // nothing, came to 202.8 KiB gzip, 9 bytes over (raw 652.3, within). The layout loads with the view's module.
+  editorFirstLoad: (types) => ({ raw: (430 + 11 * types) * KIB, gzip: (129.5 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06.
   styled: { raw: 12 * KIB, gzip: 5 * KIB },

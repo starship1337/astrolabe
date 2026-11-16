@@ -309,8 +309,11 @@ region: the editor's notice line stays its one live region.
 
 - `visual` (the default): the text, with the inspector and the issues.
 - `source`: the document's HTML ([content format](/reference/content-format/) 1) in a monospace text area, labelled
-  "The exercise as HTML". Switching back to `visual` applies the edit as one change. With errors it stays on the HTML
-  and lists them under it, and the live region says how many: no text is lost.
+  "The exercise as HTML", laid out for reading: each page, block, layout, column, list and component on a line of its
+  own, indented by its level, a paragraph's text with its elements on one line. The text area grows with the text
+  where the browser supports `field-sizing`. Switching back to `visual` applies the edit as one change; only looking, or laying the text out another way, changes
+  nothing, and `value` stays as compact as before. With errors it stays on the HTML and lists them under it, and the
+  live region says how many: no text is lost.
 - A host view: `views` (an option, an attribute or a property) adds `{ name, label }` entries after the two; with
   `view` set to a name, the surface and the side column give way to the `view-{name}` slot. The umbrella has none.
 
