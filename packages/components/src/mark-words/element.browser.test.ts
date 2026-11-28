@@ -121,6 +121,36 @@ describe('selecting words', () => {
   });
 });
 
+describe('the prompt', () => {
+  it('shows the prompt in the legend above the hint, styled as every prompt, and keeps it out of the passage', async () => {
+    const mounted = await open('mark-words-basic');
+    const host = passage(mounted);
+    const root = host.shadowRoot as ShadowRoot;
+    const legend = root.querySelector('legend[part~="prompt"]') as HTMLElement;
+    const slot = legend.querySelector('slot') as HTMLSlotElement;
+    expect(slot.assignedElements().map((el) => el.localName)).toEqual(['astl-prompt']);
+    expect(slot.assignedElements()[0]?.textContent).toBe(
+      'Which of these live by the river? Find the animals.',
+    );
+    expect(getComputedStyle(legend).fontWeight).toBe('600');
+    expect(legend.querySelector('.hint')?.textContent).toBe('Select the right words in the text.');
+    expect(getComputedStyle(legend.querySelector('.hint') as HTMLElement).fontWeight).toBe('400');
+    const text = root.querySelector('[part~="mark-words"]') as HTMLElement;
+    expect(text.textContent).not.toContain('Which of these');
+    expect(words(mounted).map((w) => w.textContent?.trim())).toEqual(['fox', 'heron', 'river', 'mill']);
+    await expectNoSeriousViolations(mounted.host);
+  });
+
+  it('Given a passage written before the prompt existed, Then it renders as before: the hint alone in the legend, every word in the passage', async () => {
+    const mounted = await open('mark-words-two-words');
+    const root = passage(mounted).shadowRoot as ShadowRoot;
+    const legend = root.querySelector('legend[part~="prompt"]') as HTMLElement;
+    expect((legend.querySelector('slot') as HTMLSlotElement).assignedElements()).toEqual([]);
+    expect(legend.querySelector('.hint')?.textContent).toBe('Select the right words in the text.');
+    expect(words(mounted).length).toBeGreaterThan(0);
+  });
+});
+
 describe('the look of a word', () => {
   it('highlights a selected word, and crosses out one checked wrong; strike crosses out every selected word', async () => {
     const mounted = await open('mark-words-pictures');

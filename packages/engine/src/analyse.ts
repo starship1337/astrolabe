@@ -738,6 +738,11 @@ class Analyser {
     if (tag.includes('-')) {
       const host = scope.host;
       const spec = host?.manifest.children.find((c) => c.tag === tag);
+      // A child that leads a rich block stands before its content (visitLeadChild), never inside it.
+      if (host && spec?.place === 'lead' && host.manifest.content === 'flow') {
+        this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
+        return [];
+      }
       // The inline children of a rich block sit in its text, where an inline component may (not inside another).
       if (host && spec && host.manifest.content === 'flow' && scope.mode === 'flow') {
         if (scope.inLink || !TEXT_PARENTS.has(scope.parent))
@@ -988,8 +993,11 @@ class Analyser {
     const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: tag, host };
     // A rich block's content is rich text (its inline children are collected on the way); others hold children only.
     let children: Node[];
-    if (manifest.content === 'flow') children = this.visitNodes(el, { ...inner, mode: 'flow' }, place.path);
-    else {
+    if (manifest.content === 'flow') {
+      children = this.visitNodes(el, { ...inner, mode: 'flow' }, place.path, (child, childPlace) =>
+        this.visitLeadChild(el, child, manifest, inner, childPlace),
+      );
+    } else {
       const own = this.visitComponentChildren(el, manifest, inner, place, where, childPlaces, localIds);
       host.children.push(...own);
       children = own;
@@ -1044,6 +1052,39 @@ class Analyser {
       el = step(el);
     }
     return { ...el, attrs: { ...el.attrs, v: String(manifest.version) } };
+  }
+
+  /**
+   * A rich block's own children that lead it (`place: 'lead'`, a prompt): visited as declared children when they come
+   * before any content (white space aside); one after content is misplaced. Other children fall back (null).
+   */
+  private visitLeadChild(
+    block: ElementNode,
+    child: ElementNode,
+    manifest: ComponentManifest,
+    scope: Scope,
+    place: Place,
+  ): Node[] | null {
+    const spec = manifest.children.find((c) => c.tag === child.tag);
+    const host = scope.host;
+    if (spec?.place !== 'lead' || host === null) return null;
+    const where = this.where(scope, place, child.tag);
+    const at = block.children.indexOf(child);
+    const leads = block.children
+      .slice(0, at)
+      .every((n) =>
+        n.type === 'text'
+          ? isHtmlWhitespace(n.value)
+          : manifest.children.some((c) => c.tag === n.tag && c.place === 'lead'),
+      );
+    if (!leads) {
+      this.add(EngineIssue.PLACEMENT_INVALID, { tag: child.tag }, where);
+      return [];
+    }
+    const node = this.visitDeclaredChild(child, spec, scope, place, where, host.localIds);
+    host.places.set(node, where);
+    host.children.push(node);
+    return [node];
   }
 
   private visitComponentChildren(

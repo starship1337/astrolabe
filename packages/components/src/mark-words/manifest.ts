@@ -13,6 +13,16 @@ export const markWordsManifest: ComponentManifest = {
   attributes: [],
   content: 'flow',
   children: [
+    /** The question, before the passage (optional: a passage may follow an instruction on the page). */
+    {
+      tag: 'astl-prompt',
+      visibility: 'public',
+      content: 'inline',
+      min: 0,
+      max: 1,
+      attributes: [],
+      place: 'lead',
+    },
     /**
      * A word the student can select: `id` is local to the passage, `correct` (private) marks the words to select;
      * the others are distractors. At most 100, so the passage stays one exercise.
@@ -42,8 +52,8 @@ export const markWordsManifest: ComponentManifest = {
   messages: 'astl.mark-words',
   a11y: {
     pattern:
-      'a group of checkboxes, named by the hint, with one tab stop (roving): Tab enters at the word used last, ArrowLeft and ArrowRight move along the words in reading order, Home and End go to the first and the last, Space or Enter selects a word or undoes it',
+      'a group of checkboxes, named by the hint, under the prompt, with one tab stop (roving): Tab enters at the word used last, ArrowLeft and ArrowRight move along the words in reading order, Home and End go to the first and the last, Space or Enter selects a word or undoes it',
     keys: ['Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Space', 'Enter'],
   },
-  cssParts: ['mark-words', 'hint', 'word', 'verdict', 'solution'],
+  cssParts: ['prompt', 'mark-words', 'hint', 'word', 'verdict', 'solution'],
 };

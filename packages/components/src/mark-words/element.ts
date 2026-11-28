@@ -11,6 +11,7 @@ import {
   type CSSResultGroup,
   css,
   html,
+  LitElement,
   nothing,
   type PropertyDeclarations,
   render,
@@ -30,9 +31,10 @@ interface Copy {
 }
 
 /**
- * `<astl-mark-words>`: a passage in which the student selects words. The light DOM (the view's rich text with its
- * `<astl-mark-word>` children) is never shown: words sit deep in the text, where no slot reaches them, so the shadow
- * root shows a copy made once (views never change) in which each word is a checkbox, rendered into its place. One tab
+ * `<astl-mark-words>`: a passage in which the student selects words, under its prompt (the optional `<astl-prompt>`,
+ * slotted into the legend with the hint, as in the other block types). The rest of the light DOM (the view's rich
+ * text with its `<astl-mark-word>` children) is never shown: words sit deep in the text, where no slot reaches them,
+ * so the shadow root shows a copy made once (views never change) in which each word is a checkbox, rendered into its place. One tab
  * stop for the passage (`RovingFocus` on the inline axis): a passage holds up to 100 words, and Tab would cross them
  * one by one. Variants change presentation only: `highlight` fills a selected word (and crosses it out once checked
  * wrong), `strike` crosses it out. Slots: one flag per word id (`'true'`).
@@ -41,6 +43,11 @@ export class MarkWordsElement extends AstlElement {
   static override manifest: ComponentManifest = markWordsManifest;
   static override messages: readonly MessageCatalog[] = markWordsUiMessages;
 
+  static override shadowRootOptions: ShadowRootInit = {
+    ...LitElement.shadowRootOptions,
+    slotAssignment: 'manual',
+  };
+
   static override properties: PropertyDeclarations = {
     selected: { state: true },
   };
@@ -48,11 +55,6 @@ export class MarkWordsElement extends AstlElement {
   // Rich text the player styles in its canvas, here in the shadow root, where its copy is shown.
   static override styles: CSSResultGroup = [
     css`
-      .hint {
-        margin-block: 0 var(--astl-space-3);
-        color: var(--astl-ink-muted);
-        font-size: var(--astl-size-ui);
-      }
       .text {
         line-height: 2.2;
       }
@@ -218,10 +220,13 @@ export class MarkWordsElement extends AstlElement {
     });
     const ui = this.uiLanguage;
     const variant = this.stringAttribute('variant');
-    return html`<p class="hint" id="hint" part="hint" lang=${ui.lang} dir=${ui.dir}>
-        ${this.t(`ui.hint.${variant}`)}
-      </p>
-      ${text}${this.renderGroupVerdict()}${this.solution === null ? nothing : this.#renderSolution(variant)}`;
+    return html`<fieldset>
+      <legend part="prompt">
+        <slot data-tag="astl-prompt"></slot>
+        <span class="hint" id="hint" part="hint" lang=${ui.lang} dir=${ui.dir}>${this.t(`ui.hint.${variant}`)}</span>
+      </legend>
+      ${text}${this.renderGroupVerdict()}${this.solution === null ? nothing : this.#renderSolution(variant)}
+    </fieldset>`;
   }
 
   /**
@@ -263,7 +268,10 @@ export class MarkWordsElement extends AstlElement {
       for (const child of node.childNodes) shell.appendChild(copy(child));
       return shell;
     };
-    for (const child of this.childNodes) text.append(copy(child));
+    // The prompt leads the passage: shown in the legend (slotted), never in the copy.
+    for (const child of this.childNodes) {
+      if (!(child instanceof Element && child.localName === 'astl-prompt')) text.append(copy(child));
+    }
     return { text, places, words };
   }
 

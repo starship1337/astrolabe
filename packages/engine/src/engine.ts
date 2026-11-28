@@ -110,6 +110,9 @@ function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<strin
     if (!Number.isInteger(child.min) || child.min < 0 || (child.max !== null && child.max < child.min)) {
       bad(`child ${child.tag} has an invalid min / max`);
     }
+    if (child.place !== undefined && (child.place !== 'lead' || manifest.content !== 'flow')) {
+      bad(`child ${child.tag}: place must be absent, or "lead" in a type with content "flow"`);
+    }
     childTags.add(child.tag);
     checkAttributes(child.attributes, child.tag);
   }

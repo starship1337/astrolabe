@@ -21,6 +21,16 @@ const passageManifest: ComponentManifest = {
   attributes: [],
   content: 'flow',
   children: [
+    /** The question, before the passage. */
+    {
+      tag: 'x-prompt',
+      visibility: 'public',
+      content: 'inline',
+      min: 0,
+      max: 1,
+      attributes: [],
+      place: 'lead',
+    },
     {
       tag: 'x-word',
       visibility: 'public',
@@ -203,6 +213,44 @@ describe('rich blocks', () => {
         return { ...view, children: [...view.children, p] };
       }),
     ).rejects.toThrow(/event handler onclick/);
+  });
+
+  it('take a child that leads them (a prompt) before their content only, and keep it first in the view', async () => {
+    const at = (body: string) => issues(doc(body));
+    const words = '<p>Na łące jest <x-word id="w1" right>kot</x-word>.</p>';
+    expect(
+      at(
+        `<x-passage id="t1">\n  <x-prompt>Które słowa to <em>zwierzęta</em>?</x-prompt>${words}</x-passage>`,
+      ),
+    ).toEqual([]);
+    // Content without a prompt is still valid (the prompt is optional).
+    expect(at(`<x-passage id="t1">${words}</x-passage>`)).toEqual([]);
+    expect(at(`<x-passage id="t1">${words}<x-prompt>Późno</x-prompt></x-passage>`)).toEqual([
+      'PLACEMENT_INVALID error astl-doc > x-passage#t1 > x-prompt[1]',
+    ]);
+    expect(
+      at(
+        `<x-passage id="t1"><p>W tekście <x-prompt>nie</x-prompt> <x-word id="w1" right>kot</x-word></p></x-passage>`,
+      ),
+    ).toEqual(['PLACEMENT_INVALID error astl-doc > x-passage#t1 > p[1] > x-prompt[1]']);
+    expect(at(`<x-passage id="t1"><x-prompt>A</x-prompt><x-prompt>B</x-prompt>${words}</x-passage>`)).toEqual(
+      ['CHILD_COUNT error astl-doc > x-passage#t1'],
+    );
+    const result = await engine.compile(
+      doc(`<x-passage id="t1"><x-prompt>Które?</x-prompt>${words}</x-passage>`),
+      {
+        salt: 's',
+      },
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.issues));
+    expect(result.view).toContain('<x-passage id="');
+    expect(result.view).toMatch(/v="1"><x-prompt>Które\?<\/x-prompt><p>/);
+  });
+
+  it('allow a leading child only in a rich block', () => {
+    const { content: _flow, ...noFlow } = passageManifest;
+    const odd: ComponentDefinition = { ...passage, manifest: { ...noFlow, tag: 'x-odd' } };
+    expect(() => createEngine({ components: [odd] })).toThrow(/place must be absent, or "lead"/);
   });
 
   it('are blocks only', () => {

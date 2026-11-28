@@ -9,7 +9,8 @@
  *   children are kept as data in small atoms, like the children of an inline atom.
  * - `display: 'block'` without rich children: a block atom, kept as data like an inline atom.
  * - `content: 'flow'` (a callout, a passage to select words in): a block whose rich content (paragraphs, lists,
- *   figures) is editable, and whose inline children (the words) are marks over its text. Removing the block keeps its
+ *   figures) is editable, and whose inline children (the words) are marks over its text; a child that leads it
+ *   (`place: 'lead'`, a prompt) is an editable rich child before that content. Removing the block keeps its
  *   text; the `astlWrap` command marks words (`EditorDescriptor.wrap`).
  * - `<astl-page>`: a top-level node with an editable label; `<astl-doc lang style-template>` are document attributes.
  *   Mod-Enter breaks the page at the cursor; Backspace at the very start of a page, Delete at the very end of the page
@@ -727,7 +728,13 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
     name,
     group: 'block',
     // A block holds help for students among its children (an ungraded one too: the engine says it has none).
-    content: `(${[...(manifest.content === 'flow' ? FLOW_NODES : manifest.children.map((c) => nodeName(c.tag))), HELP].join(' | ')})+`,
+    content:
+      manifest.content === 'flow'
+        ? `${manifest.children
+            .filter((c) => c.place === 'lead')
+            .map((c) => `${nodeName(c.tag)}?`)
+            .join(' ')} (${[...FLOW_NODES, HELP].join(' | ')})+`.trimStart()
+        : `(${[...manifest.children.map((c) => nodeName(c.tag)), HELP].join(' | ')})+`,
     defining: true,
     isolating: true,
     addAttributes: () => sourceAttributes,
@@ -948,8 +955,10 @@ export function componentNodes(
     const rich = flow || m.children.some((c) => c.content === 'inline');
     if (m.display === 'inline') return [atomNode(m.tag, m, label(m.tag), 'inline', undefined, authoring)];
     if (!rich) return [atomNode(m.tag, m, label(m.tag), 'block', pictures, authoring)];
+    // In a rich block a child that leads it (a prompt) is a node before the content; the others are marks in its text.
+    const asMark = (c: ChildSpec) => flow && c.place !== 'lead';
     for (const c of m.children) {
-      const content = flow ? 'mark' : c.content;
+      const content = asMark(c) ? 'mark' : c.content;
       const made = children.get(c.tag);
       if (made === undefined) children.set(c.tag, { block: m.tag, content });
       else if (made.content !== content) clash(made.block, m.tag, c.tag);
@@ -966,7 +975,7 @@ export function componentNodes(
     return [
       blockNode(m, pictures, authoring),
       ...fresh.map((c) =>
-        flow
+        asMark(c)
           ? childMark(c)
           : c.content === 'inline'
             ? childNode(c, flagOf(c.tag), authoring)
@@ -2167,7 +2176,11 @@ function wrapWords(
  */
 function richBlocksExtension(authoring: Authoring, manifests: readonly ComponentManifest[]): Extension {
   const blocks = new Map(manifests.filter((m) => m.content === 'flow').map((m) => [nodeName(m.tag), m]));
-  const marks = new Set([...blocks.values()].flatMap((m) => m.children.map((c) => nodeName(c.tag))));
+  const marks = new Set(
+    [...blocks.values()].flatMap((m) =>
+      m.children.filter((c) => c.place !== 'lead').map((c) => nodeName(c.tag)),
+    ),
+  );
   const components = new Set(manifests.map((m) => nodeName(m.tag)));
   const unwrap = ({ editor }: { editor: Editor }): boolean => {
     const { selection } = editor.state;

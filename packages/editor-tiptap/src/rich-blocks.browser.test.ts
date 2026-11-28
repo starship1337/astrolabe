@@ -132,6 +132,24 @@ describe('rich blocks on the TipTap surface', () => {
     );
   });
 
+  it('keep a child that leads them (a prompt) as an editable node before their content; content without one stays as it was', () => {
+    const words = '<p>Na łące jest <astl-mark-word id="a" correct="">kot</astl-mark-word>.</p>';
+    const source = `<astl-mark-words id="m1"><astl-prompt>Które to <em>zwierzęta</em>?</astl-prompt>${words}</astl-mark-words>`;
+    const { editor, body } = open(source);
+    expect(body()).toBe(source);
+    let block: string[] = [];
+    editor.state.doc.descendants((node) => {
+      if (node.type.name === 'astlMarkWords') block = node.content.content.map((child) => child.type.name);
+      return block.length === 0;
+    });
+    expect(block).toEqual(['astlPrompt', 'paragraph']);
+    editor.commands.insertContentAt(at(editor, 'Które'), 'Powiedz: ');
+    expect(body()).toContain('<astl-prompt>Powiedz: Które to <em>zwierzęta</em>?</astl-prompt><p>');
+    expect(open(`<astl-mark-words id="m1">${words}</astl-mark-words>`).body()).toBe(
+      `<astl-mark-words id="m1">${words}</astl-mark-words>`,
+    );
+  });
+
   it('keep inline children only in a block that declares them, each with an id of its own', () => {
     expect(open('<p>Luźne <test-term id="x" key="">słowo</test-term>.</p>').body()).toBe(
       '<p>Luźne słowo.</p>',
