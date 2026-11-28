@@ -28,6 +28,15 @@ describe('style templates and components', () => {
     }
   });
 
+  it('notebook sets the prompt of every built-in type that has one in the book face', () => {
+    const notebook = builtInStyleTemplates.find((t) => t.name === 'notebook');
+    const withPrompt = builtInManifests.filter((m) => m.cssParts.includes('prompt')).map((m) => m.tag);
+    const styled = Object.entries(notebook?.parts ?? {})
+      .filter(([, parts]) => parts.prompt !== undefined)
+      .map(([tag]) => tag);
+    expect(styled.sort()).toEqual(withPrompt.sort());
+  });
+
   it('no built-in template is named like a variant, so the two are never confused', () => {
     const variants = builtInManifests.flatMap((m) => m.variants?.values ?? []);
     expect(builtInStyleTemplates.map((t) => t.name).filter((name) => variants.includes(name))).toEqual([]);

@@ -48,6 +48,7 @@ const PROMPTS = [
   'astl-image-drop',
   'astl-image-label',
   'astl-long-answer',
+  'astl-mark-words',
   'astl-match',
   'astl-memory',
   'astl-order',
