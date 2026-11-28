@@ -30,9 +30,11 @@ export const inlineStyles: CSSResultGroup = [
   // below, so fields on two lines never touch. An answer too long for its field ends in an ellipsis. A read-only
   // textarea wraps its answer (the field's nowrap would otherwise reach it) and is as tall as its lines (no input
   // minimum). Without field-sizing (Safari before 26.2, Firefox before 152) it keeps its rows and scrolls, so no
-  // answer is cut off.
+  // answer is cut off. A hair of room after the field (inside the tail the fields keep for punctuation), so a comma or
+  // a full stop after it never touches its edge.
   css`
     .field {
+      margin-inline-end: 0.2em;
       white-space: nowrap;
     }
     .control {

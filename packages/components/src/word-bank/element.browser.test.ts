@@ -197,6 +197,33 @@ describe('Gherkin: drag words into gaps', () => {
   });
 });
 
+describe('gaps in the line', () => {
+  it('an empty gap sits on the baseline as a filled one does, and the comma after a gap keeps clear of its edge', async () => {
+    const m = await mount('word-bank-basic', { width: 390 });
+    const middle = (r: DOMRect) => (r.top + r.bottom) / 2;
+    const textBefore = (i: number) => {
+      const range = document.createRange();
+      range.selectNodeContents(m.drops[i]?.previousSibling as Node);
+      return [...range.getClientRects()].at(-1) as DOMRect;
+    };
+    const after = (i: number) => {
+      const range = document.createRange();
+      range.selectNodeContents(m.drops[i]?.nextSibling as Node);
+      return range.getClientRects()[0] as DOMRect;
+    };
+    const empty = middle(gap(m, 0).getBoundingClientRect()) - middle(textBefore(0));
+    expect(after(0).left - gap(m, 0).getBoundingClientRect().right).toBeGreaterThanOrEqual(2);
+    word(m, 'kot').focus();
+    await keys(m, 'Space');
+    gap(m, 0).focus();
+    await keys(m, 'Enter');
+    expect(held(m)[0]).toBe('kot');
+    const filled = middle(gap(m, 0).getBoundingClientRect()) - middle(textBefore(0));
+    expect(Math.abs(empty - filled)).toBeLessThanOrEqual(1);
+    expect(after(0).left - gap(m, 0).getBoundingClientRect().right).toBeGreaterThanOrEqual(2);
+  });
+});
+
 describe('keyboard', () => {
   it('from a picked word the arrow keys step through the bank and its gaps (wrapping), Enter puts it there', async () => {
     const m = await mount('word-bank-basic', { locale: 'en' });

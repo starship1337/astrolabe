@@ -44,7 +44,8 @@ export class DropElement extends SingleSlotElement {
     // A slot in the line with the metrics of a gap (inline-styles.ts: on the baseline, at least 24 px, the WCAG 2.5.8
     // inline exception), so the sentence keeps its lines, and the corners of the bank's chips, so a placed word looks
     // as it did there. Empty drops are all one width, so the width tells nothing about the answer; an empty one holds
-    // a zero-width space (generated), so it sits on the baseline as a full one does. A word hyphenates inside the slot rather than
+    // a zero-width space (generated; the button holds nothing else, or :empty misses it), so it sits on the baseline
+    // as a full one does. Its widest leaves room for the field's hair after it (inline-styles.ts). A word hyphenates inside the slot rather than
     // leave the line, and the icon keeps its room.
     css`
       .field.verdict {
@@ -52,7 +53,7 @@ export class DropElement extends SingleSlotElement {
       }
       .field > .control {
         min-inline-size: max(var(--astl-target-min), 5em);
-        max-inline-size: calc(100% - var(--astl-drop-icon, 0px));
+        max-inline-size: calc(100% - var(--astl-drop-icon, 0px) - 0.2em);
         padding-inline: var(--astl-space-2);
         border-radius: var(--astl-radius-m);
         white-space: normal;
@@ -191,14 +192,13 @@ export class DropElement extends SingleSlotElement {
           @keydown=${(event: KeyboardEvent) => pick?.keydown(event, this.id)}
           @pointerdown=${(event: PointerEvent) => word && pick?.pointerdown(event, this.id)}
           @touchmove=${pick?.touchmove}
-        >
-          ${
-            word === undefined
-              ? nothing
-              : html`<span part="word" lang=${ifDefined(word.closest('[lang]')?.getAttribute('lang') ?? undefined)}
+        >${
+          word === undefined
+            ? nothing
+            : html`<span part="word" lang=${ifDefined(word.closest('[lang]')?.getAttribute('lang') ?? undefined)}
                   >${[...word.childNodes].map((node) => node.cloneNode(true))}</span
                 >`
-          }</button
+        }</button
         >${
           verdict === null
             ? nothing
