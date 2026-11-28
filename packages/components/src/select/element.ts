@@ -96,7 +96,9 @@ const SEPARATOR = html`<span class="separator" part="separator" aria-hidden="tru
  *   with the typed text (case and diacritics ignored), Enter, Space or a click picks, Escape closes, Tab picks and
  *   moves on. With `native`: a native `<select>` (the platform's picker on phones, native screen reader support).
  * - `search`: the WAI-ARIA APG combobox with a listbox popup and list autocomplete: typing filters the options
- *   (case and diacritics ignored), the arrows move through them, Enter picks, Escape closes (or clears).
+ *   (case and diacritics ignored), the arrows move through them, Enter picks, Escape closes (or clears). The field
+ *   is one line (a long option ends in an ellipsis while it is edited); after a check, out of focus, the picked option
+ *   shows whole and wrapped over it.
  * - `buttons`: the options as buttons in a tray (native radios in a radio group): one tab stop (the picked option,
  *   else the first), the arrow keys move and pick (wrapping), Home and End go to the ends.
  * - locked (review, handed in): a read-only text field with the picked option, so a long one wraps and shows in full;
@@ -164,7 +166,7 @@ export class SelectElement extends SingleSlotElement {
     // option, rounded up to a whole pixel, so the dropdown came out up to 1px wider than the search field.
     // By element name (not `.box > .control`), so the locked textarea's own padding below still wins.
     css`
-      :is(select, input, textarea, div).control {
+      :is(select, input, textarea, div, .shown).control {
         inline-size: 0;
         min-inline-size: 100%;
         padding-inline: var(--astl-space-2) var(--astl-select-pad-end);
@@ -199,6 +201,28 @@ export class SelectElement extends SingleSlotElement {
       }
       .placeholder {
         color: var(--astl-ink-muted);
+      }
+    `,
+    // Search after a check: the picked option shown whole over the field, wrapped as in the dropdown's list, its last
+    // line on the sentence's baseline; the field under it keeps the height and hides its one-line copy. While the field
+    // has the focus the student types as before (one line, an ellipsis), and the box keeps its height.
+    css`
+      span.control.shown {
+        display: flex;
+        align-items: center;
+        align-self: last baseline;
+        border-color: transparent;
+        background: transparent;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        hyphens: auto;
+        pointer-events: none;
+      }
+      .box:has(> .shown) > input.control:not(:focus) {
+        color: transparent;
+      }
+      .box:has(> input.control:focus) > .shown {
+        visibility: hidden;
       }
     `,
     // Locked: as tall as its lines (field-sizing), so one line sits on the sentence's baseline and the text after it
@@ -519,7 +543,13 @@ export class SelectElement extends SingleSlotElement {
         @keydown=${(event: KeyboardEvent) => this.#key(event)}
         @click=${() => (this.expanded ? this.#collapse() : this.#open(-1))}
         @blur=${() => this.#close()}
-      />${icon('indicator', MAGNIFIER)}${this.#listbox(options, list, common, 'active')}`;
+      />${
+        common.verdict !== null && this.query === null && picked !== undefined
+          ? html`<span class="control shown" aria-hidden="true" lang=${ifDefined(picked.lang)} dir=${ifDefined(picked.dir)}
+              >${picked.label}</span
+            >`
+          : nothing
+      }${icon('indicator', MAGNIFIER)}${this.#listbox(options, list, common, 'active')}`;
   }
 
   /**

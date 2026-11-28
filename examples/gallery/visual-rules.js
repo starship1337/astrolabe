@@ -6,7 +6,8 @@
   /** Rule names and what they check (check-visual.mjs prints these with --rules). */
   const RULES = {
     overflow: 'a box spills its content, or reaches past the container width (not inside a scroller)',
-    clipped: 'a box that hides overflow cuts its text off without an ellipsis (fields included)',
+    clipped:
+      'a box that hides overflow cuts its text off without an ellipsis (fields included); a checked field cuts its answer off at all',
     'word-break':
       'a word breaks across lines without hyphenation in its own language (in a hyphens: auto box, only judged where this browser hyphenates the language)',
     overlap:
@@ -402,6 +403,14 @@
         if (field) {
           if (el.scrollWidth > el.clientWidth + 1 && s.textOverflow !== 'ellipsis') {
             fail('clipped', el, `${el.scrollWidth - el.clientWidth} px of its text cut off`);
+          } else if (
+            el.scrollWidth > el.clientWidth + 1 &&
+            el.matches('[data-verdict]') &&
+            el !== el.getRootNode().activeElement &&
+            !/^rgba\(.*,\s*0\)$/.test(s.color)
+          ) {
+            // After a check the student reads the answer the verdict marks: an ellipsis there hides part of it.
+            fail('clipped', el, `checked answer cut off (${el.scrollWidth - el.clientWidth} px)`);
           }
         } else if (block && !scroller && el.clientWidth > 0) {
           const over = el.scrollWidth - el.clientWidth;

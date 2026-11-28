@@ -876,6 +876,40 @@ describe('astl-select, search (APG combobox, list autocomplete)', () => {
     expect([input(select).value, select.getAnswers()]).toEqual(['', {}]);
   });
 
+  it('Given a long option picked and checked, Then it shows whole and wrapped, the full stop after its last line; with the focus the field types on one line again', async () => {
+    const { select } = await search(LONG);
+    select.setAnswers({ [ID]: idOf(LONG[0] ?? '') });
+    await select.updateComplete;
+    // Before a check the field keeps its one line and ellipsis.
+    expect(root(select).querySelector('.shown')).toBeNull();
+    select.feedback = { slots: { [ID]: 'correct' }, group: 'correct' };
+    await select.updateComplete;
+    const shownText = root(select).querySelector('.shown') as HTMLElement;
+    expect(shownText.getAttribute('aria-hidden')).toBe('true');
+    expect(shownText.textContent?.trim()).toBe(LONG[0]);
+    const line = (select.closest('p') as HTMLElement).getBoundingClientRect();
+    expect(shownText.getBoundingClientRect().width).toBeLessThanOrEqual(line.width);
+    const words = document.createRange();
+    words.selectNodeContents(shownText);
+    const bottoms = [...new Set([...words.getClientRects()].map((r) => Math.round(r.bottom)))];
+    expect(bottoms.length).toBeGreaterThan(1);
+    const stop = document.createRange();
+    stop.selectNodeContents(select.nextSibling as Text);
+    expect(Math.round(stop.getBoundingClientRect().bottom)).toBe(bottoms.at(-1));
+    // The field under it covers the same box and keeps the value for assistive technology.
+    expect(input(select).value).toBe(LONG[0]);
+    expect(getComputedStyle(input(select)).color).toBe('rgba(0, 0, 0, 0)');
+    expect(Math.round(input(select).getBoundingClientRect().height)).toBe(
+      Math.round(shownText.getBoundingClientRect().height),
+    );
+    await focusControl(select);
+    expect(getComputedStyle(shownText).visibility).toBe('hidden');
+    expect(getComputedStyle(input(select)).color).not.toBe('rgba(0, 0, 0, 0)');
+    await userEvent.keyboard('{End}x');
+    await select.updateComplete;
+    expect(root(select).querySelector('.shown')).toBeNull();
+  });
+
   it('ignores case and diacritics in the content language: "zolw" finds "żółw", "LOS" finds "łoś"', async () => {
     const { select } = await search(ANIMALS_PL, 'pl');
     await focusControl(select);
