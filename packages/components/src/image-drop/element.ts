@@ -203,7 +203,8 @@ export class ImageDropElement extends AstlElement {
     // button over its centre, kept inside the picture, with the zone's number and the label it holds. A frame holding
     // a label leaves the edge to the label's chip (two edges would read as the double border of a partial verdict).
     // Compact (a zone smaller than a chip, see #small): the frame shows the zone's number, and the buttons stand in a
-    // numbered list under the picture, as the fields of astl-image-label do.
+    // numbered list under the picture, as the fields of astl-image-label do; there an empty zone is as wide as an empty
+    // drop in running text past its number (5em), so it reads as a place to fill, not as a bare number.
     css`
       .frame {
         box-sizing: border-box;
@@ -230,6 +231,12 @@ export class ImageDropElement extends AstlElement {
       }
       .zones .spot {
         align-items: flex-start;
+      }
+      .zones .zone {
+        min-inline-size: min(100%, calc(1.5rem + 5em + 2 * var(--astl-space-2)));
+      }
+      .zones .zone > button {
+        flex: 1;
       }
       .slide .astl-solution {
         padding-inline: var(--astl-space-1);

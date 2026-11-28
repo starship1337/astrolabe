@@ -210,6 +210,11 @@ describe('placement', () => {
     expect(narrow.frame(1).querySelector('.number')?.textContent).toBe('1');
     expect(chip.y).toBeGreaterThanOrEqual(picture.bottom);
     expect(narrow.root.querySelectorAll('.picture .chip')).toHaveLength(0);
+    // An empty zone in the list is a place to fill: past its number, as wide as an empty drop in running text (5em).
+    const empty = narrow.zone(2).closest('.chip') as HTMLElement;
+    const number = (narrow.zone(2).querySelector('.number') as HTMLElement).getBoundingClientRect();
+    const em = Number.parseFloat(getComputedStyle(empty).fontSize);
+    expect(empty.getBoundingClientRect().right - number.right).toBeGreaterThanOrEqual(5 * em);
   });
 });
 
