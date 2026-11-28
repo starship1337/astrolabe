@@ -75,13 +75,15 @@ export class CrosswordElement extends AstlElement {
   };
 
   static override styles: CSSResultGroup = [
-    // Squares of 36 to 44 px share the room of the field (a container); a grid wider than that scrolls in it, with a
-    // cue (below), so no square drops below the text entry minimum and its number stays at the smallest text size.
-    // Targets: squares touch, so the WCAG 2.5.8 spacing exception cannot apply and each square must reach the 24 px
-    // minimum itself; at 36 px they do, with room for the number and the letter. The field clips, so the grid's
-    // padding (the edge) is as wide as a focus ring reaches past a square, plus a border: squares share borders, so
-    // the last column and row hang a border past their tracks. A square scrolled into view keeps the same room by its
-    // input's scroll margin (the input sits a border inside its square, which draws the ring).
+    // Squares of 32 to 44 px share the room of the field (a container); a grid wider than that scrolls in it, with a
+    // cue (below). The floor is not the WCAG 2.5.8 minimum (24 px: squares touch, so its spacing exception cannot apply
+    // and each square must reach it itself) but what a square must hold: its number at the smallest text size (14 px,
+    // as all text young students read) above its letter, at least 14 px too, in a text entry at least 24 px tall. At
+    // 32 px both fit, the letter on its own line under the number's, so they never meet; the letter grows with the
+    // square and keeps that line. A 20-column grid now fits a 760 px player; a 30-column one scrolls there. The field
+    // clips, so the grid's padding (the edge) is as wide as a focus ring reaches past a square, plus a border: squares
+    // share borders, so the last column and row hang a border past their tracks. A square scrolled into view keeps
+    // the same room by its input's scroll margin (the input sits a border inside its square, which draws the ring).
     css`
       .board {
         --astl-cw-edge: calc(var(--astl-focus-width) + var(--astl-focus-offset) + var(--astl-outline-width));
@@ -97,7 +99,7 @@ export class CrosswordElement extends AstlElement {
         container-type: inline-size;
       }
       .grid {
-        --astl-cw-cell: clamp(2.25rem, (100cqi - 2 * var(--astl-cw-edge)) / var(--astl-cw-columns), 2.75rem);
+        --astl-cw-cell: clamp(2rem, (100cqi - 2 * var(--astl-cw-edge)) / var(--astl-cw-columns), 2.75rem);
         display: grid;
         grid-template-columns: repeat(var(--astl-cw-columns), var(--astl-cw-cell));
         grid-auto-rows: var(--astl-cw-cell);
@@ -127,12 +129,12 @@ export class CrosswordElement extends AstlElement {
         inline-size: 100%;
         block-size: 100%;
         margin: 0;
-        padding: calc(var(--astl-size-small) + 2px) 0 0;
+        padding: calc(var(--astl-size-small) + 1px) 0 0;
         border: 0;
         background: none;
         color: var(--astl-ink);
         font: inherit;
-        font-size: calc(var(--astl-cw-cell) * 0.5);
+        font-size: min(var(--astl-cw-cell) * 0.5, var(--astl-cw-cell) - var(--astl-size-small) - 4px);
         font-weight: 600;
         line-height: 1;
         text-align: center;
@@ -158,7 +160,7 @@ export class CrosswordElement extends AstlElement {
       .cell > .astl-verdict {
         inset-block-start: 1px;
         inset-inline-end: 1px;
-        font-size: 0.875rem;
+        font-size: min(0.875rem, var(--astl-cw-cell) * 0.4);
       }
     `,
     // A grid wider than its field scrolls sideways, and shows it: a shadow at each edge that has more to scroll to

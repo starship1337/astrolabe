@@ -357,13 +357,31 @@ describe('names, units and a locked grid', () => {
 });
 
 describe('a wide grid', () => {
-  it('scrolls inside its own box on a phone, squares no smaller than 36 px, and shows the square with the focus', async () => {
+  it('Given 30 columns in a 800 px player, Then the squares shrink to 32 px, no smaller, before the field scrolls; each number sits above its letter, both at least 14 px', async () => {
+    const m = await mount(byName('crossword-largest'), { width: 800 });
+    expectNoOverflow(m.container);
+    const field = m.root.querySelector('.field') as HTMLElement;
+    expect(field.scrollWidth).toBeGreaterThan(field.clientWidth);
+    const first = input(m, 0);
+    const grid = m.root.querySelector('.grid') as HTMLElement;
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    expect(getComputedStyle(grid).gridTemplateColumns.split(' ')[0]).toBe(`${2 * rem}px`);
+    expect(Number.parseFloat(getComputedStyle(first).fontSize)).toBeGreaterThanOrEqual(14);
+    for (const number of m.root.querySelectorAll<HTMLElement>('.number')) {
+      const box = (number.parentElement as HTMLElement).querySelector('input') as HTMLInputElement;
+      const letterTop = box.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(box).paddingTop);
+      expect(number.getBoundingClientRect().bottom).toBeLessThanOrEqual(letterTop + 0.5);
+      expect(Number.parseFloat(getComputedStyle(number).fontSize)).toBeGreaterThanOrEqual(14);
+    }
+  });
+
+  it('scrolls inside its own box on a phone, squares no smaller than 32 px, and shows the square with the focus', async () => {
     const m = await mount(byName('crossword-largest'), { width: 320 });
     expectNoOverflow(m.container);
     const field = m.root.querySelector('.field') as HTMLElement;
     expect(field.scrollWidth).toBeGreaterThan(field.clientWidth);
     const last = input(m, 29 * 30 + 29);
-    expect((last.parentElement as HTMLElement).getBoundingClientRect().width).toBeGreaterThanOrEqual(36);
+    expect((last.parentElement as HTMLElement).getBoundingClientRect().width).toBeGreaterThanOrEqual(32);
     last.focus();
     await settled(m.element);
     const box = field.getBoundingClientRect();
