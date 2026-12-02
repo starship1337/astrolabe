@@ -21,7 +21,7 @@ WYSIWYG editor.
 | `player` | `<astl-player>`, element base classes, eager and lazy element registration, attempt controller, `httpChecker`, a11y helpers; `/interaction`: `PickAndPlace`, `RovingFocus`, `arrowDelta` for elements | core, tokens, lit |
 | `editor` | authoring kit over `EditorAdapter`: ids, templates, inspector, issues, insert menu, preview, the textarea adapter; no WYSIWYG engine | core, engine, player, tokens, lit |
 | `editor-tiptap` | `<astl-editor>` and `defineEditor`: the kit around a TipTap surface imported on demand; `/tiptap` for hosts with their own TipTap editor | core, engine, editor, player, tokens, lit, `@tiptap/*` |
-| `components` | built-ins, one folder per type | core, engine (definitions), player (elements) |
+| `components` | built-ins, one folder per type | core, engine (definitions), player (elements), tokens (a native select's chevron) |
 | `devkit` | `astl` CLI | core, engine, components, tokens |
 | `astrolabe` | the umbrella, published as `@astl/astrolabe`: default-wired entries (`@astl/astrolabe/engine`, `/player`, `/editor`, `/server`) and the script-tag bundles in `dist/cdn/` | everything above except devkit |
 
@@ -109,7 +109,7 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
 - Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 99 KiB raw /
   33.75 KiB gzip; a type's own chunks at most 32 / 10 KiB, its first use (shared chunks included) at most 40 / 14 KiB;
   the module of styles and layouts at most 12 / 5 KiB, the help for students at most 11 / 4.5 KiB, the books at most
-  2 / 1 KiB; the editor's first load 430 + 11 KiB raw and 130 + 3.5 KiB gzip per built-in type;
+  2 / 1 KiB; the editor's first load 430 + 11 KiB raw and 130.5 + 3.5 KiB gzip per built-in type;
   `astrolabe.standalone.js` (everything in one classic script) at most 1440 / 420 KiB.
 - A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found
   mid-run, it makes Vite reload the browser and test files fail to import.

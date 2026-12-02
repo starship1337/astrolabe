@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { deepActiveElement, tabInto } from '../../player/src/testing/dom.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
+import { selectChevron } from '../../tokens/src/testing/select.js';
 import { defineAuthoringElements } from './define.js';
 import { AstlInspector } from './elements/inspector.js';
 import { type AstlIssues, VALIDATION_DELAY_MS } from './elements/issues.js';
@@ -639,6 +640,23 @@ describe('<astl-inspector>', () => {
     expect((control(kit, 'scoring') as HTMLSelectElement).value).toBe('per-option');
     expectTargets(root(kit.inspector), 'choice inspector');
     await expectNoSeriousViolations(kit.inspector);
+  });
+
+  it("draws each select's chevron itself: inset from the inline end, room before it, mirrored right to left", async () => {
+    const kit = await mountKit(CHOICE, { authoring: pl });
+    await caretAt(kit, 'Wydra');
+    const selects = [...root(kit.inspector).querySelectorAll('select')];
+    expect(selects.length).toBeGreaterThanOrEqual(2);
+    // The kit's languages are left to right: a select of its own direction stands for right-to-left text.
+    for (const dir of ['ltr', 'rtl']) {
+      for (const select of selects) {
+        select.dir = dir;
+        const chevron = selectChevron(select);
+        expect(chevron?.end, `${select.dataset.name} ${dir}`).toBeGreaterThanOrEqual(12);
+        expect(chevron?.room, `${select.dataset.name} ${dir}`).toBeGreaterThanOrEqual(4);
+        expect(chevron?.centred, `${select.dataset.name} ${dir}`).toBe(true);
+      }
+    }
   });
 
   it('heads the form with the type icon, its name and the id in a chip, under the part header', async () => {

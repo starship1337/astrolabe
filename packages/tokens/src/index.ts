@@ -1,5 +1,6 @@
 export { builtInStyleTemplates } from './built-in-templates.js';
 export { tokensCss } from './css.js';
+export { nativeSelectCss } from './select.js';
 export type {
   CheckStyleTemplateOptions,
   StyleTemplateProblem,

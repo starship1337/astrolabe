@@ -1,6 +1,7 @@
 import type { Answers, ComponentManifest, MessageCatalog, Units } from '@astl/core';
 import { AstlElement, type ElementRegistration, renderVerdict, verdictIcon } from '@astl/player';
 import { PickAndPlace, type PickMoment } from '@astl/player/interaction';
+import { nativeSelectCss } from '@astl/tokens';
 import {
   type CSSResultGroup,
   css,
@@ -336,11 +337,21 @@ export class MatchElement extends AstlElement {
         margin-block-start: var(--astl-space-3);
       }
       select {
+        box-sizing: border-box;
         min-block-size: var(--astl-target-min);
         max-inline-size: 100%;
+        margin: 0;
+        padding-block: 0;
+        padding-inline-start: var(--astl-space-2);
+        border: var(--astl-outline-width) solid var(--astl-outline);
+        border-radius: var(--astl-radius-s);
+        background-color: var(--astl-surface);
+        color: var(--astl-ink);
         font: inherit;
       }
     `,
+    // A chevron of its own, inset from the end like the dropdown's.
+    unsafeCSS(nativeSelectCss('.fallback select')),
     // Palette slots of rows and their lines, through an attribute: a strict Content Security Policy blocks inline
     // style attributes.
     unsafeCSS(

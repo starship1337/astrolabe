@@ -52,6 +52,7 @@
     "@astl/core": "workspace:*",
     "@astl/engine": "workspace:*",
     "@astl/player": "workspace:*",
+    "@astl/tokens": "workspace:*",
     "lit": "catalog:"
   }
 }

@@ -11,6 +11,7 @@ import { page, userEvent } from 'vitest/browser';
 import { builtInEditors } from '../../components/src/editors.js';
 import { root, text, waitFor } from '../../editor/src/testing/kit.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
+import { selectChevron } from '../../tokens/src/testing/select.js';
 import type { AstlEditor } from './element.js';
 import {
   caretAfter,
@@ -116,6 +117,10 @@ describe('the card of a graded element', () => {
     expect(look.borderTopColor).toBe(box.borderTopColor);
     expect(look.borderTopLeftRadius).toBe(box.borderTopLeftRadius);
     expect(select.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    // It draws its chevron itself, inset from the end as the card's selects do, with room before it.
+    expect(selectChevron(select)?.end).toBeGreaterThanOrEqual(12);
+    expect(selectChevron(select)?.room).toBeGreaterThanOrEqual(4);
+    expect(selectChevron(select)?.centred).toBe(true);
     await expectNoSeriousViolations(
       root(kit(editor).inspector).querySelector('astl-help-form') as HTMLElement,
     );

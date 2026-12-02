@@ -12,6 +12,7 @@ import {
   expectNoSeriousViolations,
   installTokens,
 } from '../../../player/src/testing/index.js';
+import { selectChevron } from '../../../tokens/src/testing/select.js';
 import { press } from '../matrix/testing/keyboard.js';
 import { CONFORMANCE_SALT, conformanceEngine } from '../testing/fixtures.js';
 import { type FixtureModel, fixtureModels } from '../testing/models.js';
@@ -311,6 +312,21 @@ describe('lines: the select fallback', () => {
     if (!gridKey.ok) throw new Error('the grid source does not compile');
     expect(engine.grade(gridKey.key, grid.element.getAnswers())).toEqual(engine.grade(model.key, lines));
     expect(engine.grade(model.key, lines).score).toBeCloseTo(1 / 3, 5);
+  });
+
+  it("draws each list's chevron itself, inset from the inline end like the dropdown's, mirrored right to left", async () => {
+    const m = await mount(byName('match-polish'));
+    (m.root.querySelector('summary') as HTMLElement).click();
+    const selects = [...m.root.querySelectorAll('select')];
+    expect(selects).toHaveLength(3);
+    for (const dir of ['ltr', 'rtl']) {
+      m.container.dir = dir;
+      for (const select of selects) {
+        expect(selectChevron(select)?.end, dir).toBeGreaterThanOrEqual(12);
+        expect(selectChevron(select)?.room, dir).toBeGreaterThanOrEqual(4);
+        expect(selectChevron(select)?.centred, dir).toBe(true);
+      }
+    }
   });
 
   it('shows what the lines show: a line drawn by a tap selects its partner in the list', async () => {

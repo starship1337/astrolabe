@@ -2,6 +2,7 @@
  * The built-in surface's stylesheet. Only `surface.ts` imports it, so it loads with TipTap, never in the first load of
  * `<astl-editor>` (whose own shadow styles are in `element.ts`).
  */
+import { nativeSelectCss } from '@astl/tokens';
 import { type CSSResult, css, unsafeCSS } from 'lit';
 
 /** Class of the element the built-in surface mounts TipTap in, a light-DOM child of `<astl-editor>`. */
@@ -546,6 +547,7 @@ const baseSurfaceStyles: CSSResult = css`
     outline: var(--astl-focus-width) solid var(--astl-focus);
     outline-offset: var(--astl-focus-offset);
   }
+  ${unsafeCSS(nativeSelectCss('.astl-surface .astl-help-head select'))}
   /* "Remove" closes the head, a page button's look. */
   .astl-surface .astl-help-remove {
     margin-inline-start: auto;

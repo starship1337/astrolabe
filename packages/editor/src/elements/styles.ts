@@ -1,5 +1,5 @@
 import { visuallyHidden } from '@astl/player';
-import { tokens, tokensCss } from '@astl/tokens';
+import { nativeSelectCss, tokens, tokensCss } from '@astl/tokens';
 import { type CSSResult, type CSSResultGroup, css, unsafeCSS } from 'lit';
 
 /**
@@ -140,6 +140,8 @@ export const kitStyles: CSSResultGroup = [
       block-size: 1.25rem;
     }
   `,
+  // A select's chevron of its own, inset from the end like the dropdown's, after the fields' padding and background.
+  unsafeCSS(nativeSelectCss('select')),
   // Forced colours: disabled as the system draws disabled controls (the dashed border stays). The Canvas backplate
   // forced colours draw behind text would hide the HighlightText label on the Highlight fill, so the primary button
   // uses only system colours here and keeps its own. Disabled, it stays forced: its muted label would not read on the
