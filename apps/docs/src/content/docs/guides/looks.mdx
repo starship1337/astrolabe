@@ -175,6 +175,11 @@ The check reports it as `pick-distance`.
 system colours for `forced-colors: active` and zero durations for `prefers-reduced-motion: reduce`. Then use the
 properties in your CSS, for example `background: var(--astl-canvas)`.
 
+A native select of your own can take the chevron of the editor's selects: `nativeSelectCss(selector)` from
+`@astl/tokens` draws it in the text colour, inset from the inline end with room for the text, mirrored in
+right-to-left text, and leaves the platform's arrow under forced colours. Add it after the rules that give the select
+its padding and background.
+
 **Looks win over host tokens.** A look's values apply inside the player, over the `--astl-*` values you set on
 `<astl-player>` itself: the look the author picked is the one the student sees. To adjust a built-in look, register
 your own look under another name.

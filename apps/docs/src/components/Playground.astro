@@ -3,6 +3,7 @@
  * The playground: a source on the left; its live issues, compiled view, answer key, metadata and the player on the
  * right. Everything runs in the browser with a public secret; "Copy a link" puts the source into the URL.
  */
+import { nativeSelectCss } from '@astl/tokens';
 import { STARTERS } from '../lib/starters.ts';
 
 // UI strings come from src/content/i18n/<lang>.json, so a translated site translates the playground too.
@@ -10,6 +11,9 @@ const t = (key: string) => Astro.locals.t(key as Parameters<typeof Astro.locals.
 const TABS = ['issues', 'view', 'key', 'metadata', 'play'] as const;
 const first = STARTERS[0]?.source ?? '';
 ---
+
+{/* The selects' chevron, inset from the end as in the editor: after docs.css, whose padding it extends. */}
+<style is:inline set:html={nativeSelectCss('.docs-pg-field select')} />
 
 <div
   class="docs-pg not-content"

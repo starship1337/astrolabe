@@ -32,6 +32,7 @@ import {
   INLINE_TAGS,
 } from '../packages/core/dist/index.js';
 import { checkStyleTemplate, tokens } from '../packages/tokens/dist/index.js';
+import { selectChevron } from '../packages/tokens/src/testing/select.js';
 import { DOCS_ORIGIN } from './support/env.js';
 import { scoreText, ui } from './support/exercise.js';
 import { repoRoot } from './support/fixtures.mjs';
@@ -411,6 +412,18 @@ test('Given the playground, When an author loads a choice without a correct opti
   const shared = await context.newPage();
   await shared.goto(page.url());
   await expect(shared.getByLabel('Source (HTML)')).toHaveValue(fixed);
+});
+
+test('Given the playground, Then its "UI language" and "Theme" selects draw their own chevron, inset from the inline end with room before it', async ({
+  page,
+}) => {
+  await page.goto(docs('/playground/'));
+  for (const name of ['UI language', 'Theme']) {
+    const chevron = await page.locator('[data-docs-playground]').getByLabel(name).evaluate(selectChevron);
+    expect(chevron?.end, name).toBeGreaterThanOrEqual(12);
+    expect(chevron?.room, name).toBeGreaterThanOrEqual(4);
+    expect(chevron?.centred, name).toBe(true);
+  }
 });
 
 test('Given an agent, When it fetches /llms.txt and /llms-full.txt, Then it gets the content format, the protocol and the contracts as text', async ({

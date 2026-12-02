@@ -3,9 +3,11 @@
  * browser draws a Canvas backplate behind text; a label in HighlightText on a Highlight fill then vanishes (in the
  * light palette both are white). The screenshots are read pixel by pixel: inside the label's text box the fill must
  * still show, with the glyphs in another colour on it. Docs diagrams draw in the system colours, and one that scrolls
- * on a phone keeps its frame's edge, with no fades.
+ * on a phone keeps its frame's edge, with no fades. A select's own chevron (a gradient, which forced colours drop)
+ * gives way to the platform's arrow.
  */
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { selectChevron } from '../packages/tokens/src/testing/select.js';
 import { DOCS_ORIGIN, FIXTURES_ORIGIN, STATIC_ORIGIN } from './support/env.js';
 import { LABELS, player, waitReady } from './support/player.js';
 import { decodePng, distance, type Rgb } from './support/png.js';
@@ -105,6 +107,18 @@ test("Given forced colours, Then the authoring kit's preview button shows its la
   const button = page.locator('astl-preview button.primary');
   await expect(button).toBeEnabled();
   await expectReadable(button, 'preview button');
+});
+
+test("Given forced colours, Then the playground's selects show the platform's arrow instead of their own chevron", async ({
+  page,
+}) => {
+  await forced(page);
+  await page.goto(`${DOCS_ORIGIN}/playground/`);
+  for (const name of ['UI language', 'Theme']) {
+    const select = page.locator('[data-docs-playground]').getByLabel(name);
+    await expect(select, name).toHaveCSS('appearance', 'auto');
+    expect(await select.evaluate(selectChevron), name).toBeNull();
+  }
 });
 
 test('Given forced colours, Then a docs diagram draws its boxes, lines and labels in the system colours', async ({
