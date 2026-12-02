@@ -18,7 +18,7 @@ One package has everything on by default: every built-in component, three looks,
 Every default is one option away ([quick start](apps/docs/src/content/docs/start/quick-start.mdx)).
 
 ```bash
-npm install @astl/astrolabe   # not published yet: it comes with the first release
+npm install @astl/astrolabe
 ```
 
 ## Two ways to use it

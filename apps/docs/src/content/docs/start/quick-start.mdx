@@ -3,19 +3,13 @@ title: Quick start
 description: One install with everything on - play an exercise from one script tag, grade it on your server, or author it in <astl-editor>, then change any default.
 ---
 
-import { Aside, Code } from '@astrojs/starlight/components';
+import { Code } from '@astrojs/starlight/components';
 import LivePlayer from '../../../components/LivePlayer.astro';
 import { pageWith, staticExercise } from '../../../lib/examples.ts';
 
 Astrolabe is one package, `@astl/astrolabe`, with everything on by default: every built-in component, the
 default look plus `playful` and `notebook`, English and Polish, and TipTap as the editor. Each way to use it is one
 snippet; every default is one option away.
-
-<Aside title="Not published yet">
-The packages come to npm with the first release. Until then, `pnpm build` in the repository writes the script-tag
-bundles to `packages/astrolabe/dist/cdn/` and the examples load them from there. The CDN URLs and the release link
-below are where they will be published.
-</Aside>
 
 ## Install
 
@@ -59,9 +53,15 @@ gzip, against about 150 KiB for the first load of `astrolabe.js`, so take it whe
 
 To host it yourself, download it from the
 [latest GitHub release](https://github.com/starship1337/astrolabe/releases/latest/download/astrolabe.standalone.js).
-That link works as a script `src` too, but GitHub serves release files as downloads (`application/octet-stream`, no
-CDN cache), so jsDelivr or your own server is the better home for live pages. Serve the page over `http:` as above:
-the browser compiles the exercise with WebCrypto.
+That link works as a script `src` too:
+
+```html
+<script src="https://github.com/starship1337/astrolabe/releases/latest/download/astrolabe.standalone.js"></script>
+```
+
+GitHub serves release files as downloads (`application/octet-stream`, no CDN cache), though, so jsDelivr or your own
+server is the better home for live pages. Serve the page over `http:` as above: the browser compiles the exercise with
+WebCrypto.
 
 ## HTML + backend
 
