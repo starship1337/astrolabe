@@ -6,8 +6,8 @@
  */
 import { layoutHtml } from '@astl/editor';
 import type { Editor } from '@tiptap/core';
-import { afterEach, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import type { AstlStyleForm } from '../../editor/src/elements/style-form.js';
 import { root, text, waitFor } from '../../editor/src/testing/kit.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
@@ -208,6 +208,11 @@ describe('the layout commands of the adapter', () => {
 
 describe('the layout in its style form', () => {
   it('starts with its commands, open; its style follows, closed', async () => {
+    // The commands wrap by design when the form is narrow, and how narrow depends on the fonts: at the default 414 px
+    // viewport the form is cut to 100vw minus its margins, and Linux's wider fonts wrap the two buttons there. At its
+    // full 26rem the row fits with either.
+    await page.viewport(1024, 768);
+    onTestFinished(() => page.viewport(414, 896));
     const { editor } = await mountEditor({ value: FILLED });
     await caretAfter(editor, 'Two');
     const { form, section } = await layoutForm(editor);

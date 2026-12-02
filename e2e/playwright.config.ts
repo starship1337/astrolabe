@@ -28,7 +28,14 @@ export default defineConfig({
   reporter: process.env.CI
     ? 'github'
     : [['list'], ['html', { open: 'never', outputFolder: '../playwright-report' }]],
-  use: { ...devices['Desktop Chrome'], trace: 'retain-on-failure', screenshot: 'only-on-failure' },
+  use: {
+    ...devices['Desktop Chrome'],
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    // Greyscale text on every system: Linux's subpixel (LCD) text puts coloured fringes on the edges of glyphs, which
+    // the colour checks of the screenshots (forced-colors.spec.ts) would count as an author's colour.
+    launchOptions: { args: ['--disable-lcd-text'] },
+  },
   projects: [{ name: 'chromium' }],
   webServer: [
     {
