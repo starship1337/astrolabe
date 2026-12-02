@@ -526,6 +526,53 @@ describe('chips', () => {
   });
 });
 
+describe('a prompt', () => {
+  const PROMPTLESS =
+    '<astl-doc lang="en"><astl-choice id="q1"><astl-option id="a" correct="">an owl</astl-option>' +
+    '<astl-option id="b">a mole</astl-option></astl-choice></astl-doc>';
+  const addPrompt = (editor: AstlEditor) =>
+    [...(surface(editor)?.querySelectorAll<HTMLButtonElement>('.astl-block-add button') ?? [])].find(
+      (b) => text(b) === 'Add prompt',
+    );
+
+  it('comes to a question without one from "Add prompt", the cursor in it; the button goes while it is there', async () => {
+    const { editor } = await mountEditor({ value: PROMPTLESS });
+    const add = addPrompt(editor);
+    expect(add?.checkVisibility()).toBe(true);
+    await userEvent.click(add as HTMLButtonElement);
+    await userEvent.keyboard('Which one flies?');
+    await settled(editor);
+    expect(editor.value).toContain(
+      '<astl-choice id="q1"><astl-prompt>Which one flies?</astl-prompt><astl-option id="a" correct="">',
+    );
+    expect(addPrompt(editor)?.hidden).toBe(true);
+    expect(addPrompt(editor)?.checkVisibility()).toBe(false);
+    await undoKey();
+    await undoKey();
+    expect(editor.value).toBe(PROMPTLESS);
+  });
+
+  it('goes with Backspace once empty, as with Delete, the cursor at the first option', async () => {
+    for (const key of ['{Backspace}', '{Delete}']) {
+      const { editor } = await mountEditor({
+        value: PROMPTLESS.replace(
+          '<astl-option id="a"',
+          '<astl-prompt>Pick</astl-prompt><astl-option id="a"',
+        ),
+      });
+      await caretAfter(editor, 'Pick');
+      await userEvent.keyboard('{Backspace}{Backspace}{Backspace}{Backspace}');
+      expect(editor.value, key).toContain('<astl-prompt></astl-prompt>');
+      await userEvent.keyboard(key);
+      await settled(editor);
+      expect(editor.value, key).toBe(PROMPTLESS);
+      await userEvent.keyboard('A ');
+      expect(editor.value, key).toContain('<astl-option id="a" correct="">A an owl</astl-option>');
+      document.body.replaceChildren();
+    }
+  });
+});
+
 describe('correct markers and "Add option"', () => {
   const markers = (editor: AstlEditor) =>
     [...(surface(editor)?.querySelectorAll<HTMLButtonElement>('.astl-flag') ?? [])].map((m) => [
@@ -562,7 +609,9 @@ describe('correct markers and "Add option"', () => {
 
   it('adds an option after the last one, the cursor in it to type', async () => {
     const { editor } = await mountEditor({ value: DOC });
-    const add = [...(surface(editor)?.querySelectorAll<HTMLButtonElement>('.astl-block-add button') ?? [])];
+    const add = [
+      ...(surface(editor)?.querySelectorAll<HTMLButtonElement>('.astl-block-add button') ?? []),
+    ].filter((b) => !b.hidden);
     // The question's, and the word bank's (a word is an option for the gaps).
     expect(add.map((b) => text(b))).toEqual(['Add option', 'Add option']);
     await userEvent.click(add[0] as HTMLButtonElement);

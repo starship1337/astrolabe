@@ -619,8 +619,17 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .astl-child[data-flagged] {
     background: var(--astl-success-soft);
   }
+  /* "Add option" and "Add prompt" side by side; a hidden one (the block has its prompt) takes no room, nor does a row
+     with nothing to add. */
   .astl-surface .astl-block-add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--astl-space-2);
     padding-block-start: var(--astl-space-1);
+  }
+  .astl-surface .astl-block-add button[hidden],
+  .astl-surface .astl-block-add:not(:has(button:not([hidden]))) {
+    display: none;
   }
   .astl-surface .astl-block-add button {
     padding-inline: var(--astl-space-2) var(--astl-space-3);

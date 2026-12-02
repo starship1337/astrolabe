@@ -764,6 +764,8 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
   const repeated = manifest.children.find(
     (c) => c.content === 'inline' && (c.max === null || c.max > 1) && flags?.includes(c.tag) === true,
   );
+  // The rich child a block has once (a prompt): a block without one gets it from a button too.
+  const single = manifest.children.find((c) => c.content === 'inline' && c.max === 1);
   return Node.create({
     name,
     group: 'block',
@@ -792,12 +794,34 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
         // The picture under the task (and an image drop's labels), as the student sees them.
         dom.append(contentDOM, ...(picture === null ? [] : [picture.dom]));
         let add: HTMLButtonElement | null = null;
-        if (repeated !== undefined && authoring !== undefined) {
-          const childType = nodeName(repeated.tag);
-          const row = dom.appendChild(document.createElement('div'));
+        let addSingle: HTMLButtonElement | null = null;
+        const row =
+          (repeated !== undefined || single !== undefined) && authoring !== undefined
+            ? dom.appendChild(document.createElement('div'))
+            : null;
+        if (row !== null && authoring !== undefined) {
           row.className = 'astl-block-add';
           row.contentEditable = 'false';
           Object.assign(row, { lang: authoring.locale, dir: directionOf(authoring.locale) });
+        }
+        if (row !== null && single !== undefined && authoring !== undefined) {
+          // "Add prompt": at the block's start, the cursor in it; the button hides while the block has one.
+          const singleType = nodeName(single.tag);
+          addSingle = Object.assign(document.createElement('button'), { type: 'button' });
+          addSingle.append(lineIcon('add', 'astl-icon'), authoring.t(EDITOR_NAMESPACE, 'surface.addPrompt'));
+          addSingle.addEventListener('click', () => {
+            const pos = getPos();
+            const type = editor.schema.nodes[singleType];
+            if (typeof pos !== 'number' || type === undefined) return;
+            const tr = closeHistory(editor.state.tr).insert(pos + 1, type.create());
+            tr.setSelection(TextSelection.create(tr.doc, pos + 2)).scrollIntoView();
+            editor.view.dispatch(tr);
+            editor.view.focus();
+          });
+          addSingle.addEventListener('keydown', (event) => historyKey(editor.view, event));
+        }
+        if (row !== null && repeated !== undefined && authoring !== undefined) {
+          const childType = nodeName(repeated.tag);
           add = row.appendChild(Object.assign(document.createElement('button'), { type: 'button' }));
           add.append(lineIcon('add', 'astl-icon'), authoring.t(EDITOR_NAMESPACE, 'surface.addOption'));
           add.addEventListener('click', () => {
@@ -817,6 +841,7 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
           });
           add.addEventListener('keydown', (event) => historyKey(editor.view, event));
         }
+        if (row !== null && addSingle !== null) row.append(addSingle);
         const showPlace = authoring === undefined ? null : componentPlacing(authoring, dom, editor, getPos);
         // The picture draws the block's children too: every change of the block reaches it.
         const render = (next: PMNode) => {
@@ -830,13 +855,20 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
             });
             add.disabled = repeated.max !== null && count >= repeated.max;
           }
+          if (addSingle !== null && single !== undefined) {
+            let has = false;
+            next.forEach((child) => {
+              if (child.type.name === nodeName(single.tag)) has = true;
+            });
+            addSingle.hidden = has;
+          }
         };
         render(node);
         const tools = (target: globalThis.Node | null) =>
           (target as Element | null)?.closest?.('.astl-picture-handle') != null;
         const own = (target: globalThis.Node) =>
           (picture?.dom.contains(target) ?? false) ||
-          (add?.parentElement?.contains(target) ?? false) ||
+          (row?.contains(target) ?? false) ||
           tools(target instanceof Element ? target : target.parentElement);
         return {
           dom,
@@ -847,7 +879,7 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
             return true;
           },
           stopEvent: (event) =>
-            (add?.parentElement?.contains(event.target as globalThis.Node) ?? false) ||
+            (row?.contains(event.target as globalThis.Node) ?? false) ||
             tools(event.target as globalThis.Node),
           // A drag of the handle writes the frame's width as it goes.
           ignoreMutation: (m) => own(m.target) || (m.target === dom && m.type === 'attributes'),
@@ -1988,11 +2020,31 @@ function childrenExtension(manifests: readonly ComponentManifest[]): Extension {
       )
       .map((m) => [nodeName(m.tag), m]),
   );
+  // The children a block has once (a prompt), a rich block's lead too.
+  const singles = new Set(
+    manifests
+      .filter((m) => m.display === 'block')
+      .flatMap((m) => m.children.filter((c) => c.content === 'inline' && c.max === 1))
+      .map((c) => nodeName(c.tag)),
+  );
   return Extension.create({
     name: 'astlChildren',
     priority: 1000,
     addKeyboardShortcuts() {
       return {
+        // An empty prompt goes on Backspace as on Delete (the block is isolating, so Backspace kept it), when the block
+        // has other children: the cursor goes to the start of the next one.
+        Backspace: ({ editor }) => {
+          const { selection } = editor.state;
+          const { $from } = selection;
+          if (!selection.empty || $from.depth < 2 || !singles.has($from.parent.type.name)) return false;
+          if ($from.parent.content.size > 0 || $from.node(-1).childCount < 2) return false;
+          const start = $from.before();
+          const tr = editor.state.tr.delete(start, $from.after());
+          tr.setSelection(Selection.near(tr.doc.resolve(start)));
+          editor.view.dispatch(tr.scrollIntoView());
+          return true;
+        },
         Enter: ({ editor }) => {
           const { state } = editor;
           const { $from } = state.selection;

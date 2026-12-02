@@ -151,6 +151,7 @@
   "surface.blockMovedDown": "Block moved down, now block {n}",
   "surface.blockRemoved": "Block {n} deleted",
   "surface.addOption": "Add option",
+  "surface.addPrompt": "Add prompt",
   "surface.chip.empty": "No answer",
   "surface.chip.more": "+{n}",
   "surface.picture.alt": "Picture: {alt}",
