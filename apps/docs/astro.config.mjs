@@ -86,6 +86,8 @@ export default defineConfig({
       // grounds; the hero and README.md use the same file.
       logo: { src: './public/astrolabe-on-dark.svg' },
       favicon: '/favicon.svg',
+      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/starship1337/astrolabe' }],
+      editLink: { baseUrl: 'https://github.com/starship1337/astrolabe/edit/main/apps/docs/' },
       customCss: ['./src/styles/docs.css'],
       components: { MarkdownContent: './src/components/MarkdownContent.astro' },
       // Narrow columns and phones: long lines wrap (with their indentation) instead of scrolling sideways.

@@ -1,11 +1,13 @@
-# The whole suite: the browser tests in 4 shards, e2e and check:visual. On demand only for now (a run costs about 64
-# Actions minutes): every job, or one of them (the `job` input) to debug it. To run it nightly again, add
-# `schedule: [{cron: '0 1 * * *'}]` under `on`: the gate then skips a night when main has no commit since the last
-# green run. A failed job keeps what it saw for 7 days: the browser tests' failure screenshots, the e2e results, the
-# check:visual report. The quick checks are in ci.yml.
+# The whole suite: the browser tests in 4 shards, e2e and check:visual. On every push to main (a public repository
+# runs on GitHub's standard runners at no cost) and on demand: every job, or one of them (the `job` input) to debug
+# it. To run it nightly again, add `schedule: [{cron: '0 1 * * *'}]` under `on`: the gate then skips a night when
+# main has no commit since the last green run. A failed job keeps what it saw for 7 days: the browser tests' failure
+# screenshots, the e2e results, the check:visual report. The quick checks are in ci.yml.
 name: full
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       job:
@@ -28,7 +30,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       run: ${{ steps.changed.outputs.run }}
-      # The dispatch input; a scheduled run has none and runs every job.
+      # The dispatch input; a push or a scheduled run has none and runs every job.
       job: ${{ inputs.job || 'all' }}
     steps:
       - id: changed
