@@ -1,7 +1,19 @@
 {
   "name": "@astl/astrolabe",
   "version": "0.1.0",
-  "description": "Astrolabe with everything on by default: the engine, player, editor and server entries wired with the built-in components and looks, plus the script-tag bundles in dist/cdn/ (astrolabe.js grades in the browser, astrolabe-player.js plays views graded by a server, astrolabe-editor.js is the exercise editor, astrolabe.standalone.js is all of it in one classic script).",
+  "description": "Open-source building blocks for interactive exercises (gaps, choice, crosswords and more) with practice and test modes: engine, player, editor, server and a one-file script for plain HTML.",
+  "keywords": [
+    "astrolabe",
+    "education",
+    "edtech",
+    "e-learning",
+    "interactive-exercises",
+    "quiz",
+    "assessment",
+    "web-components",
+    "custom-elements",
+    "accessibility"
+  ],
   "license": "Apache-2.0",
   "author": "The Astrolabe Authors",
   "repository": {

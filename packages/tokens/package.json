@@ -2,6 +2,18 @@
   "name": "@astl/tokens",
   "version": "0.1.0",
   "description": "Neutral design tokens (--astl-*) and themes for the Astrolabe player and editor.",
+  "keywords": [
+    "astrolabe",
+    "education",
+    "edtech",
+    "e-learning",
+    "interactive-exercises",
+    "quiz",
+    "assessment",
+    "design-tokens",
+    "themes",
+    "css-custom-properties"
+  ],
   "license": "Apache-2.0",
   "author": "The Astrolabe Authors",
   "repository": {

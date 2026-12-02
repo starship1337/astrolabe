@@ -2,6 +2,18 @@
   "name": "@astl/editor-tiptap",
   "version": "0.1.0",
   "description": "<astl-editor>: the authoring kit around a TipTap surface, loaded only when no other editor is plugged in through an adapter.",
+  "keywords": [
+    "astrolabe",
+    "education",
+    "edtech",
+    "e-learning",
+    "interactive-exercises",
+    "quiz",
+    "assessment",
+    "tiptap",
+    "wysiwyg",
+    "authoring"
+  ],
   "license": "Apache-2.0",
   "author": "The Astrolabe Authors",
   "repository": {

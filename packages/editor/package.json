@@ -2,6 +2,18 @@
   "name": "@astl/editor",
   "version": "0.1.0",
   "description": "Editor-agnostic authoring kit: templates, ids, inspector, issues, insert menu and preview over an EditorAdapter. Bring any WYSIWYG editor.",
+  "keywords": [
+    "astrolabe",
+    "education",
+    "edtech",
+    "e-learning",
+    "interactive-exercises",
+    "quiz",
+    "assessment",
+    "authoring",
+    "wysiwyg",
+    "rich-text-editor"
+  ],
   "license": "Apache-2.0",
   "author": "The Astrolabe Authors",
   "repository": {

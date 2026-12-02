@@ -2,6 +2,18 @@
   "name": "@astl/devkit",
   "version": "0.1.0",
   "description": "astl CLI: validate, compile and run conformance fixtures.",
+  "keywords": [
+    "astrolabe",
+    "education",
+    "edtech",
+    "e-learning",
+    "interactive-exercises",
+    "quiz",
+    "assessment",
+    "cli",
+    "validator",
+    "conformance"
+  ],
   "license": "Apache-2.0",
   "author": "The Astrolabe Authors",
   "repository": {

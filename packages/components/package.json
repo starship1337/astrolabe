@@ -2,6 +2,19 @@
   "name": "@astl/components",
   "version": "0.1.0",
   "description": "Built-in Astrolabe components. One folder per type: manifest, definition (engine), element (player), editor, messages, fixtures.",
+  "keywords": [
+    "astrolabe",
+    "education",
+    "edtech",
+    "e-learning",
+    "interactive-exercises",
+    "quiz",
+    "assessment",
+    "web-components",
+    "accessibility",
+    "crossword",
+    "fill-in-the-blank"
+  ],
   "license": "Apache-2.0",
   "author": "The Astrolabe Authors",
   "repository": {

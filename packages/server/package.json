@@ -2,6 +2,19 @@
   "name": "@astl/server",
   "version": "0.1.0",
   "description": "Fetch-API grading endpoint for Astrolabe (check and submit) that runs on Node, Deno, Bun and Workers.",
+  "keywords": [
+    "astrolabe",
+    "education",
+    "edtech",
+    "e-learning",
+    "interactive-exercises",
+    "quiz",
+    "assessment",
+    "grading",
+    "fetch-api",
+    "deno",
+    "bun"
+  ],
   "license": "Apache-2.0",
   "author": "The Astrolabe Authors",
   "repository": {
