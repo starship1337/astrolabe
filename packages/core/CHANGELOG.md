@@ -1,5 +1,11 @@
 # @astl/core
 
+## 0.1.1
+
+### Patch Changes
+
+- 2f8247b: Shorter npm description for @astl/astrolabe and keywords for all packages.
+
 ## 0.1.0
 
 ### Minor Changes

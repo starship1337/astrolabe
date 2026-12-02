@@ -1,5 +1,17 @@
 # @astl/editor-tiptap
 
+## 0.1.1
+
+### Patch Changes
+
+- 2f8247b: Shorter npm description for @astl/astrolabe and keywords for all packages.
+- Updated dependencies [2f8247b]
+  - @astl/core@0.1.1
+  - @astl/editor@0.1.1
+  - @astl/engine@0.1.1
+  - @astl/player@0.1.1
+  - @astl/tokens@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes
