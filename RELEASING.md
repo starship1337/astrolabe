@@ -88,7 +88,8 @@ and adds provenance on its own to a public package from a public repository (<ht
    run waits for approval, as the workflow's own token opened it: "Approve workflows to run" in the merge box
    starts it
    (<https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow>).
-3. **Before merging it**, run `full.yml` on main (Actions > full > Run workflow): the release workflow runs only the
+3. **Before merging it**, run `full.yml` on its branch, `changeset-release/main` (Actions > full > Run workflow):
+   main takes it by fast-forward, so that run covers the commit that publishes, and the release workflow runs only the
    quick checks of ci.yml and the pack check, not the browser tests, e2e or `check:visual`.
 4. **Merge it.** The push publishes: `pack` runs lint, types, the node tests, the build with its budgets and
    `pnpm check:pack`, then packs; `publish` publishes each version not on npm yet, pushes the tags and creates the
@@ -108,6 +109,6 @@ Once, in the repository's settings and files:
 - [x] **The docs' GitHub links**: in `starlight({...})` of `apps/docs/astro.config.mjs`,
   `social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/starship1337/astrolabe' }]` and
   `editLink: { baseUrl: 'https://github.com/starship1337/astrolabe/edit/main/apps/docs/' }`.
-- [x] **`full.yml` on every push to main**: public repositories run on GitHub's standard runners at no cost, so add
-  `push: { branches: [main] }` under `on`.
+- [x] **`full.yml` on main**: public repositories run on GitHub's standard runners at no cost, so it ran on every
+  push to main; since 2026-12-02 it runs three times a day instead, skipping a commit that passed it already.
 - [ ] Then the npm setup above, from step 4 on.
