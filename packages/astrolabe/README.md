@@ -2,7 +2,8 @@
 
 Astrolabe with everything on by default: the engine, player, editor and server entries wired with the built-in
 components and looks, plus the script-tag bundles in `dist/cdn/` (`astrolabe.js` grades in the browser,
-`astrolabe-player.js` plays views graded by a server, `astrolabe-editor.js` is the exercise editor).
+`astrolabe-player.js` plays views graded by a server, `astrolabe-editor.js` is the exercise editor,
+`astrolabe.standalone.js` is all of it in one classic script).
 
 ## Install
 
