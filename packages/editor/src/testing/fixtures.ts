@@ -2,6 +2,10 @@
  * Every conformance fixture rendered by every kit element in a 320px column: each theme (axe, focus rings), the issues
  * list (pl and en), the inspector for each component, the preview grading each grading case; axe and overflow
  * checks on each.
+ *
+ * Four test files share it (`fixtures-<part>.browser.test.ts`), each with every fourth fixture: Vitest shards by
+ * file, and as one file the suite took 24 of full.yml's 25 minutes in a single shard (the theme tests run axe on
+ * every kit element).
  */
 import type { Engine } from '@astl/core';
 import type { AstlPlayer } from '@astl/player';
@@ -10,12 +14,16 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   CONFORMANCE_SALT,
   conformanceEngine,
+  type Fixture,
   fixtures,
   resolveCase,
-} from '../../components/src/testing/fixtures.js';
-import { expectKeyboardFocusRings, expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
-import { sortIssues } from './elements/issue-list.js';
-import { scanElements } from './scan.js';
+} from '../../../components/src/testing/fixtures.js';
+import {
+  expectKeyboardFocusRings,
+  expectNoSeriousViolations,
+} from '../../../player/src/testing/invariants.js';
+import { sortIssues } from '../elements/issue-list.js';
+import { scanElements } from '../scan.js';
 import {
   authoringFor,
   expectNoOverflow,
@@ -25,18 +33,22 @@ import {
   settle,
   text,
   waitFor,
-} from './testing/kit.js';
+} from './kit.js';
 
 const engine = conformanceEngine();
 const pinned: Engine = { ...engine, compile: (source) => engine.compile(source, { salt: CONFORMANCE_SALT }) };
 const authorings = { pl: authoringFor('pl', pinned), en: authoringFor('en', pinned) };
 const registered = new Set(engine.manifests.map((m) => m.tag));
 
-afterEach(() => {
-  document.body.replaceChildren();
-});
+/** The suite for every `parts`-th fixture from the `part`-th (1-based): `parts` files cover each fixture once. */
+export function describeFixtures(part: number, parts: number): void {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+  describe.each(fixtures.filter((_, i) => i % parts === part - 1))('$id', describeFixture);
+}
 
-describe.each(fixtures)('$id', (fixture) => {
+function describeFixture(fixture: Fixture): void {
   it.each(THEMES)('passes axe and shows a focus ring on every stop in the %s theme', async (theme) => {
     const kit = await mountKit(fixture.source, { authoring: authorings.pl, theme });
     const first = scanElements(fixture.source).find((e) => registered.has(e.tag) && e.id !== null);
@@ -241,4 +253,4 @@ describe.each(fixtures)('$id', (fixture) => {
       await expectNoSeriousViolations(kit.preview);
     },
   );
-});
+}
