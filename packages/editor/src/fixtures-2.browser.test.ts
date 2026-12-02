@@ -1,4 +1,4 @@
-// Part 2 of 4 of the editor's fixture suite (testing/fixtures.ts): the four files cover every fixture once.
+// Part 2 of 6 of the editor's fixture suite (testing/fixtures.ts): the six files cover every fixture once.
 import { describeFixtures } from './testing/fixtures.js';
 
-describeFixtures(2, 4);
+describeFixtures(2, 6);

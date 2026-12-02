@@ -1,9 +1,9 @@
-# The whole suite: the browser tests in 4 shards, e2e and check:visual. By hand on a pull request's branch before it
-# is merged, and on the version pull request before a release: main takes them by fast-forward, so that run covers
-# main's commit. Three times a day on main, for what came in without one; the gate skips a scheduled run when main's
-# commit has a green run of every job already, from any branch or event. On demand: every job, or one of them (the
-# `job` input) to debug it. A failed job keeps what it saw for 7 days: the browser tests' failure screenshots, the
-# e2e results, the check:visual report. The quick checks are in ci.yml, on every push.
+# The whole suite: the browser tests in 6 shards, e2e in 3 and check:visual, in parallel jobs. By hand on a pull
+# request's branch before it is merged, and on the version pull request before a release: main takes them by
+# fast-forward, so that run covers main's commit. Three times a day on main, for what came in without one; the gate
+# skips a scheduled run when main's commit has a green run of every job already, from any branch or event. On demand:
+# every job, or one kind of them (the `job` input) to debug it. A failed job keeps what it saw for 7 days: the browser
+# tests' failure screenshots, the e2e results, the check:visual report. The quick checks are in ci.yml, on every push.
 name: full
 
 on:
@@ -60,13 +60,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           browsers: 'true'
-      - run: pnpm exec vitest run --project browser --shard=${{ matrix.shard }}/4
+      - run: pnpm exec vitest run --project browser --shard=${{ matrix.shard }}/6
       # Vitest's screenshots of failed tests (a hidden folder, which upload-artifact leaves out unless told).
       - if: failure()
         uses: actions/upload-artifact@v7
@@ -78,21 +78,26 @@ jobs:
           include-hidden-files: true
           overwrite: true
 
+  # The specs' tests dealt over three shards (Playwright's --shard); each builds for itself, which takes about 20 s.
   e2e:
     needs: gate
     if: needs.gate.outputs.run == 'true' && (needs.gate.outputs.job == 'all' || needs.gate.outputs.job == 'e2e')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           browsers: 'true'
-      - run: node --run e2e
+      - run: node --run e2e -- --shard=${{ matrix.shard }}/3
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-results-${{ github.run_id }}
+          name: e2e-${{ matrix.shard }}-results-${{ github.run_id }}
           path: test-results
           retention-days: 7
           if-no-files-found: ignore

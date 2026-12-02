@@ -3,9 +3,9 @@
  * list (pl and en), the inspector for each component, the preview grading each grading case; axe and overflow
  * checks on each.
  *
- * Four test files share it (`fixtures-<part>.browser.test.ts`), each with every fourth fixture: Vitest shards by
- * file, and as one file the suite took 24 of full.yml's 25 minutes in a single shard (the theme tests run axe on
- * every kit element).
+ * Six test files share it (`fixtures-<part>.browser.test.ts`), each with every sixth fixture, one for each of
+ * full.yml's six browser shards: Vitest shards by file, and as one file the suite took 24 of full.yml's 25 minutes
+ * in a single shard (the theme tests run axe on every kit element).
  */
 import type { Engine } from '@astl/core';
 import type { AstlPlayer } from '@astl/player';
