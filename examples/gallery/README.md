@@ -20,13 +20,15 @@ pnpm screenshots --fixture gap-basic --themes hc --widths 390   # a subset
 pnpm screenshots --template playful --out /tmp/playful   # every player with a built-in style template as default
 ```
 
-Pictures, audio and video do not load in `pnpm dev:gallery`: the datasets name their files on
-`https://assets.astrolabe.test/` (`FIXTURE_ASSETS`), an address that never resolves, and only `pnpm screenshots` and
-`pnpm check:visual` serve the fixture folders in its place (`gallery-page.mjs`).
+The datasets name their pictures, audio and video on `https://assets.astrolabe.test/` (`FIXTURE_ASSETS`), an address
+that never resolves; the gallery plays them from the dataset folders through its own server instead (`src/main.ts`),
+in `pnpm dev:gallery`, `pnpm screenshots` and `pnpm check:visual` alike.
 
 ## What to try
 
 - Open `?fixture=categorise-animals` for one dataset, as in the picture above.
+- Open `?fixture=video-largest` or `?fixture=audio-basic`: the video, its poster and captions, and the audio play from
+  the dataset folders.
 - Switch the theme to dark or high contrast, the UI locale, the width and the style template from the controls; each
   sets its query parameter, so the address can be shared.
 
@@ -44,6 +46,6 @@ the datasets from `@astl/components`, `localChecker` from `@astl/engine`, the po
 | File | What it does |
 |---|---|
 | `index.html`, `src/main.ts`, `src/gallery.css` | the page: every dataset in every state, and the controls |
-| `gallery-page.mjs` | the gallery in headless Chromium for the two scripts below: its own Vite server, and the datasets' files |
+| `gallery-page.mjs` | the gallery in headless Chromium for the two scripts below, on its own Vite server |
 | `shoot.mjs` | `pnpm screenshots`: one PNG per figure and a contact sheet per dataset and width |
 | `check-visual.mjs`, `visual-rules.js`, `check-visual-allow.mjs` | `pnpm check:visual`: the script, the rules it runs in the page and the accepted exceptions |
