@@ -367,6 +367,21 @@ describe('editing the children of a block', () => {
     expect(issuesOf(source)).not.toContain('ID_DUPLICATE');
   });
 
+  it('gives loaded children without ids ids of their own and keeps their answers (a source from an agent or an API)', () => {
+    const { adapter } = open();
+    adapter.setSource(
+      '<astl-doc lang="en"><astl-choice id="q1" multiple><astl-prompt>Which ones swim?</astl-prompt>' +
+        '<astl-option correct>An otter</astl-option><astl-option>A camel</astl-option>' +
+        '<astl-option correct>A seal</astl-option></astl-choice></astl-doc>',
+    );
+    const source = adapter.getSource();
+    expect(source).toContain(
+      '<astl-option correct="" id="option-1">An otter</astl-option><astl-option id="option-2">A camel</astl-option>' +
+        '<astl-option correct="" id="option-3">A seal</astl-option>',
+    );
+    expect(issuesOf(source)).toEqual([]);
+  });
+
   // Pages are isolating, so TipTap lifts no empty paragraph out of one: a regression guard.
   it('adds a paragraph on Enter in an empty paragraph of a page, and never splits the page', async () => {
     const { editor, adapter } = open();

@@ -1882,8 +1882,9 @@ const specOf = (manifest: ComponentManifest, child: PMNode): ChildSpec | undefin
   manifest.children.find((c) => nodeName(c.tag) === child.type.name);
 
 /**
- * Children of a rich block keep local ids of their own: a child without one (just added) or with one an earlier child
- * has (a split or pasted copy) gets a fresh one, `<tag>-<n>`, and none of the answer attributes of the child it copies.
+ * Children of a rich block keep local ids of their own: a child without one (just added, or loaded from a source that
+ * has none) or with one an earlier child has (a split or pasted copy) gets a fresh one, `<tag>-<n>`. Only a copy loses
+ * its answer attributes (the child it copies keeps them): a loaded child without an id keeps its `correct`.
  */
 function uniqueLocalIds(
   blocks: ReadonlyMap<string, ComponentManifest>,
@@ -1911,11 +1912,14 @@ function uniqueLocalIds(
           continue;
         }
         if (value === '' && !required) continue;
-        next ??= Object.fromEntries(
-          Object.entries(attributes).filter(
-            ([attr]) => spec?.attributes.find((a) => a.name === attr)?.visibility !== 'private',
-          ),
-        );
+        next ??=
+          value === ''
+            ? { ...attributes }
+            : Object.fromEntries(
+                Object.entries(attributes).filter(
+                  ([attr]) => spec?.attributes.find((a) => a.name === attr)?.visibility !== 'private',
+                ),
+              );
         const prefix = spec?.tag.replace(/^astl-/, '') ?? 'item';
         let n = 1;
         while (taken.has(`${prefix}-${n}`)) n++;
