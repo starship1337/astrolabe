@@ -13,7 +13,7 @@ import { expectTargets, root, text, waitFor } from '../../editor/src/testing/kit
 import { deepActiveElement } from '../../player/src/testing/dom.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import type { AstlEditor } from './element.js';
-import { caretAfter, kit, mountEditor, selectText, settled, surface } from './testing/editor.js';
+import { caretAfter, caretBefore, kit, mountEditor, selectText, settled, surface } from './testing/editor.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -570,6 +570,58 @@ describe('a prompt', () => {
       expect(editor.value, key).toContain('<astl-option id="a" correct="">A an owl</astl-option>');
       document.body.replaceChildren();
     }
+  });
+});
+
+describe('select all', () => {
+  /** The surface's selection: the text it holds, and whether it is the whole document. */
+  const selected = (editor: AstlEditor) => {
+    const { state } = (surface(editor) as HTMLElement & { editor: { state: EditorStateLike } }).editor;
+    const { from, to } = state.selection;
+    return { text: state.doc.textBetween(from, to, ' '), all: from === 0 && to === state.doc.content.size };
+  };
+  interface EditorStateLike {
+    readonly selection: { readonly from: number; readonly to: number };
+    readonly doc: {
+      readonly content: { readonly size: number };
+      textBetween(a: number, b: number, s: string): string;
+    };
+  }
+  const selectAll = () => userEvent.keyboard('{ControlOrMeta>}a{/ControlOrMeta}');
+
+  it('in a prompt or an option selects the field first, the whole exercise on a second press', async () => {
+    const { editor } = await mountEditor({ value: DOC });
+    for (const [needle, field] of [
+      ['Which one', 'Which one flies?'],
+      ['an o', 'an owl'],
+    ] as const) {
+      await caretAfter(editor, needle);
+      await selectAll();
+      expect(selected(editor), needle).toEqual({ text: field, all: false });
+      await selectAll();
+      expect(selected(editor).all, needle).toBe(true);
+    }
+    // Backspace after one press empties the field only.
+    await caretAfter(editor, 'Which one');
+    await selectAll();
+    await userEvent.keyboard('{Backspace}');
+    await settled(editor);
+    expect(editor.value).toContain(
+      '<astl-prompt></astl-prompt><astl-option id="a" correct="">an owl</astl-option>',
+    );
+    expect(editor.value).toContain('A cat is a ');
+  });
+
+  it('in an empty field takes two presses too', async () => {
+    const { editor } = await mountEditor({ value: DOC.replace('Which one flies?', '') });
+    await caretAfter(editor, 'an owl');
+    // Into the empty prompt, from the option's start.
+    await caretBefore(editor, 'an owl');
+    await userEvent.keyboard('{ArrowUp}');
+    await selectAll();
+    expect(selected(editor)).toEqual({ text: '', all: false });
+    await selectAll();
+    expect(selected(editor).all).toBe(true);
   });
 });
 

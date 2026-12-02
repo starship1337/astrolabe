@@ -2020,18 +2020,33 @@ function childrenExtension(manifests: readonly ComponentManifest[]): Extension {
       )
       .map((m) => [nodeName(m.tag), m]),
   );
-  // The children a block has once (a prompt), a rich block's lead too.
-  const singles = new Set(
-    manifests
-      .filter((m) => m.display === 'block')
-      .flatMap((m) => m.children.filter((c) => c.content === 'inline' && c.max === 1))
-      .map((c) => nodeName(c.tag)),
-  );
+  // The rich children of blocks (a prompt, an option), and those a block has once (a prompt), a rich block's lead too.
+  const fields = manifests
+    .filter((m) => m.display === 'block')
+    .flatMap((m) => m.children.filter((c) => c.content === 'inline'));
+  const children = new Set(fields.map((c) => nodeName(c.tag)));
+  const singles = new Set(fields.filter((c) => c.max === 1).map((c) => nodeName(c.tag)));
   return Extension.create({
     name: 'astlChildren',
     priority: 1000,
     addKeyboardShortcuts() {
+      /** What the last Ctrl/Cmd+A selected in a field: the next press, with nothing moved, selects everything. */
+      let field: Selection | null = null;
       return {
+        // Ctrl/Cmd+A in a prompt or an option selects its text, as in a form's field; a second press, the whole
+        // exercise. Selecting it all at once, a Backspace emptied the exercise instead of the field.
+        'Mod-a': ({ editor }) => {
+          const { selection, doc } = editor.state;
+          const { $from, $to } = selection;
+          const again = field !== null && selection.eq(field);
+          field = null;
+          if (again || $from.depth < 2 || !$from.sameParent($to) || !children.has($from.parent.type.name))
+            return false;
+          const text = TextSelection.create(doc, $from.start(), $from.end());
+          editor.view.dispatch(editor.state.tr.setSelection(text));
+          field = editor.state.selection;
+          return true;
+        },
         // An empty prompt goes on Backspace as on Delete (the block is isolating, so Backspace kept it), when the block
         // has other children: the cursor goes to the start of the next one.
         Backspace: ({ editor }) => {
