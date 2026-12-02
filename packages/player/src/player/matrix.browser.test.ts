@@ -70,7 +70,10 @@ async function mount(view: CombinedView, theme: string, locale: string): Promise
   player.setAttribute('theme', theme);
   wrapper.append(player);
   document.body.append(start, wrapper);
-  await player.load({ view: view.view, policy: PRACTICE_POLICY, checker: datasetChecker(view.elements) });
+  // One Check for everything, at the foot: the rows of practice that checks one question at a time are in
+  // help.browser.test.ts.
+  const policy = { ...PRACTICE_POLICY, checkScope: 'exercise' } as const;
+  await player.load({ view: view.view, policy, checker: datasetChecker(view.elements) });
   await player.updateComplete;
   return { player, wrapper, start };
 }

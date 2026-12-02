@@ -48,6 +48,8 @@ export type AttemptChange =
   | { readonly type: 'result'; readonly response: CheckResponse | SubmitResponse }
   /** A check of one interaction (`checkElement`): its result only, the last whole result stays. */
   | { readonly type: 'element'; readonly id: string; readonly response: CheckResponse }
+  /** A check of one view page (`check(page)`): its result only, the last whole result stays. */
+  | { readonly type: 'page-check'; readonly id: string; readonly response: CheckResponse }
   | { readonly type: 'reset' };
 
 export type AttemptListener = (change: AttemptChange) => void;
@@ -226,7 +228,11 @@ export class AttemptController {
     return this.goTo(this.#page - 1);
   }
 
-  /** Practice only. Grades everything, or one view page. A second call while checking joins the first. */
+  /**
+   * Practice only. Grades everything (a `result` change), or one view page: then a `page-check` change, and `result`
+   * and `response` keep the last whole check, so one page's score never stands for the attempt's. A second call while
+   * checking joins the first.
+   */
   check(page?: string): Promise<CheckResponse> {
     return this.#check(page);
   }
@@ -327,13 +333,17 @@ export class AttemptController {
       this.#checksLeft =
         response.checksLeft ??
         (this.policy.maxChecks === null ? null : Math.max(0, this.policy.maxChecks - this.#checks));
-      if (element === undefined) {
+      if (element === undefined && page === undefined) {
         this.#result = response.result;
         this.#response = response;
       }
       this.#setState('active');
       this.#emit(
-        element === undefined ? { type: 'result', response } : { type: 'element', id: element, response },
+        element !== undefined
+          ? { type: 'element', id: element, response }
+          : page !== undefined
+            ? { type: 'page-check', id: page, response }
+            : { type: 'result', response },
       );
       return response;
     } catch (error) {

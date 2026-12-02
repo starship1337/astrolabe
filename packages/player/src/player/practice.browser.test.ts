@@ -53,11 +53,21 @@ describe('practice only', () => {
     }
   });
 
-  it('with something to answer, Check stays and no practice-only line shows', async () => {
-    const player = await mount('flash-cards/flash-cards-mixed', PRACTICE_POLICY);
-    const buttons = [...root(player).querySelectorAll('.footer button')].map((b) => b.textContent?.trim());
+  it("with something to answer, Check stays (its question's, or at the foot for everything) and no practice-only line shows", async () => {
+    const each = await mount('flash-cards/flash-cards-mixed', PRACTICE_POLICY);
+    const rows = [...root(each).querySelectorAll('.astl-help button')].map((b) =>
+      b.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(rows).toEqual(['Check field 1', 'Check field 2']);
+    expect(root(each).querySelector('.practice-only')).toBeNull();
+    document.body.replaceChildren();
+    const whole = await mount('flash-cards/flash-cards-mixed', {
+      ...PRACTICE_POLICY,
+      checkScope: 'exercise',
+    });
+    const buttons = [...root(whole).querySelectorAll('.footer button')].map((b) => b.textContent?.trim());
     expect(buttons).toContain('Check');
-    expect(root(player).querySelector('.practice-only')).toBeNull();
+    expect(root(whole).querySelector('.practice-only')).toBeNull();
   });
 
   it('a check of flash cards alone says practice only, with no score, in the UI locale', async () => {

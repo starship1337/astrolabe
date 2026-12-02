@@ -82,7 +82,8 @@ async function mount(source: string, attributes: Readonly<Record<string, string>
   for (const [name, value] of Object.entries(attributes)) player.setAttribute(name, value);
   document.body.append(player);
   players.push(player);
-  await player.load({ view: source, policy: PRACTICE_POLICY });
+  // One Check for everything, at the foot: a look styles it (the chrome's primary button).
+  await player.load({ view: source, policy: { ...PRACTICE_POLICY, checkScope: 'exercise' } });
   await player.updateComplete;
   return player;
 }
@@ -121,6 +122,7 @@ describe('style templates in the player', () => {
   it('adopt one generated stylesheet, shared by every player', async () => {
     const a = await mount(view());
     const b = await mount(view());
+    // The last sheet but the help module's (the rows of practice that checks one question at a time).
     const sheetOf = (p: AstlPlayer) => shadow(p).adoptedStyleSheets.at(-1);
     expect(sheetOf(a)).toBe(sheetOf(b));
     const text = [...(sheetOf(a)?.cssRules ?? [])].map((r) => r.cssText).join('\n');

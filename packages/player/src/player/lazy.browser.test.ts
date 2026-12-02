@@ -75,9 +75,15 @@ function player(): AstlPlayer {
 }
 
 const shadow = (el: AstlPlayer) => el.shadowRoot as ShadowRoot;
-/** The shared style template sheet, as a player adopted it. */
+/** The shared style template sheet, as a player adopted it: its last but the help module's (practice's rows). */
 const sheetText = (el: AstlPlayer) =>
-  [...(shadow(el).adoptedStyleSheets.at(-1)?.cssRules ?? [])].map((rule) => rule.cssText).join('\n');
+  [...(templateSheet(el)?.cssRules ?? [])].map((rule) => rule.cssText).join('\n');
+const templateSheet = (el: AstlPlayer) =>
+  shadow(el)
+    .adoptedStyleSheets.filter(
+      (sheet) => ![...sheet.cssRules].some((r) => r.cssText.startsWith('.canvas .astl-help')),
+    )
+    .at(-1);
 
 describe('lazy elements', () => {
   it('load once for every player, then join the catalogs and the style template sheet', async () => {

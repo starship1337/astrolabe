@@ -140,6 +140,12 @@ afterEach(() => {
   localStorage.clear();
 });
 
+/**
+ * Practice with one Check for everything, at the foot: what these tests drive. Practice that checks one question at a
+ * time (the default policy) is in help.browser.test.ts.
+ */
+const WHOLE: AttemptPolicy = { ...PRACTICE_POLICY, checkScope: 'exercise' };
+
 interface MountOptions {
   readonly view?: string;
   readonly policy?: AttemptPolicy;
@@ -155,7 +161,7 @@ async function mount(options: MountOptions = {}): Promise<AstlPlayer> {
   document.body.append(player);
   await player.load({
     view: options.view ?? VIEW,
-    policy: options.policy ?? PRACTICE_POLICY,
+    policy: options.policy ?? WHOLE,
     checker: options.checker === undefined ? fakeChecker() : options.checker,
     snapshot: options.snapshot ?? null,
   });
@@ -349,7 +355,7 @@ describe('<astl-player> practice', () => {
     const rgb = (hex: string) =>
       `rgb(${[1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
     for (const theme of ['light', 'hc'] as const) {
-      const player = await mount({ policy: { ...PRACTICE_POLICY, maxChecks: 1 }, attributes: { theme } });
+      const player = await mount({ policy: { ...WHOLE, maxChecks: 1 }, attributes: { theme } });
       await player.check();
       await player.updateComplete;
       const back = button(player, 'Wstecz') as HTMLButtonElement;
@@ -424,7 +430,7 @@ describe('<astl-player> practice', () => {
   });
 
   it('counts down checks when the policy limits them', async () => {
-    const player = await mount({ policy: { ...PRACTICE_POLICY, maxChecks: 1 } });
+    const player = await mount({ policy: { ...WHOLE, maxChecks: 1 } });
     expect($(player, '.hint')?.textContent).toBe('Zostało 1 sprawdzenie');
     await player.check();
     await player.updateComplete;
@@ -597,7 +603,7 @@ describe('<astl-player> test and review policies', () => {
   });
 
   it('linear navigation hides Wstecz and never goes back', async () => {
-    const player = await mount({ policy: { ...PRACTICE_POLICY, navigation: 'linear' } });
+    const player = await mount({ policy: { ...WHOLE, navigation: 'linear' } });
     expect(button(player, 'Wstecz')).toBeNull();
     expect($$(player, 'nav ol button')).toHaveLength(0);
     expect($$(player, 'nav ol .segment')).toHaveLength(2);

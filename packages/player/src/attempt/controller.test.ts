@@ -166,12 +166,19 @@ describe('AttemptController: practice checks', () => {
     expect(checker.checks).toHaveLength(1);
   });
 
-  it('checks one page when asked and refuses unknown pages', async () => {
+  it('checks one page when asked, as a page-check that leaves the whole result, and refuses unknown pages', async () => {
     const checker = fakeChecker();
-    const { attempt } = controller({ checker });
-    await attempt.check('kpage00000000000b');
+    const { attempt, changes } = controller({ checker });
+    const response = await attempt.check('kpage00000000000b');
     expect(checker.checks[0]).toEqual({ answers: {}, page: 'kpage00000000000b' });
+    expect(changes.at(-1)).toEqual({ type: 'page-check', id: 'kpage00000000000b', response });
+    expect(changes.some((c) => c.type === 'result')).toBe(false);
+    // One page's score never stands for the attempt's: that is a whole check's.
+    expect(attempt.result).toBeNull();
+    expect(attempt.response).toBeNull();
     await expect(attempt.check('nope')).rejects.toMatchObject({ problem: { code: 'not_found' } });
+    await attempt.check();
+    expect(attempt.result).not.toBeNull();
   });
 
   it('respects maxChecks through checksLeft, from the server or counted locally', async () => {

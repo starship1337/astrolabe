@@ -1,13 +1,17 @@
 /**
- * Help for students in the player, in a module of its own: only a view that offers help (`hasHelp`) loads it, and
- * without it (or when its chunk fails) the exercise plays without help.
+ * Help for students in the player, in a module of its own: a view that offers help (`hasHelp`) loads it, and so does
+ * practice that checks one question at a time; without it (or when its chunk fails) the exercise plays without help.
  *
- * Under each graded interaction that offers help (after the block holding it, for one in a line of text), and at the
- * foot of each page with help of its own, a row:
- * - "Podpowiedź (1/2)", one hint at a time from the checker, the cost of the next one said before it is used;
- * - "Sprawdź" for that interaction alone (practice with `checkScope: 'interaction'`), counted like any check;
+ * Under each graded interaction that offers help, and under every one where practice checks one question at a time
+ * (`checkScope: 'interaction'`), after the block holding it for one in a line of text, a row:
+ * - "Podpowiedź 1 z 2", one hint at a time from the checker, what the next one costs said before it is used;
+ * - "Sprawdź" for that interaction alone, counted like any check;
  * - the feedback text of the last verdict, in a box of the verdict's colour and edge;
  * - "Dlaczego?", a disclosure with the explanation.
+ * At the foot of each page with help of its own, or with `check`, a row like it whose "Sprawdź tę stronę" checks the
+ * page's questions at once (practice checking one question at a time); the page's feedback and explanation come only
+ * with a check of the page or of everything, never with one question's. Once every question has a result, from its own
+ * check or its page's, the player shows the overall result composed from them (`HelpHost.overall`).
  * The texts come with check and submit responses as the policy says (`helpShown` in the engine); the view only says
  * what there is (`HELP_ATTRIBUTES`). A row next to a floated or placed interaction floats with it, below it.
  *
@@ -24,10 +28,12 @@ import {
   FEEDBACK_VARIANTS,
   type Feedback,
   type GradeResult,
+  type GroupResult,
   type GroupVerdict,
   helpPolicy,
   inertStyles,
   type MessageCatalog,
+  PAGE_CHECK_ATTRIBUTE,
   type PlayerElementApi,
   type SubmitResponse,
   type Translate,
@@ -65,8 +71,13 @@ export interface HelpHost {
   /** The player's shadow root, for the module's stylesheet. */
   readonly root: Node;
   checker(): Checker | null;
-  /** Checks one interaction through the player, which shows a failure; resolves either way. */
+  /** Checks one interaction or one page through the player, which shows a failure; resolves either way. */
   check(id: string): Promise<unknown>;
+  /**
+   * The overall result composed from the latest checks once every question has one, null while one has none; returns
+   * what to say of it, which the module says with the check that completed it.
+   */
+  overall(response: CheckResponse | null): string | null;
   announce(message: string): void;
 }
 
@@ -76,18 +87,27 @@ export interface Help {
 }
 
 const COST = /^(?:0|1|0?\.\d{1,6}|1\.0{1,6})$/;
+const POINTS = /^\d{1,9}(?:\.\d{1,6})?$/;
 
-/** What a view element offers, from its `HELP_ATTRIBUTES`; null when nothing. Costs outside 0..1 are left out. */
+/**
+ * What a view element offers, from its `HELP_ATTRIBUTES`; null when nothing. Costs outside 0..1 are left out, and
+ * points that do not go one to one with the costs.
+ */
 export function readHelp(el: Element): ElementHelp | null {
   const words = (name: string) => (el.getAttribute(name) ?? '').split(' ').filter(Boolean);
   const hints = words('hints').flatMap((w) => (COST.test(w) ? [Number(w)] : []));
+  const points = words('hint-points');
   const written = new Set(words('feedback'));
   const feedback = FEEDBACK_VARIANTS.filter((v) => written.has(v));
   const explanation = el.hasAttribute('explanation');
-  return hints.length === 0 && feedback.length === 0 && !explanation
-    ? null
+  if (hints.length === 0 && feedback.length === 0 && !explanation) return null;
+  return points.length === hints.length && points.every((w) => POINTS.test(w))
+    ? { hints, hintPoints: points.map(Number), explanation, feedback }
     : { hints, explanation, feedback };
 }
+
+/** What a graded interaction without help of its own offers, where practice checks one question at a time. */
+const NO_HELP: ElementHelp = { hints: [], explanation: false, feedback: [] };
 
 /**
  * Help content from a checker (rich text of format 1) as clean live DOM in a `div`: cleaned in an inert document like
@@ -125,13 +145,19 @@ function overall(verdicts: readonly GroupVerdict[]): GroupVerdict | null {
 
 const isCount = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
 
+/** The order verdicts are told in, as in the result's counts. */
+const VERDICT_ORDER: readonly GroupVerdict[] = ['correct', 'partial', 'incorrect', 'empty'];
+
 interface Row {
   /** View element or page id: what the checker's help is keyed by. */
   readonly id: string;
   readonly offer: ElementHelp;
   readonly box: HTMLElement;
   readonly label: string;
-  /** The hidden end of the check button's name ("to pytanie"); null where there is no check of one interaction. */
+  /**
+   * The hidden end of the check button's name ("to pytanie"); a page's row says "Sprawdź tę stronę" instead. Null where
+   * the row has no Check.
+   */
   readonly check: string | null;
   /**
    * Its element says its verdict in words itself (a block, right above): the feedback box then keeps the icon beside
@@ -236,21 +262,19 @@ export function mountHelp(host: HelpHost): Help {
     return entry;
   };
 
+  // Practice checking one question at a time: every graded question gets a row with its Check, help or not.
+  const each = practice && help.checkScope === 'interaction';
   let field = 0;
   for (const { element, manifest } of host.mounted) {
     const inline = manifest.display === 'inline';
     if (inline) field++;
-    const offer = manifest.graded ? readHelp(element) : null;
+    const graded = manifest.graded && element.slotIds.length > 0;
+    const offer = manifest.graded ? (readHelp(element) ?? (each && graded ? NO_HELP : null)) : null;
     if (offer === null) continue;
     const n = field;
     const entry = row(element, offer, {
       label: inline ? t('help.labelField', { n }) : t('help.label'),
-      check:
-        practice && help.checkScope === 'interaction'
-          ? inline
-            ? t('help.checkField', { n })
-            : t('help.check')
-          : null,
+      check: each && graded ? (inline ? t('help.checkField', { n }) : t('help.check')) : null,
       ownVerdict: !inline,
       groups: element.groupIds ?? [element.id],
       slots: new Set(element.slotIds),
@@ -261,11 +285,14 @@ export function mountHelp(host: HelpHost): Help {
     place(entry.box, anchor);
   }
   host.pages.forEach((page, index) => {
-    const offer = page.localName === 'astl-page' ? readHelp(page) : null;
-    if (offer === null) return;
-    const entry = row(page, offer, {
+    if (page.localName !== 'astl-page') return;
+    // A page with help and without `check` (a 0.1 source) gets its Check all the same: its help needs a check.
+    const offer = readHelp(page);
+    const checked = each && (offer !== null || page.hasAttribute(PAGE_CHECK_ATTRIBUTE));
+    if (offer === null && !checked) return;
+    const entry = row(page, offer ?? NO_HELP, {
       label: t('help.labelPage'),
-      check: null,
+      check: checked ? '' : null,
       ownVerdict: false,
       groups: [],
       slots: new Set(controller.pages[index]?.slotIds ?? []),
@@ -352,6 +379,8 @@ export function mountHelp(host: HelpHost): Help {
     const open = !controller.readOnly;
     const next = entry.used < entry.total && help.hints && practice && open ? entry.used : null;
     const cost = next === null ? 0 : (entry.offer.hints[next] ?? 0);
+    // In points where the view says them (views compiled before 0.2 only have the share).
+    const points = next === null ? undefined : entry.offer.hintPoints?.[next];
     const costId = `astl-help-cost-${rows.indexOf(entry)}`;
     const check = entry.check !== null && open;
     const shows =
@@ -382,7 +411,11 @@ export function mountHelp(host: HelpHost): Help {
                     ${
                       cost > 0
                         ? html`<span class="help-cost" id=${costId}
-                            >${t('help.hintCost', { percent: Math.round(cost * 100) })}</span
+                            >${
+                              points === undefined
+                                ? t('help.hintCost', { percent: Math.round(cost * 100) })
+                                : t('help.hintPoints', { points })
+                            }</span
                           >`
                         : nothing
                     }</span
@@ -398,7 +431,11 @@ export function mountHelp(host: HelpHost): Help {
                       if (controller.canCheck()) void host.check(entry.id);
                     }}
                   >
-                    ${t('action.check')}<span class="astl-vh"> ${entry.check}</span>
+                    ${
+                      entry.groups.length === 0
+                        ? t('help.checkPage')
+                        : html`${t('action.check')}<span class="astl-vh"> ${entry.check}</span>`
+                    }
                   </button>`
                 : nothing
             }
@@ -434,25 +471,85 @@ export function mountHelp(host: HelpHost): Help {
     ${entry.problem === null ? nothing : html`<p class="help-problem" role="alert">${problemText(entry.problem)}</p>`}`;
   };
 
+  /**
+   * The latest result of each question's groups, from its own check, its page's or one of everything: once every
+   * question has one, the overall result is theirs, with no request of its own. An answer changed since makes its
+   * question's stale.
+   */
+  const latest = new Map<string, GroupResult>();
+  const groupIds = each ? rows.flatMap((r) => r.groups) : [];
+  let composed = false;
+  const take = (response: CheckResponse | SubmitResponse): void => {
+    for (const g of response.result?.groups ?? []) latest.set(g.id, g);
+  };
+  const compose = (): string | null => {
+    const done = groupIds.length > 0 && groupIds.every((id) => latest.has(id));
+    if (!done) {
+      if (composed) host.overall(null);
+      composed = false;
+      return null;
+    }
+    const groups = groupIds.map((id) => latest.get(id) as GroupResult);
+    const counts = { correct: 0, partial: 0, incorrect: 0, empty: 0, total: groups.length };
+    for (const g of groups) counts[g.verdict]++;
+    const sum = (pick: (g: GroupResult) => number) =>
+      Math.round(groups.reduce((n, g) => n + pick(g), 0) * 1e6) / 1e6;
+    const result: GradeResult = {
+      score: sum((g) => g.score),
+      max: sum((g) => g.max),
+      correct: counts.correct === groups.length,
+      slots: {},
+      groups,
+      pages: {},
+      counts,
+    };
+    composed = true;
+    return host.overall({ result, checksLeft: controller.checksLeft });
+  };
+  const say = (...parts: readonly (string | null | undefined)[]): void => {
+    const text = parts.filter(Boolean).join(' ');
+    if (text !== '') host.announce(text);
+  };
+  /** A row's verdict and feedback text, said after its check. */
+  const told = (entry: Row | undefined): string | null =>
+    entry?.verdict == null
+      ? null
+      : [t(`verdict.${entry.verdict}`), entry.feedback?.textContent?.trim()].filter(Boolean).join('. ');
+
   const unsubscribe = controller.subscribe((change) => {
-    if (change.type === 'result') apply(change.response, null);
-    else if (change.type === 'element') {
+    if (change.type === 'result') {
+      apply(change.response, null);
+      take(change.response);
+      // The player says a whole result itself.
+      compose();
+    } else if (change.type === 'element') {
       apply(change.response, change.id);
-      const entry = rows.find((r) => r.id === change.id);
-      if (entry?.verdict != null) {
-        host.announce(
-          [t(`verdict.${entry.verdict}`), entry.feedback?.textContent?.trim()].filter(Boolean).join('. '),
-        );
-      }
+      take(change.response);
+      say(told(rows.find((r) => r.id === change.id)), compose());
+    } else if (change.type === 'page-check') {
+      apply(change.response, null);
+      take(change.response);
+      // What the page's check says: its feedback text, else how its questions came out.
+      const counts = change.response.result.counts;
+      const page =
+        told(rows.find((r) => r.id === change.id)) ??
+        VERDICT_ORDER.flatMap((v) =>
+          counts[v] > 0 ? [t('result.countAnnounce', { verdict: t(`verdict.${v}`), count: counts[v] })] : [],
+        ).join(' ');
+      say(page, compose());
     } else if (change.type === 'answers') {
       const changed = Object.keys(change.answers);
       for (const entry of rows) {
         if (changed.some((id) => entry.slots.has(id))) {
           entry.verdict = null;
           entry.feedback = null;
+          if (entry.groups.length > 0) for (const id of entry.groups) latest.delete(id);
         }
       }
+      compose();
     } else if (change.type === 'reset') {
+      latest.clear();
+      compose();
       for (const entry of rows) {
         entry.verdict = null;
         entry.feedback = null;

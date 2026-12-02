@@ -19,6 +19,7 @@ import {
   fitsAnswer,
   type GradeResult,
   type GroupVerdict,
+  helpPolicy,
   type I18n,
   isSnapshot,
   type JsonValue,
@@ -183,8 +184,13 @@ export class AstlPlayer extends LitElement {
   #mountedLocale: string | null = null;
   #controller: AttemptController | null = null;
   #unsubscribe: (() => void) | null = null;
-  /** The rows of hints, feedback and explanations, when the view offers help. */
+  /** The rows of hints, feedback and explanations, when the view offers help or practice checks one question. */
   #help: Help | null = null;
+  /**
+   * Practice checking one question at a time: the overall result the help module composes from the latest checks
+   * once every question has one (no request of its own), else null.
+   */
+  #overall: CheckResponse | null = null;
   #mounted: Mounted[] = [];
   #pages: HTMLElement[] = [];
   /** The mounted view's `astl-doc`. */
@@ -256,11 +262,11 @@ export class AstlPlayer extends LitElement {
   }
 
   /**
-   * Practice: grades the answers and shows verdicts; with `element` (a view element id, under a policy with
-   * `checkScope: 'interaction'`) that interaction only, which is not an `astl-result`. Failures are shown and emitted,
-   * never thrown.
+   * Practice: grades the answers and shows verdicts; with `id`, a view page (its questions at once) or, under a policy
+   * with `checkScope: 'interaction'`, a view element (that interaction only): neither is an `astl-result`. Failures are
+   * shown and emitted, never thrown.
    */
-  async check(element?: string): Promise<CheckResponse | null> {
+  async check(id?: string): Promise<CheckResponse | null> {
     const controller = this.#controller;
     if (controller === null) return null;
     this.#problem = null;
@@ -269,7 +275,8 @@ export class AstlPlayer extends LitElement {
       return null;
     }
     try {
-      return await (element === undefined ? controller.check() : controller.checkElement(element));
+      if (id === undefined || controller.pages.some((p) => p.id === id)) return await controller.check(id);
+      return await controller.checkElement(id);
     } catch (error) {
       this.#showProblem(codeOf(error, 'internal_error'));
       return null;
@@ -490,7 +497,7 @@ export class AstlPlayer extends LitElement {
   }
 
   #renderResult(c: AttemptController, t: Translate): TemplateResult | typeof nothing {
-    const response = c.response;
+    const response = this.#overall ?? c.response;
     if (response === null) return nothing;
     const result = response.result;
     const passed = 'passed' in response ? response.passed : null;
@@ -619,24 +626,33 @@ export class AstlPlayer extends LitElement {
       if (!this.#mounted.some(({ element }) => element.slotIds.length > 0)) {
         return c.result === null ? html`<p class="practice-only">${t('result.practice')}</p>` : nothing;
       }
+      // Each question has its own Check (and a page with `check` one of its own): no Check here, and "Start over" once
+      // every question has a result.
+      const each = helpPolicy(c.policy).checkScope === 'interaction';
       const left = c.checksLeft;
+      const done = c.result !== null || this.#overall !== null;
+      if (each && left === null && !done) return nothing;
       return html`<div class="actions">
         ${left === null ? nothing : html`<span class="hint">${t('checks.left', { count: left })}</span>`}
         ${
-          c.result === null
-            ? nothing
-            : html`<button type="button" class="button" @click=${() => this.reset()}>${t('action.reset')}</button>`
+          done
+            ? html`<button type="button" class="button" @click=${() => this.reset()}>${t('action.reset')}</button>`
+            : nothing
         }
-        <button
-          type="button"
-          class="button primary"
-          aria-disabled=${c.canCheck() ? nothing : 'true'}
-          @click=${() => {
-            if (c.canCheck()) void this.check();
-          }}
-        >
-          ${t('action.check')}
-        </button>
+        ${
+          each
+            ? nothing
+            : html`<button
+                type="button"
+                class="button primary"
+                aria-disabled=${c.canCheck() ? nothing : 'true'}
+                @click=${() => {
+                  if (c.canCheck()) void this.check();
+                }}
+              >
+                ${t('action.check')}
+              </button>`
+        }
       </div>`;
     }
     if (c.policy.mode === 'test') {
@@ -675,8 +691,7 @@ export class AstlPlayer extends LitElement {
     return t('result.score', { score: roundScore(result.score), max: roundScore(result.max) });
   }
 
-  #resultAnnouncement(t: Translate): string | null {
-    const response = this.#controller?.response ?? null;
+  #resultAnnouncement(t: Translate, response = this.#controller?.response ?? null): string | null {
     if (response === null) return null;
     const result = response.result;
     if (result === null) return `${t('result.submitted')} ${t('result.later')}`;
@@ -782,6 +797,7 @@ export class AstlPlayer extends LitElement {
     this.#unsubscribe = null;
     this.#help?.destroy();
     this.#help = null;
+    this.#overall = null;
     this.#controller = null;
     this.#mounted = [];
     this.#pages = [];
@@ -820,13 +836,16 @@ export class AstlPlayer extends LitElement {
           return null;
         })
       : null;
-    // The same for help: without its module the exercise plays without hints and feedback texts.
-    const helping = hasHelp(fragment)
-      ? import('./help.js').catch((error) => {
-          console.error(error);
-          return null;
-        })
-      : null;
+    // The same for help: without its module the exercise plays without hints and feedback texts. It also brings the
+    // Check of each question where practice checks one at a time.
+    const each = this.policy.mode === 'practice' && helpPolicy(this.policy).checkScope === 'interaction';
+    const helping =
+      each || hasHelp(fragment)
+        ? import('./help.js').catch((error) => {
+            console.error(error);
+            return null;
+          })
+        : null;
     // And for a book: without its module it plays one page at a time, as an exercise.
     const booking = isBook(fragment)
       ? import('./book.js').catch((error) => {
@@ -968,6 +987,12 @@ export class AstlPlayer extends LitElement {
         root: this.renderRoot,
         checker: () => this.#effectiveChecker(),
         check: (id) => this.check(id),
+        overall: (response) => {
+          this.#overall = response;
+          this.requestUpdate();
+          const t = this.#i18n().translator(this.#uiLocale(), PLAYER_NAMESPACE);
+          return response === null ? null : this.#resultAnnouncement(t, response);
+        },
         announce: (message) => this.#announce(message),
       }) ?? null;
     const book = pages.length > 1 ? await booking : null;
@@ -1048,7 +1073,8 @@ export class AstlPlayer extends LitElement {
         this.#scheduleSnapshot();
         break;
       case 'element':
-        this.#applyResult(change.id, change.response);
+      case 'page-check':
+        this.#applyResult(change.response);
         this.#scheduleSnapshot();
         break;
       case 'reset':
@@ -1067,9 +1093,10 @@ export class AstlPlayer extends LitElement {
 
   /**
    * Pushes verdicts, the help texts the response brings and solutions after a revealing submit to the elements, then
-   * announces the summary. With `only`, the response of a check of that one element: its verdicts, no summary.
+   * announces the summary. With `checked`, the response of a check of one element or one page: the verdicts of the
+   * elements it graded, no summary.
    */
-  #applyResult(only?: string, checked?: CheckResponse): void {
+  #applyResult(checked?: CheckResponse): void {
     const controller = this.#controller;
     if (controller === null) return;
     const response = checked ?? controller.response;
@@ -1077,7 +1104,7 @@ export class AstlPlayer extends LitElement {
     const solution = controller.solution;
     const groups = new Map(result?.groups.map((g) => [g.id, g.verdict]) ?? []);
     for (const { element } of this.#mounted) {
-      if (only !== undefined && element.id !== only) continue;
+      if (checked !== undefined && !(element.groupIds ?? [element.id]).some((id) => groups.has(id))) continue;
       if (result === null) {
         element.feedback = null;
       } else {
@@ -1101,12 +1128,12 @@ export class AstlPlayer extends LitElement {
             ? { slots, group, ...help }
             : { slots, group, groups: Object.fromEntries(named), ...help };
       }
-      if (only !== undefined) continue;
+      if (checked !== undefined) continue;
       element.solution = solution === null ? null : pick(solution, element.slotIds);
       element.disabled = controller.readOnly;
     }
     const text =
-      only === undefined
+      checked === undefined
         ? this.#resultAnnouncement(this.#i18n().translator(this.#uiLocale(), PLAYER_NAMESPACE))
         : null;
     if (text !== null) this.#announce(text);
