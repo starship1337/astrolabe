@@ -24,7 +24,7 @@ function tokensStylesheet(): Plugin {
  * Lit styles ship as written: the indentation of a `css` literal is about a fifth of its size. This drops it from the
  * workspace's own `css` literals that have no `${}`. The lines stay, so source maps stay aligned.
  */
-function trimCss(): Plugin {
+export function trimCss(): Plugin {
   return {
     name: 'astrolabe:trim-css',
     transform(code, id) {

@@ -143,7 +143,7 @@ Each one is an HTML element with its own page: attributes, scoring, issue codes,
 
 | Package | What it does |
 |---|---|
-| `@astl/astrolabe` | Everything on by default: `@astl/astrolabe/engine`, `/player`, `/editor` and `/server` with every built-in, and the script-tag bundles in `dist/cdn/` (`astrolabe.js` grades in the browser, `astrolabe-player.js` plays views graded by a server, `astrolabe-editor.js` is the editor). |
+| `@astl/astrolabe` | Everything on by default: `@astl/astrolabe/engine`, `/player`, `/editor` and `/server` with every built-in, and the script-tag bundles in `dist/cdn/` (`astrolabe.js` grades in the browser, `astrolabe-player.js` plays views graded by a server, `astrolabe-editor.js` is the editor, `astrolabe.standalone.js` is all of it in one classic script). |
 | `@astl/core` | Contracts (TypeScript interfaces) and the i18n runtime. No dependencies. |
 | `@astl/engine` | Parse, sanitise, validate, compile (view, answer key, metadata) and grade. Runs in browsers, Node, Deno, Bun and Workers. |
 | `@astl/server` | The grading endpoint (check and submit) on the standard Fetch API. |
