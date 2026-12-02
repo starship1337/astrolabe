@@ -10,6 +10,7 @@
  */
 
 import { builtInElements } from '@astl/components/elements';
+import { FIXTURE_ASSETS } from '@astl/components/testing/assets';
 import { conformanceEngine } from '@astl/components/testing/fixtures';
 import { type FixtureModel, fixtureModels } from '@astl/components/testing/models';
 import {
@@ -84,12 +85,46 @@ function control(
 
 const engine = conformanceEngine();
 
+/**
+ * The fixtures name their pictures and media on `${FIXTURE_ASSETS}<type>/fixtures/<case>/<file>`, an address that
+ * never resolves: this server serves the fixture folders' files instead (never inlined: the URL policy refuses `data:`
+ * addresses), by absolute address, the only kind the default URL policy accepts.
+ */
+const fixtureFiles = import.meta.glob<string>(
+  '../../../packages/components/src/*/fixtures/*/*.{svg,png,jpg,jpeg,gif,webp,avif,mp3,ogg,wav,mp4,webm,vtt}',
+  { eager: true, query: '?url&no-inline', import: 'default' },
+);
+const servedFiles = new Map(
+  Object.entries(fixtureFiles).map(([file, url]) => [
+    file.slice(file.indexOf('/src/') + '/src/'.length),
+    new URL(url, location.href).href,
+  ]),
+);
+
+/**
+ * The view with each fixture file's address on this server. Only whole attribute values change (`src`, `poster`,
+ * `captions`), so an address written as text stays as it is; a query or a fragment, such as a video's `?part=1`,
+ * stays on the served address (after the dev server's own query, `?no-inline`, when it has one).
+ */
+function withServedFiles(view: string): string {
+  return view.replace(/="([^"]+)"/g, (attribute, value: string) => {
+    if (!value.startsWith(FIXTURE_ASSETS)) return attribute;
+    const address = value.slice(FIXTURE_ASSETS.length);
+    const end = address.search(/[?#]/);
+    const served = servedFiles.get(end === -1 ? address : address.slice(0, end));
+    if (served === undefined) return attribute;
+    const rest = end === -1 ? '' : address.slice(end);
+    return `="${served}${rest.startsWith('?') && served.includes('?') ? `&${rest.slice(1)}` : rest}"`;
+  });
+}
+
 /** Sets a player into one state with the fixture's most varied answers. */
 async function play(player: AstlPlayer, model: FixtureModel, state: State, page: number): Promise<void> {
   const answers = model.mixed.sent;
+  const view = withServedFiles(model.view);
   const load = (policy: AttemptPolicy, snapshot: Snapshot | null = null) => {
     const checker: Checker = localChecker(engine, model.key, policy);
-    return player.load({ view: model.view, policy, checker, snapshot });
+    return player.load({ view, policy, checker, snapshot });
   };
   switch (state) {
     case 'pristine':
@@ -114,7 +149,8 @@ async function play(player: AstlPlayer, model: FixtureModel, state: State, page:
         { ...TEST_POLICY, mode: 'review' },
         {
           format: SNAPSHOT_FORMAT,
-          viewHash: model.viewHash,
+          // Not the compiled view's hash: the served file addresses make another view. Null belongs to any view.
+          viewHash: null,
           answers,
           page: 0,
           checks: 0,
