@@ -169,10 +169,13 @@ the strict policy of the [security checklist](/guides/security/).
 
 - An option, a statement or any child with a flag (a choice's `correct`) has a marker before its text: a toggle
   button named by the flag and the text ("Correct answers: an owl", pressed when set). Space, Enter or a click sets
-  or clears it, one undo step. "Add option" under the last child adds an empty one with the cursor in it.
+  or clears it, one undo step. "Add option" under the last child adds an empty one with the cursor in it; a block
+  without its prompt has "Add prompt" there too, which puts one at the block's start.
 - Enter in a child adds a sibling: another option after an option, the first option after the prompt. Nothing of
   the answer is copied (an option's `correct`), and each child keeps a local id of its own: a new or pasted copy
-  gets `<tag>-<n>`, for example `option-1`.
+  gets `<tag>-<n>`, for example `option-1`. A child loaded without an id gets one too and keeps its answer.
+- Backspace or Delete in an empty prompt takes it away. Ctrl/Cmd+A in a prompt or an option selects its text; a
+  second press selects the whole exercise.
 - A pasted or dropped copy of a component or a page whose id another one has gets a fresh id, as the insert menu
   makes them (`gap-2`), and keeps everything else, its answer too. The ids inside it (a choice's option ids) are local
   to it and stay. Cut and paste is a move: the id stays.
@@ -285,15 +288,16 @@ astl-editor::part(inspector) {
 A graded element's card ends with "Help for students" ("Pomoc dla ucznia"), loaded on first use: its hints in order,
 each with its text, its cost in percent of the points, "Up" and "Down" (and a drag of its handle) and "Remove", then
 "Add a hint"; the explanation; and the four feedback texts ("Correct", "Wrong", "Partly correct", "Skipped"). An empty
-explanation or feedback text is none. The fields edit plain text: blank lines part paragraphs and a single line break
+explanation or feedback text is none; while the element has one, "Remove" under it takes it away (one "Elements" added
+stays empty until then). The fields edit plain text: blank lines part paragraphs and a single line break
 stays one (text alone in a field in a line of text), so a text edited there loses the formatting it had; one left
 alone keeps it, and a field whose text has formatting says so under it before the first change.
 
 "Elements" has "Hint", "Explanation" and "Feedback": with the cursor in a graded element they add to it (and focus the
 new field in the card), elsewhere they go on the page. On the surface each help element of a block component or a
 page is a labelled box in place, editable like the rest, with a select for a hint's cost or a feedback text's
-verdict; an inline field's help, and that of a component kept as data, is edited in the card (a component kept as data
-shows its help read only). Boxes stay inside their component's frame, placed or floated. The preview plays the
+verdict and "Remove" ("Remove the hint"); an empty box also goes with Backspace or Delete. An inline field's help, and
+that of a component kept as data, is edited in the card (a component kept as data shows its help read only). Boxes stay inside their component's frame, placed or floated. The preview plays the
 exercise under `PRACTICE_POLICY`: hints, a check of one interaction, feedback and "Why?" as students get them. A host
 whose students get less (an author turned hints off, say) sets that policy as `previewPolicy`, and the preview offers
 what they get.
