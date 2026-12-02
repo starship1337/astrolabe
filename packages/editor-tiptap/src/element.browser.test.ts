@@ -564,14 +564,17 @@ describe('tokens and the preview boundary', () => {
 });
 
 describe('every valid fixture', () => {
-  it('loads into the surface with no serious axe violation and no overflow at 320px', async () => {
-    const mounted: Mounted = await mountEditor({ width: 320 });
-    const { editor } = mounted;
-    for (const fixture of fixtures.filter((f) => f.valid)) {
+  // One test per fixture: all 211 in one test took 15.3 s on the CI runner, over the 15 s limit, and a failure now
+  // names its fixture.
+  it.each(fixtures.filter((f) => f.valid))(
+    '$id loads into the surface with no serious axe violation and no overflow at 320px',
+    async (fixture) => {
+      const mounted: Mounted = await mountEditor({ width: 320 });
+      const { editor } = mounted;
       editor.value = fixture.source;
       await settled(editor);
       expectNoOverflow(mounted, fixture.id);
       await expectNoSeriousViolations(surface(editor) as HTMLElement);
-    }
-  });
+    },
+  );
 });
