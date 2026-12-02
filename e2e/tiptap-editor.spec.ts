@@ -41,10 +41,13 @@ async function caretAtEnd(page: Page, paragraph: string): Promise<void> {
   // ProseMirror takes the clicked caret a moment later; until then a selected gap keeps the selection, and an arrow
   // key would move the caret next to that gap instead.
   await expect(surface(page).locator('.ProseMirror-selectednode')).toHaveCount(0);
-  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End');
+  // On a busy runner ProseMirror can take the clicked caret after the key, back in the middle of the line (full.yml
+  // saw it once in a shard): the key goes again with each look until the caret is at the end, where it changes nothing.
+  const end = process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End';
   await expect
-    .poll(() =>
-      target.evaluate((p) => {
+    .poll(async () => {
+      await page.keyboard.press(end);
+      return target.evaluate((p) => {
         const selection = document.getSelection();
         const caret = selection?.focusNode ?? null;
         if (selection === null || !selection.isCollapsed || caret === null || !p.contains(caret))
@@ -53,8 +56,8 @@ async function caretAtEnd(page: Page, paragraph: string): Promise<void> {
         after.selectNodeContents(p);
         after.setStart(caret, selection.focusOffset);
         return `text after the caret: "${after.toString()}"`;
-      }),
-    )
+      });
+    })
     .toBe('text after the caret: ""');
   // ProseMirror reads the moved caret on the `selectionchange` that follows, and the browser runs the next key event
   // before that: two frames let it run, so a paste goes where the caret is, not where the click put it.
