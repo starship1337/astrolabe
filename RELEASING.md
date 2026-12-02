@@ -102,12 +102,12 @@ and adds provenance on its own to a public package from a public repository (<ht
 
 Once, in the repository's settings and files:
 
-- [ ] **Private vulnerability reporting**, which [SECURITY.md](SECURITY.md) sends reporters to. Settings >
+- [x] **Private vulnerability reporting**, which [SECURITY.md](SECURITY.md) sends reporters to. Settings >
   "Security and quality" > Advanced Security > Private vulnerability reporting > Enable
   (<https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configuring-private-vulnerability-reporting-for-a-repository>).
-- [ ] **The docs' GitHub links**: in `starlight({...})` of `apps/docs/astro.config.mjs`,
+- [x] **The docs' GitHub links**: in `starlight({...})` of `apps/docs/astro.config.mjs`,
   `social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/starship1337/astrolabe' }]` and
   `editLink: { baseUrl: 'https://github.com/starship1337/astrolabe/edit/main/apps/docs/' }`.
-- [ ] **`full.yml` on every push to main**: public repositories run on GitHub's standard runners at no cost, so add
+- [x] **`full.yml` on every push to main**: public repositories run on GitHub's standard runners at no cost, so add
   `push: { branches: [main] }` under `on`.
 - [ ] Then the npm setup above, from step 4 on.
