@@ -87,6 +87,8 @@ catalogs and tokens), the TypeScript API, live examples and a playground. `pnpm 
 [Looks](apps/docs/src/content/docs/guides/looks.mdx) ·
 [Write a component](apps/docs/src/content/docs/guides/custom-component.mdx)
 
+The [examples](examples/README.md) run each way to use it on your machine, each with screenshots and what to try.
+
 ## Packages
 
 | Package | What it does |
@@ -168,6 +170,7 @@ Needs Node 22.12+ and pnpm (the version is pinned in `package.json`; pnpm switch
 | `pnpm astl validate my-exercise.html --locale en` | check an exercise from the terminal (also `compile`, `conformance`) |
 | `pnpm check:visual` | measure every dataset in every state in the DOM (overflow, contrast, targets, picks vs verdicts, styles alike across types); one line per failure |
 | `pnpm screenshots` | screenshot every dataset in every state into `examples/gallery/shots/` |
+| `pnpm screenshots:examples` | build, then retake the screenshots of the examples' READMEs (`examples/<name>/screenshots/`) |
 | `pnpm clean:build` | delete build output (`pnpm clean` is pnpm's own command and removes node_modules) |
 
 Rules for contributors and coding agents: [AGENTS.md](AGENTS.md). Contributions need a DCO sign-off

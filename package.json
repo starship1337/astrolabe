@@ -38,6 +38,7 @@
     "typecheck": "tsc -b && tsc -p tsconfig.tests.json && tsc -p apps/docs && tsc -p examples/editor-textarea && tsc -p examples/tiptap-editor && tsc -p examples/gallery",
     "browsers": "playwright install chromium chromium-headless-shell",
     "screenshots": "node examples/gallery/shoot.mjs",
+    "screenshots:examples": "node --run build && node scripts/screenshot-examples.mjs",
     "check:visual": "node examples/gallery/check-visual.mjs",
     "astl": "node packages/devkit/dist/cli.js",
     "clean:build": "tsc -b --clean"
