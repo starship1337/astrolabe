@@ -1,0 +1,49 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "paris": "empty", "rome": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "paris": "Paris", "rome": "Rome" },
+    "expect": { "score": 2, "max": 2, "correct": true, "verdicts": { "paris": "correct", "rome": "correct" } }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "paris": "Lyon", "rome": "Milan" },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "paris": "incorrect", "rome": "incorrect" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "paris": ["Paris"], "rome": null },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "paris": "empty", "rome": "empty" } }
+  },
+  {
+    "name": "a page hint with a cost, as 0.1 sources may have it, still costs every gap on the page",
+    "hintsUsed": { "page:p1": 1 },
+    "answers": { "paris": "Paris", "rome": "Rome" },
+    "expect": {
+      "score": 1.5,
+      "max": 2,
+      "correct": true,
+      "verdicts": { "paris": "correct", "rome": "correct" }
+    }
+  },
+  {
+    "name": "the page alone",
+    "page": "page:p1",
+    "answers": { "paris": "Paris", "rome": "Milan" },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "paris": "correct", "rome": "incorrect" }
+    }
+  }
+]

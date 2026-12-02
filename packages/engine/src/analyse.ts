@@ -47,6 +47,7 @@ import {
   type Node,
   type NormalisationProfile,
   PAGE_ATTRIBUTES,
+  PAGE_CHECK_ATTRIBUTE,
   PAGE_TAG,
   REMOVED_WITH_CONTENT,
   type Severity,
@@ -460,6 +461,21 @@ class Analyser {
         const index = pages.length;
         const page = this.visitPage(el, index, place, base);
         const help = this.pageHelpOf(index);
+        if (help !== null && own(el.attrs, PAGE_CHECK_ATTRIBUTE) === undefined) {
+          const where: Where = {
+            order: place.order,
+            page: own(el.attrs, 'id') ?? null,
+            element: null,
+            tag: PAGE_TAG,
+            path: place.path,
+          };
+          this.add(
+            EngineIssue.PAGE_HELP_UNCHECKED,
+            namePage(index + 1, own(el.attrs, 'label')),
+            where,
+            'warning',
+          );
+        }
         pages.push({ sourceId: own(el.attrs, 'id') ?? null, label: own(el.attrs, 'label') ?? null, help });
         pageNodes.set(page, index);
         return [page];
@@ -904,7 +920,8 @@ class Analyser {
       } else if (CONTENT_ATTRIBUTES.has(name)) {
         if (this.globalAttribute(name, value, PAGE_TAG, where)) attrs[name] = value;
       } else {
-        attrs[name] = value;
+        // A boolean: present or not, whatever its value.
+        attrs[name] = name === PAGE_CHECK_ATTRIBUTE ? '' : value;
         if (name === 'id') this.sourceId(value, PAGE_TAG, where);
       }
     }

@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "lang": "en",
+  "dir": "ltr",
+  "viewHash": "def80f418e4a9133f8b94cf1b0fd78396d0007e8f63cb6b97300c278abf0fccd",
+  "pages": [
+    {
+      "id": "korgugj5gwfme5mjs",
+      "label": "Capitals",
+      "slots": 2,
+      "maxScore": 2
+    }
+  ],
+  "elements": {
+    "astl-gap": 2
+  },
+  "slots": 2,
+  "open": [],
+  "groups": 2,
+  "maxScore": 2,
+  "words": 8,
+  "extra": {}
+}

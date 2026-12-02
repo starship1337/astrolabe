@@ -108,13 +108,26 @@ describe('compile', () => {
       })[0];
       const attrs = el?.attrs ?? {};
       return Object.fromEntries(
-        ['hints', 'explanation', 'feedback'].flatMap((a) => (a in attrs ? [[a, attrs[a]]] : [])),
+        ['hints', 'hint-points', 'explanation', 'feedback'].flatMap((a) =>
+          a in attrs ? [[a, attrs[a]]] : [],
+        ),
       );
     };
-    expect(offered(w1)).toEqual({ hints: '0 0.5', explanation: '', feedback: 'correct incorrect' });
+    expect(offered(w1)).toEqual({
+      hints: '0 0.5',
+      'hint-points': '0 0.5',
+      explanation: '',
+      feedback: 'correct incorrect',
+    });
     expect(offered(w2)).toEqual({});
     expect(offered(w3)).toEqual({ feedback: 'omitted' });
-    expect(offered(p1)).toEqual({ hints: '0.2', explanation: '', feedback: 'incorrect partial' });
+    // The page's hint takes 0.2 of each of its two words' points.
+    expect(offered(p1)).toEqual({
+      hints: '0.2',
+      'hint-points': '0.4',
+      explanation: '',
+      feedback: 'incorrect partial',
+    });
     expect(offered(p2)).toEqual({});
     expect(key.help?.[w1]).toEqual({
       hints: [
@@ -125,6 +138,33 @@ describe('compile', () => {
       feedback: { correct: 'Purrfect.', incorrect: 'Not that pet.' },
     });
     expect(Object.keys(key.help ?? {}).sort()).toEqual([w1, w3, p1].sort());
+  });
+
+  it('writes what each hint that costs takes off in points, and a page check as the source has it', async () => {
+    const result = await compiled(`<astl-doc lang="en"><astl-page id="p1" check="yes">
+  <p><x-word id="w1" answer="cat" points="2"><astl-hint cost="0.25">It purrs.</astl-hint><astl-hint>Free.</astl-hint></x-word> and <x-word id="w2" answer="dog"><astl-hint>Barks.</astl-hint></x-word></p>
+  <astl-hint cost="0.1"><p>Pets.</p></astl-hint>
+</astl-page><astl-page id="p2"><p><x-word id="w3" answer="cow"></x-word></p></astl-page></astl-doc>`);
+    expect(result.issues).toEqual([]);
+    const { words, pages } = idsOf(result.view);
+    const nodes = parseHtml(result.view).flatMap(function all(n): import('@astl/core').ElementNode[] {
+      return n.type !== 'element' ? [] : [n, ...n.children.flatMap(all)];
+    });
+    const attrs = (id: string | undefined) => nodes.find((n) => n.attrs.id === id)?.attrs ?? {};
+    expect(attrs(words[0])['hint-points']).toBe('0.5 0');
+    // Free hints only: no points to say, so the view stays as an older engine wrote it.
+    expect(attrs(words[1])).not.toHaveProperty('hint-points');
+    expect(attrs(pages[0])).toMatchObject({ check: '', hints: '0.1', 'hint-points': '0.3' });
+    expect(attrs(pages[1])).not.toHaveProperty('check');
+  });
+
+  it('warns of help on a page without a page check, which the player adds by itself', async () => {
+    const { issues } = await compiled();
+    expect(issues.map((i) => [i.code, i.severity, i.params])).toEqual([
+      ['PAGE_HELP_UNCHECKED', 'warning', { page: 1, title: '', titled: 'no' }],
+    ]);
+    const checked = await compiled(SOURCE.replace('<astl-page id="p1">', '<astl-page id="p1" check>'));
+    expect(checked.issues).toEqual([]);
   });
 
   it('keeps keys and views of sources without help as they were', async () => {

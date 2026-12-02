@@ -124,7 +124,20 @@ export const DOC_ATTRIBUTES: readonly string[] = ['format', 'lang', 'dir', 'kind
 export const DOC_KINDS = ['exercise', 'book'] as const;
 export type DocKind = (typeof DOC_KINDS)[number];
 export const DEFAULT_DOC_KIND: DocKind = 'exercise';
-export const PAGE_ATTRIBUTES: readonly string[] = ['id', 'label', 'lang', 'dir', 'style'];
+/**
+ * `check` (boolean): in practice the page has a Check of its own ("Check this page"), which checks all its questions at
+ * once and then shows the page's help (its hints stay on offer from the start). A page with help and without it gets
+ * that Check all the same, and a warning (`PAGE_HELP_UNCHECKED`).
+ */
+export const PAGE_CHECK_ATTRIBUTE = 'check';
+export const PAGE_ATTRIBUTES: readonly string[] = [
+  'id',
+  'label',
+  'lang',
+  'dir',
+  'style',
+  PAGE_CHECK_ATTRIBUTE,
+];
 
 /** Most attributes one element may carry in a source (beyond it: SOURCE_TOO_COMPLEX, checked before parsing). */
 export const MAX_ATTRIBUTES_PER_ELEMENT = 256;

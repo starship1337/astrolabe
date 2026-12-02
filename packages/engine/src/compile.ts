@@ -106,16 +106,32 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
   }
   const contextOf = (rec: ComponentRecord): CompileContext => contexts.get(rec) as CompileContext;
 
-  /** The help by view id (of an element or a page): its content into the key, what it offers into the view. */
+  /** The help by view id (of an element or a page): its content into the key, what it offers into `attrs`. */
   const help: Record<string, KeyHelp> = {};
-  const offer = (id: string, record: HelpRecord | null): Record<string, string> => {
-    if (record === null) return {};
+  /** The view attributes of help whose hints cost something: their points come once the groups are known. */
+  const costly: {
+    readonly attrs: Record<string, string>;
+    readonly id: string;
+    readonly costs: readonly number[];
+  }[] = [];
+  const offer = (
+    id: string,
+    record: HelpRecord | null,
+    attrs: Record<string, string>,
+  ): Record<string, string> => {
+    if (record === null) return attrs;
     help[id] = keyHelp(record);
-    return helpAttributes({
-      hints: record.hints.map((h) => h.cost),
-      explanation: record.explanation !== null,
-      feedback: FEEDBACK_VARIANTS.filter((v) => Object.hasOwn(record.feedback, v)),
-    });
+    const costs = record.hints.map((h) => h.cost);
+    Object.assign(
+      attrs,
+      helpAttributes({
+        hints: costs,
+        explanation: record.explanation !== null,
+        feedback: FEEDBACK_VARIANTS.filter((v) => Object.hasOwn(record.feedback, v)),
+      }),
+    );
+    if (costs.some((c) => c > 0)) costly.push({ attrs, id, costs });
+    return attrs;
   };
   const viewNode = (node: Node): Node => {
     if (node.type === 'text') return node;
@@ -124,7 +140,7 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     const ctx = contextOf(rec);
     const view = rec.definition.toView(rec.element, ctx);
     guardView(view, rec.element, rec.definition.manifest, { id: ctx.opaque(), urlPolicy: setup.urlPolicy });
-    return rec.help === null ? view : { ...view, attrs: { ...view.attrs, ...offer(ctx.opaque(), rec.help) } };
+    return rec.help === null ? view : { ...view, attrs: offer(ctx.opaque(), rec.help, { ...view.attrs }) };
   };
   const viewPage = (page: ElementNode, index: number): ElementNode => {
     const id = pageIds[index] as string;
@@ -134,7 +150,7 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
       if (name !== 'id' && value !== undefined) attrs[name] = value;
     }
     const children = page.children.map(viewNode);
-    return element(PAGE_TAG, { ...attrs, ...offer(id, doc.pages[index]?.help ?? null) }, children);
+    return element(PAGE_TAG, offer(id, doc.pages[index]?.help ?? null, attrs), children);
   };
   const children = doc.explicitPages
     ? doc.root.children.map((n) => {
@@ -226,6 +242,17 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     if (parts.length === 0 || grouped.size < mine.size) {
       throw definitionError(manifest, 'groups() must hold every slot of the element');
     }
+  }
+
+  // What each costly hint takes off in points (`hint-points`, a view attribute of HELP_ATTRIBUTES): its cost times the
+  // points of its interaction, or of its page's questions, which each lose that share.
+  const pointsOf = (id: string): number =>
+    groups
+      .filter((g) => g.page === id || slots[g.slots[0] ?? '']?.group === id)
+      .reduce((sum, g) => sum + groupMax(g.rule, g.points, g.slots.length), 0);
+  for (const { attrs, id, costs } of costly) {
+    const points = pointsOf(id);
+    attrs['hint-points'] = costs.map((c) => round6(c * points)).join(' ');
   }
 
   // Unwrapping can leave nesting the HTML parser rebuilds (a list item inside a list item, once a table around it is

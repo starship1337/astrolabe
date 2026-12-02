@@ -1,0 +1,72 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "def80f418e4a9133f8b94cf1b0fd78396d0007e8f63cb6b97300c278abf0fccd",
+  "pages": ["korgugj5gwfme5mjs"],
+  "slots": {
+    "ktmxrawur7fajv2aq": {
+      "kind": "text",
+      "group": "ktmxrawur7fajv2aq",
+      "page": "korgugj5gwfme5mjs",
+      "key": {
+        "accept": ["Paris"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kob5jiiky4lmwjwfs": {
+      "kind": "text",
+      "group": "kob5jiiky4lmwjwfs",
+      "page": "korgugj5gwfme5mjs",
+      "key": {
+        "accept": ["Rome"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "ktmxrawur7fajv2aq",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["ktmxrawur7fajv2aq"],
+      "page": "korgugj5gwfme5mjs"
+    },
+    {
+      "id": "kob5jiiky4lmwjwfs",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kob5jiiky4lmwjwfs"],
+      "page": "korgugj5gwfme5mjs"
+    }
+  ],
+  "help": {
+    "korgugj5gwfme5mjs": {
+      "hints": [
+        {
+          "html": "<p>Both cities stand on rivers.</p>",
+          "cost": 0.25
+        }
+      ],
+      "explanation": "<p>Paris lies on the Seine and Rome on the Tiber.</p>",
+      "feedback": {
+        "partial": "<p>One of the two is right.</p>"
+      }
+    }
+  }
+}

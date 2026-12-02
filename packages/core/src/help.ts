@@ -20,6 +20,11 @@ export const FEEDBACK_VARIANTS: readonly FeedbackVariant[] = ['correct', 'incorr
 export interface ElementHelp {
   /** The cost of each hint, in order (0: free). */
   readonly hints: readonly number[];
+  /**
+   * What each hint can take off in points (its cost times the points of the interaction, or of the page's questions),
+   * in order; absent in views compiled before 0.2.
+   */
+  readonly hintPoints?: readonly number[];
   readonly explanation: boolean;
   /** The variants with a text, in `FEEDBACK_VARIANTS` order. */
   readonly feedback: readonly FeedbackVariant[];
@@ -27,11 +32,11 @@ export interface ElementHelp {
 
 /**
  * The view attributes of `ElementHelp`, on a graded component or a page: `hints="0 0.25"` (the costs, space
- * separated), `explanation` (present when there is one) and `feedback="correct incorrect"` (the variants with a text,
- * in `FEEDBACK_VARIANTS` order). Only those with something to say are written; sources never carry them. The engine
- * writes them (compile), the player reads them.
+ * separated), `hint-points="0 0.5"` (what each takes off in points), `explanation` (present when there is one) and
+ * `feedback="correct incorrect"` (the variants with a text, in `FEEDBACK_VARIANTS` order). Only those with something
+ * to say are written; sources never carry them. The engine writes them (compile), the player reads them.
  */
-export const HELP_ATTRIBUTES: readonly string[] = ['hints', 'explanation', 'feedback'];
+export const HELP_ATTRIBUTES: readonly string[] = ['hints', 'hint-points', 'explanation', 'feedback'];
 
 /** A feedback text as a student gets it: the variant of the verdict and the author's text (HTML of format 1). */
 export interface Feedback {

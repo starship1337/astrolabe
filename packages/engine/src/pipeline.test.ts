@@ -169,6 +169,7 @@ describe('generic issues', () => {
     'STYLE_LOW_CONTRAST',
     'HELP_UNGRADED',
     'HELP_EMPTY',
+    'PAGE_HELP_UNCHECKED',
   ]);
   const cases: [string, string, Partial<Issue['at']>][] = [
     [EngineIssue.SOURCE_TOO_LARGE, 'x'.repeat(MAX_SOURCE_LENGTH + 1), { path: '' }],
@@ -374,6 +375,11 @@ describe('generic issues', () => {
       EngineIssue.HELP_EMPTY,
       doc(`<p>${GAP}</p><astl-explanation><p> </p></astl-explanation>`),
       { tag: 'astl-explanation', path: 'astl-doc > astl-explanation[1]' },
+    ],
+    [
+      EngineIssue.PAGE_HELP_UNCHECKED,
+      doc(`<astl-page id="p1"><p>${GAP}</p><astl-hint><p>Look again.</p></astl-hint></astl-page>`),
+      { page: 'p1', element: null, tag: 'astl-page', path: 'astl-doc > astl-page#p1' },
     ],
     [
       EngineIssue.HINT_COST_INVALID,
