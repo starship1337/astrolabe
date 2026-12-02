@@ -337,9 +337,14 @@ export class AstlHelpForm extends AuthoringElement {
     </li>`;
   }
 
+  /**
+   * A text field of the help: the explanation or a feedback text. While the element has it, "Remove" takes it away:
+   * one the menu added stays empty, so clearing the field would not.
+   */
   #area(
     field: string,
     label: string,
+    remove: string,
     value: string | null | undefined,
     set: (html: string | null) => void,
   ): TemplateResult {
@@ -359,6 +364,19 @@ export class AstlHelpForm extends AuthoringElement {
         @change=${() => this.#done(field)}
       ></textarea>
       ${formatted ?? nothing}
+      ${
+        value === null || value === undefined
+          ? nothing
+          : html`<div class="row">
+            <button type="button" class="delete" aria-label=${remove}
+              @click=${() => {
+                this.#drafts.delete(field);
+                // The field stays, empty: the focus goes back to it.
+                pending = { element: this.element ?? '', field };
+                set(null);
+              }}>${this.t('inspector.remove')}</button>
+          </div>`
+      }
     </div>`;
   }
 
@@ -381,21 +399,30 @@ export class AstlHelpForm extends AuthoringElement {
             }}>${this.t('help.addHint')}</button>
         </div>
       </fieldset>
-      ${this.#area('explanation', this.t('insert.explanation'), help.explanation, (text) =>
-        this.#write((h) => ({ ...h, explanation: text })),
+      ${this.#area(
+        'explanation',
+        this.t('insert.explanation'),
+        this.t('help.removeExplanation'),
+        help.explanation,
+        (text) => this.#write((h) => ({ ...h, explanation: text })),
       )}
       <p class="note">${this.t('help.explanationNote')}</p>
       <fieldset aria-describedby="feedback-note">
         <legend>${this.t('insert.feedback')}</legend>
         <p class="note" id="feedback-note">${this.t('help.feedbackNote')}</p>
         ${FEEDBACK_VARIANTS.map((when) =>
-          this.#area(`feedback-${when}`, this.t(`help.when.${when}`), help.feedback[when], (text) =>
-            this.#write((h) => {
-              const feedback: Partial<Record<FeedbackVariant, string>> = { ...h.feedback };
-              if (text === null) delete feedback[when];
-              else feedback[when] = text;
-              return { ...h, feedback };
-            }),
+          this.#area(
+            `feedback-${when}`,
+            this.t(`help.when.${when}`),
+            this.t('help.removeFeedback', { when: this.t(`help.when.${when}`) }),
+            help.feedback[when],
+            (text) =>
+              this.#write((h) => {
+                const feedback: Partial<Record<FeedbackVariant, string>> = { ...h.feedback };
+                if (text === null) delete feedback[when];
+                else feedback[when] = text;
+                return { ...h, feedback };
+              }),
           ),
         )}
       </fieldset>

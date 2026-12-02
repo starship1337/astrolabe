@@ -11,6 +11,8 @@
   "help.upN": "Przenieś podpowiedź {n} w górę",
   "help.downN": "Przenieś podpowiedź {n} w dół",
   "help.removeN": "Usuń podpowiedź {n}",
+  "help.removeExplanation": "Usuń wyjaśnienie",
+  "help.removeFeedback": "Usuń informację zwrotną: {when}",
   "help.drag": "Przeciągnij, aby zmienić kolejność",
   "help.explanationNote": "Uczeń otwiera je pod „Dlaczego?”, gdy jego odpowiedź zostanie sprawdzona. Zostaw puste, jeśli nie ma.",
   "help.feedbackNote": "Widać ją po sprawdzeniu, zależnie od wyniku. Zostaw tekst pusty, jeśli nie ma.",

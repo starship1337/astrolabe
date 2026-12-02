@@ -8,6 +8,7 @@ import { PRACTICE_POLICY } from '@astl/core';
 import type { AstlPlayer } from '@astl/player';
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { builtInEditors } from '../../components/src/editors.js';
 import { root, text, waitFor } from '../../editor/src/testing/kit.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import type { AstlEditor } from './element.js';
@@ -132,6 +133,43 @@ describe('the card of a graded element', () => {
     expect(text(preview.player?.shadowRoot?.querySelector('.astl-help button') ?? null)).toBe(
       'Podpowiedź (1/2)',
     );
+  });
+});
+
+describe('removing help in the card', () => {
+  /** The help elements in the source, in order, each with its verdict when it has one. */
+  const helpIn = (source: string) =>
+    [...source.matchAll(/<astl-(hint|explanation|feedback)(?: when="(\w+)")?/g)].map(([, kind, when]) =>
+      when === undefined ? kind : `${kind}:${when}`,
+    );
+
+  it('takes away every kind of help of every graded type, an empty one the menu added too', async () => {
+    const { editor } = await mountEditor({ value: '<astl-doc lang="en"><p>Start.</p></astl-doc>' });
+    for (const { manifest } of builtInEditors.filter((d) => d.manifest.graded === true)) {
+      const element = editor.authoring.instantiate(manifest.tag, editor.value);
+      editor.value =
+        manifest.display === 'inline'
+          ? `<astl-doc lang="en"><p>A line with ${element} in it.</p></astl-doc>`
+          : `<astl-doc lang="en">${element}</astl-doc>`;
+      await settled(editor);
+      // From the menu, left empty: a hint, the explanation and a feedback text.
+      for (const kind of ['hint', 'explanation', 'feedback'] as const) {
+        selectNode(editor, manifest.tag);
+        await (await openMenu(editor)).addHelp(kind);
+        await settled(editor);
+      }
+      expect(helpIn(editor.value), manifest.tag).toEqual(['hint', 'explanation', 'feedback:correct']);
+      const shadow = await form(editor);
+      await press(shadow, 'Remove hint 1');
+      await press(shadow, 'Remove the explanation');
+      await press(shadow, 'Remove the feedback: Correct');
+      await settled(editor);
+      expect(helpIn(editor.value), manifest.tag).toEqual([]);
+      expect(
+        editor.authoring.validate(editor.value).issues.map((issue) => issue.code),
+        manifest.tag,
+      ).not.toContain('HELP_EMPTY');
+    }
   });
 });
 

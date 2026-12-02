@@ -11,6 +11,8 @@
   "help.upN": "Move hint {n} up",
   "help.downN": "Move hint {n} down",
   "help.removeN": "Remove hint {n}",
+  "help.removeExplanation": "Remove the explanation",
+  "help.removeFeedback": "Remove the feedback: {when}",
   "help.drag": "Drag to reorder",
   "help.explanationNote": "Students open it under \"Why?\" once their answer is checked. Leave it empty for none.",
   "help.feedbackNote": "Shown after a check, by the verdict. Leave a text empty for none.",
