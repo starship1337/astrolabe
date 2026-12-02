@@ -202,9 +202,10 @@ pnpm changeset                  # a changeset for a change users notice: the bum
 ```
 
 CI (`.github/workflows/`): `ci.yml` on pushes to main and on pull requests (lint, typecheck, node tests, build with
-budgets, the packed packages; the build kept 14 days as an artifact); the docs deploy from a machine for now:
-`pnpm docs:deploy` on a clean main pushes the built site to `gh-pages`, which GitHub Pages serves at
-https://astrolabe.starship.education; `full.yml` (browser tests in 6 shards, e2e in 3, `check:visual`) by hand on a
+budgets, the packed packages; the build kept 14 days as an artifact); `docs.yml` builds the docs site and deploys
+it to GitHub Pages, https://astrolabe.starship.education, after each release that published and by hand
+(`pnpm docs:deploy` starts it on main), and builds it on pull requests that touch it; `full.yml` (browser tests in 6
+shards, e2e in 3, `check:visual`) by hand on a
 pull request's branch before its merge, three times a day on main unless main's commit passed it already, and on
 demand; `release.yml` on pushes to main, inert until the repository is public and
 the variable `RELEASE` is `true`: the version pull request, then the npm publish with provenance, a tag per package

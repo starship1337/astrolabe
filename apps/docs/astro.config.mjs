@@ -13,7 +13,8 @@ import { DESCRIPTION, KEY_FACTS } from './scripts/summaries.mjs';
 // live examples and the playground run the real code, never a stale dist/.
 const source = '@astl/source';
 
-// Where the site is published (canonical URLs, sitemap, llms.txt). The deploy sets ASTL_DOCS_SITE (scripts/deploy.mjs).
+// Where the site is published (canonical URLs, sitemap, llms.txt). The deploy sets ASTL_DOCS_SITE
+// (.github/workflows/docs.yml).
 const site = process.env.ASTL_DOCS_SITE ?? 'http://localhost:4321';
 
 const elements = (node, tag) =>
