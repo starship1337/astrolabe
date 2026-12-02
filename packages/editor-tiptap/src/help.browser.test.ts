@@ -12,7 +12,16 @@ import { builtInEditors } from '../../components/src/editors.js';
 import { root, text, waitFor } from '../../editor/src/testing/kit.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import type { AstlEditor } from './element.js';
-import { caretAfter, kit, mountEditor, openMenu, selectNode, settled, surface } from './testing/editor.js';
+import {
+  caretAfter,
+  caretBefore,
+  kit,
+  mountEditor,
+  openMenu,
+  selectNode,
+  settled,
+  surface,
+} from './testing/editor.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -222,6 +231,53 @@ describe('the menu', () => {
     await userEvent.selectOptions(select, 'omitted');
     await settled(editor);
     expect(editor.value).toContain('<astl-feedback when="omitted">');
+  });
+});
+
+describe('a help box on the page', () => {
+  const KINDS = [
+    ['hint', 'Usuń podpowiedź'],
+    ['explanation', 'Usuń wyjaśnienie'],
+    ['feedback', 'Usuń informację zwrotną'],
+  ] as const;
+  /** The page's help box of that kind, added from the menu where the cursor is (outside the question). */
+  const add = async (editor: AstlEditor, kind: (typeof KINDS)[number][0]) => {
+    await caretAfter(editor, 'Tekst pod');
+    await (await openMenu(editor)).addHelp(kind);
+    await settled(editor);
+    const box = surface(editor)?.querySelector<HTMLElement>(`.astl-help-box[data-help="astl-${kind}"]`);
+    if (box === null || box === undefined) throw new Error(`no ${kind} box`);
+    return box;
+  };
+
+  it('goes with its "Usuń" button, and empty with Backspace or Delete, for each kind', async () => {
+    const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value: CHOICE });
+    const before = editor.value;
+    for (const [kind, name] of KINDS) {
+      const button = (await add(editor, kind)).querySelector<HTMLButtonElement>('.astl-help-head button');
+      expect(button?.getAttribute('aria-label'), kind).toBe(name);
+      expect(text(button), kind).toBe('Usuń');
+      await userEvent.click(button as HTMLButtonElement);
+      await settled(editor);
+      expect(editor.value, kind).toBe(before);
+      for (const key of ['{Backspace}', '{Delete}']) {
+        // In the empty box: its line, as an author clicks it.
+        await userEvent.click((await add(editor, kind)).querySelector('.astl-help-content p') as HTMLElement);
+        await userEvent.keyboard(key);
+        await settled(editor);
+        expect(editor.value, `${kind} ${key}`).toBe(before);
+      }
+    }
+  });
+
+  it('keeps a box with text on Backspace at its start: only its button takes it away', async () => {
+    const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value: CHOICE });
+    await add(editor, 'hint');
+    await userEvent.keyboard('Zajrzyj do tabeli.');
+    await caretBefore(editor, 'Zajrzyj');
+    await userEvent.keyboard('{Backspace}');
+    await settled(editor);
+    expect(editor.value).toContain('<astl-hint><p>Zajrzyj do tabeli.</p></astl-hint>');
   });
 });
 

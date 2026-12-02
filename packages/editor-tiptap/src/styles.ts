@@ -173,11 +173,18 @@ const baseSurfaceStyles: CSSResult = css`
   }
   .astl-surface .astl-page-label:focus-visible,
   .astl-surface
-    :is(.astl-page-join, .astl-page-delete, .astl-page-add-title, .astl-page-remove-title):focus-visible {
+    :is(
+      .astl-page-join,
+      .astl-page-delete,
+      .astl-page-add-title,
+      .astl-page-remove-title,
+      .astl-help-remove
+    ):focus-visible {
     outline: var(--astl-focus-width) solid var(--astl-focus);
     outline-offset: var(--astl-focus-offset);
   }
-  .astl-surface :is(.astl-page-join, .astl-page-delete, .astl-page-add-title, .astl-page-remove-title) {
+  .astl-surface
+    :is(.astl-page-join, .astl-page-delete, .astl-page-add-title, .astl-page-remove-title, .astl-help-remove) {
     min-block-size: var(--astl-target-min);
     min-inline-size: var(--astl-target-min);
     padding-inline: var(--astl-space-3);
@@ -538,6 +545,11 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .astl-help-head select:focus-visible {
     outline: var(--astl-focus-width) solid var(--astl-focus);
     outline-offset: var(--astl-focus-offset);
+  }
+  /* "Remove" closes the head, a page button's look. */
+  .astl-surface .astl-help-remove {
+    margin-inline-start: auto;
+    font-weight: 400;
   }
   .astl-surface .astl-help-content > :first-child {
     margin-block-start: var(--astl-space-1);

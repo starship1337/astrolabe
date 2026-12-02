@@ -617,6 +617,19 @@ function keptHelp(children: readonly Kept[], authoring: Authoring): HTMLElement[
 /** Costs the select offers, as written in `cost` ('0': free, no attribute). */
 const COSTS: readonly string[] = ['0', '0.1', '0.25', '0.5', '1'];
 
+/** Takes the help box at `pos` away in one undo step; a page or a column it leaves empty keeps an empty paragraph. */
+function removeHelp(editor: Editor, pos: number): void {
+  const { state } = editor;
+  const box = state.doc.nodeAt(pos);
+  const paragraph = state.schema.nodes.paragraph;
+  if (box === null || paragraph === undefined) return;
+  const tr = closeHistory(state.tr);
+  if (state.doc.resolve(pos).parent.childCount === 1)
+    tr.replaceWith(pos, pos + box.nodeSize, paragraph.create());
+  else tr.delete(pos, pos + box.nodeSize);
+  editor.view.dispatch(tr.scrollIntoView());
+}
+
 function helpNode(tag: string, authoring?: Authoring): Node {
   const name = nodeName(tag);
   const t = (key: string, params?: MessageParams) => authoring?.t(EDITOR_NAMESPACE, key, params) ?? key;
@@ -629,6 +642,21 @@ function helpNode(tag: string, authoring?: Authoring): Node {
     addAttributes: () => sourceAttributes,
     parseHTML: () => [{ tag }],
     renderHTML: ({ node }) => [tag, { ...node.attrs.attributes }, 0],
+    addKeyboardShortcuts() {
+      // Isolating keeps Backspace and Delete in the box; in an empty box (one empty line) they take it away.
+      const removeEmpty = ({ editor }: { editor: Editor }) => {
+        const { selection } = editor.state;
+        const { $from } = selection;
+        if (!selection.empty || $from.depth < 2) return false;
+        const box = $from.node(-1);
+        const line = box.firstChild;
+        if (box.type.name !== name || box.childCount !== 1 || !line?.isTextblock || line.content.size > 0)
+          return false;
+        removeHelp(editor, $from.before(-1));
+        return true;
+      };
+      return { Backspace: removeEmpty, Delete: removeEmpty };
+    },
     addNodeView:
       () =>
       ({ node, editor, getPos }) => {
@@ -663,6 +691,18 @@ function helpNode(tag: string, authoring?: Authoring): Node {
           else attributes[tag === HINT_TAG ? 'cost' : 'when'] = select.value;
           editor.view.dispatch(editor.state.tr.setNodeAttribute(pos, 'attributes', attributes));
         });
+        // "Remove" at the end of the head, named by the kind of box: a box the menu added empty has no other way out.
+        const remove = head.appendChild(Object.assign(document.createElement('button'), { type: 'button' }));
+        remove.className = 'astl-help-remove';
+        remove.textContent = t('inspector.remove');
+        remove.setAttribute('aria-label', t('surface.helpRemove', { kind: tag.replace(/^astl-/, '') }));
+        remove.addEventListener('click', () => {
+          const pos = getPos();
+          if (typeof pos !== 'number') return;
+          removeHelp(editor, pos);
+          editor.view.focus();
+        });
+        remove.addEventListener('keydown', (event) => historyKey(editor.view, event));
         const content = dom.appendChild(document.createElement('div'));
         content.className = 'astl-help-content';
         const render = (attrs: Record<string, unknown>) => {

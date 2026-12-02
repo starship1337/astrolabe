@@ -250,5 +250,6 @@
   "help.when.partial": "Częściowo dobrze",
   "help.when.omitted": "Pominięte",
   "help.costLabel": "Koszt podpowiedzi",
-  "help.whenLabel": "Dla wyniku"
+  "help.whenLabel": "Dla wyniku",
+  "surface.helpRemove": "{kind, select, hint {Usuń podpowiedź} explanation {Usuń wyjaśnienie} other {Usuń informację zwrotną}}"
 }

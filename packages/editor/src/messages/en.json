@@ -250,5 +250,6 @@
   "help.when.partial": "Partly correct",
   "help.when.omitted": "Skipped",
   "help.costLabel": "Cost of the hint",
-  "help.whenLabel": "For the result"
+  "help.whenLabel": "For the result",
+  "surface.helpRemove": "{kind, select, hint {Remove the hint} explanation {Remove the explanation} other {Remove the feedback}}"
 }
