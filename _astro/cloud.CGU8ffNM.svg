@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 40" width="64" height="40">
+  <title>A rain cloud</title>
+  <rect width="64" height="40" rx="8" fill="#e3f0fb"/>
+  <circle cx="22" cy="20" r="10" fill="#5c6470"/>
+  <circle cx="36" cy="15" r="12" fill="#5c6470"/>
+  <circle cx="46" cy="22" r="9" fill="#5c6470"/>
+  <rect x="14" y="20" width="40" height="11" rx="5" fill="#5c6470"/>
+  <path d="M22 34 L20 38 M32 34 L30 38 M42 34 L40 38" stroke="#3c6fd9" stroke-width="2" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300">
+  <title>A compass rose with four points and no letters</title>
+  <rect width="300" height="300" fill="#fbf3e4"/>
+  <circle cx="150" cy="150" r="110" fill="none" stroke="#8a5a33" stroke-width="4"/>
+  <polygon points="150,30 168,150 150,270 132,150" fill="#3c6fd9"/>
+  <polygon points="30,150 150,132 270,150 150,168" fill="#d9483b"/>
+  <circle cx="150" cy="150" r="10" fill="#1f2f4d"/>
+</svg>

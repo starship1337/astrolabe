@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" width="300" height="400">
+  <title>A flowering plant with its leaves, stem and roots</title>
+  <rect width="300" height="400" fill="#eef7ff"/>
+  <rect y="300" width="300" height="100" fill="#b07f4f"/>
+  <path d="M150 300 V90" stroke="#3f9b4a" stroke-width="10"/>
+  <path d="M150 180 Q210 140 255 175 Q205 205 150 185 Z" fill="#4fae55"/>
+  <path d="M150 230 Q95 195 50 225 Q100 255 150 235 Z" fill="#4fae55"/>
+  <g fill="#e86aa6">
+    <circle cx="150" cy="40" r="22"/>
+    <circle cx="118" cy="62" r="22"/>
+    <circle cx="182" cy="62" r="22"/>
+    <circle cx="130" cy="94" r="22"/>
+    <circle cx="170" cy="94" r="22"/>
+  </g>
+  <circle cx="150" cy="70" r="18" fill="#f6c343"/>
+  <path d="M150 300 L120 360 M150 300 L150 380 M150 300 L185 355 M120 360 L100 385 M185 355 L205 380" stroke="#6b4423" stroke-width="5" fill="none" stroke-linecap="round"/>
+</svg>

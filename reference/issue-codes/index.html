@@ -1,0 +1,996 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar class="astro-fiymovhz"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Issue codes | Astrolabe</title><link rel="canonical" href="https://astrolabe.starship.education/reference/issue-codes/"/><link rel="sitemap" href="/sitemap-index.xml"/><link rel="shortcut icon" href="/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.3.8"/><meta name="generator" content="Starlight v0.42.6"/><meta property="og:title" content="Issue codes"/><meta property="og:type" content="article"/><meta property="og:url" content="https://astrolabe.starship.education/reference/issue-codes/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Every validation issue of the engine and the built-in components: severity, params and messages."/><meta property="og:site_name" content="Astrolabe"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Every validation issue of the engine and the built-in components: severity, params and messages."/><script>
+	window.StarlightThemeProvider = (() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+		return {
+			updatePickers(theme = storedTheme || 'auto') {
+				document.querySelectorAll('starlight-theme-select').forEach((picker) => {
+					const select = picker.querySelector('select');
+					if (select) select.value = theme;
+					/** @type {HTMLTemplateElement | null} */
+					const tmpl = document.querySelector(`#theme-icons`);
+					const newIcon = tmpl && tmpl.content.querySelector('.' + theme);
+					if (newIcon) {
+						const oldIcon = picker.querySelector('svg.label-icon');
+						if (oldIcon) {
+							oldIcon.replaceChildren(...newIcon.cloneNode(true).childNodes);
+						}
+					}
+				});
+			},
+		};
+	})();
+</script><template id="theme-icons"><svg aria-hidden="true" class="light astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg aria-hidden="true" class="dark astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg aria-hidden="true" class="auto astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></template><link rel="stylesheet" href="/_astro/print.ehPL0gv-.css" media="print"><link rel="stylesheet" href="/_astro/common.BHlhULKL.css"><style>@layer starlight.components{svg:where(.astro-desng4dy){color:var(--sl-icon-color);font-size:var(--sl-icon-size,1em);width:1em;height:1em;overflow:visible}}
+</style><script type="module" src="/_astro/page.cNngjUgL.js"></script></head><body class="astro-fiymovhz"><a class="sl-skip-link astro-b27oe2l6" href="#_top">Skip to content</a><div class="page sl-flex astro-nbhuor5s"><header class="header astro-nbhuor5s"><div class="header astro-faybnb4o"><div class="title-wrapper sl-flex astro-faybnb4o"><a href="/" class="site-title sl-flex astro-rbr54pq4"><img class="astro-rbr54pq4" alt src="/_astro/astrolabe-on-dark.uGoHpDL7.svg" width="22" height="19"><span class="astro-rbr54pq4" translate="no">Astrolabe</span></a></div><div class="sl-flex print:hidden astro-faybnb4o"><site-search class="astro-faybnb4o astro-aoqfztkg" data-translations="{&quot;placeholder&quot;:&quot;Search&quot;}"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" class="astro-aoqfztkg"><svg aria-hidden="true" class="astro-aoqfztkg astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block astro-aoqfztkg" aria-hidden="true">Search</span><kbd class="sl-hidden md:sl-flex astro-aoqfztkg" style="display: none;"><kbd class="astro-aoqfztkg">Ctrl</kbd><kbd class="astro-aoqfztkg">K</kbd></kbd></button><dialog style="padding:0" aria-label="Search" class="astro-aoqfztkg"><div class="dialog-frame sl-flex astro-aoqfztkg"><button data-close-modal class="sl-flex md:sl-hidden astro-aoqfztkg">Cancel</button><div class="search-container astro-aoqfztkg"><div id="starlight__search" class="astro-aoqfztkg"></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/_astro/Search.astro_astro_type_script_index_0_lang.BOTS06Pe.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group astro-faybnb4o"><div class="sl-flex social-icons astro-faybnb4o"><a href="https://github.com/starship1337/astrolabe" rel="me" class="sl-flex astro-vsfkv4en"><span class="sr-only astro-vsfkv4en">GitHub</span><svg aria-hidden="true" class="astro-vsfkv4en astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-c733emhm"><span class="sr-only astro-c733emhm">Select theme</span><svg aria-hidden="true" class="icon label-icon astro-c733emhm astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-c733emhm"><option value="dark" class="astro-c733emhm">Dark</option><option value="light" class="astro-c733emhm">Light</option><option value="auto" selected class="astro-c733emhm">Auto</option></select><svg aria-hidden="true" class="icon caret astro-c733emhm astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){StarlightThemeProvider.updatePickers(e),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden astro-nbhuor5s" aria-label="Main"><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden astro-s3h6anrd"><svg aria-hidden="true" class="open-menu astro-s3h6anrd astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg aria-hidden="true" class="close-menu astro-s3h6anrd astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg><span class="sr-only astro-s3h6anrd">Menu</span></button><script type="module">var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);</script><sl-sidebar-pane popover id="starlight__sidebar" class="sidebar-pane astro-nbhuor5s"><div class="sidebar-content sl-flex astro-nbhuor5s"><sl-sidebar-state-persist data-hash="0736nl6" class="astro-kilzulwl"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level astro-wb2qkold"><li class="astro-wb2qkold"><details open class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">Start here</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul class="astro-wb2qkold"><li class="astro-wb2qkold"><a href="/" class="astro-wb2qkold"><span class="astro-wb2qkold">Introduction</span></a></li><li class="astro-wb2qkold"><a href="/start/quick-start/" class="astro-wb2qkold"><span class="astro-wb2qkold">Quick start</span></a></li><li class="astro-wb2qkold"><a href="/start/concepts/" class="astro-wb2qkold"><span class="astro-wb2qkold">Concepts</span></a></li></ul></details></li><li class="astro-wb2qkold"><details open class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">Guides</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul class="astro-wb2qkold"><li class="astro-wb2qkold"><a href="/guides/html-with-answers/" class="astro-wb2qkold"><span class="astro-wb2qkold">HTML with answers</span></a></li><li class="astro-wb2qkold"><a href="/guides/html-with-backend/" class="astro-wb2qkold"><span class="astro-wb2qkold">HTML + backend</span></a></li><li class="astro-wb2qkold"><a href="/guides/any-editor/" class="astro-wb2qkold"><span class="astro-wb2qkold">Any WYSIWYG editor</span></a></li><li class="astro-wb2qkold"><a href="/guides/custom-component/" class="astro-wb2qkold"><span class="astro-wb2qkold">Write a component</span></a></li><li class="astro-wb2qkold"><a href="/guides/looks/" class="astro-wb2qkold"><span class="astro-wb2qkold">Looks</span></a></li><li class="astro-wb2qkold"><a href="/guides/variants-and-versions/" class="astro-wb2qkold"><span class="astro-wb2qkold">Variants and versions</span></a></li><li class="astro-wb2qkold"><a href="/guides/accessibility/" class="astro-wb2qkold"><span class="astro-wb2qkold">Accessibility</span></a></li><li class="astro-wb2qkold"><a href="/guides/i18n/" class="astro-wb2qkold"><span class="astro-wb2qkold">Internationalisation</span></a></li><li class="astro-wb2qkold"><a href="/guides/security/" class="astro-wb2qkold"><span class="astro-wb2qkold">Security checklist</span></a></li></ul></details></li><li class="astro-wb2qkold"><details open class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">Reference</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="2"></sl-sidebar-restore><ul class="astro-wb2qkold"><li class="astro-wb2qkold"><a href="/reference/content-format/" class="astro-wb2qkold"><span class="astro-wb2qkold">Content format</span></a></li><li class="astro-wb2qkold"><a href="/reference/protocol/" class="astro-wb2qkold"><span class="astro-wb2qkold">Grading protocol</span></a></li><li class="astro-wb2qkold"><a href="/reference/contracts/" class="astro-wb2qkold"><span class="astro-wb2qkold">Contracts</span></a></li><li class="astro-wb2qkold"><a href="/reference/player/" class="astro-wb2qkold"><span class="astro-wb2qkold">Player</span></a></li><li class="astro-wb2qkold"><a href="/reference/editor/" class="astro-wb2qkold"><span class="astro-wb2qkold">Editor</span></a></li><li class="astro-wb2qkold"><a href="/reference/authoring-kit/" class="astro-wb2qkold"><span class="astro-wb2qkold">Authoring kit</span></a></li><li class="astro-wb2qkold"><a href="/reference/server/" class="astro-wb2qkold"><span class="astro-wb2qkold">Server</span></a></li><li class="astro-wb2qkold"><a href="/reference/cli/" class="astro-wb2qkold"><span class="astro-wb2qkold">CLI (astl)</span></a></li><li class="astro-wb2qkold"><details open class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">Components</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="3"></sl-sidebar-restore><ul class="astro-wb2qkold"><li class="astro-wb2qkold"><a href="/reference/components/" class="astro-wb2qkold"><span class="astro-wb2qkold">Overview</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-audio/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-audio</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-callout/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-callout</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-categorise/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-categorise</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-choice/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-choice</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-crossword/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-crossword</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-drop/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-drop</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-flash-cards/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-flash-cards</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-gap/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-gap</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-hotspot/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-hotspot</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-image-drop/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-image-drop</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-image-label/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-image-label</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-long-answer/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-long-answer</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-mark-words/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-mark-words</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-match/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-match</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-memory/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-memory</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-order/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-order</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-select/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-select</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-true-false/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-true-false</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-video/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-video</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-word-bank/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-word-bank</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-word-search/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-word-search</span></a></li></ul></details></li><li class="astro-wb2qkold"><a href="/reference/issue-codes/" aria-current="page" class="astro-wb2qkold"><span class="astro-wb2qkold">Issue codes</span></a></li><li class="astro-wb2qkold"><a href="/reference/tokens/" class="astro-wb2qkold"><span class="astro-wb2qkold">Design tokens</span></a></li><li class="astro-wb2qkold"><a href="/reference/style-templates/" class="astro-wb2qkold"><span class="astro-wb2qkold">Built-in style templates</span></a></li><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">API</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="4"></sl-sidebar-restore><ul class="astro-wb2qkold"><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">@astl/core</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="5"></sl-sidebar-restore><ul class="astro-wb2qkold"></ul></details></li><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">@astl/editor</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="6"></sl-sidebar-restore><ul class="astro-wb2qkold"></ul></details></li><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">@astl/editor-tiptap</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="7"></sl-sidebar-restore><ul class="astro-wb2qkold"></ul></details></li><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">@astl/editor-tiptap/tiptap</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="8"></sl-sidebar-restore><ul class="astro-wb2qkold"></ul></details></li><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">@astl/engine</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="9"></sl-sidebar-restore><ul class="astro-wb2qkold"><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">Namespaces</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="10"></sl-sidebar-restore><ul class="astro-wb2qkold"><li class="astro-wb2qkold"><a href="/reference/api/astl/engine/namespaces/kit/" class="astro-wb2qkold"><span class="astro-wb2qkold">kit</span></a></li></ul></details></li></ul></details></li><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">@astl/player</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="11"></sl-sidebar-restore><ul class="astro-wb2qkold"></ul></details></li><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">@astl/player/interaction</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="12"></sl-sidebar-restore><ul class="astro-wb2qkold"></ul></details></li><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">@astl/server</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="13"></sl-sidebar-restore><ul class="astro-wb2qkold"></ul></details></li><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">@astl/tokens</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="14"></sl-sidebar-restore><ul class="astro-wb2qkold"></ul></details></li></ul></details></li></ul></details></li><li class="astro-wb2qkold"><details open class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">Examples</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="15"></sl-sidebar-restore><ul class="astro-wb2qkold"><li class="astro-wb2qkold"><a href="/examples/player/" class="astro-wb2qkold"><span class="astro-wb2qkold">Player</span></a></li><li class="astro-wb2qkold"><a href="/examples/authoring-kit/" class="astro-wb2qkold"><span class="astro-wb2qkold">Authoring kit</span></a></li><li class="astro-wb2qkold"><a href="/examples/tiptap/" class="astro-wb2qkold"><span class="astro-wb2qkold">TipTap</span></a></li></ul></details></li><li class="astro-wb2qkold"><a href="/playground/" class="large astro-wb2qkold"><span class="astro-wb2qkold">Playground</span></a></li><li class="astro-wb2qkold"><details open class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">Decisions</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="16"></sl-sidebar-restore><ul class="astro-wb2qkold"><li class="astro-wb2qkold"><a href="/decisions/" class="astro-wb2qkold"><span class="astro-wb2qkold">Overview</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0001-source-view-key-metadata/" class="astro-wb2qkold"><span class="astro-wb2qkold">0001 Source / view / key / metadata</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0002-contracts-in-core/" class="astro-wb2qkold"><span class="astro-wb2qkold">0002 Contracts in core, manifest as the only per-type schema</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0003-content-format-1/" class="astro-wb2qkold"><span class="astro-wb2qkold">0003 Content format 1</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0004-answers-and-scoring/" class="astro-wb2qkold"><span class="astro-wb2qkold">0004 String answers, slots and three scoring rules</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0005-two-usage-modes/" class="astro-wb2qkold"><span class="astro-wb2qkold">0005 Two usage modes</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0006-editor-agnostic-authoring/" class="astro-wb2qkold"><span class="astro-wb2qkold">0006 Editor-agnostic authoring</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0007-player-dom/" class="astro-wb2qkold"><span class="astro-wb2qkold">0007 Player DOM strategy</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0008-i18n/" class="astro-wb2qkold"><span class="astro-wb2qkold">0008 i18n</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0009-toolchain/" class="astro-wb2qkold"><span class="astro-wb2qkold">0009 Toolchain and supply chain</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0010-components-variants-style-templates/" class="astro-wb2qkold"><span class="astro-wb2qkold">0010 Components, versions, variants and style templates</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0011-defaults-umbrella-lazy-elements/" class="astro-wb2qkold"><span class="astro-wb2qkold">0011 Defaults: one install, TipTap by default, lazy elements</span></a></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex astro-gxshurvu"><div class="social-icons astro-gxshurvu"><a href="https://github.com/starship1337/astrolabe" rel="me" class="sl-flex astro-vsfkv4en"><span class="sr-only astro-vsfkv4en">GitHub</span><svg aria-hidden="true" class="astro-vsfkv4en astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-c733emhm"><span class="sr-only astro-c733emhm">Select theme</span><svg aria-hidden="true" class="icon label-icon astro-c733emhm astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-c733emhm"><option value="dark" class="astro-c733emhm">Dark</option><option value="light" class="astro-c733emhm">Light</option><option value="auto" selected class="astro-c733emhm">Auto</option></select><svg aria-hidden="true" class="icon caret astro-c733emhm astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script></div></div></div></sl-sidebar-pane></nav><div class="main-frame astro-nbhuor5s"><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex astro-cx22nhe4"><aside class="right-sidebar-container print:hidden astro-cx22nhe4"><div class="right-sidebar astro-cx22nhe4"><div class="lg:sl-hidden astro-j6eodl27"><mobile-starlight-toc data-min-h="2" data-max-h="3" class="astro-pwptww6d"><nav aria-labelledby="starlight__on-this-page--mobile" class="astro-pwptww6d"><details id="starlight__mobile-toc" class="astro-pwptww6d"><summary id="starlight__on-this-page--mobile" class="sl-flex astro-pwptww6d"><span class="toggle sl-flex astro-pwptww6d">On this page<svg aria-hidden="true" class="caret astro-pwptww6d astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current astro-pwptww6d"></span></summary><div class="dropdown astro-pwptww6d"><ul class="isMobile astro-ifje53jj" style="--depth: 0;"><li style="--depth: 0;" class="astro-ifje53jj"><a href="#_top" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">Overview</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#document-issues-astlengine" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">Document issues (astl.engine)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-audio-issues-astlaudio" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-audio&gt; issues (astl.audio)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-callout-issues-astlcallout" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-callout&gt; issues (astl.callout)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-categorise-issues-astlcategorise" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-categorise&gt; issues (astl.categorise)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-choice-issues-astlchoice" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-choice&gt; issues (astl.choice)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-crossword-issues-astlcrossword" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-crossword&gt; issues (astl.crossword)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-drop-issues-astldrop" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-drop&gt; issues (astl.drop)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-flash-cards-issues-astlflash-cards" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-flash-cards&gt; issues (astl.flash-cards)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-gap-issues-astlgap" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-gap&gt; issues (astl.gap)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-hotspot-issues-astlhotspot" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-hotspot&gt; issues (astl.hotspot)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-image-drop-issues-astlimage-drop" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-image-drop&gt; issues (astl.image-drop)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-image-label-issues-astlimage-label" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-image-label&gt; issues (astl.image-label)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-long-answer-issues-astllong-answer" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-long-answer&gt; issues (astl.long-answer)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-mark-words-issues-astlmark-words" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-mark-words&gt; issues (astl.mark-words)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-match-issues-astlmatch" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-match&gt; issues (astl.match)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-memory-issues-astlmemory" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-memory&gt; issues (astl.memory)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-order-issues-astlorder" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-order&gt; issues (astl.order)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-select-issues-astlselect" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-select&gt; issues (astl.select)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-true-false-issues-astltrue-false" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-true-false&gt; issues (astl.true-false)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-video-issues-astlvideo" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-video&gt; issues (astl.video)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-word-bank-issues-astlword-bank" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-word-bank&gt; issues (astl.word-bank)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-word-search-issues-astlword-search" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-word-search&gt; issues (astl.word-search)</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block astro-j6eodl27"><div class="sl-container astro-j6eodl27"><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul class="astro-ifje53jj" style="--depth: 0;"><li style="--depth: 0;" class="astro-ifje53jj"><a href="#_top" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">Overview</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#document-issues-astlengine" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">Document issues (astl.engine)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-audio-issues-astlaudio" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-audio&gt; issues (astl.audio)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-callout-issues-astlcallout" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-callout&gt; issues (astl.callout)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-categorise-issues-astlcategorise" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-categorise&gt; issues (astl.categorise)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-choice-issues-astlchoice" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-choice&gt; issues (astl.choice)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-crossword-issues-astlcrossword" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-crossword&gt; issues (astl.crossword)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-drop-issues-astldrop" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-drop&gt; issues (astl.drop)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-flash-cards-issues-astlflash-cards" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-flash-cards&gt; issues (astl.flash-cards)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-gap-issues-astlgap" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-gap&gt; issues (astl.gap)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-hotspot-issues-astlhotspot" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-hotspot&gt; issues (astl.hotspot)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-image-drop-issues-astlimage-drop" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-image-drop&gt; issues (astl.image-drop)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-image-label-issues-astlimage-label" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-image-label&gt; issues (astl.image-label)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-long-answer-issues-astllong-answer" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-long-answer&gt; issues (astl.long-answer)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-mark-words-issues-astlmark-words" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-mark-words&gt; issues (astl.mark-words)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-match-issues-astlmatch" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-match&gt; issues (astl.match)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-memory-issues-astlmemory" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-memory&gt; issues (astl.memory)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-order-issues-astlorder" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-order&gt; issues (astl.order)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-select-issues-astlselect" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-select&gt; issues (astl.select)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-true-false-issues-astltrue-false" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-true-false&gt; issues (astl.true-false)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-video-issues-astlvideo" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-video&gt; issues (astl.video)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-word-bank-issues-astlword-bank" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-word-bank&gt; issues (astl.word-bank)</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#astl-word-search-issues-astlword-search" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">&lt;astl-word-search&gt; issues (astl.word-search)</span></a></li></ul></nav></starlight-toc><script type="module" src="/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></div></aside><div class="main-pane astro-cx22nhe4"><main data-pagefind-body class="astro-fiymovhz" lang="en" dir="ltr"><div class="content-panel astro-3aa65ugt"><div class="sl-container astro-3aa65ugt"><h1 id="_top" class="astro-p6jmfvsp">Issue codes</h1></div></div><div class="content-panel astro-3aa65ugt"><div class="sl-container astro-3aa65ugt"><div class="sl-markdown-content"><p>Validation reports issues as codes with params, never as sentences: <code dir="auto">engine.describe(issue, locale)</code> renders them with these catalogs (ICU MessageFormat 1). An issue is <code dir="auto">{ code, severity, namespace, params, at }</code>; <code dir="auto">at</code> locates it (<code dir="auto">page</code>, <code dir="auto">element</code>, <code dir="auto">tag</code> and a readable <code dir="auto">path</code>). Errors block compiling; warnings do not.</p>
+<p>Generated from the catalogs of every namespace and from the code that reports each issue (severity).</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="document-issues-astlengine">Document issues (<code dir="auto">astl.engine</code>)</h2><a class="sl-anchor-link" href="#document-issues-astlengine"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Document issues (astl.engine)”</span></a></div>
+<p>Reported by the engine for every document, whatever components it uses. Limits (<code dir="auto">SOURCE_TOO_LARGE</code>, <code dir="auto">SOURCE_TOO_COMPLEX</code>, <code dir="auto">SOURCE_TOO_DEEP</code>) stop validation before anything else is checked.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">SOURCE_TOO_LARGE</code><br />error<br />params <code dir="auto">max</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">The document is too long. It can have at most {max, number} characters, so split it into several exercises.</span><br />Polish: <span lang="pl">Dokument jest za długi. Może mieć najwyżej {max, number} znaków, więc podziel go na kilka ćwiczeń.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">SOURCE_TOO_DEEP</code><br />error<br />params <code dir="auto">max</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Elements are nested more than {max, plural, one {# level} other {# levels}} deep. Simplify the structure, for example by removing wrapper elements.</span><br />Polish: <span lang="pl">Elementy są zagnieżdżone na więcej niż {max, plural, one {# poziomie} few {# poziomach} many {# poziomach} other {# poziomu}}. Uprość strukturę, na przykład usuń zbędne elementy otaczające.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">SOURCE_TOO_COMPLEX</code><br />error<br />params <code dir="auto">max</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">An element in the document has more than {max, plural, one {# attribute} other {# attributes}}. Remove the attributes it does not need.</span><br />Polish: <span lang="pl">Element w dokumencie ma więcej niż {max, plural, one {# atrybut} few {# atrybuty} many {# atrybutów} other {# atrybutu}}. Usuń atrybuty, których nie potrzebuje.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">DOC_ROOT_INVALID</code><br />error</td>
+<td role="cell" data-label="Messages">English: <span lang="en">Put the whole exercise inside one &lt;astl-doc&gt; element, with nothing outside it.</span><br />Polish: <span lang="pl">Umieść całe ćwiczenie w jednym elemencie &lt;astl-doc&gt; i nie dodawaj niczego poza nim.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">DOC_FORMAT_UNSUPPORTED</code><br />error<br />params <code dir="auto">format</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Content format “{format}” is not supported. Use format="1" or leave the attribute out.</span><br />Polish: <span lang="pl">Format treści „{format}” nie jest obsługiwany. Wpisz format="1" albo usuń ten atrybut.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">DOC_LANG_MISSING</code><br />error</td>
+<td role="cell" data-label="Messages">English: <span lang="en">Add the content language to &lt;astl-doc&gt;, for example lang="en".</span><br />Polish: <span lang="pl">Dodaj język treści do elementu &lt;astl-doc&gt;, na przykład lang="pl".</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">DOC_LANG_INVALID</code><br />error<br />params <code dir="auto">lang</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">“{lang}” is not a language tag. Use a tag such as en, pl or pt-BR.</span><br />Polish: <span lang="pl">„{lang}” nie jest kodem języka. Użyj kodu takiego jak pl, en albo pt-BR.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">DOC_EMPTY</code><br />error</td>
+<td role="cell" data-label="Messages">English: <span lang="en">The document is empty. Add some text or an exercise element.</span><br />Polish: <span lang="pl">Dokument jest pusty. Dodaj tekst albo element ćwiczenia.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">DOC_MIXED_PAGES</code><br />error</td>
+<td role="cell" data-label="Messages">English: <span lang="en">Some content is outside the pages. Put everything inside &lt;astl-page&gt; elements, or use no pages at all.</span><br />Polish: <span lang="pl">Część treści jest poza stronami. Umieść całą treść w elementach &lt;astl-page&gt; albo nie używaj stron wcale.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">NO_COMPONENTS</code><br />warning</td>
+<td role="cell" data-label="Messages">English: <span lang="en">Nothing in this document is graded yet. Add at least one exercise element.</span><br />Polish: <span lang="pl">W tym dokumencie nic jeszcze nie jest oceniane. Dodaj co najmniej jeden element ćwiczenia.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">PAGE_EMPTY</code><br />warning<br />params <code dir="auto">page</code>, <code dir="auto">title</code>, <code dir="auto">titled</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Page {page}{titled, select, yes { (“{title}”)} other {}} is empty. Add content or delete the page.</span><br />Polish: <span lang="pl">Strona {page}{titled, select, yes { („{title}”)} other {}} jest pusta. Dodaj treść albo usuń stronę.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">PAGE_NESTED</code><br />error<br />params <code dir="auto">page</code>, <code dir="auto">title</code>, <code dir="auto">titled</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">A page is inside other content{page, select, 0 {} other { on page {page}{titled, select, yes { (“{title}”)} other {}}}}. Place pages directly inside &lt;astl-doc&gt;.</span><br />Polish: <span lang="pl">Strona jest wewnątrz innej treści{page, select, 0 {} other { na stronie {page}{titled, select, yes { („{title}”)} other {}}}}. Umieszczaj strony bezpośrednio w &lt;astl-doc&gt;.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">ID_MISSING</code><br />error<br />params <code dir="auto">tag</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Element {tag} has no id. Add an id attribute.</span><br />Polish: <span lang="pl">Element {tag} nie ma identyfikatora. Dodaj atrybut id.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">ID_INVALID</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">tag</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">“{id}” is not a valid id for element {tag}. Start with a letter and use only a-z, A-Z, 0-9, - and _ (at most 64 characters).</span><br />Polish: <span lang="pl">„{id}” nie jest poprawnym identyfikatorem elementu {tag}. Zacznij od litery i używaj tylko znaków a-z, A-Z, 0-9, - oraz _ (najwyżej 64 znaki).</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">ID_DUPLICATE</code><br />error<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">The id “{id}” is used more than once. Give every element its own id.</span><br />Polish: <span lang="pl">Identyfikator „{id}” występuje więcej niż raz. Nadaj każdemu elementowi inny identyfikator.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">ELEMENT_UNKNOWN</code><br />error<br />params <code dir="auto">tag</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Unknown element {tag}. Check the spelling, or register the component that defines it.</span><br />Polish: <span lang="pl">Nieznany element {tag}. Sprawdź pisownię albo zarejestruj komponent, który go definiuje.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">ELEMENT_REMOVED</code><br />warning<br />params <code dir="auto">tag</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Element {tag} is not allowed and was removed.</span><br />Polish: <span lang="pl">Element {tag} jest niedozwolony i został usunięty.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">ATTRIBUTE_REMOVED</code><br />warning<br />params <code dir="auto">attribute</code>, <code dir="auto">tag</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Attribute {attribute} is not allowed on element {tag} and was removed.</span><br />Polish: <span lang="pl">Atrybut {attribute} jest niedozwolony w elemencie {tag} i został usunięty.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">ATTRIBUTE_INVALID</code><br />error<br />params <code dir="auto">attribute</code>, <code dir="auto">tag</code>, <code dir="auto">type</code>, <code dir="auto">value</code>, <code dir="auto">values</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Attribute {attribute} on element {tag} has an invalid value: “{value}”.{type, select, enum { Use one of: {values}.} other {}}</span><br />Polish: <span lang="pl">Atrybut {attribute} w elemencie {tag} ma niepoprawną wartość: „{value}”.{type, select, enum { Użyj jednej z wartości: {values}.} other {}}</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">ATTRIBUTE_REQUIRED</code><br />error<br />params <code dir="auto">attribute</code>, <code dir="auto">tag</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Element {tag} needs the {attribute} attribute.</span><br />Polish: <span lang="pl">Element {tag} wymaga atrybutu {attribute}.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CHILD_UNEXPECTED</code><br />error<br />params <code dir="auto">child</code>, <code dir="auto">tag</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">{child, select, text {Element {tag} contains loose text it does not accept. Remove it or put it inside an allowed child element.} other {Element {tag} does not accept &lt;{child}&gt;. Remove it or move it out.}}</span><br />Polish: <span lang="pl">{child, select, text {Element {tag} zawiera luźny tekst, którego nie przyjmuje. Usuń go albo umieść w dozwolonym elemencie.} other {Element {tag} nie przyjmuje &lt;{child}&gt;. Usuń go albo przenieś poza ten element.}}</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CHILD_OUTSIDE</code><br />error<br />params <code dir="auto">child</code>, <code dir="auto">parents</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Element &lt;{child}&gt; only goes inside {parents}. Move it into one, or remove it.</span><br />Polish: <span lang="pl">Element &lt;{child}&gt; może być tylko wewnątrz: {parents}. Przenieś go tam albo usuń.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CHILD_COUNT</code><br />error<br />params <code dir="auto">child</code>, <code dir="auto">count</code>, <code dir="auto">max</code>, <code dir="auto">min</code>, <code dir="auto">tag</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Element {tag} {count, plural, =0 {has no {child} elements} one {has # {child} element} other {has # {child} elements}}, but {max, select, -1 {needs at least {min}} 1 {{min, select, 1 {needs exactly 1} other {allows at most 1}}} other {{min, select, 0 {allows at most {max}} other {needs {min} to {max}}}}}.</span><br />Polish: <span lang="pl">Element {tag} {count, plural, =0 {nie zawiera żadnego elementu {child}} one {zawiera # element {child}} few {zawiera # elementy {child}} many {zawiera # elementów {child}} other {zawiera # elementu {child}}}, a {max, select, -1 {musi mieć co najmniej {min}} 1 {{min, select, 1 {musi mieć dokładnie 1} other {może mieć najwyżej 1}}} other {{min, select, 0 {może mieć najwyżej {max}} other {musi mieć od {min} do {max}}}}}.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">PLACEMENT_INVALID</code><br />error<br />params <code dir="auto">tag</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Element {tag} cannot be placed here. Put inline elements inside text (a paragraph, heading or list item) and block elements directly on a page.</span><br />Polish: <span lang="pl">Elementu {tag} nie można tu umieścić. Elementy w tekście wstawiaj do akapitu, nagłówka lub punktu listy, a elementy blokowe bezpośrednio na stronę.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">COMPONENT_NESTED</code><br />error<br />params <code dir="auto">parent</code>, <code dir="auto">tag</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Element {tag} cannot be placed inside element {parent}. Move it out.</span><br />Polish: <span lang="pl">Elementu {tag} nie można umieścić wewnątrz elementu {parent}. Przenieś go na zewnątrz.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">URL_BLOCKED</code><br />error or warning<br />params <code dir="auto">tag</code>, <code dir="auto">url</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">{tag, select, img {The picture address “{url}” is not allowed, so the picture cannot be shown. Use an address the exercise's URL policy accepts (by default https: or http:).} other {The link “{url}” is not allowed and was removed. Use a web or email link (https:, http: or mailto:).}}</span><br />Polish: <span lang="pl">{tag, select, img {Adres obrazka „{url}” jest niedozwolony, więc obrazka nie można pokazać. Użyj adresu, który przyjmuje polityka adresów ćwiczenia (domyślnie https: albo http:).} other {Link „{url}” jest niedozwolony i został usunięty. Użyj adresu strony lub e-maila (https:, http: albo mailto:).}}</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">IMG_ALT_MISSING</code><br />error</td>
+<td role="cell" data-label="Messages">English: <span lang="en">A picture has no alt text. Describe in alt what the picture shows, or write alt="" when it is only decoration.</span><br />Polish: <span lang="pl">Obrazek nie ma tekstu alternatywnego. Opisz w alt, co przedstawia, albo wpisz alt="", jeśli jest tylko ozdobą.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">FIGURE_INVALID</code><br />error</td>
+<td role="cell" data-label="Messages">English: <span lang="en">A figure holds exactly one picture (&lt;img&gt;) and at most one caption (&lt;figcaption&gt;), and nothing else.</span><br />Polish: <span lang="pl">Element figure zawiera dokładnie jeden obrazek (&lt;img&gt;) i najwyżej jeden podpis (&lt;figcaption&gt;), nic więcej.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">SCORING_MODE_INVALID</code><br />error<br />params <code dir="auto">mode</code>, <code dir="auto">modes</code>, <code dir="auto">tag</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Element {tag} has no scoring mode “{mode}”. Use one of: {modes}.</span><br />Polish: <span lang="pl">Element {tag} nie ma trybu punktacji „{mode}”. Użyj jednego z: {modes}.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">POINTS_INVALID</code><br />error<br />params <code dir="auto">value</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">“{value}” is not a valid number of points. Use a number from 0.01 to 1000.</span><br />Polish: <span lang="pl">„{value}” nie jest poprawną liczbą punktów. Użyj liczby od 0,01 do 1000.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">VERSION_UNSUPPORTED</code><br />error<br />params <code dir="auto">tag</code>, <code dir="auto">version</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Element {tag} uses version {version}, which this version of Astrolabe does not support. Update Astrolabe or check the v attribute.</span><br />Polish: <span lang="pl">Element {tag} używa wersji {version}, której ta wersja Astrolabe nie obsługuje. Zaktualizuj Astrolabe albo sprawdź atrybut v.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">STYLE_TEMPLATE_UNKNOWN</code><br />warning<br />params <code dir="auto">name</code>, <code dir="auto">tag</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Style template “{name}” cannot be used on element {tag}: it is not registered, or not made for this element, so it is ignored.</span><br />Polish: <span lang="pl">Szablonu stylu „{name}” nie można użyć w elemencie {tag}: nie jest zarejestrowany albo nie jest przeznaczony dla tego elementu, więc zostanie pominięty.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">STYLE_REMOVED</code><br />warning<br />params <code dir="auto">property</code>, <code dir="auto">tag</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">The style of element {tag} sets {property}, which an exercise may not use, or to a value it may not use, so that declaration is removed.</span><br />Polish: <span lang="pl">Styl elementu {tag} ustawia {property}, czego ćwiczenie nie może używać, albo używa niedozwolonej wartości, więc ta deklaracja zostanie usunięta.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">STYLE_TOO_LONG</code><br />warning<br />params <code dir="auto">max</code>, <code dir="auto">tag</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">The style of element {tag} is longer than {max} characters, so it is removed.</span><br />Polish: <span lang="pl">Styl elementu {tag} jest dłuższy niż {max} znaków, więc zostanie usunięty.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">STYLE_UNKNOWN</code><br />warning<br />params <code dir="auto">class</code>, <code dir="auto">tag</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Element {tag} uses the style “{class}”, which no &lt;astl-style&gt; defines.</span><br />Polish: <span lang="pl">Element {tag} używa stylu „{class}”, którego nie definiuje żadne &lt;astl-style&gt;.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">STYLE_NAME_INVALID</code><br />error<br />params <code dir="auto">name</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">The rule &lt;astl-style&gt; “{name}” cannot be used: it needs either a name (letters, digits, - and _, starting with a letter, not starting with astl-, tiptap or prosemirror, and used once) or a for naming an element of the format.</span><br />Polish: <span lang="pl">Reguły &lt;astl-style&gt; „{name}” nie można użyć: potrzebuje albo nazwy (litery, cyfry, - i _, na początku litera, bez przedrostków astl-, tiptap i prosemirror, użytej raz), albo atrybutu for z elementem formatu.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">STYLE_RULES_TOO_MANY</code><br />error<br />params <code dir="auto">max</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">An exercise can have at most {max} &lt;astl-style&gt; rules.</span><br />Polish: <span lang="pl">Ćwiczenie może mieć najwyżej {max} reguł &lt;astl-style&gt;.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">STYLE_TOO_LARGE</code><br />error<br />params <code dir="auto">max</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">The &lt;astl-style&gt; rules write more than {max} characters of styles into the exercise. Use fewer rules, or shorter ones.</span><br />Polish: <span lang="pl">Reguły &lt;astl-style&gt; wpisują do ćwiczenia ponad {max} znaków stylów. Użyj mniejszej liczby reguł albo krótszych.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">STYLE_LOW_CONTRAST</code><br />warning<br />params <code dir="auto">min</code>, <code dir="auto">ratio</code>, <code dir="auto">tag</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">The text of element {tag} is hard to read on its background: contrast {ratio}:1, at least {min}:1 is recommended.</span><br />Polish: <span lang="pl">Tekst elementu {tag} jest trudny do odczytania na swoim tle: kontrast {ratio}:1, zalecane co najmniej {min}:1.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">HELP_UNGRADED</code><br />warning<br />params <code dir="auto">tag</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Element &lt;{tag}&gt; works only inside a graded interaction or on a page with one. Move it there: for now it is left out.</span><br />Polish: <span lang="pl">Element &lt;{tag}&gt; działa tylko w ocenianym zadaniu albo na stronie z takim zadaniem. Przenieś go tam: na razie jest pominięty.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">HELP_EMPTY</code><br />warning<br />params <code dir="auto">tag</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Element &lt;{tag}&gt; is empty, so it is left out. Write its text or remove it.</span><br />Polish: <span lang="pl">Element &lt;{tag}&gt; jest pusty, więc jest pominięty. Wpisz jego treść albo go usuń.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">HINT_COST_INVALID</code><br />error<br />params <code dir="auto">value</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">The cost of a hint is a fraction of the points from 0 to 1, such as 0.25, not “{value}”.</span><br />Polish: <span lang="pl">Koszt podpowiedzi to część punktów od 0 do 1, np. 0.25, a nie „{value}”.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">FEEDBACK_WHEN_INVALID</code><br />error<br />params <code dir="auto">value</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Feedback is for one verdict: when="correct", "incorrect", "partial" or "omitted", not “{value}”.</span><br />Polish: <span lang="pl">Informacja zwrotna dotyczy jednego wyniku: when="correct", "incorrect", "partial" albo "omitted", a nie „{value}”.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">FEEDBACK_DUPLICATE</code><br />error<br />params <code dir="auto">when</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">There are two feedback texts for the verdict “{when}” here. Keep one.</span><br />Polish: <span lang="pl">Są tu dwie informacje zwrotne dla wyniku „{when}”. Zostaw jedną.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">EXPLANATION_DUPLICATE</code><br />error</td>
+<td role="cell" data-label="Messages">English: <span lang="en">There are two explanations here. Keep one.</span><br />Polish: <span lang="pl">Są tu dwa wyjaśnienia. Zostaw jedno.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">COLUMNS_INVALID</code><br />error<br />params <code dir="auto">tag</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Element {tag} is not a valid layout: &lt;astl-columns&gt; goes directly on a page and holds 2 to 4 &lt;astl-column&gt; elements, with nothing else between them, and layouts do not nest.</span><br />Polish: <span lang="pl">Element {tag} nie tworzy poprawnego układu: &lt;astl-columns&gt; stoi bezpośrednio na stronie i zawiera od 2 do 4 elementów &lt;astl-column&gt;, bez niczego między nimi, a układów nie można zagnieżdżać.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-audio-issues-astlaudio"><code dir="auto">&lt;astl-audio&gt;</code> issues (<code dir="auto">astl.audio</code>)</h2><a class="sl-anchor-link" href="#astl-audio-issues-astlaudio"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-audio&gt; issues (astl.audio)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-audio/"><code dir="auto">&lt;astl-audio&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">AUDIO_TRANSCRIPT_EMPTY</code><br />error<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Audio {id} has an empty transcript. Write what is said, or remove the transcript.</span><br />Polish: <span lang="pl">Nagranie {id} ma pustą transkrypcję. Wpisz, co słychać w nagraniu, albo usuń transkrypcję.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-callout-issues-astlcallout"><code dir="auto">&lt;astl-callout&gt;</code> issues (<code dir="auto">astl.callout</code>)</h2><a class="sl-anchor-link" href="#astl-callout-issues-astlcallout"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-callout&gt; issues (astl.callout)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-callout/"><code dir="auto">&lt;astl-callout&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CALLOUT_EMPTY</code><br />warning<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Callout {id} is empty: write its text, or remove it.</span><br />Polish: <span lang="pl">Ramka {id} jest pusta: wpisz jej tekst albo ją usuń.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-categorise-issues-astlcategorise"><code dir="auto">&lt;astl-categorise&gt;</code> issues (<code dir="auto">astl.categorise</code>)</h2><a class="sl-anchor-link" href="#astl-categorise-issues-astlcategorise"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-categorise&gt; issues (astl.categorise)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-categorise/"><code dir="auto">&lt;astl-categorise&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CATEGORISE_CATEGORY_EMPTY</code><br />error<br />params <code dir="auto">category</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Sorting task {id}: group {category} has no name.</span><br />Polish: <span lang="pl">Sortowanie {id}: grupa {category} nie ma nazwy.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CATEGORISE_CATEGORY_DUPLICATE</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">text</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Sorting task {id}: two groups are called “{text}”, so students cannot tell them apart.</span><br />Polish: <span lang="pl">Sortowanie {id}: dwie grupy nazywają się „{text}”, więc uczniowie ich nie odróżnią.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CATEGORISE_CATEGORY_UNUSED</code><br />warning<br />params <code dir="auto">category</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Sorting task {id}: no card belongs to the group “{category}”.</span><br />Polish: <span lang="pl">Sortowanie {id}: żadna karta nie należy do grupy „{category}”.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CATEGORISE_CARD_CATEGORY_UNKNOWN</code><br />error<br />params <code dir="auto">card</code>, <code dir="auto">category</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Sorting task {id}: the card “{card}” belongs to “{category}”, but no group has that id.</span><br />Polish: <span lang="pl">Sortowanie {id}: karta „{card}” należy do „{category}”, ale żadna grupa nie ma takiego identyfikatora.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CATEGORISE_CARD_EMPTY</code><br />error<br />params <code dir="auto">card</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Sorting task {id}: card {card} is empty.</span><br />Polish: <span lang="pl">Sortowanie {id}: karta {card} jest pusta.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CATEGORISE_CARD_ALT_EMPTY</code><br />error<br />params <code dir="auto">card</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Sorting task {id}: card {card} shows only a picture, and its alt text is empty. Describe the picture in its alt text, so every student can tell what the card shows.</span><br />Polish: <span lang="pl">Sortowanie {id}: karta {card} to sam obrazek z pustym tekstem alternatywnym. Opisz obrazek w tekście alternatywnym, żeby każdy uczeń wiedział, co jest na karcie.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CATEGORISE_CARD_DUPLICATE</code><br />warning<br />params <code dir="auto">id</code>, <code dir="auto">text</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Sorting task {id}: two cards say “{text}”.</span><br />Polish: <span lang="pl">Sortowanie {id}: dwie karty brzmią „{text}”.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CATEGORISE_CARD_AMBIGUOUS</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">text</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Sorting task {id}: two cards say “{text}” but belong to different groups, so students cannot tell where each goes.</span><br />Polish: <span lang="pl">Sortowanie {id}: dwie karty brzmią „{text}”, ale należą do różnych grup, więc uczniowie nie wiedzą, gdzie położyć każdą z nich.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CATEGORISE_CARD_LINK</code><br />error<br />params <code dir="auto">card</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Sorting task {id}: the card “{card}” contains a link. Cards are buttons, so a link inside one cannot work. Remove the link.</span><br />Polish: <span lang="pl">Sortowanie {id}: karta „{card}” zawiera link. Karty są przyciskami, więc link w karcie nie zadziała. Usuń link.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CATEGORISE_PROMPT_EMPTY</code><br />warning<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Sorting task {id} has an empty task text.</span><br />Polish: <span lang="pl">Sortowanie {id} ma pusty tekst polecenia.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-choice-issues-astlchoice"><code dir="auto">&lt;astl-choice&gt;</code> issues (<code dir="auto">astl.choice</code>)</h2><a class="sl-anchor-link" href="#astl-choice-issues-astlchoice"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-choice&gt; issues (astl.choice)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-choice/"><code dir="auto">&lt;astl-choice&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CHOICE_CORRECT_MISSING</code><br />error<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Question {id} has no correct answer.</span><br />Polish: <span lang="pl">Pytanie {id} nie ma poprawnej odpowiedzi.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CHOICE_SINGLE_MANY_CORRECT</code><br />error<br />params <code dir="auto">count</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Question {id} takes one answer, but {count} options are marked correct. Mark one, or allow several answers.</span><br />Polish: <span lang="pl">Pytanie {id} przyjmuje jedną odpowiedź, a poprawnych jest {count}. Zaznacz jedną albo pozwól na kilka odpowiedzi.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CHOICE_ALL_CORRECT</code><br />warning<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Question {id}: every option is marked correct.</span><br />Polish: <span lang="pl">Pytanie {id}: wszystkie odpowiedzi są oznaczone jako poprawne.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CHOICE_OPTION_EMPTY</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">option</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Question {id}: option {option} is empty.</span><br />Polish: <span lang="pl">Pytanie {id}: odpowiedź {option} jest pusta.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CHOICE_OPTION_ALT_EMPTY</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">option</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Question {id}: option {option} shows only a picture, and its alt text is empty. Describe the picture in its alt text, so every student can tell the options apart.</span><br />Polish: <span lang="pl">Pytanie {id}: odpowiedź {option} to sam obrazek z pustym tekstem alternatywnym. Opisz obrazek w tekście alternatywnym, żeby każdy uczeń odróżnił odpowiedzi.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CHOICE_OPTION_DUPLICATE</code><br />warning<br />params <code dir="auto">id</code>, <code dir="auto">text</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Question {id}: two options say “{text}”.</span><br />Polish: <span lang="pl">Pytanie {id}: dwie odpowiedzi brzmią „{text}”.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CHOICE_PROMPT_EMPTY</code><br />warning<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Question {id} has an empty question text.</span><br />Polish: <span lang="pl">Pytanie {id} ma pustą treść.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-crossword-issues-astlcrossword"><code dir="auto">&lt;astl-crossword&gt;</code> issues (<code dir="auto">astl.crossword</code>)</h2><a class="sl-anchor-link" href="#astl-crossword-issues-astlcrossword"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-crossword&gt; issues (astl.crossword)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-crossword/"><code dir="auto">&lt;astl-crossword&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CROSSWORD_ANSWER_LETTERS</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">word</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Crossword {id}: “{word}” may contain letters only.</span><br />Polish: <span lang="pl">Krzyżówka {id}: „{word}” może mieć tylko litery.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CROSSWORD_ANSWER_SHORT</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">word</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Crossword {id}: “{word}” needs at least 2 letters.</span><br />Polish: <span lang="pl">Krzyżówka {id}: „{word}” musi mieć co najmniej 2 litery.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CROSSWORD_OUTSIDE</code><br />error<br />params <code dir="auto">columns</code>, <code dir="auto">id</code>, <code dir="auto">rows</code>, <code dir="auto">word</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Crossword {id}: “{word}” runs out of the grid of {rows} rows and {columns} columns. Rows and columns count from 0.</span><br />Polish: <span lang="pl">Krzyżówka {id}: „{word}” wychodzi poza siatkę (wiersze: {rows}, kolumny: {columns}). Wiersze i kolumny liczymy od 0.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CROSSWORD_OVERLAP</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">other</code>, <code dir="auto">word</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Crossword {id}: “{word}” runs over “{other}” in the same direction.</span><br />Polish: <span lang="pl">Krzyżówka {id}: „{word}” biegnie w tę samą stronę co „{other}” i na nie zachodzi.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CROSSWORD_CROSSING</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">letter</code>, <code dir="auto">other</code>, <code dir="auto">otherLetter</code>, <code dir="auto">word</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Crossword {id}: “{word}” and “{other}” cross where one has “{letter}” and the other “{otherLetter}”.</span><br />Polish: <span lang="pl">Krzyżówka {id}: „{word}” i „{other}” krzyżują się w kratce, w której jedno ma „{letter}”, a drugie „{otherLetter}”.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CROSSWORD_CLUE_EMPTY</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">word</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Crossword {id}: “{word}” has no clue.</span><br />Polish: <span lang="pl">Krzyżówka {id}: „{word}” nie ma wskazówki.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CROSSWORD_CLUE_LINK</code><br />error<br />params <code dir="auto">clue</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Crossword {id}: remove the link from the clue “{clue}”, which students press.</span><br />Polish: <span lang="pl">Krzyżówka {id}: usuń link ze wskazówki „{clue}”, którą uczniowie naciskają.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">CROSSWORD_PROMPT_EMPTY</code><br />warning<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Crossword {id} has an empty task text.</span><br />Polish: <span lang="pl">Krzyżówka {id} ma pusty tekst polecenia.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-drop-issues-astldrop"><code dir="auto">&lt;astl-drop&gt;</code> issues (<code dir="auto">astl.drop</code>)</h2><a class="sl-anchor-link" href="#astl-drop-issues-astldrop"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-drop&gt; issues (astl.drop)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-drop/"><code dir="auto">&lt;astl-drop&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">DROP_BANK_UNKNOWN</code><br />error<br />params <code dir="auto">bank</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Gap {id} takes its words from the bank “{bank}”, but this page has no word bank with that id.</span><br />Polish: <span lang="pl">Luka {id} bierze słowa z banku „{bank}”, ale na tej stronie nie ma banku słów o takim identyfikatorze.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">DROP_ANSWER_UNKNOWN</code><br />error<br />params <code dir="auto">answer</code>, <code dir="auto">bank</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Gap {id} expects the word “{answer}”, but the word bank “{bank}” has no word with that id.</span><br />Polish: <span lang="pl">Luka {id} oczekuje słowa „{answer}”, ale bank słów „{bank}” nie ma słowa o takim identyfikatorze.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">DROP_ANSWER_DISTRACTOR</code><br />warning<br />params <code dir="auto">bank</code>, <code dir="auto">id</code>, <code dir="auto">word</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Gap {id} expects “{word}”, which the word bank “{bank}” marks as a distractor.</span><br />Polish: <span lang="pl">Luka {id} oczekuje słowa „{word}”, które bank słów „{bank}” oznacza jako dystraktor.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-flash-cards-issues-astlflash-cards"><code dir="auto">&lt;astl-flash-cards&gt;</code> issues (<code dir="auto">astl.flash-cards</code>)</h2><a class="sl-anchor-link" href="#astl-flash-cards-issues-astlflash-cards"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-flash-cards&gt; issues (astl.flash-cards)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-flash-cards/"><code dir="auto">&lt;astl-flash-cards&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">FLASH_CARDS_UNPAIRED</code><br />error<br />params <code dir="auto">backs</code>, <code dir="auto">fronts</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Flash cards {id} have {fronts, plural, one {# front} other {# fronts}} and {backs, plural, one {# back} other {# backs}}: every card needs a front and a back.</span><br />Polish: <span lang="pl">Fiszki {id} mają {fronts, plural, one {# przód} few {# przody} many {# przodów} other {# przodu}} i {backs, plural, one {# tył} few {# tyły} many {# tyłów} other {# tyłu}}, a każda karta potrzebuje przodu i tyłu.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">FLASH_CARDS_FRONT_EMPTY</code><br />error<br />params <code dir="auto">card</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Flash cards {id}: the front of card {card} is empty. Write a text or add a picture with an alt text.</span><br />Polish: <span lang="pl">Fiszki {id}: przód karty {card} jest pusty. Wpisz tekst albo dodaj obrazek z tekstem alternatywnym.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">FLASH_CARDS_FRONT_LINK</code><br />error<br />params <code dir="auto">card</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Flash cards {id}: the front of card {card} contains a link. A card is a button, so a link inside it cannot work. Remove the link.</span><br />Polish: <span lang="pl">Fiszki {id}: przód karty {card} zawiera link. Karta jest przyciskiem, więc link w niej nie zadziała. Usuń link.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">FLASH_CARDS_BACK_EMPTY</code><br />error<br />params <code dir="auto">card</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Flash cards {id}: the back of card {card} is empty.</span><br />Polish: <span lang="pl">Fiszki {id}: tył karty {card} jest pusty.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-gap-issues-astlgap"><code dir="auto">&lt;astl-gap&gt;</code> issues (<code dir="auto">astl.gap</code>)</h2><a class="sl-anchor-link" href="#astl-gap-issues-astlgap"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-gap&gt; issues (astl.gap)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-gap/"><code dir="auto">&lt;astl-gap&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">GAP_ANSWER_MISSING</code><br />error<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Gap {id} has no answer.</span><br />Polish: <span lang="pl">Luka {id} nie ma odpowiedzi.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">GAP_ANSWER_TOO_LONG</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">max</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Gap {id} accepts an answer longer than {max, plural, one {# character} other {# characters}}, which students cannot type. Shorten it.</span><br />Polish: <span lang="pl">Luka {id} akceptuje odpowiedź dłuższą niż {max, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}, a uczeń nie wpisze tak długiej odpowiedzi. Skróć ją.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">GAP_NUMBER_INVALID</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">value</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Gap {id}: “{value}” is not a number.</span><br />Polish: <span lang="pl">Luka {id}: „{value}” nie jest liczbą.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">GAP_ALT_EMPTY</code><br />error<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Gap {id} has an empty alternative answer.</span><br />Polish: <span lang="pl">Luka {id} ma pustą odpowiedź alternatywną.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">GAP_ALT_DUPLICATE</code><br />warning<br />params <code dir="auto">id</code>, <code dir="auto">value</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Gap {id} accepts “{value}” twice.</span><br />Polish: <span lang="pl">Luka {id} akceptuje „{value}” dwa razy.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">GAP_TOLERANCE_TEXT</code><br />warning<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Gap {id}: tolerance only works for number gaps.</span><br />Polish: <span lang="pl">Luka {id}: tolerancja działa tylko w lukach liczbowych.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-hotspot-issues-astlhotspot"><code dir="auto">&lt;astl-hotspot&gt;</code> issues (<code dir="auto">astl.hotspot</code>)</h2><a class="sl-anchor-link" href="#astl-hotspot-issues-astlhotspot"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-hotspot&gt; issues (astl.hotspot)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-hotspot/"><code dir="auto">&lt;astl-hotspot&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">HOTSPOT_ALT_EMPTY</code><br />error<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Find it in the picture {id}: the alt text is empty. Describe the picture: students who cannot see it hear the alt text, and it names the places to pick.</span><br />Polish: <span lang="pl">Znajdź na obrazku {id}: tekst alternatywny jest pusty. Opisz obrazek: uczniowie, którzy go nie widzą, słyszą tekst alternatywny, a on nazywa miejsca do wskazania.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">HOTSPOT_REGION_INCOMPLETE</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">region</code>, <code dir="auto">shape</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Find it in the picture {id}: place {region} lacks a value of its shape ({shape, select, circle {the centre and the radius} other {the position, the width and the height}}).</span><br />Polish: <span lang="pl">Znajdź na obrazku {id}: miejscu {region} brakuje wartości jego kształtu ({shape, select, circle {środka i promienia} other {położenia, szerokości i wysokości}}).</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">HOTSPOT_REGION_POINTS</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">region</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Find it in the picture {id}: the polygon {region} needs 3 to 64 points, written as x,y pairs.</span><br />Polish: <span lang="pl">Znajdź na obrazku {id}: wielokąt {region} potrzebuje od 3 do 64 punktów zapisanych jako pary x,y.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">HOTSPOT_REGION_OUTSIDE</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">region</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Find it in the picture {id}: place {region} reaches outside the picture.</span><br />Polish: <span lang="pl">Znajdź na obrazku {id}: miejsce {region} wychodzi poza obrazek.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">HOTSPOT_REGION_EMPTY</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">region</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Find it in the picture {id}: place {region} has no size.</span><br />Polish: <span lang="pl">Znajdź na obrazku {id}: miejsce {region} nie ma rozmiaru.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">HOTSPOT_CORRECT_MISSING</code><br />error<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Find it in the picture {id}: no place is marked as right.</span><br />Polish: <span lang="pl">Znajdź na obrazku {id}: żadne miejsce nie jest oznaczone jako właściwe.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">HOTSPOT_SINGLE_MANY_CORRECT</code><br />error<br />params <code dir="auto">count</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Find it in the picture {id}: {count} places are right, but students pick only one. Mark one, or let students pick several.</span><br />Polish: <span lang="pl">Znajdź na obrazku {id}: właściwych miejsc jest {count}, a uczeń wskazuje tylko jedno. Oznacz jedno albo pozwól wskazać kilka.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">HOTSPOT_ALL_CORRECT</code><br />warning<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Find it in the picture {id}: every place is right, so picking them all is the answer. Add places that are not right.</span><br />Polish: <span lang="pl">Znajdź na obrazku {id}: wszystkie miejsca są właściwe, więc wystarczy wskazać wszystkie. Dodaj miejsca, które nie są właściwe.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">HOTSPOT_PROMPT_EMPTY</code><br />warning<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Find it in the picture {id} has an empty task text.</span><br />Polish: <span lang="pl">Znajdź na obrazku {id} ma pustą treść zadania.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-image-drop-issues-astlimage-drop"><code dir="auto">&lt;astl-image-drop&gt;</code> issues (<code dir="auto">astl.image-drop</code>)</h2><a class="sl-anchor-link" href="#astl-image-drop-issues-astlimage-drop"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-image-drop&gt; issues (astl.image-drop)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-image-drop/"><code dir="auto">&lt;astl-image-drop&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">IMAGE_DROP_ALT_EMPTY</code><br />error<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Labels on a picture {id}: the alt text is empty. Describe the picture: students who cannot see it hear the alt text, and it names the zones.</span><br />Polish: <span lang="pl">Podpisy na obrazku {id}: tekst alternatywny jest pusty. Opisz obrazek: uczniowie, którzy go nie widzą, słyszą tekst alternatywny, a on nazywa strefy.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">IMAGE_DROP_ZONE_INCOMPLETE</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">zone</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Labels on a picture {id}: zone {zone} lacks its position, width or height.</span><br />Polish: <span lang="pl">Podpisy na obrazku {id}: strefie {zone} brakuje położenia, szerokości albo wysokości.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">IMAGE_DROP_ZONE_OUTSIDE</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">zone</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Labels on a picture {id}: zone {zone} reaches outside the picture.</span><br />Polish: <span lang="pl">Podpisy na obrazku {id}: strefa {zone} wychodzi poza obrazek.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">IMAGE_DROP_ZONE_EMPTY</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">zone</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Labels on a picture {id}: zone {zone} has no size.</span><br />Polish: <span lang="pl">Podpisy na obrazku {id}: strefa {zone} nie ma rozmiaru.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">IMAGE_DROP_ANSWER_UNKNOWN</code><br />error<br />params <code dir="auto">answer</code>, <code dir="auto">id</code>, <code dir="auto">zone</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Labels on a picture {id}: the right label of zone {zone} is “{answer}”, but no label has that id.</span><br />Polish: <span lang="pl">Podpisy na obrazku {id}: właściwy podpis strefy {zone} to „{answer}”, ale żaden podpis nie ma takiego identyfikatora.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">IMAGE_DROP_LABEL_TWICE</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">label</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Labels on a picture {id}: the label “{label}” is the right one for two zones, but a label goes on one zone only.</span><br />Polish: <span lang="pl">Podpisy na obrazku {id}: podpis „{label}” jest właściwy dla dwóch stref, a podpis trafia tylko do jednej.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">IMAGE_DROP_LABEL_EMPTY</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">label</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Labels on a picture {id}: label {label} is empty.</span><br />Polish: <span lang="pl">Podpisy na obrazku {id}: podpis {label} jest pusty.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">IMAGE_DROP_LABEL_ALT_EMPTY</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">label</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Labels on a picture {id}: label {label} shows only a picture, and its alt text is empty. Describe the picture in its alt text, so every student can tell the labels apart.</span><br />Polish: <span lang="pl">Podpisy na obrazku {id}: podpis {label} to sam obrazek z pustym tekstem alternatywnym. Opisz obrazek w tekście alternatywnym, żeby każdy uczeń odróżnił podpisy.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">IMAGE_DROP_LABEL_DUPLICATE</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">text</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Labels on a picture {id}: two labels say “{text}”, so students cannot tell them apart.</span><br />Polish: <span lang="pl">Podpisy na obrazku {id}: dwa podpisy brzmią „{text}”, więc uczniowie nie odróżnią ich od siebie.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">IMAGE_DROP_LABEL_LINK</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">label</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Labels on a picture {id}: the label “{label}” contains a link. Labels are buttons, so a link inside one cannot work. Remove the link.</span><br />Polish: <span lang="pl">Podpisy na obrazku {id}: podpis „{label}” zawiera link. Podpisy są przyciskami, więc link w nich nie zadziała. Usuń link.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">IMAGE_DROP_PROMPT_EMPTY</code><br />warning<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Labels on a picture {id} has an empty task text.</span><br />Polish: <span lang="pl">Podpisy na obrazku {id} mają pustą treść zadania.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-image-label-issues-astlimage-label"><code dir="auto">&lt;astl-image-label&gt;</code> issues (<code dir="auto">astl.image-label</code>)</h2><a class="sl-anchor-link" href="#astl-image-label-issues-astlimage-label"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-image-label&gt; issues (astl.image-label)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-image-label/"><code dir="auto">&lt;astl-image-label&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">IMAGE_LABEL_ALT_EMPTY</code><br />error<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Label the picture {id}: the alt text is empty. Describe the picture for students who cannot see it.</span><br />Polish: <span lang="pl">Podpisz obrazek {id}: tekst alternatywny jest pusty. Opisz obrazek dla uczniów, którzy go nie widzą.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">IMAGE_LABEL_ANSWER_EMPTY</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">pin</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Label the picture {id}: pin {pin} has no answer.</span><br />Polish: <span lang="pl">Podpisz obrazek {id}: pinezka {pin} nie ma odpowiedzi.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">IMAGE_LABEL_ANSWER_TOO_LONG</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">max</code>, <code dir="auto">pin</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Label the picture {id}: an answer of pin {pin} is longer than {max} characters, so no student's answer could match it.</span><br />Polish: <span lang="pl">Podpisz obrazek {id}: jedna z odpowiedzi pinezki {pin} ma ponad {max} znaków, więc żadna odpowiedź ucznia jej nie dopasuje.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">IMAGE_LABEL_ANSWER_DUPLICATE</code><br />warning<br />params <code dir="auto">id</code>, <code dir="auto">pin</code>, <code dir="auto">value</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Label the picture {id}: pin {pin} accepts “{value}” twice.</span><br />Polish: <span lang="pl">Podpisz obrazek {id}: pinezka {pin} dwa razy przyjmuje „{value}”.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">IMAGE_LABEL_PROMPT_EMPTY</code><br />warning<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Label the picture {id} has an empty task text.</span><br />Polish: <span lang="pl">Podpisz obrazek {id} ma pustą treść zadania.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-long-answer-issues-astllong-answer"><code dir="auto">&lt;astl-long-answer&gt;</code> issues (<code dir="auto">astl.long-answer</code>)</h2><a class="sl-anchor-link" href="#astl-long-answer-issues-astllong-answer"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-long-answer&gt; issues (astl.long-answer)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-long-answer/"><code dir="auto">&lt;astl-long-answer&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">LONG_ANSWER_PROMPT_MISSING</code><br />error<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Long answer {id} has no question: the box needs one as its label.</span><br />Polish: <span lang="pl">Długa odpowiedź {id} nie ma pytania, a pole potrzebuje go jako etykiety.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">LONG_ANSWER_LIMITS</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">max</code>, <code dir="auto">min</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Long answer {id} asks for at least {min} characters but takes at most {max}.</span><br />Polish: <span lang="pl">Długa odpowiedź {id} wymaga co najmniej {min} znaków, a przyjmuje najwyżej {max}.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-mark-words-issues-astlmark-words"><code dir="auto">&lt;astl-mark-words&gt;</code> issues (<code dir="auto">astl.mark-words</code>)</h2><a class="sl-anchor-link" href="#astl-mark-words-issues-astlmark-words"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-mark-words&gt; issues (astl.mark-words)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-mark-words/"><code dir="auto">&lt;astl-mark-words&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">MARK_WORDS_WORD_EMPTY</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">word</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Passage {id}: word {word} has no text.</span><br />Polish: <span lang="pl">Tekst {id}: wyraz {word} jest pusty.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">MARK_WORDS_WORD_LINK</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">word</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Passage {id}: word {word} holds a link. A word to select cannot be a link too: take the link out of it.</span><br />Polish: <span lang="pl">Tekst {id}: wyraz {word} zawiera odnośnik. Wyraz do zaznaczenia nie może być też odnośnikiem: usuń z niego odnośnik.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">MARK_WORDS_CORRECT_MISSING</code><br />error<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Passage {id} has no word marked correct. Mark the words to select.</span><br />Polish: <span lang="pl">Tekst {id} nie ma żadnego poprawnego wyrazu. Oznacz wyrazy, które uczeń ma zaznaczyć.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">MARK_WORDS_ALL_CORRECT</code><br />warning<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Passage {id}: every word is marked correct, so selecting them all is the answer. Add words that are not to be selected.</span><br />Polish: <span lang="pl">Tekst {id}: wszystkie wyrazy są poprawne, więc wystarczy zaznaczyć wszystko. Dodaj wyrazy, których nie należy zaznaczać.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-match-issues-astlmatch"><code dir="auto">&lt;astl-match&gt;</code> issues (<code dir="auto">astl.match</code>)</h2><a class="sl-anchor-link" href="#astl-match-issues-astlmatch"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-match&gt; issues (astl.match)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-match/"><code dir="auto">&lt;astl-match&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">MATCH_ROW_EMPTY</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">row</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Matching task {id}: row {row} is empty.</span><br />Polish: <span lang="pl">Dopasowywanie {id}: wiersz {row} jest pusty.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">MATCH_ROW_DUPLICATE</code><br />warning<br />params <code dir="auto">id</code>, <code dir="auto">text</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Matching task {id}: two rows say “{text}”.</span><br />Polish: <span lang="pl">Dopasowywanie {id}: dwa wiersze brzmią „{text}”.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">MATCH_ROW_AMBIGUOUS</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">text</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Matching task {id}: two rows say “{text}” but match different columns, so students cannot tell which is which.</span><br />Polish: <span lang="pl">Dopasowywanie {id}: dwa wiersze brzmią „{text}”, ale pasują do różnych kolumn, więc uczniowie ich nie odróżnią.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">MATCH_ROW_COLUMN_UNKNOWN</code><br />error<br />params <code dir="auto">column</code>, <code dir="auto">id</code>, <code dir="auto">row</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Matching task {id}: the row “{row}” matches “{column}”, but no column has that id.</span><br />Polish: <span lang="pl">Dopasowywanie {id}: wiersz „{row}” pasuje do „{column}”, ale żadna kolumna nie ma takiego identyfikatora.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">MATCH_COLUMN_EMPTY</code><br />error<br />params <code dir="auto">column</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Matching task {id}: column {column} is empty.</span><br />Polish: <span lang="pl">Dopasowywanie {id}: kolumna {column} jest pusta.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">MATCH_COLUMN_DUPLICATE</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">text</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Matching task {id}: two columns say “{text}”, so students cannot tell them apart.</span><br />Polish: <span lang="pl">Dopasowywanie {id}: dwie kolumny brzmią „{text}”, więc uczniowie ich nie odróżnią.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">MATCH_LINK</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">text</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Matching task {id}: “{text}” contains a link. Students press rows and columns, so remove the link.</span><br />Polish: <span lang="pl">Dopasowywanie {id}: „{text}” zawiera link. Uczniowie naciskają wiersze i kolumny, więc usuń link.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">MATCH_PROMPT_EMPTY</code><br />warning<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Matching task {id} has an empty task text.</span><br />Polish: <span lang="pl">Dopasowywanie {id} ma pusty tekst polecenia.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-memory-issues-astlmemory"><code dir="auto">&lt;astl-memory&gt;</code> issues (<code dir="auto">astl.memory</code>)</h2><a class="sl-anchor-link" href="#astl-memory-issues-astlmemory"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-memory&gt; issues (astl.memory)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-memory/"><code dir="auto">&lt;astl-memory&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">MEMORY_CARD_EMPTY</code><br />error<br />params <code dir="auto">card</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Memory game {id}: card {card} is empty. Give it text, or a picture with alt text.</span><br />Polish: <span lang="pl">Gra memory {id}: karta {card} jest pusta. Dodaj tekst albo obrazek z tekstem alternatywnym.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">MEMORY_CARD_DUPLICATE</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">text</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Memory game {id}: two cards of the same set say “{text}”, so students cannot tell them apart.</span><br />Polish: <span lang="pl">Gra memory {id}: dwie karty z tego samego zestawu brzmią „{text}”, więc uczniowie ich nie odróżnią.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">MEMORY_CARD_LINK</code><br />error<br />params <code dir="auto">card</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Memory game {id}: the card “{card}” contains a link. Cards are buttons, so remove the link.</span><br />Polish: <span lang="pl">Gra memory {id}: karta „{card}” zawiera link. Karty są przyciskami, więc usuń link.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">MEMORY_PAIR_UNKNOWN</code><br />error<br />params <code dir="auto">card</code>, <code dir="auto">id</code>, <code dir="auto">pair</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Memory game {id}: the card “{card}” belongs with “{pair}”, but no card of set A has that id.</span><br />Polish: <span lang="pl">Gra memory {id}: karta „{card}” pasuje do „{pair}”, ale żadna karta z zestawu A nie ma takiego identyfikatora.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">MEMORY_PAIR_TAKEN</code><br />error<br />params <code dir="auto">card</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Memory game {id}: two cards of set B belong with “{card}”. Each pair has one card in each set.</span><br />Polish: <span lang="pl">Gra memory {id}: dwie karty z zestawu B pasują do „{card}”. Każda para ma jedną kartę w każdym zestawie.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">MEMORY_PAIR_MISSING</code><br />error<br />params <code dir="auto">card</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Memory game {id}: no card of set B belongs with “{card}”.</span><br />Polish: <span lang="pl">Gra memory {id}: żadna karta z zestawu B nie pasuje do „{card}”.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">MEMORY_PROMPT_EMPTY</code><br />warning<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Memory game {id} has an empty task text.</span><br />Polish: <span lang="pl">Gra memory {id} ma pusty tekst polecenia.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-order-issues-astlorder"><code dir="auto">&lt;astl-order&gt;</code> issues (<code dir="auto">astl.order</code>)</h2><a class="sl-anchor-link" href="#astl-order-issues-astlorder"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-order&gt; issues (astl.order)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-order/"><code dir="auto">&lt;astl-order&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">ORDER_ITEM_EMPTY</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">item</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Ordering task {id}: item {item} is empty.</span><br />Polish: <span lang="pl">Zadanie na kolejność {id}: element {item} jest pusty.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">ORDER_ITEM_DUPLICATE</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">text</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Ordering task {id}: two items read “{text}”, so students cannot tell which one goes where. Reword one of them or join them into one item.</span><br />Polish: <span lang="pl">Zadanie na kolejność {id}: dwa elementy brzmią „{text}”, więc uczeń nie odróżni, który gdzie pasuje. Zmień treść jednego z nich albo połącz je w jeden element.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">ORDER_ITEM_LINK</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">item</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Ordering task {id}: item {item} contains a link. Students tap items to move them, so the link would open instead. Remove the link.</span><br />Polish: <span lang="pl">Zadanie na kolejność {id}: element {item} zawiera link. Uczniowie przesuwają elementy, dotykając ich, więc zamiast tego otworzyłby się link. Usuń link.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-select-issues-astlselect"><code dir="auto">&lt;astl-select&gt;</code> issues (<code dir="auto">astl.select</code>)</h2><a class="sl-anchor-link" href="#astl-select-issues-astlselect"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-select&gt; issues (astl.select)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-select/"><code dir="auto">&lt;astl-select&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">SELECT_CORRECT_MISSING</code><br />error<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Choice {id} has no correct answer.</span><br />Polish: <span lang="pl">Wybór {id} nie ma poprawnej odpowiedzi.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">SELECT_MANY_CORRECT</code><br />error<br />params <code dir="auto">count</code>, <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Choice {id} takes one answer, but {count} options are marked correct. Mark one.</span><br />Polish: <span lang="pl">Wybór {id} przyjmuje jedną odpowiedź, a poprawnych jest {count}. Zaznacz jedną.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">SELECT_OPTION_EMPTY</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">option</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Choice {id}: option {option} is empty.</span><br />Polish: <span lang="pl">Wybór {id}: odpowiedź {option} jest pusta.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">SELECT_OPTION_DUPLICATE</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">text</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Choice {id}: two options say “{text}”, so students cannot tell them apart.</span><br />Polish: <span lang="pl">Wybór {id}: dwie odpowiedzi brzmią „{text}”, więc uczeń ich nie odróżni.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-true-false-issues-astltrue-false"><code dir="auto">&lt;astl-true-false&gt;</code> issues (<code dir="auto">astl.true-false</code>)</h2><a class="sl-anchor-link" href="#astl-true-false-issues-astltrue-false"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-true-false&gt; issues (astl.true-false)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-true-false/"><code dir="auto">&lt;astl-true-false&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">TRUE_FALSE_STATEMENT_EMPTY</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">statement</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">True or false {id}: statement {statement} is empty.</span><br />Polish: <span lang="pl">Prawda czy fałsz {id}: zdanie {statement} jest puste.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">TRUE_FALSE_STATEMENT_DUPLICATE</code><br />warning<br />params <code dir="auto">id</code>, <code dir="auto">text</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">True or false {id}: two statements say “{text}”.</span><br />Polish: <span lang="pl">Prawda czy fałsz {id}: dwa zdania brzmią „{text}”.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">TRUE_FALSE_LABEL_ALONE</code><br />error<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">True or false {id}: only one button has its own name. Name both buttons, or neither.</span><br />Polish: <span lang="pl">Prawda czy fałsz {id}: tylko jeden przycisk ma własną nazwę. Nazwij oba przyciski albo żaden.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">TRUE_FALSE_LABEL_EMPTY</code><br />error<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">True or false {id}: a button name is empty.</span><br />Polish: <span lang="pl">Prawda czy fałsz {id}: nazwa przycisku jest pusta.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">TRUE_FALSE_LABEL_TOO_LONG</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">max</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">True or false {id}: a button name is longer than {max, plural, one {# character} other {# characters}}. Shorten it.</span><br />Polish: <span lang="pl">Prawda czy fałsz {id}: nazwa przycisku ma więcej niż {max, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}. Skróć ją.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">TRUE_FALSE_LABEL_SAME</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">text</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">True or false {id}: both buttons are called “{text}”, so students cannot tell them apart.</span><br />Polish: <span lang="pl">Prawda czy fałsz {id}: oba przyciski nazywają się „{text}”, więc uczeń ich nie odróżni.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-video-issues-astlvideo"><code dir="auto">&lt;astl-video&gt;</code> issues (<code dir="auto">astl.video</code>)</h2><a class="sl-anchor-link" href="#astl-video-issues-astlvideo"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-video&gt; issues (astl.video)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-video/"><code dir="auto">&lt;astl-video&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">VIDEO_LABEL_MISSING</code><br />error<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Video {id} has no title. Give it one: it names the video for students who use a screen reader.</span><br />Polish: <span lang="pl">Film {id} nie ma tytułu. Nadaj mu tytuł: nazywa on film dla uczniów, którzy korzystają z czytnika ekranu.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">VIDEO_SOURCE_MISSING</code><br />error<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Video {id} has no video. Paste a YouTube or Vimeo link, or give the address of an mp4 or webm file.</span><br />Polish: <span lang="pl">Film {id} nie ma nagrania. Wklej link do filmu z YouTube lub Vimeo albo podaj adres pliku mp4 lub webm.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">VIDEO_SOURCE_BOTH</code><br />error<br />params <code dir="auto">first</code>, <code dir="auto">id</code>, <code dir="auto">second</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Video {id}: {first, select, src {the file} poster {the poster} captions {the captions} youtube {the YouTube video} other {the Vimeo video}} and {second, select, src {the file} poster {the poster} captions {the captions} youtube {the YouTube video} other {the Vimeo video}} cannot go together. A video is a file (with its poster and captions) or one YouTube or Vimeo video.</span><br />Polish: <span lang="pl">Film {id}: {first, select, src {plik} poster {obraz zastępczy} captions {napisy} youtube {film z YouTube} other {film z Vimeo}} i {second, select, src {plik} poster {obraz zastępczy} captions {napisy} youtube {film z YouTube} other {film z Vimeo}} nie mogą być razem. Film to plik (z obrazem zastępczym i napisami) albo jeden film z YouTube lub Vimeo.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">VIDEO_FILE_TYPE</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">url</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Video {id}: {url} is not an mp4 or webm file. For a YouTube or Vimeo video, paste its link as a YouTube or Vimeo video instead.</span><br />Polish: <span lang="pl">Film {id}: {url} nie jest plikiem mp4 ani webm. Film z YouTube lub Vimeo wklej jako link do YouTube lub Vimeo.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">VIDEO_LINK_INVALID</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">provider</code>, <code dir="auto">value</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Video {id}: “{value}” is neither a {provider, select, vimeo {Vimeo} other {YouTube}} link nor a video id. Paste the link of a video on {provider, select, vimeo {Vimeo} other {YouTube}}.</span><br />Polish: <span lang="pl">Film {id}: „{value}” nie jest linkiem do {provider, select, vimeo {Vimeo} other {YouTube}} ani identyfikatorem filmu. Wklej link do filmu z {provider, select, vimeo {Vimeo} other {YouTube}}.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">VIDEO_CAPTIONS_LANG_INVALID</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">value</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Video {id}: “{value}” is not a language tag. Write the language of the captions as a BCP 47 tag, such as en or pl.</span><br />Polish: <span lang="pl">Film {id}: „{value}” nie jest kodem języka. Podaj język napisów jako kod BCP 47, na przykład pl lub en.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">VIDEO_CAPTIONS_MISSING</code><br />warning<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Video {id} has no captions. Add a WebVTT file, so that students who cannot hear the video can follow it.</span><br />Polish: <span lang="pl">Film {id} nie ma napisów. Dodaj plik WebVTT, aby uczniowie, którzy nie słyszą filmu, mogli go śledzić.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-word-bank-issues-astlword-bank"><code dir="auto">&lt;astl-word-bank&gt;</code> issues (<code dir="auto">astl.word-bank</code>)</h2><a class="sl-anchor-link" href="#astl-word-bank-issues-astlword-bank"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-word-bank&gt; issues (astl.word-bank)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-word-bank/"><code dir="auto">&lt;astl-word-bank&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">WORD_BANK_WORD_EMPTY</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">word</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Word bank {id}: word {word} is empty.</span><br />Polish: <span lang="pl">Bank słów {id}: słowo {word} jest puste.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">WORD_BANK_WORD_DUPLICATE</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">text</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Word bank {id}: two words say “{text}”, so students cannot tell them apart. To let one word fill several gaps, turn on reuse instead.</span><br />Polish: <span lang="pl">Bank słów {id}: dwa słowa brzmią „{text}”, więc uczniowie ich nie odróżnią. Jeśli jedno słowo ma wypełniać kilka luk, włącz ponowne użycie słów.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">WORD_BANK_WORD_LINK</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">word</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Word bank {id}: the word “{word}” contains a link. Words are buttons, so a link inside one cannot work. Remove the link.</span><br />Polish: <span lang="pl">Bank słów {id}: słowo „{word}” zawiera link. Słowa są przyciskami, więc link w słowie nie zadziała. Usuń link.</span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="astl-word-search-issues-astlword-search"><code dir="auto">&lt;astl-word-search&gt;</code> issues (<code dir="auto">astl.word-search</code>)</h2><a class="sl-anchor-link" href="#astl-word-search-issues-astlword-search"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “&lt;astl-word-search&gt; issues (astl.word-search)”</span></a></div>
+<p>More about the element: <a href="/reference/components/astl-word-search/"><code dir="auto">&lt;astl-word-search&gt;</code></a>.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Code</th>
+<th role="columnheader">Messages</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">WORD_SEARCH_WORD_EMPTY</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">word</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Word search {id}: entry {word} has no word.</span><br />Polish: <span lang="pl">Wykreślanka {id}: pozycja {word} nie ma słowa.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">WORD_SEARCH_WORD_LETTERS</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">word</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Word search {id}: “{word}” may contain letters only.</span><br />Polish: <span lang="pl">Wykreślanka {id}: „{word}” może mieć tylko litery.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">WORD_SEARCH_WORD_LENGTH</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">max</code>, <code dir="auto">word</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Word search {id}: “{word}” needs 2 to {max} letters.</span><br />Polish: <span lang="pl">Wykreślanka {id}: „{word}” musi mieć od 2 do {max} liter.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">WORD_SEARCH_WORD_DUPLICATE</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">word</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Word search {id}: “{word}” is listed twice.</span><br />Polish: <span lang="pl">Wykreślanka {id}: „{word}” jest na liście dwa razy.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">WORD_SEARCH_WORD_INSIDE</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">other</code>, <code dir="auto">word</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Word search {id}: “{word}” is inside “{other}” (or inside it backwards), so it would be found twice.</span><br />Polish: <span lang="pl">Wykreślanka {id}: „{word}” jest w „{other}” (albo w nim wspak), więc znalazłoby się dwa razy.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">WORD_SEARCH_CLUE_EMPTY</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">word</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Word search {id}: the clue for “{word}” is empty.</span><br />Polish: <span lang="pl">Wykreślanka {id}: wskazówka do „{word}” jest pusta.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">WORD_SEARCH_LINK</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">text</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Word search {id}: remove the link from “{text}”, an entry students press.</span><br />Polish: <span lang="pl">Wykreślanka {id}: usuń link z „{text}”, pozycji naciskanej przez uczniów.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">WORD_SEARCH_NO_FIT</code><br />error<br />params <code dir="auto">id</code>, <code dir="auto">size</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Word search {id}: the words do not fit in {size} by {size} letters. Make the grid larger or allow more directions.</span><br />Polish: <span lang="pl">Wykreślanka {id}: słowa nie mieszczą się w {size} na {size} liter. Powiększ siatkę albo pozwól na więcej kierunków.</span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Code"><code dir="auto">WORD_SEARCH_PROMPT_EMPTY</code><br />warning<br />params <code dir="auto">id</code></td>
+<td role="cell" data-label="Messages">English: <span lang="en">Word search {id} has an empty task text.</span><br />Polish: <span lang="pl">Wykreślanka {id} ma pusty tekst polecenia.</span></td>
+</tr>
+</tbody>
+</table>
+</div><script type="module">var e=()=>document.querySelectorAll(`.sl-markdown-content table, .sl-markdown-content .docs-diagram-frame`),t=()=>{for(let t of e())t.scrollWidth>t.clientWidth+1?t.tabIndex=0:t.removeAttribute(`tabindex`)};t(),new ResizeObserver(t).observe(document.documentElement);</script><footer class="sl-flex astro-s6cx5g73"><div class="meta sl-flex astro-s6cx5g73"><a href="https://github.com/starship1337/astrolabe/edit/main/apps/docs/src/content/docs/reference/generated/issue-codes.md" class="sl-flex print:hidden astro-ajd55pr3"><svg aria-hidden="true" class="astro-ajd55pr3 astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.2em;"><path d="M22 7.24a1 1 0 0 0-.29-.71l-4.24-4.24a1 1 0 0 0-1.1-.22 1 1 0 0 0-.32.22l-2.83 2.83L2.29 16.05a1 1 0 0 0-.29.71V21a1 1 0 0 0 1 1h4.24a1 1 0 0 0 .76-.29l10.87-10.93L21.71 8c.1-.1.17-.2.22-.33a1 1 0 0 0 0-.24v-.14l.07-.05ZM6.83 20H4v-2.83l9.93-9.93 2.83 2.83L6.83 20ZM18.17 8.66l-2.83-2.83 1.42-1.41 2.82 2.82-1.41 1.42Z"/></svg>Edit page</a></div><div class="pagination-links print:hidden astro-ydk2yzgu" dir="ltr"><a href="/reference/components/astl-word-search/" rel="prev" class="astro-ydk2yzgu"><svg aria-hidden="true" class="astro-ydk2yzgu astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span class="astro-ydk2yzgu">Previous<br class="astro-ydk2yzgu"><span class="link-title astro-ydk2yzgu">astl-word-search</span></span></a><a href="/reference/tokens/" rel="next" class="astro-ydk2yzgu"><svg aria-hidden="true" class="astro-ydk2yzgu astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span class="astro-ydk2yzgu">Next<br class="astro-ydk2yzgu"><span class="link-title astro-ydk2yzgu">Design tokens</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>

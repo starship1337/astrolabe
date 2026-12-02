@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="400" height="200">
+  <title>Two flags on poles</title>
+  <rect width="400" height="200" fill="#eef4f8"/>
+  <rect x="60" y="30" width="6" height="150" fill="#5c6470"/>
+  <rect x="66" y="30" width="100" height="32" fill="#ffffff" stroke="#5c6470"/>
+  <rect x="66" y="62" width="100" height="32" fill="#d9483b"/>
+  <rect x="240" y="30" width="6" height="150" fill="#5c6470"/>
+  <rect x="246" y="30" width="100" height="64" fill="#3c6fd9"/>
+  <polygon points="296,40 302,58 320,58 306,68 311,86 296,75 281,86 286,68 272,58 290,58" fill="#f6c343"/>
+</svg>

@@ -1,0 +1,1881 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar class="astro-fiymovhz"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Built-in style templates | Astrolabe</title><link rel="canonical" href="https://astrolabe.starship.education/reference/style-templates/"/><link rel="sitemap" href="/sitemap-index.xml"/><link rel="shortcut icon" href="/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.3.8"/><meta name="generator" content="Starlight v0.42.6"/><meta property="og:title" content="Built-in style templates"/><meta property="og:type" content="article"/><meta property="og:url" content="https://astrolabe.starship.education/reference/style-templates/"/><meta property="og:locale" content="en"/><meta property="og:description" content="The looks that ship with Astrolabe: playful and notebook, with their tokens, colours, parts and contrast."/><meta property="og:site_name" content="Astrolabe"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="The looks that ship with Astrolabe: playful and notebook, with their tokens, colours, parts and contrast."/><script>
+	window.StarlightThemeProvider = (() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+		return {
+			updatePickers(theme = storedTheme || 'auto') {
+				document.querySelectorAll('starlight-theme-select').forEach((picker) => {
+					const select = picker.querySelector('select');
+					if (select) select.value = theme;
+					/** @type {HTMLTemplateElement | null} */
+					const tmpl = document.querySelector(`#theme-icons`);
+					const newIcon = tmpl && tmpl.content.querySelector('.' + theme);
+					if (newIcon) {
+						const oldIcon = picker.querySelector('svg.label-icon');
+						if (oldIcon) {
+							oldIcon.replaceChildren(...newIcon.cloneNode(true).childNodes);
+						}
+					}
+				});
+			},
+		};
+	})();
+</script><template id="theme-icons"><svg aria-hidden="true" class="light astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg aria-hidden="true" class="dark astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg aria-hidden="true" class="auto astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></template><link rel="stylesheet" href="/_astro/print.ehPL0gv-.css" media="print"><link rel="stylesheet" href="/_astro/common.BHlhULKL.css"><style>@layer starlight.components{svg:where(.astro-desng4dy){color:var(--sl-icon-color);font-size:var(--sl-icon-size,1em);width:1em;height:1em;overflow:visible}}
+</style><script type="module" src="/_astro/page.cNngjUgL.js"></script></head><body class="astro-fiymovhz"><a class="sl-skip-link astro-b27oe2l6" href="#_top">Skip to content</a><div class="page sl-flex astro-nbhuor5s"><header class="header astro-nbhuor5s"><div class="header astro-faybnb4o"><div class="title-wrapper sl-flex astro-faybnb4o"><a href="/" class="site-title sl-flex astro-rbr54pq4"><img class="astro-rbr54pq4" alt src="/_astro/astrolabe-on-dark.uGoHpDL7.svg" width="22" height="19"><span class="astro-rbr54pq4" translate="no">Astrolabe</span></a></div><div class="sl-flex print:hidden astro-faybnb4o"><site-search class="astro-faybnb4o astro-aoqfztkg" data-translations="{&quot;placeholder&quot;:&quot;Search&quot;}"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" class="astro-aoqfztkg"><svg aria-hidden="true" class="astro-aoqfztkg astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block astro-aoqfztkg" aria-hidden="true">Search</span><kbd class="sl-hidden md:sl-flex astro-aoqfztkg" style="display: none;"><kbd class="astro-aoqfztkg">Ctrl</kbd><kbd class="astro-aoqfztkg">K</kbd></kbd></button><dialog style="padding:0" aria-label="Search" class="astro-aoqfztkg"><div class="dialog-frame sl-flex astro-aoqfztkg"><button data-close-modal class="sl-flex md:sl-hidden astro-aoqfztkg">Cancel</button><div class="search-container astro-aoqfztkg"><div id="starlight__search" class="astro-aoqfztkg"></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/_astro/Search.astro_astro_type_script_index_0_lang.BOTS06Pe.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group astro-faybnb4o"><div class="sl-flex social-icons astro-faybnb4o"><a href="https://github.com/starship1337/astrolabe" rel="me" class="sl-flex astro-vsfkv4en"><span class="sr-only astro-vsfkv4en">GitHub</span><svg aria-hidden="true" class="astro-vsfkv4en astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-c733emhm"><span class="sr-only astro-c733emhm">Select theme</span><svg aria-hidden="true" class="icon label-icon astro-c733emhm astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-c733emhm"><option value="dark" class="astro-c733emhm">Dark</option><option value="light" class="astro-c733emhm">Light</option><option value="auto" selected class="astro-c733emhm">Auto</option></select><svg aria-hidden="true" class="icon caret astro-c733emhm astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){StarlightThemeProvider.updatePickers(e),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden astro-nbhuor5s" aria-label="Main"><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden astro-s3h6anrd"><svg aria-hidden="true" class="open-menu astro-s3h6anrd astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg aria-hidden="true" class="close-menu astro-s3h6anrd astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg><span class="sr-only astro-s3h6anrd">Menu</span></button><script type="module">var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);</script><sl-sidebar-pane popover id="starlight__sidebar" class="sidebar-pane astro-nbhuor5s"><div class="sidebar-content sl-flex astro-nbhuor5s"><sl-sidebar-state-persist data-hash="0736nl6" class="astro-kilzulwl"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level astro-wb2qkold"><li class="astro-wb2qkold"><details open class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">Start here</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul class="astro-wb2qkold"><li class="astro-wb2qkold"><a href="/" class="astro-wb2qkold"><span class="astro-wb2qkold">Introduction</span></a></li><li class="astro-wb2qkold"><a href="/start/quick-start/" class="astro-wb2qkold"><span class="astro-wb2qkold">Quick start</span></a></li><li class="astro-wb2qkold"><a href="/start/concepts/" class="astro-wb2qkold"><span class="astro-wb2qkold">Concepts</span></a></li></ul></details></li><li class="astro-wb2qkold"><details open class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">Guides</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul class="astro-wb2qkold"><li class="astro-wb2qkold"><a href="/guides/html-with-answers/" class="astro-wb2qkold"><span class="astro-wb2qkold">HTML with answers</span></a></li><li class="astro-wb2qkold"><a href="/guides/html-with-backend/" class="astro-wb2qkold"><span class="astro-wb2qkold">HTML + backend</span></a></li><li class="astro-wb2qkold"><a href="/guides/any-editor/" class="astro-wb2qkold"><span class="astro-wb2qkold">Any WYSIWYG editor</span></a></li><li class="astro-wb2qkold"><a href="/guides/custom-component/" class="astro-wb2qkold"><span class="astro-wb2qkold">Write a component</span></a></li><li class="astro-wb2qkold"><a href="/guides/looks/" class="astro-wb2qkold"><span class="astro-wb2qkold">Looks</span></a></li><li class="astro-wb2qkold"><a href="/guides/variants-and-versions/" class="astro-wb2qkold"><span class="astro-wb2qkold">Variants and versions</span></a></li><li class="astro-wb2qkold"><a href="/guides/accessibility/" class="astro-wb2qkold"><span class="astro-wb2qkold">Accessibility</span></a></li><li class="astro-wb2qkold"><a href="/guides/i18n/" class="astro-wb2qkold"><span class="astro-wb2qkold">Internationalisation</span></a></li><li class="astro-wb2qkold"><a href="/guides/security/" class="astro-wb2qkold"><span class="astro-wb2qkold">Security checklist</span></a></li></ul></details></li><li class="astro-wb2qkold"><details open class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">Reference</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="2"></sl-sidebar-restore><ul class="astro-wb2qkold"><li class="astro-wb2qkold"><a href="/reference/content-format/" class="astro-wb2qkold"><span class="astro-wb2qkold">Content format</span></a></li><li class="astro-wb2qkold"><a href="/reference/protocol/" class="astro-wb2qkold"><span class="astro-wb2qkold">Grading protocol</span></a></li><li class="astro-wb2qkold"><a href="/reference/contracts/" class="astro-wb2qkold"><span class="astro-wb2qkold">Contracts</span></a></li><li class="astro-wb2qkold"><a href="/reference/player/" class="astro-wb2qkold"><span class="astro-wb2qkold">Player</span></a></li><li class="astro-wb2qkold"><a href="/reference/editor/" class="astro-wb2qkold"><span class="astro-wb2qkold">Editor</span></a></li><li class="astro-wb2qkold"><a href="/reference/authoring-kit/" class="astro-wb2qkold"><span class="astro-wb2qkold">Authoring kit</span></a></li><li class="astro-wb2qkold"><a href="/reference/server/" class="astro-wb2qkold"><span class="astro-wb2qkold">Server</span></a></li><li class="astro-wb2qkold"><a href="/reference/cli/" class="astro-wb2qkold"><span class="astro-wb2qkold">CLI (astl)</span></a></li><li class="astro-wb2qkold"><details open class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">Components</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="3"></sl-sidebar-restore><ul class="astro-wb2qkold"><li class="astro-wb2qkold"><a href="/reference/components/" class="astro-wb2qkold"><span class="astro-wb2qkold">Overview</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-audio/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-audio</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-callout/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-callout</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-categorise/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-categorise</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-choice/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-choice</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-crossword/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-crossword</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-drop/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-drop</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-flash-cards/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-flash-cards</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-gap/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-gap</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-hotspot/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-hotspot</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-image-drop/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-image-drop</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-image-label/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-image-label</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-long-answer/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-long-answer</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-mark-words/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-mark-words</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-match/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-match</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-memory/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-memory</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-order/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-order</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-select/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-select</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-true-false/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-true-false</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-video/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-video</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-word-bank/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-word-bank</span></a></li><li class="astro-wb2qkold"><a href="/reference/components/astl-word-search/" class="astro-wb2qkold"><span class="astro-wb2qkold">astl-word-search</span></a></li></ul></details></li><li class="astro-wb2qkold"><a href="/reference/issue-codes/" class="astro-wb2qkold"><span class="astro-wb2qkold">Issue codes</span></a></li><li class="astro-wb2qkold"><a href="/reference/tokens/" class="astro-wb2qkold"><span class="astro-wb2qkold">Design tokens</span></a></li><li class="astro-wb2qkold"><a href="/reference/style-templates/" aria-current="page" class="astro-wb2qkold"><span class="astro-wb2qkold">Built-in style templates</span></a></li><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">API</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="4"></sl-sidebar-restore><ul class="astro-wb2qkold"><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">@astl/core</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="5"></sl-sidebar-restore><ul class="astro-wb2qkold"></ul></details></li><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">@astl/editor</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="6"></sl-sidebar-restore><ul class="astro-wb2qkold"></ul></details></li><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">@astl/editor-tiptap</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="7"></sl-sidebar-restore><ul class="astro-wb2qkold"></ul></details></li><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">@astl/editor-tiptap/tiptap</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="8"></sl-sidebar-restore><ul class="astro-wb2qkold"></ul></details></li><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">@astl/engine</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="9"></sl-sidebar-restore><ul class="astro-wb2qkold"><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">Namespaces</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="10"></sl-sidebar-restore><ul class="astro-wb2qkold"><li class="astro-wb2qkold"><a href="/reference/api/astl/engine/namespaces/kit/" class="astro-wb2qkold"><span class="astro-wb2qkold">kit</span></a></li></ul></details></li></ul></details></li><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">@astl/player</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="11"></sl-sidebar-restore><ul class="astro-wb2qkold"></ul></details></li><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">@astl/player/interaction</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="12"></sl-sidebar-restore><ul class="astro-wb2qkold"></ul></details></li><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">@astl/server</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="13"></sl-sidebar-restore><ul class="astro-wb2qkold"></ul></details></li><li class="astro-wb2qkold"><details class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">@astl/tokens</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="14"></sl-sidebar-restore><ul class="astro-wb2qkold"></ul></details></li></ul></details></li></ul></details></li><li class="astro-wb2qkold"><details open class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">Examples</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="15"></sl-sidebar-restore><ul class="astro-wb2qkold"><li class="astro-wb2qkold"><a href="/examples/player/" class="astro-wb2qkold"><span class="astro-wb2qkold">Player</span></a></li><li class="astro-wb2qkold"><a href="/examples/authoring-kit/" class="astro-wb2qkold"><span class="astro-wb2qkold">Authoring kit</span></a></li><li class="astro-wb2qkold"><a href="/examples/tiptap/" class="astro-wb2qkold"><span class="astro-wb2qkold">TipTap</span></a></li></ul></details></li><li class="astro-wb2qkold"><a href="/playground/" class="large astro-wb2qkold"><span class="astro-wb2qkold">Playground</span></a></li><li class="astro-wb2qkold"><details open class="astro-wb2qkold"><summary class="astro-wb2qkold"><span class="group-label astro-wb2qkold"><span class="large astro-wb2qkold">Decisions</span></span><svg aria-hidden="true" class="caret astro-wb2qkold astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="16"></sl-sidebar-restore><ul class="astro-wb2qkold"><li class="astro-wb2qkold"><a href="/decisions/" class="astro-wb2qkold"><span class="astro-wb2qkold">Overview</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0001-source-view-key-metadata/" class="astro-wb2qkold"><span class="astro-wb2qkold">0001 Source / view / key / metadata</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0002-contracts-in-core/" class="astro-wb2qkold"><span class="astro-wb2qkold">0002 Contracts in core, manifest as the only per-type schema</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0003-content-format-1/" class="astro-wb2qkold"><span class="astro-wb2qkold">0003 Content format 1</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0004-answers-and-scoring/" class="astro-wb2qkold"><span class="astro-wb2qkold">0004 String answers, slots and three scoring rules</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0005-two-usage-modes/" class="astro-wb2qkold"><span class="astro-wb2qkold">0005 Two usage modes</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0006-editor-agnostic-authoring/" class="astro-wb2qkold"><span class="astro-wb2qkold">0006 Editor-agnostic authoring</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0007-player-dom/" class="astro-wb2qkold"><span class="astro-wb2qkold">0007 Player DOM strategy</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0008-i18n/" class="astro-wb2qkold"><span class="astro-wb2qkold">0008 i18n</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0009-toolchain/" class="astro-wb2qkold"><span class="astro-wb2qkold">0009 Toolchain and supply chain</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0010-components-variants-style-templates/" class="astro-wb2qkold"><span class="astro-wb2qkold">0010 Components, versions, variants and style templates</span></a></li><li class="astro-wb2qkold"><a href="/decisions/0011-defaults-umbrella-lazy-elements/" class="astro-wb2qkold"><span class="astro-wb2qkold">0011 Defaults: one install, TipTap by default, lazy elements</span></a></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex astro-gxshurvu"><div class="social-icons astro-gxshurvu"><a href="https://github.com/starship1337/astrolabe" rel="me" class="sl-flex astro-vsfkv4en"><span class="sr-only astro-vsfkv4en">GitHub</span><svg aria-hidden="true" class="astro-vsfkv4en astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-c733emhm"><span class="sr-only astro-c733emhm">Select theme</span><svg aria-hidden="true" class="icon label-icon astro-c733emhm astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-c733emhm"><option value="dark" class="astro-c733emhm">Dark</option><option value="light" class="astro-c733emhm">Light</option><option value="auto" selected class="astro-c733emhm">Auto</option></select><svg aria-hidden="true" class="icon caret astro-c733emhm astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script></div></div></div></sl-sidebar-pane></nav><div class="main-frame astro-nbhuor5s"><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex astro-cx22nhe4"><aside class="right-sidebar-container print:hidden astro-cx22nhe4"><div class="right-sidebar astro-cx22nhe4"><div class="lg:sl-hidden astro-j6eodl27"><mobile-starlight-toc data-min-h="2" data-max-h="3" class="astro-pwptww6d"><nav aria-labelledby="starlight__on-this-page--mobile" class="astro-pwptww6d"><details id="starlight__mobile-toc" class="astro-pwptww6d"><summary id="starlight__on-this-page--mobile" class="sl-flex astro-pwptww6d"><span class="toggle sl-flex astro-pwptww6d">On this page<svg aria-hidden="true" class="caret astro-pwptww6d astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current astro-pwptww6d"></span></summary><div class="dropdown astro-pwptww6d"><ul class="isMobile astro-ifje53jj" style="--depth: 0;"><li style="--depth: 0;" class="astro-ifje53jj"><a href="#_top" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">Overview</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#playful" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">playful</span></a><ul class="isMobile astro-ifje53jj" style="--depth: 1;"><li style="--depth: 1;" class="astro-ifje53jj"><a href="#tokens-in-light-and-dark" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Tokens in light and dark</span></a></li><li style="--depth: 1;" class="astro-ifje53jj"><a href="#colours" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Colours</span></a></li><li style="--depth: 1;" class="astro-ifje53jj"><a href="#parts" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Parts</span></a></li><li style="--depth: 1;" class="astro-ifje53jj"><a href="#contrast" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Contrast</span></a></li><li style="--depth: 1;" class="astro-ifje53jj"><a href="#live-example" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Live example</span></a></li></ul></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#notebook" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">notebook</span></a><ul class="isMobile astro-ifje53jj" style="--depth: 1;"><li style="--depth: 1;" class="astro-ifje53jj"><a href="#tokens-in-light-and-dark-1" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Tokens in light and dark</span></a></li><li style="--depth: 1;" class="astro-ifje53jj"><a href="#colours-1" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Colours</span></a></li><li style="--depth: 1;" class="astro-ifje53jj"><a href="#parts-1" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Parts</span></a></li><li style="--depth: 1;" class="astro-ifje53jj"><a href="#contrast-1" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Contrast</span></a></li><li style="--depth: 1;" class="astro-ifje53jj"><a href="#live-example-1" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Live example</span></a></li></ul></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block astro-j6eodl27"><div class="sl-container astro-j6eodl27"><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul class="astro-ifje53jj" style="--depth: 0;"><li style="--depth: 0;" class="astro-ifje53jj"><a href="#_top" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">Overview</span></a></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#playful" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">playful</span></a><ul class="astro-ifje53jj" style="--depth: 1;"><li style="--depth: 1;" class="astro-ifje53jj"><a href="#tokens-in-light-and-dark" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Tokens in light and dark</span></a></li><li style="--depth: 1;" class="astro-ifje53jj"><a href="#colours" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Colours</span></a></li><li style="--depth: 1;" class="astro-ifje53jj"><a href="#parts" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Parts</span></a></li><li style="--depth: 1;" class="astro-ifje53jj"><a href="#contrast" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Contrast</span></a></li><li style="--depth: 1;" class="astro-ifje53jj"><a href="#live-example" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Live example</span></a></li></ul></li><li style="--depth: 0;" class="astro-ifje53jj"><a href="#notebook" style="--depth: 0;" class="astro-ifje53jj"><span style="--depth: 0;" class="astro-ifje53jj">notebook</span></a><ul class="astro-ifje53jj" style="--depth: 1;"><li style="--depth: 1;" class="astro-ifje53jj"><a href="#tokens-in-light-and-dark-1" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Tokens in light and dark</span></a></li><li style="--depth: 1;" class="astro-ifje53jj"><a href="#colours-1" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Colours</span></a></li><li style="--depth: 1;" class="astro-ifje53jj"><a href="#parts-1" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Parts</span></a></li><li style="--depth: 1;" class="astro-ifje53jj"><a href="#contrast-1" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Contrast</span></a></li><li style="--depth: 1;" class="astro-ifje53jj"><a href="#live-example-1" style="--depth: 1;" class="astro-ifje53jj"><span style="--depth: 1;" class="astro-ifje53jj">Live example</span></a></li></ul></li></ul></nav></starlight-toc><script type="module" src="/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></div></aside><div class="main-pane astro-cx22nhe4"><main data-pagefind-body class="astro-fiymovhz" lang="en" dir="ltr"><div class="content-panel astro-3aa65ugt"><div class="sl-container astro-3aa65ugt"><h1 id="_top" class="astro-p6jmfvsp">Built-in style templates</h1></div></div><div class="content-panel astro-3aa65ugt"><div class="sl-container astro-3aa65ugt"><div class="sl-markdown-content">
+<p>The looks in <code dir="auto">builtInStyleTemplates</code>, next to the default look (no template). The script-tag bundles register them, and so do <code dir="auto">definePlayer()</code>, <code dir="auto">createEngine()</code> and <code dir="auto">defineEditor()</code> of the <code dir="auto">@astl/astrolabe</code> package; with the <code dir="auto">@astl/*</code> packages, pass them to <code dir="auto">definePlayer</code>, <code dir="auto">createEngine</code> and <code dir="auto">createAuthoring</code>. Authors pick one with <code dir="auto">style-template</code> on <code dir="auto">&lt;astl-doc&gt;</code> or on a component. How looks work and how to write your own: <a href="/guides/looks/">Looks</a>.</p>
+<p>Generated from <code dir="auto">packages/tokens/src/built-in-templates.ts</code>. Every template passes <code dir="auto">checkStyleTemplate</code> (computed again below with the WCAG 2 formula): text pairs at least 4.5:1 and borders, focus rings and verdict colours at least 3:1, in light and in dark, also when any template is used on a component inside a document with any other. None of them applies in the high contrast theme or under forced colours.</p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Template</th>
+<th role="columnheader">Label</th>
+<th role="columnheader">What it looks like</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Template"><a href="#playful"><code dir="auto">playful</code></a></td>
+<td role="cell" data-label="Label">English: <span lang="en">Playful</span><br>Polish: <span lang="pl">Zabawny</span></td>
+<td role="cell" data-label="What it looks like">Rounder shapes, bolder lines and brighter colours, still calm enough to read.</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Template"><a href="#notebook"><code dir="auto">notebook</code></a></td>
+<td role="cell" data-label="Label">English: <span lang="en">Notebook</span><br>Polish: <span lang="pl">Zeszyt</span></td>
+<td role="cell" data-label="What it looks like">Cream paper, ink-blue text and small corners, like a school notebook.</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="playful">playful</h2><a class="sl-anchor-link" href="#playful"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “playful”</span></a></div>
+<p>Rounder shapes, bolder lines and brighter colours, still calm enough to read. Polish: <span lang="pl">Bardziej zaokrąglone kształty, grubsze linie i żywsze kolory, a tekst nadal czyta się spokojnie.</span></p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Property</th>
+<th role="columnheader">Value</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Property">Name</td>
+<td role="cell" data-label="Value"><code dir="auto">playful</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Property">Version</td>
+<td role="cell" data-label="Value">1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Property">Message namespace</td>
+<td role="cell" data-label="Value"><code dir="auto">astl.style.playful</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Property">Scopes</td>
+<td role="cell" data-label="Value"><code dir="auto">document</code>, <code dir="auto">component</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Property">Components</td>
+<td role="cell" data-label="Value">every registered component</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="tokens-in-light-and-dark">Tokens in light and dark</h3><a class="sl-anchor-link" href="#tokens-in-light-and-dark"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Tokens in light and dark”</span></a></div>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Token</th>
+<th role="columnheader">Value</th>
+<th role="columnheader">Default</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-font-body</code></td>
+<td role="cell" data-label="Value"><code dir="auto">ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Nunito, "Varela Round", system-ui, sans-serif</code></td>
+<td role="cell" data-label="Default"><code dir="auto">system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-font-display</code></td>
+<td role="cell" data-label="Value"><code dir="auto">ui-rounded, "Arial Rounded MT Bold", "SF Pro Rounded", Nunito, "Varela Round", system-ui, sans-serif</code></td>
+<td role="cell" data-label="Default"><code dir="auto">system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-radius-s</code></td>
+<td role="cell" data-label="Value"><code dir="auto">6px</code></td>
+<td role="cell" data-label="Default"><code dir="auto">4px</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-radius-m</code></td>
+<td role="cell" data-label="Value"><code dir="auto">16px</code></td>
+<td role="cell" data-label="Default"><code dir="auto">8px</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-radius-l</code></td>
+<td role="cell" data-label="Value"><code dir="auto">24px</code></td>
+<td role="cell" data-label="Default"><code dir="auto">12px</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-outline-width</code></td>
+<td role="cell" data-label="Value"><code dir="auto">3px</code></td>
+<td role="cell" data-label="Default"><code dir="auto">2px</code></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="colours">Colours</h3><a class="sl-anchor-link" href="#colours"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Colours”</span></a></div>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Token</th>
+<th role="columnheader">Light</th>
+<th role="columnheader">Dark</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-canvas</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #f5f0ff" aria-hidden="true"></span><code dir="auto">#f5f0ff</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #150f1f" aria-hidden="true"></span><code dir="auto">#150f1f</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-surface</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #ffffff" aria-hidden="true"></span><code dir="auto">#ffffff</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #211830" aria-hidden="true"></span><code dir="auto">#211830</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-surface-raised</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #ffffff" aria-hidden="true"></span><code dir="auto">#ffffff</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #2a1f3d" aria-hidden="true"></span><code dir="auto">#2a1f3d</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-ink</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #1f1830" aria-hidden="true"></span><code dir="auto">#1f1830</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #f3eeff" aria-hidden="true"></span><code dir="auto">#f3eeff</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-ink-muted</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #544a6b" aria-hidden="true"></span><code dir="auto">#544a6b</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #c3b6de" aria-hidden="true"></span><code dir="auto">#c3b6de</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-line</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #d8ccf3" aria-hidden="true"></span><code dir="auto">#d8ccf3</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #45385e" aria-hidden="true"></span><code dir="auto">#45385e</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-outline</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #7556b8" aria-hidden="true"></span><code dir="auto">#7556b8</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #a492cf" aria-hidden="true"></span><code dir="auto">#a492cf</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-accent</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #7428c9" aria-hidden="true"></span><code dir="auto">#7428c9</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #c7a2ff" aria-hidden="true"></span><code dir="auto">#c7a2ff</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-on-accent</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #ffffff" aria-hidden="true"></span><code dir="auto">#ffffff</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #1c0b36" aria-hidden="true"></span><code dir="auto">#1c0b36</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-accent-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #f0e6ff" aria-hidden="true"></span><code dir="auto">#f0e6ff</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #33214f" aria-hidden="true"></span><code dir="auto">#33214f</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-focus</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #b3136a" aria-hidden="true"></span><code dir="auto">#b3136a</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #ff8fd0" aria-hidden="true"></span><code dir="auto">#ff8fd0</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-success</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #17733f" aria-hidden="true"></span><code dir="auto">#17733f</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #70d498" aria-hidden="true"></span><code dir="auto">#70d498</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-success-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #e3f5ea" aria-hidden="true"></span><code dir="auto">#e3f5ea</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #15301f" aria-hidden="true"></span><code dir="auto">#15301f</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-on-success</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #ffffff" aria-hidden="true"></span><code dir="auto">#ffffff</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #06200f" aria-hidden="true"></span><code dir="auto">#06200f</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-danger</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #b3261e" aria-hidden="true"></span><code dir="auto">#b3261e</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #ff8f85" aria-hidden="true"></span><code dir="auto">#ff8f85</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-danger-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #fdebea" aria-hidden="true"></span><code dir="auto">#fdebea</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #3d1716" aria-hidden="true"></span><code dir="auto">#3d1716</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-warning</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #8a4b00" aria-hidden="true"></span><code dir="auto">#8a4b00</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #f6bf66" aria-hidden="true"></span><code dir="auto">#f6bf66</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-warning-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #fff0db" aria-hidden="true"></span><code dir="auto">#fff0db</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #3a290d" aria-hidden="true"></span><code dir="auto">#3a290d</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-selected</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #1f5bc6" aria-hidden="true"></span><code dir="auto">#1f5bc6</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #8fb8ff" aria-hidden="true"></span><code dir="auto">#8fb8ff</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-selected-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #e8effc" aria-hidden="true"></span><code dir="auto">#e8effc</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #16284a" aria-hidden="true"></span><code dir="auto">#16284a</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-1</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #066086" aria-hidden="true"></span><code dir="auto">#066086</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #59c7fe" aria-hidden="true"></span><code dir="auto">#59c7fe</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-1-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #e5f3fe" aria-hidden="true"></span><code dir="auto">#e5f3fe</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #152c3a" aria-hidden="true"></span><code dir="auto">#152c3a</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-2</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #7d5036" aria-hidden="true"></span><code dir="auto">#7d5036</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #f9914d" aria-hidden="true"></span><code dir="auto">#f9914d</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-2-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #ffeee4" aria-hidden="true"></span><code dir="auto">#ffeee4</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #37261c" aria-hidden="true"></span><code dir="auto">#37261c</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-3</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #6d377e" aria-hidden="true"></span><code dir="auto">#6d377e</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #d08edc" aria-hidden="true"></span><code dir="auto">#d08edc</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-3-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #f8edfb" aria-hidden="true"></span><code dir="auto">#f8edfb</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #332635" aria-hidden="true"></span><code dir="auto">#332635</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-4</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #7c6301" aria-hidden="true"></span><code dir="auto">#7c6301</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #ffe490" aria-hidden="true"></span><code dir="auto">#ffe490</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-4-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #f8f0e1" aria-hidden="true"></span><code dir="auto">#f8f0e1</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #2f2a19" aria-hidden="true"></span><code dir="auto">#2f2a19</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-5</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #016f6f" aria-hidden="true"></span><code dir="auto">#016f6f</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #10c7c8" aria-hidden="true"></span><code dir="auto">#10c7c8</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-5-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #def5f5" aria-hidden="true"></span><code dir="auto">#def5f5</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #0f2f2f" aria-hidden="true"></span><code dir="auto">#0f2f2f</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-6</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #603211" aria-hidden="true"></span><code dir="auto">#603211</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #bd8c68" aria-hidden="true"></span><code dir="auto">#bd8c68</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-6-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #ffede4" aria-hidden="true"></span><code dir="auto">#ffede4</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #37271b" aria-hidden="true"></span><code dir="auto">#37271b</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-7</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #9a2b64" aria-hidden="true"></span><code dir="auto">#9a2b64</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #e27eaa" aria-hidden="true"></span><code dir="auto">#e27eaa</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-7-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #ffecf3" aria-hidden="true"></span><code dir="auto">#ffecf3</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #39242d" aria-hidden="true"></span><code dir="auto">#39242d</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-8</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #4b4f00" aria-hidden="true"></span><code dir="auto">#4b4f00</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #bdc16c" aria-hidden="true"></span><code dir="auto">#bdc16c</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-8-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #f3f1e2" aria-hidden="true"></span><code dir="auto">#f3f1e2</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #2b2b19" aria-hidden="true"></span><code dir="auto">#2b2b19</code></span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="parts">Parts</h3><a class="sl-anchor-link" href="#parts"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Parts”</span></a></div>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Element</th>
+<th role="columnheader">Part</th>
+<th role="columnheader">Declarations</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Element"><code dir="auto">&lt;astl-choice&gt;</code></td>
+<td role="cell" data-label="Part"><code dir="auto">option</code></td>
+<td role="cell" data-label="Declarations"><code dir="auto">box-shadow: 0 3px 0 var(--astl-line)</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Element"><code dir="auto">&lt;astl-true-false&gt;</code></td>
+<td role="cell" data-label="Part"><code dir="auto">option</code></td>
+<td role="cell" data-label="Declarations"><code dir="auto">box-shadow: 0 3px 0 var(--astl-line)</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Element"><code dir="auto">&lt;astl-match&gt;</code></td>
+<td role="cell" data-label="Part"><code dir="auto">option</code></td>
+<td role="cell" data-label="Declarations"><code dir="auto">box-shadow: 0 3px 0 var(--astl-line)</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Element"><code dir="auto">&lt;astl-select&gt;</code></td>
+<td role="cell" data-label="Part"><code dir="auto">listbox</code></td>
+<td role="cell" data-label="Declarations"><code dir="auto">box-shadow: 0 3px 0 var(--astl-line)</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Element"><code dir="auto">&lt;astl-select&gt;</code></td>
+<td role="cell" data-label="Part"><code dir="auto">option-active</code></td>
+<td role="cell" data-label="Declarations"><code dir="auto">border-radius: var(--astl-radius-s)</code></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="contrast">Contrast</h3><a class="sl-anchor-link" href="#contrast"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Contrast”</span></a></div>
+<details><summary>Text pairs (at least 4.5:1) and borders, focus rings and verdict colours (at least 3:1) of playful</summary><table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Text on background</th>
+<th role="columnheader">Light</th>
+<th role="columnheader">Dark</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">15.26:1</td>
+<td role="cell" data-label="Dark">16.50:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">7.31:1</td>
+<td role="cell" data-label="Dark">9.88:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">accent</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">6.50:1</td>
+<td role="cell" data-label="Dark">8.96:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">success</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">5.28:1</td>
+<td role="cell" data-label="Dark">10.32:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">danger</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">5.85:1</td>
+<td role="cell" data-label="Dark">8.50:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">warning</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">6.09:1</td>
+<td role="cell" data-label="Dark">11.22:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">selected</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">5.58:1</td>
+<td role="cell" data-label="Dark">9.35:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">17.05:1</td>
+<td role="cell" data-label="Dark">14.93:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">8.18:1</td>
+<td role="cell" data-label="Dark">8.94:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">accent</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">7.27:1</td>
+<td role="cell" data-label="Dark">8.11:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">success</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">5.90:1</td>
+<td role="cell" data-label="Dark">9.34:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">danger</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">6.54:1</td>
+<td role="cell" data-label="Dark">7.69:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">warning</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">6.80:1</td>
+<td role="cell" data-label="Dark">10.15:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">selected</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">6.23:1</td>
+<td role="cell" data-label="Dark">8.46:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">17.05:1</td>
+<td role="cell" data-label="Dark">13.57:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">8.18:1</td>
+<td role="cell" data-label="Dark">8.13:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">accent</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">7.27:1</td>
+<td role="cell" data-label="Dark">7.37:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">success</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">5.90:1</td>
+<td role="cell" data-label="Dark">8.49:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">danger</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">6.54:1</td>
+<td role="cell" data-label="Dark">6.99:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">warning</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">6.80:1</td>
+<td role="cell" data-label="Dark">9.22:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">selected</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">6.23:1</td>
+<td role="cell" data-label="Dark">7.69:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">accent-soft</code></td>
+<td role="cell" data-label="Light">14.18:1</td>
+<td role="cell" data-label="Dark">12.56:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">accent-soft</code></td>
+<td role="cell" data-label="Light">6.80:1</td>
+<td role="cell" data-label="Dark">7.52:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">success-soft</code></td>
+<td role="cell" data-label="Light">15.03:1</td>
+<td role="cell" data-label="Dark">12.54:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">success-soft</code></td>
+<td role="cell" data-label="Light">7.21:1</td>
+<td role="cell" data-label="Dark">7.51:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">danger-soft</code></td>
+<td role="cell" data-label="Light">14.82:1</td>
+<td role="cell" data-label="Dark">13.87:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">danger-soft</code></td>
+<td role="cell" data-label="Light">7.10:1</td>
+<td role="cell" data-label="Dark">8.30:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">warning-soft</code></td>
+<td role="cell" data-label="Light">15.22:1</td>
+<td role="cell" data-label="Dark">12.30:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">warning-soft</code></td>
+<td role="cell" data-label="Light">7.29:1</td>
+<td role="cell" data-label="Dark">7.36:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">selected-soft</code></td>
+<td role="cell" data-label="Light">14.76:1</td>
+<td role="cell" data-label="Dark">12.87:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">selected-soft</code></td>
+<td role="cell" data-label="Light">7.08:1</td>
+<td role="cell" data-label="Dark">7.70:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">on-accent</code> on <code dir="auto">accent</code></td>
+<td role="cell" data-label="Light">7.27:1</td>
+<td role="cell" data-label="Dark">8.73:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">on-success</code> on <code dir="auto">success</code></td>
+<td role="cell" data-label="Light">5.90:1</td>
+<td role="cell" data-label="Dark">9.47:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">accent</code> on <code dir="auto">accent-soft</code></td>
+<td role="cell" data-label="Light">6.05:1</td>
+<td role="cell" data-label="Dark">6.82:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">success</code> on <code dir="auto">success-soft</code></td>
+<td role="cell" data-label="Light">5.20:1</td>
+<td role="cell" data-label="Dark">7.84:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">danger</code> on <code dir="auto">danger-soft</code></td>
+<td role="cell" data-label="Light">5.68:1</td>
+<td role="cell" data-label="Dark">7.14:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">warning</code> on <code dir="auto">warning-soft</code></td>
+<td role="cell" data-label="Light">6.07:1</td>
+<td role="cell" data-label="Dark">8.36:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">selected</code> on <code dir="auto">selected-soft</code></td>
+<td role="cell" data-label="Light">5.40:1</td>
+<td role="cell" data-label="Dark">7.29:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-1</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">6.21:1</td>
+<td role="cell" data-label="Dark">9.84:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-1</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">6.94:1</td>
+<td role="cell" data-label="Dark">8.91:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-1</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">6.94:1</td>
+<td role="cell" data-label="Dark">8.10:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">palette-1-soft</code></td>
+<td role="cell" data-label="Light">15.09:1</td>
+<td role="cell" data-label="Dark">12.72:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">palette-1-soft</code></td>
+<td role="cell" data-label="Light">7.23:1</td>
+<td role="cell" data-label="Dark">7.61:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-1</code> on <code dir="auto">palette-1-soft</code></td>
+<td role="cell" data-label="Light">6.14:1</td>
+<td role="cell" data-label="Dark">7.59:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-2</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">6.12:1</td>
+<td role="cell" data-label="Dark">8.20:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-2</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">6.83:1</td>
+<td role="cell" data-label="Dark">7.42:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-2</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">6.83:1</td>
+<td role="cell" data-label="Dark">6.74:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">palette-2-soft</code></td>
+<td role="cell" data-label="Light">15.10:1</td>
+<td role="cell" data-label="Dark">12.69:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">palette-2-soft</code></td>
+<td role="cell" data-label="Light">7.24:1</td>
+<td role="cell" data-label="Dark">7.60:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-2</code> on <code dir="auto">palette-2-soft</code></td>
+<td role="cell" data-label="Light">6.05:1</td>
+<td role="cell" data-label="Dark">6.31:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-3</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">7.52:1</td>
+<td role="cell" data-label="Dark">7.66:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-3</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">8.41:1</td>
+<td role="cell" data-label="Dark">6.93:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-3</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">8.41:1</td>
+<td role="cell" data-label="Dark">6.30:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">palette-3-soft</code></td>
+<td role="cell" data-label="Light">15.02:1</td>
+<td role="cell" data-label="Dark">12.58:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">palette-3-soft</code></td>
+<td role="cell" data-label="Light">7.20:1</td>
+<td role="cell" data-label="Dark">7.53:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-3</code> on <code dir="auto">palette-3-soft</code></td>
+<td role="cell" data-label="Light">7.41:1</td>
+<td role="cell" data-label="Dark">5.84:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-4</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">5.16:1</td>
+<td role="cell" data-label="Dark">14.96:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-4</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">5.77:1</td>
+<td role="cell" data-label="Dark">13.53:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-4</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">5.77:1</td>
+<td role="cell" data-label="Dark">12.30:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">palette-4-soft</code></td>
+<td role="cell" data-label="Light">15.06:1</td>
+<td role="cell" data-label="Dark">12.61:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">palette-4-soft</code></td>
+<td role="cell" data-label="Light">7.22:1</td>
+<td role="cell" data-label="Dark">7.55:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-4</code> on <code dir="auto">palette-4-soft</code></td>
+<td role="cell" data-label="Light">5.09:1</td>
+<td role="cell" data-label="Dark">11.43:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-5</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">5.36:1</td>
+<td role="cell" data-label="Dark">8.95:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-5</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">5.99:1</td>
+<td role="cell" data-label="Dark">8.10:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-5</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">5.99:1</td>
+<td role="cell" data-label="Dark">7.36:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">palette-5-soft</code></td>
+<td role="cell" data-label="Light">15.01:1</td>
+<td role="cell" data-label="Dark">12.59:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">palette-5-soft</code></td>
+<td role="cell" data-label="Light">7.20:1</td>
+<td role="cell" data-label="Dark">7.54:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-5</code> on <code dir="auto">palette-5-soft</code></td>
+<td role="cell" data-label="Light">5.27:1</td>
+<td role="cell" data-label="Dark">6.83:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-6</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">9.58:1</td>
+<td role="cell" data-label="Dark">6.35:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-6</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">10.71:1</td>
+<td role="cell" data-label="Dark">5.75:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-6</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">10.71:1</td>
+<td role="cell" data-label="Dark">5.22:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">palette-6-soft</code></td>
+<td role="cell" data-label="Light">15.01:1</td>
+<td role="cell" data-label="Dark">12.59:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">palette-6-soft</code></td>
+<td role="cell" data-label="Light">7.20:1</td>
+<td role="cell" data-label="Dark">7.54:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-6</code> on <code dir="auto">palette-6-soft</code></td>
+<td role="cell" data-label="Light">9.42:1</td>
+<td role="cell" data-label="Dark">4.85:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-7</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">6.47:1</td>
+<td role="cell" data-label="Dark">6.96:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-7</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">7.23:1</td>
+<td role="cell" data-label="Dark">6.30:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-7</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">7.23:1</td>
+<td role="cell" data-label="Dark">5.73:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">palette-7-soft</code></td>
+<td role="cell" data-label="Light">15.06:1</td>
+<td role="cell" data-label="Dark">12.62:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">palette-7-soft</code></td>
+<td role="cell" data-label="Light">7.22:1</td>
+<td role="cell" data-label="Dark">7.56:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-7</code> on <code dir="auto">palette-7-soft</code></td>
+<td role="cell" data-label="Light">6.39:1</td>
+<td role="cell" data-label="Dark">5.33:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-8</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">7.77:1</td>
+<td role="cell" data-label="Dark">9.83:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-8</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">8.69:1</td>
+<td role="cell" data-label="Dark">8.89:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-8</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">8.69:1</td>
+<td role="cell" data-label="Dark">8.08:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">palette-8-soft</code></td>
+<td role="cell" data-label="Light">15.01:1</td>
+<td role="cell" data-label="Dark">12.64:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">palette-8-soft</code></td>
+<td role="cell" data-label="Light">7.20:1</td>
+<td role="cell" data-label="Dark">7.57:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-8</code> on <code dir="auto">palette-8-soft</code></td>
+<td role="cell" data-label="Light">7.65:1</td>
+<td role="cell" data-label="Dark">7.53:1</td>
+</tr>
+</tbody>
+</table><table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Colour on background</th>
+<th role="columnheader">Light</th>
+<th role="columnheader">Dark</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">outline</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">4.97:1</td>
+<td role="cell" data-label="Dark">6.78:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">focus</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">5.84:1</td>
+<td role="cell" data-label="Dark">9.01:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">accent</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">6.50:1</td>
+<td role="cell" data-label="Dark">8.96:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">success</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">5.28:1</td>
+<td role="cell" data-label="Dark">10.32:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">danger</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">5.85:1</td>
+<td role="cell" data-label="Dark">8.50:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">warning</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">6.09:1</td>
+<td role="cell" data-label="Dark">11.22:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">selected</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">5.58:1</td>
+<td role="cell" data-label="Dark">9.35:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">outline</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">5.56:1</td>
+<td role="cell" data-label="Dark">6.13:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">focus</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">6.53:1</td>
+<td role="cell" data-label="Dark">8.15:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">accent</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">7.27:1</td>
+<td role="cell" data-label="Dark">8.11:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">success</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">5.90:1</td>
+<td role="cell" data-label="Dark">9.34:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">danger</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">6.54:1</td>
+<td role="cell" data-label="Dark">7.69:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">warning</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">6.80:1</td>
+<td role="cell" data-label="Dark">10.15:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">selected</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">6.23:1</td>
+<td role="cell" data-label="Dark">8.46:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">outline</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">5.56:1</td>
+<td role="cell" data-label="Dark">5.57:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">focus</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">6.53:1</td>
+<td role="cell" data-label="Dark">7.41:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">accent</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">7.27:1</td>
+<td role="cell" data-label="Dark">7.37:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">success</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">5.90:1</td>
+<td role="cell" data-label="Dark">8.49:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">danger</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">6.54:1</td>
+<td role="cell" data-label="Dark">6.99:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">warning</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">6.80:1</td>
+<td role="cell" data-label="Dark">9.22:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">selected</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">6.23:1</td>
+<td role="cell" data-label="Dark">7.69:1</td>
+</tr>
+</tbody>
+</table></details>
+<div class="sl-heading-wrapper level-h3"><h3 id="live-example">Live example</h3><a class="sl-anchor-link" href="#live-example"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Live example”</span></a></div>
+<p>A gap and a closed question as cards, with <code dir="auto">style-template="playful"</code> on the document. It follows the site's light or dark theme.</p>
+<div class="expressive-code"><link rel="stylesheet" href="/_astro/ec.w36nc.css"><script type="module" src="/_astro/ec.0vx5m.js"></script><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="html" class="wrap" style="--ecMaxLine:88ch"><code><div class="ec-line"><div class="code"><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;</span><span style="--0:#CAECE6">astl-doc</span><span style="--0:#7FDBCA"> </span></span><span style="--0:#C5E478;--1:#3B61B0">lang</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">en</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#7FDBCA;--1:#8844AE"> </span><span style="--0:#C5E478;--1:#3B61B0">style-template</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">playful</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#7FDBCA;--1:#8844AE">&gt;</span></div></div><div class="ec-line" style="--ecIndent:2ch"><div class="code"><span class="indent">  </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;</span><span style="--0:#CAECE6">p</span><span style="--0:#7FDBCA">&gt;</span></span><span style="--0:#D6DEEB;--1:#403F53">A young cat is called a </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;</span><span style="--0:#CAECE6">astl-gap</span><span style="--0:#7FDBCA"> </span></span><span style="--0:#C5E478;--1:#3B61B0">id</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">cat-playful</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#7FDBCA;--1:#8844AE"> </span><span style="--0:#C5E478;--1:#3B61B0">answer</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">kitten</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&gt;&lt;/</span><span style="--0:#CAECE6">astl-gap</span><span style="--0:#7FDBCA">&gt;</span></span><span style="--0:#D6DEEB;--1:#403F53">.</span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;/</span><span style="--0:#CAECE6">p</span><span style="--0:#7FDBCA">&gt;</span></span></div></div><div class="ec-line" style="--ecIndent:2ch"><div class="code"><span class="indent">  </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;</span><span style="--0:#CAECE6">astl-choice</span><span style="--0:#7FDBCA"> </span></span><span style="--0:#C5E478;--1:#3B61B0">id</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">sky-playful</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#7FDBCA;--1:#8844AE"> </span><span style="--0:#C5E478;--1:#3B61B0">variant</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">cards</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#7FDBCA;--1:#8844AE">&gt;</span></div></div><div class="ec-line" style="--ecIndent:4ch"><div class="code"><span class="indent">    </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;</span><span style="--0:#CAECE6">astl-prompt</span><span style="--0:#7FDBCA">&gt;</span></span><span style="--0:#D6DEEB;--1:#403F53">What colour is a clear sky at noon?</span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;/</span><span style="--0:#CAECE6">astl-prompt</span><span style="--0:#7FDBCA">&gt;</span></span></div></div><div class="ec-line" style="--ecIndent:4ch"><div class="code"><span class="indent">    </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;</span><span style="--0:#CAECE6">astl-option</span><span style="--0:#7FDBCA"> </span></span><span style="--0:#C5E478;--1:#3B61B0">id</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">blue</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#7FDBCA;--1:#8844AE"> </span><span style="--0:#C5E478;--1:#3B61B0">correct</span><span style="--0:#7FDBCA;--1:#8844AE">&gt;</span><span style="--0:#D6DEEB;--1:#403F53">Blue</span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;/</span><span style="--0:#CAECE6">astl-option</span><span style="--0:#7FDBCA">&gt;</span></span></div></div><div class="ec-line" style="--ecIndent:4ch"><div class="code"><span class="indent">    </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;</span><span style="--0:#CAECE6">astl-option</span><span style="--0:#7FDBCA"> </span></span><span style="--0:#C5E478;--1:#3B61B0">id</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">green</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#7FDBCA;--1:#8844AE">&gt;</span><span style="--0:#D6DEEB;--1:#403F53">Green</span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;/</span><span style="--0:#CAECE6">astl-option</span><span style="--0:#7FDBCA">&gt;</span></span></div></div><div class="ec-line" style="--ecIndent:4ch"><div class="code"><span class="indent">    </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;</span><span style="--0:#CAECE6">astl-option</span><span style="--0:#7FDBCA"> </span></span><span style="--0:#C5E478;--1:#3B61B0">id</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">red</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#7FDBCA;--1:#8844AE">&gt;</span><span style="--0:#D6DEEB;--1:#403F53">Red</span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;/</span><span style="--0:#CAECE6">astl-option</span><span style="--0:#7FDBCA">&gt;</span></span></div></div><div class="ec-line" style="--ecIndent:2ch"><div class="code"><span class="indent">  </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;/</span><span style="--0:#CAECE6">astl-choice</span><span style="--0:#7FDBCA">&gt;</span></span></div></div><div class="ec-line"><div class="code"><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;/</span><span style="--0:#CAECE6">astl-doc</span><span style="--0:#7FDBCA">&gt;</span></span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="<astl-doc lang=&quot;en&quot; style-template=&quot;playful&quot;>  <p>A young cat is called a <astl-gap id=&quot;cat-playful&quot; answer=&quot;kitten&quot;></astl-gap>.</p>  <astl-choice id=&quot;sky-playful&quot; variant=&quot;cards&quot;>    <astl-prompt>What colour is a clear sky at noon?</astl-prompt>    <astl-option id=&quot;blue&quot; correct>Blue</astl-option>    <astl-option id=&quot;green&quot;>Green</astl-option>    <astl-option id=&quot;red&quot;>Red</astl-option>  </astl-choice></astl-doc>"><div></div></button></div></figure></div>
+<div class="docs-live not-content" data-pagefind-ignore data-docs-look="library"><astl-player locale="en" data-docs-live="true"><astl-doc lang="en" style-template="playful">
+  <p>A young cat is called a <astl-gap id="cat-playful" answer="kitten"></astl-gap>.</p>
+  <astl-choice id="sky-playful" variant="cards">
+    <astl-prompt>What colour is a clear sky at noon?</astl-prompt>
+    <astl-option id="blue" correct>Blue</astl-option>
+    <astl-option id="green">Green</astl-option>
+    <astl-option id="red">Red</astl-option>
+  </astl-choice>
+</astl-doc></astl-player></div><script type="module" src="/_astro/LivePlayer.astro_astro_type_script_index_0_lang.Duhx7dPH.js"></script>
+<div class="sl-heading-wrapper level-h2"><h2 id="notebook">notebook</h2><a class="sl-anchor-link" href="#notebook"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “notebook”</span></a></div>
+<p>Cream paper, ink-blue text and small corners, like a school notebook. Polish: <span lang="pl">Kremowy papier, granatowy tekst i małe zaokrąglenia, jak w szkolnym zeszycie.</span></p>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Property</th>
+<th role="columnheader">Value</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Property">Name</td>
+<td role="cell" data-label="Value"><code dir="auto">notebook</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Property">Version</td>
+<td role="cell" data-label="Value">1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Property">Message namespace</td>
+<td role="cell" data-label="Value"><code dir="auto">astl.style.notebook</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Property">Scopes</td>
+<td role="cell" data-label="Value"><code dir="auto">document</code>, <code dir="auto">component</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Property">Components</td>
+<td role="cell" data-label="Value">every registered component</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="tokens-in-light-and-dark-1">Tokens in light and dark</h3><a class="sl-anchor-link" href="#tokens-in-light-and-dark-1"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Tokens in light and dark”</span></a></div>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Token</th>
+<th role="columnheader">Value</th>
+<th role="columnheader">Default</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-font-display</code></td>
+<td role="cell" data-label="Value"><code dir="auto">"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif</code></td>
+<td role="cell" data-label="Default"><code dir="auto">system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-radius-s</code></td>
+<td role="cell" data-label="Value"><code dir="auto">2px</code></td>
+<td role="cell" data-label="Default"><code dir="auto">4px</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-radius-m</code></td>
+<td role="cell" data-label="Value"><code dir="auto">3px</code></td>
+<td role="cell" data-label="Default"><code dir="auto">8px</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-radius-l</code></td>
+<td role="cell" data-label="Value"><code dir="auto">4px</code></td>
+<td role="cell" data-label="Default"><code dir="auto">12px</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-radius-pill</code></td>
+<td role="cell" data-label="Value"><code dir="auto">4px</code></td>
+<td role="cell" data-label="Default"><code dir="auto">999px</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-separator-display</code></td>
+<td role="cell" data-label="Value"><code dir="auto">inline</code></td>
+<td role="cell" data-label="Default"><code dir="auto">none</code></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="colours-1">Colours</h3><a class="sl-anchor-link" href="#colours-1"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Colours”</span></a></div>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Token</th>
+<th role="columnheader">Light</th>
+<th role="columnheader">Dark</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-canvas</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #ece5d4" aria-hidden="true"></span><code dir="auto">#ece5d4</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #12151b" aria-hidden="true"></span><code dir="auto">#12151b</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-surface</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #fffdf5" aria-hidden="true"></span><code dir="auto">#fffdf5</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #1b1f27" aria-hidden="true"></span><code dir="auto">#1b1f27</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-surface-raised</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #fffbee" aria-hidden="true"></span><code dir="auto">#fffbee</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #232833" aria-hidden="true"></span><code dir="auto">#232833</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-ink</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #1c2333" aria-hidden="true"></span><code dir="auto">#1c2333</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #e8ecf4" aria-hidden="true"></span><code dir="auto">#e8ecf4</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-ink-muted</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #485166" aria-hidden="true"></span><code dir="auto">#485166</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #adb5c6" aria-hidden="true"></span><code dir="auto">#adb5c6</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-line</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #b4cbea" aria-hidden="true"></span><code dir="auto">#b4cbea</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #384760" aria-hidden="true"></span><code dir="auto">#384760</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-outline</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #5c6c8c" aria-hidden="true"></span><code dir="auto">#5c6c8c</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #8491a8" aria-hidden="true"></span><code dir="auto">#8491a8</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-accent</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #1c4ba3" aria-hidden="true"></span><code dir="auto">#1c4ba3</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #9bbfff" aria-hidden="true"></span><code dir="auto">#9bbfff</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-on-accent</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #ffffff" aria-hidden="true"></span><code dir="auto">#ffffff</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #0c1a33" aria-hidden="true"></span><code dir="auto">#0c1a33</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-accent-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #e5edfa" aria-hidden="true"></span><code dir="auto">#e5edfa</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #1d2a43" aria-hidden="true"></span><code dir="auto">#1d2a43</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-focus</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #2152b0" aria-hidden="true"></span><code dir="auto">#2152b0</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #a9c8ff" aria-hidden="true"></span><code dir="auto">#a9c8ff</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-success</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #1d6b3a" aria-hidden="true"></span><code dir="auto">#1d6b3a</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #76cf92" aria-hidden="true"></span><code dir="auto">#76cf92</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-success-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #e6f2e6" aria-hidden="true"></span><code dir="auto">#e6f2e6</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #15301e" aria-hidden="true"></span><code dir="auto">#15301e</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-on-success</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #ffffff" aria-hidden="true"></span><code dir="auto">#ffffff</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #06200f" aria-hidden="true"></span><code dir="auto">#06200f</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-danger</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #ad2a22" aria-hidden="true"></span><code dir="auto">#ad2a22</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #ff8f85" aria-hidden="true"></span><code dir="auto">#ff8f85</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-danger-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #fbe9e4" aria-hidden="true"></span><code dir="auto">#fbe9e4</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #3b1816" aria-hidden="true"></span><code dir="auto">#3b1816</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-warning</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #844b00" aria-hidden="true"></span><code dir="auto">#844b00</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #f0be66" aria-hidden="true"></span><code dir="auto">#f0be66</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-warning-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #fbeed6" aria-hidden="true"></span><code dir="auto">#fbeed6</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #382a10" aria-hidden="true"></span><code dir="auto">#382a10</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-selected</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #6c3796" aria-hidden="true"></span><code dir="auto">#6c3796</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #d4abf2" aria-hidden="true"></span><code dir="auto">#d4abf2</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-selected-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #f2e9f8" aria-hidden="true"></span><code dir="auto">#f2e9f8</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #2d2340" aria-hidden="true"></span><code dir="auto">#2d2340</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-1</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #066086" aria-hidden="true"></span><code dir="auto">#066086</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #59c7fe" aria-hidden="true"></span><code dir="auto">#59c7fe</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-1-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #e5f3fe" aria-hidden="true"></span><code dir="auto">#e5f3fe</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #152c3a" aria-hidden="true"></span><code dir="auto">#152c3a</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-2</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #7d5036" aria-hidden="true"></span><code dir="auto">#7d5036</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #f9914d" aria-hidden="true"></span><code dir="auto">#f9914d</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-2-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #ffeee4" aria-hidden="true"></span><code dir="auto">#ffeee4</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #37261c" aria-hidden="true"></span><code dir="auto">#37261c</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-3</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #6d377e" aria-hidden="true"></span><code dir="auto">#6d377e</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #d08edc" aria-hidden="true"></span><code dir="auto">#d08edc</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-3-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #f8edfb" aria-hidden="true"></span><code dir="auto">#f8edfb</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #332635" aria-hidden="true"></span><code dir="auto">#332635</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-4</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #7c6301" aria-hidden="true"></span><code dir="auto">#7c6301</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #ffe490" aria-hidden="true"></span><code dir="auto">#ffe490</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-4-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #f8f0e1" aria-hidden="true"></span><code dir="auto">#f8f0e1</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #2f2a19" aria-hidden="true"></span><code dir="auto">#2f2a19</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-5</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #016f6f" aria-hidden="true"></span><code dir="auto">#016f6f</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #10c7c8" aria-hidden="true"></span><code dir="auto">#10c7c8</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-5-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #def5f5" aria-hidden="true"></span><code dir="auto">#def5f5</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #0f2f2f" aria-hidden="true"></span><code dir="auto">#0f2f2f</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-6</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #603211" aria-hidden="true"></span><code dir="auto">#603211</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #bd8c68" aria-hidden="true"></span><code dir="auto">#bd8c68</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-6-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #ffede4" aria-hidden="true"></span><code dir="auto">#ffede4</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #37271b" aria-hidden="true"></span><code dir="auto">#37271b</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-7</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #9a2b64" aria-hidden="true"></span><code dir="auto">#9a2b64</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #e27eaa" aria-hidden="true"></span><code dir="auto">#e27eaa</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-7-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #ffecf3" aria-hidden="true"></span><code dir="auto">#ffecf3</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #39242d" aria-hidden="true"></span><code dir="auto">#39242d</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-8</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #4b4f00" aria-hidden="true"></span><code dir="auto">#4b4f00</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #bdc16c" aria-hidden="true"></span><code dir="auto">#bdc16c</code></span></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Token"><code dir="auto">--astl-palette-8-soft</code></td>
+<td role="cell" data-label="Light"><span class="docs-color"><span class="docs-swatch" style="background-color: #f3f1e2" aria-hidden="true"></span><code dir="auto">#f3f1e2</code></span></td>
+<td role="cell" data-label="Dark"><span class="docs-color"><span class="docs-swatch" style="background-color: #2b2b19" aria-hidden="true"></span><code dir="auto">#2b2b19</code></span></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="parts-1">Parts</h3><a class="sl-anchor-link" href="#parts-1"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Parts”</span></a></div>
+<table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Element</th>
+<th role="columnheader">Part</th>
+<th role="columnheader">Declarations</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Element"><code dir="auto">&lt;astl-categorise&gt;</code></td>
+<td role="cell" data-label="Part"><code dir="auto">prompt</code></td>
+<td role="cell" data-label="Declarations"><code dir="auto">font-family: var(--astl-font-display)</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Element"><code dir="auto">&lt;astl-choice&gt;</code></td>
+<td role="cell" data-label="Part"><code dir="auto">prompt</code></td>
+<td role="cell" data-label="Declarations"><code dir="auto">font-family: var(--astl-font-display)</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Element"><code dir="auto">&lt;astl-crossword&gt;</code></td>
+<td role="cell" data-label="Part"><code dir="auto">prompt</code></td>
+<td role="cell" data-label="Declarations"><code dir="auto">font-family: var(--astl-font-display)</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Element"><code dir="auto">&lt;astl-hotspot&gt;</code></td>
+<td role="cell" data-label="Part"><code dir="auto">prompt</code></td>
+<td role="cell" data-label="Declarations"><code dir="auto">font-family: var(--astl-font-display)</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Element"><code dir="auto">&lt;astl-image-drop&gt;</code></td>
+<td role="cell" data-label="Part"><code dir="auto">prompt</code></td>
+<td role="cell" data-label="Declarations"><code dir="auto">font-family: var(--astl-font-display)</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Element"><code dir="auto">&lt;astl-image-label&gt;</code></td>
+<td role="cell" data-label="Part"><code dir="auto">prompt</code></td>
+<td role="cell" data-label="Declarations"><code dir="auto">font-family: var(--astl-font-display)</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Element"><code dir="auto">&lt;astl-long-answer&gt;</code></td>
+<td role="cell" data-label="Part"><code dir="auto">prompt</code></td>
+<td role="cell" data-label="Declarations"><code dir="auto">font-family: var(--astl-font-display)</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Element"><code dir="auto">&lt;astl-mark-words&gt;</code></td>
+<td role="cell" data-label="Part"><code dir="auto">prompt</code></td>
+<td role="cell" data-label="Declarations"><code dir="auto">font-family: var(--astl-font-display)</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Element"><code dir="auto">&lt;astl-match&gt;</code></td>
+<td role="cell" data-label="Part"><code dir="auto">prompt</code></td>
+<td role="cell" data-label="Declarations"><code dir="auto">font-family: var(--astl-font-display)</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Element"><code dir="auto">&lt;astl-memory&gt;</code></td>
+<td role="cell" data-label="Part"><code dir="auto">prompt</code></td>
+<td role="cell" data-label="Declarations"><code dir="auto">font-family: var(--astl-font-display)</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Element"><code dir="auto">&lt;astl-order&gt;</code></td>
+<td role="cell" data-label="Part"><code dir="auto">prompt</code></td>
+<td role="cell" data-label="Declarations"><code dir="auto">font-family: var(--astl-font-display)</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Element"><code dir="auto">&lt;astl-true-false&gt;</code></td>
+<td role="cell" data-label="Part"><code dir="auto">prompt</code></td>
+<td role="cell" data-label="Declarations"><code dir="auto">font-family: var(--astl-font-display)</code></td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Element"><code dir="auto">&lt;astl-word-search&gt;</code></td>
+<td role="cell" data-label="Part"><code dir="auto">prompt</code></td>
+<td role="cell" data-label="Declarations"><code dir="auto">font-family: var(--astl-font-display)</code></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="contrast-1">Contrast</h3><a class="sl-anchor-link" href="#contrast-1"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Contrast”</span></a></div>
+<details><summary>Text pairs (at least 4.5:1) and borders, focus rings and verdict colours (at least 3:1) of notebook</summary><table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Text on background</th>
+<th role="columnheader">Light</th>
+<th role="columnheader">Dark</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">12.50:1</td>
+<td role="cell" data-label="Dark">15.44:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">6.32:1</td>
+<td role="cell" data-label="Dark">8.88:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">accent</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">6.47:1</td>
+<td role="cell" data-label="Dark">9.83:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">success</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">5.20:1</td>
+<td role="cell" data-label="Dark">9.67:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">danger</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">5.34:1</td>
+<td role="cell" data-label="Dark">8.29:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">warning</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">5.60:1</td>
+<td role="cell" data-label="Dark">10.67:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">selected</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">6.37:1</td>
+<td role="cell" data-label="Dark">9.49:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">15.42:1</td>
+<td role="cell" data-label="Dark">13.94:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">7.80:1</td>
+<td role="cell" data-label="Dark">8.02:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">accent</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">7.98:1</td>
+<td role="cell" data-label="Dark">8.88:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">success</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">6.41:1</td>
+<td role="cell" data-label="Dark">8.74:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">danger</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">6.59:1</td>
+<td role="cell" data-label="Dark">7.48:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">warning</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">6.90:1</td>
+<td role="cell" data-label="Dark">9.64:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">selected</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">7.86:1</td>
+<td role="cell" data-label="Dark">8.58:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">15.17:1</td>
+<td role="cell" data-label="Dark">12.47:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">7.67:1</td>
+<td role="cell" data-label="Dark">7.17:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">accent</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">7.85:1</td>
+<td role="cell" data-label="Dark">7.94:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">success</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">6.31:1</td>
+<td role="cell" data-label="Dark">7.81:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">danger</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">6.48:1</td>
+<td role="cell" data-label="Dark">6.69:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">warning</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">6.79:1</td>
+<td role="cell" data-label="Dark">8.62:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">selected</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">7.73:1</td>
+<td role="cell" data-label="Dark">7.67:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">accent-soft</code></td>
+<td role="cell" data-label="Light">13.33:1</td>
+<td role="cell" data-label="Dark">12.11:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">accent-soft</code></td>
+<td role="cell" data-label="Light">6.74:1</td>
+<td role="cell" data-label="Dark">6.97:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">success-soft</code></td>
+<td role="cell" data-label="Light">13.61:1</td>
+<td role="cell" data-label="Dark">12.04:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">success-soft</code></td>
+<td role="cell" data-label="Light">6.89:1</td>
+<td role="cell" data-label="Dark">6.92:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">danger-soft</code></td>
+<td role="cell" data-label="Light">13.37:1</td>
+<td role="cell" data-label="Dark">13.35:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">danger-soft</code></td>
+<td role="cell" data-label="Light">6.76:1</td>
+<td role="cell" data-label="Dark">7.68:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">warning-soft</code></td>
+<td role="cell" data-label="Light">13.68:1</td>
+<td role="cell" data-label="Dark">11.77:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">warning-soft</code></td>
+<td role="cell" data-label="Light">6.92:1</td>
+<td role="cell" data-label="Dark">6.77:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">selected-soft</code></td>
+<td role="cell" data-label="Light">13.30:1</td>
+<td role="cell" data-label="Dark">12.44:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">selected-soft</code></td>
+<td role="cell" data-label="Light">6.73:1</td>
+<td role="cell" data-label="Dark">7.15:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">on-accent</code> on <code dir="auto">accent</code></td>
+<td role="cell" data-label="Light">8.12:1</td>
+<td role="cell" data-label="Dark">9.32:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">on-success</code> on <code dir="auto">success</code></td>
+<td role="cell" data-label="Light">6.53:1</td>
+<td role="cell" data-label="Dark">9.10:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">accent</code> on <code dir="auto">accent-soft</code></td>
+<td role="cell" data-label="Light">6.90:1</td>
+<td role="cell" data-label="Dark">7.71:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">success</code> on <code dir="auto">success-soft</code></td>
+<td role="cell" data-label="Light">5.66:1</td>
+<td role="cell" data-label="Dark">7.54:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">danger</code> on <code dir="auto">danger-soft</code></td>
+<td role="cell" data-label="Light">5.71:1</td>
+<td role="cell" data-label="Dark">7.17:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">warning</code> on <code dir="auto">warning-soft</code></td>
+<td role="cell" data-label="Light">6.13:1</td>
+<td role="cell" data-label="Dark">8.14:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">selected</code> on <code dir="auto">selected-soft</code></td>
+<td role="cell" data-label="Light">6.78:1</td>
+<td role="cell" data-label="Dark">7.65:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-1</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">5.53:1</td>
+<td role="cell" data-label="Dark">9.60:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-1</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">6.82:1</td>
+<td role="cell" data-label="Dark">8.67:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-1</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">6.71:1</td>
+<td role="cell" data-label="Dark">7.75:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">palette-1-soft</code></td>
+<td role="cell" data-label="Light">13.89:1</td>
+<td role="cell" data-label="Dark">12.20:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">palette-1-soft</code></td>
+<td role="cell" data-label="Light">7.03:1</td>
+<td role="cell" data-label="Dark">7.02:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-1</code> on <code dir="auto">palette-1-soft</code></td>
+<td role="cell" data-label="Light">6.14:1</td>
+<td role="cell" data-label="Dark">7.59:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-2</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">5.44:1</td>
+<td role="cell" data-label="Dark">8.00:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-2</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">6.71:1</td>
+<td role="cell" data-label="Dark">7.22:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-2</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">6.60:1</td>
+<td role="cell" data-label="Dark">6.46:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">palette-2-soft</code></td>
+<td role="cell" data-label="Light">13.91:1</td>
+<td role="cell" data-label="Dark">12.18:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">palette-2-soft</code></td>
+<td role="cell" data-label="Light">7.03:1</td>
+<td role="cell" data-label="Dark">7.00:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-2</code> on <code dir="auto">palette-2-soft</code></td>
+<td role="cell" data-label="Light">6.05:1</td>
+<td role="cell" data-label="Dark">6.31:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-3</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">6.70:1</td>
+<td role="cell" data-label="Dark">7.47:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-3</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">8.25:1</td>
+<td role="cell" data-label="Dark">6.75:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-3</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">8.12:1</td>
+<td role="cell" data-label="Dark">6.03:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">palette-3-soft</code></td>
+<td role="cell" data-label="Light">13.83:1</td>
+<td role="cell" data-label="Dark">12.07:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">palette-3-soft</code></td>
+<td role="cell" data-label="Light">7.00:1</td>
+<td role="cell" data-label="Dark">6.94:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-3</code> on <code dir="auto">palette-3-soft</code></td>
+<td role="cell" data-label="Light">7.41:1</td>
+<td role="cell" data-label="Dark">5.84:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-4</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">4.59:1</td>
+<td role="cell" data-label="Dark">14.58:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-4</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">5.66:1</td>
+<td role="cell" data-label="Dark">13.17:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-4</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">5.57:1</td>
+<td role="cell" data-label="Dark">11.77:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">palette-4-soft</code></td>
+<td role="cell" data-label="Light">13.86:1</td>
+<td role="cell" data-label="Dark">12.10:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">palette-4-soft</code></td>
+<td role="cell" data-label="Light">7.01:1</td>
+<td role="cell" data-label="Dark">6.96:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-4</code> on <code dir="auto">palette-4-soft</code></td>
+<td role="cell" data-label="Light">5.09:1</td>
+<td role="cell" data-label="Dark">11.43:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-5</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">4.77:1</td>
+<td role="cell" data-label="Dark">8.73:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-5</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">5.88:1</td>
+<td role="cell" data-label="Dark">7.88:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-5</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">5.79:1</td>
+<td role="cell" data-label="Dark">7.05:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">palette-5-soft</code></td>
+<td role="cell" data-label="Light">13.82:1</td>
+<td role="cell" data-label="Dark">12.08:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">palette-5-soft</code></td>
+<td role="cell" data-label="Light">6.99:1</td>
+<td role="cell" data-label="Dark">6.95:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-5</code> on <code dir="auto">palette-5-soft</code></td>
+<td role="cell" data-label="Light">5.27:1</td>
+<td role="cell" data-label="Dark">6.83:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-6</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">8.53:1</td>
+<td role="cell" data-label="Dark">6.19:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-6</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">10.51:1</td>
+<td role="cell" data-label="Dark">5.59:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-6</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">10.34:1</td>
+<td role="cell" data-label="Dark">5.00:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">palette-6-soft</code></td>
+<td role="cell" data-label="Light">13.82:1</td>
+<td role="cell" data-label="Dark">12.08:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">palette-6-soft</code></td>
+<td role="cell" data-label="Light">6.99:1</td>
+<td role="cell" data-label="Dark">6.95:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-6</code> on <code dir="auto">palette-6-soft</code></td>
+<td role="cell" data-label="Light">9.42:1</td>
+<td role="cell" data-label="Dark">4.85:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-7</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">5.76:1</td>
+<td role="cell" data-label="Dark">6.79:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-7</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">7.10:1</td>
+<td role="cell" data-label="Dark">6.13:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-7</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">6.99:1</td>
+<td role="cell" data-label="Dark">5.48:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">palette-7-soft</code></td>
+<td role="cell" data-label="Light">13.86:1</td>
+<td role="cell" data-label="Dark">12.11:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">palette-7-soft</code></td>
+<td role="cell" data-label="Light">7.01:1</td>
+<td role="cell" data-label="Dark">6.97:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-7</code> on <code dir="auto">palette-7-soft</code></td>
+<td role="cell" data-label="Light">6.39:1</td>
+<td role="cell" data-label="Dark">5.33:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-8</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">6.92:1</td>
+<td role="cell" data-label="Dark">9.58:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-8</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">8.53:1</td>
+<td role="cell" data-label="Dark">8.66:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-8</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">8.39:1</td>
+<td role="cell" data-label="Dark">7.74:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink</code> on <code dir="auto">palette-8-soft</code></td>
+<td role="cell" data-label="Light">13.82:1</td>
+<td role="cell" data-label="Dark">12.13:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">ink-muted</code> on <code dir="auto">palette-8-soft</code></td>
+<td role="cell" data-label="Light">6.99:1</td>
+<td role="cell" data-label="Dark">6.98:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Text on background"><code dir="auto">palette-8</code> on <code dir="auto">palette-8-soft</code></td>
+<td role="cell" data-label="Light">7.65:1</td>
+<td role="cell" data-label="Dark">7.53:1</td>
+</tr>
+</tbody>
+</table><table role="table">
+<thead role="rowgroup">
+<tr role="row">
+<th role="columnheader">Colour on background</th>
+<th role="columnheader">Light</th>
+<th role="columnheader">Dark</th>
+</tr>
+</thead>
+<tbody role="rowgroup">
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">outline</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">4.20:1</td>
+<td role="cell" data-label="Dark">5.74:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">focus</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">5.77:1</td>
+<td role="cell" data-label="Dark">10.79:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">accent</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">6.47:1</td>
+<td role="cell" data-label="Dark">9.83:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">success</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">5.20:1</td>
+<td role="cell" data-label="Dark">9.67:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">danger</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">5.34:1</td>
+<td role="cell" data-label="Dark">8.29:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">warning</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">5.60:1</td>
+<td role="cell" data-label="Dark">10.67:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">selected</code> on <code dir="auto">canvas</code></td>
+<td role="cell" data-label="Light">6.37:1</td>
+<td role="cell" data-label="Dark">9.49:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">outline</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">5.18:1</td>
+<td role="cell" data-label="Dark">5.19:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">focus</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">7.11:1</td>
+<td role="cell" data-label="Dark">9.74:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">accent</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">7.98:1</td>
+<td role="cell" data-label="Dark">8.88:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">success</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">6.41:1</td>
+<td role="cell" data-label="Dark">8.74:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">danger</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">6.59:1</td>
+<td role="cell" data-label="Dark">7.48:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">warning</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">6.90:1</td>
+<td role="cell" data-label="Dark">9.64:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">selected</code> on <code dir="auto">surface</code></td>
+<td role="cell" data-label="Light">7.86:1</td>
+<td role="cell" data-label="Dark">8.58:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">outline</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">5.10:1</td>
+<td role="cell" data-label="Dark">4.64:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">focus</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">7.00:1</td>
+<td role="cell" data-label="Dark">8.71:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">accent</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">7.85:1</td>
+<td role="cell" data-label="Dark">7.94:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">success</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">6.31:1</td>
+<td role="cell" data-label="Dark">7.81:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">danger</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">6.48:1</td>
+<td role="cell" data-label="Dark">6.69:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">warning</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">6.79:1</td>
+<td role="cell" data-label="Dark">8.62:1</td>
+</tr>
+<tr role="row">
+<td role="cell" data-label="Colour on background"><code dir="auto">selected</code> on <code dir="auto">surface-raised</code></td>
+<td role="cell" data-label="Light">7.73:1</td>
+<td role="cell" data-label="Dark">7.67:1</td>
+</tr>
+</tbody>
+</table></details>
+<div class="sl-heading-wrapper level-h3"><h3 id="live-example-1">Live example</h3><a class="sl-anchor-link" href="#live-example-1"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Live example”</span></a></div>
+<p>A gap and a closed question as cards, with <code dir="auto">style-template="notebook"</code> on the document. It follows the site's light or dark theme.</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="html" class="wrap" style="--ecMaxLine:89ch"><code><div class="ec-line"><div class="code"><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;</span><span style="--0:#CAECE6">astl-doc</span><span style="--0:#7FDBCA"> </span></span><span style="--0:#C5E478;--1:#3B61B0">lang</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">en</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#7FDBCA;--1:#8844AE"> </span><span style="--0:#C5E478;--1:#3B61B0">style-template</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">notebook</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#7FDBCA;--1:#8844AE">&gt;</span></div></div><div class="ec-line" style="--ecIndent:2ch"><div class="code"><span class="indent">  </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;</span><span style="--0:#CAECE6">p</span><span style="--0:#7FDBCA">&gt;</span></span><span style="--0:#D6DEEB;--1:#403F53">A young cat is called a </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;</span><span style="--0:#CAECE6">astl-gap</span><span style="--0:#7FDBCA"> </span></span><span style="--0:#C5E478;--1:#3B61B0">id</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">cat-notebook</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#7FDBCA;--1:#8844AE"> </span><span style="--0:#C5E478;--1:#3B61B0">answer</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">kitten</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&gt;&lt;/</span><span style="--0:#CAECE6">astl-gap</span><span style="--0:#7FDBCA">&gt;</span></span><span style="--0:#D6DEEB;--1:#403F53">.</span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;/</span><span style="--0:#CAECE6">p</span><span style="--0:#7FDBCA">&gt;</span></span></div></div><div class="ec-line" style="--ecIndent:2ch"><div class="code"><span class="indent">  </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;</span><span style="--0:#CAECE6">astl-choice</span><span style="--0:#7FDBCA"> </span></span><span style="--0:#C5E478;--1:#3B61B0">id</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">sky-notebook</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#7FDBCA;--1:#8844AE"> </span><span style="--0:#C5E478;--1:#3B61B0">variant</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">cards</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#7FDBCA;--1:#8844AE">&gt;</span></div></div><div class="ec-line" style="--ecIndent:4ch"><div class="code"><span class="indent">    </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;</span><span style="--0:#CAECE6">astl-prompt</span><span style="--0:#7FDBCA">&gt;</span></span><span style="--0:#D6DEEB;--1:#403F53">What colour is a clear sky at noon?</span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;/</span><span style="--0:#CAECE6">astl-prompt</span><span style="--0:#7FDBCA">&gt;</span></span></div></div><div class="ec-line" style="--ecIndent:4ch"><div class="code"><span class="indent">    </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;</span><span style="--0:#CAECE6">astl-option</span><span style="--0:#7FDBCA"> </span></span><span style="--0:#C5E478;--1:#3B61B0">id</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">blue</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#7FDBCA;--1:#8844AE"> </span><span style="--0:#C5E478;--1:#3B61B0">correct</span><span style="--0:#7FDBCA;--1:#8844AE">&gt;</span><span style="--0:#D6DEEB;--1:#403F53">Blue</span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;/</span><span style="--0:#CAECE6">astl-option</span><span style="--0:#7FDBCA">&gt;</span></span></div></div><div class="ec-line" style="--ecIndent:4ch"><div class="code"><span class="indent">    </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;</span><span style="--0:#CAECE6">astl-option</span><span style="--0:#7FDBCA"> </span></span><span style="--0:#C5E478;--1:#3B61B0">id</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">green</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#7FDBCA;--1:#8844AE">&gt;</span><span style="--0:#D6DEEB;--1:#403F53">Green</span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;/</span><span style="--0:#CAECE6">astl-option</span><span style="--0:#7FDBCA">&gt;</span></span></div></div><div class="ec-line" style="--ecIndent:4ch"><div class="code"><span class="indent">    </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;</span><span style="--0:#CAECE6">astl-option</span><span style="--0:#7FDBCA"> </span></span><span style="--0:#C5E478;--1:#3B61B0">id</span><span style="--0:#7FDBCA;--1:#8844AE">=</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#ECC48D;--1:#984E4D">red</span><span style="--0:#D9F5DD;--1:#111111">"</span><span style="--0:#7FDBCA;--1:#8844AE">&gt;</span><span style="--0:#D6DEEB;--1:#403F53">Red</span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;/</span><span style="--0:#CAECE6">astl-option</span><span style="--0:#7FDBCA">&gt;</span></span></div></div><div class="ec-line" style="--ecIndent:2ch"><div class="code"><span class="indent">  </span><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;/</span><span style="--0:#CAECE6">astl-choice</span><span style="--0:#7FDBCA">&gt;</span></span></div></div><div class="ec-line"><div class="code"><span style="--1:#8844AE"><span style="--0:#7FDBCA">&lt;/</span><span style="--0:#CAECE6">astl-doc</span><span style="--0:#7FDBCA">&gt;</span></span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="<astl-doc lang=&quot;en&quot; style-template=&quot;notebook&quot;>  <p>A young cat is called a <astl-gap id=&quot;cat-notebook&quot; answer=&quot;kitten&quot;></astl-gap>.</p>  <astl-choice id=&quot;sky-notebook&quot; variant=&quot;cards&quot;>    <astl-prompt>What colour is a clear sky at noon?</astl-prompt>    <astl-option id=&quot;blue&quot; correct>Blue</astl-option>    <astl-option id=&quot;green&quot;>Green</astl-option>    <astl-option id=&quot;red&quot;>Red</astl-option>  </astl-choice></astl-doc>"><div></div></button></div></figure></div>
+<div class="docs-live not-content" data-pagefind-ignore data-docs-look="library"><astl-player locale="en" data-docs-live="true"><astl-doc lang="en" style-template="notebook">
+  <p>A young cat is called a <astl-gap id="cat-notebook" answer="kitten"></astl-gap>.</p>
+  <astl-choice id="sky-notebook" variant="cards">
+    <astl-prompt>What colour is a clear sky at noon?</astl-prompt>
+    <astl-option id="blue" correct>Blue</astl-option>
+    <astl-option id="green">Green</astl-option>
+    <astl-option id="red">Red</astl-option>
+  </astl-choice>
+</astl-doc></astl-player></div></div><script type="module">var e=()=>document.querySelectorAll(`.sl-markdown-content table, .sl-markdown-content .docs-diagram-frame`),t=()=>{for(let t of e())t.scrollWidth>t.clientWidth+1?t.tabIndex=0:t.removeAttribute(`tabindex`)};t(),new ResizeObserver(t).observe(document.documentElement);</script><footer class="sl-flex astro-s6cx5g73"><div class="meta sl-flex astro-s6cx5g73"><a href="https://github.com/starship1337/astrolabe/edit/main/apps/docs/src/content/docs/reference/generated/style-templates.mdx" class="sl-flex print:hidden astro-ajd55pr3"><svg aria-hidden="true" class="astro-ajd55pr3 astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.2em;"><path d="M22 7.24a1 1 0 0 0-.29-.71l-4.24-4.24a1 1 0 0 0-1.1-.22 1 1 0 0 0-.32.22l-2.83 2.83L2.29 16.05a1 1 0 0 0-.29.71V21a1 1 0 0 0 1 1h4.24a1 1 0 0 0 .76-.29l10.87-10.93L21.71 8c.1-.1.17-.2.22-.33a1 1 0 0 0 0-.24v-.14l.07-.05ZM6.83 20H4v-2.83l9.93-9.93 2.83 2.83L6.83 20ZM18.17 8.66l-2.83-2.83 1.42-1.41 2.82 2.82-1.41 1.42Z"/></svg>Edit page</a></div><div class="pagination-links print:hidden astro-ydk2yzgu" dir="ltr"><a href="/reference/tokens/" rel="prev" class="astro-ydk2yzgu"><svg aria-hidden="true" class="astro-ydk2yzgu astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span class="astro-ydk2yzgu">Previous<br class="astro-ydk2yzgu"><span class="link-title astro-ydk2yzgu">Design tokens</span></span></a><a href="/reference/api/astl/engine/namespaces/kit/" rel="next" class="astro-ydk2yzgu"><svg aria-hidden="true" class="astro-ydk2yzgu astro-desng4dy" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span class="astro-ydk2yzgu">Next<br class="astro-ydk2yzgu"><span class="link-title astro-ydk2yzgu">kit</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+  <title>The sky by day on the left and by night on the right</title>
+  <rect width="200" height="300" fill="#8fd0ff"/>
+  <rect x="200" width="200" height="300" fill="#1f2f4d"/>
+  <circle cx="100" cy="150" r="50" fill="#f6c343"/>
+  <path d="M320 100 A50 50 0 1 0 320 200 A38 38 0 1 1 320 100 Z" fill="#f2e6b8"/>
+</svg>

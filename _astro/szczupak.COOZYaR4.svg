@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Szczupak</title>
+  <rect width="64" height="64" rx="10" fill="#e8f4ee"/>
+  <path d="M48 32 L60 22 L60 42 Z" fill="#3f6b4c"/>
+  <path d="M6 32 C14 24 34 22 48 32 C34 42 14 40 6 32 Z" fill="#5f9a6c"/>
+  <circle cx="14" cy="30" r="2.5" fill="#13281a"/>
+  <path d="M24 28 h4 M30 30 h4 M24 34 h4 M36 34 h4" stroke="#3f6b4c" stroke-width="2" stroke-linecap="round"/>
+</svg>
