@@ -30,7 +30,7 @@ pnpm dev:editor        # http://localhost:5301 (from the repository root; `pnpm 
 
 ![The Elements menu open: a search field and the components to insert at the cursor, each with a line on what the student does](screenshots/elements-menu.png)
 
-On a phone the toolbar scrolls sideways:
+On a phone the toolbar keeps both menus in view. The textarea is the HTML already, so the editor offers no view switch:
 
 <img src="screenshots/editor-phone.png" alt="The editor on a 390 px wide phone: the toolbar, the status line and the source in the textarea" width="300">
 

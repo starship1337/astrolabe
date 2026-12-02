@@ -140,7 +140,7 @@ document.querySelector('astl-toolbar')!.featured = ['astl-gap', 'astl-choice']; 
 | Piece | What it does |
 |---|---|
 | `createAuthoring(options)` | Pure helpers (no DOM): `instantiate(tag, source, templateId?, selection?)` (the template, or a named starter, with a fresh id: `<idPrefix>-<n>`, the smallest n the source does not use, and `{{selection}}` the selected text), `templates(tag)` (named starters), `inspect(html, source?)` (inspector model; with the document, a drop lists the words of its bank), `update(html, change)`, `validate(source)`, `describe(issue, source?)` (with the document, a component named by its block's number on its page, or in text by its number among its type, never by its id; with `{ page: false }` without its page), `assignIds(source)`, `outline(source)` (pages and their blocks), `preview(source)`, `t(namespace, key)` |
-| `<astl-toolbar>` | A word processor's toolbar: text style, marks, link, lists (each when the adapter can), the `featured` inserts as buttons, "Elements" and "Templates" (the insert menu in a searchable popover, components and content or the starters), the types' commands, the views you give it (`views`, `view`: a radio group that fires `astl-toolbar-view`) and undo and redo. One tab stop with the arrow keys; a press never moves the cursor |
+| `<astl-toolbar>` | A word processor's toolbar: text style, marks, link, lists (each when the adapter can), the `featured` inserts as buttons, "Elements" and "Templates" (the insert menu in a searchable popover, components and content or the starters), the types' commands, the views you give it (`views`, `view`: two or more make a radio group that fires `astl-toolbar-view`) and undo and redo. One tab stop with the arrow keys; a press never moves the cursor |
 | `<astl-inspector>` actions | With an adapter that has `getCursor` and `moveBlock` or `removeBlock`, the inspector's head offers "Move up", "Move down" and "Delete" for the block component with the cursor |
 | `<astl-insert-menu>` | Named groups: "Components" (one button per type: label, icon name, description from its descriptor), "Exercises" (named starters) and "Content" ("Picture", through `<astl-picture-dialog>`: upload with `uploadAsset`, your library with `pickPicture` or an address, alt text, caption), the ones in `groups`; a press inserts at the cursor. The descriptions are `menuMessages` of `createAuthoring`, loaded when the menu first opens |
 | `<astl-inspector>` | Form for the component at the cursor: answers, alternatives, which options are correct, scoring, points, zones and pins on a picture. Fields come from the `EditorDescriptor` (or the manifest), controls from the attribute types |
@@ -200,7 +200,8 @@ caret changes.
 5. Optionally, the capabilities: `format` and `formatState` for the toolbar's formats, `undo` and `redo`,
    `moveBlock`, `removeBlock` and `getCursor` over the page's blocks (as `outline(source)` lists them),
    `onCursorChange` so the toolbar and a host follow the cursor, and `style` for the
-   [style controls and layouts](/reference/authoring-kit/#adapters).
+   [style controls and layouts](/reference/authoring-kit/#adapters). An editor that edits the source as text (a code
+   editor) sets `editsSource: true`: `<astl-editor>` then offers no "HTML" view of its own.
 
 The TipTap integration is the package `@astl/editor-tiptap`: `<astl-editor>` uses it, and its `/tiptap` entry
 has the extensions and the adapter for a TipTap editor of your own ([how it maps the manifests](/examples/tiptap/)).

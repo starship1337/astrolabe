@@ -406,7 +406,7 @@ const CHANGE = 'astl-editor-change';
 const READY = 'astl-editor-ready';
 const VIEW = 'astl-editor-view';
 
-/** The views of every editor: the surface, and the source as HTML. */
+/** The views of every editor: the surface, and the source as HTML (not for a surface that is the source already). */
 const OWN_VIEWS: readonly string[] = ['visual', 'source'];
 
 /** The status line counts this long after the last change, as the issues list does. */
@@ -675,9 +675,14 @@ export class AstlEditor extends LitElement {
     return Array.isArray(views) ? views : [];
   }
 
+  /** The editor's own views: without `source` when the surface edits the source as text. */
+  #ownViews(): readonly string[] {
+    return this.adapter?.editsSource === true ? ['visual'] : OWN_VIEWS;
+  }
+
   /** The view on show: `view` when it names one, else `visual`. */
   #view(): string {
-    const names = [...OWN_VIEWS, ...this.#hostViews().map((v) => v.name)];
+    const names = [...this.#ownViews(), ...this.#hostViews().map((v) => v.name)];
     return names.includes(this.view) ? this.view : 'visual';
   }
 
@@ -713,7 +718,8 @@ export class AstlEditor extends LitElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('theme')) this.dataset.theme = this.#theme();
-    if (changed.has('view')) {
+    // A surface that edits the source has no source view to leave or to load.
+    if (changed.has('view') && this.adapter?.editsSource !== true) {
       const before = changed.get('view');
       if (before === 'source' && this.view !== 'source' && !this.#leaveSource()) this.view = 'source';
       else if (this.view === 'source' && before !== 'source') {
@@ -896,8 +902,13 @@ export class AstlEditor extends LitElement {
         : html`<astl-inspector part="inspector" exportparts=${INSPECTOR_PARTS} data-theme=${theme} .authoring=${authoring} .adapter=${adapter}></astl-inspector>`;
     const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
     const view = this.#view();
+    // A surface that edits the source as text is the HTML already: its one view takes the HTML view's name and
+    // description, as it makes that view needless.
     const views: ToolbarView[] = [
-      ...OWN_VIEWS.map((name) => ({ name, label: t(`view.${name}`) })),
+      ...this.#ownViews().map((name) => {
+        const shown = adapter?.editsSource === true ? 'source' : name;
+        return { name, label: t(`view.${shown}`), description: t(`view.${shown}Hint`) };
+      }),
       ...this.#hostViews(),
     ];
     // The toolbar spans the editor, as a word processor's: above the text and the side column.

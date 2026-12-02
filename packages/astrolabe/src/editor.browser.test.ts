@@ -52,12 +52,10 @@ it('with no options offers every built-in and look, and on a textarea surface re
   const { toolbar, menu } = kit(editor);
   const buttons = [...root(menu).querySelectorAll<HTMLElement>('button[data-tag]:not([data-template])')];
   expect(buttons.map((button) => button.dataset.tag)).toEqual(builtInManifests.map((m) => m.tag));
-  // No featured inserts by default: the menus, then the views (a textarea has no formatting or history).
+  // No featured inserts by default: the menus only (a textarea has no formatting or history, and it is the HTML).
   expect([...root(toolbar).querySelectorAll<HTMLElement>('.bar button')].map((b) => b.dataset.id)).toEqual([
     'elements',
     'templates',
-    'view-visual',
-    'view-source',
   ]);
   expect(editor.authoring.styleTemplates).toEqual(builtInStyleTemplates);
   expect(editor.authoring.validate(SOURCE('notebook')).issues).toEqual([]);

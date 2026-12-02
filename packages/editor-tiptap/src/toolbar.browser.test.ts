@@ -122,12 +122,18 @@ describe('the bar', () => {
       'Undo',
       'Redo',
     ]);
-    // The view switch: two radios in a group, the one on show checked.
+    // The view switch: two radios in a group, the one on show checked, each saying what it shows (its tooltip, and its
+    // description for a screen reader).
     const views = bar(editor).querySelector('[role="radiogroup"]') as HTMLElement;
     expect(views.ariaLabel).toBe('View');
-    expect([...views.querySelectorAll('[role="radio"]')].map((b) => b.getAttribute('aria-checked'))).toEqual([
-      'true',
-      'false',
+    expect(
+      [...views.querySelectorAll<HTMLElement>('[role="radio"]')].map((b) => [
+        b.getAttribute('aria-checked'),
+        b.title,
+      ]),
+    ).toEqual([
+      ['true', 'Edit the exercise as formatted text'],
+      ['false', 'Edit the exercise as HTML'],
     ]);
   });
 
@@ -459,11 +465,51 @@ describe('a narrow editor', () => {
     }
   });
 
-  it('keeps one row that scrolls at 358 px (a phone), with a shade at the edge where more buttons lie', async () => {
-    const { editor } = await mountEditor({ value: DOC, width: 358, attributes: { featured: FEATURED } });
-    expect(scrolls(bar(editor))).toBe(true);
-    const style = getComputedStyle(bar(editor));
-    expect(style.flexWrap).toBe('nowrap');
-    expect(style.backgroundImage).toContain('radial-gradient');
+  it('on a phone (390x844, 320x568) keeps every insert, the view switch and undo in sight: only the formats scroll', async () => {
+    for (const [width, height] of [
+      [390, 844],
+      [320, 568],
+    ] as const) {
+      await page.viewport(width, height);
+      // As on the example pages: the editor 16 px in from each side.
+      const { editor } = await mountEditor({
+        value: DOC,
+        width: width - 32,
+        attributes: { featured: FEATURED },
+      });
+      // The formats: one row that scrolls, with a shade at the edge where more buttons lie.
+      const formats = bar(editor).querySelector('.formats') as HTMLElement;
+      expect(scrolls(formats), `${width}`).toBe(true);
+      expect(getComputedStyle(formats).backgroundImage, `${width}`).toContain('radial-gradient');
+      expect(scrolls(bar(editor)), `${width}`).toBe(false);
+      // The actions under it wrap: each of them inside the screen.
+      const actions = [...bar(editor).querySelectorAll<HTMLElement>('.actions button')];
+      expect(actions.map((button) => button.dataset.id)).toEqual([
+        'insert-text',
+        'insert-astl-gap',
+        'insert-astl-choice',
+        'insert-astl-order',
+        'insert-astl-categorise',
+        'insert-picture',
+        'elements',
+        'templates',
+        'layouts',
+        'wrap-astl-mark-words',
+        'view-visual',
+        'view-source',
+        'undo',
+        'redo',
+      ]);
+      for (const button of actions) {
+        const at = button.getBoundingClientRect();
+        expect(at.left >= 0 && at.right <= window.innerWidth, `${width}: ${button.dataset.id}`).toBe(true);
+      }
+      // Undo and redo stay together, at the end of their row.
+      expect(item(editor, 'undo').getBoundingClientRect().top).toBe(
+        item(editor, 'redo').getBoundingClientRect().top,
+      );
+      document.body.replaceChildren();
+    }
+    await page.viewport(414, 896);
   });
 });

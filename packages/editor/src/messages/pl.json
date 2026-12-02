@@ -162,6 +162,8 @@
   "surface.failed": "Nie udało się wczytać edytora. Odśwież stronę, aby spróbować ponownie.",
   "view.visual": "Wizualny",
   "view.source": "HTML",
+  "view.visualHint": "Edytuj ćwiczenie jako sformatowany tekst",
+  "view.sourceHint": "Edytuj ćwiczenie jako HTML",
   "view.sourceLabel": "Ćwiczenie jako HTML",
   "view.sourceErrors": "{n, plural, one {HTML ma # błąd. Popraw go, aby wrócić.} few {HTML ma # błędy. Popraw je, aby wrócić.} many {HTML ma # błędów. Popraw je, aby wrócić.} other {HTML ma # błędu. Popraw go, aby wrócić.}}",
   "status.elements": "{n, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}}",

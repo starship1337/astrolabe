@@ -90,6 +90,8 @@ const openerOf = (popup: Popup) => (popup === 'panel' ? 'style' : popup);
 export interface ToolbarView {
   readonly name: string;
   readonly label: string;
+  /** What the view shows, said by its option's tooltip and to screen readers (its description). */
+  readonly description?: string;
 }
 
 /** The event the view switch fires when an author picks a view; `detail.view` is its name. */
@@ -107,6 +109,8 @@ interface Item {
   readonly pressed?: boolean;
   /** A view of the view switch: whether it is the current one. */
   readonly checked?: boolean;
+  /** Said by the tooltip and as the button's description: what a view shows. */
+  readonly description?: string;
   readonly disabled?: boolean;
   readonly popup?: Popup;
   /** A button that says its value (the text style, the font, the size): a chevron after its text. */
@@ -120,13 +124,16 @@ interface Item {
 const NO_STATE: EditorFormatState = { active: [], enabled: [], href: null, undo: false, redo: false };
 
 /**
- * The bar: one row of groups with a thin rule between them (each group's `separator`, a part a host can redraw), undo
- * and redo at its end. A group that wraps to the start of a row has its rule on the bar's own border, where it does not
- * show. Wider than a phone, the groups wrap into rows
- * when they do not fit, so every button is on show; on a phone the bar is one row that scrolls sideways, as a mobile
- * editor's:
- * wrapped, it would push the text below the fold. A shade at an edge says more buttons lie that way (the covers scroll
- * with the buttons and hide it at either end), and the arrow keys scroll the focused button into view.
+ * The bar: groups with a thin rule between them (each group's `separator`, a part a host can redraw), undo and redo at
+ * its end. A group that wraps to the start of a row has its rule on the bar's own border, where it does not show. Wider
+ * than a phone, the groups wrap into rows when they do not fit, so every button is on show. The groups sit in two
+ * wrappers, the formats (`formats`: the text style to the lists) and the actions (`actions`: the inserts, the types'
+ * commands, the view switch, undo and redo), which only a phone lays out: there the formats are one row that scrolls
+ * sideways, as a mobile editor's (wrapped, they would push the text below the fold), and the actions wrap under it, so
+ * none of them is ever out of sight. A shade at an edge of the formats says more buttons lie that way (the covers
+ * scroll with the buttons and hide it at either end), and the arrow keys scroll the focused button into view. The
+ * actions wrap button by button, without rules (a group that wrapped as a whole would take a row of its own): only the
+ * view switch and undo with redo stay together.
  */
 const barStyles: CSSResult = css`
   :host {
@@ -144,13 +151,18 @@ const barStyles: CSSResult = css`
     border-radius: var(--astl-radius-l);
     background: var(--astl-surface);
   }
+  .formats,
+  .actions {
+    display: contents;
+  }
   .group {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--astl-space-1);
   }
-  .group + .group {
+  .group + .group,
+  .formats + .actions > .group:first-child {
     position: relative;
     margin-inline-start: calc(-1 * var(--astl-space-2) - var(--astl-outline-width));
     padding-inline-start: calc(var(--astl-space-2) + var(--astl-outline-width));
@@ -166,9 +178,39 @@ const barStyles: CSSResult = css`
   }
   @container (inline-size < 30rem) {
     .bar {
-      flex-wrap: nowrap;
+      flex-flow: column nowrap;
+      align-items: stretch;
+    }
+    .formats,
+    .actions {
+      display: flex;
+      align-items: center;
+    }
+    .actions {
+      flex-wrap: wrap;
+      gap: var(--astl-space-1);
+    }
+    .actions > .group:not(.views, .history) {
+      display: contents;
+    }
+    .actions .separator {
+      display: none;
+    }
+    .actions > .group {
+      margin-inline-start: 0;
+    }
+    .actions > .history {
+      margin-inline-start: auto;
+      padding-inline-start: 0;
+    }
+    .formats {
+      --ring: calc(var(--astl-focus-width) + var(--astl-focus-offset));
+      gap: var(--astl-space-1) calc(2 * var(--astl-space-2) + var(--astl-outline-width));
       overflow-x: auto;
       scrollbar-width: thin;
+      padding: var(--ring);
+      margin-block: calc(-1 * var(--ring)) 0;
+      margin-inline: calc(-1 * var(--ring));
       background:
         linear-gradient(90deg, var(--astl-surface) 50%, #0000) left / 1.5rem no-repeat local,
         linear-gradient(-90deg, var(--astl-surface) 50%, #0000) right / 1.5rem no-repeat local,
@@ -176,7 +218,7 @@ const barStyles: CSSResult = css`
         radial-gradient(farthest-side at 100%, var(--astl-outline), #0000) right / 0.5rem no-repeat,
         var(--astl-surface);
     }
-    .group {
+    .formats > .group {
       flex: none;
       flex-wrap: nowrap;
     }
@@ -383,10 +425,11 @@ const popupStyles: CSSResult = css`
  * style (a menu: paragraph, heading, subheading), bold, italic, underline, link, the two lists; the host's `featured`
  * inserts as buttons, "Elements" (every component and content insert) and "Templates" (the named starters), menus with
  * a search over one `<astl-insert-menu>`; the types' commands on the selection (`EditorDescriptor.wrap`, "Mark
- * word"); the view switch (`views`, a segmented control of radios); undo and redo at the end. Controls the adapter has
- * no capability for are left out (`format`, `undo`, `wrap`). One tab stop: the arrow keys, Home and End move along it.
- * Format buttons show the state at the cursor: pressed, or unavailable (`aria-disabled`, still focusable). A press
- * never moves the editor's cursor: a pointer's leaves the focus in the editor, and a key's gives it back.
+ * word"); the view switch (`views`, two or more: a segmented control of radios); undo and redo at the end. Controls
+ * the adapter has no capability for are left out (`format`, `undo`, `wrap`). One tab stop: the arrow keys, Home and
+ * End move along it. Format buttons show the state at the cursor: pressed, or unavailable (`aria-disabled`, still
+ * focusable). A press never moves the editor's cursor: a pointer's leaves the focus in the editor, and a key's gives
+ * it back.
  */
 export class AstlToolbar extends AuthoringElement {
   static override properties: PropertyDeclarations = {
@@ -413,7 +456,7 @@ export class AstlToolbar extends AuthoringElement {
   /**
    * The views of the view switch, in order; the first is the one the adapter edits, and in any other only the switch
    * works. A pick fires `astl-toolbar-view` (bubbles, composed) with the view's name in `detail.view`; the host then
-   * sets `view`. Empty (default): no switch.
+   * sets `view`. Fewer than two (default: none): no switch.
    */
   declare views: readonly ToolbarView[];
   /** The name of the current view. */
@@ -927,7 +970,8 @@ export class AstlToolbar extends AuthoringElement {
         ]);
       }
     }
-    if (this.views.length > 0) {
+    // A switch needs two views at least.
+    if (this.views.length > 1) {
       groups.push([
         'group views',
         this.views.map((view) => ({
@@ -937,6 +981,7 @@ export class AstlToolbar extends AuthoringElement {
           icon: null,
           iconName: '',
           checked: view.name === this.view,
+          ...(view.description === undefined ? {} : { description: view.description }),
           press: () => {
             if (view.name === this.view) return;
             const detail = { view: view.name };
@@ -995,7 +1040,7 @@ export class AstlToolbar extends AuthoringElement {
       data-popup=${item.popup ?? nothing}
       tabindex=${this.#roving.tabIndex(index)}
       aria-label=${item.text === null || item.menu === true ? item.label : nothing}
-      title=${item.text === null ? item.label : nothing}
+      title=${item.description ?? (item.text === null ? item.label : nothing)}
       aria-pressed=${item.pressed === undefined ? nothing : String(item.pressed)}
       role=${item.checked === undefined ? nothing : 'radio'}
       aria-checked=${item.checked === undefined ? nothing : String(item.checked)}
@@ -1326,6 +1371,18 @@ export class AstlToolbar extends AuthoringElement {
     );
     this.#items = groups.flatMap(([, items]) => items);
     let index = 0;
+    const group = ([name, items]: readonly [string, readonly Item[]], at: number) =>
+      html`<div class=${name} role=${name === 'group views' ? 'radiogroup' : 'presentation'}
+        part=${name === 'group views' ? 'views' : nothing}
+        aria-label=${name === 'group views' ? this.t('toolbar.view') : nothing}>
+        ${at === 0 || name === 'group views' ? nothing : html`<span class="separator" part="separator" aria-hidden="true"></span>`}
+        ${items.map((item) => this.#button(item, index++))}
+      </div>`;
+    // The formats come first, up to the inserts: on a phone they scroll in a row of their own (barStyles).
+    const split = Math.max(
+      0,
+      groups.findIndex(([name]) => name === 'group inserts'),
+    );
     // The picture dialog is outside the popovers: a picture asked for from a menu or a featured button shows while
     // they are closed.
     return html`<div
@@ -1341,17 +1398,8 @@ export class AstlToolbar extends AuthoringElement {
         }}
         @keydown=${(event: KeyboardEvent) => this.#keydown(event)}
       >
-        ${groups.map(
-          (
-            [name, items],
-            at,
-          ) => html`<div class=${name} role=${name === 'group views' ? 'radiogroup' : 'presentation'}
-            part=${name === 'group views' ? 'views' : nothing}
-            aria-label=${name === 'group views' ? this.t('toolbar.view') : nothing}>
-            ${at === 0 || name === 'group views' ? nothing : html`<span class="separator" part="separator" aria-hidden="true"></span>`}
-            ${items.map((item) => this.#button(item, index++))}
-          </div>`,
-        )}
+        ${split === 0 ? nothing : html`<div class="formats">${groups.slice(0, split).map((g, at) => group(g, at))}</div>`}
+        <div class="actions">${groups.slice(split).map((g, at) => group(g, split + at))}</div>
       </div>
       <div lang=${lang} dir=${dir}>
         ${this.#styleMenu()} ${this.#linkPopup()} ${this.#insertPopup()} ${this.#stylePopup()}

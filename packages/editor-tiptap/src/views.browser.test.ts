@@ -6,9 +6,10 @@
 import { element, MAX_NESTING_DEPTH, type Node } from '@astl/core';
 import { parseHtml, serializeHtml } from '@astl/engine';
 import { afterEach, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { builtInEditors } from '../../components/src/editors.js';
 import { root, text, waitFor } from '../../editor/src/testing/kit.js';
+import { createTextareaAdapter } from '../../editor/src/textarea.js';
 import { deepActiveElement } from '../../player/src/testing/dom.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import type { AstlEditor } from './element.js';
@@ -236,6 +237,57 @@ describe('the views', () => {
     expect(surface(editor)?.checkVisibility()).toBe(true);
     await caretAfter(editor, 'A cat');
     expect(document.activeElement).toBe(surface(editor));
+  });
+
+  it('say what each shows in the UI language: the tooltip of its option, its description for a screen reader', async () => {
+    const { editor } = await mountEditor({
+      value: DOC.replace('lang="en"', 'lang="pl"'),
+      attributes: { locale: 'pl' },
+    });
+    expect(
+      ['visual', 'source'].map((name) => [text(radio(editor, name)), radio(editor, name).title]),
+    ).toEqual([
+      ['Wizualny', 'Edytuj ćwiczenie jako sformatowany tekst'],
+      ['HTML', 'Edytuj ćwiczenie jako HTML'],
+    ]);
+    await expectNoSeriousViolations(kit(editor).toolbar);
+  });
+
+  it('give a surface that edits the source as text no HTML view of its own: no switch, and on a phone every button in sight', async () => {
+    await page.viewport(320, 568);
+    const { editor } = await mountEditor({ value: DOC, width: 288 });
+    const textarea = Object.assign(document.createElement('textarea'), { slot: 'surface', value: DOC });
+    textarea.setAttribute('aria-label', 'Source');
+    editor.append(textarea);
+    editor.adapter = createTextareaAdapter(textarea);
+    await settled(editor);
+    const toolbar = root(kit(editor).toolbar);
+    expect(toolbar.querySelector('[role="radiogroup"]')).toBeNull();
+    const buttons = [...toolbar.querySelectorAll<HTMLElement>('.bar button')];
+    expect(buttons.map((button) => button.dataset.id)).toEqual(['elements', 'templates']);
+    for (const button of buttons) {
+      const at = button.getBoundingClientRect();
+      expect(at.left >= 0 && at.right <= window.innerWidth, button.dataset.id).toBe(true);
+    }
+    // Nor can a host ask for it: the textarea stays on show.
+    editor.view = 'source';
+    await settled(editor);
+    expect(source(editor)).toBeNull();
+    expect(textarea.checkVisibility()).toBe(true);
+    // Beside a host's view, the textarea's own view is the HTML, and says so.
+    editor.view = 'visual';
+    editor.views = [{ name: 'lesson', label: 'Lesson' }];
+    await settled(editor);
+    expect(
+      [...toolbar.querySelectorAll<HTMLElement>('[role="radio"]')].map((b) => [
+        text(b),
+        b.getAttribute('title'),
+      ]),
+    ).toEqual([
+      ['HTML', 'Edit the exercise as HTML'],
+      ['Lesson', null],
+    ]);
+    await page.viewport(414, 896);
   });
 });
 

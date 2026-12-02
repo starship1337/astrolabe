@@ -192,6 +192,10 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface :is(.astl-page-join, .astl-page-delete, .astl-page-add-title, .astl-page-remove-title)[hidden] {
     display: none;
   }
+  /* Beside the title the button keeps its words whole (it broke "Remove" at 320 px): the title gives way instead. */
+  .astl-surface .astl-page-remove-title {
+    flex: none;
+  }
 
   /* A component in text (a gap): a chip with an icon, its answer and a badge counting the other answers, a long word
      broken inside it rather than past the column. Without an answer it says so, dashed and with a warning icon: never
@@ -630,12 +634,26 @@ const baseSurfaceStyles: CSSResult = css`
     background: var(--astl-accent-soft);
   }
 
-  /* The selected atom or block gets the focus ring. */
+  /* The selected atom or block gets the focus ring. A chip sits in running text, where a ring around it covers the
+     words beside it: its ring is inside it, and it is filled (its border is the accent already). An empty chip keeps
+     its colours: the solid ring stands out on its dashed one. */
   .astl-surface .ProseMirror-selectednode {
     outline: var(--astl-focus-width) solid var(--astl-focus);
     outline-offset: var(--astl-focus-offset);
   }
+  .astl-surface .astl-chip.ProseMirror-selectednode {
+    outline-offset: calc(-1 * var(--astl-focus-width));
+  }
+  .astl-surface .astl-chip.ProseMirror-selectednode:not([data-empty]) {
+    background: var(--astl-accent);
+    color: var(--astl-on-accent);
+  }
   @media (forced-colors: active) {
+    .astl-surface .astl-chip.ProseMirror-selectednode:not([data-empty]) {
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
     .astl-surface .astl-frame-current {
       --frame: Highlight;
     }

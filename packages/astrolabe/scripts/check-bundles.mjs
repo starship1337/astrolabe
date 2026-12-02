@@ -107,7 +107,10 @@ const BUDGETS = {
   // 129.5 gzip until 2026-11-28: mark-words' prompt (the engine's check of a child that leads a rich block, the
   // surface's node for it, the starters' prompts in en and pl) came to 203.0 KiB gzip, a few bytes over (raw 653.4,
   // within).
-  editorFirstLoad: (types) => ({ raw: (430 + 11 * types) * KIB, gzip: (129.75 + 3.5 * types) * KIB }),
+  // 129.75 gzip until 2026-12-02: the toolbar's phone layout (the formats in a row that scrolls, the actions wrapping
+  // under it) and what the view switch says of each view, in en and pl, came to 203.4 KiB gzip, about 0.1 over (raw
+  // 654.8, within).
+  editorFirstLoad: (types) => ({ raw: (430 + 11 * types) * KIB, gzip: (130 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06.
   styled: { raw: 12 * KIB, gzip: 5 * KIB },

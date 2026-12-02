@@ -423,3 +423,39 @@ test('Given a slow and then failing TipTap chunk (a deploy replaced it), Then th
   await expect(issues.locator('.kit')).toHaveText('Problems');
   await expect(surface(page)).toHaveCount(0);
 });
+
+test('Given the TipTap example on a phone (390x844, then 320x568), Then the inserts, the view switch and undo are on the screen and only the formats scroll; When the author taps "Elements", then "HTML", Then the menu opens, then the HTML shows', async ({
+  page,
+}) => {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 320, height: 568 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto(`${TIPTAP_ORIGIN}/`);
+    await expect(surface(page)).toBeVisible();
+    const toolbar = editor(page).getByRole('toolbar', { name: 'Format and insert' });
+    const elements = toolbar.getByRole('button', { name: 'Elements', exact: true });
+    const html = toolbar.getByRole('radio', { name: 'HTML', exact: true });
+    for (const control of [
+      elements,
+      toolbar.getByRole('button', { name: 'Templates', exact: true }),
+      toolbar.getByRole('radio', { name: 'Visual', exact: true }),
+      html,
+      toolbar.getByRole('button', { name: 'Undo', exact: true }),
+      toolbar.getByRole('button', { name: 'Redo', exact: true }),
+    ]) {
+      const box = await control.boundingBox();
+      const inside = box !== null && box.x >= 0 && box.x + box.width <= viewport.width;
+      expect(inside, `${viewport.width}: ${await control.getAttribute('data-id')}`).toBe(true);
+    }
+    // The bar itself does not scroll; its formats row does.
+    expect(await toolbar.evaluate((bar) => bar.scrollWidth <= bar.clientWidth)).toBe(true);
+    expect(await toolbar.locator('.formats').evaluate((row) => row.scrollWidth > row.clientWidth)).toBe(true);
+    await elements.click();
+    await expect(editor(page).getByRole('searchbox', { name: 'Search' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await html.click();
+    await expect(editor(page).getByRole('textbox', { name: 'The exercise as HTML' })).toBeVisible();
+  }
+});

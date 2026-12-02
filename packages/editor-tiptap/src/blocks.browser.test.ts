@@ -476,6 +476,39 @@ describe('chips', () => {
     expect(getComputedStyle(full).borderBlockStartStyle).toBe('solid');
   });
 
+  it('selected, show it inside their box: nothing covers the words beside them, an answered chip is filled', async () => {
+    const { editor } = await mountEditor({ value: DOC });
+    const chips = [...(surface(editor)?.querySelectorAll<HTMLElement>('span.astl-chip') ?? [])];
+    const [full, , , empty] = chips as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+    /** The box of one character of a text node. */
+    const glyph = (node: Text, at: number) => {
+      const range = document.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, at + 1);
+      return range.getBoundingClientRect();
+    };
+    for (const chip of [full, empty]) {
+      const unselected = getComputedStyle(chip).backgroundColor;
+      await userEvent.click(chip);
+      await waitFor(() => chip.classList.contains('ProseMirror-selectednode'));
+      const style = getComputedStyle(chip);
+      // The ring: solid, and none of it past the chip's own box.
+      expect(style.outlineStyle).toBe('solid');
+      const reach = Math.max(
+        0,
+        Number.parseFloat(style.outlineWidth) + Number.parseFloat(style.outlineOffset),
+      );
+      const box = chip.getBoundingClientRect();
+      // The last letter before the chip ("a" of "a ", "e" of "write ") and the full stop after it.
+      const before = chip.previousSibling as Text;
+      const after = chip.nextSibling as Text;
+      expect(glyph(before, before.data.trimEnd().length - 1).right).toBeLessThanOrEqual(box.left - reach);
+      expect(glyph(after, 0).left).toBeGreaterThanOrEqual(box.right + reach);
+      if (chip === full) expect(style.backgroundColor).not.toBe(unselected);
+      else expect(style.backgroundColor).toBe(unselected);
+    }
+  });
+
   it('follow an answer set in the inspector, and a word of the bank renamed there', async () => {
     const { editor } = await mountEditor({ value: DOC });
     editor.adapter?.replaceElement(

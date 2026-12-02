@@ -87,7 +87,7 @@ published ones.
 | `locale` (attribute, property) | `en`, `pl` | the editor's `lang`, else the browser languages, else `en` | UI locale of the kit and the surface; also the `lang` of a new document |
 | `components` (attribute, property) | space-separated tags, or `string[] \| null` | `null`: every registered type | the types of the toolbar, the inspector, validation and the preview; other types stay in the document and show `ELEMENT_UNKNOWN` |
 | `featured` (attribute, property) | space-separated names, or `string[] \| null` | `null` | the toolbar's inserts as buttons, for this editor, in place of the `featured` list of `defineEditor`; `null` keeps that list |
-| `view` (attribute, property) | `visual`, `source`, or a host view's name | `visual` | what the editor shows: the text, its HTML, or a host's view ([views](#views)); an unknown name shows the text |
+| `view` (attribute, property) | `visual`, `source`, or a host view's name | `visual` | what the editor shows: the text, its HTML, or a host's view ([views](#views)); an unknown name shows the text, and so does `source` on a surface that edits the source as text |
 | `views` (attribute, property) | a list of `{ name, label }`, as JSON in the attribute; or `null` | `null` | the host's views, for this editor, in place of the `views` of `defineEditor`; `null` keeps those |
 | `panels` (attribute, property) | space-separated `issues`, `inspector`, or `string[] \| null` | `null`: issues, then inspector | the side column's panels, in order; empty: no side column, the surface takes the width ([your own layout](#your-own-layout)) |
 | `theme` (attribute, property) | `light`, `dark`, `hc`, `auto` | `auto` | written to `data-theme` and passed to the kit elements and the preview |
@@ -142,8 +142,9 @@ editor.adapter = createTextareaAdapter(editor.querySelector('textarea'));
 ```
 
 Until the adapter is set, the kit waits: its buttons are disabled and the issues list is empty. The toolbar shows what
-the adapter can do: the textarea adapter has no formats, history or blocks, so it gets the featured inserts, the insert
-menus and the views only, and the inserts put the snippet at the caret. It runs live on the
+the adapter can do: the textarea adapter has no formats, history or blocks, so it gets the featured inserts and the
+insert menus only, and the inserts put the snippet at the caret. The textarea is the HTML already (`editsSource`), so
+the editor offers no "HTML" view of it: no view switch, unless you add [views](#views). It runs live on the
 [authoring kit example](/examples/authoring-kit/) page (`examples/editor-textarea`).
 
 ## Your own editor
@@ -184,8 +185,9 @@ style menu (paragraph, heading, subheading, your own styles); font and size; bol
 and highlight; alignment and spacing; the bulleted and numbered lists and clear formatting; the `featured` inserts as
 buttons, "Elements" and "Templates"; the types' commands on the selection ("Mark word"); the view switch; undo and redo.
 Its groups wrap into rows when they do not fit in one (at 624 px, with 44 px targets, they take three to five), so every
-button is in view; under 30rem (a phone) it is one row that scrolls sideways, with a shade at an edge where more buttons
-lie.
+button is in view. Under 30rem (a phone) the formats, from the style menu to clear formatting, are one row that scrolls
+sideways, with a shade at an edge where more buttons lie; under it the inserts, the types' commands, the view switch and
+undo and redo wrap, so none of them is ever out of view.
 
 - "Elements" opens a popover with every component, "Picture" and "Page break"; "Templates" one with every starter;
   "Layout" (when the adapter has `style`) one with the [layouts](#styles).
@@ -205,8 +207,9 @@ lie.
 - A featured gap on a selected word makes that word its answer: the word becomes the gap (`{{selection}}` in its
   template). A featured block (a question) goes after the block with the cursor; "Text" adds an empty paragraph
   after it.
-- The view switch is a radio group ("Visual", "HTML", then the host's views): the view on show is checked. Away from
-  the text, the format and insert buttons are unavailable.
+- The view switch is a radio group ("Visual", "HTML", then the host's views): the view on show is checked. Each of
+  the two says what it shows in its tooltip, which is also its description for a screen reader: "Edit the exercise as
+  formatted text", "Edit the exercise as HTML". Away from the text, the format and insert buttons are unavailable.
 - An adapter without a capability gets no button for it: no format buttons without `format`, no undo and redo
   without `undo`.
 
@@ -316,6 +319,9 @@ region: the editor's notice line stays its one live region.
   live region says how many: no text is lost.
 - A host view: `views` (an option, an attribute or a property) adds `{ name, label }` entries after the two; with
   `view` set to a name, the surface and the side column give way to the `view-{name}` slot. The umbrella has none.
+- A surface that edits the source as text (an adapter with `editsSource`, such as the textarea's) is the HTML
+  already: there is no `source` view, so without host views the toolbar has no switch, and beside them the surface's
+  view is named "HTML".
 
 ```html
 <astl-editor views='[{"name":"lesson","label":"Lesson"}]'>

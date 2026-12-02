@@ -26,9 +26,10 @@ pnpm dev:tiptap        # http://localhost:5302 (from the repository root; `pnpm 
   ([Pages, the inspector and styles](#pages-the-inspector-and-styles)).
 - Open "HTML source" under the editor: what the page receives after every change (`astl-editor-change`).
 
-On a phone the toolbar scrolls sideways, and Problems and Properties follow the text:
+On a phone the formats scroll sideways in a row of their own, Elements, Templates, the view switch and undo and redo
+wrap under it, and Problems and Properties follow the text:
 
-<img src="screenshots/editor-phone.png" alt="The TipTap editor on a 390 px wide phone: the toolbar, the status line, the text with its gap, and the issues list below" width="300">
+<img src="screenshots/editor-phone.png" alt="The TipTap editor on a 390 px wide phone: the formats in one row, the inserts, the view switch and undo and redo under it, the status line, the text with its gap, and the issues list below" width="300">
 
 ## What it uses
 

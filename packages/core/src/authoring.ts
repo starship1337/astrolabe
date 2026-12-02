@@ -391,6 +391,12 @@ export interface EditorAdapter {
   /** Subscribe to selection changes. Returns an unsubscribe function. */
   onSelectionChange(listener: (selection: EditorSelection | null) => void): () => void;
   /**
+   * True when the editor shows and edits the source HTML as text (the textarea adapter, a code editor): `<astl-editor>`
+   * then names its view "HTML" and offers no HTML view of its own, which would show the same text. Absent: a visual
+   * editor.
+   */
+  readonly editsSource?: boolean;
+  /**
    * Runs the `wrap` command of the type `tag` (`EditorDescriptor.wrap`) on the selection and focuses the editor;
    * returns whether the document changed. Absent: the editor offers no such command.
    */

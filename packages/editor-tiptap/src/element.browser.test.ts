@@ -424,10 +424,10 @@ describe('adapter', () => {
     textarea.focus();
     textarea.setSelectionRange(textarea.value.indexOf('.</p>'), textarea.value.indexOf('.</p>'));
     textarea.dispatchEvent(new Event('select'));
-    // The textarea has no formatting, history or blocks: the toolbar offers only the menus and the views.
+    // The textarea has no formatting, history or blocks, and it is the HTML: the toolbar offers only the menus.
     expect(
       [...root(kit(editor).toolbar).querySelectorAll<HTMLElement>('.bar button')].map((b) => b.dataset.id),
-    ).toEqual(['elements', 'templates', 'view-visual', 'view-source']);
+    ).toEqual(['elements', 'templates']);
     await userEvent.click(root(await openMenu(editor)).querySelector('[data-tag="astl-gap"]') as HTMLElement);
     expect(textarea.value).toContain('Plain<astl-gap id="gap-1" answer=""></astl-gap>.');
   });

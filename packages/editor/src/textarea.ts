@@ -113,6 +113,7 @@ export function createTextareaAdapter(textarea: HTMLTextAreaElement): TextareaAd
   };
 
   return {
+    editsSource: true,
     getSource: () => textarea.value,
     setSource,
     insert(html) {
