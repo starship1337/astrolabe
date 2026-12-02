@@ -4,8 +4,8 @@ The ten public packages (`@astl/astrolabe` and the single packages it is built f
 form one fixed group in [.changeset/config.json](.changeset/config.json), so a change to any of them moves all ten.
 [.github/workflows/release.yml](.github/workflows/release.yml) publishes them to npm with trusted publishing (OIDC,
 no npm token) and provenance, pushes a tag per package (`@astl/core@0.1.0`) and creates one GitHub release,
-`@astl/astrolabe@<version>`, with the script-tag bundles of `packages/astrolabe/dist/cdn/` attached as
-`astrolabe-cdn-<version>.zip`.
+`@astl/astrolabe@<version>`, with `packages/astrolabe/dist/cdn/astrolabe.standalone.js` attached: the one-file
+bundle, under the same name in every release, so `releases/latest/download/astrolabe.standalone.js` is the newest.
 
 Nothing is published yet. The workflow skips every job until the repository is public and its Actions variable
 `RELEASE` is `true`, which the owner sets in step 7 of the one-time setup.
@@ -92,7 +92,7 @@ and adds provenance on its own to a public package from a public repository (<ht
    quick checks of ci.yml and the pack check, not the browser tests, e2e or `check:visual`.
 4. **Merge it.** The push publishes: `pack` runs lint, types, the node tests, the build with its budgets and
    `pnpm check:pack`, then packs; `publish` publishes each version not on npm yet, pushes the tags and creates the
-   GitHub release with the notes from the changelogs and `astrolabe-cdn-<version>.zip`. jsDelivr and unpkg serve
+   GitHub release with the notes from the changelogs and `astrolabe.standalone.js`. jsDelivr and unpkg serve
    the npm tarball, so `https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.1/dist/cdn/astrolabe.js` works as soon
    as the version is on npm.
 5. **If `publish` fails part-way**, re-run the failed jobs of that run: the versions already on npm (and tagged) are

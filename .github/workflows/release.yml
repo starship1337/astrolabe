@@ -4,7 +4,7 @@
 # - while changesets wait in .changeset/, it opens or updates the version pull request;
 # - once that pull request is merged, it checks and packs the public packages, publishes them to npm with trusted
 #   publishing (OIDC, no npm token; provenance comes with it from a public repository), pushes a tag per package
-#   and creates the GitHub release of @astl/astrolabe with the script-tag bundles of dist/cdn/ attached.
+#   and creates the GitHub release of @astl/astrolabe with astrolabe.standalone.js, the one-file bundle, attached.
 # Only the publish job can get an npm token (`id-token: write`), and it runs no build and no test. Actions are pinned
 # by commit, and nothing is cached, so no other run can poison a release.
 name: release
@@ -97,13 +97,11 @@ jobs:
         uses: changesets/action/pack@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           publish-plan-artifact-id: ${{ needs.mode.outputs.publish-plan-artifact-id }}
-      # The script-tag bundles of the umbrella, from the build the tarballs were packed from.
+      # The umbrella's one-file bundle, from the build the tarballs were packed from: the GitHub release's asset.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cdn
-          path: |
-            packages/astrolabe/dist/cdn
-            !packages/astrolabe/dist/cdn/.vite
+          name: standalone
+          path: packages/astrolabe/dist/cdn/astrolabe.standalone.js
           retention-days: 7
           if-no-files-found: error
 
@@ -138,9 +136,9 @@ jobs:
       # After every successful publish step, so that a re-run after a partial failure makes the release too.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: cdn
-          path: ${{ runner.temp }}/cdn
-      - name: GitHub release with the script-tag bundles
+          name: standalone
+          path: ${{ runner.temp }}/standalone
+      - name: GitHub release with the one-file bundle
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
@@ -159,6 +157,6 @@ jobs:
               printf '## %s\n%s\n\n' "$(jq -r .name "$(dirname "$changelog")/package.json")" "$section"
             fi
           done > "$RUNNER_TEMP/notes.md"
-          (cd "$RUNNER_TEMP/cdn" && zip -qr "$RUNNER_TEMP/astrolabe-cdn-$version.zip" .)
-          gh release create "$tag" "$RUNNER_TEMP/astrolabe-cdn-$version.zip" --verify-tag \
+          # The same asset name in every release, so releases/latest/download/astrolabe.standalone.js is the newest.
+          gh release create "$tag" "$RUNNER_TEMP/standalone/astrolabe.standalone.js" --verify-tag \
             --title "Astrolabe $version" --notes-file "$RUNNER_TEMP/notes.md"

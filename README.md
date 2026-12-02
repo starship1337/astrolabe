@@ -91,7 +91,7 @@ catalogs and tokens), the TypeScript API, live examples and a playground. `pnpm 
 
 | Package | What it does |
 |---|---|
-| `@astl/astrolabe` | Everything on by default: `@astl/astrolabe/engine`, `/player`, `/editor` and `/server` with every built-in, and the script-tag bundles in `dist/cdn/`: `astrolabe.js` (grades in the browser), `astrolabe-player.js` (server grading) and `astrolabe-editor.js` (the editor). |
+| `@astl/astrolabe` | Everything on by default: `@astl/astrolabe/engine`, `/player`, `/editor` and `/server` with every built-in, and the script-tag bundles in `dist/cdn/`: `astrolabe.js` (grades in the browser), `astrolabe-player.js` (server grading), `astrolabe-editor.js` (the editor) and `astrolabe.standalone.js` (all of it in one classic script). |
 | `@astl/core` | Contracts (TypeScript interfaces) and the i18n runtime. No dependencies. |
 | `@astl/engine` | Parse, sanitise, validate, compile (view + answer key + metadata) and grade. Runs anywhere: browser, Node, Deno, Bun, Workers. |
 | `@astl/server` | Grading endpoint (check / submit) on the standard Fetch API. |

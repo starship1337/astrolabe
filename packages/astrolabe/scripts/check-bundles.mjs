@@ -24,10 +24,13 @@
 // - The player's books (spreads of two pages and their turn: player/book.ts) are in its first load only behind a
 //   dynamic import: they come with the views that are books. astrolabe-player.js must reach them, or the marker is
 //   stale.
+// - astrolabe.standalone.js (vite.standalone.config.ts) is one classic script for pages that load nothing else: it
+//   parses as a script (no import or export) and names no chunk, no dynamic import and no source map.
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), what each element adds to
-//   the player's, and what styles and layouts, the help and books add to it.
+//   the player's, what styles and layouts, the help and books add to it, and astrolabe.standalone.js.
 // Prints raw and gzip sizes. Exits 1 on a problem.
 import { readFileSync } from 'node:fs';
+import { Script } from 'node:vm';
 import { gzipSync } from 'node:zlib';
 
 const dist = new URL('../dist/cdn/', import.meta.url);
@@ -113,6 +116,9 @@ const BUDGETS = {
   help: { raw: 11 * KIB, gzip: 4.5 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads.
   book: { raw: 2 * KIB, gzip: 1 * KIB },
+  // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /
+  // 398.0 KiB on 2026-12-02; it grows with each component, like the editor's first load.
+  standalone: { raw: 1440 * KIB, gzip: 420 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
@@ -334,10 +340,29 @@ if (surfaces.length === 0) problems.push('astrolabe-editor.js has no TipTap chun
 for (const key of surfaces) line('  + TipTap surface', adds(key, editor).text);
 console.log(`${'astrolabe.css'.padEnd(24)}            ${size(['astrolabe.css']).text}`);
 
+// The one file: a module or a chunk it fetched would break a page that loads only this script.
+const STANDALONE = 'astrolabe.standalone.js';
+const standalone = read(STANDALONE).toString('utf8');
+try {
+  new Script(standalone, { filename: STANDALONE });
+} catch (error) {
+  problems.push(`${STANDALONE} is not a classic script: ${error.message}`);
+}
+for (const [what, pattern] of [
+  ['a chunk', /chunks\//],
+  ['a dynamic import', /\bimport\(/],
+  ['a source map', /sourceMappingURL/],
+]) {
+  if (pattern.test(standalone)) problems.push(`${STANDALONE} names ${what}`);
+}
+const whole = size([STANDALONE]);
+line(STANDALONE, whole.text);
+over(STANDALONE, whole, BUDGETS.standalone);
+
 if (problems.length > 0) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
 console.log(
-  'bundles ok: no answer logic in astrolabe-player.js, no editor code in either player bundle, TipTap behind a dynamic import, no chunk imports an entry, lazy elements, first loads within budget',
+  'bundles ok: no answer logic in astrolabe-player.js, no editor code in either player bundle, TipTap behind a dynamic import, no chunk imports an entry, lazy elements, first loads within budget, astrolabe.standalone.js one classic script within budget',
 );

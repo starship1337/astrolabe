@@ -41,6 +41,28 @@ and WebCrypto only from real origins, not `file:`); `pnpm dev:static` serves thi
 `pnpm astl validate examples/static-html/index.html --locale en` prints every issue of the source in the terminal.
 More: [HTML with answers](/guides/html-with-answers/).
 
+## One file
+
+`astrolabe.standalone.js` is `astrolabe.js` and the editor in one classic script: no `type="module"`, no chunks to
+fetch, and the tokens of `astrolabe.css` go on the page. Its exports are on `window.Astrolabe`. It weighs about 400 KiB
+gzip, against about 150 KiB for the first load of `astrolabe.js`, so take it where one file matters more than size.
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.1/dist/cdn/astrolabe.standalone.js"></script>
+
+<astl-player locale="en">
+  <astl-doc lang="en">
+    <p>An elephant is <astl-gap id="g1" answer="grey"><astl-alt>gray</astl-alt></astl-gap>.</p>
+  </astl-doc>
+</astl-player>
+```
+
+To host it yourself, download it from the
+[latest GitHub release](https://github.com/starship1337/astrolabe/releases/latest/download/astrolabe.standalone.js).
+That link works as a script `src` too, but GitHub serves release files as downloads (`application/octet-stream`, no
+CDN cache), so jsDelivr or your own server is the better home for live pages. Serve the page over `http:` as above:
+the browser compiles the exercise with WebCrypto.
+
 ## HTML + backend
 
 Your server compiles the source into a public view and a private answer key, serves the view and grades checks and
