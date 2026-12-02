@@ -1,13 +1,15 @@
-# The whole suite: the browser tests in 4 shards, e2e and check:visual. On every push to main (a public repository
-# runs on GitHub's standard runners at no cost) and on demand: every job, or one of them (the `job` input) to debug
-# it. To run it nightly again, add `schedule: [{cron: '0 1 * * *'}]` under `on`: the gate then skips a night when
-# main has no commit since the last green run. A failed job keeps what it saw for 7 days: the browser tests' failure
-# screenshots, the e2e results, the check:visual report. The quick checks are in ci.yml.
+# The whole suite: the browser tests in 4 shards, e2e and check:visual. By hand on a pull request's branch before it
+# is merged, and on the version pull request before a release: main takes them by fast-forward, so that run covers
+# main's commit. Three times a day on main, for what came in without one; the gate skips a scheduled run when main's
+# commit has a green run of every job already, from any branch or event. On demand: every job, or one of them (the
+# `job` input) to debug it. A failed job keeps what it saw for 7 days: the browser tests' failure screenshots, the
+# e2e results, the check:visual report. The quick checks are in ci.yml, on every push.
 name: full
 
 on:
-  push:
-    branches: [main]
+  # 04:17, 12:17 and 20:17 in Poland in winter: GitHub delays scheduled runs at the full hour.
+  schedule:
+    - cron: '17 3,11,19 * * *'
   workflow_dispatch:
     inputs:
       job:
@@ -30,19 +32,25 @@ jobs:
     timeout-minutes: 5
     outputs:
       run: ${{ steps.changed.outputs.run }}
-      # The dispatch input; a push or a scheduled run has none and runs every job.
+      # The dispatch input; a scheduled run has none and runs every job.
       job: ${{ inputs.job || 'all' }}
     steps:
+      # A green run of every job on main's commit (by hand on its pull request before the fast-forward, or an earlier
+      # scheduled run) makes a scheduled one needless. A run of one job (the `job` input), or one this gate skipped,
+      # has jobs that did not succeed, so it does not count.
       - id: changed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          last=""
+          run=true
           if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
-            last=$(gh run list -R "$GITHUB_REPOSITORY" --workflow full.yml --branch main --status success \
-              --limit 1 --json headSha --jq '.[0].headSha // ""')
+            for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/full.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=20" \
+              --jq '.workflow_runs[].id'); do
+              others=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" --jq '[.jobs[] | select(.conclusion != "success")] | length')
+              if [ "$others" = "0" ]; then run=false; break; fi
+            done
           fi
-          if [ "$last" = "$GITHUB_SHA" ]; then echo "run=false"; else echo "run=true"; fi >> "$GITHUB_OUTPUT"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
 
   browser:
     needs: gate
