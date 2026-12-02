@@ -160,7 +160,7 @@ Needs Node 22.12+ and pnpm (the version is pinned in `package.json`; pnpm switch
 | `pnpm dev:docs` | the docs site with live examples and the playground on <http://localhost:4321> |
 | `pnpm build` | build all packages and the script-tag bundles |
 | `pnpm docs:build` | build the docs site into `apps/docs/dist/` (generated reference, API, search, llms.txt, link check) |
-| `pnpm docs:deploy` | build the docs site and push it to the `gh-pages` branch, which GitHub Pages serves; from a clean `main` that matches GitHub |
+| `pnpm docs:deploy` | start the docs workflow (`docs.yml`) on `main`: GitHub Actions builds the site and deploys it to GitHub Pages; it also runs after each release |
 | `pnpm test` | unit and component tests (Node + Chromium); `test:node`, `test:browser`, `test:watch` |
 | `pnpm e2e` | end-to-end tests on the examples and the docs site (builds both first) |
 | `pnpm check` | everything CI runs: lint, boundaries, logical CSS, types, tests, the packed packages |
