@@ -1,5 +1,16 @@
 # @astl/components
 
+## 0.1.4
+
+### Patch Changes
+
+- 8d3dc51: Selects keep their arrow off the border: the editor's selects (in the card and in a help box on the page) and the lists of the match fallback draw a chevron of their own, inset from the inline end with room for the text, mirrored in right-to-left text; under forced colours the platform's arrow stays. `nativeSelectCss(selector)` from `@astl/tokens` gives a host's own native selects the same chevron.
+- Updated dependencies [8d3dc51]
+  - @astl/tokens@0.1.4
+  - @astl/player@0.1.4
+  - @astl/core@0.1.4
+  - @astl/engine@0.1.4
+
 ## 0.1.3
 
 ### Patch Changes
