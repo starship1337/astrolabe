@@ -1,5 +1,13 @@
 # @astl/components
 
+## 0.1.3
+
+### Patch Changes
+
+- @astl/core@0.1.3
+  - @astl/engine@0.1.3
+  - @astl/player@0.1.3
+
 ## 0.1.2
 
 ### Patch Changes

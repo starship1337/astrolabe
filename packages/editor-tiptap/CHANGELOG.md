@@ -1,5 +1,20 @@
 # @astl/editor-tiptap
 
+## 0.1.3
+
+### Patch Changes
+
+- 8b0f9f6: Options and other children loaded without ids (a source from an agent or an API) get ids and keep their answers: opening such an exercise in the editor no longer drops an option's `correct`.
+- 8b0f9f6: Help for students comes away again: a hint, an explanation or a feedback text on the page has "Remove" in its head, and an empty one goes with Backspace or Delete; in the card, the explanation and each feedback text have "Remove" while the element has them, so one that "Elements" added empty no longer stays with its warning.
+- 8b0f9f6: A question without a prompt gets one from "Add prompt" under its children, an emptied prompt goes with Backspace as with Delete, and Ctrl/Cmd+A in a prompt or an option selects its text first, the whole exercise only on a second press.
+- Updated dependencies [8b0f9f6]
+- Updated dependencies [8b0f9f6]
+  - @astl/editor@0.1.3
+  - @astl/core@0.1.3
+  - @astl/engine@0.1.3
+  - @astl/player@0.1.3
+  - @astl/tokens@0.1.3
+
 ## 0.1.2
 
 ### Patch Changes
