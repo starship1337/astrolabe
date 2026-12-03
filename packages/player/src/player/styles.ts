@@ -10,6 +10,7 @@ export const playerStyles: CSSResultGroup = [
   css`
     :host {
       display: block;
+      container-type: inline-size;
       color: var(--astl-ink);
     }
     :host([hidden]) {
@@ -152,6 +153,27 @@ export const playerStyles: CSSResultGroup = [
       margin-block: var(--astl-space-5) var(--astl-space-3);
       font-family: var(--astl-font-display);
       line-height: 1.25;
+    }
+  `,
+  // A narrow player (a small phone, larger text) keeps more of its width for the exercise: less space around the card
+  // and inside its sides, in two steps (the second for about 200% text on a phone). Queried on its own width, so it
+  // holds in any host; a phone of 360 px or more at 100% text keeps the full padding.
+  css`
+    @container (max-inline-size: 18rem) {
+      .root {
+        padding: var(--astl-space-2);
+      }
+      .canvas {
+        padding-inline: var(--astl-space-3);
+      }
+    }
+    @container (max-inline-size: 12rem) {
+      .root {
+        padding-inline: 0;
+      }
+      .canvas {
+        padding-inline: var(--astl-space-1);
+      }
     }
   `,
   // A Check element shows only where the help module draws it (practice that checks one question at a time).

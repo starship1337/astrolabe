@@ -464,3 +464,108 @@ test('Given the TipTap example on a phone (390x844, then 320x568), Then the inse
     await expect(editor(page).getByRole('textbox', { name: 'The exercise as HTML' })).toBeVisible();
   }
 });
+
+test('Given the TipTap example on a phone with larger text (200% by font size or by zoom, at 390 and 320 px, in English and Polish), When the student view shows a closed question, Then it keeps a usable width, an option takes a press and the page does not scroll sideways; at 390 px with 100% text every padding is as before', async ({
+  page,
+}) => {
+  const SOURCE =
+    '<astl-doc lang="en"><astl-page id="p1" label="Present Simple"><astl-choice id="q1">' +
+    '<astl-prompt>Which sentence is right?</astl-prompt>' +
+    '<astl-option id="a" correct>He goes to school every day.</astl-option>' +
+    '<astl-option id="b">He go to school every day.</astl-option></astl-choice></astl-page></astl-doc>';
+  /** The page scrolls sideways: something runs past the screen's edge. */
+  const sideways = () =>
+    page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+  /**
+   * The student view at `width`, the text enlarged as a host does it (the root's font size or the body's zoom), in
+   * the editor's UI `locale`; the page must not scroll sideways, the author's view first.
+   */
+  const open = async (
+    width: number,
+    text: { readonly size?: number; readonly zoom?: number; readonly locale?: 'en' | 'pl' },
+  ) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`${TIPTAP_ORIGIN}/`);
+    await expect(surface(page)).toBeVisible();
+    await page.evaluate(
+      ({ source, size, zoom, locale }) => {
+        if (size !== undefined) document.documentElement.style.fontSize = `${size}%`;
+        if (zoom !== undefined) document.body.style.zoom = String(zoom);
+        const element = document.querySelector('astl-editor') as HTMLElement & { value: string };
+        element.setAttribute('locale', locale ?? 'en');
+        element.value = source;
+      },
+      { source: SOURCE, ...text },
+    );
+    // The author's view: the closed question's frame and its "Add option" inside the screen.
+    await expect(editor(page).locator('.astl-block-add button').first()).toBeVisible();
+    expect(await sideways(), `${width} px, ${JSON.stringify(text)}: the author's view`).toBe(false);
+    const preview = text.locale === 'pl' ? 'Podgląd' : 'Preview';
+    await editor(page).getByRole('button', { name: preview, exact: true }).click();
+    const player = editor(page).locator('astl-preview astl-player');
+    await expect(player.locator('astl-option').first()).toBeVisible();
+    return player;
+  };
+
+  await open(390, {});
+  /** The inline padding of the page, the column's three cards, the player and its card. */
+  const paddings = () =>
+    page.evaluate(() => {
+      const side = (element: Element | null | undefined) =>
+        element ? getComputedStyle(element).paddingInlineStart : 'missing';
+      const root = document.querySelector('astl-editor')?.shadowRoot;
+      const card = (tag: string) => side(root?.querySelector(tag)?.shadowRoot?.querySelector('.kit'));
+      const player = root?.querySelector('astl-preview')?.shadowRoot?.querySelector('astl-player');
+      return {
+        page: side(document.querySelector('main.page')),
+        cards: [card('astl-issues'), card('astl-inspector'), card('astl-preview')],
+        player: side(player?.shadowRoot?.querySelector('.root')),
+        canvas: side(player?.shadowRoot?.querySelector('.canvas')),
+      };
+    });
+  expect(await paddings()).toEqual({
+    page: '16px',
+    cards: ['16px', '16px', '16px'],
+    player: '16px',
+    canvas: '24px',
+  });
+
+  for (const [width, text] of [
+    [390, { size: 200 }],
+    [390, { zoom: 2 }],
+    [320, { size: 200 }],
+    [320, { size: 200, locale: 'pl' }],
+  ] as const) {
+    const at = `${width} px, ${JSON.stringify(text)}`;
+    const player = await open(width, text);
+    // The column's cards take their smaller padding together.
+    expect(new Set((await paddings()).cards).size, `${at}: the cards' padding`).toBe(1);
+    const option = player.locator('astl-option').first();
+    // Every word of the option whole on its line (each letter had a line of its own), and nothing scrolls sideways.
+    const broken = await option.evaluate((element) => {
+      const words: string[] = [];
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        for (const word of (node.nodeValue ?? '').matchAll(/\S+/g)) {
+          const range = document.createRange();
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          if (new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1)
+            words.push(word[0]);
+        }
+      }
+      return words;
+    });
+    expect(broken, at).toEqual([]);
+    expect(
+      await player.locator('.canvas').evaluate((canvas) => canvas.scrollWidth <= canvas.clientWidth),
+      at,
+    ).toBe(true);
+    await option.click();
+    await expect(
+      player.getByRole('radio', { name: 'He goes to school every day.', exact: true }),
+      at,
+    ).toBeChecked();
+    expect(await sideways(), `${at}: the student's view`).toBe(false);
+  }
+});

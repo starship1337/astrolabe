@@ -12,7 +12,7 @@ import {
 import type { Authoring } from '../authoring.js';
 import { AuthoringElement } from './base.js';
 import { issueStyles, renderIssues } from './issue-list.js';
-import { inheritTokens, kitStyles } from './styles.js';
+import { inheritTokens, kitStyles, narrowCard } from './styles.js';
 
 type PreviewState = 'idle' | 'loading' | 'ready' | 'invalid' | 'failed';
 
@@ -34,6 +34,7 @@ export class AstlPreview extends AuthoringElement {
     kitStyles,
     issueStyles,
     inheritTokens('astl-player'),
+    narrowCard,
     css`
       .bar {
         display: flex;

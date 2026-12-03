@@ -221,3 +221,24 @@ export const compactButtons: CSSResult = css`
     stroke-linejoin: round;
   }
 `;
+
+/**
+ * The cards of the editor's column (problems, properties, the student view) in a narrow column, a small phone or larger
+ * text: less padding, in two steps, from the card's own width; all of them switch together in a column of one width.
+ * The host is a size container, so it takes its width from where it stands, never from its content.
+ */
+export const narrowCard: CSSResult = css`
+  :host {
+    container-type: inline-size;
+  }
+  @container (max-inline-size: 20rem) {
+    .kit {
+      padding: var(--astl-space-2);
+    }
+  }
+  @container (max-inline-size: 13rem) {
+    .kit {
+      padding-inline: var(--astl-space-1);
+    }
+  }
+`;

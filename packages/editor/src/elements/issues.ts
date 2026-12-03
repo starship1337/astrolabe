@@ -2,7 +2,7 @@ import type { Issue } from '@astl/core';
 import { type CSSResultGroup, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { AuthoringElement } from './base.js';
 import { issueStyles, renderIssues } from './issue-list.js';
-import { kitStyles } from './styles.js';
+import { kitStyles, narrowCard } from './styles.js';
 
 /** Validation waits this long after the last change, so typing is not interrupted. */
 export const VALIDATION_DELAY_MS = 300;
@@ -12,7 +12,7 @@ export const VALIDATION_DELAY_MS = 300;
  * editor's cursor to its element (`adapter.select`).
  */
 export class AstlIssues extends AuthoringElement {
-  static override styles: CSSResultGroup = [kitStyles, issueStyles];
+  static override styles: CSSResultGroup = [kitStyles, narrowCard, issueStyles];
 
   #issues: readonly Issue[] | null = null;
   /** The source the issues are about. */

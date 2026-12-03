@@ -1,6 +1,7 @@
 /* The page around the editor (the editor styles itself). Tokens only, logical properties only. */
 body {
   margin: 0;
+  container-type: inline-size;
   background: var(--astl-canvas);
   color: var(--astl-ink);
   font-family: var(--astl-font-body);
@@ -14,6 +15,14 @@ body {
   max-inline-size: 80rem;
   margin-inline: auto;
   padding-inline: var(--astl-space-4);
+}
+
+/* A small phone, or larger text: the page leaves the editor more of its width. */
+@container (max-inline-size: 22rem) {
+  .page-header,
+  .page {
+    padding-inline: var(--astl-space-2);
+  }
 }
 
 .page-header {
