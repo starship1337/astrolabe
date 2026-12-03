@@ -1,19 +1,26 @@
 /**
  * A native select's chevron. A module of its own: the player's first load takes `tokensCss`, and a bundler keeps all
  * of a module's exports in one chunk, so this goes only where a select needs it (the kit, a component's chunk).
+ *
+ * A host themes it with custom properties, which inherit through shadow roots: `--astl-select-arrow-color` (default
+ * the text colour), `--astl-select-arrow-size` (half its width, its height; default 0.3125em), `--astl-select-arrow-stroke`
+ * (default 0.1em) and `--astl-select-arrow-inset` (from the inner edge; default 0.75rem). The end padding follows the
+ * inset and the size, so the text never runs under the chevron.
  */
-/** Half the chevron's width (its height), its distance from the inner edge, and the room between it and the text. */
-const ARM = '0.3125em';
-const INSET = '0.75rem';
+const ARM = 'var(--astl-select-arrow-size,0.3125em)';
+const INSET = 'var(--astl-select-arrow-inset,0.75rem)';
+const HALF = 'var(--astl-select-arrow-stroke,.1em) / 2';
+const COLOR = 'var(--astl-select-arrow-color,currentColor)';
+/** The room between the chevron and the text. */
 const ROOM = '0.375rem';
 /**
- * One arm in the chevron's box, which is twice as wide as high: a stroke 0.1em thick, its edges softened by half a
- * pixel, along the diagonal from a top corner to the middle of the bottom edge (a third of the way along a 45-degree
- * gradient line in such a box). Both arms in one box, so no seam parts them; its bottom edge cuts their tip flat.
+ * One arm in the chevron's box, which is twice as wide as high: a stroke, its edges softened by half a pixel, along
+ * the diagonal from a top corner to the middle of the bottom edge (a third of the way along a 45-degree gradient line
+ * in such a box). Both arms in one box, so no seam parts them; its bottom edge cuts their tip flat.
  */
 const arm = (angle: string): string =>
-  `linear-gradient(${angle},transparent calc(100% / 3 - .05em - .5px),currentColor calc(100% / 3 - .05em) ` +
-  'calc(100% / 3 + .05em),transparent calc(100% / 3 + .05em + .5px))';
+  `linear-gradient(${angle},transparent calc(100% / 3 - ${HALF} - .5px),${COLOR} calc(100% / 3 - ${HALF}) ` +
+  `calc(100% / 3 + ${HALF}),transparent calc(100% / 3 + ${HALF} + .5px))`;
 
 /**
  * Native selects with a chevron of their own, inset from the inline end: the platform's arrow keeps a few pixels from

@@ -659,6 +659,24 @@ describe('<astl-inspector>', () => {
     }
   });
 
+  it("lets a host theme the select's chevron with custom properties, the end padding following", async () => {
+    const kit = await mountKit(CHOICE, { authoring: pl });
+    await caretAt(kit, 'Wydra');
+    const select = root(kit.inspector).querySelector('select') as HTMLSelectElement;
+    const before = selectChevron(select);
+    const style = kit.inspector.style;
+    style.setProperty('--astl-select-arrow-inset', '1.5rem');
+    style.setProperty('--astl-select-arrow-size', '0.5rem');
+    style.setProperty('--astl-select-arrow-stroke', '3px');
+    style.setProperty('--astl-select-arrow-color', 'rgb(200, 0, 0)');
+    const after = selectChevron(select);
+    expect(after?.end).toBeCloseTo((before?.end ?? 0) + 12, 0);
+    expect(after?.width).toBe(16);
+    // The text still keeps its room before the bigger chevron.
+    expect(after?.room).toBeCloseTo(before?.room ?? 0, 0);
+    expect(getComputedStyle(select).backgroundImage).toContain('rgb(200, 0, 0)');
+  });
+
   it('heads the form with the type icon, its name and the id in a chip, under the part header', async () => {
     const kit = await mountKit(CHOICE, { authoring: pl });
     await caretAt(kit, 'Wydra');

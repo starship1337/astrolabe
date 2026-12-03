@@ -6,6 +6,8 @@ export interface SelectChevron {
   readonly end: number;
   /** Between the end of the text's box and the chevron. */
   readonly room: number;
+  /** Its width (twice its height). */
+  readonly width: number;
   /** Whether it sits in the middle of the block size. */
   readonly centred: boolean;
 }
@@ -21,9 +23,11 @@ export function selectChevron(select: Element): SelectChevron | null {
   // The chevron's box, from the left: `calc(100% - 12px)` in left-to-right text, `12px` in right-to-left.
   const x = style.backgroundPositionX.split(',')[0]?.trim() ?? '';
   const offset = style.direction === 'rtl' ? px(x) : px(/^calc\(100% - (.+)\)$/.exec(x)?.[1] ?? '');
+  const width = px(style.backgroundSize);
   return {
     end: px(style.borderInlineEndWidth) + offset,
-    room: px(style.paddingInlineEnd) - offset - px(style.backgroundSize),
+    room: px(style.paddingInlineEnd) - offset - width,
+    width,
     centred: style.backgroundPositionY.split(',')[0]?.trim() === '50%',
   };
 }
