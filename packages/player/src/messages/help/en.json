@@ -10,6 +10,8 @@
   "help.check": "this question",
   "help.checkField": "field {n}",
   "help.checkPage": "Check this page",
+  "help.checkMany": "{count, plural, one {# question} other {# questions}}",
+  "help.checkSummary": "{correct} of {total} correct",
   "help.why": "Why?",
   "error.hints_not_allowed": "Hints are not available in this exercise.",
   "error.hints_exhausted": "There are no more hints."

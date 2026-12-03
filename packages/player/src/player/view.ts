@@ -3,6 +3,8 @@ import {
   allAttributes,
   BLOCK_TAGS,
   CAPTION_TAG,
+  CHECK_ATTRIBUTES,
+  CHECK_TAG,
   type ChildSpec,
   COLUMN_TAG,
   COLUMNS_TAG,
@@ -154,6 +156,10 @@ export function cleanContent(
     } else if ((tag === COLUMNS_TAG || tag === COLUMN_TAG) && components && !inline) {
       keepAttributes(el, CONTENT_ATTRIBUTES);
       cleanContent(el, cleaning, false);
+    } else if (tag === CHECK_TAG && components && !inline) {
+      // A Check element: its attributes only; the help module draws it where practice checks a question at a time.
+      keepAttributes(el, [...CHECK_ATTRIBUTES, 'lang', 'dir']);
+      el.replaceChildren();
     } else if (tag === 'img') {
       cleanPicture(el, urlPolicy);
     } else if (tag === FIGURE_TAG && !inline) {
@@ -248,7 +254,7 @@ export function readView(view: string): DocumentFragment {
 export function viewTags(fragment: DocumentFragment): Set<string> {
   return new Set(
     Array.from(fragment.querySelectorAll('*'), (el) => el.localName).filter(
-      (tag) => tag.includes('-') && tag !== COLUMNS_TAG && tag !== COLUMN_TAG,
+      (tag) => tag.includes('-') && tag !== COLUMNS_TAG && tag !== COLUMN_TAG && tag !== CHECK_TAG,
     ),
   );
 }

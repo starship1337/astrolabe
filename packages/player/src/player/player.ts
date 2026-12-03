@@ -6,6 +6,8 @@ import {
   type Answers,
   type AttemptPolicy,
   type AttemptState,
+  CHECK_FOR_ATTRIBUTE,
+  CHECK_TAG,
   type ChangeDetail,
   type Checker,
   CheckerError,
@@ -13,6 +15,7 @@ import {
   COLUMN_TAG,
   COLUMNS_TAG,
   type ComponentManifest,
+  checkFor,
   createI18n,
   directionOf,
   type ErrorDetail,
@@ -263,20 +266,45 @@ export class AstlPlayer extends LitElement {
 
   /**
    * Practice: grades the answers and shows verdicts; with `id`, a view page (its questions at once) or, under a policy
-   * with `checkScope: 'interaction'`, a view element (that interaction only): neither is an `astl-result`. Failures are
-   * shown and emitted, never thrown.
+   * with `checkScope: 'interaction'`, a view element (that interaction only) or a Check element (its questions at once,
+   * one check): none of them is an `astl-result`. Failures are shown and emitted, never thrown.
    */
   async check(id?: string): Promise<CheckResponse | null> {
     const controller = this.#controller;
     if (controller === null) return null;
+    const check = id === undefined ? null : this.#checkElement(id);
+    if (check !== null) return this.#checkMany(checkFor(check.getAttribute(CHECK_FOR_ATTRIBUTE)));
+    return this.#run(() =>
+      id === undefined || controller.pages.some((p) => p.id === id)
+        ? controller.check(id)
+        : controller.checkElement(id),
+    );
+  }
+
+  /** A Check element of the mounted view by its view id, or null. */
+  #checkElement(id: string): Element | null {
+    const content = this.#query('.canvas');
+    return Array.from(content?.querySelectorAll(CHECK_TAG) ?? []).find((el) => el.id === id) ?? null;
+  }
+
+  /** Several interactions at once, as one check (a Check element's questions, or a group of fields). */
+  #checkMany(ids: readonly string[]): Promise<CheckResponse | null> {
+    return this.#run(() => {
+      const controller = this.#controller as AttemptController;
+      return controller.checkElements(ids);
+    });
+  }
+
+  /** Runs a check with the player's checker; a failure is shown and emitted, never thrown. */
+  async #run(check: () => Promise<CheckResponse>): Promise<CheckResponse | null> {
+    if (this.#controller === null) return null;
     this.#problem = null;
     if (this.#effectiveChecker() === null) {
       this.#showProblem('no_checker');
       return null;
     }
     try {
-      if (id === undefined || controller.pages.some((p) => p.id === id)) return await controller.check(id);
-      return await controller.checkElement(id);
+      return await check();
     } catch (error) {
       this.#showProblem(codeOf(error, 'internal_error'));
       return null;
@@ -987,6 +1015,7 @@ export class AstlPlayer extends LitElement {
         root: this.renderRoot,
         checker: () => this.#effectiveChecker(),
         check: (id) => this.check(id),
+        checkMany: (ids) => this.#checkMany(ids),
         overall: (response) => {
           this.#overall = response;
           this.requestUpdate();
@@ -1032,6 +1061,8 @@ export class AstlPlayer extends LitElement {
         this.#collect(child, found, notice);
         continue;
       }
+      // A Check element is no component: the help module draws it.
+      if (tag === CHECK_TAG) continue;
       const registration = runtime.elements.get(tag);
       const version = Number.parseInt(child.getAttribute('v') ?? '1', 10);
       if (
@@ -1073,6 +1104,7 @@ export class AstlPlayer extends LitElement {
         this.#scheduleSnapshot();
         break;
       case 'element':
+      case 'elements':
       case 'page-check':
         this.#applyResult(change.response);
         this.#scheduleSnapshot();

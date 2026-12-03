@@ -20,10 +20,14 @@
  */
 import {
   type AttemptPolicy,
+  CHECK_FOR_ATTRIBUTE,
+  CHECK_LABEL_ATTRIBUTE,
+  CHECK_TAG,
   type Checker,
   CheckerError,
   type CheckResponse,
   type ComponentManifest,
+  checkFor,
   createI18n,
   type ElementHelp,
   FEEDBACK_VARIANTS,
@@ -74,6 +78,8 @@ export interface HelpHost {
   checker(): Checker | null;
   /** Checks one interaction or one page through the player, which shows a failure; resolves either way. */
   check(id: string): Promise<unknown>;
+  /** Checks several interactions at once, as one check (a Check element's questions); resolves either way. */
+  checkMany(ids: readonly string[]): Promise<unknown>;
   /**
    * The overall result composed from the latest checks once every question has one, null while one has none; returns
    * what to say of it, which the module says with the check that completed it.
@@ -192,6 +198,18 @@ interface Row {
   explanation: HTMLElement | null;
 }
 
+/** A Check element's row: one Check for its questions, then how they came out. */
+interface CheckRow {
+  /** Its questions, view element ids, in the order it names them. */
+  readonly targets: readonly string[];
+  readonly box: HTMLElement;
+  /** Its button's text: the check's `label`, else "Check". */
+  readonly label: string;
+  /** The language of an author's label (the content's), else null (UI text). */
+  readonly lang: string | null;
+  readonly summaryId: string;
+}
+
 /** Where an element's row goes: after the block of the page (or column) that holds it. */
 function anchorOf(element: Element): Element {
   let anchor = element;
@@ -275,6 +293,18 @@ export function mountHelp(host: HelpHost): Help {
   const each = practice && help.checkScope === 'interaction';
   const isGraded = ({ element, manifest }: HelpHost['mounted'][number]) =>
     manifest.graded && element.slotIds.length > 0;
+  // There a Check element checks its questions at once, as one check, and they have no Check of their own; its row
+  // sits in it. Elsewhere it does not show.
+  const questionIds = new Set(host.mounted.filter(isGraded).map(({ element }) => element.id));
+  const explicit = each
+    ? host.pages.flatMap((page) =>
+        Array.from(page.querySelectorAll<HTMLElement>(CHECK_TAG), (element) => ({
+          element,
+          targets: checkFor(element.getAttribute(CHECK_FOR_ATTRIBUTE)).filter((id) => questionIds.has(id)),
+        })).filter((check) => check.targets.length > 0),
+      )
+    : [];
+  const covered = new Set(explicit.flatMap((check) => check.targets));
   // The graded fields in a line of text per block: their rows sit under each other after it.
   const fields = new Map<Element, number>();
   for (const mounted of host.mounted) {
@@ -294,7 +324,12 @@ export function mountHelp(host: HelpHost): Help {
     const anchor = anchorOf(element);
     const entry = row(element, offer, {
       label: inline ? t('help.labelField', { n }) : t('help.label'),
-      check: each && graded ? (inline ? t('help.checkField', { n }) : t('help.check')) : null,
+      check:
+        each && graded && !covered.has(element.id)
+          ? inline
+            ? t('help.checkField', { n })
+            : t('help.check')
+          : null,
       named: inline && (fields.get(anchor) ?? 0) > 1,
       ownVerdict: !inline,
       groups: [element.id, ...(element.groupIds ?? [])],
@@ -322,6 +357,37 @@ export function mountHelp(host: HelpHost): Help {
     page.append(entry.box);
   });
 
+  const checkRows: CheckRow[] = [];
+  const checkRow = (
+    box: HTMLElement,
+    targets: readonly string[],
+    label: string | null,
+    lang: string | null,
+  ) => {
+    box.className = 'astl-help';
+    box.dataset.check = '';
+    box.lang = locale;
+    const own = label?.trim() ?? '';
+    checkRows.push({
+      targets,
+      box,
+      label: own === '' ? t('action.check') : own,
+      lang: own === '' ? null : lang,
+      summaryId: `astl-check-summary-${checkRows.length}`,
+    });
+  };
+  for (const { element, targets } of explicit) {
+    const box = document.createElement('div');
+    element.dataset.shown = '';
+    element.append(box);
+    checkRow(
+      box,
+      targets,
+      element.getAttribute(CHECK_LABEL_ATTRIBUTE),
+      element.closest('[lang]')?.getAttribute('lang') ?? null,
+    );
+  }
+
   const content = (value: unknown, entry: Row): HTMLElement | null => {
     if (typeof value !== 'string') return null;
     const shown = readContent(value, host.urlPolicy);
@@ -330,12 +396,12 @@ export function mountHelp(host: HelpHost): Help {
     return shown;
   };
 
-  /** Takes in what a response says of the rows it graded (`only`: a check of one interaction). */
-  const apply = (response: CheckResponse | SubmitResponse, only: string | null): void => {
+  /** Takes in what a response says of the rows it graded (`only`: a check of one interaction, or of a few). */
+  const apply = (response: CheckResponse | SubmitResponse, only: ReadonlySet<string> | null): void => {
     const result: GradeResult | null = response.result;
     if (result === null) return;
     for (const entry of rows) {
-      if (only !== null && entry.id !== only) continue;
+      if (only !== null && !only.has(entry.id)) continue;
       const verdicts = result.groups.filter((g) => entry.groups.includes(g.id)).map((g) => g.verdict);
       const graded = entry.groups.length === 0 ? Object.hasOwn(result.pages, entry.id) : verdicts.length > 0;
       if (!graded) continue;
@@ -352,6 +418,42 @@ export function mountHelp(host: HelpHost): Help {
 
   const update = (): void => {
     for (const entry of rows) render(view(entry), entry.box);
+    for (const check of checkRows) render(checkView(check), check.box);
+  };
+
+  /** How a check's questions came out ("2 of 3 correct"), once each has a result; null while one has none. */
+  const summaryOf = (check: CheckRow): string | null => {
+    const results = check.targets.map((id) => {
+      const entry = rows.find((r) => r.id === id);
+      return entry === undefined ? undefined : latest.get(entry);
+    });
+    if (results.some((groups) => groups === undefined)) return null;
+    const correct = results.filter(
+      (groups) => overall((groups ?? []).map((g) => g.verdict)) === 'correct',
+    ).length;
+    return t('help.checkSummary', { correct, total: check.targets.length });
+  };
+
+  const checkView = (check: CheckRow): TemplateResult | typeof nothing => {
+    check.box.hidden = controller.readOnly;
+    if (controller.readOnly) return nothing;
+    const summary = summaryOf(check);
+    return html`<div class="help-actions">
+      <button
+        type="button"
+        class="button"
+        aria-describedby=${summary === null ? nothing : check.summaryId}
+        aria-disabled=${controller.canCheck() ? nothing : 'true'}
+        @click=${() => {
+          if (controller.canCheck()) void host.checkMany(check.targets);
+        }}
+      >
+        <span lang=${check.lang ?? nothing}>${check.label}</span><span class="astl-vh">
+          ${t('help.checkMany', { count: check.targets.length })}</span
+        >
+      </button>
+      ${summary === null ? nothing : html`<span class="help-summary" id=${check.summaryId}>${summary}</span>`}
+    </div>`;
   };
 
   const ask = async (entry: Row): Promise<void> => {
@@ -552,9 +654,17 @@ export function mountHelp(host: HelpHost): Help {
       // The player says a whole result itself.
       compose();
     } else if (change.type === 'element') {
-      apply(change.response, change.id);
+      apply(change.response, new Set([change.id]));
       take(change.response);
       say(told(rows.find((r) => r.id === change.id)), compose());
+    } else if (change.type === 'elements') {
+      const ids = new Set(change.ids);
+      apply(change.response, ids);
+      take(change.response);
+      const check = checkRows.find(
+        (c) => c.targets.length === ids.size && c.targets.every((id) => ids.has(id)),
+      );
+      say(check === undefined ? null : summaryOf(check), compose());
     } else if (change.type === 'page-check') {
       apply(change.response, null);
       take(change.response);
@@ -593,6 +703,10 @@ export function mountHelp(host: HelpHost): Help {
     destroy() {
       unsubscribe();
       for (const entry of rows) entry.box.remove();
+      for (const check of checkRows) {
+        check.box.parentElement?.removeAttribute('data-shown');
+        check.box.remove();
+      }
     },
   };
 }
@@ -613,6 +727,12 @@ const helpSheet = css`
   }
   .canvas .astl-help[hidden] {
     display: none;
+  }
+  .canvas astl-check[data-shown] {
+    display: block;
+  }
+  .help-summary {
+    font-weight: 600;
   }
   .canvas .astl-help[data-page] {
     clear: both;

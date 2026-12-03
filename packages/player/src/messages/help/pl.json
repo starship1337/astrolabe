@@ -10,6 +10,8 @@
   "help.check": "to pytanie",
   "help.checkField": "pole {n}",
   "help.checkPage": "Sprawdź tę stronę",
+  "help.checkMany": "{count, plural, one {# pytanie} few {# pytania} many {# pytań} other {# pytania}}",
+  "help.checkSummary": "{correct} z {total} poprawnie",
   "help.why": "Dlaczego?",
   "error.hints_not_allowed": "W tym zadaniu nie ma podpowiedzi.",
   "error.hints_exhausted": "Nie ma już więcej podpowiedzi."

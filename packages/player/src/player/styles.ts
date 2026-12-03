@@ -154,6 +154,12 @@ export const playerStyles: CSSResultGroup = [
       line-height: 1.25;
     }
   `,
+  // A Check element shows only where the help module draws it (practice that checks one question at a time).
+  css`
+    .canvas astl-check:not([data-shown]) {
+      display: none;
+    }
+  `,
   // The card's padding is the space at its edges: no extra margin above a page's first block or below its last.
   css`
     .canvas astl-page > :first-child {

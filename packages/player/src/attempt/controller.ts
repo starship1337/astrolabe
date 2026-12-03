@@ -48,6 +48,8 @@ export type AttemptChange =
   | { readonly type: 'result'; readonly response: CheckResponse | SubmitResponse }
   /** A check of one interaction (`checkElement`): its result only, the last whole result stays. */
   | { readonly type: 'element'; readonly id: string; readonly response: CheckResponse }
+  /** A check of a Check element's questions (`checkElements`): their result only, the last whole result stays. */
+  | { readonly type: 'elements'; readonly ids: readonly string[]; readonly response: CheckResponse }
   /** A check of one view page (`check(page)`): its result only, the last whole result stays. */
   | { readonly type: 'page-check'; readonly id: string; readonly response: CheckResponse }
   | { readonly type: 'reset' };
@@ -245,11 +247,20 @@ export class AttemptController {
     return this.#check(undefined, id);
   }
 
-  #check(page: string | undefined, element?: string): Promise<CheckResponse> {
+  /**
+   * Practice with `checkScope: 'interaction'` only: grades several interactions at once (a Check element's questions,
+   * view element ids), as one check. The response comes as an `elements` change; `result` and `response` keep the
+   * last whole check.
+   */
+  checkElements(ids: readonly string[]): Promise<CheckResponse> {
+    return this.#check(undefined, undefined, [...ids]);
+  }
+
+  #check(page: string | undefined, element?: string, elements?: readonly string[]): Promise<CheckResponse> {
     if (this.#pendingCheck) return this.#pendingCheck;
-    const refused = this.#checkRefusal(page, element);
+    const refused = this.#checkRefusal(page, element ?? elements);
     if (refused) return Promise.reject(refused);
-    const run = this.#runCheck(page, element).finally(() => {
+    const run = this.#runCheck(page, element, elements).finally(() => {
       this.#pendingCheck = null;
     });
     this.#pendingCheck = run;
@@ -308,8 +319,12 @@ export class AttemptController {
     return Math.max(0, Date.parse(this.policy.deadline) - this.#now());
   }
 
-  #checkRefusal(page: string | undefined, element: string | undefined): CheckerError | null {
+  #checkRefusal(
+    page: string | undefined,
+    element: string | readonly string[] | undefined,
+  ): CheckerError | null {
     if (this.policy.mode !== 'practice') return refusal(ProblemCode.checkNotAllowed, 403);
+    if (Array.isArray(element) && element.length === 0) return refusal(ProblemCode.notFound, 404);
     if (element !== undefined && helpPolicy(this.policy).checkScope !== 'interaction') {
       return refusal(ProblemCode.checkNotAllowed, 403);
     }
@@ -322,18 +337,29 @@ export class AttemptController {
     return null;
   }
 
-  async #runCheck(page: string | undefined, element: string | undefined): Promise<CheckResponse> {
+  async #runCheck(
+    page: string | undefined,
+    element: string | undefined,
+    elements: readonly string[] | undefined,
+  ): Promise<CheckResponse> {
     this.start();
     this.#setState('checking');
     try {
       const answers = this.answers;
-      const scope = page !== undefined ? { page } : element !== undefined ? { element } : {};
+      const scope =
+        page !== undefined
+          ? { page }
+          : element !== undefined
+            ? { element }
+            : elements !== undefined
+              ? { elements }
+              : {};
       const response = await this.checker.check({ answers, ...scope });
       this.#checks++;
       this.#checksLeft =
         response.checksLeft ??
         (this.policy.maxChecks === null ? null : Math.max(0, this.policy.maxChecks - this.#checks));
-      if (element === undefined && page === undefined) {
+      if (element === undefined && elements === undefined && page === undefined) {
         this.#result = response.result;
         this.#response = response;
       }
@@ -341,9 +367,11 @@ export class AttemptController {
       this.#emit(
         element !== undefined
           ? { type: 'element', id: element, response }
-          : page !== undefined
-            ? { type: 'page-check', id: page, response }
-            : { type: 'result', response },
+          : elements !== undefined
+            ? { type: 'elements', ids: elements, response }
+            : page !== undefined
+              ? { type: 'page-check', id: page, response }
+              : { type: 'result', response },
       );
       return response;
     } catch (error) {
