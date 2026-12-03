@@ -936,11 +936,12 @@ const zonePalette = unsafeCSS(
   ).join(''),
 );
 
-// Authors' styles and layouts, as the player draws them: floats stay in their page, no style makes the surface scroll
-// sideways, and columns wrap by themselves. A column's edge is the surface's own: the student sees none.
+// Authors' styles and layouts, as the player draws them: floats stay in their page (its content, not its head, which
+// stays a row of its own), no style makes the surface scroll sideways, and columns wrap by themselves. A column's edge
+// is the surface's own: the student sees none.
 const layoutStyles = css`
   .astl-surface .ProseMirror,
-  .astl-surface .astl-page > div {
+  .astl-surface .astl-page > div:not(.astl-page-head) {
     display: flow-root;
   }
   .astl-surface .ProseMirror [style] {

@@ -431,6 +431,13 @@ export interface EditorAdapter {
    */
   removePage?(id: string): boolean;
   /**
+   * Sets (`check: true`) or clears `check` on the page `page`, or on every page when it is left out: a page's own Check
+   * in practice. A document without pages becomes one page with a fresh id (`page-<n>`) and `check` in the same step;
+   * clearing keeps the pages as they are. Returns whether anything changed (false when it was so already, or for an id
+   * that is not a page's). One undo step. Absent: the editor cannot set it.
+   */
+  setPageCheck?(check: boolean, page?: string): boolean;
+  /**
    * Toggles a format on the selection and focuses the editor; returns whether the document changed. A mark goes on
    * all of the selected text, or off when all of it has it; `link` with an `href` links the selected text (or changes
    * the link at the cursor) and without one removes the link at the cursor; a text style sets the blocks of the

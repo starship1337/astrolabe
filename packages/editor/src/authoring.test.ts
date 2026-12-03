@@ -929,6 +929,7 @@ describe('outline', () => {
         {
           id: 'warm-up',
           label: 'Rozgrzewka',
+          check: false,
           errors: 0,
           warnings: 0,
           components: [g1, q1],
@@ -959,6 +960,7 @@ describe('outline', () => {
         {
           id: 'numbers',
           label: 'Liczby',
+          check: false,
           errors: 1,
           warnings: 0,
           components: [g2],
@@ -983,6 +985,28 @@ describe('outline', () => {
     });
   });
 
+  it('says which pages have check; setPageCheck sets and clears it on a page or on all, as often as asked, a document without pages made one page', () => {
+    const two =
+      '<astl-doc lang="en"><astl-page id="a"><p>A <astl-gap id="g1" answer="cat"></astl-gap></p></astl-page>' +
+      '<astl-page id="b" check><p>B <astl-gap id="g2" answer="dog"></astl-gap></p></astl-page></astl-doc>';
+    expect(en.outline(two).pages.map((p) => [p.id, p.check])).toEqual([
+      ['a', false],
+      ['b', true],
+    ]);
+    const all = en.setPageCheck(two, true);
+    expect(en.outline(all).pages.map((p) => p.check)).toEqual([true, true]);
+    expect(en.setPageCheck(all, true)).toBe(all);
+    expect(en.setPageCheck(en.setPageCheck(two, true, 'a'), false, 'a')).toBe(two);
+    expect(en.outline(en.setPageCheck(two, false)).pages.map((p) => p.check)).toEqual([false, false]);
+    const loose = '<astl-doc lang="en"><p>A <astl-gap id="g1" answer="cat"></astl-gap></p></astl-doc>';
+    expect(en.outline(loose).pages.map((p) => [p.id, p.check])).toEqual([[null, false]]);
+    const paged = en.setPageCheck(loose, true);
+    expect(en.outline(paged).pages.map((p) => [p.id, p.check])).toEqual([['page-1', true]]);
+    expect(en.setPageCheck(loose, false)).toBe(loose);
+    // Clearing keeps the page it became.
+    expect(en.setPageCheck(paged, false)).toBe(paged.replace(' check>', '>'));
+  });
+
   it('uses one implicit page without pages and counts document issues in the total only', () => {
     const outline = en.outline('<astl-doc><p><astl-gap id="g" answer="a"></astl-gap></p></astl-doc>');
     const g = { id: 'g', tag: 'astl-gap', label: 'Gap', points: 1, errors: 0, warnings: 0 };
@@ -991,6 +1015,7 @@ describe('outline', () => {
         {
           id: null,
           label: null,
+          check: false,
           errors: 0,
           warnings: 0,
           components: [g],

@@ -257,12 +257,14 @@
   "surface.pageCheckOn": "Strona {page} ma teraz własne sprawdzanie.",
   "surface.pageCheckOff": "Strona {page} nie ma już własnego sprawdzania.",
   "help.costFree": "Bez kosztu",
-  "surface.hintPageCost": "Kosztuje {percent}% punktów: podpowiedzi strony są teraz bez kosztu.",
+  "surface.hintPageCost": "Kosztuje {percent}%: podpowiedzi strony są teraz bez kosztu.",
   "surface.hintMakeFree": "Ustaw bez kosztu",
   "surface.moveTo": "Przenieś do pytania...",
   "surface.moveLabel": "Przenieś {kind, select, hint {podpowiedź} other {wyjaśnienie}} do pytania",
   "surface.moveTarget": "{name} ({id})",
   "surface.moveTargetFull": "{name}: ma już wyjaśnienie",
   "surface.moved": "Przeniesiono do: {name}.",
-  "surface.moveNone": "Na tej stronie nie ma pytań"
+  "surface.moveNone": "Na tej stronie nie ma pytań",
+  "surface.pagesCheckOn": "Każda strona ma teraz własne sprawdzanie.",
+  "surface.pagesCheckOff": "Żadna strona nie ma już własnego sprawdzania."
 }

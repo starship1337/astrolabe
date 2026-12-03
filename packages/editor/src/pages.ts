@@ -1,9 +1,16 @@
 /**
- * Page breaks, new pages and joins as edits of the source text, for text-based adapters (the textarea adapter's
- * `splitPage`, `addPage` and `mergePage`): the rules of `EditorAdapter`, on the element ranges of `scan.ts`, so
- * everything around an edit stays as written.
+ * Page breaks, new pages, joins and a page's own check as edits of the source text, for text-based adapters (the
+ * textarea adapter's `splitPage`, `addPage`, `mergePage` and `setPageCheck`) and for `Authoring.setPageCheck`: the rules
+ * of `EditorAdapter`, on the element ranges of `scan.ts`, so everything around an edit stays as written.
  */
-import { CLASS_ATTRIBUTE, CONTENT_ATTRIBUTES, DOC_TAG, PAGE_TAG, STYLE_TAG } from '@astl/core';
+import {
+  CLASS_ATTRIBUTE,
+  CONTENT_ATTRIBUTES,
+  DOC_TAG,
+  PAGE_CHECK_ATTRIBUTE,
+  PAGE_TAG,
+  STYLE_TAG,
+} from '@astl/core';
 import { attributeValue, type ElementRange, elementTree, tokenize, usedIds } from './scan.js';
 
 /** A source after a page edit, and the offset of the caret in it. */
@@ -155,4 +162,53 @@ export function mergePageSource(source: string, id: string): PageEdit | null {
   if (index < 1 || end == null || start === undefined) return null;
   const left = source.slice(0, end.start) + source.slice(end.end, start.start);
   return { source: left + source.slice(start.end), caret: left.length };
+}
+
+/**
+ * `source` with `check` set (`check: true`) or cleared on the page `page`, or on every page when `page` is left out
+ * (`EditorAdapter.setPageCheck`, `Authoring.setPageCheck`). In a document without pages, setting it makes the content
+ * one page with a fresh id (`page-<n>`) and `check`, after the named styles at its head; clearing it there changes
+ * nothing, and clearing it on a page keeps the page (a document that became one page stays one). Null when nothing
+ * changes: set already, cleared already, or no page with that id. The caret stays where it was, moved with the text.
+ */
+export function setPageCheckSource(
+  source: string,
+  check: boolean,
+  caret: number,
+  page?: string,
+): PageEdit | null {
+  const doc = documentOf(source);
+  if (doc.pages.length === 0) {
+    if (!check || page !== undefined || doc.blocks.length === 0) return null;
+    const open = `<astl-page id="${freshPage(usedIds(source))}" ${PAGE_CHECK_ATTRIBUTE}>`;
+    const close = '</astl-page>';
+    const next = `${source.slice(0, doc.start)}${open}${source.slice(doc.start, doc.end)}${close}${source.slice(doc.end)}`;
+    return {
+      source: next,
+      caret: caret <= doc.start ? caret : caret + open.length + (caret > doc.end ? close.length : 0),
+    };
+  }
+  const edits: { readonly start: number; readonly end: number; readonly text: string }[] = [];
+  for (const target of doc.pages) {
+    if (page !== undefined && attributeValue(target.startTag, 'id') !== page) continue;
+    const written = target.startTag.attributes.find((a) => a.name === PAGE_CHECK_ATTRIBUTE);
+    if (check && written === undefined) {
+      // Last in the start tag, before its `>`.
+      const at =
+        source.charAt(target.startTag.end - 1) === '>' ? target.startTag.end - 1 : target.startTag.end;
+      edits.push({ start: at, end: at, text: ` ${PAGE_CHECK_ATTRIBUTE}` });
+    } else if (!check && written !== undefined) {
+      let start = written.start;
+      while (start > 0 && /\s/.test(source.charAt(start - 1))) start--;
+      edits.push({ start, end: written.end, text: '' });
+    }
+  }
+  if (edits.length === 0) return null;
+  let next = source;
+  let moved = caret;
+  for (const e of [...edits].sort((a, b) => b.start - a.start)) {
+    next = next.slice(0, e.start) + e.text + next.slice(e.end);
+    if (caret >= e.end) moved += e.text.length - (e.end - e.start);
+  }
+  return { source: next, caret: moved };
 }

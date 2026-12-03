@@ -69,7 +69,7 @@ describe('the card of a graded element', () => {
     await settled(editor);
     await waitFor(() => field(shadow, 'hint-1'));
     await type(field(shadow, 'hint-1'), 'Jak rzymski bóg.');
-    const cost = field(shadow, 'cost-1') as HTMLSelectElement;
+    const cost = field(shadow, 'cost-1') as unknown as HTMLSelectElement;
     // The label stays short, the name says the number; the options say the share in the question's points.
     const own = [...(cost.closest('label')?.childNodes ?? [])].filter((n) => n.nodeType === Node.TEXT_NODE);
     expect(own.map((n) => n.textContent?.trim()).join('')).toBe('Koszt');
@@ -169,7 +169,7 @@ describe('the card and the page in 0.2', () => {
     const fields = card.querySelector('.fields') as HTMLElement;
     // Before the fields, right under the head and its issues.
     expect(help.compareDocumentPosition(fields) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const cost = field(shadow, 'cost-0') as HTMLSelectElement;
+    const cost = field(shadow, 'cost-0') as unknown as HTMLSelectElement;
     await waitFor(() => ([...cost.options].at(-1)?.text.includes('punktów') ? true : null));
     expect([...cost.options].map((o) => [o.value, o.text])).toEqual([
       ['0', 'Bez kosztu'],
@@ -197,7 +197,7 @@ describe('the card and the page in 0.2', () => {
       false,
     );
     expect(text(head.querySelector('.astl-help-notice'))).toBe(
-      'Kosztuje 25% punktów: podpowiedzi strony są teraz bez kosztu.',
+      'Kosztuje 25%: podpowiedzi strony są teraz bez kosztu.',
     );
     await userEvent.click(head.querySelector('.astl-help-free') as HTMLElement);
     await settled(editor);

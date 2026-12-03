@@ -17,7 +17,15 @@ import { closeHistory } from '@tiptap/pm/history';
 import { DOMSerializer, type Node as PMNode, DOMParser as SchemaParser } from '@tiptap/pm/model';
 import { NodeSelection, type Selection, TextSelection, type Transaction } from '@tiptap/pm/state';
 import { cursorIn, isBlockOf, LAYOUT, LAYOUT_COLUMN, moveBlockIn, removeBlockIn } from './blocks.js';
-import { addPageIn, attributesOf, mergePageIn, nodeName, removePageIn, splitPageIn } from './nodes.js';
+import {
+  addPageIn,
+  attributesOf,
+  mergePageIn,
+  nodeName,
+  removePageIn,
+  setPageCheckIn,
+  splitPageIn,
+} from './nodes.js';
 import { inert, sourceOf, toHtml } from './source.js';
 import { createStyles } from './style.js';
 
@@ -352,6 +360,12 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       const removed = removePageIn(tr, id);
       if (removed) editor.view.dispatch(tr);
       return removed;
+    },
+    setPageCheck(check, page) {
+      const tr = editor.state.tr;
+      const changed = setPageCheckIn(tr, check, page);
+      if (changed) editor.view.dispatch(tr);
+      return changed;
     },
     format(format, href) {
       if (!allowed().includes(format)) return false;

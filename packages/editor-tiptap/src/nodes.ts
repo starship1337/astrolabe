@@ -1860,22 +1860,15 @@ export function pageNode(authoring: Authoring): Node {
           sync();
           addTitle.focus();
         });
+        // The same step as `EditorAdapter.setPageCheck` for this page, found by its place (its id may be missing).
         check.addEventListener('click', () => {
           const pos = getPos();
           if (typeof pos !== 'number') return;
           const on = !Object.hasOwn(attributes, PAGE_CHECK_ATTRIBUTE);
-          const { [PAGE_CHECK_ATTRIBUTE]: _, ...rest } = attributes;
+          const tr = editor.state.tr;
+          if (!checkPageAt(tr, pos, on)) return;
           const page = editor.state.doc.resolve(pos).index(0) + 1;
-          const tr = closeHistory(
-            editor.state.tr.setNodeAttribute(
-              pos,
-              'attributes',
-              on ? { ...rest, [PAGE_CHECK_ATTRIBUTE]: '' } : rest,
-            ),
-          ).setMeta(PAGE_CHANGE, {
-            key: on ? 'surface.pageCheckOn' : 'surface.pageCheckOff',
-            params: { page },
-          } satisfies SurfaceChange);
+          pageStep(tr, { key: on ? 'surface.pageCheckOn' : 'surface.pageCheckOff', params: { page } });
           editor.view.dispatch(tr);
         });
         join.addEventListener('click', () => {
@@ -2043,6 +2036,45 @@ export function addPageIn(tr: Transaction, after?: string): string {
   tr.setSelection(TextSelection.create(tr.doc, at + 2));
   pageStep(tr, { key: 'surface.pageAdded', params: { page: tr.doc.resolve(at).index(0) + 1 } });
   return id;
+}
+
+/** Sets or clears `check` on the page at `pos` in `tr`: whether it changed. */
+function checkPageAt(tr: Transaction, pos: number, check: boolean): boolean {
+  const node = tr.doc.nodeAt(pos);
+  if (node?.type.name !== PAGE) return false;
+  const attributes = node.attrs.attributes as Attributes;
+  if (Object.hasOwn(attributes, PAGE_CHECK_ATTRIBUTE) === check) return false;
+  const { [PAGE_CHECK_ATTRIBUTE]: _, ...rest } = attributes;
+  tr.setNodeAttribute(pos, 'attributes', check ? { ...rest, [PAGE_CHECK_ATTRIBUTE]: '' } : rest);
+  return true;
+}
+
+/**
+ * Sets or clears `check` on the page `id`, or on every page without one, in `tr` (`EditorAdapter.setPageCheck`, and the
+ * page head's "Check this page" through `checkPageAt`): a document without pages becomes one page with a fresh id and
+ * `check` first. One undo step, said on the notice line; false, changing nothing, when it was so already or for an id
+ * that is not a page's.
+ */
+export function setPageCheckIn(tr: Transaction, check: boolean, id?: string): boolean {
+  const type = tr.doc.type.schema.nodes[PAGE];
+  if (type === undefined) return false;
+  if (tr.doc.firstChild?.type !== type) {
+    if (!check || id !== undefined) return false;
+    intoPages(tr, idsIn(tr.doc));
+  }
+  const changed: number[] = [];
+  tr.doc.forEach((node, pos, index) => {
+    if (id !== undefined && (node.attrs.attributes as Attributes | undefined)?.id !== id) return;
+    if (checkPageAt(tr, pos, check)) changed.push(index + 1);
+  });
+  if (changed.length === 0) return false;
+  pageStep(
+    tr,
+    id !== undefined || tr.doc.childCount === 1
+      ? { key: check ? 'surface.pageCheckOn' : 'surface.pageCheckOff', params: { page: changed[0] ?? 1 } }
+      : { key: check ? 'surface.pagesCheckOn' : 'surface.pagesCheckOff', params: {} },
+  );
+  return true;
 }
 
 /**

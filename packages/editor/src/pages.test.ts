@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { conformanceEngine } from '../../components/src/testing/fixtures.js';
-import { addPageSource, mergePageSource, splitPageSource } from './pages.js';
+import { addPageSource, mergePageSource, setPageCheckSource, splitPageSource } from './pages.js';
 
 const engine = conformanceEngine();
 const codes = (source: string) => engine.validate(source).issues.map((i) => i.code);
@@ -251,5 +251,54 @@ describe('named styles and layouts', () => {
   it('Given the caret in a named style, Then no page breaks there', () => {
     const source = `<astl-doc lang="en">${RULE}<p>One</p></astl-doc>`;
     expect(splitPageSource(source, offset(source, 'label'))).toBeNull();
+  });
+});
+
+describe('setPageCheckSource', () => {
+  const TWO =
+    '<astl-doc lang="pl"><astl-page id="p1" label="Jeden"><p>Kot to <astl-gap id="g1" answer="ssak"></astl-gap>.</p></astl-page>\n' +
+    '<astl-page id="p2" check><p>Wróbel to <astl-gap id="g2" answer="ptak"></astl-gap>.</p></astl-page></astl-doc>';
+
+  it('sets and clears check on one page, everything else as written, the caret moved with the text', () => {
+    const caret = offset(TWO, 'Wróbel');
+    const set = setPageCheckSource(TWO, true, caret, 'p1');
+    expect(set?.source).toBe(
+      TWO.replace('<astl-page id="p1" label="Jeden">', '<astl-page id="p1" label="Jeden" check>'),
+    );
+    expect(set?.source.slice(set.caret, set.caret + 6)).toBe('Wróbel');
+    const cleared = setPageCheckSource(TWO, false, caret, 'p2');
+    expect(cleared?.source).toBe(TWO.replace('<astl-page id="p2" check>', '<astl-page id="p2">'));
+    expect(cleared?.source.slice(cleared.caret, cleared.caret + 6)).toBe('Wróbel');
+    // So already, or no such page: nothing to change.
+    expect(setPageCheckSource(TWO, true, caret, 'p2')).toBeNull();
+    expect(setPageCheckSource(TWO, false, caret, 'p1')).toBeNull();
+    expect(setPageCheckSource(TWO, true, caret, 'p9')).toBeNull();
+  });
+
+  it('sets and clears it on every page when no page is named', () => {
+    const all = setPageCheckSource(TWO, true, 0)?.source ?? '';
+    expect(all).toContain('<astl-page id="p1" label="Jeden" check>');
+    expect(all).toContain('<astl-page id="p2" check>');
+    expect(setPageCheckSource(all, true, 0)).toBeNull();
+    const none = setPageCheckSource(all, false, 0)?.source ?? '';
+    expect(none).not.toContain('check');
+    expect(codes(none)).toEqual([]);
+  });
+
+  it('makes a document without pages one page with check and a fresh id, after its named styles; clearing changes nothing there', () => {
+    const loose =
+      '<astl-doc lang="pl"><astl-style name="note" label="Uwaga" style="color: #1a1a1a"></astl-style>' +
+      '<p>Kot to <astl-gap id="page-1" answer="ssak"></astl-gap>.</p><astl-hint><p>Mruczy.</p></astl-hint></astl-doc>';
+    const edit = setPageCheckSource(loose, true, offset(loose, 'Kot'));
+    expect(edit?.source).toBe(
+      loose
+        .replace('</astl-style><p>', '</astl-style><astl-page id="page-2" check><p>')
+        .replace('</astl-hint></astl-doc>', '</astl-hint></astl-page></astl-doc>'),
+    );
+    expect(edit?.source.slice(edit.caret, edit.caret + 3)).toBe('Kot');
+    expect(codes(edit?.source ?? '')).toEqual([]);
+    expect(setPageCheckSource(loose, false, 0)).toBeNull();
+    // A page named in a document without pages is none of its pages.
+    expect(setPageCheckSource(loose, true, 0, 'page-1')).toBeNull();
   });
 });

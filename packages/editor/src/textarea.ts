@@ -3,7 +3,13 @@
  * edits are string splices, so the author's formatting outside the edited element is never touched.
  */
 import { DOC_TAG, type EditorAdapter, type EditorSelection, PAGE_TAG } from '@astl/core';
-import { addPageSource, mergePageSource, type PageEdit, splitPageSource } from './pages.js';
+import {
+  addPageSource,
+  mergePageSource,
+  type PageEdit,
+  setPageCheckSource,
+  splitPageSource,
+} from './pages.js';
 import { type ScannedElement, scanElements, tokenize } from './scan.js';
 
 export interface TextareaAdapter extends EditorAdapter {
@@ -13,6 +19,8 @@ export interface TextareaAdapter extends EditorAdapter {
   addPage(after?: string): string;
   /** The page `id` joined to the page before it, in the source text (`EditorAdapter.mergePage`). */
   mergePage(id: string): boolean;
+  /** `check` set or cleared on a page or on every page, in the source text (`EditorAdapter.setPageCheck`). */
+  setPageCheck(check: boolean, page?: string): boolean;
   /** Removes the textarea listeners and every subscription. */
   destroy(): void;
 }
@@ -162,6 +170,11 @@ export function createTextareaAdapter(textarea: HTMLTextAreaElement): TextareaAd
     },
     mergePage(id) {
       const edit = mergePageSource(textarea.value, id);
+      if (edit !== null) apply(edit);
+      return edit !== null;
+    },
+    setPageCheck(check, page) {
+      const edit = setPageCheckSource(textarea.value, check, textarea.selectionStart, page);
       if (edit !== null) apply(edit);
       return edit !== null;
     },

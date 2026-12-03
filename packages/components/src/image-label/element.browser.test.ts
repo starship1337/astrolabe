@@ -112,7 +112,7 @@ describe('Gherkin: [student] label the pins', () => {
     expect(pins.map((p) => p.hasAttribute('data-active'))).toEqual([true, false, false]);
     await userEvent.type(input, 'Kraków');
     // Its own Check: practice checks each question on its own.
-    const check = [...mounted.root.querySelectorAll('.astl-help button')].find((b) =>
+    const check = [...mounted.root.querySelectorAll<HTMLButtonElement>('.astl-help button')].find((b) =>
       b.textContent?.trim().startsWith('Sprawdź'),
     );
     check?.click();

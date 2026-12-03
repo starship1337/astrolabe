@@ -257,12 +257,14 @@
   "surface.pageCheckOn": "Page {page} has a Check of its own now.",
   "surface.pageCheckOff": "Page {page} has no Check of its own now.",
   "help.costFree": "Free",
-  "surface.hintPageCost": "Costs {percent}% of the points: a page's hints are free now.",
+  "surface.hintPageCost": "Costs {percent}%: a page's hints are free now.",
   "surface.hintMakeFree": "Make it free",
   "surface.moveTo": "Move to question...",
   "surface.moveLabel": "Move the {kind, select, hint {hint} other {explanation}} into a question",
   "surface.moveTarget": "{name} ({id})",
   "surface.moveTargetFull": "{name}: has an explanation",
   "surface.moved": "Moved into {name}.",
-  "surface.moveNone": "No question on this page"
+  "surface.moveNone": "No question on this page",
+  "surface.pagesCheckOn": "Every page has a Check of its own now.",
+  "surface.pagesCheckOff": "No page has a Check of its own now."
 }

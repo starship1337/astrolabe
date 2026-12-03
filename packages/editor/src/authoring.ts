@@ -22,6 +22,7 @@ import {
   type MessageCatalog,
   type MessageParams,
   type Node,
+  PAGE_CHECK_ATTRIBUTE,
   PAGE_TAG,
   SCORING_ATTRIBUTES,
   STYLE_TAG,
@@ -38,6 +39,7 @@ import type { ElementEntry } from '@astl/player';
 import { type InspectorChange, updateElement } from './edit.js';
 import { type InspectorModel, type InspectorOption, inspectorModel, styleTemplateField } from './inspect.js';
 import { EDITOR_NAMESPACE, editorMessages } from './messages.js';
+import { setPageCheckSource } from './pages.js';
 import {
   applyEdits,
   attributeValue,
@@ -254,6 +256,11 @@ export interface OutlinePage {
   /** null for the implicit page of a document without pages. */
   readonly id: string | null;
   readonly label: string | null;
+  /**
+   * Whether the page has `check`: its own Check in practice ("Check this page"). False for the implicit page, which
+   * cannot carry it (`setPageCheck` makes it a page that does).
+   */
+  readonly check: boolean;
   /** Issues located on the page, its content and its components. */
   readonly errors: number;
   readonly warnings: number;
@@ -381,6 +388,13 @@ export interface Authoring {
   assignIds(source: string): string;
   /** Pages, their blocks and components, points and issue counts. */
   outline(source: string): Outline;
+  /**
+   * `source` with `check` set (`check: true`) or cleared on the page `page`, or on every page when it is left out: a
+   * page's own Check in practice. A document without pages becomes one page with a fresh id (`page-<n>`) and `check`;
+   * clearing keeps the pages as they are (a document that became one page stays one). Byte-identical when nothing
+   * changes. In an editor, `EditorAdapter.setPageCheck` does the same as one undo step.
+   */
+  setPageCheck(source: string, check: boolean, page?: string): string;
   /**
    * Compiles with a random per-session salt and grades locally, under `options.policy` (default `PRACTICE_POLICY`). The
    * source is not stored anywhere.
@@ -589,11 +603,17 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       flush();
       return out;
     };
-    const page = (id: string | null, label: string | null, content: readonly Node[]): OutlinePage => {
+    const page = (
+      id: string | null,
+      label: string | null,
+      content: readonly Node[],
+      check = false,
+    ): OutlinePage => {
       const list = blocks(content);
       return {
         id,
         label,
+        check,
         ...count(issues, (i) =>
           id === null ? i.at.page === null && i.at.tag !== null && i.at.tag !== DOC_TAG : i.at.page === id,
         ),
@@ -621,7 +641,9 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
         }
         flush();
         const attr = (name: string) => (Object.hasOwn(node.attrs, name) ? (node.attrs[name] ?? null) : null);
-        pages.push(page(attr('id'), attr('label'), node.children));
+        pages.push(
+          page(attr('id'), attr('label'), node.children, Object.hasOwn(node.attrs, PAGE_CHECK_ATTRIBUTE)),
+        );
       }
       flush();
     } else {
@@ -881,6 +903,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       return own === named.code ? engine.describe(named, locale) : own;
     },
     assignIds: (source) => withIds(source, usedIds(source)),
+    setPageCheck: (source, check, page) => setPageCheckSource(source, check, 0, page)?.source ?? source,
     outline,
     async preview(source, options) {
       const result = await engine.compile(source, { salt });

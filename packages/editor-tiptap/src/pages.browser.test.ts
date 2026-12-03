@@ -490,6 +490,40 @@ it('puts the word bank of a gap for a word inserted on an early page on that pag
 });
 
 describe('the adapter', () => {
+  it('sets and clears check on a page or on every page, one undo step each; a document without pages becomes a page with it', async () => {
+    const { editor } = await mountEditor({ value: doc('<p>Jeden.</p>') });
+    const adapter = editor.adapter;
+    if (adapter?.setPageCheck === undefined || adapter.addPage === undefined)
+      throw new Error('no page methods');
+    const values = [editor.value];
+    expect(adapter.setPageCheck(false)).toBe(false);
+    expect(adapter.setPageCheck(true, 'page-1')).toBe(false);
+    expect(adapter.setPageCheck(true)).toBe(true);
+    values.push(editor.value);
+    expect(editor.value).toBe(doc('<astl-page id="page-1" check=""><p>Jeden.</p></astl-page>'));
+    // So already: nothing changes.
+    expect(adapter.setPageCheck(true)).toBe(false);
+    adapter.addPage('page-1');
+    values.push(editor.value);
+    expect(adapter.setPageCheck(true, 'page-2')).toBe(true);
+    values.push(editor.value);
+    expect(editor.authoring.outline(editor.value).pages.map((p) => p.check)).toEqual([true, true]);
+    expect(adapter.setPageCheck(false)).toBe(true);
+    values.push(editor.value);
+    expect(editor.authoring.outline(editor.value).pages.map((p) => [p.id, p.check])).toEqual([
+      ['page-1', false],
+      ['page-2', false],
+    ]);
+    // The same as the source op.
+    expect(editor.authoring.setPageCheck(values.at(-2) ?? '', false)).toBe(editor.value);
+    (surface(editor) as HTMLElement).focus();
+    values.pop();
+    for (const value of values.reverse()) {
+      await userEvent.keyboard(mod('z'));
+      expect(editor.value).toBe(value);
+    }
+  });
+
   it('splits, adds and joins pages: ids, refusals, one undo step each', async () => {
     const { editor } = await mountEditor({ value: doc('<p>Jeden.</p>') });
     const adapter = editor.adapter;
