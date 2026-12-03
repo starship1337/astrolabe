@@ -121,7 +121,10 @@ const BUDGETS = {
   // 430 / 131.75 until 2026-12-03: the compact help for students (the frames' tags, an empty help box's line and its
   // cross in en and pl, the inspector's way to open the help at a part, `astl-help-open`) came to 661.4 KiB raw, 0.4
   // over, and 205.4 KiB gzip, 0.1 over. The card's disclosure and drafts load with the help form.
-  editorFirstLoad: (types) => ({ raw: (431 + 11 * types) * KIB, gzip: (132 + 3.5 * types) * KIB }),
+  // 431 / 132 until 2026-12-03: the compact authoring controls (the card's compact buttons in the inspector), "Add
+  // option" in Select words (a new marked word, in en and pl) and the umbrella's help exports came to 662.1 KiB raw,
+  // 0.1 over, and 205.6 KiB gzip, 0.1 over.
+  editorFirstLoad: (types) => ({ raw: (432 + 11 * types) * KIB, gzip: (132.25 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06.
   styled: { raw: 12 * KIB, gzip: 5 * KIB },

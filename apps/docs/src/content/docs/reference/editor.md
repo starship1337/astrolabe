@@ -172,7 +172,9 @@ the strict policy of the [security checklist](/guides/security/).
 - An option, a statement or any child with a flag (a choice's `correct`) has a marker before its text: a toggle
   button named by the flag and the text ("Correct answers: an owl", pressed when set). Space, Enter or a click sets
   or clears it, one undo step. "Add option" under the last child adds an empty one with the cursor in it; a block
-  without its prompt has "Add prompt" there too, which puts one at the block's start.
+  without its prompt has "Add prompt" there too, which puts one at the block's start. In a block whose children are
+  marked words in its text (Select words), "Add option" ends its last line with a new marked word ("word", a fresh
+  id), selected: what the author types replaces it and stays the word, one undo step with the add.
 - Enter in a child adds a sibling: another option after an option, the first option after the prompt. Nothing of
   the answer is copied (an option's `correct`), and each child keeps a local id of its own: a new or pasted copy
   gets `<tag>-<n>`, for example `option-1`. A child loaded without an id gets one too and keeps its answer.
@@ -313,7 +315,8 @@ of its help in the card, focused. The tags are out of the Tab order, as the fram
 keyboard's way. A tag fires `astl-help-open` (`HELP_OPEN`), which bubbles out of the editor (`detail: { element,
 part }`, `part` one of `hints`, `explanation`, `feedback`); unless a host cancels it, the editor's own inspector opens
 the help (`inspector.openHelp(part)`). A host that shows its own `<astl-inspector>` cancels it, shows its card and
-calls `openHelp(part)` on it. The help stays in the source as the question's children, so a copy or an undo keeps it;
+calls `openHelp(part)` on it (`HELP_OPEN`, `HelpOpen` and `HelpPart` come from `@astl/astrolabe/editor`, as
+`AstlInspector` does). The help stays in the source as the question's children, so a copy or an undo keeps it;
 no key selects it on the surface.
 
 Help on the page (outside every question) is a compact labelled box in place, editable like the rest, with a select for
@@ -689,6 +692,16 @@ astl-editor {
   (`20rem`, or the column's whole width when less): under it the column takes the room it needs from the others, or a
   line of its own, so the editing chrome leaves its text whole.
 - `--astl-editor-kicker-size`: the size of the frames' tabs and the pages' numbers (`--astl-size-small`).
+- The authoring controls, so that an exercise looks as students see it: on the surface the page heads' buttons
+  ("Add title", "Check this page", "Join with page 1", "Delete page"), a page box's select and cross, the
+  blocks' "Add option" and "Add prompt", a frame's position line ("In the text") and a picture's buttons; in the card
+  (`<astl-inspector>`, its help for students and picture fields) its buttons. They are small ghost buttons: no fill and
+  no line at rest, muted ink, a subtle fill on hover, the focus ring; a pressed "Check this page" keeps its fill and
+  tick, an unavailable button its dashed line. `--astl-editor-control-size` their height and the least width of an
+  icon alone (`1.75rem`), `--astl-editor-control-font-size` their text (`0.8125rem`) and `--astl-editor-control-icon-size`
+  their icons (`0.875rem`). A target never goes under 24px (WCAG 2.5.8), whatever the size says. The card's fields and
+  the frames' tags (24px targets) keep their sizes, and so do the markers of children with a flag, which stand for the
+  students' radios and checkboxes.
 - The cards' hooks of earlier versions are renamed: `--astl-editor-card-radius`, `--astl-editor-card-padding` and
   `--astl-editor-card-current-ring` are the `--astl-editor-frame-*` hooks above; `--astl-editor-card-current-kicker`
   is gone (the tab of the frame with the cursor is filled in the accent).
