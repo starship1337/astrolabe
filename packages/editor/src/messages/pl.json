@@ -152,6 +152,7 @@
   "surface.blockRemoved": "Usunięto blok {n}",
   "surface.addOption": "Dodaj odpowiedź",
   "surface.addPrompt": "Dodaj polecenie",
+  "surface.newWord": "słowo",
   "surface.chip.empty": "Brak odpowiedzi",
   "surface.chip.more": "+{n}",
   "surface.picture.alt": "Obrazek: {alt}",

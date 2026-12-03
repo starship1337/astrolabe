@@ -67,6 +67,7 @@ import {
   type DOMOutputSpec,
   DOMSerializer,
   Fragment,
+  type MarkType,
   type Mark as PMMark,
   type Node as PMNode,
   Slice,
@@ -1032,8 +1033,19 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
           add.addEventListener('click', () => {
             const pos = getPos();
             const block = typeof pos === 'number' ? editor.state.doc.nodeAt(pos) : null;
+            if (typeof pos !== 'number' || block === null) return;
+            // In a rich block the child is a mark in its text (Select words' word): a new word ends its last line.
+            const markType = editor.schema.marks[childType];
+            if (markType !== undefined) {
+              const word = authoring.t(EDITOR_NAMESPACE, 'surface.newWord');
+              const tr = addMarkedWord(editor.state, pos, block, markType, repeated.tag, word);
+              if (tr === null) return;
+              editor.view.dispatch(tr.scrollIntoView());
+              editor.view.focus();
+              return;
+            }
             const type = editor.schema.nodes[childType];
-            if (typeof pos !== 'number' || block === null || type === undefined) return;
+            if (type === undefined) return;
             // After the last child of that tag (an option goes after the options, before anything after them).
             let at = pos + block.nodeSize - 1;
             block.forEach((child, offset) => {
@@ -1092,6 +1104,113 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
       },
   });
 }
+
+/**
+ * A new child of a rich block that is a mark in its text (Select words' word, `markType`): `text` at the end of the
+ * block's last line (after a space), with a fresh id, selected so that typing replaces it and keeps the mark; one undo
+ * step. A block without a line of text gets one.
+ */
+function addMarkedWord(
+  state: EditorState,
+  pos: number,
+  block: PMNode,
+  markType: MarkType,
+  tag: string,
+  text: string,
+): Transaction | null {
+  const tr = closeHistory(state.tr);
+  let end: number | null = null;
+  block.descendants((node, offset) => {
+    if (node.type.name === 'paragraph' || node.type.name === 'heading')
+      end = pos + 2 + offset + node.content.size;
+    return !node.isTextblock;
+  });
+  if (end === null) {
+    const paragraph = state.schema.nodes.paragraph;
+    if (paragraph === undefined) return null;
+    const at = pos + block.nodeSize - 1;
+    tr.insert(at, paragraph.create());
+    end = at + 1;
+  }
+  let at: number = end;
+  const $end = tr.doc.resolve(at);
+  const before = $end.parent.textBetween(0, $end.parentOffset, undefined, '\ufffc');
+  // A plain space before it: inserted text would take the mark of a word that ends the line.
+  if (before !== '' && !/\s$/u.test(before)) {
+    tr.insert(at, state.schema.text(' '));
+    at += 1;
+  }
+  const taken = idsIn(tr.doc);
+  tr.doc.descendants((node) => {
+    for (const mark of node.marks) if (mark.type === markType) taken.add(markId(mark));
+    return true;
+  });
+  const id = freshId(tag.replace(/^astl-/, ''), taken);
+  tr.insert(at, state.schema.text(text, [markType.create({ attributes: { id } })]));
+  // The word grows as the author types over it or at its end (`growingWordExtension`).
+  return tr
+    .setSelection(TextSelection.create(tr.doc, at, at + text.length))
+    .setMeta(GROWING, { id, type: markType });
+}
+
+/** The word "Add option" just added in a rich block: its id and mark type, until the cursor leaves it. */
+interface Growing {
+  readonly id: string;
+  readonly type: MarkType;
+}
+const GROWING = new PluginKey<Growing | null>('astlGrowingWord');
+
+/** Where the run of text marked `growing` is (one word), with its mark, or null. */
+function growingRun(doc: PMNode, growing: Growing): { from: number; to: number; mark: PMMark } | null {
+  let run: { from: number; to: number; mark: PMMark } | null = null;
+  doc.descendants((node, pos) => {
+    if (!node.isText) return run === null;
+    const mark = node.marks.find((m) => m.type === growing.type && markId(m) === growing.id);
+    if (mark === undefined) return false;
+    run = run === null ? { from: pos, to: pos + node.nodeSize, mark } : { ...run, to: pos + node.nodeSize };
+    return false;
+  });
+  return run;
+}
+
+/**
+ * A word "Add option" added keeps growing while the author types it: text typed over it (it comes selected) or at its
+ * end joins it, though the words' marks end with them, until a space or the cursor leaves it. Other words keep their
+ * marks as they are.
+ */
+const growingWordExtension = Extension.create({
+  name: 'astlGrowingWord',
+  addProseMirrorPlugins: () => [
+    new Plugin<Growing | null>({
+      key: GROWING,
+      state: {
+        init: () => null,
+        apply: (tr, value, _, state) => {
+          const set = tr.getMeta(GROWING) as Growing | null | undefined;
+          const growing = set === undefined ? value : set;
+          if (growing === null) return null;
+          const run = growingRun(state.doc, growing);
+          const { from, to } = state.selection;
+          return run !== null && from >= run.from && to <= run.to ? growing : null;
+        },
+      },
+      props: {
+        handleTextInput: (view, from, to, text) => {
+          const growing = GROWING.getState(view.state);
+          if (growing === null || growing === undefined || !/^[\p{L}\p{N}\p{M}'’-]+$/u.test(text))
+            return false;
+          const run = growingRun(view.state.doc, growing);
+          if (run === null) return false;
+          const over = from === run.from && to === run.to;
+          if (!over && !(from === to && from === run.to)) return false;
+          const tr = view.state.tr.insertText(text, from, to);
+          view.dispatch(tr.addMark(from, from + text.length, run.mark));
+          return true;
+        },
+      },
+    }),
+  ],
+});
 
 /**
  * A rich child of a block (prompt, option): one line of rich text, in a plain element so no custom element claims
@@ -3054,6 +3173,7 @@ export function astrolabeExtensions(
     referencesExtension(authoring, manifests),
     childrenExtension(manifests),
     richBlocksExtension(authoring, manifests),
+    growingWordExtension,
     pastedIdsExtension(authoring, manifests, hooks),
     blocksExtension(
       authoring,

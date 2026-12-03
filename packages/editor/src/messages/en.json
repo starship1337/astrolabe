@@ -152,6 +152,7 @@
   "surface.blockRemoved": "Block {n} deleted",
   "surface.addOption": "Add option",
   "surface.addPrompt": "Add prompt",
+  "surface.newWord": "word",
   "surface.chip.empty": "No answer",
   "surface.chip.more": "+{n}",
   "surface.picture.alt": "Picture: {alt}",
