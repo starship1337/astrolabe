@@ -200,6 +200,13 @@ All of them use native controls, the `--astl-*` tokens (override them on the ele
 the parts `root` and `title` (plus `button`, `icon` and `player` where they have them). See
 [Looks](/guides/looks/#override-tokens-with-css).
 
+In a narrow column (a small phone, larger text), the cards of `<astl-issues>`, `<astl-inspector>` and `<astl-preview>`
+take less padding, from their own width in the page's root font size: 0.5rem at 20rem and under, and 0.25rem at their
+sides at 13rem and under, so they switch together in a column of one width; the [player](/reference/player/#narrow-players)
+in the preview does the same. They measure their width rather than being size containers, so in any layout they take
+the width they had; in a box that sizes to its content, a card that narrow because its content is short takes the
+smaller padding too.
+
 ### Styles
 
 `<astl-style-form>` and `<astl-style-rules>` are outside the kit's first load: `loadStyleElements()` defines them where

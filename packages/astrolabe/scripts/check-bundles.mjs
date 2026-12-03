@@ -72,8 +72,9 @@ const BUDGETS = {
   // (no Check at the foot without one for everything, the overall result the help module composes, a page's own check)
   // came to 99.1 / 33.8. 99.5 / 34 until 2026-12-03: checks for several questions (a Check element's check of its
   // questions, `player.check` of a check's id, the player's view keeping the check, the controller's check of several
-  // elements) came to 101.9 / 34.6.
-  firstLoad: { raw: 102 * KIB, gzip: 34.75 * KIB },
+  // elements) came to 101.9 / 34.6. 102 / 34.75 until 2026-12-03: a narrow player's padding (two steps from its own
+  // width, which it measures with a ResizeObserver) came to 102.8 / 35.0.
+  firstLoad: { raw: 103 * KIB, gzip: 35 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog.
   element: { raw: 32 * KIB, gzip: 10 * KIB },
@@ -135,7 +136,9 @@ const BUDGETS = {
   // TipTap.
   // 446 / 136.5 until 2026-12-03: the popups and the picture dialog kept inside the viewport (sized from it and placed
   // through the page's zoom, again when it changes) came to 677.4 KiB raw, 0.4 over, and 210.2 KiB gzip, 0.2 over.
-  editorFirstLoad: (types) => ({ raw: (447 + 11 * types) * KIB, gzip: (136.75 + 3.5 * types) * KIB }),
+  // 447 / 136.75 until 2026-12-03: a narrow player's padding and the column's cards' (each measuring its own width
+  // with a ResizeObserver) came to 679.7 KiB raw, 1.7 over, and 210.9 KiB gzip, 0.7 over.
+  editorFirstLoad: (types) => ({ raw: (449 + 11 * types) * KIB, gzip: (137.5 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06.
   styled: { raw: 12 * KIB, gzip: 5 * KIB },
