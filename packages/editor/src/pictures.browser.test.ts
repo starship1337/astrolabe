@@ -786,7 +786,7 @@ describe.each([
       expect(getComputedStyle(field).getPropertyValue('--astl-surface').trim(), theme).toBe(
         tokens.themes[theme].surface,
       );
-      expectTargets(root(field), `${locale} ${theme} ${field.localName}`);
+      expectTargets(root(field), `${locale} ${theme} ${field.localName}`, { buttons: 24 });
       expectFits(field, `${locale} ${theme}`);
     }
     expectNoOverflow(kit);

@@ -262,7 +262,7 @@ describe.each([
       '<astl-page id="p3"><p>Trzy.</p></astl-page>',
   );
 
-  it('number every page of all, show a title field only for a titled page and name every control: 44px, axe', async () => {
+  it('number every page of all, show a title field only for a titled page and name every control: compact, axe', async () => {
     const { editor } = await mountEditor({ value: threePages, attributes: { locale }, width: 390 });
     // Every control has a name of its own: the title field by the page's number, the buttons by their text and it.
     expect(heads(editor, texts)).toEqual(all(3));
@@ -273,7 +273,9 @@ describe.each([
     for (const [i, button] of addTitleButtons(editor).entries()) {
       const name = `${texts.addTitle} ${texts.number(i + 2, 3)}`;
       expect(screen.getByRole('button', { name, exact: true }).query()).toBe(button);
-      expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      // A compact button: at least the 24px a target needs, no higher than the controls' 1.75rem.
+      expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
+      expect(button.getBoundingClientRect().height).toBeLessThanOrEqual(28.5);
     }
     const buttons = joinButtons(editor);
     expect(buttons.map((b) => b.closest('.astl-page'))).toEqual(
@@ -282,8 +284,8 @@ describe.each([
     for (const button of buttons) {
       expect(button.lang).toBe(locale);
       const box = button.getBoundingClientRect();
-      expect(box.height).toBeGreaterThanOrEqual(44);
-      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(24);
+      expect(box.width).toBeGreaterThanOrEqual(24);
     }
     for (const number of editor.querySelectorAll<HTMLElement>('.astl-page-number, .astl-page-add-title'))
       expect(number.lang).toBe(locale);
@@ -385,7 +387,7 @@ describe.each([
 
   it('delete their page with its content from the keyboard, the cursor at the start of the page before', async () => {
     const { editor } = await mountEditor({ value: threePages, attributes: { locale }, width: 390 });
-    // On every page while there are others, named by its text and the page's number: 44px.
+    // On every page while there are others, named by its text and the page's number: at least a 24px target.
     const buttons = deleteButtons(editor);
     expect(buttons.map((b) => b.closest('.astl-page'))).toEqual([...editor.querySelectorAll('.astl-page')]);
     for (const [i, button] of buttons.entries()) {
@@ -393,8 +395,8 @@ describe.each([
       expect(screen.getByRole('button', { name, exact: true }).query()).toBe(button);
       expect(button.lang).toBe(locale);
       const box = button.getBoundingClientRect();
-      expect(box.height).toBeGreaterThanOrEqual(44);
-      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(24);
+      expect(box.width).toBeGreaterThanOrEqual(24);
     }
     // From the page's "Check this page", Tab reaches its join button, then its delete button.
     (checkButtons(editor)[1] as HTMLElement).focus();

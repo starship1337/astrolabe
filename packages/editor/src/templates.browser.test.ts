@@ -91,7 +91,7 @@ describe('inspector: variant and look', () => {
     await settle(kit);
     await userEvent.selectOptions(select(kit, 'style-template'), '');
     expect(kit.adapter.getElement('q1')).toMatch(/^<astl-choice id="q1" variant="cards">/);
-    expectTargets(root(kit.inspector), 'variant and look');
+    expectTargets(root(kit.inspector), 'variant and look', { buttons: 24 });
     expectNoOverflow(kit);
     await expectNoSeriousViolations(kit.inspector);
   });

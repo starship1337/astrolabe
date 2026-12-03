@@ -320,7 +320,7 @@ describe('a figure', () => {
     const place = surface(editor)?.querySelector('.astl-picture-place') as HTMLElement;
     await waitFor(() => handle.checkVisibility() && place.checkVisibility());
     expect(handle.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
-    expect(place.getBoundingClientRect().height).toBeGreaterThanOrEqual(36);
+    expect(place.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
     await expectNoSeriousViolations(surface(editor) as HTMLElement);
   });
 });

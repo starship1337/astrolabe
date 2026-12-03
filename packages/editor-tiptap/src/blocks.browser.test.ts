@@ -110,7 +110,7 @@ describe('frames', () => {
 
   it.each(THEMES)('keep 44px targets and pass axe in the %s theme', async (theme) => {
     const { editor } = await mountEditor({ value: DOC, theme, width: 390 });
-    expectTargets(surface(editor) as HTMLElement, `surface ${theme}`);
+    expectTargets(surface(editor) as HTMLElement, `surface ${theme}`, { buttons: 24, fields: 24 });
     await expectNoSeriousViolations(editor);
   });
 

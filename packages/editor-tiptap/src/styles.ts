@@ -186,6 +186,10 @@ const baseSurfaceStyles: CSSResult = css`
     outline: var(--astl-focus-width) solid var(--astl-focus);
     outline-offset: var(--astl-focus-offset);
   }
+  /* The surface's authoring controls (the page heads' buttons, a page box's, the blocks' "Add option", a frame's
+     position line, a picture's buttons) are compact, ghost at rest, so that the exercise looks as students see it. A
+     host sizes them with --astl-editor-control-size (their height, 1.75rem), --astl-editor-control-font-size (0.8125rem)
+     and --astl-editor-control-icon-size (0.875rem); a target stays at least 24px (WCAG 2.5.8). */
   .astl-surface
     :is(
       .astl-page-join,
@@ -196,16 +200,43 @@ const baseSurfaceStyles: CSSResult = css`
       .astl-help-remove,
       .astl-help-free
     ) {
-    min-block-size: var(--astl-target-min);
-    min-inline-size: var(--astl-target-min);
-    padding-inline: var(--astl-space-3);
-    border: var(--astl-outline-width) solid var(--astl-outline);
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    min-block-size: max(24px, var(--astl-editor-control-size, 1.75rem));
+    min-inline-size: max(24px, var(--astl-editor-control-size, 1.75rem));
+    padding-block: 0;
+    padding-inline: var(--astl-space-2);
+    border: var(--astl-outline-width) solid transparent;
     border-radius: var(--astl-radius-s);
-    background: var(--astl-surface);
-    color: var(--astl-ink);
+    background: transparent;
+    color: var(--astl-ink-muted);
     font: inherit;
-    font-size: var(--astl-size-small);
+    font-family: var(--astl-font-body);
+    font-size: var(--astl-editor-control-font-size, 0.8125rem);
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
     cursor: pointer;
+  }
+  .astl-surface
+    :is(
+      .astl-page-join,
+      .astl-page-delete,
+      .astl-page-add-title,
+      .astl-page-remove-title,
+      .astl-page-check,
+      .astl-help-remove,
+      .astl-help-free
+    ):hover {
+    background: var(--astl-accent-soft);
+    color: var(--astl-ink);
+  }
+  .astl-surface :is(.astl-help-remove, .astl-block-add button) .astl-icon {
+    inline-size: var(--astl-editor-control-icon-size, 0.875rem);
+    block-size: var(--astl-editor-control-icon-size, 0.875rem);
   }
   .astl-surface
     :is(.astl-page-join, .astl-page-delete, .astl-page-add-title, .astl-page-remove-title, .astl-help-free)[hidden] {
@@ -215,6 +246,7 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .astl-page-check[aria-pressed='true'] {
     border-color: var(--astl-accent);
     background: var(--astl-accent-soft);
+    color: var(--astl-ink);
   }
   .astl-surface .astl-page-check[aria-pressed='true']::before {
     content: '✓ ' / '';
@@ -413,8 +445,7 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .astl-frame-note[data-severity='warning'] .astl-icon {
     color: var(--astl-warning);
   }
-  .astl-surface .astl-flag,
-  .astl-surface .astl-block-add button {
+  .astl-surface .astl-flag {
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
@@ -431,9 +462,9 @@ const baseSurfaceStyles: CSSResult = css`
     font: inherit;
     cursor: pointer;
   }
-  .astl-surface .astl-block-add button:hover {
-    border-color: var(--astl-line);
+  .astl-surface .astl-block-add button:hover:not(:disabled) {
     background: var(--astl-accent-soft);
+    color: var(--astl-ink);
   }
   .astl-surface .astl-block-add :focus-visible,
   .astl-surface .astl-flag:focus-visible {
@@ -492,22 +523,25 @@ const baseSurfaceStyles: CSSResult = css`
     position: relative;
     z-index: 1;
     box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
     visibility: hidden;
-    min-block-size: var(--astl-target-min);
+    min-block-size: max(24px, var(--astl-editor-control-size, 1.75rem));
     margin-block: 0 var(--astl-space-1);
     margin-inline-start: auto;
-    padding-block: var(--astl-space-1);
+    padding-block: 0;
     padding-inline: var(--astl-space-2);
-    border: var(--astl-outline-width) solid var(--astl-outline);
+    border: var(--astl-outline-width) solid transparent;
     border-radius: var(--astl-radius-s);
-    background: var(--astl-surface);
-    color: var(--astl-ink);
+    background: transparent;
+    color: var(--astl-ink-muted);
     font: inherit;
     font-family: var(--astl-font-body);
-    font-size: var(--astl-editor-kicker-size, var(--astl-size-small));
+    font-size: var(--astl-editor-control-font-size, 0.8125rem);
     font-style: normal;
-    font-weight: 400;
-    line-height: 1.3;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
   }
   .astl-surface .astl-frame-head-current > .astl-frame-line {
     visibility: visible;
@@ -517,6 +551,7 @@ const baseSurfaceStyles: CSSResult = css`
   }
   .astl-surface button.astl-frame-line:hover {
     background: var(--astl-accent-soft);
+    color: var(--astl-ink);
   }
   .astl-surface .astl-frame-line:focus-visible {
     outline: var(--astl-focus-width) solid var(--astl-focus);
@@ -556,13 +591,15 @@ const baseSurfaceStyles: CSSResult = css`
   }
   .astl-surface .astl-help-head select {
     box-sizing: border-box;
-    min-block-size: var(--astl-target-min);
+    min-block-size: max(24px, var(--astl-editor-control-size, 1.75rem));
+    padding-block: 0;
     padding-inline: var(--astl-space-2);
     border: var(--astl-outline-width) solid var(--astl-outline);
     border-radius: var(--astl-radius-s);
     background: var(--astl-surface);
     color: var(--astl-ink);
     font: inherit;
+    font-size: var(--astl-editor-control-font-size, 0.8125rem);
     font-weight: 400;
     cursor: pointer;
   }
@@ -605,14 +642,16 @@ const baseSurfaceStyles: CSSResult = css`
     color: var(--astl-ink-muted);
     pointer-events: none;
   }
-  /* A frame's tags: the help for students its component has, small pills in its tab. Each is a 44px target that keeps
+  /* A frame's tags: the help for students its component has, small pills in its tab. Each is a 24px target that keeps
      the tab as high as its line. */
   .astl-surface .astl-frame-help {
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
-    min-block-size: var(--astl-target-min);
-    margin-block: calc((1.3em - var(--astl-target-min)) / 2);
+    justify-content: center;
+    min-block-size: 24px;
+    min-inline-size: 24px;
+    margin-block: calc((1.3em - 24px) / 2);
     padding: 0;
     border: 0;
     background: none;
@@ -704,17 +743,35 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .astl-block-add {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--astl-space-2);
+    gap: var(--astl-space-1);
     padding-block-start: var(--astl-space-1);
   }
   .astl-surface .astl-block-add button[hidden],
   .astl-surface .astl-block-add:not(:has(button:not([hidden]))) {
     display: none;
   }
+  /* A small text button under the last child, as the page heads' are. */
   .astl-surface .astl-block-add button {
-    padding-inline: var(--astl-space-2) var(--astl-space-3);
-    color: var(--astl-accent);
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-block-size: max(24px, var(--astl-editor-control-size, 1.75rem));
+    min-inline-size: max(24px, var(--astl-editor-control-size, 1.75rem));
+    margin: 0;
+    padding-block: 0;
+    padding-inline: var(--astl-space-1) var(--astl-space-2);
+    border: var(--astl-outline-width) solid transparent;
+    border-radius: var(--astl-radius-s);
+    background: transparent;
+    color: var(--astl-ink-muted);
+    font: inherit;
+    font-family: var(--astl-font-body);
+    font-size: var(--astl-editor-control-font-size, 0.8125rem);
     font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
   }
   .astl-surface .astl-block-add button:disabled {
     color: var(--astl-ink-muted);
@@ -864,28 +921,30 @@ const baseSurfaceStyles: CSSResult = css`
     font-size: var(--astl-size-small);
   }
   .astl-surface button.astl-picture-place {
-    min-block-size: var(--astl-target-min);
-    min-inline-size: var(--astl-target-min);
+    min-block-size: max(24px, var(--astl-editor-control-size, 1.75rem));
+    min-inline-size: max(24px, var(--astl-editor-control-size, 1.75rem));
+    padding-block: 0;
     padding-inline: var(--astl-space-2);
     border: var(--astl-outline-width) solid var(--astl-outline);
     border-radius: var(--astl-radius-s);
     background: var(--astl-surface);
     color: var(--astl-ink);
     font: inherit;
-    font-size: var(--astl-size-small);
+    font-size: var(--astl-editor-control-font-size, 0.8125rem);
     cursor: pointer;
   }
   .astl-surface .astl-picture-edit {
     align-self: flex-start;
-    min-block-size: var(--astl-target-min);
-    min-inline-size: var(--astl-target-min);
+    min-block-size: max(24px, var(--astl-editor-control-size, 1.75rem));
+    min-inline-size: max(24px, var(--astl-editor-control-size, 1.75rem));
+    padding-block: 0;
     padding-inline: var(--astl-space-2);
     border: var(--astl-outline-width) solid var(--astl-outline);
     border-radius: var(--astl-radius-s);
     background: var(--astl-surface);
     color: var(--astl-ink);
     font: inherit;
-    font-size: var(--astl-size-small);
+    font-size: var(--astl-editor-control-font-size, 0.8125rem);
     cursor: pointer;
   }
   .astl-surface .astl-figure {

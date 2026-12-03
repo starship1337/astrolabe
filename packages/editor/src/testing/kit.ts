@@ -135,20 +135,31 @@ export async function waitFor<T>(probe: () => T | null | undefined | false, time
 
 const visible = (el: Element) => el.getClientRects().length > 0;
 
-/** Buttons at least 44x44, text entries, selects and checkbox rows at least 44px tall. */
-export function expectTargets(shadow: ParentNode, at: string): void {
+/**
+ * Buttons at least 44x44, text entries, selects and checkbox rows at least 44px tall. The editor's compact authoring
+ * controls (the surface's, the card's buttons) pass `{ buttons: 24 }` (and the surface `fields: 24`): the WCAG 2.5.8
+ * minimum, which their sizing keeps.
+ */
+export function expectTargets(
+  shadow: ParentNode,
+  at: string,
+  min: { readonly buttons?: number; readonly fields?: number } = {},
+): void {
+  const { buttons = 44, fields = 44 } = min;
   for (const button of shadow.querySelectorAll('button')) {
     if (!visible(button)) continue;
     const box = button.getBoundingClientRect();
-    expect(box.height, `${at} button height`).toBeGreaterThanOrEqual(44);
-    expect(box.width, `${at} button width`).toBeGreaterThanOrEqual(44);
+    expect(box.height, `${at} button height`).toBeGreaterThanOrEqual(buttons);
+    expect(box.width, `${at} button width`).toBeGreaterThanOrEqual(buttons);
   }
   // Checkboxes and radios are reached through their 44px `label.check`.
   for (const control of shadow.querySelectorAll(
     'input:not([type="checkbox"], [type="radio"]), select, label.check',
   )) {
     if (visible(control))
-      expect(control.getBoundingClientRect().height, `${at} ${control.localName}`).toBeGreaterThanOrEqual(44);
+      expect(control.getBoundingClientRect().height, `${at} ${control.localName}`).toBeGreaterThanOrEqual(
+        fields,
+      );
   }
 }
 

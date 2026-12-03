@@ -1,5 +1,5 @@
 /**
- * `<astl-editor>` in a real browser: registration, the locale x theme matrix (axe, 44px targets, 320px), the insert /
+ * `<astl-editor>` in a real browser: registration, the locale x theme matrix (axe, targets, 320px), the insert /
  * inspect / preview flow, the `components` filter, `value` before the surface exists, the change event, adapters,
  * token forwarding and the preview boundary.
  */
@@ -121,59 +121,69 @@ const TEXTS = {
 } as const;
 
 describe.each(['en', 'pl'] as const)('in %s', (locale) => {
-  it.each(THEMES)('passes axe, keeps 44px targets and fits 320px in the %s theme', async (theme) => {
-    const mounted = await mountEditor({
-      attributes: { locale },
-      theme,
-      value: DATASETS[locale].source,
-      width: 320,
-    });
-    const { editor } = mounted;
-    const { toolbar, menu, inspector, issues, preview } = kit(editor);
-    expect(editor.dataset.theme).toBe(theme);
-    expect(root(toolbar).querySelector('[role="toolbar"]')?.getAttribute('aria-label')).toBe(
-      TEXTS[locale].toolbar,
-    );
-    expect(heading(menu)).toBe(TEXTS[locale].insert);
-    expect(heading(inspector)).toBe(TEXTS[locale].inspector);
-    const editing = surface(editor) as HTMLElement;
-    expect(editing.getAttribute('aria-label')).toBe(TEXTS[locale].surface);
-    expect(editing.getAttribute('role')).toBe('textbox');
-    expect(editing.lang).toBe(locale);
-    // Every kit element takes the theme from <astl-editor>, forwarded through its own :host tokens.
-    for (const el of [menu, inspector, issues, preview]) {
-      const card = root(el).querySelector('.kit') as HTMLElement;
-      expect(getComputedStyle(card).getPropertyValue('--astl-surface').trim(), el.localName).toBe(
+  it.each(THEMES)(
+    'passes axe, keeps its targets (44px; 24px for the compact buttons of the card) and fits 320px in the %s theme',
+    async (theme) => {
+      const mounted = await mountEditor({
+        attributes: { locale },
+        theme,
+        value: DATASETS[locale].source,
+        width: 320,
+      });
+      const { editor } = mounted;
+      const { toolbar, menu, inspector, issues, preview } = kit(editor);
+      expect(editor.dataset.theme).toBe(theme);
+      expect(root(toolbar).querySelector('[role="toolbar"]')?.getAttribute('aria-label')).toBe(
+        TEXTS[locale].toolbar,
+      );
+      expect(heading(menu)).toBe(TEXTS[locale].insert);
+      expect(heading(inspector)).toBe(TEXTS[locale].inspector);
+      const editing = surface(editor) as HTMLElement;
+      expect(editing.getAttribute('aria-label')).toBe(TEXTS[locale].surface);
+      expect(editing.getAttribute('role')).toBe('textbox');
+      expect(editing.lang).toBe(locale);
+      // Every kit element takes the theme from <astl-editor>, forwarded through its own :host tokens.
+      for (const el of [menu, inspector, issues, preview]) {
+        const card = root(el).querySelector('.kit') as HTMLElement;
+        expect(getComputedStyle(card).getPropertyValue('--astl-surface').trim(), el.localName).toBe(
+          tokens.themes[theme].surface,
+        );
+        expectTargets(
+          root(el),
+          `${locale} ${theme} ${el.localName}`,
+          el === inspector ? { buttons: 24 } : {},
+        );
+      }
+      const bar = root(toolbar).querySelector('.bar') as HTMLElement;
+      expect(getComputedStyle(bar).getPropertyValue('--astl-surface').trim()).toBe(
         tokens.themes[theme].surface,
       );
-      expectTargets(root(el), `${locale} ${theme} ${el.localName}`);
-    }
-    const bar = root(toolbar).querySelector('.bar') as HTMLElement;
-    expect(getComputedStyle(bar).getPropertyValue('--astl-surface').trim()).toBe(
-      tokens.themes[theme].surface,
-    );
-    expectTargets(root(toolbar), `${locale} ${theme} astl-toolbar`);
-    // The surface's own controls: a correct marker, "Add option".
-    expectTargets(surface(editor) as HTMLElement, `${locale} ${theme} surface`);
-    expect(getComputedStyle(editing).getPropertyValue('--astl-surface').trim()).toBe(
-      tokens.themes[theme].surface,
-    );
-    // A page with a title shows its field (placeholder, no label of its own), one without a button that adds it.
-    for (const head of editor.querySelectorAll<HTMLElement>('.astl-page-head')) {
-      const field = head.querySelector<HTMLInputElement>('.astl-page-label') as HTMLInputElement;
-      const add = head.querySelector<HTMLElement>('.astl-page-add-title') as HTMLElement;
-      expect(field.placeholder).toBe(TEXTS[locale].page);
-      expect(text(add)).toBe(TEXTS[locale].addTitle);
-      const shown = field.checkVisibility() ? field : add;
-      expect(add.checkVisibility()).toBe(shown === add);
-      expect(shown.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-    }
-    await preview.refresh();
-    await settled(editor);
-    expect(preview.state).toBe('ready');
-    expectNoOverflow(mounted);
-    await expectNoSeriousViolations(editor);
-  });
+      expectTargets(root(toolbar), `${locale} ${theme} astl-toolbar`);
+      // The surface's own controls: a correct marker, "Add option".
+      expectTargets(surface(editor) as HTMLElement, `${locale} ${theme} surface`, {
+        buttons: 24,
+        fields: 24,
+      });
+      expect(getComputedStyle(editing).getPropertyValue('--astl-surface').trim()).toBe(
+        tokens.themes[theme].surface,
+      );
+      // A page with a title shows its field (placeholder, no label of its own), one without a button that adds it.
+      for (const head of editor.querySelectorAll<HTMLElement>('.astl-page-head')) {
+        const field = head.querySelector<HTMLInputElement>('.astl-page-label') as HTMLInputElement;
+        const add = head.querySelector<HTMLElement>('.astl-page-add-title') as HTMLElement;
+        expect(field.placeholder).toBe(TEXTS[locale].page);
+        expect(text(add)).toBe(TEXTS[locale].addTitle);
+        const shown = field.checkVisibility() ? field : add;
+        expect(add.checkVisibility()).toBe(shown === add);
+        expect(shown.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      }
+      await preview.refresh();
+      await settled(editor);
+      expect(preview.state).toBe('ready');
+      expectNoOverflow(mounted);
+      await expectNoSeriousViolations(editor);
+    },
+  );
 });
 
 it('shows a focus ring on every stop, keyboard only', async () => {

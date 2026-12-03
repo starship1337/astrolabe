@@ -28,7 +28,7 @@ import { EDITOR_NAMESPACE } from '../messages.js';
 import { elementTree } from '../scan.js';
 import { AuthoringElement } from './base.js';
 import type { HelpPart } from './style-load.js';
-import { kitStyles } from './styles.js';
+import { compactButtons, kitStyles } from './styles.js';
 
 const helpMessages: readonly MessageCatalog[] = [
   { namespace: EDITOR_NAMESPACE, locale: 'en', messages: en },
@@ -119,6 +119,7 @@ export class AstlHelpForm extends AuthoringElement {
 
   static override styles: CSSResultGroup = [
     kitStyles,
+    compactButtons,
     css`
       :host {
         display: block;
@@ -127,7 +128,8 @@ export class AstlHelpForm extends AuthoringElement {
         display: flex;
         flex-direction: column;
         gap: var(--astl-space-3);
-        padding-block-start: var(--astl-space-2);
+        padding-block: var(--astl-space-2);
+        padding-inline: var(--astl-space-3);
         border-block-start: var(--astl-outline-width) solid var(--astl-line);
       }
       h3 {
@@ -141,6 +143,8 @@ export class AstlHelpForm extends AuthoringElement {
         padding-inline: var(--astl-space-1);
         border-color: transparent;
         background: transparent;
+        color: var(--astl-ink);
+        font-size: 1rem;
         font-weight: 700;
       }
       .toggle .glyph {

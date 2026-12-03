@@ -189,7 +189,7 @@ function describeFixture(fixture: Fixture): void {
           else expect(control?.value, at).toBe(field.value);
         }
       }
-      expectTargets(shadow, id);
+      expectTargets(shadow, id, { buttons: 24 });
       expectNoOverflow(kit);
     }
     await expectNoSeriousViolations(kit.inspector);

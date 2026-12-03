@@ -81,7 +81,7 @@ describe('a url field with accept', () => {
     expect((root(kit.inspector).querySelector('[data-name="src"]') as HTMLInputElement).value).toBe(
       'https://cdn.example.org/ramp.webm',
     );
-    expectTargets(root(kit.inspector), 'inspector');
+    expectTargets(root(kit.inspector), 'inspector', { buttons: 24 });
     await expectNoSeriousViolations(kit.inspector);
   });
 

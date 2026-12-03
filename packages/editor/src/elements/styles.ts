@@ -162,3 +162,34 @@ export const kitStyles: CSSResultGroup = [
     }
   `,
 ];
+
+/**
+ * The card's buttons (the inspector's, the help form's, a picture field's) as compact as the surface's authoring
+ * controls: ghost at rest (no fill, no line, muted ink), a subtle fill on hover, the kit's focus ring; an unavailable one
+ * keeps its dashed line, a destructive one its colour. Their height, text and icons follow `--astl-editor-control-size`
+ * (1.75rem), `--astl-editor-control-font-size` (0.8125rem) and `--astl-editor-control-icon-size` (0.875rem), which
+ * `<astl-editor>` passes down; a target stays at least 24px (WCAG 2.5.8). Form fields keep their size.
+ */
+export const compactButtons: CSSResult = css`
+  button {
+    gap: 0.25rem;
+    min-block-size: max(24px, var(--astl-editor-control-size, 1.75rem));
+    min-inline-size: max(24px, var(--astl-editor-control-size, 1.75rem));
+    padding-block: 0;
+    padding-inline: var(--astl-space-2);
+    border-color: transparent;
+    background: transparent;
+    color: var(--astl-ink-muted);
+    font-size: var(--astl-editor-control-font-size, 0.8125rem);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  button:hover:not(:disabled, [aria-disabled='true']) {
+    background: var(--astl-accent-soft);
+    color: var(--astl-ink);
+  }
+  button :is(svg, .icon) {
+    inline-size: var(--astl-editor-control-icon-size, 0.875rem);
+    block-size: var(--astl-editor-control-icon-size, 0.875rem);
+  }
+`;

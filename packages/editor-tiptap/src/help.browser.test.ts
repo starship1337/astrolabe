@@ -155,7 +155,7 @@ describe('the card of a graded element', () => {
       ['Przenieś podpowiedź 2 w dół', 'Przenieś podpowiedź 2 w dół', '', 'true'],
       ['Usuń podpowiedź 2', 'Usuń podpowiedź 2', '', ''],
     ]);
-    expectTargets(shadow, 'help form');
+    expectTargets(shadow, 'help form', { buttons: 24 });
     await expectNoSeriousViolations(
       root(kit(editor).inspector).querySelector('astl-help-form') as HTMLElement,
     );
@@ -408,13 +408,14 @@ describe('the menu', () => {
     const box = surface(editor)?.querySelector<HTMLElement>('.astl-help-box[data-help="astl-feedback"]');
     const select = box?.querySelector('select') as HTMLSelectElement;
     expect(select.getAttribute('aria-label')).toBe('Dla wyniku');
-    // Its select is the kit's control (its outline, corners and surface), at least 44 px high.
+    // Its select is the kit's control (its outline, corners and surface), compact as the surface's controls.
     const look = getComputedStyle(select);
     const frame = getComputedStyle(box as HTMLElement);
     expect(look.borderTopStyle).toBe('solid');
     expect(look.borderTopColor).toBe(frame.borderTopColor);
     expect(look.borderTopLeftRadius).toBe(frame.borderTopLeftRadius);
-    expect(select.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    expect(select.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
+    expect(select.getBoundingClientRect().height).toBeLessThanOrEqual(28.5);
     // It draws its chevron itself, inset from the end as the card's selects do, with room before it.
     expect(selectChevron(select)?.end).toBeGreaterThanOrEqual(12);
     expect(selectChevron(select)?.room).toBeGreaterThanOrEqual(4);
@@ -446,13 +447,13 @@ describe('a help box on the page', () => {
     const before = editor.value;
     for (const [kind, name] of KINDS) {
       const button = (await add(editor, kind)).querySelector<HTMLButtonElement>('.astl-help-remove');
-      // A cross, named and with a tooltip by its task, a 44 px target.
+      // A cross, named and with a tooltip by its task, a compact button and at least a 24 px target.
       expect(button?.getAttribute('aria-label'), kind).toBe(name);
       expect(button?.title, kind).toBe(name);
       expect(text(button), kind).toBe('');
       expect(button?.querySelector('svg[aria-hidden="true"]'), kind).not.toBeNull();
-      expect(button?.getBoundingClientRect().height, kind).toBeGreaterThanOrEqual(44);
-      expect(button?.getBoundingClientRect().width, kind).toBeGreaterThanOrEqual(44);
+      expect(button?.getBoundingClientRect().height, kind).toBeGreaterThanOrEqual(24);
+      expect(button?.getBoundingClientRect().width, kind).toBeGreaterThanOrEqual(24);
       await userEvent.click(button as HTMLButtonElement);
       await settled(editor);
       expect(editor.value, kind).toBe(before);
@@ -585,7 +586,7 @@ describe('a question on the surface', () => {
     await settled(editor);
     await userEvent.click(tag('Feedback'));
     expect(asked).toEqual([{ element: 'q', part: 'feedback' }]);
-    expectTargets(surface(editor) as HTMLElement, 'surface with tags');
+    expectTargets(surface(editor) as HTMLElement, 'surface with tags', { buttons: 24, fields: 24 });
     await expectNoSeriousViolations(editor);
   });
 

@@ -613,7 +613,7 @@ describe('<astl-inspector>', () => {
     expect(kit.adapter.getElement('g2')).not.toContain('astl-alt');
     expect(deepActiveElement()).toBe(root(kit.inspector).querySelector('[data-add]'));
 
-    expectTargets(root(kit.inspector), 'gap inspector');
+    expectTargets(root(kit.inspector), 'gap inspector', { buttons: 24 });
     expectNoOverflow(kit);
     await expectNoSeriousViolations(kit.inspector);
   });
@@ -638,7 +638,7 @@ describe('<astl-inspector>', () => {
     expect(kit.adapter.getElement('q1')).toMatch(/^<astl-choice id="q1" multiple scoring="per-option">/);
     await settle(kit);
     expect((control(kit, 'scoring') as HTMLSelectElement).value).toBe('per-option');
-    expectTargets(root(kit.inspector), 'choice inspector');
+    expectTargets(root(kit.inspector), 'choice inspector', { buttons: 24 });
     await expectNoSeriousViolations(kit.inspector);
   });
 
@@ -803,7 +803,7 @@ describe('<astl-inspector>', () => {
       'Wszystko albo nic',
       'Punkty za każde zdanie',
     ]);
-    expectTargets(root(kit.inspector), 'true/false inspector');
+    expectTargets(root(kit.inspector), 'true/false inspector', { buttons: 24 });
     expectNoOverflow(kit);
     await expectNoSeriousViolations(kit.inspector);
   });
@@ -869,7 +869,7 @@ describe('<astl-inspector>', () => {
     expect(kit.adapter.getElement('c1')).toContain('<astl-category id="ryby">Ryby</astl-category>');
     await userEvent.selectOptions(control(kit, 'scoring') as HTMLSelectElement, 'all');
     expect(kit.adapter.getElement('c1')).toMatch(/^<astl-categorise id="c1" scoring="all">/);
-    expectTargets(root(kit.inspector), 'categorise inspector');
+    expectTargets(root(kit.inspector), 'categorise inspector', { buttons: 24 });
     expectNoOverflow(kit);
     await expectNoSeriousViolations(kit.inspector);
   });
@@ -915,7 +915,7 @@ describe('<astl-inspector>', () => {
     ).toContain('Siatka powstaje przy kompilacji ćwiczenia');
     await userEvent.click(control(kit, 'left') as HTMLInputElement);
     expect(kit.adapter.getElement('ws1')).toMatch(/^<astl-word-search id="ws1" right down left>/);
-    expectTargets(root(kit.inspector), 'word search inspector');
+    expectTargets(root(kit.inspector), 'word search inspector', { buttons: 24 });
     expectNoOverflow(kit);
     await expectNoSeriousViolations(kit.inspector);
   });

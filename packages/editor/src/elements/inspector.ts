@@ -30,7 +30,7 @@ import { GLYPHS, TYPE_GLYPHS } from './insert-menu.js';
 import { SEVERITY_ICONS, sortIssues } from './issue-list.js';
 import type { FieldChange } from './picture-field.js';
 import { type HelpPart, loadHelpForm, loadStyleElements, STYLE_OPEN, type StyleOpen } from './style-load.js';
-import { inheritTokens, kitStyles } from './styles.js';
+import { compactButtons, inheritTokens, kitStyles } from './styles.js';
 
 /** A control to focus after the next render (text list rows come and go). */
 interface PendingFocus {
@@ -71,6 +71,7 @@ const checkedOf = (event: Event) => (event.target as HTMLInputElement).checked;
 export class AstlInspector extends AuthoringElement {
   static override styles: CSSResultGroup = [
     kitStyles,
+    compactButtons,
     // The picture fields redeclare the tokens on their :host: they take this element's (theme, host overrides).
     inheritTokens('astl-picture-field, astl-style-form, astl-help-form'),
     css`

@@ -21,7 +21,7 @@ import type {
   PictureRegionsFieldModel,
 } from '../inspect.js';
 import { EDITOR_NAMESPACE } from '../messages.js';
-import { kitStyles } from './styles.js';
+import { compactButtons, kitStyles } from './styles.js';
 
 /** Fired with a FieldChange for the inspector to apply. */
 export const FIELD_CHANGE = 'astl-field-change';
@@ -110,6 +110,7 @@ export class AstlPictureField extends LitElement {
 
   static override styles: CSSResultGroup = [
     kitStyles,
+    compactButtons,
     css`
       fieldset {
         display: flex;
