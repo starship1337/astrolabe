@@ -9,6 +9,7 @@ import {
   type AttemptPolicy,
   type CheckResponse,
   type GradeResult,
+  PRACTICE_POLICY,
   type Snapshot,
   type Solution,
   type SubmitResponse,
@@ -49,6 +50,8 @@ import {
   type Theme,
   tabStops,
 } from './player.js';
+
+const WHOLE: AttemptPolicy = { ...PRACTICE_POLICY, checkScope: 'exercise' };
 
 const engine = conformanceEngine();
 
@@ -237,7 +240,9 @@ export function describeMatrix({ width, models }: MatrixOptions): void {
   describe.each(models)('$name', (model) => {
     describe.each(combinations)(`$locale UI, $theme theme, ${width}px`, ({ locale, theme }) => {
       const t = translators(locale);
-      const options = { locale, theme, width };
+      // One Check for everything, at the foot, whose keyboard script and result the matrix reads: practice that checks
+      // each question on its own (the default policy) is the help tests' and the fixtures e2e's.
+      const options = { locale, theme, width, policy: WHOLE };
       const reference = width === REFERENCE_WIDTH && theme !== 'hc';
       // Nothing to answer (flash cards, media, text alone): practice offers no Check (see expectTexts), so only the
       // rendering and the hand-in play it.
