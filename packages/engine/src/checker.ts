@@ -22,7 +22,7 @@ import {
   type SubmitRequest,
   type SubmitResponse,
 } from '@astl/core';
-import { helpShown, hintCount, isGradedElement, nextHint, resultHelp } from './help.js';
+import { areGradedElements, helpShown, hintCount, isGradedElement, nextHint, resultHelp } from './help.js';
 import { round6 } from './round.js';
 
 export interface LocalChecker extends Checker {
@@ -89,20 +89,33 @@ export function localChecker(
       return { ...used };
     },
     async check(request: CheckRequest): Promise<CheckResponse> {
-      const { page, element } = request;
+      const { page, element, elements } = request;
       if (policy.mode !== 'practice') throw problem(ProblemCode.checkNotAllowed);
       if (submitted) throw problem(ProblemCode.attemptClosed);
-      if (page !== undefined && element !== undefined) throw problem(ProblemCode.invalidRequest);
-      if (element !== undefined && helpPolicy(policy).checkScope !== 'interaction') {
+      if ([page, element, elements].filter((scope) => scope !== undefined).length > 1) {
+        throw problem(ProblemCode.invalidRequest);
+      }
+      if (
+        (element !== undefined || elements !== undefined) &&
+        helpPolicy(policy).checkScope !== 'interaction'
+      ) {
         throw problem(ProblemCode.checkNotAllowed);
       }
       if (page !== undefined && !key.pages.includes(page)) throw problem(ProblemCode.notFound);
       if (element !== undefined && !isGradedElement(key, element)) throw problem(ProblemCode.notFound);
+      if (elements !== undefined && !areGradedElements(key, elements)) throw problem(ProblemCode.notFound);
       if (checksLeft() === 0) throw problem(ProblemCode.checksExhausted);
       checks++;
-      const scope = page !== undefined ? { page } : element !== undefined ? { element } : {};
+      const scope =
+        page !== undefined
+          ? { page }
+          : element !== undefined
+            ? { element }
+            : elements !== undefined
+              ? { elements }
+              : {};
       const result = engine.grade(key, request.answers, { ...scope, hintsUsed: { ...used } });
-      const help = resultHelp(key, result, helpShown(policy, 'check'), element);
+      const help = resultHelp(key, result, helpShown(policy, 'check'), element ?? elements);
       return { result, checksLeft: checksLeft(), ...help };
     },
     async hint(request: HintRequest): Promise<HintResponse> {

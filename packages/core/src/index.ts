@@ -43,6 +43,16 @@ export type {
   SubmitResponse,
 } from './checker.js';
 export { CheckerError } from './checker.js';
+export type { CheckPart, CheckPlan, CheckTree } from './checks.js';
+export {
+  CHECK_ATTRIBUTES,
+  CHECK_FOR_ATTRIBUTE,
+  CHECK_LABEL_ATTRIBUTE,
+  CHECK_TAG,
+  checkFor,
+  checkParts,
+  planChecks,
+} from './checks.js';
 export type {
   AnswerKey,
   Compilation,

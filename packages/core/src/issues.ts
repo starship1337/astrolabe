@@ -100,6 +100,16 @@ export const EngineIssue = {
   EXPLANATION_DUPLICATE: 'EXPLANATION_DUPLICATE',
   /** A layout of the wrong shape: `<astl-columns>` directly on a page, holding 2 to 4 `<astl-column>`, not nested. */
   COLUMNS_INVALID: 'COLUMNS_INVALID',
+  /** A Check element (`astl-check`) with no questions to check: it does not show (warning). */
+  CHECK_EMPTY: 'CHECK_EMPTY',
+  /** A check names an id that is no element of the document: it is left out (warning). */
+  CHECK_TARGET_UNKNOWN: 'CHECK_TARGET_UNKNOWN',
+  /** A check names an element that is not a graded question: it is left out (warning). */
+  CHECK_TARGET_NOT_GRADED: 'CHECK_TARGET_NOT_GRADED',
+  /** A check names a question on another page: it is left out (warning). */
+  CHECK_TARGET_OTHER_PAGE: 'CHECK_TARGET_OTHER_PAGE',
+  /** A check names a question an earlier check has: the earlier one keeps it (warning). */
+  CHECK_TARGET_TWICE: 'CHECK_TARGET_TWICE',
 } as const;
 
 export type EngineIssueCode = (typeof EngineIssue)[keyof typeof EngineIssue];

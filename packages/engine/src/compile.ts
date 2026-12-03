@@ -4,6 +4,9 @@
 import {
   type AnswerKey,
   BLOCK_TAGS,
+  CHECK_FOR_ATTRIBUTE,
+  CHECK_LABEL_ATTRIBUTE,
+  CHECK_TAG,
   type Compilation,
   type CompileContext,
   type ComponentManifest,
@@ -83,6 +86,7 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     paths.push(elementPath(rec.sourceId));
     for (const local of localsOf(rec)) paths.push(elementPath(rec.sourceId, local));
   }
+  for (const check of doc.checks.values()) paths.push(elementPath(check.sourceId));
   const digestList = await Promise.all(paths.map((p) => setup.hmac(idMessage(setup.salt, p))));
   const digests = new Map<string, Uint8Array>();
   const ids = new Map<string, string>();
@@ -133,10 +137,28 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     if (costs.some((c) => c > 0)) costly.push({ attrs, id, costs });
     return attrs;
   };
+  /** A Check element: its opaque id, its questions' opaque ids in `for`; one with nothing to check is left out. */
+  const viewCheck = (node: ElementNode): Node[] => {
+    const check = doc.checks.get(node);
+    if (check === undefined || check.targets.length === 0) return [];
+    const attrs: Record<string, string> = {
+      id: idOf(elementPath(check.sourceId)),
+      [CHECK_FOR_ATTRIBUTE]: check.targets.map((target) => idOf(elementPath(target))).join(' '),
+    };
+    for (const name of [CHECK_LABEL_ATTRIBUTE, 'lang', 'dir']) {
+      const value = own(node.attrs, name);
+      if (value !== undefined) attrs[name] = value;
+    }
+    return [element(CHECK_TAG, attrs, [])];
+  };
+  const viewNodes = (nodes: readonly Node[]): Node[] =>
+    nodes.flatMap((node) =>
+      node.type === 'element' && node.tag === CHECK_TAG ? viewCheck(node) : [viewNode(node)],
+    );
   const viewNode = (node: Node): Node => {
     if (node.type === 'text') return node;
     const rec = doc.components.get(node);
-    if (rec === undefined) return element(node.tag, node.attrs, node.children.map(viewNode));
+    if (rec === undefined) return element(node.tag, node.attrs, viewNodes(node.children));
     const ctx = contextOf(rec);
     const view = rec.definition.toView(rec.element, ctx);
     guardView(view, rec.element, rec.definition.manifest, { id: ctx.opaque(), urlPolicy: setup.urlPolicy });
@@ -149,13 +171,13 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
       const value = own(page.attrs, name);
       if (name !== 'id' && value !== undefined) attrs[name] = value;
     }
-    const children = page.children.map(viewNode);
+    const children = viewNodes(page.children);
     return element(PAGE_TAG, offer(id, doc.pages[index]?.help ?? null, attrs), children);
   };
   const children = doc.explicitPages
-    ? doc.root.children.map((n) => {
+    ? doc.root.children.flatMap((n) => {
         const index = n.type === 'element' ? doc.pageNodes.get(n) : undefined;
-        return index === undefined || n.type !== 'element' ? viewNode(n) : viewPage(n, index);
+        return index === undefined || n.type !== 'element' ? viewNodes([n]) : [viewPage(n, index)];
       })
     : [
         viewPage(

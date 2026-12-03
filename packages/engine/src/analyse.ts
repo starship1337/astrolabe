@@ -7,6 +7,10 @@ import {
   allAttributes,
   BLOCK_TAGS,
   CAPTION_TAG,
+  CHECK_ATTRIBUTES,
+  CHECK_FOR_ATTRIBUTE,
+  CHECK_TAG,
+  type CheckTree,
   type ChildSpec,
   CLASS_ATTRIBUTE,
   COLUMN_TAG,
@@ -14,6 +18,8 @@ import {
   CONTENT_ATTRIBUTES,
   type ComponentDefinition,
   type ComponentManifest,
+  checkFor,
+  checkParts,
   DEFAULT_DOC_KIND,
   type Direction,
   DOC_ATTRIBUTES,
@@ -49,6 +55,7 @@ import {
   PAGE_ATTRIBUTES,
   PAGE_CHECK_ATTRIBUTE,
   PAGE_TAG,
+  planChecks,
   REMOVED_WITH_CONTENT,
   type Severity,
   STYLE_TAG,
@@ -136,6 +143,14 @@ export interface PageRecord {
   readonly help: HelpRecord | null;
 }
 
+/** A Check element (`astl-check`) and the questions it checks, by source id: valid, on its page, in no earlier check. */
+export interface CheckRecord {
+  readonly sourceId: string;
+  /** Index into DocRecord.pages. */
+  readonly page: number;
+  readonly targets: readonly string[];
+}
+
 export interface DocRecord {
   /** Sanitised `astl-doc`; with explicit pages, the page elements are its direct children. */
   readonly root: ElementNode;
@@ -150,6 +165,8 @@ export interface DocRecord {
   readonly pageNodes: ReadonlyMap<ElementNode, number>;
   /** Components by sanitised node identity, in document order. */
   readonly components: ReadonlyMap<ElementNode, ComponentRecord>;
+  /** Check elements with an id by sanitised node identity, in document order. */
+  readonly checks: ReadonlyMap<ElementNode, CheckRecord>;
 }
 
 export interface Analysis {
@@ -237,6 +254,26 @@ interface Where {
 }
 
 type Visitor = (el: ElementNode, place: Place) => Node[] | null;
+
+/** A graded question: what a check can check (a graded type with something to answer). */
+function isQuestion(manifest: ComponentManifest): boolean {
+  return manifest.graded && manifest.slotKinds.length > 0;
+}
+
+/** The Check elements of a page's content, in reading order (in its layouts' columns too), as `checkParts` meets them. */
+function checksIn(content: readonly Node[]): ElementNode[] {
+  const out: ElementNode[] = [];
+  for (const node of content) {
+    if (node.type !== 'element') continue;
+    if (node.tag === CHECK_TAG) out.push(node);
+    else if (node.tag === COLUMNS_TAG) {
+      for (const column of node.children) {
+        if (isElement(column, COLUMN_TAG)) out.push(...checksIn(column.children));
+      }
+    }
+  }
+  return out;
+}
 
 function own(attrs: Readonly<Record<string, string>>, name: string): string | undefined {
   return Object.hasOwn(attrs, name) ? attrs[name] : undefined;
@@ -328,6 +365,12 @@ class Analyser {
   private readonly bySource = new Map<string, ComponentRecord>();
   /** Definition checks, run once the whole document is read so `find` sees components that come later. */
   private readonly checks: (() => void)[] = [];
+  /** The Check elements met (`astl-check`), resolved once the whole document is read. */
+  private readonly checkNodes: {
+    readonly node: ElementNode;
+    readonly page: number;
+    readonly where: Where;
+  }[] = [];
   private order = 0;
   private errors = 0;
   /**
@@ -488,6 +531,7 @@ class Analyser {
     if (!explicit && !hasContent(children)) this.add(EngineIssue.DOC_EMPTY, {}, doc);
     else if (this.componentCount === 0) this.add(EngineIssue.NO_COMPONENTS, {}, doc, 'warning');
     for (const check of this.checks) check();
+    const checks = this.resolveChecks(pageNodes, children);
 
     return this.result({
       root: element(DOC_TAG, attrs, children),
@@ -499,7 +543,85 @@ class Analyser {
       pageStyle: own(implicit, 'style') ?? null,
       pageNodes,
       components: this.components,
+      checks,
     });
+  }
+
+  /**
+   * The questions of each Check element, page by page (`planChecks`): those its `for` names that are graded questions of
+   * its page, or without one the inline questions of the text block right above it; a question an earlier check has
+   * stays with that one. What a check names that it cannot have is left out, with a warning; so is a check that has
+   * nothing to check.
+   */
+  private resolveChecks(
+    pageNodes: ReadonlyMap<ElementNode, number>,
+    loose: readonly Node[],
+  ): Map<ElementNode, CheckRecord> {
+    const records = new Map<ElementNode, CheckRecord>();
+    if (this.checkNodes.length === 0) return records;
+    const met = new Map(this.checkNodes.map((c) => [c.node, c]));
+    const named = new Map<ElementNode, string[] | null>();
+    for (const { node, page, where } of this.checkNodes) {
+      const id = own(node.attrs, 'id') ?? '';
+      if (own(node.attrs, CHECK_FOR_ATTRIBUTE) === undefined) {
+        named.set(node, null);
+        continue;
+      }
+      const valid: string[] = [];
+      for (const target of checkFor(own(node.attrs, CHECK_FOR_ATTRIBUTE))) {
+        const record = this.bySource.get(target);
+        const params = { check: id, id: target };
+        if (record === undefined) {
+          const known = this.ids.has(target);
+          this.add(
+            known ? EngineIssue.CHECK_TARGET_NOT_GRADED : EngineIssue.CHECK_TARGET_UNKNOWN,
+            params,
+            where,
+            'warning',
+          );
+        } else if (!isQuestion(record.definition.manifest)) {
+          this.add(EngineIssue.CHECK_TARGET_NOT_GRADED, params, where, 'warning');
+        } else if (record.page !== page) {
+          this.add(EngineIssue.CHECK_TARGET_OTHER_PAGE, params, where, 'warning');
+        } else valid.push(target);
+      }
+      named.set(node, valid);
+    }
+    const definitions = this.options.definitions;
+    const tree: CheckTree<Node> = {
+      tag: (node) => (node.type === 'element' ? node.tag : null),
+      children: (node) => (node.type === 'element' ? node.children : []),
+      component: (node) => {
+        if (node.type !== 'element') return null;
+        const definition = definitions.get(node.tag);
+        if (definition === undefined) return null;
+        const record = this.components.get(node);
+        return {
+          id: record?.sourceId ?? null,
+          graded: isQuestion(definition.manifest),
+          block: definition.manifest.display === 'block',
+        };
+      },
+      checkFor: (node) => (node.type === 'element' ? (named.get(node) ?? null) : null),
+    };
+    const pages = this.explicitPages ? [...pageNodes.keys()].map((page) => page.children) : [loose];
+    pages.forEach((content, index) => {
+      const parts = checkParts(content, tree);
+      const plan = planChecks(parts);
+      const nodes = checksIn(content);
+      nodes.forEach((node, k) => {
+        const check = met.get(node);
+        if (check === undefined) return;
+        const id = own(node.attrs, 'id') ?? '';
+        for (const target of plan.twice[k] ?? []) {
+          this.add(EngineIssue.CHECK_TARGET_TWICE, { check: id, id: target }, check.where, 'warning');
+        }
+        const targets = plan.targets[k] ?? [];
+        if (targets.length === 0) this.add(EngineIssue.CHECK_EMPTY, { check: id }, check.where, 'warning');
+        if (id !== '') records.set(node, { sourceId: id, page: index, targets });
+      });
+    });
+    return records;
   }
 
   private result(doc: DocRecord | null): Analysis {
@@ -716,6 +838,7 @@ class Analyser {
       this.add(EngineIssue.PAGE_NESTED, scope.pageName, where);
       return this.visitNodes(el, scope, place.path);
     }
+    if (tag === CHECK_TAG) return this.visitCheck(el, scope, where);
     if (HELP_TAGS.has(tag)) {
       const host = scope.host;
       const own = host !== null && host.manifest.content === 'flow' && scope.parent === host.manifest.tag;
@@ -788,6 +911,40 @@ class Analyser {
     }
     this.add(EngineIssue.ELEMENT_REMOVED, { tag }, where, 'warning');
     return this.visitNodes(el, scope, place.path);
+  }
+
+  /**
+   * A Check element: a block directly on a page or in a column, with an id; its `for` and `label` as written (the
+   * questions it checks are resolved once the whole document is read). Its content, if any, goes.
+   */
+  private visitCheck(el: ElementNode, scope: Scope, where: Where): Node[] {
+    const onPage =
+      scope.host === null &&
+      scope.help === null &&
+      (scope.parent === PAGE_TAG ||
+        scope.parent === COLUMN_TAG ||
+        (scope.parent === DOC_TAG && !this.explicitPages));
+    if (!onPage) {
+      this.add(EngineIssue.PLACEMENT_INVALID, { tag: CHECK_TAG }, where);
+      return [];
+    }
+    const id = own(el.attrs, 'id');
+    const at: Where = { ...where, element: id ?? null };
+    const attrs: Record<string, string> = {};
+    for (const [name, value] of Object.entries(el.attrs)) {
+      if (name === 'lang' || name === 'dir') {
+        if (this.globalAttribute(name, value, CHECK_TAG, at)) attrs[name] = value;
+      } else if (!CHECK_ATTRIBUTES.includes(name)) {
+        this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: CHECK_TAG, attribute: name }, at, 'warning');
+      } else {
+        attrs[name] = value;
+        if (name === 'id') this.sourceId(value, CHECK_TAG, at);
+      }
+    }
+    if (id === undefined) this.add(EngineIssue.ID_MISSING, { tag: CHECK_TAG }, at);
+    const node = element(CHECK_TAG, attrs, []);
+    this.checkNodes.push({ node, page: scope.pageIndex, where: at });
+    return [node];
   }
 
   private visitRichText(el: ElementNode, scope: Scope, place: Place, where: Where): ElementNode {

@@ -45,5 +45,10 @@
   "HINT_COST_INVALID": "The cost of a hint is a fraction of the points from 0 to 1, such as 0.25, not “{value}”.",
   "FEEDBACK_WHEN_INVALID": "Feedback is for one verdict: when=\"correct\", \"incorrect\", \"partial\" or \"omitted\", not “{value}”.",
   "FEEDBACK_DUPLICATE": "There are two feedback texts for the verdict “{when}” here. Keep one.",
-  "EXPLANATION_DUPLICATE": "There are two explanations here. Keep one."
+  "EXPLANATION_DUPLICATE": "There are two explanations here. Keep one.",
+  "CHECK_EMPTY": "The Check button {check} has no questions to check: pick them in its card, or put it right under the sentences with gaps. Until then it does not show.",
+  "CHECK_TARGET_UNKNOWN": "The Check button {check} names {id}, but nothing in the exercise has that id: it is left out.",
+  "CHECK_TARGET_NOT_GRADED": "The Check button {check} names {id}, which is not a question to check: it is left out.",
+  "CHECK_TARGET_OTHER_PAGE": "The Check button {check} names question {id} on another page: a Check button checks questions of its own page, so it is left out.",
+  "CHECK_TARGET_TWICE": "Question {id} has a Check button already: the Check button {check} leaves it out."
 }

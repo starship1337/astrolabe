@@ -170,6 +170,11 @@ describe('generic issues', () => {
     'HELP_UNGRADED',
     'HELP_EMPTY',
     'PAGE_HELP_UNCHECKED',
+    'CHECK_EMPTY',
+    'CHECK_TARGET_UNKNOWN',
+    'CHECK_TARGET_NOT_GRADED',
+    'CHECK_TARGET_OTHER_PAGE',
+    'CHECK_TARGET_TWICE',
   ]);
   const cases: [string, string, Partial<Issue['at']>][] = [
     [EngineIssue.SOURCE_TOO_LARGE, 'x'.repeat(MAX_SOURCE_LENGTH + 1), { path: '' }],
@@ -404,6 +409,33 @@ describe('generic issues', () => {
         `${PICK.replace('</x-pick>', '<astl-explanation>A.</astl-explanation><astl-explanation>B.</astl-explanation></x-pick>')}`,
       ),
       { element: 'p1', tag: 'astl-explanation' },
+    ],
+    [
+      EngineIssue.CHECK_EMPTY,
+      doc(`<astl-page id="pg">${PICK}<astl-check id="c1"></astl-check></astl-page>`),
+      { page: 'pg', element: 'c1', tag: 'astl-check', path: 'astl-doc > astl-page#pg > astl-check#c1' },
+    ],
+    [
+      EngineIssue.CHECK_TARGET_UNKNOWN,
+      doc(`<p>${GAP}</p><astl-check id="c1" for="b1 nope"></astl-check>`),
+      { page: null, element: 'c1', tag: 'astl-check', path: 'astl-doc > astl-check#c1' },
+    ],
+    [
+      EngineIssue.CHECK_TARGET_NOT_GRADED,
+      doc(`<astl-page id="pg"><p>${GAP}</p><astl-check id="c1" for="b1 pg"></astl-check></astl-page>`),
+      { page: 'pg', element: 'c1', tag: 'astl-check' },
+    ],
+    [
+      EngineIssue.CHECK_TARGET_OTHER_PAGE,
+      doc(
+        `<astl-page id="one"><p>${GAP}</p></astl-page><astl-page id="two">${PICK}<astl-check id="c1" for="p1 b1"></astl-check></astl-page>`,
+      ),
+      { page: 'two', element: 'c1', tag: 'astl-check' },
+    ],
+    [
+      EngineIssue.CHECK_TARGET_TWICE,
+      doc(`<p>${GAP}</p><astl-check id="c1"></astl-check><astl-check id="c2" for="b1"></astl-check>`),
+      { element: 'c2', tag: 'astl-check', path: 'astl-doc > astl-check#c2' },
     ],
   ];
 

@@ -77,10 +77,13 @@ function elementOf(key: AnswerKey, group: ScoringGroup): string | undefined {
 
 function groupsFor(key: AnswerKey, options: GradeOptions): readonly ScoringGroup[] {
   const { page, element } = options;
-  return key.groups.filter(
-    (g) =>
-      (page === undefined || g.page === page) && (element === undefined || elementOf(key, g) === element),
-  );
+  const elements = options.elements === undefined ? null : new Set(options.elements);
+  return key.groups.filter((g) => {
+    if (page !== undefined && g.page !== page) return false;
+    if (element === undefined && elements === null) return true;
+    const owner = elementOf(key, g);
+    return owner !== undefined && (owner === element || (elements?.has(owner) ?? false));
+  });
 }
 
 /**
@@ -167,10 +170,10 @@ export function gradeKey(
   assertKey(key);
   const input: object = typeof answers === 'object' && answers !== null ? answers : {};
   const groups = groupsFor(key, options);
-  // A check of one element reports its page's score of that element only.
+  // A check of one element (or of a Check element's questions) reports its page's score of those only.
   const graded = new Set(groups.map((g) => g.page));
   const pageIds =
-    options.element !== undefined
+    options.element !== undefined || options.elements !== undefined
       ? key.pages.filter((p) => graded.has(p))
       : options.page === undefined
         ? key.pages

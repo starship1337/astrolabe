@@ -45,5 +45,10 @@
   "HINT_COST_INVALID": "Koszt podpowiedzi to część punktów od 0 do 1, np. 0.25, a nie „{value}”.",
   "FEEDBACK_WHEN_INVALID": "Informacja zwrotna dotyczy jednego wyniku: when=\"correct\", \"incorrect\", \"partial\" albo \"omitted\", a nie „{value}”.",
   "FEEDBACK_DUPLICATE": "Są tu dwie informacje zwrotne dla wyniku „{when}”. Zostaw jedną.",
-  "EXPLANATION_DUPLICATE": "Są tu dwa wyjaśnienia. Zostaw jedno."
+  "EXPLANATION_DUPLICATE": "Są tu dwa wyjaśnienia. Zostaw jedno.",
+  "CHECK_EMPTY": "Przycisk Sprawdź {check} nie ma pytań do sprawdzenia: wybierz je w jego karcie albo postaw go zaraz pod zdaniami z lukami. Do tego czasu się nie pokazuje.",
+  "CHECK_TARGET_UNKNOWN": "Przycisk Sprawdź {check} wskazuje {id}, ale nic w ćwiczeniu nie ma takiego identyfikatora: jest pominięty.",
+  "CHECK_TARGET_NOT_GRADED": "Przycisk Sprawdź {check} wskazuje {id}, a to nie jest pytanie do sprawdzenia: jest pominięty.",
+  "CHECK_TARGET_OTHER_PAGE": "Przycisk Sprawdź {check} wskazuje pytanie {id} z innej strony: przycisk Sprawdź sprawdza pytania ze swojej strony, więc je pomija.",
+  "CHECK_TARGET_TWICE": "Pytanie {id} ma już swój przycisk Sprawdź: przycisk Sprawdź {check} je pomija."
 }

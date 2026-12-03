@@ -26,7 +26,7 @@ import {
   ProtocolPath,
   type SubmitResponse,
 } from '@astl/core';
-import { helpShown, hintCount, isGradedElement, nextHint, resultHelp } from '@astl/engine';
+import { areGradedElements, helpShown, hintCount, isGradedElement, nextHint, resultHelp } from '@astl/engine';
 import type { AttemptRecord, AttemptStore } from './store.js';
 
 export interface GradingHandlerOptions {
@@ -166,24 +166,40 @@ type Parsed =
   | { readonly action: typeof ProtocolPath.submit; readonly answers: Answers }
   | { readonly action: typeof ProtocolPath.hint; readonly request: HintRequest };
 
+/** The most ids a check of a Check element's questions may name: more than any exercise has graded elements. */
+const MAX_CHECK_ELEMENTS = 1000;
+
 /**
  * CheckRequest, SubmitRequest or HintRequest from untrusted JSON; null when it does not match the schema (a check
- * naming both a page and an element included).
+ * naming more than one of a page, an element and elements included).
  */
 function parseRequest(action: Action, value: unknown): Parsed | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
-  const { answers, page, element } = value as { answers?: unknown; page?: unknown; element?: unknown };
+  const { answers, page, element, elements } = value as {
+    answers?: unknown;
+    page?: unknown;
+    element?: unknown;
+    elements?: unknown;
+  };
   const optional = (v: unknown) => v === undefined || typeof v === 'string';
   if (action === ProtocolPath.hint) {
     return typeof element === 'string' ? { action, request: { element } } : null;
   }
   if (!isAnswers(answers)) return null;
   if (action === ProtocolPath.submit) return { action, answers };
-  if (!optional(page) || !optional(element) || (page !== undefined && element !== undefined)) return null;
+  const list =
+    elements === undefined ||
+    (Array.isArray(elements) &&
+      elements.length > 0 &&
+      elements.length <= MAX_CHECK_ELEMENTS &&
+      elements.every((id) => typeof id === 'string'));
+  if (!optional(page) || !optional(element) || !list) return null;
+  if ([page, element, elements].filter((scope) => scope !== undefined).length > 1) return null;
   const request: CheckRequest = {
     answers,
     ...(page === undefined ? {} : { page: page as string }),
     ...(element === undefined ? {} : { element: element as string }),
+    ...(elements === undefined ? {} : { elements: elements as string[] }),
   };
   return { action, request };
 }
@@ -236,12 +252,16 @@ export function createGradingHandler(options: GradingHandlerOptions): GradingHan
     const { policy, key } = record;
     if (policy.mode !== 'practice') return problem(ProblemCode.checkNotAllowed);
     if (record.submitted || pastDeadline(policy, now())) return problem(ProblemCode.attemptClosed);
-    const { page, element } = request;
-    if (element !== undefined && helpPolicy(policy).checkScope !== 'interaction') {
+    const { page, element, elements } = request;
+    if (
+      (element !== undefined || elements !== undefined) &&
+      helpPolicy(policy).checkScope !== 'interaction'
+    ) {
       return problem(ProblemCode.checkNotAllowed);
     }
     if (page !== undefined && !key.pages.includes(page)) return problem(ProblemCode.notFound);
     if (element !== undefined && !isGradedElement(key, element)) return problem(ProblemCode.notFound);
+    if (elements !== undefined && !areGradedElements(key, elements)) return problem(ProblemCode.notFound);
     const max = policy.maxChecks;
     if (max !== null && record.checksUsed >= max) return problem(ProblemCode.checksExhausted);
     // Count first, then decide on the counted record: a parallel check cannot slip past maxChecks.
@@ -249,12 +269,19 @@ export function createGradingHandler(options: GradingHandlerOptions): GradingHan
     if (counted === null) return problem(ProblemCode.notFound);
     if (counted.submitted) return problem(ProblemCode.attemptClosed);
     if (max !== null && counted.checksUsed > max) return problem(ProblemCode.checksExhausted);
-    const scope = page !== undefined ? { page } : element !== undefined ? { element } : {};
+    const scope =
+      page !== undefined
+        ? { page }
+        : element !== undefined
+          ? { element }
+          : elements !== undefined
+            ? { elements }
+            : {};
     const result = engine.grade(key, request.answers, { ...scope, ...hintsOf(counted) });
     return json({
       result,
       checksLeft: max === null ? null : Math.max(0, max - counted.checksUsed),
-      ...resultHelp(key, result, helpShown(policy, 'check'), element),
+      ...resultHelp(key, result, helpShown(policy, 'check'), element ?? elements),
     });
   }
 

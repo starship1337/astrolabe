@@ -670,6 +670,47 @@ describe('help: checks of one interaction, hints, feedback and explanations', ()
     );
   });
 
+  it("a check of a Check element's questions (elements) grades them as one check, without the page help", async () => {
+    const { post, memory, attempt } = await helped();
+    const { capital, prague, river } = await refs();
+    const body = await expectJson(
+      await post('check', {
+        answers: { [capital]: 'Kraków', [prague]: 'Praga' },
+        elements: [capital, prague],
+      }),
+    );
+    expect((body.result as GradeResult).groups.map((g) => [g.id, g.verdict])).toEqual([
+      [capital, 'incorrect'],
+      [prague, 'correct'],
+    ]);
+    expect(body.feedback).toEqual({ [capital]: { variant: 'incorrect', html: 'To nie ta stolica.' } });
+    expect((await memory.get(attempt.id))?.checksUsed).toBe(1);
+    expect(river).toBeDefined();
+  });
+
+  it('elements with a page or an element: 400; not a list of graded elements: 400 or 404; checkScope exercise: 403', async () => {
+    const { post, memory, attempt } = await helped();
+    const { capital, prague, p1 } = await refs();
+    for (const extra of [{ element: prague }, { page: p1 }]) {
+      await expectProblem(
+        await post('check', { answers: {}, elements: [capital], ...extra }),
+        'invalid_request',
+        400,
+      );
+    }
+    for (const elements of [[], 'capital', [7], Array.from({ length: 1001 }, () => capital)]) {
+      await expectProblem(await post('check', { answers: {}, elements }), 'invalid_request', 400);
+    }
+    await expectProblem(await post('check', { answers: {}, elements: [capital, p1] }), 'not_found', 404);
+    expect((await memory.get(attempt.id))?.checksUsed).toBe(0);
+    const scoped = await helped({ ...PRACTICE_POLICY, checkScope: 'exercise' });
+    await expectProblem(
+      await scoped.post('check', { answers: {}, elements: [capital] }),
+      'check_not_allowed',
+      403,
+    );
+  });
+
   it('hints come one at a time, in order, then 403 hints_exhausted; their costs come off later grades', async () => {
     const { post, memory, attempt } = await helped();
     const { capital, prague, river, p1 } = await refs();

@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import { type ElementNode, element, type Node, text } from './ast.js';
+import { CHECK_TAG, type CheckTree, checkFor, checkParts, planChecks } from './checks.js';
+import { COLUMN_TAG, COLUMNS_TAG } from './content.js';
+
+/** A tree of core AST nodes: `astl-gap` and `astl-select` are inline questions, `astl-choice` a block one, `astl-video` a block that is no question. */
+const INLINE = new Set(['astl-gap', 'astl-select']);
+const tree: CheckTree<Node> = {
+  tag: (node) => (node.type === 'element' ? node.tag : null),
+  children: (node) => (node.type === 'element' ? node.children : []),
+  component: (node) => {
+    if (
+      node.type !== 'element' ||
+      !(INLINE.has(node.tag) || node.tag === 'astl-choice' || node.tag === 'astl-video')
+    )
+      return null;
+    return { id: node.attrs.id ?? null, graded: node.tag !== 'astl-video', block: !INLINE.has(node.tag) };
+  },
+  checkFor: (node) =>
+    node.type === 'element' && Object.hasOwn(node.attrs, 'for') ? checkFor(node.attrs.for) : null,
+};
+const gap = (id: string): ElementNode => element('astl-gap', { id }, []);
+const p = (...children: Node[]): ElementNode => element('p', {}, children);
+const check = (attrs: Record<string, string> = {}): ElementNode => element(CHECK_TAG, attrs, []);
+
+describe('checkFor', () => {
+  it('reads the ids a for names, in order, each once', () => {
+    expect(checkFor('  g1 g2\tg1  g3 ')).toEqual(['g1', 'g2', 'g3']);
+    expect(checkFor('')).toEqual([]);
+    expect(checkFor(null)).toEqual([]);
+  });
+});
+
+describe('checkParts', () => {
+  it('makes one text block of headings, paragraphs and lists, ended by block components, checks and edges', () => {
+    const content: Node[] = [
+      element('h2', {}, [text('Present Simple')]),
+      p(text('She '), gap('g1'), text(' tennis.')),
+      text('\n'),
+      element('ul', {}, [element('li', {}, [element('strong', {}, [gap('g2')])])]),
+      element('astl-choice', { id: 'q1' }, [element('astl-option', {}, [gap('inside')])]),
+      p(gap('g3')),
+      check({ id: 'c1' }),
+      element('astl-video', { id: 'v1' }, []),
+      element(COLUMNS_TAG, {}, [
+        element(COLUMN_TAG, {}, [p(gap('g4'))]),
+        element(COLUMN_TAG, {}, [p(gap('g5')), check({ id: 'c2', for: 'g5 q1' })]),
+      ]),
+      p(gap('g6')),
+    ];
+    expect(checkParts(content, tree)).toEqual([
+      { kind: 'text', questions: ['g1', 'g2'] },
+      { kind: 'block', question: 'q1' },
+      { kind: 'text', questions: ['g3'] },
+      { kind: 'check', for: null },
+      { kind: 'block', question: null },
+      { kind: 'edge' },
+      { kind: 'text', questions: ['g4'] },
+      { kind: 'edge' },
+      { kind: 'text', questions: ['g5'] },
+      { kind: 'check', for: ['g5', 'q1'] },
+      { kind: 'edge' },
+      { kind: 'text', questions: ['g6'] },
+    ]);
+  });
+});
+
+describe('planChecks', () => {
+  it('gives a check without for the inline questions of the text block right above it', () => {
+    const plan = planChecks([
+      { kind: 'text', questions: ['g1', 'g2', 'g3'] },
+      { kind: 'check', for: null },
+    ]);
+    expect(plan).toEqual({ targets: [['g1', 'g2', 'g3']], twice: [[]], uncovered: [] });
+  });
+
+  it('gives one right after a block, a check or an edge nothing, and leaves the text above them uncovered', () => {
+    const plan = planChecks([
+      { kind: 'text', questions: ['g1'] },
+      { kind: 'block', question: 'q1' },
+      { kind: 'check', for: null },
+      { kind: 'check', for: null },
+      { kind: 'edge' },
+      { kind: 'check', for: null },
+    ]);
+    expect(plan.targets).toEqual([[], [], []]);
+    expect(plan.uncovered).toEqual([['g1']]);
+  });
+
+  it('takes the questions a for names, block ones too; a later check does not take one an earlier has', () => {
+    const plan = planChecks([
+      { kind: 'text', questions: ['g1', 'g2'] },
+      { kind: 'check', for: ['g2', 'q1'] },
+      { kind: 'block', question: 'q1' },
+      { kind: 'text', questions: ['g3', 'g4'] },
+      { kind: 'check', for: ['q1', 'g3', 'g3'] },
+    ]);
+    expect(plan.targets).toEqual([['g2', 'q1'], ['g3']]);
+    expect(plan.twice).toEqual([[], ['q1']]);
+    // What no check has, per text block: where an automatic Check goes.
+    expect(plan.uncovered).toEqual([['g1'], ['g4']]);
+  });
+
+  it('leaves every text block with questions uncovered when there is no check', () => {
+    expect(
+      planChecks([
+        { kind: 'text', questions: [] },
+        { kind: 'text', questions: ['g1', 'g2'] },
+        { kind: 'block', question: 'q1' },
+        { kind: 'text', questions: ['g3'] },
+      ]).uncovered,
+    ).toEqual([['g1', 'g2'], ['g3']]);
+  });
+});

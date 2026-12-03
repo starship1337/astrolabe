@@ -1,0 +1,145 @@
+/**
+ * A Check for several questions (content format 1, additive): `<astl-check id for label>`, a block directly on a page
+ * or in a column. Where practice checks one question at a time (`checkScope: 'interaction'`) it checks its questions
+ * at once, as one check (`CheckRequest.elements`), and they have no Check of their own; elsewhere (a test, practice
+ * that checks everything at once) it does not show, and a page's own Check checks the page as before.
+ *
+ * `for` names graded questions of its page by source id, space separated, block ones included. Without it the check
+ * takes the graded inline questions of the text block right above it (`planChecks`), as the editor fills `for` when it
+ * inserts one. `label` is its button's text (default "Check"). A question belongs to one check at most: a later check
+ * that names it again does not take it.
+ */
+import { COLUMN_TAG, COLUMNS_TAG } from './content.js';
+
+export const CHECK_TAG = 'astl-check';
+export const CHECK_FOR_ATTRIBUTE = 'for';
+export const CHECK_LABEL_ATTRIBUTE = 'label';
+/** The attributes of a check, in sources and views (with `lang` and `dir`); in a view `id` and `for` are opaque. */
+export const CHECK_ATTRIBUTES: readonly string[] = ['id', CHECK_FOR_ATTRIBUTE, CHECK_LABEL_ATTRIBUTE];
+
+/** The ids a `for` names, in order, each once. */
+export function checkFor(value: string | null | undefined): string[] {
+  return [...new Set((value ?? '').split(/\s+/u).filter((id) => id !== ''))];
+}
+
+/**
+ * One part of a page for the check rule, in reading order. A text block is what lies between two block components
+ * (paragraphs, headings, lists, quotes, pictures): its graded inline questions, in order. A block component is one
+ * part, a check another; an edge (where a layout or one of its columns starts or ends) ends a text block.
+ */
+export type CheckPart =
+  | { readonly kind: 'text'; readonly questions: readonly string[] }
+  | { readonly kind: 'block'; readonly question: string | null }
+  | { readonly kind: 'check'; readonly for: readonly string[] | null }
+  | { readonly kind: 'edge' };
+
+/** What `planChecks` makes of a page's parts: the questions of each check, in the order of the checks. */
+export interface CheckPlan {
+  /**
+   * Each check's questions: those its `for` names (callers pass only graded questions of the page), else the graded
+   * inline questions of the text block right above it; without the ones an earlier check has.
+   */
+  readonly targets: readonly (readonly string[])[];
+  /** The questions each check names that an earlier check has already (`CHECK_TARGET_TWICE`). */
+  readonly twice: readonly (readonly string[])[];
+  /**
+   * The graded inline questions of each text block that no check has, for the text blocks that hold any: where the
+   * player puts an automatic Check, after the last of them.
+   */
+  readonly uncovered: readonly (readonly string[])[];
+}
+
+/**
+ * The one rule for which questions a check takes, shared by the engine (what a view's checks hold), the authoring
+ * kit (its outline, the editor's tags and cards) and the player (where it checks several questions at once).
+ */
+export function planChecks(parts: readonly CheckPart[]): CheckPlan {
+  const targets: string[][] = [];
+  const twice: string[][] = [];
+  const taken = new Set<string>();
+  parts.forEach((part, index) => {
+    if (part.kind !== 'check') return;
+    const above = parts[index - 1];
+    const named = part.for ?? (above?.kind === 'text' ? above.questions : []);
+    const own: string[] = [];
+    const again: string[] = [];
+    for (const id of new Set(named)) {
+      if (taken.has(id)) again.push(id);
+      else {
+        taken.add(id);
+        own.push(id);
+      }
+    }
+    targets.push(own);
+    twice.push(again);
+  });
+  const uncovered = parts.flatMap((part) => {
+    if (part.kind !== 'text') return [];
+    const left = part.questions.filter((id) => !taken.has(id));
+    return left.length === 0 ? [] : [left];
+  });
+  return { targets, twice, uncovered };
+}
+
+/** How `checkParts` reads a tree: the engine's and the authoring kit's (core AST), or the player's (DOM). */
+export interface CheckTree<T> {
+  /** An element's tag, or null for text. */
+  tag(node: T): string | null;
+  children(node: T): readonly T[];
+  /** A component: its source id (view id in a view), whether it is a graded question, whether it is a block. */
+  component(
+    node: T,
+  ): { readonly id: string | null; readonly graded: boolean; readonly block: boolean } | null;
+  /** A check's `for`: the ids it names, or null without the attribute. */
+  checkFor(node: T): readonly string[] | null;
+}
+
+/**
+ * A page's content (or a document's without pages) as the parts of the check rule, in reading order: a layout's
+ * columns in turn, each between edges. What lies between block components, checks and edges is one text block: its
+ * graded inline questions (none inside a component).
+ */
+export function checkParts<T>(content: readonly T[], tree: CheckTree<T>): CheckPart[] {
+  const parts: CheckPart[] = [];
+  let run: string[] | null = null;
+  const flush = () => {
+    if (run !== null) parts.push({ kind: 'text', questions: run });
+    run = null;
+  };
+  const inline = (node: T, into: string[]): void => {
+    const component = tree.component(node);
+    if (component !== null) {
+      if (component.graded && component.id !== null) into.push(component.id);
+      return;
+    }
+    for (const child of tree.children(node)) inline(child, into);
+  };
+  const walk = (nodes: readonly T[]): void => {
+    for (const node of nodes) {
+      const tag = tree.tag(node);
+      const component = tree.component(node);
+      if (tag === CHECK_TAG) {
+        flush();
+        parts.push({ kind: 'check', for: tree.checkFor(node) });
+      } else if (component?.block) {
+        flush();
+        parts.push({ kind: 'block', question: component.graded ? component.id : null });
+      } else if (tag === COLUMNS_TAG) {
+        flush();
+        parts.push({ kind: 'edge' });
+        for (const column of tree.children(node)) {
+          if (tree.tag(column) !== COLUMN_TAG) continue;
+          walk(tree.children(column));
+          flush();
+          parts.push({ kind: 'edge' });
+        }
+      } else {
+        run ??= [];
+        inline(node, run);
+      }
+    }
+  };
+  walk(content);
+  flush();
+  return parts;
+}

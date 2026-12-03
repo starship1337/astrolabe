@@ -65,6 +65,16 @@ export function isGradedElement(key: AnswerKey, id: string): boolean {
 }
 
 /**
+ * Whether `ids` name graded view elements of the key, each of them: what a check of a Check element's questions may
+ * name (at least one, and no more than the key has).
+ */
+export function areGradedElements(key: AnswerKey, ids: unknown): ids is readonly string[] {
+  if (!Array.isArray(ids) || ids.length === 0) return false;
+  const graded = new Set(elementsOf(key).values());
+  return ids.length <= graded.size && ids.every((id) => typeof id === 'string' && graded.has(id));
+}
+
+/**
  * One verdict for several groups (an element graded in parts, a page): nothing answered is `empty`, everything right
  * `correct`, something right `partial`, else `incorrect`.
  */
@@ -83,14 +93,15 @@ function feedbackFor(help: KeyHelp, verdict: GroupVerdict): Feedback | null {
 
 /**
  * The help a result brings, for what it graded: each graded element's feedback for its verdict and its explanation,
- * and, unless one element was checked (`element`), each graded page's own, its feedback picked by the page's overall
- * verdict. `shown` says which of the two the policy gives now (`helpShown`). Empty parts are left out.
+ * and, unless one element or a Check element's questions were checked (`element`), each graded page's own, its
+ * feedback picked by the page's overall verdict. `shown` says which of the two the policy gives now (`helpShown`).
+ * Empty parts are left out.
  */
 export function resultHelp(
   key: AnswerKey,
   result: GradeResult,
   shown: { readonly feedback: boolean; readonly explanations: boolean },
-  element?: string,
+  element?: string | readonly string[],
 ): ResultHelp {
   if (key.help === undefined || (!shown.feedback && !shown.explanations)) return {};
   const elements = elementsOf(key);

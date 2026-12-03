@@ -17,6 +17,11 @@ export interface CheckRequest {
    * `maxChecks` like any check. Never together with `page`.
    */
   readonly element?: string;
+  /**
+   * View element ids: grade those interactions at once (a Check element's questions, `CHECK_TAG`), under a policy
+   * with `checkScope: 'interaction'`. One check against `maxChecks`. Never together with `page` or `element`.
+   */
+  readonly elements?: readonly string[];
 }
 
 /**

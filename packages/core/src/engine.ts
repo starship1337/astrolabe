@@ -68,6 +68,8 @@ export interface GradeOptions {
   readonly page?: string;
   /** Grade one view element only (a check of one interaction): the groups of its slots. */
   readonly element?: string;
+  /** Grade these view elements only (a Check element's questions): the groups of their slots. */
+  readonly elements?: readonly string[];
   /**
    * Hints used, by view element id or view page id (the first n of its hints). A group loses the costs of the hints
    * used of its element and of its page, each a fraction of the group's maximum, never below 0. Its verdict stays.
