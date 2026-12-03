@@ -1,6 +1,6 @@
 ---
 title: "Content format 1"
-description: "The HTML format of exercises: document, pages, ids, rich text, components, scoring, view and answer key."
+description: "The HTML format of exercises: document, pages, ids, rich text, components, scoring, help for students, checks for several questions, view and answer key."
 sidebar:
   label: Content format
 ---
@@ -56,8 +56,8 @@ The same file works in both usage modes: paste it into a page with `astrolabe.js
 ## Ids
 
 - Pattern `[A-Za-z][A-Za-z0-9_-]{0,63}`, unique in the document (`ID_INVALID`, `ID_DUPLICATE`).
-- Pages and components need an id. Child ids (such as option ids) are local to their component and unique
-  inside it.
+- Pages, components and [Check elements](#checks-for-several-questions) need an id. Child ids (such as option ids)
+  are local to their component and unique inside it.
 - Editors assign ids; the engine never invents them, so answer keys stay stable across edits.
 - Views never contain source ids: every id becomes an opaque id (`k` + 16 base32 characters) derived with
   HMAC-SHA-256 from the host secret, the compile salt and the source id.
@@ -374,6 +374,50 @@ directly in a graded component (its help) or directly in a page, or in `<astl-do
   errors; help in an ungraded component (`HELP_UNGRADED`) or empty (`HELP_EMPTY`) is a warning, and is dropped; help
   on a page without `check` is the warning `PAGE_HELP_UNCHECKED`, and stays. Help anywhere else is
   `PLACEMENT_INVALID`.
+
+## Checks for several questions
+
+In practice that checks one question at a time (`checkScope: 'interaction'`, the default of `PRACTICE_POLICY`), each
+question has its own Check. A Check element gives several questions one Check instead: it checks them at once, as one
+check (counted once against `maxChecks`), and they have no Check of their own. Their hints, feedback texts and "Why?"
+stay theirs, under each question.
+
+```html
+<astl-page id="p1">
+  <p>She <astl-gap id="g1" answer="plays"></astl-gap> tennis every Sunday.</p>
+  <p>My parents <astl-gap id="g2" answer="live"></astl-gap> in London.</p>
+  <p>The bus <astl-gap id="g3" answer="leaves"></astl-gap> at eight.</p>
+  <astl-check id="check-1" for="g1 g2 g3"></astl-check>
+</astl-page>
+```
+
+| Attribute | What it is |
+|---|---|
+| `id` | Required; one id namespace with pages and components |
+| `for` | The questions it checks: ids of graded questions of its own page, space separated, block questions too. Without it, the graded inline questions of the run of text right above it |
+| `label` | The text of its button; without it, "Check" in the player's language |
+| `lang`, `dir` | Of its label |
+
+- **Where.** Directly on a page, in a column of a layout, or in `<astl-doc>` without pages: a block of its own.
+  Anywhere else it is `PLACEMENT_INVALID`.
+- **A run of text** is what lies between two blocks of a page or of a column: between block components, Check elements
+  and a layout's edges; a heading (`h2` to `h4`) starts a new one, as it usually starts a new exercise. Its paragraphs,
+  lists, quotes and pictures are one run, and its graded inline questions (gaps, dropdowns, drop zones) are its
+  questions.
+- **One check each.** A question belongs to one Check element at most: one that a Check element before it has already
+  is left out of the later one, with `CHECK_TARGET_TWICE`.
+- **Automatic Checks.** Where practice checks one question at a time, the questions of a run of text that no Check
+  element has share one Check after the last of them when there are two or more: three sentences in a row with a gap
+  each get one Check after the third. A question alone keeps its own. The player works this out as it plays, so a view
+  compiled before 0.3 gets it too; the editor shows it after the run as "automatic", with "Make it a button", which
+  writes the Check element there.
+- **Elsewhere.** In a test, and in practice that checks everything at once (`checkScope: 'exercise'`), Check elements
+  do not show and there are no automatic ones. A page's own Check (`check`) is as before.
+- **The view** keeps each check with its questions resolved: `for` names them by their opaque ids, also where the
+  source had no `for`, and `id` is opaque too. A check with nothing to check is left out.
+- **Issues**, all warnings, the view leaving out what they name: `CHECK_TARGET_UNKNOWN` (no element has that id),
+  `CHECK_TARGET_NOT_GRADED` (not a graded question), `CHECK_TARGET_OTHER_PAGE`, `CHECK_TARGET_TWICE` and `CHECK_EMPTY`
+  (nothing to check). A check without an `id` is `ID_MISSING`; any other attribute goes with `ATTRIBUTE_REMOVED`.
 
 ## View
 

@@ -196,7 +196,8 @@ button is in view. Under 30rem (a phone) the formats, from the style menu to cle
 sideways, with a shade at an edge where more buttons lie; under it the inserts, the types' commands, the view switch and
 undo and redo wrap, so none of them is ever out of view.
 
-- "Elements" opens a popover with every component, "Picture" and "Page break"; "Templates" one with every starter;
+- "Elements" opens a popover with every component, "Picture", the help for students, "Check button" and "Page break";
+  "Templates" one with every starter;
   "Layout" (when the adapter has `style`) one with the [layouts](#styles).
   Each entry has its icon, its name and a line on what it does; the lines load when a menu first opens
   (`menuMessages`). Both search as you type (any case, accents ignored); Enter in the search inserts the first match,
@@ -329,6 +330,39 @@ question with an explanation takes no second one, and says so in the list. The p
 exercise under `PRACTICE_POLICY`: a Check for each question, hints, feedback and "Why?" as students get them. A host
 whose students get less (an author turned hints off, say) sets that policy as `previewPolicy`, and the preview offers
 what they get.
+
+### Check buttons
+
+"Elements" has "Check button" ("Przycisk Sprawdź"): one Check for several questions (a
+[Check element](/reference/content-format/#checks-for-several-questions)). It goes after the block with the cursor,
+with a fresh id (`check-1`) and as its `for` the questions it takes there, the graded inline questions of the run of
+text right above it; the source says them, so moving text later does not change what it checks. It stays selected.
+
+- **On the surface** it is the compact button the player shows (`astl-check`, its button `astl-check-button`: its
+  `label`, else "Check") with a tag saying how many questions it checks (`astl-check-tag`: "3 questions"; with none,
+  "No questions", dashed in the warning colour, and `data-empty` on `astl-check`). While it is selected, its questions
+  have a dashed outline in the accent colour (`astl-check-target`), fields in the text and framed questions alike. It is
+  a block of its own: the card moves and deletes it, and Backspace or Delete takes it away when it is selected.
+- **Its card** has its text ("Button text", empty for "Check") and "Questions it checks" (`part="field
+  check-targets"`): every graded question of its page in order, block questions too, named as issues name them ("Gap 2",
+  "Closed question 4"), ticked when it checks them. A tick or an untick writes its `for` in the page's order (none
+  ticked: an empty `for`, and the warning that it has nothing to check). A question another check has is unavailable
+  and says which ("Checked by Check button 2"). `authoring.inspect` gives this model (`check-targets`,
+  `CheckTargetsFieldModel`).
+- **A question it checks** says so in its card, under its head: "Checked by Check button 1" (`part="checked-by"`), a
+  button that selects the check (`adapter.select(id)`); `InspectorModel.checkedBy` has it.
+- **An automatic Check.** Where two or more questions of a run of text have no Check element, the player gives them one
+  after the last of them; the surface shows it there, dashed (`astl-check astl-check-auto`, its tag "automatic · 3
+  questions"), with "Make it a button" (`astl-check-make`), which writes a Check element for them in its place, selected,
+  in one undo step. It is not in the source.
+- **The outline** lists each page's checks (`OutlinePage.checks`: `{ id, label, targets }`) and automatic ones
+  (`OutlinePage.automatic`, the questions of each), says which check has each question (`OutlineComponent.check`), and
+  has the check as a block of its own (`kind: 'check'`, labelled "Check button").
+- **For a host's own card**: the adapter reports a selected check as `{ id, tag: 'astl-check' }`
+  (`getSelection`), with no style targets, so a card that shows `<astl-inspector>` for the selection shows its model.
+  The surface's classes are its parts: it lives in the light DOM, so a host's stylesheet reaches them; the button and
+  the tag follow `--astl-editor-control-size`, `--astl-editor-control-font-size` and
+  `--astl-editor-control-icon-size`.
 
 ## The status line
 

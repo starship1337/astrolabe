@@ -25,9 +25,11 @@ export const KEY_FACTS = [
     'elements.',
   '- Ids match `[A-Za-z][A-Za-z0-9_-]{0,63}` and are unique; `engine.compile(source, { salt })` turns a source into ' +
     'a public view (opaque ids, no answers), a private answer key and metadata.',
+  '- `<astl-check id for label>` on a page gives the questions `for` names one Check in practice (without `for`, the ' +
+    'gaps of the text right above it); two or more gaps in a run of text with none share an automatic one.',
   '- Grading protocol 1: `POST {endpoint}/check` (practice only) and `POST {endpoint}/submit` (once) with ' +
-    '`{ "answers": { slotId: string } }`, and `POST {endpoint}/hint` with `{ "element": id }`; errors are ' +
-    '`application/problem+json` with a `code`.',
+    '`{ "answers": { slotId: string } }` (a check may name `page`, `element` or `elements`), and ' +
+    '`POST {endpoint}/hint` with `{ "element": id }`; errors are `application/problem+json` with a `code`.',
   '- Every boundary is a TypeScript interface in `@astl/core` (ComponentManifest, ComponentDefinition, Engine, ' +
     'Checker, AttemptPolicy, PlayerElementApi, EditorAdapter).',
   '- Validate with `astl validate file.html --locale en`: issues are codes with params, listed on the Issue codes ' +

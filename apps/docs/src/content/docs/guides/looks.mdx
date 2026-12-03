@@ -156,7 +156,7 @@ The check reports it as `pick-distance`.
 
   ```html
   <html data-theme="auto">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.2/dist/cdn/astrolabe.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.3/dist/cdn/astrolabe.css" />
   ```
 
 - With a bundler, write the stylesheet for any selector with `tokensCss` from `@astl/astrolabe/player` or
@@ -219,10 +219,10 @@ Parts are named elements inside a shadow root that you can style with `::part()`
 
 | Element | Parts |
 |---|---|
-| `<astl-player>` | `player` (the root), `header` (page counter, progress, timer), `canvas` (the exercise), `result` (score and counts), `footer` (navigation and actions), `problem-details` (the errors of an invalid source) |
+| `<astl-player>` | `player` (the root), `header` (page counter, progress, timer), `canvas` (the exercise), `result` (score and counts), `footer` (navigation and actions), `problem-details` (the errors of an invalid source), `help` (a row of help or of a check), `check` (with `help`: the row of a check for several questions), `check-summary` (what that row says after a check) |
 | `<astl-editor>` | `work`, `start`, `end`, `surface`, `toolbar` (and its `toolbar-*` parts), `status-line`, `side`, `inspector` (and its `inspector-*` parts), `issues`, `preview` ([the editor's reference](/reference/editor/)) |
 | `<astl-insert-menu>` | `root`, `title`, `button`, `icon` |
-| `<astl-inspector>` | `root`, `title`, `header` (also `head`), `id`, `actions`, `issue`, `field`, `label` |
+| `<astl-inspector>` | `root`, `title`, `header` (also `head`), `id`, `actions`, `issue`, `field`, `label`, `check-targets` (with `field`: a Check element's questions), `checked-by` (a question's line naming its Check element) |
 | `<astl-issues>` | `root`, `title` |
 | `<astl-preview>` | `root`, `title`, `button`, `player` (the `<astl-player>` inside) |
 

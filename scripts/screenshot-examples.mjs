@@ -114,7 +114,7 @@ async function answerAnimals(player) {
   await player.getByRole('checkbox', { name: 'Trout' }).check();
 }
 
-/** Each question of page 1 checked with its own Check (practice checks one question at a time). */
+/** Page 1 checked: the Check the sentence's two gaps share, and the multiple choice's own. */
 async function checkAnimals(page) {
   const player = page.locator('astl-player');
   await answerAnimals(player);

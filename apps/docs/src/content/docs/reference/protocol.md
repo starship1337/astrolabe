@@ -25,7 +25,11 @@ segment, the action.
 - Request and response bodies are JSON (`Content-Type: application/json`), UTF-8, at most 256 KiB.
 - `check` exists only under a practice policy. Under a test policy it answers `403` `check_not_allowed`, so a test
   never leaks verdicts before submission. With `element` it grades one interaction only, when the policy's
-  `checkScope` is `interaction` (the practice default); it counts against `maxChecks` like any check.
+  `checkScope` is `interaction` (the practice default); it counts against `maxChecks` like any check. With `elements`
+  it grades the interactions a [Check for several questions](/reference/content-format/#checks-for-several-questions)
+  names, at once, under the same rule: one check, counted once.
+- Upgrade the grader with the player or before it. A grader before 0.3 does not know `elements` and grades the whole
+  exercise for such a check; a 0.3 player then takes only the results of the check's own questions.
 - `hint` gives the next hint of one interaction or page, only when the practice policy offers hints (`hints`, on by
   default in practice). The grader records every hint it gives; later checks and the submit take their costs off.
 - `submit` is final: a second submit answers `409` `attempt_closed`.
@@ -37,9 +41,10 @@ segment, the action.
 TypeScript definitions live in `@astl/core` (`checker.ts`, `result.ts`, `answers.ts`). JSON:
 
 ```jsonc
-// CheckRequest: page or element, both optional, never both
+// CheckRequest: page, element or elements, all optional, at most one of them
 { "answers": { "kd3f...": "Gray", "ka0b...": "true" }, "page": "k7q2..." }
 { "answers": { "kd3f...": "Gray" }, "element": "kd3f..." }
+{ "answers": { "kd3f...": "Gray", "kx91...": "colour" }, "elements": ["kd3f...", "kx91..."] }
 
 // CheckResponse
 {
@@ -92,13 +97,13 @@ Errors are `application/problem+json` (RFC 9457) with a machine-readable `code`:
 
 | Status | `code` | When |
 |---|---|---|
-| 400 | `invalid_request` | body is not JSON or does not match the schema (a check with both `page` and `element` too) |
+| 400 | `invalid_request` | body is not JSON or does not match the schema (a check with more than one of `page`, `element` and `elements`, or `elements` that is not 1 to 1000 ids, too) |
 | 401 | `unauthorized` | the host cannot identify the attempt |
-| 403 | `check_not_allowed` | check under a non-practice policy, or of one `element` when `checkScope` is `exercise` |
+| 403 | `check_not_allowed` | check under a non-practice policy, or of `element` or `elements` when `checkScope` is `exercise` |
 | 403 | `checks_exhausted` | practice `maxChecks` used up |
 | 403 | `hints_not_allowed` | hint under a policy without hints (tests, `hints: false`) or a grader that records none |
 | 403 | `hints_exhausted` | every hint of that interaction or page is used |
-| 404 | `not_found` | unknown attempt, page or element (for `hint`: one without hints) |
+| 404 | `not_found` | unknown attempt, page or element, or one of `elements` (for `hint`: one without hints) |
 | 405 | `method_not_allowed` | not `POST` |
 | 409 | `attempt_closed` | already submitted |
 | 413 | `payload_too_large` | body over 256 KiB |
@@ -110,7 +115,7 @@ Errors are `application/problem+json` (RFC 9457) with a machine-readable `code`:
 
 ## Grading rules
 
-The server grades with `engine.grade(key, answers, { page, element, hintsUsed })` from `@astl/engine` (or a port that
+The server grades with `engine.grade(key, answers, { page, element, elements, hintsUsed })` from `@astl/engine` (or a port that
 passes the conformance fixtures). Rules: see [Scoring](/reference/content-format/#scoring). Deadlines are enforced by
 the server; the player only shows a countdown.
 
@@ -140,9 +145,11 @@ reveals answers (`reveal: "answers"`), since a feedback text names the right ans
 rules.
 
 What a response carries is for what it graded: each graded interaction's feedback for its verdict and its explanation,
-and, unless the check named one `element`, each graded page's own, its feedback picked by the page's overall verdict.
+and, unless the check named `element` or `elements`, each graded page's own, its feedback picked by the page's overall
+verdict.
 The variants are `correct`, `incorrect`, `partial` (an interaction or page partly right; without its own text it gets
 the `incorrect` one) and `omitted` (nothing answered). `resultHelp(key, result, helpShown(policy, moment), element)`
+(`element`: the one id, or the list of `elements`)
 and `nextHint(key, id, used)` from `@astl/engine` build these bodies.
 
 A grader records hints itself: the request never says how many were used. `@astl/server` keeps them in

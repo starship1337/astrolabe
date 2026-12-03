@@ -1,6 +1,6 @@
 # HTML with answers
 
-<img src="screenshots/checked.png" alt="Page 1 of the exercise with each question checked: a verdict on every answer under its own Check, the multiple choice partly correct" width="560">
+<img src="screenshots/checked.png" alt="Page 1 of the exercise checked: a verdict on every answer, the sentence's two gaps under the Check they share, the multiple choice partly correct under its own" width="560">
 
 One page, one script, no backend: `index.html` holds a two-page English exercise (gaps, one of them with an
 alternative answer and one a number with a decimal point, a multiple choice scored per option and a single choice)
@@ -29,7 +29,8 @@ Then open <http://localhost:4317/examples/static-html/>. (`pnpm dev` starts ever
 ## What to try
 
 - Type `gray` in the first gap: it counts as well as `grey` (`<astl-alt>`).
-- Answer, then press each question's "Check": that question gets its verdict, and once every question has one, the
+- Answer, then press each "Check": the two gaps of the first sentence share one, which checks them at once and says
+  how they came out ("2 of 2 correct" above), and the multiple choice has its own. Once every question has a verdict, the
   result counts the points of the whole exercise. The picture above has `gray`, `fish`, and Otter and Trout ticked,
   each checked: the multiple choice is "Partly correct", since it gives a point per option (`scoring="per-option"`).
 - Reload the page: your answers are back (`persist`). "Start over" clears them.

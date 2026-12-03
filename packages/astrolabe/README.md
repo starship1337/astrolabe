@@ -16,7 +16,7 @@ npm install @astl/astrolabe
 No install: one script tag, and the exercise is HTML with its answers in it. The page grades in the browser.
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.2/dist/cdn/astrolabe.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.3/dist/cdn/astrolabe.js"></script>
 
 <astl-player locale="en">
   <astl-doc lang="en">
@@ -33,7 +33,7 @@ Everything in one file, the editor and the styles included: `astrolabe.standalon
 from the [latest GitHub release](https://github.com/starship1337/astrolabe/releases/latest/download/astrolabe.standalone.js).
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.2/dist/cdn/astrolabe.standalone.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.3/dist/cdn/astrolabe.standalone.js"></script>
 ```
 
 ## Use it with a bundler or on a server

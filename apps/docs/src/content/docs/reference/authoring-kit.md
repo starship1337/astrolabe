@@ -50,7 +50,7 @@ const sentences = issues.map((issue) => authoring.describe(issue, draft)); // "Q
 | `instantiate(tag, source)` | `string` | the descriptor's template with a fresh id: `<idPrefix>-<n>`, the smallest n `source` does not use; `{{t:key}}` becomes an escaped message; other components written without an id get fresh ones too; an element of a type with a `companion` and that attribute empty names the first such element of the template, else of `source` (`withCompanion` then names one of the element's own page). A third argument, the id of a named starter, instantiates that starter instead. A fourth, the text the author selected (default `''`), escaped, takes the place of `{{selection}}`, so a gap made from a word takes it as its answer. Throws for an unknown tag or starter |
 | `withCompanion(tag, source, id?)` | `string \| null` | for a descriptor with a `companion` (`{ tag, attribute }`, a gap and its word bank): `source` where the element `id` (default: the first whose companion is not on its page) names a companion element of its own page, as pages play one at a time: the first one there, else that tag's template added at the end of the page; `null` when nothing changes. `<astl-insert-menu>` applies it after inserting a default template and keeps the new element selected |
 | `templates(tag)` | `EditorTemplate[]` | the [named starters](#named-starters) of a type (its descriptor's `templates`), none without |
-| `inspect(elementHtml, source?)` | `InspectorModel \| null` | the inspector model of one component element: `{ tag, id, label, icon, fields }`; with the whole document `source`, fields offer what other elements hold (a drop lists the words of its bank) |
+| `inspect(elementHtml, source?)` | `InspectorModel \| null` | the inspector model of one component element: `{ tag, id, label, icon, fields }`, or of a [Check element](/reference/editor/#check-buttons) (its `label` and a `check-targets` field); with the whole document `source`, fields offer what other elements hold (a drop lists the words of its bank, a check its page's questions) and a question a check has says which (`checkedBy: { id, name }`) |
 | `inspectDocument(source)` | `InspectorModel \| null` | the look of the whole exercise: a `style-template` field for `<astl-doc>`; `null` when no template allows the document scope and none is written ([Looks](/guides/looks/#pick-a-look)) |
 | `update(elementHtml, change)` | `string` | the element with one `InspectorChange` applied; everything else stays byte-identical |
 | `validate(source)` | `ValidationReport` | `{ ok, issues }` from the engine |
@@ -78,8 +78,8 @@ attributes of the [content format](/reference/content-format/#pictures) are writ
 ### Outline and blocks
 
 `outline(source)` is what a host shows next to the editor: a list of pages, each with its blocks. A block is a block
-component directly on the page, or the content between two of them (paragraphs, headings, lists, pictures, with the
-inline components in their text): the same blocks `EditorAdapter.moveBlock`, `removeBlock` and `getCursor` take by
+component directly on the page, a Check element, or the content between two of them (paragraphs, headings, lists,
+pictures, with the inline components in their text): the same blocks `EditorAdapter.moveBlock`, `removeBlock` and `getCursor` take by
 their place, `{ page, index }`. The content format has no blocks. A layout is not one: the blocks in its columns are on
 the page's list, in reading order.
 
@@ -90,16 +90,23 @@ interface OutlinePage {
   label: string | null;
   errors: number; warnings: number; // on the page, its content and its components
   points: number | null; // the sum of its blocks' points, null when nothing on it is graded
-  components: OutlineComponent[];
+  components: OutlineComponent[]; // each with `check`: the id of the Check element that has it, or null
   blocks: OutlineBlock[];
+  checks: OutlineCheck[]; // its Check elements, in reading order
+  automatic: string[][]; // the questions of each run of text no check has, two or more: an automatic Check each
 }
 interface OutlineBlock {
-  kind: 'component' | 'text';
-  id: string | null; tag: string | null; // the component's, null for a text block
-  label: string; // the component's type ("Closed question"), else "Gap" for text with a graded component, else "Text"
+  kind: 'component' | 'text' | 'check';
+  id: string | null; tag: string | null; // the component's or the check's, null for a text block
+  label: string; // the component's type ("Closed question"), "Check button", else "Gap" for text with a graded component, else "Text"
   points: number | null; // a component's points (default 1), or the sum of those in the text
   components: OutlineComponent[]; // its component, or those in its text
   errors: number; warnings: number;
+}
+interface OutlineCheck {
+  id: string | null;
+  label: string | null; // its button's text, null for "Check"
+  targets: string[]; // the source ids of its questions, as the engine and the player take them
 }
 ```
 
@@ -134,7 +141,8 @@ the attribute types: `text`, `number` with `min`, `max` and `step`, `checkbox`, 
 `editor.value.<attribute>.<value>`, `text-list`, `child-flag`, `child-text` (a text input per child for a free-text
 attribute, e.g. the word each clue of a word search hides; an empty input removes it, through a `child-attributes`
 change), `child-choice` (radios of the enum values, or with `options: '<tag>'` a select of the ids of those
-children) and `child-table` (`{ kind: 'child-table', tag, columns: [{ attribute, label }], label, help? }`: a row per
+children), `check-targets` (a Check element's only: `{ kind: 'check-targets', name: 'for', targets: [{ id, label,
+checked, other }] }`, a checkbox per graded question of its page, written as `for` through an `attribute` change) and `child-table` (`{ kind: 'child-table', tag, columns: [{ attribute, label }], label, help? }`: a row per
 child, named by its text, with a text, number or select control per column, Remove per row and Add, through
 `child-attributes`, `child-remove` and `child-add` changes; a crossword's words). An `attribute` field with
 `options: { from, tag }` is a select of the ids of the `tag` children of the element whose id is in the attribute

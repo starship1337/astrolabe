@@ -65,7 +65,7 @@ The player loads the first of these that it finds:
 | Method | Meaning |
 |---|---|
 | `load(options): Promise<void>` | Plays a view: `options` is `{ view, policy?, checker?, snapshot? }`, and omitted fields keep the current properties. Resolves when it is mounted (`astl-ready`); rejects with the error code when it cannot. |
-| `check(id?): Promise<CheckResponse \| null>` | Practice: grades and shows verdicts. With `id`, a view page (its questions at once, then its help) or, under `checkScope: 'interaction'`, a view element (that interaction only, its verdict and help): neither is an `astl-result`, but each counts as a check. Failures are shown and emitted as `astl-error`, never thrown. |
+| `check(id?): Promise<CheckResponse \| null>` | Practice: grades and shows verdicts. With `id`, a view page (its questions at once, then its help) or, under `checkScope: 'interaction'`, a view element (that interaction only, its verdict and help) or a [Check element](#checks-for-several-questions) (its questions at once, one check): none of them is an `astl-result`, but each counts as a check. Failures are shown and emitted as `astl-error`, never thrown. |
 | `submit(): Promise<SubmitResponse \| null>` | Hands the answers in (final) and moves the focus to the result. Failures are shown and emitted, never thrown. |
 | `goTo(index): boolean` | Goes to a page; `false` when not allowed (linear navigation, unknown page). |
 | `next(): boolean`, `previous(): boolean` | One page forward or back. |
@@ -117,7 +117,7 @@ catalog.
 
 | Policy | Buttons | Notes |
 |---|---|---|
-| `practice` | per question "Check" (its own verdict) and "Hint" (help fields); per page with `check` "Check this page"; "Start over" once every question has a result. Under `checkScope: 'exercise'`: one "Check" at the foot for everything, and no check of one question | "x checks left" once at the foot when `maxChecks` is set, one count for the attempt; a Check is `aria-disabled` when no check is possible |
+| `practice` | per question "Check" (its own verdict) and "Hint" (help fields), one "Check" for several questions where a Check element or a run of text has them; per page with `check` "Check this page"; "Start over" once every question has a result. Under `checkScope: 'exercise'`: one "Check" at the foot for everything, and no check of one question | "x checks left" once at the foot when `maxChecks` is set, one count for the attempt; a Check is `aria-disabled` when no check is possible |
 | `test` | "Hand in" | asks "Hand in anyway?" when answers are empty; shows what `reveal` allows |
 | `review` | none | read only |
 
@@ -125,7 +125,8 @@ catalog.
 
 Practice checks one question at a time (`checkScope: 'interaction'`, the default of `PRACTICE_POLICY`): every graded
 question gets a row under it with its own "Check" (after its paragraph, for a field in a line of text; at the same
-float and width, for a placed component), and there is no Check for everything at the foot. A question's check shows
+float and width, for a placed component), unless a [Check for several questions](#checks-for-several-questions) has
+it, and there is no Check for everything at the foot. A question's check shows
 its verdict on it alone, read out with its feedback text, and never brings the help of its page.
 
 A page with `check` (["Check this page"](/reference/content-format/#help-for-students) in the editor) has "Check this
@@ -138,6 +139,25 @@ those checks with no request of its own, and "Start over"; a changed answer make
 overall result goes until it is checked again. "x checks left" counts every check of the attempt, once at the foot.
 The overall result is not an `astl-result`: neither is a check of one question or of one page. Under
 `checkScope: 'exercise'` the foot has one "Check" for everything, as before 0.2, and that one is.
+
+## Checks for several questions
+
+Where practice checks one question at a time, a [Check element](/reference/content-format/#checks-for-several-questions)
+has a row where it is with one "Check" (its `label`, or "Check" in the UI language, named with how many questions it
+checks, "Check 3 questions"). Its questions have no Check of their own; their rows keep their hints, feedback and
+"Why?". A press is one request for all of them (`CheckRequest.elements`), one check against `maxChecks`: each question
+shows its verdict, the row says how they came out ("2 of 3 correct", which the button is described by), the live region
+reads it out, and the focus stays on the button. A changed answer takes that away until the next check. `check(id)`
+with the check's view id does the same.
+
+The questions of a run of text that no Check element has share an automatic Check after the last of them, when there
+are two or more, worked out as the player plays (three sentences with a gap each: one Check after the third). A
+question alone keeps its own Check.
+
+A check's row is `.astl-help[data-check]` (`data-check="auto"` for an automatic one), with the parts `help check`;
+its summary has the part `check-summary`. In a test, and in practice that checks everything at once, Check elements do
+not show and there are no automatic ones. The player takes from a response only the results of the check's questions:
+a grader that does not know `elements` (before 0.3) grades the whole exercise, and the rest is left unshown.
 
 ## Help for students
 
@@ -182,7 +202,8 @@ keeps the page. Policies, checks, scores, snapshots and events are the same for 
 
 ## Parts
 
-`player`, `header`, `canvas`, `result`, `footer`, `problem-details`, and `help` on each row of help. See
+`player`, `header`, `canvas`, `result`, `footer`, `problem-details`, `help` on each row of help, `help check` on the row
+of a check for several questions and `check-summary` on what it says after a check. See
 [Looks](/guides/looks/#parts).
 
 ## Element contract
