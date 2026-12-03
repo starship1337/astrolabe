@@ -33,7 +33,8 @@ const SENTENCES = (lang: string, extra = '') => `<astl-doc lang="${lang}"><astl-
 </astl-page></astl-doc>`;
 
 const tiptap = (editor: AstlEditor) => (surface(editor) as HTMLElement & { editor: Editor }).editor;
-const check = (editor: AstlEditor) => surface(editor)?.querySelector<HTMLElement>('.astl-check') ?? null;
+const check = (editor: AstlEditor) =>
+  surface(editor)?.querySelector<HTMLElement>('.astl-check:not(.astl-check-auto)') ?? null;
 /** The answers of the chips and the ids of the frames marked as the selected check's questions. */
 const marked = (editor: AstlEditor) =>
   [...(surface(editor)?.querySelectorAll<HTMLElement>('.astl-check-target') ?? [])].map((el) =>
@@ -120,6 +121,35 @@ describe('a Check element in <astl-editor>', () => {
     expect(editor.adapter?.getSelection()?.id).toBe('c1');
     expectTargets(card(editor), 'check card', { buttons: 24 });
     await expectNoSeriousViolations(kit(editor).inspector);
+  });
+
+  it('without a Check element, the automatic one shows after the third sentence; "Make it a button" writes it there', async () => {
+    const { editor, column } = await mountEditor({
+      value: SENTENCES('pl'),
+      attributes: { locale: 'pl' },
+      width: 390,
+    });
+    const auto = () => surface(editor)?.querySelector<HTMLElement>('.astl-check-auto') ?? null;
+    expect(text(auto()?.querySelector('.astl-check-button'))).toBe('Sprawdź');
+    expect(text(auto()?.querySelector('.astl-check-tag'))).toBe('automatyczny · 3 pytania');
+    expect(auto()?.previousElementSibling?.textContent).toContain('at eight.');
+    // Not the document's: the source has no check.
+    expect(editor.value).not.toContain('astl-check');
+    const make = auto()?.querySelector<HTMLButtonElement>('.astl-check-make') as HTMLButtonElement;
+    expect(text(make)).toBe('Zrób z niego przycisk');
+    expectNoOverflow({ editor, column });
+    await userEvent.click(make);
+    await settled(editor);
+    expect(editor.value).toContain('at eight.</p><astl-check id="check-1" for="g1 g2 g3"></astl-check>');
+    expect(auto()).toBeNull();
+    expect(editor.adapter?.getSelection()).toEqual({ id: 'check-1', tag: 'astl-check' });
+    expect(text(check(editor)?.querySelector('.astl-check-tag'))).toBe('3 pytania');
+    // One undo step: the automatic one again.
+    editor.adapter?.undo?.();
+    await settled(editor);
+    expect(editor.value).not.toContain('astl-check');
+    expect(auto()).not.toBeNull();
+    await expectNoSeriousViolations(editor);
   });
 
   it("a covered question's card goes to its check; the check is a block of its own: Move up, Delete", async () => {

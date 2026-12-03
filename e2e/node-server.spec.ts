@@ -41,7 +41,8 @@ test('Given practice mode, When the student checks, Then verdicts come back and 
   const exchanges = recordExchanges(page, EXAMPLE_ORIGIN);
   await page.goto(`${EXAMPLE_ORIGIN}/?mode=practice`);
   await waitReady(page);
-  // Each question has its own Check: practice checks one question at a time.
+  // Each question has a Check, its own or one it shares with the gaps beside it: practice checks one question at a
+  // time.
   await expect(questionChecks(player(page)).first()).toBeVisible();
   await expectNoSeriousViolations(page);
 
@@ -69,8 +70,8 @@ test('Given practice mode, When the student checks, Then verdicts come back and 
 
   const all = await exchanges();
   expect(all.filter((e) => e.path.startsWith('/v/'))).toHaveLength(1);
-  // A check per question: five, then page 2's two again.
-  expect(all.filter((e) => e.path.endsWith('/check'))).toHaveLength(7);
+  // A check per question, the two gaps of page 1's sentence sharing one: four, then page 2's two again.
+  expect(all.filter((e) => e.path.endsWith('/check'))).toHaveLength(6);
   expectNoKeyData(all, exercise, PRACTICE_POLICY);
   // The literal markers: accepted answers and the key's shapes never appear; outside the view (which lists every
   // option), correct option ids come back only for options the student ticked, as their verdicts.

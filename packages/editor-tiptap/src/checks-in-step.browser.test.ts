@@ -1,9 +1,10 @@
 /**
- * One rule for which questions a Check element checks (`planChecks`), read four times over four trees: the authoring
- * kit's outline (the source), the engine (the view it compiles, `for` as opaque ids), the TipTap surface (its nodes: the
- * tag on each check) and the player (the view in the DOM: each check's row, and which questions keep a Check of their
- * own). They must agree on every shape: a run of paragraphs, a heading in it, a list, columns, a `for` that names a
- * block question or one an earlier check has, a check with nothing above it.
+ * One rule for which questions a Check element checks, and which share an automatic one (`planChecks`), read four times
+ * over four trees: the authoring kit's outline (the source), the engine (the view it compiles, `for` as opaque ids), the
+ * TipTap surface (its nodes: the tag on each check, the automatic ones after their runs) and the player (the view in the
+ * DOM: each check's row, the automatic rows, and which questions keep a Check of their own). They must agree on every
+ * shape: a run of paragraphs, a heading in it, a list, columns, a `for` that names a block question or one an earlier
+ * check has, a check with nothing above it, runs with no check at all.
  */
 import { isCheckable } from '@astl/core';
 import type { AstlPlayer } from '@astl/player';
@@ -36,6 +37,12 @@ const SHAPES: Readonly<Record<string, string>> = {
   'a for with a block question; a later check naming one taken; a check after a block': page(
     `<p>${gap('g1')} ${gap('g2')}</p><astl-check id="c1" for="g2 q1"></astl-check>${CHOICE('q1')}<astl-check id="c2"></astl-check><p>${gap('g3')}</p><astl-check id="c3" for="q1 g3"></astl-check>`,
   ),
+  'three sentences and no Check element: one automatic Check after the third': page(
+    `<p>First ${gap('g1')}.</p><p>Second ${gap('g2')}.</p><p>Third ${gap('g3')}.</p>`,
+  ),
+  'runs without a check: a heading splits them, a block ends one, a question alone keeps its own': page(
+    `<p>${gap('g1')} ${gap('g2')}</p><h3>Two</h3><p>${gap('g3')}</p>${CHOICE('q1')}<p>${gap('g4')}</p><ul><li>${gap('g5')}</li></ul><astl-columns><astl-column><p>${gap('g6')}</p><p>${gap('g7')}</p></astl-column><astl-column><p>${gap('g8')}</p></astl-column></astl-columns>`,
+  ),
 };
 
 /** A count a tag says: "3 questions", "No questions". */
@@ -54,7 +61,10 @@ describe('the check rule in step', () => {
         return manifest !== undefined && isCheckable(manifest);
       });
       const counts = outlined.checks.map((c) => c.targets.length);
-      const covered = questions.map((q) => q.check !== null);
+      const automatic = outlined.automatic.map((run) => run.length);
+      const shared = new Set(outlined.automatic.flat());
+      const checked = questions.map((q) => q.check !== null);
+      const covered = questions.map((q) => q.check !== null || (q.id !== null && shared.has(q.id)));
 
       // The engine: each check's `for` in the view, by the questions' order there.
       const compiled = await authoring.engine.compile(source, { salt: 'in-step' });
@@ -73,13 +83,15 @@ describe('the check rule in step', () => {
       // A check with nothing to check is left out of the view.
       expect(viewFor.map((ids) => ids.length)).toEqual(counts.filter((n) => n > 0));
       const inView = new Set(viewFor.flat());
-      expect(viewQuestions.map((id) => inView.has(id))).toEqual(covered);
+      expect(viewQuestions.map((id) => inView.has(id))).toEqual(checked);
 
-      // The surface: the tag on each check.
-      const tags = [...(surface(editor)?.querySelectorAll('.astl-check-tag') ?? [])].map((el) =>
-        countOf(text(el)),
-      );
-      expect(tags).toEqual(counts);
+      // The surface: the tag on each check, and on each automatic one.
+      const tags = (selector: string) =>
+        [...(surface(editor)?.querySelectorAll(`${selector} .astl-check-tag`) ?? [])].map((el) =>
+          countOf(text(el).replace(/^\D*/, '')),
+        );
+      expect(tags('.astl-check:not(.astl-check-auto)')).toEqual(counts);
+      expect(tags('.astl-check-auto')).toEqual(automatic);
 
       // The player: a row for each check with questions, saying how many; the questions it has lose their own Check.
       const { preview } = kit(editor);
@@ -93,6 +105,10 @@ describe('the check rule in step', () => {
         (row) => countOf(text(row.querySelector('button .astl-vh'))),
       );
       expect(rows).toEqual(counts.filter((n) => n > 0));
+      const shares = [...shadow.querySelectorAll('.astl-help[data-check="auto"]')].map((row) =>
+        countOf(text(row.querySelector('button .astl-vh'))),
+      );
+      expect(shares).toEqual(automatic);
       const own = [...shadow.querySelectorAll('.astl-help:not([data-page]):not([data-check]) button')].filter(
         (button) => text(button).startsWith('Check'),
       );

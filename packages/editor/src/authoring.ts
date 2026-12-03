@@ -303,6 +303,12 @@ export interface OutlinePage {
   readonly blocks: readonly OutlineBlock[];
   /** Its Check elements, in reading order (in its layouts' columns too). */
   readonly checks: readonly OutlineCheck[];
+  /**
+   * Its automatic Checks, where practice checks one question at a time: the source ids of the graded questions of each
+   * run of text that no Check element has, when there are two or more, in order. The player puts one Check after the
+   * last of them that checks them at once; a question alone keeps its own.
+   */
+  readonly automatic: readonly (readonly string[])[];
   /** The sum of its blocks' points, or null when nothing on it is graded. */
   readonly points: number | null;
 }
@@ -586,9 +592,12 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
 
   /**
    * The Check elements of a page's content (or a document's without pages), each with its questions, as the engine
-   * resolves them (`planChecks`): a `for` keeps the graded questions of the page it names.
+   * resolves them (`planChecks`): a `for` keeps the graded questions of the page it names. And the automatic ones: the
+   * questions of each run of text that none has, two or more.
    */
-  const checksOf = (content: readonly Node[]): OutlineCheck[] => {
+  const checksOf = (
+    content: readonly Node[],
+  ): { readonly checks: OutlineCheck[]; readonly automatic: (readonly string[])[] } => {
     const questions = new Set<string>();
     const collect = (nodes: readonly Node[]): void => {
       for (const node of nodes) {
@@ -613,8 +622,8 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
           ? checkFor(node.attrs[CHECK_FOR_ATTRIBUTE]).filter((id) => questions.has(id))
           : null,
     };
-    const { targets } = planChecks(checkParts(content, tree));
-    return checkNodes(content, tree).map((node, k) => {
+    const { targets, uncovered } = planChecks(checkParts(content, tree));
+    const checks = checkNodes(content, tree).map((node, k) => {
       const attrs = node.type === 'element' ? node.attrs : {};
       return {
         id: node.type === 'element' ? ownId(node) : null,
@@ -622,6 +631,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
         targets: targets[k] ?? [],
       };
     });
+    return { checks, automatic: uncovered.filter((run) => run.length > 1) };
   };
 
   /** The last outline: an inspector asks for it on every render, for the same source. */
@@ -712,7 +722,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       content: readonly Node[],
       check = false,
     ): OutlinePage => {
-      const checks = checksOf(content);
+      const { checks, automatic } = checksOf(content);
       const checkOf = new Map<string, string>();
       for (const one of checks) {
         if (one.id !== null) for (const target of one.targets) checkOf.set(target, one.id);
@@ -728,6 +738,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
         components: components(content, checkOf),
         blocks: list,
         checks,
+        automatic,
         points: sum(list.map((b) => b.points)),
       };
     };

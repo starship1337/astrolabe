@@ -203,7 +203,8 @@ const baseSurfaceStyles: CSSResult = css`
       .astl-page-remove-title,
       .astl-page-check,
       .astl-help-remove,
-      .astl-help-free
+      .astl-help-free,
+      .astl-check-make
     ) {
     box-sizing: border-box;
     display: inline-flex;
@@ -242,7 +243,8 @@ const baseSurfaceStyles: CSSResult = css`
       .astl-page-remove-title,
       .astl-page-check,
       .astl-help-remove,
-      .astl-help-free
+      .astl-help-free,
+      .astl-check-make
     ):hover {
     background: var(--astl-accent-soft);
     color: var(--astl-ink);
@@ -388,6 +390,23 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .astl-check-target {
     outline: var(--astl-editor-focus-width, 2px) dashed var(--astl-accent);
     outline-offset: 2px;
+  }
+  /* An automatic Check is the player's, not the exercise's: in a dashed box, its button dashed and muted, with "Make it
+     a button" after its tag. */
+  .astl-surface .astl-check-auto {
+    padding-block: var(--astl-space-1);
+    padding-inline: var(--astl-space-2);
+    border: 1px dashed var(--astl-outline);
+    cursor: default;
+  }
+  .astl-surface .astl-check-auto .astl-check-button {
+    border-style: dashed;
+    border-color: var(--astl-outline);
+    color: var(--astl-ink-muted);
+  }
+  .astl-surface .astl-check-make:focus-visible {
+    outline: var(--astl-editor-focus-width, 2px) solid var(--astl-focus);
+    outline-offset: var(--astl-editor-focus-offset, 1px);
   }
   @media (forced-colors: active) {
     .astl-surface .astl-check-target {

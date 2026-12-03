@@ -9,6 +9,9 @@
  *   paragraph holds other fields, their rows under each other after it; the end of the name is hidden otherwise);
  * - the feedback text of the last verdict, in a box of the verdict's colour and edge;
  * - "Dlaczego?", a disclosure with the explanation.
+ * A Check element (`astl-check`) checks its questions at once, as one check, from a row where it is, and they have no
+ * Check of their own; so does an automatic one, after the last of the questions of a run of text (paragraphs, lists,
+ * headings ending it) that no Check element has, when there are two or more ("Sprawdź", then "2 z 3 poprawnie").
  * At the foot of each page with help of its own, or with `check`, a row like it whose "Sprawdź tę stronę" checks the
  * page's questions at once (practice checking one question at a time); the page's feedback and explanation come only
  * with a check of the page or of everything, never with one question's. Once every question has a result, from its own
@@ -26,8 +29,10 @@ import {
   type Checker,
   CheckerError,
   type CheckResponse,
+  type CheckTree,
   type ComponentManifest,
   checkFor,
+  checkParts,
   createI18n,
   type ElementHelp,
   FEEDBACK_VARIANTS,
@@ -40,6 +45,7 @@ import {
   type MessageCatalog,
   PAGE_CHECK_ATTRIBUTE,
   type PlayerElementApi,
+  planChecks,
   type SubmitResponse,
   type Translate,
   type UrlPolicy,
@@ -198,7 +204,7 @@ interface Row {
   explanation: HTMLElement | null;
 }
 
-/** A Check element's row: one Check for its questions, then how they came out. */
+/** A Check element's row, or an automatic one's: one Check for its questions, then how they came out. */
 interface CheckRow {
   /** Its questions, view element ids, in the order it names them. */
   readonly targets: readonly string[];
@@ -304,7 +310,29 @@ export function mountHelp(host: HelpHost): Help {
         })).filter((check) => check.targets.length > 0),
       )
     : [];
-  const covered = new Set(explicit.flatMap((check) => check.targets));
+  // The questions of a run of text that no Check element has, two or more, share an automatic one after the last of
+  // them: the rule of the engine and the editor (`planChecks`), over the view in the DOM. A view's checks name their
+  // questions (`for`), as the engine resolved them.
+  const byElement = new Map<Element, HelpHost['mounted'][number]>(host.mounted.map((m) => [m.element, m]));
+  const tree: CheckTree<Element> = {
+    tag: (node) => node.localName,
+    children: (node) => Array.from(node.children),
+    component: (node) => {
+      const mounted = byElement.get(node);
+      if (mounted === undefined) return null;
+      return { id: node.id || null, graded: isGraded(mounted), block: mounted.manifest.display === 'block' };
+    },
+    checkFor: (node) =>
+      node.hasAttribute(CHECK_FOR_ATTRIBUTE)
+        ? checkFor(node.getAttribute(CHECK_FOR_ATTRIBUTE)).filter((id) => questionIds.has(id))
+        : null,
+  };
+  const automatic = each
+    ? host.pages.flatMap((page) =>
+        planChecks(checkParts(Array.from(page.children), tree)).uncovered.filter((run) => run.length > 1),
+      )
+    : [];
+  const covered = new Set([...explicit.flatMap((check) => check.targets), ...automatic.flat()]);
   // The graded fields in a line of text per block: their rows sit under each other after it.
   const fields = new Map<Element, number>();
   for (const mounted of host.mounted) {
@@ -363,9 +391,11 @@ export function mountHelp(host: HelpHost): Help {
     targets: readonly string[],
     label: string | null,
     lang: string | null,
+    auto = false,
   ) => {
     box.className = 'astl-help';
-    box.dataset.check = '';
+    box.setAttribute('part', 'help check');
+    box.dataset.check = auto ? 'auto' : '';
     box.lang = locale;
     const own = label?.trim() ?? '';
     checkRows.push({
@@ -386,6 +416,17 @@ export function mountHelp(host: HelpHost): Help {
       element.getAttribute(CHECK_LABEL_ATTRIBUTE),
       element.closest('[lang]')?.getAttribute('lang') ?? null,
     );
+  }
+  const elementOf = new Map(host.mounted.map(({ element }) => [element.id, element]));
+  for (const run of automatic) {
+    const last = elementOf.get(run.at(-1) ?? '');
+    if (last === undefined) continue;
+    const box = document.createElement('div');
+    const anchor = anchorOf(last);
+    (after.get(anchor) ?? anchor).after(box);
+    after.set(anchor, box);
+    place(box, anchor);
+    checkRow(box, run, null, null, true);
   }
 
   const content = (value: unknown, entry: Row): HTMLElement | null => {
@@ -452,7 +493,7 @@ export function mountHelp(host: HelpHost): Help {
           ${t('help.checkMany', { count: check.targets.length })}</span
         >
       </button>
-      ${summary === null ? nothing : html`<span class="help-summary" id=${check.summaryId}>${summary}</span>`}
+      ${summary === null ? nothing : html`<span class="help-summary" part="check-summary" id=${check.summaryId}>${summary}</span>`}
     </div>`;
   };
 

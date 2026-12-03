@@ -58,7 +58,8 @@ describe('practice only', () => {
     const rows = [...root(each).querySelectorAll('.astl-help button')].map((b) =>
       b.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    expect(rows).toEqual(['Check field 1', 'Check field 2']);
+    // The two sentences in a row share one Check.
+    expect(rows).toEqual(['Check 2 questions']);
     expect(root(each).querySelector('.practice-only')).toBeNull();
     document.body.replaceChildren();
     const whole = await mount('flash-cards/flash-cards-mixed', {

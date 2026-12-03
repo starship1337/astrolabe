@@ -90,7 +90,7 @@ import {
   TextSelection,
   type Transaction,
 } from '@tiptap/pm/state';
-import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import { StarterKit } from '@tiptap/starter-kit';
 import {
   blocksExtension,
@@ -1030,9 +1030,13 @@ function checkNode(authoring: Authoring): Node {
 /**
  * Each Check element's questions, by the rule the engine and the player use (`planChecks`) over the editor's nodes: its
  * view says how many (a node decoration's spec), and while it is selected its questions are marked (`astl-check-target`
- * on each), inline ones and blocks alike.
+ * on each), inline ones and blocks alike. Where two or more questions of a run of text have none, the automatic Check
+ * the player puts there shows after the block of the last of them (`astl-check astl-check-auto`: "automatic · 3
+ * questions"), with "Make it a button" (`astl-check-make`), which writes a Check element for them in its place.
  */
-function checksExtension(manifests: readonly ComponentManifest[]): Extension {
+function checksExtension(authoring: Authoring, manifests: readonly ComponentManifest[]): Extension {
+  const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
+  const ui = { lang: authoring.locale, dir: directionOf(authoring.locale) };
   const types = new Map(manifests.map((m) => [nodeName(m.tag), m]));
   const idOf = (node: PMNode): string | null => (node.attrs.attributes as Attributes | undefined)?.id || null;
   const childrenOf = (node: PMNode): PMNode[] => {
@@ -1055,6 +1059,41 @@ function checksExtension(manifests: readonly ComponentManifest[]): Extension {
       }
     });
     return out;
+  };
+  /** A Check element for `run` at `pos` (after the block of its last question), selected, as one undo step. */
+  const make = (view: EditorView, pos: number, run: readonly string[]): void => {
+    const type = view.state.schema.nodes[CHECK_NODE];
+    if (type === undefined) return;
+    const used = idsIn(view.state.doc);
+    let n = 1;
+    while (used.has(`check-${n}`)) n++;
+    const node = type.create({ attributes: { id: `check-${n}`, [CHECK_FOR_ATTRIBUTE]: run.join(' ') } });
+    const tr = closeHistory(view.state.tr).insert(pos, node);
+    view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, pos)).scrollIntoView());
+    view.focus();
+  };
+  /** The automatic Check of `run`: the button it is, its tag, and "Make it a button". */
+  const automaticDom = (view: EditorView, run: readonly string[], getPos: () => number | undefined) => {
+    const dom = Object.assign(document.createElement('div'), ui);
+    dom.className = 'astl-check astl-check-auto';
+    dom.contentEditable = 'false';
+    const button = dom.appendChild(document.createElement('span'));
+    button.className = 'astl-check-button';
+    button.append(lineIcon('check', 'astl-icon'));
+    button.appendChild(document.createElement('span')).textContent = t('check.button');
+    const tag = dom.appendChild(document.createElement('span'));
+    tag.className = 'astl-check-tag';
+    tag.textContent = t('check.auto', { n: run.length });
+    const press = dom.appendChild(document.createElement('button'));
+    Object.assign(press, { type: 'button', tabIndex: -1, title: t('check.makeHelp') });
+    press.className = 'astl-check-make';
+    press.textContent = t('check.make');
+    press.addEventListener('click', (event) => {
+      event.preventDefault();
+      const pos = getPos();
+      if (pos !== undefined) make(view, pos, run);
+    });
+    return dom;
   };
   const decorate = (state: EditorState): DecorationSet => {
     const { doc, selection } = state;
@@ -1100,7 +1139,7 @@ function checksExtension(manifests: readonly ComponentManifest[]): Extension {
         },
       };
       const content = childrenOf(container.node);
-      const { targets } = planChecks(checkParts(content, tree));
+      const { targets, uncovered } = planChecks(checkParts(content, tree));
       const positions = checkPositions(container.node, container.start);
       checkNodes(content, tree).forEach((check, k) => {
         const pos = positions[k];
@@ -1116,6 +1155,24 @@ function checksExtension(manifests: readonly ComponentManifest[]): Extension {
             );
         }
       });
+      // After the block, directly in the page or its column, that holds the last question of the run.
+      for (const run of uncovered) {
+        const last = questions.get(run.at(-1) ?? '');
+        if (run.length < 2 || last === undefined) continue;
+        const $last = doc.resolve(last.pos);
+        let depth = $last.depth;
+        while (depth > 0 && ![PAGE, LAYOUT_COLUMN].includes($last.node(depth).type.name)) depth--;
+        const at = $last.after(depth + 1);
+        decorations.push(
+          // Before the tab and the notes of a block framed right there (sides -2 and -1): it ends the run above.
+          Decoration.widget(at, (view, getPos) => automaticDom(view, run, getPos), {
+            key: `auto\n${run.join(' ')}`,
+            side: -3,
+            stopEvent: () => true,
+            ignoreSelection: true,
+          }),
+        );
+      }
     }
     return DecorationSet.create(doc, decorations);
   };
@@ -3363,7 +3420,7 @@ export function astrolabeExtensions(
     ...componentNodes(manifests, label, zonesView(authoring), authoring),
     ...helpNodes(authoring),
     checkNode(authoring),
-    checksExtension(manifests),
+    checksExtension(authoring, manifests),
     referencesExtension(authoring, manifests),
     childrenExtension(manifests),
     richBlocksExtension(authoring, manifests),

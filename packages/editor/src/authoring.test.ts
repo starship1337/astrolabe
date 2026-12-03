@@ -1038,6 +1038,7 @@ describe('outline', () => {
             },
           ],
           checks: [],
+          automatic: [],
           points: 2,
         },
         {
@@ -1060,6 +1061,7 @@ describe('outline', () => {
             },
           ],
           checks: [],
+          automatic: [],
           points: 1,
         },
       ],
@@ -1116,6 +1118,7 @@ describe('outline', () => {
             },
           ],
           checks: [],
+          automatic: [],
           points: 1,
         },
       ],
@@ -1150,6 +1153,17 @@ describe('outline', () => {
     // A heading starts a new run: a check after it takes only what follows it.
     const headed = CHECKS.replace('<p>The bus', '<h3>Then</h3><p>The bus');
     expect(en.outline(headed).pages[0]?.checks[0]?.targets).toEqual(['g3']);
+    // The two sentences before the heading share an automatic Check; nothing else has none.
+    expect(en.outline(headed).pages[0]?.automatic).toEqual([['g1', 'g2']]);
+    expect(page?.automatic).toEqual([]);
+  });
+
+  it('lists the automatic Checks: the questions of a run no Check element has, two or more; one alone keeps its own', () => {
+    const source = `<astl-doc lang="en"><astl-page id="p1">
+<p>One ${'<astl-gap id="g1" answer="a"></astl-gap>'}.</p><p>Two ${'<astl-gap id="g2" answer="b"></astl-gap>'}.</p><p>Three ${'<astl-gap id="g3" answer="c"></astl-gap>'}.</p>
+<h3>Alone</h3><p>Four ${'<astl-gap id="g4" answer="d"></astl-gap>'}.</p>
+</astl-page></astl-doc>`;
+    expect(en.outline(source).pages[0]?.automatic).toEqual([['g1', 'g2', 'g3']]);
   });
 
   it('names a block after a Check element by its number with the check counted, as the surface numbers blocks', () => {

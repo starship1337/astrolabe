@@ -54,6 +54,17 @@ async function mount(
   return { player, view: compiled.view };
 }
 
+/**
+ * gap-help-polish with a heading between its two sentences: two runs of text, so each field keeps a Check of its own
+ * (two in one run share an automatic one).
+ */
+const SEPARATE = {
+  html: getFixture('gap/gap-help-polish').source.replace(
+    '</p>\n    <p>Stolicą Czech',
+    '</p>\n    <h3>Czechy</h3>\n    <p>Stolicą Czech',
+  ),
+};
+
 const root = (player: AstlPlayer) => player.shadowRoot as ShadowRoot;
 const norm = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
 const rows = (player: AstlPlayer) => [...root(player).querySelectorAll<HTMLElement>('.astl-help')];
@@ -138,7 +149,7 @@ describe('hints', () => {
   });
 
   it('English labels, and a field in a line of text gets its row after the paragraph, named by its number', async () => {
-    const { player } = await mount({ fixture: 'gap/gap-help-polish' }, PRACTICE_POLICY, 'en');
+    const { player } = await mount(SEPARATE, PRACTICE_POLICY, 'en');
     const [capital, prague, pageRow] = rows(player);
     expect(capital?.getAttribute('aria-label')).toBe('Help with field 1');
     expect(prague?.getAttribute('aria-label')).toBe('Help with field 2');
@@ -154,11 +165,35 @@ describe('hints', () => {
     // No Check for the whole exercise: each question has its own, the page one of its own.
     expect([...root(player).querySelectorAll('.footer button')].map(norm)).not.toContain('Check');
   });
+
+  it('two sentences in a row share one automatic Check after the second; their rows keep their help, without a Check', async () => {
+    const { player } = await mount({ fixture: 'gap/gap-help-polish' }, PRACTICE_POLICY, 'en');
+    const [capital, prague, shared, pageRow] = rows(player);
+    expect(buttons(capital as Element)).toEqual(['Hint 1 of 2']);
+    // Nothing to show before a check: its explanation comes with one.
+    expect(prague?.hidden).toBe(true);
+    expect(shared?.dataset.check).toBe('auto');
+    expect(buttons(shared as Element)).toEqual(['Check 2 questions']);
+    expect(shared?.previousElementSibling).toBe(prague);
+    expect(prague?.previousElementSibling?.textContent).toContain('Stolicą Czech');
+    expect(buttons(pageRow as Element)).toEqual(['Hint 1 of 1', 'Check this page']);
+    player.setAnswers({ [await resolveRef('capital')]: 'Kraków', [await resolveRef('prague')]: 'Praga' });
+    await player.updateComplete;
+    button(shared).click();
+    await vi.waitFor(() => expect(norm(shared?.querySelector('.help-summary'))).toBe('1 of 2 correct'));
+    await settle(player);
+    // Each field says its verdict and its feedback under the shared check; the page's help waits for its own.
+    expect(feedback(capital)).toEqual(['Not yet', 'To nie ta stolica.']);
+    expect(prague?.querySelector('.help-why')).not.toBeNull();
+    expect(pageRow?.querySelector('.help-feedback')).toBeNull();
+    await vi.waitFor(() => expect(live(player)).toBe('1 of 2 correct'));
+    await expectNoSeriousViolations(player);
+  });
 });
 
 describe('a check of one interaction', () => {
   it('a wrong answer: only it shows its verdict, the feedback box says "Jeszcze nie" with the text, read out; "Dlaczego?" opens the explanation', async () => {
-    const { player } = await mount({ fixture: 'gap/gap-help-polish' });
+    const { player } = await mount(SEPARATE);
     const [capital, prague] = rows(player);
     player.setAnswers({ [await resolveRef('capital')]: 'Kraków', [await resolveRef('prague')]: 'Praga' });
     await player.updateComplete;
@@ -249,7 +284,7 @@ describe('a check of one interaction', () => {
 
 describe("a page's check and the whole check", () => {
   it("a question's check leaves the page's help; the page's Check grades its fields at once and shows its feedback and explanation", async () => {
-    const { player } = await mount({ fixture: 'gap/gap-help-polish' });
+    const { player } = await mount(SEPARATE);
     player.setAnswers({ [await resolveRef('capital')]: 'Warszawa', [await resolveRef('prague')]: 'Brno' });
     await player.updateComplete;
     const [capital, prague, pageRow] = rows(player);
@@ -306,11 +341,12 @@ describe('practice checking one question at a time', () => {
 <astl-choice id="fish"><astl-prompt>Który to ryba?</astl-prompt><astl-option id="pike" correct>Szczupak</astl-option><astl-option id="seal">Foka</astl-option><astl-hint cost="0.5">Żyje tylko w wodzie.</astl-hint></astl-choice>
 </astl-page></astl-doc>`;
 
-  it('every question has its Check, help or not; once each has a result the overall result and "Zacznij od nowa" show', async () => {
+  it('every question has a Check, its own or a shared one; once each has a result the overall result and "Zacznij od nowa" show', async () => {
     const { player } = await mount({ html: SOURCE }, { ...PRACTICE_POLICY, maxChecks: 5 });
-    const [cat, sparrow, fish, pageRow] = rows(player);
-    expect(buttons(cat as Element)).toEqual(['Sprawdź pole 1']);
-    expect(buttons(sparrow as Element)).toEqual(['Sprawdź pole 2']);
+    // The two fields of the sentence share an automatic Check after it; their own rows have nothing to show.
+    const [cat, sparrow, shared, fish, pageRow] = rows(player);
+    expect([cat?.hidden, sparrow?.hidden]).toEqual([true, true]);
+    expect(buttons(shared as Element)).toEqual(['Sprawdź 2 pytania']);
     expect(buttons(fish as Element)).toEqual(['Podpowiedź 1 z 1', 'Sprawdź to pytanie']);
     expect(buttons(pageRow as Element)).toEqual(['Sprawdź tę stronę']);
     // The foot says the checks left, once for the attempt, and has neither "Sprawdź" nor "Zacznij od nowa" yet.
@@ -319,10 +355,8 @@ describe('practice checking one question at a time', () => {
     expect(norm(root(player).querySelector('.footer .hint'))).toBe('Zostało 5 sprawdzeń');
     player.setAnswers({ [await resolveRef('cat')]: 'ssak', [await resolveRef('sparrow')]: 'ryba' });
     await player.updateComplete;
-    button(cat).click();
-    await vi.waitFor(() => expect(cat?.querySelector('.help-feedback, .help-actions')).not.toBeNull());
-    await settle(player);
-    button(sparrow).click();
+    button(shared).click();
+    await vi.waitFor(() => expect(norm(shared?.querySelector('.help-summary'))).toBe('1 z 2 poprawnie'));
     await settle(player);
     expect(root(player).querySelector('.result')).toBeNull();
     // The hint costs half the question's point; the answer is right, so the question scores half.
@@ -335,7 +369,8 @@ describe('practice checking one question at a time', () => {
     await settle(player);
     expect(norm(root(player).querySelector('.result .score'))).toBe('1,5 z 3 punktów');
     expect(foot()).toEqual(['Zacznij od nowa']);
-    expect(norm(root(player).querySelector('.footer .hint'))).toBe('Zostały 2 sprawdzenia');
+    // The shared Check was one check, the fish's another.
+    expect(norm(root(player).querySelector('.footer .hint'))).toBe('Zostały 3 sprawdzenia');
     await vi.waitFor(() => expect(live(player)).toContain('1,5 z 3 punktów'));
     await expectNoSeriousViolations(player);
     // A changed answer makes its question's result stale: the overall result goes until it is checked again.
@@ -343,7 +378,7 @@ describe('practice checking one question at a time', () => {
     await settle(player);
     expect(root(player).querySelector('.result')).toBeNull();
     expect(foot()).toEqual([]);
-    button(sparrow).click();
+    button(shared).click();
     await vi.waitFor(() => expect(root(player).querySelector('.result')).not.toBeNull());
     await settle(player);
     expect(norm(root(player).querySelector('.result .score'))).toBe('2,5 z 3 punktów');
@@ -362,9 +397,13 @@ describe('practice checking one question at a time', () => {
   });
 
   it('a field shows its number on its Check where its paragraph holds others; alone, "Sprawdź" with the number hidden', async () => {
+    // A Check element has the cat; the sparrow is left alone in its run, and so is the pike after the heading: each
+    // keeps a Check of its own.
     const { player } = await mount({
       html: `<astl-doc lang="pl"><astl-page id="p1" label="Zwierzęta">
 <p>Kot to <astl-gap id="cat" answer="ssak"></astl-gap>, a wróbel to <astl-gap id="sparrow" answer="ptak"></astl-gap>.</p>
+<astl-check id="c1" for="cat"></astl-check>
+<h3>Ryby</h3>
 <p>Szczupak to <astl-gap id="pike" answer="ryba"></astl-gap>.</p>
 </astl-page></astl-doc>`,
     });
@@ -373,8 +412,9 @@ describe('practice checking one question at a time', () => {
       for (const hidden of copy.querySelectorAll('.astl-vh')) hidden.remove();
       return norm(copy);
     };
-    const [cat, sparrow, pike] = rows(player);
-    expect([face(cat), face(sparrow), face(pike)]).toEqual(['Sprawdź pole 1', 'Sprawdź pole 2', 'Sprawdź']);
+    const [cat, sparrow, pike] = rows(player).filter((row) => !row.hasAttribute('data-check'));
+    expect(cat?.hidden).toBe(true);
+    expect([face(sparrow), face(pike)]).toEqual(['Sprawdź pole 2', 'Sprawdź']);
     expect(buttons(pike as Element)).toEqual(['Sprawdź pole 3']);
     expect(pike?.previousElementSibling?.textContent).toContain('Szczupak');
   });

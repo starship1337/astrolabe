@@ -158,6 +158,32 @@ describe('a Check element', () => {
     expect(ownChecks(player)).toEqual(['Sprawdź to pytanie']);
   });
 
+  it('three sentences with a field each and no Check element: one automatic Check after the third, as one check', async () => {
+    const shape = `<astl-doc lang="en"><astl-page id="p1">
+<p>First sentence with <astl-gap id="g1" answer="one"></astl-gap> in it.</p>
+<p>Second sentence with <astl-gap id="g2" answer="two"></astl-gap> in it.</p>
+<p>Third sentence with <astl-gap id="g3" answer="three"></astl-gap> in it.</p>
+</astl-page></astl-doc>`;
+    const player = await mount({ ...PRACTICE_POLICY, maxChecks: 3 }, shape);
+    expect(ownChecks(player)).toEqual([]);
+    const shared = [...root(player).querySelectorAll<HTMLElement>('.astl-help[data-check="auto"]')];
+    expect(shared).toHaveLength(1);
+    let before = shared[0]?.previousElementSibling;
+    while (before && before.localName !== 'p') before = before.previousElementSibling;
+    expect(before?.textContent).toContain('Third sentence');
+    const button = shared[0]?.querySelector('button') as HTMLButtonElement;
+    expect(norm(button)).toBe('Sprawdź 3 pytania');
+    await answer(player, { g1: 'one', g2: 'too', g3: 'three' });
+    button.focus();
+    button.click();
+    await vi.waitFor(() => expect(norm(shared[0]?.querySelector('.help-summary'))).toBe('2 z 3 poprawnie'));
+    await settle(player);
+    expect(verdicts(player)).toEqual(['correct', 'incorrect', 'correct']);
+    expect(root(player).activeElement).toBe(button);
+    expect(norm(root(player).querySelector('.footer .hint'))).toBe('Zostały 2 sprawdzenia');
+    await expectNoSeriousViolations(player);
+  });
+
   it('does not show in a test or where practice checks everything at once', async () => {
     for (const policy of [TEST_POLICY, { ...PRACTICE_POLICY, checkScope: 'exercise' } as AttemptPolicy]) {
       const player = await mount(policy);
