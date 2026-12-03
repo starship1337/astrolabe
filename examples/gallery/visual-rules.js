@@ -551,10 +551,20 @@
       const rects = boxes.map((el) =>
         cs(el).display === 'inline' ? [...el.getClientRects()] : [el.getBoundingClientRect()],
       );
+      // What a closed <details> holds (its summary aside) is laid out as if open but not drawn, where the boxes after
+      // the details are: it meets only boxes of the same details (the match element's drop-down lists).
+      const folded = (el) => {
+        const near = closestFlat(
+          el,
+          (e) => e.localName === 'summary' || (e.localName === 'details' && !e.open),
+        );
+        return near?.localName === 'details' ? near : null;
+      };
       for (let i = 0; i < boxes.length; i++) {
         for (let j = i + 1; j < boxes.length; j++) {
           const [a, b] = [boxes[i], boxes[j]];
           if (within(a, b) || within(b, a)) continue;
+          if (folded(a) !== folded(b)) continue;
           const zoneOf = (el) => closestFlat(el, (e) => e.dataset?.zone !== undefined)?.dataset.zone;
           if (zoneOf(a) !== undefined && zoneOf(a) === zoneOf(b)) continue;
           const touch = rects[i].some((r) =>
