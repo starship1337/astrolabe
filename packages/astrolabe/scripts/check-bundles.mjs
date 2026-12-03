@@ -118,7 +118,10 @@ const BUDGETS = {
   // in views; the player's checks of each question and of a page; the surface's free page hints, "Move to question"
   // and "Check this page" in en and pl; a page's check in the authoring API and the adapters; the select chevron's
   // custom properties) came to 205.1 KiB gzip, 1.1 over (raw 660.0, within).
-  editorFirstLoad: (types) => ({ raw: (430 + 11 * types) * KIB, gzip: (131.75 + 3.5 * types) * KIB }),
+  // 430 / 131.75 until 2026-12-03: the compact help for students (the frames' tags, an empty help box's line and its
+  // cross in en and pl, the inspector's way to open the help at a part, `astl-help-open`) came to 661.4 KiB raw, 0.4
+  // over, and 205.4 KiB gzip, 0.1 over. The card's disclosure and drafts load with the help form.
+  editorFirstLoad: (types) => ({ raw: (431 + 11 * types) * KIB, gzip: (132 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06.
   styled: { raw: 12 * KIB, gzip: 5 * KIB },

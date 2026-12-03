@@ -113,7 +113,9 @@ Parts: `work` (the row of the columns), `start` and `end` (the host's columns), 
 view switch and `toolbar-view` for each of its options, `toolbar-separator` for the rule between groups,
 `toolbar-icon`, `insert` and `insert-menu` inside it), `status-line`, `source`, `side`, `inspector` (with
 `inspector-header`, `inspector-id`, `inspector-actions`, `inspector-issue`, `inspector-field` and `inspector-label`
-inside it: [the inspector](#the-inspector)), `issues` and `preview`. The insert menus have no part of their own:
+inside it: [the inspector](#the-inspector), and its help for students as `inspector-help`, `inspector-help-toggle`,
+`inspector-help-summary`, `inspector-help-body`, `inspector-help-add`, `inspector-help-move` and
+`inspector-help-remove`: [Help for students](#help-for-students)), `issues` and `preview`. The insert menus have no part of their own:
 they are "Elements" and "Templates" in the toolbar (`insert-menu`). Tokens set on `<astl-editor>` reach the kit elements, the preview player and the surface; see
 [Looks](/guides/looks/#override-tokens-with-css). The surface has hooks of its own: [Theming the
 surface](#theming-the-surface).
@@ -286,26 +288,41 @@ astl-editor::part(inspector) {
 ### Help for students
 
 A graded element's card opens with "Help for students" ("Pomoc dla ucznia"), right under its head, before its fields,
-loaded on first use: its hints in order, each with its text, its cost, "Up" and "Down" (and a drag of its handle) and
-"Remove", then "Add a hint"; the explanation; and the four feedback texts ("Correct", "Wrong", "Partly correct",
-"Skipped"). A hint's cost is a select: "Free", or 10%, 25% or 50% of the question's points, said in points from a
-compilation of the element alone ("-25%: -0.5 of 2 points"; the share alone while it does not compile); a cost the
-source has besides those stays as an option of its own. An empty
-explanation or feedback text is none; while the element has one, "Remove" under it takes it away (one "Elements" added
-stays empty until then). The fields edit plain text: blank lines part paragraphs and a single line break
-stays one (text alone in a field in a line of text), so a text edited there loses the formatting it had; one left
-alone keeps it, and a field whose text has formatting says so under it before the first change.
+loaded on first use. It is a disclosure, closed for each element until it is opened: its button (a chevron, the title,
+`aria-expanded`) says what the element has while closed ("2 hints · explanation · feedback", or "none"). Open, it shows
+the hints in order, each with its text, its cost, "Move hint 1 up", "Move hint 1 down" and "Remove hint 1" (icon
+buttons, their names also their tooltips; a drag of its handle orders them too), then "Add a hint"; the explanation;
+and the four feedback texts ("Correct", "Wrong", "Partly correct", "Skipped"). A hint's cost is a select: "Free", or
+10%, 25% or 50% of the question's points, said in points from a compilation of the element alone ("-25%: -0.5 of 2
+points"; the share alone while it does not compile); a cost the source has besides those stays as an option of its
+own. "Add a hint" adds a draft: the source gets the hint with its first text (and the cost picked for it), and a draft
+the focus leaves empty goes, so adding never leaves an empty hint behind (`HELP_EMPTY`). An empty explanation or
+feedback text is none; while the element has one, "Remove the explanation" (an icon beside its label) takes it away.
+The fields edit plain text: blank lines part paragraphs and a single line break stays one (text alone in a field in a
+line of text), so a text edited there loses the formatting it had; one left alone keeps it, and a field whose text has
+formatting says so under it before the first change. Parts: `help` (the section), `help-toggle`, `help-summary`,
+`help-body`, `help-add`, `help-move` and `help-remove`, which `<astl-editor>` exports as `inspector-help`,
+`inspector-help-toggle` and so on.
 
-"Elements" has "Hint", "Explanation" and "Feedback": with the cursor in a graded element they add to it (and focus the
-new field in the card), elsewhere they go on the page. On the surface each help element of a block component or a
-page is a labelled box in place, editable like the rest, with a select for a hint's cost (in a question: the same
-costs as the card's) or a feedback text's verdict and "Remove" ("Remove the hint"); an empty box also goes with
-Backspace or Delete. A page's hints are free, so a hint on the page has no cost to pick; one with a cost (a source
-written for 0.1) says so, with "Make it free". A hint or the explanation on the page has "Move to question...": it lists
-the page's graded questions and moves the box into the chosen one, after its help, in one undo step (into a field in a
-line of text as text, its paragraphs joined by line breaks); a question with an explanation takes no second one, and
-says so in the list. An inline field's help, and
-that of a component kept as data, is edited in the card (a component kept as data shows its help read only). Boxes stay inside their component's frame, placed or floated. The preview plays the
+"Elements" has "Hint", "Explanation" and "Feedback": with the cursor in a graded element they open its card's help at a
+new hint (a draft), at its explanation or at the next feedback text it lacks, focused and writing nothing yet;
+elsewhere they go on the page. On the surface a question's help is not drawn: the editor shows the exercise as close
+to the students' view as it can. Its frame's tab says what it has with tags after its summary ("Closed question · 3
+items · 2 pts", then "2 hints", "Explanation", "Feedback"); a tag puts the cursor in the question and opens that part
+of its help in the card, focused. The tags are out of the Tab order, as the frame's position line is: the card is the
+keyboard's way. A tag fires `astl-help-open` (`HELP_OPEN`), which bubbles out of the editor (`detail: { element,
+part }`, `part` one of `hints`, `explanation`, `feedback`); unless a host cancels it, the editor's own inspector opens
+the help (`inspector.openHelp(part)`). A host that shows its own `<astl-inspector>` cancels it, shows its card and
+calls `openHelp(part)` on it. The help stays in the source as the question's children, so a copy or an undo keeps it;
+no key selects it on the surface.
+
+Help on the page (outside every question) is a compact labelled box in place, editable like the rest, with a select for
+a feedback text's verdict and a cross that takes it away ("Remove the hint"); an empty box has a line that says what to
+write there ("Write the hint...") and also goes with Backspace or Delete. A page's hints are free, so a hint on the page
+has no cost to pick; one with a cost (a source written for 0.1) says so, with "Make it free". A hint or the explanation
+on the page has "Move to question...": it lists the page's graded questions and moves the box into the chosen one,
+after its help, in one undo step (into a field in a line of text as text, its paragraphs joined by line breaks); a
+question with an explanation takes no second one, and says so in the list. The preview plays the
 exercise under `PRACTICE_POLICY`: a Check for each question, hints, feedback and "Why?" as students get them. A host
 whose students get less (an author turned hints off, say) sets that policy as `previewPolicy`, and the preview offers
 what they get.
@@ -713,7 +730,8 @@ const adapter = createTiptapAdapter(editor, authoring.engine.manifests);
 The surface strings (`surface.label`, `surface.pageNumber`, `surface.pageTitle`, `surface.pageTitleOf`,
 `surface.pageAddTitle`, `surface.pageRemoveTitle`, `surface.pageTitleRemoved`, `surface.pageJoin`,
 `surface.pageDelete`, `surface.pageAdded`, `surface.pageJoined`, `surface.pageDeleted`, `surface.pageCheck*`, the help
-boxes' `surface.hint*`, `surface.move*` and `help.costFree`, `surface.loading`,
+boxes' `surface.hint*`, `surface.move*`, `surface.helpRemove`, `surface.helpPlaceholder` and `help.costFree`, the frames'
+tags `surface.helpHints` and `surface.helpOpen`, `surface.loading`,
 `surface.failed`, `surface.picture.*`, the frames' `surface.items` and `surface.points`, `surface.blockMoved*`,
 `surface.blockRemoved`, `surface.addOption`, the chips' `surface.chip.*`), the block types (`block.*`), the toolbar's
 (`toolbar.*`), the insert menus' (`insert.*`), the [style controls'](#styles) (`style.*`, those only the form and the
