@@ -221,3 +221,20 @@ export const compactButtons: CSSResult = css`
     stroke-linejoin: round;
   }
 `;
+
+/** How far a floating element (a popup, a dialog) keeps from the viewport's edges, in the viewport's pixels. */
+export const VIEWPORT_MARGIN = 8;
+
+/**
+ * Tells a floating element how much of the viewport it may take (`--room-inline`, `--room-block`: the viewport less a
+ * margin on each side), which its styles use as its largest size, so it scrolls inside rather than past an edge.
+ * Lengths go through its effective zoom (`currentCSSZoom`): a page that enlarges its text with `zoom` multiplies the
+ * element's own lengths, viewport units included, while the viewport's size is in its own pixels. Returns that zoom.
+ */
+export function fitViewport(element: HTMLElement): number {
+  const zoom = (element as HTMLElement & { readonly currentCSSZoom?: number }).currentCSSZoom || 1;
+  const { clientWidth, clientHeight } = document.documentElement;
+  element.style.setProperty('--room-inline', `${(clientWidth - 2 * VIEWPORT_MARGIN) / zoom}px`);
+  element.style.setProperty('--room-block', `${(clientHeight - 2 * VIEWPORT_MARGIN) / zoom}px`);
+  return zoom;
+}

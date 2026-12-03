@@ -35,11 +35,11 @@ interface Choice {
 export const stylePopupStyles: CSSResult = css`
   ${colorStyles}
   .colors {
-    inline-size: min(16rem, calc(100vw - 2 * var(--astl-space-4)));
+    inline-size: min(16rem, var(--room-inline));
   }
   .panel {
-    inline-size: min(26rem, calc(100vw - 2 * var(--astl-space-4)));
-    max-block-size: min(40rem, calc(100vh - 2 * var(--astl-space-4)));
+    inline-size: min(26rem, var(--room-inline));
+    max-block-size: min(40rem, var(--room-block));
   }
   .panel astl-style-rules::part(root) {
     padding: 0;

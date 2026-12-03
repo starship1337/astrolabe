@@ -2,7 +2,7 @@ import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'li
 import { live } from 'lit/directives/live.js';
 import { type PictureFields, pictureSize, refusalOf, type UploadedAsset } from '../authoring.js';
 import { AuthoringElement } from './base.js';
-import { kitStyles } from './styles.js';
+import { fitViewport, kitStyles } from './styles.js';
 
 /** What `ask` opens the dialog with. */
 export interface PictureRequest {
@@ -40,8 +40,8 @@ export class AstlPictureDialog extends AuthoringElement {
     css`
       dialog {
         box-sizing: border-box;
-        inline-size: min(32rem, calc(100vw - 2 * var(--astl-space-4)));
-        max-block-size: calc(100dvh - 2 * var(--astl-space-4));
+        inline-size: min(32rem, var(--room-inline, calc(100vw - 2 * var(--astl-space-4))));
+        max-block-size: var(--room-block, calc(100dvh - 2 * var(--astl-space-4)));
         padding: var(--astl-space-4);
         border: var(--astl-outline-width) solid var(--astl-outline);
         border-radius: var(--astl-radius-l);
@@ -159,15 +159,28 @@ export class AstlPictureDialog extends AuthoringElement {
       this.#resolve = resolve;
     });
     this.#dialog()?.showModal();
+    this.#fit();
     if (request.file !== undefined) void this.#upload(request.file);
     return result;
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    window.addEventListener('resize', this.#fit);
+  }
+
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    window.removeEventListener('resize', this.#fit);
     // Out of the document the dialog is out of the top layer, and a pick that ends later could not open it again.
     this.#finish(null);
   }
+
+  /** Keeps the open dialog inside the viewport (`fitViewport`): as it opens, and when the viewport changes. */
+  #fit = (): void => {
+    const dialog = this.#dialog();
+    if (dialog?.open === true) fitViewport(dialog);
+  };
 
   #dialog(): HTMLDialogElement | null {
     return this.renderRoot.querySelector('dialog');
@@ -282,6 +295,7 @@ export class AstlPictureDialog extends AuthoringElement {
     }
     this.#picking = false;
     shown.showModal();
+    this.#fit();
     const next = picked ? (this.#decorative ? 'button[type="submit"]' : '#alt') : '[data-library]';
     this.renderRoot.querySelector<HTMLElement>(next)?.focus();
     this.#uploadMessage = message;

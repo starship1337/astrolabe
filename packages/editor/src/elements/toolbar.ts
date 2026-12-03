@@ -26,7 +26,7 @@ import { AuthoringElement } from './base.js';
 import { type AstlInsertMenu, GLYPHS, type Glyph, type InsertGroup, TYPE_GLYPHS } from './insert-menu.js';
 import { loadStyleElements, STYLE_OPEN, type StyleOpen } from './style-load.js';
 import type { StylePopup } from './style-popups.js';
-import { inheritTokens, kitStyles } from './styles.js';
+import { fitViewport, inheritTokens, kitStyles, VIEWPORT_MARGIN } from './styles.js';
 
 /** Kit items a host can feature besides component tags (`tag`) and starters (`tag:template`). */
 export const FEATURED_ITEMS: readonly string[] = ['text', 'picture', 'page-break'];
@@ -293,6 +293,8 @@ const popupStyles: CSSResult = css`
     block-size: 1rem;
   }
   [popover] {
+    --room-inline: calc(100vw - 2 * var(--astl-space-4));
+    --room-block: calc(100dvh - 2 * var(--astl-space-4));
     box-sizing: border-box;
     position: fixed;
     inset: auto;
@@ -304,6 +306,8 @@ const popupStyles: CSSResult = css`
     color: var(--astl-ink);
     box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2);
     overflow: auto;
+    max-inline-size: var(--room-inline);
+    max-block-size: var(--room-block);
   }
   [popover]:not(:popover-open) {
     display: none;
@@ -312,8 +316,7 @@ const popupStyles: CSSResult = css`
     display: flex;
     flex-direction: column;
     gap: 2px;
-    min-inline-size: 12rem;
-    max-block-size: calc(100dvh - 2 * var(--astl-space-4));
+    min-inline-size: min(12rem, var(--room-inline));
   }
   .menu button {
     justify-content: flex-start;
@@ -326,8 +329,8 @@ const popupStyles: CSSResult = css`
     font-weight: 600;
   }
   .insert {
-    inline-size: min(26rem, calc(100vw - 2 * var(--astl-space-4)));
-    max-block-size: min(32rem, calc(100vh - 2 * var(--astl-space-4)));
+    inline-size: min(26rem, var(--room-inline));
+    max-block-size: min(32rem, var(--room-block));
     padding: 0;
   }
   .insert .search {
@@ -355,7 +358,7 @@ const popupStyles: CSSResult = css`
   .link {
     display: flex;
     flex-direction: column;
-    inline-size: min(22rem, calc(100vw - 2 * var(--astl-space-4)));
+    inline-size: min(22rem, var(--room-inline));
   }
   .menu .menu-section {
     display: contents;
@@ -536,6 +539,7 @@ export class AstlToolbar extends AuthoringElement {
     this.#follow();
     document.addEventListener('pointerdown', this.#outside, true);
     document.addEventListener('keydown', this.#escape);
+    window.addEventListener('resize', this.#replace);
   }
 
   override disconnectedCallback(): void {
@@ -543,6 +547,7 @@ export class AstlToolbar extends AuthoringElement {
     this.#follow();
     document.removeEventListener('pointerdown', this.#outside, true);
     document.removeEventListener('keydown', this.#escape);
+    window.removeEventListener('resize', this.#replace);
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -629,18 +634,34 @@ export class AstlToolbar extends AuthoringElement {
     this.requestUpdate();
   }
 
-  /** Puts a popup below its button, its start edge on the button's, inside the viewport. */
+  /**
+   * Puts a popup below its button, its start edge on the button's, and keeps it inside the viewport: no wider or taller
+   * than the viewport less a margin (`fitViewport`: it scrolls inside), moved along to fit, and above the button where
+   * it fits only there (else as low as it fits). Rectangles are in the viewport's pixels, the popup's insets in its own,
+   * zoomed ones (a page that enlarges its text with `zoom`).
+   */
   #place(popup: HTMLElement, opener: HTMLElement): void {
+    const zoom = fitViewport(popup);
+    const margin = VIEWPORT_MARGIN;
+    const { clientWidth: width, clientHeight: height } = document.documentElement;
+    // Measured at the start, where a popup that sizes to its content has the whole width to take.
+    popup.style.setProperty('inset-inline-start', `${margin / zoom}px`);
+    popup.style.setProperty('inset-block-start', `${margin / zoom}px`);
+    const box = popup.getBoundingClientRect();
     const rect = opener.getBoundingClientRect();
     const rtl = getComputedStyle(opener).direction === 'rtl';
-    const width = popup.offsetWidth;
-    const room = document.documentElement.clientWidth;
-    const start = rtl ? room - rect.right : rect.left;
-    const inset = Math.max(8, Math.min(start, room - width - 8));
-    popup.style.setProperty('inset-inline-start', `${inset}px`);
-    // Below the button, or as low as it fits: a tall popup (the style form) from a bar far down the page.
-    const below = document.documentElement.clientHeight - popup.offsetHeight - 8;
-    popup.style.setProperty('inset-block-start', `${Math.max(8, Math.min(rect.bottom + 4, below))}px`);
+    const start = rtl ? width - rect.right : rect.left;
+    const inline = Math.max(margin, Math.min(start, width - box.width - margin));
+    const below = rect.bottom + 4;
+    const above = rect.top - 4 - box.height;
+    const block =
+      below + box.height <= height - margin
+        ? below
+        : above >= margin
+          ? above
+          : Math.max(margin, height - margin - box.height);
+    popup.style.setProperty('inset-inline-start', `${inline / zoom}px`);
+    popup.style.setProperty('inset-block-start', `${block / zoom}px`);
   }
 
   /** After a command: the editor gets the focus back when a key pressed the button (a pointer never took it). */
@@ -1420,11 +1441,16 @@ export class AstlToolbar extends AuthoringElement {
       choice.style.fontFamily = choice.dataset.font ?? '';
     }
     // Popups stay where their buttons are while the page scrolls or the bar wraps.
+    this.#replace();
+  }
+
+  /** Places the open popup again: its button moved, or the viewport changed (a turned phone). */
+  #replace = (): void => {
     if (this.#popup === null) return;
     const element = this.renderRoot.querySelector<HTMLElement>(`#${popoverOf(this.#popup)}`);
     const opener = this.renderRoot.querySelector<HTMLElement>(`[data-popup="${openerOf(this.#popup)}"]`);
     if (element !== null && opener !== null && element.matches(':popover-open')) this.#place(element, opener);
-  }
+  };
 }
 
 declare global {

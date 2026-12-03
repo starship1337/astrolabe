@@ -4,17 +4,21 @@ import { PALETTE_SIZE } from '../style-model.js';
 
 const PALETTE = Array.from({ length: PALETTE_SIZE }, (_, i) => i + 1);
 
-/** The theme's colours first, each its own token: an author's colour that follows the theme by itself. */
+/**
+ * The theme's colours first, each its own token: an author's colour that follows the theme by itself. The swatches go
+ * four a row, narrower than a target only where the popup has less room (a phone with larger text).
+ */
 export const colorStyles: CSSResult = css`
   .swatches {
     display: grid;
-    grid-template-columns: repeat(4, minmax(var(--astl-target-min), 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--astl-space-1);
     max-inline-size: 16rem;
   }
   button.swatch {
     position: relative;
     justify-content: center;
+    min-inline-size: 0;
     padding: 0;
     border-color: var(--astl-outline);
     forced-color-adjust: none;

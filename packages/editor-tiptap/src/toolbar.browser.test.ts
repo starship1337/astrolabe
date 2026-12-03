@@ -512,4 +512,77 @@ describe('a narrow editor', () => {
     }
     await page.viewport(414, 896);
   });
+
+  /** In the screen, and nothing in it runs past its sides: it scrolls only down. */
+  const expectInside = (element: HTMLElement, at: string) => {
+    const box = element.getBoundingClientRect();
+    const { clientWidth, clientHeight } = document.documentElement;
+    expect(box.left, `${at}: left`).toBeGreaterThanOrEqual(0);
+    expect(box.top, `${at}: top`).toBeGreaterThanOrEqual(0);
+    expect(box.right, `${at}: right`).toBeLessThanOrEqual(clientWidth);
+    expect(box.bottom, `${at}: bottom`).toBeLessThanOrEqual(clientHeight);
+    expect(element.scrollWidth, `${at}: overflow`).toBeLessThanOrEqual(element.clientWidth);
+  };
+
+  it('keeps each popup and the picture dialog inside a phone screen with larger text (zoom 125% and 200%, font size 200%)', async () => {
+    await page.viewport(390, 844);
+    try {
+      // A host enlarges its text by zoom or by its root font size; zoom multiplies the editor's own lengths too.
+      for (const [how, size] of [
+        ['zoom', 1.25],
+        ['zoom', 2],
+        ['font', 2],
+      ] as const) {
+        const at = `${how} ${size * 100}%`;
+        if (how === 'zoom') document.body.style.zoom = String(size);
+        else document.documentElement.style.fontSize = `${size * 100}%`;
+        const zoom = how === 'zoom' ? size : 1;
+        const { editor } = await mountEditor({
+          value: DOC,
+          width: Math.floor((390 - 32) / zoom),
+          attributes: { locale: 'pl' },
+        });
+        await caretAfter(editor, 'The end');
+        selectText(editor, 'end');
+        const toolbar = root(kit(editor).toolbar);
+        const opened = () => toolbar.querySelector<HTMLElement>('[popover]:popover-open');
+        const openers = new Set(
+          [...toolbar.querySelectorAll<HTMLElement>('.bar [data-popup]')].map(
+            (button) => button.dataset.popup,
+          ),
+        );
+        // The style, the font, the size, the link, the two colours, the alignment, the spacing and the three menus.
+        expect(openers.size, at).toBe(11);
+        for (const id of openers) {
+          await userEvent.click(toolbar.querySelector(`.bar [data-popup="${id}"]`) as HTMLElement);
+          await waitFor(() => opened() !== null);
+          const open = opened() as HTMLElement;
+          expectInside(open, `${at}, ${id}`);
+          if (id === 'elements')
+            expect(open.scrollHeight, `${at}: Elements scrolls`).toBeGreaterThan(open.clientHeight);
+          await userEvent.keyboard('{Escape}');
+          await waitFor(() => opened() === null);
+        }
+        await userEvent.click(item(editor, 'elements'));
+        await waitFor(() => popup(editor, 'insert').matches(':popover-open'));
+        await userEvent.click(
+          root(kit(editor).menu).querySelector('[data-content="picture"]') as HTMLElement,
+        );
+        const dialog = root(toolbar.querySelector('astl-picture-dialog') as HTMLElement).querySelector(
+          'dialog',
+        ) as HTMLDialogElement;
+        await waitFor(() => dialog.open);
+        expectInside(dialog, `${at}, the picture dialog`);
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() => !dialog.open);
+        document.body.replaceChildren();
+        document.body.style.zoom = '';
+        document.documentElement.style.fontSize = '';
+      }
+    } finally {
+      document.body.style.zoom = '';
+      document.documentElement.style.fontSize = '';
+      await page.viewport(414, 896);
+    }
+  });
 });
