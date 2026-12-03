@@ -391,6 +391,10 @@ const baseSurfaceStyles: CSSResult = css`
     outline: var(--astl-editor-focus-width, 2px) dashed var(--astl-accent);
     outline-offset: 2px;
   }
+  /* A chip sits in running text: its outline hugs it, never over the words beside it. */
+  .astl-surface .astl-chip.astl-check-target {
+    outline-offset: 0;
+  }
   /* An automatic Check is the player's, not the exercise's: in a dashed box, its button dashed and muted, with "Make it
      a button" after its tag. */
   .astl-surface .astl-check-auto {
