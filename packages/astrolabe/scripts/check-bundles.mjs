@@ -125,7 +125,7 @@ const BUDGETS = {
   // Everything a view with help, or practice that checks each question on its own, downloads after the first load:
   // the help module, its messages in en and pl, its stylesheet. Measured 9.5 / 3.7 on 2026-11-13; 11 / 4.5 until
   // 2026-12-03: a row with its Check for every question, a page's own Check, the overall result composed from the
-  // checks and hint costs in points came to 11.6 / 4.5.
+  // checks and hint costs in points came to 11.9 / 4.6.
   help: { raw: 12 * KIB, gzip: 4.75 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads.
   book: { raw: 2 * KIB, gzip: 1 * KIB },

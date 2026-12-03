@@ -5,8 +5,8 @@
  * Under each graded interaction that offers help, and under every one where practice checks one question at a time
  * (`checkScope: 'interaction'`), after the block holding it for one in a line of text, a row:
  * - "Podpowiedź 1 z 2", one hint at a time from the checker, what the next one costs said before it is used;
- * - "Sprawdź" for that interaction alone, counted like any check ("Sprawdź pole 1" for a field in a line of text, whose
- *   row may sit under another field's, after their paragraph);
+ * - "Sprawdź" for that interaction alone, counted like any check ("Sprawdź pole 1" for a field in a line of text whose
+ *   paragraph holds other fields, their rows under each other after it; the end of the name is hidden otherwise);
  * - the feedback text of the last verdict, in a box of the verdict's colour and edge;
  * - "Dlaczego?", a disclosure with the explanation.
  * At the foot of each page with help of its own, or with `check`, a row like it whose "Sprawdź tę stronę" checks the
@@ -156,10 +156,15 @@ interface Row {
   readonly box: HTMLElement;
   readonly label: string;
   /**
-   * The hidden end of the check button's name ("to pytanie"); a page's row says "Sprawdź tę stronę" instead. Null where
-   * the row has no Check.
+   * The end of the check button's name ("to pytanie", "pole 2"), hidden unless `named`; a page's row says "Sprawdź tę
+   * stronę" instead. Null where the row has no Check.
    */
   readonly check: string | null;
+  /**
+   * The Check shows the end of its name: a field in a line of text whose block holds other fields, their rows under
+   * each other after it ("Sprawdź pole 2"). A field alone in its block shows "Sprawdź", like a block question.
+   */
+  readonly named: boolean;
   /**
    * Its element says its verdict in words itself (a block, right above): the feedback box then keeps the icon beside
    * its text and leaves the word to assistive tech. A field in a line of text shows an icon only, a page nothing.
@@ -238,7 +243,7 @@ export function mountHelp(host: HelpHost): Help {
   const row = (
     owner: Element,
     offer: ElementHelp,
-    extra: Pick<Row, 'label' | 'check' | 'ownVerdict' | 'groups' | 'slots'>,
+    extra: Pick<Row, 'label' | 'check' | 'named' | 'ownVerdict' | 'groups' | 'slots'>,
   ) => {
     const box = document.createElement('div');
     box.className = 'astl-help';
@@ -268,22 +273,33 @@ export function mountHelp(host: HelpHost): Help {
 
   // Practice checking one question at a time: every graded question gets a row with its Check, help or not.
   const each = practice && help.checkScope === 'interaction';
+  const isGraded = ({ element, manifest }: HelpHost['mounted'][number]) =>
+    manifest.graded && element.slotIds.length > 0;
+  // The graded fields in a line of text per block: their rows sit under each other after it.
+  const fields = new Map<Element, number>();
+  for (const mounted of host.mounted) {
+    if (mounted.manifest.display !== 'inline' || !isGraded(mounted)) continue;
+    const anchor = anchorOf(mounted.element);
+    fields.set(anchor, (fields.get(anchor) ?? 0) + 1);
+  }
   let field = 0;
-  for (const { element, manifest } of host.mounted) {
+  for (const mounted of host.mounted) {
+    const { element, manifest } = mounted;
     const inline = manifest.display === 'inline';
     if (inline) field++;
-    const graded = manifest.graded && element.slotIds.length > 0;
+    const graded = isGraded(mounted);
     const offer = manifest.graded ? (readHelp(element) ?? (each && graded ? NO_HELP : null)) : null;
     if (offer === null) continue;
     const n = field;
+    const anchor = anchorOf(element);
     const entry = row(element, offer, {
       label: inline ? t('help.labelField', { n }) : t('help.label'),
       check: each && graded ? (inline ? t('help.checkField', { n }) : t('help.check')) : null,
+      named: inline && (fields.get(anchor) ?? 0) > 1,
       ownVerdict: !inline,
       groups: [element.id, ...(element.groupIds ?? [])],
       slots: new Set(element.slotIds),
     });
-    const anchor = anchorOf(element);
     (after.get(anchor) ?? anchor).after(entry.box);
     after.set(anchor, entry.box);
     place(entry.box, anchor);
@@ -297,6 +313,7 @@ export function mountHelp(host: HelpHost): Help {
     const entry = row(page, offer ?? NO_HELP, {
       label: t('help.labelPage'),
       check: checked ? '' : null,
+      named: false,
       ownVerdict: false,
       groups: [],
       slots: new Set(controller.pages[index]?.slotIds ?? []),
@@ -438,9 +455,9 @@ export function mountHelp(host: HelpHost): Help {
                     ${
                       entry.groups.length === 0
                         ? t('help.checkPage')
-                        : entry.ownVerdict
-                          ? html`${t('action.check')}<span class="astl-vh"> ${entry.check}</span>`
-                          : `${t('action.check')} ${entry.check}`
+                        : entry.named
+                          ? `${t('action.check')} ${entry.check}`
+                          : html`${t('action.check')}<span class="astl-vh"> ${entry.check}</span>`
                     }
                   </button>`
                 : nothing

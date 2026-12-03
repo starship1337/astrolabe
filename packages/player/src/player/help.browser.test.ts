@@ -360,6 +360,24 @@ describe('practice checking one question at a time', () => {
     const gaps = [...root(player).querySelectorAll('astl-gap')] as unknown as { feedback: unknown }[];
     expect(gaps.map((g) => (g.feedback as { group?: string } | null)?.group)).toEqual(['correct', 'correct']);
   });
+
+  it('a field shows its number on its Check where its paragraph holds others; alone, "Sprawdź" with the number hidden', async () => {
+    const { player } = await mount({
+      html: `<astl-doc lang="pl"><astl-page id="p1" label="Zwierzęta">
+<p>Kot to <astl-gap id="cat" answer="ssak"></astl-gap>, a wróbel to <astl-gap id="sparrow" answer="ptak"></astl-gap>.</p>
+<p>Szczupak to <astl-gap id="pike" answer="ryba"></astl-gap>.</p>
+</astl-page></astl-doc>`,
+    });
+    const face = (row: Element | undefined) => {
+      const copy = button(row).cloneNode(true) as HTMLElement;
+      for (const hidden of copy.querySelectorAll('.astl-vh')) hidden.remove();
+      return norm(copy);
+    };
+    const [cat, sparrow, pike] = rows(player);
+    expect([face(cat), face(sparrow), face(pike)]).toEqual(['Sprawdź pole 1', 'Sprawdź pole 2', 'Sprawdź']);
+    expect(buttons(pike as Element)).toEqual(['Sprawdź pole 3']);
+    expect(pike?.previousElementSibling?.textContent).toContain('Szczupak');
+  });
 });
 
 describe('tests', () => {
