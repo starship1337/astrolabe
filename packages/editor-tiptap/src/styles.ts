@@ -867,7 +867,8 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .astl-block-add:not(:has(button:not([hidden]))) {
     display: none;
   }
-  /* A small text button under the last child, as the page heads' are. */
+  /* A small text button under the last child, as the page heads' are. Its words wrap only where it is wider than its
+     row alone (larger text on a phone), not to run past the frame. */
   .astl-surface .astl-block-add button {
     box-sizing: border-box;
     display: inline-flex;
@@ -887,7 +888,7 @@ const baseSurfaceStyles: CSSResult = css`
     font-size: var(--astl-editor-control-font-size, 0.8125rem);
     font-weight: 600;
     line-height: 1.2;
-    white-space: nowrap;
+    text-align: start;
     cursor: pointer;
   }
   .astl-surface .astl-block-add button:disabled {
