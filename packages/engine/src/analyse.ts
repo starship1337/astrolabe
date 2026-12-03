@@ -554,13 +554,9 @@ class Analyser {
         const record = this.bySource.get(target);
         const params = { check: id, id: target };
         if (record === undefined) {
-          const known = this.ids.has(target);
-          this.add(
-            known ? EngineIssue.CHECK_TARGET_NOT_GRADED : EngineIssue.CHECK_TARGET_UNKNOWN,
-            params,
-            where,
-            'warning',
-          );
+          // An id something else has (a page, a child of a component), or none.
+          if (this.ids.has(target)) this.add(EngineIssue.CHECK_TARGET_NOT_GRADED, params, where, 'warning');
+          else this.add(EngineIssue.CHECK_TARGET_UNKNOWN, params, where, 'warning');
         } else if (!isCheckable(record.definition.manifest)) {
           this.add(EngineIssue.CHECK_TARGET_NOT_GRADED, params, where, 'warning');
         } else if (record.page !== page) {

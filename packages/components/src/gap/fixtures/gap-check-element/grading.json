@@ -1,0 +1,114 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "first": "empty",
+        "second": "empty",
+        "sky": "empty",
+        "grass": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "first": "seven",
+      "second": "twelve",
+      "sky": "blue",
+      "grass": "green"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "first": "correct",
+        "second": "correct",
+        "sky": "correct",
+        "grass": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "first": "six",
+      "second": "ten",
+      "sky": "green",
+      "grass": "blue"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "first": "incorrect",
+        "second": "incorrect",
+        "sky": "incorrect",
+        "grass": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "first": ["one"],
+      "sky": null
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "first": "empty",
+        "second": "empty",
+        "sky": "empty",
+        "grass": "empty"
+      }
+    }
+  },
+  {
+    "name": "one wrong in each check",
+    "answers": {
+      "first": "seven",
+      "second": "ten",
+      "sky": "grey",
+      "grass": "green"
+    },
+    "expect": {
+      "score": 2,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "first": "correct",
+        "second": "incorrect",
+        "sky": "incorrect",
+        "grass": "correct"
+      }
+    }
+  },
+  {
+    "name": "the colours' check: its two questions at once",
+    "elements": ["grass", "sky"],
+    "answers": {
+      "first": "seven",
+      "second": "twelve",
+      "sky": "grey",
+      "grass": "green"
+    },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "sky": "incorrect",
+        "grass": "correct"
+      }
+    }
+  }
+]

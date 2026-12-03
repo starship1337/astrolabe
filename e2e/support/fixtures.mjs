@@ -12,7 +12,7 @@ const base = join(repoRoot, 'packages/components/src');
 export const testComponentsDir = join(repoRoot, 'packages/player/src/testing/components');
 
 /**
- * @typedef {{ name: string, page?: string, element?: string, hintsUsed?: Record<string, number>,
+ * @typedef {{ name: string, page?: string, element?: string, elements?: string[], hintsUsed?: Record<string, number>,
  *   answers: Record<string, unknown>,
  *   expect: { score: number, max: number, correct: boolean, verdicts?: Record<string, string> } }} GradingCase
  * @typedef {{ id: string, type: string, name: string, valid: boolean, testOnly: boolean, source: string,

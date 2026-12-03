@@ -152,7 +152,7 @@ describe.each(fixtures.filter((f) => f.valid).map((f) => [f.id, f] as const))('%
     // Only components of `graded: false` types: no points, so no grading cases are needed.
     if (key.groups.length > 0) expect(cases.length).toBeGreaterThan(0);
     for (const c of cases) {
-      const { page, element, hintsUsed } = c.options;
+      const { page, element, elements, hintsUsed } = c.options;
       if (page !== undefined && !key.pages.includes(page)) {
         // The engine grades nothing for an unknown page; the protocol refuses the request instead.
         const refused = await refusal(checker.check({ answers: c.answers, page }));
@@ -178,6 +178,7 @@ describe.each(fixtures.filter((f) => f.valid).map((f) => [f.id, f] as const))('%
         answers: c.answers,
         ...(page === undefined ? {} : { page }),
         ...(element === undefined ? {} : { element }),
+        ...(elements === undefined ? {} : { elements }),
       };
       const response = await remote.check(request);
       expect(response, c.name).toEqual(await mirror.check(request));

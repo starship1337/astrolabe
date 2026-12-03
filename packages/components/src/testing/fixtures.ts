@@ -46,6 +46,8 @@ export interface GradingCase {
   readonly page?: string;
   /** Element ref (`q1`) for a check of one interaction. */
   readonly element?: string;
+  /** Element refs for a check of several interactions at once (a Check element's questions). */
+  readonly elements?: readonly string[];
   /** Hints used by element or page ref (`q1`, `page:p1`): their costs come off. */
   readonly hintsUsed?: Readonly<Record<string, number>>;
   readonly answers: Readonly<Record<string, unknown>>;
@@ -202,9 +204,15 @@ export async function resolveCaseIn(c: GradingCase, key?: AnswerKey): Promise<Re
 
 /** A case's grade options with its refs resolved. */
 async function optionsOf(c: GradingCase): Promise<GradeOptions> {
-  const options: { page?: string; element?: string; hintsUsed?: Record<string, number> } = {};
+  const options: {
+    page?: string;
+    element?: string;
+    elements?: string[];
+    hintsUsed?: Record<string, number>;
+  } = {};
   if (c.page !== undefined) options.page = await resolveRef(c.page);
   if (c.element !== undefined) options.element = await resolveRef(c.element);
+  if (c.elements !== undefined) options.elements = await Promise.all(c.elements.map(resolveRef));
   if (c.hintsUsed !== undefined) {
     const used: Record<string, number> = {};
     for (const [ref, n] of Object.entries(c.hintsUsed)) used[await resolveRef(ref)] = n;
