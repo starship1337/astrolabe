@@ -4,7 +4,7 @@
  * button. A changed answer makes that stale. Help stays per field. In a test, and in practice that checks everything
  * at once, it does not show, and a page's own Check works as before.
  */
-import { type AttemptPolicy, PRACTICE_POLICY, TEST_POLICY } from '@astl/core';
+import { type AttemptPolicy, type Checker, PRACTICE_POLICY, TEST_POLICY } from '@astl/core';
 import { type AstlPlayer, definePlayer } from '@astl/player';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { choiceElement } from '../../../components/src/choice/element.js';
@@ -31,18 +31,18 @@ const SOURCE = `<astl-doc lang="pl"><astl-page id="p1" label="Present Simple" ch
 <astl-choice id="q1"><astl-prompt>Which is right?</astl-prompt><astl-option id="a" correct>He goes</astl-option><astl-option id="b">He go</astl-option></astl-choice>
 </astl-page></astl-doc>`;
 
-async function mount(policy: AttemptPolicy = PRACTICE_POLICY, source = SOURCE): Promise<AstlPlayer> {
+async function mount(
+  policy: AttemptPolicy = PRACTICE_POLICY,
+  source = SOURCE,
+  wrap: (checker: Checker) => Checker = (checker) => checker,
+): Promise<AstlPlayer> {
   const compiled = await engine.compile(source, { salt: CONFORMANCE_SALT });
   if (!compiled.ok) throw new Error(JSON.stringify(compiled.issues));
   const player = document.createElement('astl-player');
   player.setAttribute('locale', 'pl');
   document.body.append(player);
-  await player.load({
-    view: compiled.view,
-    policy,
-    checker: localChecker(engine, compiled.key, policy),
-    snapshot: null,
-  });
+  const checker = wrap(localChecker(engine, compiled.key, policy));
+  await player.load({ view: compiled.view, policy, checker, snapshot: null });
   await player.updateComplete;
   return player;
 }
@@ -134,8 +134,28 @@ describe('a Check element', () => {
     expect(norm(root(player).querySelector('.footer .hint'))).toBe('Zostały 4 sprawdzenia');
     const pageRow = root(player).querySelector('.astl-help[data-page]');
     expect([...(pageRow?.querySelectorAll('button') ?? [])].map(norm)).toEqual(['Sprawdź tę stronę']);
-    (pageRow?.querySelector('button') as HTMLButtonElement).click();
+    pageRow?.querySelector<HTMLButtonElement>('button')?.click();
     await vi.waitFor(() => expect(verdicts(player)).toEqual(['correct', 'correct', 'correct']));
+  });
+
+  it('takes the results of its questions only, from a server that does not know elements and grades everything', async () => {
+    // A server before 0.3 ignores `elements`: what it sends back is a check of everything.
+    const player = await mount(PRACTICE_POLICY, SOURCE, (checker) => ({
+      ...checker,
+      check: (request) => checker.check({ answers: request.answers }),
+    }));
+    await answer(player, { g1: 'plays', g2: 'lives', g3: 'leaves', q1: 'b' });
+    checkButton(player)?.click();
+    await vi.waitFor(() =>
+      expect(norm(check(player)?.querySelector('.help-summary'))).toBe('2 z 3 poprawnie'),
+    );
+    await settle(player);
+    expect(verdicts(player)).toEqual(['correct', 'incorrect', 'correct']);
+    // The choice was not asked: no verdict, no result, its own Check still there.
+    const choice = root(player).querySelector('astl-choice') as unknown as { feedback: unknown };
+    expect(choice.feedback).toBeNull();
+    expect(root(player).querySelector('.result')).toBeNull();
+    expect(ownChecks(player)).toEqual(['Sprawdź to pytanie']);
   });
 
   it('does not show in a test or where practice checks everything at once', async () => {

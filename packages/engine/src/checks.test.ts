@@ -95,12 +95,13 @@ const all = (view: string, tag: string): ElementNode[] => {
 const viewIds = (view: string, tag: string) => all(view, tag).map((el) => el.attrs.id);
 
 describe('a Check element in the engine', () => {
-  it('takes the inline questions of the text block above it, headings and paragraphs included, as opaque ids', async () => {
+  it('takes the inline questions of the run of text above it, back to a heading, as opaque ids', async () => {
     const source = doc(`<astl-page id="p1">${SENTENCES}<astl-check id="c1"></astl-check></astl-page>`);
     expect(engine.validate(source).issues).toEqual([]);
     const { view } = await compile(source);
     const [check] = all(view, CHECK_TAG);
-    expect(check?.attrs.for).toBe(viewIds(view, 'x-word').join(' '));
+    // The heading "Then" starts a new run: the check takes w3 only.
+    expect(check?.attrs.for).toBe(viewIds(view, 'x-word')[2]);
     expect(check?.attrs.id).toMatch(/^[a-z0-9]{12,}$/);
     // No source id reaches the view.
     for (const id of ['c1', 'w1', 'w2', 'w3', 'p1']) expect(view).not.toContain(`"${id}"`);
@@ -165,8 +166,10 @@ describe('a Check element in the engine', () => {
     ]);
   });
 
-  it('works in a document without pages', async () => {
-    const { view } = await compile(doc(`${SENTENCES}<astl-check id="c1"></astl-check>`));
+  it('works in a document without pages, over consecutive paragraphs', async () => {
+    const { view } = await compile(
+      doc(`${SENTENCES.replace('<h3>Then</h3>', '')}<astl-check id="c1"></astl-check>`),
+    );
     expect(all(view, CHECK_TAG)[0]?.attrs.for).toBe(viewIds(view, 'x-word').join(' '));
   });
 });

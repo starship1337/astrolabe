@@ -604,8 +604,9 @@ export function mountHelp(host: HelpHost): Help {
   const latest = new Map<Row, readonly GroupResult[]>();
   const questions = each ? rows.filter((r) => r.groups.length > 0) : [];
   let composed = false;
-  const take = (response: CheckResponse | SubmitResponse): void => {
+  const take = (response: CheckResponse | SubmitResponse, only: ReadonlySet<string> | null = null): void => {
     for (const entry of questions) {
+      if (only !== null && !only.has(entry.id)) continue;
       const own = response.result?.groups.filter((g) => entry.groups.includes(g.id)) ?? [];
       if (own.length > 0) latest.set(entry, own);
     }
@@ -658,9 +659,10 @@ export function mountHelp(host: HelpHost): Help {
       take(change.response);
       say(told(rows.find((r) => r.id === change.id)), compose());
     } else if (change.type === 'elements') {
+      // Only its questions: a server that does not know `elements` grades everything, and the rest is not asked.
       const ids = new Set(change.ids);
       apply(change.response, ids);
-      take(change.response);
+      take(change.response, ids);
       const check = checkRows.find(
         (c) => c.targets.length === ids.size && c.targets.every((id) => ids.has(id)),
       );

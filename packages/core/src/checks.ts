@@ -5,8 +5,8 @@
  * that checks everything at once) it does not show, and a page's own Check checks the page as before.
  *
  * `for` names graded questions of its page by source id, space separated, block ones included. Without it the check
- * takes the graded inline questions of the text block right above it (`planChecks`), as the editor fills `for` when it
- * inserts one. `label` is its button's text (default "Check"). A question belongs to one check at most: a later check
+ * takes the graded inline questions of the run of text right above it (`planChecks`), as the editor fills `for` when
+ * it inserts one. `label` is its button's text (default "Check"). A question belongs to one check at most: a later check
  * that names it again does not take it.
  */
 import { COLUMN_TAG, COLUMNS_TAG } from './content.js';
@@ -23,9 +23,10 @@ export function checkFor(value: string | null | undefined): string[] {
 }
 
 /**
- * One part of a page for the check rule, in reading order. A text block is what lies between two block components
- * (paragraphs, headings, lists, quotes, pictures): its graded inline questions, in order. A block component is one
- * part, a check another; an edge (where a layout or one of its columns starts or ends) ends a text block.
+ * One part of a page for the check rule, in reading order. A run of text is what lies between two block components
+ * (paragraphs, lists, quotes, pictures), up to the next heading: its graded inline questions, in order. A heading
+ * starts a new run (it usually starts a new exercise). A block component is one part, a check another; an edge (where
+ * a layout or one of its columns starts or ends) ends a run.
  */
 export type CheckPart =
   | { readonly kind: 'text'; readonly questions: readonly string[] }
@@ -37,14 +38,14 @@ export type CheckPart =
 export interface CheckPlan {
   /**
    * Each check's questions: those its `for` names (callers pass only graded questions of the page), else the graded
-   * inline questions of the text block right above it; without the ones an earlier check has.
+   * inline questions of the run of text right above it; without the ones an earlier check has.
    */
   readonly targets: readonly (readonly string[])[];
   /** The questions each check names that an earlier check has already (`CHECK_TARGET_TWICE`). */
   readonly twice: readonly (readonly string[])[];
   /**
-   * The graded inline questions of each text block that no check has, for the text blocks that hold any: where the
-   * player puts an automatic Check, after the last of them.
+   * The graded inline questions of each run of text that no check has, for the runs that hold any: where the player
+   * puts an automatic Check, after the last of them.
    */
   readonly uncovered: readonly (readonly string[])[];
 }
@@ -94,10 +95,13 @@ export interface CheckTree<T> {
   checkFor(node: T): readonly string[] | null;
 }
 
+/** Headings: each starts a new run of text for the check rule. */
+const HEADINGS: ReadonlySet<string> = new Set(['h2', 'h3', 'h4']);
+
 /**
  * A page's content (or a document's without pages) as the parts of the check rule, in reading order: a layout's
- * columns in turn, each between edges. What lies between block components, checks and edges is one text block: its
- * graded inline questions (none inside a component).
+ * columns in turn, each between edges. What lies between block components, checks, headings and edges is one run of
+ * text: its graded inline questions (none inside a component); a heading opens the next one.
  */
 export function checkParts<T>(content: readonly T[], tree: CheckTree<T>): CheckPart[] {
   const parts: CheckPart[] = [];
@@ -134,6 +138,7 @@ export function checkParts<T>(content: readonly T[], tree: CheckTree<T>): CheckP
           parts.push({ kind: 'edge' });
         }
       } else {
+        if (tag !== null && HEADINGS.has(tag)) flush();
         run ??= [];
         inline(node, run);
       }

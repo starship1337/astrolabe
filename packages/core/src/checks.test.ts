@@ -32,7 +32,7 @@ describe('checkFor', () => {
 });
 
 describe('checkParts', () => {
-  it('makes one text block of headings, paragraphs and lists, ended by block components, checks and edges', () => {
+  it('makes one run of paragraphs and lists, ended by block components, checks, edges and headings', () => {
     const content: Node[] = [
       element('h2', {}, [text('Present Simple')]),
       p(text('She '), gap('g1'), text(' tennis.')),
@@ -47,6 +47,8 @@ describe('checkParts', () => {
         element(COLUMN_TAG, {}, [p(gap('g5')), check({ id: 'c2', for: 'g5 q1' })]),
       ]),
       p(gap('g6')),
+      element('h3', {}, [text('Exercise 2')]),
+      p(gap('g7')),
     ];
     expect(checkParts(content, tree)).toEqual([
       { kind: 'text', questions: ['g1', 'g2'] },
@@ -61,7 +63,14 @@ describe('checkParts', () => {
       { kind: 'check', for: ['g5', 'q1'] },
       { kind: 'edge' },
       { kind: 'text', questions: ['g6'] },
+      { kind: 'text', questions: ['g7'] },
     ]);
+  });
+
+  it('makes one run of three paragraphs with a field each: one automatic Check after the third', () => {
+    const parts = checkParts([p(text('One '), gap('g1')), p(gap('g2'), text(' two.')), p(gap('g3'))], tree);
+    expect(parts).toEqual([{ kind: 'text', questions: ['g1', 'g2', 'g3'] }]);
+    expect(planChecks(parts).uncovered).toEqual([['g1', 'g2', 'g3']]);
   });
 });
 

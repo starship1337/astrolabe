@@ -1104,9 +1104,13 @@ export class AstlPlayer extends LitElement {
         this.#scheduleSnapshot();
         break;
       case 'element':
-      case 'elements':
       case 'page-check':
         this.#applyResult(change.response);
+        this.#scheduleSnapshot();
+        break;
+      case 'elements':
+        // Only its questions: a server that does not know `elements` grades everything, and the rest is not asked.
+        this.#applyResult(change.response, new Set(change.ids));
         this.#scheduleSnapshot();
         break;
       case 'reset':
@@ -1128,7 +1132,7 @@ export class AstlPlayer extends LitElement {
    * announces the summary. With `checked`, the response of a check of one element or one page: the verdicts of the
    * elements it graded, no summary.
    */
-  #applyResult(checked?: CheckResponse): void {
+  #applyResult(checked?: CheckResponse, only?: ReadonlySet<string>): void {
     const controller = this.#controller;
     if (controller === null) return;
     const response = checked ?? controller.response;
@@ -1136,6 +1140,7 @@ export class AstlPlayer extends LitElement {
     const solution = controller.solution;
     const groups = new Map(result?.groups.map((g) => [g.id, g.verdict]) ?? []);
     for (const { element } of this.#mounted) {
+      if (only !== undefined && !only.has(element.id)) continue;
       // Its groups: those it names (graded in parts) or its own, as the scoring the key chose has them.
       if (checked !== undefined && ![element.id, ...(element.groupIds ?? [])].some((id) => groups.has(id)))
         continue;
