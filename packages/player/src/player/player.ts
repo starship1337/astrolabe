@@ -1104,7 +1104,9 @@ export class AstlPlayer extends LitElement {
     const solution = controller.solution;
     const groups = new Map(result?.groups.map((g) => [g.id, g.verdict]) ?? []);
     for (const { element } of this.#mounted) {
-      if (checked !== undefined && !(element.groupIds ?? [element.id]).some((id) => groups.has(id))) continue;
+      // Its groups: those it names (graded in parts) or its own, as the scoring the key chose has them.
+      if (checked !== undefined && ![element.id, ...(element.groupIds ?? [])].some((id) => groups.has(id)))
+        continue;
       if (result === null) {
         element.feedback = null;
       } else {

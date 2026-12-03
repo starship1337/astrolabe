@@ -5,7 +5,8 @@
  * Under each graded interaction that offers help, and under every one where practice checks one question at a time
  * (`checkScope: 'interaction'`), after the block holding it for one in a line of text, a row:
  * - "Podpowiedź 1 z 2", one hint at a time from the checker, what the next one costs said before it is used;
- * - "Sprawdź" for that interaction alone, counted like any check;
+ * - "Sprawdź" for that interaction alone, counted like any check ("Sprawdź pole 1" for a field in a line of text, whose
+ *   row may sit under another field's, after their paragraph);
  * - the feedback text of the last verdict, in a box of the verdict's colour and edge;
  * - "Dlaczego?", a disclosure with the explanation.
  * At the foot of each page with help of its own, or with `check`, a row like it whose "Sprawdź tę stronę" checks the
@@ -164,7 +165,10 @@ interface Row {
    * its text and leaves the word to assistive tech. A field in a line of text shows an icon only, a page nothing.
    */
   readonly ownVerdict: boolean;
-  /** Its groups in a result (an element's own, or those it is graded in); empty for a page. */
+  /**
+   * Its groups in a result: the element's own id and those it names (graded in parts), as the scoring the key chose has
+   * them (a crossword graded whole has one group, by words several); empty for a page.
+   */
   readonly groups: readonly string[];
   /** The slots whose change makes its feedback stale. */
   readonly slots: ReadonlySet<string>;
@@ -276,7 +280,7 @@ export function mountHelp(host: HelpHost): Help {
       label: inline ? t('help.labelField', { n }) : t('help.label'),
       check: each && graded ? (inline ? t('help.checkField', { n }) : t('help.check')) : null,
       ownVerdict: !inline,
-      groups: element.groupIds ?? [element.id],
+      groups: [element.id, ...(element.groupIds ?? [])],
       slots: new Set(element.slotIds),
     });
     const anchor = anchorOf(element);
@@ -434,7 +438,9 @@ export function mountHelp(host: HelpHost): Help {
                     ${
                       entry.groups.length === 0
                         ? t('help.checkPage')
-                        : html`${t('action.check')}<span class="astl-vh"> ${entry.check}</span>`
+                        : entry.ownVerdict
+                          ? html`${t('action.check')}<span class="astl-vh"> ${entry.check}</span>`
+                          : `${t('action.check')} ${entry.check}`
                     }
                   </button>`
                 : nothing
@@ -472,24 +478,27 @@ export function mountHelp(host: HelpHost): Help {
   };
 
   /**
-   * The latest result of each question's groups, from its own check, its page's or one of everything: once every
+   * The latest result of each question (its groups), from its own check, its page's or one of everything: once every
    * question has one, the overall result is theirs, with no request of its own. An answer changed since makes its
    * question's stale.
    */
-  const latest = new Map<string, GroupResult>();
-  const groupIds = each ? rows.flatMap((r) => r.groups) : [];
+  const latest = new Map<Row, readonly GroupResult[]>();
+  const questions = each ? rows.filter((r) => r.groups.length > 0) : [];
   let composed = false;
   const take = (response: CheckResponse | SubmitResponse): void => {
-    for (const g of response.result?.groups ?? []) latest.set(g.id, g);
+    for (const entry of questions) {
+      const own = response.result?.groups.filter((g) => entry.groups.includes(g.id)) ?? [];
+      if (own.length > 0) latest.set(entry, own);
+    }
   };
   const compose = (): string | null => {
-    const done = groupIds.length > 0 && groupIds.every((id) => latest.has(id));
+    const done = questions.length > 0 && questions.every((entry) => latest.has(entry));
     if (!done) {
       if (composed) host.overall(null);
       composed = false;
       return null;
     }
-    const groups = groupIds.map((id) => latest.get(id) as GroupResult);
+    const groups = questions.flatMap((entry) => latest.get(entry) ?? []);
     const counts = { correct: 0, partial: 0, incorrect: 0, empty: 0, total: groups.length };
     for (const g of groups) counts[g.verdict]++;
     const sum = (pick: (g: GroupResult) => number) =>
@@ -510,11 +519,14 @@ export function mountHelp(host: HelpHost): Help {
     const text = parts.filter(Boolean).join(' ');
     if (text !== '') host.announce(text);
   };
-  /** A row's verdict and feedback text, said after its check. */
-  const told = (entry: Row | undefined): string | null =>
-    entry?.verdict == null
-      ? null
-      : [t(`verdict.${entry.verdict}`), entry.feedback?.textContent?.trim()].filter(Boolean).join('. ');
+  /** A row's verdict and feedback text, said after its check, as sentences. */
+  const told = (entry: Row | undefined): string | null => {
+    if (entry?.verdict == null) return null;
+    const said = [t(`verdict.${entry.verdict}`), entry.feedback?.textContent?.trim()]
+      .filter(Boolean)
+      .join('. ');
+    return /[.!?…]$/.test(said) ? said : `${said}.`;
+  };
 
   const unsubscribe = controller.subscribe((change) => {
     if (change.type === 'result') {
@@ -543,7 +555,7 @@ export function mountHelp(host: HelpHost): Help {
         if (changed.some((id) => entry.slots.has(id))) {
           entry.verdict = null;
           entry.feedback = null;
-          if (entry.groups.length > 0) for (const id of entry.groups) latest.delete(id);
+          latest.delete(entry);
         }
       }
       compose();
