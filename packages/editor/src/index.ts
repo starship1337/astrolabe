@@ -14,7 +14,7 @@ export type {
   UploadAsset,
   UploadedAsset,
 } from './authoring.js';
-export { createAuthoring, pictureHtml, pictureSize, UploadRefused } from './authoring.js';
+export { createAuthoring, insertCheck, pictureHtml, pictureSize, UploadRefused } from './authoring.js';
 export { defineAuthoringElements } from './define.js';
 export type { InspectorChange } from './edit.js';
 export type { AstlHelpForm, HelpKind } from './elements/help-form.js';

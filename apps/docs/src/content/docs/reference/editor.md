@@ -359,6 +359,10 @@ text right above it; the source says them, so moving text later does not change 
 - **The outline** lists each page's checks (`OutlinePage.checks`: `{ id, label, targets }`) and automatic ones
   (`OutlinePage.automatic`, the questions of each), says which check has each question (`OutlineComponent.check`), and
   has the check as a block of its own (`kind: 'check'`, labelled "Check button").
+- **For a host's own insert menu**: `insertCheck(authoring, adapter)` (from `@astl/astrolabe/editor`, or
+  `@astl/editor`) does what the entry does, its `for` filled and, in the TipTap editor, selected in one undo step, and
+  returns its HTML. Its label and line are the kit's messages `insert.check` and `insert.check.description`
+  (`authoring.t(EDITOR_NAMESPACE, 'insert.check')`). It is no component, so `builtInEditors` does not list it.
 - **For a host's own card**: the adapter reports a selected check as `{ id, tag: 'astl-check' }`
   (`getSelection`), with no style targets, so a card that shows `<astl-inspector>` for the selection shows its model.
   The surface's classes are its parts: it lives in the light DOM, so a host's stylesheet reaches them; the button and

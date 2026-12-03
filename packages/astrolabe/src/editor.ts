@@ -16,6 +16,7 @@ import {
   DEFAULT_STYLES,
   EDITOR_NAMESPACE,
   HELP_OPEN,
+  insertCheck,
   loadHelpForm,
   loadStyleElements,
   STYLE_OPEN,
@@ -60,6 +61,7 @@ export { AstlEditor } from '@astl/editor-tiptap';
 // that places `<astl-style-form>` or `<astl-style-rules>` itself. `STYLE_OPEN`: the event of a request for them.
 // `HELP_OPEN`: the event of a request for an element's help for students (a tag on its frame); `loadHelpForm`: for a host
 // that places `<astl-help-form>` itself. `EDITOR_NAMESPACE`: the namespace of the kit's messages, to reword them.
+// `insertCheck`: the insert menu's "Check button", for a host's own menu.
 // The types of the kit elements a host may place itself (`<astl-inspector>`, `<astl-issues>`, the forms) come along;
 // the kit's building blocks for editors and surfaces of one's own stay in `@astl/editor` (`editor-exports.test.ts`).
 export {
@@ -73,6 +75,7 @@ export {
   DEFAULT_STYLES,
   EDITOR_NAMESPACE,
   HELP_OPEN,
+  insertCheck,
   loadHelpForm,
   loadStyleElements,
   STYLE_OPEN,

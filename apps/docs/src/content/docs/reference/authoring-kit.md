@@ -75,6 +75,10 @@ counts too.
 an `<img>` (it sits in text), or with a caption a `<figure>` with its `<figcaption>`. Every value is escaped and only the
 attributes of the [content format](/reference/content-format/#pictures) are written; `alt: ''` is a decorative picture.
 
+`insertCheck(authoring, adapter)` inserts a [Check element](/reference/editor/#check-buttons) at the cursor as the insert
+menu's "Check button" does, for a host's own menu: after the block the cursor is in, with a fresh id and its `for` the
+questions of the run of text right above it (one undo step in the TipTap editor). It returns its HTML.
+
 ### Outline and blocks
 
 `outline(source)` is what a host shows next to the editor: a list of pages, each with its blocks. A block is a block

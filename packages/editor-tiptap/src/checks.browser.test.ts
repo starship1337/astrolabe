@@ -6,6 +6,7 @@
 import type { Editor } from '@tiptap/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import { insertCheck } from '../../editor/src/authoring.js';
 import { expectTargets, root, text, waitFor } from '../../editor/src/testing/kit.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import type { AstlEditor } from './element.js';
@@ -98,6 +99,21 @@ describe('a Check element in <astl-editor>', () => {
     await settled(editor);
     expect(editor.value).toContain('<astl-check id="check-1" for="g1 g2 g3"></astl-check>');
     expectNoOverflow({ editor, column });
+  });
+
+  it("insertCheck, for a host's own menu, does what the entry does: for filled, selected, one undo step", async () => {
+    const { editor } = await mountEditor({ value: SENTENCES('en'), attributes: { locale: 'en' } });
+    await caretAfter(editor, 'at eight');
+    const { authoring, adapter } = editor;
+    if (adapter === null) throw new Error('no adapter');
+    expect(insertCheck(authoring, adapter)).toBe('<astl-check id="check-1" for="g1 g2 g3"></astl-check>');
+    await settled(editor);
+    expect(editor.value).toContain('at eight.</p><astl-check id="check-1" for="g1 g2 g3"></astl-check>');
+    expect(adapter.getSelection()).toEqual({ id: 'check-1', tag: 'astl-check' });
+    expect(text(check(editor)?.querySelector('.astl-check-tag'))).toBe('3 questions');
+    adapter.undo?.();
+    await settled(editor);
+    expect(editor.value).not.toContain('astl-check');
   });
 
   it('unticking a question in its card writes for without it; the tag and the marks follow; a block question too', async () => {

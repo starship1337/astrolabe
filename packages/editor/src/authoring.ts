@@ -16,6 +16,7 @@ import {
   checkParts,
   createI18n,
   DOC_TAG,
+  type EditorAdapter,
   type EditorDescriptor,
   type EditorTemplate,
   type ElementNode,
@@ -229,6 +230,37 @@ export function pictureHtml(picture: PictureFields): string {
     `${size('width', picture.width)}${size('height', picture.height)}>`;
   const caption = String(picture.caption ?? '').trim();
   return caption === '' ? img : `<figure>${img}<figcaption>${escapeHtml(caption)}</figcaption></figure>`;
+}
+
+/**
+ * Inserts a Check element (`astl-check`) at the cursor, as the insert menu's "Check button" does, for a host's own menu
+ * (its label and line: the kit's messages `insert.check` and `insert.check.description`). It goes where
+ * `EditorAdapter.insert` puts a block, after the block the cursor is in, with a fresh id (`check-<n>`), and its `for`
+ * names the questions it takes there: the graded inline questions of the run of text right above it
+ * (`OutlineCheck.targets`), so moving text later does not change what it checks. The TipTap adapter selects it and
+ * makes the insert one undo step. Returns its source HTML.
+ */
+export function insertCheck(authoring: Authoring, adapter: EditorAdapter): string {
+  const used = usedIds(adapter.getSource());
+  let n = 1;
+  while (used.has(`check-${n}`)) n++;
+  const id = `check-${n}`;
+  let html = `<${CHECK_TAG} id="${id}"></${CHECK_TAG}>`;
+  adapter.insert(html);
+  const targets = authoring
+    .outline(adapter.getSource())
+    .pages.flatMap((page) => page.checks)
+    .find((check) => check.id === id)?.targets;
+  const current = adapter.getElement(id);
+  if (current !== null && targets !== undefined && targets.length > 0) {
+    html = authoring.update(current, {
+      kind: 'attribute',
+      name: CHECK_FOR_ATTRIBUTE,
+      value: targets.join(' '),
+    });
+    adapter.replaceElement(id, html);
+  }
+  return html;
 }
 
 export interface OutlineComponent {

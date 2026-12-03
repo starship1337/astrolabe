@@ -1,4 +1,4 @@
-import { CHECK_FOR_ATTRIBUTE, CHECK_TAG, type EditorDescriptor, type EditorTemplate } from '@astl/core';
+import type { EditorDescriptor, EditorTemplate } from '@astl/core';
 import {
   type CSSResultGroup,
   css,
@@ -10,8 +10,8 @@ import {
   svg,
   type TemplateResult,
 } from 'lit';
-import { type Authoring, type PictureFields, pictureHtml } from '../authoring.js';
-import { scanElements, usedIds } from '../scan.js';
+import { type Authoring, insertCheck, type PictureFields, pictureHtml } from '../authoring.js';
+import { scanElements } from '../scan.js';
 import { LAYOUTS, type LayoutName, layoutHtml } from '../style-model.js';
 import { AuthoringElement } from './base.js';
 import type { HelpKind } from './help-form.js';
@@ -322,33 +322,14 @@ export class AstlInsertMenu extends AuthoringElement {
   }
 
   /**
-   * Inserts a Check element (`astl-check`) at the cursor, after the block the cursor is in, with a fresh id (`check-<n>`)
-   * and as its `for` the questions it takes there: the graded inline questions of the run of text right above it
-   * (`OutlineCheck.targets`), so moving text later does not change what it checks. It stays selected, and its card
-   * lists its page's questions to tick. Returns its HTML, or null without an editor.
+   * Inserts a Check element (`astl-check`) at the cursor (`insertCheck`): after the block the cursor is in, its `for`
+   * the questions of the run of text right above it, selected; its card lists its page's questions to tick. Returns
+   * its HTML, or null without an editor.
    */
   addCheck(): string | null {
     const { authoring, adapter } = this;
     if (authoring === null || adapter === null) return null;
-    const used = usedIds(adapter.getSource());
-    let n = 1;
-    while (used.has(`check-${n}`)) n++;
-    const id = `check-${n}`;
-    let html = `<${CHECK_TAG} id="${id}"></${CHECK_TAG}>`;
-    adapter.insert(html);
-    const targets = authoring
-      .outline(adapter.getSource())
-      .pages.flatMap((page) => page.checks)
-      .find((check) => check.id === id)?.targets;
-    const current = adapter.getElement(id);
-    if (current !== null && targets !== undefined && targets.length > 0) {
-      html = authoring.update(current, {
-        kind: 'attribute',
-        name: CHECK_FOR_ATTRIBUTE,
-        value: targets.join(' '),
-      });
-      adapter.replaceElement(id, html);
-    }
+    const html = insertCheck(authoring, adapter);
     this.#inserted(html);
     return html;
   }

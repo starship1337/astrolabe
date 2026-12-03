@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
+import { insertCheck } from './authoring.js';
 import {
   authoringFor,
   expectNoOverflow,
@@ -84,6 +85,24 @@ describe('a Check element in the kit', () => {
       await expectNoSeriousViolations(kit.inspector);
       document.body.replaceChildren();
     }
+  });
+
+  it("insertCheck does the same for a host's own menu: after the block with the cursor, its for filled, shown in the card", async () => {
+    const kit = await mountKit(SENTENCES, { authoring: en });
+    await caretAt(kit, '<astl-choice');
+    const html = insertCheck(en, kit.adapter);
+    expect(html).toBe('<astl-check id="check-1" for="g1 g2 g3"></astl-check>');
+    expect(kit.textarea.value).toContain(`at eight.</p>\n    ${html}<astl-choice`);
+    await settle(kit);
+    expect(text(card(kit).querySelector('h2'))).toBe('Check button');
+    // Its label and line, for that menu.
+    expect([en.t('astl.editor', 'insert.check'), en.t('astl.editor', 'insert.check.description')]).toEqual([
+      'Check button',
+      'One Check for the questions in the text above it',
+    ]);
+    // A second one gets the next id; after a block, with nothing above it to take, it names none.
+    await caretAt(kit, '</astl-choice>', '</astl-choice>'.length);
+    expect(insertCheck(en, kit.adapter)).toBe('<astl-check id="check-2"></astl-check>');
   });
 
   it('writes what its card ticks, in the page order; none ticked is an empty for; its text goes in label', async () => {
