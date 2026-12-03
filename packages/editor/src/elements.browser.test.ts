@@ -6,6 +6,7 @@ import { deepActiveElement, tabInto } from '../../player/src/testing/dom.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import { selectChevron } from '../../tokens/src/testing/select.js';
 import { defineAuthoringElements } from './define.js';
+import { GLYPHS, TYPE_GLYPHS } from './elements/insert-menu.js';
 import { AstlInspector } from './elements/inspector.js';
 import { type AstlIssues, VALIDATION_DELAY_MS } from './elements/issues.js';
 import { type AstlPictureDialog, PREVIEW_DELAY_MS } from './elements/picture-dialog.js';
@@ -162,6 +163,13 @@ describe('subscriptions', () => {
 });
 
 describe('<astl-insert-menu>', () => {
+  it("draws its glyphs' rings as paths: the menus fill a <circle>, which only a dot may be", () => {
+    for (const [name, glyph] of [...Object.entries(GLYPHS), ...TYPE_GLYPHS]) {
+      for (const [, r] of glyph.strings.join('').matchAll(/<circle[^>]*\sr="([\d.]+)"/g))
+        expect(Number(r), name).toBeLessThanOrEqual(1.5);
+    }
+  });
+
   it('shows one button per descriptor with its label and description', async () => {
     const kit = await mountKit(START, { authoring: pl });
     const buttons = [
