@@ -1,7 +1,8 @@
 /**
- * The editor's authoring controls are compact and ghost at rest, so the exercise looks as students see it: on the
- * surface the page heads' buttons, a page box's, the blocks' "Add option", a frame's position line and tags; in the card
- * its buttons. `--astl-editor-control-size`, `--astl-editor-control-font-size` and `--astl-editor-control-icon-size` on
+ * The editor's authoring controls are compact, so the exercise looks as students see it, and each is recognisable as a
+ * button at rest: on the surface the page heads' buttons, a page box's, the blocks' "Add option", a frame's position
+ * line and tags; in the card its buttons. An add action has a plus and the accent colour; any other control a line of
+ * 3:1 at least, or an icon. `--astl-editor-control-size`, `--astl-editor-control-font-size` and `--astl-editor-control-icon-size` on
  * `<astl-editor>` size them, through to the card; a target stays at least 24px. In the card a focused control's ring is
  * 2px wide and 1px out, clear of every other control and text, and no word of a label breaks across lines.
  */
@@ -26,7 +27,7 @@ const visible = (el: Element) => el.checkVisibility();
 const surfaceControls = (editor: AstlEditor) =>
   [
     ...(surface(editor)?.querySelectorAll<HTMLElement>(
-      '.astl-page-add-title, .astl-page-check, .astl-block-add button, .astl-frame-line, .astl-help-remove, .astl-help-head select, .astl-frame-help',
+      '.astl-page-add-title, .astl-page-check, .astl-page-join, .astl-page-delete, .astl-page-remove-title, .astl-block-add button, .astl-frame-line, .astl-help-remove, .astl-help-free, .astl-help-head select, .astl-frame-help',
     ) ?? []),
   ].filter(visible);
 /** The card's buttons: the inspector's and its help form's. */
@@ -49,41 +50,174 @@ const cursorInChoice = async (editor: AstlEditor) => {
   await settled(editor);
 };
 
+/** Two pages: one checked with a choice and a page hint that still has a cost; one with a title. */
+const PAGES = DOC.replace(
+  '<astl-hint><p>Think of the rivers.</p></astl-hint>',
+  '<astl-hint cost="0.25"><p>Think of the rivers.</p></astl-hint>',
+).replace(
+  '</astl-page></astl-doc>',
+  '</astl-page><astl-page id="p2" label="Animals"><p>More to come.</p></astl-page></astl-doc>',
+);
+/** sRGB relative luminance of a computed colour, and the contrast ratio of two. */
+const luminance = (color: string) => {
+  const [r = 0, g = 0, b = 0] = (color.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => {
+    const c = Number(v) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+};
+/** The colour behind an element: the nearest ancestor's background, across shadow roots. */
+const backdrop = (el: Element): string => {
+  for (let at: Element | null = el; ; ) {
+    at = at.parentElement ?? ((at.getRootNode() as ShadowRoot).host as Element | undefined) ?? null;
+    if (at === null) return getComputedStyle(document.body).backgroundColor;
+    const bg = getComputedStyle(at).backgroundColor;
+    if (bg !== 'rgba(0, 0, 0, 0)') return bg;
+  }
+};
+/** A token's colour as computed (`rgb(...)`), from the editor where the tokens sit. */
+const token = (editor: AstlEditor, name: string) => {
+  const hex = getComputedStyle(editor).getPropertyValue(`--astl-${name}`).trim();
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+  return `rgb(${r}, ${g}, ${b})`;
+};
+/**
+ * Recognisable as a button at rest, without hover: an add action has a plus and the accent colour, no fill; any other
+ * control a solid line of 3:1 against what is behind it (a tag's on its pill), or an icon. Unavailable ones are exempt.
+ */
+const expectRecognisable = (el: HTMLElement, at: string, accent: string) => {
+  if (el.matches(':disabled, [aria-disabled="true"]')) return;
+  const look = getComputedStyle(el);
+  if (el.matches('[data-add], button.add, .astl-block-add button, .astl-page-add-title')) {
+    expect(el.querySelector('svg'), `${at}: a plus`).not.toBeNull();
+    expect(look.color, `${at}: the accent`).toBe(accent);
+    expect(look.backgroundColor, `${at}: no fill`).toBe('rgba(0, 0, 0, 0)');
+    return;
+  }
+  const boxed = el.matches('.astl-frame-help') ? (el.querySelector('span') as HTMLElement) : el;
+  const line = getComputedStyle(boxed);
+  const lined =
+    line.borderTopStyle === 'solid' &&
+    Number.parseFloat(line.borderTopWidth) >= 1 &&
+    contrast(line.borderTopColor, backdrop(boxed)) >= 3;
+  const icon = el.querySelector('svg') !== null;
+  expect(
+    lined || icon,
+    `${at}: a line of 3:1 (${line.borderTopColor} on ${backdrop(boxed)}) or an icon`,
+  ).toBe(true);
+  if (el.localName === 'button' && el.getAttribute('aria-pressed') !== 'true')
+    expect(look.backgroundColor, `${at}: no fill`).toBe('rgba(0, 0, 0, 0)');
+};
+
 describe('the editor authoring controls', () => {
-  it.each(['en', 'pl'])(
-    'are compact and ghost at rest on the surface and in the card, at least 24 px (%s)',
-    async (locale) => {
-      const { editor } = await mountEditor({ value: DOC, attributes: { locale } });
+  it.each(
+    (['en', 'pl'] as const).flatMap((locale) =>
+      (['light', 'dark'] as const).map((theme) => [locale, theme] as const),
+    ),
+  )(
+    'are compact and recognisable as buttons at rest, on the surface and in the card (%s, %s)',
+    async (locale, theme) => {
+      const { editor } = await mountEditor({ value: PAGES, attributes: { locale }, theme });
       await cursorInChoice(editor);
+      const accent = token(editor, 'accent');
       const controls = surfaceControls(editor);
-      // A title to add, the page's Check, two add buttons, the current frame's position line, a page box's select and
-      // cross, a tag.
-      expect(controls.length, locale).toBeGreaterThanOrEqual(8);
+      // Page 1's "Add title" and "Check this page"; page 2's Check, join and delete, its title's remove; two add buttons;
+      // the current frame's position line; a page box's "Make it free", select and cross; a tag.
+      expect(controls.length, locale).toBeGreaterThanOrEqual(13);
       for (const control of controls) {
         const box = control.getBoundingClientRect();
-        const at = `${locale} ${name(control)}`;
+        const at = `${locale} ${theme} ${name(control)}`;
         expect(box.height, at).toBeGreaterThanOrEqual(24);
         expect(box.width, at).toBeGreaterThanOrEqual(24);
         expect(box.height, at).toBeLessThanOrEqual(
           control.classList.contains('astl-frame-help') ? 24.5 : 28.5,
         );
-        if (control.localName !== 'button' || control.classList.contains('astl-frame-help')) continue;
-        const look = getComputedStyle(control);
-        expect(look.fontSize, at).toBe('13px');
-        // Ghost at rest: no fill, no line; the pressed "Check this page" says its state with a fill and a tick.
-        if (control.getAttribute('aria-pressed') !== 'true') {
-          expect(look.backgroundColor, at).toBe('rgba(0, 0, 0, 0)');
-          expect(look.borderTopColor, at).toBe('rgba(0, 0, 0, 0)');
-        }
+        if (control.localName === 'button' && !control.classList.contains('astl-frame-help'))
+          expect(getComputedStyle(control).fontSize, at).toBe('13px');
+        if (control.checkVisibility({ visibilityProperty: true })) expectRecognisable(control, at, accent);
       }
+      // The page box's select has the compact controls' line, height and corners.
+      const select = surface(editor)?.querySelector<HTMLElement>('.astl-help-head select') as HTMLElement;
+      const free = surface(editor)?.querySelector<HTMLElement>('.astl-help-free') as HTMLElement;
+      const [look, beside] = [getComputedStyle(select), getComputedStyle(free)];
+      expect([look.borderTopWidth, look.borderTopLeftRadius, select.getBoundingClientRect().height]).toEqual([
+        beside.borderTopWidth,
+        beside.borderTopLeftRadius,
+        free.getBoundingClientRect().height,
+      ]);
+      expect(look.borderTopWidth).toBe('1px');
+      // "In the text" opens the style form: it carries the selects' chevron.
+      const line = surface(editor)?.querySelector<HTMLElement>(
+        '.astl-frame-head-current > button.astl-frame-line',
+      );
+      expect(getComputedStyle(line as HTMLElement).backgroundImage).toContain('gradient');
+      // The card, its help open: its buttons, the add one with its plus.
+      const help = root(kit(editor).inspector).querySelector('astl-help-form')?.shadowRoot as ShadowRoot;
+      await userEvent.click(help.querySelector('[part~="help-toggle"]') as HTMLElement);
+      await settled(editor);
+      // At rest: the pointer off the card.
+      await userEvent.unhover(help.querySelector('[part~="help-toggle"]') as HTMLElement);
       const buttons = cardButtons(editor);
-      expect(buttons.length, locale).toBeGreaterThanOrEqual(5);
+      expect(buttons.length, locale).toBeGreaterThanOrEqual(6);
+      expect(buttons.some((b) => b.matches('[data-add]'))).toBe(true);
       for (const button of buttons) {
         const box = button.getBoundingClientRect();
-        const at = `${locale} card ${name(button)}`;
+        const at = `${locale} ${theme} card ${name(button)}`;
         expect(box.height, at).toBeGreaterThanOrEqual(24);
         expect(box.width, at).toBeGreaterThanOrEqual(24);
         expect(box.height, at).toBeLessThanOrEqual(28.5);
+        expectRecognisable(button, at, accent);
+      }
+    },
+  );
+
+  it.each([
+    [460, '100%'],
+    [1280, '125%'],
+    [600, '125%'],
+  ] as const)(
+    "keep a page head's buttons at its end when they wrap, and a long title's remove button whole (%i px, %s text)",
+    async (width, size) => {
+      document.documentElement.style.fontSize = size;
+      try {
+        const value = PAGES.replace(
+          'label="Animals"',
+          'label="Animals, plants and the rivers of the whole country"',
+        );
+        const { editor } = await mountEditor({ value, attributes: { locale: 'pl' }, width });
+        let wrapped = 0;
+        for (const head of surface(editor)?.querySelectorAll<HTMLElement>('.astl-page-head') ?? []) {
+          const box = head.getBoundingClientRect();
+          const lines = new Map<number, HTMLElement[]>();
+          for (const button of head.querySelectorAll<HTMLElement>(':scope > button')) {
+            if (!button.checkVisibility()) continue;
+            const top = Math.round(button.getBoundingClientRect().top);
+            lines.set(top, [...(lines.get(top) ?? []), button]);
+          }
+          if (lines.size > 1) wrapped++;
+          // Each line of buttons ends at the head's end: a button that wraps is not left under the page number.
+          for (const line of lines.values()) {
+            const last = line.at(-1) as HTMLElement;
+            expect(
+              Math.abs(box.right - last.getBoundingClientRect().right),
+              `${width} ${size} ${name(last)}`,
+            ).toBeLessThanOrEqual(1);
+          }
+          const remove = head.querySelector<HTMLElement>('.astl-page-remove-title');
+          if (remove?.checkVisibility()) {
+            expect(remove.scrollWidth, `${width} ${size} remove title`).toBeLessThanOrEqual(
+              remove.clientWidth,
+            );
+            expect(remove.getBoundingClientRect().right).toBeLessThanOrEqual(box.right + 0.5);
+          }
+        }
+        if (width === 460) expect(wrapped).toBeGreaterThan(0);
+      } finally {
+        document.documentElement.style.fontSize = '';
       }
     },
   );

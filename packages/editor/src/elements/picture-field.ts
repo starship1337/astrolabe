@@ -21,7 +21,7 @@ import type {
   PictureRegionsFieldModel,
 } from '../inspect.js';
 import { EDITOR_NAMESPACE } from '../messages.js';
-import { compactButtons, kitStyles } from './styles.js';
+import { addIcon, compactButtons, kitStyles } from './styles.js';
 
 /** Fired with a FieldChange for the inspector to apply. */
 export const FIELD_CHANGE = 'astl-field-change';
@@ -112,6 +112,9 @@ export class AstlPictureField extends LitElement {
     kitStyles,
     compactButtons,
     css`
+      fieldset > button {
+        align-self: flex-start;
+      }
       fieldset {
         display: flex;
         flex-direction: column;
@@ -651,13 +654,14 @@ export class AstlPictureField extends LitElement {
                 ${this.#more(points.length)}
                 <button
                   type="button"
+                  class="add"
                   ?disabled=${points.length >= MAX_LISTED}
                   @click=${() => {
                     const [lx, ly] = points[points.length - 1] ?? [50, 50];
                     setPoints([...points, [round(lx + 5), round(ly + 5)]]);
                   }}
                 >
-                  ${this.#t('field.vertex.add')}
+                  ${addIcon}${this.#t('field.vertex.add')}
                 </button>`
             : nothing
         }
@@ -764,7 +768,7 @@ export class AstlPictureField extends LitElement {
       </ol>
       ${this.#more(regions ? field.regions.length : field.points.length)}
       <button type="button" data-add @click=${() => this.#add(field)}>
-        ${this.#t(regions ? 'field.region.add' : 'field.point.add')}
+        ${addIcon}${this.#t(regions ? 'field.region.add' : 'field.point.add')}
       </button>
     </fieldset>`;
   }

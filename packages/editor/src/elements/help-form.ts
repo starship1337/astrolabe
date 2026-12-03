@@ -28,7 +28,7 @@ import { EDITOR_NAMESPACE } from '../messages.js';
 import { elementTree } from '../scan.js';
 import { AuthoringElement } from './base.js';
 import type { HelpPart } from './style-load.js';
-import { compactButtons, kitStyles } from './styles.js';
+import { addIcon, compactButtons, kitStyles } from './styles.js';
 
 const helpMessages: readonly MessageCatalog[] = [
   { namespace: EDITOR_NAMESPACE, locale: 'en', messages: en },
@@ -631,8 +631,8 @@ export class AstlHelpForm extends AuthoringElement {
             : html`<ol>${Array.from({ length: rows }, (_, i) => this.#hint(help, i, points))}</ol>`
         }
         <div class="row">
-          <button type="button" data-help="add-hint" part="help-add" @click=${() => this.#addHint(help)}>
-            ${this.t('help.addHint')}
+          <button type="button" data-help="add-hint" data-add part="help-add" @click=${() => this.#addHint(help)}>
+            ${addIcon}${this.t('help.addHint')}
           </button>
         </div>
       </fieldset>

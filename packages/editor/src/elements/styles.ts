@@ -1,6 +1,6 @@
 import { visuallyHidden } from '@astl/player';
 import { nativeSelectCss, tokens, tokensCss } from '@astl/tokens';
-import { type CSSResult, type CSSResultGroup, css, unsafeCSS } from 'lit';
+import { type CSSResult, type CSSResultGroup, css, html, type TemplateResult, unsafeCSS } from 'lit';
 
 /**
  * Every token as `inherit` on `selector`, for elements that redeclare the tokens on their own `:host` (the player): a
@@ -165,12 +165,20 @@ export const kitStyles: CSSResultGroup = [
   `,
 ];
 
+/** The plus of an add action (`button[data-add]`; `button.add` in an item), as the surface's "Add option" draws it. */
+export const addIcon: TemplateResult = html`<svg class="plus" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+  <path d="M10 4v12M4 10h12" />
+</svg>`;
+
 /**
  * The card's buttons (the inspector's, the help form's, a picture field's) as compact as the surface's authoring
- * controls: ghost at rest (no fill, no line, muted ink), a subtle fill on hover, the kit's focus ring; an unavailable one
- * keeps its dashed line, a destructive one its colour. Their height, text and icons follow `--astl-editor-control-size`
- * (1.75rem), `--astl-editor-control-font-size` (0.8125rem) and `--astl-editor-control-icon-size` (0.875rem), which
- * `<astl-editor>` passes down; a target stays at least 24px (WCAG 2.5.8). Form fields keep their size.
+ * controls, and each recognisable as a button at rest: a text button has a hairline in the outline colour (3:1 at
+ * least), an add action (`data-add`, `.add`) a plus and the accent colour, an icon alone (`.icon`, `data-action`) only
+ * its icon; a subtle fill on hover, the kit's focus ring; an unavailable one keeps its dashed line, a destructive one
+ * its colour.
+ * Their height, text and icons follow `--astl-editor-control-size` (1.75rem), `--astl-editor-control-font-size`
+ * (0.8125rem) and `--astl-editor-control-icon-size` (0.875rem), which `<astl-editor>` passes down; a target stays at
+ * least 24px (WCAG 2.5.8). Form fields keep their size.
  */
 export const compactButtons: CSSResult = css`
   button {
@@ -179,12 +187,22 @@ export const compactButtons: CSSResult = css`
     min-inline-size: max(24px, var(--astl-editor-control-size, 1.75rem));
     padding-block: 0;
     padding-inline: var(--astl-space-2);
-    border-color: transparent;
+    border-width: 1px;
+    border-color: var(--astl-outline);
+    border-radius: var(--astl-radius-s);
     background: transparent;
     color: var(--astl-ink-muted);
     font-size: var(--astl-editor-control-font-size, 0.8125rem);
     font-weight: 600;
     line-height: 1.2;
+  }
+  button:is(.icon, [data-action]):not(:disabled, [aria-disabled='true']) {
+    border-color: transparent;
+  }
+  button:is([data-add], .add):not(:disabled, [aria-disabled='true']) {
+    padding-inline-start: var(--astl-space-1);
+    border-color: transparent;
+    color: var(--astl-accent);
   }
   button:hover:not(:disabled, [aria-disabled='true']) {
     background: var(--astl-accent-soft);
@@ -193,5 +211,13 @@ export const compactButtons: CSSResult = css`
   button :is(svg, .icon) {
     inline-size: var(--astl-editor-control-icon-size, 0.875rem);
     block-size: var(--astl-editor-control-icon-size, 0.875rem);
+  }
+  svg.plus {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 `;

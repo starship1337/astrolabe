@@ -700,13 +700,16 @@ astl-editor {
 - The authoring controls, so that an exercise looks as students see it: on the surface the page heads' buttons
   ("Add title", "Check this page", "Join with page 1", "Delete page"), a page box's select and cross, the
   blocks' "Add option" and "Add prompt", a frame's position line ("In the text") and a picture's buttons; in the card
-  (`<astl-inspector>`, its help for students and picture fields) its buttons. They are small ghost buttons: no fill and
-  no line at rest, muted ink, a subtle fill on hover, the focus ring; a pressed "Check this page" keeps its fill and
-  tick, an unavailable button its dashed line. `--astl-editor-control-size` their height and the least width of an
-  icon alone (`1.75rem`), `--astl-editor-control-font-size` their text (`0.8125rem`) and `--astl-editor-control-icon-size`
-  their icons (`0.875rem`). A target never goes under 24px (WCAG 2.5.8), whatever the size says. The card's fields and
-  the frames' tags (24px targets) keep their sizes, and so do the markers of children with a flag, which stand for the
-  students' radios and checkboxes.
+  (`<astl-inspector>`, its help for students and picture fields) its buttons. They are small, and each is recognisable
+  as a button at rest, without hover: an add action ("Add option", "Add title", "Add a hint", a list's "Add") has a plus
+  and the accent colour; any other text button a 1px line in `--astl-outline` (3:1 at least), and "In the text", which
+  opens the style form, the selects' chevron too; an icon alone (move, remove) only its icon. No fill at rest, a subtle
+  fill on hover, the focus ring; a pressed "Check this page" keeps its fill and tick, an unavailable button its dashed
+  line. A page box's select has the same 1px line, height and corners. `--astl-editor-control-size` their height and
+  the least width of an icon alone (`1.75rem`), `--astl-editor-control-font-size` their text (`0.8125rem`) and
+  `--astl-editor-control-icon-size` their icons (`0.875rem`). A target never goes under 24px (WCAG 2.5.8), whatever
+  the size says. The card's fields and the frames' tags (24px targets) keep their sizes, and so do the markers of
+  children with a flag, which stand for the students' radios and checkboxes.
 - The cards' hooks of earlier versions are renamed: `--astl-editor-card-radius`, `--astl-editor-card-padding` and
   `--astl-editor-card-current-ring` are the `--astl-editor-frame-*` hooks above; `--astl-editor-card-current-kicker`
   is gone (the tab of the frame with the cursor is filled in the accent).

@@ -1933,6 +1933,7 @@ export function pageNode(authoring: Authoring): Node {
           return button;
         };
         const addTitle = named('add-title', t('surface.pageAddTitle'));
+        addTitle.prepend(lineIcon('add', 'astl-icon'));
         // "Check this page", pressed while the page has `check`: its own Check in practice, then its help.
         const check = named('check', t('surface.pageCheck'));
         // Hidden until numbered: the first page has no join button, the only page no delete button.

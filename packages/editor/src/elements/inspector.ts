@@ -30,7 +30,7 @@ import { GLYPHS, TYPE_GLYPHS } from './insert-menu.js';
 import { SEVERITY_ICONS, sortIssues } from './issue-list.js';
 import type { FieldChange } from './picture-field.js';
 import { type HelpPart, loadHelpForm, loadStyleElements, STYLE_OPEN, type StyleOpen } from './style-load.js';
-import { compactButtons, inheritTokens, kitStyles } from './styles.js';
+import { addIcon, compactButtons, inheritTokens, kitStyles } from './styles.js';
 
 /** A control to focus after the next render (text list rows come and go). */
 interface PendingFocus {
@@ -559,7 +559,7 @@ export class AstlInspector extends AuthoringElement {
             })}
           </ul>`
       }
-      <button type="button" data-field=${i} data-add ?disabled=${full} @click=${add}>${this.t('inspector.add')}</button>
+      <button type="button" data-field=${i} data-add ?disabled=${full} @click=${add}>${addIcon}${this.t('inspector.add')}</button>
     </fieldset>`;
   }
 
@@ -739,7 +739,7 @@ export class AstlInspector extends AuthoringElement {
         </fieldset>`,
       )}
       <button type="button" data-field=${i} data-add ?disabled=${field.max !== null && rows.length >= field.max} @click=${add}>
-        ${this.t('inspector.add')}
+        ${addIcon}${this.t('inspector.add')}
       </button>
     </fieldset>`;
   }

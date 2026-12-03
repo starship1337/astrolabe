@@ -131,10 +131,13 @@ const baseSurfaceStyles: CSSResult = css`
     padding-block-start: var(--astl-space-4);
     border-block-start: var(--astl-outline-width) solid var(--astl-line);
   }
+  /* A page head: its number, then its buttons at the end; in a narrow column a button that wraps stays at the end, under
+     the others, not under the number. */
   .astl-surface .astl-page-head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: var(--astl-space-2);
     margin-block: 0 var(--astl-space-3);
   }
@@ -187,9 +190,11 @@ const baseSurfaceStyles: CSSResult = css`
     outline-offset: var(--astl-editor-focus-offset, 1px);
   }
   /* The surface's authoring controls (the page heads' buttons, a page box's, the blocks' "Add option", a frame's
-     position line, a picture's buttons) are compact, ghost at rest, so that the exercise looks as students see it. A
-     host sizes them with --astl-editor-control-size (their height, 1.75rem), --astl-editor-control-font-size (0.8125rem)
-     and --astl-editor-control-icon-size (0.875rem); a target stays at least 24px (WCAG 2.5.8). */
+     position line, a picture's buttons) are compact, so that the exercise looks as students see it, and each is
+     recognisable as a button at rest: a text button has a hairline in the outline colour (3:1 at least), an add action
+     a plus and the accent colour, an icon alone (a page box's cross) only its icon. A host sizes them with
+     --astl-editor-control-size (their height, 1.75rem), --astl-editor-control-font-size (0.8125rem) and
+     --astl-editor-control-icon-size (0.875rem); a target stays at least 24px (WCAG 2.5.8). */
   .astl-surface
     :is(
       .astl-page-join,
@@ -209,7 +214,7 @@ const baseSurfaceStyles: CSSResult = css`
     min-inline-size: max(24px, var(--astl-editor-control-size, 1.75rem));
     padding-block: 0;
     padding-inline: var(--astl-space-2);
-    border: var(--astl-outline-width) solid transparent;
+    border: 1px solid var(--astl-outline);
     border-radius: var(--astl-radius-s);
     background: transparent;
     color: var(--astl-ink-muted);
@@ -220,6 +225,14 @@ const baseSurfaceStyles: CSSResult = css`
     line-height: 1.2;
     white-space: nowrap;
     cursor: pointer;
+  }
+  .astl-surface .astl-help-remove {
+    border-color: transparent;
+  }
+  .astl-surface .astl-page-add-title {
+    padding-inline-start: var(--astl-space-1);
+    border-color: transparent;
+    color: var(--astl-accent);
   }
   .astl-surface
     :is(
@@ -234,7 +247,7 @@ const baseSurfaceStyles: CSSResult = css`
     background: var(--astl-accent-soft);
     color: var(--astl-ink);
   }
-  .astl-surface :is(.astl-help-remove, .astl-block-add button) .astl-icon {
+  .astl-surface :is(.astl-help-remove, .astl-block-add button, .astl-page-add-title) .astl-icon {
     inline-size: var(--astl-editor-control-icon-size, 0.875rem);
     block-size: var(--astl-editor-control-icon-size, 0.875rem);
   }
@@ -531,7 +544,7 @@ const baseSurfaceStyles: CSSResult = css`
     margin-inline-start: auto;
     padding-block: 0;
     padding-inline: var(--astl-space-2);
-    border: var(--astl-outline-width) solid transparent;
+    border: 1px solid transparent;
     border-radius: var(--astl-radius-s);
     background: transparent;
     color: var(--astl-ink-muted);
@@ -546,11 +559,14 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .astl-frame-head-current > .astl-frame-line {
     visibility: visible;
   }
+  /* As a button it opens the component's style form: outlined, with the selects' chevron. */
   .astl-surface button.astl-frame-line {
+    border-color: var(--astl-outline);
     cursor: pointer;
   }
+  ${unsafeCSS(nativeSelectCss('.astl-surface button.astl-frame-line'))}
   .astl-surface button.astl-frame-line:hover {
-    background: var(--astl-accent-soft);
+    background-color: var(--astl-accent-soft);
     color: var(--astl-ink);
   }
   .astl-surface .astl-frame-line:focus-visible {
@@ -594,7 +610,7 @@ const baseSurfaceStyles: CSSResult = css`
     min-block-size: max(24px, var(--astl-editor-control-size, 1.75rem));
     padding-block: 0;
     padding-inline: var(--astl-space-2);
-    border: var(--astl-outline-width) solid var(--astl-outline);
+    border: 1px solid var(--astl-outline);
     border-radius: var(--astl-radius-s);
     background: var(--astl-surface);
     color: var(--astl-ink);
@@ -764,10 +780,10 @@ const baseSurfaceStyles: CSSResult = css`
     margin: 0;
     padding-block: 0;
     padding-inline: var(--astl-space-1) var(--astl-space-2);
-    border: var(--astl-outline-width) solid transparent;
+    border: 1px solid transparent;
     border-radius: var(--astl-radius-s);
     background: transparent;
-    color: var(--astl-ink-muted);
+    color: var(--astl-accent);
     font: inherit;
     font-family: var(--astl-font-body);
     font-size: var(--astl-editor-control-font-size, 0.8125rem);
@@ -928,7 +944,7 @@ const baseSurfaceStyles: CSSResult = css`
     min-inline-size: max(24px, var(--astl-editor-control-size, 1.75rem));
     padding-block: 0;
     padding-inline: var(--astl-space-2);
-    border: var(--astl-outline-width) solid var(--astl-outline);
+    border: 1px solid var(--astl-outline);
     border-radius: var(--astl-radius-s);
     background: var(--astl-surface);
     color: var(--astl-ink);
@@ -942,7 +958,7 @@ const baseSurfaceStyles: CSSResult = css`
     min-inline-size: max(24px, var(--astl-editor-control-size, 1.75rem));
     padding-block: 0;
     padding-inline: var(--astl-space-2);
-    border: var(--astl-outline-width) solid var(--astl-outline);
+    border: 1px solid var(--astl-outline);
     border-radius: var(--astl-radius-s);
     background: var(--astl-surface);
     color: var(--astl-ink);

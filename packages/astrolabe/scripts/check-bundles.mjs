@@ -124,7 +124,9 @@ const BUDGETS = {
   // 431 / 132 until 2026-12-03: the compact authoring controls (the card's compact buttons in the inspector), "Add
   // option" in Select words (a new marked word, in en and pl) and the umbrella's help exports came to 662.1 KiB raw,
   // 0.1 over, and 205.6 KiB gzip, 0.1 over.
-  editorFirstLoad: (types) => ({ raw: (432 + 11 * types) * KIB, gzip: (132.25 + 3.5 * types) * KIB }),
+  // 132.25 gzip until 2026-12-03: controls recognisable at rest (the card's text buttons outlined, its add actions with
+  // a plus in the accent, the editor's own focus ring) came to 205.9 KiB gzip, 0.1 over (raw 662.9, within).
+  editorFirstLoad: (types) => ({ raw: (432 + 11 * types) * KIB, gzip: (132.5 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06.
   styled: { raw: 12 * KIB, gzip: 5 * KIB },
