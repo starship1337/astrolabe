@@ -130,6 +130,16 @@ function codeOf(error: unknown, fallback: string): string {
   return typeof code === 'string' && code !== '' ? code : fallback;
 }
 
+/**
+ * How narrow a player of `width` px is, in the root font size: 1 at 18rem and under, 2 at 12rem and under (about 200%
+ * text on a phone), else 0; null when it is not laid out (hidden), which keeps the step it had.
+ */
+function narrowStep(width: number): 0 | 1 | 2 | null {
+  if (width === 0) return null;
+  const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  return width <= 12 * rem ? 2 : width <= 18 * rem ? 1 : 0;
+}
+
 function clock(ms: number): string {
   const seconds = Math.ceil(ms / 1000);
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -203,6 +213,13 @@ export class AstlPlayer extends LitElement {
   /** Whether the book shows two pages side by side now: its module says the player is wide enough. */
   #spread = false;
   #resize: ResizeObserver | null = null;
+  /** How narrow the player is (`narrowStep`); its padding follows. */
+  #narrow: 0 | 1 | 2 = 0;
+  /** Watches the mark at the top of the shadow root: as wide as the player, 1rem tall, taking no room. */
+  #width: ResizeObserver | null = null;
+  /** The mark's width when last seen: 0 while hidden. */
+  #widthSeen = 0;
+  #widthFrame = 0;
   /** Page headings, null where a page has none (a single page without a label). */
   #headings: (HTMLElement | null)[] = [];
   #sourceChecker: Checker | null = null;
@@ -388,6 +405,7 @@ export class AstlPlayer extends LitElement {
     super.connectedCallback();
     this.#syncClock();
     this.#resize?.observe(this);
+    this.#watchWidth();
     void this.#autoload();
   }
 
@@ -405,9 +423,12 @@ export class AstlPlayer extends LitElement {
     this.#flushSnapshot();
     this.#syncClock();
     this.#resize?.disconnect();
+    this.#width?.disconnect();
+    cancelAnimationFrame(this.#widthFrame);
   }
 
   protected override firstUpdated(): void {
+    this.#watchWidth();
     this.#query('.canvas')?.addEventListener(PlayerEvent.change, (event) => {
       const detail = (event as CustomEvent<ChangeDetail>).detail;
       if (detail?.answers) this.#controller?.setAnswers(detail.answers);
@@ -438,13 +459,14 @@ export class AstlPlayer extends LitElement {
     const locale = this.#uiLocale();
     const t = this.#i18n().translator(locale, PLAYER_NAMESPACE);
     const controller = this.#controller;
-    return html`<div
+    return html`<div class="mark"></div><div
       class="root"
       part="player"
       lang=${locale}
       dir=${directionOf(locale)}
       data-style-template=${this.#documentTemplate ?? nothing}
       ?data-spread=${this.#spread}
+      data-narrow=${this.#narrow === 0 ? nothing : this.#narrow}
       aria-busy=${this.#state === 'loading' ? 'true' : 'false'}
     >
       ${this.#state === 'loading' ? html`<p class="status">${t('loading')}</p>` : nothing}
@@ -1201,6 +1223,34 @@ export class AstlPlayer extends LitElement {
   #step(direction: 1 | -1): number {
     const page = this.#controller?.page ?? 0;
     return this.#spread ? this.#shown(page)[0] + 2 * direction : page + direction;
+  }
+
+  /**
+   * Follows the player's width (the mark's) without size containment, so in any layout the player takes the width it
+   * had: measured at once when rendered or connected, before it is painted, then on every resize. A resize applies a
+   * frame later, outside the observer's delivery, which a change of size in a box sized by its content would loop;
+   * only a player just shown (from hidden) applies at once, as the mark does not follow the padding.
+   */
+  #watchWidth(): void {
+    const mark = this.#query('.mark');
+    if (mark === null || typeof ResizeObserver === 'undefined') return;
+    this.#widthSeen = mark.clientWidth;
+    this.#setNarrow(narrowStep(this.#widthSeen));
+    this.#width ??= new ResizeObserver(([entry]) => {
+      const width = entry?.contentRect.width ?? 0;
+      const shown = this.#widthSeen === 0;
+      this.#widthSeen = width;
+      cancelAnimationFrame(this.#widthFrame);
+      if (shown) this.#setNarrow(narrowStep(width));
+      else this.#widthFrame = requestAnimationFrame(() => this.#setNarrow(narrowStep(width)));
+    });
+    this.#width.observe(mark);
+  }
+
+  #setNarrow(step: 0 | 1 | 2 | null): void {
+    if (step === null || step === this.#narrow) return;
+    this.#narrow = step;
+    this.requestUpdate();
   }
 
   /** The book's module says whether the player is wide enough for a spread: switching keeps the page, without focus. */

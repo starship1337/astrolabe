@@ -154,6 +154,28 @@ export const playerStyles: CSSResultGroup = [
       line-height: 1.25;
     }
   `,
+  // A narrow player (a small phone, larger text) keeps more of its width for the exercise: less space around the card
+  // and inside its sides, in two steps (`data-narrow`, from the player's own width; the second for about 200% text on
+  // a phone). A phone of 360 px or more at 100% text keeps the full padding. The mark is what the player measures: as
+  // wide as the player and 1rem tall, so a new root font size is a resize too, and it takes no room.
+  css`
+    .mark {
+      block-size: 1rem;
+      margin-block-end: -1rem;
+    }
+    .root[data-narrow] {
+      padding: var(--astl-space-2);
+    }
+    .root[data-narrow] > .canvas {
+      padding-inline: var(--astl-space-3);
+    }
+    .root[data-narrow='2'] {
+      padding-inline: 0;
+    }
+    .root[data-narrow='2'] > .canvas {
+      padding-inline: var(--astl-space-1);
+    }
+  `,
   // A Check element shows only where the help module draws it (practice that checks one question at a time).
   css`
     .canvas astl-check:not([data-shown]) {

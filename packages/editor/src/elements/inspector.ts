@@ -31,7 +31,15 @@ import { GLYPHS, TYPE_GLYPHS } from './insert-menu.js';
 import { SEVERITY_ICONS, sortIssues } from './issue-list.js';
 import type { FieldChange } from './picture-field.js';
 import { type HelpPart, loadHelpForm, loadStyleElements, STYLE_OPEN, type StyleOpen } from './style-load.js';
-import { addIcon, compactButtons, inheritTokens, kitStyles } from './styles.js';
+import {
+  addIcon,
+  compactButtons,
+  inheritTokens,
+  kitStyles,
+  NarrowCard,
+  narrowCard,
+  narrowMark,
+} from './styles.js';
 
 /** A control to focus after the next render (text list rows come and go). */
 interface PendingFocus {
@@ -72,6 +80,7 @@ const checkedOf = (event: Event) => (event.target as HTMLInputElement).checked;
 export class AstlInspector extends AuthoringElement {
   static override styles: CSSResultGroup = [
     kitStyles,
+    narrowCard,
     compactButtons,
     // The picture fields redeclare the tokens on their :host: they take this element's (theme, host overrides).
     inheritTokens('astl-picture-field, astl-style-form, astl-help-form'),
@@ -316,6 +325,7 @@ export class AstlInspector extends AuthoringElement {
   ];
 
   /** Source id of the element shown: edits go to it. */
+  #narrow = new NarrowCard(this);
   #shown: string | null = null;
   /** The document's settings are shown: edits go to the start tag of `<astl-doc>`. */
   #document = false;
@@ -1018,6 +1028,13 @@ export class AstlInspector extends AuthoringElement {
         }
         <div class="fields" data-tag=${model.tag}>${model.fields.map((f, i) => this.#field(f, i))}</div>`;
     }
-    return html`<section class="kit" part="root" lang=${lang} dir=${dir} aria-labelledby="title">${body}${this.#styleSection()}</section>`;
+    return html`${narrowMark}<section
+      class="kit"
+      part="root"
+      lang=${lang}
+      dir=${dir}
+      aria-labelledby="title"
+      data-narrow=${this.#narrow.step || nothing}
+    >${body}${this.#styleSection()}</section>`;
   }
 }

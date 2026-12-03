@@ -12,7 +12,7 @@ import {
 import type { Authoring } from '../authoring.js';
 import { AuthoringElement } from './base.js';
 import { issueStyles, renderIssues } from './issue-list.js';
-import { inheritTokens, kitStyles } from './styles.js';
+import { inheritTokens, kitStyles, NarrowCard, narrowCard, narrowMark } from './styles.js';
 
 type PreviewState = 'idle' | 'loading' | 'ready' | 'invalid' | 'failed';
 
@@ -34,6 +34,7 @@ export class AstlPreview extends AuthoringElement {
     kitStyles,
     issueStyles,
     inheritTokens('astl-player'),
+    narrowCard,
     css`
       .bar {
         display: flex;
@@ -61,6 +62,7 @@ export class AstlPreview extends AuthoringElement {
   #state: PreviewState = 'idle';
   #issues: readonly Issue[] = [];
   /** The source the issues are about. */
+  #narrow = new NarrowCard(this);
   #source = '';
   #stale = false;
   #generation = 0;
@@ -167,7 +169,14 @@ export class AstlPreview extends AuthoringElement {
         ${renderIssues(this.#issues, authoring, adapter, this.#source)}`;
     }
     const theme = this.getAttribute('data-theme') ?? 'light';
-    return html`<section class="kit" part="root" lang=${lang} dir=${dir} aria-labelledby="title">
+    return html`${narrowMark}<section
+      class="kit"
+      part="root"
+      lang=${lang}
+      dir=${dir}
+      aria-labelledby="title"
+      data-narrow=${this.#narrow.step || nothing}
+    >
       <div class="bar">
         <h2 class="title" id="title" part="title">${this.t('preview.title')}</h2>
         <button type="button" class="primary" part="button" ?disabled=${adapter === null} @click=${() => this.refresh()}>

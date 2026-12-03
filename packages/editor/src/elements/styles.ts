@@ -1,6 +1,15 @@
 import { visuallyHidden } from '@astl/player';
 import { nativeSelectCss, tokens, tokensCss } from '@astl/tokens';
-import { type CSSResult, type CSSResultGroup, css, html, type TemplateResult, unsafeCSS } from 'lit';
+import {
+  type CSSResult,
+  type CSSResultGroup,
+  css,
+  html,
+  type ReactiveController,
+  type ReactiveControllerHost,
+  type TemplateResult,
+  unsafeCSS,
+} from 'lit';
 
 /**
  * Every token as `inherit` on `selector`, for elements that redeclare the tokens on their own `:host` (the player): a
@@ -237,4 +246,88 @@ export function fitViewport(element: HTMLElement): number {
   element.style.setProperty('--room-inline', `${(clientWidth - 2 * VIEWPORT_MARGIN) / zoom}px`);
   element.style.setProperty('--room-block', `${(clientHeight - 2 * VIEWPORT_MARGIN) / zoom}px`);
   return zoom;
+}
+
+/**
+ * The cards of the editor's column (problems, properties, the student view) in a narrow column, a small phone or larger
+ * text: less padding, in two steps (`data-narrow` on the card, which `NarrowCard` sets); all of them switch together
+ * in a column of one width.
+ */
+export const narrowCard: CSSResult = css`
+  .narrow-mark {
+    block-size: 1rem;
+    margin-block-end: -1rem;
+  }
+  .kit[data-narrow] {
+    padding: var(--astl-space-2);
+  }
+  .kit[data-narrow='2'] {
+    padding-inline: var(--astl-space-1);
+  }
+`;
+
+/**
+ * What a `NarrowCard` measures, first in the card's shadow root: as wide as the card and 1rem tall, so a new root font
+ * size is a resize too, and it takes no room.
+ */
+export const narrowMark: TemplateResult = html`<div class="narrow-mark"></div>`;
+
+/**
+ * How narrow a card of the editor's column is (`step`, for `data-narrow` on its `.kit`), from its width in the root font
+ * size: 1 at 20rem and under, 2 at 13rem and under. It measures `narrowMark` and puts no size containment on the card,
+ * so in any layout the card takes the width it had: at once when rendered or connected, before it is painted, then on
+ * every resize, a frame later (outside the observer's delivery, which a change of size would loop), or at once when the
+ * card was hidden, as the mark does not follow the padding.
+ */
+export class NarrowCard implements ReactiveController {
+  step: 0 | 1 | 2 = 0;
+  readonly #host: ReactiveControllerHost & HTMLElement;
+  #observer: ResizeObserver | null = null;
+  /** The mark's width when last seen: 0 while hidden. */
+  #seen = 0;
+  #frame = 0;
+
+  constructor(host: ReactiveControllerHost & HTMLElement) {
+    this.#host = host;
+    host.addController(this);
+  }
+
+  hostConnected(): void {
+    this.#watch();
+  }
+
+  hostUpdated(): void {
+    if (this.#observer === null) this.#watch();
+  }
+
+  hostDisconnected(): void {
+    this.#observer?.disconnect();
+    cancelAnimationFrame(this.#frame);
+  }
+
+  #watch(): void {
+    const mark = this.#host.shadowRoot?.querySelector('.narrow-mark');
+    if (mark === null || mark === undefined || typeof ResizeObserver === 'undefined') return;
+    this.#seen = mark.clientWidth;
+    this.#set(this.#seen);
+    this.#observer ??= new ResizeObserver(([entry]) => {
+      const width = entry?.contentRect.width ?? 0;
+      const shown = this.#seen === 0;
+      this.#seen = width;
+      cancelAnimationFrame(this.#frame);
+      if (shown) this.#set(width);
+      else this.#frame = requestAnimationFrame(() => this.#set(width));
+    });
+    this.#observer.observe(mark);
+  }
+
+  #set(width: number): void {
+    // Not laid out (hidden): it keeps the step it had.
+    if (width === 0) return;
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const step = width <= 13 * rem ? 2 : width <= 20 * rem ? 1 : 0;
+    if (step === this.step) return;
+    this.step = step;
+    this.#host.requestUpdate();
+  }
 }
