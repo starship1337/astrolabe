@@ -121,6 +121,10 @@ describe('a Check element in <astl-editor>', () => {
     expect(editor.adapter?.getSelection()?.id).toBe('c1');
     expectTargets(card(editor), 'check card', { buttons: 24 });
     await expectNoSeriousViolations(kit(editor).inspector);
+    // A host restyles the card's list and line from outside the editor.
+    expect(kit(editor).inspector.getAttribute('exportparts')).toContain(
+      'check-targets: inspector-check-targets, checked-by: inspector-checked-by',
+    );
   });
 
   it('without a Check element, the automatic one shows after the third sentence; "Make it a button" writes it there', async () => {

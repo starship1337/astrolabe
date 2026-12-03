@@ -216,11 +216,13 @@ function describeFixture(fixture: Fixture): void {
         let graded = 0;
         for (const c of fixture.grading) {
           const resolved = await resolveCase(c);
-          // Per-page, per-element and malformed cases are graded by the node suite; the player sends whole, well-formed
-          // attempts. Hint costs: the checker counts the hints it gave (the conformance suite grades those cases).
+          // Per-page, per-element (one or several) and malformed cases are graded by the node suite; the player sends
+          // whole, well-formed attempts. Hint costs: the checker counts the hints it gave (the conformance suite grades
+          // those cases).
           if (
             c.page !== undefined ||
             c.element !== undefined ||
+            c.elements !== undefined ||
             !resolved.wellFormed ||
             c.hintsUsed !== undefined
           )

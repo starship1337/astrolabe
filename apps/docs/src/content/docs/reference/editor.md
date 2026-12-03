@@ -115,7 +115,8 @@ view switch and `toolbar-view` for each of its options, `toolbar-separator` for 
 `inspector-header`, `inspector-id`, `inspector-actions`, `inspector-issue`, `inspector-field` and `inspector-label`
 inside it: [the inspector](#the-inspector), and its help for students as `inspector-help`, `inspector-help-toggle`,
 `inspector-help-summary`, `inspector-help-body`, `inspector-help-add`, `inspector-help-move` and
-`inspector-help-remove`: [Help for students](#help-for-students)), `issues` and `preview`. The insert menus have no part of their own:
+`inspector-help-remove`: [Help for students](#help-for-students), and `inspector-check-targets` and
+`inspector-checked-by`: [Check buttons](#check-buttons)), `issues` and `preview`. The insert menus have no part of their own:
 they are "Elements" and "Templates" in the toolbar (`insert-menu`). Tokens set on `<astl-editor>` reach the kit elements, the preview player and the surface; see
 [Looks](/guides/looks/#override-tokens-with-css). The surface has hooks of its own: [Theming the
 surface](#theming-the-surface).
