@@ -55,6 +55,9 @@ const deleteButtons = (editor: AstlEditor) =>
 
 const addTitleButtons = (editor: AstlEditor) =>
   [...editor.querySelectorAll<HTMLButtonElement>('.astl-page-add-title')].filter((b) => b.checkVisibility());
+const checkButtons = (editor: AstlEditor) => [
+  ...editor.querySelectorAll<HTMLButtonElement>('.astl-page-check'),
+];
 /** Which pages show their title field. */
 const fields = (editor: AstlEditor) =>
   [...editor.querySelectorAll<HTMLElement>('.astl-page-field')].map((field) => field.checkVisibility());
@@ -359,8 +362,11 @@ describe.each([
 
   it('joins its page to the one before from the keyboard; the cursor goes to the joined content', async () => {
     const { editor } = await mountEditor({ value: threePages, attributes: { locale } });
-    // From the page's "Add title" button, Tab reaches its join button.
-    (addTitleButtons(editor)[1] as HTMLElement).focus();
+    // From the page's "Add title" button, Tab reaches "Check this page", then its join button.
+    const addTitle = addTitleButtons(editor)[1] as HTMLElement;
+    addTitle.focus();
+    await userEvent.keyboard('{Tab}');
+    expect(document.activeElement).toBe(addTitle.closest('.astl-page')?.querySelector('.astl-page-check'));
     await userEvent.keyboard('{Tab}');
     expect(document.activeElement).toBe(joinButtons(editor)[1]);
     await userEvent.keyboard('{Enter}');
@@ -390,8 +396,8 @@ describe.each([
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.width).toBeGreaterThanOrEqual(44);
     }
-    // From the page's "Add title" button, Tab reaches its join button, then its delete button.
-    (addTitleButtons(editor)[0] as HTMLElement).focus();
+    // From the page's "Check this page", Tab reaches its join button, then its delete button.
+    (checkButtons(editor)[1] as HTMLElement).focus();
     await userEvent.keyboard('{Tab}{Tab}');
     expect(document.activeElement).toBe(buttons[1]);
     await userEvent.keyboard('{Enter}');

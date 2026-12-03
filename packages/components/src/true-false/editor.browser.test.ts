@@ -56,7 +56,10 @@ it('names the buttons "Tak" and "Nie" in the inspector, and the preview shows an
   expect(names).toEqual(['Tak', 'Nie', 'Tak', 'Nie', 'Tak', 'Nie']);
   // The starter's answers: true, false, true. "Tak" stays true and "Nie" false.
   for (const index of [0, 3, 4]) await userEvent.click(radios[index]?.labels?.[0] as HTMLElement);
-  const check = [...root(player).querySelectorAll('button')].find((button) => text(button) === 'Sprawdź');
+  // Its own Check: practice checks each question on its own, and this one is the only one, so the result follows.
+  const check = [...root(player).querySelectorAll('.astl-help button')].find((button) =>
+    text(button)?.startsWith('Sprawdź'),
+  );
   await userEvent.click(check as HTMLButtonElement);
   await waitFor(() => root(trueFalse).querySelector('[part="verdict"][data-verdict="correct"]'));
   expect(text(root(player).querySelector('.score'))).toMatch(/^1 z 1 /);

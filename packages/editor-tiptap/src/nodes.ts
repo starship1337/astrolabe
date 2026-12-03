@@ -43,6 +43,7 @@ import {
   MAX_COLUMNS,
   type MessageParams,
   MIN_COLUMNS,
+  PAGE_CHECK_ATTRIBUTE,
   TAG_ATTRIBUTES,
 } from '@astl/core';
 import { cleanClass, cleanStyle, isStyleName } from '@astl/core/declarations';
@@ -63,6 +64,7 @@ import { type Editor, Extension, type Extensions, Mark, Node } from '@tiptap/cor
 import { closeHistory } from '@tiptap/pm/history';
 import {
   type DOMOutputSpec,
+  DOMSerializer,
   Fragment,
   type Mark as PMMark,
   type Node as PMNode,
@@ -87,6 +89,7 @@ import {
   type SurfaceChange,
 } from './blocks.js';
 import { currentLayoutExtension, deleteLayoutIn, isEmptyLayout, layoutAt } from './layouts.js';
+import { inert } from './source.js';
 import { setPlacedStyle } from './style.js';
 
 type Attributes = Record<string, string>;
@@ -614,8 +617,78 @@ function keptHelp(children: readonly Kept[], authoring: Authoring): HTMLElement[
   });
 }
 
-/** Costs the select offers, as written in `cost` ('0': free, no attribute). */
-const COSTS: readonly string[] = ['0', '0.1', '0.25', '0.5', '1'];
+/** Costs a question's hint offers, as written in `cost` ('0': free, no attribute); a cost besides them stays. */
+const COSTS: readonly string[] = ['0', '0.1', '0.25', '0.5'];
+
+/** Whether help in `parent` is the page's: directly on a page, in a column, or in a document without pages. */
+const pageLevel = (parent: PMNode, doc: PMNode): boolean =>
+  parent === doc || parent.type.name === PAGE || parent.type.name === LAYOUT_COLUMN;
+
+/** The graded questions on the page (or in the document without pages) that holds `pos`: position, node, tag. */
+function pageQuestions(
+  doc: PMNode,
+  pos: number,
+  graded: ReadonlyMap<string, string>,
+): { readonly pos: number; readonly node: PMNode; readonly tag: string }[] {
+  const $pos = doc.resolve(pos);
+  let depth = 0;
+  for (let d = $pos.depth; d > 0; d--) if ($pos.node(d).type.name === PAGE) depth = d;
+  const page = $pos.node(depth);
+  const base = depth === 0 ? 0 : $pos.before(depth) + 1;
+  const found: { pos: number; node: PMNode; tag: string }[] = [];
+  page.descendants((node, offset) => {
+    const tag = graded.get(node.type.name);
+    if (tag === undefined) return true;
+    found.push({ pos: base + offset, node, tag });
+    return false;
+  });
+  return found;
+}
+
+/** Whether a question has an explanation already: a child box of a block, kept data of an atom. */
+const explained = (node: PMNode): boolean =>
+  node.isAtom
+    ? ((node.attrs.children as readonly Kept[] | undefined) ?? []).some(
+        (c) => typeof c !== 'string' && c.tag === EXPLANATION_TAG,
+      )
+    : node.children.some((c) => c.type.name === nodeName(EXPLANATION_TAG));
+
+/**
+ * Moves the help box at `pos` (on the page) into the question at `target`, after its other help, in one undo step. A
+ * block takes the box as it is; an atom (a field in a line of text) keeps it as data, its paragraphs joined by line
+ * breaks, as an inline component's help holds them. A page or a column the box leaves empty keeps an empty paragraph.
+ */
+function moveHelpIn(editor: Editor, pos: number, target: number, change: SurfaceChange): boolean {
+  const { state } = editor;
+  const box = state.doc.nodeAt(pos);
+  const owner = state.doc.nodeAt(target);
+  const paragraph = state.schema.nodes.paragraph;
+  if (box === null || owner === null || paragraph === undefined) return false;
+  const tr = closeHistory(state.tr);
+  if (owner.isAtom) {
+    const dom = DOMSerializer.fromSchema(state.schema).serializeNode(box, { document: inert }) as Element;
+    const inline = inert.createElement(dom.localName);
+    for (const attribute of [...dom.attributes]) inline.setAttribute(attribute.name, attribute.value);
+    [...dom.children].forEach((block, i) => {
+      if (i > 0) inline.append(inert.createElement('br'));
+      if (block.localName === 'p') inline.append(...block.childNodes);
+      else inline.append(block.textContent ?? '');
+    });
+    tr.setNodeAttribute(target, 'children', [
+      ...((owner.attrs.children as readonly Kept[] | undefined) ?? []),
+      ...keep(inline),
+    ]);
+  } else {
+    if (!owner.canReplace(owner.childCount, owner.childCount, Fragment.from(box))) return false;
+    tr.insert(target + owner.nodeSize - 1, box);
+  }
+  const from = tr.mapping.map(pos);
+  if (tr.doc.resolve(from).parent.childCount === 1)
+    tr.replaceWith(from, from + box.nodeSize, paragraph.create());
+  else tr.delete(from, from + box.nodeSize);
+  editor.view.dispatch(tr.setMeta(PAGE_CHANGE, change).scrollIntoView());
+  return true;
+}
 
 /** Takes the help box at `pos` away in one undo step; a page or a column it leaves empty keeps an empty paragraph. */
 function removeHelp(editor: Editor, pos: number): void {
@@ -633,6 +706,16 @@ function removeHelp(editor: Editor, pos: number): void {
 function helpNode(tag: string, authoring?: Authoring): Node {
   const name = nodeName(tag);
   const t = (key: string, params?: MessageParams) => authoring?.t(EDITOR_NAMESPACE, key, params) ?? key;
+  /** Node names of the graded component types, to their tags: the questions page help can move into. */
+  const graded = new Map(
+    (authoring?.engine.manifests ?? []).flatMap((m) => (m.graded ? [[nodeName(m.tag), m.tag] as const] : [])),
+  );
+  const nameOf = (question: { readonly node: PMNode; readonly tag: string }) => {
+    const descriptor = authoring?.descriptor(question.tag);
+    const label = descriptor ? authoring?.t(descriptor.manifest.messages, descriptor.label) : undefined;
+    const id = (question.node.attrs.attributes as Attributes).id ?? '';
+    return t('surface.moveTarget', { name: label && label !== descriptor?.label ? label : question.tag, id });
+  };
   return Node.create({
     name,
     group: HELP,
@@ -682,6 +765,70 @@ function helpNode(tag: string, authoring?: Authoring): Node {
         const select = tag === EXPLANATION_TAG ? null : head.appendChild(document.createElement('select'));
         const values = tag === HINT_TAG ? COSTS : FEEDBACK_VARIANTS;
         select?.setAttribute('aria-label', t(tag === HINT_TAG ? 'help.costLabel' : 'help.whenLabel'));
+        // A page's hint is free: no cost to pick. One with a cost (an older source) says so, with "Make it free".
+        const notice = tag === HINT_TAG ? head.appendChild(document.createElement('span')) : null;
+        const free = tag === HINT_TAG ? head.appendChild(document.createElement('button')) : null;
+        if (notice !== null && free !== null) {
+          notice.className = 'astl-help-notice';
+          free.type = 'button';
+          free.className = 'astl-help-free';
+          free.textContent = t('surface.hintMakeFree');
+          free.addEventListener('click', () => {
+            const pos = getPos();
+            const current = typeof pos === 'number' ? editor.state.doc.nodeAt(pos) : null;
+            if (current === null || typeof pos !== 'number') return;
+            const { cost: _, ...rest } = current.attrs.attributes as Attributes;
+            editor.view.dispatch(editor.state.tr.setNodeAttribute(pos, 'attributes', rest));
+            editor.view.focus();
+          });
+        }
+        // A hint or the explanation on the page can go into one of its questions.
+        const move = tag === FEEDBACK_TAG ? null : head.appendChild(document.createElement('select'));
+        move?.classList.add('astl-help-move');
+        const questions = () => {
+          const pos = getPos();
+          return typeof pos === 'number' ? pageQuestions(editor.state.doc, pos, graded) : [];
+        };
+        // Filled with the box, and again when it is about to be used: the page's questions change while the box stays.
+        const fill = () => {
+          if (move === null) return;
+          const first = Object.assign(document.createElement('option'), {
+            value: '',
+            textContent: t('surface.moveTo'),
+          });
+          const found = questions();
+          const none = Object.assign(document.createElement('option'), {
+            value: '',
+            disabled: true,
+            textContent: t('surface.moveNone'),
+          });
+          move.replaceChildren(
+            first,
+            ...(found.length === 0 ? [none] : []),
+            ...found.map((q) => {
+              const option = document.createElement('option');
+              option.value = String(q.pos);
+              // A question has one explanation at most: one that has it already is not a place for another.
+              const full = tag === EXPLANATION_TAG && explained(q.node);
+              option.textContent = full ? t('surface.moveTargetFull', { name: nameOf(q) }) : nameOf(q);
+              option.disabled = full;
+              return option;
+            }),
+          );
+          move.value = '';
+        };
+        move?.setAttribute('aria-label', t('surface.moveLabel', { kind: tag.replace(/^astl-/, '') }));
+        move?.addEventListener('focus', fill);
+        move?.addEventListener('pointerdown', fill);
+        move?.addEventListener('change', () => {
+          const pos = getPos();
+          const target = move.value === '' ? null : Number(move.value);
+          const owner = target === null ? null : editor.state.doc.nodeAt(target);
+          const question = owner === null ? undefined : graded.get(owner.type.name);
+          if (typeof pos !== 'number' || target === null || owner === null || question === undefined) return;
+          const change = { key: 'surface.moved', params: { name: nameOf({ node: owner, tag: question }) } };
+          if (moveHelpIn(editor, pos, target, change)) editor.view.focus();
+        });
         select?.addEventListener('change', () => {
           const pos = getPos();
           const current = typeof pos === 'number' ? editor.state.doc.nodeAt(pos) : null;
@@ -705,23 +852,61 @@ function helpNode(tag: string, authoring?: Authoring): Node {
         remove.addEventListener('keydown', (event) => historyKey(editor.view, event));
         const content = dom.appendChild(document.createElement('div'));
         content.className = 'astl-help-content';
+        let shown = node.attrs;
         const render = (attrs: Record<string, unknown>) => {
+          shown = attrs;
           const attributes = attrs.attributes as Attributes;
+          // Where the box is: unknown while the view that creates it is still being built (then said again below).
+          let onPage = false;
+          try {
+            const pos = getPos();
+            const parent = typeof pos === 'number' ? editor.state.doc.resolve(pos).parent : null;
+            onPage = parent !== null && pageLevel(parent, editor.state.doc);
+          } catch {
+            onPage = false;
+          }
+          if (move !== null) {
+            move.hidden = !onPage;
+            if (onPage) fill();
+          }
+          const cost = attributes.cost ?? '0';
+          if (notice !== null && free !== null) {
+            const costly = onPage && Number(cost) !== 0;
+            notice.hidden = !costly;
+            free.hidden = !costly;
+            notice.textContent = costly
+              ? t('surface.hintPageCost', { percent: Math.round(Number(cost) * 100) })
+              : '';
+          }
           if (select === null) return;
+          select.hidden = tag === HINT_TAG && onPage;
           const value =
             (tag === HINT_TAG ? attributes.cost : attributes.when) ?? (tag === HINT_TAG ? '0' : '');
-          const options = values.includes(value) ? values : [...values, value];
+          const options = values.includes(value)
+            ? values
+            : tag === HINT_TAG
+              ? [...values, value].sort((a, b) => Number(a) - Number(b))
+              : [...values, value];
           select.replaceChildren(
             ...options.map((v) => {
               const option = document.createElement('option');
               option.value = v;
-              option.textContent = tag === HINT_TAG ? `${Math.round(Number(v) * 100)}%` : t(`help.when.${v}`);
+              option.textContent =
+                tag !== HINT_TAG
+                  ? t(`help.when.${v}`)
+                  : v === '0'
+                    ? t('help.costFree')
+                    : Number.isFinite(Number(v))
+                      ? `-${Math.round(Number(v) * 100)}%`
+                      : v;
               return option;
             }),
           );
           select.value = value;
         };
         render(node.attrs);
+        // Once the view that creates the box is built, its place is known.
+        queueMicrotask(() => render(shown));
         return {
           dom,
           contentDOM: content,
@@ -1604,6 +1789,8 @@ export function pageNode(authoring: Authoring): Node {
           return button;
         };
         const addTitle = named('add-title', t('surface.pageAddTitle'));
+        // "Check this page", pressed while the page has `check`: its own Check in practice, then its help.
+        const check = named('check', t('surface.pageCheck'));
         // Hidden until numbered: the first page has no join button, the only page no delete button.
         const join = Object.assign(document.createElement('button'), {
           type: 'button',
@@ -1673,6 +1860,24 @@ export function pageNode(authoring: Authoring): Node {
           sync();
           addTitle.focus();
         });
+        check.addEventListener('click', () => {
+          const pos = getPos();
+          if (typeof pos !== 'number') return;
+          const on = !Object.hasOwn(attributes, PAGE_CHECK_ATTRIBUTE);
+          const { [PAGE_CHECK_ATTRIBUTE]: _, ...rest } = attributes;
+          const page = editor.state.doc.resolve(pos).index(0) + 1;
+          const tr = closeHistory(
+            editor.state.tr.setNodeAttribute(
+              pos,
+              'attributes',
+              on ? { ...rest, [PAGE_CHECK_ATTRIBUTE]: '' } : rest,
+            ),
+          ).setMeta(PAGE_CHANGE, {
+            key: on ? 'surface.pageCheckOn' : 'surface.pageCheckOff',
+            params: { page },
+          } satisfies SurfaceChange);
+          editor.view.dispatch(tr);
+        });
         join.addEventListener('click', () => {
           const pos = getPos();
           if (typeof pos !== 'number' || editor.state.doc.resolve(pos).index(0) === 0) return;
@@ -1690,11 +1895,12 @@ export function pageNode(authoring: Authoring): Node {
           // As after a join: the editor takes the focus, the cursor at the start of the page it went to.
           editor.view.focus();
         });
-        head.append(number, addTitle, join, remove, field);
+        head.append(number, addTitle, check, join, remove, field);
         const contentDOM = document.createElement('div');
         // The page's look is for its content, not for the controls in its head.
         const paint = painter(contentDOM, 'astl-page');
         paint(attributes);
+        check.setAttribute('aria-pressed', String(Object.hasOwn(attributes, PAGE_CHECK_ATTRIBUTE)));
         dom.append(head, contentDOM);
         input.value = attributes.label ?? '';
         sync();
@@ -1709,6 +1915,7 @@ export function pageNode(authoring: Authoring): Node {
           attributes = attrs.attributes as Attributes;
           paint(attributes);
           if (input.value !== (attributes.label ?? '')) input.value = attributes.label ?? '';
+          check.setAttribute('aria-pressed', String(Object.hasOwn(attributes, PAGE_CHECK_ATTRIBUTE)));
           sync();
         };
         return {

@@ -20,6 +20,7 @@ import { type HelpValue, helpFormatted, helpText, readHelp, textHelp, writeHelp 
 import en from '../messages/help/en.json' with { type: 'json' };
 import pl from '../messages/help/pl.json' with { type: 'json' };
 import { EDITOR_NAMESPACE } from '../messages.js';
+import { elementTree } from '../scan.js';
 import { AuthoringElement } from './base.js';
 import { kitStyles } from './styles.js';
 
@@ -73,12 +74,14 @@ export function addHelp(authoring: Authoring, adapter: EditorAdapter, kind: Help
 /** The order the menu fills feedback texts in: right and wrong first. */
 const FEEDBACK_ORDER: readonly FeedbackVariant[] = ['correct', 'incorrect', 'omitted', 'partial'];
 
-/** A cost in percent of the points (0 to 100) from a `cost` attribute, or '' when there is none or it is not one. */
-const percentOf = (cost: string | null): string => {
-  if (cost === null) return '0';
-  const n = Number(cost);
-  return Number.isFinite(n) && n >= 0 && n <= 1 ? String(Math.round(n * 100)) : '';
-};
+/** The costs the card offers ('0': free, no attribute); a cost the source has besides stays as an option of its own. */
+const COSTS: readonly string[] = ['0', '0.1', '0.25', '0.5'];
+
+/** A hint's cost as one of the select's values: '0' without one, else as written. */
+const costOf = (cost: string | null): string => cost ?? '0';
+
+/** Rounds points for display, to at most 2 decimals. */
+const round = (n: number): number => Math.round(n * 100) / 100;
 
 const inputValue = (event: Event) => (event.target as HTMLInputElement | HTMLTextAreaElement).value;
 
@@ -154,10 +157,15 @@ export class AstlHelpForm extends AuthoringElement {
         display: flex;
         align-items: center;
         gap: var(--astl-space-1);
+        min-inline-size: 0;
+        max-inline-size: 100%;
         font-weight: 400;
       }
-      .cost input {
-        inline-size: 6em;
+      .cost select {
+        inline-size: auto;
+        min-inline-size: 0;
+        max-inline-size: 100%;
+        text-overflow: ellipsis;
       }
       textarea {
         field-sizing: content;
@@ -176,6 +184,9 @@ export class AstlHelpForm extends AuthoringElement {
   declare inline: boolean;
   /** What the author is typing in a field, by field: the source has it cleaned, the field keeps it as typed. */
   #drafts = new Map<string, string>();
+  /** The question's points as last worked out, for its source then; and the source being worked out now. */
+  #points: { readonly html: string; readonly value: number | null } | null = null;
+  #counting: string | null = null;
   #dragged: number | null = null;
 
   constructor() {
@@ -201,6 +212,50 @@ export class AstlHelpForm extends AuthoringElement {
   #help(): { readonly html: string; readonly help: HelpValue } | null {
     const html = this.element === null ? null : (this.adapter?.getElement(this.element) ?? null);
     return html === null ? null : { html, help: readHelp(html) };
+  }
+
+  /**
+   * The question's points, from a compilation of the element alone (its points, scoring and parts as the engine counts
+   * them): null until known, or when it does not compile on its own; then the costs say only their share.
+   */
+  #pointsOf(html: string): number | null {
+    if (this.#points?.html === html) return this.#points.value;
+    const authoring = this.authoring;
+    if (this.#counting !== html && authoring !== null) {
+      this.#counting = html;
+      const inline = authoring.descriptor(elementTree(html)[0]?.name ?? '')?.manifest.display === 'inline';
+      void authoring.engine
+        .compile(`<astl-doc lang="en">${inline ? `<p>${html}</p>` : html}</astl-doc>`)
+        .then(
+          (result) => (result.ok ? result.metadata.maxScore : null),
+          () => null,
+        )
+        .then((value) => {
+          if (this.#counting !== html) return;
+          this.#points = { html, value };
+          this.requestUpdate();
+        });
+    }
+    return null;
+  }
+
+  /** The cost select's options: free, a share of the points (in points where known), and the source's own cost. */
+  #costs(cost: string | null, points: number | null): { readonly value: string; readonly label: string }[] {
+    const own = costOf(cost);
+    const values = COSTS.includes(own) ? COSTS : [...COSTS, own].sort((a, b) => Number(a) - Number(b));
+    return values.map((value) => {
+      const share = Number(value);
+      if (value === '0') return { value, label: this.t('help.costFree') };
+      if (!Number.isFinite(share)) return { value, label: value };
+      const percent = round(share * 100);
+      return {
+        value,
+        label:
+          points === null || points <= 0
+            ? this.t('help.costShare', { percent })
+            : this.t('help.costPoints', { percent, points: round(share * points), max: points }),
+      };
+    });
   }
 
   #write(change: (help: HelpValue) => HelpValue): void {
@@ -244,7 +299,7 @@ export class AstlHelpForm extends AuthoringElement {
     this.#drafts.clear();
   }
 
-  #hint(help: HelpValue, index: number): TemplateResult {
+  #hint(help: HelpValue, index: number, points: number | null): TemplateResult {
     const hint = help.hints[index] as HelpValue['hints'][number];
     const n = index + 1;
     const field = `hint-${index}`;
@@ -300,25 +355,23 @@ export class AstlHelpForm extends AuthoringElement {
       <div class="row">
         <label class="cost">
           ${this.t('help.cost')}
-          <input
-            type="number"
+          <select
             aria-label=${this.t('help.costN', { n })}
-            min="0"
-            max="100"
-            step="5"
-            inputmode="numeric"
             data-help=${`cost-${index}`}
-            .value=${live(percentOf(hint.cost))}
             @change=${(e: Event) => {
-              const percent = Number(inputValue(e));
-              if (!Number.isFinite(percent) || percent < 0 || percent > 100) return;
-              const cost = percent === 0 ? null : String(Math.round(percent) / 100);
+              const value = inputValue(e);
+              const cost = value === '0' ? null : value;
               this.#write((h) => ({
                 ...h,
                 hints: h.hints.map((x, i) => (i === index ? { ...x, cost } : x)),
               }));
             }}
-          />
+          >
+            ${this.#costs(hint.cost, points).map(
+              ({ value, label }) =>
+                html`<option value=${value} ?selected=${value === costOf(hint.cost)}>${label}</option>`,
+            )}
+          </select>
         </label>
         <button type="button" aria-label=${this.t('help.upN', { n })} aria-disabled=${String(index === 0)}
           @click=${() => this.#move(index, index - 1)}>${this.t('help.up')}</button>
@@ -390,7 +443,11 @@ export class AstlHelpForm extends AuthoringElement {
       <fieldset aria-describedby="hints-note">
         <legend>${this.t('help.hints')}</legend>
         <p class="note" id="hints-note">${this.t('help.hintsNote')}</p>
-        ${help.hints.length === 0 ? nothing : html`<ol>${help.hints.map((_, i) => this.#hint(help, i))}</ol>`}
+        ${
+          help.hints.length === 0
+            ? nothing
+            : html`<ol>${help.hints.map((_, i) => this.#hint(help, i, this.#pointsOf(current.html)))}</ol>`
+        }
         <div class="row">
           <button type="button" data-help="add-hint"
             @click=${() => {

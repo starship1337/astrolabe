@@ -69,15 +69,19 @@ describe('the card of a graded element', () => {
     await settled(editor);
     await waitFor(() => field(shadow, 'hint-1'));
     await type(field(shadow, 'hint-1'), 'Jak rzymski bóg.');
-    const cost = field(shadow, 'cost-1') as HTMLInputElement;
-    // The box says which hint it is: the label stays short, the name says the number.
-    expect(text(cost.closest('label'))).toBe('Koszt (% punktów)');
-    await expect
-      .element(page.getByRole('spinbutton', { name: 'Podpowiedź 2: koszt (% punktów)' }))
-      .toBeVisible();
-    await userEvent.clear(cost);
-    await userEvent.type(cost, '25');
-    cost.dispatchEvent(new Event('change', { bubbles: true }));
+    const cost = field(shadow, 'cost-1') as HTMLSelectElement;
+    // The label stays short, the name says the number; the options say the share in the question's points.
+    const own = [...(cost.closest('label')?.childNodes ?? [])].filter((n) => n.nodeType === Node.TEXT_NODE);
+    expect(own.map((n) => n.textContent?.trim()).join('')).toBe('Koszt');
+    await expect.element(page.getByRole('combobox', { name: 'Podpowiedź 2: koszt' })).toBeVisible();
+    await waitFor(() => ([...cost.options].at(-1)?.text.includes('punktu') ? true : null));
+    expect([...cost.options].map((o) => [o.value, o.text])).toEqual([
+      ['0', 'Bez kosztu'],
+      ['0.1', '-10%: -0,1 z 1 punktu'],
+      ['0.25', '-25%: -0,25 z 1 punktu'],
+      ['0.5', '-50%: -0,5 z 1 punktu'],
+    ]);
+    await userEvent.selectOptions(cost, '0.25');
     await type(field(shadow, 'explanation'), 'Krąży 58 mln km od Słońca.');
     await type(field(shadow, 'feedback-correct'), 'Brawo!');
     await type(field(shadow, 'feedback-incorrect'), 'To nie ta.');
@@ -103,8 +107,8 @@ describe('the card of a graded element', () => {
       b.querySelector('select')?.selectedOptions[0]?.text ?? '',
     ];
     expect(boxes.map(head)).toEqual([
-      ['Podpowiedź', '0%'],
-      ['Podpowiedź', '25%'],
+      ['Podpowiedź', 'Bez kosztu'],
+      ['Podpowiedź', '-25%'],
       ['Wyjaśnienie', ''],
       ['Informacja zwrotna', 'Dobrze'],
       ['Informacja zwrotna', 'Źle'],
@@ -133,7 +137,7 @@ describe('the card of a graded element', () => {
     await preview.refresh();
     const player = preview.player as AstlPlayer;
     await waitFor(() => player.shadowRoot?.querySelector('.astl-help button'));
-    expect(text(player.shadowRoot?.querySelector('.astl-help button') ?? null)).toBe('Podpowiedź (1/2)');
+    expect(text(player.shadowRoot?.querySelector('.astl-help button') ?? null)).toBe('Podpowiedź 1 z 2');
     // Under a host's policy without hints or checks of one interaction, a shown preview plays again without them.
     editor.previewPolicy = { ...PRACTICE_POLICY, hints: false, checkScope: 'exercise' };
     await waitFor(() => (preview.player?.shadowRoot?.querySelector('.astl-help button') ? null : true));
@@ -145,8 +149,128 @@ describe('the card of a graded element', () => {
     editor.previewPolicy = null;
     await waitFor(() => preview.player?.shadowRoot?.querySelector('.astl-help button'));
     expect(text(preview.player?.shadowRoot?.querySelector('.astl-help button') ?? null)).toBe(
-      'Podpowiedź (1/2)',
+      'Podpowiedź 1 z 2',
     );
+  });
+});
+
+describe('the card and the page in 0.2', () => {
+  it("heads the card with the help for students, and says a cost in the question's points, an odd one kept", async () => {
+    const value = CHOICE.replace('<astl-choice id="planet">', '<astl-choice id="planet" points="2">').replace(
+      '</astl-option></astl-choice>',
+      '</astl-option><astl-hint cost="0.3"><p>Najmniejsza.</p></astl-hint></astl-choice>',
+    );
+    const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value });
+    selectNode(editor, 'astl-choice');
+    await settled(editor);
+    const shadow = await form(editor);
+    const card = root(kit(editor).inspector);
+    const help = card.querySelector('astl-help-form') as HTMLElement;
+    const fields = card.querySelector('.fields') as HTMLElement;
+    // Before the fields, right under the head and its issues.
+    expect(help.compareDocumentPosition(fields) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const cost = field(shadow, 'cost-0') as HTMLSelectElement;
+    await waitFor(() => ([...cost.options].at(-1)?.text.includes('punktów') ? true : null));
+    expect([...cost.options].map((o) => [o.value, o.text])).toEqual([
+      ['0', 'Bez kosztu'],
+      ['0.1', '-10%: -0,2 z 2 punktów'],
+      ['0.25', '-25%: -0,5 z 2 punktów'],
+      ['0.3', '-30%: -0,6 z 2 punktów'],
+      ['0.5', '-50%: -1 z 2 punktów'],
+    ]);
+    expect(cost.value).toBe('0.3');
+    await userEvent.selectOptions(cost, '0');
+    await settled(editor);
+    expect(editor.value).toContain('<astl-hint><p>Najmniejsza.</p></astl-hint>');
+  });
+
+  it("a page's hint has no cost to pick; an older one with a cost says so and goes free in one click", async () => {
+    const value = CHOICE.replace(
+      '<p>Tekst pod pytaniem.</p>',
+      '<p>Tekst pod pytaniem.</p><astl-hint cost="0.25"><p>Pomyśl o kolejności.</p></astl-hint>',
+    );
+    const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value });
+    const head = surface(editor)?.querySelector(
+      '.astl-help-box[data-help="astl-hint"] .astl-help-head',
+    ) as HTMLElement;
+    expect(head.querySelector<HTMLSelectElement>('select:not(.astl-help-move)')?.checkVisibility()).toBe(
+      false,
+    );
+    expect(text(head.querySelector('.astl-help-notice'))).toBe(
+      'Kosztuje 25% punktów: podpowiedzi strony są teraz bez kosztu.',
+    );
+    await userEvent.click(head.querySelector('.astl-help-free') as HTMLElement);
+    await settled(editor);
+    expect(editor.value).toContain('<astl-hint><p>Pomyśl o kolejności.</p></astl-hint>');
+    expect((head.querySelector('.astl-help-notice') as HTMLElement).checkVisibility()).toBe(false);
+  });
+
+  it('moves a page hint into a question, and an explanation only into one without its own', async () => {
+    const value = `<astl-doc lang="pl"><astl-page id="p1">
+  <p>Stolica Polski to <astl-gap id="capital" answer="Warszawa"></astl-gap>.</p>
+  <astl-choice id="planet"><astl-prompt>Która planeta?</astl-prompt><astl-option id="mercury" correct>Merkury</astl-option><astl-option id="venus">Wenus</astl-option><astl-explanation><p>Najbliżej.</p></astl-explanation></astl-choice>
+  <astl-hint><p>Pomyśl o mapie.</p><p>I o niebie.</p></astl-hint>
+  <astl-explanation><p>Tak to jest.</p></astl-explanation>
+</astl-page></astl-doc>`;
+    const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value });
+    // The page's box of that kind: a question's own has no "Move to question...".
+    const move = (kind: string) =>
+      [
+        ...(surface(editor)?.querySelectorAll<HTMLSelectElement>(
+          `.astl-help-box[data-help="astl-${kind}"] > .astl-help-head .astl-help-move`,
+        ) ?? []),
+      ].filter((select) => select.checkVisibility())[0] as HTMLSelectElement;
+    // The explanation: the choice has one already, so only the gap takes it.
+    const explanation = move('explanation');
+    explanation.focus();
+    expect([...explanation.options].map((o) => [o.text, o.disabled])).toEqual([
+      ['Przenieś do pytania...', false],
+      ['Luka (capital)', false],
+      ['Pytanie zamknięte (planet): ma już wyjaśnienie', true],
+    ]);
+    // The hint into the gap, a field in a line: its paragraphs as one line with a break.
+    const hint = move('hint');
+    hint.focus();
+    await userEvent.selectOptions(
+      hint,
+      [...hint.options].find((o) => o.text === 'Luka (capital)')?.value ?? '',
+    );
+    await settled(editor);
+    expect(editor.value).toContain(
+      '<astl-gap id="capital" answer="Warszawa"><astl-hint>Pomyśl o mapie.<br>I o niebie.</astl-hint></astl-gap>',
+    );
+    expect(editor.value).not.toContain('<astl-hint><p>Pomyśl o mapie.</p>');
+    // Then the explanation into the gap too.
+    const second = move('explanation');
+    second.focus();
+    await userEvent.selectOptions(
+      second,
+      [...second.options].find((o) => o.text === 'Luka (capital)')?.value ?? '',
+    );
+    await settled(editor);
+    expect(editor.value).toContain('<astl-explanation>Tak to jest.</astl-explanation></astl-gap>');
+  });
+
+  it('"Check this page" in the page head turns the page\'s own Check on and off, which ends the warning of its help', async () => {
+    const value = CHOICE.replace(
+      '<p>Tekst pod pytaniem.</p>',
+      '<p>Tekst pod pytaniem.</p><astl-explanation><p>Bo tak.</p></astl-explanation>',
+    );
+    const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value });
+    const toggle = editor.querySelector('.astl-page-check') as HTMLButtonElement;
+    expect(text(toggle)).toBe('Sprawdź tę stronę');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    const codes = () => editor.authoring.validate(editor.value).issues.map((i) => i.code);
+    expect(codes()).toContain('PAGE_HELP_UNCHECKED');
+    await userEvent.click(toggle);
+    await settled(editor);
+    expect(editor.value).toContain('<astl-page id="p1" check="">');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(codes()).not.toContain('PAGE_HELP_UNCHECKED');
+    await userEvent.click(toggle);
+    await settled(editor);
+    expect(editor.value).toContain('<astl-page id="p1">');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
   });
 });
 
@@ -259,7 +383,7 @@ describe('a help box on the page', () => {
     const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value: CHOICE });
     const before = editor.value;
     for (const [kind, name] of KINDS) {
-      const button = (await add(editor, kind)).querySelector<HTMLButtonElement>('.astl-help-head button');
+      const button = (await add(editor, kind)).querySelector<HTMLButtonElement>('.astl-help-remove');
       expect(button?.getAttribute('aria-label'), kind).toBe(name);
       expect(text(button), kind).toBe('Usuń');
       await userEvent.click(button as HTMLButtonElement);

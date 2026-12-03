@@ -1018,8 +1018,9 @@ describe('<astl-preview>', () => {
     const gap = playerRoot(kit).querySelector('astl-gap') as HTMLElement;
     await userEvent.click(root(gap).querySelector('input') as HTMLInputElement);
     await userEvent.keyboard('Pies');
-    const check = [...playerRoot(kit).querySelectorAll('button')].find(
-      (b) => text(b) === 'Sprawdź',
+    // The gap's own Check: practice checks each question on its own.
+    const check = [...playerRoot(kit).querySelectorAll('.astl-help button')].find((b) =>
+      text(b)?.startsWith('Sprawdź'),
     ) as HTMLElement;
     await userEvent.click(check);
     await waitFor(() => root(gap).querySelector('.astl-verdict[data-verdict="correct"]'));
@@ -1050,6 +1051,12 @@ describe('<astl-preview>', () => {
   });
 });
 
+/** Tab from the card's first control, in its help for students (which heads the card), to the answer field. */
+async function tabPastHelp(kit: Awaited<ReturnType<typeof mountKit>>): Promise<void> {
+  for (let i = 0; i < 20 && deepActiveElement() !== control(kit, 'answer'); i++)
+    await userEvent.keyboard('{Tab}');
+}
+
 describe('keyboard only', () => {
   it('inserts a gap, types its answer, follows the issues and previews', async () => {
     const kit = await mountKit(START, { authoring: pl });
@@ -1062,6 +1069,7 @@ describe('keyboard only', () => {
     expect(text(root(kit.inspector).querySelector('h2'))).toBe('Luka');
     expect(root(kit.inspector).querySelector('h2')?.getAttribute('data-id')).toBe('gap-1');
     await tabInto(kit.inspector);
+    await tabPastHelp(kit);
     expect(deepActiveElement()).toBe(control(kit, 'answer'));
     await userEvent.keyboard('ssak');
     expect(kit.textarea.value).toContain('<p>Lis to <astl-gap id="gap-1" answer="ssak"></astl-gap>.</p>');
@@ -1075,6 +1083,7 @@ describe('keyboard only', () => {
     expect(kit.textarea.selectionStart).toBe(kit.textarea.value.indexOf('<astl-gap id="g2"'));
     await settle(kit);
     await tabInto(kit.inspector);
+    await tabPastHelp(kit);
     await userEvent.keyboard('kot');
     await waitFor(() => summary(kit) === 'Brak błędów i ostrzeżeń.');
 

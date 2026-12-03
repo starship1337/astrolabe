@@ -111,8 +111,9 @@ describe('Gherkin: [student] label the pins', () => {
     const pins = [...root.querySelectorAll('[part~="pin"]')];
     expect(pins.map((p) => p.hasAttribute('data-active'))).toEqual([true, false, false]);
     await userEvent.type(input, 'Kraków');
-    const check = [...mounted.root.querySelectorAll('button')].find(
-      (b) => b.textContent?.trim() === 'Sprawdź',
+    // Its own Check: practice checks each question on its own.
+    const check = [...mounted.root.querySelectorAll('.astl-help button')].find((b) =>
+      b.textContent?.trim().startsWith('Sprawdź'),
     );
     check?.click();
     await new Promise((resolve) => setTimeout(resolve, 50));

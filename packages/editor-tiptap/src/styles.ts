@@ -179,13 +179,23 @@ const baseSurfaceStyles: CSSResult = css`
       .astl-page-delete,
       .astl-page-add-title,
       .astl-page-remove-title,
-      .astl-help-remove
+      .astl-page-check,
+      .astl-help-remove,
+      .astl-help-free
     ):focus-visible {
     outline: var(--astl-focus-width) solid var(--astl-focus);
     outline-offset: var(--astl-focus-offset);
   }
   .astl-surface
-    :is(.astl-page-join, .astl-page-delete, .astl-page-add-title, .astl-page-remove-title, .astl-help-remove) {
+    :is(
+      .astl-page-join,
+      .astl-page-delete,
+      .astl-page-add-title,
+      .astl-page-remove-title,
+      .astl-page-check,
+      .astl-help-remove,
+      .astl-help-free
+    ) {
     min-block-size: var(--astl-target-min);
     min-inline-size: var(--astl-target-min);
     padding-inline: var(--astl-space-3);
@@ -197,8 +207,17 @@ const baseSurfaceStyles: CSSResult = css`
     font-size: var(--astl-size-small);
     cursor: pointer;
   }
-  .astl-surface :is(.astl-page-join, .astl-page-delete, .astl-page-add-title, .astl-page-remove-title)[hidden] {
+  .astl-surface
+    :is(.astl-page-join, .astl-page-delete, .astl-page-add-title, .astl-page-remove-title, .astl-help-free)[hidden] {
     display: none;
+  }
+  /* "Check this page" pressed: filled, with a tick beside its words, so the state shows without colour alone. */
+  .astl-surface .astl-page-check[aria-pressed='true'] {
+    border-color: var(--astl-accent);
+    background: var(--astl-accent-soft);
+  }
+  .astl-surface .astl-page-check[aria-pressed='true']::before {
+    content: '✓ ' / '';
   }
   /* Beside the title the button keeps its words whole (it broke "Remove" at 320 px): the title gives way instead. */
   .astl-surface .astl-page-remove-title {
@@ -552,6 +571,17 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .astl-help-remove {
     margin-inline-start: auto;
     font-weight: 400;
+  }
+  /* A page's hint with a cost (an older source): what it costs, and "Make it free". */
+  .astl-surface .astl-help-notice {
+    flex: 1 1 12rem;
+    font-weight: 400;
+  }
+  .astl-surface .astl-help-free {
+    font-weight: 400;
+  }
+  .astl-surface :is(.astl-help-notice, .astl-help-head select)[hidden] {
+    display: none;
   }
   .astl-surface .astl-help-content > :first-child {
     margin-block-start: var(--astl-space-1);

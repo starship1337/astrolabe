@@ -252,5 +252,17 @@
   "help.when.omitted": "Pominięte",
   "help.costLabel": "Koszt podpowiedzi",
   "help.whenLabel": "Dla wyniku",
-  "surface.helpRemove": "{kind, select, hint {Usuń podpowiedź} explanation {Usuń wyjaśnienie} other {Usuń informację zwrotną}}"
+  "surface.helpRemove": "{kind, select, hint {Usuń podpowiedź} explanation {Usuń wyjaśnienie} other {Usuń informację zwrotną}}",
+  "surface.pageCheck": "Sprawdź tę stronę",
+  "surface.pageCheckOn": "Strona {page} ma teraz własne sprawdzanie.",
+  "surface.pageCheckOff": "Strona {page} nie ma już własnego sprawdzania.",
+  "help.costFree": "Bez kosztu",
+  "surface.hintPageCost": "Kosztuje {percent}% punktów: podpowiedzi strony są teraz bez kosztu.",
+  "surface.hintMakeFree": "Ustaw bez kosztu",
+  "surface.moveTo": "Przenieś do pytania...",
+  "surface.moveLabel": "Przenieś {kind, select, hint {podpowiedź} other {wyjaśnienie}} do pytania",
+  "surface.moveTarget": "{name} ({id})",
+  "surface.moveTargetFull": "{name}: ma już wyjaśnienie",
+  "surface.moved": "Przeniesiono do: {name}.",
+  "surface.moveNone": "Na tej stronie nie ma pytań"
 }

@@ -924,17 +924,17 @@ export class AstlInspector extends AuthoringElement {
         }`;
     } else {
       // The heading says the type; the id is beside it in a chip, outside the heading.
-      // A graded element's help for students: a form of its own, loaded on first use.
+      // A graded element's help for students heads the card, before its fields: a form of its own, loaded on first use.
       const manifest = authoring.descriptor(model.tag)?.manifest;
       if (manifest?.graded === true) void loadHelpForm().catch(() => {});
       body = html`${this.#head(model)}${this.#issues(model)}
-        <div class="fields" data-tag=${model.tag}>${model.fields.map((f, i) => this.#field(f, i))}</div>
         ${
           manifest?.graded === true
             ? html`<astl-help-form .authoring=${authoring} .adapter=${adapter} .element=${this.#shown}
                 ?inline=${manifest.display === 'inline'}></astl-help-form>`
             : nothing
-        }`;
+        }
+        <div class="fields" data-tag=${model.tag}>${model.fields.map((f, i) => this.#field(f, i))}</div>`;
     }
     return html`<section class="kit" part="root" lang=${lang} dir=${dir} aria-labelledby="title">${body}${this.#styleSection()}</section>`;
   }
