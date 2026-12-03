@@ -11,10 +11,11 @@ import {
   elementContext,
   expectNoOverflow,
   installTokens,
+  questionCheck,
   TEST_THEMES,
 } from '../../../player/src/testing/index.js';
 import { press } from '../matrix/testing/keyboard.js';
-import { mountPlayer, nextResult, settle as settlePlayer } from '../matrix/testing/player.js';
+import { mountPlayer, settle as settlePlayer } from '../matrix/testing/player.js';
 import type { ComponentModel } from '../testing/driver.js';
 import { type FixtureModel, fixtureModels } from '../testing/models.js';
 import { CrosswordElement, crosswordElement } from './element.js';
@@ -450,9 +451,9 @@ describe('in a player', () => {
     await press([{ keys: 'o' }, { keys: 'g' }, { keys: 'e' }, { keys: 'r' }]);
     await settlePlayer(mounted);
     expect(letters(m, word(m, 2, 'down').squares)).toBe('TOGER');
-    const result = nextResult(mounted);
-    await userEvent.click(mounted.root.querySelector('.footer .button.primary') as HTMLButtonElement);
-    await result;
+    // Its own Check: the element's verdicts come with it (a check of one question is no astl-result).
+    await userEvent.click(questionCheck(mounted.root));
+    await vi.waitFor(() => expect((element as { feedback: unknown }).feedback).not.toBeNull());
     await settlePlayer(mounted);
     const shown = (number: number, direction: 'across' | 'down') => {
       const entry = clue(m, number, direction);
@@ -492,9 +493,9 @@ describe('in a player', () => {
     input(m, 0).focus();
     await press([{ text: 'j' }, { text: 'e' }, { text: 'z' }]);
     await settlePlayer(mounted);
-    const result = nextResult(mounted);
-    await userEvent.click(mounted.root.querySelector('.footer .button.primary') as HTMLButtonElement);
-    await result;
+    // Its own Check: the element's verdicts come with it (a check of one question is no astl-result).
+    await userEvent.click(questionCheck(mounted.root));
+    await vi.waitFor(() => expect((element as { feedback: unknown }).feedback).not.toBeNull());
     await settlePlayer(mounted);
     const verdicts = () => [0, 1, 2].map((sq) => input(m, sq).parentElement?.dataset.verdict);
     expect(verdicts()).toEqual(['correct', 'correct', 'incorrect']);
@@ -506,6 +507,7 @@ describe('in a player', () => {
     await settlePlayer(mounted);
     expect(verdicts()).toEqual(['correct', 'correct', undefined]);
     expect(m.root.querySelectorAll('.entry[data-verdict]')).toHaveLength(0);
-    await vi.waitFor(() => expect(mounted.root.querySelector('.result')).not.toBeNull());
+    // Its result is stale now: the overall result goes until the crossword is checked again.
+    await vi.waitFor(() => expect(mounted.root.querySelector('.result')).toBeNull());
   });
 });

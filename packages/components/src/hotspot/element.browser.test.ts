@@ -6,7 +6,7 @@
 import { FLAG_SELECTED } from '@astl/core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { elementContext, installTokens } from '../../../player/src/testing/index.js';
+import { elementContext, installTokens, questionCheck } from '../../../player/src/testing/index.js';
 import { press } from '../matrix/testing/keyboard.js';
 import { mountPlayer, settle } from '../matrix/testing/player.js';
 import { type FixtureModel, fixtureModels } from '../testing/models.js';
@@ -200,7 +200,7 @@ describe('Gherkin: [student] find every right place', () => {
       const region = centre(root.querySelector(`[data-region="${id}"]`) as Element);
       expect(Math.hypot(marker.x - region.x, marker.y - region.y), id).toBeLessThan(1);
     }
-    const check = [...mounted.root.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Check');
+    const check = questionCheck(mounted.root);
     check?.click();
     await new Promise((resolve) => setTimeout(resolve, 50));
     await settle(mounted);

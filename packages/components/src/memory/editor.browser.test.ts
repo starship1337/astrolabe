@@ -16,6 +16,7 @@ import {
   text,
   waitFor,
 } from '../../../editor/src/testing/kit.js';
+import { questionCheck } from '../../../player/src/testing/dom.js';
 import { expectNoSeriousViolations } from '../../../player/src/testing/invariants.js';
 
 const START = (lang: string) =>
@@ -120,7 +121,7 @@ it('edits the pairs of an inserted starter in the inspector, and the preview pla
   await press('Cat');
   await press('Puppy');
   await userEvent.click(root(memory).querySelector('.actions > button') as HTMLButtonElement);
-  const check = [...root(player).querySelectorAll('button')].find((b) => text(b) === 'Check');
+  const check = questionCheck(root(player));
   await userEvent.click(check as HTMLButtonElement);
   await waitFor(() => root(memory).querySelectorAll('.card[data-verdict="correct"]').length === 2);
 });

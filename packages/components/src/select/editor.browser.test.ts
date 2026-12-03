@@ -15,6 +15,7 @@ import {
   text,
   waitFor,
 } from '../../../editor/src/testing/kit.js';
+import { questionCheck } from '../../../player/src/testing/dom.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -57,7 +58,7 @@ it('turns the "Choose from a list" starter into buttons in the inspector, and th
   });
   expect(radios.map((radio) => text(radio.labels?.[0]))).toEqual(['the Sun', 'the Earth', 'Mars']);
   await userEvent.click(radios[1]?.labels?.[0] as HTMLElement);
-  const check = [...root(player).querySelectorAll('button')].find((button) => text(button) === 'Check');
+  const check = questionCheck(root(player));
   await userEvent.click(check as HTMLButtonElement);
   await waitFor(() => root(select).querySelector('.control[data-verdict="correct"]'));
 });

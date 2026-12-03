@@ -13,9 +13,10 @@ import {
   expectNoOverflow,
   expectNoSeriousViolations,
   installTokens,
+  questionCheck,
 } from '../../../player/src/testing/index.js';
 import { press } from '../matrix/testing/keyboard.js';
-import { mountPlayer, nextResult, settle as settlePlayer } from '../matrix/testing/player.js';
+import { mountPlayer, settle as settlePlayer } from '../matrix/testing/player.js';
 import { type FixtureModel, fixtureModels } from '../testing/models.js';
 import { MemoryElement, memoryElement } from './element.js';
 import { memoryManifest } from './manifest.js';
@@ -381,9 +382,9 @@ describe('in a player', () => {
     expect(m.root.querySelectorAll('[data-verdict]')).toHaveLength(0);
     expect(mounted.root.querySelector('.result')).toBeNull();
 
-    const result = nextResult(mounted);
-    await userEvent.click(mounted.root.querySelector('.footer .button.primary') as HTMLButtonElement);
-    await result;
+    // Its own Check: the element's verdicts come with it (a check of one question is no astl-result).
+    await userEvent.click(questionCheck(mounted.root));
+    await vi.waitFor(() => expect(m.root.querySelector('[data-verdict]')).not.toBeNull());
     await settlePlayer(mounted);
     for (const label of ['dog', 'meow']) {
       expect(box(m, card(m, label)).dataset.verdict).toBe('incorrect');

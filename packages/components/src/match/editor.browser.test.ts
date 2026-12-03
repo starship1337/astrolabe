@@ -17,6 +17,7 @@ import {
   text,
   waitFor,
 } from '../../../editor/src/testing/kit.js';
+import { questionCheck } from '../../../player/src/testing/dom.js';
 import { expectNoSeriousViolations } from '../../../player/src/testing/invariants.js';
 
 const START = (lang: string) =>
@@ -103,7 +104,7 @@ it('edits an inserted starter in the inspector, and the preview plays and grades
   const match = root(player).querySelector('astl-match') as HTMLElement;
   await waitFor(() => match.shadowRoot?.querySelector('input[type="radio"]'));
   await userEvent.click(root(match).querySelector('input[aria-label="day: down"]') as HTMLInputElement);
-  const check = [...root(player).querySelectorAll('button')].find((b) => text(b) === 'Check');
+  const check = questionCheck(root(player));
   await userEvent.click(check as HTMLButtonElement);
   await waitFor(() => root(match).querySelector('[part~="row"][data-verdict="correct"]'));
 });

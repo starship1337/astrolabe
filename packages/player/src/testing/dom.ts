@@ -208,3 +208,15 @@ export async function mountDataset(
 export async function settle(elements: readonly Element[]): Promise<void> {
   await Promise.all(elements.map((el) => (el as { updateComplete?: Promise<unknown> }).updateComplete));
 }
+
+/**
+ * The first question's own Check in a player's shadow root (practice checks each question on its own): the button of
+ * its row whose text starts with "Check" or "Sprawdź"; a page's own Check is not one.
+ */
+export function questionCheck(root: ParentNode): HTMLButtonElement {
+  const found = [...root.querySelectorAll<HTMLButtonElement>('.astl-help:not([data-page]) button')].find(
+    (b) => /^(Check|Sprawdź)\s/.test(b.textContent?.replace(/\s+/g, ' ').trim() ?? ''),
+  );
+  if (found === undefined) throw new Error("no question's Check");
+  return found;
+}

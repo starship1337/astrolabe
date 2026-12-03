@@ -65,7 +65,8 @@ describe.each(AXES)('UI strings inside components carry the UI locale ($ui UI, $
       width: 768,
       policy: PRACTICE_POLICY,
     });
-    expect(languageOfText(mounted.root.querySelector('.footer button') as Element)).toBe(ui);
+    // A question's own Check (practice checks each question on its own): UI text in the UI locale.
+    expect(languageOfText(mounted.root.querySelector('.astl-help button') as Element)).toBe(ui);
     expect((mounted.root.querySelector('.canvas > astl-doc') as HTMLElement).lang).toBe(content);
     // A single page without a label gets no generated heading; when one is generated (several pages), it carries
     // the UI locale: checked for every page in checks.ts (expectTexts).

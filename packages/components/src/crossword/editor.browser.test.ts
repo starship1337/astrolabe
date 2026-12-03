@@ -16,6 +16,7 @@ import {
   text,
   waitFor,
 } from '../../../editor/src/testing/kit.js';
+import { questionCheck } from '../../../player/src/testing/dom.js';
 import { expectNoSeriousViolations } from '../../../player/src/testing/invariants.js';
 
 const START = (lang: string) =>
@@ -187,7 +188,8 @@ it('plays the edited grid in the preview: typed letters and Check grade it', asy
   const first = root(crossword).querySelector('input[data-cell="0"]') as HTMLInputElement;
   await userEvent.click(first);
   await userEvent.keyboard('frogs');
-  const check = [...root(player).querySelectorAll('button')].find((b) => text(b) === 'Check');
+  // Its own Check: practice checks each question on its own, and this one is the only one, so the result follows.
+  const check = questionCheck(root(player));
   await userEvent.click(check as HTMLButtonElement);
   await waitFor(() => root(crossword).querySelector('.entry[data-verdict="correct"]'));
   expect(text(root(player).querySelector('.result .score'))).toBe('1 of 2 points');
