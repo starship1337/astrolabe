@@ -292,7 +292,7 @@ const baseSurfaceStyles: CSSResult = css`
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0 var(--astl-space-1);
+    gap: 0.2em var(--astl-space-1);
     inline-size: fit-content;
     max-inline-size: 100%;
     margin-block: var(--astl-space-4) calc(-1 * var(--frame-width));
@@ -528,13 +528,17 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .astl-atom-summary {
     color: var(--astl-ink);
   }
-  /* Help for students: a labelled box in its interaction or at its place on the page, never wider than either. */
+  /* Help for students on the page: a compact labelled box at its place, never wider than the page. A graded block
+     component's own help is kept, not drawn: its frame's tags say what it has, the card edits it. */
+  .astl-surface .astl-block[data-astl-graded] .astl-help-box {
+    display: none;
+  }
   .astl-surface .astl-help-box {
     box-sizing: border-box;
     max-inline-size: 100%;
     margin-block: var(--astl-space-2);
-    padding-block: var(--astl-space-1) var(--astl-space-2);
-    padding-inline: var(--astl-space-3);
+    padding-block: 0 var(--astl-space-1);
+    padding-inline: var(--astl-space-2);
     border: var(--astl-outline-width) dashed var(--astl-outline);
     border-radius: var(--astl-radius-s);
     background: var(--astl-surface-raised);
@@ -567,9 +571,13 @@ const baseSurfaceStyles: CSSResult = css`
     outline-offset: var(--astl-focus-offset);
   }
   ${unsafeCSS(nativeSelectCss('.astl-surface .astl-help-head select'))}
-  /* "Remove" closes the head, a page button's look. */
+  /* "Remove" closes the head: a cross, a page button's look. */
   .astl-surface .astl-help-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     margin-inline-start: auto;
+    padding-inline: 0;
     font-weight: 400;
   }
   /* A page's hint with a cost (an older source): what it costs, and "Make it free". */
@@ -584,10 +592,50 @@ const baseSurfaceStyles: CSSResult = css`
     display: none;
   }
   .astl-surface .astl-help-content > :first-child {
-    margin-block-start: var(--astl-space-1);
+    margin-block-start: 0;
   }
   .astl-surface .astl-help-content > :last-child {
     margin-block-end: 0;
+  }
+  /* An empty box's line says what to write there. */
+  .astl-surface .astl-help-content > .astl-help-empty::before {
+    content: attr(data-placeholder);
+    float: inline-start;
+    block-size: 0;
+    color: var(--astl-ink-muted);
+    pointer-events: none;
+  }
+  /* A frame's tags: the help for students its component has, small pills in its tab. Each is a 44px target that keeps
+     the tab as high as its line. */
+  .astl-surface .astl-frame-help {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--astl-target-min);
+    margin-block: calc((1.3em - var(--astl-target-min)) / 2);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+  .astl-surface .astl-frame-help > span {
+    padding-inline: 0.45em;
+    border: 1px solid currentColor;
+    border-radius: var(--astl-radius-pill);
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .astl-surface button.astl-frame-help {
+    cursor: pointer;
+  }
+  .astl-surface button.astl-frame-help:hover > span {
+    background: var(--astl-accent-soft);
+    color: var(--astl-ink);
+  }
+  .astl-surface .astl-frame-help:focus-visible {
+    outline: var(--astl-focus-width) solid var(--astl-focus);
+    outline-offset: var(--astl-focus-offset);
   }
   .astl-surface .astl-child {
     padding-block: var(--astl-space-1);

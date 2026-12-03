@@ -9,6 +9,9 @@ import {
   type ComponentManifest,
   directionOf,
   type EditorBlockPlace,
+  EXPLANATION_TAG,
+  FEEDBACK_TAG,
+  HINT_TAG,
   type Issue,
   type MessageParams,
   type Severity,
@@ -18,6 +21,7 @@ import {
   type Authoring,
   EDITOR_NAMESPACE,
   GLYPHS,
+  type HelpPart,
   type Placement,
   positionOf,
   splitPlacement,
@@ -300,6 +304,8 @@ interface Tab {
   readonly glyph: string;
   readonly label: string;
   readonly meta: readonly string[];
+  /** Its tags: the help for students the component has, one per kind, each opening it in the card. */
+  readonly help: readonly { readonly part: HelpPart; readonly text: string }[];
   readonly classes: string;
   /** Where the component is placed (`placedStyle`): its tab goes with it. */
   readonly place: string;
@@ -342,10 +348,33 @@ const withoutBlockEnd = (place: string): string =>
     .filter((one) => !one.startsWith('margin-block-end') && !one.startsWith('display'))
     .join('; ');
 
+/** The help for students a component holds, by kind: its hints (how many), its explanation, its feedback texts. */
+function helpIn(node: PMNode, name: (tag: string) => string): Record<HelpPart, number> {
+  const count = { hints: 0, explanation: 0, feedback: 0 };
+  const add = (tag: string) => {
+    if (tag === HINT_TAG) count.hints++;
+    else if (tag === EXPLANATION_TAG) count.explanation++;
+    else if (tag === FEEDBACK_TAG) count.feedback++;
+  };
+  if (node.isAtom) {
+    for (const kept of (node.attrs.children as readonly (string | { readonly tag: string })[]) ?? [])
+      if (typeof kept !== 'string') add(kept.tag);
+    return count;
+  }
+  const tags = new Map([HINT_TAG, EXPLANATION_TAG, FEEDBACK_TAG].map((tag) => [name(tag), tag]));
+  node.forEach((child) => {
+    const tag = tags.get(child.type.name);
+    if (tag !== undefined) add(tag);
+  });
+  return count;
+}
+
 /**
  * Frames over the pages: decorations only. Text runs flow on the sheet unframed; each block component directly on a
  * page is framed (`astl-frame` on its node), with a label tab at the frame's top start (`astl-frame-tab`: the type's
- * icon, its label and a summary: how many repeated children it holds, `surface.items`, and its points). The frame with
+ * icon, its label and a summary: how many repeated children it holds, `surface.items`, and its points, then a graded
+ * one's tags for the help for students it has, `astl-frame-help`: "2 hints", "Explanation", "Feedback", each of which
+ * puts the cursor in it and opens that help in the card, `openHelp`; its help itself is not drawn). The frame with
  * the cursor takes `astl-frame-current` and `data-astl-current` (the accent; its tab filled). The frames validate the document a moment after
  * each change: one with issues (those of its components, as the outline counts them) takes `astl-frame-error` or
  * `astl-frame-warning`, dashed in that colour, and says them under its tab, errors first, as `authoring.describe`
@@ -356,6 +385,7 @@ export function blocksExtension(
   typeOf: TypeOf,
   name: (tag: string) => string,
   openStyle?: () => void,
+  openHelp?: (part: HelpPart) => void,
 ): Extension {
   const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
   const ui = { lang: authoring.locale, dir: directionOf(authoring.locale) };
@@ -394,13 +424,29 @@ export function blocksExtension(
    * hidden, so the row is as high with the cursor in the frame as without it; on a row too narrow for both, it goes
    * above the tab, never over it.
    */
-  const tabDom = (tab: Tab): HTMLElement => {
+  const tabDom = (tab: Tab, view: EditorView, getPos: () => number | undefined): HTMLElement => {
     const head = Object.assign(document.createElement('div'), { className: 'astl-frame-head', ...ui });
     head.contentEditable = 'false';
     if (tab.place !== '') head.style.cssText = withoutBlockEnd(tab.place);
     if (tab.classes.includes('astl-frame-current')) head.classList.add('astl-frame-head-current');
     const dom = head.appendChild(Object.assign(document.createElement('div'), { className: tab.classes }));
     fillTab(dom, tab);
+    // The tags: a press puts the cursor in the component and opens that help in the card.
+    for (const { part, text } of tab.help) {
+      const tag = dom.appendChild(document.createElement(openHelp === undefined ? 'span' : 'button'));
+      tag.className = 'astl-frame-help';
+      tag.dataset.helpPart = part;
+      tag.appendChild(document.createElement('span')).textContent = text;
+      if (openHelp === undefined) continue;
+      Object.assign(tag, { type: 'button', tabIndex: -1, title: t('surface.helpOpen') });
+      tag.addEventListener('click', (event) => {
+        event.preventDefault();
+        const pos = getPos();
+        if (pos === undefined) return;
+        view.dispatch(view.state.tr.setSelection(selectionAt(view.state.doc, pos)));
+        openHelp(part);
+      });
+    }
     const line = head.appendChild(document.createElement(openStyle === undefined ? 'span' : 'button'));
     line.className = 'astl-frame-line';
     line.textContent = tab.line.text;
@@ -486,19 +532,33 @@ export function blocksExtension(
           ...(items === null ? [] : [t('surface.items', { n: items })]),
           ...(manifest.graded ? [t('surface.points', { points: pointsOf(component) })] : []),
         ];
+        const help = manifest.graded ? helpIn(component, name) : null;
+        const tags =
+          help === null
+            ? []
+            : [
+                ...(help.hints > 0
+                  ? [{ part: 'hints' as const, text: t('surface.helpHints', { n: help.hints }) }]
+                  : []),
+                ...(help.explanation > 0
+                  ? [{ part: 'explanation' as const, text: t('insert.explanation') }]
+                  : []),
+                ...(help.feedback > 0 ? [{ part: 'feedback' as const, text: t('insert.feedback') }] : []),
+              ];
         const place = placedStyle(component);
         const style = (component.attrs.attributes as Record<string, string> | undefined)?.style ?? '';
         const tab: Tab = {
           glyph: authoring.descriptor(manifest.tag)?.icon ?? '',
           label: label(manifest),
           meta,
+          help: tags,
           classes: classes.join(' ').replace('astl-frame', 'astl-frame-tab'),
           place,
           line: placeLabel(t, positionOf(style), widthPercent(style)),
         };
         // The tab first, then the notes: the lower side comes first at one position.
         decorations.push(
-          Decoration.widget(block.from, () => tabDom(tab), {
+          Decoration.widget(block.from, (view, getPos) => tabDom(tab, view, getPos), {
             key: `tab\n${JSON.stringify(tab)}`,
             side: -2,
             stopEvent: () => true,

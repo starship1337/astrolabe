@@ -23,6 +23,7 @@ import {
   type UrlPolicy,
 } from '@astl/core';
 import {
+  type AstlInspector,
   type AstlPictureDialog,
   type AstlPreview,
   type AstlToolbar,
@@ -34,6 +35,9 @@ import {
   type EditorFont,
   type EditorStylePreset,
   editorMessages,
+  HELP_OPEN,
+  type HelpOpen,
+  type HelpPart,
   type Outline,
   type PickPicture,
   type ToolbarView,
@@ -453,7 +457,7 @@ const KIT_ICONS: readonly string[] = [
 
 /** The inspector's parts, forwarded so hosts can restyle its header, banners and fields (`::part(inspector-issue)`). */
 const INSPECTOR_PARTS =
-  'header: inspector-header, id: inspector-id, actions: inspector-actions, issue: inspector-issue, field: inspector-field, label: inspector-label, style: inspector-style';
+  'header: inspector-header, id: inspector-id, actions: inspector-actions, issue: inspector-issue, field: inspector-field, label: inspector-label, style: inspector-style, help: inspector-help, help-toggle: inspector-help-toggle, help-summary: inspector-help-summary, help-body: inspector-help-body, help-add: inspector-help-add, help-move: inspector-help-move, help-remove: inspector-help-remove';
 
 /** The built-in surface module, once imported. */
 let surfaces: typeof import('./surface.js') | null = null;
@@ -552,6 +556,15 @@ export class AstlEditor extends LitElement {
     },
     style: (kind: 'picture' | 'figure' | 'component') => {
       void this.renderRoot.querySelector<AstlToolbar>('astl-toolbar')?.openStyle(kind);
+    },
+    // A tag on a frame: `astl-help-open` for a host's inspector, else this element's own opens the help there.
+    help: (part: HelpPart) => {
+      const element = this.adapter?.getSelection()?.id;
+      if (element === undefined) return;
+      const detail: HelpOpen = { element, part };
+      const event = new CustomEvent(HELP_OPEN, { detail, bubbles: true, composed: true, cancelable: true });
+      if (this.dispatchEvent(event))
+        void this.renderRoot.querySelector<AstlInspector>('astl-inspector')?.openHelp(part);
     },
   };
 

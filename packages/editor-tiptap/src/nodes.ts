@@ -50,6 +50,7 @@ import { cleanClass, cleanStyle, isStyleName } from '@astl/core/declarations';
 import {
   type Authoring,
   EDITOR_NAMESPACE,
+  type HelpPart,
   type PictureFields,
   type PictureRequest,
   type Placement,
@@ -74,6 +75,7 @@ import {
   type EditorState,
   NodeSelection,
   Plugin,
+  PluginKey,
   Selection,
   TextSelection,
   type Transaction,
@@ -375,7 +377,7 @@ const updater =
 function summary(manifest: ComponentManifest | null, attrs: Record<string, unknown>): string {
   const main = manifest?.attributes.find((a) => a.type === 'string')?.name;
   if (main !== undefined) return (attrs.attributes as Attributes)[main] ?? '';
-  // Its help for students is not what it holds: the frame shows it apart (`keptHelp`).
+  // Its help for students is not what it holds: the frame's tags say it, the card edits it.
   const children = (attrs.children as readonly Kept[]).filter(
     (c) => typeof c === 'string' || !HELP_TAGS.has(c.tag),
   );
@@ -428,6 +430,7 @@ const SVG_ICONS = {
   check: 'M4 10.5l4 4 8-9',
   warning: 'M10 3l8 14H2zM10 8v4M10 14.5v.5',
   add: 'M10 4v12M4 10h12',
+  remove: 'M5 5l10 10M15 5L5 15',
 };
 
 /** A 20 by 20 line icon, hidden from assistive technology. */
@@ -541,9 +544,7 @@ function atomNode(
         if (picture !== null) dom.append(picture.dom);
         const body = dom.appendChild(document.createElement('div'));
         body.className = 'astl-atom-summary';
-        // Its help for students, read only (the inspector edits it), under what it holds.
-        const help = dom.appendChild(document.createElement('div'));
-        help.className = 'astl-help-kept';
+        // Its help for students is not drawn: the frame's tags say what it has, the card edits it.
         // Inside the frame, not on it: an author's border must not hide what the frame says.
         const paint = placedPainter(body, tag);
         const showPlace = authoring === undefined ? null : componentPlacing(authoring, dom, editor, getPos);
@@ -554,8 +555,6 @@ function atomNode(
           // The picture shows the zones and pins; a summary of them would only repeat them.
           body.textContent = picture === null ? summary(manifest, attrs) : '';
           body.hidden = picture !== null;
-          if (authoring !== undefined)
-            help.replaceChildren(...keptHelp(attrs.children as readonly Kept[], authoring));
         };
         render(node.attrs);
         return {
@@ -582,40 +581,10 @@ const FLOW = `(${FLOW_NODES.join(' | ')})+`;
 /**
  * The group of the help for students (`<astl-hint>`, `<astl-explanation>`, `<astl-feedback>`): rich content in a page
  * or in a block component, never in a column or in text (an inline component or an atom keeps its own as data). In
- * the editor, a labelled box; its select sets a hint's cost or the verdict a feedback text is for.
+ * the editor, a page's is a labelled box; its select sets the verdict a feedback text is for. A block component's is
+ * kept, not drawn (the frame's tags say it, the card edits it): it cannot be selected, so no key reaches it unseen.
  */
 const HELP = 'help';
-
-/** The label of a help element in the UI language: what it is, with its cost or its verdict. */
-function helpLabel(
-  tag: string,
-  attributes: Attributes,
-  t: (key: string, params?: MessageParams) => string,
-): string {
-  if (tag === HINT_TAG) {
-    const percent = Math.round(Number(attributes.cost ?? 0) * 100);
-    return percent > 0 ? `${t('insert.hint')}, ${t('help.cost', { percent })}` : t('insert.hint');
-  }
-  if (tag === EXPLANATION_TAG) return t('insert.explanation');
-  return `${t('insert.feedback')}: ${t(`help.when.${attributes.when ?? ''}`)}`;
-}
-
-/** An atom's help kept as data, as read-only labelled boxes. */
-function keptHelp(children: readonly Kept[], authoring: Authoring): HTMLElement[] {
-  const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
-  return children.flatMap((c) => {
-    if (typeof c === 'string' || !HELP_TAGS.has(c.tag)) return [];
-    const box = document.createElement('div');
-    box.className = 'astl-help-box';
-    box.dataset.help = c.tag;
-    const head = box.appendChild(document.createElement('div'));
-    head.className = 'astl-help-head';
-    head.lang = authoring.locale;
-    head.textContent = helpLabel(c.tag, c.attributes, t);
-    box.appendChild(document.createElement('div')).textContent = textOf(c).trim();
-    return [box];
-  });
-}
 
 /** Costs a question's hint offers, as written in `cost` ('0': free, no attribute); a cost besides them stays. */
 const COSTS: readonly string[] = ['0', '0.1', '0.25', '0.5'];
@@ -722,6 +691,7 @@ function helpNode(tag: string, authoring?: Authoring): Node {
     content: FLOW,
     defining: true,
     isolating: true,
+    selectable: false,
     addAttributes: () => sourceAttributes,
     parseHTML: () => [{ tag }],
     renderHTML: ({ node }) => [tag, { ...node.attrs.attributes }, 0],
@@ -838,11 +808,14 @@ function helpNode(tag: string, authoring?: Authoring): Node {
           else attributes[tag === HINT_TAG ? 'cost' : 'when'] = select.value;
           editor.view.dispatch(editor.state.tr.setNodeAttribute(pos, 'attributes', attributes));
         });
-        // "Remove" at the end of the head, named by the kind of box: a box the menu added empty has no other way out.
+        // "Remove" at the end of the head, an icon named by the kind of box: a box the menu added empty has no other way
+        // out.
         const remove = head.appendChild(Object.assign(document.createElement('button'), { type: 'button' }));
         remove.className = 'astl-help-remove';
-        remove.textContent = t('inspector.remove');
-        remove.setAttribute('aria-label', t('surface.helpRemove', { kind: tag.replace(/^astl-/, '') }));
+        remove.append(lineIcon('remove', 'astl-icon'));
+        const removeName = t('surface.helpRemove', { kind: tag.replace(/^astl-/, '') });
+        remove.setAttribute('aria-label', removeName);
+        remove.title = removeName;
         remove.addEventListener('click', () => {
           const pos = getPos();
           if (typeof pos !== 'number') return;
@@ -928,6 +901,50 @@ export function helpNodes(authoring?: Authoring): Node[] {
 }
 
 /**
+ * An empty help box's line says what to write there ("Write the hint..."): the box keeps one empty paragraph to type
+ * in, and a decoration marks it (`astl-help-empty`, the text in `data-placeholder`, which the surface's style shows).
+ */
+function helpPlaceholderExtension(authoring: Authoring): Extension {
+  const kinds = new Map(
+    [HINT_TAG, EXPLANATION_TAG, FEEDBACK_TAG].map(
+      (tag) => [nodeName(tag), tag.replace(/^astl-/, '')] as const,
+    ),
+  );
+  const decorate = (doc: PMNode): DecorationSet => {
+    const decorations: Decoration[] = [];
+    doc.descendants((node, pos) => {
+      const kind = kinds.get(node.type.name);
+      if (kind === undefined) return !node.isTextblock;
+      const line = node.firstChild;
+      if (node.childCount === 1 && line !== null && line.isTextblock && line.content.size === 0) {
+        decorations.push(
+          Decoration.node(pos + 1, pos + 1 + line.nodeSize, {
+            class: 'astl-help-empty',
+            'data-placeholder': authoring.t(EDITOR_NAMESPACE, 'surface.helpPlaceholder', { kind }),
+          }),
+        );
+      }
+      return false;
+    });
+    return DecorationSet.create(doc, decorations);
+  };
+  const key = new PluginKey<DecorationSet>('astlHelpPlaceholder');
+  return Extension.create({
+    name: 'astlHelpPlaceholder',
+    addProseMirrorPlugins: () => [
+      new Plugin<DecorationSet>({
+        key,
+        state: {
+          init: (_, state) => decorate(state.doc),
+          apply: (tr, previous) => (tr.docChanged ? decorate(tr.doc) : previous),
+        },
+        props: { decorations: (state) => key.getState(state) },
+      }),
+    ],
+  });
+}
+
+/**
  * A block with rich children, or with rich content (`content: 'flow'`), framed and labelled in the editor, with its
  * picture when it has picture fields.
  */
@@ -972,6 +989,9 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
       ({ node, getPos, editor }) => {
         const dom = document.createElement('div');
         dom.className = 'astl-block';
+        // A graded one's help for students is not drawn (its frame's tags say it, the card edits it); an ungraded one
+        // shows help it should not hold, which the engine warns of, so it can be taken away.
+        dom.toggleAttribute('data-astl-graded', manifest.graded);
         const picture = pictures?.layers(manifest.tag).length ? pictures.create(manifest.tag) : null;
         const contentDOM = document.createElement('div');
         // Inside the frame, not on it: an author's border must not hide what the frame says.
@@ -1502,6 +1522,11 @@ export interface PictureHooks {
    * does).
    */
   style?(kind: 'picture' | 'figure' | 'component'): void;
+  /**
+   * Opens the help for students of the component at the cursor at a part, from a tag on its frame (`<astl-editor>`:
+   * `astl-help-open`, else its inspector).
+   */
+  help?(part: HelpPart): void;
 }
 
 /** A width from the corner handle on the node at `pos`, one undo step; a figure's picture follows. */
@@ -3035,6 +3060,8 @@ export function astrolabeExtensions(
       (node) => types.get(node.type.name) ?? null,
       nodeName,
       hooks?.style === undefined ? undefined : () => hooks.style?.('component'),
+      hooks?.help === undefined ? undefined : (part) => hooks.help?.(part),
     ),
+    helpPlaceholderExtension(authoring),
   ];
 }
