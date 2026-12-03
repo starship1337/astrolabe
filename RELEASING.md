@@ -94,7 +94,7 @@ and adds provenance on its own to a public package from a public repository (<ht
 4. **Merge it.** The push publishes: `pack` runs lint, types, the node tests, the build with its budgets and
    `pnpm check:pack`, then packs; `publish` publishes each version not on npm yet, pushes the tags and creates the
    GitHub release with the notes from the changelogs and `astrolabe.standalone.js`. jsDelivr and unpkg serve
-   the npm tarball, so `https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.1/dist/cdn/astrolabe.js` works as soon
+   the npm tarball, so `https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.2/dist/cdn/astrolabe.js` works as soon
    as the version is on npm. Then `docs.yml` builds the docs site from that commit and deploys it to GitHub Pages.
 5. **If `publish` fails part-way**, re-run the failed jobs of that run: the versions already on npm (and tagged) are
    skipped, the rest are published and tagged, and the GitHub release follows.

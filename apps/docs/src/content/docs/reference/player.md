@@ -65,7 +65,7 @@ The player loads the first of these that it finds:
 | Method | Meaning |
 |---|---|
 | `load(options): Promise<void>` | Plays a view: `options` is `{ view, policy?, checker?, snapshot? }`, and omitted fields keep the current properties. Resolves when it is mounted (`astl-ready`); rejects with the error code when it cannot. |
-| `check(element?): Promise<CheckResponse \| null>` | Practice: grades and shows verdicts. With `element` (a view element id, under `checkScope: 'interaction'`), that interaction only: its verdict and help, no `astl-result`, but it counts as a check. Failures are shown and emitted as `astl-error`, never thrown. |
+| `check(id?): Promise<CheckResponse \| null>` | Practice: grades and shows verdicts. With `id`, a view page (its questions at once, then its help) or, under `checkScope: 'interaction'`, a view element (that interaction only, its verdict and help): neither is an `astl-result`, but each counts as a check. Failures are shown and emitted as `astl-error`, never thrown. |
 | `submit(): Promise<SubmitResponse \| null>` | Hands the answers in (final) and moves the focus to the result. Failures are shown and emitted, never thrown. |
 | `goTo(index): boolean` | Goes to a page; `false` when not allowed (linear navigation, unknown page). |
 | `next(): boolean`, `previous(): boolean` | One page forward or back. |
@@ -117,21 +117,39 @@ catalog.
 
 | Policy | Buttons | Notes |
 |---|---|---|
-| `practice` | "Check"; "Start over" after a result; per element "Hint" and "Check this question" (help fields) | "x checks left" when `maxChecks` is set; "Check" is `aria-disabled` when no check is possible |
+| `practice` | per question "Check" (its own verdict) and "Hint" (help fields); per page with `check` "Check this page"; "Start over" once every question has a result. Under `checkScope: 'exercise'`: one "Check" at the foot for everything, and no check of one question | "x checks left" once at the foot when `maxChecks` is set, one count for the attempt; a Check is `aria-disabled` when no check is possible |
 | `test` | "Hand in" | asks "Hand in anyway?" when answers are empty; shows what `reveal` allows |
 | `review` | none | read only |
+
+## Checks in practice
+
+Practice checks one question at a time (`checkScope: 'interaction'`, the default of `PRACTICE_POLICY`): every graded
+question gets a row under it with its own "Check" (after its paragraph, for a field in a line of text; at the same
+float and width, for a placed component), and there is no Check for everything at the foot. A question's check shows
+its verdict on it alone, read out with its feedback text, and never brings the help of its page.
+
+A page with `check` (["Check this page"](/reference/content-format/#help-for-students) in the editor) has "Check this
+page" at its foot: one request for all its questions (`check(pageId)`), which gives each its verdict and then shows
+the page's feedback and explanation. A page with help of its own but without `check` (a source written for 0.1) gets
+the same button, as its help needs a check of the page.
+
+Once every question has a result, from its own check or its page's, the foot shows the overall result, composed from
+those checks with no request of its own, and "Start over"; a changed answer makes its question's result stale, and the
+overall result goes until it is checked again. "x checks left" counts every check of the attempt, once at the foot.
+The overall result is not an `astl-result`: neither is a check of one question or of one page. Under
+`checkScope: 'exercise'` the foot has one "Check" for everything, as before 0.2, and that one is.
 
 ## Help for students
 
 A view that offers help (`hints`, `explanation` or `feedback` on an element or a page, see
-[the content format](/reference/content-format/#help-for-students)) loads the player's help module with it; other views
-never download it. Each element with help gets a row under it (after its paragraph, for a field in a line of text;
-at the same float and width, for a placed component), and a page's help sits at the page's foot:
+[the content format](/reference/content-format/#help-for-students)) loads the player's help module with it, and so
+does practice that checks one question at a time; other views never download it. The rows of the questions carry it,
+and a page's help sits at the page's foot:
 
-- **"Hint (1/2)"**: asks the checker for the next hint (`Checker.hint`); the hint shows in a list and is read out. A
-  hint that costs says so ("Costs 25% of the points") before it is asked for. Only in practice with `hints`.
-- **"Check this question"**: a check of that interaction only (`check(element)`), under `checkScope: 'interaction'`.
-  The verdict shows on it alone and is read out with its feedback text; the footer's "Check" stays.
+- **"Hint 1 of 2"**: asks the checker for the next hint (`Checker.hint`); the hint shows in a list and is read out. A
+  hint that costs says so before it is asked for, in points where the view says them ("Costs 0.5 points"; a view
+  compiled before 0.2 says the share, "Costs 25% of the points"). Only in practice with `hints`.
+- **"Check"**: that question's check (above).
 - **The feedback box**: the text for the verdict, in a box coloured by it, after a check (or a revealing hand-in).
   It opens with the verdict's icon and word; under a block, which says its verdict in words right above, the word
   is left to screen readers and the icon stays on the first line of the text.

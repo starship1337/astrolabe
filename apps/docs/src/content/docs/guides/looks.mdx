@@ -156,7 +156,7 @@ The check reports it as `pick-distance`.
 
   ```html
   <html data-theme="auto">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.1/dist/cdn/astrolabe.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.2/dist/cdn/astrolabe.css" />
   ```
 
 - With a bundler, write the stylesheet for any selector with `tokensCss` from `@astl/astrolabe/player` or
@@ -179,6 +179,18 @@ A native select of your own can take the chevron of the editor's selects: `nativ
 `@astl/tokens` draws it in the text colour, inset from the inline end with room for the text, mirrored in
 right-to-left text, and leaves the platform's arrow under forced colours. Add it after the rules that give the select
 its padding and background.
+
+The chevron of every such select (the editor's card and help boxes, the match fallback's lists, yours) takes four
+custom properties, which inherit through shadow roots, so one rule on a host element reaches them all:
+
+| Property | Default | What it sets |
+|---|---|---|
+| `--astl-select-arrow-color` | `currentColor` | its colour |
+| `--astl-select-arrow-size` | `0.3125em` | half its width (and its height) |
+| `--astl-select-arrow-stroke` | `0.1em` | the thickness of its lines |
+| `--astl-select-arrow-inset` | `0.75rem` | its distance from the inner edge of the border |
+
+The end padding follows the size and the inset, so the text never runs under a bigger chevron.
 
 **Looks win over host tokens.** A look's values apply inside the player, over the `--astl-*` values you set on
 `<astl-player>` itself: the look the author picked is the one the student sees. To adjust a built-in look, register

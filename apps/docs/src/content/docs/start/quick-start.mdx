@@ -28,7 +28,7 @@ the page source. This is `examples/static-html`:
 
 `locale` is the language of the buttons and messages, `lang` the language of the exercise (it decides how answers are
 compared), and `persist` keeps progress in the browser. Serve the folder over `http:` (browsers load module scripts
-and WebCrypto only from real origins, not `file:`); `pnpm dev:static` serves this example. Answer and press "Check":
+and WebCrypto only from real origins, not `file:`); `pnpm dev:static` serves this example. Answer and press each question's "Check":
 
 <LivePlayer source={staticExercise} />
 
@@ -42,7 +42,7 @@ fetch, and the tokens of `astrolabe.css` go on the page. Its exports are on `win
 gzip, against about 150 KiB for the first load of `astrolabe.js`, so take it where one file matters more than size.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.1/dist/cdn/astrolabe.standalone.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.2/dist/cdn/astrolabe.standalone.js"></script>
 
 <astl-player locale="en">
   <astl-doc lang="en">
@@ -88,7 +88,7 @@ The page loads `astrolabe-player.js`, which contains no engine and no answers; `
 player refuses a view that changed on the way:
 
 ```html title="exercise page"
-<script type="module" src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.1/dist/cdn/astrolabe-player.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.2/dist/cdn/astrolabe-player.js"></script>
 <astl-player locale="en" src="/v/3b1f....html" integrity="3b1f..." endpoint="/api/attempts/123"></astl-player>
 ```
 

@@ -1,8 +1,8 @@
 # HTML + backend with plain Node
 
-| Practice, after "Check" | Test, after "Hand in" |
+| Practice, each question checked | Test, after "Hand in" |
 |---|---|
-| <img src="screenshots/practice-checked.png" alt="Practice mode after Check: a verdict on every answer, the score, and Check still there" width="400"> | <img src="screenshots/test-handed-in.png" alt="Test mode after Hand in: page 2 with its verdicts and the final score, and no right answers" width="400"> |
+| <img src="screenshots/practice-checked.png" alt="Practice mode with each question of page 1 checked: a verdict on every answer, each under its own Check" width="400"> | <img src="screenshots/test-handed-in.png" alt="Test mode after Hand in: page 2 with its verdicts and the final score, and no right answers" width="400"> |
 
 The answers never reach the browser. `server.mjs` (Node's `http` module, no framework) compiles `exercise.html` once
 at startup, keeps the answer key in memory, serves only the public view and grades through
@@ -27,7 +27,7 @@ and ids change on every restart.
 
 ## What to try
 
-- <http://localhost:8787/?mode=practice>: answer and press "Check" as often as you like. Each check is a
+- <http://localhost:8787/?mode=practice>: answer and press a question's "Check" as often as you like. Each check is a
   `POST /api/attempts/<id>/check`; the server grades and sends back the verdicts and the score.
 - Open the view the page plays (`/v/<viewHash>.html`, named in the page source): the questions, with opaque ids and no
   answers.
@@ -58,7 +58,7 @@ and ids change on every restart.
 | `GET /astrolabe-player.js`, `/chunks/*.js`, `/astrolabe.css` | the player bundle, its chunks and the tokens: the files of `dist/cdn/` in the `@astl/astrolabe` package (the player has no engine inside) |
 | `POST /api/attempts/<id>/check`, `/submit` | grading protocol 1 via `createGradingHandler`, through a 20-line Node to Fetch adapter |
 
-Practice shows "Check" and allows any number of checks. Test hides it (a direct `check` gets `403
+Practice shows a "Check" for each question and allows any number of checks. Test hides it (a direct `check` gets `403
 check_not_allowed`), shows "Hand in", then the score and the verdicts but not the right answers (`reveal: 'score'`),
 and accepts one submit (`409 attempt_closed` after it).
 

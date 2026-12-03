@@ -38,7 +38,7 @@ The same file works in both usage modes: paste it into a page with `astrolabe.js
 | Element | Attributes | Content |
 |---|---|---|
 | `<astl-doc>` | `lang` (required, BCP 47), `format` (optional, `1`), `dir` (optional, as in HTML but without `auto`; default from `lang`), `kind` (optional, `exercise` or `book`; default `exercise`), `style` ([Authors' styles](#authors-styles)) | `<astl-page>` elements only, or flow content (= one implicit page) |
-| `<astl-page>` | `id` (required), `label` (optional, shown as the page heading), `style` | flow content; pages do not nest |
+| `<astl-page>` | `id` (required), `label` (optional, shown as the page heading), `check` (optional boolean: its own Check in practice, see [Help for students](#help-for-students)), `style` | flow content; pages do not nest |
 
 - Exactly one `<astl-doc>`; whitespace and comments around it are ignored. Before its content it may hold
   [named styles](#named-styles).
@@ -343,7 +343,7 @@ directly in a graded component (its help) or directly in a page, or in `<astl-do
 
 | Element | Attributes | What it is |
 |---|---|---|
-| `<astl-hint>` | `cost`: a share of the points, `0` to `1` (default `0`, free) | One hint; a student gets them one at a time, in source order |
+| `<astl-hint>` | `cost`: a share of the points, `0` to `1` (default `0`, free); the editor offers free, `0.1`, `0.25` and `0.5` | One hint; a student gets them one at a time, in source order |
 | `<astl-explanation>` | none | Why the answer is what it is, under "Why?" after a check; one per element |
 | `<astl-feedback>` | `when` (required): `correct`, `incorrect`, `partial` or `omitted` | The text for that verdict; one per verdict |
 
@@ -351,20 +351,29 @@ directly in a graded component (its help) or directly in a page, or in `<astl-do
   formatting in an inline component (a gap), where the HTML parser allows nothing else. Never a component, and no
   style: help shows in the player's own boxes, a feedback text on its verdict's colour, so a `style` or `class` in it
   goes with an `ATTRIBUTE_REMOVED` warning, and the document's rules (`<astl-style for>`) do not reach it.
-- **Costs.** A hint's cost is a share of the points of the element (or of every group on its page, for a page's
-  hint); the costs of the hints used add up, and a score never goes below 0. The verdict stays what the answer
-  earned. Grading takes `hintsUsed` (`{ [element or page id]: count }`), which the checker that gave the hints keeps.
+- **Costs.** A hint's cost is a share of the points of the element; the costs of the hints used add up, and a score
+  never goes below 0. The verdict stays what the answer earned. Grading takes `hintsUsed` (`{ [element or page id]:
+  count }`), which the checker that gave the hints keeps. A page's hints are free: the editor writes none with a cost.
+  One with a cost (a source written for 0.1) keeps costing that share of every group on its page.
+- **A page's check.** `<astl-page check>` gives the page its own Check in practice ("Check this page"): one check of
+  all its questions at once, after which the page's feedback and explanation show. A check of one question never
+  brings a page's help. A page with help and without `check` gets the same Check from the player, and a warning,
+  `PAGE_HELP_UNCHECKED`; "Check this page" in the editor's page head sets `check` in one click. In `<astl-doc>` without
+  pages there is no page element to carry it: its page's help needs no `check` and gets no warning.
 - **Feedback.** By the element's verdict, a page's by its score (all, some or none of its points). `partial` falls
   back to `incorrect`; an element with nothing answered gets `omitted`.
 - **When.** The attempt policy says when help comes (`hints`, `checkScope`, `feedback`, `explanations`; see
   [the protocol](/reference/protocol/#help-for-students)): in practice hints on request and feedback and explanations
   after each check, in a test nothing until the hand-in, and then only with `reveal: 'answers'`.
 - **The view keeps none of it.** Compiling moves the texts into the key (`help`, below); the view keeps only what is
-  offered: `hints` (the costs, in order), a bare `explanation`, and `feedback` (the verdicts with a text), as in
-  `<astl-gap id="kbz4..." v="1" size="8" hints="0 0.5" feedback="correct incorrect"></astl-gap>`.
+  offered: `hints` (the costs, in order), `hint-points` (what each takes off in points, when one of them costs
+  something), a bare `explanation`, and `feedback` (the verdicts with a text), as in
+  `<astl-gap id="kbz4..." v="1" size="8" hints="0 0.5" feedback="correct incorrect" hint-points="0 0.5"></astl-gap>`.
+  A page keeps `check` as the source has it.
 - **Issues.** `HINT_COST_INVALID`, `FEEDBACK_WHEN_INVALID`, `FEEDBACK_DUPLICATE` and `EXPLANATION_DUPLICATE` are
-  errors; help in an ungraded component (`HELP_UNGRADED`) or empty (`HELP_EMPTY`) is a warning, and is dropped. Help
-  anywhere else is `PLACEMENT_INVALID`.
+  errors; help in an ungraded component (`HELP_UNGRADED`) or empty (`HELP_EMPTY`) is a warning, and is dropped; help
+  on a page without `check` is the warning `PAGE_HELP_UNCHECKED`, and stays. Help anywhere else is
+  `PLACEMENT_INVALID`.
 
 ## View
 

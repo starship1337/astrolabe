@@ -114,11 +114,17 @@ async function answerAnimals(player) {
   await player.getByRole('checkbox', { name: 'Trout' }).check();
 }
 
+/** Each question of page 1 checked with its own Check (practice checks one question at a time). */
 async function checkAnimals(page) {
   const player = page.locator('astl-player');
   await answerAnimals(player);
-  await player.getByRole('button', { name: 'Check' }).click();
-  await player.locator('.result').waitFor();
+  const checks = player.locator('.astl-help:not([data-page])').getByRole('button', { name: /^Check\s/ });
+  for (const check of await checks.all()) {
+    if (!(await check.isVisible())) continue;
+    await check.click();
+    await page.waitForFunction(() => document.querySelector('astl-player')?.state !== 'checking');
+  }
+  await player.locator('.help-feedback, astl-choice [data-verdict]').first().waitFor();
 }
 
 /**

@@ -285,9 +285,12 @@ astl-editor::part(inspector) {
 
 ### Help for students
 
-A graded element's card ends with "Help for students" ("Pomoc dla ucznia"), loaded on first use: its hints in order,
-each with its text, its cost in percent of the points, "Up" and "Down" (and a drag of its handle) and "Remove", then
-"Add a hint"; the explanation; and the four feedback texts ("Correct", "Wrong", "Partly correct", "Skipped"). An empty
+A graded element's card opens with "Help for students" ("Pomoc dla ucznia"), right under its head, before its fields,
+loaded on first use: its hints in order, each with its text, its cost, "Up" and "Down" (and a drag of its handle) and
+"Remove", then "Add a hint"; the explanation; and the four feedback texts ("Correct", "Wrong", "Partly correct",
+"Skipped"). A hint's cost is a select: "Free", or 10%, 25% or 50% of the question's points, said in points from a
+compilation of the element alone ("-25%: -0.5 of 2 points"; the share alone while it does not compile); a cost the
+source has besides those stays as an option of its own. An empty
 explanation or feedback text is none; while the element has one, "Remove" under it takes it away (one "Elements" added
 stays empty until then). The fields edit plain text: blank lines part paragraphs and a single line break
 stays one (text alone in a field in a line of text), so a text edited there loses the formatting it had; one left
@@ -295,10 +298,15 @@ alone keeps it, and a field whose text has formatting says so under it before th
 
 "Elements" has "Hint", "Explanation" and "Feedback": with the cursor in a graded element they add to it (and focus the
 new field in the card), elsewhere they go on the page. On the surface each help element of a block component or a
-page is a labelled box in place, editable like the rest, with a select for a hint's cost or a feedback text's
-verdict and "Remove" ("Remove the hint"); an empty box also goes with Backspace or Delete. An inline field's help, and
+page is a labelled box in place, editable like the rest, with a select for a hint's cost (in a question: the same
+costs as the card's) or a feedback text's verdict and "Remove" ("Remove the hint"); an empty box also goes with
+Backspace or Delete. A page's hints are free, so a hint on the page has no cost to pick; one with a cost (a source
+written for 0.1) says so, with "Make it free". A hint or the explanation on the page has "Move to question...": it lists
+the page's graded questions and moves the box into the chosen one, after its help, in one undo step (into a field in a
+line of text as text, its paragraphs joined by line breaks); a question with an explanation takes no second one, and
+says so in the list. An inline field's help, and
 that of a component kept as data, is edited in the card (a component kept as data shows its help read only). Boxes stay inside their component's frame, placed or floated. The preview plays the
-exercise under `PRACTICE_POLICY`: hints, a check of one interaction, feedback and "Why?" as students get them. A host
+exercise under `PRACTICE_POLICY`: a Check for each question, hints, feedback and "Why?" as students get them. A host
 whose students get less (an author turned hints off, say) sets that policy as `previewPolicy`, and the preview offers
 what they get.
 
@@ -397,9 +405,14 @@ await editor.preview(); // the preview of the current value, as its own button d
 ## Pages
 
 A document is one page, or several that students see one at a time. In the TipTap surface each page has a head: its
-number of all ("Page 2 of 3"), a small "Add title" button and, from the second page on, a "Join with page 1" button
-and, while there are other pages, a "Delete page" button (named "Delete page Page 2 of 3"). The numbers follow every
-change, so every control has a name of its own that holds the text it shows.
+number of all ("Page 2 of 3"), a small "Add title" button, "Check this page", from the second page on a "Join with
+page 1" button and, while there are other pages, a "Delete page" button (named "Delete page Page 2 of 3"). The
+numbers follow every change, so every control has a name of its own that holds the text it shows.
+
+"Check this page" is pressed (`aria-pressed`, filled, with a tick) while the page has `check`: in practice students
+then get a Check of the page, which checks all its questions at once and shows the page's help. A click turns it on or
+off in one undo step and says so on the notice line ("Page 2 has a Check of its own now."). A page with help and
+without it has the warning `PAGE_HELP_UNCHECKED`, which this click ends.
 
 A title is optional: a page without a `label` shows no title field, and the player gives it a generated heading nobody
 sees ([the player](/reference/player/#untitled-pages)). "Add title" shows the field, with the placeholder "Page title"
@@ -424,17 +437,19 @@ title of page 2" on the notice line.
 - A component that needs another one, such as a gap for a word and its word bank, names one on its own page, or the
   insert adds one at the end of that page.
 
-The host drives pages through the adapter: the TipTap adapter has the four methods, the textarea adapter the first
-three; all are optional in `EditorAdapter`.
+The host drives pages through the adapter: the TipTap adapter has the five methods, the textarea adapter all but
+`removePage`; all are optional in `EditorAdapter`.
 
 ```ts
-const { pages } = editor.authoring.outline(editor.value); // [{ id, label, errors, warnings, points, components, blocks }]
+const { pages } = editor.authoring.outline(editor.value); // [{ id, label, check, errors, warnings, points, components, blocks }]
 const adapter = editor.adapter; // TipTap's once its surface is open, or the one you set
 adapter?.select('intro'); // the cursor to the start of the page "intro"
 adapter?.splitPage?.(); // a page break at the cursor: the new page's id, or null when there is no page there
 adapter?.addPage?.('intro'); // an empty page after the page "intro" (else after the last one): its id
 adapter?.mergePage?.('page-2'); // joins it to the page before: false for the first page or an unknown id
 adapter?.removePage?.('page-2'); // deletes it and everything on it: false for the only page or an unknown id
+adapter?.setPageCheck?.(true, 'intro'); // "Check this page" on: one undo step; false when it was on already
+adapter?.setPageCheck?.(false); // off on every page (a document without pages becomes a page when set on)
 ```
 
 ## Pictures
@@ -697,7 +712,8 @@ const adapter = createTiptapAdapter(editor, authoring.engine.manifests);
 
 The surface strings (`surface.label`, `surface.pageNumber`, `surface.pageTitle`, `surface.pageTitleOf`,
 `surface.pageAddTitle`, `surface.pageRemoveTitle`, `surface.pageTitleRemoved`, `surface.pageJoin`,
-`surface.pageDelete`, `surface.pageAdded`, `surface.pageJoined`, `surface.pageDeleted`, `surface.loading`,
+`surface.pageDelete`, `surface.pageAdded`, `surface.pageJoined`, `surface.pageDeleted`, `surface.pageCheck*`, the help
+boxes' `surface.hint*`, `surface.move*` and `help.costFree`, `surface.loading`,
 `surface.failed`, `surface.picture.*`, the frames' `surface.items` and `surface.points`, `surface.blockMoved*`,
 `surface.blockRemoved`, `surface.addOption`, the chips' `surface.chip.*`), the block types (`block.*`), the toolbar's
 (`toolbar.*`), the insert menus' (`insert.*`), the [style controls'](#styles) (`style.*`, those only the form and the

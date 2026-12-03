@@ -192,7 +192,7 @@ export default {
 ## 3. Play
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.1/dist/cdn/astrolabe-player.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.2/dist/cdn/astrolabe-player.js"></script>
 <astl-player locale="en" src="https://cdn.example.com/v/3b1f....html" integrity="3b1f..."
              endpoint="/api/attempts/123"></astl-player>
 ```
@@ -201,7 +201,7 @@ export default {
   view on another origin (a CDN) needs a CORS header such as `Access-Control-Allow-Origin`, because the player
   fetches it.
 - `endpoint` creates an `httpChecker`. For custom auth headers, set `player.checker = httpChecker({ endpoint, headers })`.
-- Set `player.policy` to the attempt's policy so the player shows the right buttons ("Check" in practice, "Hand in" in
+- Set `player.policy` to the attempt's policy so the player shows the right buttons (a "Check" for each question in practice, "Hand in" in
   tests). The server stays authoritative either way.
 - `astrolabe-player.js` contains no answer logic and no engine.
 
