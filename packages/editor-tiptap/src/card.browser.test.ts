@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { root, text, waitFor } from '../../editor/src/testing/kit.js';
 import type { AstlEditor } from './element.js';
-import { kit, mountEditor, settled, surface } from './testing/editor.js';
+import { kit, mountEditor, selectNode, settled, surface } from './testing/editor.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -183,6 +183,64 @@ describe('the card while an author writes in it', () => {
     await clickLine(editor, PROMPT);
     expect(selected(editor)).toBe('q');
   });
+
+  it.each([
+    ['the prompt', PROMPT],
+    ['an option', 'Kraków'],
+    ['no text, the block selected', null],
+  ] as const)(
+    'stays on the question as the cross takes the first, a middle and the last hint, then the explanation (the cursor in %s)',
+    async (_, place) => {
+      const hints = ['Pierwsza.', 'Druga.', 'Trzecia.', 'Czwarta.'];
+      const { editor } = await mountEditor({
+        value: DOC.replace(
+          '<astl-hint><p>To dawna stolica.</p></astl-hint></astl-choice>',
+          `${hints.map((h) => `<astl-hint><p>${h}</p></astl-hint>`).join('')}<astl-explanation><p>Bo tak.</p></astl-explanation></astl-choice>`,
+        ),
+        attributes: { locale: 'pl' },
+      });
+      if (place === null) {
+        selectNode(editor, 'astl-choice');
+        await settled(editor);
+      } else await clickLine(editor, place);
+      expect(selected(editor)).toBe('q');
+      /** Where the surface's cursor is: the line it is in, or the node selected. */
+      const where = () => {
+        const { selection } = tiptap(editor).state;
+        return 'node' in selection
+          ? (selection.node as { type: { name: string } }).type.name
+          : cursorLine(editor);
+      };
+      const at = where();
+      expect(at).toBe(place ?? 'astlChoice');
+      await openHelp(editor);
+      const left = () =>
+        [...editor.value.matchAll(/<astl-hint><p>([^<]*)<\/p><\/astl-hint>/g)].map((m) => m[1]);
+      expect(left()).toEqual(hints);
+      for (const [label, after] of [
+        ['Usuń podpowiedź 1', ['Druga.', 'Trzecia.', 'Czwarta.']],
+        ['Usuń podpowiedź 2', ['Druga.', 'Czwarta.']],
+        ['Usuń podpowiedź 2', ['Druga.']],
+      ] as const) {
+        await press(editor, label);
+        expect(selected(editor), label).toBe('q');
+        expect(left(), label).toEqual(after);
+        expect(where(), label).toBe(at);
+        // The focus goes to the hint before it (the first when it was the first).
+        await waitFor(() => (form(editor)?.activeElement === field(editor, 'hint-0') ? true : null));
+      }
+      await press(editor, 'Usuń wyjaśnienie');
+      expect(selected(editor)).toBe('q');
+      expect(editor.value).not.toContain('Bo tak.');
+      expect(where()).toBe(at);
+      await waitFor(() => caretAtEnd(editor, 'explanation'));
+      // Afterwards a click elsewhere and back in the prompt selects the question again.
+      await clickLine(editor, 'Tekst pod pytaniami.');
+      expect(selected(editor)).toBe(null);
+      await clickLine(editor, PROMPT);
+      expect(selected(editor)).toBe('q');
+    },
+  );
 
   it('stays on a table when its card adds a row or removes one, the focus on that row', async () => {
     const { editor } = await mountEditor({ value: DOC, attributes: { locale: 'pl' } });
