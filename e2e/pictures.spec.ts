@@ -8,7 +8,7 @@ import { FIXTURE_ASSETS } from '../packages/components/src/testing/assets.js';
 import { STATIC_ORIGIN } from './support/env.js';
 import { engineFor, IN_BROWSER_SECRET, scoreText, ui } from './support/exercise.js';
 import { allFixtures } from './support/fixtures.mjs';
-import { LABELS, player, waitReady } from './support/player.js';
+import { checkEach, player, waitReady } from './support/player.js';
 
 /** The same string as in apps/docs/src/content/docs/guides/security.md. */
 const POLICY =
@@ -168,7 +168,7 @@ definePlayer({ urlPolicy, compileSource: createSourceCompiler(createEngine({ sec
     for (const [index, answer] of ['hive', 'nest', 'web'].entries()) {
       await player(page).locator('astl-gap input').nth(index).fill(answer);
     }
-    await player(page).getByRole('button', { name: LABELS.check }).click();
+    await checkEach(player(page));
     await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 3, max: 3 }));
     expect(await violations(page)).toEqual([]);
   });

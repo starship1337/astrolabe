@@ -6,7 +6,7 @@
 import { expect, test } from '@playwright/test';
 import { STATIC_ORIGIN } from './support/env.js';
 import { scoreText } from './support/exercise.js';
-import { LABELS, player, waitReady } from './support/player.js';
+import { checkEach, player, waitReady } from './support/player.js';
 
 /** The bundle folder, as the static server serves the repository. */
 const CDN = '/packages/astrolabe/dist/cdn/';
@@ -52,7 +52,7 @@ test('Given a page that loads astrolabe.js?v=1, When a student answers and press
   await waitReady(page);
   await player(page).locator('astl-gap input').fill('grey');
   await player(page).getByRole('radio', { name: 'Eight' }).check();
-  await player(page).getByRole('button', { name: LABELS.check }).click();
+  await checkEach(player(page));
   await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 2, max: 2 }));
   // The entry once, with its query; every other script is a chunk of the same folder.
   expect(scripts.filter((script) => !script.startsWith(`${CDN}chunks/`))).toEqual([`${CDN}astrolabe.js?v=1`]);

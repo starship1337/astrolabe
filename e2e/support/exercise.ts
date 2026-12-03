@@ -20,6 +20,8 @@ import {
 } from '../../packages/core/dist/index.js';
 import { createEngine, parseHtml, type RefResolver, refResolver } from '../../packages/engine/dist/index.js';
 import { playerMessages } from '../../packages/player/dist/messages.js';
+import helpEn from '../../packages/player/src/messages/help/en.json' with { type: 'json' };
+import helpPl from '../../packages/player/src/messages/help/pl.json' with { type: 'json' };
 import { testDefinitions } from '../../packages/player/src/testing/components/index.js';
 import { driverOf } from './drivers.js';
 import type { Fixture } from './fixtures.mjs';
@@ -157,7 +159,13 @@ export async function playableCases(fixture: Fixture, exercise: Exercise): Promi
 }
 
 const i18n = createI18n({
-  catalogs: [...playerMessages, ...builtInEditors.flatMap((editor) => editor.messages ?? [])],
+  catalogs: [
+    ...playerMessages,
+    // The help module's strings (its rows' labels and Checks), in the player's namespace.
+    { namespace: 'astl.player', locale: 'en', messages: helpEn },
+    { namespace: 'astl.player', locale: 'pl', messages: helpPl },
+    ...builtInEditors.flatMap((editor) => editor.messages ?? []),
+  ],
 });
 
 /** A UI string of the player (or of `namespace`) as the player formats it, from the catalogs: English by default. */

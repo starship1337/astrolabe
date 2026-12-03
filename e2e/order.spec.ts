@@ -9,11 +9,12 @@ import { STATIC_ORIGIN } from './support/env.js';
 import { scoreText, ui } from './support/exercise.js';
 import { readFixture } from './support/fixtures.mjs';
 import {
+  checkEach,
   expectNoSeriousViolations,
   focused,
-  LABELS,
   player,
   screenshots,
+  solveAndCheckEach,
   waitReady,
 } from './support/player.js';
 
@@ -76,18 +77,6 @@ async function arrange(page: Page, order: Locator, target: readonly string[]): P
 
 const live = (page: Page) => player(page).locator('.live');
 
-/** Tabs on to the button with this label and presses Enter. */
-async function press(page: Page, label: string): Promise<void> {
-  for (let step = 0; step < 6; step++) {
-    await page.keyboard.press('Tab');
-    if ((await focused(page)).text === label) {
-      await page.keyboard.press('Enter');
-      return;
-    }
-  }
-  throw new Error(`"${label}" never got the focus`);
-}
-
 test('Given the bread list, When a keyboard user picks up a step, moves it and puts it down, Then every move is announced and the arranged list grades correct', async ({
   page,
 }) => {
@@ -116,7 +105,7 @@ test('Given the bread list, When a keyboard user picks up a step, moves it and p
   await expect(live(page)).toHaveText(t('ui.dropped', { item, position: k + 1, count: 5 }));
   expect((await state(order)).focus, 'focus stays on the item').toBe(k);
   await arrange(page, order, correct);
-  await press(page, LABELS.check);
+  await solveAndCheckEach(page, {});
   await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 1 }));
   await expect(order.locator('.items > .row[data-verdict="correct"]')).toHaveCount(5);
   await expectNoSeriousViolations(page);
@@ -153,7 +142,7 @@ test('Given a page that keeps progress, When a student reloads a partly ordered 
   await waitReady(page);
   expect((await state(list(page))).texts, 'the partly ordered list is back').toEqual(moved);
   expect(await player(page).evaluate((p) => (p as unknown as { state: string }).state)).toBe('active');
-  await player(page).getByRole('button', { name: LABELS.check }).click();
+  await checkEach(player(page));
   await expect(player(page).locator('.result .score')).toBeVisible();
   const verdicts = await list(page)
     .locator('.items > .row')

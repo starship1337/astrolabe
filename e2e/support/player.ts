@@ -18,6 +18,7 @@ export function labels(locale = 'en') {
   const t = (key: string) => ui(key, {}, 'astl.player', locale);
   return {
     check: t('action.check'),
+    checkPage: t('help.checkPage'),
     submit: t('action.submit'),
     confirm: t('confirm.submit'),
     next: t('nav.next'),
@@ -79,6 +80,86 @@ export async function solveByKeyboard(
     }
   }
   throw new Error(`"${action}" never got the focus`);
+}
+
+/**
+ * The Check of each question in practice that checks one question at a time (`checkScope: 'interaction'`, the default),
+ * in its row ("Check field 1", "Check this question"); a page's own Check is not one.
+ */
+export const questionChecks = (root: Locator, check: string = LABELS.check): Locator =>
+  root
+    .locator('.astl-help:not([data-page])')
+    .getByRole('button', { name: new RegExp(`^${check}(\\s|$)`), includeHidden: true });
+
+/** Waits until the attempt is not checking any more. */
+async function idle(root: Locator): Promise<void> {
+  await expect
+    .poll(() => root.evaluate((p) => (p as unknown as { state: string }).state))
+    .not.toBe('checking');
+}
+
+/**
+ * Presses every question's own Check, page by page ("Next" between them), until the overall result shows: what a
+ * student does where there is no Check for everything.
+ */
+export async function checkEach(
+  root: Locator,
+  check: string = LABELS.check,
+  next: string = LABELS.next,
+): Promise<void> {
+  for (let turn = 0; turn < 30; turn++) {
+    for (const button of await questionChecks(root, check).all()) {
+      if (!(await button.isVisible())) continue;
+      await button.click();
+      await idle(root);
+    }
+    if (await root.locator('.result').isVisible()) return;
+    const forward = root.getByRole('button', { name: next, exact: true });
+    if ((await forward.count()) === 0 || !(await forward.isEnabled())) break;
+    await forward.click();
+  }
+  await expect(root.locator('.result'), "the overall result after every question's check").toBeVisible();
+}
+
+/**
+ * `solveByKeyboard` where each question has its own Check: Tab to each control and enter what is pending, Enter on each
+ * question's Check as Tab reaches it (after its controls, as its row follows them), Enter on "Next" for the later pages,
+ * until the overall result shows.
+ */
+export async function solveAndCheckEach(
+  page: Page,
+  answers: Answers,
+  check: string = LABELS.check,
+  next: string = LABELS.next,
+): Promise<void> {
+  const pending = new Map(Object.entries(answers));
+  const checkOne = new RegExp(`^${check}\\s`);
+  const pageChecks = [labels('en').checkPage, labels('pl').checkPage];
+  // A question checked since the last answer went in: an overall result shown before that is a stale one.
+  let fresh = false;
+  let tab = true;
+  for (let step = 0; step < 600; step++) {
+    if (pending.size === 0 && fresh && (await player(page).locator('.result').isVisible())) return;
+    if (tab) await page.keyboard.press('Tab');
+    tab = true;
+    const focus = await focused(page);
+    const driver = drivers.get(focus.tag);
+    if (driver !== undefined) {
+      const slots = driver.slots(focus).filter((slot) => pending.has(slot));
+      if (slots.length === 0) continue;
+      const values = new Map(slots.map((slot) => [slot, pending.get(slot) ?? '']));
+      tab = !(await driver.enter(page, focus, values));
+      for (const slot of slots) pending.delete(slot);
+      fresh = false;
+    } else if (focus.kind === 'button' && checkOne.test(focus.text) && !pageChecks.includes(focus.text)) {
+      await page.keyboard.press('Enter');
+      await idle(player(page));
+      fresh = true;
+    } else if (focus.kind === 'button' && focus.text === next) {
+      await page.keyboard.press('Enter');
+    }
+  }
+  throw new Error(`no overall result after every question's check; left: ${[...pending.keys()].join(', ')}`);
 }
 
 /** After "Oddaj" with empty answers the player asks first: confirm with the keyboard. */

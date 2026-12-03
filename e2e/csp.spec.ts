@@ -6,7 +6,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { FIXTURES_ORIGIN, STATIC_ORIGIN } from './support/env.js';
 import { scoreText } from './support/exercise.js';
-import { LABELS, player, waitReady } from './support/player.js';
+import { checkEach, player, questionChecks, waitReady } from './support/player.js';
 
 /** The same string as in apps/docs/src/content/docs/guides/security.md. */
 const POLICY =
@@ -86,13 +86,10 @@ test('Given the strict CSP of the security checklist, When a student answers and
   await waitReady(page);
   await player(page).locator('astl-gap input').fill('grey');
   await player(page).getByRole('radio', { name: 'Eight' }).check();
-  await player(page).getByRole('button', { name: LABELS.check }).click();
+  await checkEach(player(page));
   await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 2, max: 2 }));
-  // The player's styles apply (constructable stylesheets are not inline styles): the Check button is styled.
-  await expect(player(page).getByRole('button', { name: LABELS.check })).not.toHaveCSS(
-    'min-block-size',
-    'auto',
-  );
+  // The player's styles apply (constructable stylesheets are not inline styles): a question's Check is styled.
+  await expect(questionChecks(player(page)).first()).not.toHaveCSS('min-block-size', 'auto');
   const cdn = `${STATIC_ORIGIN}/packages/astrolabe/dist/cdn/`;
   expect(scripts.every((script) => script.startsWith(cdn))).toBe(true);
   for (const chunk of ['chunks/runtime-', 'chunks/gap-', 'chunks/choice-']) {
@@ -112,7 +109,7 @@ test('Given the strict CSP and a backend, When a student checks an answer, Then 
   await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
   await waitReady(page);
   await player(page).locator('astl-gap input').first().fill('Paris');
-  await player(page).getByRole('button', { name: LABELS.check }).click();
+  await checkEach(player(page));
   await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 4 }));
   expect(scripts.every((script) => script.startsWith(`${FIXTURES_ORIGIN}/`))).toBe(true);
   expect(scripts.some((script) => script.startsWith(`${FIXTURES_ORIGIN}/chunks/gap-`))).toBe(true);
@@ -148,7 +145,7 @@ test("Given the strict CSP, When a view has authors' styles and layouts, Then th
   await expect(player(page).locator('astl-doc')).toHaveCSS('font-family', /Georgia/);
   await expect(player(page).locator('astl-gap').first()).toHaveCSS('font-weight', '700');
   await player(page).locator('astl-gap input').first().fill('hive');
-  await player(page).getByRole('button', { name: LABELS.check }).click();
+  await checkEach(player(page));
   await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 3 }));
   expect(scripts.filter((script) => script.includes('/chunks/styled-'))).toHaveLength(1);
   expect(await styleViolations(page)).toEqual([]);
@@ -192,7 +189,7 @@ test('Given a view with styles, When the module of styles cannot be fetched, The
   await expect(player(page).locator('h2')).not.toHaveCSS('color', 'rgb(47, 86, 217)');
   expect(await player(page).locator('[style]').count()).toBe(0);
   await player(page).locator('astl-gap input').first().fill('hive');
-  await player(page).getByRole('button', { name: LABELS.check }).click();
+  await checkEach(player(page));
   await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 3 }));
   expect(await styleViolations(page)).toEqual([]);
 });
@@ -221,7 +218,7 @@ test('Given the strict CSP, When an author types, inserts a gap, sets its answer
   await editor.getByRole('button', { name: 'Preview', exact: true }).click();
   const preview = editor.locator('astl-preview astl-player');
   await preview.locator('astl-gap input').fill('kitten');
-  await preview.getByRole('button', { name: LABELS.check }).click();
+  await checkEach(preview);
   await expect(preview.locator('.result .score')).toHaveText(scoreText({ score: 1, max: 1 }));
 
   expect(scripts.every((script) => script.startsWith(CDN))).toBe(true);
@@ -305,7 +302,7 @@ test('Given the strict CSP and a source with styles, a layout and named styles, 
   await expect(preview.locator('h2')).toHaveCSS('color', 'rgb(47, 86, 217)');
   await expect(preview.locator('astl-column')).toHaveCount(2);
   await preview.locator('astl-gap input').fill('beehive');
-  await preview.getByRole('button', { name: LABELS.check }).click();
+  await checkEach(preview);
   await expect(preview.locator('.result .score')).toHaveText(scoreText({ score: 1, max: 1 }));
 
   expect(scripts.filter((script) => script.startsWith(TIPTAP_CHUNK))).toHaveLength(1);

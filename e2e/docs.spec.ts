@@ -36,7 +36,7 @@ import { selectChevron } from '../packages/tokens/src/testing/select.js';
 import { DOCS_ORIGIN } from './support/env.js';
 import { scoreText, ui } from './support/exercise.js';
 import { repoRoot } from './support/fixtures.mjs';
-import { expectNoSeriousViolations, LABELS, labels } from './support/player.js';
+import { checkEach, expectNoSeriousViolations, labels } from './support/player.js';
 import { decodePng, distance } from './support/png.js';
 
 const docs = (path: string) => DOCS_ORIGIN + path;
@@ -85,7 +85,7 @@ test('Given the landing page, When a visitor solves the live exercise and presse
   const live = page.locator('astl-player[data-docs-live]');
   await live.locator('astl-gap input').fill('grey');
   await live.getByRole('radio', { name: 'Eight' }).check();
-  await live.getByRole('button', { name: LABELS.check }).click();
+  await checkEach(live);
   await expect(live.locator('.result .score')).toHaveText(scoreText({ score: 2, max: 2 }));
   await expect(live.locator('.live')).toContainText(
     ui('result.announce', { score: scoreText({ score: 2, max: 2 }) }),
@@ -193,7 +193,7 @@ test('Given the quick start, Then its snippet is the static-html example, and it
   await gaps.nth(1).fill('fish');
   await live.getByRole('checkbox', { name: 'Otter' }).check();
   await live.getByRole('checkbox', { name: 'Mole' }).check();
-  await live.getByRole('button', { name: LABELS.check }).click();
+  await checkEach(live);
   await expect(live.locator('.result .score')).toHaveText(scoreText({ score: 3, max: 5 }));
 });
 
@@ -204,7 +204,7 @@ test('Given the custom component guide, Then its <acme-yes-no> example plays and
   const live = page.locator('astl-player[data-docs-live]');
   await live.getByRole('radio', { name: 'Yes' }).first().check();
   await live.getByRole('radio', { name: 'Yes' }).nth(1).check();
-  await live.getByRole('button', { name: LABELS.check }).click();
+  await checkEach(live);
   await expect(live.locator('.result .score')).toHaveText(scoreText({ score: 1, max: 2 }));
 });
 
@@ -404,7 +404,7 @@ test('Given the playground, When an author loads a choice without a correct opti
   await playground.getByRole('tab', { name: 'Play' }).click();
   const player = playground.locator('astl-player');
   await player.getByRole('radio', { name: 'Mercury' }).check();
-  await player.getByRole('button', { name: labels('pl').check }).click();
+  await checkEach(player, labels('pl').check, labels('pl').next);
   await expect(player.locator('.result .score')).toHaveText(scoreText({ score: 1, max: 1 }, 'pl'));
 
   await playground.getByRole('button', { name: 'Copy a link' }).click();

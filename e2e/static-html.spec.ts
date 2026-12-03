@@ -14,6 +14,7 @@ import {
   LABELS,
   player,
   screenshots,
+  solveAndCheckEach,
   solveByKeyboard,
   waitReady,
 } from './support/player.js';
@@ -56,12 +57,24 @@ test('Given the static page, When a student types "Gray", ticks options and pres
     [await id('q1/a')]: 'true',
     [await id('q1/c')]: 'true',
   };
-  await solveByKeyboard(tab, answers, LABELS.check);
+  // Each question has its own Check: practice checks one question at a time, and the overall result follows.
+  await solveAndCheckEach(tab, answers);
 
   const result = exercise.engine.grade(exercise.key, answers);
   expect({ score: result.score, max: result.max }).toEqual({ score: 3, max: 5 });
   await expect(player(tab).locator('.result .score')).toHaveText(scoreText(result));
-  // Gaps: a visible icon, the word for assistive technology (aria-describedby). Choices: icon and visible word.
+  // The last check, of page 2's empty choice, says its verdict, then the overall result.
+  const announcement = [
+    `${ui('verdict.empty')}.`,
+    ui('result.announce', { score: scoreText(result) }),
+    ui('result.countAnnounce', { verdict: ui('verdict.correct'), count: 3 }),
+    ui('result.countAnnounce', { verdict: ui('verdict.empty'), count: 2 }),
+  ].join(' ');
+  await expect(player(tab).locator('.live')).toHaveText(announcement);
+  await expect(player(tab).locator('.live')).toHaveAttribute('aria-live', 'polite');
+  // Back on page 1. Gaps: a visible icon, the word for assistive technology (aria-describedby). Choices: icon and
+  // visible word.
+  await player(tab).getByRole('button', { name: LABELS.previous, exact: true }).click();
   for (const ref of ['g1', 'g2']) {
     const verdict = await expectVerdict(tab, await id(ref), 'correct');
     await expect(verdict.locator('svg')).toBeVisible();
@@ -73,13 +86,6 @@ test('Given the static page, When a student types "Gray", ticks options and pres
   const group = await expectVerdict(tab, await id('q1'), 'correct');
   await expect(group).toBeVisible();
   await expect(group.locator('.astl-verdict-word')).toBeVisible();
-  const announcement = [
-    ui('result.announce', { score: scoreText(result) }),
-    ui('result.countAnnounce', { verdict: ui('verdict.correct'), count: 3 }),
-    ui('result.countAnnounce', { verdict: ui('verdict.empty'), count: 2 }),
-  ].join(' ');
-  await expect(player(tab).locator('.live')).toHaveText(announcement);
-  await expect(player(tab).locator('.live')).toHaveAttribute('aria-live', 'polite');
 
   expect(requests.slice(ready), 'nothing after ready: every chunk loaded, graded in the browser').toEqual([]);
   await expectNoSeriousViolations(tab);

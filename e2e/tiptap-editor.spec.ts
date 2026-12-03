@@ -8,7 +8,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { TIPTAP_ORIGIN } from './support/env.js';
 import { scoreText } from './support/exercise.js';
-import { LABELS } from './support/player.js';
+import { checkEach, LABELS, questionChecks } from './support/player.js';
 
 /** The same string as in apps/docs/src/content/docs/guides/security.md and csp.spec.ts. */
 const POLICY =
@@ -148,7 +148,7 @@ test('Given the TipTap example, When an author inserts a gap, answers it and pre
   await expect(player.locator('astl-gap')).toHaveCount(2);
   await player.locator('astl-gap input').nth(0).fill('grey');
   await player.locator('astl-gap input').nth(1).fill('lake');
-  await player.getByRole('button', { name: LABELS.check }).click();
+  await checkEach(player);
   await expect(player.locator('.result .score')).toHaveText(scoreText({ score: 2, max: 2 }));
 });
 
@@ -178,7 +178,7 @@ test('Given the TipTap example, When an author copies the gap and pastes it at t
   await expect(player.locator('astl-gap')).toHaveCount(2);
   await player.locator('astl-gap input').nth(0).fill('grey');
   await player.locator('astl-gap input').nth(1).fill('lake');
-  await player.getByRole('button', { name: LABELS.check }).click();
+  await checkEach(player);
   await expect(player.locator('.result .score')).toHaveText(scoreText({ score: 1, max: 2 }));
 });
 
@@ -386,7 +386,7 @@ test('Given the strict CSP of the security checklist, When an author edits and p
   await editor(page).locator('#panel [data-close]').click();
   await editor(page).getByRole('button', { name: 'Preview', exact: true }).click();
   const player = editor(page).locator('astl-preview astl-player');
-  await expect(player.getByRole('button', { name: LABELS.check })).toBeVisible();
+  await expect(questionChecks(player).first()).toBeVisible();
   // The surface is styled by its adopted sheet: the page title field keeps its 44px target.
   const label = editor(page).locator('.astl-page-label');
   expect((await label.boundingBox())?.height).toBeGreaterThanOrEqual(44);

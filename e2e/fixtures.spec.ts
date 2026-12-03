@@ -18,6 +18,8 @@ import {
   expectResult,
   LABELS,
   player,
+  questionChecks,
+  solveAndCheckEach,
   solveByKeyboard,
   waitReady,
 } from './support/player.js';
@@ -37,6 +39,8 @@ for (const fixture of fixtures.filter((f) => f.valid)) {
   const remotePlays = await playableCases(fixture, remote);
   // Nothing to answer (flash cards, media, text alone): practice offers no Check, only the practice-only line.
   const answerable = Object.keys(local.key.slots).length > 0;
+  // Graded questions: each has its own Check in practice. Open answers alone have none: nothing there to check.
+  const checkable = local.key.groups.length > 0;
 
   test.describe(fixture.id, () => {
     test('has grading cases a student can enter', () => {
@@ -63,10 +67,11 @@ for (const fixture of fixtures.filter((f) => f.valid)) {
         await page.goto(STATIC_ORIGIN + path);
         await waitReady(page);
         const loaded = requests.length;
-        if (answerable) {
-          await solveByKeyboard(page, play.answers, LABELS.check);
+        if (checkable) {
+          await solveAndCheckEach(page, play.answers);
           await expectResult(page, play);
-        } else await expectPracticeOnly(page);
+        } else if (answerable) await expect(questionChecks(player(page))).toHaveCount(0);
+        else await expectPracticeOnly(page);
         expect(requests.slice(loaded), 'graded in the browser').toEqual([]);
         await expectNoSeriousViolations(page);
       });
@@ -77,12 +82,15 @@ for (const fixture of fixtures.filter((f) => f.valid)) {
         const exchanges = recordExchanges(page, FIXTURES_ORIGIN);
         await page.goto(backendPage(fixture.id, 'practice'));
         await waitReady(page);
-        if (answerable) {
-          await solveByKeyboard(page, play.answers, LABELS.check);
+        const questions = await questionChecks(player(page)).count();
+        if (checkable) {
+          await solveAndCheckEach(page, play.answers);
           await expectResult(page, play);
-        } else await expectPracticeOnly(page);
+        } else if (answerable) expect(questions).toBe(0);
+        else await expectPracticeOnly(page);
         const all = await exchanges();
-        expect(all.filter((e) => e.path.endsWith('/check'))).toHaveLength(answerable ? 1 : 0);
+        // One check per question, each pressed once.
+        expect(all.filter((e) => e.path.endsWith('/check'))).toHaveLength(checkable ? questions : 0);
         expectNoKeyData(all, remote, PRACTICE_POLICY);
         await expectNoSeriousViolations(page);
       });

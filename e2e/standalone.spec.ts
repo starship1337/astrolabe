@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { compileExercise, IN_BROWSER_SECRET } from './support/exercise.js';
 import { repoRoot } from './support/fixtures.mjs';
-import { expectVerdict, LABELS, player, waitReady } from './support/player.js';
+import { checkEach, expectVerdict, player, waitReady } from './support/player.js';
 
 const FILE = 'astrolabe.standalone.js';
 const SOURCE =
@@ -61,7 +61,7 @@ test('Given a folder with only a page and astrolabe.standalone.js, When a studen
     const exercise = await compileExercise(SOURCE, IN_BROWSER_SECRET, '/index.html');
     const gap = await exercise.resolve('g1');
     await player(page).locator(`[id="${gap}"] input`).fill('Gray');
-    await player(page).getByRole('button', { name: LABELS.check }).click();
+    await checkEach(player(page));
     await expectVerdict(page, gap, 'correct');
 
     // TipTap, a chunk of its own in astrolabe-editor.js, is in the same file here.

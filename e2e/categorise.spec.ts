@@ -14,6 +14,7 @@ import {
   labels,
   player,
   screenshots,
+  solveAndCheckEach,
   waitReady,
 } from './support/player.js';
 
@@ -85,9 +86,7 @@ test('Given a screen-reader student with a Polish UI and English content, When s
       await placeCard(page, solution[focus.value] ?? '');
     else await page.keyboard.press('Shift+Tab');
   }
-  for (let step = 0; step < 12 && (await focused(page)).text !== labels('pl').check; step++)
-    await page.keyboard.press('Tab');
-  await page.keyboard.press('Enter');
+  await solveAndCheckEach(page, {}, labels('pl').check, labels('pl').next);
   await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 1 }, 'pl'));
   expect(await page.evaluate(() => (window as unknown as { pointer: number }).pointer)).toBe(0);
   await expectNoSeriousViolations(page);

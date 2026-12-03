@@ -18,7 +18,9 @@ import {
   expectVerdict,
   LABELS,
   player,
+  questionChecks,
   screenshots,
+  solveAndCheckEach,
   solveByKeyboard,
   waitReady,
 } from './support/player.js';
@@ -39,7 +41,8 @@ test('Given practice mode, When the student checks, Then verdicts come back and 
   const exchanges = recordExchanges(page, EXAMPLE_ORIGIN);
   await page.goto(`${EXAMPLE_ORIGIN}/?mode=practice`);
   await waitReady(page);
-  await expect(player(page).getByRole('button', { name: LABELS.check })).toBeVisible();
+  // Each question has its own Check: practice checks one question at a time.
+  await expect(questionChecks(player(page)).first()).toBeVisible();
   await expectNoSeriousViolations(page);
 
   const answers = {
@@ -48,7 +51,8 @@ test('Given practice mode, When the student checks, Then verdicts come back and 
     [await id('q1/a')]: 'true',
     [await id('q1/b')]: 'true',
   };
-  await solveByKeyboard(page, answers, LABELS.check);
+  // Every question checked once, page 2's still empty: the overall result is the whole grade.
+  await solveAndCheckEach(page, answers);
   const result = exercise.engine.grade(exercise.key, answers);
   await expect(player(page).locator('.result .score')).toHaveText(scoreText(result));
   await expectVerdict(page, await id('g1'), 'correct');
@@ -57,15 +61,16 @@ test('Given practice mode, When the student checks, Then verdicts come back and 
   await expectNoSeriousViolations(page);
   await screenshots(page, 'node-server-checked');
 
-  // A second check after answering page 2 as well.
+  // Page 2 answered and its two questions checked again: the overall result follows.
   const page2 = { [await id('g3')]: '0.5', [await id('q2')]: await id('q2/b') };
-  await solveByKeyboard(page, page2, LABELS.check);
+  await solveAndCheckEach(page, page2);
   const both = exercise.engine.grade(exercise.key, { ...answers, ...page2 });
   await expect(player(page).locator('.result .score')).toHaveText(scoreText(both));
 
   const all = await exchanges();
   expect(all.filter((e) => e.path.startsWith('/v/'))).toHaveLength(1);
-  expect(all.filter((e) => e.path.endsWith('/check'))).toHaveLength(2);
+  // A check per question: five, then page 2's two again.
+  expect(all.filter((e) => e.path.endsWith('/check'))).toHaveLength(7);
   expectNoKeyData(all, exercise, PRACTICE_POLICY);
   // The literal markers: accepted answers and the key's shapes never appear; outside the view (which lists every
   // option), correct option ids come back only for options the student ticked, as their verdicts.

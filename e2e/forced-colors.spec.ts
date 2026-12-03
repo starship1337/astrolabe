@@ -8,7 +8,7 @@
  */
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { selectChevron } from '../packages/tokens/src/testing/select.js';
-import { DOCS_ORIGIN, FIXTURES_ORIGIN, STATIC_ORIGIN } from './support/env.js';
+import { DOCS_ORIGIN, FIXTURES_ORIGIN } from './support/env.js';
 import { LABELS, player, waitReady } from './support/player.js';
 import { decodePng, distance, type Rgb } from './support/png.js';
 
@@ -66,16 +66,17 @@ async function forced(page: Page): Promise<void> {
   await page.emulateMedia({ forcedColors: 'active', colorScheme: 'light' });
 }
 
-test('Given forced colours, Then the player\'s "Check" button and current page segment show their labels', async ({
+test('Given forced colours, Then the player\'s primary button ("Hand in") and current page segment show their labels', async ({
   page,
 }) => {
   await forced(page);
-  await page.goto(`${STATIC_ORIGIN}/examples/static-html/index.html`);
+  // A test: its "Hand in" is the primary button (practice checks each question in its row).
+  await page.goto(`${FIXTURES_ORIGIN}/?exercise=gap%2Fgap-pages-two&mode=test`);
   await waitReady(page);
-  const check = player(page).locator('.footer .button.primary');
-  await expect(check).toHaveText(LABELS.check);
-  await expect(check).not.toHaveAttribute('aria-disabled', 'true');
-  await expectReadable(check, '"Check"');
+  const primary = player(page).locator('.footer .button.primary');
+  await expect(primary).toHaveText(LABELS.submit);
+  await expect(primary).not.toHaveAttribute('aria-disabled', 'true');
+  await expectReadable(primary, '"Hand in"');
   await expectReadable(player(page).locator('.segment[aria-current="step"]'), 'current page segment');
 });
 

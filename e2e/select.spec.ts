@@ -16,10 +16,9 @@ import {
   expectNoSeriousViolations,
   expectResult,
   focused,
-  LABELS,
   player,
   screenshots,
-  solveByKeyboard,
+  solveAndCheckEach,
   waitReady,
 } from './support/player.js';
 
@@ -78,13 +77,11 @@ async function serveTwin(
   );
 }
 
-/** Tabs to "Check" and presses it; returns the score line and the verdict of the first select. */
+/** Tabs to each question's Check and presses it; returns the score line and the verdict of the first select. */
 async function check(
   page: Page,
 ): Promise<{ readonly score: string | null; readonly verdict: string | null }> {
-  for (let i = 0; i < 20 && (await focused(page)).text !== LABELS.check; i++)
-    await page.keyboard.press('Tab');
-  await page.keyboard.press('Enter');
+  await solveAndCheckEach(page, {});
   const score = player(page).locator('.result .score');
   await expect(score).toBeVisible();
   return {
@@ -124,8 +121,7 @@ test('Given <astl-select id="s1" variant="search"> with 12 options, When the stu
   await typeAhead(page, 'arachnid');
   await page.keyboard.press('Enter');
   await expect(dropdown).toHaveText('arachnid');
-  for (let i = 0; i < 5 && (await focused(page)).text !== LABELS.check; i++) await page.keyboard.press('Tab');
-  await page.keyboard.press('Enter');
+  await solveAndCheckEach(page, {});
   await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 2, max: 2 }));
   await expectNoSeriousViolations(page);
   await screenshots(page, 'select-twelve-checked');
@@ -229,7 +225,7 @@ test('Given the same exercise with variant="dropdown", Then every grading case a
     ] as const) {
       await page.goto(STATIC_ORIGIN + path);
       await waitReady(page);
-      await solveByKeyboard(page, plays.answers, LABELS.check);
+      await solveAndCheckEach(page, plays.answers);
       await expectResult(page, plays);
     }
   }
