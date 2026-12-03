@@ -203,6 +203,9 @@ undo and redo wrap, so none of them is ever out of view.
   Each entry has its icon, its name and a line on what it does; the lines load when a menu first opens
   (`menuMessages`). Both search as you type (any case, accents ignored); Enter in the search inserts the first match,
   the arrow keys move along the entries.
+- Every popup opens under its button and stays inside the viewport, the picture dialog too, also on a page that enlarges
+  its text with `zoom`: no wider or taller than the viewport (it scrolls inside), moved along to fit, and above its
+  button where it fits only there.
 
 - It is one tab stop: the arrow keys, Home and End move along it (the view switch included), Tab goes on to the text.
   Up or Down on a button with a popup (the style menu, font, size, the colours, alignment, spacing) opens it.
@@ -345,8 +348,8 @@ text right above it; the source says them, so moving text later does not change 
   have a dashed outline in the accent colour (`astl-check-target`), fields in the text and framed questions alike. It is
   a block of its own: the card moves and deletes it, and Backspace or Delete takes it away when it is selected.
 - **Its card** has its text ("Button text", empty for "Check") and "Questions it checks" (`part="field
-  check-targets"`): every graded question of its page in order, block questions too, named as issues name them ("Gap 2",
-  "Closed question 4"), ticked when it checks them. A tick or an untick writes its `for` in the page's order (none
+  check-targets"`): every graded question of its page in order, block questions too, each by its number among those
+  of its type on the page ("Gap 2", "Closed question 1"), ticked when it checks them. A tick or an untick writes its `for` in the page's order (none
   ticked: an empty `for`, and the warning that it has nothing to check). A question another check has is unavailable
   and says which ("Checked by Check button 2"). `authoring.inspect` gives this model (`check-targets`,
   `CheckTargetsFieldModel`).

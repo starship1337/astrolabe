@@ -133,7 +133,9 @@ const BUDGETS = {
   // the outline's checks, the card's model of a check and "Checked by", the insert menu's "Check button", in en and
   // pl) came to 676.5 KiB raw, 13.5 over, and 209.8 KiB gzip, 3.8 over. The surface's node and its plugin load with
   // TipTap.
-  editorFirstLoad: (types) => ({ raw: (446 + 11 * types) * KIB, gzip: (136.5 + 3.5 * types) * KIB }),
+  // 446 / 136.5 until 2026-12-03: the popups and the picture dialog kept inside the viewport (sized from it and placed
+  // through the page's zoom, again when it changes) came to 677.4 KiB raw, 0.4 over, and 210.2 KiB gzip, 0.2 over.
+  editorFirstLoad: (types) => ({ raw: (447 + 11 * types) * KIB, gzip: (136.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06.
   styled: { raw: 12 * KIB, gzip: 5 * KIB },
