@@ -2,11 +2,12 @@
  * The editor's authoring controls are compact and ghost at rest, so the exercise looks as students see it: on the
  * surface the page heads' buttons, a page box's, the blocks' "Add option", a frame's position line and tags; in the card
  * its buttons. `--astl-editor-control-size`, `--astl-editor-control-font-size` and `--astl-editor-control-icon-size` on
- * `<astl-editor>` size them, through to the card; a target stays at least 24px.
+ * `<astl-editor>` size them, through to the card; a target stays at least 24px. In the card a focused control's ring is
+ * 2px wide and 1px out, clear of every other control and text, and no word of a label breaks across lines.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { root } from '../../editor/src/testing/kit.js';
+import { root, waitFor } from '../../editor/src/testing/kit.js';
 import type { AstlEditor } from './element.js';
 import { kit, mountEditor, settled, surface } from './testing/editor.js';
 
@@ -105,4 +106,216 @@ describe('the editor authoring controls', () => {
     editor.style.setProperty('--astl-editor-control-size', '1rem');
     expect(add.getBoundingClientRect().height).toBe(24);
   });
+});
+
+describe('focus rings and labels', () => {
+  const TABLE = DOC.replace(
+    '</astl-page>',
+    '<astl-crossword id="zoo" rows="6" columns="5"><astl-prompt>Write the animals.</astl-prompt><astl-crossword-word id="cat" answer="CAT" row="0" column="0" direction="across">It purrs.</astl-crossword-word></astl-crossword></astl-page>',
+  );
+  const SIZES = [
+    ['100%', 1280],
+    ['125%', 1280],
+    ['100%', 390],
+    ['125%', 390],
+  ] as const;
+  const cursorIn = async (editor: AstlEditor, words: string) => {
+    await userEvent.click(
+      [...(surface(editor)?.querySelectorAll<HTMLElement>('[data-astl-child], p, div') ?? [])].find(
+        (el) => el.textContent === words,
+      ) as HTMLElement,
+    );
+    await settled(editor);
+  };
+  /** The card's help for students, opened, with a new hint's draft row. */
+  const openHelp = async (editor: AstlEditor) => {
+    const help = () => root(kit(editor).inspector).querySelector('astl-help-form')?.shadowRoot;
+    const toggle = await waitFor(() => help()?.querySelector<HTMLButtonElement>('[part~="help-toggle"]'));
+    if (toggle.getAttribute('aria-expanded') !== 'true') await userEvent.click(toggle);
+    await userEvent.click(await waitFor(() => help()?.querySelector<HTMLElement>('[data-help="add-hint"]')));
+    await settled(editor);
+  };
+  /** The roots of the card: the inspector's and its help form's. */
+  const roots = (editor: AstlEditor) => {
+    const card = root(kit(editor).inspector);
+    const help = card.querySelector('astl-help-form')?.shadowRoot;
+    return help === null || help === undefined ? [card] : [card, help];
+  };
+  /** The visible words under `scope`, each with its boxes (one per line it is on). */
+  const words = (scope: ShadowRoot | HTMLElement) => {
+    const found: { word: string; boxes: DOMRect[]; node: Text }[] = [];
+    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+    for (
+      let node = walker.nextNode() as Text | null;
+      node !== null;
+      node = walker.nextNode() as Text | null
+    ) {
+      const parent = node.parentElement;
+      if (parent === null || parent.closest('style, option, select, textarea') !== null) continue;
+      if (!parent.checkVisibility()) continue;
+      for (const match of node.data.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        found.push({ word: match[0], boxes: [...range.getClientRects()], node });
+      }
+    }
+    return found;
+  };
+  /**
+   * Focuses each control (after a Tab, focus moved by script shows the ring, as it does for an author on the keyboard;
+   * without scrolling, so the boxes measured before hold): its ring, drawn by it or by the part of it the author sees (a
+   * tag's pill), is solid, 2px wide and 1px out, and reaches no other control and no word under `scope`.
+   */
+  const expectRingsClear = (
+    controls: readonly HTMLElement[],
+    scope: ShadowRoot | HTMLElement,
+    at: string,
+  ) => {
+    const texts = words(scope);
+    for (const control of controls) {
+      control.focus({ preventScroll: true });
+      const ringed =
+        [control, ...control.querySelectorAll<HTMLElement>('*')].find(
+          (el) => getComputedStyle(el).outlineStyle !== 'none',
+        ) ?? control;
+      const look = getComputedStyle(ringed);
+      const which = `${at} ${name(control) || control.dataset.name || control.localName}`;
+      expect([look.outlineStyle, look.outlineWidth, look.outlineOffset], which).toEqual([
+        'solid',
+        '2px',
+        '1px',
+      ]);
+      const reach = Number.parseFloat(look.outlineWidth) + Number.parseFloat(look.outlineOffset);
+      const box = ringed.getBoundingClientRect();
+      const covers = (r: DOMRect) =>
+        r.width > 0 &&
+        r.left < box.right + reach &&
+        r.right > box.left - reach &&
+        r.top < box.bottom + reach &&
+        r.bottom > box.top - reach;
+      for (const other of controls) {
+        if (other === control || other.contains(control) || control.contains(other)) continue;
+        expect(covers(other.getBoundingClientRect()), `${which} reaches ${name(other)}`).toBe(false);
+      }
+      for (const { word, boxes, node } of texts) {
+        if (!control.contains(node)) expect(boxes.some(covers), `${which} reaches "${word}"`).toBe(false);
+      }
+    }
+  };
+
+  it.each(SIZES)(
+    'in the card: 2px wide, 1px out, reaching no other field or text (%s text, %i px)',
+    async (size, width) => {
+      document.documentElement.style.fontSize = size;
+      try {
+        const { editor } = await mountEditor({ value: TABLE, attributes: { locale: 'pl' }, width });
+        const checked: string[] = [];
+        for (const [line, open] of [
+          ['Which city lies on the Thames?', true],
+          ['Write the animals.', false],
+        ] as const) {
+          await cursorIn(editor, line);
+          if (open) await openHelp(editor);
+          await userEvent.tab();
+          for (const scope of roots(editor)) {
+            const controls = [
+              ...scope.querySelectorAll<HTMLElement>('input, select, textarea, button'),
+            ].filter((el) => el.checkVisibility() && !el.matches(':disabled'));
+            expectRingsClear(controls, scope, `${size} ${width}`);
+            checked.push(...controls.map(name));
+          }
+        }
+        // The help's fields and the table's, the Cost selects among them.
+        expect(checked).toEqual(expect.arrayContaining(['Podpowiedź 1: koszt', 'Podpowiedź 2: koszt']));
+        expect(checked.length).toBeGreaterThanOrEqual(20);
+      } finally {
+        document.documentElement.style.fontSize = '';
+      }
+    },
+  );
+
+  it.each(SIZES)(
+    'on the surface: the same, reaching no other control or text (%s text, %i px)',
+    async (size, width) => {
+      document.documentElement.style.fontSize = size;
+      try {
+        const { editor } = await mountEditor({ value: TABLE, attributes: { locale: 'pl' }, width });
+        await cursorIn(editor, 'Which city lies on the Thames?');
+        await userEvent.tab();
+        // The other frames' position lines are there, hidden.
+        const controls = surfaceControls(editor).filter((el) =>
+          el.checkVisibility({ visibilityProperty: true }),
+        );
+        expect(controls.length).toBeGreaterThanOrEqual(8);
+        expectRingsClear(controls, surface(editor) as HTMLElement, `${size} ${width}`);
+      } finally {
+        document.documentElement.style.fontSize = '';
+      }
+    },
+  );
+
+  it.each(
+    (['en', 'pl'] as const).flatMap((locale) => SIZES.map(([size, width]) => [locale, size, width] as const)),
+  )(
+    "show a table's select with its whole value in the card (%s, %s text, %i px)",
+    async (locale, size, width) => {
+      document.documentElement.style.fontSize = size;
+      try {
+        const { editor } = await mountEditor({ value: TABLE, attributes: { locale }, width });
+        await cursorIn(editor, 'Write the animals.');
+        const selects = [
+          ...root(kit(editor).inspector).querySelectorAll<HTMLSelectElement>('fieldset.row select'),
+        ];
+        expect(selects.length).toBeGreaterThan(0);
+        for (const select of selects) {
+          const look = getComputedStyle(select);
+          const room =
+            select.clientWidth -
+            Number.parseFloat(look.paddingInlineStart) -
+            Number.parseFloat(look.paddingInlineEnd);
+          const probe = Object.assign(document.createElement('span'), {
+            textContent: select.selectedOptions[0]?.text ?? '',
+          });
+          probe.style.font = look.font;
+          document.body.append(probe);
+          const needed = probe.getBoundingClientRect().width;
+          probe.remove();
+          expect(needed, `${probe.textContent} in ${room}px`).toBeLessThanOrEqual(room);
+        }
+      } finally {
+        document.documentElement.style.fontSize = '';
+      }
+    },
+  );
+
+  it.each(
+    (['en', 'pl'] as const).flatMap((locale) =>
+      ([320, 390, 1280] as const).flatMap((width) =>
+        (['100%', '125%'] as const).map((size) => [locale, width, size] as const),
+      ),
+    ),
+  )(
+    'never break a word of a label in the card across lines (%s, %i px, %s text)',
+    async (locale, width, size) => {
+      document.documentElement.style.fontSize = size;
+      try {
+        const { editor } = await mountEditor({ value: TABLE, attributes: { locale }, width });
+        const broken = () =>
+          roots(editor)
+            .flatMap(words)
+            .filter(({ boxes }) => new Set(boxes.map((r) => Math.round(r.top))).size > 1)
+            .map(({ word }) => word);
+        await cursorIn(editor, 'Which city lies on the Thames?');
+        await openHelp(editor);
+        expect(broken(), 'question').toEqual([]);
+        await cursorIn(editor, 'Write the animals.');
+        expect(broken(), 'table').toEqual([]);
+        await cursorIn(editor, 'Think of the rivers.');
+        expect(broken(), 'page').toEqual([]);
+      } finally {
+        document.documentElement.style.fontSize = '';
+      }
+    },
+  );
 });

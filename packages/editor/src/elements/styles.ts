@@ -17,6 +17,8 @@ export const kitStyles: CSSResultGroup = [
   // Tokens sit on :host so host pages can override any --astl-* property on the element itself.
   unsafeCSS(tokensCss(':host')),
   visuallyHidden,
+  // The focus ring is the editor's (2px, 1px out by default): it never reaches a field 4px away, where the player's 3px
+  // ring 2px out did.
   css`
     :host {
       display: block;
@@ -131,8 +133,8 @@ export const kitStyles: CSSResultGroup = [
       accent-color: var(--astl-accent);
     }
     :focus-visible {
-      outline: var(--astl-focus-width) solid var(--astl-focus);
-      outline-offset: var(--astl-focus-offset);
+      outline: var(--astl-editor-focus-width, 2px) solid var(--astl-focus);
+      outline-offset: var(--astl-editor-focus-offset, 1px);
     }
     .icon {
       flex: none;

@@ -204,7 +204,7 @@ const barStyles: CSSResult = css`
       padding-inline-start: 0;
     }
     .formats {
-      --ring: calc(var(--astl-focus-width) + var(--astl-focus-offset));
+      --ring: calc(var(--astl-editor-focus-width, 2px) + var(--astl-editor-focus-offset, 1px));
       gap: var(--astl-space-1) calc(2 * var(--astl-space-2) + var(--astl-outline-width));
       overflow-x: auto;
       scrollbar-width: thin;

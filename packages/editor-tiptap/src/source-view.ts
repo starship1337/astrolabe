@@ -101,8 +101,8 @@ const sourceStyles = css`
     font: var(--astl-size-small) / 1.5 var(--astl-font-mono);
   }
   .source textarea:focus-visible {
-    outline: var(--astl-focus-width) solid var(--astl-focus);
-    outline-offset: var(--astl-focus-offset);
+    outline: var(--astl-editor-focus-width, 2px) solid var(--astl-focus);
+    outline-offset: var(--astl-editor-focus-offset, 1px);
   }
 `;
 

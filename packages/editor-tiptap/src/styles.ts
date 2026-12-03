@@ -33,8 +33,8 @@ const baseSurfaceStyles: CSSResult = css`
   }
   /* A host with a focus cue of its own (the frame with the cursor) may set the sheet's ring to a quieter one. */
   .astl-surface .tiptap:focus-visible {
-    outline: var(--astl-editor-sheet-focus-ring, var(--astl-focus-width) solid var(--astl-focus));
-    outline-offset: var(--astl-focus-offset);
+    outline: var(--astl-editor-sheet-focus-ring, var(--astl-editor-focus-width, 2px) solid var(--astl-focus));
+    outline-offset: var(--astl-editor-focus-offset, 1px);
   }
   .astl-surface .astl-vh {
     position: absolute;
@@ -183,8 +183,8 @@ const baseSurfaceStyles: CSSResult = css`
       .astl-help-remove,
       .astl-help-free
     ):focus-visible {
-    outline: var(--astl-focus-width) solid var(--astl-focus);
-    outline-offset: var(--astl-focus-offset);
+    outline: var(--astl-editor-focus-width, 2px) solid var(--astl-focus);
+    outline-offset: var(--astl-editor-focus-offset, 1px);
   }
   /* The surface's authoring controls (the page heads' buttons, a page box's, the blocks' "Add option", a frame's
      position line, a picture's buttons) are compact, ghost at rest, so that the exercise looks as students see it. A
@@ -468,8 +468,8 @@ const baseSurfaceStyles: CSSResult = css`
   }
   .astl-surface .astl-block-add :focus-visible,
   .astl-surface .astl-flag:focus-visible {
-    outline: var(--astl-focus-width) solid var(--astl-focus);
-    outline-offset: var(--astl-focus-offset);
+    outline: var(--astl-editor-focus-width, 2px) solid var(--astl-focus);
+    outline-offset: var(--astl-editor-focus-offset, 1px);
   }
   .astl-surface .astl-icon {
     flex: none;
@@ -554,8 +554,8 @@ const baseSurfaceStyles: CSSResult = css`
     color: var(--astl-ink);
   }
   .astl-surface .astl-frame-line:focus-visible {
-    outline: var(--astl-focus-width) solid var(--astl-focus);
-    outline-offset: var(--astl-focus-offset);
+    outline: var(--astl-editor-focus-width, 2px) solid var(--astl-focus);
+    outline-offset: var(--astl-editor-focus-offset, 1px);
   }
   .astl-surface .astl-block.astl-atom {
     cursor: pointer;
@@ -604,8 +604,8 @@ const baseSurfaceStyles: CSSResult = css`
     cursor: pointer;
   }
   .astl-surface .astl-help-head select:focus-visible {
-    outline: var(--astl-focus-width) solid var(--astl-focus);
-    outline-offset: var(--astl-focus-offset);
+    outline: var(--astl-editor-focus-width, 2px) solid var(--astl-focus);
+    outline-offset: var(--astl-editor-focus-offset, 1px);
   }
   ${unsafeCSS(nativeSelectCss('.astl-surface .astl-help-head select'))}
   /* "Remove" closes the head: a cross, a page button's look. */
@@ -643,7 +643,7 @@ const baseSurfaceStyles: CSSResult = css`
     pointer-events: none;
   }
   /* A frame's tags: the help for students its component has, small pills in its tab. Each is a 24px target that keeps
-     the tab as high as its line. */
+     the tab as high as its line; its focus ring hugs the pill, so it stays off the tab's line above when the tab wraps. */
   .astl-surface .astl-frame-help {
     box-sizing: border-box;
     display: inline-flex;
@@ -673,8 +673,11 @@ const baseSurfaceStyles: CSSResult = css`
     color: var(--astl-ink);
   }
   .astl-surface .astl-frame-help:focus-visible {
-    outline: var(--astl-focus-width) solid var(--astl-focus);
-    outline-offset: var(--astl-focus-offset);
+    outline: none;
+  }
+  .astl-surface .astl-frame-help:focus-visible > span {
+    outline: var(--astl-editor-focus-width, 2px) solid var(--astl-focus);
+    outline-offset: var(--astl-editor-focus-offset, 1px);
   }
   .astl-surface .astl-child {
     padding-block: var(--astl-space-1);
@@ -796,11 +799,11 @@ const baseSurfaceStyles: CSSResult = css`
      words beside it: its ring is inside it, and it is filled (its border is the accent already). An empty chip keeps
      its colours: the solid ring stands out on its dashed one. */
   .astl-surface .ProseMirror-selectednode {
-    outline: var(--astl-focus-width) solid var(--astl-focus);
-    outline-offset: var(--astl-focus-offset);
+    outline: var(--astl-editor-focus-width, 2px) solid var(--astl-focus);
+    outline-offset: var(--astl-editor-focus-offset, 1px);
   }
   .astl-surface .astl-chip.ProseMirror-selectednode {
-    outline-offset: calc(-1 * var(--astl-focus-width));
+    outline-offset: calc(-1 * var(--astl-editor-focus-width, 2px));
   }
   .astl-surface .astl-chip.ProseMirror-selectednode:not([data-empty]) {
     background: var(--astl-accent);

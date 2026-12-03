@@ -209,8 +209,8 @@ const editorStyles: CSSResultGroup = [
         inset-block-start: var(--astl-editor-sticky-top, var(--astl-space-4));
         max-block-size: calc(100dvh - var(--astl-editor-sticky-top, var(--astl-space-4)) - var(--astl-space-4));
         overflow-y: auto;
-        padding: var(--astl-focus-width);
-        margin: calc(-1 * var(--astl-focus-width));
+        padding: var(--astl-editor-focus-width, 2px);
+        margin: calc(-1 * var(--astl-editor-focus-width, 2px));
       }
     }
   `,

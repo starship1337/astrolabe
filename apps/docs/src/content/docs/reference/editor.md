@@ -670,8 +670,13 @@ astl-editor {
 - The sheet, the page the author writes on: `--astl-editor-sheet-radius` its corners (`--astl-radius-l`),
   `--astl-editor-sheet-padding` its padding (`--astl-space-4`), `--astl-editor-sheet-border` its border colour
   (`--astl-outline`) and `--astl-editor-sheet-focus-ring` its focus outline, an `outline` value
-  (`var(--astl-focus-width) solid var(--astl-focus)`). A host with a focus cue of its own, such as a ring on the
-  selected frame, may make the outline quieter; the focus must stay visible.
+  (`var(--astl-editor-focus-width) solid var(--astl-focus)`). A host with a focus cue of its own, such as a ring on
+  the selected frame, may make the outline quieter; the focus must stay visible.
+- The editor's focus ring, on all its controls (the toolbar and its menus, the card's fields and buttons, the sheet
+  and the authoring controls on it): `--astl-editor-focus-width` its width (`2px`) and `--astl-editor-focus-offset`
+  how far out of the control it is drawn (`1px`), in `--astl-focus`. It never reaches a field or a text beside it:
+  the card's fields are `--astl-space-1` apart. The students' ring (`--astl-focus-width`, `--astl-focus-offset`) is
+  the player's and stays as it is.
 - The frames: `--astl-editor-frame-radius` their corners but the one under the tab (`--astl-radius-m`) and
   `--astl-editor-frame-padding` the space inside them (`--astl-space-3`).
 - The frame with the cursor: `--astl-editor-frame-current-ring` the width of a ring in the accent colour inside its

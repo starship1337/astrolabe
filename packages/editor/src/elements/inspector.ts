@@ -192,14 +192,20 @@ export class AstlInspector extends AuthoringElement {
         flex-wrap: wrap;
         align-items: flex-end;
         gap: var(--astl-space-2);
+        overflow-wrap: break-word;
       }
       .cell {
         flex: 1 1 5rem;
         display: flex;
         flex-direction: column;
         gap: var(--astl-space-1);
-        min-inline-size: 0;
         font-weight: 400;
+      }
+      .cell:has(> input[type='number']) {
+        flex-basis: 3.5rem;
+      }
+      .cell:has(> select) {
+        flex-basis: auto;
       }
       .cell > input,
       .cell > select {

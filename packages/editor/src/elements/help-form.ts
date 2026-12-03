@@ -117,6 +117,8 @@ export class AstlHelpForm extends AuthoringElement {
     inline: { type: Boolean },
   };
 
+  // A label beside a select keeps its word whole and the select gives way (it ellipsizes): the card's text may break
+  // anywhere, for an author's long word or address, which let "Koszt" shrink into "Kosz" and "t" on a phone.
   static override styles: CSSResultGroup = [
     kitStyles,
     compactButtons,
@@ -241,6 +243,7 @@ export class AstlHelpForm extends AuthoringElement {
         min-inline-size: 0;
         max-inline-size: 100%;
         font-weight: 400;
+        overflow-wrap: break-word;
       }
       .cost select {
         inline-size: auto;
