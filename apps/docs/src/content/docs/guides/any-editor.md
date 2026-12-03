@@ -195,7 +195,9 @@ caret changes.
    are editable rich text; private `content: 'text'` children (accepted alternatives) and private attributes are data
    the inspector edits.
 2. Serialise your document to the content format in `getSource()` and parse it back in `setSource()`.
-3. Implement `getElement` / `replaceElement` for one component by id (the inspector uses them).
+3. Implement `getElement` / `replaceElement` for one component by id (the inspector uses them). A cursor inside the
+   element stays inside it through `replaceElement`: the inspector writes while the author types in the card (a hint,
+   a table row) and follows the element at the cursor.
 4. Fire `onChange` after every document change and `onSelectionChange` when the cursor enters or leaves a
    component.
 5. Optionally, the capabilities: `format` and `formatState` for the toolbar's formats, `undo` and `redo`,

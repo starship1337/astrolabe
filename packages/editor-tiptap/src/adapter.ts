@@ -14,7 +14,7 @@ import {
 import { scanElements } from '@astl/editor';
 import type { ChainedCommands, Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
-import { DOMSerializer, type Node as PMNode, DOMParser as SchemaParser } from '@tiptap/pm/model';
+import { DOMSerializer, Fragment, type Node as PMNode, DOMParser as SchemaParser } from '@tiptap/pm/model';
 import { NodeSelection, type Selection, TextSelection, type Transaction } from '@tiptap/pm/state';
 import { cursorIn, isBlockOf, LAYOUT, LAYOUT_COLUMN, moveBlockIn, removeBlockIn } from './blocks.js';
 import {
@@ -70,26 +70,44 @@ function formatCommand(
   }
 }
 
-/** Attribute changes are applied in place (so the selection survives); other changes replace the content. */
+/**
+ * Changes `from` (at `pos`) into `to` with the least replaced, so that a selection inside it maps through: attributes in
+ * place; the children both have at the start and at the end (by type, text by text) patched in place, each the same
+ * way; only the run between them replaced, so a child added or taken away (a hint, a row) is just that step. Replacing
+ * the whole content instead threw a cursor in the block's prompt out of the block, and the inspector lost its element.
+ */
 function patch(tr: Transaction, pos: number, from: PMNode, to: PMNode): void {
   if (!from.sameMarkup(to)) tr.setNodeMarkup(pos, undefined, to.attrs, from.marks);
   if (from.isLeaf || from.content.eq(to.content)) return;
-  const sameShape =
-    from.childCount === to.childCount &&
-    from.content.content.every(
-      (child, i) => child.type === to.child(i).type && (!child.isText || child.eq(to.child(i))),
-    );
-  if (!sameShape) {
-    tr.replaceWith(pos + 1, pos + from.nodeSize - 1, to.content);
-    return;
-  }
-  // Last child first, so earlier positions stay valid.
+  const same = (a: PMNode, b: PMNode) => a.type === b.type && (!a.isText || a.eq(b));
+  const shortest = Math.min(from.childCount, to.childCount);
+  let start = 0;
+  while (start < shortest && same(from.child(start), to.child(start))) start++;
+  let end = 0;
+  while (
+    end < shortest - start &&
+    same(from.child(from.childCount - 1 - end), to.child(to.childCount - 1 - end))
+  )
+    end++;
   const offsets: number[] = [];
   from.forEach((_, offset) => {
     offsets.push(offset);
   });
-  for (let i = from.childCount - 1; i >= 0; i--)
-    patch(tr, pos + 1 + (offsets[i] ?? 0), from.child(i), to.child(i));
+  const at = (i: number) => pos + 1 + (i < from.childCount ? (offsets[i] ?? 0) : from.content.size);
+  // Last first, so earlier positions stay valid: the children at the end, the run between, the children at the start.
+  for (let k = 0; k < end; k++) {
+    patch(
+      tr,
+      at(from.childCount - 1 - k),
+      from.child(from.childCount - 1 - k),
+      to.child(to.childCount - 1 - k),
+    );
+  }
+  const [fromEnd, toEnd] = [from.childCount - end, to.childCount - end];
+  if (start < fromEnd || start < toEnd) {
+    tr.replaceWith(at(start), at(fromEnd), Fragment.fromArray(to.content.content.slice(start, toEnd)));
+  }
+  for (let i = start - 1; i >= 0; i--) patch(tr, at(i), from.child(i), to.child(i));
 }
 
 /**

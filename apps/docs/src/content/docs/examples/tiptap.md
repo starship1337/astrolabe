@@ -46,7 +46,9 @@ The package follows five steps, and so does an adapter for any other editor:
    attributes (an option's `correct`) on the child. Keep unknown attributes (`lang`, `dir`) too, so nothing is lost.
 2. **Serialise to the content format and parse it back** (`getSource`, `setSource`). Write the real `<astl-*>` tags.
 3. **One element by id** (`getElement`, `replaceElement`): the inspector reads an element, applies a change with
-   `authoring.update` and writes it back. Apply attribute-only changes in place, so the cursor stays where it was.
+   `authoring.update` and writes it back. Change only what changed (attributes in place, a child added or taken away
+   as just that), so a cursor inside the element stays where it was and the inspector, which follows the element at
+   the cursor, keeps it while the author types in the card.
 4. **Selection**: report the component at the cursor (a selected atom, the block around the cursor), move to one on
    `select(id)` and focus the editor.
 5. **Events**: call the `onChange` listeners after every document change and the `onSelectionChange` listeners when

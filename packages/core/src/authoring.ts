@@ -380,7 +380,10 @@ export interface EditorAdapter {
   insert(html: string, options?: EditorInsertOptions): void;
   /** Source HTML of one component element, or null when the id is not in the document. */
   getElement(id: string): string | null;
-  /** Replaces one component element in place (inspector edits); the rest of the document is untouched. */
+  /**
+   * Replaces one component element in place (inspector edits); the rest of the document is untouched. A cursor inside
+   * the element stays inside it: the inspector follows the element at the cursor while it writes.
+   */
   replaceElement(id: string, html: string): void;
   /** The component at the cursor, or null. */
   getSelection(): EditorSelection | null;
