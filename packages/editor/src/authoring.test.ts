@@ -250,8 +250,8 @@ describe('inspect a Check element', () => {
         { id: 'g1', label: 'Gap 1', checked: true, other: null },
         { id: 'g2', label: 'Gap 2', checked: true, other: null },
         { id: 'g3', label: 'Gap 3', checked: true, other: null },
-        // A block component by the number of its block on its page, as issues name it.
-        { id: 'q1', label: 'Closed question 3', checked: false, other: '“Check the choice”' },
+        // The page's first closed question, though its block is the third.
+        { id: 'q1', label: 'Closed question 1', checked: false, other: '“Check the choice”' },
       ],
     });
     const second = en.inspect(element(CHECKS, 'c2'), CHECKS);
@@ -271,6 +271,50 @@ describe('inspect a Check element', () => {
         { id: 'g9', label: 'g9', checked: true },
       ],
     });
+  });
+
+  it('numbers each question among those of its type on its page, in page order: gaps and closed questions mixed', () => {
+    const choice = (id: string) =>
+      `<astl-choice id="${id}"><astl-prompt>Which is right?</astl-prompt>` +
+      `<astl-option id="${id}a" correct>He goes</astl-option><astl-option id="${id}b">He go</astl-option></astl-choice>`;
+    const source = [
+      '<astl-doc lang="pl"><astl-page id="p1">',
+      '<p>She <astl-gap id="g1" answer="plays"></astl-gap> tennis.</p>',
+      choice('q1'),
+      '<p>My parents <astl-gap id="g2" answer="live"></astl-gap> in <astl-gap id="g3" answer="London"></astl-gap>.</p>',
+      '<astl-columns><astl-column>',
+      choice('q2'),
+      '</astl-column><astl-column><p>The bus <astl-gap id="g4" answer="leaves"></astl-gap> at eight.</p>',
+      '</astl-column></astl-columns>',
+      '<astl-check id="c1" for="g1 q1 g2 g3 q2 g4"></astl-check>',
+      '</astl-page><astl-page id="p2">',
+      '<p>We <astl-gap id="g5" answer="are"></astl-gap> late.</p>',
+      choice('q3'),
+      '<astl-check id="c2"></astl-check>',
+      '</astl-page></astl-doc>',
+    ].join('\n');
+    const labels = (authoring: Authoring, id: string) => {
+      const targets = field(authoring.inspect(element(source, id), source), 'for');
+      return 'targets' in targets ? targets.targets.map((target) => target.label) : [];
+    };
+    expect(labels(pl, 'c1')).toEqual([
+      'Luka 1',
+      'Pytanie zamknięte 1',
+      'Luka 2',
+      'Luka 3',
+      'Pytanie zamknięte 2',
+      'Luka 4',
+    ]);
+    expect(labels(en, 'c1')).toEqual([
+      'Gap 1',
+      'Closed question 1',
+      'Gap 2',
+      'Gap 3',
+      'Closed question 2',
+      'Gap 4',
+    ]);
+    // Each page counts its own.
+    expect(labels(pl, 'c2')).toEqual(['Luka 1', 'Pytanie zamknięte 1']);
   });
 
   it('a question it checks names it (checkedBy); none without the document or a check', () => {

@@ -957,9 +957,9 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
   };
 
   /**
-   * The inspector model of a Check element: its button's text, and which questions of its page it checks, each named
-   * as authors know it ("Gap 2"); a question another Check element has says which. Without the document, the questions
-   * its `for` names, by id.
+   * The inspector model of a Check element: its button's text, and which questions of its page it checks, each by its
+   * number among the questions of its type on the page, in page order ("Gap 2", "Closed question 1"); a question
+   * another Check element has says which. Without the document, the questions its `for` names, by id.
    */
   const inspectCheck = (el: ElementNode, source: string | undefined): InspectorModel => {
     const id = ownId(el);
@@ -968,21 +968,23 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       source === undefined || id === null
         ? undefined
         : outline(source).pages.find((p) => p.checks.some((check) => check.id === id));
-    const names = page === undefined || source === undefined ? null : namesIn(source);
     const own =
       page?.checks.find((check) => check.id === id)?.targets ?? checkFor(el.attrs[CHECK_FOR_ATTRIBUTE]);
+    const seen = new Map<string, number>();
     const targets =
       page === undefined
         ? own.map((target): CheckTargetModel => ({ id: target, label: target, checked: true, other: null }))
         : page.components.flatMap((component): CheckTargetModel[] => {
             const manifest = manifestOf(component.tag);
-            if (component.id === null || manifest === null || !isCheckable(manifest)) return [];
-            const n = names?.get(component.id)?.n;
+            if (manifest === null || !isCheckable(manifest)) return [];
+            const n = (seen.get(component.tag) ?? 0) + 1;
+            seen.set(component.tag, n);
+            if (component.id === null) return [];
             const by = component.check;
             return [
               {
                 id: component.id,
-                label: n === undefined ? component.label : text('check.target', { type: component.label, n }),
+                label: text('check.target', { type: component.label, n }),
                 checked: own.includes(component.id),
                 other: by !== null && by !== id ? checkName(page.checks, by) : null,
               },

@@ -78,7 +78,7 @@ describe('a Check element in the kit', () => {
         [`${labels[2]} 1`, true, false],
         [`${labels[2]} 2`, true, false],
         [`${labels[2]} 3`, true, false],
-        [authoring === pl ? 'Pytanie zamknięte 3' : 'Closed question 3', false, false],
+        [authoring === pl ? 'Pytanie zamknięte 1' : 'Closed question 1', false, false],
       ]);
       expectTargets(card(kit), 'check card', { buttons: 24 });
       expectNoOverflow(kit);
@@ -154,7 +154,7 @@ describe('a Check element in the kit', () => {
       ['Luka 1', true, false],
       ['Luka 2', true, false],
       ['Luka 3', true, false],
-      ['Pytanie zamknięte 3 Sprawdzane przez „Check the choice”', false, true],
+      ['Pytanie zamknięte 1 Sprawdzane przez „Check the choice”', false, true],
     ]);
     await caretAt(kit, '<astl-choice', 2);
     expect(text(card(kit).querySelector('[part="checked-by"]'))).toBe('Sprawdzane przez „Check the choice”');
