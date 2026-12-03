@@ -121,7 +121,7 @@ it('shows the words in a table: each row named by its clue, with its answer, row
     'Across',
     'Down',
   ]);
-  expectTargets(root(kit.inspector), 'inspector');
+  expectTargets(root(kit.inspector), 'inspector', { buttons: 24 });
   await expectNoSeriousViolations(kit.inspector);
 });
 

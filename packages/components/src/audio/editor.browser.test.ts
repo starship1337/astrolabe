@@ -88,7 +88,7 @@ describe('an audio in the authoring kit', () => {
         '<astl-transcript>Anna: Good morning!\nBaker: Hello.</astl-transcript></astl-audio>',
     );
     expect(codes(kit)).toEqual([]);
-    expectTargets(inspector, 'inspector');
+    expectTargets(inspector, 'inspector', { buttons: 24 });
     expectNoOverflow(kit);
     await expectNoSeriousViolations(kit.inspector);
 

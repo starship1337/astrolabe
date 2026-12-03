@@ -126,7 +126,7 @@ describe('flash cards in the authoring kit', () => {
       ) as HTMLElement,
     );
     expect(codes(kit)).toEqual([]);
-    expectTargets(root(kit.inspector), 'inspector');
+    expectTargets(root(kit.inspector), 'inspector', { buttons: 24 });
     expectNoOverflow(kit);
     await expectNoSeriousViolations(kit.inspector);
 

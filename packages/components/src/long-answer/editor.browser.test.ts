@@ -117,7 +117,7 @@ describe('long answer in the authoring kit', () => {
       ' minlength="20" maxlength="50" placeholder="I liked">',
     );
     expect(codes(kit)).toEqual([]);
-    expectTargets(root(kit.inspector), 'inspector');
+    expectTargets(root(kit.inspector), 'inspector', { buttons: 24 });
     expectNoOverflow(kit);
     await expectNoSeriousViolations(kit.inspector);
 
