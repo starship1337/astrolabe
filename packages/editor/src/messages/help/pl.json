@@ -1,5 +1,8 @@
 {
   "help.title": "Pomoc dla ucznia",
+  "help.summaryNone": "brak",
+  "help.summaryExplanation": "wyjaśnienie",
+  "help.summaryFeedback": "informacja zwrotna",
   "help.hints": "Podpowiedzi",
   "help.hintsNote": "Uczeń prosi o nie po kolei, w tej kolejności. Koszt to część punktów za to pytanie, którą uczeń traci, gdy użyje podpowiedzi.",
   "help.hintN": "Podpowiedź {n}",
@@ -8,8 +11,6 @@
   "help.costShare": "-{percent}% punktów za to pytanie",
   "help.costPoints": "-{percent}%: -{points} z {max, plural, one {# punktu} few {# punktów} many {# punktów} other {# punktu}}",
   "help.addHint": "Dodaj podpowiedź",
-  "help.up": "W górę",
-  "help.down": "W dół",
   "help.upN": "Przenieś podpowiedź {n} w górę",
   "help.downN": "Przenieś podpowiedź {n} w dół",
   "help.removeN": "Usuń podpowiedź {n}",

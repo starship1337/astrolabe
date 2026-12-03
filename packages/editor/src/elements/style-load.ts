@@ -12,6 +12,23 @@ export interface StyleOpen {
   readonly target: EditorStyleTargetKind | 'rules';
 }
 
+/**
+ * The event of a request for a graded element's help for students (`detail`: the element's id and a part), from a tag
+ * on its frame on the surface; the cursor is in the element by then. It bubbles, is composed and can be cancelled: a
+ * host that shows its own inspector calls `preventDefault`, shows it and calls its `openHelp(part)`. Otherwise
+ * `<astl-editor>` opens it in its own inspector.
+ */
+export const HELP_OPEN = 'astl-help-open';
+
+/** A part of a graded element's help for students: its hints, its explanation, its feedback texts. */
+export type HelpPart = 'hints' | 'explanation' | 'feedback';
+
+/** What `astl-help-open` asks for. */
+export interface HelpOpen {
+  readonly element: string;
+  readonly part: HelpPart;
+}
+
 let registry: CustomElementRegistry | null = null;
 let loading: Promise<void> | null = null;
 

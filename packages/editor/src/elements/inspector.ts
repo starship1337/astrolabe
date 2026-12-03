@@ -29,7 +29,7 @@ import { AuthoringElement } from './base.js';
 import { GLYPHS, TYPE_GLYPHS } from './insert-menu.js';
 import { SEVERITY_ICONS, sortIssues } from './issue-list.js';
 import type { FieldChange } from './picture-field.js';
-import { loadHelpForm, loadStyleElements, STYLE_OPEN, type StyleOpen } from './style-load.js';
+import { type HelpPart, loadHelpForm, loadStyleElements, STYLE_OPEN, type StyleOpen } from './style-load.js';
 import { inheritTokens, kitStyles } from './styles.js';
 
 /** A control to focus after the next render (text list rows come and go). */
@@ -44,6 +44,9 @@ const ACTION_ICONS = {
   moveDown: svg`<path d="M10 4v12M5 11l5 5 5-5"/>`,
   delete: svg`<path d="M4 6h12M8 6V4h4v2M6 6l.8 10h6.4L14 6M9 9v4M11 9v4"/>`,
 } satisfies Readonly<Record<string, SVGTemplateResult>>;
+
+/** The parts of the help for students (`<astl-help-form>`), forwarded so hosts can restyle its disclosure and buttons. */
+const HELP_PARTS = 'help, help-toggle, help-summary, help-body, help-add, help-move, help-remove';
 
 /** Fields that fit beside another in the two-column form: a select, a number or a short text (no upload). */
 const fitsBeside = (field: InspectorFieldModel): boolean =>
@@ -856,6 +859,20 @@ export class AstlInspector extends AuthoringElement {
     this.requestUpdate();
   }
 
+  /**
+   * Opens the help for students of the graded element at the cursor at `part`, as a tag on its frame asks
+   * (`astl-help-open`): the section opens and the part's first field takes the focus (a hint's, or "Add a hint" without
+   * one; the first feedback text the element has). Nothing without a graded element at the cursor.
+   */
+  async openHelp(part: HelpPart): Promise<void> {
+    const { adapter, authoring } = this;
+    const selection = adapter?.getSelection() ?? null;
+    if (adapter === null || authoring === null || selection === null) return;
+    if (authoring.descriptor(selection.tag)?.manifest.graded !== true) return;
+    const { openHelp } = await loadHelpForm();
+    openHelp(adapter, selection.id, part);
+  }
+
   /** A press on a target: a host may take it (`astl-style-open`); otherwise its form opens here, or closes. */
   #askStyle(kind: EditorStyleTargetKind): void {
     if (this.#styleOpen === kind) {
@@ -931,7 +948,7 @@ export class AstlInspector extends AuthoringElement {
         ${
           manifest?.graded === true
             ? html`<astl-help-form .authoring=${authoring} .adapter=${adapter} .element=${this.#shown}
-                ?inline=${manifest.display === 'inline'}></astl-help-form>`
+                ?inline=${manifest.display === 'inline'} exportparts=${HELP_PARTS}></astl-help-form>`
             : nothing
         }
         <div class="fields" data-tag=${model.tag}>${model.fields.map((f, i) => this.#field(f, i))}</div>`;

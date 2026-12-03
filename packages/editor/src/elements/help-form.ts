@@ -1,8 +1,11 @@
 /**
- * `<astl-help-form>`: the inspector's "Help for students" section of a graded element: its hints in order, each with
- * its cost (Up, Down, a drag, Remove, Add), its explanation and its four feedback texts. Every edit rewrites the
- * element's help (`writeHelp`) through `EditorAdapter.replaceElement`. A module of its own, outside the editor's first
- * load (`loadHelpForm`), with its messages; `addHelp` is the insert menu's way in.
+ * `<astl-help-form>`: the inspector's "Help for students" section of a graded element, a disclosure closed for each
+ * element until it is opened (its button, a tag on the element's frame, the insert menu): closed, it says what the
+ * element has ("2 hints · explanation"); open, its hints in order, each with its cost (Up, Down, a drag, Remove, Add),
+ * its explanation and its four feedback texts. Every edit rewrites the element's help (`writeHelp`) through
+ * `EditorAdapter.replaceElement`; a hint added here is a draft until it has text, so nothing empty reaches the source. A
+ * module of its own, outside the editor's first load (`loadHelpForm`), with its messages; `addHelp` is the insert
+ * menu's way in, `openHelp` the inspector's.
  */
 import { type EditorAdapter, FEEDBACK_VARIANTS, type FeedbackVariant, type MessageCatalog } from '@astl/core';
 import {
@@ -12,6 +15,8 @@ import {
   nothing,
   type PropertyDeclarations,
   type PropertyValues,
+  type SVGTemplateResult,
+  svg,
   type TemplateResult,
 } from 'lit';
 import { live } from 'lit/directives/live.js';
@@ -22,6 +27,7 @@ import pl from '../messages/help/pl.json' with { type: 'json' };
 import { EDITOR_NAMESPACE } from '../messages.js';
 import { elementTree } from '../scan.js';
 import { AuthoringElement } from './base.js';
+import type { HelpPart } from './style-load.js';
 import { kitStyles } from './styles.js';
 
 const helpMessages: readonly MessageCatalog[] = [
@@ -32,14 +38,31 @@ const helpMessages: readonly MessageCatalog[] = [
 /** What the insert menu adds: a hint, the explanation, or the next feedback text the element lacks. */
 export type HelpKind = 'hint' | 'explanation' | 'feedback';
 
-/** The field to focus once the form shows it (after an insert), by element id. */
-let pending: { readonly element: string; readonly field: string } | null = null;
+/** Where a form opens: a part, a new hint (a draft), or one feedback text. */
+type HelpPlace = HelpPart | 'hint-new' | `feedback-${FeedbackVariant}`;
+
+/** The place the form of `element` on `adapter` opens at: taken by the form that shows it, now or once it does. */
+let pending: { readonly adapter: EditorAdapter; readonly element: string; readonly place: HelpPlace } | null =
+  null;
+
+/** The forms on the page, so a request reaches the one that shows its element. */
+const forms = new Set<AstlHelpForm>();
+
+/**
+ * Opens the help for students of `element` at `place` in the form that shows it (or will): the section opens, a new
+ * hint shows as a draft, and the place's first field takes the focus.
+ */
+export function openHelp(adapter: EditorAdapter, element: string, place: HelpPlace): void {
+  pending = { adapter, element, place };
+  for (const form of forms) if (form.adapter === adapter && form.element === element) form.requestUpdate();
+}
 
 const graded = (authoring: Authoring, tag: string) => authoring.descriptor(tag)?.manifest.graded === true;
 
 /**
- * Adds help to the graded element at the cursor (and asks the form to focus it), or else to the page at the cursor.
- * Returns the HTML inserted on a page, or null when the element got it.
+ * Adds help to the graded element at the cursor: its form opens at a new hint (a draft until it has text), at its
+ * explanation or at the next feedback text it lacks, writing nothing yet; or else puts the help on the page at the
+ * cursor. Returns the HTML inserted on a page, or null when the element's form opened.
  */
 export function addHelp(authoring: Authoring, adapter: EditorAdapter, kind: HelpKind): string | null {
   const selection = adapter.getSelection();
@@ -53,21 +76,12 @@ export function addHelp(authoring: Authoring, adapter: EditorAdapter, kind: Help
     return block;
   }
   const help = readHelp(current);
-  let next: HelpValue;
-  let field: string;
-  if (kind === 'hint') {
-    next = { ...help, hints: [...help.hints, { html: '', cost: null }] };
-    field = `hint-${help.hints.length}`;
-  } else if (kind === 'explanation') {
-    next = { ...help, explanation: help.explanation ?? '' };
-    field = 'explanation';
-  } else {
-    const when = FEEDBACK_ORDER.find((w) => help.feedback[w] === undefined) ?? 'correct';
-    next = { ...help, feedback: { ...help.feedback, [when]: help.feedback[when] ?? '' } };
-    field = `feedback-${when}`;
-  }
-  pending = { element: selection.id, field };
-  adapter.replaceElement(selection.id, writeHelp(current, next));
+  const when = FEEDBACK_ORDER.find((w) => help.feedback[w] === undefined) ?? 'correct';
+  openHelp(
+    adapter,
+    selection.id,
+    kind === 'hint' ? 'hint-new' : kind === 'explanation' ? 'explanation' : `feedback-${when}`,
+  );
   return null;
 }
 
@@ -84,6 +98,17 @@ const costOf = (cost: string | null): string => cost ?? '0';
 const round = (n: number): number => Math.round(n * 100) / 100;
 
 const inputValue = (event: Event) => (event.target as HTMLInputElement | HTMLTextAreaElement).value;
+
+/** The icons of the section: shapes only, stroked by the `.glyph` rule. */
+const ICONS = {
+  chevron: svg`<path d="M8 5l5 5-5 5"/>`,
+  up: svg`<path d="M10 16V4M5 9l5-5 5 5"/>`,
+  down: svg`<path d="M10 4v12M5 11l5 5 5-5"/>`,
+  remove: svg`<path d="M5 5l10 10M15 5L5 15"/>`,
+} satisfies Readonly<Record<string, SVGTemplateResult>>;
+
+const icon = (name: keyof typeof ICONS): TemplateResult =>
+  html`<svg class="glyph" viewBox="0 0 20 20" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
 
 export class AstlHelpForm extends AuthoringElement {
   static override properties: PropertyDeclarations = {
@@ -102,12 +127,43 @@ export class AstlHelpForm extends AuthoringElement {
         display: flex;
         flex-direction: column;
         gap: var(--astl-space-3);
-        padding-block-start: var(--astl-space-3);
+        padding-block-start: var(--astl-space-2);
         border-block-start: var(--astl-outline-width) solid var(--astl-line);
       }
       h3 {
         margin: 0;
         font-size: 1rem;
+      }
+      .toggle {
+        inline-size: 100%;
+        flex-wrap: wrap;
+        gap: 0 var(--astl-space-2);
+        padding-inline: var(--astl-space-1);
+        border-color: transparent;
+        background: transparent;
+        font-weight: 700;
+      }
+      .toggle .glyph {
+        flex: none;
+        transition: rotate 0.15s;
+      }
+      .toggle[aria-expanded='true'] .glyph {
+        rotate: 90deg;
+      }
+      .toggle:dir(rtl) .glyph {
+        scale: -1 1;
+      }
+      .toggle:dir(rtl)[aria-expanded='true'] .glyph {
+        rotate: -90deg;
+      }
+      .summary {
+        color: var(--astl-ink-muted);
+        font-weight: 400;
+      }
+      .body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--astl-space-3);
       }
       fieldset,
       .field {
@@ -127,7 +183,7 @@ export class AstlHelpForm extends AuthoringElement {
       ol {
         display: flex;
         flex-direction: column;
-        gap: var(--astl-space-3);
+        gap: var(--astl-space-2);
         margin: 0;
         padding: 0;
         list-style: none;
@@ -143,15 +199,36 @@ export class AstlHelpForm extends AuthoringElement {
       li[data-over] {
         border-color: var(--astl-accent);
       }
+      li[data-draft] {
+        border-style: dashed;
+      }
       .row {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: var(--astl-space-2);
+        gap: var(--astl-space-1) var(--astl-space-2);
+      }
+      .tools {
+        display: flex;
+        gap: var(--astl-space-1);
+        margin-inline-start: auto;
       }
       .handle {
         cursor: grab;
         user-select: none;
+      }
+      .icon {
+        justify-content: center;
+        padding: 0;
+      }
+      .glyph {
+        inline-size: 1.25rem;
+        block-size: 1.25rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
       .cost {
         display: flex;
@@ -188,6 +265,12 @@ export class AstlHelpForm extends AuthoringElement {
   #points: { readonly html: string; readonly value: number | null } | null = null;
   #counting: string | null = null;
   #dragged: number | null = null;
+  /** Whether the section is open: closed for each element until it is opened. */
+  #open = false;
+  /** A hint added and not yet written, with the cost picked for it: it goes into the source with its first text. */
+  #draft: { readonly cost: string | null } | null = null;
+  /** The field to focus once the form shows it. */
+  #focus: string | null = null;
 
   constructor() {
     super();
@@ -195,18 +278,50 @@ export class AstlHelpForm extends AuthoringElement {
     this.inline = false;
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    forms.add(this);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    forms.delete(this);
+  }
+
   protected override willUpdate(changed: PropertyValues<this>): void {
     super.willUpdate(changed);
     if (changed.has('authoring')) this.authoring?.addMessages(helpMessages);
-    if (changed.has('element')) this.#drafts.clear();
+    if (changed.has('element')) {
+      this.#drafts.clear();
+      this.#open = false;
+      this.#draft = null;
+    }
+    this.#take();
   }
 
   protected override updated(): void {
-    if (pending === null || pending.element !== this.element) return;
-    const field = this.renderRoot.querySelector<HTMLElement>(`[data-help="${pending.field}"]`);
+    if (this.#focus === null) return;
+    const field = this.renderRoot.querySelector<HTMLElement>(`[data-help="${this.#focus}"]`);
     if (field === null) return;
-    pending = null;
+    this.#focus = null;
     field.focus();
+  }
+
+  /** Takes a request to open this form: the section opens at its place, a new hint as a draft. */
+  #take(): void {
+    if (pending === null || pending.adapter !== this.adapter || pending.element !== this.element) return;
+    const { place } = pending;
+    const current = this.#help();
+    if (current === null) return;
+    pending = null;
+    const { help } = current;
+    this.#open = true;
+    if (place === 'hint-new') this.#draft ??= { cost: null };
+    if (place === 'hints') this.#focus = help.hints.length > 0 ? 'hint-0' : 'add-hint';
+    else if (place === 'hint-new') this.#focus = `hint-${help.hints.length}`;
+    else if (place === 'feedback')
+      this.#focus = `feedback-${FEEDBACK_VARIANTS.find((w) => help.feedback[w] !== undefined) ?? 'correct'}`;
+    else this.#focus = place;
   }
 
   #help(): { readonly html: string; readonly help: HelpValue } | null {
@@ -258,11 +373,27 @@ export class AstlHelpForm extends AuthoringElement {
     });
   }
 
+  /** What the element has, as the closed section says it: "2 hints · explanation · feedback", or "none". */
+  #summary(help: HelpValue): string {
+    const parts = [
+      ...(help.hints.length > 0 ? [this.t('surface.helpHints', { n: help.hints.length })] : []),
+      ...(help.explanation !== null ? [this.t('help.summaryExplanation')] : []),
+      ...(Object.keys(help.feedback).length > 0 ? [this.t('help.summaryFeedback')] : []),
+    ];
+    return parts.length === 0 ? this.t('help.summaryNone') : parts.join(' · ');
+  }
+
   #write(change: (help: HelpValue) => HelpValue): void {
     const current = this.#help();
     if (current === null || this.element === null || this.adapter === null) return;
     const next = writeHelp(current.html, change(current.help));
     if (next !== current.html) this.adapter.replaceElement(this.element, next);
+  }
+
+  /** Focuses a field once the form shows it again. */
+  #refocus(field: string): void {
+    this.#focus = field;
+    this.requestUpdate();
   }
 
   /** A text field's value: as typed while it is being edited, else what the source says. */
@@ -299,30 +430,63 @@ export class AstlHelpForm extends AuthoringElement {
     this.#drafts.clear();
   }
 
+  /** "Add a hint": a draft row (one at a time), focused. */
+  #addHint(help: HelpValue): void {
+    this.#draft ??= { cost: null };
+    this.#refocus(`hint-${help.hints.length}`);
+  }
+
+  /** The draft goes without a trace: left empty, or removed. */
+  #dropDraft(field: string): void {
+    this.#draft = null;
+    this.#drafts.delete(field);
+    this.requestUpdate();
+  }
+
+  /** A small button with an icon, named and with a tooltip by its text. */
+  #iconButton(name: 'up' | 'down' | 'remove', label: string, off: boolean, run: () => void): TemplateResult {
+    return html`<button type="button" class=${name === 'remove' ? 'icon delete' : 'icon'}
+      part=${name === 'remove' ? 'help-remove' : 'help-move'} aria-label=${label} title=${label}
+      aria-disabled=${off ? 'true' : nothing}
+      @click=${() => {
+        if (!off) run();
+      }}>${icon(name)}</button>`;
+  }
+
   #hint(help: HelpValue, index: number, points: number | null): TemplateResult {
-    const hint = help.hints[index] as HelpValue['hints'][number];
+    const draft = index === help.hints.length;
+    const hint: HelpValue['hints'][number] = draft
+      ? { html: '', cost: this.#draft?.cost ?? null }
+      : (help.hints[index] as HelpValue['hints'][number]);
     const n = index + 1;
     const field = `hint-${index}`;
     const last = index === help.hints.length - 1;
     const formatted = this.#formatted(field, hint.html);
     const over = (event: DragEvent, on: boolean) => {
-      if (this.#dragged === null) return;
+      if (this.#dragged === null || draft) return;
       event.preventDefault();
       (event.currentTarget as HTMLElement).toggleAttribute('data-over', on);
     };
     return html`<li
+      ?data-draft=${draft}
       @dragover=${(e: DragEvent) => over(e, true)}
       @dragleave=${(e: DragEvent) => over(e, false)}
       @drop=${(e: DragEvent) => {
         over(e, false);
-        if (this.#dragged !== null) this.#move(this.#dragged, index);
+        if (this.#dragged !== null && !draft) this.#move(this.#dragged, index);
         this.#dragged = null;
+      }}
+      @focusout=${(e: FocusEvent) => {
+        // A draft left empty goes: the focus is outside its row, and it has no text yet.
+        const row = e.currentTarget as HTMLElement;
+        if (draft && this.#draft !== null && !row.contains(e.relatedTarget as Node | null))
+          this.#dropDraft(field);
       }}
     >
       <div class="row">
         <span
           class="handle"
-          draggable="true"
+          draggable=${draft ? 'false' : 'true'}
           aria-hidden="true"
           title=${this.t('help.drag')}
           @dragstart=${(e: DragEvent) => {
@@ -335,6 +499,24 @@ export class AstlHelpForm extends AuthoringElement {
           >⠿</span
         >
         <label for=${field}>${this.t('help.hintN', { n })}</label>
+        <span class="tools">
+          ${
+            draft
+              ? nothing
+              : html`${this.#iconButton('up', this.t('help.upN', { n }), index === 0, () => this.#move(index, index - 1))}
+                ${this.#iconButton('down', this.t('help.downN', { n }), last, () => this.#move(index, index + 1))}`
+          }
+          ${this.#iconButton('remove', this.t('help.removeN', { n }), false, () => {
+            if (draft) {
+              this.#dropDraft(field);
+              this.#refocus('add-hint');
+              return;
+            }
+            this.#drafts.clear();
+            this.#write((h) => ({ ...h, hints: h.hints.filter((_, i) => i !== index) }));
+            this.#refocus(help.hints.length > 1 ? `hint-${Math.max(0, index - 1)}` : 'add-hint');
+          })}
+        </span>
       </div>
       <textarea
         id=${field}
@@ -344,55 +526,52 @@ export class AstlHelpForm extends AuthoringElement {
         .value=${live(this.#text(field, hint.html))}
         @input=${(e: Event) => {
           const text = this.#typed(field, e);
-          this.#write((h) => ({
-            ...h,
-            hints: h.hints.map((x, i) => (i === index ? { ...x, html: text } : x)),
-          }));
+          if (!draft) {
+            this.#write((h) => ({
+              ...h,
+              hints: h.hints.map((x, i) => (i === index ? { ...x, html: text } : x)),
+            }));
+            return;
+          }
+          // The draft's first text writes it, with the cost picked for it.
+          if (inputValue(e).trim() === '') return;
+          const cost = this.#draft?.cost ?? null;
+          this.#draft = null;
+          this.#write((h) => ({ ...h, hints: [...h.hints, { html: text, cost }] }));
         }}
         @change=${() => this.#done(field)}
       ></textarea>
       ${formatted ?? nothing}
-      <div class="row">
-        <label class="cost">
-          ${this.t('help.cost')}
-          <select
-            aria-label=${this.t('help.costN', { n })}
-            data-help=${`cost-${index}`}
-            @change=${(e: Event) => {
-              const value = inputValue(e);
-              const cost = value === '0' ? null : value;
-              this.#write((h) => ({
-                ...h,
-                hints: h.hints.map((x, i) => (i === index ? { ...x, cost } : x)),
-              }));
-            }}
-          >
-            ${this.#costs(hint.cost, points).map(
-              ({ value, label }) =>
-                html`<option value=${value} ?selected=${value === costOf(hint.cost)}>${label}</option>`,
-            )}
-          </select>
-        </label>
-        <button type="button" aria-label=${this.t('help.upN', { n })} aria-disabled=${String(index === 0)}
-          @click=${() => this.#move(index, index - 1)}>${this.t('help.up')}</button>
-        <button type="button" aria-label=${this.t('help.downN', { n })} aria-disabled=${String(last)}
-          @click=${() => this.#move(index, index + 1)}>${this.t('help.down')}</button>
-        <button type="button" class="delete" aria-label=${this.t('help.removeN', { n })}
-          @click=${() => {
-            this.#drafts.clear();
-            this.#write((h) => ({ ...h, hints: h.hints.filter((_, i) => i !== index) }));
-            pending = {
-              element: this.element ?? '',
-              field: help.hints.length > 1 ? `hint-${Math.max(0, index - 1)}` : 'add-hint',
-            };
-          }}>${this.t('inspector.remove')}</button>
-      </div>
+      <label class="cost">
+        ${this.t('help.cost')}
+        <select
+          aria-label=${this.t('help.costN', { n })}
+          data-help=${`cost-${index}`}
+          @change=${(e: Event) => {
+            const value = inputValue(e);
+            const cost = value === '0' ? null : value;
+            if (draft) {
+              this.#draft = { cost };
+              return;
+            }
+            this.#write((h) => ({
+              ...h,
+              hints: h.hints.map((x, i) => (i === index ? { ...x, cost } : x)),
+            }));
+          }}
+        >
+          ${this.#costs(hint.cost, points).map(
+            ({ value, label }) =>
+              html`<option value=${value} ?selected=${value === costOf(hint.cost)}>${label}</option>`,
+          )}
+        </select>
+      </label>
     </li>`;
   }
 
   /**
-   * A text field of the help: the explanation or a feedback text. While the element has it, "Remove" takes it away:
-   * one the menu added stays empty, so clearing the field would not.
+   * A text field of the help: the explanation or a feedback text. An empty field is none; while the element has it,
+   * "Remove" beside its label takes it away.
    */
   #area(
     field: string,
@@ -403,7 +582,19 @@ export class AstlHelpForm extends AuthoringElement {
   ): TemplateResult {
     const formatted = this.#formatted(field, value ?? '');
     return html`<div class="field">
-      <label for=${field}>${label}</label>
+      <div class="row">
+        <label for=${field}>${label}</label>
+        ${
+          value === null || value === undefined
+            ? nothing
+            : html`<span class="tools">${this.#iconButton('remove', remove, false, () => {
+                this.#drafts.delete(field);
+                // The field stays, empty: the focus goes back to it.
+                set(null);
+                this.#refocus(field);
+              })}</span>`
+        }
+      </div>
       <textarea
         id=${field}
         data-help=${field}
@@ -417,43 +608,25 @@ export class AstlHelpForm extends AuthoringElement {
         @change=${() => this.#done(field)}
       ></textarea>
       ${formatted ?? nothing}
-      ${
-        value === null || value === undefined
-          ? nothing
-          : html`<div class="row">
-            <button type="button" class="delete" aria-label=${remove}
-              @click=${() => {
-                this.#drafts.delete(field);
-                // The field stays, empty: the focus goes back to it.
-                pending = { element: this.element ?? '', field };
-                set(null);
-              }}>${this.t('inspector.remove')}</button>
-          </div>`
-      }
     </div>`;
   }
 
-  protected override render(): TemplateResult | typeof nothing {
-    const current = this.#help();
-    if (current === null || this.authoring === null) return nothing;
-    const { help } = current;
-    const { lang, dir } = this.ui;
-    return html`<section class="kit" part="help" lang=${lang} dir=${dir} aria-labelledby="help-title">
-      <h3 id="help-title">${this.t('help.title')}</h3>
+  #body(source: string, help: HelpValue): TemplateResult {
+    const rows = help.hints.length + (this.#draft === null ? 0 : 1);
+    const points = this.#pointsOf(source);
+    return html`<div class="body" id="help-body" part="help-body">
       <fieldset aria-describedby="hints-note">
         <legend>${this.t('help.hints')}</legend>
         <p class="note" id="hints-note">${this.t('help.hintsNote')}</p>
         ${
-          help.hints.length === 0
+          rows === 0
             ? nothing
-            : html`<ol>${help.hints.map((_, i) => this.#hint(help, i, this.#pointsOf(current.html)))}</ol>`
+            : html`<ol>${Array.from({ length: rows }, (_, i) => this.#hint(help, i, points))}</ol>`
         }
         <div class="row">
-          <button type="button" data-help="add-hint"
-            @click=${() => {
-              pending = { element: this.element ?? '', field: `hint-${help.hints.length}` };
-              this.#write((h) => ({ ...h, hints: [...h.hints, { html: '', cost: null }] }));
-            }}>${this.t('help.addHint')}</button>
+          <button type="button" data-help="add-hint" part="help-add" @click=${() => this.#addHint(help)}>
+            ${this.t('help.addHint')}
+          </button>
         </div>
       </fieldset>
       ${this.#area(
@@ -483,6 +656,29 @@ export class AstlHelpForm extends AuthoringElement {
           ),
         )}
       </fieldset>
+    </div>`;
+  }
+
+  protected override render(): TemplateResult | typeof nothing {
+    const current = this.#help();
+    if (current === null || this.authoring === null) return nothing;
+    const { help } = current;
+    const { lang, dir } = this.ui;
+    const open = this.#open;
+    return html`<section class="kit" part="help" lang=${lang} dir=${dir} aria-labelledby="help-title">
+      <h3>
+        <button type="button" class="toggle" part="help-toggle" aria-expanded=${String(open)}
+          aria-controls=${open ? 'help-body' : nothing}
+          @click=${() => {
+            this.#open = !open;
+            if (open) this.#draft = null;
+            this.requestUpdate();
+          }}>
+          ${icon('chevron')}<span id="help-title">${this.t('help.title')}</span>
+          ${open ? nothing : html`<span class="summary" part="help-summary">${this.#summary(help)}</span>`}
+        </button>
+      </h3>
+      ${open ? this.#body(current.html, help) : nothing}
     </section>`;
   }
 }
