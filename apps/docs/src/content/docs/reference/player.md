@@ -200,6 +200,18 @@ it turned to (the spread's first for "Next" and "Back"). The new spread slides i
 Narrower, or with one page, it plays one page at a time, as an exercise; a resize switches between the two and
 keeps the page. Policies, checks, scores, snapshots and events are the same for every kind.
 
+## Narrow players
+
+The player sizes its spacing from its own width, in the page's root font size, so it holds in any host and follows
+larger text: it is a size container (`container-type: inline-size`).
+- At 18rem and under, the space around its card is 0.5rem (1rem otherwise) and the card's sides 0.75rem (1.5rem
+  otherwise); the card keeps 1.5rem above and below.
+- At 12rem and under, the card reaches the player's sides and keeps 0.25rem inside them.
+
+A 390 px phone at 100% text, a player of about 20rem, keeps the full spacing; with 200% text the same phone takes the
+second step. Give the player its width from its container (block layout, or a flex or grid item that stretches): a
+size container does not take its width from its content.
+
 ## Parts
 
 `player`, `header`, `canvas`, `result`, `footer`, `problem-details`, `help` on each row of help, `help check` on the row
