@@ -68,8 +68,10 @@ const BUDGETS = {
   // help in a view and the import of its module) came to 97.3 / 33.1. The module itself comes with the views that
   // offer help (`help` below). 98 / 33.25 until 2026-11-15: what every view needs to know of books (whether a view is
   // one, the pages a spread shows, its steps and counter, the import of their module) came to 98.5 / 33.6. The module
-  // itself comes with books (`book` below).
-  firstLoad: { raw: 99 * KIB, gzip: 33.75 * KIB },
+  // itself comes with books (`book` below). 99 / 33.75 until 2026-12-03: practice that checks each question on its own
+  // (no Check at the foot without one for everything, the overall result the help module composes, a page's own check)
+  // came to 99.1 / 33.8.
+  firstLoad: { raw: 99.5 * KIB, gzip: 34 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog.
   element: { raw: 32 * KIB, gzip: 10 * KIB },
@@ -112,13 +114,19 @@ const BUDGETS = {
   // 654.8, within).
   // 130 gzip until 2026-12-03: the native selects' own chevron, inset from the end (tokens' select.ts, a chunk of its
   // own that the match element's chunk shares), came to 203.9 KiB gzip, 0.4 over (raw 655.8, within).
-  editorFirstLoad: (types) => ({ raw: (430 + 11 * types) * KIB, gzip: (130.5 + 3.5 * types) * KIB }),
+  // 130.5 gzip until 2026-12-03: help per question (the engine's page check, its warning in en and pl and hint points
+  // in views; the player's checks of each question and of a page; the surface's free page hints, "Move to question"
+  // and "Check this page" in en and pl; a page's check in the authoring API and the adapters; the select chevron's
+  // custom properties) came to 205.1 KiB gzip, 1.1 over (raw 660.0, within).
+  editorFirstLoad: (types) => ({ raw: (430 + 11 * types) * KIB, gzip: (131.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06.
   styled: { raw: 12 * KIB, gzip: 5 * KIB },
-  // Everything a view with help downloads after the first load: the help module, its messages in en and pl, its
-  // stylesheet. Measured 9.5 / 3.7 on 2026-11-13.
-  help: { raw: 11 * KIB, gzip: 4.5 * KIB },
+  // Everything a view with help, or practice that checks each question on its own, downloads after the first load:
+  // the help module, its messages in en and pl, its stylesheet. Measured 9.5 / 3.7 on 2026-11-13; 11 / 4.5 until
+  // 2026-12-03: a row with its Check for every question, a page's own Check, the overall result composed from the
+  // checks and hint costs in points came to 11.6 / 4.5.
+  help: { raw: 12 * KIB, gzip: 4.75 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads.
   book: { raw: 2 * KIB, gzip: 1 * KIB },
   // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /

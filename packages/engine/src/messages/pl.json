@@ -41,7 +41,7 @@
   "COLUMNS_INVALID": "Element {tag} nie tworzy poprawnego układu: <astl-columns> stoi bezpośrednio na stronie i zawiera od 2 do 4 elementów <astl-column>, bez niczego między nimi, a układów nie można zagnieżdżać.",
   "HELP_UNGRADED": "Element <{tag}> działa tylko w ocenianym zadaniu albo na stronie z takim zadaniem. Przenieś go tam: na razie jest pominięty.",
   "HELP_EMPTY": "Element <{tag}> jest pusty, więc jest pominięty. Wpisz jego treść albo go usuń.",
-  "PAGE_HELP_UNCHECKED": "Strona {page}{titled, select, yes { („{title}”)} other {}} ma pomoc dla uczniów, ale nie ma własnego sprawdzania. Włącz „Sprawdź tę stronę” (check na stronie): uczniowie sprawdzą wtedy od razu wszystkie jej zadania i zobaczą pomoc strony. Do tego czasu odtwarzacz sam dodaje to sprawdzanie.",
+  "PAGE_HELP_UNCHECKED": "Strona {page}{titled, select, yes { („{title}”)} other {}} ma pomoc dla uczniów, ale nie ma własnego sprawdzania: włącz „Sprawdź tę stronę”. Do tego czasu odtwarzacz sam dodaje to sprawdzanie.",
   "HINT_COST_INVALID": "Koszt podpowiedzi to część punktów od 0 do 1, np. 0.25, a nie „{value}”.",
   "FEEDBACK_WHEN_INVALID": "Informacja zwrotna dotyczy jednego wyniku: when=\"correct\", \"incorrect\", \"partial\" albo \"omitted\", a nie „{value}”.",
   "FEEDBACK_DUPLICATE": "Są tu dwie informacje zwrotne dla wyniku „{when}”. Zostaw jedną.",
