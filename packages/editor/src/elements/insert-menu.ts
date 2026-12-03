@@ -1,4 +1,4 @@
-import type { EditorDescriptor, EditorTemplate } from '@astl/core';
+import { CHECK_FOR_ATTRIBUTE, CHECK_TAG, type EditorDescriptor, type EditorTemplate } from '@astl/core';
 import {
   type CSSResultGroup,
   css,
@@ -11,7 +11,7 @@ import {
   type TemplateResult,
 } from 'lit';
 import { type Authoring, type PictureFields, pictureHtml } from '../authoring.js';
-import { scanElements } from '../scan.js';
+import { scanElements, usedIds } from '../scan.js';
 import { LAYOUTS, type LayoutName, layoutHtml } from '../style-model.js';
 import { AuthoringElement } from './base.js';
 import type { HelpKind } from './help-form.js';
@@ -53,6 +53,8 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
   ],
   ['help-explanation', svg`<circle cx="10" cy="10" r="7.5"/><path d="M10 9v5m0-7.5v.5"/>`],
   ['help-feedback', svg`<path d="M3.5 4.5h13v9h-7l-4 3v-3h-2z"/>`],
+  // A Check element: a button with a tick.
+  ['check', svg`<rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M7 10.2l2 2 4-4.2"/>`],
 ]);
 
 /** What "Hint", "Explanation" and "Feedback" add (`addHelp`). */
@@ -109,7 +111,8 @@ function withPicture(
 /**
  * `<astl-insert-menu>`: what authors can add, in named groups (`groups`): "Components" (each type with its default
  * template), "Exercises" (the types' named starters, when any) and "Content" ("Picture", which asks for the picture in a
- * dialog, and "Page break" when the editor can split pages, `EditorAdapter.splitPage`). Each entry shows its icon, its
+ * dialog, the help for students, "Check button", one Check for the questions above it, and "Page break" when the editor
+ * can split pages, `EditorAdapter.splitPage`). Each entry shows its icon, its
  * name and a one-line description, which together name its button; a press inserts at the cursor. The descriptions of
  * types with `menuMessages` load when the menu is first shown (inside a popover: when that opens).
  */
@@ -317,6 +320,38 @@ export class AstlInsertMenu extends AuthoringElement {
     return added;
   }
 
+  /**
+   * Inserts a Check element (`astl-check`) at the cursor, after the block the cursor is in, with a fresh id (`check-<n>`)
+   * and as its `for` the questions it takes there: the graded inline questions of the run of text right above it
+   * (`OutlineCheck.targets`), so moving text later does not change what it checks. It stays selected, and its card
+   * lists its page's questions to tick. Returns its HTML, or null without an editor.
+   */
+  addCheck(): string | null {
+    const { authoring, adapter } = this;
+    if (authoring === null || adapter === null) return null;
+    const used = usedIds(adapter.getSource());
+    let n = 1;
+    while (used.has(`check-${n}`)) n++;
+    const id = `check-${n}`;
+    let html = `<${CHECK_TAG} id="${id}"></${CHECK_TAG}>`;
+    adapter.insert(html);
+    const targets = authoring
+      .outline(adapter.getSource())
+      .pages.flatMap((page) => page.checks)
+      .find((check) => check.id === id)?.targets;
+    const current = adapter.getElement(id);
+    if (current !== null && targets !== undefined && targets.length > 0) {
+      html = authoring.update(current, {
+        kind: 'attribute',
+        name: CHECK_FOR_ATTRIBUTE,
+        value: targets.join(' '),
+      });
+      adapter.replaceElement(id, html);
+    }
+    this.#inserted(html);
+    return html;
+  }
+
   /** Inserts a page break at the cursor (`EditorAdapter.splitPage`): the new page's id, or null. */
   insertPageBreak(): string | null {
     const id = this.adapter?.splitPage?.() ?? null;
@@ -437,6 +472,20 @@ export class AstlInsertMenu extends AuthoringElement {
           ),
         );
       }
+    }
+    if (shows('content')) {
+      content.push(
+        this.#button(
+          'block',
+          'check',
+          this.t('insert.check'),
+          this.t('insert.check.description'),
+          { content: 'check' },
+          () => {
+            this.addCheck();
+          },
+        ),
+      );
     }
     if (shows('content') && this.adapter?.splitPage !== undefined) {
       content.push(

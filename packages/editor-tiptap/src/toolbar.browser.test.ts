@@ -314,7 +314,7 @@ describe('"Elements" and "Templates"', () => {
     }
   });
 
-  it('split the inserts: "Elements" has every component, the picture, help and the page break; "Layout" the layouts; "Templates" the starters', async () => {
+  it('split the inserts: "Elements" has every component, the picture, help, the Check button and the page break; "Layout" the layouts; "Templates" the starters', async () => {
     const { editor } = await mountEditor({ value: DOC });
     const entries = () =>
       [...root(kit(editor).menu).querySelectorAll<HTMLElement>('button.insert')].map(
@@ -324,8 +324,8 @@ describe('"Elements" and "Templates"', () => {
     await waitFor(() => popup(editor, 'insert').matches(':popover-open'));
     const elements = entries();
     // No layouts here: they have a button of their own.
-    expect(elements).toHaveLength(editor.authoring.descriptors.length + 5);
-    expect(elements.slice(-5)).toEqual(['picture', 'hint', 'explanation', 'feedback', 'page-break']);
+    expect(elements).toHaveLength(editor.authoring.descriptors.length + 6);
+    expect(elements.slice(-6)).toEqual(['picture', 'hint', 'explanation', 'feedback', 'check', 'page-break']);
     expect(root(kit(editor).menu).querySelectorAll('[data-template]')).toHaveLength(0);
     await userEvent.keyboard('{Escape}');
     await userEvent.click(item(editor, 'layouts'));

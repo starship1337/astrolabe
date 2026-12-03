@@ -3,6 +3,7 @@
  * authoring kit never sees a ProseMirror node, and this file is the whole integration.
  */
 import {
+  CHECK_TAG,
   type ComponentManifest,
   type EditorAdapter,
   type EditorFormat,
@@ -16,7 +17,15 @@ import type { ChainedCommands, Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import { DOMSerializer, Fragment, type Node as PMNode, DOMParser as SchemaParser } from '@tiptap/pm/model';
 import { NodeSelection, type Selection, TextSelection, type Transaction } from '@tiptap/pm/state';
-import { cursorIn, isBlockOf, LAYOUT, LAYOUT_COLUMN, moveBlockIn, removeBlockIn } from './blocks.js';
+import {
+  CHECK_NODE,
+  cursorIn,
+  isBlockOf,
+  LAYOUT,
+  LAYOUT_COLUMN,
+  moveBlockIn,
+  removeBlockIn,
+} from './blocks.js';
 import {
   addPageIn,
   attributesOf,
@@ -116,7 +125,8 @@ function patch(tr: Transaction, pos: number, from: PMNode, to: PMNode): void {
  * its schema, as given to `astrolabeExtensions`.
  */
 export function createTiptapAdapter(editor: Editor, manifests: readonly ComponentManifest[]): EditorAdapter {
-  const tags = new Map(manifests.map((m) => [nodeName(m.tag), m.tag]));
+  // The elements the kit selects, reads and replaces by id: the components and the Check elements.
+  const tags = new Map([...manifests.map((m) => [nodeName(m.tag), m.tag] as const), [CHECK_NODE, CHECK_TAG]]);
   const types = new Map(manifests.map((m) => [nodeName(m.tag), m]));
   const childTags = new Map(
     manifests.flatMap((m) => (m.children ?? []).map((child) => [nodeName(child.tag), child.tag] as const)),
@@ -124,7 +134,10 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
   const isBlock = isBlockOf((node) => types.get(node.type.name) ?? null);
   const serializer = DOMSerializer.fromSchema(editor.schema);
   const parser = SchemaParser.fromSchema(editor.schema);
-  const isComponent = (node: PMNode): boolean => tags.has(node.type.name);
+  /** A component: what takes formats and styles as one. */
+  const isComponent = (node: PMNode): boolean => types.has(node.type.name);
+  /** A component or a Check element: what the kit selects, reads and replaces by id, never inserts into. */
+  const isElement = (node: PMNode): boolean => tags.has(node.type.name);
   const toSelection = (node: PMNode): EditorSelection | null => {
     const id = node.attrs.attributes.id;
     return typeof id === 'string' && id !== '' ? { id, tag: tags.get(node.type.name) ?? '' } : null;
@@ -135,7 +148,7 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
     let found: { node: PMNode; pos: number } | null = null;
     editor.state.doc.descendants((node, pos) => {
       if (found !== null) return false;
-      if ((isComponent(node) || node.type.name === 'astlPage') && node.attrs.attributes.id === id) {
+      if ((isElement(node) || node.type.name === 'astlPage') && node.attrs.attributes.id === id) {
         found = { node, pos };
       }
       return found === null;
@@ -143,10 +156,13 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
     return found;
   };
 
-  /** The component the cursor is on: a selected atom, a block around the cursor, or an atom next to it. */
+  /**
+   * The component the cursor is on: a selected atom (a Check element too), a block around the cursor, or an atom next
+   * to it.
+   */
   const selection = (): EditorSelection | null => {
     const current = editor.state.selection;
-    if (current instanceof NodeSelection && isComponent(current.node)) return toSelection(current.node);
+    if (current instanceof NodeSelection && isElement(current.node)) return toSelection(current.node);
     const { $from } = current;
     for (let depth = $from.depth; depth > 0; depth--) {
       if (isComponent($from.node(depth))) return toSelection($from.node(depth));
@@ -183,7 +199,7 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
   /** Where formats apply: nowhere on a selected component, marks only in a component's children. */
   const allowed = (): readonly EditorFormat[] => {
     const current = editor.state.selection;
-    if (current instanceof NodeSelection && isComponent(current.node)) return [];
+    if (current instanceof NodeSelection && isElement(current.node)) return [];
     for (let depth = current.$from.depth; depth > 0; depth--) {
       const node = current.$from.node(depth);
       if (isComponent(node)) return types.get(node.type.name)?.content === 'flow' ? FORMATS : MARKS;
@@ -195,7 +211,7 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
     const { selection: current } = editor.state;
     const active: EditorFormat[] = [];
     const parent = current.$from.parent;
-    const component = current instanceof NodeSelection && isComponent(current.node);
+    const component = current instanceof NodeSelection && isElement(current.node);
     for (const mark of ['bold', 'italic', 'underline', 'link'] as const)
       if (editor.isActive(mark)) active.push(mark);
     if (!component && parent.type.name === 'paragraph') active.push('paragraph');
@@ -267,7 +283,7 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       const layout = first?.type.name === LAYOUT;
       // Never replace or nest into the component at the cursor: insert after it. A selected component in text takes
       // inline snippets after it; a block goes after its block, below.
-      const selected = current instanceof NodeSelection && isComponent(current.node) ? current.node : null;
+      const selected = current instanceof NodeSelection && isElement(current.node) ? current.node : null;
       let at: number | { from: number; to: number } | null =
         selected !== null && (inline || !selected.isInline) ? current.to : null;
       for (let depth = current.$from.depth; at === null && depth > 0; depth--) {
@@ -315,13 +331,13 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
     },
     getElement(id) {
       const hit = find(id);
-      return hit !== null && isComponent(hit.node)
+      return hit !== null && isElement(hit.node)
         ? toHtml(serializer.serializeNode(hit.node, { document: inert }))
         : null;
     },
     replaceElement(id, html) {
       const hit = find(id);
-      if (hit === null || !isComponent(hit.node)) return;
+      if (hit === null || !isElement(hit.node)) return;
       const box = inert.createElement('div');
       box.innerHTML = inertStyles(html);
       let next: PMNode | null = null;

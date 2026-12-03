@@ -323,6 +323,81 @@ const baseSurfaceStyles: CSSResult = css`
     color: var(--astl-danger);
   }
 
+  /* A Check element (astl-check): the compact button it puts in the player, the accent's outline, then a tag saying how
+     many questions it checks; without any, the tag says so, dashed in the warning colour: never by colour alone. While
+     it is selected, the questions it checks have a dashed accent outline (astl-check-target), apart from the solid
+     focus ring. */
+  .astl-surface .astl-check {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--astl-space-2);
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    margin-block: var(--astl-space-2);
+    border-radius: var(--astl-radius-s);
+    font-family: var(--astl-font-body);
+    cursor: pointer;
+  }
+  .astl-surface .astl-check-button {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-block-size: max(24px, var(--astl-editor-control-size, 1.75rem));
+    max-inline-size: 100%;
+    padding-inline: var(--astl-space-3);
+    border: var(--astl-outline-width) solid var(--astl-accent);
+    border-radius: var(--astl-radius-s);
+    background: var(--astl-surface);
+    color: var(--astl-ink);
+    font-size: var(--astl-editor-control-font-size, 0.8125rem);
+    font-weight: 600;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .astl-surface .astl-check-button .astl-icon {
+    flex: none;
+    inline-size: var(--astl-editor-control-icon-size, 0.875rem);
+    block-size: var(--astl-editor-control-icon-size, 0.875rem);
+    fill: none;
+    stroke: var(--astl-accent);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .astl-surface .astl-check-tag {
+    padding-inline: 0.5em;
+    border: 1px solid transparent;
+    border-radius: var(--astl-radius-pill);
+    background: var(--astl-accent-soft);
+    color: var(--astl-ink);
+    font-size: var(--astl-size-small);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .astl-surface .astl-check-tag:empty {
+    display: none;
+  }
+  .astl-surface .astl-check[data-empty] .astl-check-tag {
+    border-style: dashed;
+    border-color: var(--astl-warning);
+    background: var(--astl-warning-soft);
+  }
+  .astl-surface .astl-check-target {
+    outline: var(--astl-editor-focus-width, 2px) dashed var(--astl-accent);
+    outline-offset: 2px;
+  }
+  @media (forced-colors: active) {
+    .astl-surface .astl-check-target {
+      outline-color: Highlight;
+    }
+    .astl-surface .astl-check-button .astl-icon {
+      stroke: CanvasText;
+    }
+  }
+
   /* The page is one flowing text; a block component on it is framed, with a label tab at the frame's top start (its
      type's icon, its label, a summary). The tab sits on the frame's top border, covering it. The frame with the cursor
      is the accent, its tab filled; one with an error or a warning is dashed in that colour and says its issues under

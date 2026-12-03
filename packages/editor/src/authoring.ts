@@ -4,9 +4,16 @@
  */
 import {
   type AttemptPolicy,
+  CHECK_FOR_ATTRIBUTE,
+  CHECK_LABEL_ATTRIBUTE,
+  CHECK_TAG,
+  type CheckTree,
   COLUMN_TAG,
   COLUMNS_TAG,
   type ComponentManifest,
+  checkFor,
+  checkNodes,
+  checkParts,
   createI18n,
   DOC_TAG,
   type EditorDescriptor,
@@ -16,6 +23,7 @@ import {
   type Engine,
   element,
   type Issue,
+  isCheckable,
   isElement,
   isSafeUrl,
   isSourceId,
@@ -24,6 +32,7 @@ import {
   type Node,
   PAGE_CHECK_ATTRIBUTE,
   PAGE_TAG,
+  planChecks,
   SCORING_ATTRIBUTES,
   STYLE_TAG,
   STYLE_TEMPLATE_ATTRIBUTE,
@@ -37,7 +46,13 @@ import { cleanStyle, isStyleName } from '@astl/core/declarations';
 import { engineMessages, type LocalChecker, localChecker, parseHtml } from '@astl/engine';
 import type { ElementEntry } from '@astl/player';
 import { type InspectorChange, updateElement } from './edit.js';
-import { type InspectorModel, type InspectorOption, inspectorModel, styleTemplateField } from './inspect.js';
+import {
+  type CheckTargetModel,
+  type InspectorModel,
+  type InspectorOption,
+  inspectorModel,
+  styleTemplateField,
+} from './inspect.js';
 import { EDITOR_NAMESPACE, editorMessages } from './messages.js';
 import { setPageCheckSource } from './pages.js';
 import {
@@ -223,33 +238,52 @@ export interface OutlineComponent {
   readonly label: string;
   /** Its `points` (default 1) when the type is graded, else null. */
   readonly points: number | null;
+  /**
+   * The source id of the Check element that checks it (`OutlinePage.checks`), or null. Where practice checks one
+   * question at a time, a question a Check element has gets no Check of its own.
+   */
+  readonly check: string | null;
   /** Issues located on this component or its children. */
   readonly errors: number;
   readonly warnings: number;
 }
 
 /**
- * One block of a page (`EditorBlockPlace`): a block component directly on the page, or the content between two of
- * them (paragraphs, headings, lists, quotes, pictures, with the inline components in their text).
+ * One block of a page (`EditorBlockPlace`): a block component directly on the page, a Check element (`astl-check`), or
+ * the content between two of them (paragraphs, headings, lists, quotes, pictures, with the inline components in their
+ * text).
  */
 export interface OutlineBlock {
-  readonly kind: 'component' | 'text';
-  /** The component's source id (null when it has none), or null for a text block. */
+  readonly kind: 'component' | 'text' | 'check';
+  /** The component's or the Check element's source id (null when it has none), or null for a text block. */
   readonly id: string | null;
-  /** The component's tag, or null for a text block. */
+  /** The component's tag (`astl-check` for a Check element), or null for a text block. */
   readonly tag: string | null;
   /**
-   * The block's type: the component's label, else `block.gap` ("Gap") for text that holds a graded component and
-   * `block.text` ("Text") for the rest.
+   * The block's type: the component's label, `block.check` ("Check button") for a Check element, else `block.gap`
+   * ("Gap") for text that holds a graded component and `block.text` ("Text") for the rest.
    */
   readonly label: string;
   /** The sum of its components' points, or null when none of them is graded. */
   readonly points: number | null;
-  /** Its component, or the components in its text, in document order. */
+  /** Its component, or the components in its text, in document order; none for a Check element. */
   readonly components: readonly OutlineComponent[];
-  /** Issues located on its components. */
+  /** Issues located on its components, or on the Check element. */
   readonly errors: number;
   readonly warnings: number;
+}
+
+/** A Check element of a page (`<astl-check>`): the questions it checks, as the engine and the player take them. */
+export interface OutlineCheck {
+  /** Its source id, or null when it has none. */
+  readonly id: string | null;
+  /** Its `label`, the text of its button, or null without one (the button says "Check"). */
+  readonly label: string | null;
+  /**
+   * The source ids of the graded questions it checks, in order (`planChecks`): those its `for` names on its page, else
+   * the graded inline questions of the run of text right above it; none that a Check element before it has.
+   */
+  readonly targets: readonly string[];
 }
 
 export interface OutlinePage {
@@ -267,6 +301,8 @@ export interface OutlinePage {
   readonly components: readonly OutlineComponent[];
   /** Its content as blocks, in order. */
   readonly blocks: readonly OutlineBlock[];
+  /** Its Check elements, in reading order (in its layouts' columns too). */
+  readonly checks: readonly OutlineCheck[];
   /** The sum of its blocks' points, or null when nothing on it is graded. */
   readonly points: number | null;
 }
@@ -362,9 +398,10 @@ export interface Authoring {
    */
   withCompanion(tag: string, source: string, id?: string): string | null;
   /**
-   * The inspector model of one component element (source HTML), or null for elements it does not know. With the
-   * whole document (`source`), fields offer what other elements hold (the words of the bank a drop takes its words
-   * from); without it they show the attribute's own control.
+   * The inspector model of one component element (source HTML), or of a Check element (`astl-check`: its button's text
+   * and a `check-targets` field), or null for elements it does not know. With the whole document (`source`), fields
+   * offer what other elements hold (the words of the bank a drop takes its words from, the questions of a check's page)
+   * and a question a Check element checks says which (`checkedBy`); without it they show the attribute's own control.
    */
   inspect(elementHtml: string, source?: string): InspectorModel | null;
   /**
@@ -384,7 +421,7 @@ export interface Authoring {
    * `page: false`, without its page ("Question 2").
    */
   describe(issue: Issue, source?: string, options?: DescribeOptions): string;
-  /** `source` with fresh ids on pages and components that lack one (or have an empty one). */
+  /** `source` with fresh ids on pages, components and Check elements that lack one (or have an empty one). */
   assignIds(source: string): string;
   /** Pages, their blocks and components, points and issue counts. */
   outline(source: string): Outline;
@@ -543,19 +580,73 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     return Number.isFinite(n) && n > 0 ? n : DEFAULT_POINTS;
   };
 
-  const outline = (source: string): Outline => {
-    const { issues } = engine.validate(source);
-    const idOf = (node: ElementNode) => (Object.hasOwn(node.attrs, 'id') ? (node.attrs.id ?? null) : null);
-    const entry = (node: ElementNode): OutlineComponent => {
-      const id = idOf(node);
-      const counts = count(issues, (i) => id !== null && i.at.element === id);
-      return { id, tag: node.tag, label: labelOf(node.tag), points: pointsOf(node), ...counts };
-    };
-    const components = (nodes: readonly Node[], out: OutlineComponent[] = []): OutlineComponent[] => {
+  /** An element's own id, or null without one (or with an empty one). */
+  const ownId = (node: ElementNode): string | null =>
+    Object.hasOwn(node.attrs, 'id') && node.attrs.id !== '' ? (node.attrs.id ?? null) : null;
+
+  /**
+   * The Check elements of a page's content (or a document's without pages), each with its questions, as the engine
+   * resolves them (`planChecks`): a `for` keeps the graded questions of the page it names.
+   */
+  const checksOf = (content: readonly Node[]): OutlineCheck[] => {
+    const questions = new Set<string>();
+    const collect = (nodes: readonly Node[]): void => {
       for (const node of nodes) {
         if (node.type !== 'element') continue;
-        if (registered.has(node.tag)) out.push(entry(node));
-        else components(node.children, out);
+        const manifest = registered.get(node.tag);
+        const id = ownId(node);
+        if (manifest === undefined) collect(node.children);
+        else if (isCheckable(manifest) && id !== null) questions.add(id);
+      }
+    };
+    collect(content);
+    const tree: CheckTree<Node> = {
+      tag: (node) => (node.type === 'element' ? node.tag : null),
+      children: (node) => (node.type === 'element' ? node.children : []),
+      component: (node) => {
+        const manifest = node.type === 'element' ? registered.get(node.tag) : undefined;
+        if (manifest === undefined || node.type !== 'element') return null;
+        return { id: ownId(node), graded: isCheckable(manifest), block: manifest.display === 'block' };
+      },
+      checkFor: (node) =>
+        node.type === 'element' && Object.hasOwn(node.attrs, CHECK_FOR_ATTRIBUTE)
+          ? checkFor(node.attrs[CHECK_FOR_ATTRIBUTE]).filter((id) => questions.has(id))
+          : null,
+    };
+    const { targets } = planChecks(checkParts(content, tree));
+    return checkNodes(content, tree).map((node, k) => {
+      const attrs = node.type === 'element' ? node.attrs : {};
+      return {
+        id: node.type === 'element' ? ownId(node) : null,
+        label: Object.hasOwn(attrs, CHECK_LABEL_ATTRIBUTE) ? (attrs[CHECK_LABEL_ATTRIBUTE] ?? null) : null,
+        targets: targets[k] ?? [],
+      };
+    });
+  };
+
+  /** The last outline: an inspector asks for it on every render, for the same source. */
+  let outlined: { readonly source: string; readonly outline: Outline } | null = null;
+  const outline = (source: string): Outline => {
+    if (outlined?.source === source) return outlined.outline;
+    const { issues } = engine.validate(source);
+    const idOf = (node: ElementNode) => (Object.hasOwn(node.attrs, 'id') ? (node.attrs.id ?? null) : null);
+    /** The Check element of the page that checks a question, by the question's id. */
+    type CheckOf = ReadonlyMap<string, string>;
+    const entry = (node: ElementNode, checkOf: CheckOf): OutlineComponent => {
+      const id = idOf(node);
+      const counts = count(issues, (i) => id !== null && i.at.element === id);
+      const check = (id === null ? undefined : checkOf.get(id)) ?? null;
+      return { id, tag: node.tag, label: labelOf(node.tag), points: pointsOf(node), check, ...counts };
+    };
+    const components = (
+      nodes: readonly Node[],
+      checkOf: CheckOf,
+      out: OutlineComponent[] = [],
+    ): OutlineComponent[] => {
+      for (const node of nodes) {
+        if (node.type !== 'element') continue;
+        if (registered.has(node.tag)) out.push(entry(node, checkOf));
+        else components(node.children, checkOf, out);
       }
       return out;
     };
@@ -578,12 +669,12 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
         ...count(issues, (i) => i.at.element !== null && ids.has(i.at.element)),
       };
     };
-    const blocks = (content: readonly Node[]): OutlineBlock[] => {
+    const blocks = (content: readonly Node[], checkOf: CheckOf): OutlineBlock[] => {
       const out: OutlineBlock[] = [];
       let run: Node[] = [];
       const flush = () => {
         if (run.some((n) => n.type === 'element' || n.value.trim() !== ''))
-          out.push(block('text', null, components(run)));
+          out.push(block('text', null, components(run, checkOf)));
         run = [];
       };
       for (const node of content) {
@@ -591,11 +682,23 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
           // In reading order, as the surface numbers them: a layout is no block, what is in its columns is.
           flush();
           for (const column of node.children) {
-            if (isElement(column, COLUMN_TAG)) out.push(...blocks(column.children));
+            if (isElement(column, COLUMN_TAG)) out.push(...blocks(column.children, checkOf));
           }
+        } else if (node.type === 'element' && node.tag === CHECK_TAG) {
+          flush();
+          const id = idOf(node);
+          out.push({
+            kind: 'check',
+            id,
+            tag: CHECK_TAG,
+            label: t(EDITOR_NAMESPACE, 'block.check'),
+            points: null,
+            components: [],
+            ...count(issues, (i) => id !== null && i.at.element === id),
+          });
         } else if (node.type === 'element' && registered.get(node.tag)?.display === 'block') {
           flush();
-          out.push(block('component', node, [entry(node)]));
+          out.push(block('component', node, [entry(node, checkOf)]));
         } else {
           run.push(node);
         }
@@ -609,7 +712,12 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       content: readonly Node[],
       check = false,
     ): OutlinePage => {
-      const list = blocks(content);
+      const checks = checksOf(content);
+      const checkOf = new Map<string, string>();
+      for (const one of checks) {
+        if (one.id !== null) for (const target of one.targets) checkOf.set(target, one.id);
+      }
+      const list = blocks(content, checkOf);
       return {
         id,
         label,
@@ -617,8 +725,9 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
         ...count(issues, (i) =>
           id === null ? i.at.page === null && i.at.tag !== null && i.at.tag !== DOC_TAG : i.at.page === id,
         ),
-        components: components(content),
+        components: components(content, checkOf),
         blocks: list,
+        checks,
         points: sum(list.map((b) => b.points)),
       };
     };
@@ -649,7 +758,9 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     } else {
       pages.push(page(null, null, content));
     }
-    return { pages, ...count(issues, () => true), points: sum(pages.map((p) => p.points)) };
+    const result = { pages, ...count(issues, () => true), points: sum(pages.map((p) => p.points)) };
+    outlined = { source, outline: result };
+    return result;
   };
 
   /**
@@ -699,7 +810,11 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
             text = false;
             continue;
           }
-          if (node.type === 'element' && registered.get(node.tag)?.display === 'block') {
+          // A Check element is a block of its own, as in `outline`.
+          if (
+            node.type === 'element' &&
+            (node.tag === CHECK_TAG || registered.get(node.tag)?.display === 'block')
+          ) {
             block++;
             text = false;
             set(node, block, page);
@@ -732,8 +847,11 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     const edits: Edit[] = [];
     for (const { tag, id, range } of scanRanges(source)) {
       if (id !== null && id.trim() !== '') continue;
-      if (tag !== PAGE_TAG && !registered.has(tag)) continue;
-      const prefix = tag === PAGE_TAG ? 'page' : (byTag.get(tag)?.idPrefix ?? tag.replace(/^astl-/, ''));
+      if (tag !== PAGE_TAG && tag !== CHECK_TAG && !registered.has(tag)) continue;
+      const prefix =
+        tag === PAGE_TAG || tag === CHECK_TAG
+          ? tag.replace(/^astl-/, '')
+          : (byTag.get(tag)?.idPrefix ?? tag.replace(/^astl-/, ''));
       const fresh = freshId(isSourceId(`${prefix}-1`) ? prefix : 'item', used);
       used.add(fresh);
       const written = range.startTag.attributes.find((a) => a.name === 'id');
@@ -785,6 +903,85 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     // A starter can hold more components (gaps and their word bank): those it writes without an id get fresh ones.
     return linkCompanions(withIds(html, used), source, used);
   }
+
+  /** How a Check element of a page is named: its label in quotes, else by its number among the page's ("Check button 2"). */
+  const checkName = (checks: readonly OutlineCheck[], id: string): string => {
+    const index = checks.findIndex((check) => check.id === id);
+    const label = checks[index]?.label?.trim() ?? '';
+    return label === ''
+      ? t(EDITOR_NAMESPACE, 'check.name', { n: index + 1 })
+      : t(EDITOR_NAMESPACE, 'check.named', { label });
+  };
+
+  /**
+   * The inspector model of a Check element: its button's text, and which questions of its page it checks, each named
+   * as authors know it ("Gap 2"); a question another Check element has says which. Without the document, the questions
+   * its `for` names, by id.
+   */
+  const inspectCheck = (el: ElementNode, source: string | undefined): InspectorModel => {
+    const id = ownId(el);
+    const text = (key: string, params?: MessageParams) => t(EDITOR_NAMESPACE, key, params);
+    const page =
+      source === undefined || id === null
+        ? undefined
+        : outline(source).pages.find((p) => p.checks.some((check) => check.id === id));
+    const names = page === undefined || source === undefined ? null : namesIn(source);
+    const own =
+      page?.checks.find((check) => check.id === id)?.targets ?? checkFor(el.attrs[CHECK_FOR_ATTRIBUTE]);
+    const targets =
+      page === undefined
+        ? own.map((target): CheckTargetModel => ({ id: target, label: target, checked: true, other: null }))
+        : page.components.flatMap((component): CheckTargetModel[] => {
+            const manifest = manifestOf(component.tag);
+            if (component.id === null || manifest === null || !isCheckable(manifest)) return [];
+            const n = names?.get(component.id)?.n;
+            const by = component.check;
+            return [
+              {
+                id: component.id,
+                label: n === undefined ? component.label : text('check.target', { type: component.label, n }),
+                checked: own.includes(component.id),
+                other: by !== null && by !== id ? checkName(page.checks, by) : null,
+              },
+            ];
+          });
+    return {
+      tag: CHECK_TAG,
+      id,
+      label: text('block.check'),
+      icon: 'check',
+      fields: [
+        {
+          kind: 'attribute',
+          control: 'text',
+          name: CHECK_LABEL_ATTRIBUTE,
+          label: text('check.labelField'),
+          help: text('check.labelHelp'),
+          value: Object.hasOwn(el.attrs, CHECK_LABEL_ATTRIBUTE)
+            ? (el.attrs[CHECK_LABEL_ATTRIBUTE] ?? '')
+            : '',
+          required: false,
+          accept: null,
+        },
+        {
+          kind: 'check-targets',
+          name: CHECK_FOR_ATTRIBUTE,
+          label: text('check.targets'),
+          help: text('check.targetsHelp'),
+          targets,
+        },
+      ],
+    };
+  };
+
+  /** The Check element that checks the question `id` in `source`, with its name, or null. */
+  const checkedBy = (source: string, id: string): { readonly id: string; readonly name: string } | null => {
+    for (const page of outline(source).pages) {
+      const by = page.components.find((component) => component.id === id)?.check ?? null;
+      if (by !== null) return { id: by, name: checkName(page.checks, by) };
+    }
+    return null;
+  };
 
   return {
     engine,
@@ -852,6 +1049,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     inspect(elementHtml, source) {
       const el = firstElement(parseHtml(elementHtml));
       if (el === null) return null;
+      if (el.tag === CHECK_TAG) return inspectCheck(el, source);
       const manifest = manifestOf(el.tag);
       if (manifest === null) return null;
       const templates = templateOptions('component', el.tag);
@@ -861,7 +1059,17 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
         const at = scanElements(source).find((e) => e.id === id);
         return at === undefined ? null : firstElement(parseHtml(source.slice(at.start, at.end)));
       };
-      return inspectorModel(el, manifest, byTag.get(el.tag) ?? null, textsFor(manifest), templates, find);
+      const model = inspectorModel(
+        el,
+        manifest,
+        byTag.get(el.tag) ?? null,
+        textsFor(manifest),
+        templates,
+        find,
+      );
+      const id = ownId(el);
+      const by = source === undefined || id === null || !isCheckable(manifest) ? null : checkedBy(source, id);
+      return by === null ? model : { ...model, checkedBy: by };
     },
     inspectDocument(source) {
       // The scanner, as `update` uses it: the document is the first start tag (and no full parse per keystroke).

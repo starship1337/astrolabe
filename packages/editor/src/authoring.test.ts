@@ -44,12 +44,26 @@ const pl = authoring('pl');
 const en = authoring('en');
 
 const field = (model: InspectorModel | null, key: string): InspectorFieldModel => {
-  const found = model?.fields.find((f) => (f.kind === 'attribute' ? f.name : f.tag) === key);
+  const found = model?.fields.find(
+    (f) => (f.kind === 'attribute' || f.kind === 'check-targets' ? f.name : f.tag) === key,
+  );
   if (found === undefined) throw new Error(`no field ${key}`);
   return found;
 };
 
 const GAP = '<astl-gap id="g1" answer="ssak"><astl-alt>ssaki</astl-alt></astl-gap>';
+/** Three sentences with a gap each and a Check element after them, a choice and a check for it. */
+const CHECKS = [
+  '<astl-doc lang="en"><astl-page id="p1">',
+  '<p>She <astl-gap id="g1" answer="plays"></astl-gap> tennis.</p>',
+  '<p>My parents <astl-gap id="g2" answer="live"></astl-gap> in London.</p>',
+  '<p>The bus <astl-gap id="g3" answer="leaves"></astl-gap> at eight.</p>',
+  '<astl-check id="c1"></astl-check>',
+  '<astl-choice id="q1"><astl-prompt>Which is right?</astl-prompt>',
+  '<astl-option id="a" correct>He goes</astl-option><astl-option id="b">He go</astl-option></astl-choice>',
+  '<astl-check id="c2" for="q1 g9" label="Check the choice"></astl-check>',
+  '</astl-page></astl-doc>',
+].join('\n');
 const CHOICE = [
   '<astl-choice id="q1" multiple>',
   '      <astl-prompt>Które zwierzęta są ssakami?</astl-prompt>',
@@ -217,6 +231,76 @@ describe('instantiate', () => {
   });
 });
 
+describe('inspect a Check element', () => {
+  const element = (source: string, id: string) => {
+    const at = scanElements(source).find((e) => e.id === id);
+    return at === undefined ? '' : source.slice(at.start, at.end);
+  };
+
+  it("lists its page's questions, ticked where it checks them; one another check has says which", () => {
+    const model = en.inspect(element(CHECKS, 'c1'), CHECKS);
+    expect(model).toMatchObject({ tag: 'astl-check', id: 'c1', label: 'Check button', icon: 'check' });
+    expect(field(model, 'label')).toMatchObject({ control: 'text', value: '', label: 'Button text' });
+    expect(field(model, 'for')).toEqual({
+      kind: 'check-targets',
+      name: 'for',
+      label: 'Questions it checks',
+      help: 'The questions on this page. Those ticked have no Check of their own.',
+      targets: [
+        { id: 'g1', label: 'Gap 1', checked: true, other: null },
+        { id: 'g2', label: 'Gap 2', checked: true, other: null },
+        { id: 'g3', label: 'Gap 3', checked: true, other: null },
+        // A block component by the number of its block on its page, as issues name it.
+        { id: 'q1', label: 'Closed question 3', checked: false, other: '“Check the choice”' },
+      ],
+    });
+    const second = en.inspect(element(CHECKS, 'c2'), CHECKS);
+    expect(field(second, 'label')).toMatchObject({ value: 'Check the choice' });
+    expect(field(second, 'for')).toMatchObject({
+      targets: [
+        { id: 'g1', checked: false, other: 'Check button 1' },
+        { id: 'g2', checked: false, other: 'Check button 1' },
+        { id: 'g3', checked: false, other: 'Check button 1' },
+        { id: 'q1', checked: true, other: null },
+      ],
+    });
+    // Without the document: what its for names, by id.
+    expect(field(en.inspect(element(CHECKS, 'c2')), 'for')).toMatchObject({
+      targets: [
+        { id: 'q1', label: 'q1', checked: true },
+        { id: 'g9', label: 'g9', checked: true },
+      ],
+    });
+  });
+
+  it('a question it checks names it (checkedBy); none without the document or a check', () => {
+    expect(en.inspect(element(CHECKS, 'g2'), CHECKS)?.checkedBy).toEqual({
+      id: 'c1',
+      name: 'Check button 1',
+    });
+    expect(pl.inspect(element(CHECKS, 'q1'), CHECKS)?.checkedBy).toEqual({
+      id: 'c2',
+      name: '„Check the choice”',
+    });
+    expect(en.inspect(element(CHECKS, 'g2'))?.checkedBy).toBeUndefined();
+    const unchecked = CHECKS.replace('<astl-check id="c1"></astl-check>', '');
+    expect(en.inspect(element(unchecked, 'g2'), unchecked)?.checkedBy).toBeUndefined();
+  });
+
+  it('writes what its card changes: the button text, the questions ticked (none: an empty for)', () => {
+    const html = element(CHECKS, 'c1');
+    expect(en.update(html, { kind: 'attribute', name: 'label', value: 'Check the sentences' })).toBe(
+      '<astl-check id="c1" label="Check the sentences"></astl-check>',
+    );
+    expect(en.update(html, { kind: 'attribute', name: 'for', value: 'g1 g2' })).toBe(
+      '<astl-check id="c1" for="g1 g2"></astl-check>',
+    );
+    expect(en.update(html, { kind: 'attribute', name: 'for', value: '' })).toBe(
+      '<astl-check id="c1" for=""></astl-check>',
+    );
+  });
+});
+
 describe('inspect', () => {
   it('builds the gap form from its descriptor', () => {
     const model = pl.inspect(
@@ -321,7 +405,7 @@ describe('inspect', () => {
       locale: 'pl',
     });
     const gap = derived.inspect('<astl-gap id="g" answer="x"></astl-gap>');
-    expect(gap?.fields.map((f) => (f.kind === 'attribute' ? f.name : f.tag))).toEqual([
+    expect(gap?.fields.map((f) => ('tag' in f ? f.tag : f.name))).toEqual([
       'answer',
       'type',
       'case',
@@ -366,11 +450,10 @@ describe('inspect', () => {
         ],
         locale: 'en',
       });
-    const names = (model: InspectorModel | null) =>
-      model?.fields.map((f) => (f.kind === 'attribute' ? f.name : f.tag));
+    const names = (model: InspectorModel | null) => model?.fields.map((f) => ('tag' in f ? f.tag : f.name));
     const listed = kit(gapEditor.fields);
     expect(names(listed.inspect('<astl-gap id="g" answer="x"></astl-gap>'))).toEqual([
-      ...(gapEditor.fields ?? []).map((f) => (f.kind === 'attribute' ? f.name : f.tag)),
+      ...(gapEditor.fields ?? []).map((f) => ('tag' in f ? f.tag : f.name)),
       'variant',
     ]);
     expect(field(listed.inspect('<astl-gap id="g" answer="x"></astl-gap>'), 'variant')).toMatchObject({
@@ -623,15 +706,13 @@ describe('child choices', () => {
       descriptors: [{ ...trueFalseEditor, fields: undefined } as unknown as typeof trueFalseEditor],
       locale: 'pl',
     });
-    expect(derived.inspect(TF)?.fields.map((f) => [f.kind, f.kind === 'attribute' ? f.name : f.tag])).toEqual(
-      [
-        ['attribute', 'true-label'],
-        ['attribute', 'false-label'],
-        ['child-choice', 'astl-statement'],
-        ['attribute', 'scoring'],
-        ['attribute', 'points'],
-      ],
-    );
+    expect(derived.inspect(TF)?.fields.map((f) => [f.kind, 'tag' in f ? f.tag : f.name])).toEqual([
+      ['attribute', 'true-label'],
+      ['attribute', 'false-label'],
+      ['child-choice', 'astl-statement'],
+      ['attribute', 'scoring'],
+      ['attribute', 'points'],
+    ]);
     expect(field(derived.inspect(TF), 'astl-statement')).toMatchObject({ control: 'radios' });
   });
 });
@@ -914,16 +995,17 @@ describe('outline', () => {
       '<astl-option id="c" correct>',
       '<astl-option id="c">',
     );
-    const g1 = { id: 'g1', tag: 'astl-gap', label: 'Luka', points: 1, errors: 0, warnings: 0 };
+    const g1 = { id: 'g1', tag: 'astl-gap', label: 'Luka', points: 1, check: null, errors: 0, warnings: 0 };
     const q1 = {
       id: 'q1',
       tag: 'astl-choice',
       label: 'Pytanie zamknięte',
       points: 1,
+      check: null,
       errors: 0,
       warnings: 0,
     };
-    const g2 = { id: 'g2', tag: 'astl-gap', label: 'Luka', points: 1, errors: 1, warnings: 0 };
+    const g2 = { id: 'g2', tag: 'astl-gap', label: 'Luka', points: 1, check: null, errors: 1, warnings: 0 };
     expect(pl.outline(broken)).toEqual({
       pages: [
         {
@@ -955,6 +1037,7 @@ describe('outline', () => {
               warnings: 0,
             },
           ],
+          checks: [],
           points: 2,
         },
         {
@@ -976,6 +1059,7 @@ describe('outline', () => {
               warnings: 0,
             },
           ],
+          checks: [],
           points: 1,
         },
       ],
@@ -1009,7 +1093,7 @@ describe('outline', () => {
 
   it('uses one implicit page without pages and counts document issues in the total only', () => {
     const outline = en.outline('<astl-doc><p><astl-gap id="g" answer="a"></astl-gap></p></astl-doc>');
-    const g = { id: 'g', tag: 'astl-gap', label: 'Gap', points: 1, errors: 0, warnings: 0 };
+    const g = { id: 'g', tag: 'astl-gap', label: 'Gap', points: 1, check: null, errors: 0, warnings: 0 };
     expect(outline).toEqual({
       pages: [
         {
@@ -1031,6 +1115,7 @@ describe('outline', () => {
               warnings: 0,
             },
           ],
+          checks: [],
           points: 1,
         },
       ],
@@ -1038,6 +1123,46 @@ describe('outline', () => {
       warnings: 0,
       points: 1,
     });
+  });
+
+  it("lists a page's Check elements with their questions; each is a block of its own; a question says which has it", () => {
+    const outline = en.outline(CHECKS);
+    const [page] = outline.pages;
+    expect(page?.checks).toEqual([
+      { id: 'c1', label: null, targets: ['g1', 'g2', 'g3'] },
+      // What `for` names that is no question of the page is left out, as the engine leaves it out.
+      { id: 'c2', label: 'Check the choice', targets: ['q1'] },
+    ]);
+    expect(page?.blocks.map((b) => [b.kind, b.id, b.label, b.points])).toEqual([
+      ['text', null, 'Gap', 3],
+      ['check', 'c1', 'Check button', null],
+      ['component', 'q1', 'Closed question', 1],
+      ['check', 'c2', 'Check button', null],
+    ]);
+    expect(page?.components.map((c) => [c.id, c.check])).toEqual([
+      ['g1', 'c1'],
+      ['g2', 'c1'],
+      ['g3', 'c1'],
+      ['q1', 'c2'],
+    ]);
+    // The unknown id is a warning on the check that names it.
+    expect(page?.blocks[3]).toMatchObject({ errors: 0, warnings: 1 });
+    // A heading starts a new run: a check after it takes only what follows it.
+    const headed = CHECKS.replace('<p>The bus', '<h3>Then</h3><p>The bus');
+    expect(en.outline(headed).pages[0]?.checks[0]?.targets).toEqual(['g3']);
+  });
+
+  it('names a block after a Check element by its number with the check counted, as the surface numbers blocks', () => {
+    const broken = CHECKS.replace('<astl-option id="a" correct>', '<astl-option id="a">');
+    const issue = en.validate(broken).issues.find((i) => i.at.element === 'q1');
+    expect(issue).toBeDefined();
+    expect(en.describe(issue as Issue, broken)).toContain('3 on page 1');
+  });
+
+  it('gives a Check element without an id a fresh one', () => {
+    expect(en.assignIds('<astl-doc><p>x</p><astl-check></astl-check></astl-doc>')).toBe(
+      '<astl-doc><p>x</p><astl-check id="check-1"></astl-check></astl-doc>',
+    );
   });
 
   it('lists loose components between pages as an implicit page', () => {

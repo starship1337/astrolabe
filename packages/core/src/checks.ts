@@ -10,12 +10,18 @@
  * that names it again does not take it.
  */
 import { COLUMN_TAG, COLUMNS_TAG } from './content.js';
+import type { ComponentManifest } from './manifest.js';
 
 export const CHECK_TAG = 'astl-check';
 export const CHECK_FOR_ATTRIBUTE = 'for';
 export const CHECK_LABEL_ATTRIBUTE = 'label';
 /** The attributes of a check, in sources and views (with `lang` and `dir`); in a view `id` and `for` are opaque. */
 export const CHECK_ATTRIBUTES: readonly string[] = ['id', CHECK_FOR_ATTRIBUTE, CHECK_LABEL_ATTRIBUTE];
+
+/** A graded question: what a check can check (a graded type with something to answer). */
+export function isCheckable(manifest: ComponentManifest): boolean {
+  return manifest.graded && manifest.slotKinds.length > 0;
+}
 
 /** The ids a `for` names, in order, each once. */
 export function checkFor(value: string | null | undefined): string[] {
@@ -147,4 +153,22 @@ export function checkParts<T>(content: readonly T[], tree: CheckTree<T>): CheckP
   walk(content);
   flush();
   return parts;
+}
+
+/**
+ * The Check elements of a page's content (or a document's without pages) in the order `checkParts` meets them, so the
+ * nth is the one `planChecks` gives the nth targets: directly in the content, and in its layouts' columns.
+ */
+export function checkNodes<T>(content: readonly T[], tree: Pick<CheckTree<T>, 'tag' | 'children'>): T[] {
+  const out: T[] = [];
+  for (const node of content) {
+    const tag = tree.tag(node);
+    if (tag === CHECK_TAG) out.push(node);
+    else if (tag === COLUMNS_TAG) {
+      for (const column of tree.children(node)) {
+        if (tree.tag(column) === COLUMN_TAG) out.push(...checkNodes(tree.children(column), tree));
+      }
+    }
+  }
+  return out;
 }

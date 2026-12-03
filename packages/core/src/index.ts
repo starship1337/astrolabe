@@ -50,7 +50,9 @@ export {
   CHECK_LABEL_ATTRIBUTE,
   CHECK_TAG,
   checkFor,
+  checkNodes,
   checkParts,
+  isCheckable,
   planChecks,
 } from './checks.js';
 export type {

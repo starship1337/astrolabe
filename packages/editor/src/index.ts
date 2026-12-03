@@ -4,6 +4,7 @@ export type {
   DescribeOptions,
   Outline,
   OutlineBlock,
+  OutlineCheck,
   OutlineComponent,
   OutlinePage,
   PickPicture,
@@ -35,6 +36,8 @@ export type { InsertMenu, ToolbarView } from './elements/toolbar.js';
 export { AstlToolbar, FEATURED_ITEMS, VIEW_PICKED } from './elements/toolbar.js';
 export type {
   CheckboxFieldModel,
+  CheckTargetModel,
+  CheckTargetsFieldModel,
   ChildChoiceFieldModel,
   ChildChoiceModel,
   ChildFlagFieldModel,

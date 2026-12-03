@@ -21,12 +21,19 @@
  */
 import {
   CAPTION_TAG,
+  CHECK_FOR_ATTRIBUTE,
+  CHECK_LABEL_ATTRIBUTE,
+  CHECK_TAG,
+  type CheckTree,
   type ChildSpec,
   CLASS_ATTRIBUTE,
   COLUMN_TAG,
   COLUMNS_TAG,
   CONTENT_ATTRIBUTES,
   type ComponentManifest,
+  checkFor,
+  checkNodes,
+  checkParts,
   childTagConflict,
   directionOf,
   type EditorDescriptor,
@@ -39,11 +46,13 @@ import {
   HINT_TAG,
   INERT_STYLE,
   inertStyles,
+  isCheckable,
   isSourceId,
   MAX_COLUMNS,
   type MessageParams,
   MIN_COLUMNS,
   PAGE_CHECK_ATTRIBUTE,
+  planChecks,
   TAG_ATTRIBUTES,
 } from '@astl/core';
 import { cleanClass, cleanStyle, isStyleName } from '@astl/core/declarations';
@@ -85,6 +94,7 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { StarterKit } from '@tiptap/starter-kit';
 import {
   blocksExtension,
+  CHECK_NODE,
   historyKey,
   LAYOUT,
   LAYOUT_COLUMN,
@@ -938,6 +948,186 @@ function helpPlaceholderExtension(authoring: Authoring): Extension {
         state: {
           init: (_, state) => decorate(state.doc),
           apply: (tr, previous) => (tr.docChanged ? decorate(tr.doc) : previous),
+        },
+        props: { decorations: (state) => key.getState(state) },
+      }),
+    ],
+  });
+}
+
+/** The group of `<astl-check>`: directly on a page or in a column, never in text or in a component. */
+const CHECK = 'check';
+
+/** The decoration spec key a Check element's view reads how many questions it checks from (`checksExtension`). */
+const CHECK_COUNT = 'astlCheckCount';
+
+/** The class of the questions the selected Check element checks. */
+const CHECK_TARGET = 'astl-check-target';
+
+/** A Check element's count among its view's decorations, or null before the plugin has given it. */
+const countIn = (decorations: readonly { spec: Record<string, unknown> }[]): number | null => {
+  for (const decoration of decorations) {
+    const count = decoration.spec[CHECK_COUNT];
+    if (typeof count === 'number') return count;
+  }
+  return null;
+};
+
+/**
+ * `<astl-check>`, a Check for several questions: a block atom kept as data, drawn as the compact button it puts in the
+ * player (`astl-check-button`: its `label`, else "Check") with a tag saying how many questions it checks
+ * (`astl-check-tag`: "3 questions"; without any, "No questions" and `data-empty` on `astl-check`). Its card ticks them.
+ */
+function checkNode(authoring: Authoring): Node {
+  const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
+  const ui = { lang: authoring.locale, dir: directionOf(authoring.locale) };
+  return Node.create({
+    name: CHECK_NODE,
+    group: CHECK,
+    atom: true,
+    selectable: true,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [{ tag: CHECK_TAG }],
+    renderHTML: ({ node }) => [CHECK_TAG, { ...node.attrs.attributes }],
+    addNodeView:
+      () =>
+      ({ node, decorations }) => {
+        const dom = document.createElement('div');
+        dom.className = 'astl-check';
+        const button = dom.appendChild(document.createElement('span'));
+        button.className = 'astl-check-button';
+        button.append(lineIcon('check', 'astl-icon'));
+        const label = button.appendChild(document.createElement('span'));
+        const tag = dom.appendChild(Object.assign(document.createElement('span'), ui));
+        tag.className = 'astl-check-tag';
+        const render = (attrs: Record<string, unknown>, count: number | null) => {
+          const own = ((attrs.attributes as Attributes)[CHECK_LABEL_ATTRIBUTE] ?? '').trim();
+          label.textContent = own === '' ? t('check.button') : own;
+          // The default words are the editor's, the author's the exercise's.
+          if (own === '') Object.assign(label, ui);
+          else {
+            label.removeAttribute('lang');
+            label.removeAttribute('dir');
+          }
+          tag.textContent =
+            count === null ? '' : count === 0 ? t('check.none') : t('check.count', { n: count });
+          dom.toggleAttribute('data-empty', count === 0);
+        };
+        render(node.attrs, countIn(decorations));
+        return {
+          dom,
+          update: (next: NodeLike, nextDecorations: readonly { spec: Record<string, unknown> }[]) => {
+            if (next.type.name !== CHECK_NODE) return false;
+            render(next.attrs, countIn(nextDecorations));
+            return true;
+          },
+          ignoreMutation: () => true,
+        };
+      },
+  });
+}
+
+/**
+ * Each Check element's questions, by the rule the engine and the player use (`planChecks`) over the editor's nodes: its
+ * view says how many (a node decoration's spec), and while it is selected its questions are marked (`astl-check-target`
+ * on each), inline ones and blocks alike.
+ */
+function checksExtension(manifests: readonly ComponentManifest[]): Extension {
+  const types = new Map(manifests.map((m) => [nodeName(m.tag), m]));
+  const idOf = (node: PMNode): string | null => (node.attrs.attributes as Attributes | undefined)?.id || null;
+  const childrenOf = (node: PMNode): PMNode[] => {
+    const out: PMNode[] = [];
+    node.forEach((child) => {
+      out.push(child);
+    });
+    return out;
+  };
+  /** The positions of the Check elements directly in `node` and in its layouts' columns, as `checkNodes` meets them. */
+  const checkPositions = (node: PMNode, start: number): number[] => {
+    const out: number[] = [];
+    node.forEach((child, offset) => {
+      const pos = start + offset;
+      if (child.type.name === CHECK_NODE) out.push(pos);
+      else if (child.type.name === LAYOUT) {
+        child.forEach((column, at) => {
+          if (column.type.name === LAYOUT_COLUMN) out.push(...checkPositions(column, pos + 1 + at + 1));
+        });
+      }
+    });
+    return out;
+  };
+  const decorate = (state: EditorState): DecorationSet => {
+    const { doc, selection } = state;
+    const selected =
+      selection instanceof NodeSelection && selection.node.type.name === CHECK_NODE ? selection.from : null;
+    const decorations: Decoration[] = [];
+    const containers: { node: PMNode; start: number }[] = [];
+    if (doc.firstChild?.type.name === PAGE) {
+      doc.forEach((page, offset) => {
+        containers.push({ node: page, start: offset + 1 });
+      });
+    } else containers.push({ node: doc, start: 0 });
+    for (const container of containers) {
+      // The page's graded questions by id, where they are.
+      const questions = new Map<string, { readonly pos: number; readonly node: PMNode }>();
+      container.node.descendants((node, offset) => {
+        const manifest = types.get(node.type.name);
+        if (manifest === undefined) return true;
+        const id = idOf(node);
+        if (isCheckable(manifest) && id !== null) questions.set(id, { pos: container.start + offset, node });
+        return false;
+      });
+      const tree: CheckTree<PMNode> = {
+        tag: (node) => {
+          const name = node.type.name;
+          if (node.isText) return null;
+          if (name === CHECK_NODE) return CHECK_TAG;
+          if (name === LAYOUT) return COLUMNS_TAG;
+          if (name === LAYOUT_COLUMN) return COLUMN_TAG;
+          return name === 'heading' ? `h${node.attrs.level as number}` : name;
+        },
+        children: childrenOf,
+        component: (node) => {
+          const manifest = types.get(node.type.name);
+          if (manifest === undefined) return null;
+          return { id: idOf(node), graded: isCheckable(manifest), block: manifest.display === 'block' };
+        },
+        checkFor: (node) => {
+          const attributes = node.attrs.attributes as Attributes;
+          return Object.hasOwn(attributes, CHECK_FOR_ATTRIBUTE)
+            ? checkFor(attributes[CHECK_FOR_ATTRIBUTE]).filter((id) => questions.has(id))
+            : null;
+        },
+      };
+      const content = childrenOf(container.node);
+      const { targets } = planChecks(checkParts(content, tree));
+      const positions = checkPositions(container.node, container.start);
+      checkNodes(content, tree).forEach((check, k) => {
+        const pos = positions[k];
+        if (pos === undefined) return;
+        const own = targets[k] ?? [];
+        decorations.push(Decoration.node(pos, pos + check.nodeSize, {}, { [CHECK_COUNT]: own.length }));
+        if (pos !== selected) return;
+        for (const id of own) {
+          const question = questions.get(id);
+          if (question !== undefined)
+            decorations.push(
+              Decoration.node(question.pos, question.pos + question.node.nodeSize, { class: CHECK_TARGET }),
+            );
+        }
+      });
+    }
+    return DecorationSet.create(doc, decorations);
+  };
+  const key = new PluginKey<DecorationSet>('astlChecks');
+  return Extension.create({
+    name: 'astlChecks',
+    addProseMirrorPlugins: () => [
+      new Plugin<DecorationSet>({
+        key,
+        state: {
+          init: (_, state) => decorate(state),
+          apply: (tr, previous, _, state) => (tr.docChanged || tr.selectionSet ? decorate(state) : previous),
         },
         props: { decorations: (state) => key.getState(state) },
       }),
@@ -1811,8 +2001,8 @@ function figureNode(authoring: Authoring, hooks: PictureHooks | undefined): Node
 /** The node name of `<astl-page>`. */
 const PAGE = 'astlPage';
 
-/** What a page or a document without pages holds: blocks and layouts. */
-const PAGE_CONTENT = `(block | ${LAYOUT} | ${HELP})+`;
+/** What a page or a document without pages holds: blocks, layouts, help for students and Check elements. */
+const PAGE_CONTENT = `(block | ${LAYOUT} | ${HELP} | ${CHECK})+`;
 
 /**
  * A layout: `<astl-columns>` with its `<astl-column>`s, under their real tags (nothing in them asks for a node view).
@@ -1848,7 +2038,7 @@ const layoutNodes: readonly Node[] = [
   }),
   Node.create({
     name: LAYOUT_COLUMN,
-    content: 'block+',
+    content: `(block | ${CHECK})+`,
     isolating: true,
     selectable: false,
     addAttributes: () => sourceAttributes,
@@ -2762,7 +2952,8 @@ function pastedIdsExtension(
   manifests: readonly ComponentManifest[],
   hooks: PictureHooks | undefined,
 ): Extension {
-  const tags = new Map(manifests.map((m) => [nodeName(m.tag), m.tag]));
+  // Check elements share the namespace: a pasted one whose id is taken gets `check-<n>`.
+  const tags = new Map([...manifests.map((m) => [nodeName(m.tag), m.tag] as const), [CHECK_NODE, CHECK_TAG]]);
   const prefixOf = (name: string): string => {
     const tag = tags.get(name);
     if (tag === undefined) return 'page';
@@ -3171,6 +3362,8 @@ export function astrolabeExtensions(
     currentFigureExtension,
     ...componentNodes(manifests, label, zonesView(authoring), authoring),
     ...helpNodes(authoring),
+    checkNode(authoring),
+    checksExtension(manifests),
     referencesExtension(authoring, manifests),
     childrenExtension(manifests),
     richBlocksExtension(authoring, manifests),

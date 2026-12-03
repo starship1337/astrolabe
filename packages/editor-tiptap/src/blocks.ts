@@ -1,7 +1,7 @@
 /**
  * Blocks (`EditorBlockPlace`): a page's content as the adapter moves and deletes it. Each block component directly on a
- * page or in a column of a layout is one block; the nodes between two of them are one text block; they are numbered in
- * reading order, through the columns. The content format has no blocks, so nothing here changes the schema: the page is
+ * page or in a column of a layout is one block, and so is each Check element; the nodes between two of them are one text
+ * block; they are numbered in reading order, through the columns. The content format has no blocks, so nothing here changes the schema: the page is
  * one flowing text, and decorations frame each block component, with a label tab and its issues; the adapter (and the
  * inspector through it) moves and deletes blocks, each as one undo step.
  */
@@ -50,6 +50,9 @@ const PAGE = 'astlPage';
 export const LAYOUT = 'astlLayout';
 export const LAYOUT_COLUMN = 'astlLayoutColumn';
 
+/** The node of `<astl-check>`, a Check for several questions: a block of its own. */
+export const CHECK_NODE = 'astlCheck';
+
 /** The frames validate this long after the last change, as the issues list does, so typing is not interrupted. */
 const CHECK_DELAY_MS = 300;
 
@@ -81,11 +84,11 @@ export type IsBlock = (node: PMNode) => boolean;
 /** The component type of an editor node, or null for content and children. */
 export type TypeOf = (node: PMNode) => ComponentManifest | null;
 
-/** Block components are blocks of their own. */
+/** Block components are blocks of their own, and so are Check elements. */
 export const isBlockOf =
   (typeOf: TypeOf): IsBlock =>
   (node) =>
-    typeOf(node)?.display === 'block';
+    node.type.name === CHECK_NODE || typeOf(node)?.display === 'block';
 
 /**
  * What a block or a page transaction did, as the status line says it: a key of the kit's namespace and its parameters,

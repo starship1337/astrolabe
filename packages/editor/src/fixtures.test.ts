@@ -103,6 +103,9 @@ function sameChange(field: InspectorFieldModel, el: ElementNode): InspectorChang
         ),
       }));
     }
+    // A Check element's own field: no component has it.
+    case 'check-targets':
+      return [];
     case 'attribute':
       return [
         {
@@ -183,6 +186,8 @@ describe.each(fixtures)('$id', (fixture) => {
         'style-template',
       ]);
       for (const field of model?.fields ?? []) {
+        // A Check element's own field: no component has it.
+        if (field.kind === 'check-targets') continue;
         const at = `${fixture.id} ${scanned.id} ${field.kind === 'attribute' ? field.name : field.tag}`;
         const kids = (tag: string) => childrenWith(el, tag);
         if (field.kind === 'text-list') {
@@ -268,6 +273,8 @@ describe.each(fixtures)('$id', (fixture) => {
       const html = source.slice(scanned.start, scanned.end);
       const model = pl.inspect(html);
       for (const field of model?.fields ?? []) {
+        // A Check element's own field: no component has it.
+        if (field.kind === 'check-targets') continue;
         const at = `${fixture.id} ${scanned.id} ${field.kind === 'attribute' ? field.name : field.tag}`;
         if (field.kind === 'text-list') {
           const added = pl.update(html, {

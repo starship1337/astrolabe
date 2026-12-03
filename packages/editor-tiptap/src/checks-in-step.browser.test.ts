@@ -1,0 +1,102 @@
+/**
+ * One rule for which questions a Check element checks (`planChecks`), read four times over four trees: the authoring
+ * kit's outline (the source), the engine (the view it compiles, `for` as opaque ids), the TipTap surface (its nodes: the
+ * tag on each check) and the player (the view in the DOM: each check's row, and which questions keep a Check of their
+ * own). They must agree on every shape: a run of paragraphs, a heading in it, a list, columns, a `for` that names a
+ * block question or one an earlier check has, a check with nothing above it.
+ */
+import { isCheckable } from '@astl/core';
+import type { AstlPlayer } from '@astl/player';
+import { afterEach, describe, expect, it } from 'vitest';
+import { text, waitFor } from '../../editor/src/testing/kit.js';
+import { kit, mountEditor, surface } from './testing/editor.js';
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+const gap = (id: string, answer = 'a') => `<astl-gap id="${id}" answer="${answer}"></astl-gap>`;
+const CHOICE = (id: string) =>
+  `<astl-choice id="${id}"><astl-prompt>Pick one.</astl-prompt><astl-option id="a" correct>One</astl-option><astl-option id="b">Two</astl-option></astl-choice>`;
+const page = (content: string) => `<astl-doc lang="en"><astl-page id="p1">${content}</astl-page></astl-doc>`;
+
+const SHAPES: Readonly<Record<string, string>> = {
+  'three sentences, a check after them': page(
+    `<p>One ${gap('g1')}.</p><p>Two ${gap('g2')}.</p><p>Three ${gap('g3')}.</p><astl-check id="c1"></astl-check>`,
+  ),
+  'a heading in the run: the check takes what follows it': page(
+    `<p>One ${gap('g1')}.</p><h3>Next</h3><p>Two ${gap('g2')} and ${gap('g3')}.</p><astl-check id="c1"></astl-check>`,
+  ),
+  'a list and a quote, then a check; text after it left alone': page(
+    `<ul><li>${gap('g1')}</li><li><strong>${gap('g2')}</strong></li></ul><blockquote><p>${gap('g3')}</p></blockquote><astl-check id="c1"></astl-check><p>${gap('g4')} ${gap('g5')}</p>`,
+  ),
+  'columns: a check takes the run above it in its own column only': page(
+    `<p>${gap('g1')}</p><astl-columns><astl-column><p>${gap('g2')}</p></astl-column><astl-column><p>${gap('g3')}</p><astl-check id="c1"></astl-check></astl-column></astl-columns>`,
+  ),
+  'a for with a block question; a later check naming one taken; a check after a block': page(
+    `<p>${gap('g1')} ${gap('g2')}</p><astl-check id="c1" for="g2 q1"></astl-check>${CHOICE('q1')}<astl-check id="c2"></astl-check><p>${gap('g3')}</p><astl-check id="c3" for="q1 g3"></astl-check>`,
+  ),
+};
+
+/** A count a tag says: "3 questions", "No questions". */
+const countOf = (said: string) => (/^\d+/.exec(said) === null ? 0 : Number(/^\d+/.exec(said)?.[0]));
+
+describe('the check rule in step', () => {
+  for (const [name, source] of Object.entries(SHAPES)) {
+    it(name, async () => {
+      const { editor } = await mountEditor({ value: source, attributes: { locale: 'en' } });
+      const { authoring } = editor;
+      const manifests = new Map(authoring.engine.manifests.map((m) => [m.tag, m]));
+      const [outlined] = authoring.outline(source).pages;
+      if (outlined === undefined) throw new Error('no page');
+      const questions = outlined.components.filter((c) => {
+        const manifest = manifests.get(c.tag);
+        return manifest !== undefined && isCheckable(manifest);
+      });
+      const counts = outlined.checks.map((c) => c.targets.length);
+      const covered = questions.map((q) => q.check !== null);
+
+      // The engine: each check's `for` in the view, by the questions' order there.
+      const compiled = await authoring.engine.compile(source, { salt: 'in-step' });
+      if (!compiled.ok) throw new Error(JSON.stringify(compiled.issues));
+      const view = document.createElement('template');
+      view.innerHTML = compiled.view;
+      const viewQuestions = [...view.content.querySelectorAll('*')]
+        .filter((el) => {
+          const manifest = manifests.get(el.localName);
+          return manifest !== undefined && isCheckable(manifest);
+        })
+        .map((el) => el.id);
+      const viewFor = [...view.content.querySelectorAll('astl-check')].map((el) =>
+        (el.getAttribute('for') ?? '').split(' ').filter((id) => id !== ''),
+      );
+      // A check with nothing to check is left out of the view.
+      expect(viewFor.map((ids) => ids.length)).toEqual(counts.filter((n) => n > 0));
+      const inView = new Set(viewFor.flat());
+      expect(viewQuestions.map((id) => inView.has(id))).toEqual(covered);
+
+      // The surface: the tag on each check.
+      const tags = [...(surface(editor)?.querySelectorAll('.astl-check-tag') ?? [])].map((el) =>
+        countOf(text(el)),
+      );
+      expect(tags).toEqual(counts);
+
+      // The player: a row for each check with questions, saying how many; the questions it has lose their own Check.
+      const { preview } = kit(editor);
+      await preview.refresh();
+      const player = preview.player as AstlPlayer;
+      const shadow = await waitFor(
+        () => player.shadowRoot?.querySelector('.canvas')?.getRootNode() as ShadowRoot,
+      );
+      await waitFor(() => shadow.querySelector('.astl-help'));
+      const rows = [...shadow.querySelectorAll('.canvas astl-check[data-shown] .astl-help[data-check]')].map(
+        (row) => countOf(text(row.querySelector('button .astl-vh'))),
+      );
+      expect(rows).toEqual(counts.filter((n) => n > 0));
+      const own = [...shadow.querySelectorAll('.astl-help:not([data-page]):not([data-check]) button')].filter(
+        (button) => text(button).startsWith('Check'),
+      );
+      expect(own).toHaveLength(covered.filter((c) => !c).length);
+    });
+  }
+});

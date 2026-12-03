@@ -1,8 +1,8 @@
 /**
  * Inspector models: what an inspector shows for one component element. Fields come from the EditorDescriptor, or
  * are derived from the manifest; controls follow the AttributeSpec types. Every component also gets `variant` (when
- * its manifest has variants) and `style-template` (when templates are offered for it), after those fields. Plain
- * data, so any UI can render them.
+ * its manifest has variants) and `style-template` (when templates are offered for it), after those fields. A Check
+ * element (`astl-check`) has a model of its own (`Authoring.inspect`). Plain data, so any UI can render them.
  */
 import {
   type AttributeSpec,
@@ -235,6 +235,30 @@ export interface PicturePointsFieldModel extends PictureFieldBase {
   readonly points: readonly PicturePointModel[];
 }
 
+/** A question a Check element can check, in its `check-targets` field. */
+export interface CheckTargetModel {
+  /** Its source id. */
+  readonly id: string;
+  /** How authors know it on its page: its type and number ("Gap 2"). */
+  readonly label: string;
+  /** Whether this Check element checks it. */
+  readonly checked: boolean;
+  /** The name of another Check element of the page that checks it ("Check button 2"), or null. */
+  readonly other: string | null;
+}
+
+/**
+ * The questions a Check element checks (`for`): the graded questions of its page in order, each ticked when it checks
+ * it; one another Check element has says which. A change writes `for` with the ticked ones in this order (empty for
+ * none: it then checks nothing).
+ */
+export interface CheckTargetsFieldModel extends FieldTexts {
+  readonly kind: 'check-targets';
+  /** The attribute it writes: `for`. */
+  readonly name: string;
+  readonly targets: readonly CheckTargetModel[];
+}
+
 export type InspectorFieldModel =
   | TextFieldModel
   | NumberFieldModel
@@ -246,7 +270,8 @@ export type InspectorFieldModel =
   | ChildChoiceFieldModel
   | ChildTableFieldModel
   | PictureRegionsFieldModel
-  | PicturePointsFieldModel;
+  | PicturePointsFieldModel
+  | CheckTargetsFieldModel;
 
 export interface InspectorModel {
   readonly tag: string;
@@ -256,6 +281,11 @@ export interface InspectorModel {
   /** Icon name from the descriptor. */
   readonly icon: string | null;
   readonly fields: readonly InspectorFieldModel[];
+  /**
+   * The Check element that checks this question (`OutlineComponent.check`): its source id and its name ("Check button
+   * 1"); absent or null when none does, or without the document (`Authoring.inspect` without `source`).
+   */
+  readonly checkedBy?: { readonly id: string; readonly name: string } | null;
 }
 
 /** Texts the model needs: messages of the manifest namespace (with a fallback) and kit strings. */

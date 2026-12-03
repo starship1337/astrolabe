@@ -72,6 +72,8 @@ const BUILDING_BLOCKS: Readonly<Record<string, string>> = {
   widthChanges: 'placing pictures and components, for a surface of one own',
   widthPercent: 'placing pictures and components, for a surface of one own',
   CheckboxFieldModel: 'inspector model, inside the kit',
+  CheckTargetModel: 'inspector model, inside the kit',
+  CheckTargetsFieldModel: 'inspector model, inside the kit',
   ChildChoiceFieldModel: 'inspector model, inside the kit',
   ChildChoiceModel: 'inspector model, inside the kit',
   ChildFlagFieldModel: 'inspector model, inside the kit',

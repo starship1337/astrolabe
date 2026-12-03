@@ -180,7 +180,7 @@ export type InspectorField =
       readonly help?: string;
     };
 
-/** The component the cursor is in, by source id. */
+/** The component the cursor is in, by source id; a selected Check element is one too (`tag`: `astl-check`). */
 export interface EditorSelection {
   readonly id: string;
   readonly tag: string;
@@ -225,8 +225,9 @@ export interface EditorFormatState {
 
 /**
  * A block by its place. A page's content is a list of blocks: each block component (`display: 'block'`) directly on
- * the page is one block, and the content between two of them (paragraphs, headings, lists, quotes, pictures, with the
- * inline components in their text) is one text block. The authoring kit's outline lists the same blocks
+ * the page is one block, and so is each Check element (`astl-check`); the content between two of them (paragraphs,
+ * headings, lists, quotes, pictures, with the inline components in their text) is one text block. The authoring kit's
+ * outline lists the same blocks
  * (`OutlinePage.blocks`). The content format has no blocks: they are a way to show and move a page's content. A
  * layout is not a block either: the blocks in its columns are on the page's list, in reading order, and a column's
  * content divides as a page's does.

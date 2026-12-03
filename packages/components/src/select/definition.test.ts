@@ -255,7 +255,7 @@ describe('select editor descriptor', () => {
         '<astl-option id="b">błędna odpowiedź</astl-option><astl-option id="c">inna błędna odpowiedź</astl-option></astl-select>',
     );
     expect(engine.validate(`<astl-doc lang="pl"><p>Wydra to ${html}.</p></astl-doc>`).issues).toEqual([]);
-    expect(kit.inspect(html)?.fields.map((f) => [f.kind === 'attribute' ? f.name : f.tag, f.label])).toEqual([
+    expect(kit.inspect(html)?.fields.map((f) => ['tag' in f ? f.tag : f.name, f.label])).toEqual([
       ['astl-option', 'Poprawna odpowiedź'],
       ['shuffle', 'Mieszaj kolejność odpowiedzi'],
       ['points', 'Punkty'],

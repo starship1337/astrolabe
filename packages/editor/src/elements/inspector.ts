@@ -1,4 +1,4 @@
-import type { EditorBlockPlace, EditorStyleTargetKind } from '@astl/core';
+import { CHECK_TAG, type EditorBlockPlace, type EditorStyleTargetKind } from '@astl/core';
 import {
   type CSSResultGroup,
   css,
@@ -14,6 +14,7 @@ import { refusalOf } from '../authoring.js';
 import type { InspectorChange } from '../edit.js';
 import type {
   CheckboxFieldModel,
+  CheckTargetsFieldModel,
   ChildChoiceFieldModel,
   ChildFlagFieldModel,
   ChildTableFieldModel,
@@ -173,6 +174,20 @@ export class AstlInspector extends AuthoringElement {
         margin: 0;
         color: var(--astl-ink-muted);
         font-size: var(--astl-size-small);
+      }
+    `,
+    // A question another Check element has: its name after the question's, muted. The line under a question's head that
+    // names the Check element checking it, a button that selects it.
+    css`
+      .check .other {
+        color: var(--astl-ink-muted);
+        font-size: var(--astl-size-small);
+      }
+      .checked-by {
+        align-self: flex-start;
+      }
+      .checked-by .glyph {
+        flex: none;
       }
     `,
     // One row of a child-table field: its text, then its controls side by side while they fit, and Remove.
@@ -744,6 +759,46 @@ export class AstlInspector extends AuthoringElement {
     </fieldset>`;
   }
 
+  /**
+   * A checkbox per graded question of the check's page, named as authors know it ("Gap 2"); one another Check element
+   * has is unavailable and says which. A change writes `for` with the ticked ones in the page's order, empty for none.
+   */
+  #checkTargets(field: CheckTargetsFieldModel, i: number): TemplateResult {
+    const write = (id: string, on: boolean) => {
+      const ids = field.targets.filter((target) => (target.id === id ? on : target.checked));
+      this.#apply({ kind: 'attribute', name: field.name, value: ids.map((target) => target.id).join(' ') });
+    };
+    return html`<fieldset data-name=${field.name} part="field check-targets" aria-describedby=${ifDefined(this.#describedBy(field, i))}>
+      <legend part="label">${field.label}</legend>
+      ${this.#help(field, i)}
+      ${field.targets.length === 0 ? html`<p class="note">${this.t('check.noQuestions')}</p>` : nothing}
+      ${field.targets.map(
+        (target) => html`<label class="check">
+          <input
+            type="checkbox"
+            data-id=${target.id}
+            .checked=${live(target.checked)}
+            ?disabled=${target.other !== null}
+            @change=${(event: Event) => write(target.id, checkedOf(event))}
+          />
+          <span dir="auto">${target.label}</span>
+          ${target.other === null ? nothing : html`<span class="other">${this.t('check.checkedBy', { check: target.other })}</span>`}
+        </label>`,
+      )}
+    </fieldset>`;
+  }
+
+  /** Under a question's head, the Check element that checks it ("Checked by Check button 1"): a press selects it. */
+  #checkedBy(model: InspectorModel): TemplateResult | typeof nothing {
+    const by = model.checkedBy ?? null;
+    if (by === null || this.adapter === null) return nothing;
+    return html`<button type="button" class="checked-by" part="checked-by" data-check=${by.id}
+      @click=${() => this.adapter?.select(by.id)}>
+      <svg class="icon glyph" viewBox="0 0 20 20" aria-hidden="true" focusable="false">${TYPE_GLYPHS.get('check')}</svg>
+      <span>${this.t('check.checkedBy', { check: by.name })}</span>
+    </button>`;
+  }
+
   #field(field: InspectorFieldModel, i: number): TemplateResult {
     switch (field.kind) {
       case 'picture-regions':
@@ -764,6 +819,8 @@ export class AstlInspector extends AuthoringElement {
         return this.#childChoices(field, i);
       case 'child-table':
         return this.#childTable(field, i);
+      case 'check-targets':
+        return this.#checkTargets(field, i);
       case 'attribute':
         switch (field.control) {
           case 'text':
@@ -787,7 +844,8 @@ export class AstlInspector extends AuthoringElement {
     const { authoring, adapter } = this;
     const place: EditorBlockPlace | null = adapter?.getCursor?.() ?? null;
     if (authoring === null || adapter === null || place === null) return nothing;
-    if (authoring.descriptor(tag)?.manifest.display !== 'block') return nothing;
+    // A block component, or a Check element: a block of its own.
+    if (tag !== CHECK_TAG && authoring.descriptor(tag)?.manifest.display !== 'block') return nothing;
     const page = authoring.outline(adapter.getSource()).pages.find((p) => p.id === place.page);
     const button = (name: keyof typeof ACTION_ICONS, off: boolean, run: () => void) =>
       html`<button type="button" class=${name} data-action=${name} aria-label=${this.t(`inspector.${name}`)}
@@ -951,7 +1009,7 @@ export class AstlInspector extends AuthoringElement {
       // A graded element's help for students heads the card, before its fields: a form of its own, loaded on first use.
       const manifest = authoring.descriptor(model.tag)?.manifest;
       if (manifest?.graded === true) void loadHelpForm().catch(() => {});
-      body = html`${this.#head(model)}${this.#issues(model)}
+      body = html`${this.#head(model)}${this.#issues(model)}${this.#checkedBy(model)}
         ${
           manifest?.graded === true
             ? html`<astl-help-form .authoring=${authoring} .adapter=${adapter} .element=${this.#shown}

@@ -40,6 +40,7 @@ export type {
   HelpPart,
   Outline,
   OutlineBlock,
+  OutlineCheck,
   OutlineComponent,
   OutlinePage,
   PickPicture,

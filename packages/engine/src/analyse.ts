@@ -19,6 +19,7 @@ import {
   type ComponentDefinition,
   type ComponentManifest,
   checkFor,
+  checkNodes,
   checkParts,
   DEFAULT_DOC_KIND,
   type Direction,
@@ -42,6 +43,7 @@ import {
   INLINE_TAGS,
   type Issue,
   type IssueParams,
+  isCheckable,
   isElement,
   isSourceId,
   LANGUAGE_TAG_PATTERN,
@@ -254,26 +256,6 @@ interface Where {
 }
 
 type Visitor = (el: ElementNode, place: Place) => Node[] | null;
-
-/** A graded question: what a check can check (a graded type with something to answer). */
-function isQuestion(manifest: ComponentManifest): boolean {
-  return manifest.graded && manifest.slotKinds.length > 0;
-}
-
-/** The Check elements of a page's content, in reading order (in its layouts' columns too), as `checkParts` meets them. */
-function checksIn(content: readonly Node[]): ElementNode[] {
-  const out: ElementNode[] = [];
-  for (const node of content) {
-    if (node.type !== 'element') continue;
-    if (node.tag === CHECK_TAG) out.push(node);
-    else if (node.tag === COLUMNS_TAG) {
-      for (const column of node.children) {
-        if (isElement(column, COLUMN_TAG)) out.push(...checksIn(column.children));
-      }
-    }
-  }
-  return out;
-}
 
 function own(attrs: Readonly<Record<string, string>>, name: string): string | undefined {
   return Object.hasOwn(attrs, name) ? attrs[name] : undefined;
@@ -579,7 +561,7 @@ class Analyser {
             where,
             'warning',
           );
-        } else if (!isQuestion(record.definition.manifest)) {
+        } else if (!isCheckable(record.definition.manifest)) {
           this.add(EngineIssue.CHECK_TARGET_NOT_GRADED, params, where, 'warning');
         } else if (record.page !== page) {
           this.add(EngineIssue.CHECK_TARGET_OTHER_PAGE, params, where, 'warning');
@@ -598,7 +580,7 @@ class Analyser {
         const record = this.components.get(node);
         return {
           id: record?.sourceId ?? null,
-          graded: isQuestion(definition.manifest),
+          graded: isCheckable(definition.manifest),
           block: definition.manifest.display === 'block',
         };
       },
@@ -608,7 +590,7 @@ class Analyser {
     pages.forEach((content, index) => {
       const parts = checkParts(content, tree);
       const plan = planChecks(parts);
-      const nodes = checksIn(content);
+      const nodes = checkNodes(content, tree) as ElementNode[];
       nodes.forEach((node, k) => {
         const check = met.get(node);
         if (check === undefined) return;

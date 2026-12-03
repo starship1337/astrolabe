@@ -111,6 +111,8 @@ function describeFixture(fixture: Fixture): void {
       expect(text(shadow.querySelector('h2')), id).toBe(model?.label);
       expect(shadow.querySelector('h2')?.getAttribute('data-id'), id).toBe(id);
       for (const field of model?.fields ?? []) {
+        // A Check element's own field: no component has it.
+        if (field.kind === 'check-targets') continue;
         const at = `${id} ${field.kind === 'attribute' ? field.name : field.tag}`;
         if (field.kind === 'text-list') {
           // A line each, or a text area each (`multiline`).
