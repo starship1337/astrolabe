@@ -199,10 +199,11 @@ test('Given the TipTap example, When an author breaks the page by keyboard, titl
   );
   await expect(status).toHaveText('Page 2 added');
   await expect(editor(page).locator('.astl-page-number')).toHaveText(['Page 1 of 2', 'Page 2 of 2']);
-  // The page's controls follow the text in the Tab order: the first page's "Delete page" (it has no join button), its
-  // title and "Remove title", then the new page's "Add title" (the text runs unframed, with no controls of its own).
-  // "Add title" shows the field and puts the cursor in it.
+  // The page's controls follow the text in the Tab order: the first page's "Check this page" and "Delete page" (it has
+  // no join button), its title and "Remove title", then the new page's "Add title" (the text runs unframed, with no
+  // controls of its own). "Add title" shows the field and puts the cursor in it.
   await tabThrough(page, [
+    ['button', 'Check this page Page 1 of 2'],
     ['button', 'Delete page Page 1 of 2'],
     ['textbox', 'Title of page 1'],
     ['button', 'Remove title Page 1 of 2'],
@@ -315,6 +316,7 @@ test('Given the TipTap example, When an author works by keyboard alone: bold fro
   // Its correct answer by the markers: Tab walks the page's controls in order; Space toggles a marker, and the
   // issues follow.
   await tabThrough(page, [
+    ['button', 'Check this page Page 1 of 1'],
     ['textbox', 'Title of page 1'],
     ['button', 'Remove title Page 1 of 1'],
     ['button', 'Correct answers: Correct answer'],

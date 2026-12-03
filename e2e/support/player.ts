@@ -135,11 +135,12 @@ export async function solveAndCheckEach(
   const pending = new Map(Object.entries(answers));
   const checkOne = new RegExp(`^${check}\\s`);
   const pageChecks = [labels('en').checkPage, labels('pl').checkPage];
-  // A question checked since the last answer went in: an overall result shown before that is a stale one.
-  let fresh = false;
+  // An answer of a question changed since its check makes the overall result go (stale): one that shows after a
+  // check is current. Open answers never make it stale.
+  let pressed = false;
   let tab = true;
   for (let step = 0; step < 600; step++) {
-    if (pending.size === 0 && fresh && (await player(page).locator('.result').isVisible())) return;
+    if (pending.size === 0 && pressed && (await player(page).locator('.result').isVisible())) return;
     if (tab) await page.keyboard.press('Tab');
     tab = true;
     const focus = await focused(page);
@@ -150,11 +151,10 @@ export async function solveAndCheckEach(
       const values = new Map(slots.map((slot) => [slot, pending.get(slot) ?? '']));
       tab = !(await driver.enter(page, focus, values));
       for (const slot of slots) pending.delete(slot);
-      fresh = false;
     } else if (focus.kind === 'button' && checkOne.test(focus.text) && !pageChecks.includes(focus.text)) {
       await page.keyboard.press('Enter');
       await idle(player(page));
-      fresh = true;
+      pressed = true;
     } else if (focus.kind === 'button' && focus.text === next) {
       await page.keyboard.press('Enter');
     }
