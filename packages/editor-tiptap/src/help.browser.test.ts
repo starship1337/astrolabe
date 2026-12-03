@@ -1,15 +1,17 @@
 /**
- * Help for students in `<astl-editor>`: the "Help for students" section of a graded element's card (hints with their
- * cost and order, the explanation, the feedback texts), the menu's "Hint", "Explanation" and "Feedback" (into the
- * interaction at the cursor, else onto the page), labelled boxes on the surface that stay inside a placed component,
- * and the preview playing them in practice.
+ * Help for students in `<astl-editor>`: the "Help for students" section of a graded element's card (closed until opened,
+ * saying what the element has; hints with their cost and order, a new one a draft until it has text, the explanation,
+ * the feedback texts), the menu's "Hint", "Explanation" and "Feedback" (into the interaction at the cursor's card, else
+ * onto the page), the surface (a question's help not drawn, its frame's tags opening it in the card; compact boxes on
+ * the page, an empty one with a line to type in), and the preview playing them in practice.
  */
 import { PRACTICE_POLICY } from '@astl/core';
 import type { AstlPlayer } from '@astl/player';
+import type { Editor } from '@tiptap/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { builtInEditors } from '../../components/src/editors.js';
-import { root, text, waitFor } from '../../editor/src/testing/kit.js';
+import { expectTargets, root, text, waitFor } from '../../editor/src/testing/kit.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import { selectChevron } from '../../tokens/src/testing/select.js';
 import type { AstlEditor } from './element.js';
@@ -39,6 +41,28 @@ const form = async (editor: AstlEditor): Promise<ShadowRoot> => {
   await waitFor(() => root(inspector).querySelector('astl-help-form')?.shadowRoot?.querySelector('section'));
   return root(inspector).querySelector('astl-help-form')?.shadowRoot as ShadowRoot;
 };
+/** The section's disclosure button. */
+const toggle = (shadow: ShadowRoot) =>
+  shadow.querySelector<HTMLButtonElement>('[part~="help-toggle"]') as HTMLButtonElement;
+/** The form of the element at the cursor, opened (it is closed for each element until then). */
+const opened = async (editor: AstlEditor): Promise<ShadowRoot> => {
+  const shadow = await form(editor);
+  if (toggle(shadow).getAttribute('aria-expanded') !== 'true') await userEvent.click(toggle(shadow));
+  await waitFor(() => shadow.querySelector('[part~="help-body"]'));
+  return shadow;
+};
+/** Whether the card's field `name` is there and has the focus (null otherwise, for `waitFor`). */
+const hasFocus = (shadow: ShadowRoot | null | undefined, name: string) => {
+  const target = shadow === null || shadow === undefined ? null : field(shadow, name);
+  return target !== null && shadow?.activeElement === target ? true : null;
+};
+/** The tags on the surface's frames, in order. */
+const tags = (editor: AstlEditor) =>
+  [...(surface(editor)?.querySelectorAll<HTMLElement>('.astl-frame-help') ?? [])].map(text);
+/** The issue codes of the editor's source now. */
+const codes = (editor: AstlEditor) => editor.authoring.validate(editor.value).issues.map((i) => i.code);
+/** The TipTap editor behind the surface. */
+const tiptap = (editor: AstlEditor) => (surface(editor) as HTMLElement & { editor: Editor }).editor;
 const field = (shadow: ShadowRoot, name: string) =>
   shadow.querySelector<HTMLTextAreaElement & HTMLInputElement>(`[data-help="${name}"]`);
 const press = async (shadow: ShadowRoot, label: string) => {
@@ -55,19 +79,31 @@ const type = async (target: HTMLElement | null, value: string) => {
 };
 
 describe('the card of a graded element', () => {
-  it('adds two hints, a 25% cost, the explanation and "Dobrze" and "Źle": in order in the card, boxes on the page, in the source', async () => {
+  it('adds two hints, a 25% cost, the explanation and "Dobrze" and "Źle": in order in the card, tags on the frame, in the source', async () => {
     const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value: CHOICE });
     selectNode(editor, 'astl-choice');
     await settled(editor);
     const shadow = await form(editor);
+    // Closed until opened: its button says what the question has.
+    expect(text(toggle(shadow))).toBe('Pomoc dla ucznia brak');
+    expect(toggle(shadow).getAttribute('aria-expanded')).toBe('false');
+    expect(shadow.querySelector('[part~="help-body"]')).toBeNull();
+    await opened(editor);
     expect(text(shadow.querySelector('h3'))).toBe('Pomoc dla ucznia');
-    // From the card, then from the menu: the menu adds to the interaction at the cursor and focuses its field.
+    // From the card, then from the menu: a new hint is a draft, focused, and nothing reaches the source until it has
+    // text, so no warning about an empty hint either.
     await press(shadow, 'Dodaj podpowiedź');
+    await waitFor(() => hasFocus(shadow, 'hint-0'));
+    await settled(editor);
+    expect(editor.value).not.toContain('<astl-hint');
+    expect(codes(editor)).not.toContain('HELP_EMPTY');
     await type(field(shadow, 'hint-0'), 'Najmniejsza planeta.');
     selectNode(editor, 'astl-choice');
     await (await openMenu(editor)).addHelp('hint');
     await settled(editor);
-    await waitFor(() => field(shadow, 'hint-1'));
+    await waitFor(() => hasFocus(shadow, 'hint-1'));
+    expect(editor.value.match(/<astl-hint/g)).toHaveLength(1);
+    expect(codes(editor)).not.toContain('HELP_EMPTY');
     await type(field(shadow, 'hint-1'), 'Jak rzymski bóg.');
     const cost = field(shadow, 'cost-1') as unknown as HTMLSelectElement;
     // The label stays short, the name says the number; the options say the share in the question's points.
@@ -95,39 +131,40 @@ describe('the card of a graded element', () => {
     expect(choice).toContain('<astl-explanation><p>Krąży 58 mln km od Słońca.</p></astl-explanation>');
     expect(choice).toContain('<astl-feedback when="correct"><p>Brawo!</p></astl-feedback>');
     expect(choice).toContain('<astl-feedback when="incorrect"><p>To nie ta.</p></astl-feedback>');
-    // The card lists the hints in order; the surface shows each under the interaction, labelled.
+    // The card lists the hints in order; the surface draws none of it, the frame's tab says it with tags.
     expect([...shadow.querySelectorAll('li label[for^="hint-"]')].map(text)).toEqual([
       'Podpowiedź 1',
       'Podpowiedź 2',
     ]);
     const boxes = [...(surface(editor)?.querySelectorAll<HTMLElement>('.astl-help-box') ?? [])];
-    // Each head says what the box is, its select the cost or the verdict.
-    const head = (b: HTMLElement) => [
-      text(b.querySelector('.astl-help-head span')),
-      b.querySelector('select')?.selectedOptions[0]?.text ?? '',
-    ];
-    expect(boxes.map(head)).toEqual([
-      ['Podpowiedź', 'Bez kosztu'],
-      ['Podpowiedź', '-25%'],
-      ['Wyjaśnienie', ''],
-      ['Informacja zwrotna', 'Dobrze'],
-      ['Informacja zwrotna', 'Źle'],
+    expect(boxes).toHaveLength(5);
+    expect(boxes.filter((b) => b.checkVisibility())).toEqual([]);
+    expect(tags(editor)).toEqual(['2 podpowiedzi', 'Wyjaśnienie', 'Informacja zwrotna']);
+    // The icon buttons are named by their task, with a tooltip of it; the first hint goes no higher.
+    const icons = [...shadow.querySelectorAll<HTMLButtonElement>('li button')].map((b) => [
+      b.getAttribute('aria-label'),
+      b.title,
+      text(b),
+      b.getAttribute('aria-disabled') ?? '',
     ]);
-    // Their selects are the kit's controls (its outline, corners and surface), at least 44 px high.
-    const select = boxes[0]?.querySelector('select') as HTMLSelectElement;
-    const look = getComputedStyle(select);
-    const box = getComputedStyle(boxes[0] as HTMLElement);
-    expect(look.borderTopStyle).toBe('solid');
-    expect(look.borderTopColor).toBe(box.borderTopColor);
-    expect(look.borderTopLeftRadius).toBe(box.borderTopLeftRadius);
-    expect(select.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-    // It draws its chevron itself, inset from the end as the card's selects do, with room before it.
-    expect(selectChevron(select)?.end).toBeGreaterThanOrEqual(12);
-    expect(selectChevron(select)?.room).toBeGreaterThanOrEqual(4);
-    expect(selectChevron(select)?.centred).toBe(true);
+    expect(icons).toEqual([
+      ['Przenieś podpowiedź 1 w górę', 'Przenieś podpowiedź 1 w górę', '', 'true'],
+      ['Przenieś podpowiedź 1 w dół', 'Przenieś podpowiedź 1 w dół', '', ''],
+      ['Usuń podpowiedź 1', 'Usuń podpowiedź 1', '', ''],
+      ['Przenieś podpowiedź 2 w górę', 'Przenieś podpowiedź 2 w górę', '', ''],
+      ['Przenieś podpowiedź 2 w dół', 'Przenieś podpowiedź 2 w dół', '', 'true'],
+      ['Usuń podpowiedź 2', 'Usuń podpowiedź 2', '', ''],
+    ]);
+    expectTargets(shadow, 'help form');
     await expectNoSeriousViolations(
       root(kit(editor).inspector).querySelector('astl-help-form') as HTMLElement,
     );
+    // Closed, it says what the question has.
+    await userEvent.click(toggle(shadow));
+    expect(text(shadow.querySelector('[part~="help-summary"]'))).toBe(
+      '2 podpowiedzi · wyjaśnienie · informacja zwrotna',
+    );
+    await opened(editor);
     // "W górę" swaps them, in the source too.
     await press(shadow, 'Przenieś podpowiedź 2 w górę');
     await settled(editor);
@@ -164,6 +201,8 @@ describe('the card and the page in 0.2', () => {
     selectNode(editor, 'astl-choice');
     await settled(editor);
     const shadow = await form(editor);
+    expect(text(shadow.querySelector('[part~="help-summary"]'))).toBe('1 podpowiedź');
+    await opened(editor);
     const card = root(kit(editor).inspector);
     const help = card.querySelector('astl-help-form') as HTMLElement;
     const fields = card.querySelector('.fields') as HTMLElement;
@@ -281,7 +320,7 @@ describe('removing help in the card', () => {
       when === undefined ? kind : `${kind}:${when}`,
     );
 
-  it('takes away every kind of help of every graded type, an empty one the menu added too', async () => {
+  it('opens every graded type at a draft from the menu, writing nothing; typed, its help is written; × takes it away', async () => {
     const { editor } = await mountEditor({ value: '<astl-doc lang="en"><p>Start.</p></astl-doc>' });
     for (const { manifest } of builtInEditors.filter((d) => d.manifest.graded === true)) {
       const element = editor.authoring.instantiate(manifest.tag, editor.value);
@@ -290,14 +329,26 @@ describe('removing help in the card', () => {
           ? `<astl-doc lang="en"><p>A line with ${element} in it.</p></astl-doc>`
           : `<astl-doc lang="en">${element}</astl-doc>`;
       await settled(editor);
-      // From the menu, left empty: a hint, the explanation and a feedback text.
-      for (const kind of ['hint', 'explanation', 'feedback'] as const) {
+      // From the menu: the card opens at a new hint, then at the explanation and a feedback text, each focused, and
+      // nothing empty reaches the source.
+      for (const [kind, focus] of [
+        ['hint', 'hint-0'],
+        ['explanation', 'explanation'],
+        ['feedback', 'feedback-correct'],
+      ] as const) {
         selectNode(editor, manifest.tag);
+        const before = helpIn(editor.value);
         await (await openMenu(editor)).addHelp(kind);
         await settled(editor);
+        const card = await form(editor);
+        await waitFor(() => hasFocus(card, focus));
+        expect(helpIn(editor.value), `${manifest.tag} ${kind}`).toEqual(before);
+        expect(codes(editor), `${manifest.tag} ${kind}`).not.toContain('HELP_EMPTY');
+        await type(field(card, focus), kind === 'hint' ? 'A hint.' : 'Some text.');
       }
+      await settled(editor);
       expect(helpIn(editor.value), manifest.tag).toEqual(['hint', 'explanation', 'feedback:correct']);
-      const shadow = await form(editor);
+      const shadow = await opened(editor);
       await press(shadow, 'Remove hint 1');
       await press(shadow, 'Remove the explanation');
       await press(shadow, 'Remove the feedback: Correct');
@@ -320,7 +371,7 @@ describe('a formatted help text in the card', () => {
     const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value });
     selectNode(editor, 'astl-choice');
     await settled(editor);
-    const shadow = await form(editor);
+    const shadow = await opened(editor);
     const hint = field(shadow, 'hint-0') as HTMLTextAreaElement;
     expect(hint.value).toBe('Jak rzymski bóg.');
     const note = shadow.getElementById(hint.getAttribute('aria-describedby') ?? '');
@@ -357,6 +408,17 @@ describe('the menu', () => {
     const box = surface(editor)?.querySelector<HTMLElement>('.astl-help-box[data-help="astl-feedback"]');
     const select = box?.querySelector('select') as HTMLSelectElement;
     expect(select.getAttribute('aria-label')).toBe('Dla wyniku');
+    // Its select is the kit's control (its outline, corners and surface), at least 44 px high.
+    const look = getComputedStyle(select);
+    const frame = getComputedStyle(box as HTMLElement);
+    expect(look.borderTopStyle).toBe('solid');
+    expect(look.borderTopColor).toBe(frame.borderTopColor);
+    expect(look.borderTopLeftRadius).toBe(frame.borderTopLeftRadius);
+    expect(select.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    // It draws its chevron itself, inset from the end as the card's selects do, with room before it.
+    expect(selectChevron(select)?.end).toBeGreaterThanOrEqual(12);
+    expect(selectChevron(select)?.room).toBeGreaterThanOrEqual(4);
+    expect(selectChevron(select)?.centred).toBe(true);
     await userEvent.selectOptions(select, 'omitted');
     await settled(editor);
     expect(editor.value).toContain('<astl-feedback when="omitted">');
@@ -384,8 +446,13 @@ describe('a help box on the page', () => {
     const before = editor.value;
     for (const [kind, name] of KINDS) {
       const button = (await add(editor, kind)).querySelector<HTMLButtonElement>('.astl-help-remove');
+      // A cross, named and with a tooltip by its task, a 44 px target.
       expect(button?.getAttribute('aria-label'), kind).toBe(name);
-      expect(text(button), kind).toBe('Usuń');
+      expect(button?.title, kind).toBe(name);
+      expect(text(button), kind).toBe('');
+      expect(button?.querySelector('svg[aria-hidden="true"]'), kind).not.toBeNull();
+      expect(button?.getBoundingClientRect().height, kind).toBeGreaterThanOrEqual(44);
+      expect(button?.getBoundingClientRect().width, kind).toBeGreaterThanOrEqual(44);
       await userEvent.click(button as HTMLButtonElement);
       await settled(editor);
       expect(editor.value, kind).toBe(before);
@@ -397,6 +464,37 @@ describe('a help box on the page', () => {
         expect(editor.value, `${kind} ${key}`).toBe(before);
       }
     }
+  });
+
+  it('has a line to type in when empty, which says what to write there; typing fills it', async () => {
+    const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value: CHOICE });
+    for (const [kind, placeholder] of [
+      ['hint', 'Napisz podpowiedź...'],
+      ['explanation', 'Napisz wyjaśnienie...'],
+      ['feedback', 'Napisz informację zwrotną...'],
+    ] as const) {
+      const line = (await add(editor, kind)).querySelector<HTMLElement>(
+        '.astl-help-content > p',
+      ) as HTMLElement;
+      expect(line.dataset.placeholder, kind).toBe(placeholder);
+      expect(getComputedStyle(line, '::before').content, kind).toBe(`"${placeholder}"`);
+      expect(line.getBoundingClientRect().height, kind).toBeGreaterThan(10);
+    }
+    // Even a box the source has without a line gets one.
+    editor.value = CHOICE.replace(
+      '<p>Tekst pod pytaniem.</p>',
+      '<p>Tekst pod pytaniem.</p><astl-hint></astl-hint>',
+    );
+    await settled(editor);
+    const line = surface(editor)?.querySelector<HTMLElement>(
+      '.astl-help-box[data-help="astl-hint"] .astl-help-content > p',
+    ) as HTMLElement;
+    expect(line.dataset.placeholder).toBe('Napisz podpowiedź...');
+    await userEvent.click(line);
+    await userEvent.keyboard('Pomyśl o kolejności.');
+    await settled(editor);
+    expect(editor.value).toContain('<astl-hint><p>Pomyśl o kolejności.</p></astl-hint>');
+    expect(line.dataset.placeholder).toBeUndefined();
   });
 
   it('keeps a box with text on Backspace at its start: only its button takes it away', async () => {
@@ -411,7 +509,7 @@ describe('a help box on the page', () => {
 });
 
 describe('a placed interaction', () => {
-  it('keeps its help boxes inside its frame, floated or not', async () => {
+  it('draws no help boxes, floated or not; its tab, with the tags, stays over its frame', async () => {
     await page.viewport(1280, 900);
     const { editor } = await mountEditor({
       value: `<astl-doc lang="en"><astl-choice id="q" style="float: inline-start; width: 40%; margin-inline-end: 16px">
@@ -422,15 +520,144 @@ describe('a placed interaction', () => {
     const frame = surface(editor)?.querySelector<HTMLElement>(
       '.astl-block[data-astl-position="start"]',
     ) as HTMLElement;
-    const outer = frame.getBoundingClientRect();
     const boxes = [...frame.querySelectorAll<HTMLElement>('.astl-help-box')];
     expect(boxes).toHaveLength(2);
-    for (const box of boxes) {
-      const r = box.getBoundingClientRect();
-      expect(r.left).toBeGreaterThanOrEqual(outer.left - 1);
-      expect(r.right).toBeLessThanOrEqual(outer.right + 1);
-      expect(r.bottom).toBeLessThanOrEqual(outer.bottom + 1);
-    }
+    expect(boxes.filter((b) => b.checkVisibility())).toEqual([]);
+    expect(tags(editor)).toEqual(['1 hint', 'Explanation']);
+    const outer = frame.getBoundingClientRect();
+    const tab = surface(editor)?.querySelector<HTMLElement>('.astl-frame-tab') as HTMLElement;
+    expect(tab.getBoundingClientRect().left).toBeGreaterThanOrEqual(outer.left - 1);
+    expect(tab.getBoundingClientRect().right).toBeLessThanOrEqual(outer.right + 1);
     expect(getComputedStyle(frame).float).not.toBe('none');
+  });
+});
+
+describe('a question on the surface', () => {
+  const QUESTION = `<astl-doc lang="en"><astl-page id="p1">
+  <astl-choice id="q" points="2"><astl-prompt>Which city lies on the Thames?</astl-prompt>
+    <astl-option id="london" correct>London</astl-option><astl-option id="paris">Paris</astl-option>
+    <astl-hint cost="0.25"><p>It is in England.</p></astl-hint><astl-hint><p>It is the capital.</p></astl-hint>
+    <astl-explanation><p>London grew up on the Thames.</p></astl-explanation>
+    <astl-feedback when="incorrect"><p>Not that one.</p></astl-feedback></astl-choice>
+  <p>Text under the question.</p>
+</astl-page></astl-doc>`;
+
+  it('draws none of its help: its tab says what it has, and each tag opens that help in the card, focused', async () => {
+    const { editor } = await mountEditor({ value: QUESTION });
+    expect(
+      [...(surface(editor)?.querySelectorAll<HTMLElement>('.astl-help-box') ?? [])].filter((b) =>
+        b.checkVisibility(),
+      ),
+    ).toEqual([]);
+    expect(tags(editor)).toEqual(['2 hints', 'Explanation', 'Feedback']);
+    const tag = (name: string) =>
+      [...(surface(editor)?.querySelectorAll<HTMLButtonElement>('.astl-frame-help') ?? [])].find(
+        (b) => text(b) === name,
+      ) as HTMLButtonElement;
+    // Out of the Tab order, as the frame's position line is: the card is the keyboard's way.
+    expect(tag('2 hints').tabIndex).toBe(-1);
+    expect(tag('2 hints').title).toBe('Open in the card');
+    for (const [name, focus] of [
+      ['Explanation', 'explanation'],
+      ['2 hints', 'hint-0'],
+      ['Feedback', 'feedback-incorrect'],
+    ] as const) {
+      // From the text under the question: the press puts the cursor in it and opens its help there.
+      await caretAfter(editor, 'Text under');
+      await settled(editor);
+      await userEvent.click(tag(name));
+      await settled(editor);
+      expect(editor.adapter?.getSelection()?.id, name).toBe('q');
+      // The card it opens may be a new one (the cursor was outside every question): looked up each time.
+      await waitFor(() =>
+        hasFocus(root(kit(editor).inspector).querySelector('astl-help-form')?.shadowRoot, focus),
+      );
+      const shadow = await form(editor);
+      expect(toggle(shadow).getAttribute('aria-expanded'), name).toBe('true');
+    }
+    // A host that shows its own inspector takes the request (the event's detail says the element and the part).
+    const asked: unknown[] = [];
+    editor.addEventListener('astl-help-open', (event) => {
+      asked.push((event as CustomEvent).detail);
+      event.preventDefault();
+    });
+    await caretAfter(editor, 'Text under');
+    await settled(editor);
+    await userEvent.click(tag('Feedback'));
+    expect(asked).toEqual([{ element: 'q', part: 'feedback' }]);
+    expectTargets(surface(editor) as HTMLElement, 'surface with tags');
+    await expectNoSeriousViolations(editor);
+  });
+
+  it('shows help an ungraded block holds, which the engine warns of, so its cross can take it away', async () => {
+    const { editor } = await mountEditor({
+      value:
+        '<astl-doc lang="en"><astl-callout id="c"><p>A note.</p><astl-hint><p>Stray.</p></astl-hint></astl-callout></astl-doc>',
+    });
+    const box = surface(editor)?.querySelector<HTMLElement>('.astl-help-box') as HTMLElement;
+    expect(box.checkVisibility()).toBe(true);
+    expect(tags(editor)).toEqual([]);
+    expect(codes(editor)).toContain('HELP_UNGRADED');
+    await userEvent.click(box.querySelector('.astl-help-remove') as HTMLElement);
+    await settled(editor);
+    expect(editor.value).not.toContain('<astl-hint');
+  });
+
+  it('keeps its help in a copy and through undo, though no key reaches it on the surface', async () => {
+    const { editor } = await mountEditor({ value: QUESTION });
+    // A copy of the whole question, pasted under the text: its help goes with it.
+    selectNode(editor, 'astl-choice');
+    const view = tiptap(editor).view;
+    const { dom } = view.serializeForClipboard(view.state.selection.content());
+    await caretAfter(editor, 'under the question.');
+    view.pasteHTML(dom.innerHTML);
+    await settled(editor);
+    expect(editor.value.match(/<astl-explanation>/g)).toHaveLength(2);
+    expect(editor.value.match(/<astl-hint/g)).toHaveLength(4);
+    // Delete at the end of the last option selects no hidden help box (none can be selected) and takes nothing.
+    await caretAfter(editor, 'Paris');
+    const before = editor.value;
+    await userEvent.keyboard('{Delete}{Delete}');
+    await settled(editor);
+    expect(editor.value).toBe(before);
+    // The card takes a hint away; undo brings it back.
+    selectNode(editor, 'astl-choice');
+    await settled(editor);
+    const shadow = await opened(editor);
+    await press(shadow, 'Remove hint 1');
+    await settled(editor);
+    expect(editor.value.match(/<astl-hint/g)).toHaveLength(3);
+    const undo = [
+      ...root(kit(editor).toolbar).querySelectorAll<HTMLButtonElement>('[role="toolbar"] button'),
+    ].find((b) => (b.getAttribute('aria-label') ?? text(b)) === 'Undo');
+    await userEvent.click(undo as HTMLButtonElement);
+    await settled(editor);
+    await waitFor(() => (editor.value.match(/<astl-hint/g)?.length === 4 ? true : null));
+  });
+});
+
+describe('the card for each element', () => {
+  it('is closed for each element until opened; a draft hint left empty goes without a trace', async () => {
+    const value = CHOICE.replace(
+      '<p>Tekst pod pytaniem.</p>',
+      '<p>Tekst pod pytaniem.</p><astl-choice id="moon"><astl-prompt>Który to księżyc?</astl-prompt><astl-option id="luna" correct>Księżyc</astl-option><astl-option id="sun">Słońce</astl-option></astl-choice>',
+    );
+    const { editor } = await mountEditor({ attributes: { locale: 'pl' }, value });
+    selectNode(editor, 'astl-choice');
+    await settled(editor);
+    const shadow = await opened(editor);
+    await press(shadow, 'Dodaj podpowiedź');
+    await waitFor(() => hasFocus(shadow, 'hint-0'));
+    expect(shadow.querySelector('li[data-draft]')).not.toBeNull();
+    // The focus leaves the draft with no text: it goes, and nothing was written.
+    (field(shadow, 'explanation') as HTMLTextAreaElement).focus();
+    await waitFor(() => (field(shadow, 'hint-0') === null ? true : null));
+    expect(editor.value).not.toContain('<astl-hint');
+    // Another question's card starts closed.
+    await caretAfter(editor, 'Który to');
+    await settled(editor);
+    const other = await form(editor);
+    await waitFor(() => (toggle(other).getAttribute('aria-expanded') === 'false' ? true : null));
+    expect(text(other.querySelector('[part~="help-summary"]'))).toBe('brak');
   });
 });

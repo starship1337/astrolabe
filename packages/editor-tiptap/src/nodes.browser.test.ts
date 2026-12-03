@@ -190,6 +190,24 @@ describe('every manifest shape', () => {
     expect(editor.view.dom.querySelector('astl-gap, astl-select, test-poll, test-quiz')).toBeNull();
   });
 
+  it('draws no help of a graded block kept as data: its frame tags it, the source keeps it', () => {
+    const poll: ComponentManifest = {
+      ...shape('test-poll', 'block', [['test-answer', 'text']]),
+      graded: true,
+    };
+    const { adapter, editor } = open([...engine.manifests, poll]);
+    const source =
+      '<astl-doc lang="en"><test-poll id="p1"><test-answer id="y">Yes</test-answer><test-answer id="n">No</test-answer>' +
+      '<astl-hint>Look closer.</astl-hint><astl-explanation>Both count.</astl-explanation></test-poll></astl-doc>';
+    adapter.setSource(source);
+    expect(editor.view.dom.querySelector('.astl-atom')?.textContent?.trim()).toBe('Yes | No');
+    expect([...editor.view.dom.querySelectorAll('.astl-frame-help')].map((tag) => tag.textContent)).toEqual([
+      '1 hint',
+      'Explanation',
+    ]);
+    expect(adapter.getSource()).toBe(source);
+  });
+
   it('lets no attribute outside the content format into the editing DOM, loaded or pasted', () => {
     const { adapter, editor } = open();
     const unsafe =
