@@ -38,8 +38,8 @@ jobs:
           overwrite: true
 
   # examples/host-app on this commit's packages: built, packed, installed into a folder outside the repository with the
-  # example's own settings and lockfile, then its typecheck, seed, build and node tests. Beside `quick`, not after it.
-  # Its tests in a browser run in full.yml.
+  # example's own settings, then its typecheck, seed, build and node tests. Beside `quick`, not after it. Its tests in a
+  # browser run in full.yml.
   host:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
