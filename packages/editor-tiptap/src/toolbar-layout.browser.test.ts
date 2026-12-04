@@ -413,6 +413,103 @@ describe("the host's elements in the toolbar", () => {
   });
 });
 
+describe('the view switch, and undo with redo, in their rows', () => {
+  /** The bar's content box: where the buttons of a row start and end. */
+  function content(editor: AstlEditor) {
+    const box = bar(editor).getBoundingClientRect();
+    const style = getComputedStyle(bar(editor));
+    const inset =
+      Number.parseFloat(style.borderInlineStartWidth) + Number.parseFloat(style.paddingInlineStart);
+    return { left: box.left + inset, right: box.right - inset, width: box.width - 2 * inset };
+  }
+  const views = (editor: AstlEditor) => bar(editor).querySelector('.views') as HTMLElement;
+  const groupOf = (editor: AstlEditor, id: string) => item(editor, id).closest('.group') as HTMLElement;
+  const ruleOf = (group: HTMLElement) => group.querySelector(':scope > .separator') as HTMLElement;
+  const padding = (group: HTMLElement) => {
+    const style = getComputedStyle(group);
+    return [style.paddingInlineStart, style.paddingInlineEnd];
+  };
+  /** The next frame: after the measure of the view switch an update of the toolbar asks for. */
+  const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+  it('puts the switch where a rule would be after the group before it; a row it starts, it starts where the buttons do', async () => {
+    await page.viewport(1280, 800);
+    const { editor, column } = await mountEditor({
+      value: DOC,
+      width: 1200,
+      attributes: { featured: 'text astl-gap' },
+    });
+    await layOut(editor, [['featured'], ['elements', 'templates', 'layouts'], ['views'], ['undo', 'redo']]);
+    await frame();
+    const menus = groupOf(editor, 'elements');
+    // The rule before the menus, from the inserts: the switch's frame sits as far from the menus.
+    const rule =
+      ruleOf(menus).getBoundingClientRect().left -
+      groupOf(editor, 'insert-text').getBoundingClientRect().right;
+    const onFirstRow = () => sameRow(views(editor).getBoundingClientRect(), menus.getBoundingClientRect());
+    const fromMenus = () => views(editor).getBoundingClientRect().left - menus.getBoundingClientRect().right;
+    expect(onFirstRow()).toBe(true);
+    expect(fromMenus()).toBeCloseTo(rule, 1);
+    expect(views(editor).classList.contains('wrapped')).toBe(false);
+    // The bar as wide as the switch needs there, give or take half a pixel.
+    const needed = views(editor).getBoundingClientRect().right - content(editor).left;
+    const room = content(editor).width;
+    const wide = (width: number) => {
+      column.style.inlineSize = `${1200 - room + width}px`;
+    };
+    // Half a pixel short: the switch starts the next row, at its start, not on the bar's border.
+    wide(needed - 0.5);
+    await waitFor(() => views(editor).classList.contains('wrapped'));
+    expect(content(editor).width).toBeCloseTo(needed - 0.5, 1);
+    expect(onFirstRow()).toBe(false);
+    expect(views(editor).getBoundingClientRect().left).toBeCloseTo(content(editor).left, 1);
+    expect(getComputedStyle(views(editor)).marginInlineStart).toBe('0px');
+    // Half a pixel to spare: back on the first row, as close to the menus as before. Where it starts a row depends on
+    // the room alone, not on where it was.
+    wide(needed + 0.5);
+    await waitFor(() => onFirstRow());
+    expect(views(editor).classList.contains('wrapped')).toBe(false);
+    expect(fromMenus()).toBeCloseTo(rule, 1);
+  });
+
+  it('keep their own frame and place when they start a run of actions after the formats, wide and on a phone', async () => {
+    for (const [viewport, width] of [
+      [1280, 1200],
+      [390, 358],
+    ] as const) {
+      await page.viewport(viewport, 844);
+      const { editor } = await mountEditor({ value: DOC, width });
+      await layOut(editor, [['bold'], ['italic'], ['views'], ['undo', 'redo']]);
+      await frame();
+      const history = groupOf(editor, 'undo');
+      // The frame has as much padding at its start as at its end; undo and redo, last, at the end of the row.
+      const [start, end] = padding(views(editor));
+      expect(start, `${width}`).toBe(end);
+      expect(history.getBoundingClientRect().right, `${width}`).toBeCloseTo(content(editor).right, 1);
+      if (width === 1200) {
+        // Wide, the switch is on the row of the formats, where a rule would be.
+        const rule =
+          ruleOf(groupOf(editor, 'italic')).getBoundingClientRect().left -
+          groupOf(editor, 'bold').getBoundingClientRect().right;
+        expect(
+          views(editor).getBoundingClientRect().left -
+            groupOf(editor, 'italic').getBoundingClientRect().right,
+        ).toBeCloseTo(rule, 1);
+      } else {
+        // On a phone it starts the row of the actions, under the formats: where their buttons start.
+        expect(views(editor).getBoundingClientRect().left).toBeCloseTo(content(editor).left, 1);
+      }
+      // Undo and redo right after the formats go to the end of the row too.
+      await layOut(editor, [['bold'], ['italic'], ['undo', 'redo']]);
+      expect(groupOf(editor, 'undo').getBoundingClientRect().right, `${width}`).toBeCloseTo(
+        content(editor).right,
+        1,
+      );
+      document.body.replaceChildren();
+    }
+  });
+});
+
 describe('the toolbar for a host', () => {
   it("is the element's `toolbar`, and its block size is --astl-editor-toolbar-block-size, also when it wraps", async () => {
     await page.viewport(1280, 800);

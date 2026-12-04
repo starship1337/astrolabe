@@ -223,11 +223,16 @@ interface Group {
  * another (`actions`: the inserts, the types' commands, the view switch, undo and redo), which only a phone lays out:
  * there a run of formats is one row that scrolls sideways, as a mobile editor's (wrapped, they would push the text below
  * the fold), and the actions wrap, so none of them is ever out of sight. A shade at an edge of the formats says more
- * buttons lie that way (the covers scroll with the buttons and hide it at either end), and the arrow keys scroll the
- * focused button into view. The actions wrap button by button, without rules (a group that wrapped as a whole would
- * take a row of its own): only the view switch and undo with redo stay together. The host's own elements (the `start`
- * and `end` slots) sit at the bar's ends and wrap with its groups; on a phone they wrap with the run of actions beside
- * them, or take a row of their own beside a run of formats.
+ * buttons lie that way (the covers scroll with the buttons and hide it at either end; the shades start a pixel inside
+ * the edges, where a zoomed page, 125% or 150%, left a hairline of them beside a cover), and the arrow keys scroll the
+ * focused button into view. The view switch draws no rule, but its frame sits where a rule would, close to the group
+ * before it; starting a row (`wrapped`, which the toolbar measures) it starts where the row's buttons do, not on the
+ * bar's border. The first group of a run takes the margin of a group after another, and no more weight (`:where`):
+ * the view switch keeps its own padding there, and undo with redo their place at the end. The actions wrap button by
+ * button, without rules (a group that wrapped as a whole would take a row of its own): only the view switch and undo
+ * with redo stay together. The host's own elements (the `start` and `end` slots) sit at the bar's ends and wrap with
+ * its groups; on a phone they wrap with the run of actions beside them, or take a row of their own beside a run of
+ * formats.
  */
 const barStyles: CSSResult = css`
   :host {
@@ -260,7 +265,7 @@ const barStyles: CSSResult = css`
     gap: var(--astl-space-1);
   }
   .group + .group,
-  :is(.formats, .actions) + :is(.formats, .actions) > .group:first-child {
+  :where(.formats, .actions) + :where(.formats, .actions) > .group:first-child {
     position: relative;
     margin-inline-start: calc(-1 * var(--astl-space-2) - var(--astl-outline-width));
     padding-inline-start: calc(var(--astl-space-2) + var(--astl-outline-width));
@@ -270,6 +275,9 @@ const barStyles: CSSResult = css`
     inset-block: 0;
     inset-inline-start: 0;
     border-inline-start: var(--astl-outline-width) solid var(--astl-line);
+  }
+  .group.views.wrapped {
+    margin-inline-start: 0;
   }
   .group.history.end {
     margin-inline-start: auto;
@@ -320,8 +328,8 @@ const barStyles: CSSResult = css`
       background:
         linear-gradient(90deg, var(--astl-surface) 50%, #0000) left / 1.5rem no-repeat local,
         linear-gradient(-90deg, var(--astl-surface) 50%, #0000) right / 1.5rem no-repeat local,
-        radial-gradient(farthest-side at 0, var(--astl-outline), #0000) left / 0.5rem no-repeat,
-        radial-gradient(farthest-side at 100%, var(--astl-outline), #0000) right / 0.5rem no-repeat,
+        radial-gradient(farthest-side at 0, var(--astl-outline), #0000) left 1px center / 0.5rem no-repeat,
+        radial-gradient(farthest-side at 100%, var(--astl-outline), #0000) right 1px center / 0.5rem no-repeat,
         var(--astl-surface);
     }
     .formats > .group {
@@ -604,6 +612,10 @@ export class AstlToolbar extends AuthoringElement {
   #slotted = { start: false, end: false };
   /** Where Escape is heard: the toolbar's root (the shadow root of an editor around it) and the document. */
   #heard: readonly (Document | ShadowRoot)[] = [];
+  /** Watches the toolbar's size, made when it first connects (it is not there outside a browser). */
+  #sized: ResizeObserver | null = null;
+  /** The frame the view switch is measured in, once a frame. */
+  #placing = 0;
 
   constructor() {
     super();
@@ -673,6 +685,11 @@ export class AstlToolbar extends AuthoringElement {
     this.#heard = root instanceof ShadowRoot ? [root, document] : [document];
     for (const target of this.#heard) target.addEventListener('keydown', this.#escape as EventListener);
     window.addEventListener('resize', this.#replace);
+    // The view switch may start a row, or no longer, when the toolbar's size changes or a font loads (the labels'
+    // widths change, perhaps not the toolbar's size).
+    this.#sized ??= new ResizeObserver(this.#placeViews);
+    this.#sized.observe(this);
+    document.fonts.addEventListener('loadingdone', this.#placeViews);
   }
 
   override disconnectedCallback(): void {
@@ -682,6 +699,10 @@ export class AstlToolbar extends AuthoringElement {
     for (const target of this.#heard) target.removeEventListener('keydown', this.#escape as EventListener);
     this.#heard = [];
     window.removeEventListener('resize', this.#replace);
+    this.#sized?.disconnect();
+    document.fonts.removeEventListener('loadingdone', this.#placeViews);
+    cancelAnimationFrame(this.#placing);
+    this.#placing = 0;
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -1635,7 +1656,29 @@ export class AstlToolbar extends AuthoringElement {
     }
     // Popups stay where their buttons are while the page scrolls or the bar wraps.
     this.#replace();
+    // A label's width changes with the cursor (the text style, the font): the view switch may wrap without a resize.
+    this.#placeViews();
   }
+
+  /**
+   * Marks the view switch `wrapped` while it starts a row (`barStyles`): below the button before it. Once a frame,
+   * before the frame paints. Measured with the margin a switch after another group takes, so the bar breaks its rows
+   * where it would without the mark, whatever the mark was before.
+   */
+  #placeViews = (): void => {
+    if (this.#placing !== 0) return;
+    this.#placing = requestAnimationFrame(() => {
+      this.#placing = 0;
+      const views = this.renderRoot.querySelector<HTMLElement>('.bar .views');
+      if (views === null) return;
+      views.classList.remove('wrapped');
+      const items = [...this.renderRoot.querySelectorAll('.bar [data-item]')];
+      const before = items[items.indexOf(views.querySelector('[data-item]') as Element) - 1];
+      // A row apart, there is at least the bar's row gap between them; a toolbar out of sight measures 0 for both.
+      if (before !== undefined && views.getBoundingClientRect().top > before.getBoundingClientRect().bottom)
+        views.classList.add('wrapped');
+    });
+  };
 
   /** Places the open popup again: its button moved, or the viewport changed (a turned phone). */
   #replace = (): void => {

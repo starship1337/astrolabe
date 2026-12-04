@@ -145,7 +145,10 @@ const BUDGETS = {
   // 450 / 138 until 2026-12-04: a host's layout of the toolbar and the page heads (the toolbar's items, its layout by
   // kind, a part per button and their export, its slots, one Escape for all its popups; the editor's toolbar size and
   // page actions) came to 683.7 KiB raw, 2.7 over, and 212.4 KiB gzip, 0.9 over.
-  editorFirstLoad: (types) => ({ raw: (453 + 11 * types) * KIB, gzip: (139 + 3.5 * types) * KIB }),
+  // 453 / 139 until 2026-12-04: the toolbar's details (the view switch measured where it starts a row, again when the
+  // toolbar's size changes or a font loads; the phone's shades inside the edges) came to 684.4 KiB raw, 0.4 over, and
+  // 212.6 KiB gzip, 0.1 over.
+  editorFirstLoad: (types) => ({ raw: (454 + 11 * types) * KIB, gzip: (139.25 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06.
   styled: { raw: 12 * KIB, gzip: 5 * KIB },

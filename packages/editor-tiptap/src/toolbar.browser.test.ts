@@ -481,6 +481,14 @@ describe('a narrow editor', () => {
       const formats = bar(editor).querySelector('.formats') as HTMLElement;
       expect(scrolls(formats), `${width}`).toBe(true);
       expect(getComputedStyle(formats).backgroundImage, `${width}`).toContain('radial-gradient');
+      // The covers at its edges, the shades a pixel inside them: on a zoomed page a shade left a hairline at the edge.
+      expect(getComputedStyle(formats).backgroundPositionX.split(', '), `${width}`).toEqual([
+        '0%',
+        '100%',
+        '1px',
+        'calc(100% - 1px)',
+        '0%',
+      ]);
       expect(scrolls(bar(editor)), `${width}`).toBe(false);
       // The actions under it wrap: each of them inside the screen.
       const actions = [...bar(editor).querySelectorAll<HTMLElement>('.actions button')];
