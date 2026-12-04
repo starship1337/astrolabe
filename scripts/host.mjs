@@ -2,23 +2,26 @@
 // Builds, packs the ten public packages as the release does (pack.mjs), copies the example into a new folder under the
 // system's temporary folder, points every @astl/* package there at the tarballs (pnpm overrides, so the packages they
 // depend on come from the tarballs too), installs it with the example's own pnpm settings and lockfile, then runs the
-// example's own scripts: typecheck, seed, build and test. Prints the time of each step; exits 1 when one fails.
+// example's own scripts: typecheck, seed, build, test and e2e (Playwright on the built app). Prints the time of each
+// step; exits 1 when one fails.
 //
 //   --published   the versions the example pins, from npm, with its lockfile as it is: no build, no tarballs
+//   --node        the steps in Node only, without a browser: no e2e
 //   --keep        keeps the folder and prints how to start the app there
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, cpSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { packPublicPackages } from './pack.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const example = join(root, 'examples', 'host-app');
-const FLAGS = ['--published', '--keep'];
+const FLAGS = ['--published', '--node', '--keep'];
 const args = process.argv.slice(2);
 const unknown = args.filter((arg) => !FLAGS.includes(arg));
 if (unknown.length > 0) {
-  console.error(`Unknown option ${unknown.join(' ')}. Usage: pnpm host [--published] [--keep]`);
+  console.error(`Unknown option ${unknown.join(' ')}. Usage: pnpm host [--published] [--node] [--keep]`);
   process.exit(2);
 }
 // The app runs its TypeScript in Node, which strips the types on its own from 22.18 on.
@@ -30,9 +33,10 @@ if (major < 22 || (major === 22 && minor < 18)) {
   process.exit(2);
 }
 const published = args.includes('--published');
+const nodeOnly = args.includes('--node');
 const keep = args.includes('--keep');
 /** What the example's own folder holds but a fresh checkout of it would not. */
-const NOT_COPIED = new Set(['node_modules', 'dist', 'data']);
+const NOT_COPIED = new Set(['node_modules', 'dist', 'data', 'test-results', 'playwright-report']);
 /** The app's port when started by hand: next to the node-server example's 8787. */
 const PORT = 8789;
 
@@ -44,12 +48,23 @@ const env = Object.fromEntries(
   ),
 );
 
-/** Runs a command with its output shown; throws when it fails. */
-function run(cwd, command, ...rest) {
-  const result = spawnSync(command, rest, { cwd, env, stdio: 'inherit' });
+/** Runs a command with its output shown, with more environment if given; throws when it fails. */
+function run(cwd, command, args, more = {}) {
+  const result = spawnSync(command, args, { cwd, env: { ...env, ...more }, stdio: 'inherit' });
   if (result.status !== 0)
-    throw new Error(`${[command, ...rest].join(' ')} failed (${result.status ?? result.signal})`);
+    throw new Error(`${[command, ...args].join(' ')} failed (${result.status ?? result.signal})`);
 }
+
+/** A TCP port nothing listens on now: the e2e server's, so that no other server on this machine is in the way. */
+const freePort = () =>
+  new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.on('error', reject);
+    probe.listen(0, () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
 
 const times = [];
 function step(name, body) {
@@ -74,7 +89,7 @@ try {
   );
   let tarballs = [];
   if (!published) {
-    step('build packages', () => run(root, process.execPath, '--run', 'build'));
+    step('build packages', () => run(root, process.execPath, ['--run', 'build']));
     tarballs = step('pack', () => packPublicPackages(root, join(work, 'tarballs')));
   }
 
@@ -94,7 +109,7 @@ try {
 
   step('install', () => {
     // A candidate changes the lockfile (the tarballs); a release installs exactly what it locks.
-    run(app, 'pnpm', 'install', published ? '--frozen-lockfile' : '--no-frozen-lockfile');
+    run(app, 'pnpm', ['install', published ? '--frozen-lockfile' : '--no-frozen-lockfile']);
     // What got installed, by the lockfile's package keys ('@astl/core@0.4.2', '@astl/core@file:../tarballs/core.tgz').
     const lock = readFileSync(join(app, 'pnpm-lock.yaml'), 'utf8');
     const resolved = new Map(
@@ -113,7 +128,11 @@ try {
   });
 
   for (const script of ['typecheck', 'seed', 'build', 'test'])
-    step(script, () => run(app, process.execPath, '--run', script));
+    step(script, () => run(app, process.execPath, ['--run', script]));
+  if (!nodeOnly) {
+    const port = String(await freePort());
+    step('e2e', () => run(app, process.execPath, ['--run', 'e2e'], { PORT: port }));
+  }
 } catch (error) {
   failed = error;
 } finally {
@@ -123,7 +142,10 @@ try {
   if (failed !== null) {
     console.error(`host example failed at ${times.at(-1)?.[0]}: ${failed.message}`);
     process.exitCode = 1;
-  } else console.log(`host example ok (${published ? `${pin} from npm` : 'this checkout'})`);
+  } else
+    console.log(
+      `host example ok (${published ? `${pin} from npm` : 'this checkout'}${nodeOnly ? ', Node part' : ''})`,
+    );
   if (keep) {
     console.log(`kept ${work}; start the app with:\n  cd ${app} && PORT=${PORT} node --run start`);
     console.log(`then open http://localhost:${PORT}/ and http://localhost:${PORT}/author`);

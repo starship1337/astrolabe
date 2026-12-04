@@ -2,3 +2,6 @@ node_modules/
 dist/
 # What `node --run seed` writes and the server reads: the compiled exercises, answer keys included.
 data/
+# What the end-to-end tests leave.
+test-results/
+playwright-report/

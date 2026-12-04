@@ -7,7 +7,8 @@
  *   GET  /author                            the author page
  *   GET  /assets/*, /favicon.svg            the build's files
  *   POST /api/attempts/<id>/check|submit|hint   grading protocol 1, for the page that holds the attempt's token
- *   POST /api/drafts                        { source }: the issues; saved and playable when it has no errors
+ *   POST /api/drafts, PUT /api/drafts/<id>  { source }: the issues; saved and playable when it has no errors
+ *   GET  /api/drafts/<id>                   { id, source }: a saved draft, for the author page to open again
  */
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -116,6 +117,8 @@ export async function createApp(options: AppOptions): Promise<App> {
   const attempts = createMemoryAttemptStore();
   const grading = createGradingHandler({ engine, attempts, onError: (error) => console.error(error) });
   const tokens = new Map<string, string>();
+  /** The sources of the saved drafts, by id; a real host keeps them in its database. */
+  const sources = new Map<string, string>();
   let drafts = 0;
 
   async function learn(res: ServerResponse, id: string, url: URL): Promise<void> {
@@ -155,7 +158,9 @@ export async function createApp(options: AppOptions): Promise<App> {
     send(res, response.status, await response.text(), Object.fromEntries(response.headers));
   }
 
-  async function saveDraft(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  /** Saves a new draft (`id` null) or a saved one again. */
+  async function saveDraft(req: IncomingMessage, res: ServerResponse, id: string | null): Promise<void> {
+    if (id !== null && !sources.has(id)) return json(res, 404, { message: 'There is no such draft.' });
     if (!req.headers['content-type']?.startsWith('application/json'))
       return json(res, 415, { message: 'Send the draft as JSON.' });
     const body = await bodyOf(req, MAX_REQUEST_BYTES);
@@ -175,13 +180,23 @@ export async function createApp(options: AppOptions): Promise<App> {
     const errors = issues.filter((issue) => issue.severity === 'error').length;
     const warnings = issues.length - errors;
     if (errors > 0) return json(res, 422, { saved: false, errors, warnings, issues: listed });
-    const id = `draft-${++drafts}`;
-    const compiled = await engine.compile(source, { salt: id });
+    const draftId = id ?? `draft-${++drafts}`;
+    const compiled = await engine.compile(source, { salt: draftId });
     if (!compiled.ok) return json(res, 422, { saved: false, errors: 1, warnings, issues: listed });
-    const title = authoring.outline(source).pages[0]?.label || `Draft ${drafts}`;
+    const title = authoring.outline(source).pages[0]?.label || 'Untitled draft';
     const { view, viewHash, key, metadata } = compiled;
-    exercises.set(id, { id, title, lang: metadata.lang, viewHash, view, key });
-    json(res, 201, { saved: true, id, title, href: `/learn/${id}`, errors, warnings, issues: listed });
+    sources.set(draftId, source);
+    exercises.set(draftId, { id: draftId, title, lang: metadata.lang, viewHash, view, key });
+    const href = `/learn/${draftId}`;
+    json(res, id === null ? 201 : 200, {
+      saved: true,
+      id: draftId,
+      title,
+      href,
+      errors,
+      warnings,
+      issues: listed,
+    });
   }
 
   async function file(res: ServerResponse, pathname: string): Promise<boolean> {
@@ -200,7 +215,18 @@ export async function createApp(options: AppOptions): Promise<App> {
     try {
       const api = /^\/api\/attempts\/([^/]+)\/([^/]+)$/.exec(url.pathname);
       if (api?.[1] !== undefined) return await grade(req, res, decodeURIComponent(api[1]), url);
-      if (url.pathname === '/api/drafts' && req.method === 'POST') return await saveDraft(req, res);
+      const draft = /^\/api\/drafts(?:\/([^/]+))?$/.exec(url.pathname);
+      if (draft !== null) {
+        const id = draft[1] === undefined ? null : decodeURIComponent(draft[1]);
+        if (req.method === 'POST' && id === null) return await saveDraft(req, res, null);
+        if (req.method === 'PUT' && id !== null) return await saveDraft(req, res, id);
+        if (req.method === 'GET' && id !== null) {
+          const source = sources.get(id);
+          if (source === undefined) return json(res, 404, { message: 'There is no such draft.' });
+          return json(res, 200, { id, source });
+        }
+        return json(res, 405, { message: 'Method not allowed.' });
+      }
       if (url.pathname.startsWith('/api/')) return text(res, 404, 'Not found');
       if (req.method !== 'GET' && req.method !== 'HEAD') return text(res, 405, 'Method not allowed');
       if (url.pathname === '/') return html(res, render(studentTemplate, homePage(exercises.values())));

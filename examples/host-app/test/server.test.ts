@@ -130,9 +130,9 @@ test('test: no check before the hand-in, and one hand-in, graded', async () => {
 });
 
 test("an author's draft is validated in Node: one with errors is not saved, a valid one is played", async () => {
-  const save = (source: string) =>
-    fetch(`${origin}/api/drafts`, {
-      method: 'POST',
+  const save = (source: string, id?: string) =>
+    fetch(`${origin}/api/drafts${id === undefined ? '' : `/${id}`}`, {
+      method: id === undefined ? 'POST' : 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ source }),
     });
@@ -145,9 +145,9 @@ test("an author's draft is validated in Node: one with errors is not saved, a va
   assert.equal(refused.errors, 1);
   assert.match(refused.issues[0].message, /has no correct answer/);
 
-  const valid = await save(
-    '<astl-doc lang="en"><astl-page id="p" label="Floating"><astl-choice id="q"><astl-prompt>Which one floats?</astl-prompt><astl-option id="a" correct>A cork</astl-option><astl-option id="b">A brick</astl-option></astl-choice></astl-page></astl-doc>',
-  );
+  const source =
+    '<astl-doc lang="en"><astl-page id="p" label="Floating"><astl-choice id="q"><astl-prompt>Which one floats?</astl-prompt><astl-option id="a" correct>A cork</astl-option><astl-option id="b">A brick</astl-option></astl-choice></astl-page></astl-doc>';
+  const valid = await save(source);
   assert.equal(valid.status, 201);
   const saved = await valid.json();
   assert.deepEqual([saved.saved, saved.title, saved.errors], [true, 'Floating', 0]);
@@ -155,6 +155,18 @@ test("an author's draft is validated in Node: one with errors is not saved, a va
   assert.equal(played.status, 200);
   assert.match(await played.text(), /Which one floats\?/);
   assert.match(await (await fetch(`${origin}/`)).text(), /Floating/);
+
+  // The author page opens it again, and saves it in place.
+  const opened = (id: string) => fetch(`${origin}/api/drafts/${id}`);
+  assert.equal((await (await opened(saved.id)).json()).source, source);
+  const changed = source.replace('A cork', 'A leaf');
+  const resaved = await save(changed, saved.id);
+  assert.equal(resaved.status, 200);
+  assert.equal((await resaved.json()).id, saved.id);
+  assert.equal((await (await opened(saved.id)).json()).source, changed);
+  assert.match(await (await fetch(`${origin}${saved.href}`)).text(), /A leaf/);
+  assert.equal((await opened('draft-999')).status, 404);
+  assert.equal((await save(changed, 'draft-999')).status, 404);
 });
 
 test('serves the built pages and their assets, and nothing else', async () => {
