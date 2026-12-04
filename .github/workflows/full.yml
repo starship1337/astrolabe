@@ -1,9 +1,10 @@
-# The whole suite: the browser tests in 6 shards, e2e in 3 and check:visual, in parallel jobs. By hand on a pull
-# request's branch before it is merged, and on the version pull request before a release: main takes them by
-# fast-forward, so that run covers main's commit. Three times a day on main, for what came in without one; the gate
-# skips a scheduled run when main's commit has a green run of every job already, from any branch or event. On demand:
-# every job, or one kind of them (the `job` input) to debug it. A failed job keeps what it saw for 7 days: the browser
-# tests' failure screenshots, the e2e results, the check:visual report. The quick checks are in ci.yml, on every push.
+# The whole suite: the browser tests in 6 shards, e2e in 3, check:visual and the host app (examples/host-app, as a host
+# installs the packages, with its tests in a browser), in parallel jobs. By hand on a pull request's branch before it is
+# merged, and on the version pull request before a release: main takes them by fast-forward, so that run covers main's
+# commit. Three times a day on main, for what came in without one; the gate skips a scheduled run when main's commit
+# has a green run of every job already, from any branch or event. On demand: every job, or one kind of them (the `job`
+# input) to debug it. A failed job keeps what it saw for 7 days: the browser tests' failure screenshots, the e2e and
+# the host app's results, the check:visual report. The quick checks are in ci.yml, on every push.
 name: full
 
 on:
@@ -15,7 +16,7 @@ on:
       job:
         description: The job to run
         type: choice
-        options: [all, browser, e2e, visual]
+        options: [all, browser, e2e, visual, host]
         default: all
 
 concurrency:
@@ -121,6 +122,28 @@ jobs:
         with:
           name: check-visual-${{ github.run_id }}
           path: check-visual.txt
+          retention-days: 7
+          if-no-files-found: ignore
+          overwrite: true
+
+  # examples/host-app on this commit's packages, packed and installed outside the repository (scripts/host.mjs): the
+  # steps of ci.yml's host job, then its Playwright tests on the built app and its smoke on Vite's dev server.
+  host:
+    needs: gate
+    if: needs.gate.outputs.run == 'true' && (needs.gate.outputs.job == 'all' || needs.gate.outputs.job == 'host')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          browsers: 'true'
+      - run: node --run host
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: host-results-${{ github.run_id }}
+          path: test-results/host
           retention-days: 7
           if-no-files-found: ignore
           overwrite: true

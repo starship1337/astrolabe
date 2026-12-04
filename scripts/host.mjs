@@ -9,7 +9,7 @@
 //   --node        the steps in Node only, without a browser: no e2e, no smoke:dev
 //   --keep        keeps the folder and prints how to start the app there
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, cpSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
@@ -144,6 +144,13 @@ try {
   if (failed !== null) {
     console.error(`host example failed at ${times.at(-1)?.[0]}: ${failed.message}`);
     process.exitCode = 1;
+    // What Playwright saw (traces, screenshots), where CI uploads it: test-results/host.
+    const results = join(root, 'test-results', 'host');
+    rmSync(results, { recursive: true, force: true });
+    if (existsSync(join(app, 'test-results'))) {
+      cpSync(join(app, 'test-results'), results, { recursive: true });
+      console.error(`Playwright's results: ${relative(root, results)}`);
+    }
   } else
     console.log(
       `host example ok (${published ? `${pin} from npm` : 'this checkout'}${nodeOnly ? ', Node part' : ''})`,
