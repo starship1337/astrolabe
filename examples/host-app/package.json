@@ -1,0 +1,26 @@
+{
+  "name": "astrolabe-host-example",
+  "private": true,
+  "description": "A small host app on the released @astl/astrolabe: a Node server that renders, grades and takes drafts, an author page and a student page, built with Vite and checked with TypeScript and node:test.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@12.10.1",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "seed": "node server/seed.ts",
+    "start": "node server/main.ts",
+    "build": "vite build",
+    "typecheck": "tsc -p .",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@astl/astrolabe": "0.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "7.0.2",
+    "vite": "8.3.4"
+  }
+}

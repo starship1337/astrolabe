@@ -1,0 +1,90 @@
+/*
+ * The host's own chrome, around Astrolabe's elements. It takes Astrolabe's tokens (--astl-*), which each page adopts
+ * on :root from tokensCss(), and the system colours until they are there.
+ */
+:root {
+  color-scheme: light dark;
+  /* The header's height, for what sticks under it; the author page measures it, as the editor measures its toolbar. */
+  --host-header-block-size: 3.5rem;
+}
+
+body {
+  margin: 0;
+  background: var(--astl-canvas, Canvas);
+  color: var(--astl-ink, CanvasText);
+  font-family: var(--astl-font-body, system-ui, sans-serif);
+  line-height: 1.5;
+}
+
+a {
+  color: var(--astl-accent, LinkText);
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--astl-focus, Highlight);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.site-header {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.5rem;
+  min-block-size: 3.5rem;
+  padding-block: 0.5rem;
+  padding-inline: 1rem;
+  border-block-end: 1px solid var(--astl-line, GrayText);
+  background: var(--astl-surface, Canvas);
+}
+
+/* On a wide screen the header stays in view; on a phone it scrolls away and leaves the room to the content. */
+@media (width >= 48rem) {
+  .site-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 3;
+  }
+}
+
+.brand {
+  color: inherit;
+  font-weight: 700;
+  font-size: 1.125rem;
+  text-decoration: none;
+}
+
+.site-nav {
+  display: flex;
+  gap: 1rem;
+  margin-inline-start: auto;
+}
+
+.site-nav a[aria-current="page"] {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+main {
+  box-sizing: border-box;
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  padding-block: 1.5rem 3rem;
+  padding-inline: 1rem;
+}
+
+h1 {
+  margin-block: 0 1rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}

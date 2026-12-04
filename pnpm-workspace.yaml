@@ -2,6 +2,8 @@ packages:
   - packages/*
   - apps/*
   - examples/*
+  # A host's own project, installed outside the workspace by `pnpm host` (scripts/host.mjs).
+  - '!examples/host-app'
 
 # Supply chain: only install versions published at least 14 days ago (minutes).
 minimumReleaseAge: 20160

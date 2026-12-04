@@ -1,0 +1,169 @@
+/* The student pages: the list of exercises, and an exercise in one of three host layouts. */
+
+.exercise-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.exercise-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  padding: 1rem;
+  border: 1px solid var(--astl-line, GrayText);
+  border-radius: 0.75rem;
+  background: var(--astl-surface, Canvas);
+}
+
+.exercise-link {
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+
+.exercise-meta {
+  color: var(--astl-ink-muted, GrayText);
+}
+
+.exercise-test {
+  margin-inline-start: auto;
+}
+
+.lesson-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-block-end: 1.5rem;
+}
+
+.lesson-head h1 {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.switch {
+  display: flex;
+  border: 1px solid var(--astl-outline, GrayText);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.switch a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: 1rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.switch a + a {
+  border-inline-start: 1px solid var(--astl-outline, GrayText);
+}
+
+.switch a[aria-current="page"] {
+  background: var(--astl-accent, Highlight);
+  color: var(--astl-on-accent, HighlightText);
+  font-weight: 700;
+}
+
+.switch a:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Until the player is defined, its view is plain HTML: keep the room, hide the text. */
+astl-player:not(:defined) {
+  visibility: hidden;
+}
+
+/* The host's own text beside the exercise. */
+.notes,
+.reading {
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--astl-surface, Canvas);
+}
+
+.notes h2,
+.reading h2 {
+  margin-block: 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.notes p,
+.reading p {
+  margin-block: 0 0.5rem;
+}
+
+/* The three layouts. Nothing sizes the player itself: it takes the room each layout gives it. */
+.layout-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+.layout-row .notes {
+  flex: 0 0 14rem;
+}
+
+.layout-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16rem;
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.layout-sidebar {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+.layout-sidebar .reading {
+  flex: 1 1 20rem;
+}
+
+.layout-sidebar .side {
+  flex: 0 0 18rem;
+}
+
+@media (width < 48rem) {
+  .layout-row,
+  .layout-sidebar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .layout-row .notes,
+  .layout-sidebar .side,
+  .layout-sidebar .reading {
+    flex: none;
+  }
+
+  .layout-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The player's own parts, styled by the host. Verdicts keep their icon, word and border: only frames and spacing here. */
+astl-player::part(header) {
+  padding-block-end: 0.5rem;
+  border-block-end: 1px solid var(--astl-line);
+}
+
+astl-player::part(result) {
+  border-inline-start: 0.25rem solid var(--astl-accent);
+}
+
+astl-player::part(hints) {
+  border-inline-start: 0.25rem solid var(--astl-accent);
+  padding-inline-start: 0.75rem;
+}
+
+astl-player::part(hint-cost) {
+  font-style: italic;
+}

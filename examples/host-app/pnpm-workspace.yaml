@@ -1,0 +1,7 @@
+# This app's own pnpm settings: it is a project of its own, not a package of the Astrolabe repository's workspace.
+
+# Supply chain: only versions published at least 14 days ago (minutes)...
+minimumReleaseAge: 20160
+# ...but Astrolabe as soon as it is released: the pin in package.json says which version.
+minimumReleaseAgeExclude:
+  - '@astl/*'

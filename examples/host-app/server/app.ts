@@ -1,0 +1,217 @@
+/**
+ * The host's server, plain node:http. It serves the Vite build, renders the student pages with the exercise's view in
+ * them, grades through `createGradingHandler`, and validates the author page's drafts with the authoring kit:
+ *
+ *   GET  /                                  the exercises
+ *   GET  /learn/<id>?mode=&layout=          a new attempt, on a page with <astl-player> (mode, layout: demo switches)
+ *   GET  /author                            the author page
+ *   GET  /assets/*, /favicon.svg            the build's files
+ *   POST /api/attempts/<id>/check|submit|hint   grading protocol 1, for the page that holds the attempt's token
+ *   POST /api/drafts                        { source }: the issues; saved and playable when it has no errors
+ */
+import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { extname, join, resolve, sep } from 'node:path';
+import { builtInEditors, createAuthoring } from '@astl/astrolabe/editor';
+import {
+  createEngine,
+  createGradingHandler,
+  createMemoryAttemptStore,
+  MAX_REQUEST_BYTES,
+  PRACTICE_POLICY,
+  TEST_POLICY,
+} from '@astl/astrolabe/server';
+import { homePage, LAYOUTS, type Layout, lessonPage, type Mode, render } from './pages.ts';
+import { EXERCISES_FILE, type StoredExercise } from './seed.ts';
+
+/** The policy recommended in Astrolabe's security checklist: no inline script or style, nothing from elsewhere. */
+export const CSP =
+  "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'self'";
+const POLICIES = { practice: PRACTICE_POLICY, test: TEST_POLICY } as const;
+/** The header a student page sends with its grading requests: the token the server gave it with the attempt. */
+export const TOKEN_HEADER = 'x-attempt-token';
+const TYPES: Readonly<Record<string, string>> = {
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+};
+
+export interface AppOptions {
+  /** Where the seed wrote the exercises. */
+  readonly dataDir: string;
+  /** The Vite build. */
+  readonly distDir: string;
+  /** Compiles the drafts authors save. */
+  readonly secret: string | Uint8Array;
+}
+
+export type App = (req: IncomingMessage, res: ServerResponse) => Promise<void>;
+
+function readBuilt(file: string, missing: string): string {
+  try {
+    return readFileSync(file, 'utf8');
+  } catch {
+    throw new Error(`${file} is missing: ${missing}`);
+  }
+}
+
+/** The request body as text, or null when it is larger than `limit` bytes. */
+async function bodyOf(req: IncomingMessage, limit: number): Promise<string | null> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req as AsyncIterable<Buffer>) {
+    size += chunk.length;
+    if (size > limit) return null;
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+function send(
+  res: ServerResponse,
+  status: number,
+  body: string | Buffer,
+  headers: Record<string, string>,
+): void {
+  res.writeHead(status, { 'x-content-type-options': 'nosniff', ...headers });
+  res.end(body);
+}
+
+const html = (res: ServerResponse, body: string, status = 200) =>
+  send(res, status, body, {
+    'content-type': 'text/html; charset=utf-8',
+    'content-security-policy': CSP,
+    'cache-control': 'no-store',
+  });
+const json = (res: ServerResponse, status: number, body: unknown) =>
+  send(res, status, JSON.stringify(body), {
+    'content-type': 'application/json',
+    'cache-control': 'no-store',
+  });
+const text = (res: ServerResponse, status: number, body: string) =>
+  send(res, status, body, { 'content-type': 'text/plain; charset=utf-8' });
+/** A problem as the grading protocol words it (RFC 9457), for what the host refuses before the handler. */
+const problem = (res: ServerResponse, status: number, code: string, title: string) =>
+  send(res, status, JSON.stringify({ type: `urn:astrolabe:problem:${code}`, title, status, code }), {
+    'content-type': 'application/problem+json',
+    'cache-control': 'no-store',
+  });
+
+export async function createApp(options: AppOptions): Promise<App> {
+  const seeded: StoredExercise[] = JSON.parse(
+    readBuilt(join(options.dataDir, EXERCISES_FILE), 'run `node --run seed` first'),
+  );
+  const exercises = new Map(seeded.map((exercise) => [exercise.id, exercise]));
+  const studentTemplate = readBuilt(join(options.distDir, 'student.html'), 'run `node --run build` first');
+  const authorPage = readBuilt(join(options.distDir, 'author.html'), 'run `node --run build` first');
+  const dist = resolve(options.distDir);
+
+  // One engine: it validates, compiles the drafts (with the secret) and grades (with the keys alone).
+  const engine = createEngine({ secret: options.secret });
+  // The authoring kit in Node, with the editor's descriptors: it reports what the author page reports.
+  const authoring = createAuthoring({ engine, descriptors: builtInEditors, locale: 'en' });
+  const attempts = createMemoryAttemptStore();
+  const grading = createGradingHandler({ engine, attempts, onError: (error) => console.error(error) });
+  const tokens = new Map<string, string>();
+  let drafts = 0;
+
+  async function learn(res: ServerResponse, id: string, url: URL): Promise<void> {
+    const exercise = exercises.get(id);
+    if (exercise === undefined) return text(res, 404, 'Unknown exercise');
+    // Demo switches. A real host takes the mode from the assignment (the teacher made it a test), never from the URL.
+    const mode: Mode = url.searchParams.get('mode') === 'test' ? 'test' : 'practice';
+    const asked = url.searchParams.get('layout');
+    const layout: Layout = LAYOUTS.find((l) => l === asked) ?? 'grid';
+    const attempt = await attempts.create({ key: exercise.key, policy: POLICIES[mode] });
+    const token = randomBytes(16).toString('hex');
+    tokens.set(attempt.id, token);
+    html(res, render(studentTemplate, lessonPage({ exercise, mode, layout, attemptId: attempt.id, token })));
+  }
+
+  async function grade(
+    req: IncomingMessage,
+    res: ServerResponse,
+    attemptId: string,
+    url: URL,
+  ): Promise<void> {
+    // A real host checks that the signed-in student owns the attempt; this one, that the page it rendered asks.
+    const token = tokens.get(attemptId);
+    if (token === undefined || req.headers[TOKEN_HEADER] !== token)
+      return problem(res, 401, 'unauthorized', 'The attempt could not be identified');
+    const body = req.method === 'POST' ? await bodyOf(req, MAX_REQUEST_BYTES) : '';
+    if (body === null) return problem(res, 413, 'payload_too_large', 'The body is larger than 256 KiB');
+    const headers = new Headers();
+    for (const name of ['content-type', 'accept']) {
+      const value = req.headers[name];
+      if (typeof value === 'string') headers.set(name, value);
+    }
+    // The handler speaks Fetch's Request and Response, so it runs unchanged on Workers, Deno or Bun.
+    const method = req.method ?? 'GET';
+    const request = new Request(url, { method, headers, ...(body === '' ? {} : { body }) });
+    const response = await grading(request, { attemptId });
+    send(res, response.status, await response.text(), Object.fromEntries(response.headers));
+  }
+
+  async function saveDraft(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    if (!req.headers['content-type']?.startsWith('application/json'))
+      return json(res, 415, { message: 'Send the draft as JSON.' });
+    const body = await bodyOf(req, MAX_REQUEST_BYTES);
+    if (body === null) return json(res, 413, { message: 'The draft is too large.' });
+    let source: unknown;
+    try {
+      source = (JSON.parse(body) as { source?: unknown }).source;
+    } catch {
+      source = undefined;
+    }
+    if (typeof source !== 'string') return json(res, 400, { message: 'The draft has no source.' });
+    const { issues } = authoring.validate(source);
+    const listed = issues.map((issue) => ({
+      severity: issue.severity,
+      message: authoring.describe(issue, source),
+    }));
+    const errors = issues.filter((issue) => issue.severity === 'error').length;
+    const warnings = issues.length - errors;
+    if (errors > 0) return json(res, 422, { saved: false, errors, warnings, issues: listed });
+    const id = `draft-${++drafts}`;
+    const compiled = await engine.compile(source, { salt: id });
+    if (!compiled.ok) return json(res, 422, { saved: false, errors: 1, warnings, issues: listed });
+    const title = authoring.outline(source).pages[0]?.label || `Draft ${drafts}`;
+    const { view, viewHash, key, metadata } = compiled;
+    exercises.set(id, { id, title, lang: metadata.lang, viewHash, view, key });
+    json(res, 201, { saved: true, id, title, href: `/learn/${id}`, errors, warnings, issues: listed });
+  }
+
+  async function file(res: ServerResponse, pathname: string): Promise<boolean> {
+    const type = TYPES[extname(pathname)];
+    const path = resolve(dist, `.${pathname}`);
+    if (type === undefined || !path.startsWith(`${dist}${sep}`)) return false;
+    if (!(await stat(path).catch(() => null))?.isFile()) return false;
+    // Vite names the assets by their content: they never change.
+    const cache = pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache';
+    send(res, 200, await readFile(path), { 'content-type': type, 'cache-control': cache });
+    return true;
+  }
+
+  return async (req, res) => {
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    try {
+      const api = /^\/api\/attempts\/([^/]+)\/([^/]+)$/.exec(url.pathname);
+      if (api?.[1] !== undefined) return await grade(req, res, decodeURIComponent(api[1]), url);
+      if (url.pathname === '/api/drafts' && req.method === 'POST') return await saveDraft(req, res);
+      if (url.pathname.startsWith('/api/')) return text(res, 404, 'Not found');
+      if (req.method !== 'GET' && req.method !== 'HEAD') return text(res, 405, 'Method not allowed');
+      if (url.pathname === '/') return html(res, render(studentTemplate, homePage(exercises.values())));
+      if (url.pathname === '/author') return html(res, authorPage);
+      const lesson = /^\/learn\/([^/]+)$/.exec(url.pathname);
+      if (lesson?.[1] !== undefined) return await learn(res, decodeURIComponent(lesson[1]), url);
+      if (await file(res, url.pathname)) return;
+      text(res, 404, 'Not found');
+    } catch (error) {
+      console.error(error);
+      if (!res.headersSent) text(res, 500, 'Internal server error');
+    }
+  };
+}

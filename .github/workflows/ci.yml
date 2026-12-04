@@ -1,6 +1,7 @@
 # Quick checks on pushes to main and on pull requests: lint, types, node tests, the build with its budgets and the
-# packed packages (scripts/check-pack.mjs). The build is kept as an artifact. The browser tests, e2e and check:visual
-# run in full.yml; the npm release in release.yml; the docs site's build and deploy in docs.yml.
+# packed packages (scripts/check-pack.mjs). The build is kept as an artifact. Beside them, the host example installs
+# the packed packages outside the repository as a host installs a release (scripts/host.mjs). The browser tests, e2e
+# and check:visual run in full.yml; the npm release in release.yml; the docs site's build and deploy in docs.yml.
 name: ci
 
 on:
@@ -35,3 +36,13 @@ jobs:
           retention-days: 14
           if-no-files-found: error
           overwrite: true
+
+  # examples/host-app on this commit's packages: built, packed, installed into a folder outside the repository with the
+  # example's own settings and lockfile, then its typecheck, seed, build and node tests. Beside `quick`, not after it.
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: node --run host

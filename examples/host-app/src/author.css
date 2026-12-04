@@ -1,0 +1,107 @@
+/*
+ * The author page. The host styles the editor from outside only: its parts (::part) and the custom properties it
+ * documents, never its inner classes.
+ */
+
+main.author {
+  max-inline-size: 80rem;
+}
+
+/* What the server said of the last save: between the brand and the links, or under them on a phone. */
+.draft-status {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--astl-ink-muted, GrayText);
+  font-size: 0.9375rem;
+}
+
+@media (width < 48rem) {
+  .draft-status {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .draft-status:not(:empty) {
+    padding-block-end: 0.25rem;
+  }
+}
+
+.draft-status[data-state="saved"] {
+  color: var(--astl-success, CanvasText);
+}
+
+.draft-status[data-state="refused"] {
+  color: var(--astl-danger, CanvasText);
+}
+
+astl-editor:not(:defined) {
+  display: block;
+  min-block-size: 24rem;
+}
+
+/*
+ * On a wide screen the toolbar stays in view under the host's sticky header, and the editor's sticky columns (the
+ * issues and the card) stop under both: the editor keeps the toolbar's height, one row or more, in
+ * --astl-editor-toolbar-block-size, and author.ts keeps the header's in --host-header-block-size.
+ */
+astl-editor {
+  --astl-editor-sticky-top: calc(
+    var(--host-header-block-size) +
+    var(--astl-editor-toolbar-block-size, 0px) +
+    var(--astl-space-2)
+  );
+  /* The page heads, through the hooks the editor documents for them. */
+  --astl-editor-page-number-letter-spacing: 0.06em;
+  --astl-editor-page-number-text-transform: uppercase;
+  --astl-editor-page-title-size: 1.5em;
+}
+
+@media (width >= 48rem) {
+  astl-editor::part(toolbar) {
+    position: sticky;
+    inset-block-start: var(--host-header-block-size);
+    z-index: 2;
+    box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.08);
+  }
+}
+
+/* The inserts stand out. */
+astl-editor::part(toolbar-button-elements),
+astl-editor::part(toolbar-button-templates) {
+  border-color: var(--astl-accent);
+}
+
+astl-editor::part(status-line) {
+  font-weight: 600;
+}
+
+astl-editor::part(preview) {
+  margin-block-start: 1rem;
+  padding-block-start: 1rem;
+  border-block-start: 2px dashed var(--astl-line);
+}
+
+/* The host's own buttons in the toolbar's ends: its look, not the toolbar's. */
+.host-button {
+  min-block-size: 2.75rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--astl-outline, ButtonBorder);
+  border-radius: 0.5rem;
+  background: var(--astl-surface, ButtonFace);
+  color: var(--astl-ink, ButtonText);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.host-primary {
+  border-color: var(--astl-accent, ButtonBorder);
+  background: var(--astl-accent, ButtonFace);
+  color: var(--astl-on-accent, ButtonText);
+}
+
+.host-button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}

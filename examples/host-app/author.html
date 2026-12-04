@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Write an exercise · Lessons</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/site.css" />
+    <link rel="stylesheet" href="/src/author.css" />
+    <script type="module" src="/src/author.ts"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/">Lessons</a>
+      <p class="draft-status" role="status" aria-live="polite"></p>
+      <nav class="site-nav" aria-label="Site">
+        <a href="/">Exercises</a>
+        <a href="/author" aria-current="page">Write</a>
+      </nav>
+    </header>
+    <main class="author">
+      <h1 class="visually-hidden">Write an exercise</h1>
+      <astl-editor locale="en" hint-position="top">
+        <button slot="toolbar-start" type="button" class="host-button" data-action="try">Try it</button>
+        <button slot="toolbar-end" type="button" class="host-button host-primary" data-action="save">Save</button>
+      </astl-editor>
+    </main>
+  </body>
+</html>

@@ -1,5 +1,5 @@
-// What npm users get. Packs every public package the way the release does (`pnpm pack`, as Changesets runs it),
-// extracts the tarballs into a temporary node_modules and checks them: the files (no tests, test helpers, fixtures
+// What npm users get. Packs every public package the way the release does (pack.mjs: `pnpm pack`, as Changesets runs
+// it), extracts the tarballs into a temporary node_modules and checks them: the files (no tests, test helpers, fixtures
 // or build caches, except the conformance fixtures of @astl/components), the manifest, that every exports and
 // types target exists, and that every entry a server can load imports in Node from the tarballs, with `astl` run
 // from its tarball. Needs `pnpm build` first (`pnpm check:pack` does both); `--keep` keeps the temporary folder.
@@ -19,6 +19,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
+import { packPublicPackages } from './pack.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const REPOSITORY = 'git+https://github.com/starship1337/astrolabe.git';
@@ -82,17 +83,8 @@ const keep = process.argv.includes('--keep');
 
 try {
   const packages = [];
-  for (const folder of readdirSync(join(root, 'packages')).sort()) {
-    const dir = join(root, 'packages', folder);
-    const source = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-    if (source.private) continue;
-    const tarball = join(tmp, 'tarballs', `${folder}.tgz`);
-    mkdirSync(dirname(tarball), { recursive: true });
-    execFileSync('pnpm', ['pack', '--out', tarball, '--json'], {
-      cwd: dir,
-      stdio: ['ignore', 'pipe', 'inherit'],
-    });
-    const into = join(modules, ...source.name.split('/'));
+  for (const { folder, dir, name, tarball } of packPublicPackages(root, join(tmp, 'tarballs'))) {
+    const into = join(modules, ...name.split('/'));
     mkdirSync(into, { recursive: true });
     execFileSync('tar', ['-xzf', tarball, '-C', into, '--strip-components=1']);
     const manifest = JSON.parse(readFileSync(join(into, 'package.json'), 'utf8'));
