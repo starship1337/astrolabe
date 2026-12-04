@@ -1,5 +1,5 @@
 import { type AttemptPolicy, type Issue, isSafeUrl, PlayerEvent, PRACTICE_POLICY } from '@astl/core';
-import { type AstlPlayer, definePlayer } from '@astl/player';
+import { type AstlPlayer, definePlayer, type HintPosition } from '@astl/player';
 import {
   type CSSResultGroup,
   css,
@@ -20,6 +20,13 @@ type PreviewState = 'idle' | 'loading' | 'ready' | 'invalid' | 'failed';
 const registered = new WeakSet<Authoring>();
 
 /**
+ * The player's help parts, forwarded under their own names, so a host's stylesheet for its students' help rows reaches
+ * the preview's too (`astl-preview::part(hint-cost)`).
+ */
+const HELP_PARTS =
+  'help, check, check-summary, help-actions, check-button, hint-offer, hint-button, hint-cost, hints, help-feedback, help-why, help-problem, help-top';
+
+/**
  * `<astl-preview>`: a button that compiles the current source with a throw-away salt and plays it in `<astl-player>`
  * with local grading and the authoring's style templates, the way a student sees it, under `policy`. Invalid sources
  * show their errors instead. Tokens set on the preview reach the player; the player's events stay inside.
@@ -28,6 +35,7 @@ export class AstlPreview extends AuthoringElement {
   static override properties: PropertyDeclarations = {
     ...AuthoringElement.properties,
     policy: { attribute: false },
+    hintPosition: { attribute: 'hint-position', reflect: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -58,6 +66,12 @@ export class AstlPreview extends AuthoringElement {
    * change plays the preview again, once it has been shown.
    */
   declare policy: AttemptPolicy;
+  /**
+   * Where the player puts a question's hint (`hint-position`), as on `<astl-player>`: `row`, in its help row after its
+   * Check (the default), or `top`, at the top of the question; another value is `row`. Set it as the host's students'
+   * player has it. A change applies at once.
+   */
+  declare hintPosition: HintPosition;
 
   #state: PreviewState = 'idle';
   #issues: readonly Issue[] = [];
@@ -70,6 +84,7 @@ export class AstlPreview extends AuthoringElement {
   constructor() {
     super();
     this.policy = PRACTICE_POLICY;
+    this.hintPosition = 'row';
   }
 
   protected override createRenderRoot(): HTMLElement | DocumentFragment {
@@ -188,7 +203,8 @@ export class AstlPreview extends AuthoringElement {
       ${
         state === 'idle'
           ? nothing
-          : html`<astl-player part="player" locale=${authoring.locale} theme=${theme} ?hidden=${state !== 'ready'}></astl-player>`
+          : html`<astl-player part="player" exportparts=${HELP_PARTS} locale=${authoring.locale} theme=${theme}
+              .hintPosition=${this.hintPosition} ?hidden=${state !== 'ready'}></astl-player>`
       }
     </section>`;
   }

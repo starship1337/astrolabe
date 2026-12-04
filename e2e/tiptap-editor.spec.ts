@@ -578,3 +578,72 @@ test('Given the TipTap example on a phone with larger text (200% by font size or
     expect(await sideways(), `${at}: the student's view`).toBe(false);
   }
 });
+
+test('Given the TipTap example with hint-position="top" on the editor, When the author previews a question with a hint, Then the round "?" sits on a line of its own above the question, in the DOM and the tab order before the question and its Check, in a group of its own; When the host sets row, Then the hint is back in the row after Check', async ({
+  page,
+}) => {
+  const SOURCE =
+    '<astl-doc lang="en"><astl-page id="p1" label="Rivers"><astl-choice id="q1">' +
+    '<astl-prompt>Which animal lives by the river?</astl-prompt>' +
+    '<astl-option id="a" correct>An otter</astl-option>' +
+    '<astl-option id="b">A mole</astl-option>' +
+    '<astl-hint><p>It swims.</p></astl-hint></astl-choice></astl-page></astl-doc>';
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${TIPTAP_ORIGIN}/`);
+  await expect(surface(page)).toBeVisible();
+  await page.evaluate((source) => {
+    const element = document.querySelector('astl-editor') as HTMLElement & { value: string };
+    element.setAttribute('hint-position', 'top');
+    element.value = source;
+  }, SOURCE);
+  await editor(page).getByRole('button', { name: 'Preview', exact: true }).click();
+  const player = editor(page).locator('astl-preview astl-player');
+  const question = player.locator('astl-choice');
+  const top = player.getByRole('group', { name: 'Hints for this question', exact: true });
+  const row = player.getByRole('group', { name: 'Help with this question', exact: true });
+  const hint = top.getByRole('button', { name: 'Hint 1 of 1', exact: true });
+  const check = row.getByRole('button', { name: 'Check this question', exact: true });
+  await expect(hint).toBeVisible();
+  await expect(check).toBeVisible();
+  // A round "?" of at least 44 px at the end of a line of its own, the question under it.
+  const box = async (locator: typeof hint) => {
+    const found = await locator.boundingBox();
+    if (found === null) throw new Error('not laid out');
+    return found;
+  };
+  const [button, area, group] = [await box(hint), await box(question), await box(top)];
+  expect(button.width).toBeGreaterThanOrEqual(44);
+  expect(button.height).toBeGreaterThanOrEqual(44);
+  expect(await hint.textContent()).toContain('?');
+  expect(button.y + button.height).toBeLessThanOrEqual(area.y + 1);
+  expect(Math.abs(button.x + button.width - (area.x + area.width))).toBeLessThan(2);
+  expect(group.y + group.height).toBeLessThanOrEqual(area.y + 1);
+  // In the DOM as on screen: the hint, the question, then its Check.
+  expect(
+    await player.evaluate((element) => {
+      const shadow = element.shadowRoot as ShadowRoot;
+      const [hint, question, check] = ['[part~="hint-button"]', 'astl-choice', '[part~="check-button"]'].map(
+        (selector) => shadow.querySelector(selector) as Element,
+      ) as [Element, Element, Element];
+      const after = (a: Node, b: Node) =>
+        Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return after(hint, question) && after(question, check);
+    }),
+  ).toBe(true);
+  // The tab order follows: the hint, the question's options, its Check.
+  await hint.focus();
+  await page.keyboard.press('Tab');
+  await expect(player.getByRole('radio', { name: 'An otter', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(check).toBeFocused();
+
+  await page.evaluate(() => document.querySelector('astl-editor')?.setAttribute('hint-position', 'row'));
+  const inRow = row.getByRole('button', { name: 'Hint 1 of 1', exact: true });
+  await expect(inRow).toBeVisible();
+  await expect(top).toHaveCount(0);
+  // After its question's Check, under the question, which moved up into the hint's place.
+  const [moved, checked, below] = [await box(inRow), await box(check), await box(question)];
+  expect(moved.x).toBeGreaterThan(checked.x + checked.width - 1);
+  expect(moved.y).toBeGreaterThanOrEqual(below.y + below.height - 1);
+  expect(below.y).toBeLessThan(area.y);
+});

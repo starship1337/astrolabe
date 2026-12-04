@@ -44,7 +44,7 @@ import {
   type UploadAsset,
 } from '@astl/editor';
 import { createEngine } from '@astl/engine';
-import type { ElementEntry } from '@astl/player';
+import type { ElementEntry, HintPosition } from '@astl/player';
 import { type ThemeSetting, tokens, tokensCss } from '@astl/tokens';
 import {
   type CSSResult,
@@ -459,6 +459,25 @@ const KIT_ICONS: readonly string[] = [
 const INSPECTOR_PARTS =
   'header: inspector-header, id: inspector-id, actions: inspector-actions, issue: inspector-issue, field: inspector-field, label: inspector-label, style: inspector-style, help: inspector-help, help-toggle: inspector-help-toggle, help-summary: inspector-help-summary, help-body: inspector-help-body, help-add: inspector-help-add, help-move: inspector-help-move, help-remove: inspector-help-remove, check-targets: inspector-check-targets, checked-by: inspector-checked-by';
 
+/** The preview player's help parts, forwarded so hosts can restyle its help rows (`::part(preview-hint-cost)`). */
+const PREVIEW_PARTS = [
+  'help',
+  'check',
+  'check-summary',
+  'help-actions',
+  'check-button',
+  'hint-offer',
+  'hint-button',
+  'hint-cost',
+  'hints',
+  'help-feedback',
+  'help-why',
+  'help-problem',
+  'help-top',
+]
+  .map((name) => `${name}: preview-${name}`)
+  .join(', ');
+
 /** The built-in surface module, once imported. */
 let surfaces: typeof import('./surface.js') | null = null;
 /** The source view's module, once imported (when the view first opens). */
@@ -473,6 +492,7 @@ export class AstlEditor extends LitElement {
     view: {},
     views: { converter: viewsAttribute },
     theme: {},
+    hintPosition: { attribute: 'hint-position', reflect: true },
     previewPolicy: { attribute: false },
     adapter: { attribute: false },
   };
@@ -510,6 +530,12 @@ export class AstlEditor extends LitElement {
   declare views: readonly EditorHostView[] | null;
   /** `light`, `dark`, `hc` or `auto` (the system's light or dark), passed on as `data-theme`. */
   declare theme: ThemeSetting | null;
+  /**
+   * Where the preview's player puts a question's hint (`hint-position`), as on `<astl-player>`: `row`, in its help row
+   * after its Check (the default), or `top`, at the top of the question; another value is `row`. Set it as your
+   * students' player has it. A change applies at once.
+   */
+  declare hintPosition: HintPosition;
   /**
    * The policy the preview plays under: the one the host's students get, when it offers less than practice (no hints,
    * no check of one interaction). Null: `PRACTICE_POLICY`. A change plays a shown preview again.
@@ -606,6 +632,7 @@ export class AstlEditor extends LitElement {
     this.view = 'visual';
     this.views = null;
     this.theme = 'auto';
+    this.hintPosition = 'row';
     this.previewPolicy = null;
     this.adapter = null;
     // A value set before the element was defined is an own property that hides the accessor.
@@ -950,8 +977,8 @@ export class AstlEditor extends LitElement {
           <slot name="end" @slotchange=${this.#slotChange}></slot>
         </div>
       </div>
-      <astl-preview part="preview" data-theme=${theme} .authoring=${authoring} .adapter=${adapter}
-        .policy=${this.previewPolicy ?? PRACTICE_POLICY}></astl-preview>
+      <astl-preview part="preview" exportparts=${PREVIEW_PARTS} data-theme=${theme} .authoring=${authoring}
+        .adapter=${adapter} .policy=${this.previewPolicy ?? PRACTICE_POLICY} .hintPosition=${this.hintPosition}></astl-preview>
     </div>`;
   }
 

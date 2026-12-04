@@ -1,12 +1,12 @@
 /**
  * `<astl-editor>` in a real browser: registration, the locale x theme matrix (axe, targets, 320px), the insert /
  * inspect / preview flow, the `components` filter, `value` before the surface exists, the change event, adapters,
- * token forwarding and the preview boundary.
+ * token forwarding, the preview boundary, and the preview's help layout (`hint-position`, its help parts).
  */
-import type { AstlPlayer } from '@astl/player';
+import type { AstlPlayer, HintPosition } from '@astl/player';
 import { THEMES, tokens } from '@astl/tokens';
-import { afterEach, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import { builtInDefinitions } from '../../components/src/definitions.js';
 import { builtInEditors } from '../../components/src/editors.js';
 import { builtInElements } from '../../components/src/elements.js';
@@ -32,6 +32,7 @@ import {
 
 afterEach(() => {
   document.body.replaceChildren();
+  for (const style of document.head.querySelectorAll('style[data-test]')) style.remove();
 });
 
 const control = (editor: AstlEditor, name: string) =>
@@ -570,6 +571,164 @@ describe('tokens and the preview boundary', () => {
     await userEvent.keyboard('puppy');
     expect((await player.check())?.result.score).toBeGreaterThan(0);
     expect(seen).toEqual([]);
+  });
+});
+
+describe('the help layout of the preview', () => {
+  /** Two pages, a question with hints on each, the second hint with a cost; two fields that share a Check. */
+  const HINTED =
+    '<astl-doc lang="en">' +
+    '<astl-page id="p1" label="Rivers"><astl-choice id="q1"><astl-prompt>Which animal lives by the river?</astl-prompt>' +
+    '<astl-option id="a" correct>An otter</astl-option><astl-option id="b">A mole</astl-option>' +
+    '<astl-hint><p>It swims.</p></astl-hint><astl-hint cost="0.25"><p>It eats fish.</p></astl-hint>' +
+    '<astl-explanation><p>Otters swim and fish in rivers.</p></astl-explanation>' +
+    '<astl-feedback when="correct"><p>Well done.</p></astl-feedback></astl-choice>' +
+    '<p>An otter eats <astl-gap id="g1" answer="fish"></astl-gap> and a mole eats <astl-gap id="g2" answer="worms"></astl-gap>.</p>' +
+    '</astl-page>' +
+    '<astl-page id="p2" label="Fields"><astl-choice id="q2"><astl-prompt>Which animal digs tunnels?</astl-prompt>' +
+    '<astl-option id="c">An otter</astl-option><astl-option id="d" correct>A mole</astl-option>' +
+    '<astl-hint><p>It lives underground.</p></astl-hint><astl-hint cost="0.25"><p>It has big paws.</p></astl-hint>' +
+    '</astl-choice></astl-page></astl-doc>';
+  /** The player's help parts, each forwarded as `preview-<name>`. */
+  const HELP_PARTS = [
+    'help',
+    'check',
+    'check-summary',
+    'help-actions',
+    'check-button',
+    'hint-offer',
+    'hint-button',
+    'hint-cost',
+    'hints',
+    'help-feedback',
+    'help-why',
+    'help-problem',
+    'help-top',
+  ];
+
+  const player = (editor: AstlEditor) => kit(editor).preview.player as AstlPlayer;
+  /** The hint buttons of the questions' help, wherever it is. */
+  const hintButtons = (editor: AstlEditor) => [
+    ...root(player(editor)).querySelectorAll<HTMLElement>('[part~="hint-button"]'),
+  ];
+  /** Where each hint button is: at the top of its question or in its row. */
+  const hintsAt = (editor: AstlEditor) =>
+    hintButtons(editor).map((button) => (button.closest('.astl-help-top') !== null ? 'top' : 'row'));
+  const update = async (editor: AstlEditor) => {
+    await settled(editor);
+    await player(editor).updateComplete;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  };
+  const follows = (a: Node, b: Node) =>
+    Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it('passes hint-position on to the preview and its player: row by default, the attribute set before it connects, an unknown value as row', async () => {
+    const plain = await mountEditor({ value: HINTED });
+    expect(plain.editor.hintPosition).toBe('row');
+    expect(plain.editor.getAttribute('hint-position')).toBe('row');
+    expect(kit(plain.editor).preview.hintPosition).toBe('row');
+    await plain.editor.preview();
+    expect(hintsAt(plain.editor)).toEqual(['row', 'row']);
+    document.body.replaceChildren();
+
+    const { editor } = await mountEditor({ value: HINTED, attributes: { 'hint-position': 'top' } });
+    expect(kit(editor).preview.hintPosition).toBe('top');
+    await editor.preview();
+    expect(player(editor).hintPosition).toBe('top');
+    expect(hintsAt(editor)).toEqual(['top', 'top']);
+    // In the DOM as on screen: the hint, the question, then its Check.
+    const [hint] = hintButtons(editor);
+    const first = root(player(editor)).querySelector('astl-choice') as HTMLElement;
+    const check = first.parentElement?.querySelector<HTMLElement>('[part~="check-button"]') as HTMLElement;
+    expect(follows(hint as HTMLElement, first) && follows(first, check)).toBe(true);
+    // A value the player does not know: in the row, as on the player.
+    editor.hintPosition = 'left' as HintPosition;
+    await update(editor);
+    expect(kit(editor).preview.hintPosition).toBe('left');
+    expect(player(editor).hintPosition).toBe('left');
+    expect(hintsAt(editor)).toEqual(['row', 'row']);
+  });
+
+  it('applies a change at once and keeps it through the HTML view, another preview, the next page and a new locale', async () => {
+    const { editor } = await mountEditor({ value: HINTED });
+    await editor.preview();
+    expect(hintsAt(editor)).toEqual(['row', 'row']);
+    editor.setAttribute('hint-position', 'top');
+    await update(editor);
+    expect(hintsAt(editor)).toEqual(['top', 'top']);
+    // The HTML view and back.
+    editor.view = 'source';
+    await update(editor);
+    editor.view = 'visual';
+    await update(editor);
+    expect(hintsAt(editor)).toEqual(['top', 'top']);
+    // Played again.
+    await editor.preview();
+    expect(hintsAt(editor)).toEqual(['top', 'top']);
+    // The next page: its question's "?" at its top too, on screen.
+    expect(player(editor).next()).toBe(true);
+    await update(editor);
+    const second = hintButtons(editor)[1] as HTMLElement;
+    expect(second.checkVisibility()).toBe(true);
+    expect(second.closest('.astl-help-top')?.nextElementSibling?.localName).toBe('astl-choice');
+    // Another UI locale: a new authoring, the same layout.
+    editor.locale = 'pl';
+    await update(editor);
+    await editor.preview();
+    expect(hintsAt(editor)).toEqual(['top', 'top']);
+    expect(root(player(editor)).querySelector('.astl-help-top')?.getAttribute('aria-label')).toBe(
+      'Podpowiedzi do tego pytania',
+    );
+    // Back to the row.
+    editor.hintPosition = 'row';
+    await update(editor);
+    expect(hintsAt(editor)).toEqual(['row', 'row']);
+  });
+
+  it("forwards the preview player's help parts as preview-*: a host's stylesheet on astl-editor lays its rows out", async () => {
+    // Wide enough for a row on one line, where the order shows in where things are.
+    await page.viewport(1280, 800);
+    const style = document.createElement('style');
+    style.dataset.test = '';
+    style.textContent = `
+      astl-editor::part(preview-help-actions) { column-gap: 40px; }
+      astl-editor::part(preview-hint-offer) { order: -1; }
+      astl-editor::part(preview-hint-cost) { display: none; }
+      ${HELP_PARTS.map((name) => `astl-editor::part(preview-${name}) { --astl-test-${name}: on; }`).join('\n')}
+    `;
+    document.head.append(style);
+    const { editor } = await mountEditor({ value: HINTED });
+    await editor.preview();
+    const shadow = root(player(editor));
+    const row = shadow.querySelector<HTMLElement>('.astl-help') as HTMLElement;
+    const hint = row.querySelector<HTMLElement>('[part~="hint-button"]') as HTMLElement;
+    const check = row.querySelector<HTMLElement>('[part~="check-button"]') as HTMLElement;
+    expect(hint.getBoundingClientRect().right).toBeLessThan(check.getBoundingClientRect().left);
+    expect(Math.round(check.getBoundingClientRect().left - hint.getBoundingClientRect().right)).toBe(40);
+    // Every help part there reaches the host's rule: a hint asked for, the question answered and checked, the fields
+    // checked together, then the hint at the top.
+    hint.click();
+    await vi.waitFor(() => expect(row.querySelector('[part~="hint-cost"]')).not.toBeNull());
+    const first = shadow.querySelector('astl-choice') as HTMLElement;
+    await userEvent.click(root(first).querySelector('input') as HTMLInputElement);
+    check.click();
+    await vi.waitFor(() => expect(row.querySelector('[part~="help-why"]')).not.toBeNull());
+    const shared = shadow.querySelector<HTMLElement>('[part~="check"] [part~="check-button"]') as HTMLElement;
+    shared.click();
+    await vi.waitFor(() => expect(shadow.querySelector('[part~="check-summary"]')).not.toBeNull());
+    editor.hintPosition = 'top';
+    await update(editor);
+    const seen = new Set<string>();
+    for (const element of shadow.querySelectorAll<HTMLElement>('[part]')) {
+      for (const name of (element.getAttribute('part') ?? '').split(/\s+/)) {
+        if (!HELP_PARTS.includes(name)) continue;
+        expect(getComputedStyle(element).getPropertyValue(`--astl-test-${name}`), name).toBe('on');
+        seen.add(name);
+      }
+    }
+    // All but a failed hint request's problem, which needs the checker to refuse.
+    expect([...seen].sort()).toEqual(HELP_PARTS.filter((name) => name !== 'help-problem').sort());
+    expect(getComputedStyle(shadow.querySelector('[part~="hint-cost"]') as HTMLElement).display).toBe('none');
   });
 });
 
