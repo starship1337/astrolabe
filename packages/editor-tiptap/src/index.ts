@@ -8,3 +8,5 @@
 export type { DefineEditorOptions, EditorHostView } from './define.js';
 export { defineEditor } from './define.js';
 export { AstlEditor } from './element.js';
+export type { PageAction } from './page-actions.js';
+export { PAGE_ACTIONS } from './page-actions.js';

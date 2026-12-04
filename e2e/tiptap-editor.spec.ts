@@ -647,3 +647,102 @@ test('Given the TipTap example with hint-position="top" on the editor, When the 
   expect(moved.y).toBeGreaterThanOrEqual(below.y + below.height - 1);
   expect(below.y).toBeLessThan(area.y);
 });
+
+test('Given the TipTap example under the strict CSP, When a host lays out the toolbar, puts a button at each of its ends and leaves the page heads only "Check this page", Then the bar shows the host\'s order with its buttons in the band, each a tab stop, the toolbar\'s size follows a wrap, an Escape that closes a menu stays with the toolbar, and nothing breaks the policy', async ({
+  page,
+}) => {
+  await strictPolicy(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${TIPTAP_ORIGIN}/`);
+  await expect(surface(page)).toBeVisible();
+  // What a host does from its own script: the options are properties, the ends are children.
+  await page.evaluate(() => {
+    const element = document.querySelector('astl-editor') as HTMLElement & {
+      toolbarLayout: unknown;
+      pageActions: unknown;
+      value: string;
+    };
+    element.toolbarLayout = [['undo', 'redo'], ['style'], ['bold', 'italic'], ['elements', 'views']];
+    element.pageActions = ['check'];
+    element.value =
+      '<astl-doc lang="en"><astl-page id="one"><p>First.</p></astl-page><astl-page id="two"><p>Second.</p></astl-page></astl-doc>';
+    for (const [slot, text] of [
+      ['toolbar-start', 'Back'],
+      ['toolbar-end', 'Save'],
+    ] as const) {
+      const button = Object.assign(document.createElement('button'), {
+        type: 'button',
+        textContent: text,
+        slot,
+      });
+      element.append(button);
+    }
+    const heard: string[] = [];
+    (window as unknown as { heard: string[] }).heard = heard;
+    element.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') heard.push('Escape');
+    });
+  });
+  const toolbar = editor(page).getByRole('toolbar', { name: 'Format and insert' });
+  await expect(toolbar.locator('[data-item]')).toHaveCount(9);
+  expect(
+    await toolbar
+      .locator('[data-item]')
+      .evaluateAll((buttons) => buttons.map((b) => b.getAttribute('data-id'))),
+  ).toEqual([
+    'undo',
+    'redo',
+    'style',
+    'bold',
+    'italic',
+    'elements',
+    'view-visual',
+    'view-source',
+    // The example's own view of the styles.
+    'view-styles',
+  ]);
+  // The host's buttons in the band, at its ends: Tab goes Back, the toolbar's one stop, Save, then the text.
+  const back = page.getByRole('button', { name: 'Back', exact: true });
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  const band = await toolbar.boundingBox();
+  const [backBox, saveBox] = [await back.boundingBox(), await save.boundingBox()];
+  if (band === null || backBox === null || saveBox === null) throw new Error('not laid out');
+  expect(backBox.x).toBeGreaterThanOrEqual(band.x);
+  expect(saveBox.x + saveBox.width).toBeLessThanOrEqual(band.x + band.width);
+  await back.focus();
+  await page.keyboard.press('Tab');
+  await expect(toolbar.getByRole('button', { name: 'Undo', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(save).toBeFocused();
+  // Each page's head draws "Check this page" alone.
+  const heads = surface(page).locator('.astl-page-head');
+  await expect(heads).toHaveCount(2);
+  for (const head of await heads.all()) {
+    await expect(head.locator('button')).toHaveCount(1);
+    await expect(head.locator('button')).toHaveAttribute('data-action', 'check');
+  }
+  // The toolbar's block size on the element, also after it wraps in a narrow window.
+  const size = () =>
+    page.evaluate(() => {
+      const element = document.querySelector('astl-editor') as HTMLElement & { toolbar: HTMLElement };
+      return [
+        getComputedStyle(element).getPropertyValue('--astl-editor-toolbar-block-size').trim(),
+        `${element.toolbar.getBoundingClientRect().height}px`,
+      ];
+    });
+  await expect.poll(async () => new Set(await size()).size).toBe(1);
+  const [wide] = await size();
+  await page.setViewportSize({ width: 420, height: 900 });
+  await expect.poll(async () => (await size())[0]).not.toBe(wide);
+  await expect.poll(async () => new Set(await size()).size).toBe(1);
+  // "Elements" opens and Escape closes it, back on its button: the host's listener on the editor hears nothing.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await toolbar.getByRole('button', { name: 'Elements', exact: true }).click();
+  await expect(editor(page).getByRole('searchbox', { name: 'Search' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(toolbar.getByRole('button', { name: 'Elements', exact: true })).toBeFocused();
+  expect(await page.evaluate(() => (window as unknown as { heard: string[] }).heard)).toEqual([]);
+  expect(await page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)).toEqual(
+    [],
+  );
+});

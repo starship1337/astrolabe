@@ -344,9 +344,17 @@ export class AstlPictureDialog extends AuthoringElement {
       dir=${dir}
       aria-labelledby="picture-title"
       @close=${() => {
-        // Escape, or a close the page made. The event comes a task later: a dialog opened again since stays, and one
-        // that stepped aside for the host's library still asks.
+        // A close the page made, or the browser's own close request. The event comes a task later: a dialog opened again
+        // since stays, and one that stepped aside for the host's library still asks.
         if (!this.#picking && !this.#dialog()?.open) this.#finish(null);
+      }}
+      @keydown=${(event: KeyboardEvent) => {
+        // Escape cancels here and goes no further: a host's keydown listener around the editor never hears an Escape
+        // that closed this dialog.
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+        event.preventDefault();
+        event.stopPropagation();
+        this.#finish(null);
       }}
     >
       <form @submit=${(event: Event) => this.#submit(event)} novalidate>

@@ -31,6 +31,7 @@ import {
   createAuthoring,
   DEFAULT_FONTS,
   DEFAULT_STYLES,
+  DEFAULT_TOOLBAR_LAYOUT,
   EDITOR_NAMESPACE,
   type EditorFont,
   type EditorStylePreset,
@@ -40,7 +41,9 @@ import {
   type HelpPart,
   type Outline,
   type PickPicture,
+  type ToolbarLayout,
   type ToolbarView,
+  toolbarButtonParts,
   type UploadAsset,
 } from '@astl/editor';
 import { createEngine } from '@astl/engine';
@@ -61,6 +64,7 @@ import {
 import { keyed } from 'lit/directives/keyed.js';
 import type { SurfaceChange } from './blocks.js';
 import type { DefineEditorOptions, EditorHostView } from './define.js';
+import { PAGE_ACTIONS, type PageAction, pageActionsOf } from './page-actions.js';
 import type { Surface } from './surface.js';
 
 /**
@@ -121,11 +125,6 @@ const editorStyles: CSSResultGroup = [
     .surface {
       position: relative;
     }
-    ::slotted(*) {
-      box-sizing: border-box;
-      inline-size: 100%;
-      max-inline-size: 100%;
-    }
     .status {
       margin: 0;
       padding: var(--astl-space-4);
@@ -133,6 +132,14 @@ const editorStyles: CSSResultGroup = [
       border-radius: var(--astl-radius-l);
       background: var(--astl-surface);
       color: var(--astl-ink-muted);
+    }
+  `,
+  // The host's elements take their column's width; those in the toolbar's ends keep their own, as items of its bar.
+  css`
+    ::slotted(:not([slot='toolbar-start'], [slot='toolbar-end'])) {
+      box-sizing: border-box;
+      inline-size: 100%;
+      max-inline-size: 100%;
     }
   `,
   // The side column and the host's columns in another view, and a host column with nothing slotted: out of the way (the
@@ -237,6 +244,10 @@ interface Registered {
   readonly featured: readonly string[];
   /** The host's views (`DefineEditorOptions.views`). */
   readonly views: readonly EditorHostView[];
+  /** The toolbar's items and their order (`DefineEditorOptions.toolbarLayout`). */
+  readonly toolbarLayout: ToolbarLayout;
+  /** The buttons of the page heads (`DefineEditorOptions.pageActions`). */
+  readonly pageActions: readonly PageAction[];
   /** The insert menus' catalogs (`DefineEditorOptions.menuMessages`). */
   readonly menuMessages: (() => Promise<readonly MessageCatalog[]>) | null;
   /** The engine of every registered component, for editors without a `components` list. */
@@ -293,6 +304,8 @@ const EMPTY: Lists = {
   styles: DEFAULT_STYLES,
   featured: [],
   views: [],
+  toolbarLayout: DEFAULT_TOOLBAR_LAYOUT,
+  pageActions: PAGE_ACTIONS,
   menuMessages: null,
 };
 
@@ -344,12 +357,14 @@ export function register(options: DefineEditorOptions): void {
     styles: options.styles ?? before.styles,
     featured: options.featured ?? before.featured,
     views: options.views ?? before.views,
+    toolbarLayout: options.toolbarLayout ?? before.toolbarLayout,
+    pageActions: options.pageActions ?? before.pageActions,
     menuMessages: options.menuMessages ?? before.menuMessages,
   };
   // Nothing new (the same objects again): connected editors keep their surface, cursor and undo history.
   const maps = ['components', 'editors', 'elements', 'styleTemplates', 'slotKinds'] as const;
   const profile = (p: Lists['profile']) => JSON.stringify(Object.entries(p).sort());
-  if (
+  const sameKit =
     registered !== null &&
     maps.every((list) => lists[list].size === before[list].size) &&
     lists.catalogs.length === before.catalogs.length &&
@@ -360,10 +375,13 @@ export function register(options: DefineEditorOptions): void {
     lists.menuMessages === before.menuMessages &&
     JSON.stringify(lists.fonts) === JSON.stringify(before.fonts) &&
     JSON.stringify(lists.styles) === JSON.stringify(before.styles) &&
-    lists.featured.join(' ') === before.featured.join(' ') &&
-    JSON.stringify(lists.views) === JSON.stringify(before.views) &&
-    profile(lists.profile) === profile(before.profile)
-  ) {
+    profile(lists.profile) === profile(before.profile);
+  // Only the toolbar's and the page heads' layout changed: the same authoring, so the editors keep their surfaces.
+  if (registered !== null && sameKit) {
+    const layout = (r: Lists) => JSON.stringify([r.featured, r.views, r.toolbarLayout, r.pageActions]);
+    if (layout(lists) === layout(before)) return;
+    registered = { ...registered, ...lists };
+    for (const editor of connected) editor.requestUpdate();
     return;
   }
   // The engine and the kit check definitions and descriptors now, not when an editor first renders.
@@ -409,6 +427,8 @@ interface Notice {
 const CHANGE = 'astl-editor-change';
 const READY = 'astl-editor-ready';
 const VIEW = 'astl-editor-view';
+/** The toolbar's block size in px, kept on the element for a host's layout (a sticky toolbar, columns under it). */
+const TOOLBAR_SIZE = '--astl-editor-toolbar-block-size';
 
 /** The views of every editor: the surface, and the source as HTML (not for a surface that is the source already). */
 const OWN_VIEWS: readonly string[] = ['visual', 'source'];
@@ -489,6 +509,8 @@ export class AstlEditor extends LitElement {
     components: { converter: listAttribute },
     featured: { converter: listAttribute },
     panels: { converter: listAttribute },
+    toolbarLayout: { attribute: false },
+    pageActions: { attribute: 'page-actions', converter: listAttribute },
     view: {},
     views: { converter: viewsAttribute },
     theme: {},
@@ -517,6 +539,18 @@ export class AstlEditor extends LitElement {
    * or `<astl-issues>`, wired with `authoring` and `adapter` once the editor is ready.
    */
   declare panels: readonly string[] | null;
+  /**
+   * The toolbar's items and their order, for this editor, in place of the `toolbarLayout` of `defineEditor`: groups of
+   * item names (`TOOLBAR_ITEMS`), a rule between groups; an item not named is not drawn. Null: the registered layout.
+   */
+  declare toolbarLayout: ToolbarLayout | null;
+  /**
+   * The buttons of each page's head on the TipTap surface, in order (space-separated in the attribute): `add-title`,
+   * `check`, `join`, `delete`; one not listed is not drawn, and a change redraws the heads at once. Null: the list
+   * `defineEditor` got. The adapter's `addPage`, `mergePage`, `removePage` and `setPageCheck` stay for a host's own
+   * controls.
+   */
+  declare pageActions: readonly PageAction[] | null;
   /**
    * What the editor shows: `visual` (default) the surface; `source` the document's HTML in a text area, which leaving
    * applies (with errors the editor stays there and lists them, so no text is lost); or the `name` of one of `views`.
@@ -629,6 +663,8 @@ export class AstlEditor extends LitElement {
     this.components = null;
     this.featured = null;
     this.panels = null;
+    this.toolbarLayout = null;
+    this.pageActions = null;
     this.view = 'visual';
     this.views = null;
     this.theme = 'auto';
@@ -665,6 +701,27 @@ export class AstlEditor extends LitElement {
   }
 
   /**
+   * The toolbar (`<astl-toolbar>`, `part="toolbar"`) once the editor has rendered, else null: for its box, its
+   * `popupOpen` and its `openMenu` and `openStyle`.
+   */
+  get toolbar(): AstlToolbar | null {
+    return this.shadowRoot?.querySelector<AstlToolbar>('astl-toolbar') ?? null;
+  }
+
+  /** Keeps `--astl-editor-toolbar-block-size` on this element: the toolbar's block size, one row or more. */
+  readonly #toolbarSize = new ResizeObserver(([entry]) => {
+    const size = entry?.borderBoxSize[0]?.blockSize;
+    if (size !== undefined) this.style.setProperty(TOOLBAR_SIZE, `${size}px`);
+  });
+
+  /** Measures the toolbar while connected (the same element across renders). */
+  #measureToolbar(): void {
+    this.#toolbarSize.disconnect();
+    const toolbar = this.isConnected ? this.toolbar : null;
+    if (toolbar !== null) this.#toolbarSize.observe(toolbar);
+  }
+
+  /**
    * Compiles the current value and plays it in the preview, as the preview's own button does. Resolves when it plays,
    * or shows why it cannot.
    */
@@ -692,12 +749,14 @@ export class AstlEditor extends LitElement {
     // applied the properties set before the element was defined (an `adapter`).
     if (this.#builtIn === true) void this.#open();
     this.#subscribe();
+    this.#measureToolbar();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     connected.delete(this);
     clearTimeout(this.#counting);
+    this.#measureToolbar();
     this.#readyFor = null;
     this.#subscribe();
     // ProseMirror listens on the document: a removed editor is destroyed, its source kept for a reconnect.
@@ -707,6 +766,13 @@ export class AstlEditor extends LitElement {
     surface.destroy();
     this.#surface = null;
     this.adapter = null;
+  }
+
+  /** The page heads' buttons: the element's (also in the attribute's form, a string), else the registered ones. */
+  #pageActions(): readonly PageAction[] {
+    const given = this.pageActions as readonly string[] | string | null;
+    const list = typeof given === 'string' ? given.split(/\s+/) : given;
+    return pageActionsOf(Array.isArray(list) ? list : current().pageActions);
   }
 
   /** The host's views: the element's, else the registered ones. */
@@ -801,15 +867,22 @@ export class AstlEditor extends LitElement {
         source,
         this.#pictures,
         this.#pages,
+        this.#pageActions(),
       );
       this.adapter = this.#surface.adapter;
     }
     this.#subscribe();
   }
 
+  protected override firstUpdated(): void {
+    this.#measureToolbar();
+  }
+
   protected override updated(changed: PropertyValues<this>): void {
     // The preview reads its theme when it renders.
     if (changed.has('theme')) this.renderRoot.querySelector<LitElement>('astl-preview')?.requestUpdate();
+    // The element's list, or a registration's: the heads draw again only when it says something new.
+    this.#surface?.setPageActions(this.#pageActions());
     const adapter = this.adapter;
     if (adapter !== null && adapter !== this.#readyFor && this.isConnected) {
       this.#readyFor = adapter;
@@ -849,6 +922,7 @@ export class AstlEditor extends LitElement {
         this.value,
         this.#pictures,
         this.#pages,
+        this.#pageActions(),
       );
       this.#pending = null;
       this.adapter = this.#surface.adapter;
@@ -916,10 +990,28 @@ export class AstlEditor extends LitElement {
       typeof value === 'string' ? value.split(/\s+/).filter((name) => name !== '') : value;
     const featured = list(this.featured) ?? current().featured;
     const panels = (list(this.panels) ?? PANELS).filter((name) => PANELS.includes(name));
+    const toolbarLayout = Array.isArray(this.toolbarLayout) ? this.toolbarLayout : current().toolbarLayout;
+    const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
+    const view = this.#view();
+    // A surface that edits the source as text is the HTML already: its one view takes the HTML view's name and
+    // description, as it makes that view needless.
+    const views: ToolbarView[] = [
+      ...this.#ownViews().map((name) => {
+        const shown = adapter?.editsSource === true ? 'source' : name;
+        return { name, label: t(`view.${shown}`), description: t(`view.${shown}Hint`) };
+      }),
+      ...this.#hostViews(),
+    ];
     const icons = new Set([
       ...KIT_ICONS,
       ...authoring.descriptors.flatMap((d) => [d.icon, ...(d.templates ?? []).map((t) => t.icon ?? d.icon)]),
     ]);
+    // Every button by its name too, so a host restyles one (`::part(toolbar-button-bold)`).
+    const buttons = toolbarButtonParts({
+      featured,
+      wraps: authoring.descriptors.filter((d) => d.wrap !== undefined).map((d) => d.manifest.tag),
+      views: views.map((one) => one.name),
+    });
     const exported = [
       'toolbar: toolbar-bar',
       'button: toolbar-button',
@@ -935,31 +1027,21 @@ export class AstlEditor extends LitElement {
       'style-panel',
     ]
       .concat([...icons].map((name) => `icon-${name}`))
+      .concat(buttons.map((name) => `${name}: toolbar-${name}`))
       .join(', ');
     const panel = (name: string) =>
       name === 'issues'
         ? html`<astl-issues part="issues" data-theme=${theme} .authoring=${authoring} .adapter=${adapter}></astl-issues>`
         : html`<astl-inspector part="inspector" exportparts=${INSPECTOR_PARTS} data-theme=${theme} .authoring=${authoring} .adapter=${adapter}></astl-inspector>`;
-    const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
-    const view = this.#view();
-    // A surface that edits the source as text is the HTML already: its one view takes the HTML view's name and
-    // description, as it makes that view needless.
-    const views: ToolbarView[] = [
-      ...this.#ownViews().map((name) => {
-        const shown = adapter?.editsSource === true ? 'source' : name;
-        return { name, label: t(`view.${shown}`), description: t(`view.${shown}Hint`) };
-      }),
-      ...this.#hostViews(),
-    ];
     // The toolbar spans the editor, as a word processor's: above the text and the side column.
     // Another view takes the surface's place, without the side column; the notice line stays, the one live region.
     const away = view !== 'visual';
     return html`<div class=${panels.length === 0 || away ? 'layout solo' : 'layout'}>
       <astl-toolbar part="toolbar" exportparts=${exported} data-theme=${theme} .authoring=${authoring}
-        .adapter=${adapter} .featured=${featured} .views=${views} .view=${view}
+        .adapter=${adapter} .featured=${featured} .views=${views} .view=${view} .layout=${toolbarLayout}
         @astl-toolbar-view=${(event: CustomEvent<{ view: string }>) => {
           this.view = event.detail.view;
-        }}></astl-toolbar>
+        }}><slot name="toolbar-start" slot="start"></slot><slot name="toolbar-end" slot="end"></slot></astl-toolbar>
       ${this.#statusLine()}
       <div class="work" part="work">
         <div class="start" part="start" ?hidden=${away || !this.#slotted.start}>

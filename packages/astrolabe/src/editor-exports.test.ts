@@ -31,7 +31,6 @@ function exported(path: string): Set<string> {
 const BUILDING_BLOCKS: Readonly<Record<string, string>> = {
   defineAuthoringElements: 'defines the kit without <astl-editor>, for an editor of one own',
   AstlInsertMenu: 'kit element inside the toolbar',
-  AstlToolbar: 'kit element inside <astl-editor>',
   AstlPictureDialog: 'kit element inside the insert menu',
   AstlPictureField: 'kit element inside the inspector',
   AstlPreview: 'kit element inside <astl-editor>',
@@ -45,6 +44,7 @@ const BUILDING_BLOCKS: Readonly<Record<string, string>> = {
   INSERTED: 'insert menu event, for a menu placed alone',
   VIEW_PICKED: 'toolbar event, handled by <astl-editor>',
   FEATURED_ITEMS: 'toolbar default, which defineEditor replaces with DEFAULT_FEATURED',
+  toolbarButtonParts: 'the part names of the toolbar, which <astl-editor> exports',
   GLYPHS: 'icons for a menu of one own',
   TYPE_GLYPHS: 'icons for a menu of one own',
   issueStyles: 'issue list rendering, for a panel of one own',
@@ -102,6 +102,16 @@ it('exports every public name of @astl/editor but the kit building blocks, which
   expect(Object.keys(BUILDING_BLOCKS).filter((name) => !kit.has(name) || umbrella.has(name))).toEqual([]);
   // The help for students' event and loader, for a host's own inspector (asked for by a host, 2026-12-03).
   for (const name of ['HELP_OPEN', 'HelpOpen', 'HelpPart', 'loadHelpForm', 'AstlInspector']) {
+    expect(umbrella.has(name), name).toBe(true);
+  }
+  // The toolbar's layout and the type of `<astl-editor>`'s `toolbar`, for a host's own layout of the bar.
+  for (const name of [
+    'TOOLBAR_ITEMS',
+    'DEFAULT_TOOLBAR_LAYOUT',
+    'ToolbarItem',
+    'ToolbarLayout',
+    'AstlToolbar',
+  ]) {
     expect(umbrella.has(name), name).toBe(true);
   }
 });

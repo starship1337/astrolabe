@@ -31,6 +31,85 @@ import { fitViewport, inheritTokens, kitStyles, VIEWPORT_MARGIN } from './styles
 /** Kit items a host can feature besides component tags (`tag`) and starters (`tag:template`). */
 export const FEATURED_ITEMS: readonly string[] = ['text', 'picture', 'page-break'];
 
+/**
+ * A name of the toolbar's items, for its layout (`ToolbarLayout`). `featured` stands for the featured inserts in their
+ * order, `wraps` for the types' commands on the selection ("Mark word") and `views` for the view switch.
+ */
+export type ToolbarItem =
+  | 'style'
+  | 'font'
+  | 'size'
+  | 'bold'
+  | 'italic'
+  | 'underline'
+  | 'link'
+  | 'color'
+  | 'highlight'
+  | 'align'
+  | 'spacing'
+  | 'bulleted'
+  | 'numbered'
+  | 'clear'
+  | 'featured'
+  | 'elements'
+  | 'templates'
+  | 'layouts'
+  | 'wraps'
+  | 'views'
+  | 'undo'
+  | 'redo';
+
+/** The toolbar's groups of items, in order: a rule parts each group from the one before. */
+export type ToolbarLayout = readonly (readonly ToolbarItem[])[];
+
+/**
+ * The toolbar's own layout: the text style; font and size; the marks and link; the colours; alignment and spacing; the
+ * lists and clear formatting; the inserts; the types' commands; the view switch; undo and redo.
+ */
+export const DEFAULT_TOOLBAR_LAYOUT: ToolbarLayout = [
+  ['style'],
+  ['font', 'size'],
+  ['bold', 'italic', 'underline', 'link'],
+  ['color', 'highlight'],
+  ['align', 'spacing'],
+  ['bulleted', 'numbered', 'clear'],
+  ['featured', 'elements', 'templates', 'layouts'],
+  ['wraps'],
+  ['views'],
+  ['undo', 'redo'],
+];
+
+/** Every item of the toolbar, by name, in the default layout's order: the formats, then the actions. */
+export const TOOLBAR_ITEMS: readonly ToolbarItem[] = DEFAULT_TOOLBAR_LAYOUT.flat();
+
+/** The formats, from the text style to clear formatting: on a phone a group of them alone scrolls in a row. */
+const FORMATS: ReadonlySet<string> = new Set(TOOLBAR_ITEMS.slice(0, TOOLBAR_ITEMS.indexOf('featured')));
+const INSERTS: ReadonlySet<string> = new Set(['featured', 'elements', 'templates', 'layouts']);
+/** The items of one button each, whose id is their name. */
+const SINGLE_ITEMS: readonly string[] = TOOLBAR_ITEMS.filter(
+  (name) => name !== 'featured' && name !== 'wraps' && name !== 'views',
+);
+
+/** A button's part by its id: a starter's `:`, and anything else a CSS name cannot hold, becomes `_`. */
+const partOf = (id: string): string => `button-${id.replace(/[^A-Za-z0-9-]/g, '_')}`;
+
+/**
+ * The part of every button a toolbar may draw (`button-<name>`) with these featured inserts, types with a command
+ * (their tags) and views, for an element that holds a toolbar and exports its parts.
+ */
+export function toolbarButtonParts(options: {
+  readonly featured: readonly string[];
+  readonly wraps: readonly string[];
+  readonly views: readonly string[];
+}): string[] {
+  return [
+    ...SINGLE_ITEMS,
+    ...options.featured.map((name) => `insert-${name}`),
+    ...options.wraps.map((tag) => `wrap-${tag}`),
+    ...options.views.map((name) => `view-${name}`),
+  ].map(partOf);
+}
+
 const ICONS = {
   bold: svg`<path d="M6 4h5a3 3 0 0 1 0 6H6zm0 6h6a3 3 0 0 1 0 6H6z" stroke-width="2"/>`,
   italic: svg`<path d="M9 4h7M4 16h7M12.5 4l-5 12"/>`,
@@ -123,17 +202,32 @@ interface Item {
 
 const NO_STATE: EditorFormatState = { active: [], enabled: [], href: null, undo: false, redo: false };
 
+/** A group of the bar, in its layout's order. */
+interface Group {
+  readonly items: readonly Item[];
+  /** Formats alone: on a phone it scrolls in a row with the format groups beside it. */
+  readonly format: boolean;
+  /** The view switch, a radio group of its own. */
+  readonly views: boolean;
+  /** It holds inserts (a hook for tests and the class `inserts`). */
+  readonly inserts: boolean;
+  /** The rest of a layout's group the view switch parted: no rule before it. */
+  readonly continued: boolean;
+}
+
 /**
- * The bar: groups with a thin rule between them (each group's `separator`, a part a host can redraw), undo and redo at
- * its end. A group that wraps to the start of a row has its rule on the bar's own border, where it does not show. Wider
- * than a phone, the groups wrap into rows when they do not fit, so every button is on show. The groups sit in two
- * wrappers, the formats (`formats`: the text style to the lists) and the actions (`actions`: the inserts, the types'
- * commands, the view switch, undo and redo), which only a phone lays out: there the formats are one row that scrolls
- * sideways, as a mobile editor's (wrapped, they would push the text below the fold), and the actions wrap under it, so
- * none of them is ever out of sight. A shade at an edge of the formats says more buttons lie that way (the covers
- * scroll with the buttons and hide it at either end), and the arrow keys scroll the focused button into view. The
- * actions wrap button by button, without rules (a group that wrapped as a whole would take a row of its own): only the
- * view switch and undo with redo stay together.
+ * The bar: groups with a thin rule between them (each group's `separator`, a part a host can redraw), in the order of
+ * `layout`; undo and redo, as its last group, at its end. A group that wraps to the start of a row has its rule on the
+ * bar's own border, where it does not show. Wider than a phone, the groups wrap into rows when they do not fit, so every
+ * button is on show. Each run of groups of formats alone sits in a wrapper (`formats`) and each run of the others in
+ * another (`actions`: the inserts, the types' commands, the view switch, undo and redo), which only a phone lays out:
+ * there a run of formats is one row that scrolls sideways, as a mobile editor's (wrapped, they would push the text below
+ * the fold), and the actions wrap, so none of them is ever out of sight. A shade at an edge of the formats says more
+ * buttons lie that way (the covers scroll with the buttons and hide it at either end), and the arrow keys scroll the
+ * focused button into view. The actions wrap button by button, without rules (a group that wrapped as a whole would
+ * take a row of its own): only the view switch and undo with redo stay together. The host's own elements (the `start`
+ * and `end` slots) sit at the bar's ends and wrap with its groups; on a phone they wrap with the run of actions beside
+ * them, or take a row of their own beside a run of formats.
  */
 const barStyles: CSSResult = css`
   :host {
@@ -152,8 +246,12 @@ const barStyles: CSSResult = css`
     background: var(--astl-surface);
   }
   .formats,
-  .actions {
+  .actions,
+  .host {
     display: contents;
+  }
+  .host[hidden] {
+    display: none;
   }
   .group {
     display: flex;
@@ -162,7 +260,7 @@ const barStyles: CSSResult = css`
     gap: var(--astl-space-1);
   }
   .group + .group,
-  .formats + .actions > .group:first-child {
+  :is(.formats, .actions) + :is(.formats, .actions) > .group:first-child {
     position: relative;
     margin-inline-start: calc(-1 * var(--astl-space-2) - var(--astl-outline-width));
     padding-inline-start: calc(var(--astl-space-2) + var(--astl-outline-width));
@@ -173,7 +271,7 @@ const barStyles: CSSResult = css`
     inset-inline-start: 0;
     border-inline-start: var(--astl-outline-width) solid var(--astl-line);
   }
-  .group.history {
+  .group.history.end {
     margin-inline-start: auto;
   }
   @container (inline-size < 30rem) {
@@ -182,26 +280,34 @@ const barStyles: CSSResult = css`
       align-items: stretch;
     }
     .formats,
-    .actions {
+    .actions,
+    .host {
       display: flex;
       align-items: center;
     }
-    .actions {
+    .actions,
+    .host {
       flex-wrap: wrap;
       gap: var(--astl-space-1);
     }
-    .actions > .group:not(.views, .history) {
+    .actions > .group:not(.views, .history),
+    .actions > .host:not([hidden]) {
       display: contents;
     }
-    .actions .separator {
+    .actions .separator,
+    .formats > .group:first-child > .separator {
       display: none;
     }
-    .actions > .group {
+    .actions > .group,
+    .formats > .group:first-child {
       margin-inline-start: 0;
     }
+    .formats > .group:first-child,
     .actions > .history {
-      margin-inline-start: auto;
       padding-inline-start: 0;
+    }
+    .actions > .history.end {
+      margin-inline-start: auto;
     }
     .formats {
       --ring: calc(var(--astl-editor-focus-width, 2px) + var(--astl-editor-focus-offset, 1px));
@@ -424,15 +530,16 @@ const popupStyles: CSSResult = css`
 `;
 
 /**
- * `<astl-toolbar>`: a word processor's toolbar for the editor in `adapter`, one row while it fits. In order: the text
- * style (a menu: paragraph, heading, subheading), bold, italic, underline, link, the two lists; the host's `featured`
- * inserts as buttons, "Elements" (every component and content insert) and "Templates" (the named starters), menus with
- * a search over one `<astl-insert-menu>`; the types' commands on the selection (`EditorDescriptor.wrap`, "Mark
- * word"); the view switch (`views`, two or more: a segmented control of radios); undo and redo at the end. Controls
- * the adapter has no capability for are left out (`format`, `undo`, `wrap`). One tab stop: the arrow keys, Home and
- * End move along it. Format buttons show the state at the cursor: pressed, or unavailable (`aria-disabled`, still
- * focusable). A press never moves the editor's cursor: a pointer's leaves the focus in the editor, and a key's gives
- * it back.
+ * `<astl-toolbar>`: a word processor's toolbar for the editor in `adapter`, one row while it fits. By default, in order:
+ * the text style (a menu: paragraph, heading, subheading), bold, italic, underline, link, the two lists; the host's
+ * `featured` inserts as buttons, "Elements" (every component and content insert) and "Templates" (the named starters),
+ * menus with a search over one `<astl-insert-menu>`; the types' commands on the selection (`EditorDescriptor.wrap`,
+ * "Mark word"); the view switch (`views`, two or more: a segmented control of radios); undo and redo at the end.
+ * `layout` names the items and their order. Controls the adapter has no capability for are left out (`format`, `undo`,
+ * `wrap`). One tab stop: the arrow keys, Home and End move along it. Format buttons show the state at the cursor:
+ * pressed, or unavailable (`aria-disabled`, still focusable). A press never moves the editor's cursor: a pointer's
+ * leaves the focus in the editor, and a key's gives it back. Each button is a part, `button button-<name>`. The host's
+ * elements in the slots `start` and `end` sit at the bar's ends, each with its own tab stop.
  */
 export class AstlToolbar extends AuthoringElement {
   static override properties: PropertyDeclarations = {
@@ -440,6 +547,7 @@ export class AstlToolbar extends AuthoringElement {
     featured: { attribute: false },
     views: { attribute: false },
     view: {},
+    layout: { attribute: false },
   };
 
   static override styles: CSSResultGroup = [
@@ -464,6 +572,12 @@ export class AstlToolbar extends AuthoringElement {
   declare views: readonly ToolbarView[];
   /** The name of the current view. */
   declare view: string;
+  /**
+   * The items and their order: groups of item names (`TOOLBAR_ITEMS`), a rule between groups. An item that is not named
+   * is not drawn; an unknown name is skipped, a name given twice shows at its first place, and the view switch is a
+   * group of its own. Default: `DEFAULT_TOOLBAR_LAYOUT`.
+   */
+  declare layout: ToolbarLayout;
 
   #state: EditorFormatState = NO_STATE;
   #styles: EditorStyleState | null = null;
@@ -486,16 +600,31 @@ export class AstlToolbar extends AuthoringElement {
     axis: 'inline',
   });
 
+  /** Whether the host's `start` and `end` slots have elements: an end is laid out only while its slot has. */
+  #slotted = { start: false, end: false };
+  /** Where Escape is heard: the toolbar's root (the shadow root of an editor around it) and the document. */
+  #heard: readonly (Document | ShadowRoot)[] = [];
+
   constructor() {
     super();
     this.featured = [];
     this.views = [];
     this.view = '';
+    this.layout = DEFAULT_TOOLBAR_LAYOUT;
   }
 
   /** The insert menu of "Elements" and "Templates": insert from it as a host would from `<astl-insert-menu>`. */
   get menu(): AstlInsertMenu | null {
     return this.renderRoot.querySelector<AstlInsertMenu>('astl-insert-menu');
+  }
+
+  /**
+   * Whether one of the toolbar's popups is open: the style menu, the link dialog, an insert menu, a style popup or the
+   * style panel. An Escape that closes one goes no further than the toolbar's root, so a keydown listener on an
+   * editor around it never hears it.
+   */
+  get popupOpen(): boolean {
+    return this.#popup !== null;
   }
 
   /** Opens "Elements", "Templates" or "Layout" with its search, as its button does. */
@@ -538,7 +667,11 @@ export class AstlToolbar extends AuthoringElement {
     super.connectedCallback();
     this.#follow();
     document.addEventListener('pointerdown', this.#outside, true);
-    document.addEventListener('keydown', this.#escape);
+    // The root first: an Escape from inside an editor around the toolbar (its text, its card) passes it before it
+    // reaches the editor and the host's listeners there. The document hears the rest of the page.
+    const root = this.getRootNode();
+    this.#heard = root instanceof ShadowRoot ? [root, document] : [document];
+    for (const target of this.#heard) target.addEventListener('keydown', this.#escape as EventListener);
     window.addEventListener('resize', this.#replace);
   }
 
@@ -546,7 +679,8 @@ export class AstlToolbar extends AuthoringElement {
     super.disconnectedCallback();
     this.#follow();
     document.removeEventListener('pointerdown', this.#outside, true);
-    document.removeEventListener('keydown', this.#escape);
+    for (const target of this.#heard) target.removeEventListener('keydown', this.#escape as EventListener);
+    this.#heard = [];
     window.removeEventListener('resize', this.#replace);
   }
 
@@ -568,6 +702,19 @@ export class AstlToolbar extends AuthoringElement {
     this.#off = { adapter, off: listen.call(adapter, () => this.requestUpdate()) };
   }
 
+  /**
+   * Whether an end has the host's elements: flattened, as an editor around the toolbar passes its own slot on, and it
+   * tells of changes there too (its event bubbles through this slot).
+   */
+  #slotChange = (event: Event): void => {
+    const slot = event.currentTarget as HTMLSlotElement;
+    const name = slot.name === 'end' ? 'end' : 'start';
+    const has = slot.assignedElements({ flatten: true }).length > 0;
+    if (this.#slotted[name] === has) return;
+    this.#slotted[name] = has;
+    this.requestUpdate();
+  };
+
   /** A press outside the open popup and its button closes it. */
   #outside = (event: Event): void => {
     if (this.#popup === null) return;
@@ -581,14 +728,18 @@ export class AstlToolbar extends AuthoringElement {
   };
 
   /**
-   * The style panel is not modal: the focus can leave it, by Tab or to the surface after an undo, and it stays open
-   * over what it covers. Escape closes it from there too; only from inside does the focus go back to its button.
+   * Escape closes the open popup, from inside it (the focus goes back to its button) or from anywhere else: the style
+   * panel is not modal, and the focus can leave it, by Tab or to the surface after an undo, while it stays open over
+   * what it covers. The key goes no further, so a host's listener on an editor around the toolbar hears only the
+   * Escapes no popup used: `defaultPrevented` cannot tell it, as ProseMirror claims every Escape in the text.
    */
   #escape = (event: KeyboardEvent): void => {
-    if (this.#popup !== 'panel' || event.key !== 'Escape') return;
-    const panel = this.renderRoot.querySelector('#panel');
-    const inside = panel !== null && event.composedPath().includes(panel);
-    // Inside, a field may have its own use for the key (a rename). ProseMirror claims every Escape, with no use for it.
+    const open = this.#popup;
+    if (open === null || event.key !== 'Escape') return;
+    const popup = this.renderRoot.querySelector(`#${popoverOf(open)}`);
+    const inside = popup !== null && event.composedPath().includes(popup);
+    event.stopPropagation();
+    // Inside, a field may have its own use for the key (a rename): the popup stays.
     if (inside && event.defaultPrevented) return;
     event.preventDefault();
     this.#close(inside);
@@ -737,10 +888,10 @@ export class AstlToolbar extends AuthoringElement {
     return known?.name ?? (stack.split(',')[0] ?? '').replace(/"/g, '').trim();
   }
 
-  /** The bar's style controls, by group (font and size; colours; alignment and spacing), and clear formatting. */
-  #styleGroups(): { fonts: Item[]; colors: Item[]; blocks: Item[]; clear: Item[] } {
+  /** The bar's style controls (font, size, the colours, alignment, spacing) and clear formatting; their ids are names. */
+  #styleItems(): Item[] {
     const styles = this.#styles;
-    if (styles === null) return { fonts: [], colors: [], blocks: [], clear: [] };
+    if (styles === null) return [];
     const { text, textEnabled, targets } = styles;
     const hasBlock = targets.some((target) => target.kind === 'block');
     const popupItem = (
@@ -785,38 +936,33 @@ export class AstlToolbar extends AuthoringElement {
           : align === 'justify'
             ? 'align-justify'
             : 'align-start';
-    return {
-      fonts: [valued('font', 'toolbar.font', font), valued('size', 'toolbar.size', size)],
-      colors: [
-        {
-          ...popupItem('color', this.t('toolbar.color'), textEnabled, ICONS.color, 'color'),
-          bar: text.color ?? null,
+    return [
+      valued('font', 'toolbar.font', font),
+      valued('size', 'toolbar.size', size),
+      {
+        ...popupItem('color', this.t('toolbar.color'), textEnabled, ICONS.color, 'color'),
+        bar: text.color ?? null,
+      },
+      {
+        ...popupItem('highlight', this.t('toolbar.highlight'), textEnabled, ICONS.highlight, 'highlight'),
+        bar: text['background-color'] ?? null,
+      },
+      popupItem('align', this.t('toolbar.align'), hasBlock, ICONS[alignIcon], alignIcon),
+      popupItem('spacing', this.t('toolbar.spacing'), hasBlock, ICONS.spacing, 'spacing'),
+      {
+        id: 'clear',
+        label: this.t('toolbar.clear'),
+        text: null,
+        icon: ICONS.clear,
+        iconName: 'clear',
+        disabled: !textEnabled && !hasBlock,
+        press: () => {
+          this.adapter?.style?.clear();
+          this.#done();
+          this.requestUpdate();
         },
-        {
-          ...popupItem('highlight', this.t('toolbar.highlight'), textEnabled, ICONS.highlight, 'highlight'),
-          bar: text['background-color'] ?? null,
-        },
-      ],
-      blocks: [
-        popupItem('align', this.t('toolbar.align'), hasBlock, ICONS[alignIcon], alignIcon),
-        popupItem('spacing', this.t('toolbar.spacing'), hasBlock, ICONS.spacing, 'spacing'),
-      ],
-      clear: [
-        {
-          id: 'clear',
-          label: this.t('toolbar.clear'),
-          text: null,
-          icon: ICONS.clear,
-          iconName: 'clear',
-          disabled: !textEnabled && !hasBlock,
-          press: () => {
-            this.adapter?.style?.clear();
-            this.#done();
-            this.requestUpdate();
-          },
-        },
-      ],
-    };
+      },
+    ];
   }
 
   async #insert(name: string): Promise<void> {
@@ -893,12 +1039,59 @@ export class AstlToolbar extends AuthoringElement {
     return items;
   }
 
-  /** The bar's buttons in order, by group (named for its class). */
-  #groups(): [string, Item[]][] {
+  /**
+   * The bar's groups, from `layout`: each name once, at its first place, with what the adapter can do; the view switch
+   * a group of its own; groups left empty go.
+   */
+  #groups(): Group[] {
+    const available = this.#available();
+    const seen = new Set<string>();
+    const groups: Group[] = [];
+    let continued = false;
+    const push = (items: readonly Item[], names: readonly string[], views = false) => {
+      if (items.length === 0) return;
+      groups.push({
+        items,
+        views,
+        continued,
+        format: names.every((name) => FORMATS.has(name)),
+        inserts: names.some((name) => INSERTS.has(name)),
+      });
+      continued = views;
+    };
+    for (const group of Array.isArray(this.layout) ? this.layout : []) {
+      if (!Array.isArray(group)) continue;
+      continued = false;
+      let items: Item[] = [];
+      let names: string[] = [];
+      for (const name of group as readonly string[]) {
+        const found = seen.has(name) ? undefined : available.get(name);
+        seen.add(name);
+        if (found === undefined) continue;
+        if (name === 'views') {
+          push(items, names);
+          push(found, [name], true);
+          items = [];
+          names = [];
+        } else {
+          items.push(...found);
+          if (found.length > 0) names.push(name);
+        }
+      }
+      push(items, names);
+    }
+    return groups;
+  }
+
+  /** What the bar can show, by name of the layout: none where the adapter has no capability for it. */
+  #available(): ReadonlyMap<string, readonly Item[]> {
     const adapter = this.adapter;
     const authoring = this.authoring;
     const state = this.#state;
-    const groups: [string, Item[]][] = [];
+    const available = new Map<string, readonly Item[]>();
+    const add = (...items: Item[]) => {
+      for (const item of items) available.set(item.id, [item]);
+    };
     const formatItem = (format: Toggle, popup?: Popup): Item => ({
       id: format,
       label: this.t(`toolbar.${format}`),
@@ -919,30 +1112,25 @@ export class AstlToolbar extends AuthoringElement {
       const named = this.#namedNow();
       const rule = named === null ? undefined : adapter.style?.rules().find((one) => one.name === named);
       const styleName = rule?.label ?? rule?.name ?? this.t(`toolbar.${current ?? 'paragraph'}`);
-      const style = this.#styleGroups();
-      groups.push([
-        'group',
-        [
-          {
-            id: 'style',
-            label: this.t('toolbar.style', { style: styleName }),
-            text: styleName,
-            icon: ICONS.chevron,
-            iconName: 'chevron',
-            menu: true,
-            // A selected picture or component has no text style, but its style form is in this menu.
-            disabled:
-              !STYLES.some((one) => state.enabled.includes(one)) && (this.#styles?.targets.length ?? 0) === 0,
-            popup: 'style',
-            press: () => void this.#open('style'),
-          },
-        ],
-      ]);
-      if (style.fonts.length > 0) groups.push(['group', style.fonts]);
-      groups.push(['group', [...MARKS.map((mark) => formatItem(mark)), formatItem('link', 'link')]]);
-      if (style.colors.length > 0) groups.push(['group', style.colors]);
-      if (style.blocks.length > 0) groups.push(['group', style.blocks]);
-      groups.push(['group', [...LISTS.map((list) => formatItem(list)), ...style.clear]]);
+      add(
+        {
+          id: 'style',
+          label: this.t('toolbar.style', { style: styleName }),
+          text: styleName,
+          icon: ICONS.chevron,
+          iconName: 'chevron',
+          menu: true,
+          // A selected picture or component has no text style, but its style form is in this menu.
+          disabled:
+            !STYLES.some((one) => state.enabled.includes(one)) && (this.#styles?.targets.length ?? 0) === 0,
+          popup: 'style',
+          press: () => void this.#open('style'),
+        },
+        ...MARKS.map((mark) => formatItem(mark)),
+        formatItem('link', 'link'),
+        ...LISTS.map((list) => formatItem(list)),
+        ...this.#styleItems(),
+      );
     }
     const menu = (popup: InsertMenu, icon: 'add' | 'templates' | 'layouts'): Item => ({
       id: popup,
@@ -957,23 +1145,18 @@ export class AstlToolbar extends AuthoringElement {
         else void this.#open(popup);
       },
     });
-    const starters = authoring?.descriptors.some((d) => (d.templates ?? []).length > 0) === true;
-    groups.push([
-      'group inserts',
-      [
-        ...this.#featuredItems(),
-        menu('elements', 'add'),
-        ...(starters ? [menu('templates', 'templates')] : []),
-        // Layouts are styles: a host without the style API has none to insert.
-        ...(adapter?.style !== undefined ? [menu('layouts', 'layouts')] : []),
-      ],
-    ]);
+    available.set('featured', this.#featuredItems());
+    add(menu('elements', 'add'));
+    if (authoring?.descriptors.some((d) => (d.templates ?? []).length > 0) === true)
+      add(menu('templates', 'templates'));
+    // Layouts are styles: a host without the style API has none to insert.
+    if (adapter?.style !== undefined) add(menu('layouts', 'layouts'));
     if (adapter?.wrap !== undefined && authoring !== null) {
-      const wraps = authoring.descriptors.filter((d) => d.wrap !== undefined);
-      if (wraps.length > 0) {
-        groups.push([
-          'group',
-          wraps.map((d) => {
+      available.set(
+        'wraps',
+        authoring.descriptors
+          .filter((d) => d.wrap !== undefined)
+          .map((d) => {
             const label = authoring.t(d.manifest.messages, d.wrap?.label ?? '');
             return {
               id: `wrap-${d.manifest.tag}`,
@@ -988,13 +1171,12 @@ export class AstlToolbar extends AuthoringElement {
               },
             };
           }),
-        ]);
-      }
+      );
     }
     // A switch needs two views at least.
     if (this.views.length > 1) {
-      groups.push([
-        'group views',
+      available.set(
+        'views',
         this.views.map((view) => ({
           id: `view-${view.name}`,
           label: view.label,
@@ -1009,7 +1191,7 @@ export class AstlToolbar extends AuthoringElement {
             this.dispatchEvent(new CustomEvent(VIEW_PICKED, { detail, bubbles: true, composed: true }));
           },
         })),
-      ]);
+      );
     }
     if (adapter?.undo !== undefined && adapter.redo !== undefined) {
       const history = (name: 'undo' | 'redo'): Item => ({
@@ -1025,13 +1207,19 @@ export class AstlToolbar extends AuthoringElement {
           this.#done();
         },
       });
-      groups.push(['group history', [history('undo'), history('redo')]]);
+      add(history('undo'), history('redo'));
     }
-    return groups;
+    return available;
+  }
+
+  /** The bar's own button an event came from: never a host's element in a slot, nor one of its ancestors. */
+  #buttonOf(event: Event): HTMLElement | null {
+    const button = (event.target as HTMLElement).closest<HTMLElement>('[data-item]');
+    return button !== null && button.getRootNode() === this.renderRoot ? button : null;
   }
 
   #keydown(event: KeyboardEvent): void {
-    const target = (event.target as HTMLElement).closest<HTMLElement>('[data-item]');
+    const target = this.#buttonOf(event);
     if (target === null) return;
     const index = Number(target.dataset.item);
     const item = this.#items[index];
@@ -1046,9 +1234,11 @@ export class AstlToolbar extends AuthoringElement {
 
   #button(item: Item, index: number): TemplateResult {
     const unavailable = item.disabled === true;
-    // The parts: every button; an icon-only one is also an `icon-button`, and an option of the view switch a `view`.
-    const part =
+    // The parts: every button, and each by its name; an icon-only one is also an `icon-button`, and an option of the
+    // view switch a `view`.
+    const kind =
       item.checked !== undefined ? 'button view' : item.text === null ? 'button icon-button' : 'button';
+    const part = `${kind} ${partOf(item.id)}`;
     return html`<button
       type="button"
       part=${part}
@@ -1094,7 +1284,7 @@ export class AstlToolbar extends AuthoringElement {
     </button>`;
   }
 
-  /** The arrows, Home and End along a menu's buttons; Escape closes it, back on its button; Tab goes on. */
+  /** The arrows, Home and End along a menu's buttons; Tab goes on (Escape: `#escape`). */
   #menuKeydown = (event: KeyboardEvent): void => {
     const buttons = [...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('button')];
     const at = buttons.indexOf(event.target as HTMLElement);
@@ -1105,9 +1295,6 @@ export class AstlToolbar extends AuthoringElement {
     } else if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault();
       buttons[event.key === 'Home' ? 0 : buttons.length - 1]?.focus();
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      this.#close(true);
     } else if (event.key === 'Tab') this.#close(false);
   };
 
@@ -1284,10 +1471,7 @@ export class AstlToolbar extends AuthoringElement {
       aria-label=${this.t('toolbar.link')}
       part="link"
       @keydown=${(event: KeyboardEvent) => {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          this.#close(true);
-        } else if (event.key === 'Enter' && (event.target as HTMLElement).localName === 'input') {
+        if (event.key === 'Enter' && (event.target as HTMLElement).localName === 'input') {
           event.preventDefault();
           apply();
         }
@@ -1331,12 +1515,6 @@ export class AstlToolbar extends AuthoringElement {
       role="dialog"
       aria-label=${this.t(`toolbar.${this.#menu}`)}
       part="insert"
-      @keydown=${(event: KeyboardEvent) => {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          this.#close(true);
-        }
-      }}
       @focusout=${(event: FocusEvent) => {
         const next = event.relatedTarget as Node | null;
         if (next !== null && !(event.currentTarget as HTMLElement).contains(next)) this.#close(false);
@@ -1381,29 +1559,42 @@ export class AstlToolbar extends AuthoringElement {
     const { lang, dir } = this.ui;
     // Out of the editing view (the first), only the switch works.
     const away = this.views.length > 0 && this.view !== this.views[0]?.name;
-    const groups = this.#groups().map(
-      ([name, items]) =>
-        [
-          name,
-          away
-            ? items.map((item) => (item.checked === undefined ? { ...item, disabled: true } : item))
-            : items,
-        ] as const,
+    const groups = this.#groups().map((group) =>
+      away
+        ? {
+            ...group,
+            items: group.items.map((item) =>
+              item.checked === undefined ? { ...item, disabled: true } : item,
+            ),
+          }
+        : group,
     );
-    this.#items = groups.flatMap(([, items]) => items);
+    this.#items = groups.flatMap((group) => group.items);
     let index = 0;
-    const group = ([name, items]: readonly [string, readonly Item[]], at: number) =>
-      html`<div class=${name} role=${name === 'group views' ? 'radiogroup' : 'presentation'}
-        part=${name === 'group views' ? 'views' : nothing}
-        aria-label=${name === 'group views' ? this.t('toolbar.view') : nothing}>
-        ${at === 0 || name === 'group views' ? nothing : html`<span class="separator" part="separator" aria-hidden="true"></span>`}
-        ${items.map((item) => this.#button(item, index++))}
+    const last = groups.length - 1;
+    const group = (g: Group, at: number) => {
+      const history = g.items.every((item) => item.id === 'undo' || item.id === 'redo');
+      // Undo and redo at the end of the bar go to the end of their row, as in a word processor.
+      const name = `group${g.inserts ? ' inserts' : ''}${g.views ? ' views' : ''}${history ? ` history${at === last ? ' end' : ''}` : ''}`;
+      return html`<div class=${name} role=${g.views ? 'radiogroup' : 'presentation'}
+        part=${g.views ? 'views' : nothing}
+        aria-label=${g.views ? this.t('toolbar.view') : nothing}>
+        ${at === 0 || g.views || g.continued ? nothing : html`<span class="separator" part="separator" aria-hidden="true"></span>`}
+        ${g.items.map((item) => this.#button(item, index++))}
       </div>`;
-    // The formats come first, up to the inserts: on a phone they scroll in a row of their own (barStyles).
-    const split = Math.max(
-      0,
-      groups.findIndex(([name]) => name === 'group inserts'),
-    );
+    };
+    // Runs of groups of formats alone, and of the others: on a phone a run of formats scrolls in a row (barStyles).
+    const runs: { readonly format: boolean; readonly groups: Group[]; readonly start: number }[] = [];
+    groups.forEach((g, at) => {
+      const run = runs.at(-1);
+      if (run?.format === g.format) run.groups.push(g);
+      else runs.push({ format: g.format, groups: [g], start: at });
+    });
+    const host = (name: 'start' | 'end') =>
+      html`<div class="host" ?hidden=${!this.#slotted[name]}><slot name=${name} @slotchange=${this.#slotChange}></slot></div>`;
+    // Beside a run of actions, the host's elements wrap with it on a phone, rather than taking a row of their own.
+    const first = runs[0]?.format === false;
+    const final = runs.at(-1)?.format === false;
     // The picture dialog is outside the popovers: a picture asked for from a menu or a featured button shows while
     // they are closed.
     return html`<div
@@ -1414,13 +1605,15 @@ export class AstlToolbar extends AuthoringElement {
         lang=${lang}
         dir=${dir}
         @mousedown=${(event: MouseEvent) => {
-          // A press keeps the editor's focus and selection.
-          if ((event.target as HTMLElement).closest('button') !== null) event.preventDefault();
+          // A press keeps the editor's focus and selection; the host's elements in the slots are the host's.
+          if (this.#buttonOf(event) !== null) event.preventDefault();
         }}
         @keydown=${(event: KeyboardEvent) => this.#keydown(event)}
       >
-        ${split === 0 ? nothing : html`<div class="formats">${groups.slice(0, split).map((g, at) => group(g, at))}</div>`}
-        <div class="actions">${groups.slice(split).map((g, at) => group(g, split + at))}</div>
+        ${first ? nothing : host('start')}${runs.map(
+          (run, at) =>
+            html`<div class=${run.format ? 'formats' : 'actions'}>${at === 0 && first ? host('start') : nothing}${run.groups.map((g, i) => group(g, run.start + i))}${at === runs.length - 1 && final ? host('end') : nothing}</div>`,
+        )}${final ? nothing : host('end')}
       </div>
       <div lang=${lang} dir=${dir}>
         ${this.#styleMenu()} ${this.#linkPopup()} ${this.#insertPopup()} ${this.#stylePopup()}

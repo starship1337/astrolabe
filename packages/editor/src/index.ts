@@ -32,8 +32,15 @@ export type { AstlStyleForm } from './elements/style-form.js';
 export type { HelpOpen, HelpPart, StyleOpen } from './elements/style-load.js';
 export { HELP_OPEN, loadHelpForm, loadStyleElements, STYLE_OPEN } from './elements/style-load.js';
 export type { AstlStyleRules } from './elements/style-rules.js';
-export type { InsertMenu, ToolbarView } from './elements/toolbar.js';
-export { AstlToolbar, FEATURED_ITEMS, VIEW_PICKED } from './elements/toolbar.js';
+export type { InsertMenu, ToolbarItem, ToolbarLayout, ToolbarView } from './elements/toolbar.js';
+export {
+  AstlToolbar,
+  DEFAULT_TOOLBAR_LAYOUT,
+  FEATURED_ITEMS,
+  TOOLBAR_ITEMS,
+  toolbarButtonParts,
+  VIEW_PICKED,
+} from './elements/toolbar.js';
 export type {
   CheckboxFieldModel,
   CheckTargetModel,

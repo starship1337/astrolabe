@@ -7,3 +7,5 @@
 export { createTiptapAdapter } from './adapter.js';
 export type { PictureHooks } from './nodes.js';
 export { astrolabeExtensions } from './nodes.js';
+export type { PageAction } from './page-actions.js';
+export { PAGE_ACTIONS } from './page-actions.js';

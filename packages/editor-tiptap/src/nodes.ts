@@ -102,6 +102,7 @@ import {
   type SurfaceChange,
 } from './blocks.js';
 import { currentLayoutExtension, deleteLayoutIn, isEmptyLayout, layoutAt } from './layouts.js';
+import { PAGE_ACTIONS, type PageAction, pageActionsOf } from './page-actions.js';
 import { inert } from './source.js';
 import { setPlacedStyle } from './style.js';
 
@@ -2111,6 +2112,25 @@ const layoutNodes: readonly Node[] = [
 /** Page heads made so far: each gets ids of its own for its title field's name. */
 let pageHeads = 0;
 
+/** What an editor's page heads draw (`pageActions`), and how each head draws itself again when that changes. */
+interface PageHeads {
+  actions: readonly PageAction[];
+  readonly redraws: Set<() => void>;
+}
+
+/** The page heads of an editor, in its storage under the page node's name. */
+const pageHeadsOf = (editor: Editor): PageHeads =>
+  (editor.storage as unknown as Readonly<Record<string, PageHeads>>)[PAGE] as PageHeads;
+
+/** Draws the page heads of `editor` with these buttons from now on (`<astl-editor>`'s `pageActions`). */
+export function setPageActions(editor: Editor, actions: readonly string[]): void {
+  const heads = pageHeadsOf(editor);
+  const next = pageActionsOf(actions);
+  if (next.join(' ') === heads.actions.join(' ')) return;
+  heads.actions = next;
+  for (const redraw of heads.redraws) redraw();
+}
+
 /**
  * `<astl-page>` with a head: the page's number of all (`surface.pageNumber`), "Add title" (`surface.pageAddTitle`: a
  * page has no title until it gets one), from the second page on a button that joins it to the page before
@@ -2118,10 +2138,11 @@ let pageHeads = 0;
  * the head in its field, named by the page's number (`surface.pageTitleOf`, placeholder `surface.pageTitle`), with
  * "Remove title". The field opens while the page has a label and while it has the focus, and closes when it loses the
  * focus empty, without touching the document. The buttons are named by their text and the number, the join button by
- * the page before, so each control has a name of its own. A node view never learns its index: a plugin numbers the
- * heads after every change of the document.
+ * the page before, so each control has a name of its own, and each has `data-action` (`add-title`, `check`, `join`,
+ * `delete`, `remove-title`). `actions` are the buttons drawn, in order: "Remove title" goes with "Add title". A node
+ * view never learns its index: a plugin numbers the heads after every change of the document.
  */
-export function pageNode(authoring: Authoring): Node {
+export function pageNode(authoring: Authoring, actions: readonly string[] = PAGE_ACTIONS): Node {
   const t = (key: string, params?: MessageParams) => authoring.t(EDITOR_NAMESPACE, key, params);
   // UI texts in the content: in the UI language.
   const ui = { lang: authoring.locale, dir: directionOf(authoring.locale) };
@@ -2153,9 +2174,11 @@ export function pageNode(authoring: Authoring): Node {
     parseHTML: () => [{ tag: 'astl-page' }],
     renderHTML: ({ node }) => ['astl-page', { ...node.attrs.attributes }, 0],
     addProseMirrorPlugins: () => [numbering],
+    addStorage: (): PageHeads => ({ actions: pageActionsOf(actions), redraws: new Set() }),
     addNodeView:
       () =>
       ({ node, getPos, editor }) => {
+        const drawn = pageHeadsOf(editor);
         const dom = document.createElement('section');
         dom.className = 'astl-page';
         const head = document.createElement('div');
@@ -2177,6 +2200,7 @@ export function pageNode(authoring: Authoring): Node {
             ...ui,
           });
           button.setAttribute('aria-labelledby', `${button.id} ${number.id}`);
+          button.dataset.action = suffix;
           return button;
         };
         const addTitle = named('add-title', t('surface.pageAddTitle'));
@@ -2190,6 +2214,7 @@ export function pageNode(authoring: Authoring): Node {
           hidden: true,
           ...ui,
         });
+        join.dataset.action = 'join';
         const remove = named('delete', t('surface.pageDelete'));
         remove.hidden = true;
         const field = Object.assign(document.createElement('div'), {
@@ -2201,7 +2226,24 @@ export function pageNode(authoring: Authoring): Node {
           placeholder: t('surface.pageTitle'),
         });
         const removeTitle = named('remove-title', t('surface.pageRemoveTitle'));
-        field.append(input, removeTitle);
+        const buttons: Readonly<Record<PageAction, HTMLButtonElement>> = {
+          'add-title': addTitle,
+          check,
+          join,
+          delete: remove,
+        };
+        field.append(input);
+        head.append(number, field);
+        // What is not listed is not drawn at all; its adapter's method stays for the host's own controls. The number and
+        // the field stay put, so a title being typed keeps the focus.
+        const draw = () => {
+          const shown = drawn.actions.map((action) => buttons[action]);
+          for (const button of Object.values(buttons)) if (!shown.includes(button)) button.remove();
+          field.before(...shown);
+          if (drawn.actions.includes('add-title')) field.append(removeTitle);
+          else removeTitle.remove();
+        };
+        drawn.redraws.add(draw);
         let attributes = node.attrs.attributes as Attributes;
         // The author is in the field, or just asked for it: it stays while empty, till the focus leaves.
         let editing = false;
@@ -2280,7 +2322,7 @@ export function pageNode(authoring: Authoring): Node {
           // As after a join: the editor takes the focus, the cursor at the start of the page it went to.
           editor.view.focus();
         });
-        head.append(number, addTitle, check, join, remove, field);
+        draw();
         const contentDOM = document.createElement('div');
         // The page's look is for its content, not for the controls in its head.
         const paint = painter(contentDOM, 'astl-page');
@@ -2311,6 +2353,7 @@ export function pageNode(authoring: Authoring): Node {
           // events and mutations alone.
           stopEvent: (event) => head.contains(event.target as HTMLElement),
           ignoreMutation: (m) => head.contains(m.target),
+          destroy: () => drawn.redraws.delete(draw),
         };
       },
   });
@@ -3384,10 +3427,16 @@ function referencesExtension(authoring: Authoring, manifests: readonly Component
   });
 }
 
+/**
+ * The TipTap extensions of the content format, labelled in `authoring`'s locale: the nodes of `manifests` (default: the
+ * authoring's types), pages with their heads, pictures, layouts and help for students. `pictures` is how the surface
+ * asks about pictures; `pageActions` are the buttons of each page's head, in order (default: `PAGE_ACTIONS`, all four),
+ * read when the extensions are made.
+ */
 export function astrolabeExtensions(
   authoring: Authoring,
   manifests: readonly ComponentManifest[] = authoring.engine.manifests,
-  options: { readonly pictures?: PictureHooks } = {},
+  options: { readonly pictures?: PictureHooks; readonly pageActions?: readonly PageAction[] } = {},
 ): Extensions {
   const hooks = options.pictures;
   const types = new Map(manifests.map((m) => [nodeName(m.tag), m]));
@@ -3409,7 +3458,7 @@ export function astrolabeExtensions(
     ...formatMarks,
     contentAttributes,
     docNode,
-    pageNode(authoring),
+    pageNode(authoring, options.pageActions),
     ...layoutNodes,
     currentLayoutExtension((node) => types.has(node.type.name)),
     rulesExtension,

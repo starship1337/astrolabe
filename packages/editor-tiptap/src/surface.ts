@@ -10,13 +10,16 @@ import { EditorState } from '@tiptap/pm/state';
 import type { LitElement } from 'lit';
 import { createTiptapAdapter } from './adapter.js';
 import { BLOCK_CHANGE, type SurfaceChange } from './blocks.js';
-import { astrolabeExtensions, PAGE_CHANGE, type PictureHooks } from './nodes.js';
+import { astrolabeExtensions, PAGE_CHANGE, type PictureHooks, setPageActions } from './nodes.js';
+import type { PageAction } from './page-actions.js';
 import { adoptSurfaceStyles, SURFACE_CLASS } from './styles.js';
 
 export interface Surface {
   readonly adapter: EditorAdapter;
   /** The authoring its labels come from. */
   readonly authoring: Authoring;
+  /** Draws these buttons in the page heads from now on (`pageActions`). */
+  setPageActions(actions: readonly PageAction[]): void;
   /** Destroys the editor and removes its element. */
   destroy(): void;
 }
@@ -25,6 +28,7 @@ export interface Surface {
  * A TipTap editor on `source`, appended to `host` (the `<astl-editor>`) in the `surface` slot. `manifests` are every
  * registered type: the schema keeps them all, so content of a type the authoring leaves out is never dropped. `changes`
  * hears of each page added or joined and each block moved or deleted, before the change event of its edit.
+ * `pageActions` are the buttons of the page heads.
  */
 export function createSurface(
   host: LitElement,
@@ -33,6 +37,7 @@ export function createSurface(
   source: string,
   pictures?: PictureHooks,
   changes?: (change: SurfaceChange) => void,
+  pageActions?: readonly PageAction[],
 ): Surface {
   adoptSurfaceStyles(host);
   const mount = document.createElement('div');
@@ -64,7 +69,10 @@ export function createSurface(
       element: mount,
       // No <style> element: the surface stylesheet is adopted (strict CSP allows it).
       injectCSS: false,
-      extensions: astrolabeExtensions(authoring, manifests, pictures === undefined ? {} : { pictures }),
+      extensions: astrolabeExtensions(authoring, manifests, {
+        ...(pictures === undefined ? {} : { pictures }),
+        ...(pageActions === undefined ? {} : { pageActions }),
+      }),
       editorProps: {
         attributes: (state) => ({
           'aria-label': authoring.t(EDITOR_NAMESPACE, 'surface.label'),
@@ -102,7 +110,8 @@ export function createSurface(
       const toolbar = host.renderRoot.querySelector('[part~="toolbar"]');
       if (toolbar !== null && editor?.isDestroyed === false) covered.observe(toolbar);
     });
-    return { adapter, authoring, destroy };
+    const made = editor;
+    return { adapter, authoring, destroy, setPageActions: (actions) => setPageActions(made, actions) };
   } catch (error) {
     destroy();
     throw error;

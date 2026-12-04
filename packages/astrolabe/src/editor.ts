@@ -14,15 +14,21 @@ import {
   createTextareaAdapter,
   DEFAULT_FONTS,
   DEFAULT_STYLES,
+  DEFAULT_TOOLBAR_LAYOUT,
   EDITOR_NAMESPACE,
   HELP_OPEN,
   insertCheck,
   loadHelpForm,
   loadStyleElements,
   STYLE_OPEN,
+  TOOLBAR_ITEMS,
   UploadRefused,
 } from '@astl/editor';
-import { type DefineEditorOptions, defineEditor as defineBaseEditor } from '@astl/editor-tiptap';
+import {
+  type DefineEditorOptions,
+  defineEditor as defineBaseEditor,
+  PAGE_ACTIONS,
+} from '@astl/editor-tiptap';
 import { builtInStyleTemplates, tokens, tokensCss } from '@astl/tokens';
 
 export * from '@astl/core';
@@ -32,6 +38,7 @@ export type {
   AstlIssues,
   AstlStyleForm,
   AstlStyleRules,
+  AstlToolbar,
   Authoring,
   AuthoringOptions,
   DescribeOptions,
@@ -49,10 +56,12 @@ export type {
   PreviewResult,
   StyleOpen,
   TextareaAdapter,
+  ToolbarItem,
+  ToolbarLayout,
   UploadAsset,
   UploadedAsset,
 } from '@astl/editor';
-export type { DefineEditorOptions } from '@astl/editor-tiptap';
+export type { DefineEditorOptions, PageAction } from '@astl/editor-tiptap';
 export { AstlEditor } from '@astl/editor-tiptap';
 // `tokensCss`: the --astl-* tokens for the page around the editor, with the same themes.
 // `createAuthoring`: the kit's logic without the element (validate, outline, preview), Node-safe.
@@ -62,6 +71,8 @@ export { AstlEditor } from '@astl/editor-tiptap';
 // `HELP_OPEN`: the event of a request for an element's help for students (a tag on its frame); `loadHelpForm`: for a host
 // that places `<astl-help-form>` itself. `EDITOR_NAMESPACE`: the namespace of the kit's messages, to reword them.
 // `insertCheck`: the insert menu's "Check button", for a host's own menu.
+// `TOOLBAR_ITEMS` and `DEFAULT_TOOLBAR_LAYOUT`: the names and the default of `toolbarLayout`, to extend or restrict;
+// `PAGE_ACTIONS`: the default of `pageActions`. `AstlToolbar`: the type of `<astl-editor>`'s `toolbar`.
 // The types of the kit elements a host may place itself (`<astl-inspector>`, `<astl-issues>`, the forms) come along;
 // the kit's building blocks for editors and surfaces of one's own stay in `@astl/editor` (`editor-exports.test.ts`).
 export {
@@ -73,12 +84,15 @@ export {
   createTextareaAdapter,
   DEFAULT_FONTS,
   DEFAULT_STYLES,
+  DEFAULT_TOOLBAR_LAYOUT,
   EDITOR_NAMESPACE,
   HELP_OPEN,
   insertCheck,
   loadHelpForm,
   loadStyleElements,
+  PAGE_ACTIONS,
   STYLE_OPEN,
+  TOOLBAR_ITEMS,
   tokensCss,
   UploadRefused,
 };

@@ -4,10 +4,12 @@ import {
   type EditorFont,
   type EditorStylePreset,
   type PickPicture,
+  type ToolbarLayout,
   type UploadAsset,
 } from '@astl/editor';
 import type { ElementEntry } from '@astl/player';
 import { AstlEditor, register } from './element.js';
+import type { PageAction } from './page-actions.js';
 
 /** The same option names, types and meanings as `createEngine` and `definePlayer`; the editor makes its own secret. */
 export interface DefineEditorOptions extends Omit<EngineOptions, 'secret'> {
@@ -57,6 +59,18 @@ export interface DefineEditorOptions extends Omit<EngineOptions, 'secret'> {
    * Default: none.
    */
   readonly views?: readonly EditorHostView[];
+  /**
+   * The toolbar's items and their order: groups of item names (`TOOLBAR_ITEMS`), a rule between groups; an item not
+   * named is not drawn. A later call's layout replaces it; an element's `toolbarLayout` overrides it. Default:
+   * `DEFAULT_TOOLBAR_LAYOUT`.
+   */
+  readonly toolbarLayout?: ToolbarLayout;
+  /**
+   * The buttons of each page's head on the TipTap surface, in order: `add-title`, `check`, `join`, `delete`; one not
+   * listed is not drawn. A later call's list replaces it; an element's `pageActions` overrides it. Default:
+   * `PAGE_ACTIONS`, all four.
+   */
+  readonly pageActions?: readonly PageAction[];
 }
 
 /** A host view of `<astl-editor>`: its name (lower-case letters, digits and dashes) and its label in the switch. */

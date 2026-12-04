@@ -2,15 +2,33 @@
  * Pages in the TipTap surface: a page break at the cursor (Ctrl+Enter, Cmd+Enter on macOS, or Insert, Page break),
  * joins from the keyboard (Backspace at the very start of a page, Delete at the very end of the page before) and from
  * the join button of every page but the first, a page deleted from its delete button, each said on the status line,
- * and the adapter's `splitPage`, `addPage`, `mergePage` and `removePage`, each one undo step.
+ * the adapter's `splitPage`, `addPage`, `mergePage` and `removePage`, each one undo step, and the buttons of the
+ * heads a host lays out (`pageActions`), in `<astl-editor>` and in a TipTap editor of its own.
  */
+import { createAuthoring } from '@astl/editor';
+import { Editor } from '@tiptap/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { page as screen, userEvent } from 'vitest/browser';
+import { builtInEditors } from '../../components/src/editors.js';
+import { conformanceEngine } from '../../components/src/testing/fixtures.js';
 import { root, text, waitFor } from '../../editor/src/testing/kit.js';
 import { deepActiveElement } from '../../player/src/testing/dom.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
+import { createTiptapAdapter } from './adapter.js';
+import { defineEditor } from './define.js';
 import type { AstlEditor } from './element.js';
-import { caretAfter, caretBefore, kit, mountEditor, openMenu, settled, surface } from './testing/editor.js';
+import { astrolabeExtensions } from './nodes.js';
+import { PAGE_ACTIONS } from './page-actions.js';
+import {
+  builtIns,
+  caretAfter,
+  caretBefore,
+  kit,
+  mountEditor,
+  openMenu,
+  settled,
+  surface,
+} from './testing/editor.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -598,5 +616,112 @@ describe('the adapter', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     await userEvent.keyboard('X');
     expect(editor.value).toBe(doc('<astl-page id="p1"><p>XJeden.</p></astl-page>'));
+  });
+});
+
+describe("a host's page heads", () => {
+  const THREE = doc(
+    '<astl-page id="p1" label="Zwierzęta"><p>Jeden.</p></astl-page>' +
+      '<astl-page id="p2"><p>Dwa.</p></astl-page><astl-page id="p3"><p>Trzy.</p></astl-page>',
+  );
+  /** The buttons each page's head draws, as their `data-action`. */
+  const actions = (root: ParentNode) =>
+    [...root.querySelectorAll('.astl-page-head')].map((head) =>
+      [...head.querySelectorAll<HTMLButtonElement>('button')]
+        .filter((b) => !b.hidden)
+        .map((b) => b.dataset.action),
+    );
+
+  it('draw every button by default, each with its data-action, in the order of PAGE_ACTIONS', async () => {
+    expect(PAGE_ACTIONS).toEqual(['add-title', 'check', 'join', 'delete']);
+    const { editor } = await mountEditor({ value: THREE });
+    expect(actions(editor)).toEqual([
+      ['check', 'delete', 'remove-title'],
+      ['add-title', 'check', 'join', 'delete'],
+      ['add-title', 'check', 'join', 'delete'],
+    ]);
+  });
+
+  it('draw only what the host lists, in its order, and redraw at once when it changes: the same surface, its history kept', async () => {
+    const { editor } = await mountEditor({
+      value: THREE,
+      attributes: { 'page-actions': 'delete nope check' },
+    });
+    expect(actions(editor)).toEqual([
+      ['delete', 'check'],
+      ['delete', 'check'],
+      ['delete', 'check'],
+    ]);
+    // Not drawn at all: neither "Add title" nor "Join", nor "Remove title" beside a title, which stays in its field.
+    expect(editor.querySelector('.astl-page-add-title, .astl-page-join, .astl-page-remove-title')).toBeNull();
+    expect(labels(editor)[0]).toBe('Zwierzęta');
+    await caretAfter(editor, 'Dwa');
+    await userEvent.keyboard('!');
+    const editing = surface(editor);
+    editor.pageActions = ['join'];
+    await settled(editor);
+    expect(actions(editor)).toEqual([[], ['join'], ['join']]);
+    expect(surface(editor)).toBe(editing);
+    (surface(editor) as HTMLElement).focus();
+    await userEvent.keyboard(mod('z'));
+    expect(editor.value).toBe(THREE);
+    // Empty: no buttons; null: the registered list, every one.
+    editor.pageActions = [];
+    await settled(editor);
+    expect(actions(editor)).toEqual([[], [], []]);
+    await expectNoSeriousViolations(editor);
+    editor.removeAttribute('page-actions');
+    editor.pageActions = null;
+    await settled(editor);
+    expect(actions(editor)[1]).toEqual(['add-title', 'check', 'join', 'delete']);
+  });
+
+  it("leave the adapter's page methods to the host's own controls", async () => {
+    const { editor } = await mountEditor({ value: THREE, attributes: { 'page-actions': '' } });
+    const adapter = editor.adapter;
+    expect(actions(editor)).toEqual([[], [], []]);
+    expect(adapter?.setPageCheck?.(true, 'p2')).toBe(true);
+    expect(adapter?.mergePage?.('p3')).toBe(true);
+    expect(adapter?.addPage?.('p1')).toBe('page-1');
+    expect(adapter?.removePage?.('page-1')).toBe(true);
+    expect(editor.value).toBe(
+      doc(
+        '<astl-page id="p1" label="Zwierzęta"><p>Jeden.</p></astl-page><astl-page id="p2" check=""><p>Dwa.</p><p>Trzy.</p></astl-page>',
+      ),
+    );
+  });
+
+  it("take defineEditor's list, which the element's overrides and a later call replaces", async () => {
+    try {
+      defineEditor({ ...builtIns, pageActions: ['check'] });
+      const { editor } = await mountEditor({ value: THREE });
+      expect(actions(editor)[1]).toEqual(['check']);
+      editor.pageActions = ['add-title'];
+      await settled(editor);
+      expect(actions(editor)[1]).toEqual(['add-title']);
+      editor.pageActions = null;
+      defineEditor({ ...builtIns, pageActions: ['delete'] });
+      await settled(editor);
+      expect(actions(editor)[1]).toEqual(['delete']);
+    } finally {
+      defineEditor({ ...builtIns, pageActions: PAGE_ACTIONS });
+    }
+  });
+
+  it("are astrolabeExtensions' option in a TipTap editor of the host's own", () => {
+    const engine = conformanceEngine();
+    const authoring = createAuthoring({ engine, descriptors: builtInEditors, locale: 'en' });
+    const element = document.body.appendChild(document.createElement('div'));
+    const editor = new Editor({
+      element,
+      injectCSS: false,
+      extensions: astrolabeExtensions(authoring, engine.manifests, { pageActions: ['join', 'check'] }),
+    });
+    try {
+      createTiptapAdapter(editor, engine.manifests).setSource(THREE);
+      expect(actions(element)).toEqual([['check'], ['join', 'check'], ['join', 'check']]);
+    } finally {
+      editor.destroy();
+    }
   });
 });

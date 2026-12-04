@@ -76,7 +76,7 @@ export interface StylePopupContext {
   readonly refuseColor: () => void;
   /** Closes the popup; the focus goes back to its button with `back`. */
   readonly close: (back: boolean) => void;
-  /** The arrows, Home and End along a menu's buttons, as the toolbar's other menus. */
+  /** The arrows, Home and End along a menu's buttons, as the toolbar's other menus (the toolbar hears Escape). */
   readonly menuKeydown: (event: KeyboardEvent) => void;
 }
 
@@ -131,12 +131,6 @@ function colors(context: StylePopupContext, popup: 'color' | 'highlight'): Templ
     role="dialog"
     aria-label=${context.t(`toolbar.${popup}`)}
     part="style-colors"
-    @keydown=${(event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        context.close(true);
-      }
-    }}
     @focusout=${(event: FocusEvent) => {
       const next = event.relatedTarget as Node | null;
       if (next !== null && !(event.currentTarget as HTMLElement).contains(next)) context.close(false);
