@@ -42,3 +42,14 @@ it('gives UploadRefused with no DOM, for a host upload or picture library to tel
   expect(refused).toBeInstanceOf(Error);
   expect(refused).toMatchObject({ name: 'UploadRefused', message: 'Plik jest za duży.' });
 });
+
+it('constructs <astl-editor> outside a browser and reads its authoring', async () => {
+  // Lit's own shim gives the element a base class in Node; nothing the browser alone has may run before it connects.
+  const { AstlEditor, defineEditor } = await import('./editor.js');
+  defineEditor();
+  const editor = new AstlEditor();
+  editor.locale = 'pl';
+  const { authoring } = editor;
+  expect(authoring.locale).toBe('pl');
+  expect(authoring.validate(DRAFT).issues.map((issue) => issue.code)).toEqual(['CHOICE_CORRECT_MISSING']);
+});

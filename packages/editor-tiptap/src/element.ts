@@ -708,17 +708,22 @@ export class AstlEditor extends LitElement {
     return this.shadowRoot?.querySelector<AstlToolbar>('astl-toolbar') ?? null;
   }
 
-  /** Keeps `--astl-editor-toolbar-block-size` on this element: the toolbar's block size, one row or more. */
-  readonly #toolbarSize = new ResizeObserver(([entry]) => {
-    const size = entry?.borderBoxSize[0]?.blockSize;
-    if (size !== undefined) this.style.setProperty(TOOLBAR_SIZE, `${size}px`);
-  });
+  /**
+   * Keeps `--astl-editor-toolbar-block-size` on this element: the toolbar's block size, one row or more. Made when the
+   * editor first connects: a host may construct the element where there is no browser (a server reads its `authoring`).
+   */
+  #toolbarSize: ResizeObserver | null = null;
 
   /** Measures the toolbar while connected (the same element across renders). */
   #measureToolbar(): void {
-    this.#toolbarSize.disconnect();
+    this.#toolbarSize?.disconnect();
     const toolbar = this.isConnected ? this.toolbar : null;
-    if (toolbar !== null) this.#toolbarSize.observe(toolbar);
+    if (toolbar === null) return;
+    this.#toolbarSize ??= new ResizeObserver(([entry]) => {
+      const size = entry?.borderBoxSize[0]?.blockSize;
+      if (size !== undefined) this.style.setProperty(TOOLBAR_SIZE, `${size}px`);
+    });
+    this.#toolbarSize.observe(toolbar);
   }
 
   /**
