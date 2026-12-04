@@ -7,6 +7,7 @@
 import { type AttemptPolicy, PRACTICE_POLICY } from '@astl/core';
 import { type AstlPlayer, definePlayer } from '@astl/player';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import { choiceElement } from '../../../components/src/choice/element.js';
 import { gapElement } from '../../../components/src/gap/element.js';
 import {
@@ -97,6 +98,8 @@ describe('a help row', () => {
   });
 
   it("a host's own stylesheet orders, spaces and hides its controls: the hint before Check, its cost gone", async () => {
+    // Wide enough for the row on one line, where the order shows in where things are.
+    await page.viewport(1280, 800);
     const style = document.createElement('style');
     style.dataset.test = '';
     style.textContent = `
@@ -134,6 +137,7 @@ describe('a help row', () => {
 
 describe('hint-position="top"', () => {
   it('puts the hint at the top of its question, a "?" at its end, before it in the DOM; the row keeps Sprawdź', async () => {
+    await page.viewport(1280, 800);
     const player = await mount('choice/choice-help', { 'hint-position': 'top' });
     expect(player.hintPosition).toBe('top');
     const question = root(player).querySelector('astl-choice') as HTMLElement;
