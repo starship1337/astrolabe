@@ -84,20 +84,26 @@ and adds provenance on its own to a public package from a public repository (<ht
    minor), write one sentence for the changelog, and commit the file it writes in `.changeset/` with the change.
    `pnpm changeset status --verbose` shows the next versions. A change no user notices needs none.
 2. **The version pull request.** On every push to main with changesets waiting, the workflow opens or updates
-   "release: version packages": the next version for all ten, their CHANGELOG.md, the changesets removed. Its ci.yml
-   run waits for approval, as the workflow's own token opened it: "Approve workflows to run" in the merge box
-   starts it
+   "release: version packages": the next version for all ten, their CHANGELOG.md, the changesets removed, and the host
+   app's pin (`examples/host-app/package.json`) moved to that version, as a host bumps it. Its version step is
+   `node scripts/version.mjs`: `changeset version`, then the pin; run the same by hand, never `changeset version`
+   alone (`pnpm host` stops when the pin and the packages differ). Its ci.yml run waits for approval, as the
+   workflow's own token opened it: "Approve workflows to run" in the merge box starts it
    (<https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow>).
 3. **Before merging it**, run `full.yml` on its branch, `changeset-release/main` (Actions > full > Run workflow):
    main takes it by fast-forward, so that run covers the commit that publishes, and the release workflow runs only the
-   quick checks of ci.yml and the pack check, not the browser tests, e2e or `check:visual`. The version pull
-   request's ci.yml run has the `host` job: the new version's packages installed into the host app
-   (`examples/host-app`) as a host installs a release, then its typecheck, seed, build and tests.
+   quick checks of ci.yml and the pack check, not the browser tests, e2e, `check:visual` or the host app's browser
+   tests. Both runs have a `host` job: the new version's packages installed into the host app (`examples/host-app`)
+   as a host installs a release, then its checks (`pnpm host`: in ci.yml its Node steps, in full.yml all of them).
 4. **Merge it.** The push publishes: `pack` runs lint, types, the node tests, the build with its budgets and
    `pnpm check:pack`, then packs; `publish` publishes each version not on npm yet, pushes the tags and creates the
    GitHub release with the notes from the changelogs and `astrolabe.standalone.js`. jsDelivr and unpkg serve
    the npm tarball, so `https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.4/dist/cdn/astrolabe.js` works as soon
-   as the version is on npm. Then `docs.yml` builds the docs site from that commit and deploys it to GitHub Pages.
+   as the version is on npm. Then `docs.yml` builds the docs site from that commit and deploys it to GitHub Pages,
+   and release.yml's `host` job checks the release as a host gets it: it waits (at most 15 minutes) until npm serves
+   the new version of all ten packages, installs it into the host app and runs the app's checks
+   (`pnpm host --published --wait 15`). It only reads; a failure there is a fault of the published release, to fix
+   in a patch. `pnpm host --published` runs the same on any machine.
 5. **If `publish` fails part-way**, re-run the failed jobs of that run: the versions already on npm (and tagged) are
    skipped, the rest are published and tagged, and the GitHub release follows.
 
