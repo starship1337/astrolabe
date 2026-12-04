@@ -1,5 +1,14 @@
 # @astl/components
 
+## 0.4.1
+
+### Patch Changes
+
+- @astl/core@0.4.1
+  - @astl/engine@0.4.1
+  - @astl/player@0.4.1
+  - @astl/tokens@0.4.1
+
 ## 0.4.0
 
 ### Patch Changes
