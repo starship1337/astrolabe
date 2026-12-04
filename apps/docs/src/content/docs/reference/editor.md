@@ -1,6 +1,6 @@
 ---
 title: Editor
-description: "<astl-editor> - defineEditor and its defaults, the attributes, properties, slot, parts and events, the toolbar, blocks and pages, theming the surface, a host's own layout, a textarea or your own editor instead of TipTap, and the TipTap extensions for your own TipTap editor."
+description: "<astl-editor> - defineEditor and its defaults, the attributes, properties, slots, parts and events, the toolbar and its layout, blocks and pages with their heads, theming the surface, a host's own layout, a textarea or your own editor instead of TipTap, and the TipTap extensions for your own TipTap editor."
 ---
 
 `<astl-editor>` is a ready exercise editor: the [authoring kit](/reference/authoring-kit/) (toolbar, inspector,
@@ -20,13 +20,14 @@ defineEditor(); // every built-in component, editor descriptor, preview element 
 
 - `@astl/astrolabe/editor`: `defineEditor(options?)` with every built-in as default, `AstlEditor`,
   `createAuthoring` (the kit's logic without an element, which imports no DOM: validate, outline and describe a draft
-  on a server or in a test), `createTextareaAdapter`, `tokensCss`, `DEFAULT_FEATURED` (empty), the built-in lists
+  on a server or in a test), `createTextareaAdapter`, `tokensCss`, `DEFAULT_FEATURED` (empty), `TOOLBAR_ITEMS` and
+  `DEFAULT_TOOLBAR_LAYOUT` ([the toolbar's layout](#its-layout)), `PAGE_ACTIONS` ([pages](#pages)), the built-in lists
   (`builtInDefinitions`, `builtInEditors`, `builtInElements`, `builtInStyleTemplates`) and `@astl/core`.
 - `astrolabe-editor.js`: the script-tag bundle of `@astl/astrolabe/editor` (in `dist/cdn/`); it calls
   `defineEditor()` on load and exports the same.
 - `@astl/editor-tiptap`: `defineEditor(options)` without defaults (`components`, `editors` and `elements` are
-  required) and `AstlEditor`, for lean installs.
-- `@astl/editor-tiptap/tiptap`: `astrolabeExtensions` and `createTiptapAdapter`, for
+  required), `AstlEditor` and `PAGE_ACTIONS`, for lean installs.
+- `@astl/editor-tiptap/tiptap`: `astrolabeExtensions`, `createTiptapAdapter` and `PAGE_ACTIONS`, for
   [your own TipTap editor](#your-own-tiptap-editor); the only entry that imports TipTap.
 
 None of the first three imports TipTap: `<astl-editor>` imports its surface, with TipTap, as a chunk of its own when it
@@ -53,6 +54,8 @@ registered by another object throws, as two copies would otherwise mix silently.
 | `fonts` | `{ name, stack }[]`: the fonts the [toolbar](#the-toolbar) and the [style form](#styles) offer, by name, with a CSS stack the [allow-list](/reference/content-format/) takes. A stack it refuses throws. Default: `DEFAULT_FONTS`, five system stacks (Arial, Verdana, Georgia, Times New Roman, Courier New) |
 | `styles` | `{ name, style, label?, text? }[]` (`EditorStylePreset`): the [ready styles](#ready-styles) the style menu and the style form offer, in order; `[]`: none. A name the format refuses, a declaration the [allow-list](/reference/content-format/) refuses or a name given twice throws. Default: `DEFAULT_STYLES`, eight styles (below) |
 | `featured` | `string[]`: the [toolbar](#the-toolbar)'s inserts shown as buttons, in order, before "Elements": component tags, `tag:template` for a named starter, and `text`, `picture`, `page-break`. Unknown names are left out. Default: `DEFAULT_FEATURED`, empty (every insert is in "Elements" and "Templates") |
+| `toolbarLayout` | `ToolbarLayout`: the [toolbar](#its-layout)'s items and their order, as groups of item names (`TOOLBAR_ITEMS`), a rule between groups; an item not named is not drawn. Default: `DEFAULT_TOOLBAR_LAYOUT`, the toolbar as it is below |
+| `pageActions` | `PageAction[]`: the buttons of each [page's head](#pages), in order: `add-title`, `check`, `join`, `delete`; one not listed is not drawn. Default: `PAGE_ACTIONS`, all four in this order |
 | `registry` | `CustomElementRegistry`: where the elements are defined. Default: the global `customElements` |
 
 An option replaces its default and is never merged with it. Extend a list with the built-ins spread first, for
@@ -87,6 +90,8 @@ published ones.
 | `locale` (attribute, property) | `en`, `pl` | the editor's `lang`, else the browser languages, else `en` | UI locale of the kit and the surface; also the `lang` of a new document |
 | `components` (attribute, property) | space-separated tags, or `string[] \| null` | `null`: every registered type | the types of the toolbar, the inspector, validation and the preview; other types stay in the document and show `ELEMENT_UNKNOWN` |
 | `featured` (attribute, property) | space-separated names, or `string[] \| null` | `null` | the toolbar's inserts as buttons, for this editor, in place of the `featured` list of `defineEditor`; `null` keeps that list |
+| `toolbarLayout` (property) | `ToolbarLayout \| null` | `null` | the toolbar's items and their order, for this editor, in place of the `toolbarLayout` of `defineEditor`; `null` keeps that layout; a change applies at once ([its layout](#its-layout)) |
+| `page-actions` (attribute; property `pageActions`) | space-separated `add-title`, `check`, `join`, `delete`, or `PageAction[] \| null` | `null` | the buttons of each page's head, in order, for this editor, in place of the `pageActions` of `defineEditor`; `null` keeps that list; a change redraws the heads at once ([pages](#pages)) |
 | `view` (attribute, property) | `visual`, `source`, or a host view's name | `visual` | what the editor shows: the text, its HTML, or a host's view ([views](#views)); an unknown name shows the text, and so does `source` on a surface that edits the source as text |
 | `views` (attribute, property) | a list of `{ name, label }`, as JSON in the attribute; or `null` | `null` | the host's views, for this editor, in place of the `views` of `defineEditor`; `null` keeps those |
 | `panels` (attribute, property) | space-separated `issues`, `inspector`, or `string[] \| null` | `null`: issues, then inspector | the side column's panels, in order; empty: no side column, the surface takes the width ([your own layout](#your-own-layout)) |
@@ -97,8 +102,11 @@ published ones.
 | `adapter` (property) | `EditorAdapter \| null` | TipTap, on a surface the editor creates | setting another adapter swaps the editor; `null` brings the TipTap surface back, with its document, unless a `slot="surface"` child is there |
 | `authoring` (read-only property) | `Authoring` | | the kit's logic for these registrations, locale and components: `validate`, `describe`, `outline`, `preview` and more |
 | `ready` (read-only property) | `Promise<void>` | | resolves when the editor is first ready: its surface loaded (or your `adapter` set) and the value in place, so `adapter`, `authoring` and `value` are usable |
+| `toolbar` (read-only property) | `AstlToolbar \| null` | | the toolbar (`part="toolbar"`) once the editor has rendered: its box, `popupOpen` ([Escape](#escape)), `openMenu(menu)` and `openStyle(target)` |
+| `--astl-editor-toolbar-block-size` (custom property) | a length in px | | the toolbar's block size, which the editor keeps on itself and updates when the toolbar wraps ([your own layout](#your-own-layout)) |
 | `preview()` (method) | `Promise<void>` | | compiles the value and plays it in the preview, as the preview's own button does; resolves when it plays or shows why it cannot |
 | `surface` (slot) | your editor's elements | the TipTap surface | with an `adapter` set (also before `defineEditor` runs) or a `slot="surface"` child when the editor first renders, TipTap is never loaded |
+| `toolbar-start`, `toolbar-end` (slots) | your elements | none | at the start and at the end of the toolbar's bar, wrapping with its groups, each with a tab stop of its own ([your elements in the toolbar](#your-elements-in-the-toolbar)) |
 | `astl-editor-change` (event) | no detail | | after every change of the document, the author's or `value`; bubbles and is composed |
 | `astl-editor-ready` (event) | no detail | | each time an editor becomes ready: first, and again with a new `adapter` (a swap, a reconnect); bubbles and is composed |
 | `view-{name}` (slot) | a host view's elements | | shown in the surface's place while `view` is `{name}` |
@@ -110,7 +118,8 @@ The TipTap schema keeps every registered type, whatever `components` says, so pa
 check a source as the editor does: `editor.authoring.validate(editor.value)`.
 
 Parts: `work` (the row of the columns), `start` and `end` (the host's columns), `surface`, `toolbar` (with
-`toolbar-bar`, `toolbar-button`, `toolbar-icon-button` for the buttons that are an icon alone, `toolbar-views` for the
+`toolbar-bar`, `toolbar-button`, `toolbar-button-<name>` for each button by its name ([the buttons' parts](#the-buttons-parts)),
+`toolbar-icon-button` for the buttons that are an icon alone, `toolbar-views` for the
 view switch and `toolbar-view` for each of its options, `toolbar-separator` for the rule between groups,
 `toolbar-icon`, `insert` and `insert-menu` inside it), `status-line`, `source`, `side`, `inspector` (with
 `inspector-header`, `inspector-id`, `inspector-actions`, `inspector-issue`, `inspector-field` and `inspector-label`
@@ -190,14 +199,15 @@ the strict policy of the [security checklist](/guides/security/).
 
 ## The toolbar
 
-The toolbar (`<astl-toolbar>`) spans the editor, above the status line, the text and the side column. In order: the
-style menu (paragraph, heading, subheading, your own styles); font and size; bold, italic, underline, link; text colour
-and highlight; alignment and spacing; the bulleted and numbered lists and clear formatting; the `featured` inserts as
-buttons, "Elements" and "Templates"; the types' commands on the selection ("Mark word"); the view switch; undo and redo.
-Its groups wrap into rows when they do not fit in one (at 624 px, with 44 px targets, they take three to five), so every
-button is in view. Under 30rem (a phone) the formats, from the style menu to clear formatting, are one row that scrolls
-sideways, with a shade at an edge where more buttons lie; under it the inserts, the types' commands, the view switch and
-undo and redo wrap, so none of them is ever out of view.
+The toolbar (`<astl-toolbar>`) spans the editor, above the status line, the text and the side column. By default, in
+order: the style menu (paragraph, heading, subheading, your own styles); font and size; bold, italic, underline, link;
+text colour and highlight; alignment and spacing; the bulleted and numbered lists and clear formatting; the `featured`
+inserts as buttons, "Elements" and "Templates"; the types' commands on the selection ("Mark word"); the view switch; undo
+and redo. A host lays it out with [`toolbarLayout`](#its-layout). Its groups wrap into rows when they do not fit in one
+(at 624 px, with 44 px targets, they take three to five), so every button is in view. Under 30rem (a phone) the formats,
+from the style menu to clear formatting, are one row that scrolls sideways, with a shade at an edge where more buttons
+lie; under it the inserts, the types' commands, the view switch and undo and redo wrap, so none of them is ever out of
+view.
 
 - "Elements" opens a popover with every component, "Picture", the help for students, "Check button" and "Page break";
   "Templates" one with every starter;
@@ -229,6 +239,107 @@ undo and redo wrap, so none of them is ever out of view.
 
 ```html
 <astl-editor featured="text astl-gap astl-choice picture"></astl-editor>
+```
+
+### Its layout
+
+`toolbarLayout`, an option of `defineEditor` or the element's property (which wins; `null` keeps the option's), lays
+the toolbar out: a list of groups, each a list of item names, in the order they show, with a rule between groups. A later
+`defineEditor` call replaces it. A change applies at once, and the editor keeps its surface, its cursor and its undo
+history.
+
+| Name | Item |
+|---|---|
+| `style` | the style menu |
+| `font`, `size` | font and size (with an adapter that has `style`) |
+| `bold`, `italic`, `underline`, `link` | the marks and the link |
+| `color`, `highlight` | text colour and highlight (`style`) |
+| `align`, `spacing` | alignment and spacing (`style`) |
+| `bulleted`, `numbered` | the lists |
+| `clear` | clear formatting (`style`) |
+| `featured` | the `featured` inserts, in their order |
+| `elements`, `templates`, `layouts` | "Elements", "Templates" (while a type has starters) and "Layout" (`style`) |
+| `wraps` | the types' commands on the selection ("Mark word") |
+| `views` | the view switch (with two views or more) |
+| `undo`, `redo` | undo and redo |
+
+`TOOLBAR_ITEMS` lists the names. `DEFAULT_TOOLBAR_LAYOUT` is the toolbar above:
+
+```ts
+[
+  ['style'], ['font', 'size'], ['bold', 'italic', 'underline', 'link'], ['color', 'highlight'], ['align', 'spacing'],
+  ['bulleted', 'numbered', 'clear'], ['featured', 'elements', 'templates', 'layouts'], ['wraps'], ['views'], ['undo', 'redo'],
+]
+```
+
+- An item not named is not drawn, an unknown name is skipped, and a name given twice shows at its first place.
+- The adapter's capabilities still apply: an item it cannot do is not drawn, whatever the layout says (no formats
+  without `format`, no undo and redo without `undo`), and a group left with nothing goes, with its rule.
+- The view switch is a group of its own: named in a group with other items, it parts that group there, with no rule
+  after it.
+- Undo and redo, as the last group, go to the end of their row; anywhere else they stay where they are.
+- The toolbar stays one tab stop, and the arrow keys, Home and End follow the order on show.
+- Under 30rem each run of groups of formats alone (`style` to `clear`) is one row that scrolls sideways, and every
+  other group wraps, button by button, so none of its buttons is ever out of view; so does a group that mixes formats
+  with other items. All of it in the layout's order.
+
+```ts
+import { DEFAULT_TOOLBAR_LAYOUT, defineEditor } from '@astl/astrolabe/editor';
+
+// Undo and redo first, then the default without the colours and without "Templates" (a group left empty goes).
+const hidden = ['undo', 'redo', 'color', 'highlight', 'templates'];
+defineEditor({
+  toolbarLayout: [['undo', 'redo'], ...DEFAULT_TOOLBAR_LAYOUT.map((group) => group.filter((name) => !hidden.includes(name)))],
+});
+```
+
+### The buttons' parts
+
+Each button is a part of its own besides `button`: `button-<name>`, its item's name (`button-bold`, `button-elements`,
+`button-undo`). Items of several buttons name each one:
+
+- a featured insert: `button-insert-<name>`, its featured name with a starter's `:` as `_`: `button-insert-astl-gap`,
+  `button-insert-astl-choice_multiple-choice`, `button-insert-text`, `button-insert-picture`,
+  `button-insert-page-break`;
+- a type's command: `button-wrap-<tag>` (`button-wrap-astl-mark-words`);
+- a view: `button-view-<name>` (`button-view-visual`, `button-view-source`, a host view's name).
+
+Any other character a CSS name cannot hold becomes `_` too. `<astl-editor>` exports each as `toolbar-button-<name>`:
+
+```css
+astl-editor::part(toolbar-button-elements) {
+  border-color: var(--astl-accent);
+}
+```
+
+### Your elements in the toolbar
+
+Children of `<astl-editor>` with `slot="toolbar-start"` or `slot="toolbar-end"` show at the start or at the end of the
+toolbar's bar, in its band (`toolbar-bar`), and wrap with its groups. Under 30rem they wrap with the run of actions
+beside them (by default the end, after undo and redo), and beside a row of formats take a row of their own (by default
+the start, above the formats). A slot without elements takes no room. They are your controls in the toolbar (inside its
+`toolbar` role): each keeps a tab stop of its own, before and after the toolbar's one, and the arrow keys pass them by.
+A press on one is yours and takes the focus, where the toolbar's own buttons leave it in the text. Their looks are
+yours too. `<astl-toolbar>` has the same slots, named `start` and `end`.
+
+```html
+<astl-editor>
+  <button slot="toolbar-end" type="button">Save</button>
+</astl-editor>
+```
+
+### Escape
+
+Escape closes the toolbar's open popup: from inside it, and the focus goes back to its button, or from anywhere else in
+the editor, as the style panel stays open while the focus is elsewhere. That Escape stops inside the editor, so a keydown
+listener on `<astl-editor>` or above it hears only the Escapes no popup used; `defaultPrevented` cannot tell it, as
+ProseMirror cancels every Escape in the text. The picture dialog does the same. `editor.toolbar.popupOpen` says whether
+one of the toolbar's popups is open, for code that runs before it (a listener in the capture phase).
+
+```ts
+editor.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeMyCard(); // never an Escape that closed a popup of the toolbar
+});
 ```
 
 ## Blocks
@@ -429,7 +540,9 @@ its own when taller than the window. Two hooks, set on `<astl-editor>` or an ele
   `::part(status-line)`, `::part(work)` and `::part(preview)`.
 
 To keep the toolbar in view while the page scrolls, make its part sticky (it then travels the whole editor), above the
-frames' tabs, and let the columns stop under it:
+frames' tabs, and let the columns stop under it. The editor keeps the toolbar's block size on itself as
+`--astl-editor-toolbar-block-size` (in px, updated when the toolbar wraps into more rows or fewer), so the columns stop
+right under it, and your own elements in the editor read it too:
 
 ```css
 astl-editor::part(toolbar) {
@@ -438,14 +551,15 @@ astl-editor::part(toolbar) {
   z-index: 2;
 }
 astl-editor {
-  --astl-editor-sticky-top: 5rem; /* the toolbar's height and a gap */
+  --astl-editor-sticky-top: calc(var(--astl-editor-toolbar-block-size, 0px) + var(--astl-space-2));
 }
 ```
 
 What the editor scrolls into view (the caret, an element or a page picked through the adapter's `select`) then stops
 just below the toolbar, not under it: the editor reads the toolbar's sticky offset and height whenever its size
-changes (one row or two). A toolbar that wraps changes its height, so measure it if your columns must stop right under
-it, and set `--astl-editor-sticky-top` from that.
+changes (one row or two). Outside the editor, read the property with
+`getComputedStyle(editor).getPropertyValue('--astl-editor-toolbar-block-size')`, or the toolbar's box from
+`editor.toolbar`.
 
 `panels` decides the side column. With `panels=""` there is none, and the surface takes the width; put your own
 `<astl-inspector>` (or `<astl-issues>`) where you want it, with the editor's `authoring` and `adapter` once it is
@@ -472,6 +586,23 @@ A document is one page, or several that students see one at a time. In the TipTa
 number of all ("Page 2 of 3"), a small "Add title" button, "Check this page", from the second page on a "Join with
 page 1" button and, while there are other pages, a "Delete page" button (named "Delete page Page 2 of 3"). The
 numbers follow every change, so every control has a name of its own that holds the text it shows.
+
+`pageActions` (an option of `defineEditor`, or the element's property or `page-actions` attribute, which wins) lists
+the head's buttons, in order: `add-title` ("Add title", with "Remove title" beside a page's title), `check`, `join` and
+`delete`. The default, `PAGE_ACTIONS`, is all four in this order. A button not listed is not drawn, while a page's
+title stays in its field and the adapter's `addPage`, `mergePage`, `removePage` and `setPageCheck` stay for your own
+controls, such as a page list beside the text. A change applies at once: the heads are drawn again, and the surface keeps
+its cursor and its undo history. With [your own TipTap editor](#your-own-tiptap-editor), pass it to
+`astrolabeExtensions`.
+
+```html
+<astl-editor page-actions="check"></astl-editor> <!-- pages added, joined and deleted from the host's own list -->
+```
+
+Each button has `data-action`: `add-title`, `check`, `join`, `delete` and `remove-title`. The head lives in the light
+DOM, and its classes are the surface's stable hooks for a host's stylesheet: `astl-page-head` (the head),
+`astl-page-number`, `astl-page-add-title`, `astl-page-check`, `astl-page-join`, `astl-page-delete`,
+`astl-page-field` (the title's row), `astl-page-label` (the title field) and `astl-page-remove-title`.
 
 "Check this page" is pressed (`aria-pressed`, filled, with a tick) while the page has `check`: in practice students
 then get a Check of the page, which checks all its questions at once and shows the page's help. A click turns it on or
@@ -770,13 +901,15 @@ astl-editor {
 Install `@astl/editor-tiptap`: its `/tiptap` entry has the same building blocks for a TipTap editor you create
 yourself (`@astl/astrolabe/editor` does not export them, so that importing it never loads TipTap):
 
-- `astrolabeExtensions(authoring, manifests?, { pictures? })`: the extensions of the content format: StarterKit
-  restricted to it, `sub`, `sup`, `mark`, `span`, `lang` and `dir`, pictures and figures, the document, pages (with
-  the keys and the join button of [Pages](#pages)) and a node per type (default: the authoring's), labelled in the
+- `astrolabeExtensions(authoring, manifests?, { pictures?, pageActions? })`: the extensions of the content format:
+  StarterKit restricted to it, `sub`, `sup`, `mark`, `span`, `lang` and `dir`, pictures and figures, the document,
+  pages (with the keys and the heads of [Pages](#pages)) and a node per type (default: the authoring's), labelled in the
   authoring locale. `pictures` (`PictureHooks`) is how the surface asks about pictures: `ask(request)` opens a
   picture dialog (`<astl-picture-dialog>`'s `ask` does) and `refuse()` says that a pasted or dropped file was not
   inserted (no upload). Without it, picture files are left to the browser and Enter on a picture does what it does on
-  any selection.
+  any selection. `pageActions` (`PageAction[]`, default `PAGE_ACTIONS`) are the buttons of each page's head, in order,
+  read when the extensions are made: for others, make the editor again (`<astl-editor>`'s own surface takes a change at
+  once).
 - `createTiptapAdapter(editor, manifests)`: the `EditorAdapter` over that editor, with every optional capability
   (`format`, `formatState`, `undo`, `redo`, `moveBlock`, `removeBlock`, `getCursor`, `onCursorChange`,
   `selectedText`, `focus`, `splitPage`, `addPage`, `mergePage`, `removePage` and `style`), for the kit elements or for

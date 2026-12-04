@@ -27,7 +27,7 @@ npm install @astl/astrolabe
 the browser. Good for homework pages, blogs and quick practice; the answers are visible in the page source.
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.3/dist/cdn/astrolabe.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.4/dist/cdn/astrolabe.js"></script>
 
 <astl-player locale="en">
   <astl-doc lang="en">
@@ -54,7 +54,7 @@ const compiled = await engine.compile(source, { salt: 'exercise-42' });
 ```
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.3/dist/cdn/astrolabe-player.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@astl/astrolabe@0.4/dist/cdn/astrolabe-player.js"></script>
 <astl-player endpoint="/api/attempts/123" src="/v/3b1f....html"></astl-player>
 ```
 
