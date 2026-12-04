@@ -10,6 +10,7 @@
 //                 that many minutes (after a release: release.yml)
 //   --node        the steps in Node only, without a browser: no e2e, no smoke:dev
 //   --keep        keeps the folder and prints how to start the app there
+//   --optional    on a Node older than the app needs, says so in one line and passes (pnpm check)
 import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
@@ -29,7 +30,7 @@ import { packPublicPackages } from './pack.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const example = join(root, 'examples', 'host-app');
-const USAGE = 'Usage: pnpm host [--published [--wait <minutes>]] [--node] [--keep]';
+const USAGE = 'Usage: pnpm host [--published [--wait <minutes>]] [--node] [--keep] [--optional]';
 let options;
 try {
   ({ values: options } = parseArgs({
@@ -38,6 +39,7 @@ try {
       wait: { type: 'string', default: '0' },
       node: { type: 'boolean', default: false },
       keep: { type: 'boolean', default: false },
+      optional: { type: 'boolean', default: false },
     },
   }));
 } catch (error) {
@@ -52,9 +54,12 @@ if (!Number.isFinite(wait) || wait < 0 || (wait > 0 && !options.published)) {
 // The app runs its TypeScript in Node, which strips the types on its own from 22.18 on.
 const [major = 0, minor = 0] = process.versions.node.split('.').map(Number);
 if (major < 22 || (major === 22 && minor < 18)) {
-  console.error(
-    `pnpm host needs Node 22.18 or later (this is ${process.versions.node}): the app runs TypeScript in Node.`,
-  );
+  const why = `the host app needs Node 22.18 or later (this is ${process.versions.node}): it runs TypeScript in Node.`;
+  if (options.optional) {
+    console.log(`pnpm host skipped: ${why}`);
+    process.exit(0);
+  }
+  console.error(`pnpm host: ${why}`);
   process.exit(2);
 }
 const { published, node: nodeOnly, keep } = options;
