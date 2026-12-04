@@ -1,5 +1,23 @@
 # @astl/editor-tiptap
 
+## 0.3.1
+
+### Patch Changes
+
+- 83f0eed: A Check element's card numbers each question among those of its type on its page, in page order ("Gap 1" to "Gap 4", "Closed question 1"), block questions too, which it named by their block ("Closed question 4" on a page with one).
+  
+  The editor's popups (the style, font, size, colour, alignment and spacing menus, the link form, "Elements", "Templates" and "Layout") and the picture dialog stay inside the viewport: no wider or taller than it (they scroll inside), moved along to fit, and above their button where they fit only there. This holds on a page that enlarges its text with `zoom`, where they ran past the right edge (a 390 px phone at 125%), and when the viewport changes while one is open. The colour swatches stay four a row and narrow where the popup has less room.
+- 8026e49: A narrow player gives the exercise more of its width. It sizes its spacing from its own width, in the page's root font size, so it follows larger text, by zoom or by font size. At 18rem and under the space around its card is halved and the card's sides go from 1.5rem to 0.75rem; at 12rem and under the card reaches the player's sides with 0.25rem inside them. The cards of `<astl-preview>`, `<astl-inspector>` and `<astl-issues>` do the same from their width (0.5rem at 20rem and under, 0.25rem at their sides at 13rem and under), so the cards of a narrow column switch together. A closed question on a 390 px phone with 200% text was about one letter wide and its options could not be pressed; now its words stay whole and its options take a press. A phone of 360 px or more at 100% text, and wider screens, keep the spacing they had. The player and the cards measure their width rather than being size containers, so in any layout (a block, a flex or grid item, an inline-block) they take the width they had; in a box that sizes to its content, one that narrow because its content is narrow takes the smaller padding too.
+  
+  On the editor's surface, a frame's add buttons ("Add option", "Add prompt") wrap their words where one alone is wider than its row: in Polish at 320 px with 200% text, "Dodaj odpowiedź" ran past the frame and the page scrolled sideways. A page's "Remove title" goes under its title where the two do not fit side by side, rather than past the screen.
+- Updated dependencies [83f0eed]
+- Updated dependencies [8026e49]
+  - @astl/editor@0.3.1
+  - @astl/player@0.3.1
+  - @astl/core@0.3.1
+  - @astl/engine@0.3.1
+  - @astl/tokens@0.3.1
+
 ## 0.3.0
 
 ### Minor Changes
