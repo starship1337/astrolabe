@@ -6,22 +6,47 @@
 // Vite's dev server). Prints the time of each step; exits 1 when one fails.
 //
 //   --published   the versions the example pins, from npm, with its lockfile as it is: no build, no tarballs
+//   --wait <min>  with --published, first waits until npm serves the pinned version of every public package, at most
+//                 that many minutes (after a release: release.yml)
 //   --node        the steps in Node only, without a browser: no e2e, no smoke:dev
 //   --keep        keeps the folder and prints how to start the app there
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+} from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
+import { parseArgs } from 'node:util';
 import { packPublicPackages } from './pack.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const example = join(root, 'examples', 'host-app');
-const FLAGS = ['--published', '--node', '--keep'];
-const args = process.argv.slice(2);
-const unknown = args.filter((arg) => !FLAGS.includes(arg));
-if (unknown.length > 0) {
-  console.error(`Unknown option ${unknown.join(' ')}. Usage: pnpm host [--published] [--node] [--keep]`);
+const USAGE = 'Usage: pnpm host [--published [--wait <minutes>]] [--node] [--keep]';
+let options;
+try {
+  ({ values: options } = parseArgs({
+    options: {
+      published: { type: 'boolean', default: false },
+      wait: { type: 'string', default: '0' },
+      node: { type: 'boolean', default: false },
+      keep: { type: 'boolean', default: false },
+    },
+  }));
+} catch (error) {
+  console.error(`${error.message}\n${USAGE}`);
+  process.exit(2);
+}
+const wait = Number(options.wait);
+if (!Number.isFinite(wait) || wait < 0 || (wait > 0 && !options.published)) {
+  console.error(`--wait takes minutes, with --published only.\n${USAGE}`);
   process.exit(2);
 }
 // The app runs its TypeScript in Node, which strips the types on its own from 22.18 on.
@@ -32,9 +57,7 @@ if (major < 22 || (major === 22 && minor < 18)) {
   );
   process.exit(2);
 }
-const published = args.includes('--published');
-const nodeOnly = args.includes('--node');
-const keep = args.includes('--keep');
+const { published, node: nodeOnly, keep } = options;
 /** What the example's own folder holds but a fresh checkout of it would not. */
 const NOT_COPIED = new Set(['node_modules', 'dist', 'data', 'test-results', 'playwright-report']);
 /** The app's port when started by hand: next to the node-server example's 8787. */
@@ -67,13 +90,38 @@ const freePort = () =>
   });
 
 const times = [];
-function step(name, body) {
+async function step(name, body) {
   console.log(`\n> ${name}`);
   const started = performance.now();
   try {
-    return body();
+    return await body();
   } finally {
     times.push([name, (performance.now() - started) / 1000]);
+  }
+}
+
+/** The names of the public packages, which a release publishes together at one version. */
+const publicPackages = () =>
+  readdirSync(join(root, 'packages'))
+    .map((folder) => JSON.parse(readFileSync(join(root, 'packages', folder, 'package.json'), 'utf8')))
+    .filter((manifest) => !manifest.private)
+    .map((manifest) => manifest.name);
+
+/** Until the npm registry serves `version` of every public package; it takes a few minutes after a publish. */
+async function waitForNpm(version, minutes) {
+  const names = publicPackages();
+  const deadline = Date.now() + minutes * 60_000;
+  for (;;) {
+    const missing = [];
+    for (const name of names) {
+      const response = await fetch(`https://registry.npmjs.org/${name.replace('/', '%2f')}/${version}`);
+      if (!response.ok) missing.push(name);
+    }
+    if (missing.length === 0) return console.log(`npm serves ${version} of all ${names.length} packages`);
+    if (Date.now() > deadline)
+      throw new Error(`after ${minutes} minutes npm still has no ${version} of ${missing.join(', ')}`);
+    console.log(`npm has no ${version} of ${missing.length} of ${names.length} packages yet; again in 20 s`);
+    await new Promise((resolve) => setTimeout(resolve, 20_000));
   }
 }
 
@@ -89,11 +137,11 @@ try {
   );
   let tarballs = [];
   if (!published) {
-    step('build packages', () => run(root, process.execPath, ['--run', 'build']));
-    tarballs = step('pack', () => packPublicPackages(root, join(work, 'tarballs')));
-  }
+    await step('build packages', () => run(root, process.execPath, ['--run', 'build']));
+    tarballs = await step('pack', () => packPublicPackages(root, join(work, 'tarballs')));
+  } else if (wait > 0) await step('wait for npm', () => waitForNpm(pin, wait));
 
-  step('copy', () => {
+  await step('copy', () => {
     cpSync(example, app, {
       recursive: true,
       filter: (path) => !NOT_COPIED.has(relative(example, path).split(sep)[0] ?? ''),
@@ -107,7 +155,7 @@ try {
     );
   });
 
-  step('install', () => {
+  await step('install', () => {
     // A candidate changes the lockfile (the tarballs); a release installs exactly what it locks.
     run(app, 'pnpm', ['install', published ? '--frozen-lockfile' : '--no-frozen-lockfile']);
     // What got installed, by the lockfile's package keys ('@astl/core@0.4.2', '@astl/core@file:../tarballs/core.tgz').
@@ -128,11 +176,11 @@ try {
   });
 
   for (const script of ['typecheck', 'seed', 'build', 'test'])
-    step(script, () => run(app, process.execPath, ['--run', script]));
+    await step(script, () => run(app, process.execPath, ['--run', script]));
   if (!nodeOnly) {
     for (const script of ['e2e', 'smoke:dev']) {
       const port = String(await freePort());
-      step(script, () => run(app, process.execPath, ['--run', script], { PORT: port }));
+      await step(script, () => run(app, process.execPath, ['--run', script], { PORT: port }));
     }
   }
 } catch (error) {

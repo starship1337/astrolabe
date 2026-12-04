@@ -5,6 +5,8 @@
 # - once that pull request is merged, it checks and packs the public packages, publishes them to npm with trusted
 #   publishing (OIDC, no npm token; provenance comes with it from a public repository), pushes a tag per package
 #   and creates the GitHub release of @astl/astrolabe with astrolabe.standalone.js, the one-file bundle, attached.
+# - once it has published, it installs the release from npm into the host app (examples/host-app) as a host does and
+#   runs the app's checks on it.
 # Only the publish job can get an npm token (`id-token: write`), and it runs no build and no test. Actions are pinned
 # by commit, and nothing is cached, so no other run can poison a release.
 name: release
@@ -160,3 +162,28 @@ jobs:
           # The same asset name in every release, so releases/latest/download/astrolabe.standalone.js is the newest.
           gh release create "$tag" "$RUNNER_TEMP/standalone/astrolabe.standalone.js" --verify-tag \
             --title "Astrolabe $version" --notes-file "$RUNNER_TEMP/notes.md"
+
+  # The release as a host installs it from npm: examples/host-app pins the version just published (scripts/version.mjs
+  # moved the pin in the version pull request). It waits, at most 15 minutes, until the registry serves that version of
+  # all ten packages, then runs the app's checks on them (pnpm host --published): typecheck, seed, build, node tests,
+  # Playwright on the built app and the smoke on Vite's dev server. It only reads: no token beyond reading the
+  # repository, no cache, and nothing is published, pushed or opened.
+  host:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # For Playwright's browser: the app's Playwright is the repository's version.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium chromium-headless-shell
+      - run: node --run host -- --published --wait 15
