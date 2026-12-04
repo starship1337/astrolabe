@@ -91,6 +91,7 @@ published ones.
 | `views` (attribute, property) | a list of `{ name, label }`, as JSON in the attribute; or `null` | `null` | the host's views, for this editor, in place of the `views` of `defineEditor`; `null` keeps those |
 | `panels` (attribute, property) | space-separated `issues`, `inspector`, or `string[] \| null` | `null`: issues, then inspector | the side column's panels, in order; empty: no side column, the surface takes the width ([your own layout](#your-own-layout)) |
 | `theme` (attribute, property) | `light`, `dark`, `hc`, `auto` | `auto` | written to `data-theme` and passed to the kit elements and the preview |
+| `hint-position` (attribute; property `hintPosition`) | `row`, `top` | `row` | where the preview's player puts a question's hint, as [`hint-position`](/reference/player/#attributes) on `<astl-player>` (another value is `row`): set it as your students' player has it; a change applies at once |
 | `previewPolicy` (property) | `AttemptPolicy \| null` | `null`: `PRACTICE_POLICY` | the policy the preview plays and grades under: the one your students get, when it offers less than practice (no hints, no check of one interaction); a change plays a shown preview again |
 | `value` (property) | source HTML (`<astl-doc>`) | an empty `<astl-doc>` in the UI locale's `lang` | reads `adapter.getSource()`, writes `adapter.setSource()`; kept until there is an adapter |
 | `adapter` (property) | `EditorAdapter \| null` | TipTap, on a surface the editor creates | setting another adapter swaps the editor; `null` brings the TipTap surface back, with its document, unless a `slot="surface"` child is there |
@@ -116,7 +117,8 @@ view switch and `toolbar-view` for each of its options, `toolbar-separator` for 
 inside it: [the inspector](#the-inspector), and its help for students as `inspector-help`, `inspector-help-toggle`,
 `inspector-help-summary`, `inspector-help-body`, `inspector-help-add`, `inspector-help-move` and
 `inspector-help-remove`: [Help for students](#help-for-students), and `inspector-check-targets` and
-`inspector-checked-by`: [Check buttons](#check-buttons)), `issues` and `preview`. The insert menus have no part of their own:
+`inspector-checked-by`: [Check buttons](#check-buttons)), `issues` and `preview` (with its player's help parts
+`preview-help`, `preview-check`, `preview-check-summary`, `preview-help-actions`, `preview-check-button`, `preview-hint-offer`, `preview-hint-button`, `preview-hint-cost`, `preview-hints`, `preview-help-feedback`, `preview-help-why`, `preview-help-problem` and `preview-help-top`: [Help rows](/guides/looks/#help-rows)). The insert menus have no part of their own:
 they are "Elements" and "Templates" in the toolbar (`insert-menu`). Tokens set on `<astl-editor>` reach the kit elements, the preview player and the surface; see
 [Looks](/guides/looks/#override-tokens-with-css). The surface has hooks of its own: [Theming the
 surface](#theming-the-surface).

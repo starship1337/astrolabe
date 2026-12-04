@@ -220,11 +220,11 @@ Parts are named elements inside a shadow root that you can style with `::part()`
 | Element | Parts |
 |---|---|
 | `<astl-player>` | `player` (the root), `header` (page counter, progress, timer), `canvas` (the exercise), `result` (score and counts), `footer` (navigation and actions), `problem-details` (the errors of an invalid source), `help` (a row of help or of a check), `check` (with `help`: the row of a check for several questions), `check-summary` (what that row says after a check), and in a row: `help-actions` (its controls), `check-button`, `hint-offer` (the next hint's button and its cost), `hint-button`, `hint-cost`, `hints` (the hints given), `help-feedback`, `help-why`, `help-problem`; `help-top` (a question's hint at its top, `hint-position="top"`) |
-| `<astl-editor>` | `work`, `start`, `end`, `surface`, `toolbar` (and its `toolbar-*` parts), `status-line`, `side`, `inspector` (and its `inspector-*` parts), `issues`, `preview` ([the editor's reference](/reference/editor/)) |
+| `<astl-editor>` | `work`, `start`, `end`, `surface`, `toolbar` (and its `toolbar-*` parts), `status-line`, `side`, `inspector` (and its `inspector-*` parts), `issues`, `preview` (and its player's help parts as `preview-*`: `preview-help`, `preview-help-actions`, `preview-hint-cost`, ... `preview-help-top`) ([the editor's reference](/reference/editor/)) |
 | `<astl-insert-menu>` | `root`, `title`, `button`, `icon` |
 | `<astl-inspector>` | `root`, `title`, `header` (also `head`), `id`, `actions`, `issue`, `field`, `label`, `check-targets` (with `field`: a Check element's questions), `checked-by` (a question's line naming its Check element) |
 | `<astl-issues>` | `root`, `title` |
-| `<astl-preview>` | `root`, `title`, `button`, `player` (the `<astl-player>` inside) |
+| `<astl-preview>` | `root`, `title`, `button`, `player` (the `<astl-player>` inside), and that player's help parts under their own names: `help`, `check`, `check-summary`, `help-actions`, `check-button`, `hint-offer`, `hint-button`, `hint-cost`, `hints`, `help-feedback`, `help-why`, `help-problem`, `help-top` |
 
 ```css
 astl-player::part(result) {
@@ -265,6 +265,8 @@ astl-player::part(hint-cost) {
 `order` moves what is seen, not the reading or tab order, so keep to orders that still read well. To have each
 question's hint at its top instead, a "?" at the end of its first line, set `hint-position="top"` on the player
 (property `hintPosition`); the "?" and its cost are `hint-offer`, `hint-cost` and `hint-button` there too, in `help-top`.
+The editor's preview follows `hint-position` set on `<astl-editor>`, and takes the same rules as `preview-*` parts:
+`astl-editor::part(preview-hint-offer)` (`astl-preview::part(hint-offer)` on a preview of your own).
 
 Each component also declares part names in its manifest (`cssParts`), for example `input` and `verdict` on
 `<astl-gap>`; the [component reference](/reference/components/) lists them. Some parts name a state: in the list of

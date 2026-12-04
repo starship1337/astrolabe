@@ -140,8 +140,9 @@ const BUDGETS = {
   // 447 / 136.75 until 2026-12-03: a narrow player's padding and the column's cards' (each measuring its own width
   // with a ResizeObserver) came to 679.7 KiB raw, 1.7 over, and 210.9 KiB gzip, 0.7 over.
   // 137.5 gzip until 2026-12-04: where a question's hint goes (`hint-position`) came to 211.0 KiB gzip, 0.01 over (raw
-  // 679.8, within).
-  editorFirstLoad: (types) => ({ raw: (449 + 11 * types) * KIB, gzip: (137.75 + 3.5 * types) * KIB }),
+  // 679.8, within). 449 / 137.75 until 2026-12-04: the preview's `hint-position` and its player's help parts, passed
+  // on through `<astl-preview>` and `<astl-editor>`, came to 680.5 KiB raw, 0.5 over, and 211.3 KiB gzip, 0.05 over.
+  editorFirstLoad: (types) => ({ raw: (450 + 11 * types) * KIB, gzip: (138 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06.
   styled: { raw: 12 * KIB, gzip: 5 * KIB },
@@ -152,7 +153,9 @@ const BUDGETS = {
   // row of a Check element, the automatic ones from core's rule over the view, the summary in en and pl) came to
   // 14.9 / 5.4. 15 / 5.5 until 2026-12-04: the row in its new order with a part on every control, and a question's hint
   // at its top (`hint-position="top"`: its box before the question, the round "?", their styles) came to 16.3 / 5.9.
-  help: { raw: 16.5 * KIB, gzip: 6 * KIB },
+  // 16.5 / 6 until 2026-12-04: that box's own name, apart from the row's (two messages in en and pl), and its "?"
+  // kept round with larger text came to 16.8 / 6.0.
+  help: { raw: 17 * KIB, gzip: 6 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads.
   book: { raw: 2 * KIB, gzip: 1 * KIB },
   // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /
