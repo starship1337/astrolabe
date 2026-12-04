@@ -2,6 +2,8 @@
   "help.label": "Pomoc do tego pytania",
   "help.labelField": "Pomoc do pola {n}",
   "help.labelPage": "Pomoc do tej strony",
+  "help.topLabel": "Podpowiedzi do tego pytania",
+  "help.topLabelField": "Podpowiedzi do pola {n}",
   "help.hint": "Podpowiedź {n} z {total}",
   "help.hintCost": "Kosztuje {percent}% punktów",
   "help.hintPoints": "Kosztuje {points, plural, one {# punkt} few {# punkty} many {# punktów} other {# punktu}}",

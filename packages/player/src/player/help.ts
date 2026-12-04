@@ -190,6 +190,11 @@ interface Row {
   top: HTMLElement | null;
   readonly label: string;
   /**
+   * The name of its hint's box at the top of its question ("Podpowiedzi do tego pytania"), not the row's: a screen
+   * reader hears two groups there. Null for a page, whose hint stays in its row.
+   */
+  readonly topLabel: string | null;
+  /**
    * The end of the check button's name ("to pytanie", "pole 2"), hidden unless `named`; a page's row says "Sprawdź tę
    * stronę" instead. Null where the row has no Check.
    */
@@ -296,7 +301,7 @@ export function mountHelp(host: HelpHost): Help {
   const row = (
     owner: Element,
     offer: ElementHelp,
-    extra: Pick<Row, 'label' | 'check' | 'named' | 'ownVerdict' | 'groups' | 'slots'>,
+    extra: Pick<Row, 'label' | 'topLabel' | 'check' | 'named' | 'ownVerdict' | 'groups' | 'slots'>,
   ) => {
     const box = document.createElement('div');
     box.className = 'astl-help';
@@ -383,6 +388,7 @@ export function mountHelp(host: HelpHost): Help {
     const anchor = anchorOf(element);
     const entry = row(element, offer, {
       label: inline ? t('help.labelField', { n }) : t('help.label'),
+      topLabel: inline ? t('help.topLabelField', { n }) : t('help.topLabel'),
       check:
         each && graded && !covered.has(element.id)
           ? inline
@@ -407,6 +413,7 @@ export function mountHelp(host: HelpHost): Help {
     if (offer === null && !checked) return;
     const entry = row(page, offer ?? NO_HELP, {
       label: t('help.labelPage'),
+      topLabel: null,
       check: checked ? '' : null,
       named: false,
       ownVerdict: false,
@@ -580,7 +587,7 @@ export function mountHelp(host: HelpHost): Help {
     top.className = 'astl-help-top';
     top.setAttribute('part', 'help-top');
     top.setAttribute('role', 'group');
-    top.setAttribute('aria-label', entry.label);
+    top.setAttribute('aria-label', entry.topLabel ?? entry.label);
     top.lang = locale;
     const last = before.get(anchor);
     if (last === undefined) anchor.before(top);
@@ -823,6 +830,8 @@ export function mountHelp(host: HelpHost): Help {
 // under a block, which says its verdict in words right above, it keeps the icon beside the text, the word hidden.
 // "Check" comes first, then the hint: its cost stays by its button (closer than "Check" is) and wraps under it. At the
 // top of a question the hint is a round "?" at the end of the line, its cost before it, the hints given under them.
+// The "?" is as wide as a button of one line is tall, so it stays round with larger text; when its cost wraps, the
+// cost's lines and the "?" keep to the end.
 const helpSheet = css`
   .canvas .astl-help {
     display: flex;
@@ -880,10 +889,15 @@ const helpSheet = css`
   }
   .help-hint-compact {
     justify-content: center;
-    inline-size: var(--astl-target-min);
+    inline-size: max(var(--astl-target-min), calc(1lh + 2 * var(--astl-space-2) + 2 * var(--astl-outline-width)));
+    block-size: max(var(--astl-target-min), calc(1lh + 2 * var(--astl-space-2) + 2 * var(--astl-outline-width)));
     padding-inline: 0;
     border-radius: 50%;
     font-weight: 700;
+  }
+  .astl-help-top .help-hint {
+    justify-content: flex-end;
+    text-align: end;
   }
   .help-hints {
     display: grid;

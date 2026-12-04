@@ -2,6 +2,8 @@
   "help.label": "Help with this question",
   "help.labelField": "Help with field {n}",
   "help.labelPage": "Help with this page",
+  "help.topLabel": "Hints for this question",
+  "help.topLabelField": "Hints for field {n}",
   "help.hint": "Hint {n} of {total}",
   "help.hintCost": "Costs {percent}% of the points",
   "help.hintPoints": "Costs {points, plural, one {# point} other {# points}}",

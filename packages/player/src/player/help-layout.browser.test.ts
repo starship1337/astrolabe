@@ -74,6 +74,9 @@ describe('a help row', () => {
     const [row] = rows(player);
     if (row === undefined) throw new Error('no row');
     expect(parts(row)).toEqual(['help-actions', 'check-button', 'hint-offer', 'hint-button']);
+    // One group on the question, named as before; no box at its top.
+    expect(page.getByRole('group', { name: 'Pomoc do tego pytania', exact: true }).element()).toBe(row);
+    expect(root(player).querySelector('.astl-help-top')).toBeNull();
     byPart(row, 'hint-button')?.click();
     await vi.waitFor(() => expect(byPart(row, 'hints')).not.toBeNull());
     await settle(player);
@@ -145,7 +148,9 @@ describe('hint-position="top"', () => {
     const [row] = rows(player);
     if (top === null || row === undefined) throw new Error('no top box or row');
     expect(top.getAttribute('part')).toBe('help-top');
-    expect(top.getAttribute('aria-label')).toBe('Pomoc do tego pytania');
+    // Two groups on one question, each with a name of its own: the hints at its top, the help in its row.
+    expect(page.getByRole('group', { name: 'Podpowiedzi do tego pytania', exact: true }).element()).toBe(top);
+    expect(page.getByRole('group', { name: 'Pomoc do tego pytania', exact: true }).element()).toBe(row);
     // Before the question, and so before its options and its row's Check, as seen.
     expect(top.nextElementSibling).toBe(question);
     expect(follows(top, question) && follows(question, row)).toBe(true);
@@ -190,14 +195,39 @@ describe('hint-position="top"', () => {
     await expectNoSeriousViolations(player);
   });
 
+  it('stays round with larger text, and keeps to the end when its cost wraps in a narrow column', async () => {
+    document.documentElement.style.fontSize = '200%';
+    try {
+      const player = await mount('choice/choice-help', { 'hint-position': 'top' });
+      player.style.inlineSize = '320px';
+      const top = root(player).querySelector<HTMLElement>('.astl-help-top') as HTMLElement;
+      const first = (byPart(top, 'hint-button') as HTMLButtonElement).getBoundingClientRect();
+      // As wide as the text made it tall (it was 44 px wide and 81 tall).
+      expect(first.height).toBeGreaterThan(60);
+      expect(Math.abs(first.width - first.height)).toBeLessThanOrEqual(1);
+      (byPart(top, 'hint-button') as HTMLButtonElement).click();
+      await vi.waitFor(() => expect(top.querySelectorAll('.help-hints li')).toHaveLength(1));
+      await settle(player);
+      const button = (byPart(top, 'hint-button') as HTMLButtonElement).getBoundingClientRect();
+      const cost = byPart(top, 'hint-cost') as HTMLElement;
+      // The cost on lines of its own, the "?" under it at the end of the line, as wide as it is tall.
+      expect(cost.getBoundingClientRect().bottom).toBeLessThanOrEqual(button.top + 1);
+      expect(Math.abs(button.right - top.getBoundingClientRect().right)).toBeLessThan(2);
+      expect(Math.abs(button.width - button.height)).toBeLessThanOrEqual(1);
+      expect(getComputedStyle(cost).textAlign).toBe('end');
+    } finally {
+      document.documentElement.style.fontSize = '';
+    }
+  });
+
   it('a field in a line of text: its "?" before the paragraph; a page\'s hint stays in its row', async () => {
     const player = await mount('gap/gap-help-polish', { 'hint-position': 'top' }, 'en');
     const top = root(player).querySelector<HTMLElement>('.astl-help-top');
     if (top === null) throw new Error('no top box');
-    expect(top.getAttribute('aria-label')).toBe('Help with field 1');
+    expect(page.getByRole('group', { name: 'Hints for field 1', exact: true }).element()).toBe(top);
     expect(top.nextElementSibling?.localName).toBe('p');
-    const page = rows(player).find((row) => row.hasAttribute('data-page'));
-    expect(byPart(page, 'hint-button')).not.toBeNull();
+    const pageRow = rows(player).find((row) => row.hasAttribute('data-page'));
+    expect(byPart(pageRow, 'hint-button')).not.toBeNull();
   });
 
   it('switches at once when the host changes it, the hints given moving with it', async () => {
