@@ -149,7 +149,8 @@ Variants change the presentation only, never the grading. Three looks ship: the 
 
 ## Develop
 
-Needs Node 22.12+ and pnpm (the version is pinned in `package.json`; pnpm switches to it on its own).
+Needs Node 22.12+ (22.18+ for `pnpm host`, whose app runs TypeScript in Node) and pnpm (the version is pinned in
+`package.json`; pnpm switches to it on its own).
 
 | Command | What it does |
 |---|---|
@@ -163,8 +164,9 @@ Needs Node 22.12+ and pnpm (the version is pinned in `package.json`; pnpm switch
 | `pnpm docs:deploy` | start the docs workflow (`docs.yml`) on `main`: GitHub Actions builds the site and deploys it to GitHub Pages; it also runs after each release |
 | `pnpm test` | unit and component tests (Node + Chromium); `test:node`, `test:browser`, `test:watch` |
 | `pnpm e2e` | end-to-end tests on the examples and the docs site (builds both first) |
-| `pnpm check` | everything CI runs: lint, boundaries, logical CSS, types, tests, the packed packages |
+| `pnpm check` | everything CI runs: lint, boundaries, logical CSS, types, tests, the packed packages, the host app on them |
 | `pnpm check:pack` | build, then pack every public package as the release does and check the tarballs: their files, manifests and exports, the entries importing in Node, `astl` from its tarball |
+| `pnpm host` | build and pack, then install the packages into a copy of [the host app](examples/host-app/) outside the repository, as a host installs a release, and run its typecheck, seed, build and tests; `--published`: the release it pins, from npm; `--keep`: keep the copy to start it |
 | `pnpm fix` | format and auto-fix lint issues |
 | `pnpm changeset` | describe a change users of a public package notice: the version bump and a sentence for the changelogs ([RELEASING.md](RELEASING.md)) |
 | `pnpm astl validate my-exercise.html --locale en` | check an exercise from the terminal (also `compile`, `conformance`) |

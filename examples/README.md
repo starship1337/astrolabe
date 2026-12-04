@@ -1,8 +1,9 @@
 # Examples
 
 Each way to use Astrolabe, runnable on your machine. Run them from the repository root after `pnpm install`;
-`pnpm dev` starts all of them at once and prints their addresses. Each README says what to try, what the example uses
-and where its docs are. `pnpm screenshots:examples` retakes the pictures.
+`pnpm dev` starts all of them at once and prints their addresses, except the host app, which installs the packages as
+a host does (`pnpm host --keep`). Each README says what to try, what the example uses and where its docs are.
+`pnpm screenshots:examples` retakes the pictures, except the host app's.
 
 | | Example | Run |
 |---|---|---|
@@ -12,3 +13,4 @@ and where its docs are. `pnpm screenshots:examples` retakes the pictures.
 | <a href="tiptap-editor/"><img src="tiptap-editor/screenshots/editor.png" alt="The editor on TipTap" width="200"></a> | [`<astl-editor>` on TipTap](tiptap-editor/): the exercise editor with everything on. | `pnpm dev:tiptap` |
 | <a href="editor-textarea/"><img src="editor-textarea/screenshots/editor.png" alt="The editor on a textarea" width="200"></a> | [`<astl-editor>` on a textarea](editor-textarea/): the editor's kit around a plain textarea, the way to plug in an editor you already have. | `pnpm dev:editor` |
 | <a href="gallery/"><img src="gallery/screenshots/categorise.png" alt="Gallery" width="200"></a> | [Gallery](gallery/): every component dataset in every state, theme and width, for visual review. | `pnpm dev:gallery` |
+| <a href="host-app/"><img src="host-app/screenshots/student.png" alt="Host app" width="200"></a> | [Host app](host-app/): a server, an author page and a student page on `@astl/astrolabe` as npm installs it, in a project of its own; `pnpm host` checks each release candidate through it. | `pnpm host --keep`, then the command it prints |

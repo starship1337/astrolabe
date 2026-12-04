@@ -134,7 +134,7 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
 ## Definition of done
 
 1. `pnpm check` is green (Biome, boundaries, logical CSS, TypeScript build, tests in Node and Chromium, the packed
-   packages).
+   packages, and the host app installed from them: `pnpm host`).
 2. New behaviour has tests at the right level: unit (engine, profiles, i18n), component (elements in a real browser,
    with axe; every fixture through the matrix), e2e (examples; every fixture solved by keyboard), conformance
    (fixtures). A new type brings its two `testing/` drivers.
@@ -197,19 +197,19 @@ pnpm e2e                        # Playwright on the examples and the docs site
 pnpm dev:docs                   # the docs site on http://localhost:4321
 pnpm check                      # everything CI runs
 pnpm check:pack                 # the tarballs npm users get: files, manifests, exports, Node imports, astl
+pnpm host                       # examples/host-app on the tarballs, outside the repo: typecheck, seed, build, tests
 pnpm check:visual               # DOM checks of every fixture state, one line per failure
 pnpm changeset                  # a changeset for a change users notice: the bump and one changelog sentence
 ```
 
 CI (`.github/workflows/`): `ci.yml` on pushes to main and on pull requests (lint, typecheck, node tests, build with
-budgets, the packed packages; the build kept 14 days as an artifact); `docs.yml` builds the docs site and deploys
-it to GitHub Pages, https://astrolabe.starship.education, after each release that published and by hand
-(`pnpm docs:deploy` starts it on main), and builds it on pull requests that touch it; `full.yml` (browser tests in 6
-shards, e2e in 3, `check:visual`) by hand on a
-pull request's branch before its merge, three times a day on main unless main's commit passed it already, and on
-demand; `release.yml` on pushes to main, inert until the repository is public and
-the variable `RELEASE` is `true`: the version pull request, then the npm publish with provenance, a tag per package
-and the GitHub release ([RELEASING.md](RELEASING.md)).
+budgets, the packed packages; the build kept 14 days as an artifact; beside them the `host` job, `pnpm host`);
+`docs.yml` builds the docs site and deploys it to GitHub Pages, https://astrolabe.starship.education, after each
+release that published and by hand (`pnpm docs:deploy` starts it on main), and builds it on pull requests that touch
+it; `full.yml` (browser tests in 6 shards, e2e in 3, `check:visual`) by hand on a pull request's branch before its
+merge, three times a day on main unless main's commit passed it already, and on demand; `release.yml` on pushes to
+main, inert until the repository is public and the variable `RELEASE` is `true`: the version pull request, then the
+npm publish with provenance, a tag per package and the GitHub release ([RELEASING.md](RELEASING.md)).
 
 Full table: README.md, section Develop. Root scripts never call pnpm recursively (`node --run`,
 `scripts/run-all.mjs`).

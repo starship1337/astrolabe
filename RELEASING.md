@@ -90,7 +90,9 @@ and adds provenance on its own to a public package from a public repository (<ht
    (<https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow>).
 3. **Before merging it**, run `full.yml` on its branch, `changeset-release/main` (Actions > full > Run workflow):
    main takes it by fast-forward, so that run covers the commit that publishes, and the release workflow runs only the
-   quick checks of ci.yml and the pack check, not the browser tests, e2e or `check:visual`.
+   quick checks of ci.yml and the pack check, not the browser tests, e2e or `check:visual`. The version pull
+   request's ci.yml run has the `host` job: the new version's packages installed into the host app
+   (`examples/host-app`) as a host installs a release, then its typecheck, seed, build and tests.
 4. **Merge it.** The push publishes: `pack` runs lint, types, the node tests, the build with its budgets and
    `pnpm check:pack`, then packs; `publish` publishes each version not on npm yet, pushes the tags and creates the
    GitHub release with the notes from the changelogs and `astrolabe.standalone.js`. jsDelivr and unpkg serve
