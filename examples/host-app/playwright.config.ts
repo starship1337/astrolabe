@@ -5,6 +5,8 @@ const port = Number(process.env.PORT || 8792);
 
 export default defineConfig({
   testDir: 'e2e',
+  // The development server's smoke has a config of its own: playwright.dev.config.ts.
+  testIgnore: 'dev/**',
   outputDir: 'test-results',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,

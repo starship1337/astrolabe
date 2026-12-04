@@ -1,6 +1,7 @@
 /**
- * The host's server, plain node:http. It serves the Vite build, renders the student pages with the exercise's view in
- * them, grades through `createGradingHandler`, and validates the author page's drafts with the authoring kit:
+ * The host's server, plain node:http. It serves the Vite build (or, in development, Vite's dev server: server/dev.ts),
+ * renders the student pages with the exercise's view in them, grades through `createGradingHandler`, and validates
+ * the author page's drafts with the authoring kit:
  *
  *   GET  /                                  the exercises
  *   GET  /learn/<id>?mode=&layout=          a new attempt, on a page with <astl-player> (mode, layout: demo switches)
@@ -24,6 +25,7 @@ import {
   PRACTICE_POLICY,
   TEST_POLICY,
 } from '@astl/astrolabe/server';
+import type { ViteDevServer } from 'vite';
 import { homePage, LAYOUTS, type Layout, lessonPage, type Mode, render } from './pages.ts';
 import { EXERCISES_FILE, type StoredExercise } from './seed.ts';
 
@@ -47,6 +49,12 @@ export interface AppOptions {
   readonly distDir: string;
   /** Compiles the drafts authors save. */
   readonly secret: string | Uint8Array;
+  /**
+   * In development, Vite's dev server in middleware mode: the pages come from their sources, as Vite transforms them,
+   * and Vite serves every module; there is no build. They go without the Content Security Policy, which applies to the
+   * build: Vite's client styles its error overlay inline.
+   */
+  readonly vite?: ViteDevServer;
 }
 
 export type App = (req: IncomingMessage, res: ServerResponse) => Promise<void>;
@@ -81,10 +89,10 @@ function send(
   res.end(body);
 }
 
-const html = (res: ServerResponse, body: string, status = 200) =>
-  send(res, status, body, {
+const html = (res: ServerResponse, body: string, policy: boolean) =>
+  send(res, 200, body, {
     'content-type': 'text/html; charset=utf-8',
-    'content-security-policy': CSP,
+    ...(policy ? { 'content-security-policy': CSP } : {}),
     'cache-control': 'no-store',
   });
 const json = (res: ServerResponse, status: number, body: unknown) =>
@@ -106,9 +114,20 @@ export async function createApp(options: AppOptions): Promise<App> {
     readBuilt(join(options.dataDir, EXERCISES_FILE), 'run `node --run seed` first'),
   );
   const exercises = new Map(seeded.map((exercise) => [exercise.id, exercise]));
-  const studentTemplate = readBuilt(join(options.distDir, 'student.html'), 'run `node --run build` first');
-  const authorPage = readBuilt(join(options.distDir, 'author.html'), 'run `node --run build` first');
+  const { vite } = options;
   const dist = resolve(options.distDir);
+  const built =
+    vite === undefined
+      ? {
+          student: readBuilt(join(dist, 'student.html'), 'run `node --run build` first'),
+          author: readBuilt(join(dist, 'author.html'), 'run `node --run build` first'),
+        }
+      : { student: '', author: '' };
+  /** A page's HTML: built, or in development its source as Vite transforms it, read again for each request. */
+  const page = async (name: 'student' | 'author', url: string): Promise<string> => {
+    if (vite === undefined) return built[name];
+    return vite.transformIndexHtml(url, await readFile(new URL(`../${name}.html`, import.meta.url), 'utf8'));
+  };
 
   // One engine: it validates, compiles the drafts (with the secret) and grades (with the keys alone).
   const engine = createEngine({ secret: options.secret });
@@ -131,7 +150,8 @@ export async function createApp(options: AppOptions): Promise<App> {
     const attempt = await attempts.create({ key: exercise.key, policy: POLICIES[mode] });
     const token = randomBytes(16).toString('hex');
     tokens.set(attempt.id, token);
-    html(res, render(studentTemplate, lessonPage({ exercise, mode, layout, attemptId: attempt.id, token })));
+    const main = lessonPage({ exercise, mode, layout, attemptId: attempt.id, token });
+    html(res, render(await page('student', url.pathname), main), vite === undefined);
   }
 
   async function grade(
@@ -229,10 +249,14 @@ export async function createApp(options: AppOptions): Promise<App> {
       }
       if (url.pathname.startsWith('/api/')) return text(res, 404, 'Not found');
       if (req.method !== 'GET' && req.method !== 'HEAD') return text(res, 405, 'Method not allowed');
-      if (url.pathname === '/') return html(res, render(studentTemplate, homePage(exercises.values())));
-      if (url.pathname === '/author') return html(res, authorPage);
+      const policy = vite === undefined;
+      if (url.pathname === '/')
+        return html(res, render(await page('student', '/'), homePage(exercises.values())), policy);
+      if (url.pathname === '/author') return html(res, await page('author', '/author'), policy);
       const lesson = /^\/learn\/([^/]+)$/.exec(url.pathname);
       if (lesson?.[1] !== undefined) return await learn(res, decodeURIComponent(lesson[1]), url);
+      // In development Vite serves the modules, the styles and public/; it answers what it does not know with a 404.
+      if (vite !== undefined) return vite.middlewares(req, res, () => text(res, 404, 'Not found'));
       if (await file(res, url.pathname)) return;
       text(res, 404, 'Not found');
     } catch (error) {

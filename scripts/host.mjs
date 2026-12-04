@@ -2,11 +2,11 @@
 // Builds, packs the ten public packages as the release does (pack.mjs), copies the example into a new folder under the
 // system's temporary folder, points every @astl/* package there at the tarballs (pnpm overrides, so the packages they
 // depend on come from the tarballs too), installs it with the example's own pnpm settings and lockfile, then runs the
-// example's own scripts: typecheck, seed, build, test and e2e (Playwright on the built app). Prints the time of each
-// step; exits 1 when one fails.
+// example's own scripts: typecheck, seed, build, test, e2e (Playwright on the built app) and smoke:dev (the pages on
+// Vite's dev server). Prints the time of each step; exits 1 when one fails.
 //
 //   --published   the versions the example pins, from npm, with its lockfile as it is: no build, no tarballs
-//   --node        the steps in Node only, without a browser: no e2e
+//   --node        the steps in Node only, without a browser: no e2e, no smoke:dev
 //   --keep        keeps the folder and prints how to start the app there
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, cpSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
@@ -130,8 +130,10 @@ try {
   for (const script of ['typecheck', 'seed', 'build', 'test'])
     step(script, () => run(app, process.execPath, ['--run', script]));
   if (!nodeOnly) {
-    const port = String(await freePort());
-    step('e2e', () => run(app, process.execPath, ['--run', 'e2e'], { PORT: port }));
+    for (const script of ['e2e', 'smoke:dev']) {
+      const port = String(await freePort());
+      step(script, () => run(app, process.execPath, ['--run', script], { PORT: port }));
+    }
   }
 } catch (error) {
   failed = error;
