@@ -46,6 +46,7 @@ The player loads the first of these that it finds:
 | `endpoint` | A URL: the grading endpoint of this attempt (protocol 1). Creates an `httpChecker` when no `checker` is set. |
 | `persist` | Boolean: keep snapshots in `localStorage` (key `astl:snapshot:<viewHash>`) and restore them on load. Off by default. |
 | `style-template` | A registered template name: the default look where neither the view's `<astl-doc>` nor a component names one (property `styleTemplate`): [Looks](/guides/looks/#pick-a-look). |
+| `hint-position` | `row` or `top`: where a question's hint goes (property `hintPosition`). `row`, the default: in its [help row](#help-for-students), after its Check. `top`: at the top of the question, a round "?" at the end of its line with the next hint's cost before it, the hints given under them. A page's hint, and the hint of a question that floats or is placed, stays in its row. A change applies at once. |
 
 ## Properties
 
@@ -166,14 +167,20 @@ A view that offers help (`hints`, `explanation` or `feedback` on an element or a
 does practice that checks one question at a time; other views never download it. The rows of the questions carry it,
 and a page's help sits at the page's foot:
 
-- **"Hint 1 of 2"**: asks the checker for the next hint (`Checker.hint`); the hint shows in a list and is read out. A
-  hint that costs says so before it is asked for, in points where the view says them ("Costs 0.5 points"; a view
-  compiled before 0.2 says the share, "Costs 25% of the points"). Only in practice with `hints`.
 - **"Check"**: that question's check (above).
+- **"Hint 1 of 2"**: asks the checker for the next hint (`Checker.hint`); the hint shows in a list and is read out. A
+  hint that costs says so beside its button before it is asked for, in points where the view says them ("Costs 0.5
+  points"; a view compiled before 0.2 says the share, "Costs 25% of the points"). Only in practice with `hints`.
 - **The feedback box**: the text for the verdict, in a box coloured by it, after a check (or a revealing hand-in).
   It opens with the verdict's icon and word; under a block, which says its verdict in words right above, the word
   is left to screen readers and the icon stays on the first line of the text.
 - **"Why?"**: a disclosure with the explanation, once the checker sent it.
+
+A row goes in that order, a Check element's row and a page's too: "Check" first, then the hint and its cost, then the
+feedback and "Why?" (a Check element's summary after its button); the DOM, and so the reading and tab order, is the
+order shown. Every control and text has a part of its own, the controls in a flex row inside the row's flex column, so a
+host orders, aligns, spaces or hides them in its own stylesheet ([Looks](/guides/looks/#help-rows)); `hint-position`
+moves a question's hint to the top of the question.
 
 What the checker sends is cleaned like view content, in the element's language. Changing an answer clears its
 feedback; "Start over" clears feedback and explanations (hints already given stay, as the checker counts them). Hints
@@ -216,8 +223,10 @@ narrow because its content is narrow takes the smaller spacing too. A resize app
 ## Parts
 
 `player`, `header`, `canvas`, `result`, `footer`, `problem-details`, `help` on each row of help, `help check` on the row
-of a check for several questions and `check-summary` on what it says after a check. See
-[Looks](/guides/looks/#parts).
+of a check for several questions and `check-summary` on what it says after a check; in a row, `help-actions` (its
+controls), `check-button`, `hint-offer` (the next hint's button with its cost), `hint-button`, `hint-cost`, `hints` (the
+hints given), `help-feedback`, `help-why` and `help-problem`; `help-top`, a question's hint at its top with
+`hint-position="top"`. See [Looks](/guides/looks/#parts).
 
 ## Element contract
 

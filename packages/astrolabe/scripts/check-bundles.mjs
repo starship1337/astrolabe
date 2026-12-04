@@ -73,8 +73,9 @@ const BUDGETS = {
   // came to 99.1 / 33.8. 99.5 / 34 until 2026-12-03: checks for several questions (a Check element's check of its
   // questions, `player.check` of a check's id, the player's view keeping the check, the controller's check of several
   // elements) came to 101.9 / 34.6. 102 / 34.75 until 2026-12-03: a narrow player's padding (two steps from its own
-  // width, which it measures with a ResizeObserver) came to 102.8 / 35.0.
-  firstLoad: { raw: 103 * KIB, gzip: 35 * KIB },
+  // width, which it measures with a ResizeObserver) came to 102.8 / 35.0. 103 / 35 until 2026-12-04: where a question's
+  // hint goes (`hint-position`, the player's part of it) came to 103.0 / 35.0, 0.01 over each.
+  firstLoad: { raw: 103.5 * KIB, gzip: 35.25 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog.
   element: { raw: 32 * KIB, gzip: 10 * KIB },
@@ -138,7 +139,9 @@ const BUDGETS = {
   // through the page's zoom, again when it changes) came to 677.4 KiB raw, 0.4 over, and 210.2 KiB gzip, 0.2 over.
   // 447 / 136.75 until 2026-12-03: a narrow player's padding and the column's cards' (each measuring its own width
   // with a ResizeObserver) came to 679.7 KiB raw, 1.7 over, and 210.9 KiB gzip, 0.7 over.
-  editorFirstLoad: (types) => ({ raw: (449 + 11 * types) * KIB, gzip: (137.5 + 3.5 * types) * KIB }),
+  // 137.5 gzip until 2026-12-04: where a question's hint goes (`hint-position`) came to 211.0 KiB gzip, 0.01 over (raw
+  // 679.8, within).
+  editorFirstLoad: (types) => ({ raw: (449 + 11 * types) * KIB, gzip: (137.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06.
   styled: { raw: 12 * KIB, gzip: 5 * KIB },
@@ -147,8 +150,9 @@ const BUDGETS = {
   // 2026-12-03: a row with its Check for every question, a page's own Check, the overall result composed from the
   // checks and hint costs in points came to 11.9 / 4.6. 12 / 4.75 until 2026-12-03: checks for several questions (the
   // row of a Check element, the automatic ones from core's rule over the view, the summary in en and pl) came to
-  // 14.9 / 5.4.
-  help: { raw: 15 * KIB, gzip: 5.5 * KIB },
+  // 14.9 / 5.4. 15 / 5.5 until 2026-12-04: the row in its new order with a part on every control, and a question's hint
+  // at its top (`hint-position="top"`: its box before the question, the round "?", their styles) came to 16.3 / 5.9.
+  help: { raw: 16.5 * KIB, gzip: 6 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads.
   book: { raw: 2 * KIB, gzip: 1 * KIB },
   // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /

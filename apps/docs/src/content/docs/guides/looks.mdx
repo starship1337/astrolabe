@@ -219,7 +219,7 @@ Parts are named elements inside a shadow root that you can style with `::part()`
 
 | Element | Parts |
 |---|---|
-| `<astl-player>` | `player` (the root), `header` (page counter, progress, timer), `canvas` (the exercise), `result` (score and counts), `footer` (navigation and actions), `problem-details` (the errors of an invalid source), `help` (a row of help or of a check), `check` (with `help`: the row of a check for several questions), `check-summary` (what that row says after a check) |
+| `<astl-player>` | `player` (the root), `header` (page counter, progress, timer), `canvas` (the exercise), `result` (score and counts), `footer` (navigation and actions), `problem-details` (the errors of an invalid source), `help` (a row of help or of a check), `check` (with `help`: the row of a check for several questions), `check-summary` (what that row says after a check), and in a row: `help-actions` (its controls), `check-button`, `hint-offer` (the next hint's button and its cost), `hint-button`, `hint-cost`, `hints` (the hints given), `help-feedback`, `help-why`, `help-problem`; `help-top` (a question's hint at its top, `hint-position="top"`) |
 | `<astl-editor>` | `work`, `start`, `end`, `surface`, `toolbar` (and its `toolbar-*` parts), `status-line`, `side`, `inspector` (and its `inspector-*` parts), `issues`, `preview` ([the editor's reference](/reference/editor/)) |
 | `<astl-insert-menu>` | `root`, `title`, `button`, `icon` |
 | `<astl-inspector>` | `root`, `title`, `header` (also `head`), `id`, `actions`, `issue`, `field`, `label`, `check-targets` (with `field`: a Check element's questions), `checked-by` (a question's line naming its Check element) |
@@ -234,6 +234,37 @@ astl-editor::part(preview) {
   margin-block-start: 2rem;
 }
 ```
+
+### Help rows
+
+A row of help goes "Check", then the hint and its cost, then the feedback and "Why?", in the DOM as on screen. Its
+controls are a flex row (`help-actions`) inside the row's flex column (`help`), each with a part, so your stylesheet
+lays them out without a new release of Astrolabe:
+
+```css
+/* The hint before "Check", with more room between them. */
+astl-player::part(hint-offer) {
+  order: -1;
+}
+astl-player::part(help-actions) {
+  column-gap: 2rem;
+}
+/* The controls at the end of the row, the feedback box above them. */
+astl-player::part(help-actions) {
+  justify-content: flex-end;
+}
+astl-player::part(help-feedback) {
+  order: -1;
+}
+/* No cost beside the hint: its button still has it as its description. */
+astl-player::part(hint-cost) {
+  display: none;
+}
+```
+
+`order` moves what is seen, not the reading or tab order, so keep to orders that still read well. To have each
+question's hint at its top instead, a "?" at the end of its first line, set `hint-position="top"` on the player
+(property `hintPosition`); the "?" and its cost are `hint-offer`, `hint-cost` and `hint-button` there too, in `help-top`.
 
 Each component also declares part names in its manifest (`cssParts`), for example `input` and `verdict` on
 `<astl-gap>`; the [component reference](/reference/components/) lists them. Some parts name a state: in the list of
