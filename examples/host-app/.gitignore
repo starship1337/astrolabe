@@ -5,3 +5,6 @@ data/
 # What the end-to-end tests leave.
 test-results/
 playwright-report/
+# No lockfile: the release moves the pin before npm has the version, so no lockfile could hold it. The tools are pinned
+# in package.json, and pnpm-workspace.yaml keeps out versions younger than 14 days.
+pnpm-lock.yaml

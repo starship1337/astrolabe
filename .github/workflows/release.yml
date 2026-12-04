@@ -65,8 +65,10 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
+      # `changeset version`, then the host app's pin moves to the new version (scripts/version.mjs).
       - uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
+          script: node scripts/version.mjs
           commit-message: 'release: version packages'
           pr-title: 'release: version packages'
 

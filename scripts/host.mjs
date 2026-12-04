@@ -1,11 +1,11 @@
 // `pnpm host`: examples/host-app installed and checked the way a host installs a release, outside this repository.
 // Builds, packs the ten public packages as the release does (pack.mjs), copies the example into a new folder under the
 // system's temporary folder, points every @astl/* package there at the tarballs (pnpm overrides, so the packages they
-// depend on come from the tarballs too), installs it with the example's own pnpm settings and lockfile, then runs the
+// depend on come from the tarballs too), installs it with the example's own pnpm settings, then runs the
 // example's own scripts: typecheck, seed, build, test, e2e (Playwright on the built app) and smoke:dev (the pages on
 // Vite's dev server). Prints the time of each step; exits 1 when one fails.
 //
-//   --published   the versions the example pins, from npm, with its lockfile as it is: no build, no tarballs
+//   --published   the version the example pins, from npm: no build, no tarballs
 //   --wait <min>  with --published, first waits until npm serves the pinned version of every public package, at most
 //                 that many minutes (after a release: release.yml)
 //   --node        the steps in Node only, without a browser: no e2e, no smoke:dev
@@ -125,7 +125,30 @@ async function waitForNpm(version, minutes) {
   }
 }
 
-const pin = JSON.parse(readFileSync(join(example, 'package.json'), 'utf8')).dependencies['@astl/astrolabe'];
+const manifest = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
+const { dependencies, devDependencies } = manifest('examples/host-app/package.json');
+const pin = dependencies['@astl/astrolabe'];
+// The pin is the repository's version: the release's version step (scripts/version.mjs) moves both at once.
+const version = manifest('packages/astrolabe/package.json').version;
+if (!published && pin !== version) {
+  console.error(
+    `examples/host-app pins @astl/astrolabe ${pin}, but the packages are at ${version}: ` +
+      'version the packages with `node scripts/version.mjs`, which moves the pin too.',
+  );
+  process.exit(1);
+}
+// Its tools are the catalog's (pnpm-workspace.yaml): the browser of its Playwright is the one CI installs.
+const catalog = readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8');
+const drift = Object.entries(devDependencies).filter(
+  ([name, range]) => !new RegExp(`^  '?${name}'?: ${range.replaceAll('.', '\\.')}$`, 'm').test(catalog),
+);
+if (drift.length > 0) {
+  console.error(
+    `examples/host-app pins ${drift.map(([name, range]) => `${name} ${range}`).join(', ')}, not the catalog's ` +
+      'versions in pnpm-workspace.yaml: keep them the same.',
+  );
+  process.exit(1);
+}
 const work = mkdtempSync(join(realpathSync(tmpdir()), 'astrolabe-host-'));
 const app = join(work, 'app');
 let failed = null;
@@ -156,8 +179,8 @@ try {
   });
 
   await step('install', () => {
-    // A candidate changes the lockfile (the tarballs); a release installs exactly what it locks.
-    run(app, 'pnpm', ['install', published ? '--frozen-lockfile' : '--no-frozen-lockfile']);
+    // The example has no lockfile (its .gitignore says why): pnpm resolves, where CI would ask for a frozen one.
+    run(app, 'pnpm', ['install', '--no-frozen-lockfile']);
     // What got installed, by the lockfile's package keys ('@astl/core@0.4.2', '@astl/core@file:../tarballs/core.tgz').
     const lock = readFileSync(join(app, 'pnpm-lock.yaml'), 'utf8');
     const resolved = new Map(
