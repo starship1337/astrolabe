@@ -3,12 +3,16 @@
  * practice that checks one question at a time; without it (or when its chunk fails) the exercise plays without help.
  *
  * Under each graded interaction that offers help, and under every one where practice checks one question at a time
- * (`checkScope: 'interaction'`), after the block holding it for one in a line of text, a row:
- * - "Podpowiedź 1 z 2", one hint at a time from the checker, what the next one costs said before it is used;
+ * (`checkScope: 'interaction'`), after the block holding it for one in a line of text, a row, in this order:
  * - "Sprawdź" for that interaction alone, counted like any check ("Sprawdź pole 1" for a field in a line of text whose
  *   paragraph holds other fields, their rows under each other after it; the end of the name is hidden otherwise);
+ * - "Podpowiedź 1 z 2", one hint at a time from the checker, what the next one costs said beside it before it is used,
+ *   and the hints given; with `hintPosition` `top` these go at the top of the question instead, a "?" at its end;
  * - the feedback text of the last verdict, in a box of the verdict's colour and edge;
  * - "Dlaczego?", a disclosure with the explanation.
+ * Every control and text of a row has a part of its own (`check-button`, `hint-offer`, `hint-button`, `hint-cost`,
+ * `hints`, `help-feedback`, `help-why`, `help-problem`), in a flex row (`help-actions`) inside a flex column (`help`), so
+ * a host orders, aligns, spaces or hides them in its own CSS; the DOM goes in the order shown.
  * A Check element (`astl-check`) checks its questions at once, as one check, from a row where it is, and they have no
  * Check of their own; so does an automatic one, after the last of the questions of a run of text (paragraphs, lists,
  * headings ending it) that no Check element has, when there are two or more ("Sprawdź", then "2 z 3 poprawnie").
@@ -92,11 +96,22 @@ export interface HelpHost {
    */
   overall(response: CheckResponse | null): string | null;
   announce(message: string): void;
+  /** Where a question's hint goes now (`<astl-player hint-position>`). */
+  hintPosition(): HintPosition;
 }
+
+/**
+ * Where a question's hint goes: `row`, in its row with its Check (the default); `top`, at the top of the question, a
+ * "?" at its end with the cost beside it and the hints given under it. A page's hint, and the hint of a question that
+ * floats or is placed, stays in its row.
+ */
+export type HintPosition = 'row' | 'top';
 
 export interface Help {
   /** Removes the rows and stops listening. */
   destroy(): void;
+  /** Draws the rows again: the host changed where hints go. */
+  refresh(): void;
 }
 
 const COST = /^(?:0|1|0?\.\d{1,6}|1\.0{1,6})$/;
@@ -166,6 +181,13 @@ interface Row {
   readonly id: string;
   readonly offer: ElementHelp;
   readonly box: HTMLElement;
+  /**
+   * The block its hint goes before at the top of its question (`hintPosition` `top`); null where it has no hints, for a
+   * page, and where that block floats or is placed.
+   */
+  anchor: Element | null;
+  /** Its hint's box there, made the first time it is needed. */
+  top: HTMLElement | null;
   readonly label: string;
   /**
    * The end of the check button's name ("to pytanie", "pole 2"), hidden unless `named`; a page's row says "Sprawdź tę
@@ -241,6 +263,11 @@ const PLACING = [
   'margin-inline-end',
 ];
 
+/** Whether a block floats or is placed (`PLACING`): what goes beside it then stays in its row. */
+function placed(anchor: Element): boolean {
+  return anchor instanceof HTMLElement && PLACING.some((name) => anchor.style.getPropertyValue(name) !== '');
+}
+
 function place(box: HTMLElement, anchor: Element): void {
   if (!(anchor instanceof HTMLElement)) return;
   for (const name of PLACING) {
@@ -264,6 +291,8 @@ export function mountHelp(host: HelpHost): Help {
 
   const rows: Row[] = [];
   const after = new Map<Element, Element>();
+  /** The last top box before a block, so the next goes after it (the fields of a line, in order). */
+  const before = new Map<Element, Element>();
   const row = (
     owner: Element,
     offer: ElementHelp,
@@ -279,6 +308,8 @@ export function mountHelp(host: HelpHost): Help {
       id: owner.id,
       offer,
       box,
+      anchor: null,
+      top: null,
       ...extra,
       lang: owner.closest('[lang]')?.getAttribute('lang') ?? '',
       dir: owner.closest('[dir]')?.getAttribute('dir') ?? '',
@@ -366,6 +397,7 @@ export function mountHelp(host: HelpHost): Help {
     (after.get(anchor) ?? anchor).after(entry.box);
     after.set(anchor, entry.box);
     place(entry.box, anchor);
+    if (offer.hints.length > 0 && !placed(anchor)) entry.anchor = anchor;
   }
   host.pages.forEach((page, index) => {
     if (page.localName !== 'astl-page') return;
@@ -479,10 +511,11 @@ export function mountHelp(host: HelpHost): Help {
     check.box.hidden = controller.readOnly;
     if (controller.readOnly) return nothing;
     const summary = summaryOf(check);
-    return html`<div class="help-actions">
+    return html`<div class="help-actions" part="help-actions">
       <button
         type="button"
         class="button"
+        part="check-button"
         aria-describedby=${summary === null ? nothing : check.summaryId}
         aria-disabled=${controller.canCheck() ? nothing : 'true'}
         @click=${() => {
@@ -525,11 +558,13 @@ export function mountHelp(host: HelpHost): Help {
     } finally {
       entry.pending = false;
       const active = host.root instanceof ShadowRoot ? host.root.activeElement : document.activeElement;
-      const focused = entry.box.contains(active);
+      // The hint is in its row, or at the top of its question.
+      const holder = entry.top !== null && host.hintPosition() === 'top' ? entry.top : entry.box;
+      const focused = holder.contains(active);
       update();
       // The last hint takes its button away: the focus goes to that hint, not to the page.
       if (focused && entry.used >= entry.total) {
-        entry.box.querySelector<HTMLElement>('.help-hints li:last-child')?.focus();
+        holder.querySelector<HTMLElement>('.help-hints li:last-child')?.focus();
       }
     }
   };
@@ -537,6 +572,21 @@ export function mountHelp(host: HelpHost): Help {
   const problemText = (code: string): string => {
     const message = t(`error.${code}`);
     return message === `error.${code}` ? t('error.internal_error') : message;
+  };
+
+  /** A question's box for its hint at its top: before its block, after the boxes of the fields before it there. */
+  const topBox = (entry: Row, anchor: Element): HTMLElement => {
+    const top = document.createElement('div');
+    top.className = 'astl-help-top';
+    top.setAttribute('part', 'help-top');
+    top.setAttribute('role', 'group');
+    top.setAttribute('aria-label', entry.label);
+    top.lang = locale;
+    const last = before.get(anchor);
+    if (last === undefined) anchor.before(top);
+    else last.after(top);
+    before.set(anchor, top);
+    return top;
   };
 
   const view = (entry: Row): TemplateResult | typeof nothing => {
@@ -547,49 +597,70 @@ export function mountHelp(host: HelpHost): Help {
     const points = next === null ? undefined : entry.offer.hintPoints?.[next];
     const costId = `astl-help-cost-${rows.indexOf(entry)}`;
     const check = entry.check !== null && open;
+    // The hint at the top of the question: its next hint, the hints given and a failed request's problem go there.
+    const top = entry.anchor !== null && host.hintPosition() === 'top';
+    if (top && entry.top === null) entry.top = topBox(entry, entry.anchor as Element);
+    const costView =
+      cost > 0
+        ? html`<span class="help-cost" part="hint-cost" id=${costId}
+            >${points === undefined ? t('help.hintCost', { percent: Math.round(cost * 100) }) : t('help.hintPoints', { points })}</span
+          >`
+        : nothing;
+    const label = next === null ? '' : t('help.hint', { n: next + 1, total: entry.total });
+    // At the top, a "?" at the end, its cost before it; in the row, the button with its cost after it.
+    const offerView =
+      next === null
+        ? nothing
+        : html`<span class="help-hint" part="hint-offer"
+            >${top ? costView : nothing}<button
+              type="button"
+              class=${top ? 'button help-hint-compact' : 'button'}
+              part="hint-button"
+              title=${top ? label : nothing}
+              aria-describedby=${cost > 0 ? costId : nothing}
+              aria-disabled=${entry.pending ? 'true' : nothing}
+              @click=${() => void ask(entry)}
+            >
+              ${top ? html`<span aria-hidden="true">?</span><span class="astl-vh">${label}</span>` : label}</button
+            >${top ? nothing : costView}</span
+          >`;
+    const hintsView =
+      entry.hints.length === 0
+        ? nothing
+        : html`<ol class="help-hints" part="hints">
+            ${entry.hints.map(
+              (hint) =>
+                html`<li tabindex="-1">
+                  <span class="help-label">${t('help.hintItem', { n: hint.n })}</span>${hint.content}
+                </li>`,
+            )}
+          </ol>`;
+    const problemView =
+      entry.problem === null
+        ? nothing
+        : html`<p class="help-problem" part="help-problem" role="alert">${problemText(entry.problem)}</p>`;
+    if (entry.top !== null) {
+      const shown = top && (next !== null || entry.hints.length > 0 || entry.problem !== null);
+      entry.top.hidden = !shown;
+      render(shown ? html`${offerView}${hintsView}${problemView}` : nothing, entry.top);
+    }
     const shows =
-      next !== null ||
       check ||
-      entry.hints.length > 0 ||
       entry.feedback !== null ||
-      entry.explanation !== null;
-    entry.box.hidden = !shows && entry.problem === null;
+      entry.explanation !== null ||
+      (!top && (next !== null || entry.hints.length > 0));
+    entry.box.hidden = !shows && (top || entry.problem === null);
     if (entry.box.hidden) return nothing;
     return html`${
-      next === null && !check
+      !check && (top || next === null)
         ? nothing
-        : html`<div class="help-actions">
-            ${
-              next === null
-                ? nothing
-                : html`<span class="help-hint"
-                    ><button
-                      type="button"
-                      class="button"
-                      aria-describedby=${cost > 0 ? costId : nothing}
-                      aria-disabled=${entry.pending ? 'true' : nothing}
-                      @click=${() => void ask(entry)}
-                    >
-                      ${t('help.hint', { n: next + 1, total: entry.total })}
-                    </button>
-                    ${
-                      cost > 0
-                        ? html`<span class="help-cost" id=${costId}
-                            >${
-                              points === undefined
-                                ? t('help.hintCost', { percent: Math.round(cost * 100) })
-                                : t('help.hintPoints', { points })
-                            }</span
-                          >`
-                        : nothing
-                    }</span
-                  >`
-            }
+        : html`<div class="help-actions" part="help-actions">
             ${
               check
                 ? html`<button
                     type="button"
                     class="button"
+                    part="check-button"
                     aria-disabled=${controller.canCheck() ? nothing : 'true'}
                     @click=${() => {
                       if (controller.canCheck()) void host.check(entry.id);
@@ -604,37 +675,26 @@ export function mountHelp(host: HelpHost): Help {
                     }
                   </button>`
                 : nothing
-            }
+            }${top ? nothing : offerView}
           </div>`
     }
-    ${
-      entry.hints.length === 0
-        ? nothing
-        : html`<ol class="help-hints">
-            ${entry.hints.map(
-              (hint) =>
-                html`<li tabindex="-1">
-                  <span class="help-label">${t('help.hintItem', { n: hint.n })}</span>${hint.content}
-                </li>`,
-            )}
-          </ol>`
-    }
+    ${top ? nothing : hintsView}
     ${
       entry.feedback === null || entry.verdict === null
         ? nothing
-        : html`<div class="help-feedback" data-verdict=${entry.verdict} ?data-own=${entry.ownVerdict}>
+        : html`<div class="help-feedback" part="help-feedback" data-verdict=${entry.verdict} ?data-own=${entry.ownVerdict}>
             ${renderVerdict(entry.verdict, t, { lang: locale, hiddenWord: entry.ownVerdict })}${entry.feedback}
           </div>`
     }
     ${
       entry.explanation === null
         ? nothing
-        : html`<details class="help-why">
+        : html`<details class="help-why" part="help-why">
             <summary>${t('help.why')}</summary>
             ${entry.explanation}
           </details>`
     }
-    ${entry.problem === null ? nothing : html`<p class="help-problem" role="alert">${problemText(entry.problem)}</p>`}`;
+    ${top ? nothing : problemView}`;
   };
 
   /**
@@ -745,19 +805,24 @@ export function mountHelp(host: HelpHost): Help {
   return {
     destroy() {
       unsubscribe();
-      for (const entry of rows) entry.box.remove();
+      for (const entry of rows) {
+        entry.box.remove();
+        entry.top?.remove();
+      }
       for (const check of checkRows) {
         check.box.parentElement?.removeAttribute('data-shown');
         check.box.remove();
       }
     },
+    refresh: update,
   };
 }
 
 // Rows sit in the content's flow, in the UI's type size. A page's row opens with a line across the page, under its
 // floats. The feedback box has the verdict's colour and edge (solid, double, dashed, dotted), never colour alone;
 // under a block, which says its verdict in words right above, it keeps the icon beside the text, the word hidden.
-// A hint's cost stays by its button (closer than the next action), and wraps under it, never beside "Check".
+// "Check" comes first, then the hint: its cost stays by its button (closer than "Check" is) and wraps under it. At the
+// top of a question the hint is a round "?" at the end of the line, its cost before it, the hints given under them.
 const helpSheet = css`
   .canvas .astl-help {
     display: flex;
@@ -797,6 +862,28 @@ const helpSheet = css`
   .help-cost {
     color: var(--astl-ink-muted);
     font-size: var(--astl-size-small);
+  }
+  .canvas .astl-help-top {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--astl-space-2);
+    margin-block: 0 var(--astl-space-2);
+    font-size: var(--astl-size-ui);
+    line-height: 1.4;
+  }
+  .canvas .astl-help-top[hidden] {
+    display: none;
+  }
+  .astl-help-top > :is(.help-hints, .help-problem) {
+    align-self: stretch;
+  }
+  .help-hint-compact {
+    justify-content: center;
+    inline-size: var(--astl-target-min);
+    padding-inline: 0;
+    border-radius: 50%;
+    font-weight: 700;
   }
   .help-hints {
     display: grid;

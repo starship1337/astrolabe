@@ -57,7 +57,7 @@ import { type AttemptChange, AttemptController } from '../attempt/controller.js'
 import { httpChecker } from '../checker/http.js';
 import { elementTranslator, PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 import { loadElements, runtime } from '../runtime.js';
-import type { Help } from './help.js';
+import type { Help, HintPosition } from './help.js';
 import { playerStyles } from './styles.js';
 import { refreshStyleTemplateSheet, styleTemplateSheet } from './templates.js';
 import {
@@ -158,6 +158,7 @@ export class AstlPlayer extends LitElement {
     endpoint: {},
     theme: {},
     styleTemplate: { attribute: STYLE_TEMPLATE_ATTRIBUTE, reflect: true },
+    hintPosition: { attribute: 'hint-position', reflect: true },
     persist: { type: Boolean },
   };
 
@@ -184,6 +185,11 @@ export class AstlPlayer extends LitElement {
    * `<astl-doc>` names none that this player knows.
    */
   declare styleTemplate: string | null;
+  /**
+   * Where a question's hint goes (`hint-position`): `row`, in its help row after its Check (the default), or `top`, a
+   * "?" at the top of the question with its cost beside it and the hints given under it. A change applies at once.
+   */
+  declare hintPosition: HintPosition;
   /** Keep snapshots in localStorage (per view hash) and restore them on load. */
   declare persist: boolean;
 
@@ -254,6 +260,7 @@ export class AstlPlayer extends LitElement {
     this.endpoint = null;
     this.theme = 'auto';
     this.styleTemplate = null;
+    this.hintPosition = 'row';
     this.persist = false;
   }
 
@@ -438,6 +445,7 @@ export class AstlPlayer extends LitElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     if (changed.has('theme')) this.dataset.theme = this.#theme();
+    if (changed.has('hintPosition')) this.#help?.refresh();
     if (changed.has('view') && this.view !== '' && this.view !== this.#source) {
       void this.#loadView(this.view).catch(() => undefined);
       return;
@@ -1045,6 +1053,7 @@ export class AstlPlayer extends LitElement {
           return response === null ? null : this.#resultAnnouncement(t, response);
         },
         announce: (message) => this.#announce(message),
+        hintPosition: () => (this.hintPosition === 'top' ? 'top' : 'row'),
       }) ?? null;
     const book = pages.length > 1 ? await booking : null;
     if (generation !== this.#generation) return;

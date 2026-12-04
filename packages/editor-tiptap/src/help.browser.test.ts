@@ -174,7 +174,9 @@ describe('the card of a graded element', () => {
     await preview.refresh();
     const player = preview.player as AstlPlayer;
     await waitFor(() => player.shadowRoot?.querySelector('.astl-help button'));
-    expect(text(player.shadowRoot?.querySelector('.astl-help button') ?? null)).toBe('Podpowiedź 1 z 2');
+    expect(text(player.shadowRoot?.querySelector('.astl-help [part~="hint-button"]') ?? null)).toBe(
+      'Podpowiedź 1 z 2',
+    );
     // Under a host's policy without hints or checks of one interaction, a shown preview plays again without them.
     editor.previewPolicy = { ...PRACTICE_POLICY, hints: false, checkScope: 'exercise' };
     await waitFor(() => (preview.player?.shadowRoot?.querySelector('.astl-help button') ? null : true));
@@ -185,7 +187,7 @@ describe('the card of a graded element', () => {
     // Null: practice again.
     editor.previewPolicy = null;
     await waitFor(() => preview.player?.shadowRoot?.querySelector('.astl-help button'));
-    expect(text(preview.player?.shadowRoot?.querySelector('.astl-help button') ?? null)).toBe(
+    expect(text(preview.player?.shadowRoot?.querySelector('.astl-help [part~="hint-button"]') ?? null)).toBe(
       'Podpowiedź 1 z 2',
     );
   });

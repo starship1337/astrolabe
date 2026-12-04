@@ -69,11 +69,14 @@ const root = (player: AstlPlayer) => player.shadowRoot as ShadowRoot;
 const norm = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
 const rows = (player: AstlPlayer) => [...root(player).querySelectorAll<HTMLElement>('.astl-help')];
 const buttons = (row: Element) => [...row.querySelectorAll('button')].map(norm);
-const button = (row: Element | undefined, index = 0): HTMLButtonElement => {
-  const found = row?.querySelectorAll('button')[index];
-  if (found === undefined) throw new Error(`no button ${index}`);
+/** A row's button by its part: `check-button` or `hint-button`. */
+const part = (row: Element | undefined, name: string): HTMLButtonElement => {
+  const found = row?.querySelector<HTMLButtonElement>(`[part~="${name}"]`);
+  if (found === null || found === undefined) throw new Error(`no ${name}`);
   return found;
 };
+const hint = (row: Element | undefined) => part(row, 'hint-button');
+const check = (row: Element | undefined) => part(row, 'check-button');
 const live = (player: AstlPlayer) => norm(root(player).querySelector('.live'));
 /** The verdict word and the text of a row's feedback box. */
 const feedback = (row: Element | undefined) => {
@@ -94,9 +97,10 @@ describe('hints', () => {
     const [row] = rows(player);
     if (row === undefined) throw new Error('no help row');
     expect(row.getAttribute('aria-label')).toBe('Pomoc do tego pytania');
-    expect(buttons(row)).toEqual(['Podpowiedź 1 z 2', 'Sprawdź to pytanie']);
+    // "Sprawdź" first, then the hint.
+    expect(buttons(row)).toEqual(['Sprawdź to pytanie', 'Podpowiedź 1 z 2']);
     expect(row.querySelector('.help-cost')).toBeNull();
-    (row.querySelector('button') as HTMLButtonElement).click();
+    hint(row).click();
     await vi.waitFor(() => expect(row.querySelectorAll('.help-hints li')).toHaveLength(1));
     await settle(player);
     const first = norm(row.querySelector('.help-hints li'));
@@ -107,7 +111,7 @@ describe('hints', () => {
     expect(view).not.toContain(first?.replace('Podpowiedź 1', '').trim());
     await vi.waitFor(() => expect(live(player)?.startsWith('Podpowiedź 1: ')).toBe(true));
     // The second hint costs a quarter of the question's point: said in points before it is asked for, tied to its button.
-    const next = row.querySelector('button') as HTMLButtonElement;
+    const next = hint(row);
     expect(norm(next)).toBe('Podpowiedź 2 z 2');
     expect(norm(row.querySelector('.help-cost'))).toBe('Kosztuje 0,25 punktu');
     expect(next.getAttribute('aria-describedby')).toBe(row.querySelector('.help-cost')?.id);
@@ -121,29 +125,30 @@ describe('hints', () => {
     expect(root(player).activeElement).toBe(row.querySelector('.help-hints li:last-child'));
   });
 
-  it('a hint\'s cost stays by its button: wide, nearer to it than to "Sprawdź"; narrow, under it, "Sprawdź" below', async () => {
+  it('"Sprawdź" first, then the hint, its cost by it: wide, nearer to it than "Sprawdź" is; narrow, under it', async () => {
     await page.viewport(1280, 800);
     const { player } = await mount({ fixture: 'choice/choice-help' });
     const [row] = rows(player);
     if (row === undefined) throw new Error('no help row');
-    button(row).click();
+    hint(row).click();
     await vi.waitFor(() => expect(row.querySelector('.help-cost')).not.toBeNull());
     await settle(player);
     const parts = () => ({
-      hint: button(row, 0).getBoundingClientRect(),
+      hint: hint(row).getBoundingClientRect(),
       cost: (row.querySelector('.help-cost') as Element).getBoundingClientRect(),
-      check: button(row, 1).getBoundingClientRect(),
+      check: check(row).getBoundingClientRect(),
     });
     const wide = parts();
     expect(
       Math.abs(wide.cost.bottom - wide.cost.height / 2 - (wide.check.bottom - wide.check.height / 2)),
     ).toBeLessThan(2);
-    expect(wide.cost.left - wide.hint.right).toBeLessThan(wide.check.left - wide.cost.right);
+    expect(wide.hint.left).toBeGreaterThan(wide.check.right);
+    expect(wide.cost.left - wide.hint.right).toBeLessThan(wide.hint.left - wide.check.right);
     await page.viewport(390, 800);
     await settle(player);
     const narrow = parts();
+    expect(narrow.hint.top).toBeGreaterThanOrEqual(narrow.check.top - 1);
     expect(narrow.cost.top).toBeGreaterThanOrEqual(narrow.hint.bottom - 1);
-    expect(narrow.check.top).toBeGreaterThanOrEqual(narrow.cost.bottom - 1);
     await expectNoSeriousViolations(player);
     await page.viewport(1280, 800);
   });
@@ -155,12 +160,12 @@ describe('hints', () => {
     expect(prague?.getAttribute('aria-label')).toBe('Help with field 2');
     expect(pageRow?.getAttribute('aria-label')).toBe('Help with this page');
     expect(capital?.previousElementSibling?.localName).toBe('p');
-    expect(buttons(capital as Element)).toEqual(['Hint 1 of 2', 'Check field 1']);
+    expect(buttons(capital as Element)).toEqual(['Check field 1', 'Hint 1 of 2']);
     expect(buttons(prague as Element)).toEqual(['Check field 2']);
     // A page's own help sits at its foot: its hint, which takes 0.1 of each of its two fields' point, and its Check.
     expect(pageRow?.parentElement?.localName).toBe('astl-page');
     expect(pageRow?.nextElementSibling).toBeNull();
-    expect(buttons(pageRow as Element)).toEqual(['Hint 1 of 1', 'Check this page']);
+    expect(buttons(pageRow as Element)).toEqual(['Check this page', 'Hint 1 of 1']);
     expect(norm(pageRow?.querySelector('.help-cost'))).toBe('Costs 0.2 points');
     // No Check for the whole exercise: each question has its own, the page one of its own.
     expect([...root(player).querySelectorAll('.footer button')].map(norm)).not.toContain('Check');
@@ -176,10 +181,10 @@ describe('hints', () => {
     expect(buttons(shared as Element)).toEqual(['Check 2 questions']);
     expect(shared?.previousElementSibling).toBe(prague);
     expect(prague?.previousElementSibling?.textContent).toContain('Stolicą Czech');
-    expect(buttons(pageRow as Element)).toEqual(['Hint 1 of 1', 'Check this page']);
+    expect(buttons(pageRow as Element)).toEqual(['Check this page', 'Hint 1 of 1']);
     player.setAnswers({ [await resolveRef('capital')]: 'Kraków', [await resolveRef('prague')]: 'Praga' });
     await player.updateComplete;
-    button(shared).click();
+    check(shared).click();
     await vi.waitFor(() => expect(norm(shared?.querySelector('.help-summary'))).toBe('1 of 2 correct'));
     await settle(player);
     // Each field says its verdict and its feedback under the shared check; the page's help waits for its own.
@@ -197,7 +202,7 @@ describe('a check of one interaction', () => {
     const [capital, prague] = rows(player);
     player.setAnswers({ [await resolveRef('capital')]: 'Kraków', [await resolveRef('prague')]: 'Praga' });
     await player.updateComplete;
-    button(capital, 1).click();
+    check(capital).click();
     await vi.waitFor(() => expect(capital?.querySelector('.help-feedback')).not.toBeNull());
     await settle(player);
     expect(capital?.querySelector('.help-feedback')?.getAttribute('data-verdict')).toBe('incorrect');
@@ -210,7 +215,7 @@ describe('a check of one interaction', () => {
     expect(gaps[1]?.feedback).toBeNull();
     expect(root(player).querySelector('.result')).toBeNull();
     // Prague's explanation comes with its own check.
-    button(prague).click();
+    check(prague).click();
     await vi.waitFor(() => expect(prague?.querySelector('.help-why')).not.toBeNull());
     await settle(player);
     const why = prague?.querySelector('details') as HTMLDetailsElement;
@@ -230,7 +235,7 @@ describe('a check of one interaction', () => {
   it('with no answer: the omitted feedback', async () => {
     const { player } = await mount({ fixture: 'choice/choice-help' });
     const [row] = rows(player);
-    button(row, 1).click();
+    check(row).click();
     await vi.waitFor(() => expect(row?.querySelector('.help-feedback')).not.toBeNull());
     expect(row?.querySelector('.help-feedback')?.getAttribute('data-verdict')).toBe('empty');
   });
@@ -241,7 +246,7 @@ describe('a check of one interaction', () => {
     const [row] = rows(player);
     player.setAnswers({ [await resolveRef('planet')]: await resolveRef('planet/venus') });
     await player.updateComplete;
-    button(row, 1).click();
+    check(row).click();
     await vi.waitFor(() => expect(row?.querySelector('.help-feedback')).not.toBeNull());
     await settle(player);
     const choice = root(player).querySelector('astl-choice');
@@ -288,13 +293,13 @@ describe("a page's check and the whole check", () => {
     player.setAnswers({ [await resolveRef('capital')]: 'Warszawa', [await resolveRef('prague')]: 'Brno' });
     await player.updateComplete;
     const [capital, prague, pageRow] = rows(player);
-    button(capital, 1).click();
+    check(capital).click();
     await vi.waitFor(() => expect(capital?.querySelector('.help-feedback')).not.toBeNull());
     await settle(player);
     // One question's check says nothing of the page: no feedback, no "Dlaczego?".
     expect(pageRow?.querySelector('.help-feedback')).toBeNull();
     expect(pageRow?.querySelector('.help-why')).toBeNull();
-    button(pageRow, 1).click();
+    check(pageRow).click();
     await vi.waitFor(() => expect(pageRow?.querySelector('.help-feedback')).not.toBeNull());
     await settle(player);
     expect(feedback(capital)).toEqual(['Dobrze', 'Brawo!']);
@@ -316,7 +321,7 @@ describe("a page's check and the whole check", () => {
     const { player } = await mount({ fixture: 'gap/gap-help-page-unchecked' }, PRACTICE_POLICY, 'en');
     const pageRow = rows(player).at(-1);
     expect(pageRow?.hasAttribute('data-page')).toBe(true);
-    expect(buttons(pageRow as Element)).toEqual(['Hint 1 of 1', 'Check this page']);
+    expect(buttons(pageRow as Element)).toEqual(['Check this page', 'Hint 1 of 1']);
     expect(norm(pageRow?.querySelector('.help-cost'))).toBe('Costs 0.5 points');
   });
 
@@ -347,7 +352,7 @@ describe('practice checking one question at a time', () => {
     const [cat, sparrow, shared, fish, pageRow] = rows(player);
     expect([cat?.hidden, sparrow?.hidden]).toEqual([true, true]);
     expect(buttons(shared as Element)).toEqual(['Sprawdź 2 pytania']);
-    expect(buttons(fish as Element)).toEqual(['Podpowiedź 1 z 1', 'Sprawdź to pytanie']);
+    expect(buttons(fish as Element)).toEqual(['Sprawdź to pytanie', 'Podpowiedź 1 z 1']);
     expect(buttons(pageRow as Element)).toEqual(['Sprawdź tę stronę']);
     // The foot says the checks left, once for the attempt, and has neither "Sprawdź" nor "Zacznij od nowa" yet.
     const foot = () => [...root(player).querySelectorAll('.footer button')].map(norm);
@@ -355,16 +360,16 @@ describe('practice checking one question at a time', () => {
     expect(norm(root(player).querySelector('.footer .hint'))).toBe('Zostało 5 sprawdzeń');
     player.setAnswers({ [await resolveRef('cat')]: 'ssak', [await resolveRef('sparrow')]: 'ryba' });
     await player.updateComplete;
-    button(shared).click();
+    check(shared).click();
     await vi.waitFor(() => expect(norm(shared?.querySelector('.help-summary'))).toBe('1 z 2 poprawnie'));
     await settle(player);
     expect(root(player).querySelector('.result')).toBeNull();
     // The hint costs half the question's point; the answer is right, so the question scores half.
-    button(fish).click();
+    hint(fish).click();
     await vi.waitFor(() => expect(fish?.querySelectorAll('.help-hints li')).toHaveLength(1));
     player.setAnswers({ [await resolveRef('fish')]: await resolveRef('fish/pike') });
     await settle(player);
-    button(fish).click();
+    check(fish).click();
     await vi.waitFor(() => expect(root(player).querySelector('.result')).not.toBeNull());
     await settle(player);
     expect(norm(root(player).querySelector('.result .score'))).toBe('1,5 z 3 punktów');
@@ -378,7 +383,7 @@ describe('practice checking one question at a time', () => {
     await settle(player);
     expect(root(player).querySelector('.result')).toBeNull();
     expect(foot()).toEqual([]);
-    button(shared).click();
+    check(shared).click();
     await vi.waitFor(() => expect(root(player).querySelector('.result')).not.toBeNull());
     await settle(player);
     expect(norm(root(player).querySelector('.result .score'))).toBe('2,5 z 3 punktów');
@@ -388,7 +393,7 @@ describe('practice checking one question at a time', () => {
     const { player } = await mount({ html: SOURCE });
     player.setAnswers({ [await resolveRef('cat')]: 'ssak', [await resolveRef('sparrow')]: 'ptak' });
     await player.updateComplete;
-    button(rows(player).at(-1)).click();
+    check(rows(player).at(-1)).click();
     await vi.waitFor(() => expect(root(player).querySelector('.result')).not.toBeNull());
     await settle(player);
     expect(norm(root(player).querySelector('.result .score'))).toBe('2 z 3 punktów');
@@ -408,7 +413,7 @@ describe('practice checking one question at a time', () => {
 </astl-page></astl-doc>`,
     });
     const face = (row: Element | undefined) => {
-      const copy = button(row).cloneNode(true) as HTMLElement;
+      const copy = check(row).cloneNode(true) as HTMLElement;
       for (const hidden of copy.querySelectorAll('.astl-vh')) hidden.remove();
       return norm(copy);
     };
