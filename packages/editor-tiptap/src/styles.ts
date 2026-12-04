@@ -149,9 +149,12 @@ const baseSurfaceStyles: CSSResult = css`
     letter-spacing: var(--astl-editor-page-number-letter-spacing, normal);
     text-transform: var(--astl-editor-page-number-text-transform, none);
   }
+  /* The title and "Remove title" share a row while the title keeps 6rem; narrower (a phone with larger text) the button
+     goes under the title, its words wrapping only where it is wider than the row alone. */
   .astl-surface .astl-page-field {
     flex: 1 0 100%;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--astl-space-2);
     min-inline-size: 0;
@@ -161,7 +164,7 @@ const baseSurfaceStyles: CSSResult = css`
   }
   .astl-surface .astl-page-label {
     box-sizing: border-box;
-    flex: 1 1 auto;
+    flex: 1 1 6rem;
     min-inline-size: 0;
     min-block-size: var(--astl-target-min);
     margin: 0;
@@ -269,6 +272,8 @@ const baseSurfaceStyles: CSSResult = css`
   /* Beside the title the button keeps its words whole (it broke "Remove" at 320 px): the title gives way instead. */
   .astl-surface .astl-page-remove-title {
     flex: none;
+    max-inline-size: 100%;
+    white-space: normal;
   }
 
   /* A component in text (a gap): a chip with an icon, its answer and a badge counting the other answers, a long word
