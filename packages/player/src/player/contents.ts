@@ -177,28 +177,31 @@ export function mountContents(host: ContentsHost): Contents {
     const title = titles[index];
     const [first, last] = state.current;
     const current = index >= first && index <= last ? 'step' : nothing;
-    // One space between the number and the title, so a screen reader reads them apart; none elsewhere, and the hidden
-    // text (what the page holds, how much is answered) follows the title.
+    // What a row says: its number and title as shown, then what the page holds and how much is answered, in the UI
+    // language. A button takes it as its name, whole (the boxes of its parts would put spaces in it); a row that only
+    // shows (linear navigation) says the rest in hidden text after the title.
     const ringed = answer === null ? nothing : ring(answered / total);
     const kindIcons = html`${kind === 'practice' ? nothing : ICONS.theory}${kind === 'theory' ? nothing : ICONS.practice}`;
-    const hidden = `, ${t('contents.kind', { kind })}${answer === null ? '' : `, ${t('contents.progress', { state: answer })}`}`;
-    const body = html`<span class="contents-number" data-progress=${answer ?? nothing}>${ringed}<span>${index + 1}</span></span> <span class="contents-label" lang=${title?.lang ?? nothing} dir=${title?.dir ?? nothing}>${title?.text}</span><span class="contents-kinds">${kindIcons}</span><span class="astl-vh">${hidden}</span>`;
+    const more = `, ${t('contents.kind', { kind })}${answer === null ? '' : `, ${t('contents.progress', { state: answer })}`}`;
+    const body = (hidden: string | typeof nothing) =>
+      html`<span class="contents-number" data-progress=${answer ?? nothing}>${ringed}<span>${index + 1}</span></span> <span class="contents-label" lang=${title?.lang ?? nothing} dir=${title?.dir ?? nothing}>${title?.text}${hidden === nothing ? nothing : html`<span class="astl-vh" lang=${locale}>${hidden}</span>`}</span><span class="contents-kinds">${kindIcons}</span>`;
     return html`<li>
       ${
         state.linear
-          ? html`<span class="contents-item" part="contents-item" aria-current=${current}>${body}</span>`
+          ? html`<span class="contents-item" part="contents-item" aria-current=${current}>${body(more)}</span>`
           : html`<button
               type="button"
               class="contents-item"
               part="contents-item"
               aria-current=${current}
+              aria-label=${`${index + 1} ${title?.text}${more}`}
               @click=${(event: Event) => {
                 // The drawer first: closing gives the focus back to its button, the page then takes it.
                 (event.currentTarget as HTMLElement).closest('dialog')?.close();
                 state.goTo(index);
               }}
             >
-              ${body}
+              ${body(nothing)}
             </button>`
       }
     </li>`;

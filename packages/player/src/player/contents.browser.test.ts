@@ -96,6 +96,8 @@ const said = (element: HTMLElement | undefined) => {
   for (const hidden of copy?.querySelectorAll('[aria-hidden="true"]') ?? []) hidden.remove();
   return copy?.textContent?.replace(/\s+/g, ' ').trim();
 };
+/** A row's name: a button's label, else what it says (a row that only shows). */
+const named = (row: HTMLElement | undefined) => row?.getAttribute('aria-label') ?? said(row);
 const shown = (player: AstlPlayer) => $$(player, 'astl-page').flatMap((p, i) => (p.hidden ? [] : [i + 1]));
 
 function deepActive(): Element | null {
@@ -145,7 +147,7 @@ describe('<astl-player page-nav="contents">', () => {
     expect($(player, 'nav.contents')?.getAttribute('aria-labelledby')).toBe('contents-title');
     expect($(player, '.contents-title')?.textContent).toBe('Spis treści');
     expect($(player, 'nav.contents .contents-counter')?.textContent).toBe('Strona 1 z 6');
-    expect(rows(player).map(said)).toEqual([
+    expect(rows(player).map(named)).toEqual([
       '1 Wstęp, teoria',
       '2 Fiszki, teoria',
       '3 Ćwiczenie 1: oblicz, ćwiczenia, bez odpowiedzi',
@@ -219,12 +221,12 @@ describe('<astl-player page-nav="contents">', () => {
     // Drawn: an SVG circle (a nested template in HTML would make an unknown HTML element instead).
     expect(arc()?.namespaceURI).toBe('http://www.w3.org/2000/svg');
     expect((arc() as SVGCircleElement).getBBox().width).toBeGreaterThan(0);
-    expect(said(rows(player)[2])).toBe('3 Ćwiczenie 1: oblicz, ćwiczenia, częściowo uzupełniona');
+    expect(named(rows(player)[2])).toBe('3 Ćwiczenie 1: oblicz, ćwiczenia, częściowo uzupełniona');
     player.setAnswers({ [S3]: id('optca') });
     await player.updateComplete;
     expect(arc()?.getAttribute('stroke-dasharray')).toBe('100 100');
     expect($$(player, '.contents-number')[2]?.dataset.progress).toBe('done');
-    expect(said(rows(player)[2])).toBe('3 Ćwiczenie 1: oblicz, ćwiczenia, wszystko uzupełnione');
+    expect(named(rows(player)[2])).toBe('3 Ćwiczenie 1: oblicz, ćwiczenia, wszystko uzupełnione');
     expect([0, 1, 3].map((i) => $$(player, '.contents-number')[i]?.dataset.progress ?? null)).toEqual([
       null,
       null,
@@ -302,6 +304,7 @@ describe('<astl-player page-nav="contents">', () => {
     const player = await mount({ policy: { ...TEST_POLICY, navigation: 'linear' } });
     await expect.poll(() => rows(player).length).toBe(6);
     expect(rows(player).map((r) => r.localName)).toEqual(['span', 'span', 'span', 'span', 'span', 'span']);
+    expect(named(rows(player)[4])).toBe('5 Ćwiczenie 2: z zasadą, teoria i ćwiczenia, bez odpowiedzi');
     expect(rows(player)[0]?.getAttribute('aria-current')).toBe('step');
   });
 
