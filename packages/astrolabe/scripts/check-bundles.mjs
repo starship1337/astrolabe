@@ -77,8 +77,11 @@ const BUDGETS = {
   // questions, `player.check` of a check's id, the player's view keeping the check, the controller's check of several
   // elements) came to 101.9 / 34.6. 102 / 34.75 until 2026-12-03: a narrow player's padding (two steps from its own
   // width, which it measures with a ResizeObserver) came to 102.8 / 35.0. 103 / 35 until 2026-12-04: where a question's
-  // hint goes (`hint-position`, the player's part of it) came to 103.0 / 35.0, 0.01 over each.
-  firstLoad: { raw: 103.5 * KIB, gzip: 35.25 * KIB },
+  // hint goes (`hint-position`, the player's part of it) came to 103.0 / 35.0, 0.01 over each. 103.5 / 35.25 until
+  // 2026-12-06: the table of contents (`page-nav`, the import of its module, its place in the chrome, the room it takes
+  // from a spread) and the bar's pages with nothing to answer came to 104.6 / 35.5. The module itself comes with the
+  // players that show it (`contents` below).
+  firstLoad: { raw: 105 * KIB, gzip: 35.75 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog.
   element: { raw: 32 * KIB, gzip: 10 * KIB },
@@ -154,7 +157,9 @@ const BUDGETS = {
   // 454 / 139.25 until 2026-12-05: the horizontal rule (its item in the Layout menu with its glyph and lines in en and
   // pl, its style target in the inspector, the rich-text allow-list's new block) came to 685.6 KiB raw and 212.9 KiB
   // gzip, over 685 / 212.75.
-  editorFirstLoad: (types) => ({ raw: (455 + 11 * types) * KIB, gzip: (139.5 + 3.5 * types) * KIB }),
+  // 455 / 139.5 until 2026-12-06: the player's part of the table of contents, and `page-nav` passed on through
+  // `<astl-preview>` and `<astl-editor>`, came to 687.1 KiB raw and 213.4 KiB gzip, over 686 / 213.
+  editorFirstLoad: (types) => ({ raw: (456.5 + 11 * types) * KIB, gzip: (140 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06.
   styled: { raw: 12 * KIB, gzip: 5 * KIB },
@@ -171,13 +176,14 @@ const BUDGETS = {
   // Everything a book downloads after the first load: its module with the stylesheet of spreads.
   book: { raw: 2 * KIB, gzip: 1 * KIB },
   // Everything a player with a table of contents downloads after the first load: its module, its messages in en and pl,
-  // its stylesheets.
-  contents: { raw: 9 * KIB, gzip: 3.5 * KIB },
+  // its stylesheets. Measured 11.5 / 3.7 on 2026-12-06.
+  contents: { raw: 12 * KIB, gzip: 4 * KIB },
   // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /
   // 398.0 KiB on 2026-12-02; it grows with each component, like the editor's first load. 1440 raw until 2026-12-05: a
   // host's suggested alt text in the picture dialog and the picture fields came to 1440.1 KiB raw, 0.1 over (417.7 KiB
-  // gzip, within).
-  standalone: { raw: 1445 * KIB, gzip: 420 * KIB },
+  // gzip, within). 1445 / 420 until 2026-12-06: the table of contents (its module, messages and stylesheets, and the
+  // player's and the editor's part of it) came to 1456.2 / 421.9.
+  standalone: { raw: 1460 * KIB, gzip: 423 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
@@ -398,7 +404,9 @@ for (const key of books) {
   line('  + books', adding.text);
   over('books', adding, BUDGETS.book);
 }
-const contents = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/contents.ts'));
+const contents = [...closure(player, true)].filter((key) =>
+  manifest[key].src?.endsWith('/player/contents.ts'),
+);
 if (contents.length === 0) problems.push('astrolabe-player.js has no chunk of the table of contents');
 for (const key of contents) {
   const adding = adds(key, player);
