@@ -153,11 +153,21 @@ function readyStyles(
   });
 }
 
-/** A stored picture, as `uploadAsset` and `pickPicture` give it: its address, and its size in pixels when known. */
+/**
+ * A stored picture, as `uploadAsset` and `pickPicture` give it: its address, its size in pixels when known, and the
+ * alt text the host suggests for it (its library's, say). The picture dialog and the picture fields fill that alt text
+ * in where theirs is empty, and the author may change it there: it is the document's own copy from then on.
+ */
 export interface UploadedAsset {
   readonly src: string;
   readonly width?: number;
   readonly height?: number;
+  readonly alt?: string;
+}
+
+/** The alt text a host suggests with an uploaded or picked picture, trimmed; '' when it suggests none. */
+export function suggestedAlt(asset: UploadedAsset | null | undefined): string {
+  return typeof asset?.alt === 'string' ? asset.alt.trim() : '';
 }
 
 export type UploadAsset = (file: File, options: { readonly signal: AbortSignal }) => Promise<UploadedAsset>;

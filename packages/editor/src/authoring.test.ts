@@ -1604,8 +1604,11 @@ describe('picture fields', () => {
     '</test-picture-zones>',
   ].join('\n');
 
-  it('models zones and pins in percent, with the address of the picture', () => {
-    const [regions, points, ...rest] = pictures.inspect(ZONES)?.fields ?? [];
+  it('models zones and pins in percent, with the address of the picture and the alt text the field names', () => {
+    const [regions, points, ...rest] =
+      pictures.inspect(
+        ZONES.replace('<test-picture-zones id="z"', '<test-picture-zones id="z" alt="Mapa lasu"'),
+      )?.fields ?? [];
     expect(rest).toEqual([]);
     const zone = { width: 0, height: 0, r: 0, points: [], label: '', flagged: false };
     expect(regions).toEqual({
@@ -1616,6 +1619,8 @@ describe('picture fields', () => {
       elementTag: 'test-picture-zones',
       srcAttribute: 'src',
       src: 'https://assets.example.org/map.svg',
+      altAttribute: 'alt',
+      alt: 'Mapa lasu',
       shapes: ['rect', 'circle', 'polygon'],
       flag: null,
       regions: [
@@ -1644,6 +1649,8 @@ describe('picture fields', () => {
       label: 'Pinezki',
       srcAttribute: 'src',
       src: 'https://assets.example.org/map.svg',
+      altAttribute: null,
+      alt: '',
       points: [{ index: 0, id: 'p', x: 12.5, y: 80, label: 'Rzeka' }],
     });
     expect(pictures.inspect('<test-picture-zones id="z"></test-picture-zones>')?.fields).toMatchObject([

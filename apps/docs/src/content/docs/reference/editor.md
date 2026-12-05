@@ -49,8 +49,8 @@ registered by another object throws, as two copies would otherwise mix silently.
 | `menuMessages` | `() => Promise<MessageCatalog[]>`: the insert menus' one-line descriptions, loaded when a menu first opens, so the editor's first load goes without them. Default: the built-ins' (`builtInMenuMessages` of `@astl/components/menu-messages`); without the umbrella none, and the menus show names only |
 | `views` | `{ name, label }[]`: [views](#views) of the host's own, after "Visual" and "HTML". Default: none |
 | `slotKinds`, `profile`, `urlPolicy` | as for `createEngine`. Defaults: none, `DEFAULT_PROFILE`, `isSafeUrl` |
-| `uploadAsset` | `(file, { signal }) => Promise<{ src, width?, height? }>`: your upload, for pictures (below). Its address must pass `urlPolicy`. Reject with `UploadRefused` to tell the author why. Default: none, so pictures are added by address only (or from `pickPicture`) |
-| `pickPicture` | `({ signal }) => Promise<{ src, width?, height? } \| null>`: your own picture library, for pictures (below); `null` when the author closes it without one. Its address must pass `urlPolicy`. Default: none |
+| `uploadAsset` | `(file, { signal }) => Promise<{ src, width?, height?, alt? }>`: your upload, for pictures (below). Its address must pass `urlPolicy`. Reject with `UploadRefused` to tell the author why. Default: none, so pictures are added by address only (or from `pickPicture`) |
+| `pickPicture` | `({ signal }) => Promise<{ src, width?, height?, alt? } \| null>`: your own picture library, for pictures (below); `null` when the author closes it without one. Its address must pass `urlPolicy`. Default: none |
 | `fonts` | `{ name, stack }[]`: the fonts the [toolbar](#the-toolbar) and the [style form](#styles) offer, by name, with a CSS stack the [allow-list](/reference/content-format/) takes. A stack it refuses throws. Default: `DEFAULT_FONTS`, five system stacks (Arial, Verdana, Georgia, Times New Roman, Courier New) |
 | `styles` | `{ name, style, label?, text? }[]` (`EditorStylePreset`): the [ready styles](#ready-styles) the style menu and the style form offer, in order; `[]`: none. A name the format refuses, a declaration the [allow-list](/reference/content-format/) refuses or a name given twice throws. Default: `DEFAULT_STYLES`, eight styles (below) |
 | `featured` | `string[]`: the [toolbar](#the-toolbar)'s inserts shown as buttons, in order, before "Elements": component tags, `tag:template` for a named starter, and `text`, `picture`, `page-break`. Unknown names are left out. Default: `DEFAULT_FEATURED`, empty (every insert is in "Elements" and "Templates") |
@@ -673,7 +673,10 @@ defineEditor({
 With `pickPicture`, the dialog offers "Choose from the library" beside the upload (alone without one), and so do the
 inspector's [picture fields](/reference/authoring-kit/#inspector-changes). The dialog closes while your library is open,
 keeping what the author typed, so a modal of your own takes the pointer and the keys with no top layer to fight; it
-opens again when the promise settles, with the picture's address and size and the focus on the alt text. Resolve with
+opens again when the promise settles, with the picture's address and size and the focus on the alt text. Give the
+alt text your library keeps for the picture as `alt`: it fills in the dialog's alt text while that is empty (never
+over what the author typed, never into a decorative picture), and a picture field's element its empty alt attribute;
+the author may change it there, and the document keeps its own copy. Resolve with
 `null` when the author closes the library without a picture: nothing changes. Settle once your library has closed, so
 that its own focus trap is gone: the dialog and the fields then give the focus back themselves (a picture field to its
 library button). `signal` aborts when the editor no longer waits (it asked for another picture, or left the page):
@@ -685,7 +688,7 @@ defineEditor({
   pickPicture: ({ signal }) =>
     new Promise((resolve) => {
       const library = openLibrary({
-        onChoose: ({ url, width, height }) => resolve({ src: url, width, height }),
+        onChoose: ({ url, width, height, alt }) => resolve({ src: url, width, height, alt }),
         onClose: () => resolve(null),
       });
       signal.addEventListener('abort', () => library.close(), { once: true });

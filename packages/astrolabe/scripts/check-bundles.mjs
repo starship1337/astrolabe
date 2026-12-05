@@ -165,8 +165,10 @@ const BUDGETS = {
   // Everything a book downloads after the first load: its module with the stylesheet of spreads.
   book: { raw: 2 * KIB, gzip: 1 * KIB },
   // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /
-  // 398.0 KiB on 2026-12-02; it grows with each component, like the editor's first load.
-  standalone: { raw: 1440 * KIB, gzip: 420 * KIB },
+  // 398.0 KiB on 2026-12-02; it grows with each component, like the editor's first load. 1440 raw until 2026-12-05: a
+  // host's suggested alt text in the picture dialog and the picture fields came to 1440.1 KiB raw, 0.1 over (417.7 KiB
+  // gzip, within).
+  standalone: { raw: 1445 * KIB, gzip: 420 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

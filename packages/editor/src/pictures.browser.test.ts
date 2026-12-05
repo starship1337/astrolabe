@@ -514,6 +514,45 @@ describe('picture-regions and picture-points fields', () => {
     expect(zonesSource(kit)).not.toContain('late.svg');
   });
 
+  it("fills in the element's empty alt text from a picked or uploaded picture that comes with one, never over its own, and only where the field names the attribute", async () => {
+    const { openings, pickPicture } = library();
+    const authoring = authoringWithTests('en', {
+      pickPicture,
+      uploadAsset: async () => ({ src: 'https://cdn.example.org/library/river.svg', alt: '  A river  ' }),
+    });
+    const kit = await mountKit(source(), { authoring });
+    const status = (field: Field) => text(root(field).querySelector('.upload [role="status"]'));
+    const choose = async (field: Field, result: UploadedAsset) => {
+      (root(field).querySelector('[data-library]') as HTMLButtonElement).click();
+      openings.at(-1)?.settle(result);
+      await waitFor(() => status(field) !== '');
+    };
+    let { zones } = await inspect(kit);
+    await choose(zones, { src: 'https://cdn.example.org/library/map.svg', alt: 'A map of the forest' });
+    expect(zonesSource(kit)).toContain(
+      '<test-picture-zones id="z1" src="https://cdn.example.org/library/map.svg" alt="A map of the forest">',
+    );
+    // Its own alt text stays, whatever the next picture brings.
+    ({ zones } = await inspect(kit));
+    await choose(zones, { src: 'https://cdn.example.org/library/lake.svg', alt: 'A lake' });
+    expect(zonesSource(kit)).toContain(
+      'src="https://cdn.example.org/library/lake.svg" alt="A map of the forest"',
+    );
+    // Cleared, the next upload's alt text comes in, trimmed.
+    kit.adapter.replaceElement('z1', zonesSource(kit).replace(' alt="A map of the forest"', ' alt=""'));
+    ({ zones } = await inspect(kit));
+    pickFile(zones, 'river.png');
+    await waitFor(() => zonesSource(kit).includes('river.svg'));
+    expect(zonesSource(kit)).toContain('src="https://cdn.example.org/library/river.svg" alt="A river"');
+    // The pins' field names no alt attribute: a picture through it changes no alt text.
+    kit.adapter.replaceElement('z1', zonesSource(kit).replace(' alt="A river"', ''));
+    const { pins } = await inspect(kit);
+    await choose(pins, { src: 'https://cdn.example.org/library/sea.svg', alt: 'The sea' });
+    expect(zonesSource(kit)).toContain(
+      '<test-picture-zones id="z1" src="https://cdn.example.org/library/sea.svg">',
+    );
+  });
+
   it("asks the URL policy with the element's tag and attribute, as the engine does, and sends no referrer", async () => {
     const asked: string[] = [];
     const authoring = authoringWithTests('en', {
@@ -656,6 +695,44 @@ describe('the host library in the picture dialog', () => {
     expect(await asked).toEqual({ src: PICTURE, alt: '' });
     // A library that settled is never aborted afterwards.
     expect(openings.map((o) => o.signal.aborted)).toEqual([false, false]);
+  });
+
+  it("fills in the alt text the host suggests with a picked or uploaded picture while the dialog's is empty, never over the author's own or into a decorative picture", async () => {
+    const { openings, pickPicture } = library();
+    const { dialog, asked } = await asking({
+      pickPicture,
+      uploadAsset: async () => ({ src: PICTURE, alt: '  A forest by a river  ' }),
+    });
+    const at = parts(dialog);
+    const pick = async (result: UploadedAsset) => {
+      at.library.click();
+      openings.at(-1)?.settle(result);
+      await waitFor(() => at.native.open && at.status() !== '');
+    };
+    const typeAlt = (value: string) => {
+      at.alt.value = value;
+      at.alt.dispatchEvent(new Event('input'));
+    };
+    await pick({ src: PICTURE, alt: 'A map of the forest' });
+    expect(at.alt.value).toBe('A map of the forest');
+    expect(deepActiveElement()).toBe(at.alt);
+    typeAlt('My own words');
+    await pick({ src: PICTURE, alt: 'Another map' });
+    expect(at.alt.value).toBe('My own words');
+    typeAlt('');
+    const file = root(dialog).querySelector('input[type="file"]') as HTMLInputElement;
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(['x'], 'forest.png', { type: 'image/png' }));
+    file.files = transfer.files;
+    file.dispatchEvent(new Event('change'));
+    await waitFor(() => at.alt.value !== '');
+    expect(at.alt.value).toBe('A forest by a river');
+    typeAlt('');
+    await userEvent.click(root(dialog).querySelector('input[type="checkbox"]') as HTMLInputElement);
+    await pick({ src: PICTURE, alt: 'A map of the forest' });
+    expect(at.alt.value).toBe('');
+    at.submit.click();
+    expect(await asked).toEqual({ src: PICTURE, alt: '' });
   });
 
   it('changes nothing when the library closes without a picture, and gives the focus back to its button', async () => {

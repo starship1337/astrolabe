@@ -98,7 +98,9 @@ export interface EditorTemplate {
  *   (polygon: `x,y x,y ...`) and an optional `label`. Every coordinate is a percentage of the picture, which never
  *   mirrors: x of its width from the left edge, y of its height from the top.
  * - `picture-points`: pins on the picture, one child of `tag` each: `id`, `x` and `y` (percent) and `label`.
- * Both show the picture of the element's `url` attribute `src`, which they set by upload or address.
+ * Both show the picture of the element's `url` attribute `src`, which they set by upload or address; with `alt`, the
+ * element's attribute that holds the picture's alt text, a picture from the host that comes with alt text fills it
+ * in while it is empty.
  * Rich content (prompts, option texts) is edited in the WYSIWYG itself. The children of a tag are found anywhere in
  * the element, so the inline children of a type with rich content (`content: 'flow'`) are listed too.
  */
@@ -176,6 +178,11 @@ export type InspectorField =
       readonly tag: string;
       /** The element's `url` attribute that holds the picture, e.g. `src`. */
       readonly src: string;
+      /**
+       * The element's attribute that holds the picture's alt text, e.g. `alt`: an uploaded or picked picture's
+       * `UploadedAsset.alt` fills it in while it is empty. Absent: nothing is filled in.
+       */
+      readonly alt?: string;
       readonly label: string;
       readonly help?: string;
     };

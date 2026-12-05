@@ -712,7 +712,7 @@ function componentPage(item, slugOf) {
               : f.kind === 'text-list'
                 ? `${tagOf(f.tag)} children`
                 : f.kind === 'picture-regions' || f.kind === 'picture-points'
-                  ? `${f.kind === 'picture-regions' ? 'zones' : 'pins'}: ${tagOf(f.tag)} children on the picture of ${code(f.src)}`
+                  ? `${f.kind === 'picture-regions' ? 'zones' : 'pins'}: ${tagOf(f.tag)} children on the picture of ${code(f.src)}${f.alt === undefined ? '' : `, its alt text in ${code(f.alt)}`}`
                   : `${code(f.attribute)} on each ${tagOf(f.tag)}`,
             cell(en[f.label] ?? f.label, true),
             f.help ? cell(en[f.help] ?? f.help, true) : '',

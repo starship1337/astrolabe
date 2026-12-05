@@ -12,7 +12,7 @@ import {
   svg,
   type TemplateResult,
 } from 'lit';
-import { type Authoring, refusalOf, type UploadedAsset } from '../authoring.js';
+import { type Authoring, refusalOf, suggestedAlt, type UploadedAsset } from '../authoring.js';
 import type { InspectorChange } from '../edit.js';
 import type {
   PicturePointModel,
@@ -349,11 +349,19 @@ export class AstlPictureField extends LitElement {
     });
   }
 
-  /** Writes the address of an uploaded or picked picture into the field's attribute of `element`, if the policy allows. */
+  /**
+   * Writes the address of an uploaded or picked picture into the field's attribute of `element`, if the policy allows,
+   * and the alt text the host suggests into the element's alt attribute while that is empty.
+   */
   #write(field: Field, asset: UploadedAsset, element: string | null): boolean {
     const src = typeof asset?.src === 'string' ? asset.src.trim() : '';
     if (!this.#allowed(field, src)) return false;
     this.#change({ kind: 'attribute', name: field.srcAttribute, value: src }, element);
+    // The element's alt text as it is now: the author may have typed one while the upload ran.
+    const now = this.element === element && this.field !== null ? this.field : field;
+    const alt = suggestedAlt(asset);
+    if (now.altAttribute !== null && now.alt.trim() === '' && alt !== '')
+      this.#change({ kind: 'attribute', name: now.altAttribute, value: alt }, element);
     return true;
   }
 

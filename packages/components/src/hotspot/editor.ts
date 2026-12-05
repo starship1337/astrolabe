@@ -36,6 +36,7 @@ export const hotspotEditor: EditorDescriptor = {
       kind: 'picture-regions',
       tag: 'astl-hotspot-region',
       src: 'src',
+      alt: 'alt',
       label: 'editor.regions',
       help: 'editor.regionsHelp',
     },

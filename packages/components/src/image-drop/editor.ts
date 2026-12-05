@@ -38,6 +38,7 @@ export const imageDropEditor: EditorDescriptor = {
       kind: 'picture-regions',
       tag: 'astl-image-drop-zone',
       src: 'src',
+      alt: 'alt',
       label: 'editor.zones',
       help: 'editor.zonesHelp',
     },

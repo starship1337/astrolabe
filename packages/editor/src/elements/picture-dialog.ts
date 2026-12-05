@@ -1,6 +1,12 @@
 import { type CSSResultGroup, css, html, nothing, type TemplateResult } from 'lit';
 import { live } from 'lit/directives/live.js';
-import { type PictureFields, pictureSize, refusalOf, type UploadedAsset } from '../authoring.js';
+import {
+  type PictureFields,
+  pictureSize,
+  refusalOf,
+  suggestedAlt,
+  type UploadedAsset,
+} from '../authoring.js';
 import { AuthoringElement } from './base.js';
 import { fitViewport, kitStyles } from './styles.js';
 
@@ -210,7 +216,10 @@ export class AstlPictureDialog extends AuthoringElement {
     return src.trim() !== '' && policy !== undefined && policy(src, this.#target);
   }
 
-  /** Takes an uploaded or picked picture when the URL policy allows its address: the address, the preview, the size. */
+  /**
+   * Takes an uploaded or picked picture when the URL policy allows its address: the address, the preview, the size, and
+   * the alt text the host suggests while the dialog's is empty and the picture is not decorative.
+   */
   #take(asset: UploadedAsset): boolean {
     const src = typeof asset?.src === 'string' ? asset.src.trim() : '';
     if (!this.#allowed(src)) return false;
@@ -218,6 +227,8 @@ export class AstlPictureDialog extends AuthoringElement {
     this.#preview = src;
     this.#width = pictureSize(asset.width);
     this.#height = pictureSize(asset.height);
+    const alt = suggestedAlt(asset);
+    if (alt !== '' && !this.#decorative && this.#alt.trim() === '') this.#alt = alt;
     return true;
   }
 

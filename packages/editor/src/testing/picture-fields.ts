@@ -15,7 +15,10 @@ export const pictureZonesManifest: ComponentManifest = {
   version: 1,
   display: 'block',
   graded: false,
-  attributes: [{ name: 'src', type: 'url', visibility: 'public' }],
+  attributes: [
+    { name: 'src', type: 'url', visibility: 'public' },
+    { name: 'alt', type: 'string', visibility: 'public' },
+  ],
   children: [
     {
       tag: 'test-zone',
@@ -96,6 +99,7 @@ export const pictureZonesEditor: EditorDescriptor = {
       kind: 'picture-regions',
       tag: 'test-zone',
       src: 'src',
+      alt: 'alt',
       label: 'editor.field.zones',
       help: 'editor.field.zones.help',
     },

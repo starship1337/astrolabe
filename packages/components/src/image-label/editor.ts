@@ -34,6 +34,7 @@ export const imageLabelEditor: EditorDescriptor = {
       kind: 'picture-points',
       tag: 'astl-image-label-pin',
       src: 'src',
+      alt: 'alt',
       label: 'editor.pins',
       help: 'editor.pinsHelp',
     },

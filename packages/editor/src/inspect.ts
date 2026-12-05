@@ -213,6 +213,12 @@ interface PictureFieldBase extends FieldTexts {
   /** The element's attribute with the picture's address, and its value ('' when absent). */
   readonly srcAttribute: string;
   readonly src: string;
+  /**
+   * The element's attribute with the picture's alt text, which a picture from the host fills in while it is empty
+   * (null: none), and its value ('' when absent).
+   */
+  readonly altAttribute: string | null;
+  readonly alt: string;
 }
 
 export interface PictureRegionsFieldModel extends PictureFieldBase {
@@ -529,6 +535,8 @@ function fieldModel(
         elementTag: el.tag,
         srcAttribute: field.src,
         src: own(el, field.src) ?? '',
+        altAttribute: field.alt ?? null,
+        alt: field.alt === undefined ? '' : (own(el, field.alt) ?? ''),
       };
       const children = childrenOf(el, field.tag);
       if (field.kind === 'picture-points') {
