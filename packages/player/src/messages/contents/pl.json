@@ -1,0 +1,6 @@
+{
+  "contents.title": "Spis treści",
+  "contents.close": "Zamknij spis treści",
+  "contents.kind": "{kind, select, theory {teoria} practice {ćwiczenia} other {teoria i ćwiczenia}}",
+  "contents.progress": "{state, select, done {wszystko uzupełnione} partial {częściowo uzupełniona} other {bez odpowiedzi}}"
+}

@@ -730,6 +730,18 @@ describe('the help layout of the preview', () => {
     expect([...seen].sort()).toEqual(HELP_PARTS.filter((name) => name !== 'help-problem').sort());
     expect(getComputedStyle(shadow.querySelector('[part~="hint-cost"]') as HTMLElement).display).toBe('none');
   });
+
+  it('passes page-nav on to the preview and its player: bar by default, contents from the attribute', async () => {
+    const plain = await mountEditor({ value: HINTED });
+    expect([plain.editor.pageNav, kit(plain.editor).preview.pageNav]).toEqual(['bar', 'bar']);
+    document.body.replaceChildren();
+
+    const { editor } = await mountEditor({ value: HINTED, attributes: { 'page-nav': 'contents' } });
+    expect(kit(editor).preview.pageNav).toBe('contents');
+    await editor.preview();
+    expect(player(editor).pageNav).toBe('contents');
+    await expect.poll(() => root(player(editor)).querySelectorAll('.contents-item').length).toBe(2);
+  });
 });
 
 describe('every valid fixture', () => {

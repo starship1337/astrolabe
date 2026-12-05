@@ -47,7 +47,7 @@ import {
   type UploadAsset,
 } from '@astl/editor';
 import { createEngine } from '@astl/engine';
-import type { ElementEntry, HintPosition } from '@astl/player';
+import type { ElementEntry, HintPosition, PageNav } from '@astl/player';
 import { type ThemeSetting, tokens, tokensCss } from '@astl/tokens';
 import {
   type CSSResult,
@@ -515,6 +515,7 @@ export class AstlEditor extends LitElement {
     views: { converter: viewsAttribute },
     theme: {},
     hintPosition: { attribute: 'hint-position', reflect: true },
+    pageNav: { attribute: 'page-nav', reflect: true },
     previewPolicy: { attribute: false },
     adapter: { attribute: false },
   };
@@ -570,6 +571,11 @@ export class AstlEditor extends LitElement {
    * students' player has it. A change applies at once.
    */
   declare hintPosition: HintPosition;
+  /**
+   * How the preview's player shows a view of several pages (`page-nav`), as on `<astl-player>`: `bar` (the default)
+   * or `contents`, a table of contents. Set it as your students' player has it. A change applies at once.
+   */
+  declare pageNav: PageNav;
   /**
    * The policy the preview plays under: the one the host's students get, when it offers less than practice (no hints,
    * no check of one interaction). Null: `PRACTICE_POLICY`. A change plays a shown preview again.
@@ -669,6 +675,7 @@ export class AstlEditor extends LitElement {
     this.views = null;
     this.theme = 'auto';
     this.hintPosition = 'row';
+    this.pageNav = 'bar';
     this.previewPolicy = null;
     this.adapter = null;
     // A value set before the element was defined is an own property that hides the accessor.
@@ -1065,7 +1072,8 @@ export class AstlEditor extends LitElement {
         </div>
       </div>
       <astl-preview part="preview" exportparts=${PREVIEW_PARTS} data-theme=${theme} .authoring=${authoring}
-        .adapter=${adapter} .policy=${this.previewPolicy ?? PRACTICE_POLICY} .hintPosition=${this.hintPosition}></astl-preview>
+        .adapter=${adapter} .policy=${this.previewPolicy ?? PRACTICE_POLICY} .hintPosition=${this.hintPosition}
+        .pageNav=${this.pageNav}></astl-preview>
     </div>`;
   }
 

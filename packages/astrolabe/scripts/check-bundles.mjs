@@ -24,10 +24,13 @@
 // - The player's books (spreads of two pages and their turn: player/book.ts) are in its first load only behind a
 //   dynamic import: they come with the views that are books. astrolabe-player.js must reach them, or the marker is
 //   stale.
+// - The player's table of contents (player/contents.ts) is in its first load only behind a dynamic import: it comes
+//   with the players that show it. astrolabe-player.js must reach it, or the marker is stale.
 // - astrolabe.standalone.js (vite.standalone.config.ts) is one classic script for pages that load nothing else: it
 //   parses as a script (no import or export) and names no chunk, no dynamic import and no source map.
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), what each element adds to
-//   the player's, what styles and layouts, the help and books add to it, and astrolabe.standalone.js.
+//   the player's, what styles and layouts, the help, books and the table of contents add to it, and
+//   astrolabe.standalone.js.
 // Prints raw and gzip sizes. Exits 1 on a problem.
 import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
@@ -173,6 +176,9 @@ const BUDGETS = {
   help: { raw: 17 * KIB, gzip: 6 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads.
   book: { raw: 2 * KIB, gzip: 1 * KIB },
+  // Everything a player with a table of contents downloads after the first load: its module, its messages in en and pl,
+  // its stylesheets.
+  contents: { raw: 9 * KIB, gzip: 3.5 * KIB },
   // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /
   // 398.0 KiB on 2026-12-02; it grows with each component, like the editor's first load. 1440 raw until 2026-12-05: a
   // host's suggested alt text in the picture dialog and the picture fields came to 1440.1 KiB raw, 0.1 over (417.7 KiB
@@ -189,6 +195,7 @@ const EDITOR_SOURCES = [...WYSIWYG_SOURCES, ['an editor package', /\/editor[^/]*
 const STYLE_SOURCES = [['the style allow-list', /\/core\/src\/declarations\.ts$/]];
 const HELP_SOURCES = [['the help for students', /\/player\/src\/player\/help\.ts$/]];
 const BOOK_SOURCES = [['the books', /\/player\/src\/player\/book\.ts$/]];
+const CONTENTS_SOURCES = [['the table of contents', /\/player\/src\/player\/contents\.ts$/]];
 const STYLE_FORM_SOURCES = [
   ['the style form', /\/editor\/src\/elements\/style-form\.ts$/],
   ['the style rules', /\/editor\/src\/elements\/style-rules\.ts$/],
@@ -302,6 +309,12 @@ if (markers(closure(player, false), BOOK_SOURCES).length > 0) {
 if (markers(closure(player, true), BOOK_SOURCES).length !== BOOK_SOURCES.length) {
   problems.push('astrolabe-player.js does not reach the books: update the check');
 }
+if (markers(closure(player, false), CONTENTS_SOURCES).length > 0) {
+  problems.push('astrolabe-player.js loads the table of contents up front, not behind a dynamic import');
+}
+if (markers(closure(player, true), CONTENTS_SOURCES).length !== CONTENTS_SOURCES.length) {
+  problems.push('astrolabe-player.js does not reach the table of contents: update the check');
+}
 for (const chunk of Object.values(manifest)) {
   for (const imported of [...(chunk.imports ?? []), ...(chunk.dynamicImports ?? [])]) {
     if (manifest[imported]?.isEntry)
@@ -391,6 +404,13 @@ for (const key of books) {
   const adding = adds(key, player);
   line('  + books', adding.text);
   over('books', adding, BUDGETS.book);
+}
+const contents = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/contents.ts'));
+if (contents.length === 0) problems.push('astrolabe-player.js has no chunk of the table of contents');
+for (const key of contents) {
+  const adding = adds(key, player);
+  line('  + table of contents', adding.text);
+  over('the table of contents', adding, BUDGETS.contents);
 }
 // The editor's own surface: the dynamic imports of astrolabe-editor.js that bring TipTap.
 const surfaces = [...closure(editor, true)].filter(

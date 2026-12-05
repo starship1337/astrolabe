@@ -110,6 +110,31 @@ const settled = async (preview: { updateComplete: Promise<unknown> }, player: As
   await new Promise((resolve) => setTimeout(resolve, 0));
 };
 
+describe('page-nav', () => {
+  const PAGES =
+    '<astl-doc lang="en"><astl-page id="intro" label="Intro"><p>Dogs are mammals.</p></astl-page>' +
+    '<astl-page id="task" label="Task"><p>A young dog is a <astl-gap id="g1" answer="puppy"></astl-gap>.</p></astl-page>' +
+    '</astl-doc>';
+
+  it('is bar by default; the attribute goes on to its player at once, which then shows the table of contents', async () => {
+    const kit = await mountKit(PAGES, { authoring: en });
+    expect([kit.preview.pageNav, kit.preview.getAttribute('page-nav')]).toEqual(['bar', 'bar']);
+    await kit.preview.refresh();
+    const player = kit.preview.player as AstlPlayer;
+    expect(player.pageNav).toBe('bar');
+    expect(root(player).querySelector('.contents-item')).toBeNull();
+    kit.preview.setAttribute('page-nav', 'contents');
+    await settled(kit.preview, player);
+    expect(player.pageNav).toBe('contents');
+    await expect.poll(() => root(player).querySelectorAll('.contents-item').length).toBe(2);
+    // Played again, it stays.
+    await kit.preview.refresh();
+    await expect
+      .poll(() => root(kit.preview.player as AstlPlayer).querySelectorAll('.contents-item').length)
+      .toBe(2);
+  });
+});
+
 describe('hint-position', () => {
   it('is row by default; the attribute or the property goes on to its player at once, an unknown value too', async () => {
     const kit = await mountKit(HINTED, { authoring: en });
