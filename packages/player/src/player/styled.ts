@@ -176,19 +176,19 @@ export function applyStyles(taken: TakenStyles, fragment: DocumentFragment, cont
 
 // Pages hold their floats. `:not([hidden])` because `.canvas astl-page` would otherwise beat `astl-page[hidden]`.
 // An author's `display` must not bring back what the player or a component hides.
-// A page never scrolls sideways whatever is nested in it: the caps stop one element, not ten inside each other.
+// The card never scrolls sideways whatever is nested in it (the caps stop one element, not ten inside each other): it
+// clips at its padding edge, so its padding is the room a focus ring takes past a page's edge. A clip on the page cut
+// the ring of every control as wide as the page: Chromium honours `overflow-clip-margin` only when both axes clip, and
+// the foot must not clip (a list of options opens below its field).
 // On a narrow player only what an author set gives way, so a coloured word gets no padding; `auto` margins centre.
 const styledSheet = css`
   .canvas {
     container-type: inline-size;
+    overflow-x: clip;
   }
   .canvas astl-doc,
   .canvas astl-page:not([hidden]) {
     display: flow-root;
-  }
-  .canvas astl-page {
-    overflow-x: clip;
-    overflow-clip-margin: var(--astl-space-5);
   }
   .canvas [style][hidden] {
     display: none !important;

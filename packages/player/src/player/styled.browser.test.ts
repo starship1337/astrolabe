@@ -8,9 +8,11 @@ import { type AstlPlayer, definePlayer } from '@astl/player';
 import type { Theme } from '@astl/tokens';
 import { builtInStyleTemplates, tokens } from '@astl/tokens';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { calloutElement } from '../../../components/src/callout/element.js';
 import { choiceElement } from '../../../components/src/choice/element.js';
 import { gapElement } from '../../../components/src/gap/element.js';
+import { longAnswerElement } from '../../../components/src/long-answer/element.js';
 import { markWordsElement } from '../../../components/src/mark-words/element.js';
 import { matchElement } from '../../../components/src/match/element.js';
 import { fixtures } from '../../../components/src/testing/fixtures.js';
@@ -30,7 +32,9 @@ const viewOf = (name: string): string => {
 };
 
 beforeAll(() => {
-  definePlayer({ elements: [gapElement, choiceElement, calloutElement, markWordsElement, matchElement] });
+  definePlayer({
+    elements: [gapElement, choiceElement, calloutElement, markWordsElement, matchElement, longAnswerElement],
+  });
 });
 
 afterEach(() => {
@@ -75,13 +79,12 @@ const contrast = (a: readonly [number, number, number], b: readonly [number, num
   return (hi + 0.05) / (lo + 0.05);
 };
 
-/** Nothing sticks out of the player, or scrolls sideways inside it. */
+/** Nothing sticks out of the player, or scrolls sideways inside it: the card cuts what is wider at its padding edge. */
 function expectInside(player: AstlPlayer): void {
   const root = player.shadowRoot?.querySelector('.root') as HTMLElement;
   expect(player.scrollWidth, 'the player').toBeLessThanOrEqual(player.clientWidth);
   expect(root.scrollWidth, '.root').toBeLessThanOrEqual(root.clientWidth);
-  const box = canvas(player);
-  expect(box.scrollWidth, '.canvas').toBeLessThanOrEqual(box.clientWidth);
+  expect(computed(canvas(player)).overflowX, '.canvas').toBe('clip');
 }
 
 describe('without the module', () => {
@@ -301,6 +304,65 @@ describe('sizes', () => {
     expect(picture.marginInlineStart).toBe(picture.marginInlineEnd);
     expectInside(player);
   });
+});
+
+describe('focus', () => {
+  /** The parent of `el` in the flat tree: a shadow root's host, a slotted element's slot. */
+  const parentOf = (el: Element): Element | null =>
+    el.assignedSlot ?? el.parentElement ?? (el.parentNode instanceof ShadowRoot ? el.parentNode.host : null);
+
+  /**
+   * The first box around `el` that cuts its focus ring (its outline, at its offset) at the sides, or null: a box that
+   * clips sideways clips at its padding edge. `overflow-clip-margin` counts for nothing: Chromium honours it only when
+   * both axes clip.
+   */
+  function cutBy(el: Element): string | null {
+    const ring = computed(el);
+    const reach = Number.parseFloat(ring.outlineWidth) + Number.parseFloat(ring.outlineOffset);
+    const { left, right } = el.getBoundingClientRect();
+    for (let box = parentOf(el); box !== null; box = parentOf(box)) {
+      const style = computed(box);
+      if (style.overflowX === 'visible') continue;
+      const edge = box.getBoundingClientRect();
+      const start = edge.left + Number.parseFloat(style.borderInlineStartWidth);
+      const end = edge.right - Number.parseFloat(style.borderInlineEndWidth);
+      if (left - reach < start - 0.5 || right + reach > end + 0.5) return `${box.localName}.${box.className}`;
+    }
+    return null;
+  }
+
+  it.each([320, 800])(
+    'Given a page with a style at %ipx, Then the focus ring of a control as wide as the page is drawn whole',
+    async (width) => {
+      const player = await mount(
+        doc(
+          '<p style="color: #111111">Styled.</p>' +
+            `<astl-long-answer id="${id('long')}" v="1"><astl-prompt>Why?</astl-prompt></astl-long-answer>` +
+            `<astl-choice id="${id('choice')}" v="1"><astl-prompt>Which?</astl-prompt>` +
+            `<astl-option id="${id('one')}">One</astl-option><astl-option id="${id('two')}">Two</astl-option></astl-choice>`,
+        ),
+        width,
+      );
+      const box = find(player, 'astl-long-answer').shadowRoot?.querySelector(
+        'textarea',
+      ) as HTMLTextAreaElement;
+      const option = find(player, 'astl-choice').shadowRoot?.querySelector('.astl-ring') as HTMLElement;
+      // Chromium shows a ring on a script's focus only after a keyboard interaction.
+      await userEvent.tab();
+      for (const [ringed, focus] of [
+        [box, box],
+        [option, option.querySelector('input') as HTMLInputElement],
+      ] as const) {
+        focus.focus({ preventScroll: true });
+        expect(Number.parseFloat(computed(ringed).outlineWidth), ringed.localName).toBeGreaterThanOrEqual(2);
+        expect(ringed.getBoundingClientRect().width, ringed.localName).toBeCloseTo(
+          find(player, 'astl-page').getBoundingClientRect().width,
+          0,
+        );
+        expect(cutBy(ringed), ringed.localName).toBeNull();
+      }
+    },
+  );
 });
 
 describe('layouts', () => {
