@@ -1,5 +1,13 @@
 # @astl/player
 
+## 0.4.4
+
+### Patch Changes
+
+- Updated dependencies [b374609]
+  - @astl/core@0.4.4
+  - @astl/tokens@0.4.4
+
 ## 0.4.3
 
 ### Patch Changes
