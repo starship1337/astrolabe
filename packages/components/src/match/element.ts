@@ -319,7 +319,8 @@ export class MatchElement extends AstlElement {
         background: var(--astl-match-ink);
       }
     `,
-    // The disclosure with one native select per row.
+    // The disclosure with one native select per row: another way to answer, so it stays quiet under the board, in the
+    // muted ink, never the accent.
     css`
       .fallback {
         margin-block-start: var(--astl-space-4);
@@ -328,7 +329,7 @@ export class MatchElement extends AstlElement {
       summary {
         min-block-size: var(--astl-target-min);
         align-content: center;
-        color: var(--astl-accent);
+        color: var(--astl-ink-muted);
         cursor: pointer;
       }
       .pick {

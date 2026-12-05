@@ -314,6 +314,18 @@ describe('lines: the select fallback', () => {
     expect(engine.grade(model.key, lines).score).toBeCloseTo(1 / 3, 5);
   });
 
+  it('[student] the way to the lists stays quiet under the board: muted ink, not the accent', async () => {
+    const m = await mount(byName('match-polish'));
+    const colour = (value: string) => {
+      const probe = m.container.appendChild(document.createElement('span'));
+      probe.style.color = value;
+      return getComputedStyle(probe).color;
+    };
+    const summary = getComputedStyle(m.root.querySelector('summary') as HTMLElement).color;
+    expect(summary).toBe(colour('var(--astl-ink-muted)'));
+    expect(summary).not.toBe(colour('var(--astl-accent)'));
+  });
+
   it("draws each list's chevron itself, inset from the inline end like the dropdown's, mirrored right to left", async () => {
     const m = await mount(byName('match-polish'));
     (m.root.querySelector('summary') as HTMLElement).click();
