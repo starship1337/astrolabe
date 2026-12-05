@@ -11,7 +11,7 @@ import type {
   EditorStyleTarget,
   EditorStyleTargetKind,
 } from '@astl/core';
-import { CAPTION_TAG, COLUMN_TAG, COLUMNS_TAG, FIGURE_TAG } from '@astl/core';
+import { CAPTION_TAG, COLUMN_TAG, COLUMNS_TAG, FIGURE_TAG, RULE_TAG } from '@astl/core';
 import {
   cleanClass,
   cleanStyle,
@@ -26,7 +26,7 @@ import type { Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import type { Mark as PMMark, Node as PMNode } from '@tiptap/pm/model';
 import { type EditorState, NodeSelection, TextSelection, type Transaction } from '@tiptap/pm/state';
-import { LAYOUT, LAYOUT_COLUMN } from './blocks.js';
+import { LAYOUT, LAYOUT_COLUMN, RULE } from './blocks.js';
 import { editLayoutIn, layoutAt, layoutState } from './layouts.js';
 
 type Attributes = Record<string, string>;
@@ -229,6 +229,8 @@ export function createStyles(
           node: selected,
           holder: 'attributes',
         });
+      else if (selected.type.name === RULE)
+        out.push({ kind: 'rule', tag: RULE_TAG, pos: selection.from, node: selected, holder: 'attributes' });
     }
     if (selected === null && $from.parent.isTextblock)
       out.push(blockPlace($from.parent, $from.before($from.depth)));

@@ -1,10 +1,11 @@
-import type {
-  EditorLayoutEdit,
-  EditorLayoutShape,
-  EditorStyleChanges,
-  EditorStyleRule,
-  EditorStyleTarget,
-  EditorStyleTargetKind,
+import {
+  type EditorLayoutEdit,
+  type EditorLayoutShape,
+  type EditorStyleChanges,
+  type EditorStyleRule,
+  type EditorStyleTarget,
+  type EditorStyleTargetKind,
+  RULE_TAG,
 } from '@astl/core';
 import {
   cleanStyle,
@@ -45,7 +46,7 @@ type Field =
   | { readonly kind: 'color'; readonly property: string }
   | { readonly kind: 'position'; readonly property: 'position' };
 
-type Section = 'text' | 'box' | 'spacing' | 'size';
+type Section = 'text' | 'box' | 'spacing' | 'size' | 'line';
 
 const FONT: Field = { kind: 'font', property: 'font-family' };
 const WIDTH: Field = { kind: 'number', property: 'width', unit: '%', min: 1, max: 100 };
@@ -67,10 +68,23 @@ const BOX_FIELDS: readonly Field[] = [
   { kind: 'color', property: 'border-color' },
   { kind: 'number', property: 'border-radius', unit: 'px', min: 0, max: 128 },
 ];
-const SPACING_FIELDS: readonly Field[] = [
-  { kind: 'number', property: 'padding', unit: 'px', min: 0, max: 64 },
+const MARGIN_FIELDS: readonly Field[] = [
   { kind: 'number', property: 'margin-block-start', unit: 'px', min: 0, max: 128 },
   { kind: 'number', property: 'margin-block-end', unit: 'px', min: 0, max: 128 },
+];
+const SPACING_FIELDS: readonly Field[] = [
+  { kind: 'number', property: 'padding', unit: 'px', min: 0, max: 64 },
+  ...MARGIN_FIELDS,
+];
+/** A rule is its top border: its colour, its kind of line and how thick it is. */
+const LINE_FIELDS: readonly Field[] = [
+  { kind: 'color', property: 'border-block-start-color' },
+  {
+    kind: 'select',
+    property: 'border-block-start-style',
+    options: ['solid', 'dashed', 'dotted', 'double'],
+  },
+  { kind: 'number', property: 'border-block-start-width', unit: 'px', min: 1, max: 16 },
 ];
 
 /** What each kind of element can sensibly change, in the order it comes to mind; the first section starts open. */
@@ -115,6 +129,12 @@ const sectionsOf = (
     case 'component':
       // Placed as a picture is: an exercise can float with text beside it.
       return [text, box, spacing, place];
+    case 'rule':
+      return [
+        ['line', LINE_FIELDS],
+        ['size', [WIDTH]],
+        ['spacing', MARGIN_FIELDS],
+      ];
     case 'named':
     case 'block':
       return [text, box, spacing, ['size', [WIDTH]]];
@@ -705,7 +725,9 @@ export class AstlStyleForm extends AuthoringElement {
           ? 'named'
           : rule.for === 'img'
             ? 'picture'
-            : 'tag';
+            : rule.for === RULE_TAG
+              ? 'rule'
+              : 'tag';
     const sections = sectionsOf(kind, inFigure);
     const own = this.#draft ?? style;
     // A layout's form starts with its commands; then its style, closed.

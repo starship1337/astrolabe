@@ -59,6 +59,7 @@ import {
   PAGE_TAG,
   planChecks,
   REMOVED_WITH_CONTENT,
+  RULE_TAG,
   type Severity,
   STYLE_TAG,
   STYLE_TEMPLATE_ATTRIBUTE,
@@ -90,10 +91,10 @@ import { round6 } from './round.js';
 
 /**
  * Where inline components may sit: text-holding blocks, captions and inline formatting, never inside a link (and a
- * line break or a picture holds nothing).
+ * rule, a line break or a picture holds nothing).
  */
 const TEXT_PARENTS: ReadonlySet<string> = new Set([
-  ...[...BLOCK_TAGS].filter((t) => t !== 'ul' && t !== 'ol'),
+  ...[...BLOCK_TAGS].filter((t) => t !== 'ul' && t !== 'ol' && t !== RULE_TAG),
   ...[...INLINE_TAGS].filter((t) => t !== 'a' && t !== 'br' && t !== 'img'),
   CAPTION_TAG,
 ]);

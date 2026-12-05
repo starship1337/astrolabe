@@ -53,6 +53,9 @@ export const LAYOUT_COLUMN = 'astlLayoutColumn';
 /** The node of `<astl-check>`, a Check for several questions: a block of its own. */
 export const CHECK_NODE = 'astlCheck';
 
+/** The node of a horizontal rule (`<hr>`), an atom block. */
+export const RULE = 'astlRule';
+
 /** The frames validate this long after the last change, as the issues list does, so typing is not interrupted. */
 const CHECK_DELAY_MS = 300;
 

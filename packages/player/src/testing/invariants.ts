@@ -1,5 +1,6 @@
 /** Invariant assertions shared by element, player and matrix tests (test-only, excluded from the build). */
-import type { GroupVerdict, Translate } from '@astl/core';
+import { type GroupVerdict, RULE_TAG, type Translate } from '@astl/core';
+import { overStyleColor, parseStyleColor, type StyleColor, styleContrast } from '@astl/core/declarations';
 import axe from 'axe-core';
 import { expect } from 'vitest';
 import type { ElementCase } from './datasets.js';
@@ -124,16 +125,48 @@ const visible = (el: Element) => el.getClientRects().length > 0;
 
 /**
  * Dashed, dotted and double borders are the verdict language: no other box may use them, except an unavailable
- * button, dashed as the authoring kit draws it (a button is never an answer box).
+ * button, dashed as the authoring kit draws it (a button is never an answer box), and a horizontal rule, a line of any
+ * style between parts of a page that frames nothing.
  */
 export function expectVerdictBordersOnly(root: ParentNode, at = 'borders'): void {
   for (const el of root.querySelectorAll('*')) {
-    if (!visible(el) || el.closest('[data-verdict]') !== null) continue;
+    if (!visible(el) || el.closest('[data-verdict]') !== null || el.localName === RULE_TAG) continue;
     if (el.matches('button:disabled, button[aria-disabled="true"]')) continue;
     const odd = borderStyles(el).filter(
       (style) => style !== 'none' && style !== 'solid' && style !== 'hidden',
     );
     expect(odd, `${at} <${el.localName} class="${el.getAttribute('class') ?? ''}"> border`).toEqual([]);
+  }
+}
+
+/** The first colour drawn behind `el`, up through shadow roots to their hosts: what a line on it is seen against. */
+function groundOf(el: Element): StyleColor {
+  for (let at: Element | null = el; at !== null; ) {
+    const fill = parseStyleColor(getComputedStyle(at).backgroundColor);
+    if (fill !== null && fill[3] > 0) return fill;
+    const root = at.getRootNode();
+    at = at.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+  }
+  return [255, 255, 255, 1];
+}
+
+/**
+ * Every horizontal rule shows its line: a border at its block start, at least a pixel wide, in a style that draws, in a
+ * colour of 3:1 on what is behind it (WCAG's minimum for graphics that carry meaning), in every theme.
+ */
+export function expectVisibleRules(root: ParentNode, at = 'rules'): void {
+  for (const rule of root.querySelectorAll(RULE_TAG)) {
+    if (!visible(rule)) continue;
+    const style = getComputedStyle(rule);
+    expect(['none', 'hidden'], `${at} <hr> draws a line`).not.toContain(style.borderBlockStartStyle);
+    expect(Number.parseFloat(style.borderBlockStartWidth), `${at} <hr> line width`).toBeGreaterThanOrEqual(1);
+    const line = parseStyleColor(style.borderBlockStartColor);
+    if (line === null) throw new Error(`${at} <hr> line colour: ${style.borderBlockStartColor}`);
+    const ground = groundOf(rule);
+    expect(
+      styleContrast(overStyleColor(line, ground), ground),
+      `${at} <hr> line contrast`,
+    ).toBeGreaterThanOrEqual(3);
   }
 }
 

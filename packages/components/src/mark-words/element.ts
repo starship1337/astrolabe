@@ -80,6 +80,12 @@ export class MarkWordsElement extends AstlElement {
         padding-inline-start: var(--astl-space-4);
         border-inline-start: var(--astl-outline-width) solid var(--astl-line);
       }
+      .text hr {
+        margin-block: 0 var(--astl-space-3);
+        border: 0;
+        border-block-start: 1px solid;
+        color: var(--astl-ink-muted);
+      }
       .text img {
         max-inline-size: 100%;
         block-size: auto;

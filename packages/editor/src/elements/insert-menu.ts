@@ -1,4 +1,4 @@
-import type { EditorDescriptor, EditorTemplate } from '@astl/core';
+import { type EditorDescriptor, type EditorTemplate, RULE_TAG } from '@astl/core';
 import {
   type CSSResultGroup,
   css,
@@ -56,6 +56,8 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
   ['help-feedback', svg`<path d="M3.5 4.5h13v9h-7l-4 3v-3h-2z"/>`],
   // A Check element: a button with a tick.
   ['check', svg`<rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M7 10.2l2 2 4-4.2"/>`],
+  // A horizontal rule: a line across, between two lines of text.
+  ['rule', svg`<path d="M2.5 10h15"/><path d="M4.5 5.5h11M4.5 14.5h7" opacity="0.45"/>`],
 ]);
 
 /** What "Hint", "Explanation" and "Feedback" add (`addHelp`). */
@@ -308,6 +310,18 @@ export class AstlInsertMenu extends AuthoringElement {
   }
 
   /**
+   * Inserts a horizontal rule (`<hr>`) as `insert` puts a block: after the block the cursor is in, or in the place of an
+   * empty line. Returns its HTML, or null without an editor.
+   */
+  insertRule(): string | null {
+    if (this.adapter === null) return null;
+    const source = `<${RULE_TAG}>`;
+    this.adapter.insert(source);
+    this.#inserted(source);
+    return source;
+  }
+
+  /**
    * Adds a hint, the explanation or a feedback text to the graded element at the cursor (the inspector's help form
    * shows it, focused), or else to the page at the cursor. Resolves with the HTML put on the page, '' when the element
    * got it, or null without an editor.
@@ -483,18 +497,31 @@ export class AstlInsertMenu extends AuthoringElement {
         ),
       );
     }
+    // Layouts are styles: a host without the style API has none to insert, nor a rule's line to style.
     const layouts: (TemplateResult | null)[] =
       shows('layouts') && this.adapter?.style !== undefined
-        ? LAYOUTS.map((name) =>
-            this.#button(
-              'columns',
-              'columns',
-              this.t(`insert.layout.${name}`),
-              this.t(`insert.layout.${name}.description`),
-              { content: `layout-${name}` },
-              () => void this.insertLayout(name),
+        ? [
+            ...LAYOUTS.map((name) =>
+              this.#button(
+                'columns',
+                'columns',
+                this.t(`insert.layout.${name}`),
+                this.t(`insert.layout.${name}.description`),
+                { content: `layout-${name}` },
+                () => void this.insertLayout(name),
+              ),
             ),
-          )
+            this.#button(
+              'block',
+              'rule',
+              this.t('insert.rule'),
+              this.t('insert.rule.description'),
+              { content: 'rule' },
+              () => {
+                this.insertRule();
+              },
+            ),
+          ]
         : [];
     const none = [components, exercises, content, layouts].every((list) =>
       list.every((item) => item === null),

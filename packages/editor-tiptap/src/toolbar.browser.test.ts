@@ -337,6 +337,7 @@ describe('"Elements" and "Templates"', () => {
       'layout-wide-narrow',
       'layout-narrow-wide',
       'layout-picture-text',
+      'rule',
     ]);
     await userEvent.keyboard('{Escape}');
     await userEvent.click(item(editor, 'templates'));

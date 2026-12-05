@@ -4,6 +4,12 @@
  */
 import type { UrlPolicy } from './engine.js';
 
+/**
+ * A horizontal rule: a block that holds nothing, read as a separator, wherever a paragraph may be. It is drawn as its
+ * top border, so an author's border styles (colour, style, width), `width` and `margin` are its look.
+ */
+export const RULE_TAG = 'hr';
+
 export const BLOCK_TAGS: ReadonlySet<string> = new Set([
   'p',
   'h2',
@@ -13,6 +19,7 @@ export const BLOCK_TAGS: ReadonlySet<string> = new Set([
   'ol',
   'li',
   'blockquote',
+  RULE_TAG,
 ]);
 
 /** `img` is a picture: inline, so it can sit in text, prompts, options and cards. */

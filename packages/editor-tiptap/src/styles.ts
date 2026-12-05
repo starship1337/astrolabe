@@ -115,6 +115,18 @@ const baseSurfaceStyles: CSSResult = css`
     padding-inline-start: var(--astl-space-3);
     border-inline-start: var(--astl-space-1) solid var(--astl-line);
   }
+  /* A rule's box gives a pointer room to take a line one pixel high; the line is drawn as the player draws it, and
+     the author's margins show inside the box. */
+  .astl-surface .astl-rule {
+    margin-block: 0 var(--astl-space-3);
+    padding-block: var(--astl-space-2);
+  }
+  .astl-surface .astl-rule > hr {
+    margin-block: 0;
+    border: 0;
+    border-block-start: 1px solid;
+    color: var(--astl-ink-muted);
+  }
   .astl-surface code {
     font-family: var(--astl-font-mono);
   }

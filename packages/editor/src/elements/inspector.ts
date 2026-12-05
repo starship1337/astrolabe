@@ -920,9 +920,9 @@ export class AstlInspector extends AuthoringElement {
     const kinds = targets.map((target) => target.kind).join(' ');
     if (kinds === this.#styleKinds) return;
     this.#styleKinds = kinds;
-    // A picture has nothing else to set here, and its position and size are why it was selected.
+    // A picture or a rule has nothing else to set here, and its look is why it was selected.
     const first = targets[0]?.kind;
-    this.#styleOpen = first === 'picture' ? first : null;
+    this.#styleOpen = first === 'picture' || first === 'rule' ? first : null;
     if (this.#styleOpen !== null) void this.#showStyle(this.#styleOpen);
     this.requestUpdate();
   }

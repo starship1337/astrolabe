@@ -567,6 +567,66 @@ describe('themes', () => {
     );
   });
 
+  describe('horizontal rules', () => {
+    const DARK_GROUNDS = [
+      tokens.themes.dark,
+      ...builtInStyleTemplates.map((template) => template.dark),
+    ].flatMap((scheme) => [scheme?.surface, scheme?.['surface-raised']].filter((one) => one !== undefined));
+
+    it.each(['light', 'dark', 'hc'] as const)(
+      'Given a rule without a style in %s, Then it is a thin solid line in the muted ink, as wide as its column',
+      async (theme) => {
+        const player = await mount(doc('<p>One</p><hr><p>Two</p>'), 800, theme);
+        const rule = find(player, 'hr');
+        const style = computed(rule);
+        expect([style.borderTopStyle, style.borderTopWidth]).toEqual(['solid', '1px']);
+        expect([style.borderBottomStyle, style.borderLeftStyle]).toEqual(['none', 'none']);
+        expect(channels(style.borderTopColor)).toEqual(hexChannels(tokens.themes[theme]['ink-muted']));
+        expect(rule.getBoundingClientRect().width).toBeCloseTo(
+          find(player, 'p').getBoundingClientRect().width,
+          0,
+        );
+        expect(rule.getAttribute('role') ?? 'separator').toBe('separator');
+      },
+    );
+
+    it('Given a dashed rule of a middle blue at half width in dark, Then it stays dashed and half as wide, its line at 3:1', async () => {
+      const player = await mount(
+        doc('<p>One</p><hr style="border-top: 3px dashed #2f6bd8; width: 50%">'),
+        800,
+        'dark',
+      );
+      const rule = find(player, 'hr');
+      const style = computed(rule);
+      expect([style.borderTopStyle, style.borderTopWidth]).toEqual(['dashed', '3px']);
+      const column = find(player, 'p').getBoundingClientRect().width;
+      expect(rule.getBoundingClientRect().width).toBeCloseTo(column / 2, 0);
+      for (const ground of DARK_GROUNDS)
+        expect(contrast(channels(style.borderTopColor), hexChannels(ground))).toBeGreaterThanOrEqual(3);
+      // In the light theme the colour is as written.
+      document.body.replaceChildren();
+      const light = await mount(doc('<hr style="border-top: 3px dashed #2f6bd8">'), 800, 'light');
+      expect(channels(computed(find(light, 'hr')).borderTopColor)).toEqual([47, 107, 216]);
+    });
+
+    it.each(['#2f6bd8', '#808080', '#000000', '#16191d', '#b7791f', '#ffffff'])(
+      'Given a rule of %s in dark, Then its line keeps 3:1 on the surfaces of the theme and of every built-in look',
+      async (color) => {
+        const player = await mount(doc(`<hr style="border-top-color: ${color}">`), 800, 'dark');
+        const line = channels(computed(find(player, 'hr')).borderTopColor);
+        for (const ground of DARK_GROUNDS)
+          expect(contrast(line, hexChannels(ground))).toBeGreaterThanOrEqual(3);
+      },
+    );
+
+    it("Given a styled rule in hc, Then its line takes the rule's text colour and keeps its width and style", async () => {
+      const player = await mount(doc('<hr style="border-top: 3px dashed #2f6bd8">'), 800, 'hc');
+      const style = computed(find(player, 'hr'));
+      expect(channels(style.borderTopColor)).toEqual(channels(style.color));
+      expect([style.borderTopStyle, style.borderTopWidth]).toEqual(['dashed', '3px']);
+    });
+  });
+
   describe("the editor's ready styles", () => {
     /** What is behind an element: the first fill from it outwards, out of the player's shadow root too. */
     const groundOf = (el: Element): [number, number, number] => {

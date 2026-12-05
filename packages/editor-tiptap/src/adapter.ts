@@ -24,6 +24,7 @@ import {
   LAYOUT,
   LAYOUT_COLUMN,
   moveBlockIn,
+  RULE,
   removeBlockIn,
 } from './blocks.js';
 import {
@@ -181,6 +182,22 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       : TextSelection.near(doc.resolve(hit.pos + 1));
   };
 
+  /**
+   * The cursor at the start of the line after the rule at `pos`, to write on: a new paragraph when the rule ends its
+   * page or its column. Before another kind of block, the cursor stays where the insert left it.
+   */
+  const writeAfter = (pos: number): void => {
+    const { doc, tr } = editor.state;
+    const rule = doc.nodeAt(pos);
+    if (rule?.type.name !== RULE) return;
+    const after = pos + rule.nodeSize;
+    const $after = doc.resolve(after);
+    const paragraph = editor.schema.nodes.paragraph;
+    if ($after.nodeAfter === null && paragraph !== undefined) tr.insert(after, paragraph.create());
+    else if ($after.nodeAfter?.isTextblock !== true) return;
+    editor.view.dispatch(tr.setSelection(TextSelection.create(tr.doc, after + 1)));
+  };
+
   /** The selected text when the selection is text in one text block outside components, else ''. */
   const selectedText = (): string => {
     const { doc, selection: current } = editor.state;
@@ -328,6 +345,7 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       if (placed instanceof NodeSelection && replace && placed.node.isInline) {
         editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, placed.to)));
       } else if (placed !== null) editor.view.dispatch(editor.state.tr.setSelection(placed));
+      else if (first?.type.name === RULE && at !== null) writeAfter(typeof at === 'number' ? at : at.from);
     },
     getElement(id) {
       const hit = find(id);

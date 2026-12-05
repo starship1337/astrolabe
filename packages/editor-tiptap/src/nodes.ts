@@ -53,6 +53,7 @@ import {
   MIN_COLUMNS,
   PAGE_CHECK_ATTRIBUTE,
   planChecks,
+  RULE_TAG,
   TAG_ATTRIBUTES,
 } from '@astl/core';
 import { cleanClass, cleanStyle, isStyleName } from '@astl/core/declarations';
@@ -99,6 +100,7 @@ import {
   LAYOUT,
   LAYOUT_COLUMN,
   placeLabel,
+  RULE,
   type SurfaceChange,
 } from './blocks.js';
 import { currentLayoutExtension, deleteLayoutIn, isEmptyLayout, layoutAt } from './layouts.js';
@@ -586,6 +588,7 @@ const FLOW_NODES: readonly string[] = [
   'bulletList',
   'orderedList',
   'blockquote',
+  RULE,
   'astlFigure',
 ];
 const FLOW = `(${FLOW_NODES.join(' | ')})+`;
@@ -2056,6 +2059,42 @@ function figureNode(authoring: Authoring, hooks: PictureHooks | undefined): Node
   });
 }
 
+/**
+ * A horizontal rule: an atom, selected whole, with its attributes as written. Its view holds the rule in a box with room
+ * above and below it, so a pointer can take a line one pixel high; the rule itself shows the author's style and classes,
+ * and the tag's rules reach it.
+ */
+const ruleNode: Node = Node.create({
+  name: RULE,
+  group: 'block',
+  atom: true,
+  selectable: true,
+  addAttributes: () => ({ attributes: { default: {}, rendered: false, parseHTML: languageOf } }),
+  parseHTML: () => [{ tag: RULE_TAG }],
+  renderHTML: ({ node }) => [RULE_TAG, { ...node.attrs.attributes }],
+  addNodeView:
+    () =>
+    ({ node }) => {
+      const dom = document.createElement('div');
+      dom.className = 'astl-rule';
+      dom.contentEditable = 'false';
+      const rule = document.createElement(RULE_TAG);
+      dom.append(rule);
+      const paint = painter(rule, RULE_TAG);
+      const render = (attrs: Record<string, unknown>) => {
+        const attributes = attrs.attributes as Attributes;
+        paint(attributes);
+        for (const name of ['lang', 'dir']) {
+          const value = attributes[name];
+          if (value === undefined) rule.removeAttribute(name);
+          else rule.setAttribute(name, value);
+        }
+      };
+      render(node.attrs);
+      return { dom, update: updater(RULE, render), ignoreMutation: () => true };
+    },
+});
+
 /** The node name of `<astl-page>`. */
 const PAGE = 'astlPage';
 
@@ -3245,7 +3284,7 @@ function pastedWith(content: Fragment, known: ReadonlySet<string>): Fragment {
   return Fragment.fromArray(nodes);
 }
 
-const RULE_TAG = /^[a-z][a-z0-9-]*$/;
+const RULE_TARGET = /^[a-z][a-z0-9-]*$/;
 
 /**
  * The document's rules as a stylesheet of its surface: the rules for a tag, then the named styles, as the engine applies
@@ -3257,7 +3296,7 @@ function rulesCss(rules: readonly Attributes[], id: string): string {
   const named = (tag: string) => `[data-astl-tag='${tag}']`;
   const selector = ({ name, for: target }: Attributes): string | null => {
     if (name !== undefined) return isStyleName(name) ? `${scope} .${CSS.escape(name)}` : null;
-    if (target === undefined || !RULE_TAG.test(target)) return null;
+    if (target === undefined || !RULE_TARGET.test(target)) return null;
     if (target === 'astl-doc') return scope;
     // A picture's node view holds the image: only the view takes the rule, or a width would count twice.
     if (target === 'img') return `${scope} ${named(target)}`;
@@ -3357,7 +3396,8 @@ const currentFigureExtension: Extension = Extension.create({
 
 /**
  * The TipTap extensions of the content format, for `new Editor({ extensions })`: StarterKit restricted to the rich
- * text the format allows (no code blocks, rules or trailing paragraph; headings 2 to 4; links with `href` only), the
+ * text the format allows (no code blocks or trailing paragraph, a rule of its own; headings 2 to 4; links with `href`
+ * only), the
  * formatting it adds (`sub`, `sup`, `mark`, `span`, `lang` and `dir`), pictures and figures (shown only when the
  * authoring's URL policy allows their address), the document, pages (broken and joined from the keyboard and the
  * page's join button) and a node for every type of `manifests` (default: the authoring's), labelled in the authoring
@@ -3466,6 +3506,7 @@ export function astrolabeExtensions(
     pictureNode(authoring, hooks),
     figureNode(authoring, hooks),
     currentFigureExtension,
+    ruleNode,
     ...componentNodes(manifests, label, zonesView(authoring), authoring),
     ...helpNodes(authoring),
     checkNode(authoring),

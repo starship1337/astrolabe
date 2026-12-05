@@ -8,13 +8,14 @@
  *
  * What an author writes for a light page is changed in four ways, which is why nothing here is a plain copy:
  * - a colour becomes `light-dark(as written, lightness inverted)`, so it follows the player's `color-scheme`; text keeps
- *   the nearest lightness that can be read on its ground, because inverting a colour of middle lightness changes nothing;
+ *   the nearest lightness that can be read on its ground, because inverting a colour of middle lightness changes nothing,
+ *   and so does a rule's line (its border), which is all a rule shows;
  * - in `hc` a colour resolves to `--astl-author-ink` or `--astl-author-ground`, set only there. A custom property, not
  *   `!important` in the sheet, because it also reaches the copies components keep of their content in shadow roots;
  * - a font size is clamped: relative sizes compound through nesting;
  * - a width stays within its box: an inline `max-width` would beat any cap in a sheet.
  */
-import { INERT_STYLE } from '@astl/core';
+import { INERT_STYLE, RULE_TAG } from '@astl/core';
 import {
   cleanStyle,
   overStyleColor,
@@ -32,6 +33,8 @@ import { css } from 'lit';
  * built-in ones to 4.5).
  */
 const MIN_CONTRAST = 4.6;
+/** The same for a rule's line: what WCAG asks of graphics that carry meaning (3:1), a shade more. */
+const LINE_CONTRAST = 3.1;
 const RAW_COLOR = /#[0-9a-f]+|rgba?\([^()]*\)/g;
 const LENGTH = /^[\d.]/;
 const MEASURES: ReadonlySet<string> = new Set(['width', 'max-width', 'inline-size', 'max-inline-size']);
@@ -79,15 +82,15 @@ const contrastOn = (ink: StyleColor, ground: StyleColor): number =>
   styleContrast(overStyleColor(ink, ground), ground);
 
 /** `color` with the lightness nearest its own that can be read on `ground`, hue and saturation kept. */
-function legible(color: StyleColor, ground: StyleColor): StyleColor {
-  if (contrastOn(color, ground) >= MIN_CONTRAST) return color;
+function legible(color: StyleColor, ground: StyleColor, min = MIN_CONTRAST): StyleColor {
+  if (contrastOn(color, ground) >= min) return color;
   const [hue, saturation, lightness] = toHsl(color);
   const at = (l: number) => fromHsl([hue, saturation, l], color[3]);
   let reads = contrastOn(at(1), ground) >= contrastOn(at(0), ground) ? 1 : 0;
   let fails = lightness;
   for (let step = 0; step < 8; step++) {
     const middle = (reads + fails) / 2;
-    if (contrastOn(at(middle), ground) >= MIN_CONTRAST) reads = middle;
+    if (contrastOn(at(middle), ground) >= min) reads = middle;
     else fails = middle;
   }
   return at(reads);
@@ -119,8 +122,8 @@ function darkContext(declarations: readonly StyleDeclaration[], around: DarkCont
   return { ground: inked ? dark : legible(dark, DARK_INK), inked };
 }
 
-/** A declaration as it is written on the mounted element. */
-function painted(name: string, value: string, context: DarkContext): string {
+/** A declaration as it is written on the mounted element; `rule`: on a horizontal rule. */
+function painted(name: string, value: string, context: DarkContext, rule: boolean): string {
   if (name === 'font-family') return value;
   if (name === 'font-size') return LENGTH.test(value) ? `clamp(0.625rem, ${value}, 6rem)` : value;
   if (MEASURES.has(name)) return LENGTH.test(value) && !value.endsWith('%') ? `min(${value}, 100%)` : value;
@@ -131,7 +134,9 @@ function painted(name: string, value: string, context: DarkContext): string {
         ? legible(inverted(color), context.ground)
         : name === 'background-color'
           ? context.ground
-          : inverted(color);
+          : rule && name.startsWith('border')
+            ? legible(inverted(color), context.ground, LINE_CONTRAST)
+            : inverted(color);
     return `var(${offWith(name)}, light-dark(${raw}, ${written(dark)}))`;
   });
 }
@@ -160,7 +165,9 @@ export function takeStyles(fragment: DocumentFragment): TakenStyles {
     contexts.set(el, context);
     taken.set(
       el,
-      declarations.map(([name, value]): StyleDeclaration => [name, painted(name, value, context)]),
+      declarations.map(
+        ([name, value]): StyleDeclaration => [name, painted(name, value, context, el.localName === RULE_TAG)],
+      ),
     );
   }
   return taken;

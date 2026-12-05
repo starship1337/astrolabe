@@ -231,6 +231,16 @@ export const playerStyles: CSSResultGroup = [
       border-inline-start: var(--astl-outline-width) solid var(--astl-line);
     }
   `,
+  // A rule is its top border, in the text colour it has: an author's `color` or border colour changes it, their border
+  // width and style its look. A shorter rule (an author's `width`) stays centred, as the browser places it.
+  css`
+    .canvas hr {
+      margin-block: 0 var(--astl-space-4);
+      border: 0;
+      border-block-start: 1px solid;
+      color: var(--astl-ink-muted);
+    }
+  `,
   // A component puts the pictures of a child on lines of their own (a card's picture above its label) by setting
   // --astl-picture-display: block on that child from its shadow root: its own CSS cannot reach the pictures inside.
   css`

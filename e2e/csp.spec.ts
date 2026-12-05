@@ -164,6 +164,40 @@ test('Given the strict CSP, When a component copies its styled content into its 
   expect(await styleViolations(page)).toEqual([]);
 });
 
+test('Given the strict CSP, When a view has styled horizontal rules, Then each draws its line as written with no policy violation', async ({
+  page,
+}) => {
+  await strictAttempt(page, 'gap/gap-rule-styled-polish');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const rules = player(page).locator('hr');
+  await expect(rules).toHaveCount(2);
+  await expect(rules.first()).toHaveCSS('border-top-style', 'dashed');
+  await expect(rules.first()).toHaveCSS('border-top-width', '3px');
+  await expect(rules.first()).toHaveCSS('border-top-color', 'rgb(47, 107, 216)');
+  await expect(rules.nth(1)).toHaveCSS('border-top-color', 'rgb(183, 121, 31)');
+  await expect(rules.nth(1)).toHaveCSS('margin-top', '32px');
+  const [half, column] = await rules
+    .first()
+    .evaluate((rule) => [rule.getBoundingClientRect().width, (rule.parentElement as Element).clientWidth]);
+  expect(half).toBeCloseTo((column as number) / 2, 0);
+  expect(await styleViolations(page)).toEqual([]);
+});
+
+test("Given the strict CSP, When a passage to mark words in holds rules, Then its copy draws them with the author's style and no policy violation", async ({
+  page,
+}) => {
+  await strictAttempt(page, 'mark-words/mark-words-rule');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const copies = player(page).locator('astl-mark-words .text hr');
+  await expect(copies).toHaveCount(2);
+  await expect(copies.first()).toHaveCSS('border-top-style', 'solid');
+  await expect(copies.nth(1)).toHaveCSS('border-top-style', 'dotted');
+  await expect(copies.nth(1)).toHaveCSS('border-top-color', 'rgb(47, 107, 216)');
+  expect(await styleViolations(page)).toEqual([]);
+});
+
 test('Given the strict CSP, When a layout has columns with a block component, Then at 320 px a student gets one column in reading order with no policy violation', async ({
   page,
 }) => {

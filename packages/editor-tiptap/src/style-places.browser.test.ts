@@ -635,7 +635,15 @@ describe('layouts from the menu', () => {
     for (const [locale, names] of [
       [
         'en',
-        ['Layout', 'Two columns', 'Three columns', 'Wide + narrow', 'Narrow + wide', 'Picture beside text'],
+        [
+          'Layout',
+          'Two columns',
+          'Three columns',
+          'Wide + narrow',
+          'Narrow + wide',
+          'Picture beside text',
+          'Horizontal line',
+        ],
       ],
       [
         'pl',
@@ -646,6 +654,7 @@ describe('layouts from the menu', () => {
           'Szeroka + wąska',
           'Wąska + szeroka',
           'Obrazek obok tekstu',
+          'Linia pozioma',
         ],
       ],
     ] as const) {

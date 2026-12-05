@@ -10,6 +10,7 @@ import {
   expectReadableText,
   expectTargetSizes,
   expectVerdictBordersOnly,
+  expectVisibleRules,
   uiTranslator,
 } from '../../../../player/src/testing/index.js';
 import type { ComponentModel, PartSet, PlayerElement } from '../../testing/driver.js';
@@ -255,6 +256,7 @@ export function expectLayout(mounted: Mounted, where: string): void {
     expectTargetSizes(shadow, where);
     expectVerdictBordersOnly(shadow, where);
     expectReadableText(shadow, where);
+    expectVisibleRules(shadow, where);
   }
   for (const component of model.components) {
     const element = mounted.elements.get(component.id) as PlayerElement;

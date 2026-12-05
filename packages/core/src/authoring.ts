@@ -257,9 +257,17 @@ export interface EditorInsertOptions {
 
 /**
  * What takes a style besides the selected text (`EditorStyles`): a picture in text or in a figure, a figure, the text
- * block with the cursor (a paragraph, a heading, a caption, an option), a component, a column or a layout.
+ * block with the cursor (a paragraph, a heading, a caption, an option), a component, a column, a layout or a selected
+ * horizontal rule.
  */
-export type EditorStyleTargetKind = 'picture' | 'figure' | 'block' | 'component' | 'column' | 'layout';
+export type EditorStyleTargetKind =
+  | 'picture'
+  | 'figure'
+  | 'block'
+  | 'component'
+  | 'column'
+  | 'layout'
+  | 'rule';
 
 /** An element at the cursor that takes a style (`EditorStyleState.targets`). */
 export interface EditorStyleTarget {
