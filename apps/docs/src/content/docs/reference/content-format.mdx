@@ -70,6 +70,9 @@ The allow-list of `@astl/core` (generated from `content.ts`):
 
 - `href` on `a` goes through the URL policy (`http:`, `https:`, `mailto:` by default); the picture attributes on
   `img` are explained below.
+- A list item holds text or paragraphs (the editor writes every item's text in a `<p>`). Both look the same: an
+  item's first paragraph starts on its marker's line, also with the marker inside (`list-style-position: inside`),
+  and paragraphs add no space between items.
 - Removed together with their content (warning `ELEMENT_REMOVED`): `script`, `style`, `template`, `iframe`,
   `object`, `embed`, `noscript`, `svg`, `math`, `video`, `audio`, `form`, `input`, `select`, `textarea`,
   `button`. Video and audio come as components.

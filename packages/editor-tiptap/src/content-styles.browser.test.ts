@@ -162,6 +162,24 @@ describe('style and class', () => {
     expect(getComputedStyle(dom.querySelector('.astl-page-head') as HTMLElement).fontSize).not.toBe('96px');
   });
 
+  it("Given lists, the marker inside or outside, Then each item's text starts on its marker's line, as tall as a line of text", () => {
+    const { dom } = open(
+      doc(
+        '<ul style="list-style-position: inside;"><li><p>one</p></li><li><p>two</p></li></ul>' +
+          '<ol><li><p>three</p></li><li><p>four</p></li></ol><p>after</p>',
+      ),
+    );
+    const after = [...dom.querySelectorAll('p')].find((p) => p.textContent === 'after') as HTMLElement;
+    const line = after.getBoundingClientRect().height;
+    expect(line).toBeGreaterThan(0);
+    for (const item of dom.querySelectorAll('li')) {
+      const box = item.getBoundingClientRect();
+      expect(box.height, item.textContent ?? '').toBeCloseTo(line, 0);
+      const text = (item.querySelector('p') as HTMLElement).getBoundingClientRect();
+      expect(text.top - box.top, item.textContent ?? '').toBeLessThan(line / 2);
+    }
+  });
+
   it('Given every allowed property, Then it survives, and a second print changes nothing', () => {
     const { adapter } = open();
     const values = [

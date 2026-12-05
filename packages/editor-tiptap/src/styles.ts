@@ -1222,7 +1222,19 @@ const layoutStyles = css`
   }
 `;
 
-const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${zoneStyles}${zonePalette}${layoutStyles}`;
+// A list item's text is in a paragraph (StarterKit's list item): as the player draws it, the first paragraph runs on
+// the marker's line, also with the marker inside (an author's `list-style-position`), and paragraphs add no space
+// between items.
+const listStyles = css`
+  .astl-surface li > p {
+    margin-block: 0;
+  }
+  .astl-surface li > p:first-child {
+    display: inline;
+  }
+`;
+
+const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${listStyles}${zoneStyles}${zonePalette}${layoutStyles}`;
 
 /** Adopts the surface stylesheet into the document or shadow root holding `node`, once. */
 export function adoptSurfaceStyles(node: Node): void {

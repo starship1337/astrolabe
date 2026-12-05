@@ -168,6 +168,23 @@ describe('declarations', () => {
     expect(computed(pages[0] as Element).display).toBe('block');
   });
 
+  it("Given list items whose text is in a paragraph, as the editor writes them, Then each starts on its marker's line and adds no space, the marker inside or outside", async () => {
+    const items = '<li>bare</li><li><p>paragraph</p></li>';
+    const player = await mount(
+      doc(`<ul style="list-style-position: inside">${items}</ul><ol>${items}</ol>`),
+      800,
+    );
+    for (const list of canvas(player).querySelectorAll('ul, ol')) {
+      const [bare, paragraph] = [...list.children] as HTMLElement[];
+      const height = (el: Element | null | undefined) => el?.getBoundingClientRect().height ?? 0;
+      expect(height(paragraph), list.localName).toBeCloseTo(height(bare), 0);
+      const first = paragraph?.querySelector('p')?.getBoundingClientRect().top ?? 0;
+      expect(first - (paragraph?.getBoundingClientRect().top ?? 0), list.localName).toBeLessThan(
+        height(bare) / 2,
+      );
+    }
+  });
+
   it('Given a page, Then it holds its floats, and hidden ones stay hidden', async () => {
     const player = await mount(
       `<astl-doc format="1" lang="en" dir="ltr">` +

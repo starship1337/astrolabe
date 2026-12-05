@@ -201,6 +201,17 @@ export const playerStyles: CSSResultGroup = [
       padding-inline-start: var(--astl-space-5);
     }
   `,
+  // A list item's text in a paragraph (the editor writes every item so) reads as bare text does: the first paragraph
+  // runs on the marker's line, also with the marker inside (an author's `list-style-position`), and paragraphs add no
+  // space between items.
+  css`
+    .canvas li > p {
+      margin-block: 0;
+    }
+    .canvas li > p:first-child {
+      display: inline;
+    }
+  `,
   // Only real links look like links (a sanitised link without a safe href is plain text).
   css`
     .canvas a[href] {
