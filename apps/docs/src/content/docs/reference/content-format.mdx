@@ -121,6 +121,25 @@ The allow-list of `@astl/core` (generated from `content.ts`):
 - In HTML with answers the browser may fetch the pictures of the source as the page loads, before the engine checks
   them: the source is part of the page.
 
+### Horizontal rules
+
+```html
+<p>The sun comes up in the <astl-gap id="sunrise" answer="morning"></astl-gap>.</p>
+<hr>
+<p>The moon shines at <astl-gap id="moon" answer="night"></astl-gap>.</p>
+<hr style="border-top: 3px dashed #2f6bd8; width: 50%">
+```
+
+- `<hr>` is a block that holds nothing, wherever a paragraph may be: a page, the document, a column of a layout, a
+  rich block such as a callout, the help for students. In a prompt, an option or a card it is removed
+  (`ELEMENT_REMOVED`). Screen readers read it as a separator.
+- The player draws it as a thin line in the muted ink colour, as wide as its column. The line is its top border, so
+  the author's border styles are its look: `border-top` (or `border-block-start`) for its colour, style and width,
+  `width` for a shorter rule, which stays centred, and `margin` for the space around it. A `color` changes the line
+  too. A tag's rule (`<astl-style for="hr">`) and named styles reach it as any element.
+- In the dark theme its line keeps at least 3:1 on its ground, the minimum for graphics that carry meaning; in `hc` it
+  takes the text colour ([Authors' styles](#authors-styles)).
+
 ### Authors' styles
 
 ```html
@@ -171,7 +190,8 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
   or a layout; without it (a chunk that fails to load) the style goes and the exercise plays. It writes through the
   CSSOM, so a strict CSP (`style-src 'self'`) allows it, and it changes what it writes in four ways:
   - colours follow the theme: `light-dark(as written, the lightness inverted)`, text keeping at least 4.5:1 on its
-    ground in the dark. In `hc`, authors' colours are off, sizes and layout stay. Palette colours stay as they are;
+    ground in the dark, and the line of a horizontal rule 3:1. In `hc`, authors' colours are off, sizes and layout
+    stay. Palette colours stay as they are;
   - a font size is clamped to 10 to 96 px, because relative sizes compound through nesting;
   - no width passes its column, whatever is nested in it, so a page never scrolls sideways;
   - in a player narrower than 30rem floats and side margins give way, so a phone reads one column.

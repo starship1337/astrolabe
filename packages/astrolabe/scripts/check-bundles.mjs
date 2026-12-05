@@ -148,7 +148,10 @@ const BUDGETS = {
   // 453 / 139 until 2026-12-04: the toolbar's details (the view switch measured where it starts a row, again when the
   // toolbar's size changes or a font loads; the phone's shades inside the edges) came to 684.4 KiB raw, 0.4 over, and
   // 212.6 KiB gzip, 0.1 over.
-  editorFirstLoad: (types) => ({ raw: (454 + 11 * types) * KIB, gzip: (139.25 + 3.5 * types) * KIB }),
+  // 454 / 139.25 until 2026-12-05: the horizontal rule (its item in the Layout menu with its glyph and lines in en and
+  // pl, its style target in the inspector, the rich-text allow-list's new block) came to 685.6 KiB raw and 212.9 KiB
+  // gzip, over 685 / 212.75.
+  editorFirstLoad: (types) => ({ raw: (455 + 11 * types) * KIB, gzip: (139.5 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06.
   styled: { raw: 12 * KIB, gzip: 5 * KIB },

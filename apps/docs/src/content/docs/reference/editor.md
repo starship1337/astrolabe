@@ -211,7 +211,7 @@ view.
 
 - "Elements" opens a popover with every component, "Picture", the help for students, "Check button" and "Page break";
   "Templates" one with every starter;
-  "Layout" (when the adapter has `style`) one with the [layouts](#styles).
+  "Layout" (when the adapter has `style`) one with the [layouts](#styles) and "Horizontal line".
   Each entry has its icon, its name and a line on what it does; the lines load when a menu first opens
   (`menuMessages`). Both search as you type (any case, accents ignored); Enter in the search inserts the first match,
   the arrow keys move along the entries.
@@ -745,6 +745,11 @@ keeps the cursor and undoes in one step.
   anything; its style sections follow, closed. A standalone page reaches the form from the toolbar's style menu or the
   inspector ("Layout style"). Backspace at the start of an empty layout's first column removes it. Undo takes each
   back.
+- **Horizontal lines.** "Horizontal line", last in the toolbar's "Layout", puts an `<hr>` after the block with the
+  cursor (in the place of an empty line), one undo step, and the cursor at the start of the line after it, a new one
+  when the rule ends its page or its column. On the surface a rule sits in a box a pointer can take, though its line is
+  one pixel high; a press selects it, and its style form ("Line style": the line's colour, style and thickness, its
+  width and the space before and after it) opens in the inspector, as a picture's does.
 
 ### Ready styles
 
