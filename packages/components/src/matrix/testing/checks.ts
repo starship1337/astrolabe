@@ -140,14 +140,14 @@ export function expectTexts(mounted: Mounted, t: Translators, locale: string): v
     expect(buttons, 'page buttons').toEqual(
       expect.arrayContaining([...(page > 0 ? [t.player('nav.previous')] : []), t.player('nav.next')]),
     );
-    // A page with nothing to answer (flash cards, text) has nothing left: it counts as answered from the start.
+    // A page with nothing to answer (flash cards, text) shows no progress: it is read by its number only, never as
+    // answered before the student has done anything.
     const items = [...root.querySelectorAll('nav .segment .astl-vh')].map(text);
     expect(items, 'segment names').toEqual(
       model.pages.map((p, n) =>
-        t.player('progress.item', {
-          n: n + 1,
-          state: p.components.some((c) => c.slots.length > 0) ? 'none' : 'done',
-        }),
+        p.components.some((c) => c.slots.length > 0)
+          ? t.player('progress.item', { n: n + 1, state: 'none' })
+          : t.player('page.heading', { n: n + 1 }),
       ),
     );
   }
