@@ -240,12 +240,12 @@ export function mountContents(host: ContentsHost): Contents {
       return side;
     },
     room() {
-      const list = side ? root.querySelector<HTMLElement>('.root > .contents') : null;
-      if (list === null) return 0;
-      return (
-        list.getBoundingClientRect().width +
-        (Number.parseFloat(getComputedStyle(list.parentElement as Element).columnGap) || 0)
-      );
+      // The grid's first track and its gap, in the units the player's own width comes in (a rectangle on screen would
+      // carry a zoom of the page, as larger text sets it).
+      const grid = side ? root.querySelector('.root[data-contents="side"]') : null;
+      if (grid === null) return 0;
+      const style = getComputedStyle(grid);
+      return (Number.parseFloat(style.gridTemplateColumns) || 0) + (Number.parseFloat(style.columnGap) || 0);
     },
     destroy() {
       observer.disconnect();
@@ -477,8 +477,8 @@ const sideStyles = css`
   }
 `;
 
-// Narrow: the button on top, the drawer from the start edge over the page, which dims behind it in every theme. It
-// slides in, not with reduced motion (the durations are 0 then).
+// Narrow: the button on top, the drawer from the start edge over the page, which dims behind it in every theme and does
+// not scroll on when the list reaches its end. It slides in, not with reduced motion (the durations are 0 then).
 const drawerStyles = css`
   .contents-button {
     box-sizing: border-box;
@@ -523,6 +523,7 @@ const drawerStyles = css`
     background: var(--astl-surface);
     color: var(--astl-ink);
     overflow-y: auto;
+    overscroll-behavior: contain;
     translate: 0;
     transition: translate var(--astl-duration-normal) ease-out;
   }
