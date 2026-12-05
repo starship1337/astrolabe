@@ -1,5 +1,18 @@
 # @astl/editor-tiptap
 
+## 0.4.3
+
+### Patch Changes
+
+- 92f19e6: A list item's text in a paragraph, as the editor writes every item, starts on its marker's line in the player and on the editor's surface, also with the marker inside (`list-style-position: inside`), where the marker stood on a line of its own above it. Paragraphs add no space between items, so such a list looks as one with bare text does.
+- Updated dependencies [4996246]
+- Updated dependencies [92f19e6]
+  - @astl/player@0.4.3
+  - @astl/editor@0.4.3
+  - @astl/core@0.4.3
+  - @astl/engine@0.4.3
+  - @astl/tokens@0.4.3
+
 ## 0.4.2
 
 ### Patch Changes

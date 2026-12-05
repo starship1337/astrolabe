@@ -1,5 +1,17 @@
 # @astl/components
 
+## 0.4.3
+
+### Patch Changes
+
+- d05dd34: The match's "Use drop-down lists" under its lines is in the muted ink, no longer the accent: it is another way to answer and stays quiet under the board.
+- Updated dependencies [4996246]
+- Updated dependencies [92f19e6]
+  - @astl/player@0.4.3
+  - @astl/core@0.4.3
+  - @astl/engine@0.4.3
+  - @astl/tokens@0.4.3
+
 ## 0.4.2
 
 ### Patch Changes
