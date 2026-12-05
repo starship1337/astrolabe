@@ -47,6 +47,7 @@ The player loads the first of these that it finds:
 | `persist` | Boolean: keep snapshots in `localStorage` (key `astl:snapshot:<viewHash>`) and restore them on load. Off by default. |
 | `style-template` | A registered template name: the default look where neither the view's `<astl-doc>` nor a component names one (property `styleTemplate`): [Looks](/guides/looks/#pick-a-look). |
 | `hint-position` | `row` or `top`: where a question's hint goes (property `hintPosition`). `row`, the default: in its [help row](#help-for-students), after its Check. `top`: at the top of the question, a round "?" at the end of its line with the next hint's cost before it, the hints given under them, in a group of its own named "Hints for this question" ("Hints for field 2"; the row keeps "Help with this question"). A page's hint, and the hint of a question that floats or is placed, stays in its row. Another value is `row`. A change applies at once. |
+| `page-nav` | `bar` or `contents`: how a view of several pages shows them (property `pageNav`). `bar`, the default: a counter and a numbered button per page above the card. `contents`: a [table of contents](#table-of-contents), beside the card on a wide player and in a drawer on a narrow one. Another value is `bar`. A change applies at once. |
 
 ## Properties
 
@@ -207,6 +208,33 @@ it turned to (the spread's first for "Next" and "Back"). The new spread slides i
 Narrower, or with one page, it plays one page at a time, as an exercise; a resize switches between the two and
 keeps the page. Policies, checks, scores, snapshots and events are the same for every kind.
 
+## Table of contents
+
+With `page-nav="contents"`, a view of several pages shows a table of contents in place of the counter and the numbered
+buttons, one row per page:
+- its number, and its title: the page's `label`, else "Page 2" in the UI language;
+- what the page holds, as an icon or two: practice where it has something to answer (an element with slots: a graded
+  component, a long answer), theory where it has nothing to answer (text, pictures, media, flash cards), both where it
+  has something to answer and a block of text of its own (an ungraded element that wraps rich text, such as a callout);
+- on a page with something to answer, a ring around the number that fills as it is answered: how much, never whether
+  right.
+
+The current page is marked (`aria-current="step"`; both pages of a spread), and so is it for a screen reader, which
+reads each row as its number, title, kind and how much is answered ("3 Practice 1, practice, partly answered"). A row
+goes to its page and moves the focus to the page's heading; under linear navigation the rows only show.
+
+At 50rem wide and over (in the page's root font size), the list sits in a column of its own at the start of the card,
+20rem wide, and stays in view while the page scrolls (it scrolls by itself when it is taller than the screen); a book's
+spread keeps the rest of the width for its two pages, or shows one page at a time when they do not fit. Narrower, the
+top of the player shows a button, "Contents" with the counter, which opens the list in a drawer from the start edge:
+a modal dialog over the dimmed page, 80% of the screen and at most 24rem wide, that slides in (not under
+`prefers-reduced-motion: reduce`). Picking a page closes it and moves the focus to the page's heading; Escape, a click
+beside it or its close button close it and give the focus back to the button. A view of one page shows neither.
+
+Set the column's width with `--astl-contents-size` and the drawer's with `--astl-contents-drawer-size` (`100%` covers
+the screen) on the player; the rows, the button and the drawer have [parts](#parts). The list loads as a module of its
+own, with the players that show it; without it (a chunk that fails to load), the pages show in the bar.
+
 ## Narrow players
 
 The player sizes its spacing from its own width, in the page's root font size, so it follows larger text, by zoom or
@@ -226,7 +254,9 @@ narrow because its content is narrow takes the smaller spacing too. A resize app
 of a check for several questions and `check-summary` on what it says after a check; in a row, `help-actions` (its
 controls), `check-button`, `hint-offer` (the next hint's button with its cost), `hint-button`, `hint-cost`, `hints` (the
 hints given), `help-feedback`, `help-why` and `help-problem`; `help-top`, a question's hint at its top with
-`hint-position="top"`. See [Looks](/guides/looks/#parts).
+`hint-position="top"`; with `page-nav="contents"`, `contents` (the list beside the card), `contents-title`,
+`contents-item` (each row), `contents-button` (the button that opens the drawer) and `contents-drawer` (the drawer).
+See [Looks](/guides/looks/#parts).
 
 ## Element contract
 
