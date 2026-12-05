@@ -1,0 +1,575 @@
+/**
+ * The table of contents of a view of several pages (`<astl-player page-nav="contents">`), in a module of its own: a
+ * player that shows the page bar, or a view of one page, never loads it. Without it (or when its chunk fails) the
+ * player shows the page bar.
+ *
+ * One row per page: its number, its title (the page's label, else "Page n") and what it holds, as an icon or two
+ * (theory, practice, both); on a page with something to answer, a ring around the number fills as it is answered (how
+ * much, never whether right). The current page is marked (`aria-current`; both pages of a spread). Rows go to their page,
+ * except under linear navigation, where they only show. A player at least `SIDE_MIN_REM` wide shows the list in a
+ * column of its own beside the card, in view while the page scrolls; a narrower one shows a button with the counter at
+ * its top, which opens the list in a drawer from the start edge, a modal dialog: picking a page closes it and moves the
+ * focus to the page's heading, Escape or a click beside it closes it and gives the focus back to the button.
+ *
+ * Hosts set the column's width (`--astl-contents-size`) and the drawer's (`--astl-contents-drawer-size`; 100% covers
+ * the screen), and style the parts `contents`, `contents-title`, `contents-item`, `contents-button` and
+ * `contents-drawer`.
+ */
+import {
+  type ComponentManifest,
+  createI18n,
+  directionOf,
+  type MessageCatalog,
+  type PlayerElementApi,
+  type Translate,
+} from '@astl/core';
+import { css, html, nothing, svg, type TemplateResult } from 'lit';
+import en from '../messages/contents/en.json' with { type: 'json' };
+import pl from '../messages/contents/pl.json' with { type: 'json' };
+import { PLAYER_NAMESPACE, playerMessages } from '../messages.js';
+import { runtime } from '../runtime.js';
+
+/** Narrowest player (rem) that shows the list beside the card; narrower, the list opens from a button in a drawer. */
+export const SIDE_MIN_REM = 50;
+
+/** How a player shows its pages: a bar of numbered buttons, or a table of contents. */
+export type PageNav = 'bar' | 'contents';
+
+/** What a page holds: something to answer (practice), that and a block of text (both), or neither (theory). */
+export type PageKind = 'theory' | 'practice' | 'both';
+
+/** The contents strings of the player namespace: in this module, so a player with the bar never loads them. */
+export const contentsMessages: readonly MessageCatalog[] = [
+  { namespace: PLAYER_NAMESPACE, locale: 'en', messages: en },
+  { namespace: PLAYER_NAMESPACE, locale: 'pl', messages: pl },
+];
+
+interface MountedElement {
+  readonly element: HTMLElement & PlayerElementApi;
+  readonly manifest: ComponentManifest;
+  /** Page index. */
+  readonly page: number;
+}
+
+/** What the player gives the contents when it mounts a view. */
+export interface ContentsHost {
+  /** The mounted elements in view order, with their page index. */
+  readonly mounted: readonly MountedElement[];
+  /** The page elements, in order. */
+  readonly pages: readonly HTMLElement[];
+  /** The UI locale. */
+  readonly locale: string;
+  /** The player: its width decides where the contents go, its shadow root takes their stylesheets. */
+  readonly player: HTMLElement;
+  /** The contents moved, beside the card or into a drawer: the player draws its chrome again. */
+  moved(): void;
+}
+
+/** What the contents show at a render. */
+export interface ContentsState {
+  /** First and last page on screen (a spread shows two). */
+  readonly current: readonly [number, number];
+  /** "Page 2 of 4", "Pages 1-2 of 4". */
+  readonly counter: string;
+  /** Linear navigation: the rows only show. */
+  readonly linear: boolean;
+  goTo(index: number): void;
+}
+
+export interface Contents {
+  /** Beside the card (a player at least `SIDE_MIN_REM` wide), else behind a button in a drawer. */
+  readonly side: boolean;
+  /** The width the list takes beside the card, its gap included, in px; 0 in a drawer. */
+  room(): number;
+  /** The list beside the card, or the button and its drawer. */
+  render(state: ContentsState): TemplateResult;
+  /** Stops following the player's width. */
+  destroy(): void;
+}
+
+/**
+ * What each of `count` pages holds: an element with slots (graded, or open, as a long answer's) makes it practice, and
+ * with an ungraded element that wraps rich text (a callout) besides, both; without slots it is theory, whatever it shows
+ * (text, pictures, media, flash cards).
+ */
+export function pageKinds(mounted: readonly MountedElement[], count: number): PageKind[] {
+  const answers = new Array<boolean>(count).fill(false);
+  const texts = new Array<boolean>(count).fill(false);
+  for (const { element, manifest, page } of mounted) {
+    if (element.slotIds.length > 0) answers[page] = true;
+    else if (!manifest.graded && manifest.content === 'flow') texts[page] = true;
+  }
+  return answers.map((answer, i) => (answer ? (texts[i] ? 'both' : 'practice') : 'theory'));
+}
+
+// Decorative icons (the row's hidden text names the kind): an open book for theory, a pencil for practice.
+const ICONS: Readonly<Record<'theory' | 'practice', TemplateResult>> = {
+  theory: html`<svg class="contents-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M3 5.5c2.8-.9 5.8-.6 9 1.2 3.2-1.8 6.2-2.1 9-1.2v13c-2.8-.9-5.8-.6-9 1.2-3.2-1.8-6.2-2.1-9-1.2z" />
+    <path d="M12 6.7v13.2" />
+  </svg>`,
+  practice: html`<svg class="contents-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M15.5 4.5l4 4L9 19l-5 1 1-5z" />
+    <path d="M13.5 6.5l4 4" />
+  </svg>`,
+};
+const LIST_ICON = html`<svg class="contents-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
+</svg>`;
+const CLOSE_ICON = html`<svg class="contents-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path d="M6 6l12 12M18 6 6 18" />
+</svg>`;
+
+/** The ring around a page's number: a track, and over it an arc for the answered share (in hundredths). */
+function ring(share: number): TemplateResult {
+  const filled = Math.round(share * 100);
+  return html`<svg class="contents-ring" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+    <circle class="contents-track" cx="14" cy="14" r="12.5"></circle>
+    ${
+      filled > 0
+        ? svg`<circle
+            class="contents-arc"
+            cx="14"
+            cy="14"
+            r="12.5"
+            pathLength="100"
+            stroke-dasharray="${filled} 100"
+            transform="rotate(-90 14 14)"
+          ></circle>`
+        : nothing
+    }
+  </svg>`;
+}
+
+export function mountContents(host: ContentsHost): Contents {
+  const { mounted, pages, locale, player } = host;
+  const root = player.shadowRoot as ShadowRoot;
+  adoptContentsSheet(root);
+  const t: Translate = createI18n({
+    catalogs: [...playerMessages, ...contentsMessages, ...runtime.catalogs],
+  }).translator(locale, PLAYER_NAMESPACE);
+  const kinds = pageKinds(mounted, pages.length);
+  // An authored label is content: the content's language and direction. "Page n" is UI text.
+  const doc = pages[0]?.parentElement ?? null;
+  const titles = pages.map((page, index) => {
+    const label = page.getAttribute('label');
+    return label
+      ? { text: label, lang: doc?.lang || null, dir: doc?.dir || null }
+      : { text: t('page.heading', { n: index + 1 }), lang: locale, dir: directionOf(locale) };
+  });
+
+  const progress = (index: number) => {
+    let answered = 0;
+    let total = 0;
+    for (const { element, page } of mounted) {
+      if (page !== index) continue;
+      const units = element.units();
+      answered += units.answered;
+      total += units.total;
+    }
+    return { answered, total };
+  };
+
+  const row = (state: ContentsState, index: number) => {
+    const { answered, total } = progress(index);
+    const answer = total === 0 ? null : answered >= total ? 'done' : answered === 0 ? 'none' : 'partial';
+    const kind = kinds[index] ?? 'theory';
+    const title = titles[index];
+    const [first, last] = state.current;
+    const current = index >= first && index <= last ? 'step' : nothing;
+    // One space between the number and the title, so a screen reader reads them apart; none elsewhere, and the hidden
+    // text (what the page holds, how much is answered) follows the title.
+    const ringed = answer === null ? nothing : ring(answered / total);
+    const kindIcons = html`${kind === 'practice' ? nothing : ICONS.theory}${kind === 'theory' ? nothing : ICONS.practice}`;
+    const hidden = `, ${t('contents.kind', { kind })}${answer === null ? '' : `, ${t('contents.progress', { state: answer })}`}`;
+    const body = html`<span class="contents-number" data-progress=${answer ?? nothing}>${ringed}<span>${index + 1}</span></span> <span class="contents-label" lang=${title?.lang ?? nothing} dir=${title?.dir ?? nothing}>${title?.text}</span><span class="contents-kinds">${kindIcons}</span><span class="astl-vh">${hidden}</span>`;
+    return html`<li>
+      ${
+        state.linear
+          ? html`<span class="contents-item" part="contents-item" aria-current=${current}>${body}</span>`
+          : html`<button
+              type="button"
+              class="contents-item"
+              part="contents-item"
+              aria-current=${current}
+              @click=${(event: Event) => {
+                // The drawer first: closing gives the focus back to its button, the page then takes it.
+                (event.currentTarget as HTMLElement).closest('dialog')?.close();
+                state.goTo(index);
+              }}
+            >
+              ${body}
+            </button>`
+      }
+    </li>`;
+  };
+
+  const list = (state: ContentsState) =>
+    html`<ol class="contents-list">
+      ${pages.map((_, index) => row(state, index))}
+    </ol>`;
+
+  const head = (state: ContentsState, close: TemplateResult | typeof nothing) =>
+    html`<div class="contents-head">
+      <div class="contents-heading">
+        <h2 class="contents-title" part="contents-title" id="contents-title">${t('contents.title')}</h2>
+        <p class="contents-counter">${state.counter}</p>
+      </div>
+      ${close}
+    </div>`;
+
+  // Beside the card once the player is wide enough (in the root font size), now and on every resize.
+  let side = false;
+  const measure = (width: number) => {
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    if (width >= SIDE_MIN_REM * rem === side) return;
+    side = !side;
+    host.moved();
+  };
+  const observer = new ResizeObserver(([entry]) => {
+    if (entry !== undefined) measure(entry.contentRect.width);
+  });
+  observer.observe(player);
+  measure(player.clientWidth);
+
+  return {
+    get side() {
+      return side;
+    },
+    room() {
+      const list = side ? root.querySelector<HTMLElement>('.root > .contents') : null;
+      if (list === null) return 0;
+      return (
+        list.getBoundingClientRect().width +
+        (Number.parseFloat(getComputedStyle(list.parentElement as Element).columnGap) || 0)
+      );
+    },
+    destroy() {
+      observer.disconnect();
+    },
+    render(state) {
+      if (side) {
+        return html`<nav class="contents" part="contents" aria-labelledby="contents-title">
+          ${head(state, nothing)} ${list(state)}
+        </nav>`;
+      }
+      const close = html`<button
+        type="button"
+        class="contents-close"
+        aria-label=${t('contents.close')}
+        @click=${(event: Event) => (event.currentTarget as HTMLElement).closest('dialog')?.close()}
+      >
+        ${CLOSE_ICON}
+      </button>`;
+      return html`<div class="contents-bar">
+        <button
+          type="button"
+          class="contents-button"
+          part="contents-button"
+          aria-haspopup="dialog"
+          @click=${(event: Event) => {
+            const dialog = (event.currentTarget as HTMLElement).nextElementSibling;
+            if (!(dialog instanceof HTMLDialogElement)) return;
+            dialog.showModal();
+            dialog.querySelector<HTMLElement>('.contents-item[aria-current]')?.focus();
+          }}
+        >
+          ${LIST_ICON}<span class="contents-open">${t('contents.title')}</span> <span class="contents-counter">${state.counter}</span>
+        </button>
+        <dialog
+          class="contents-drawer"
+          part="contents-drawer"
+          aria-labelledby="contents-title"
+          @click=${(event: Event) => {
+            // The panel fills the dialog: a click on the dialog itself is on its backdrop.
+            if (event.target === event.currentTarget) (event.currentTarget as HTMLDialogElement).close();
+          }}
+        >
+          <div class="contents-panel">
+            ${head(state, close)}
+            <nav aria-labelledby="contents-title">${list(state)}</nav>
+          </div>
+        </dialog>
+      </div>`;
+    },
+  };
+}
+
+// The rows: number, title, kinds; the number in a ring on pages with something to answer.
+const rowStyles = css`
+  .contents-icon {
+    flex: none;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .contents-head {
+    display: flex;
+    align-items: start;
+    gap: var(--astl-space-3);
+    padding-block-end: var(--astl-space-3);
+    padding-inline: var(--astl-space-3);
+  }
+  .contents-heading {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .contents-title {
+    margin: 0;
+    font-size: var(--astl-size-ui);
+    font-weight: 800;
+    line-height: 1.3;
+  }
+  .contents-counter {
+    margin: 0;
+    color: var(--astl-ink-muted);
+    font-size: var(--astl-size-small);
+    font-weight: 600;
+  }
+  .contents-list {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .contents-item {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--astl-space-3);
+    inline-size: 100%;
+    min-block-size: var(--astl-target-min);
+    padding-block: var(--astl-space-1);
+    padding-inline: var(--astl-space-3);
+    border: 0;
+    border-radius: var(--astl-radius-s);
+    background: transparent;
+    color: var(--astl-ink);
+    font: inherit;
+    line-height: 1.3;
+    text-align: start;
+  }
+  button.contents-item {
+    cursor: pointer;
+  }
+  button.contents-item:hover {
+    background: color-mix(in srgb, var(--astl-accent-soft) 60%, transparent);
+  }
+  .contents-number {
+    display: grid;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    color: var(--astl-ink-muted);
+    font-size: var(--astl-size-small);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .contents-number > * {
+    grid-area: 1 / 1;
+  }
+  .contents-ring {
+    inline-size: 100%;
+    block-size: 100%;
+    fill: none;
+    stroke-width: 2.5;
+  }
+  .contents-track {
+    stroke: var(--astl-line);
+  }
+  .contents-arc {
+    stroke: var(--astl-accent);
+    stroke-linecap: round;
+  }
+  .contents-number[data-progress='done'] {
+    color: var(--astl-accent);
+  }
+  .contents-number[data-progress='done'] .contents-track {
+    fill: var(--astl-accent-soft);
+    stroke: var(--astl-accent);
+  }
+  .contents-label {
+    font-weight: 600;
+    overflow-wrap: break-word;
+  }
+  .contents-kinds {
+    display: flex;
+    gap: 2px;
+    color: var(--astl-ink-muted);
+  }
+  .contents-item[aria-current] {
+    background: var(--astl-accent-soft);
+  }
+  .contents-item[aria-current] .contents-label {
+    font-weight: 800;
+  }
+  .contents-item[aria-current] :is(.contents-number, .contents-kinds) {
+    color: var(--astl-accent);
+  }
+`;
+
+// Where the soft fill does not show (hc, forced colours) the current row gets an edge; under forced colours the ring
+// keeps its two colours (GrayText and Highlight), so a share still shows.
+const contrastStyles = css`
+  :host([data-theme='hc']) .contents-item[aria-current] {
+    outline: var(--astl-outline-width) solid var(--astl-accent);
+    outline-offset: calc(-1 * var(--astl-outline-width));
+  }
+  @media (forced-colors: active) {
+    .contents-item[aria-current] {
+      outline: var(--astl-outline-width) solid;
+      outline-offset: calc(-1 * var(--astl-outline-width));
+    }
+    .contents-ring {
+      forced-color-adjust: none;
+    }
+  }
+`;
+
+// Wide: the list in a column of its own beside the card, the chrome in the other; it stays in view while the page
+// scrolls and scrolls by itself when it is taller than the screen. The last row of the grid takes what the list is
+// taller than the card, so the card's rows keep their sizes.
+const sideStyles = css`
+  .root[data-contents='side'] {
+    display: grid;
+    grid-template-columns: var(--astl-contents-size, 20rem) minmax(0, 760px);
+    grid-template-rows: repeat(5, auto) 1fr;
+    column-gap: var(--astl-space-5);
+    row-gap: 0;
+    justify-content: center;
+    align-items: start;
+  }
+  .root[data-contents='side'][data-spread] {
+    grid-template-columns: var(--astl-contents-size, 20rem) minmax(0, 1240px);
+  }
+  .root[data-contents='side'] > * {
+    grid-column: 2;
+    margin-inline: 0;
+  }
+  .root[data-contents='side'] > * + * {
+    margin-block-start: var(--astl-space-4);
+  }
+  .root[data-contents='side'] > .contents + * {
+    margin-block-start: 0;
+  }
+  .root[data-contents='side'] > .contents {
+    position: sticky;
+    inset-block-start: var(--astl-space-4);
+    grid-column: 1;
+    grid-row: 1 / -1;
+    max-inline-size: none;
+    max-block-size: calc(100dvh - 2 * var(--astl-space-4));
+    overflow-y: auto;
+    padding-block: var(--astl-space-4) var(--astl-space-2);
+    padding-inline: var(--astl-space-2);
+    border: var(--astl-outline-width) solid var(--astl-line);
+    border-radius: var(--astl-radius-l);
+    background: var(--astl-surface);
+  }
+`;
+
+// Narrow: the button on top, the drawer from the start edge over the page, which dims behind it in every theme. It
+// slides in, not with reduced motion (the durations are 0 then).
+const drawerStyles = css`
+  .contents-button {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--astl-space-1) var(--astl-space-2);
+    inline-size: 100%;
+    min-block-size: var(--astl-target-min);
+    padding-block: var(--astl-space-2);
+    padding-inline: var(--astl-space-4);
+    border: var(--astl-outline-width) solid var(--astl-outline);
+    border-radius: var(--astl-radius-m);
+    background: var(--astl-surface);
+    color: var(--astl-ink);
+    font: inherit;
+    font-weight: 800;
+    text-align: start;
+    cursor: pointer;
+  }
+  .contents-button:hover {
+    background: var(--astl-accent-soft);
+  }
+  .contents-button .contents-counter {
+    margin-inline-start: auto;
+  }
+  .contents-drawer {
+    position: fixed;
+    inset-block: 0;
+    inset-inline: 0 auto;
+    box-sizing: border-box;
+    inline-size: var(--astl-contents-drawer-size, min(80%, 24rem));
+    max-inline-size: 100%;
+    block-size: 100%;
+    max-block-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-inline-end: var(--astl-outline-width) solid var(--astl-line);
+    border-start-end-radius: var(--astl-radius-l);
+    border-end-end-radius: var(--astl-radius-l);
+    background: var(--astl-surface);
+    color: var(--astl-ink);
+    overflow-y: auto;
+    translate: 0;
+    transition: translate var(--astl-duration-normal) ease-out;
+  }
+  .contents-drawer::backdrop {
+    backdrop-filter: brightness(0.5);
+  }
+  @starting-style {
+    .contents-drawer[open] {
+      translate: -100%;
+    }
+    .contents-drawer[open]:dir(rtl) {
+      translate: 100%;
+    }
+  }
+  .contents-panel {
+    box-sizing: border-box;
+    min-block-size: 100%;
+    padding-block: var(--astl-space-5) var(--astl-space-4);
+    padding-inline: var(--astl-space-2);
+  }
+  .contents-close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--astl-target-min);
+    block-size: var(--astl-target-min);
+    margin-block-start: calc(-1 * var(--astl-space-2));
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--astl-ink);
+    cursor: pointer;
+  }
+  .contents-close:hover {
+    background: var(--astl-accent-soft);
+  }
+  .contents-close .contents-icon {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+`;
+
+const contentsSheets = [rowStyles, contrastStyles, sideStyles, drawerStyles]
+  .map((part) => part.styleSheet)
+  .filter((sheet): sheet is CSSStyleSheet => sheet !== undefined);
+
+/** Adopts the contents' stylesheets in a player's root, once. */
+export function adoptContentsSheet(root: Node): void {
+  if (!(root instanceof ShadowRoot)) return;
+  const missing = contentsSheets.filter((sheet) => !root.adoptedStyleSheets.includes(sheet));
+  if (missing.length > 0) root.adoptedStyleSheets = [...root.adoptedStyleSheets, ...missing];
+}

@@ -42,12 +42,13 @@ export function trimCss(): Plugin {
  * entry, plus what they import (Lit). Lit directives only elements use stay with the elements, and so do the
  * player's interaction controllers (`@astl/player/interaction`). Nor is what only styled views need in it: the style
  * allow-list, and the module that reads it; nor what only views with help need: the help for students and its messages;
- * nor what only books need: their module (a lazy module kept in the group would be resolved in place, with a helper that
- * lands in another chunk); nor a native select's chevron (tokens' `select.ts`), which only the kit and the elements
- * with a native select take.
+ * nor what only books need: their module; nor what only players with a table of contents need: its module and its
+ * messages (a lazy module kept in the group would be resolved in place, with a helper that lands in another chunk: the
+ * contents' module did so and drew the engine into the player's first load); nor a native select's chevron (tokens'
+ * `select.ts`), which only the kit and the elements with a native select take.
  */
 const RUNTIME =
-  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!select\.ts$)|core[\\/]src[\\/](?!declarations\.ts$)|player[\\/]src[\\/](?!interaction[\\/]|player[\\/](?:styled|help|book)\.ts$|messages[\\/]help[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
+  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!select\.ts$)|core[\\/]src[\\/](?!declarations\.ts$)|player[\\/]src[\\/](?!interaction[\\/]|player[\\/](?:styled|help|book|contents)\.ts$|messages[\\/](?:help|contents)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
 
 const ELEMENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/;
 const COMPONENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]/;

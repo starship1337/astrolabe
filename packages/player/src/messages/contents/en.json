@@ -1,0 +1,6 @@
+{
+  "contents.title": "Contents",
+  "contents.close": "Close the contents",
+  "contents.kind": "{kind, select, theory {theory} practice {practice} other {theory and practice}}",
+  "contents.progress": "{state, select, done {answered} partial {partly answered} other {not answered}}"
+}

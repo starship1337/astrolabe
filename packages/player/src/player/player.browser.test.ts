@@ -283,6 +283,22 @@ describe('<astl-player> mounting', () => {
     expect($$(player, 'nav .segment-icon circle[stroke-dasharray]')).toHaveLength(0);
   });
 
+  it('shows no progress on a page with nothing to answer and reads it by its number only', async () => {
+    const view =
+      `<astl-doc format="1" lang="pl" dir="ltr">` +
+      `<astl-page id="${id('textpage')}" label="Wstęp"><p>Tylko tekst.</p></astl-page>` +
+      `<astl-page id="${PAGE2}"><p>Połowa to <astl-gap id="${G2}" v="1" type="number" size="4"></astl-gap>.</p></astl-page>` +
+      `</astl-doc>`;
+    const player = await mount({ view });
+    const segments = $$(player, 'nav ol button');
+    expect(segments.map((s) => s.querySelector('.segment-icon'))).toEqual([null, null]);
+    expect(segments.map((s) => s.dataset.state)).toEqual(['none', 'none']);
+    expect(segments.map((s) => s.querySelector('.astl-vh')?.textContent)).toEqual([
+      'Strona 1',
+      'Strona 2, bez odpowiedzi',
+    ]);
+  });
+
   it('emits ready and state events and bubbles them out of the shadow root', async () => {
     const states = record<StateDetail>(document, 'astl-state');
     const ready = once<ReadyDetail>(document, 'astl-ready');

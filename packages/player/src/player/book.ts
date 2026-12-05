@@ -35,13 +35,18 @@ export function adoptBookSheet(root: Node): void {
 }
 
 /**
- * Tells `spread` whether `host` is wide enough for a spread (in the root font size), now and on every resize. The
- * observer is the caller's to disconnect, and to observe `host` again when it is connected again.
+ * Tells `spread` whether `host` is wide enough for a spread (in the root font size), less the `room` (px) something
+ * beside the pages takes (a table of contents), now and on every resize. The observer is the caller's to disconnect,
+ * and to observe `host` again when it is connected again.
  */
-export function watchSpread(host: HTMLElement, spread: (wide: boolean) => void): ResizeObserver {
+export function watchSpread(
+  host: HTMLElement,
+  spread: (wide: boolean) => void,
+  room: () => number = () => 0,
+): ResizeObserver {
   const measure = (width: number) => {
     const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    spread(width >= SPREAD_MIN_REM * rem);
+    spread(width - room() >= SPREAD_MIN_REM * rem);
   };
   const observer = new ResizeObserver(([entry]) => {
     if (entry !== undefined) measure(entry.contentRect.width);

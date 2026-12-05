@@ -57,6 +57,7 @@ import { type AttemptChange, AttemptController } from '../attempt/controller.js'
 import { httpChecker } from '../checker/http.js';
 import { elementTranslator, PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 import { loadElements, runtime } from '../runtime.js';
+import type { Contents, PageNav } from './contents.js';
 import type { Help, HintPosition } from './help.js';
 import { playerStyles } from './styles.js';
 import { refreshStyleTemplateSheet, styleTemplateSheet } from './templates.js';
@@ -159,6 +160,7 @@ export class AstlPlayer extends LitElement {
     theme: {},
     styleTemplate: { attribute: STYLE_TEMPLATE_ATTRIBUTE, reflect: true },
     hintPosition: { attribute: 'hint-position', reflect: true },
+    pageNav: { attribute: 'page-nav', reflect: true },
     persist: { type: Boolean },
   };
 
@@ -190,6 +192,12 @@ export class AstlPlayer extends LitElement {
    * "?" at the top of the question with its cost beside it and the hints given under it. A change applies at once.
    */
   declare hintPosition: HintPosition;
+  /**
+   * How a view of several pages shows them (`page-nav`): `bar`, a counter and a numbered button per page (the default),
+   * or `contents`, a table of contents beside the card on a wide player and in a drawer on a narrow one. A change
+   * applies at once.
+   */
+  declare pageNav: PageNav;
   /** Keep snapshots in localStorage (per view hash) and restore them on load. */
   declare persist: boolean;
 
@@ -218,6 +226,10 @@ export class AstlPlayer extends LitElement {
   #book: typeof import('./book.js') | null = null;
   /** Whether the book shows two pages side by side now: its module says the player is wide enough. */
   #spread = false;
+  /** The table of contents (player/contents.ts), mounted with a view of several pages; null for anything else. */
+  #contents: Contents | null = null;
+  /** The book measures its room again once the contents have moved (beside the card, or into a drawer). */
+  #sideMoved = false;
   #resize: ResizeObserver | null = null;
   /** How narrow the player is (`narrowStep`); its padding follows. */
   #narrow: 0 | 1 | 2 = 0;
@@ -261,6 +273,7 @@ export class AstlPlayer extends LitElement {
     this.theme = 'auto';
     this.styleTemplate = null;
     this.hintPosition = 'row';
+    this.pageNav = 'bar';
     this.persist = false;
   }
 
@@ -446,6 +459,12 @@ export class AstlPlayer extends LitElement {
   protected override updated(changed: PropertyValues<this>): void {
     if (changed.has('theme')) this.dataset.theme = this.#theme();
     if (changed.has('hintPosition')) this.#help?.refresh();
+    if (changed.has('pageNav') && this.#controller !== null) void this.#syncContents();
+    // After the render that moved the contents, so the book measures the room they take; outside this update.
+    if (this.#sideMoved) {
+      this.#sideMoved = false;
+      if (this.#book !== null) queueMicrotask(() => this.#watchSpread());
+    }
     if (changed.has('view') && this.view !== '' && this.view !== this.#source) {
       void this.#loadView(this.view).catch(() => undefined);
       return;
@@ -474,6 +493,7 @@ export class AstlPlayer extends LitElement {
       dir=${directionOf(locale)}
       data-style-template=${this.#documentTemplate ?? nothing}
       ?data-spread=${this.#spread}
+      data-contents=${this.#contentsShown() ? (this.#contents?.side ? 'side' : 'drawer') : nothing}
       data-narrow=${this.#narrow === 0 ? nothing : this.#narrow}
       aria-busy=${this.#state === 'loading' ? 'true' : 'false'}
     >
@@ -484,6 +504,7 @@ export class AstlPlayer extends LitElement {
           ? nothing
           : html`<div class="problem-details" part="problem-details" role="alert">${this.#loadDetails}</div>`
       }
+      ${controller === null || !this.#contentsShown() ? nothing : this.#renderContents(controller, t)}
       ${controller === null ? nothing : this.#renderHeader(controller, t)}
       <div class="canvas" part="canvas" tabindex="-1" ?hidden=${controller === null}></div>
       ${controller === null ? nothing : this.#renderResult(controller, t)}
@@ -493,8 +514,24 @@ export class AstlPlayer extends LitElement {
     </div>`;
   }
 
+  /** Whether the table of contents shows: asked for, loaded and a view of several pages. */
+  #contentsShown(): boolean {
+    return this.pageNav === 'contents' && this.#contents !== null && (this.#controller?.pageCount ?? 0) > 1;
+  }
+
+  #renderContents(c: AttemptController, t: Translate): TemplateResult | typeof nothing {
+    return (
+      this.#contents?.render({
+        current: this.#shown(c.page),
+        counter: this.#counter(c, t),
+        linear: c.policy.navigation === 'linear' && !c.readOnly,
+        goTo: (index) => this.goTo(index),
+      }) ?? nothing
+    );
+  }
+
   #renderHeader(c: AttemptController, t: Translate): TemplateResult | typeof nothing {
-    const pages = c.pageCount > 1;
+    const pages = c.pageCount > 1 && !this.#contentsShown();
     const left = c.readOnly ? null : c.timeLeft();
     if (!pages && left === null) return nothing;
     return html`<div class="header" part="header">
@@ -528,12 +565,14 @@ export class AstlPlayer extends LitElement {
   }
 
   #renderSegment(c: AttemptController, t: Translate, index: number): TemplateResult {
-    const state = this.#pageState(index);
+    const { answered, total } = this.#pageUnits(index);
+    // A page with nothing to answer (text, pictures, flash cards) shows no progress and is read by its number only.
+    const state: PageState = answered === 0 ? 'none' : answered >= total ? 'done' : 'partial';
     const [first, last] = this.#shown(c.page);
     // Both pages of a spread are on screen: both are current.
     const current = index >= first && index <= last ? 'step' : nothing;
     const label = html`<span aria-hidden="true">${index + 1}</span>${PROGRESS_ICONS[state]}<span class="astl-vh"
-        >${t('progress.item', { n: index + 1, state })}</span
+        >${total === 0 ? t('page.heading', { n: index + 1 }) : t('progress.item', { n: index + 1, state })}</span
       >`;
     // Linear attempts show progress only: there is nowhere to jump to.
     const linear = c.policy.navigation === 'linear' && !c.readOnly;
@@ -864,6 +903,8 @@ export class AstlPlayer extends LitElement {
     this.#spread = false;
     this.#resize?.disconnect();
     this.#resize = null;
+    this.#contents?.destroy();
+    this.#contents = null;
     this.#headings = [];
     this.#source = null;
     this.#viewHash = null;
@@ -903,6 +944,11 @@ export class AstlPlayer extends LitElement {
             console.error(error);
             return null;
           })
+        : null;
+    // And for the table of contents: without its module the pages show in the bar.
+    const contenting =
+      this.pageNav === 'contents' && fragment.querySelectorAll('astl-page').length > 1
+        ? this.#importContents()
         : null;
     // And for a book: without its module it plays one page at a time, as an exercise.
     const booking = isBook(fragment)
@@ -1060,8 +1106,11 @@ export class AstlPlayer extends LitElement {
     if (book) {
       this.#book = book;
       book.adoptBookSheet(this.renderRoot);
-      this.#resize = book.watchSpread(this, (spread) => this.#setSpread(spread));
+      this.#watchSpread();
     }
+    const contents = pages.length > 1 ? await contenting : null;
+    if (generation !== this.#generation) return;
+    if (contents) this.#mountContents(contents);
     this.#showPage(controller.page, false);
     this.#setState(controller.state);
     this.#syncClock();
@@ -1270,6 +1319,53 @@ export class AstlPlayer extends LitElement {
     this.requestUpdate();
   }
 
+  /** Watches the book's room for a spread: the player's width, less the contents beside the card. */
+  #watchSpread(): void {
+    const book = this.#book;
+    if (book === null) return;
+    this.#resize?.disconnect();
+    this.#resize = book.watchSpread(
+      this,
+      (spread) => this.#setSpread(spread),
+      () => this.#contents?.room() ?? 0,
+    );
+  }
+
+  /** The table of contents' module; null when its chunk fails, and the pages show in the bar. */
+  #importContents(): Promise<typeof import('./contents.js') | null> {
+    return import('./contents.js').catch((error) => {
+      console.error(error);
+      return null;
+    });
+  }
+
+  /** Loads the table of contents when the player shows it and the view has pages, then draws the chrome again. */
+  async #syncContents(): Promise<void> {
+    const generation = this.#generation;
+    if (this.pageNav === 'contents' && this.#contents === null && this.#pages.length > 1) {
+      const module = await this.#importContents();
+      if (module === null || generation !== this.#generation || this.#contents !== null) return;
+      this.#mountContents(module);
+    }
+    this.#moved();
+  }
+
+  #mountContents(module: typeof import('./contents.js')): void {
+    this.#contents = module.mountContents({
+      mounted: this.#mounted,
+      pages: this.#pages,
+      locale: this.#mountedLocale ?? this.#uiLocale(),
+      player: this,
+      moved: () => this.#moved(),
+    });
+  }
+
+  /** The contents moved (beside the card, into a drawer, away): the chrome again, then the book's room. */
+  #moved(): void {
+    this.#sideMoved = true;
+    this.requestUpdate();
+  }
+
   #setState(state: AttemptState): void {
     const previous = this.#state;
     if (state === previous) return;
@@ -1433,7 +1529,8 @@ export class AstlPlayer extends LitElement {
     return empty;
   }
 
-  #pageState(index: number): PageState {
+  /** Answered and all progress units of page `index`; 0 of 0 when it has nothing to answer. */
+  #pageUnits(index: number): { readonly answered: number; readonly total: number } {
     let answered = 0;
     let total = 0;
     for (const { element, page } of this.#mounted) {
@@ -1442,8 +1539,7 @@ export class AstlPlayer extends LitElement {
       answered += units.answered;
       total += units.total;
     }
-    if (answered >= total) return 'done';
-    return answered === 0 ? 'none' : 'partial';
+    return { answered, total };
   }
 
   #i18n(): I18n {
