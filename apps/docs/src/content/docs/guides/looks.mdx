@@ -246,6 +246,14 @@ What to look for in a face:
   I or 7 and 5 like S, so "15" reads "IS". Patrick Hand and Shantell Sans (both under the SIL Open Font License) keep
   every digit clear.
 
+### Paper
+
+Paper (`paper` on a page, a frame or the document, see [the content format](/reference/content-format/#paper), and on
+a long answer) is drawn in `--astl-rule`, faint in the light and dark themes and grey in high contrast, where only a
+long answer keeps it. Its lines are `--astl-paper-step` apart on pages and frames: by default 1.75 times the text size
+(`--astl-size-content`), the long answer's spacing, so the text of a page on lines sits on them however large it is.
+Set either on the elements, as any token.
+
 ## Parts
 
 Parts are named elements inside a shadow root that you can style with `::part()`.

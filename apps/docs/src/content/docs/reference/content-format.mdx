@@ -37,8 +37,8 @@ The same file works in both usage modes: paste it into a page with `astrolabe.js
 
 | Element | Attributes | Content |
 |---|---|---|
-| `<astl-doc>` | `lang` (required, BCP 47), `format` (optional, `1`), `dir` (optional, as in HTML but without `auto`; default from `lang`), `kind` (optional, `exercise` or `book`; default `exercise`), `style` ([Authors' styles](#authors-styles)) | `<astl-page>` elements only, or flow content (= one implicit page) |
-| `<astl-page>` | `id` (required), `label` (optional, shown as the page heading), `check` (optional boolean: its own Check in practice, see [Help for students](#help-for-students)), `style` | flow content; pages do not nest |
+| `<astl-doc>` | `lang` (required, BCP 47), `format` (optional, `1`), `dir` (optional, as in HTML but without `auto`; default from `lang`), `kind` (optional, `exercise` or `book`; default `exercise`), `paper` (optional, the [paper](#paper) of every page without one), `style` ([Authors' styles](#authors-styles)) | `<astl-page>` elements only, or flow content (= one implicit page) |
+| `<astl-page>` | `id` (required), `label` (optional, shown as the page heading), `check` (optional boolean: its own Check in practice, see [Help for students](#help-for-students)), `paper` (optional, its own [paper](#paper)), `style` | flow content; pages do not nest |
 
 - Exactly one `<astl-doc>`; whitespace and comments around it are ignored. Before its content it may hold
   [named styles](#named-styles).
@@ -313,6 +313,37 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
   a card.
 - `style` and `class` work on it, its title and its tag as on any element: another border, a radius, a shadow. So does
   a tag's rule (`<astl-style for="astl-box">`). `<astl-callout>` stays as it is, for rich text only.
+- `paper`: its own [paper](#paper); without it, the paper of its page shows through it or is covered, as Paper says.
+
+### Paper
+
+```html
+<astl-doc lang="en" paper="squares">
+  <astl-page id="notes" paper="lines">
+    <h2>Plants need light</h2>
+    <p>Green leaves catch the light of the Sun.</p>
+  </astl-page>
+  <astl-page id="practice">
+    <astl-box paper="dots"><astl-box-title>Remember</astl-box-title><p>Roots take water from the soil.</p></astl-box>
+  </astl-page>
+</astl-doc>
+```
+
+- `paper` draws paper behind the text: `plain` (the default), `lines`, `squares` or `dots`. On `<astl-doc>` it is the
+  paper of every page without one of its own; a page's `paper` wins, and `plain` there takes the document's away. On
+  `<astl-box>` it is the frame's own. Another value is `ATTRIBUTE_INVALID`.
+- In the view each page says its paper, its own or its document's; a page with plain paper says none, and a frame keeps
+  its attribute as written.
+- The player draws it in the paper's own colour (`--astl-rule`), a line apart (`--astl-paper-step`, 1.75 times the text
+  size, so it grows with larger text), as the paper of a long answer: squares half a line wide, dots in the same grid.
+  A page's paper reaches the edges of its card (in a book's spread, the edges of its half).
+- On `lines` the text of the page or frame sits on the rules: a line apart, with a blank line between its blocks, and a
+  heading, a question, a frame or a picture taking what it needs to the next rule, so the text under it is on the rules
+  again.
+- On squares and dots the paper of a page shows through a frame without paper of its own: an outlined frame, and a
+  soft one's tint; a card covers it. On lines a frame covers the rules, so they never cross its text off its lines. An
+  author's own `background-color` on a frame, transparent or translucent, is kept.
+- High contrast and forced colours show plain paper; print keeps it.
 
 ### Tasks
 

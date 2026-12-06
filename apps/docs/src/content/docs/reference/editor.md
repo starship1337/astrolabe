@@ -55,7 +55,7 @@ registered by another object throws, as two copies would otherwise mix silently.
 | `styles` | `{ name, style, label?, text? }[]` (`EditorStylePreset`): the [ready styles](#ready-styles) the style menu and the style form offer, in order; `[]`: none. A name the format refuses, a declaration the [allow-list](/reference/content-format/) refuses or a name given twice throws. Default: `DEFAULT_STYLES`, eight styles (below) |
 | `featured` | `string[]`: the [toolbar](#the-toolbar)'s inserts shown as buttons, in order, before "Elements": component tags, `tag:template` for a named starter, and `text`, `picture`, `page-break`. Unknown names are left out. Default: `DEFAULT_FEATURED`, empty (every insert is in "Elements" and "Templates") |
 | `toolbarLayout` | `ToolbarLayout`: the [toolbar](#its-layout)'s items and their order, as groups of item names (`TOOLBAR_ITEMS`), a rule between groups; an item not named is not drawn. Default: `DEFAULT_TOOLBAR_LAYOUT`, the toolbar as it is below |
-| `pageActions` | `PageAction[]`: the buttons of each [page's head](#pages), in order: `add-title`, `check`, `join`, `delete`; one not listed is not drawn. Default: `PAGE_ACTIONS`, all four in this order |
+| `pageActions` | `PageAction[]`: the controls of each [page's head](#pages), in order: `add-title`, `check`, `paper`, `join`, `delete`; one not listed is not drawn. Default: `PAGE_ACTIONS`, all five in this order |
 | `registry` | `CustomElementRegistry`: where the elements are defined. Default: the global `customElements` |
 
 An option replaces its default and is never merged with it. Extend a list with the built-ins spread first, for
@@ -91,7 +91,7 @@ published ones.
 | `components` (attribute, property) | space-separated tags, or `string[] \| null` | `null`: every registered type | the types of the toolbar, the inspector, validation and the preview; other types stay in the document and show `ELEMENT_UNKNOWN` |
 | `featured` (attribute, property) | space-separated names, or `string[] \| null` | `null` | the toolbar's inserts as buttons, for this editor, in place of the `featured` list of `defineEditor`; `null` keeps that list |
 | `toolbarLayout` (property) | `ToolbarLayout \| null` | `null` | the toolbar's items and their order, for this editor, in place of the `toolbarLayout` of `defineEditor`; `null` keeps that layout; a change applies at once ([its layout](#its-layout)) |
-| `page-actions` (attribute; property `pageActions`) | space-separated `add-title`, `check`, `join`, `delete`, or `PageAction[] \| null` | `null` | the buttons of each page's head, in order, for this editor, in place of the `pageActions` of `defineEditor`; `null` keeps that list; a change redraws the heads at once ([pages](#pages)) |
+| `page-actions` (attribute; property `pageActions`) | space-separated `add-title`, `check`, `paper`, `join`, `delete`, or `PageAction[] \| null` | `null` | the controls of each page's head, in order, for this editor, in place of the `pageActions` of `defineEditor`; `null` keeps that list; a change redraws the heads at once ([pages](#pages)) |
 | `view` (attribute, property) | `visual`, `source`, or a host view's name | `visual` | what the editor shows: the text, its HTML, or a host's view ([views](#views)); an unknown name shows the text, and so does `source` on a surface that edits the source as text |
 | `views` (attribute, property) | a list of `{ name, label }`, as JSON in the attribute; or `null` | `null` | the host's views, for this editor, in place of the `views` of `defineEditor`; `null` keeps those |
 | `panels` (attribute, property) | space-separated `issues`, `inspector`, or `string[] \| null` | `null`: issues, then inspector | the side column's panels, in order; empty: no side column, the surface takes the width ([your own layout](#your-own-layout)) |
@@ -593,14 +593,16 @@ await editor.preview(); // the preview of the current value, as its own button d
 ## Pages
 
 A document is one page, or several that students see one at a time. In the TipTap surface each page has a head: its
-number of all ("Page 2 of 3"), a small "Add title" button, "Check this page", from the second page on a "Join with
-page 1" button and, while there are other pages, a "Delete page" button (named "Delete page Page 2 of 3"). The
-numbers follow every change, so every control has a name of its own that holds the text it shows.
+number of all ("Page 2 of 3"), a small "Add title" button, "Check this page", "Paper" (a list: "As in the whole
+exercise", "Plain", "Lines", "Squares", "Dots"), from the second page on a "Join with page 1" button and, while there
+are other pages, a "Delete page" button (named "Delete page Page 2 of 3"). The numbers follow every change, so every
+control has a name of its own that holds the text it shows.
 
 `pageActions` (an option of `defineEditor`, or the element's property or `page-actions` attribute, which wins) lists
-the head's buttons, in order: `add-title` ("Add title", with "Remove title" beside a page's title), `check`, `join` and
-`delete`. The default, `PAGE_ACTIONS`, is all four in this order. A button not listed is not drawn, while a page's
-title stays in its field and the adapter's `addPage`, `mergePage`, `removePage` and `setPageCheck` stay for your own
+the head's controls, in order: `add-title` ("Add title", with "Remove title" beside a page's title), `check`, `paper`,
+`join` and `delete`. The default, `PAGE_ACTIONS`, is all five in this order. A control not listed is not drawn, while a
+page's title stays in its field and the adapter's `addPage`, `mergePage`, `removePage`, `setPageCheck` and
+`setPagePaper` stay for your own
 controls, such as a page list beside the text. A change applies at once: the heads are drawn again, and the surface keeps
 its cursor and its undo history. With [your own TipTap editor](#your-own-tiptap-editor), pass it to
 `astrolabeExtensions`.
@@ -609,10 +611,15 @@ its cursor and its undo history. With [your own TipTap editor](#your-own-tiptap-
 <astl-editor page-actions="check"></astl-editor> <!-- pages added, joined and deleted from the host's own list -->
 ```
 
-Each button has `data-action`: `add-title`, `check`, `join`, `delete` and `remove-title`. The head lives in the light
-DOM, and its classes are the surface's stable hooks for a host's stylesheet: `astl-page-head` (the head),
-`astl-page-number`, `astl-page-add-title`, `astl-page-check`, `astl-page-join`, `astl-page-delete`,
-`astl-page-field` (the title's row), `astl-page-label` (the title field) and `astl-page-remove-title`.
+Each button has `data-action`: `add-title`, `check`, `join`, `delete` and `remove-title`, and so has the paper's list
+(`paper`). The head lives in the light DOM, and its classes are the surface's stable hooks for a host's stylesheet:
+`astl-page-head` (the head), `astl-page-number`, `astl-page-add-title`, `astl-page-check`, `astl-page-paper` (the
+paper's word and its list), `astl-page-join`, `astl-page-delete`, `astl-page-field` (the title's row),
+`astl-page-label` (the title field) and `astl-page-remove-title`.
+
+"Paper" shows the page's own [paper](/reference/content-format/#paper), or "As in the whole exercise" for its
+document's, which the document's card sets ("Paper of the pages"). A choice writes `paper` on the page in one undo
+step, the first one takes it away, and the notice line says it ("Paper of page 2: squares").
 
 "Check this page" is pressed (`aria-pressed`, filled, with a tick) while the page has `check`: in practice students
 then get a Check of the page, which checks all its questions at once and shows the page's help. A click turns it on or
@@ -654,6 +661,7 @@ adapter?.addPage?.('intro'); // an empty page after the page "intro" (else after
 adapter?.mergePage?.('page-2'); // joins it to the page before: false for the first page or an unknown id
 adapter?.removePage?.('page-2'); // deletes it and everything on it: false for the only page or an unknown id
 adapter?.setPageCheck?.(true, 'intro'); // "Check this page" on: one undo step; false when it was on already
+adapter?.setPagePaper?.('lines', 'intro'); // the page on lines; null for its document's paper
 adapter?.setPageCheck?.(false); // off on every page (a document without pages becomes a page when set on)
 ```
 
@@ -765,7 +773,8 @@ keeps the cursor and undoes in one step.
   it, a dashed line in the accent colour goes around it and its raised title, outside it, and it carries
   `data-astl-current`, as a layout does. Its style form starts with its settings, open, under "Frame": "Title position"
   (inside, on the border, in a pill, on a tab), "Look" (outline, tinted, card), "Icon", "Colour" (a theme colour, or
-  the accent), "Tag after the title" (a tag to write in, or taken away with its text), then "Remove frame" (the frame
+  the accent), "Paper" (plain, lines, squares, dots: [its paper](/reference/content-format/#paper)), "Tag after the
+  title" (a tag to write in, or taken away with its text), then "Remove frame" (the frame
   goes, its content stays in place, its title a heading and its tag a paragraph before it) and "Delete with content",
   which asks first when it holds anything; its style sections follow, closed ("Frame style" in the toolbar's style
   menu). A frame in a column holds no layout: one inserted there goes after the layout of the column. Undo takes each
@@ -936,8 +945,9 @@ astl-editor {
   line of its own, so the editing chrome leaves its text whole.
 - `--astl-editor-kicker-size`: the size of the frames' tabs and the pages' numbers (`--astl-size-small`).
 - The authoring controls, so that an exercise looks as students see it: on the surface the page heads' buttons
-  ("Add title", "Check this page", "Join with page 1", "Delete page"), a page box's select and cross, the
-  blocks' "Add option" and "Add prompt", a frame's position line ("In the text") and a picture's buttons; in the card
+  ("Add title", "Check this page", "Join with page 1", "Delete page") and their paper's list, a page box's select and
+  cross, the blocks' "Add option" and "Add prompt", a frame's position line ("In the text") and a picture's buttons; in
+  the card
   (`<astl-inspector>`, its help for students and picture fields) its buttons. They are small, and each is recognisable
   as a button at rest, without hover: an add action ("Add option", "Add title", "Add a hint", a list's "Add") has a plus
   and the accent colour; any other text button a 1px line in `--astl-outline` (3:1 at least), and "In the text", which
