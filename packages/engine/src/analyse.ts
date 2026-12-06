@@ -1164,14 +1164,15 @@ class Analyser {
   }
 
   /**
-   * A figure: directly in a page, a column or the document (a block), or in a rich block, with exactly one picture and at most
-   * one caption. A caption holds rich inline text, which may hold inline components like any text.
+   * A figure: directly in a page, a column, a frame or the document (a block), or in a rich block, with exactly one picture
+   * and at most one caption. A caption holds rich inline text, which may hold inline components like any text.
    */
   private visitFigure(el: ElementNode, scope: Scope, place: Place, where: Where): ElementNode {
     if (
       scope.parent !== PAGE_TAG &&
       scope.parent !== DOC_TAG &&
       scope.parent !== COLUMN_TAG &&
+      scope.parent !== BOX_TAG &&
       scope.parent !== scope.host?.manifest.tag &&
       !HELP_TAGS.has(scope.parent)
     ) {

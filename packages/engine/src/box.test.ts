@@ -177,6 +177,13 @@ describe('a frame', () => {
     );
   });
 
+  it('Given the blocks a page holds in a frame (a figure, a list, a quote, a heading, a rule), Then it takes them', () => {
+    const blocks =
+      '<figure><img src="https://example.org/a.png" alt="A"><figcaption>A planet</figcaption></figure>' +
+      `<h3>Planets</h3><ul><li>One ${GAP('g1')}</li></ul><blockquote><p>Look up.</p></blockquote><hr>`;
+    expect(codes(doc(`<astl-box><astl-box-title>T</astl-box-title>${blocks}</astl-box>`))).toEqual([]);
+  });
+
   it("Given a component with a frame's tag or a badge's, Then the engine refuses it: they are the format's own", () => {
     for (const tag of ['astl-box', 'astl-box-title', 'astl-box-tag', 'astl-badge'])
       expect(

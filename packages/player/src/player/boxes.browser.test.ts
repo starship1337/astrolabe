@@ -91,6 +91,19 @@ describe('a frame in the player', () => {
     expect(box.hasAttribute('aria-labelledby')).toBe(false);
   });
 
+  it('holds a figure as a page does', async () => {
+    const player = await mount(
+      doc(
+        '<astl-box><astl-box-title>Look</astl-box-title><figure><img src="https://example.org/planet.png" alt="A planet">' +
+          '<figcaption>The red planet</figcaption></figure></astl-box>',
+      ),
+      1024,
+    );
+    const figure = boxes(player)[0]?.querySelector('figure');
+    expect(figure?.querySelector('img')?.getAttribute('alt')).toBe('A planet');
+    expect(figure?.querySelector('figcaption')?.textContent).toBe('The red planet');
+  });
+
   it('is named by the alt of a picture that is its title', async () => {
     await mount(viewOf('choice-box-columns-polish'), 1024);
     expect(page.getByRole('region', { name: 'Praca ze źródłem', exact: true }).elements()).toHaveLength(1);
