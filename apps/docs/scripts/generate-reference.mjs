@@ -808,6 +808,11 @@ function contentFormatPartials(slugOf) {
             `${code(core.FIGURE_TAG)}: one ${code('img')} and at most one ${code(core.CAPTION_TAG)}`,
             'none',
           ],
+          [
+            'Table (a block)',
+            `${codes([...core.TABLE_TAGS])}, at most ${core.MAX_TABLE_COLUMNS} columns and ${core.MAX_TABLE_ROWS} rows; see [Tables](/reference/content-format/#tables)`,
+            attributesOf([core.TABLE_HEADER_CELL_TAG, core.TABLE_CELL_TAG]),
+          ],
           ['Inline', codes(inline), attributesOf(inline)],
         ],
       ),
