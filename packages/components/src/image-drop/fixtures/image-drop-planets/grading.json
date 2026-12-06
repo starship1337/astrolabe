@@ -1,0 +1,112 @@
+[
+  {
+    "name": "nic nie umieszczono",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "planety": "empty"
+      }
+    }
+  },
+  {
+    "name": "każda nazwa pod swoją planetą",
+    "answers": {
+      "planety/pierwsza": "@planety/merkury",
+      "planety/druga": "@planety/wenus",
+      "planety/trzecia": "@planety/ziemia",
+      "planety/czwarta": "@planety/mars",
+      "planety/piata": "@planety/jowisz",
+      "planety/szosta": "@planety/saturn",
+      "planety/siodma": "@planety/uran",
+      "planety/osma": "@planety/neptun"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "planety": "correct"
+      }
+    }
+  },
+  {
+    "name": "każda nazwa przesunięta o jedną planetę",
+    "answers": {
+      "planety/pierwsza": "@planety/wenus",
+      "planety/druga": "@planety/ziemia",
+      "planety/trzecia": "@planety/mars",
+      "planety/czwarta": "@planety/jowisz",
+      "planety/piata": "@planety/saturn",
+      "planety/szosta": "@planety/uran",
+      "planety/siodma": "@planety/neptun",
+      "planety/osma": "@planety/pluton"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "planety": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "Ziemia i Mars zamienione",
+    "answers": {
+      "planety/pierwsza": "@planety/merkury",
+      "planety/druga": "@planety/wenus",
+      "planety/trzecia": "@planety/mars",
+      "planety/czwarta": "@planety/ziemia",
+      "planety/piata": "@planety/jowisz",
+      "planety/szosta": "@planety/saturn",
+      "planety/siodma": "@planety/uran",
+      "planety/osma": "@planety/neptun"
+    },
+    "expect": {
+      "score": 0.75,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "planety": "partial"
+      }
+    }
+  },
+  {
+    "name": "Pluton pod Neptunem",
+    "answers": {
+      "planety/pierwsza": "@planety/merkury",
+      "planety/druga": "@planety/wenus",
+      "planety/trzecia": "@planety/ziemia",
+      "planety/czwarta": "@planety/mars",
+      "planety/piata": "@planety/jowisz",
+      "planety/szosta": "@planety/saturn",
+      "planety/siodma": "@planety/uran",
+      "planety/osma": "@planety/pluton"
+    },
+    "expect": {
+      "score": 0.875,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "planety": "partial"
+      }
+    }
+  },
+  {
+    "name": "błędna postać: liczba",
+    "answers": {
+      "planety/pierwsza": 42
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "planety": "empty"
+      }
+    }
+  }
+]

@@ -15,7 +15,7 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { blockStyles } from '../block-styles.js';
-import { centreOf, readRegion } from '../picture.js';
+import { centreOf, type Point, readRegion } from '../picture.js';
 import { aspectOf, percent, pictureStyles, renderPicture, renderSlide, styles } from '../picture-view.js';
 import { imageDropManifest } from './manifest.js';
 import { imageDropUiMessages } from './ui-messages.js';
@@ -26,8 +26,37 @@ const TRAY = '';
 /** A touch held this long (ms) without moving starts a drag; a touch that moves sooner scrolls, a short one taps. */
 const LONG_PRESS = 250;
 
-/** The minimum target, px (`--astl-target-min`): a zone's chip is at least two wide and one high. */
-const TARGET = 44;
+/** The badges of a field on the picture (its zone's number and its verdict), rem: centred on its top edge. */
+const BADGE_REM = 1.25;
+
+/**
+ * The box each field keeps on the picture, px: as wide and as tall as the widest and the tallest label make a field,
+ * with the badges' room above it, and the room left between two fields.
+ */
+interface Room {
+  readonly width: number;
+  readonly height: number;
+  readonly gap: number;
+}
+
+/**
+ * Whether fields of `room` fit on a `width` x `height` px picture, each centred on its zone's centre (`points`, percent
+ * of the picture) and kept inside the picture, as `.slide` places them: the picture holds one, and no two come closer
+ * than the gap. Every field keeps the same box, the widest a label makes, so a smaller field sits inside its box and
+ * nothing a student does can make two meet.
+ */
+function fieldsFit(width: number, height: number, points: readonly Point[], room: Room): boolean {
+  const { width: w, height: h, gap } = room;
+  if (w > width || h > height) return false;
+  const place = (centre: number, size: number, extent: number) =>
+    Math.min(Math.max(centre - size / 2, 0), extent - size);
+  const boxes = points.map(
+    ([x, y]) => [place((x * width) / 100, w, width), place((y * height) / 100, h, height)] as const,
+  );
+  return boxes.every(([x, y], i) =>
+    boxes.slice(i + 1).every(([x2, y2]) => Math.abs(x - x2) >= w + gap || Math.abs(y - y2) >= h + gap),
+  );
+}
 
 /** Marks the picked label next to its other cues (lift, fill, `aria-pressed`): four arrows, "this label moves". */
 const MOVE_ICON = svg`<path d="M10 2.5v15M2.5 10h15M10 2.5 7.5 5M10 2.5 12.5 5M10 17.5 7.5 15M10 17.5 12.5 15M2.5 10 5 7.5M2.5 10 5 12.5M17.5 10 15 7.5M17.5 10 15 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -201,10 +230,11 @@ export class ImageDropElement extends AstlElement {
     // A zone: its frame on the picture in its palette colour, with a halo of the surface colour on both sides so it
     // shows on light and dark pictures in every theme, and no fill (a dark theme's fill would muddy the picture); its
     // button over its centre, kept inside the picture, with the zone's number and the label it holds. A frame holding
-    // a label leaves the edge to the label's chip (two edges would read as the double border of a partial verdict).
-    // Compact (a zone smaller than a chip, see #small): the frame shows the zone's number, and the buttons stand in a
-    // numbered list under the picture, as the fields of astl-image-label do; there an empty zone is as wide as an empty
-    // drop in running text past its number (5em), so it reads as a place to fill, not as a bare number.
+    // a label leaves the place to the label's chip, in forced colours too (two edges would read as the double border
+    // of a partial verdict). Compact (fields that do not fit on the picture, see #small): the frame shows the zone's
+    // number, and the buttons stand in a numbered list under the picture, as the fields of astl-image-label do; there
+    // an empty zone is as wide as an empty drop in running text past its number (5em), so it reads as a place to
+    // fill, not as a bare number.
     css`
       .frame {
         box-sizing: border-box;
@@ -218,7 +248,7 @@ export class ImageDropElement extends AstlElement {
         touch-action: manipulation;
       }
       .frame[data-held] {
-        border-color: transparent;
+        border-style: none;
         box-shadow: none;
       }
       .zones {
@@ -290,6 +320,58 @@ export class ImageDropElement extends AstlElement {
         }
       }
     `,
+    // A field on the picture is as wide as its label: once it holds one, its zone's number and its verdict are badges
+    // centred on its top edge (the number at the start, the verdict at the end), so neither a put nor a check widens
+    // it; it is at least as wide as the two badges side by side, in the list too (where a zone is wider anyway), so
+    // the box measured in either layout is the same. The field keeps room above it for them, inside the picture. A
+    // badge has a halo of the surface colour, as the frames do; the verdict's is filled in its colour and also tells
+    // by its icon (and the field by its edge).
+    css`
+      .spot {
+        --badge: ${BADGE_REM}rem;
+      }
+      .chip.zone > button {
+        min-inline-size: max(var(--astl-target-min), calc(2 * var(--badge) + 3 * var(--astl-space-1)));
+      }
+      .slide .spot {
+        padding-block-start: calc(var(--badge) / 2 - var(--astl-outline-width));
+      }
+      .slide .zone[data-held] > button > .number,
+      .slide .zone > .astl-verdict {
+        position: absolute;
+        inset-block-start: calc(-0.5 * var(--badge) - var(--astl-outline-width));
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-inline-size: var(--badge);
+        block-size: var(--badge);
+        border-radius: 999px;
+        box-shadow: 0 0 0 var(--astl-outline-width) var(--astl-surface);
+        font-size: var(--astl-size-small);
+        line-height: 1;
+      }
+      .slide .zone[data-held] > button > .number {
+        inset-inline-start: var(--astl-space-1);
+      }
+      .slide .zone > .astl-verdict {
+        inset-inline-end: var(--astl-space-1);
+        padding: 0;
+        background: var(--astl-verdict-color);
+        color: var(--astl-surface);
+      }
+      .slide .zone > .astl-verdict > .astl-verdict-icon {
+        inline-size: 0.875rem;
+        block-size: 0.875rem;
+      }
+      @media (forced-colors: active) {
+        .slide .zone > .astl-verdict {
+          background: Canvas;
+          color: CanvasText;
+          outline: var(--astl-outline-width) solid CanvasText;
+        }
+      }
+    `,
     // Palette slots of the zones, through an attribute: a strict Content Security Policy blocks inline styles.
     unsafeCSS(
       Array.from(
@@ -304,8 +386,10 @@ export class ImageDropElement extends AstlElement {
 
   /** Zone id to the id of the label on it. */
   declare protected placed: ReadonlyMap<string, string>;
-  /** A zone is smaller than a chip: the buttons stand in a list under the picture (see #small). */
+  /** The fields do not fit on the picture: they stand in a list under it (see #small). */
   declare protected compact: boolean;
+  /** The box each field keeps on the picture, from the labels as last laid out; null before they are. */
+  #room: Room | null = null;
   #observer: ResizeObserver | null = null;
   /** The loaded picture's width over its height; null until it loads. */
   declare protected loaded: number | null;
@@ -337,12 +421,15 @@ export class ImageDropElement extends AstlElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    // A new width (or a first one: an element rendered on a hidden page has none) may make a zone smaller or larger
-    // than a chip.
+    // A new width (or a first one: an element rendered on a hidden page has none), or a label of a new size (a new
+    // font size, a picture in it loaded), may let the fields fit on the picture or no longer. Measured here, once the
+    // layout is done and before it is painted.
     this.#observer ??= new ResizeObserver(() => {
+      this.#room = this.#measureRoom() ?? this.#room;
       if (this.#small() !== this.compact) this.requestUpdate();
     });
     this.#observer.observe(this);
+    for (const label of this.childElements('astl-image-drop-label')) this.#observer.observe(label);
   }
 
   override disconnectedCallback(): void {
@@ -361,21 +448,58 @@ export class ImageDropElement extends AstlElement {
   }
 
   /**
-   * Whether a zone is smaller than a chip (two targets wide, one high, for the zone's number and a label): its chip
-   * would cover the picture around it and the next zone, so the buttons go to a list under the picture. Decided
-   * before rendering, from the element's width (the picture's) and the zones in percent, so it never flips after a
-   * render (a flip would replace the buttons under the keyboard).
+   * Whether the fields do not fit on the picture (see `fieldsFit`), each in the box the widest label makes: then they
+   * stand in a list under it. Decided before rendering, from the element's width (the picture's), the zones in
+   * percent and the box last measured, so nothing a student does changes it, and it never flips after a paint (a flip
+   * would replace the buttons under the keyboard).
    */
   #small(): boolean {
     // With the solution every zone may carry a line: they stand in the list, where each fits beside its zone.
     if (this.solution !== null) return true;
     const width = this.clientWidth;
-    if (width === 0) return this.compact;
-    const height = width / aspectOf(this, this.loaded);
-    return this.zones.some((zone) => {
-      const region = readRegion((name) => zone.getAttribute(name));
-      return (width * region.width) / 100 < 2 * TARGET || (height * region.height) / 100 < TARGET + 8;
-    });
+    const room = this.#room;
+    if (width === 0 || room === null) return this.compact;
+    const points = this.zones.map((zone) => centreOf(readRegion((name) => zone.getAttribute(name))));
+    return !fieldsFit(width, width / aspectOf(this, this.loaded), points, room);
+  }
+
+  /**
+   * The box each field keeps on the picture, from the labels as laid out now: each is as wide as its words wherever
+   * it is (in the tray, on a zone or in the list), so the widest and the tallest label give the box, with a field's
+   * padding, edges and least size, and the badges' room above it (half a badge, less half the edge it is centred
+   * on). Null while the labels are not laid out (a hidden page, or a source copy in a player, which never renders).
+   * In the element's own pixels: a page zoom would be in a rectangle measured on screen.
+   */
+  #measureRoom(): Room | null {
+    const chip = this.shadowRoot?.querySelector<HTMLElement>('.zone');
+    const button = chip?.querySelector('button');
+    const spot = chip?.parentElement;
+    if (!chip || !button || !spot) return null;
+    let width = 0;
+    let height = 0;
+    for (const label of this.childElements('astl-image-drop-label')) {
+      if (label.offsetWidth === 0) return null;
+      width = Math.max(width, label.offsetWidth);
+      height = Math.max(height, label.offsetHeight);
+    }
+    const px = (value: string) => Number.parseFloat(value) || 0;
+    const field = getComputedStyle(button);
+    const edges = getComputedStyle(chip);
+    const rem = px(getComputedStyle(document.documentElement).fontSize) || 16;
+    const top = px(edges.borderBlockStartWidth);
+    return {
+      width:
+        Math.max(px(field.minInlineSize), width + px(field.paddingInlineStart) + px(field.paddingInlineEnd)) +
+        px(edges.borderInlineStartWidth) +
+        px(edges.borderInlineEndWidth),
+      height:
+        Math.max(px(field.minBlockSize), height + px(field.paddingBlockStart) + px(field.paddingBlockEnd)) +
+        top +
+        px(edges.borderBlockEndWidth) +
+        (BADGE_REM * rem) / 2 -
+        top / 2,
+      gap: px(getComputedStyle(spot).rowGap),
+    };
   }
 
   get zones(): readonly HTMLElement[] {
@@ -555,6 +679,7 @@ export class ImageDropElement extends AstlElement {
       <span
         class="chip zone astl-box astl-ring"
         data-zone=${id}
+        ?data-held=${label !== undefined}
         data-verdict=${ifDefined(verdict ?? undefined)}
         ?data-picked=${pick.picked === id}
         ?data-target=${target || holdsTarget || (pick.dragging !== null && pick.over === id)}
@@ -591,6 +716,12 @@ export class ImageDropElement extends AstlElement {
   }
 
   protected override updated(): void {
+    // The labels laid out for the first time (the first render, or the first on a page shown): the box each field
+    // keeps, and where the fields stand, in one more update before the browser paints.
+    if (this.#room === null) {
+      this.#room = this.#measureRoom();
+      if (this.#small() !== this.compact) this.requestUpdate();
+    }
     const focus = this.#focusAfter;
     if (focus === null) return;
     this.#focusAfter = null;
@@ -598,6 +729,12 @@ export class ImageDropElement extends AstlElement {
       ? `button[data-zone="${CSS.escape(focus)}"]`
       : `button[data-label="${CSS.escape(focus)}"]`;
     this.renderRoot.querySelector<HTMLElement>(selector)?.focus();
+  }
+
+  /** A caller awaiting the update also awaits the one a first measurement asks for, which may move the fields. */
+  protected override async getUpdateComplete(): Promise<boolean> {
+    const done = await super.getUpdateComplete();
+    return this.isUpdatePending ? this.getUpdateComplete() : done;
   }
 
   // Moving labels

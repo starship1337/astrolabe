@@ -230,7 +230,9 @@ const BUDGETS = {
   // 1531.7 / 441.8. 1535 / 443 until 2026-12-06: tables (the engine, the player and its box, the surface's nodes,
   // their look) came to 1542.8 / 445.1. 1545 / 446 until 2026-12-06: tables in the editor (the surface's commands on
   // a table and Tab between its cells, the picker, the card's section, their messages) came to 1571.0 / 452.7.
-  standalone: { raw: 1575 * KIB, gzip: 453.5 * KIB },
+  // 1575 / 453.5 until 2026-12-06: image-drop's fields on the picture wherever they fit (the room each keeps, its
+  // badges) came to 1575.3 / 453.7.
+  standalone: { raw: 1577 * KIB, gzip: 454 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

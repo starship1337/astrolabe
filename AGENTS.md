@@ -111,7 +111,7 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
   the module of styles, layouts, badges, frames, tasks and tables at most 29.75 / 10.5 KiB, the help for students at
   most 17.5 / 6.25 KiB, the books at most 2 / 1 KiB, the table of contents at most 12 / 4 KiB; the editor's first load
   497 + 11 KiB raw and 152.25 + 3.5 KiB gzip per built-in type; `astrolabe.standalone.js` (everything in one classic
-  script) at most 1575 / 453.5 KiB.
+  script) at most 1577 / 454 KiB.
 - A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found
   mid-run, it makes Vite reload the browser and test files fail to import.
 - Issues are codes + params; never English sentences in code.

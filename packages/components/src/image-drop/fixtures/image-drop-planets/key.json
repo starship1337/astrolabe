@@ -1,0 +1,90 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "67f764c8cffeff9a11fba06c00961f60e30da1c0f59dc52b576a112f2184de69",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "klmv3poy5s4iwulci": {
+      "kind": "choice",
+      "group": "kf66udlhtiptegql4",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "k3e3xd2gxasnrhlof"
+      }
+    },
+    "kcmith7lc34iai6cl": {
+      "kind": "choice",
+      "group": "kf66udlhtiptegql4",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "khi73kcrqmtvjbi4y"
+      }
+    },
+    "k5pjmlvbxovxzbgnw": {
+      "kind": "choice",
+      "group": "kf66udlhtiptegql4",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "kfowbmsygv3km362v"
+      }
+    },
+    "kahzurxtjiavuti65": {
+      "kind": "choice",
+      "group": "kf66udlhtiptegql4",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "kdqpl3tzklzk5ijo2"
+      }
+    },
+    "k2zz7m6incalcabu6": {
+      "kind": "choice",
+      "group": "kf66udlhtiptegql4",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "kdymmmsyhydjx7kkz"
+      }
+    },
+    "kafuopgklmk3fbyl2": {
+      "kind": "choice",
+      "group": "kf66udlhtiptegql4",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "krodutvcgx7i7ep2v"
+      }
+    },
+    "kknomqf53dn4rikuq": {
+      "kind": "choice",
+      "group": "kf66udlhtiptegql4",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "koyig72jvuhgiuakc"
+      }
+    },
+    "kaefpgltf7z3drw2f": {
+      "kind": "choice",
+      "group": "kf66udlhtiptegql4",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "correct": "kgbepw64o2p4c4rgo"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kf66udlhtiptegql4",
+      "rule": "proportional",
+      "points": 1,
+      "slots": [
+        "klmv3poy5s4iwulci",
+        "kcmith7lc34iai6cl",
+        "k5pjmlvbxovxzbgnw",
+        "kahzurxtjiavuti65",
+        "k2zz7m6incalcabu6",
+        "kafuopgklmk3fbyl2",
+        "kknomqf53dn4rikuq",
+        "kaefpgltf7z3drw2f"
+      ],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

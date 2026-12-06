@@ -1,0 +1,106 @@
+[
+  {
+    "name": "nothing placed",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "planets": "empty"
+      }
+    }
+  },
+  {
+    "name": "every name under its planet",
+    "answers": {
+      "planets/first": "@planets/mercury",
+      "planets/second": "@planets/venus",
+      "planets/third": "@planets/earth",
+      "planets/fourth": "@planets/mars",
+      "planets/fifth": "@planets/jupiter",
+      "planets/sixth": "@planets/saturn",
+      "planets/seventh": "@planets/uranus",
+      "planets/eighth": "@planets/neptune"
+    },
+    "expect": {
+      "score": 1,
+      "max": 1,
+      "correct": true,
+      "verdicts": {
+        "planets": "correct"
+      }
+    }
+  },
+  {
+    "name": "every name moved by one planet",
+    "answers": {
+      "planets/first": "@planets/venus",
+      "planets/second": "@planets/earth",
+      "planets/third": "@planets/mars",
+      "planets/fourth": "@planets/jupiter",
+      "planets/fifth": "@planets/saturn",
+      "planets/sixth": "@planets/uranus",
+      "planets/seventh": "@planets/neptune",
+      "planets/eighth": "@planets/pluto"
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "planets": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "Earth and Mars swapped",
+    "answers": {
+      "planets/first": "@planets/mercury",
+      "planets/second": "@planets/venus",
+      "planets/third": "@planets/mars",
+      "planets/fourth": "@planets/earth",
+      "planets/fifth": "@planets/jupiter",
+      "planets/sixth": "@planets/saturn",
+      "planets/seventh": "@planets/uranus",
+      "planets/eighth": "@planets/neptune"
+    },
+    "expect": {
+      "score": 0.75,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "planets": "partial"
+      }
+    }
+  },
+  {
+    "name": "one name on two zones",
+    "answers": {
+      "planets/first": "@planets/venus",
+      "planets/second": "@planets/venus"
+    },
+    "expect": {
+      "score": 0.125,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "planets": "partial"
+      }
+    }
+  },
+  {
+    "name": "malformed: a number",
+    "answers": {
+      "planets/first": 42
+    },
+    "expect": {
+      "score": 0,
+      "max": 1,
+      "correct": false,
+      "verdicts": {
+        "planets": "empty"
+      }
+    }
+  }
+]

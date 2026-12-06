@@ -1,11 +1,16 @@
 /**
  * `<astl-image-drop>` in a real browser, for what the fixture matrix cannot see: the keyboard from a label (the
  * Gherkin scenario) and from a zone, dragging, tap and tap, sending a label back, a swap, the focus and the
- * announcements.
+ * announcements, and where the fields stand: on the picture where they fit, else in a list under it.
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { deepActiveElement, elementContext, installTokens } from '../../../player/src/testing/index.js';
+import {
+  deepActiveElement,
+  elementContext,
+  expectNoSeriousViolations,
+  installTokens,
+} from '../../../player/src/testing/index.js';
 import { press } from '../matrix/testing/keyboard.js';
 import { type FixtureModel, fixtureModels } from '../testing/models.js';
 import { centre, click, drag } from '../testing/pointer.js';
@@ -189,32 +194,149 @@ describe('pointer and touch', () => {
 });
 
 describe('placement', () => {
-  it("centres a zone's button on its zone, and keeps it inside the picture near an edge", async () => {
-    const m = await mount('image-drop-polish');
-    for (const n of [1, 2, 3]) {
-      const chip = (m.zone(n).closest('.chip') as HTMLElement).getBoundingClientRect();
+  type Mounted = Awaited<ReturnType<typeof mount>>;
+  /** A field on the picture with the room above it for its badges, as the room check keeps it. */
+  const box = (m: Mounted, n: number) => (m.zone(n).closest('.spot') as HTMLElement).getBoundingClientRect();
+  const chip = (m: Mounted, n: number) => (m.zone(n).closest('.chip') as HTMLElement).getBoundingClientRect();
+  const picture = (m: Mounted) => (m.root.querySelector('.picture') as HTMLElement).getBoundingClientRect();
+  const zones = [1, 2, 3, 4, 5, 6, 7, 8];
+  /** The answers with every planet's name on its zone, but Earth and Mars swapped. */
+  const planets = (m: Mounted) =>
+    Object.fromEntries(
+      ['Merkury', 'Wenus', 'Mars', 'Ziemia', 'Jowisz', 'Saturn', 'Uran', 'Neptun'].map((said, i) => [
+        m.zoneId(i + 1),
+        m.labelId(said),
+      ]),
+    );
+  /** Every field inside the picture and no two closer than the gap between them. */
+  const expectApart = (m: Mounted) => {
+    const area = picture(m);
+    const boxes = zones.map((n) => box(m, n));
+    for (const [i, a] of boxes.entries()) {
+      expect(a.left).toBeGreaterThanOrEqual(area.left - 0.5);
+      expect(a.right).toBeLessThanOrEqual(area.right + 0.5);
+      expect(a.top).toBeGreaterThanOrEqual(area.top - 0.5);
+      expect(a.bottom).toBeLessThanOrEqual(area.bottom + 0.5);
+      for (const b of boxes.slice(i + 1)) {
+        const apart =
+          a.right + 4 <= b.left + 0.5 ||
+          b.right + 4 <= a.left + 0.5 ||
+          a.bottom + 4 <= b.top + 0.5 ||
+          b.bottom + 4 <= a.top + 0.5;
+        expect(apart).toBe(true);
+      }
+    }
+  };
+
+  it('stands the fields on the picture where they fit, each centred on its zone and inside the picture', async () => {
+    const m = await mount('image-drop-planets', { width: 708 });
+    await m.settle();
+    expect(m.root.querySelector('.zones')).toBeNull();
+    expect(m.root.querySelectorAll('.picture .zone')).toHaveLength(8);
+    for (const n of zones) {
+      const field = box(m, n);
       const frame = m.frame(n).getBoundingClientRect();
       // The move is in whole pixels: the centres meet within one.
-      expect(Math.abs(chip.x + chip.width / 2 - (frame.x + frame.width / 2))).toBeLessThanOrEqual(1);
-      expect(Math.abs(chip.y + chip.height / 2 - (frame.y + frame.height / 2))).toBeLessThanOrEqual(1);
+      expect(Math.abs(field.x + field.width / 2 - (frame.x + frame.width / 2))).toBeLessThanOrEqual(1);
+      expect(Math.abs(field.y + field.height / 2 - (frame.y + frame.height / 2))).toBeLessThanOrEqual(1);
     }
-    document.body.replaceChildren();
-    // A narrow picture whose zones are smaller than a chip: each frame shows its zone's number, and the buttons stand
-    // in a numbered list under the picture, where a label fits whole; drops on the frames still land.
-    const narrow = await mount('image-drop-letters', { width: 280 });
-    narrow.element.setAnswers({ [narrow.zoneId(1)]: narrow.labelId('A') });
+    expectApart(m);
+    await expectNoSeriousViolations(m.element);
+  });
+
+  it('moves no field when labels are put, checked and taken back, and a check widens none', async () => {
+    const m = await mount('image-drop-planets', { width: 708 });
+    await m.settle();
+    // On the picture: the tray above it gets lower as labels leave it.
+    const centres = () => {
+      const area = picture(m);
+      return zones.map((n) => {
+        const field = box(m, n);
+        return [
+          Math.round(field.x + field.width / 2 - area.x),
+          Math.round(field.y + field.height / 2 - area.y),
+        ];
+      });
+    };
+    const empty = centres();
+    m.element.setAnswers(planets(m));
+    await m.settle();
+    expect(centres()).toEqual(empty);
+    expectApart(m);
+    const widths = zones.map((n) => chip(m, n).width);
+    m.element.feedback = {
+      slots: Object.fromEntries(
+        zones.map((n) => [m.zoneId(n), n === 3 || n === 4 ? 'incorrect' : 'correct']),
+      ),
+      group: 'partial',
+    };
+    await m.settle();
+    expect(m.root.querySelectorAll('.picture .zone .astl-verdict')).toHaveLength(8);
+    expect(zones.map((n) => chip(m, n).width)).toEqual(widths);
+    expect(centres()).toEqual(empty);
+    expectApart(m);
+    await expectNoSeriousViolations(m.element);
+    m.element.feedback = null;
+    m.element.setAnswers(Object.fromEntries(zones.map((n) => [m.zoneId(n), ''])));
+    await m.settle();
+    expect(centres()).toEqual(empty);
+    expect(m.root.querySelector('.zones')).toBeNull();
+  });
+
+  it('stands the fields in a numbered list under the picture where they cannot fit', async () => {
+    // A phone's width: the picture is too low for two rows of fields. Each frame shows its zone's number, and the
+    // buttons stand in a numbered list under the picture, where a label fits whole; drops on the frames still land.
+    const narrow = await mount('image-drop-planets', { width: 282 });
     await narrow.settle();
-    const picture = (narrow.root.querySelector('.picture') as HTMLElement).getBoundingClientRect();
-    const chip = (narrow.zone(1).closest('.chip') as HTMLElement).getBoundingClientRect();
+    narrow.element.setAnswers({ [narrow.zoneId(1)]: narrow.labelId('Merkury') });
+    await narrow.settle();
+    const area = picture(narrow);
     expect(narrow.zone(1).closest('.zones')).not.toBeNull();
     expect(narrow.frame(1).querySelector('.number')?.textContent).toBe('1');
-    expect(chip.y).toBeGreaterThanOrEqual(picture.bottom);
+    expect(chip(narrow, 1).y).toBeGreaterThanOrEqual(area.bottom);
     expect(narrow.root.querySelectorAll('.picture .chip')).toHaveLength(0);
     // An empty zone in the list is a place to fill: past its number, as wide as an empty drop in running text (5em).
     const empty = narrow.zone(2).closest('.chip') as HTMLElement;
     const number = (narrow.zone(2).querySelector('.number') as HTMLElement).getBoundingClientRect();
     const em = Number.parseFloat(getComputedStyle(empty).fontSize);
     expect(empty.getBoundingClientRect().right - number.right).toBeGreaterThanOrEqual(5 * em);
+    document.body.replaceChildren();
+    // The card's full width, with zones too close for two rows of fields: the list too.
+    const crowded = await mount('image-drop-crowded', { width: 708, locale: 'en' });
+    await crowded.settle();
+    expect(crowded.root.querySelectorAll('.zones .zone')).toHaveLength(8);
+    expect(crowded.root.querySelectorAll('.picture .chip')).toHaveLength(0);
+  });
+
+  it('measures nothing in a source copy inside a player, which never renders', async () => {
+    const errors: string[] = [];
+    const onError = (event: ErrorEvent) => errors.push(event.message);
+    window.addEventListener('error', onError);
+    const player = document.createElement('astl-player');
+    const template = document.createElement('template');
+    template.innerHTML = byName('image-drop-planets').view;
+    player.append(document.importNode(template.content, true));
+    document.body.append(player);
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    window.removeEventListener('error', onError);
+    expect(errors).toEqual([]);
+    expect(player.querySelector('astl-image-drop')?.shadowRoot).toBeNull();
+  });
+
+  it('keeps the labels put and the focus when a wider element moves the fields onto the picture', async () => {
+    const m = await mount('image-drop-planets', { width: 282 });
+    await m.settle();
+    const answers = { [m.zoneId(1)]: m.labelId('Merkury'), [m.zoneId(3)]: m.labelId('Ziemia') };
+    m.element.setAnswers(answers);
+    await m.settle();
+    expect(m.root.querySelector('.zones')).not.toBeNull();
+    m.zone(3).focus();
+    (m.element.parentElement as HTMLElement).style.inlineSize = '708px';
+    await expect.poll(() => m.root.querySelector('.zones')).toBeNull();
+    await m.settle();
+    expect(m.element.getAnswers()).toEqual(answers);
+    expect(deepActiveElement()).toBe(m.zone(3));
+    expect(m.zone(3).closest('.picture')).not.toBeNull();
   });
 });
 
