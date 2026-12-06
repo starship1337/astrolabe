@@ -1,5 +1,42 @@
 # @astl/engine
 
+## 0.7.0
+
+### Minor Changes
+
+- 8ae6707: Tables in rich text: `table`, `caption`, `thead`, `tbody`, `tr`, `th` (`scope`, `colspan`, `rowspan`) and `td`
+  (`colspan`, `rowspan`), a block wherever a figure may be. Cells and the caption hold inline content, inline components
+  among it, which keep their ids and slots as anywhere. The source is read as a browser reads it; what stays broken is
+  `TABLE_INVALID` (parts out of order or missing, rows that cover different columns, a span past its rows), more than
+  12 columns or 50 rows `TABLE_TOO_LARGE`. The style allow-list adds `border-collapse` and `border-spacing`; tag rules
+  and named styles reach every part.
+  
+  The player draws a table as wide as its column, its head tinted and its row headers lighter (lines only in high
+  contrast), in a box of its own that scrolls sideways when the table is too wide, never the page: at its content
+  width when it cannot fit wrapped tight, with fading edges where there is more to see, the box then a stop of the
+  keyboard named by the caption ("Table" otherwise). Fields in cells (a gap, a select, a drop) keep their size and
+  their words whole instead of being squeezed: inline components read `--astl-inline-line`, `--astl-inline-wrap`,
+  `--astl-inline-hyphens` and `--astl-inline-min`, which a cell sets. The TipTap surface keeps tables, their cells
+  written in place, a wide one scrolling in its box; tools to change a table's shape come with the table's editing.
+- 0f89c80: Worked examples: a gap, a long answer or a select with `example` (public) is answered already, so students see what
+  to do before they start. A gap and a long answer show its text, a select the option whose id it holds as chosen;
+  written in by hand (the new tokens `--astl-font-hand`, a system cursive stack, and `--astl-example-ink`, in every
+  theme and built-in look), read-only and never a stop of the keyboard. A gap with boxes shows a letter in each box, a
+  long answer its box with its paper. Screen readers read "Example: ..." ("Przykład: ..."); the part is `example`.
+  
+  An example has no slot: it is not graded, adds nothing to the maximum score, is left out of the player's numbers and
+  of what counts as unanswered, and needs no answer. A gap's `answer` is no longer required by its manifest: a gap
+  without one reports `GAP_ANSWER_MISSING` instead of `ATTRIBUTE_REQUIRED`. New issues: `GAP_EXAMPLE_WITH_ANSWER` and
+  `SELECT_EXAMPLE_WITH_CORRECT` (warnings, the example wins), `SELECT_EXAMPLE_UNKNOWN` (an error). The kit offers
+  "Example" ("Przykład") for all three, a select's from its own options: an attribute field's `options` without `from`
+  lists the element's own children.
+
+### Patch Changes
+
+- Updated dependencies [8ae6707]
+- Updated dependencies [0f89c80]
+  - @astl/core@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes
