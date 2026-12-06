@@ -438,6 +438,26 @@ long answer) still has answers: its `open` slots are stored with the attempt for
   says how many answers go to the teacher. A check says answers for the teacher are not checked. With nothing graded
   and no open answers either (flash cards alone), a check or a hand-in says it is practice only, instead of a score.
 
+### Worked examples
+
+A gap, a long answer or a select can be a worked example: answered already, so students see what to do before they
+start (`example`, a public attribute). A gap and a long answer show the text of `example`; a select shows the option
+whose id it holds as chosen.
+
+```html
+<li>cat – <astl-gap id="cats" example="cats"></astl-gap></li>
+<li>dog – <astl-gap id="dogs" answer="dogs"></astl-gap></li>
+```
+
+- An example has no slot: it is not graded, adds nothing to `maxScore`, never counts as unanswered and needs no
+  `answer` (a gap) or `correct` option (a select). The engine warns when one has them anyway (`GAP_EXAMPLE_WITH_ANSWER`,
+  `SELECT_EXAMPLE_WITH_CORRECT`: the example wins) and refuses a select's example that names none of its options
+  (`SELECT_EXAMPLE_UNKNOWN`). A gap's example must fit its boxes like an answer (`GAP_BOXES_MISFIT`).
+- The player shows the value written in by hand (`--astl-font-hand`, a system cursive stack by default, in
+  `--astl-example-ink`), read-only and never a stop of the keyboard; a gap with boxes shows a letter in each box, a
+  long answer its box with its paper. Screen readers read "Example:" and the value ("Przykład:" in Polish). Its
+  part is `example`. The player's numbers of inline questions leave examples out.
+
 ## Help for students
 
 Three elements give a student help: hints on request, an explanation, and feedback texts by the verdict. They sit

@@ -86,8 +86,9 @@ const BUDGETS = {
   // and tag in the cleaning, collecting what it holds, the rows of its questions in it, the core's rule for Check
   // elements in one) came to 106.0 / 36.1. 106.5 / 36.25 until 2026-12-06: tasks (keeping one, its instruction, tags
   // and sub-tasks in the cleaning, collecting what it holds, the rows of its questions in it, the row of a task's own
-  // Check) came to 108.0 / 36.7.
-  firstLoad: { raw: 108.5 * KIB, gzip: 37 * KIB },
+  // Check) came to 108.0 / 36.7. 108.5 / 37 until 2026-12-06: worked examples (an element's `example`, no slot and
+  // nothing to count for one, the player numbering the questions without them) came to 108.8 / 37.0, a few bytes over.
+  firstLoad: { raw: 109.5 * KIB, gzip: 37.25 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog.
   element: { raw: 32 * KIB, gzip: 10 * KIB },
@@ -175,7 +176,10 @@ const BUDGETS = {
   // pl) came to 706.1 KiB raw and 218.9 KiB gzip, over 696 / 216.5. 476 / 146 until 2026-12-06: the boxes of gaps
   // (the engine's runs and GAP_BOXES_MISFIT in en and pl, the model of typing the definition shares with the element,
   // the kit's label of the variant in en and pl) came to 709.0 KiB raw and 220.2 KiB gzip, over 707 / 219.5.
-  editorFirstLoad: (types) => ({ raw: (479 + 11 * types) * KIB, gzip: (147 + 3.5 * types) * KIB }),
+  // 479 / 147 until 2026-12-06: worked examples (the engine leaving them out of slots and grading, their warnings and
+  // errors in en and pl, the "Example" fields of gap, long answer and select with their help in en and pl, a field's
+  // choices among the element's own children) came to 713.6 KiB raw and 221.6 KiB gzip, over 710 / 220.5.
+  editorFirstLoad: (types) => ({ raw: (483 + 11 * types) * KIB, gzip: (148.5 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -211,8 +215,10 @@ const BUDGETS = {
   // nodes and their numbers, and their look) came to 1510.6 / 435.7. 1515 / 437 until 2026-12-06: the boxes of gaps
   // (the engine's runs, the element with its model of typing and its styles, their messages) came to 1522.4 / 439.2.
   // 1525 / 440 until 2026-12-06: paper for long answers (its attributes, their labels in en and pl, its look) and the
-  // token `rule` came to 1525.1 / 440.0.
-  standalone: { raw: 1530 * KIB, gzip: 442 * KIB },
+  // token `rule` came to 1525.1 / 440.0. 1530 / 442 until 2026-12-06: worked examples (the engine, the player, the
+  // three elements' look of one, their fields and messages, the tokens `font-hand` and `example-ink`) came to
+  // 1531.7 / 441.8.
+  standalone: { raw: 1535 * KIB, gzip: 443 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
