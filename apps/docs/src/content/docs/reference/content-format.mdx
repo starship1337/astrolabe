@@ -174,7 +174,7 @@ The allow-list of `@astl/core` (generated from `content.ts`):
 ```
 
 `style` works on every element of rich text, a picture, a figure and its caption, a component and its children, a page,
-the document, a layout and a frame. Each declaration is checked by property and by value. What is not in the table goes, one
+the document, a layout, a frame and a task. Each declaration is checked by property and by value. What is not in the table goes, one
 declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest of the style stays. Lengths may be
 `px`, `pt`, `em` or `rem` (1em counts as 16px, 1pt as 4/3 px) and the bounds are in px.
 
@@ -237,10 +237,10 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
 </astl-columns>
 ```
 
-- `<astl-columns>` goes directly on a page, in the document or in a [frame](#frames) on a page, and holds 2 to 4
-  `<astl-column>`, nothing else; a column holds rich blocks, figures, block components and frames
-  (`COLUMNS_INVALID` otherwise, also for a layout in a layout, in a frame in a column or a column outside one, and
-  `PLACEMENT_INVALID` for a layout inside a component or a rich block).
+- `<astl-columns>` goes directly on a page, in the document, or in a [frame](#frames) or a [task](#tasks) that is in
+  no column, and holds 2 to 4 `<astl-column>`, nothing else; a column holds rich blocks, figures, block components,
+  frames and tasks (`COLUMNS_INVALID` otherwise, also for a layout in a column however deep or a column outside one,
+  and `PLACEMENT_INVALID` for a layout inside a component or a rich block).
 - Columns wrap by themselves: a phone gets one column, in reading order. A layout starts below a floated picture, not
   squeezed beside it. Their settings are styles: `gap` and `align-items` on the layout, `flex-grow` on a column.
 - `<astl-match>` has a child of the same name: in a match, `<astl-column>` is the match's.
@@ -257,13 +257,13 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
 ```
 
 - `<astl-box>` groups text and components under a title: a "work with the text" box, a review card, a project sheet.
-  It goes directly on a page, in the document or in a column of a layout, and nowhere else (`PLACEMENT_INVALID`: not
-  in a component, a rich block, help or text). A frame in a frame is `BOX_NESTED`, and what it holds is still checked.
-  It may hold a layout, but a frame in a column holds none: two layout levels at most.
+  It goes directly on a page, in the document, in a column of a layout or in a task, and nowhere else
+  (`PLACEMENT_INVALID`: not in a component, a rich block, help or text). A frame in a frame is `BOX_NESTED`, however
+  deep, and what it holds is still checked. It may hold a layout, but not in a column: two layout levels at most.
 - Its first child may be `<astl-box-title>`, then `<astl-box-tag>`, a second, outlined part of the title
   ("WORKSHEET"). Both hold text with formatting, a badge or a picture, whose `alt` names the frame when it is the
   title; not a component. Elsewhere either is `PLACEMENT_INVALID`. Then the frame holds what a page holds: rich blocks,
-  figures, block components, layouts and Check elements.
+  figures, block components, layouts, tasks and Check elements.
 - Its questions grade exactly as outside it, a Check element in it checks as on a page, and the Check of a question in
   it stays in it.
 - `title-place`: `inside` (the default, at the top inside), `border` (on the top border), `pill` (a pill across the top
@@ -277,6 +277,40 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
   a card.
 - `style` and `class` work on it, its title and its tag as on any element: another border, a radius, a shadow. So does
   a tag's rule (`<astl-style for="astl-box">`). `<astl-callout>` stays as it is, for rich text only.
+
+### Tasks
+
+```html
+<astl-doc lang="en" task-numbering="doc">
+  <astl-task id="planets" level="2" check>
+    <astl-instruction><strong>Read</strong> the sentences and <strong>finish</strong> them.</astl-instruction>
+    <astl-tag icon="pair">in pairs</astl-tag>
+    <astl-subtask level="A"><p>The Earth goes round the Sun in a <astl-gap id="year" answer="year"></astl-gap>.</p></astl-subtask>
+    <astl-subtask level="B"><p>The Moon is the Earth's <astl-gap id="moon" answer="satellite"></astl-gap>.</p></astl-subtask>
+  </astl-task>
+</astl-doc>
+```
+
+- `<astl-task>` is a numbered exercise of a page: its number in a circle, its instruction, its tags, its lettered
+  sub-tasks and what it holds. It goes directly on a page, in the document, in a column or in a frame, and nowhere
+  else (`PLACEMENT_INVALID`); a task in a task is `TASK_NESTED`, and what it holds is still checked. Its `id` is
+  required (`ID_MISSING`): its Check is addressed by it.
+- Its first child may be `<astl-instruction>` (text with formatting, a badge or a picture; not a component), then up
+  to 3 `<astl-tag>`s, short labels with an optional `icon` (`pair`, `group`, `notebook`). Out of place, each is
+  `PLACEMENT_INVALID`. Then it holds what a page holds, and `<astl-subtask>`s among it: each a part lettered a), b),
+  c) by the player, a page's content in it, with `level` `A` to `D` for a level pill. Levels change nothing in grading.
+- Its number: the document's `task-numbering` says how tasks count, `page` (the default: from 1 on each page), `doc`
+  (through the document) or `none`. A task's own `number` (a whole number from 1) is its number, and the tasks after it
+  count on from it. The engine writes each number into the view.
+- `level` 1 to 3 is a difficulty mark, that many stars, which a screen reader hears in words ("harder task" for 2).
+  `palette` 1 to 8 colours its number; without it, the look's accent. Another value is `ATTRIBUTE_INVALID`.
+- `check`: one Check for every graded question in the task, at its end ("Check the task"), as a [Check
+  element](#checks-for-several-questions) for them would be; its questions have no Check of their own. The view holds
+  it as a Check element at the end of the task. A task with nothing to check is `CHECK_EMPTY` (a warning).
+- It is a region named by its number ("Task 3" in the player's language), its instruction its description; the number
+  itself is not read twice. On a phone the number stands beside the instruction, which runs under it.
+- `style` and `class` work on it and on its parts as on any element, and so does a tag's rule
+  (`<astl-style for="astl-task">`).
 
 ### Named styles
 
@@ -479,8 +513,10 @@ stay theirs, under each question.
 | `label` | The text of its button; without it, "Check" in the player's language |
 | `lang`, `dir` | Of its label |
 
-- **Where.** Directly on a page, in a column of a layout, or in `<astl-doc>` without pages: a block of its own.
-  Anywhere else it is `PLACEMENT_INVALID`.
+- **Where.** Directly on a page, in a column of a layout, in a frame, in a task or a sub-task, or in `<astl-doc>`
+  without pages: a block of its own. Anywhere else it is `PLACEMENT_INVALID`.
+- **A task's own Check** (`check` on a [task](#tasks)) checks every graded question in the task, at its end; a frame's,
+  a task's and each sub-task's content are runs of their own, between edges.
 - **A run of text** is what lies between two blocks of a page or of a column: between block components, Check elements
   and a layout's edges; a heading (`h2` to `h4`) starts a new one, as it usually starts a new exercise. Its paragraphs,
   lists, quotes and pictures are one run, and its graded inline questions (gaps, dropdowns, drop zones) are its

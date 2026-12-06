@@ -84,8 +84,10 @@ const BUDGETS = {
   // takes from a spread) and the bar's pages with nothing to answer came to 105.1 / 35.7. The module itself comes
   // with the players that show it (`contents` below). 105.5 / 36 until 2026-12-06: frames (keeping one and its title
   // and tag in the cleaning, collecting what it holds, the rows of its questions in it, the core's rule for Check
-  // elements in one) came to 106.0 / 36.1.
-  firstLoad: { raw: 106.5 * KIB, gzip: 36.25 * KIB },
+  // elements in one) came to 106.0 / 36.1. 106.5 / 36.25 until 2026-12-06: tasks (keeping one, its instruction, tags
+  // and sub-tasks in the cleaning, collecting what it holds, the rows of its questions in it, the row of a task's own
+  // Check) came to 108.0 / 36.7.
+  firstLoad: { raw: 108.5 * KIB, gzip: 37 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog.
   element: { raw: 32 * KIB, gzip: 10 * KIB },
@@ -167,14 +169,19 @@ const BUDGETS = {
   // contents, and `page-nav` passed on through `<astl-preview>` and `<astl-editor>`, came to 691.7 KiB raw and 214.8 KiB gzip,
   // over 691 / 214.5. 461.5 / 141.5 until 2026-12-06: frames (the engine's check of one and BOX_NESTED in en and pl,
   // the outline and the scan through one, its item in the Layout menu with its glyph and its lines in en and pl) came
-  // to 695.6 KiB raw and 216.0 KiB gzip, over 692.5 / 215.
-  editorFirstLoad: (types) => ({ raw: (465 + 11 * types) * KIB, gzip: (143 + 3.5 * types) * KIB }),
+  // to 695.6 KiB raw and 216.0 KiB gzip, over 692.5 / 215. 465 / 143 until 2026-12-06: tasks (the engine's check of
+  // one and TASK_NESTED in en and pl, core's rule for a task's Check, the kit's card for it and the document's
+  // numbering, the outline and the scan through one, its item in the Layout menu with its glyph and its lines in en and
+  // pl) came to 706.1 KiB raw and 218.9 KiB gzip, over 696 / 216.5.
+  editorFirstLoad: (types) => ({ raw: (476 + 11 * types) * KIB, gzip: (146 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
   // look in every title place, variant and colour with their icons (tokens' box.ts) and their marks as regions came
-  // to 18.8 / 7.5.
-  styled: { raw: 19.5 * KIB, gzip: 7.75 * KIB },
+  // to 18.8 / 7.5. 19.5 / 7.75 until 2026-12-06: tasks, which load it too, their look (tokens' task.ts: the gutter
+  // with the number and the stars, the head with its tags and their icons, the sub-tasks' letters and levels, a phone's
+  // layout) and their marks as regions came to 24.7 / 9.0.
+  styled: { raw: 25.5 * KIB, gzip: 9.25 * KIB },
   // Everything a view with help, or practice that checks each question on its own, downloads after the first load:
   // the help module, its messages in en and pl, its stylesheet. Measured 9.5 / 3.7 on 2026-11-13; 11 / 4.5 until
   // 2026-12-03: a row with its Check for every question, a page's own Check, the overall result composed from the
@@ -183,8 +190,9 @@ const BUDGETS = {
   // 14.9 / 5.4. 15 / 5.5 until 2026-12-04: the row in its new order with a part on every control, and a question's hint
   // at its top (`hint-position="top"`: its box before the question, the round "?", their styles) came to 16.3 / 5.9.
   // 16.5 / 6 until 2026-12-04: that box's own name, apart from the row's (two messages in en and pl), and its "?"
-  // kept round with larger text came to 16.8 / 6.0.
-  help: { raw: 17 * KIB, gzip: 6 * KIB },
+  // kept round with larger text came to 16.8 / 6.0. 17 / 6 until 2026-12-06: the row of a task's own Check and its
+  // name ("Check the task") in en and pl came to 17.0 / 6.0, a few bytes over.
+  help: { raw: 17.5 * KIB, gzip: 6.25 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads.
   book: { raw: 2 * KIB, gzip: 1 * KIB },
   // Everything a player with a table of contents downloads after the first load: its module, its messages in en and pl,
@@ -197,8 +205,9 @@ const BUDGETS = {
   // came to 1452.1 / 421.1. 1460 / 425 until 2026-12-06: the table of contents (its module, messages and stylesheets,
   // and the player's and the editor's part of it) came to 1464.8 / 424.2. 1470 / 426 until 2026-12-06: frames (the
   // engine, the player, the kit, the surface with its nodes and commands, the style form's section and their look)
-  // came to 1487.1 / 429.7.
-  standalone: { raw: 1495 * KIB, gzip: 432 * KIB },
+  // came to 1487.1 / 429.7. 1495 / 432 until 2026-12-06: tasks (the engine, the player, the kit, the surface with its
+  // nodes and their numbers, and their look) came to 1510.6 / 435.7.
+  standalone: { raw: 1515 * KIB, gzip: 437 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

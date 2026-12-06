@@ -213,7 +213,7 @@ view.
 - "Elements" opens a popover with every component, "Picture", "Badge", the help for students, "Check button" and
   "Page break";
   "Templates" one with every starter;
-  "Layout" (when the adapter has `style`) one with the [layouts](#styles), "Frame" and "Horizontal line".
+  "Layout" (when the adapter has `style`) one with the [layouts](#styles), "Frame", "Task" and "Horizontal line".
   Each entry has its icon, its name and a line on what it does; the lines load when a menu first opens
   (`menuMessages`). Both search as you type (any case, accents ignored); Enter in the search inserts the first match,
   the arrow keys move along the entries.
@@ -360,11 +360,12 @@ source stays as it is.
   layout's text and in no frame there, or the layout or one of its columns selected whole, the layout carries it
   instead (with the class `astl-layout-current`): the cases where the style targets list the layout before any other
   element. So does a [frame](#styles) (`astl-box`, with the class `astl-box-current`) with the cursor in its title, its
-  tag or its own text, in no exercise, figure or layout there, or selected whole. In other text there is none. At most
-  one element has it.
-- A frame (`astl-box`) is no block: the blocks it holds are on the page's list, in reading order, its title and tag
-  aside. A move takes a block next to a frame into it (its last place going up, its first going down), and a frame's
-  first or last block out of it; a frame left without content keeps an empty line.
+  tag or its own text, in no exercise, figure, layout or task there, or selected whole, and a task (`astl-task`, with
+  the class `astl-task-current`) with the cursor in its own text. In other text there is none. At most one element has
+  it.
+- A frame (`astl-box`), a task (`astl-task`) and a sub-task are no blocks: the blocks they hold are on the page's list,
+  in reading order, their heads aside. A move takes a block next to one into it (its last place going up, its first
+  going down), and its first or last block out of it; one left without content keeps an empty line.
 - A frame whose component has errors or warnings is dashed, in the colour of its worst issue, and says them under its
   tab as the issues list does, without the page ("Question 2 has no correct answer."), the severity word first for a
   screen reader. Nothing in the notes takes the focus. The frames follow a moment after each change.
@@ -767,6 +768,17 @@ keeps the cursor and undoes in one step.
   which asks first when it holds anything; its style sections follow, closed ("Frame style" in the toolbar's style
   menu). A frame in a column holds no layout: one inserted there goes after the layout of the column. Undo takes each
   back.
+- **Tasks.** "Task" in the toolbar's "Layout" puts an `astl-task` with a fresh id (`task-<n>`) after the block with the
+  cursor (never in another task: from inside one, after it), the cursor in its instruction, written in place ("Task
+  instruction" while it is empty; an empty instruction is not written), and an empty line under it. On the surface its
+  number and stars stand in a gutter beside it, counted as the engine counts them (the document's `task-numbering`, a
+  task's own `number`), its tags are chips after the instruction with their icons, and its sub-tasks are lettered with
+  their levels. The keys are a frame's. With the cursor in its own text it is the selection (`getSelection` gives the
+  task), marked with a dashed line around it, and its card in the inspector has its number (empty: the next one), its
+  difficulty, "One Check for the whole task", the colour of its number, its tags (a list, at most 3, the first right
+  after the instruction) and each tag's icon. The document's card (the cursor in no element) has "Task numbers" once
+  there is a task. Blocks move into a task and its sub-tasks and out of them, and a block inserted with the cursor in a
+  task stays in it. `insertTask(adapter)` does the same for a host's menu.
 - **Badges.** "Badge" in "Elements" puts a pill holding "1" at the cursor, with a fresh id (`badge-<n>`), selected, so
   the inspector shows its card: its text (written as it is typed), its shape, its fill and its colour (a theme colour,
   or the accent). On the surface a badge is drawn as the player draws it; selected, it keeps its shape and takes the
