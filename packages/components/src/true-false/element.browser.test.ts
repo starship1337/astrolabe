@@ -60,19 +60,21 @@ function trueFalseDataset(
       right[sid] = spec.statements[s]?.answer ?? 'true';
     });
     const wrong = Object.fromEntries(ids.map((sid) => [sid, flip(right[sid] ?? 'true')]));
-    // All-or-nothing groups with several slots show only the block verdict; one statement shows its own too.
+    // All-or-nothing groups with several slots show only the block verdict until all are right, then every statement
+    // is right; one statement shows its own too.
     const perStatement = spec.rule === 'proportional' || ids.length === 1;
     const verdictCase = (answers: Readonly<Record<string, Value>>, group: GroupVerdict): VerdictCase => ({
       answers,
       feedback: {
-        slots: perStatement
-          ? Object.fromEntries(
-              Object.entries(answers).map(([sid, value]) => [
-                sid,
-                value === right[sid] ? 'correct' : 'incorrect',
-              ]),
-            )
-          : {},
+        slots:
+          perStatement || group === 'correct'
+            ? Object.fromEntries(
+                Object.entries(answers).map(([sid, value]) => [
+                  sid,
+                  value === right[sid] ? 'correct' : 'incorrect',
+                ]),
+              )
+            : {},
         group,
       },
     });
@@ -555,6 +557,26 @@ describe('astl-true-false, numbers and the button names', () => {
     expect(page.getByRole('radiogroup', { name: TEXTS[0] ?? '' }).element()).not.toBeNull();
   });
 
+  it('Given twelve statements, Then every text starts on one line: the rings of a block are as wide as its widest number', async () => {
+    const twelve = Array.from(
+      { length: 12 },
+      (_, k) =>
+        `<astl-statement id="k${k}tf${'q'.repeat(12)}">${k + 1} · 2 = ${2 * (k + 1)}</astl-statement>`,
+    ).join('');
+    const element = await mount(`<astl-true-false id="${ID}" v="1">${twelve}</astl-true-false>`);
+    const starts = rows(element).map((row) =>
+      Math.round(row.querySelector('.text > :last-child')?.getBoundingClientRect().left ?? 0),
+    );
+    expect(starts).toHaveLength(12);
+    expect(new Set(starts).size).toBe(1);
+    // A block of up to nine keeps its rings round.
+    document.body.replaceChildren();
+    const three = rows(await mount())[0]
+      ?.querySelector('.number')
+      ?.getBoundingClientRect();
+    expect(Math.round(three?.width ?? 0)).toBe(Math.round(three?.height ?? -1));
+  });
+
   it('wraps a long statement under its own text, not under the number', async () => {
     const element = await mount(
       view().replace(TEXTS[0] ?? '', `${TEXTS[0]} ${'Bardzo długie zdanie. '.repeat(8)}`),
@@ -566,6 +588,30 @@ describe('astl-true-false, numbers and the button names', () => {
     );
     expect(text?.height ?? 0).toBeGreaterThan(3 * (number?.height ?? 0));
     expect(text?.left ?? 0).toBeGreaterThanOrEqual(number?.right ?? 0);
+  });
+
+  it('Given a statement that starts with a number, Then its own number stands apart: in a ring, a space away, on its first line', async () => {
+    const element = await mount(
+      view().replace(TEXTS[0] ?? '', `7 · 1 = 1, ${'bardzo długie zdanie '.repeat(8)}`),
+    );
+    element.style.inlineSize = '20rem';
+    await element.updateComplete;
+    const number = rows(element)[0]?.querySelector<HTMLElement>('.number');
+    const statement = element.querySelector('astl-statement');
+    if (!number || !statement) throw new Error('no number or statement');
+    const ring = getComputedStyle(number);
+    expect(ring.borderInlineStartStyle).toBe('solid');
+    expect(Number.parseFloat(ring.borderInlineStartWidth)).toBeGreaterThan(0);
+    // The ring beside the first line of the text, with a space-3 (12px) gap before the text.
+    const range = document.createRange();
+    range.selectNodeContents(statement);
+    const lines = [...range.getClientRects()];
+    const [first] = lines;
+    const box = number.getBoundingClientRect();
+    expect(lines.length).toBeGreaterThan(2);
+    expect((first?.left ?? 0) - box.right).toBeGreaterThanOrEqual(12);
+    const middle = (r: { top: number; bottom: number }) => (r.top + r.bottom) / 2;
+    expect(Math.abs(middle(box) - middle(first ?? box))).toBeLessThan((first?.height ?? 0) / 2);
   });
 
   it('Given a true-false with labels "Tak" and "Nie", Then each statement shows "Tak" and "Nie" buttons, in the content language', async () => {

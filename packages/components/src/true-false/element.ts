@@ -76,7 +76,7 @@ export class TrueFalseElement extends AstlElement {
       .text {
         display: flex;
         align-items: baseline;
-        gap: var(--astl-space-2);
+        gap: var(--astl-space-3);
         min-inline-size: 0;
         overflow-wrap: break-word;
       }
@@ -104,15 +104,29 @@ export class TrueFalseElement extends AstlElement {
         }
       }
     `,
-    // The statement's number: a column of its own, so a long statement wraps under its text, not under the number.
+    // The statement's number: a column of its own, so a long statement wraps under its text, not under the number. A
+    // ring sets it apart from the text, which may start with a number too (a bare "2" before "7 · 1 = 1" reads as
+    // "27"). It sits on the first line's baseline. In a block of ten statements or more every ring is a pill as wide as
+    // two digits, so the texts of all rows start on one line.
     css`
       .number {
         flex: none;
-        min-inline-size: 1.5em;
-        color: var(--astl-ink-muted);
-        font-weight: 600;
+        display: inline-grid;
+        place-items: center;
+        box-sizing: border-box;
+        min-inline-size: 1.75em;
+        block-size: 1.75em;
+        padding-inline: 0.3em;
+        border: var(--astl-outline-width) solid var(--astl-outline);
+        border-radius: var(--astl-radius-pill);
+        background: var(--astl-surface);
+        font-size: var(--astl-size-ui);
+        font-weight: 700;
         font-variant-numeric: tabular-nums;
-        text-align: end;
+        line-height: 1;
+      }
+      .statements[data-digits='2'] .number {
+        min-inline-size: calc(2ch + 0.6em + 2 * var(--astl-outline-width));
       }
     `,
     // Selected: the fill and the bar of optionStyles; in hc also bold text (selected-weight).
@@ -240,7 +254,7 @@ export class TrueFalseElement extends AstlElement {
         <slot data-tag="astl-prompt"></slot>
         <span class="hint" lang=${ui.lang}><bdi>${hint}</bdi></span>
       </legend>
-      <div class="statements">
+      <div class="statements" data-digits=${String(count).length}>
         ${repeat(
           statements,
           (statement) => statement.id,
