@@ -3,6 +3,7 @@
  * authoring kit never sees a ProseMirror node, and this file is the whole integration.
  */
 import {
+  BADGE_TAG,
   CHECK_TAG,
   type ComponentManifest,
   type EditorAdapter,
@@ -18,6 +19,7 @@ import { closeHistory } from '@tiptap/pm/history';
 import { DOMSerializer, Fragment, type Node as PMNode, DOMParser as SchemaParser } from '@tiptap/pm/model';
 import { NodeSelection, type Selection, TextSelection, type Transaction } from '@tiptap/pm/state';
 import {
+  BADGE,
   CHECK_NODE,
   cursorIn,
   isBlockOf,
@@ -126,8 +128,12 @@ function patch(tr: Transaction, pos: number, from: PMNode, to: PMNode): void {
  * its schema, as given to `astrolabeExtensions`.
  */
 export function createTiptapAdapter(editor: Editor, manifests: readonly ComponentManifest[]): EditorAdapter {
-  // The elements the kit selects, reads and replaces by id: the components and the Check elements.
-  const tags = new Map([...manifests.map((m) => [nodeName(m.tag), m.tag] as const), [CHECK_NODE, CHECK_TAG]]);
+  // The elements the kit selects, reads and replaces by id: the components, the Check elements and the badges.
+  const tags = new Map([
+    ...manifests.map((m) => [nodeName(m.tag), m.tag] as const),
+    [CHECK_NODE, CHECK_TAG],
+    [BADGE, BADGE_TAG],
+  ]);
   const types = new Map(manifests.map((m) => [nodeName(m.tag), m]));
   const childTags = new Map(
     manifests.flatMap((m) => (m.children ?? []).map((child) => [nodeName(child.tag), child.tag] as const)),

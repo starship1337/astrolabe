@@ -324,8 +324,16 @@ describe('"Elements" and "Templates"', () => {
     await waitFor(() => popup(editor, 'insert').matches(':popover-open'));
     const elements = entries();
     // No layouts here: they have a button of their own.
-    expect(elements).toHaveLength(editor.authoring.descriptors.length + 6);
-    expect(elements.slice(-6)).toEqual(['picture', 'hint', 'explanation', 'feedback', 'check', 'page-break']);
+    expect(elements).toHaveLength(editor.authoring.descriptors.length + 7);
+    expect(elements.slice(-7)).toEqual([
+      'picture',
+      'badge',
+      'hint',
+      'explanation',
+      'feedback',
+      'check',
+      'page-break',
+    ]);
     expect(root(kit(editor).menu).querySelectorAll('[data-template]')).toHaveLength(0);
     await userEvent.keyboard('{Escape}');
     await userEvent.click(item(editor, 'layouts'));

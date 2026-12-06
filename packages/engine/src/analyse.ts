@@ -5,6 +5,10 @@
 import {
   type AttributeSpec,
   allAttributes,
+  BADGE_ATTRIBUTES,
+  BADGE_FILLS,
+  BADGE_SHAPES,
+  BADGE_TAG,
   BLOCK_TAGS,
   CAPTION_TAG,
   CHECK_ATTRIBUTES,
@@ -48,6 +52,8 @@ import {
   isSourceId,
   LANGUAGE_TAG_PATTERN,
   MAX_ATTRIBUTES_PER_ELEMENT,
+  MAX_BADGE_LENGTH,
+  MAX_BADGE_PALETTE,
   MAX_COLUMNS,
   MAX_NESTING_DEPTH,
   MAX_SOURCE_LENGTH,
@@ -111,6 +117,7 @@ const RULE_TARGETS: ReadonlySet<string> = new Set([
   COLUMN_TAG,
   FIGURE_TAG,
   CAPTION_TAG,
+  BADGE_TAG,
 ]);
 /** The contrast WCAG asks of normal text (AA); large text may have less, and then the warning is only stricter. */
 const MIN_CONTRAST = 4.5;
@@ -844,6 +851,7 @@ class Analyser {
       this.add(EngineIssue.ELEMENT_REMOVED, { tag }, where, 'warning');
       return [];
     }
+    if (tag === BADGE_TAG) return this.visitBadge(el, scope, place, where);
     if (BLOCK_TAGS.has(tag) || INLINE_TAGS.has(tag)) {
       if (scope.mode === 'text' || (scope.mode === 'inline' && BLOCK_TAGS.has(tag))) {
         this.add(EngineIssue.ELEMENT_REMOVED, { tag }, where, 'warning');
@@ -924,6 +932,59 @@ class Analyser {
     const node = element(CHECK_TAG, attrs, []);
     this.checkNodes.push({ node, page: scope.pageIndex, where: at });
     return [node];
+  }
+
+  /**
+   * A badge: in text, where an inline component may sit (a page's, a column's, a caption's, help's, a rich block's),
+   * never in a link or in a component's child (inline or text content inside a component, where a rich block's
+   * captions count too); elsewhere it is an error and its text stays, as text. Plain text only: an element in it goes,
+   * its text stays. Its id is checked as any element's and no view holds it; its look is checked against its values.
+   */
+  private visitBadge(el: ElementNode, scope: Scope, place: Place, where: Where): Node[] {
+    const id = own(el.attrs, 'id');
+    const at: Where = { ...where, element: id ?? null };
+    const inText = TEXT_PARENTS.has(scope.parent) && !scope.inLink && scope.mode !== 'text';
+    if (!inText || (scope.host !== null && scope.mode !== 'flow')) {
+      this.add(EngineIssue.PLACEMENT_INVALID, { tag: BADGE_TAG }, at);
+      return this.visitNodes(el, scope, place.path);
+    }
+    if (id === undefined) this.add(EngineIssue.ID_MISSING, { tag: BADGE_TAG }, at);
+    else this.sourceId(id, BADGE_TAG, at);
+    const attrs = this.richAttributes(
+      element(BADGE_TAG, Object.fromEntries(Object.entries(el.attrs).filter(([name]) => name !== 'id')), []),
+      at,
+      scope,
+    );
+    const allowed: Readonly<Record<string, readonly string[]>> = { shape: BADGE_SHAPES, fill: BADGE_FILLS };
+    for (const name of BADGE_ATTRIBUTES) {
+      const value = own(attrs, name);
+      if (value === undefined) continue;
+      const values = allowed[name];
+      const palette = parseIntegerValue(value);
+      const valid =
+        values === undefined
+          ? palette !== null && palette >= 1 && palette <= MAX_BADGE_PALETTE
+          : values.includes(value);
+      if (valid) continue;
+      this.invalid(BADGE_TAG, name, value, values === undefined ? 'integer' : 'enum', values ?? [], at);
+      delete attrs[name];
+    }
+    let text = '';
+    const read = (nodes: readonly Node[]): void => {
+      for (const node of nodes) {
+        if (node.type === 'text') text += node.value;
+        else {
+          this.add(EngineIssue.ELEMENT_REMOVED, { tag: node.tag }, at, 'warning');
+          read(node.children);
+        }
+      }
+    };
+    read(el.children);
+    if ([...text.trim()].length > MAX_BADGE_LENGTH)
+      this.add(EngineIssue.BADGE_TOO_LONG, { max: MAX_BADGE_LENGTH }, at, 'warning');
+    const children: Node[] = [];
+    appendText(children, text);
+    return [element(BADGE_TAG, attrs, children)];
   }
 
   private visitRichText(el: ElementNode, scope: Scope, place: Place, where: Where): ElementNode {

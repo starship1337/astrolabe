@@ -6,6 +6,7 @@
 import {
   type AttributeSpec,
   allAttributes,
+  BADGE_TAG,
   BLOCK_TAGS,
   CAPTION_TAG,
   CONTENT_ATTRIBUTES,
@@ -139,9 +140,11 @@ function contentProblem(
       flow.child(node);
       continue;
     }
-    const inline = INLINE_TAGS.has(node.tag);
+    const inline = INLINE_TAGS.has(node.tag) || node.tag === BADGE_TAG;
     const block = BLOCK_TAGS.has(node.tag) || node.tag === FIGURE_TAG || node.tag === CAPTION_TAG;
     if (!inline && !(blocks && block)) return `writes <${node.tag}>`;
+    if (node.tag === BADGE_TAG && node.children.some((child) => child.type !== 'text'))
+      return `writes an element in <${BADGE_TAG}>`;
     const extra = Object.hasOwn(TAG_ATTRIBUTES, node.tag) ? (TAG_ATTRIBUTES[node.tag] ?? []) : [];
     for (const [name, value] of Object.entries(node.attrs)) {
       if (/^on/i.test(name)) return `writes the event handler ${name} on <${node.tag}>`;

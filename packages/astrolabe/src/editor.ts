@@ -17,6 +17,7 @@ import {
   DEFAULT_TOOLBAR_LAYOUT,
   EDITOR_NAMESPACE,
   HELP_OPEN,
+  insertBadge,
   insertCheck,
   loadHelpForm,
   loadStyleElements,
@@ -70,7 +71,7 @@ export { AstlEditor } from '@astl/editor-tiptap';
 // that places `<astl-style-form>` or `<astl-style-rules>` itself. `STYLE_OPEN`: the event of a request for them.
 // `HELP_OPEN`: the event of a request for an element's help for students (a tag on its frame); `loadHelpForm`: for a host
 // that places `<astl-help-form>` itself. `EDITOR_NAMESPACE`: the namespace of the kit's messages, to reword them.
-// `insertCheck`: the insert menu's "Check button", for a host's own menu.
+// `insertCheck` and `insertBadge`: the insert menu's "Check button" and "Badge", for a host's own menu.
 // `TOOLBAR_ITEMS` and `DEFAULT_TOOLBAR_LAYOUT`: the names and the default of `toolbarLayout`, to extend or restrict;
 // `PAGE_ACTIONS`: the default of `pageActions`. `AstlToolbar`: the type of `<astl-editor>`'s `toolbar`.
 // The types of the kit elements a host may place itself (`<astl-inspector>`, `<astl-issues>`, the forms) come along;
@@ -87,6 +88,7 @@ export {
   DEFAULT_TOOLBAR_LAYOUT,
   EDITOR_NAMESPACE,
   HELP_OPEN,
+  insertBadge,
   insertCheck,
   loadHelpForm,
   loadStyleElements,

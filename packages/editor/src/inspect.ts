@@ -69,6 +69,14 @@ export interface SelectFieldModel extends FieldTexts {
   readonly options: readonly InspectorOption[];
 }
 
+/** The element's own plain text, on one line (a badge's): a change replaces its whole content (`kind: 'text'`). */
+export interface ContentTextFieldModel extends FieldTexts {
+  readonly kind: 'text';
+  /** No attribute's: what the field is named by, as other fields are by theirs. */
+  readonly name: 'text';
+  readonly value: string;
+}
+
 export interface TextListFieldModel extends FieldTexts {
   readonly kind: 'text-list';
   readonly tag: string;
@@ -267,6 +275,7 @@ export interface CheckTargetsFieldModel extends FieldTexts {
 
 export type InspectorFieldModel =
   | TextFieldModel
+  | ContentTextFieldModel
   | NumberFieldModel
   | CheckboxFieldModel
   | SelectFieldModel

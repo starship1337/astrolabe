@@ -175,6 +175,7 @@ describe('generic issues', () => {
     'CHECK_TARGET_NOT_GRADED',
     'CHECK_TARGET_OTHER_PAGE',
     'CHECK_TARGET_TWICE',
+    'BADGE_TOO_LONG',
   ]);
   const cases: [string, string, Partial<Issue['at']>][] = [
     [EngineIssue.SOURCE_TOO_LARGE, 'x'.repeat(MAX_SOURCE_LENGTH + 1), { path: '' }],
@@ -370,6 +371,11 @@ describe('generic issues', () => {
       EngineIssue.COLUMNS_INVALID,
       doc(`<astl-columns><astl-column><p>${GAP}</p></astl-column></astl-columns>`),
       { tag: 'astl-columns', path: 'astl-doc > astl-columns[1]' },
+    ],
+    [
+      EngineIssue.BADGE_TOO_LONG,
+      doc(`<p><astl-badge id="b1">${'x'.repeat(25)}</astl-badge> ${GAP}</p>`),
+      { element: 'b1', tag: 'astl-badge', path: 'astl-doc > p[1] > astl-badge#b1' },
     ],
     [
       EngineIssue.HELP_UNGRADED,

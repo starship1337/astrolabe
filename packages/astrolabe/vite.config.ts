@@ -44,10 +44,11 @@ export function trimCss(): Plugin {
  * allow-list, and the module that reads it; nor what only views with help need: the help for students and its messages;
  * nor what only books need: their module (a lazy module kept in the group would be resolved in place, with a helper that
  * lands in another chunk); nor a native select's chevron (tokens' `select.ts`), which only the kit and the elements
- * with a native select take.
+ * with a native select take; nor the look of badges (tokens' `badge.ts`), which only the module of styles, a passage's
+ * copy and the editor's surface take.
  */
 const RUNTIME =
-  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!select\.ts$)|core[\\/]src[\\/](?!declarations\.ts$)|player[\\/]src[\\/](?!interaction[\\/]|player[\\/](?:styled|help|book)\.ts$|messages[\\/]help[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
+  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge)\.ts$)|core[\\/]src[\\/](?!declarations\.ts$)|player[\\/]src[\\/](?!interaction[\\/]|player[\\/](?:styled|help|book)\.ts$|messages[\\/]help[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
 
 const ELEMENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/;
 const COMPONENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]/;

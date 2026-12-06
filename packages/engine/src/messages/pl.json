@@ -39,6 +39,7 @@
   "STYLE_TOO_LARGE": "Reguły <astl-style> wpisują do ćwiczenia ponad {max} znaków stylów. Użyj mniejszej liczby reguł albo krótszych.",
   "STYLE_LOW_CONTRAST": "Tekst elementu {tag} jest trudny do odczytania na swoim tle: kontrast {ratio}:1, zalecane co najmniej {min}:1.",
   "COLUMNS_INVALID": "Element {tag} nie tworzy poprawnego układu: <astl-columns> stoi bezpośrednio na stronie i zawiera od 2 do 4 elementów <astl-column>, bez niczego między nimi, a układów nie można zagnieżdżać.",
+  "BADGE_TOO_LONG": "Ten znaczek ma więcej niż {max} znaków: w znaczku zostaw liczbę albo słowo lub dwa, a dłuższy tekst napisz obok.",
   "HELP_UNGRADED": "Element <{tag}> działa tylko w ocenianym zadaniu albo na stronie z takim zadaniem. Przenieś go tam: na razie jest pominięty.",
   "HELP_EMPTY": "Element <{tag}> jest pusty, więc jest pominięty. Wpisz jego treść albo go usuń.",
   "PAGE_HELP_UNCHECKED": "Strona {page}{titled, select, yes { („{title}”)} other {}} ma pomoc dla uczniów, ale nie ma własnego sprawdzania: włącz „Sprawdź tę stronę”. Do tego czasu odtwarzacz sam dodaje to sprawdzanie.",

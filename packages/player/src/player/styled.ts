@@ -24,8 +24,8 @@ import {
   type StyleDeclaration,
   styleContrast,
 } from '@astl/core/declarations';
-import { tokens } from '@astl/tokens';
-import { css } from 'lit';
+import { badgeCss, tokens } from '@astl/tokens';
+import { css, unsafeCSS } from 'lit';
 
 /**
  * The contrast text keeps on its ground in the dark: the one the engine asks of the light page (WCAG AA), and a little
@@ -188,6 +188,7 @@ export function applyStyles(taken: TakenStyles, fragment: DocumentFragment, cont
 // the ring of every control as wide as the page: Chromium honours `overflow-clip-margin` only when both axes clip, and
 // the foot must not clip (a list of options opens below its field).
 // On a narrow player only what an author set gives way, so a coloured word gets no padding; `auto` margins centre.
+// Badges are drawn here too (`badgeCss`): in high contrast without a fill, a line and text in the text colour.
 const styledSheet = css`
   .canvas {
     container-type: inline-size;
@@ -224,7 +225,11 @@ const styledSheet = css`
   :host([data-theme='hc']) {
     --astl-author-ink: currentcolor;
     --astl-author-ground: transparent;
+    --astl-badge-off-line: currentcolor;
+    --astl-badge-off-fill: transparent;
+    --astl-badge-off-ink: currentcolor;
   }
+  ${unsafeCSS(badgeCss('.canvas astl-badge'))}
   @container (max-inline-size: 30rem) {
     .canvas [style*='float'] {
       float: none !important;

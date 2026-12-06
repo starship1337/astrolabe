@@ -80,6 +80,7 @@ const BUILDING_BLOCKS: Readonly<Record<string, string>> = {
   ChildFlagModel: 'inspector model, inside the kit',
   ChildTextFieldModel: 'inspector model, inside the kit',
   ChildTextModel: 'inspector model, inside the kit',
+  ContentTextFieldModel: 'inspector model, inside the kit',
   InspectorFieldModel: 'inspector model, inside the kit',
   InspectorModel: 'inspector model, inside the kit',
   InspectorOption: 'inspector model, inside the kit',

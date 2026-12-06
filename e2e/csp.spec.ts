@@ -198,6 +198,25 @@ test("Given the strict CSP, When a passage to mark words in holds rules, Then it
   expect(await styleViolations(page)).toEqual([]);
 });
 
+test('Given the strict CSP, When a view has badges, Then each is drawn in its shape and colours with no policy violation, and a gap beside one works', async ({
+  page,
+}) => {
+  const { scripts } = await strictAttempt(page, 'gap/gap-badges');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const shield = player(page).locator('h2 astl-badge');
+  await expect(shield).toHaveText('7');
+  await expect(shield).toHaveCSS('clip-path', /^polygon/);
+  await expect(shield).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(player(page).locator('li astl-badge').first()).toHaveCSS('border-top-left-radius', '50%');
+  await expect(player(page).locator('figcaption astl-badge')).toHaveCSS('clip-path', /^polygon/);
+  await player(page).locator('astl-gap input').first().fill('Jupiter');
+  await checkEach(player(page));
+  await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 2 }));
+  expect(scripts.filter((script) => script.includes('/chunks/styled-'))).toHaveLength(1);
+  expect(await styleViolations(page)).toEqual([]);
+});
+
 test('Given the strict CSP, When a layout has columns with a block component, Then at 320 px a student gets one column in reading order with no policy violation', async ({
   page,
 }) => {

@@ -108,13 +108,31 @@ export const MIN_COLUMNS = 2;
 export const MAX_COLUMNS = 4;
 
 /**
+ * A badge: a number or a short text in a shape (a lesson number in a shield, a level pill, a tag). Inline, in text as
+ * an inline component sits there, outside the children of components and never in a link or another badge; a rich
+ * block's content (a callout's) may hold one. It holds plain text, at most MAX_BADGE_LENGTH characters
+ * (`BADGE_TOO_LONG`, a warning). Its `id` (required) is for editors: no view holds it. Its look: `shape` (default
+ * `pill`), `fill` (default `solid`) and `palette`, 1 to 8 (the author palette; without it the look's accent).
+ */
+export const BADGE_TAG = 'astl-badge';
+export const BADGE_SHAPES = ['pill', 'circle', 'square', 'shield', 'tag'] as const;
+export type BadgeShape = (typeof BADGE_SHAPES)[number];
+export const BADGE_FILLS = ['solid', 'soft', 'outline'] as const;
+export type BadgeFill = (typeof BADGE_FILLS)[number];
+/** The look of a badge in a view; besides them it keeps `lang`, `dir` and `style`, as any element of rich text. */
+export const BADGE_ATTRIBUTES: readonly string[] = ['shape', 'fill', 'palette'];
+export const MAX_BADGE_PALETTE = 8;
+export const MAX_BADGE_LENGTH = 24;
+
+/**
  * Extra attributes allowed on specific rich-text elements. A picture: `src` and `alt` (required; `alt=""` marks
- * decoration), `width` and `height` (positive integers, so the layout does not jump while it loads).
+ * decoration), `width` and `height` (positive integers, so the layout does not jump while it loads). A badge: its look.
  */
 export const TAG_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
   a: ['href'],
   ol: ['start'],
   img: ['src', 'alt', 'width', 'height'],
+  [BADGE_TAG]: BADGE_ATTRIBUTES,
 };
 
 /** The attribute of a rich-text element that holds a URL, checked by the URL policy. */

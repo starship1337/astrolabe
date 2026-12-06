@@ -19,6 +19,7 @@ import type {
   ChildFlagFieldModel,
   ChildTableFieldModel,
   ChildTextFieldModel,
+  ContentTextFieldModel,
   InspectorFieldModel,
   InspectorModel,
   NumberFieldModel,
@@ -477,6 +478,24 @@ export class AstlInspector extends AuthoringElement {
     }
   }
 
+  /** The element's own text (a badge's), written as it is typed. */
+  #contentText(field: ContentTextFieldModel, i: number): TemplateResult {
+    return html`<div class="field" part="field">
+      <label for="field-${i}" part="label">${field.label}</label>
+      <input
+        id="field-${i}"
+        type="text"
+        dir="auto"
+        autocomplete="off"
+        data-name="text"
+        .value=${live(field.value)}
+        aria-describedby=${ifDefined(this.#describedBy(field, i))}
+        @input=${(event: Event) => this.#apply({ kind: 'text', value: inputValue(event) })}
+      />
+      ${this.#help(field, i)}
+    </div>`;
+  }
+
   #number(field: NumberFieldModel, i: number): TemplateResult {
     // Numbers commit on change (blur, Enter, arrows): half-typed values like "0." never reach the source.
     const commit = (event: Event) => {
@@ -831,6 +850,8 @@ export class AstlInspector extends AuthoringElement {
         return this.#childTable(field, i);
       case 'check-targets':
         return this.#checkTargets(field, i);
+      case 'text':
+        return this.#contentText(field, i);
       case 'attribute':
         switch (field.control) {
           case 'text':

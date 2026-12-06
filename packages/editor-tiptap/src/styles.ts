@@ -2,7 +2,7 @@
  * The built-in surface's stylesheet. Only `surface.ts` imports it, so it loads with TipTap, never in the first load of
  * `<astl-editor>` (whose own shadow styles are in `element.ts`).
  */
-import { nativeSelectCss } from '@astl/tokens';
+import { badgeCss, nativeSelectCss } from '@astl/tokens';
 import { type CSSResult, css, unsafeCSS } from 'lit';
 
 /** Class of the element the built-in surface mounts TipTap in, a light-DOM child of `<astl-editor>`. */
@@ -1246,7 +1246,26 @@ const listStyles = css`
   }
 `;
 
-const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${listStyles}${zoneStyles}${zonePalette}${layoutStyles}`;
+/**
+ * Badges as the player draws them, each in a box with room around it. A badge sits in running text, where a ring
+ * around it would cover the words beside it, and its own colours may be the focus colour: selected, the ring goes
+ * inside the box, in that room, around the badge of any shape and fill. The room above and below takes no line height.
+ */
+const badgeStyles: CSSResult = css`
+  .astl-surface .astl-badge-box {
+    display: inline-flex;
+    vertical-align: baseline;
+    padding: 3px;
+    margin-block: -3px;
+    border-radius: var(--astl-radius-s);
+  }
+  .astl-surface .astl-badge-box.ProseMirror-selectednode {
+    outline-offset: calc(-1 * var(--astl-editor-focus-width, 2px));
+  }
+  ${unsafeCSS(badgeCss('.astl-surface astl-badge'))}
+`;
+
+const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${listStyles}${zoneStyles}${zonePalette}${layoutStyles}${badgeStyles}`;
 
 /** Adopts the surface stylesheet into the document or shadow root holding `node`, once. */
 export function adoptSurfaceStyles(node: Node): void {

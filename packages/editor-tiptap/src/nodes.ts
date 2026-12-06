@@ -20,6 +20,8 @@
  * views instead, so no `<astl-*>` custom element is ever created inside the editor (the preview defines them).
  */
 import {
+  BADGE_ATTRIBUTES,
+  BADGE_TAG,
   CAPTION_TAG,
   CHECK_FOR_ATTRIBUTE,
   CHECK_LABEL_ATTRIBUTE,
@@ -94,6 +96,7 @@ import {
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import { StarterKit } from '@tiptap/starter-kit';
 import {
+  BADGE,
   blocksExtension,
   CHECK_NODE,
   historyKey,
@@ -2095,6 +2098,47 @@ const ruleNode: Node = Node.create({
     },
 });
 
+/**
+ * A badge: an atom in text, its attributes and its text as data; the card edits them. Its view holds a badge as the
+ * player draws it (the same tag and look), so the author sees the shape the student will; the selection ring goes on
+ * the box around it, since a shield's or a tag's clip would cut a ring of its own.
+ */
+const badgeNode: Node = Node.create({
+  name: BADGE,
+  group: 'inline',
+  inline: true,
+  atom: true,
+  selectable: true,
+  addAttributes: () => ({
+    ...sourceAttributes,
+    text: { default: '', rendered: false, parseHTML: (el: HTMLElement) => el.textContent ?? '' },
+  }),
+  parseHTML: () => [{ tag: BADGE_TAG }],
+  renderHTML: ({ node }) => [BADGE_TAG, { ...node.attrs.attributes }, node.attrs.text as string],
+  addNodeView:
+    () =>
+    ({ node }) => {
+      const dom = document.createElement('span');
+      dom.className = 'astl-badge-box';
+      dom.contentEditable = 'false';
+      const badge = document.createElement(BADGE_TAG);
+      dom.append(badge);
+      const paint = painter(badge, BADGE_TAG);
+      const render = (attrs: Record<string, unknown>) => {
+        const attributes = attrs.attributes as Attributes;
+        paint(attributes);
+        for (const name of [...BADGE_ATTRIBUTES, 'lang', 'dir']) {
+          const value = attributes[name];
+          if (value === undefined) badge.removeAttribute(name);
+          else badge.setAttribute(name, value);
+        }
+        badge.textContent = attrs.text as string;
+      };
+      render(node.attrs);
+      return { dom, update: updater(BADGE, render), ignoreMutation: () => true };
+    },
+});
+
 /** The node name of `<astl-page>`. */
 const PAGE = 'astlPage';
 
@@ -3507,6 +3551,7 @@ export function astrolabeExtensions(
     figureNode(authoring, hooks),
     currentFigureExtension,
     ruleNode,
+    badgeNode,
     ...componentNodes(manifests, label, zonesView(authoring), authoring),
     ...helpNodes(authoring),
     checkNode(authoring),

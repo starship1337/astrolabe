@@ -1,6 +1,8 @@
 import {
   type AttributeSpec,
   allAttributes,
+  BADGE_ATTRIBUTES,
+  BADGE_TAG,
   BLOCK_TAGS,
   CAPTION_TAG,
   CHECK_ATTRIBUTES,
@@ -162,6 +164,10 @@ export function cleanContent(
       el.replaceChildren();
     } else if (tag === 'img') {
       cleanPicture(el, urlPolicy);
+    } else if (tag === BADGE_TAG) {
+      // A badge: its look and its text, nothing else in it.
+      keepAttributes(el, [...CONTENT_ATTRIBUTES, ...BADGE_ATTRIBUTES]);
+      el.replaceChildren(el.textContent ?? '');
     } else if (tag === FIGURE_TAG && !inline) {
       cleanFigure(el, cleaning, components);
     } else if (INLINE_TAGS.has(tag) || (BLOCK_TAGS.has(tag) && !inline)) {
@@ -254,7 +260,12 @@ export function readView(view: string): DocumentFragment {
 export function viewTags(fragment: DocumentFragment): Set<string> {
   return new Set(
     Array.from(fragment.querySelectorAll('*'), (el) => el.localName).filter(
-      (tag) => tag.includes('-') && tag !== COLUMNS_TAG && tag !== COLUMN_TAG && tag !== CHECK_TAG,
+      (tag) =>
+        tag.includes('-') &&
+        tag !== COLUMNS_TAG &&
+        tag !== COLUMN_TAG &&
+        tag !== CHECK_TAG &&
+        tag !== BADGE_TAG,
     ),
   );
 }
@@ -269,9 +280,9 @@ export function isBook(fragment: DocumentFragment): boolean {
   return fragment.firstElementChild?.getAttribute('kind') === 'book';
 }
 
-/** Whether a read view needs the module of styles and layouts. */
+/** Whether a read view needs the module of styles and layouts (which draws badges too). */
 export function isStyled(fragment: DocumentFragment): boolean {
-  return fragment.querySelector(`[${INERT_STYLE}],${COLUMNS_TAG}`) !== null;
+  return fragment.querySelector(`[${INERT_STYLE}],${COLUMNS_TAG},${BADGE_TAG}`) !== null;
 }
 
 /**

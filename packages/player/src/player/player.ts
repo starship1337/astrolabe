@@ -6,6 +6,7 @@ import {
   type Answers,
   type AttemptPolicy,
   type AttemptState,
+  BADGE_TAG,
   CHECK_FOR_ATTRIBUTE,
   CHECK_TAG,
   type ChangeDetail,
@@ -1092,8 +1093,8 @@ export class AstlPlayer extends LitElement {
         this.#collect(child, found, notice);
         continue;
       }
-      // A Check element is no component: the help module draws it.
-      if (tag === CHECK_TAG) continue;
+      // A Check element is no component: the help module draws it. A badge holds text, drawn by the module of styles.
+      if (tag === CHECK_TAG || tag === BADGE_TAG) continue;
       const registration = runtime.elements.get(tag);
       const version = Number.parseInt(child.getAttribute('v') ?? '1', 10);
       if (

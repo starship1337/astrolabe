@@ -1,0 +1,7 @@
+[
+  {
+    "code": "PLACEMENT_INVALID",
+    "severity": "error",
+    "path": "astl-doc > p[1] > a[1] > astl-badge#more"
+  }
+]

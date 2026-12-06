@@ -7,6 +7,7 @@ import {
 } from '@astl/core';
 import { AstlElement, type ElementRegistration, verdictIcon } from '@astl/player';
 import { RovingFocus } from '@astl/player/interaction';
+import { badgeCss } from '@astl/tokens';
 import {
   type CSSResultGroup,
   css,
@@ -16,6 +17,7 @@ import {
   type PropertyDeclarations,
   render,
   type TemplateResult,
+  unsafeCSS,
 } from 'lit';
 import { blockStyles } from '../block-styles.js';
 import { markWordsManifest } from './manifest.js';
@@ -115,6 +117,8 @@ export class MarkWordsElement extends AstlElement {
         color: var(--astl-ink);
       }
     `,
+    // Badges in the passage, as the player draws them in its canvas.
+    unsafeCSS(badgeCss('.text astl-badge')),
     // A word is a chip that moves to the next line whole (a long one wraps inside it), with its verdict icon, at
     // least 24 px tall (WCAG 2.5.8, inline targets), on lines far enough apart that chips never touch, also in the line
     // height of an author's style: their margin stays in the line's height. Selected: the

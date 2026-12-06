@@ -56,6 +56,9 @@ export const CHECK_NODE = 'astlCheck';
 /** The node of a horizontal rule (`<hr>`), an atom block. */
 export const RULE = 'astlRule';
 
+/** The node of a badge (`<astl-badge>`), an atom in text. */
+export const BADGE = 'astlBadge';
+
 /** The frames validate this long after the last change, as the issues list does, so typing is not interrupted. */
 const CHECK_DELAY_MS = 300;
 

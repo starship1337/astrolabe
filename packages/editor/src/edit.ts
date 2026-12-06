@@ -55,7 +55,9 @@ export type InspectorChange =
       readonly attributes: Readonly<Record<string, string>>;
     }
   /** Removes one child, its content included. */
-  | { readonly kind: 'child-remove'; readonly tag: string; readonly index: number };
+  | { readonly kind: 'child-remove'; readonly tag: string; readonly index: number }
+  /** The element's whole content as this plain text (a badge's). */
+  | { readonly kind: 'text'; readonly value: string };
 
 const NAME = /^[a-z][a-z0-9-]*$/;
 
@@ -159,6 +161,8 @@ export function updateElement(html: string, change: InspectorChange): string {
     }
     case 'text-list':
       return applyEdits(html, textListEdits(html, root, change.tag, change.values));
+    case 'text':
+      return applyEdits(html, [contentEdit(html, root, escapeText(change.value))]);
     case 'child-attributes': {
       let out = html;
       for (const [attribute, value] of Object.entries(change.attributes)) {

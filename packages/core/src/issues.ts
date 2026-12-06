@@ -100,6 +100,8 @@ export const EngineIssue = {
   EXPLANATION_DUPLICATE: 'EXPLANATION_DUPLICATE',
   /** A layout of the wrong shape: `<astl-columns>` directly on a page, holding 2 to 4 `<astl-column>`, not nested. */
   COLUMNS_INVALID: 'COLUMNS_INVALID',
+  /** A badge with more text than MAX_BADGE_LENGTH characters: it shows whole, but no longer reads as a badge (warning). */
+  BADGE_TOO_LONG: 'BADGE_TOO_LONG',
   /** A Check element (`astl-check`) with no questions to check: it does not show (warning). */
   CHECK_EMPTY: 'CHECK_EMPTY',
   /** A check names an id that is no element of the document: it is left out (warning). */

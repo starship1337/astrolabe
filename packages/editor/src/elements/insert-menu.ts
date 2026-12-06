@@ -10,7 +10,7 @@ import {
   svg,
   type TemplateResult,
 } from 'lit';
-import { type Authoring, insertCheck, type PictureFields, pictureHtml } from '../authoring.js';
+import { type Authoring, insertBadge, insertCheck, type PictureFields, pictureHtml } from '../authoring.js';
 import { scanElements } from '../scan.js';
 import { LAYOUTS, type LayoutName, layoutHtml } from '../style-model.js';
 import { AuthoringElement } from './base.js';
@@ -58,6 +58,8 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
   ['check', svg`<rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M7 10.2l2 2 4-4.2"/>`],
   // A horizontal rule: a line across, between two lines of text.
   ['rule', svg`<path d="M2.5 10h15"/><path d="M4.5 5.5h11M4.5 14.5h7" opacity="0.45"/>`],
+  // A badge: a pill holding a one.
+  ['badge', svg`<rect x="2.5" y="5.5" width="15" height="9" rx="4.5"/><path d="M9 8.5l1.5-1v5"/>`],
 ]);
 
 /** What "Hint", "Explanation" and "Feedback" add (`addHelp`). */
@@ -309,6 +311,14 @@ export class AstlInsertMenu extends AuthoringElement {
     return source;
   }
 
+  /** Inserts a badge at the cursor (`insertBadge`), selected for its card. Returns its HTML, or null without an editor. */
+  insertBadge(): string | null {
+    if (this.adapter === null) return null;
+    const source = insertBadge(this.adapter);
+    this.#inserted(source);
+    return source;
+  }
+
   /**
    * Inserts a horizontal rule (`<hr>`) as `insert` puts a block: after the block the cursor is in, or in the place of an
    * empty line. Returns its HTML, or null without an editor.
@@ -451,6 +461,20 @@ export class AstlInsertMenu extends AuthoringElement {
           { content: 'picture' },
           () => {
             void this.insertPicture();
+          },
+        ),
+      );
+    }
+    if (shows('content')) {
+      content.push(
+        this.#button(
+          'inline',
+          'badge',
+          this.t('insert.badge'),
+          this.t('insert.badge.description'),
+          { content: 'badge' },
+          () => {
+            this.insertBadge();
           },
         ),
       );

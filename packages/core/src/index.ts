@@ -66,6 +66,12 @@ export type {
 } from './compiled.js';
 export { isAnswerKey, KEY_FORMAT_VERSION } from './compiled.js';
 export {
+  BADGE_ATTRIBUTES,
+  BADGE_FILLS,
+  BADGE_SHAPES,
+  BADGE_TAG,
+  type BadgeFill,
+  type BadgeShape,
   BLOCK_TAGS,
   CAPTION_TAG,
   CLASS_ATTRIBUTE,
@@ -82,6 +88,8 @@ export {
   inertStyles,
   isSafeUrl,
   MAX_ATTRIBUTES_PER_ELEMENT,
+  MAX_BADGE_LENGTH,
+  MAX_BADGE_PALETTE,
   MAX_COLUMNS,
   MAX_NESTING_DEPTH,
   MIN_COLUMNS,

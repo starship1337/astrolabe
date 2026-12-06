@@ -4,6 +4,9 @@
  */
 import {
   type AttemptPolicy,
+  BADGE_FILLS,
+  BADGE_SHAPES,
+  BADGE_TAG,
   CHECK_FOR_ATTRIBUTE,
   CHECK_LABEL_ATTRIBUTE,
   CHECK_TAG,
@@ -28,6 +31,8 @@ import {
   isElement,
   isSafeUrl,
   isSourceId,
+  MAX_BADGE_LENGTH,
+  MAX_BADGE_PALETTE,
   type MessageCatalog,
   type MessageParams,
   type Node,
@@ -40,6 +45,7 @@ import {
   type StyleScope,
   type StyleTemplate,
   strictUrlPolicy,
+  textContent,
   type UrlPolicy,
   type ValidationReport,
 } from '@astl/core';
@@ -52,6 +58,7 @@ import {
   type InspectorModel,
   type InspectorOption,
   inspectorModel,
+  type SelectFieldModel,
   styleTemplateField,
 } from './inspect.js';
 import { EDITOR_NAMESPACE, editorMessages } from './messages.js';
@@ -240,6 +247,21 @@ export function pictureHtml(picture: PictureFields): string {
     `${size('width', picture.width)}${size('height', picture.height)}>`;
   const caption = String(picture.caption ?? '').trim();
   return caption === '' ? img : `<figure>${img}<figcaption>${escapeHtml(caption)}</figcaption></figure>`;
+}
+
+/**
+ * Inserts a badge (`astl-badge`) at the cursor, as the insert menu's "Badge" does, for a host's own menu (its label and
+ * line: the kit's messages `insert.badge` and `insert.badge.description`): a pill holding "1", with a fresh id
+ * (`badge-<n>`), where `EditorAdapter.insert` puts an inline element. The TipTap adapter selects it, so its card shows
+ * its text and look. Returns its source HTML.
+ */
+export function insertBadge(adapter: EditorAdapter): string {
+  const used = usedIds(adapter.getSource());
+  let n = 1;
+  while (used.has(`badge-${n}`)) n++;
+  const html = `<${BADGE_TAG} id="badge-${n}">1</${BADGE_TAG}>`;
+  adapter.insert(html);
+  return html;
 }
 
 /**
@@ -1029,6 +1051,58 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     };
   };
 
+  /**
+   * A badge's card: its text (a change replaces it whole), then its look: shape, fill and colour, the written value of
+   * each or its default (the accent for the colour, which names no palette slot).
+   */
+  const inspectBadge = (el: ElementNode): InspectorModel => {
+    const text = (key: string, params?: MessageParams) => t(EDITOR_NAMESPACE, key, params);
+    const written = (name: string) => (Object.hasOwn(el.attrs, name) ? (el.attrs[name] ?? '') : '');
+    const select = (
+      name: string,
+      options: readonly InspectorOption[],
+      fallback: string,
+    ): SelectFieldModel => {
+      const value = written(name);
+      return {
+        kind: 'attribute',
+        control: 'select',
+        name,
+        label: text(`badge.${name}`),
+        help: null,
+        value: options.some((option) => option.value === value) ? value : fallback,
+        options,
+      };
+    };
+    const named = (name: string, values: readonly string[]) =>
+      values.map((value) => ({ value, label: text(`badge.${name}.${value}`) }));
+    const palette = [
+      { value: '', label: text('badge.palette.accent') },
+      ...Array.from({ length: MAX_BADGE_PALETTE }, (_, i) => ({
+        value: String(i + 1),
+        label: text('style.color.swatch', { n: i + 1 }),
+      })),
+    ];
+    return {
+      tag: BADGE_TAG,
+      id: ownId(el),
+      label: text('block.badge'),
+      icon: 'badge',
+      fields: [
+        {
+          kind: 'text',
+          name: 'text',
+          label: text('badge.text'),
+          help: text('badge.textHelp', { max: MAX_BADGE_LENGTH }),
+          value: textContent(el),
+        },
+        select('shape', named('shape', BADGE_SHAPES), 'pill'),
+        select('fill', named('fill', BADGE_FILLS), 'solid'),
+        select('palette', palette, ''),
+      ],
+    };
+  };
+
   /** The Check element that checks the question `id` in `source`, with its name, or null. */
   const checkedBy = (source: string, id: string): { readonly id: string; readonly name: string } | null => {
     for (const page of outline(source).pages) {
@@ -1105,6 +1179,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       const el = firstElement(parseHtml(elementHtml));
       if (el === null) return null;
       if (el.tag === CHECK_TAG) return inspectCheck(el, source);
+      if (el.tag === BADGE_TAG) return inspectBadge(el);
       const manifest = manifestOf(el.tag);
       if (manifest === null) return null;
       const templates = templateOptions('component', el.tag);
