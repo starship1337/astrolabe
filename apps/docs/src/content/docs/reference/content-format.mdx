@@ -245,6 +245,38 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
   squeezed beside it. Their settings are styles: `gap` and `align-items` on the layout, `flex-grow` on a column.
 - `<astl-match>` has a child of the same name: in a match, `<astl-column>` is the match's.
 
+### Tables
+
+```html
+<table>
+  <caption>Rocky planets</caption>
+  <thead><tr><th scope="col">Planet</th><th scope="col">Moons</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Venus</th><td style="text-align: right"><astl-gap id="venus" type="number" answer="0"></astl-gap></td></tr>
+  </tbody>
+</table>
+```
+
+- A table is a block wherever a figure may be: a page, the document, a column, a frame, a task, a rich block, help.
+  Its `caption` (optional, first) holds rich inline text; then rows (`tr`) in a head (`thead`, optional, once, before
+  the bodies) and bodies (`tbody`); a row holds cells, `th` (a header, with `scope`: `row`, `col`, `rowgroup`,
+  `colgroup`) and `td`, both with `colspan` and `rowspan`. Cells hold inline content: text, formatting, pictures and
+  inline components, which keep their ids and slots as anywhere; a block in a cell is unwrapped
+  (`ELEMENT_REMOVED`), a block component there is misplaced (`PLACEMENT_INVALID`).
+- The source is read as a browser reads it: a cell outside a row gets its row, rows written directly in a table a body,
+  and text or a block between rows goes before the table. What stays broken is `TABLE_INVALID`: parts out of order
+  (a head after a body, a caption after rows), parts the format has not (`tfoot`, `colgroup`), rows that cover
+  different columns, a span past the rows of its part, no rows at all. At most 12 columns and 50 rows
+  (`TABLE_TOO_LARGE`); a span is a whole number up to those (`ATTRIBUTE_INVALID`).
+- Authors' styles apply to the table, its rows and cells (borders, background, padding, `text-align`,
+  `vertical-align`, and `border-collapse` and `border-spacing` for rounded corners); a rule `for="th"` styles every
+  header cell. In a table in a prompt, an option or a card (inline content), its parts go and its text stays.
+- The player draws it as wide as its column, its head tinted and its row headers lighter, in high contrast with lines
+  only. A table too wide for its column scrolls sideways in a box of its own, never the page: at its content width
+  when it cannot fit even wrapped tight, with a fading edge where there is more to see; the box is then a stop of the
+  keyboard (a region named by the caption, else "Table"), so the arrows scroll it. Fields in its cells keep their
+  size and their words whole, and scroll with it.
+
 ### Frames
 
 ```html
