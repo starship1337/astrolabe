@@ -210,7 +210,9 @@ const BUDGETS = {
   // came to 1487.1 / 429.7. 1495 / 432 until 2026-12-06: tasks (the engine, the player, the kit, the surface with its
   // nodes and their numbers, and their look) came to 1510.6 / 435.7. 1515 / 437 until 2026-12-06: the boxes of gaps
   // (the engine's runs, the element with its model of typing and its styles, their messages) came to 1522.4 / 439.2.
-  standalone: { raw: 1525 * KIB, gzip: 440 * KIB },
+  // 1525 / 440 until 2026-12-06: paper for long answers (its attributes, their labels in en and pl, its look) and the
+  // token `rule` came to 1525.1 / 440.0.
+  standalone: { raw: 1530 * KIB, gzip: 442 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

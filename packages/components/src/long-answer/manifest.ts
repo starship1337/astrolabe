@@ -11,8 +11,21 @@ export const longAnswerManifest: ComponentManifest = {
   display: 'block',
   graded: false,
   attributes: [
-    /** Height of the box in lines; one line makes a single-line answer. */
+    /** Height of the box in lines; one line makes a single-line answer. `lines` takes its place when set. */
     { name: 'rows', type: 'integer', min: 1, max: 20, default: 5, visibility: 'public' },
+    /** How many lines the box shows, ruled with `paper`: its height, which grows by whole lines with the answer. */
+    { name: 'lines', type: 'integer', min: 1, max: 20, visibility: 'public' },
+    /**
+     * The look of the box: `plain` (none), `lines` (ruled), `squares` (squared paper) or `dots` (dotted lines). The text
+     * sits on the lines: its line height is their spacing, on screen and in print.
+     */
+    {
+      name: 'paper',
+      type: 'enum',
+      values: ['plain', 'lines', 'squares', 'dots'],
+      default: 'plain',
+      visibility: 'public',
+    },
     /** Fewest characters asked for: the student sees how many more to write. Nothing blocks a shorter answer. */
     { name: 'minlength', type: 'integer', min: 0, max: 2000, visibility: 'public' },
     /** Most characters the box takes (2000 without it). */

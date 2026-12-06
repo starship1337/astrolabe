@@ -1,0 +1,47 @@
+[
+  {
+    "name": "written on every paper: stored for the teacher, never graded",
+    "answers": {
+      "describe": "Mars is the fourth planet from the Sun. It looks red because of the rusty dust on it.\nIt has the tallest volcano we know.",
+      "sum": "24 × 60 = 1440\n1440 + 37 = 1477 minutes",
+      "moons": "Phobos and Deimos.",
+      "pack": "A telescope."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "more lines than the box shows",
+    "answers": {
+      "describe": "One.\nTwo.\nThree.\nFour.\nFive.\nSix."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "describe": 300
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

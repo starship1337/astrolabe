@@ -1,6 +1,6 @@
 import type { ComponentManifest, MessageCatalog } from '@astl/core';
 import { type ElementRegistration, SingleSlotElement } from '@astl/player';
-import { type CSSResultGroup, css, html, LitElement, nothing, type TemplateResult } from 'lit';
+import { type CSSResultGroup, css, html, LitElement, nothing, type TemplateResult, unsafeCSS } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { blockStyles } from '../block-styles.js';
@@ -12,6 +12,16 @@ const MAX_LENGTH = 2000;
 
 /** The counter is announced once typing pauses this long, never on every key. */
 const PAUSE_MS = 1000;
+
+/** Papers that rule the box; `plain` draws none. */
+const PAPERS: ReadonlySet<string> = new Set(['lines', 'squares', 'dots']);
+
+/** `textarea[rows="n"]` rules: the lines a ruled box shows at least, from its rows, so the host is never written to. */
+const LINE_RULES = unsafeCSS(
+  Array.from({ length: 20 }, (_, i) => `textarea[rows="${i + 1}"] { --astl-paper-lines: ${i + 1}; }`).join(
+    '\n',
+  ),
+);
 
 /**
  * `<astl-long-answer>`: a native text area labelled by the slotted prompt, with a character counter and, below a
@@ -77,6 +87,54 @@ export class LongAnswerElement extends SingleSlotElement {
         margin-inline-start: auto;
       }
     `,
+    // Paper: the line height is the spacing of the rules, so the text sits on them (each rule a little under the
+    // baseline of its line); the box is at least its lines high and grows by whole lines, the rules moving with the
+    // text where it scrolls instead (no field-sizing). Rules in the paper's own colour (grey in hc), printed as drawn.
+    // Squares are half a line wide and high, a grid line on each rule; dots sit on the rules.
+    css`
+      textarea[data-paper] {
+        --astl-paper-line: 1.75em;
+        --astl-paper-rule: calc(var(--astl-paper-line) / 2 + 0.45em);
+        --astl-paper-width: max(1px, 0.06em);
+        min-block-size: calc(var(--astl-paper-lines, 5) * var(--astl-paper-line) + 2 * var(--astl-outline-width));
+        line-height: var(--astl-paper-line);
+        field-sizing: content;
+        resize: none;
+        background-attachment: local;
+        print-color-adjust: exact;
+      }
+      textarea[data-paper='lines'] {
+        background-image: linear-gradient(
+          to bottom,
+          transparent var(--astl-paper-rule),
+          var(--astl-rule) var(--astl-paper-rule),
+          var(--astl-rule) calc(var(--astl-paper-rule) + var(--astl-paper-width)),
+          transparent calc(var(--astl-paper-rule) + var(--astl-paper-width))
+        );
+        background-size: 100% var(--astl-paper-line);
+      }
+      textarea[data-paper='squares'] {
+        background-image:
+          linear-gradient(to bottom, var(--astl-rule) var(--astl-paper-width), transparent var(--astl-paper-width)),
+          linear-gradient(to right, var(--astl-rule) var(--astl-paper-width), transparent var(--astl-paper-width));
+        background-size:
+          100% calc(var(--astl-paper-line) / 2),
+          calc(var(--astl-paper-line) / 2) 100%;
+        background-position:
+          0 calc(var(--astl-paper-rule) - var(--astl-paper-line) / 2),
+          0 0;
+      }
+      textarea[data-paper='dots'] {
+        background-image: radial-gradient(
+          circle,
+          var(--astl-rule) calc(var(--astl-paper-width) * 1.3),
+          transparent calc(var(--astl-paper-width) * 1.3 + 0.5px)
+        );
+        background-size: calc(var(--astl-paper-line) / 3) var(--astl-paper-line);
+        background-position: 0 calc(var(--astl-paper-rule) - var(--astl-paper-line) / 2);
+      }
+    `,
+    LINE_RULES,
     blockStyles,
   ];
 
@@ -99,7 +157,8 @@ export class LongAnswerElement extends SingleSlotElement {
   }
 
   protected override render(): TemplateResult {
-    const rows = this.numberAttribute('rows') ?? 5;
+    const rows = this.numberAttribute('lines') ?? this.numberAttribute('rows') ?? 5;
+    const paper = this.stringAttribute('paper') ?? 'plain';
     const { counter, hint } = this.#notes();
     const ui = this.uiLanguage;
     // The label holds the prompt and the box: the prompt names it, and the whole label is a target that focuses it.
@@ -109,6 +168,7 @@ export class LongAnswerElement extends SingleSlotElement {
         <textarea
           part="input"
           rows=${rows}
+          data-paper=${ifDefined(PAPERS.has(paper) ? paper : undefined)}
           maxlength=${this.numberAttribute('maxlength') ?? MAX_LENGTH}
           placeholder=${ifDefined(this.stringAttribute('placeholder') ?? undefined)}
           lang=${ifDefined(this.contentLang || undefined)}

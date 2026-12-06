@@ -23,6 +23,8 @@ export const longAnswerEditor: EditorDescriptor = {
     },
   ],
   fields: [
+    { kind: 'attribute', name: 'lines', label: 'editor.lines', help: 'editor.linesHelp' },
+    { kind: 'attribute', name: 'paper', label: 'editor.paper' },
     { kind: 'attribute', name: 'rows', label: 'editor.rows', help: 'editor.rowsHelp' },
     { kind: 'attribute', name: 'minlength', label: 'editor.minlength', help: 'editor.minlengthHelp' },
     { kind: 'attribute', name: 'maxlength', label: 'editor.maxlength', help: 'editor.maxlengthHelp' },

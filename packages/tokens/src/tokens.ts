@@ -84,6 +84,7 @@ export type ColorToken =
   | 'ink'
   | 'ink-muted'
   | 'line'
+  | 'rule'
   | 'outline'
   | 'accent'
   | 'on-accent'
@@ -195,6 +196,8 @@ export const tokens: Tokens = {
       ink: '#16191d',
       'ink-muted': '#4f5763',
       line: '#d3d7de',
+      // The lines of paper (a long answer's ruled, squared or dotted box): decoration, under the text.
+      rule: '#c3c9d2',
       outline: '#6b7380',
       accent: '#1d55c9',
       'on-accent': '#ffffff',
@@ -218,6 +221,7 @@ export const tokens: Tokens = {
       ink: '#eceef1',
       'ink-muted': '#aab1bc',
       line: '#3a3f47',
+      rule: '#4a515c',
       outline: '#8a929e',
       accent: '#8bb3ff',
       'on-accent': '#0a1530',
@@ -241,6 +245,8 @@ export const tokens: Tokens = {
       ink: '#000000',
       'ink-muted': '#2b2b2b',
       line: '#000000',
+      // Grey, not black: a grid of black lines would cross every letter written on it.
+      rule: '#8a8a8a',
       outline: '#000000',
       accent: '#000000',
       'on-accent': '#ffffff',
@@ -265,6 +271,7 @@ export const tokens: Tokens = {
     ink: 'CanvasText',
     'ink-muted': 'CanvasText',
     line: 'GrayText',
+    rule: 'GrayText',
     outline: 'ButtonText',
     accent: 'Highlight',
     'on-accent': 'HighlightText',

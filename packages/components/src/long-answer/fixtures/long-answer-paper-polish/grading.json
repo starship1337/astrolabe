@@ -1,0 +1,35 @@
+[
+  {
+    "name": "zapisane na każdej kartce, dla nauczyciela",
+    "answers": {
+      "dzien": "Rano idę do szkoły. Po lekcjach gram w piłkę z kolegami.\nWieczorem czytam książkę o kosmosie.",
+      "liczby": "125 + 78 = 203",
+      "zdanie": "lato i długie wakacje."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "dzien": ["Rano"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

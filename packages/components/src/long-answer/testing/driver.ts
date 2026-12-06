@@ -31,7 +31,8 @@ const number = (value: string | undefined, fallback: number) =>
 export const driver: ComponentDriver<Model, string> = {
   tag: longAnswerManifest.tag,
   model: (element) => ({
-    rows: number(element.attrs.rows, 5),
+    // `lines` (paper) takes the place of `rows`.
+    rows: number(element.attrs.lines ?? element.attrs.rows, 5),
     min: number(element.attrs.minlength, 0),
     max: number(element.attrs.maxlength, MAX_OPEN_ANSWER_LENGTH),
     placeholder: element.attrs.placeholder ?? '',

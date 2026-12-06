@@ -5,7 +5,8 @@
 // content language this browser cannot hyphenate (headless Chromium on Linux has no Polish dictionary): `word-break`
 // does not judge words in `hyphens: auto` boxes of such a language, which a reader's browser would hyphenate.
 //
-//   node check-visual.mjs [--fixture <name>] [--look default|playful|notebook] [--rule <name>] [--rules]
+//   node check-visual.mjs [--fixture <name>] [--look default|playful|notebook] [--media screen|print] [--rule <name>]
+//                         [--rules]
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { ALLOWED } from './check-visual-allow.mjs';
@@ -15,6 +16,7 @@ const { values } = parseArgs({
   options: {
     fixture: { type: 'string', default: '' },
     look: { type: 'string', default: '' },
+    media: { type: 'string', default: '' },
     rule: { type: 'string', default: '' },
     rules: { type: 'boolean', default: false },
     allowed: { type: 'boolean', default: false },
@@ -24,7 +26,7 @@ const { values } = parseArgs({
 /**
  * The runs. The default look takes the matrix's pairwise plan: every (width, theme), (width, locale) and (theme,
  * locale) pair once, in 9 runs. The looks are off in hc: light and dark at both ends of the width range, the UI
- * locales alternating.
+ * locales alternating. One run prints (print media, at a page's width): what a page shows on paper.
  */
 const RUNS = [
   { look: 'default', width: 320, theme: 'light', locale: 'pl' },
@@ -42,7 +44,11 @@ const RUNS = [
     { look, width: 1280, theme: 'light', locale: 'pl' },
     { look, width: 1280, theme: 'dark', locale: 'en' },
   ]),
-].filter((run) => values.look === '' || run.look === values.look);
+  { look: 'default', width: 768, theme: 'light', locale: 'pl', media: 'print' },
+]
+  .map((run) => ({ media: 'screen', ...run }))
+  .filter((run) => values.look === '' || run.look === values.look)
+  .filter((run) => values.media === '' || run.media === values.media);
 
 const rulesScript = join(import.meta.dirname, 'visual-rules.js');
 const allowed = (failure) =>
@@ -83,6 +89,7 @@ try {
         },
         { width: Math.max(1440, run.width + 200), height: 1000 },
       );
+      if (run.media === 'print') await page.emulateMedia({ media: 'print' });
       await page.addScriptTag({ path: rulesScript });
       // Media metadata and captions load lazily: give them a moment before they are judged.
       await page.waitForTimeout(500);
@@ -93,13 +100,19 @@ try {
       }
       const lines = found
         .filter((f) => values.rule === '' || f.rule === values.rule)
-        .map((f) => ({ ...f, look: run.look, theme: run.theme, width: run.width, locale: run.locale }));
+        .map((f) => ({
+          ...f,
+          look: run.media === 'print' ? `${run.look} print` : run.look,
+          theme: run.theme,
+          width: run.width,
+          locale: run.locale,
+        }));
       const kept = lines.filter((f) => !allowed(f));
       excused += lines.length - kept.length;
       failures = failures.concat(values.allowed ? lines : kept);
       const seconds = ((Date.now() - started) / 1000).toFixed(0);
       console.error(
-        `${run.look} ${run.theme} ${run.width}px ${run.locale}: ${kept.length} failures (${seconds} s)`,
+        `${run.look}${run.media === 'print' ? ' print' : ''} ${run.theme} ${run.width}px ${run.locale}: ${kept.length} failures (${seconds} s)`,
       );
     }
   };

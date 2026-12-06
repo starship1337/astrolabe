@@ -1,7 +1,7 @@
 /**
  * `<astl-long-answer>` in a real player, for what the fixture matrix cannot see: a paste at the native limit, the
  * counter and the hint describing the box, announcements after a pause (never on every key), the single-line box,
- * and a hand-in that stores the text for the teacher.
+ * paper (its lines, rules and growth by whole lines) and a hand-in that stores the text for the teacher.
  */
 import {
   type AttemptPolicy,
@@ -12,6 +12,7 @@ import {
 } from '@astl/core';
 import { localChecker } from '@astl/engine';
 import { type AstlPlayer, definePlayer } from '@astl/player';
+import axe from 'axe-core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { press } from '../matrix/testing/keyboard.js';
@@ -189,5 +190,80 @@ describe('handing in', () => {
     ).toHaveLength(0);
     expect(boxes.map((b) => b.readOnly)).toEqual([true, true]);
     expect(hint(boxes[1] as HTMLTextAreaElement), 'no hint once nothing can be written').toBeNull();
+  });
+});
+
+describe('paper', () => {
+  const px = (value: string) => Number.parseFloat(value);
+  const lineOf = (box: HTMLTextAreaElement) => px(getComputedStyle(box).lineHeight);
+  const borders = (box: HTMLTextAreaElement) => {
+    const style = getComputedStyle(box);
+    return px(style.borderBlockStartWidth) + px(style.borderBlockEndWidth);
+  };
+
+  it('Given lines="4" and paper="lines", Then the box is four lines high, its rules as far apart as its lines', async () => {
+    const { boxes } = await mount('long-answer/long-answer-paper');
+    const box = boxes[0] as HTMLTextAreaElement;
+    const style = getComputedStyle(box);
+    expect([box.rows, box.dataset.paper]).toEqual([4, 'lines']);
+    expect(lineOf(box)).toBeCloseTo(1.75 * px(style.fontSize), 1);
+    expect(box.getBoundingClientRect().height).toBeCloseTo(4 * lineOf(box) + borders(box), 0);
+    // One rule a line: the pattern repeats every line, drawn in the paper's colour.
+    expect(px(style.backgroundSize.split(' ')[1] ?? '')).toBeCloseTo(lineOf(box), 1);
+    expect(style.backgroundImage).toContain('linear-gradient');
+    expect(style.printColorAdjust).toBe('exact');
+    expect(style.resize).toBe('none');
+  });
+
+  it('Given a box of four lines, When the student writes six, Then it grows to six whole lines and keeps its rules', async () => {
+    const { boxes } = await mount('long-answer/long-answer-paper');
+    const box = boxes[0] as HTMLTextAreaElement;
+    box.focus();
+    await press([{ text: 'One.\nTwo.\nThree.\nFour.\nFive.\nSix.' }]);
+    await settled(box);
+    expect(box.getBoundingClientRect().height).toBeCloseTo(6 * lineOf(box) + borders(box), 0);
+    expect(box.scrollHeight).toBeLessThanOrEqual(box.clientHeight);
+    expect(getComputedStyle(box).backgroundImage).toContain('linear-gradient');
+  });
+
+  it('draws squares and dots, takes lines over rows, and leaves a plain box as it was', async () => {
+    const { boxes } = await mount('long-answer/long-answer-paper');
+    const [, squares, dots, one] = boxes as [
+      HTMLTextAreaElement,
+      HTMLTextAreaElement,
+      HTMLTextAreaElement,
+      HTMLTextAreaElement,
+    ];
+    expect(squares.dataset.paper).toBe('squares');
+    expect(getComputedStyle(squares).backgroundImage.match(/linear-gradient/g)).toHaveLength(2);
+    expect(dots.dataset.paper).toBe('dots');
+    expect(getComputedStyle(dots).backgroundImage).toContain('radial-gradient');
+    // lines="1" with rows="6": one line, a single-line answer.
+    expect(one.rows).toBe(1);
+    expect(one.getBoundingClientRect().height).toBeCloseTo(lineOf(one) + borders(one), 0);
+    document.body.replaceChildren();
+    const plain = (await mount('long-answer/long-answer-basic')).boxes[0] as HTMLTextAreaElement;
+    expect(plain.hasAttribute('data-paper')).toBe(false);
+    expect([getComputedStyle(plain).backgroundImage, getComputedStyle(plain).resize]).toEqual([
+      'none',
+      'vertical',
+    ]);
+  });
+
+  it('keeps its rules in every theme, grey in high contrast, with no serious accessibility violations', async () => {
+    const rules: Record<string, string> = {};
+    for (const theme of ['light', 'dark', 'hc']) {
+      const { player, boxes } = await mount('long-answer/long-answer-paper-polish', PRACTICE_POLICY, 'pl');
+      player.setAttribute('theme', theme);
+      await player.updateComplete;
+      const box = boxes[0] as HTMLTextAreaElement;
+      rules[theme] = getComputedStyle(box).getPropertyValue('--astl-rule').trim();
+      expect(getComputedStyle(box).backgroundImage, theme).toContain('linear-gradient');
+      const results = await axe.run(document.body, { resultTypes: ['violations'] });
+      const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      expect(serious.map((v) => `${theme} ${v.id}`)).toEqual([]);
+      document.body.replaceChildren();
+    }
+    expect(rules).toEqual({ light: '#c3c9d2', dark: '#4a515c', hc: '#8a8a8a' });
   });
 });
