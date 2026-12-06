@@ -114,6 +114,12 @@ export const LAYOUT_COLUMNS: Readonly<Record<EditorLayoutShape, readonly (number
 const column = (content = '<p></p>', grow: number | null = null) =>
   `<astl-column${grow === null ? '' : ` style="flex-grow: ${grow}"`}>${content}</astl-column>`;
 
+/**
+ * The source of a new frame (`astl-box`, the insert menu's "Frame"): its look by default, an empty title for the author
+ * to write and an empty paragraph under it.
+ */
+export const FRAME_SOURCE = '<astl-box><astl-box-title></astl-box-title><p></p></astl-box>';
+
 /** The source of a layout; `picture-text` takes the source of its picture. */
 export function layoutHtml(name: LayoutName, picture = ''): string {
   const columns =

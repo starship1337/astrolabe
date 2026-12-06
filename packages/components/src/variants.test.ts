@@ -53,7 +53,10 @@ describe.each(variedFixtures)('$id', (fixture) => {
       const cases = await Promise.all(fixture.grading.map(resolveCase));
       for (const variant of manifest.variants?.values ?? []) {
         const result = await compiled(withVariant(fixture.source, manifest.tag, variant));
-        expect(result.view.replace(/ variant="[a-z-]+"/g, ''), variant).toBe(base.view);
+        // Only the type's own `variant`: a frame (`astl-box`) has one of its own.
+        expect(withVariant(result.view, manifest.tag, null), variant).toBe(
+          withVariant(base.view, manifest.tag, null),
+        );
         expect(result.view).toContain(`variant="${variant}"`);
         expect(withoutHash(result.key), variant).toEqual(withoutHash(base.key));
         expect(withoutHash(result.metadata), variant).toEqual(withoutHash(base.metadata));

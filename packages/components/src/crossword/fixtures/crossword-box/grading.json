@@ -1,0 +1,144 @@
+[
+  {
+    "name": "nothing written",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "zoo/cat": "empty",
+        "zoo/deer": "empty",
+        "zoo/tiger": "empty",
+        "zoo/frog": "empty"
+      }
+    }
+  },
+  {
+    "name": "every word right",
+    "answers": {
+      "zoo/0-0": "C",
+      "zoo/0-1": "A",
+      "zoo/0-2": "T",
+      "zoo/1-2": "I",
+      "zoo/2-2": "G",
+      "zoo/3-2": "E",
+      "zoo/4-2": "R",
+      "zoo/2-4": "F",
+      "zoo/3-4": "R",
+      "zoo/4-4": "O",
+      "zoo/5-4": "G",
+      "zoo/3-1": "D",
+      "zoo/3-3": "E"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "zoo/cat": "correct",
+        "zoo/deer": "correct",
+        "zoo/tiger": "correct",
+        "zoo/frog": "correct"
+      }
+    }
+  },
+  {
+    "name": "1 across right, 2 down with one wrong letter",
+    "answers": {
+      "zoo/0-0": "C",
+      "zoo/0-1": "A",
+      "zoo/0-2": "T",
+      "zoo/1-2": "O",
+      "zoo/2-2": "G",
+      "zoo/3-2": "E",
+      "zoo/4-2": "R"
+    },
+    "expect": {
+      "score": 1,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "zoo/cat": "correct",
+        "zoo/deer": "incorrect",
+        "zoo/tiger": "incorrect",
+        "zoo/frog": "empty"
+      }
+    }
+  },
+  {
+    "name": "every word but one right: the last has only the letter it shares",
+    "answers": {
+      "zoo/0-0": "C",
+      "zoo/0-1": "A",
+      "zoo/0-2": "T",
+      "zoo/1-2": "I",
+      "zoo/2-2": "G",
+      "zoo/3-2": "E",
+      "zoo/4-2": "R",
+      "zoo/3-1": "D",
+      "zoo/3-3": "E",
+      "zoo/3-4": "R"
+    },
+    "expect": {
+      "score": 3,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "zoo/cat": "correct",
+        "zoo/deer": "correct",
+        "zoo/tiger": "correct",
+        "zoo/frog": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "every square wrong",
+    "answers": {
+      "zoo/0-0": "Z",
+      "zoo/0-1": "Z",
+      "zoo/0-2": "Z",
+      "zoo/1-2": "Z",
+      "zoo/2-2": "Z",
+      "zoo/2-4": "Z",
+      "zoo/3-1": "Z",
+      "zoo/3-2": "Z",
+      "zoo/3-3": "Z",
+      "zoo/3-4": "Z",
+      "zoo/4-2": "Z",
+      "zoo/4-4": "Z",
+      "zoo/5-4": "Z"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "zoo/cat": "incorrect",
+        "zoo/deer": "incorrect",
+        "zoo/tiger": "incorrect",
+        "zoo/frog": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as empty",
+    "answers": {
+      "zoo/0-0": 7,
+      "zoo/0-1": "A",
+      "zoo/0-2": "T",
+      "zoo/1-2": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "zoo/cat": "incorrect",
+        "zoo/deer": "empty",
+        "zoo/tiger": "incorrect",
+        "zoo/frog": "empty"
+      }
+    }
+  }
+]

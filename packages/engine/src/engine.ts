@@ -4,6 +4,10 @@
  */
 import {
   allAttributes,
+  BADGE_TAG,
+  BOX_LABEL_TAG,
+  BOX_TAG,
+  BOX_TITLE_TAG,
   CLASS_ATTRIBUTE,
   COLUMN_TAG,
   COLUMNS_TAG,
@@ -44,7 +48,17 @@ const MIN_SECRET_BYTES = 16;
 const NAME_PATTERN = /^[a-z][a-z0-9-]*$/;
 const KEBAB = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 /** Elements of the format itself, which no component can be. A child can share a tag: inside its host it wins. */
-const FORMAT_TAGS: ReadonlySet<string> = new Set([DOC_TAG, PAGE_TAG, STYLE_TAG, COLUMNS_TAG, COLUMN_TAG]);
+const FORMAT_TAGS: ReadonlySet<string> = new Set([
+  DOC_TAG,
+  PAGE_TAG,
+  STYLE_TAG,
+  COLUMNS_TAG,
+  COLUMN_TAG,
+  BADGE_TAG,
+  BOX_TAG,
+  BOX_TITLE_TAG,
+  BOX_LABEL_TAG,
+]);
 
 function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<string, SlotKind>): void {
   const tag = manifest.tag;

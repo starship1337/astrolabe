@@ -243,10 +243,13 @@ interface CheckRow {
   readonly summaryId: string;
 }
 
-/** Where an element's row goes: after the block of the page (or column) that holds it. */
+/** Where an element's row goes: after the block of the page (or column, or frame) that holds it. */
 function anchorOf(element: Element): Element {
   let anchor = element;
-  while (anchor.parentElement !== null && !/^astl-(page|column|doc)$/.test(anchor.parentElement.localName)) {
+  while (
+    anchor.parentElement !== null &&
+    !/^astl-(page|column|doc|box)$/.test(anchor.parentElement.localName)
+  ) {
     anchor = anchor.parentElement;
   }
   return anchor;

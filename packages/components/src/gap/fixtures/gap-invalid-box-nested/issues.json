@@ -1,0 +1,12 @@
+[
+  {
+    "code": "BOX_NESTED",
+    "severity": "error",
+    "path": "astl-doc > astl-box[1] > astl-box[1]"
+  },
+  {
+    "code": "PLACEMENT_INVALID",
+    "severity": "error",
+    "path": "astl-doc > astl-box[1] > astl-box[1] > astl-box-title[1]"
+  }
+]

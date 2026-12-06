@@ -220,6 +220,8 @@
   "insert.layout.picture-text.description": "A picture you choose, with text next to it.",
   "insert.rule": "Horizontal line",
   "insert.rule.description": "A line between two parts of a page.",
+  "insert.frame": "Frame",
+  "insert.frame.description": "A box with a title around text and tasks.",
   "layout.section": "Columns",
   "layout.change": "Change layout",
   "layout.other": "Another layout",
@@ -272,6 +274,7 @@
   "style.target.component": "Element style",
   "style.target.column": "Column style",
   "style.target.layout": "Layout style",
+  "style.target.frame": "Frame style",
   "style.target.rule": "Line style",
   "style.position.inline": "In the text",
   "style.position.start": "On the left",
@@ -307,5 +310,7 @@
   "surface.moved": "Moved into {name}.",
   "surface.moveNone": "No question on this page",
   "surface.pagesCheckOn": "Every page has a Check of its own now.",
-  "surface.pagesCheckOff": "No page has a Check of its own now."
+  "surface.pagesCheckOff": "No page has a Check of its own now.",
+  "surface.frameTitle": "Frame title",
+  "surface.frameTag": "Tag"
 }

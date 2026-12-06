@@ -220,6 +220,8 @@
   "insert.layout.picture-text.description": "Wybrany obrazek, a obok niego tekst.",
   "insert.rule": "Linia pozioma",
   "insert.rule.description": "Linia oddzielająca części strony.",
+  "insert.frame": "Ramka",
+  "insert.frame.description": "Pole z tytułem wokół tekstu i zadań.",
   "layout.section": "Kolumny",
   "layout.change": "Zmień układ",
   "layout.other": "Inny układ",
@@ -272,6 +274,7 @@
   "style.target.component": "Styl elementu",
   "style.target.column": "Styl kolumny",
   "style.target.layout": "Styl układu",
+  "style.target.frame": "Styl ramki",
   "style.target.rule": "Styl linii",
   "style.position.inline": "W tekście",
   "style.position.start": "Po lewej",
@@ -307,5 +310,7 @@
   "surface.moved": "Przeniesiono do: {name}.",
   "surface.moveNone": "Na tej stronie nie ma pytań",
   "surface.pagesCheckOn": "Każda strona ma teraz własne sprawdzanie.",
-  "surface.pagesCheckOff": "Żadna strona nie ma już własnego sprawdzania."
+  "surface.pagesCheckOff": "Żadna strona nie ma już własnego sprawdzania.",
+  "surface.frameTitle": "Tytuł ramki",
+  "surface.frameTag": "Etykieta"
 }

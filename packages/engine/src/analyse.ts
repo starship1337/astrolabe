@@ -10,6 +10,12 @@ import {
   BADGE_SHAPES,
   BADGE_TAG,
   BLOCK_TAGS,
+  BOX_ICONS,
+  BOX_LABEL_TAG,
+  BOX_TAG,
+  BOX_TITLE_PLACES,
+  BOX_TITLE_TAG,
+  BOX_VARIANTS,
   CAPTION_TAG,
   CHECK_ATTRIBUTES,
   CHECK_FOR_ATTRIBUTE,
@@ -118,6 +124,9 @@ const RULE_TARGETS: ReadonlySet<string> = new Set([
   FIGURE_TAG,
   CAPTION_TAG,
   BADGE_TAG,
+  BOX_TAG,
+  BOX_TITLE_TAG,
+  BOX_LABEL_TAG,
 ]);
 /** The contrast WCAG asks of normal text (AA); large text may have less, and then the warning is only stricter. */
 const MIN_CONTRAST = 4.5;
@@ -233,6 +242,8 @@ interface Scope {
   readonly mode: 'flow' | 'inline' | 'text';
   /** The component whose child content this is. */
   readonly host: Host | null;
+  /** In a frame: where the frame stands (`top`: a page or the document, `column`: a layout's column); null outside one. */
+  readonly box: 'top' | 'column' | null;
   /** Inside help: its tag and the id of the interaction it belongs to (null for a page's). */
   readonly help: { readonly tag: string; readonly element: string | null } | null;
   readonly page: string | null;
@@ -284,7 +295,8 @@ function isBlank(nodes: readonly Node[]): boolean {
     n.type === 'text'
       ? n.value.trim() === ''
       : n.tag === 'br' ||
-        ((n.tag === 'p' || n.tag === COLUMNS_TAG || n.tag === COLUMN_TAG) && isBlank(n.children)),
+        ((n.tag === 'p' || n.tag === COLUMNS_TAG || n.tag === COLUMN_TAG || n.tag === BOX_TAG) &&
+          isBlank(n.children)),
   );
 }
 
@@ -303,7 +315,12 @@ function isSupportedFormat(value: string): boolean {
 
 function placementAllowed(display: 'inline' | 'block', scope: Scope): boolean {
   if (display === 'inline') return !scope.inLink && TEXT_PARENTS.has(scope.parent);
-  return scope.parent === PAGE_TAG || scope.parent === DOC_TAG || scope.parent === COLUMN_TAG;
+  return (
+    scope.parent === PAGE_TAG ||
+    scope.parent === DOC_TAG ||
+    scope.parent === COLUMN_TAG ||
+    scope.parent === BOX_TAG
+  );
 }
 
 function outOfRange(value: number, spec: AttributeSpec): boolean {
@@ -469,6 +486,7 @@ class Analyser {
       inLink: false,
       mode: 'flow',
       host: null,
+      box: null,
       help: null,
       page: null,
       pageIndex: 0,
@@ -852,6 +870,7 @@ class Analyser {
       return [];
     }
     if (tag === BADGE_TAG) return this.visitBadge(el, scope, place, where);
+    if (tag === BOX_TAG) return this.visitBox(el, scope, place, where);
     if (BLOCK_TAGS.has(tag) || INLINE_TAGS.has(tag)) {
       if (scope.mode === 'text' || (scope.mode === 'inline' && BLOCK_TAGS.has(tag))) {
         this.add(EngineIssue.ELEMENT_REMOVED, { tag }, where, 'warning');
@@ -883,6 +902,11 @@ class Analyser {
         return [];
       }
       if (tag === COLUMNS_TAG) return [this.visitColumns(el, scope, place, where)];
+      // A frame's title or tag out of its place (after the content, twice, outside a frame): its text stays.
+      if (tag === BOX_TITLE_TAG || tag === BOX_LABEL_TAG) {
+        this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
+        return this.visitNodes(el, scope, place.path);
+      }
       // A column without its layout (`astl-match` has columns of its own, which it reads itself). The content stays,
       // to be validated.
       if (tag === COLUMN_TAG && !(host && spec)) {
@@ -910,6 +934,7 @@ class Analyser {
       scope.help === null &&
       (scope.parent === PAGE_TAG ||
         scope.parent === COLUMN_TAG ||
+        scope.parent === BOX_TAG ||
         (scope.parent === DOC_TAG && !this.explicitPages));
     if (!onPage) {
       this.add(EngineIssue.PLACEMENT_INVALID, { tag: CHECK_TAG }, where);
@@ -943,7 +968,10 @@ class Analyser {
   private visitBadge(el: ElementNode, scope: Scope, place: Place, where: Where): Node[] {
     const id = own(el.attrs, 'id');
     const at: Where = { ...where, element: id ?? null };
-    const inText = TEXT_PARENTS.has(scope.parent) && !scope.inLink && scope.mode !== 'text';
+    const inText =
+      (TEXT_PARENTS.has(scope.parent) || scope.parent === BOX_TITLE_TAG || scope.parent === BOX_LABEL_TAG) &&
+      !scope.inLink &&
+      scope.mode !== 'text';
     if (!inText || (scope.host !== null && scope.mode !== 'flow')) {
       this.add(EngineIssue.PLACEMENT_INVALID, { tag: BADGE_TAG }, at);
       return this.visitNodes(el, scope, place.path);
@@ -999,6 +1027,70 @@ class Analyser {
   }
 
   /**
+   * A frame: directly on a page, in the document without pages or in a column, outside components and help; in another
+   * frame it is `BOX_NESTED`, elsewhere `PLACEMENT_INVALID`, and its content is validated where it stands. Its title and
+   * its tag lead it, inline text without components (a badge, a picture); then content as a page holds it.
+   */
+  private visitBox(el: ElementNode, scope: Scope, place: Place, where: Where): Node[] {
+    if (scope.box !== null) {
+      this.add(EngineIssue.BOX_NESTED, { tag: BOX_TAG }, where);
+      return this.visitNodes(el, scope, place.path);
+    }
+    const placed =
+      scope.host === null &&
+      scope.help === null &&
+      scope.mode === 'flow' &&
+      (scope.parent === PAGE_TAG ||
+        scope.parent === COLUMN_TAG ||
+        (scope.parent === DOC_TAG && !this.explicitPages));
+    if (!placed) {
+      this.add(EngineIssue.PLACEMENT_INVALID, { tag: BOX_TAG }, where);
+      return this.visitNodes(el, scope, place.path);
+    }
+    const attrs = this.richAttributes(el, where, scope);
+    const allowed: Readonly<Record<string, readonly string[]>> = {
+      'title-place': BOX_TITLE_PLACES,
+      variant: BOX_VARIANTS,
+      icon: BOX_ICONS,
+    };
+    for (const [name, values] of [...Object.entries(allowed), ['palette', null] as const]) {
+      const value = own(attrs, name);
+      if (value === undefined) continue;
+      const palette = parseIntegerValue(value);
+      const valid =
+        values === null
+          ? palette !== null && palette >= 1 && palette <= MAX_BADGE_PALETTE
+          : values.includes(value);
+      if (valid) continue;
+      this.invalid(BOX_TAG, name, value, values === null ? 'integer' : 'enum', values ?? [], where);
+      delete attrs[name];
+    }
+    const inner: Scope = {
+      ...scope,
+      ...this.below(attrs, scope),
+      parent: BOX_TAG,
+      box: scope.parent === COLUMN_TAG ? 'column' : 'top',
+    };
+    // The title, then the tag, may only lead: before the first content (text or any other element).
+    const content = el.children.findIndex((n) =>
+      n.type === 'text' ? !isHtmlWhitespace(n.value) : n.tag !== BOX_TITLE_TAG && n.tag !== BOX_LABEL_TAG,
+    );
+    let led = '';
+    const children = this.visitNodes(el, inner, place.path, (child, childPlace) => {
+      const head = child.tag === BOX_TITLE_TAG || child.tag === BOX_LABEL_TAG;
+      const leads = content === -1 || el.children.indexOf(child) < content;
+      const order = child.tag === BOX_TITLE_TAG ? led === '' : led !== BOX_LABEL_TAG;
+      if (!head || !leads || !order) return this.visitElement(child, inner, childPlace);
+      led = child.tag;
+      const at = this.where(inner, childPlace, child.tag);
+      const headAttrs = this.richAttributes(child, at, inner);
+      const text: Scope = { ...inner, ...this.below(headAttrs, inner), parent: child.tag, mode: 'inline' };
+      return [element(child.tag, headAttrs, this.visitNodes(child, text, childPlace.path))];
+    });
+    return [element(BOX_TAG, attrs, children)];
+  }
+
+  /**
    * A layout: 2 to 4 columns, directly on a page or in the document, outside components. Whatever its shape, its
    * content is still validated, each piece as what it is.
    */
@@ -1018,7 +1110,12 @@ class Analyser {
       return [element(COLUMN_TAG, column, this.visitNodes(child, content, childPlace.path))];
     });
     if (children.some((n) => n.type === 'text' && !isHtmlWhitespace(n.value))) stray = true;
-    const placed = scope.host === null && (scope.parent === PAGE_TAG || scope.parent === DOC_TAG);
+    // In a frame on a page too, never in one in a column: two layout levels at most.
+    const placed =
+      scope.host === null &&
+      (scope.parent === PAGE_TAG ||
+        scope.parent === DOC_TAG ||
+        (scope.parent === BOX_TAG && scope.box === 'top'));
     if (!placed || stray || columns < MIN_COLUMNS || columns > MAX_COLUMNS) {
       this.add(EngineIssue.COLUMNS_INVALID, { tag: COLUMNS_TAG }, where);
     }
@@ -1338,7 +1435,7 @@ class Analyser {
         this.add(EngineIssue.COMPONENT_NESTED, { tag: child.tag, parent: tag }, where);
       } else if (child.tag === COLUMNS_TAG || child.tag === COLUMN_TAG) {
         this.add(EngineIssue.COLUMNS_INVALID, { tag: child.tag }, where);
-      } else if (child.tag === STYLE_TAG) {
+      } else if (child.tag === STYLE_TAG || child.tag === BOX_TAG) {
         this.add(EngineIssue.PLACEMENT_INVALID, { tag: child.tag }, where);
       } else if (child.tag.includes('-') && child.tag !== DOC_TAG && child.tag !== PAGE_TAG) {
         // A child another type declares is known, just not accepted here.

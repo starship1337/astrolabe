@@ -12,7 +12,7 @@ import {
 } from 'lit';
 import { type Authoring, insertBadge, insertCheck, type PictureFields, pictureHtml } from '../authoring.js';
 import { scanElements } from '../scan.js';
-import { LAYOUTS, type LayoutName, layoutHtml } from '../style-model.js';
+import { FRAME_SOURCE, LAYOUTS, type LayoutName, layoutHtml } from '../style-model.js';
 import { AuthoringElement } from './base.js';
 import type { HelpKind } from './help-form.js';
 import type { AstlPictureDialog } from './picture-dialog.js';
@@ -60,6 +60,11 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
   ['rule', svg`<path d="M2.5 10h15"/><path d="M4.5 5.5h11M4.5 14.5h7" opacity="0.45"/>`],
   // A badge: a pill holding a one.
   ['badge', svg`<rect x="2.5" y="5.5" width="15" height="9" rx="4.5"/><path d="M9 8.5l1.5-1v5"/>`],
+  // A frame: a box with its title on the top border, lines of text in it.
+  [
+    'frame',
+    svg`<path d="M6 4.5H4A1.5 1.5 0 0 0 2.5 6v9A1.5 1.5 0 0 0 4 16.5h12a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 16 4.5h-2"/><path d="M8 4.5h4"/><path d="M5.5 10h9M5.5 13h6" opacity="0.45"/>`,
+  ],
 ]);
 
 /** What "Hint", "Explanation" and "Feedback" add (`addHelp`). */
@@ -311,6 +316,16 @@ export class AstlInsertMenu extends AuthoringElement {
     return source;
   }
 
+  /**
+   * Inserts a frame at the cursor (`EditorStyles.insertLayout`), the cursor in its title. Returns its HTML, or null
+   * without an editor or one that cannot.
+   */
+  insertFrame(): string | null {
+    if (this.adapter?.style?.insertLayout(FRAME_SOURCE) !== true) return null;
+    this.#inserted(FRAME_SOURCE);
+    return FRAME_SOURCE;
+  }
+
   /** Inserts a badge at the cursor (`insertBadge`), selected for its card. Returns its HTML, or null without an editor. */
   insertBadge(): string | null {
     if (this.adapter === null) return null;
@@ -534,6 +549,16 @@ export class AstlInsertMenu extends AuthoringElement {
                 { content: `layout-${name}` },
                 () => void this.insertLayout(name),
               ),
+            ),
+            this.#button(
+              'block',
+              'frame',
+              this.t('insert.frame'),
+              this.t('insert.frame.description'),
+              { content: 'frame' },
+              () => {
+                this.insertFrame();
+              },
             ),
             this.#button(
               'block',

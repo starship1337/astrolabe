@@ -108,6 +108,25 @@ export const MIN_COLUMNS = 2;
 export const MAX_COLUMNS = 4;
 
 /**
+ * A frame: a box that groups text and components under an optional title, directly on a page, in the document or in a
+ * column, never in another frame (`BOX_NESTED`). `astl-box-title` (optional, first) holds inline text (formatting, a
+ * badge, a picture, whose `alt` then names the frame); `astl-box-tag` (optional, right after the title or first) a
+ * second, outlined part of it; then content as a page holds it: blocks, figures, block components, Check elements, and
+ * a layout unless the frame stands in a column (two layout levels at most). Its questions grade as they would outside
+ * it. Its look: `title-place`, `variant`, `icon` and `palette` 1 to 8.
+ */
+export const BOX_TAG = 'astl-box';
+export const BOX_TITLE_TAG = 'astl-box-title';
+export const BOX_LABEL_TAG = 'astl-box-tag';
+/** Where the title stands: at the top inside (default), on the top border, in a pill across it, in a tab above it. */
+export const BOX_TITLE_PLACES = ['inside', 'border', 'pill', 'tab'] as const;
+/** A border (default), a tint with no border, or a card with a soft shadow (for tinted pages). */
+export const BOX_VARIANTS = ['outline', 'soft', 'card'] as const;
+export const BOX_ICONS = ['info', 'tip', 'warning', 'book', 'pencil', 'checklist', 'star'] as const;
+/** The look of a frame in a view; besides them it keeps `lang`, `dir` and `style`, as any element of rich text. */
+export const BOX_ATTRIBUTES: readonly string[] = ['title-place', 'variant', 'icon', 'palette'];
+
+/**
  * A badge: a number or a short text in a shape (a lesson number in a shield, a level pill, a tag). Inline, in text as
  * an inline component sits there, outside the children of components and never in a link or another badge; a rich
  * block's content (a callout's) may hold one. It holds plain text, at most MAX_BADGE_LENGTH characters
@@ -133,6 +152,7 @@ export const TAG_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
   ol: ['start'],
   img: ['src', 'alt', 'width', 'height'],
   [BADGE_TAG]: BADGE_ATTRIBUTES,
+  [BOX_TAG]: BOX_ATTRIBUTES,
 };
 
 /** The attribute of a rich-text element that holds a URL, checked by the URL policy. */

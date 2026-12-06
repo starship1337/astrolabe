@@ -20,6 +20,14 @@ describe('scanElements', () => {
     expect(found(source)[2]?.text).toBe(match);
   });
 
+  it('Given a frame, Then it skips the frame, its title and its tag, and finds what they hold', () => {
+    const badge = '<astl-badge id="b1">1</astl-badge>';
+    const source =
+      `<astl-doc lang="en"><astl-box icon="book"><astl-box-title>${badge} Read</astl-box-title>` +
+      `<astl-box-tag>note</astl-box-tag><p>${GAP}</p></astl-box></astl-doc>`;
+    expect(found(source).map((e) => e.tag)).toEqual(['astl-badge', 'astl-gap']);
+  });
+
   it('finds pages and components with exact offsets, in document order', () => {
     const page = `<astl-page id="p1" label="Rozgrzewka"><p>Lis to ${GAP}.</p></astl-page>`;
     const source = `<astl-doc lang="pl">\n  ${page}\n</astl-doc>\n`;

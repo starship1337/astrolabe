@@ -237,7 +237,7 @@ export interface EditorFormatState {
  * outline lists the same blocks
  * (`OutlinePage.blocks`). The content format has no blocks: they are a way to show and move a page's content. A
  * layout is not a block either: the blocks in its columns are on the page's list, in reading order, and a column's
- * content divides as a page's does.
+ * content divides as a page's does; nor is a frame: the blocks it holds are, its title and tag aside.
  */
 export interface EditorBlockPlace {
   /** The page's source id, or null for the content of a document without pages. */
@@ -257,8 +257,8 @@ export interface EditorInsertOptions {
 
 /**
  * What takes a style besides the selected text (`EditorStyles`): a picture in text or in a figure, a figure, the text
- * block with the cursor (a paragraph, a heading, a caption, an option), a component, a column, a layout or a selected
- * horizontal rule.
+ * block with the cursor (a paragraph, a heading, a caption, an option), a component, a column, a layout, a frame
+ * (`astl-box`) or a selected horizontal rule.
  */
 export type EditorStyleTargetKind =
   | 'picture'
@@ -267,6 +267,7 @@ export type EditorStyleTargetKind =
   | 'component'
   | 'column'
   | 'layout'
+  | 'frame'
   | 'rule';
 
 /** An element at the cursor that takes a style (`EditorStyleState.targets`). */
@@ -348,7 +349,11 @@ export interface EditorStyles {
    * the new name, which it returns. Null, changing nothing, past the limit or without a target of this kind.
    */
   saveRule(kind: EditorStyleTargetKind, label: string): string | null;
-  /** Inserts a layout (source HTML, one `<astl-columns>`) as `insert` does, the cursor in its first empty block. */
+  /**
+   * Inserts a layout (source HTML, one `<astl-columns>` or one frame, `<astl-box>`) as `insert` does, the cursor in its
+   * first empty block (a new frame's: its title). A frame never goes into a frame, nor a layout into a frame in a
+   * column: from inside one, it goes after it.
+   */
   insertLayout(html: string): boolean;
   /** The layout the cursor is in, or null. Absent: the editor cannot change a layout once inserted. */
   layout?(): EditorLayoutState | null;
@@ -359,6 +364,16 @@ export interface EditorStyles {
    * Returns false, changing nothing, without a layout at the cursor or for the shape it has.
    */
   editLayout?(edit: EditorLayoutEdit): boolean;
+  /** The frame (`astl-box`) the cursor is in, or null. Absent: the editor cannot change a frame once inserted. */
+  frame?(): EditorFrameState | null;
+  /**
+   * Changes the frame the cursor is in, in one undo step: one of its look's attributes (`BOX_ATTRIBUTES`) to a value,
+   * or to its default (null); its tag (`astl-box-tag`) added, the cursor in it, or taken away with its text; `unwrap`
+   * removes the frame and keeps its content in place, its title a heading and its tag a paragraph before it; `delete`
+   * removes it with its content (a host asks first when it holds any). Returns false, changing nothing, without a frame
+   * at the cursor or for what it already has.
+   */
+  editFrame?(edit: EditorFrameEdit): boolean;
 }
 
 /** The shapes a layout can be changed to: two or three equal columns, or a wide and a narrow one. */
@@ -373,6 +388,26 @@ export interface EditorLayoutState {
   readonly shape: EditorLayoutShape | null;
   readonly columns: number;
   /** Whether its columns hold nothing but empty paragraphs: it can go without asking. */
+  readonly empty: boolean;
+}
+
+/** An attribute of a frame's look (`BOX_ATTRIBUTES`). */
+export type EditorFrameAttribute = 'title-place' | 'variant' | 'icon' | 'palette';
+
+/** What `EditorStyles.editFrame` does to the frame at the cursor. */
+export type EditorFrameEdit =
+  | 'unwrap'
+  | 'delete'
+  | { readonly attribute: EditorFrameAttribute; readonly value: string | null }
+  | { readonly tag: boolean };
+
+/** The frame at the cursor (`EditorStyles.frame`). */
+export interface EditorFrameState {
+  /** Its look as written, by attribute; an attribute it does not have is absent (the default). */
+  readonly look: Readonly<Partial<Record<EditorFrameAttribute, string>>>;
+  /** Whether it has a tag. */
+  readonly tag: boolean;
+  /** Whether it holds nothing but empty paragraphs, with an empty title and tag: it can go without asking. */
   readonly empty: boolean;
 }
 
@@ -473,12 +508,14 @@ export interface EditorAdapter {
   /**
    * Moves a block one place up or down within its page, the cursor with it; returns false, changing nothing, at the
    * page's start or end or for a place that holds no block. One undo step. Absent: blocks do not move. A block in a
-   * column stays in its column; a block directly on the page moves past a whole layout, which itself never moves.
+   * column stays in its column; a block directly on the page moves past a whole layout, which itself never moves. A
+   * block next to a frame moves into it (its last place going up, its first going down), and a frame's first or last
+   * block out of it; a frame itself never moves.
    */
   moveBlock?(block: EditorBlockPlace, direction: 'up' | 'down'): boolean;
   /**
-   * Deletes a block: its component, or all of its text; a page or a column left without content keeps one empty
-   * paragraph.
+   * Deletes a block: its component, or all of its text; a page, a column or a frame left without content keeps one
+   * empty paragraph.
    * Returns false, changing nothing, for a place that holds no block. One undo step.
    */
   removeBlock?(block: EditorBlockPlace): boolean;

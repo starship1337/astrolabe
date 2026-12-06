@@ -22,6 +22,9 @@
 import {
   BADGE_ATTRIBUTES,
   BADGE_TAG,
+  BOX_LABEL_TAG,
+  BOX_TAG,
+  BOX_TITLE_TAG,
   CAPTION_TAG,
   CHECK_FOR_ATTRIBUTE,
   CHECK_LABEL_ATTRIBUTE,
@@ -73,6 +76,7 @@ import {
   widthChanges,
   widthPercent,
 } from '@astl/editor';
+import { BOX_ICON_PATHS } from '@astl/tokens';
 import { type Editor, Extension, type Extensions, Mark, Node } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import {
@@ -97,15 +101,21 @@ import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import { StarterKit } from '@tiptap/starter-kit';
 import {
   BADGE,
+  BOX,
+  BOX_LABEL,
+  BOX_TITLE,
   blocksExtension,
   CHECK_NODE,
+  headCount,
   historyKey,
+  isBoxHead,
   LAYOUT,
   LAYOUT_COLUMN,
   placeLabel,
   RULE,
   type SurfaceChange,
 } from './blocks.js';
+import { BOX_EMPTY, BOX_ICON, deleteFrameIn, framesExtension, isEmptyFrame, specIn } from './frames.js';
 import { currentLayoutExtension, deleteLayoutIn, isEmptyLayout, layoutAt } from './layouts.js';
 import { PAGE_ACTIONS, type PageAction, pageActionsOf } from './page-actions.js';
 import { inert } from './source.js';
@@ -1053,12 +1063,16 @@ function checksExtension(authoring: Authoring, manifests: readonly ComponentMani
     });
     return out;
   };
-  /** The positions of the Check elements directly in `node` and in its layouts' columns, as `checkNodes` meets them. */
+  /**
+   * The positions of the Check elements directly in `node`, in its layouts' columns and in its frames, as `checkNodes`
+   * meets them.
+   */
   const checkPositions = (node: PMNode, start: number): number[] => {
     const out: number[] = [];
     node.forEach((child, offset) => {
       const pos = start + offset;
       if (child.type.name === CHECK_NODE) out.push(pos);
+      else if (child.type.name === BOX) out.push(...checkPositions(child, pos + 1));
       else if (child.type.name === LAYOUT) {
         child.forEach((column, at) => {
           if (column.type.name === LAYOUT_COLUMN) out.push(...checkPositions(column, pos + 1 + at + 1));
@@ -1130,6 +1144,9 @@ function checksExtension(authoring: Authoring, manifests: readonly ComponentMani
           if (name === CHECK_NODE) return CHECK_TAG;
           if (name === LAYOUT) return COLUMNS_TAG;
           if (name === LAYOUT_COLUMN) return COLUMN_TAG;
+          if (name === BOX) return BOX_TAG;
+          if (name === BOX_TITLE) return BOX_TITLE_TAG;
+          if (name === BOX_LABEL) return BOX_LABEL_TAG;
           return name === 'heading' ? `h${node.attrs.level as number}` : name;
         },
         children: childrenOf,
@@ -1162,13 +1179,13 @@ function checksExtension(authoring: Authoring, manifests: readonly ComponentMani
             );
         }
       });
-      // After the block, directly in the page or its column, that holds the last question of the run.
+      // After the block, directly in the page, its column or its frame, that holds the last question of the run.
       for (const run of uncovered) {
         const last = questions.get(run.at(-1) ?? '');
         if (run.length < 2 || last === undefined) continue;
         const $last = doc.resolve(last.pos);
         let depth = $last.depth;
-        while (depth > 0 && ![PAGE, LAYOUT_COLUMN].includes($last.node(depth).type.name)) depth--;
+        while (depth > 0 && ![PAGE, LAYOUT_COLUMN, BOX].includes($last.node(depth).type.name)) depth--;
         const at = $last.after(depth + 1);
         decorations.push(
           // Before the tab and the notes of a block framed right there (sides -2 and -1): it ends the run above.
@@ -2142,8 +2159,8 @@ const badgeNode: Node = Node.create({
 /** The node name of `<astl-page>`. */
 const PAGE = 'astlPage';
 
-/** What a page or a document without pages holds: blocks, layouts, help for students and Check elements. */
-const PAGE_CONTENT = `(block | ${LAYOUT} | ${HELP} | ${CHECK})+`;
+/** What a page or a document without pages holds: blocks, layouts, frames, help for students and Check elements. */
+const PAGE_CONTENT = `(block | ${LAYOUT} | ${BOX} | ${HELP} | ${CHECK})+`;
 
 /**
  * A layout: `<astl-columns>` with its `<astl-column>`s, under their real tags (nothing in them asks for a node view).
@@ -2179,7 +2196,7 @@ const layoutNodes: readonly Node[] = [
   }),
   Node.create({
     name: LAYOUT_COLUMN,
-    content: `(block | ${CHECK})+`,
+    content: `(block | ${BOX} | ${CHECK})+`,
     isolating: true,
     selectable: false,
     addAttributes: () => sourceAttributes,
@@ -2189,6 +2206,174 @@ const layoutNodes: readonly Node[] = [
       { tag: COLUMN_TAG, context: `doc/|${PAGE}/|${LAYOUT_COLUMN}/`, skip: true, priority: 60 },
     ],
     renderHTML: ({ node }) => [COLUMN_TAG, { ...node.attrs.attributes }, 0],
+  }),
+];
+
+/** The icon of a frame's title, as the player draws it (`BOX_ICON_PATHS`), or null for none or one it does not know. */
+function boxIcon(name: string | undefined): SVGSVGElement | null {
+  const path = name === undefined ? undefined : BOX_ICON_PATHS[name];
+  if (path === undefined) return null;
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 20 20');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('astl-box-icon');
+  svg.appendChild(document.createElementNS(SVG_NS, 'path')).setAttribute('d', path);
+  return svg;
+}
+
+/** Where a frame's blocks start: after its title and tag. */
+const frameStart = (box: PMNode, pos: number): number => {
+  let start = pos + 1;
+  for (let i = 0; i < headCount(box); i++) start += box.child(i).nodeSize;
+  return start;
+};
+
+/**
+ * A frame: `<astl-box>` with its title (`<astl-box-title>`, always there in the editor: empty, it is not written) and
+ * its tag (`<astl-box-tag>`), then blocks, layouts and Check elements, under their real tags; the title's view puts the
+ * frame's icon before its text, as the player draws it. Outside the `block` group, so a list or a rich block holds
+ * none; isolating, so Backspace at the start of its title or Delete at the end of its last block stays in it. Enter in
+ * its title goes on in its tag or its first block; Backspace at the start of its tag or first block goes back to the
+ * end of the title or tag before it, never joining them (an empty tag goes, and an empty paragraph with blocks after
+ * it), and at the start of an empty frame takes the frame away; Delete at the end of its title or tag stays there. A
+ * frame in a frame, out of place, leaves its content where it is.
+ */
+const boxNodes: readonly Node[] = [
+  Node.create({
+    name: BOX,
+    content: `${BOX_TITLE} ${BOX_LABEL}? (block | ${LAYOUT} | ${CHECK})+`,
+    isolating: true,
+    addAttributes: () => sourceAttributes,
+    addKeyboardShortcuts() {
+      return {
+        Enter: ({ editor }) => {
+          const { $from } = editor.state.selection;
+          if (!isBoxHead($from.parent) || $from.depth < 2) return false;
+          const tr = editor.state.tr.deleteSelection();
+          const $at = tr.doc.resolve(tr.mapping.map($from.pos));
+          const box = $at.node($at.depth - 1);
+          const pos = $at.before($at.depth - 1);
+          const index = $at.index($at.depth - 1);
+          const next = box.child(index + 1);
+          let at = $at.after();
+          if (!next.isTextblock) {
+            const paragraph = tr.doc.type.schema.nodes.paragraph;
+            if (paragraph === undefined) return false;
+            at = frameStart(box, pos);
+            tr.insert(at, paragraph.create());
+          }
+          editor.view.dispatch(tr.setSelection(TextSelection.create(tr.doc, at + 1)).scrollIntoView());
+          return true;
+        },
+        Backspace: ({ editor }) => {
+          const { selection } = editor.state;
+          const { $from } = selection;
+          if (!selection.empty || $from.parentOffset > 0 || $from.depth < 2) return false;
+          const box = $from.node($from.depth - 1);
+          if (box.type.name !== BOX) return false;
+          const pos = $from.before($from.depth - 1);
+          const index = $from.index($from.depth - 1);
+          const tr = closeHistory(editor.state.tr);
+          if (index === 0) {
+            if (!isEmptyFrame(box)) return false;
+            deleteFrameIn(tr, { pos, node: box }, true);
+            editor.view.dispatch(tr.scrollIntoView());
+            return true;
+          }
+          if (!isBoxHead(box.child(index - 1))) return false;
+          const here = $from.parent;
+          const blocks = box.childCount - headCount(box);
+          const emptyTag = here.type.name === BOX_LABEL && here.content.size === 0;
+          const emptyLine = here.type.name === 'paragraph' && here.content.size === 0 && blocks > 1;
+          if (emptyTag || emptyLine) tr.delete($from.before(), $from.after());
+          // The end of the title or tag before: what precedes it in the frame did not move.
+          tr.setSelection(TextSelection.create(tr.doc, $from.before() - 1));
+          editor.view.dispatch(tr.scrollIntoView());
+          return true;
+        },
+        Delete: ({ editor }) => {
+          const { selection } = editor.state;
+          const { $from } = selection;
+          return (
+            selection.empty && isBoxHead($from.parent) && $from.parentOffset === $from.parent.content.size
+          );
+        },
+      };
+    },
+    parseHTML: () => [
+      // A frame in a frame is out of place: its content stays where it is.
+      { tag: BOX_TAG, context: `${BOX}/`, skip: true, priority: 60 },
+      { tag: BOX_TAG },
+    ],
+    renderHTML: ({ node }) => [BOX_TAG, { ...node.attrs.attributes }, 0],
+  }),
+  Node.create({
+    name: BOX_TITLE,
+    content: 'inline*',
+    defining: true,
+    selectable: false,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [
+      { tag: BOX_TITLE_TAG, context: `${BOX}/`, priority: 60 },
+      // Out of place, its content stays where it is.
+      { tag: BOX_TITLE_TAG, skip: true, priority: 59 },
+    ],
+    // An empty title is not written (`sourceOf`): a frame has none until the author writes one.
+    renderHTML: ({ node }) => [BOX_TITLE_TAG, { ...node.attrs.attributes }, 0],
+    addNodeView:
+      () =>
+      ({ node, decorations }) => {
+        const dom = document.createElement(BOX_TITLE_TAG);
+        const paint = painter(dom, BOX_TITLE_TAG);
+        const text = dom.appendChild(document.createElement('span'));
+        text.className = 'astl-box-text';
+        // The frame's icon comes with the decorations (`framesExtension`): its own attributes leave this view as it is.
+        let shown: string | null = null;
+        const render = (attrs: Record<string, unknown>, decorated: readonly Decoration[]) => {
+          const attributes = attrs.attributes as Attributes;
+          paint(attributes);
+          for (const name of ['lang', 'dir']) {
+            const value = attributes[name];
+            if (value === undefined) dom.removeAttribute(name);
+            else dom.setAttribute(name, value);
+          }
+          const specs = decorated as unknown as readonly { spec: Record<string, unknown> }[];
+          const empty = specIn(specs, BOX_EMPTY);
+          text.classList.toggle('astl-box-empty', empty !== null);
+          if (empty === null) delete text.dataset.placeholder;
+          else text.dataset.placeholder = empty;
+          const icon = specIn(specs, BOX_ICON);
+          if (icon === shown) return;
+          shown = icon;
+          dom.querySelector(':scope > .astl-box-icon')?.remove();
+          const svg = boxIcon(icon ?? undefined);
+          if (svg !== null) dom.prepend(svg);
+        };
+        render(node.attrs, decorations);
+        return {
+          dom,
+          contentDOM: text,
+          update: (next, decorated) => {
+            if (next.type.name !== BOX_TITLE) return false;
+            render(next.attrs, decorated);
+            return true;
+          },
+          // The icon is the view's own: its changes are no edits.
+          ignoreMutation: (mutation) => !text.contains(mutation.target) && mutation.type !== 'selection',
+        };
+      },
+  }),
+  Node.create({
+    name: BOX_LABEL,
+    content: 'inline*',
+    defining: true,
+    selectable: false,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [
+      { tag: BOX_LABEL_TAG, context: `${BOX}/`, priority: 60 },
+      { tag: BOX_LABEL_TAG, skip: true, priority: 59 },
+    ],
+    renderHTML: ({ node }) => [BOX_LABEL_TAG, { ...node.attrs.attributes }, 0],
   }),
 ];
 
@@ -2640,8 +2825,12 @@ function joinPage(tr: Transaction, pos: number, place: boolean): void {
   pageStep(tr, { key: 'surface.pageJoined', params: { page: joined, previous: joined - 1 } });
 }
 
-/** Whether a position on a page is in a layout: a column's edge is not the page's, even at the very start of the page. */
-const inLayout = ($pos: Selection['$from']): boolean => $pos.depth > 1 && $pos.node(2).type.name === LAYOUT;
+/**
+ * Whether a position on a page is in a layout or a frame: a column's edge, or a frame's, is not the page's, even at the
+ * very start of the page.
+ */
+const inLayout = ($pos: Selection['$from']): boolean =>
+  $pos.depth > 1 && [LAYOUT, BOX].includes($pos.node(2).type.name);
 
 /** With the cursor at the very start of a page but the first, that page's position (where it joins the page before). */
 function pageStartAt(selection: Selection): number | null {
@@ -3011,7 +3200,7 @@ function wrapWords(
   }
   let block: number | null = null;
   if (!inside) {
-    const range = $from.blockRange($to, (node) => ['doc', PAGE, LAYOUT_COLUMN].includes(node.type.name));
+    const range = $from.blockRange($to, (node) => ['doc', PAGE, LAYOUT_COLUMN, BOX].includes(node.type.name));
     if (range === null) return false;
     for (let i = range.startIndex; i < range.endIndex; i++) {
       if (!FLOW_NODES.includes(range.parent.child(i).type.name)) return false;
@@ -3545,6 +3734,8 @@ export function astrolabeExtensions(
     pageNode(authoring, options.pageActions),
     ...layoutNodes,
     currentLayoutExtension((node) => types.has(node.type.name)),
+    ...boxNodes,
+    framesExtension(authoring, (node) => types.has(node.type.name)),
     rulesExtension,
     pagesExtension,
     pictureNode(authoring, hooks),
