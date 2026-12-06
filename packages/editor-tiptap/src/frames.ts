@@ -12,6 +12,7 @@ import {
   type EditorFrameEdit,
   type EditorFrameState,
   MAX_BADGE_PALETTE,
+  PAPERS,
 } from '@astl/core';
 import { type Authoring, EDITOR_NAMESPACE } from '@astl/editor';
 import { Extension } from '@tiptap/core';
@@ -95,7 +96,7 @@ export function isEmptyFrame(box: PMNode): boolean {
   return empty;
 }
 
-const LOOK: readonly EditorFrameAttribute[] = ['title-place', 'variant', 'icon', 'palette'];
+const LOOK: readonly EditorFrameAttribute[] = ['title-place', 'variant', 'icon', 'palette', 'paper'];
 
 export function frameState(box: PMNode): EditorFrameState {
   const attributes = box.attrs.attributes as Attributes;
@@ -113,6 +114,7 @@ const VALUES: Readonly<Record<EditorFrameAttribute, readonly string[]>> = {
   variant: BOX_VARIANTS,
   icon: BOX_ICONS,
   palette: Array.from({ length: MAX_BADGE_PALETTE }, (_, i) => String(i + 1)),
+  paper: PAPERS,
 };
 
 /** Writes one attribute of the frame's look, or takes it away (null). False for a value it does not take, or has. */

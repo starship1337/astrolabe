@@ -60,6 +60,9 @@ import {
   type MessageParams,
   MIN_COLUMNS,
   PAGE_CHECK_ATTRIBUTE,
+  PAPER_ATTRIBUTE,
+  PAPERS,
+  type Paper,
   planChecks,
   RULE_TAG,
   SUBTASK_TAG,
@@ -2826,9 +2829,27 @@ export function pageNode(authoring: Authoring, actions: readonly string[] = PAGE
           placeholder: t('surface.pageTitle'),
         });
         const removeTitle = named('remove-title', t('surface.pageRemoveTitle'));
-        const buttons: Readonly<Record<PageAction, HTMLButtonElement>> = {
+        // "Paper": the page's own, or its document's (no attribute), named by its words and the page's number.
+        const paper = Object.assign(document.createElement('label'), { className: 'astl-page-paper', ...ui });
+        const paperName = Object.assign(document.createElement('span'), {
+          id: `${id}-paper`,
+          textContent: t('paper.label'),
+        });
+        const paperList = Object.assign(document.createElement('select'), { id: `${id}-paper-list` });
+        paperList.setAttribute('aria-labelledby', `${paperName.id} ${number.id}`);
+        paperList.dataset.action = 'paper';
+        for (const value of ['', ...PAPERS]) {
+          const option = Object.assign(document.createElement('option'), {
+            value,
+            textContent: t(value === '' ? 'paper.document' : `paper.${value}`),
+          });
+          paperList.append(option);
+        }
+        paper.append(paperName, paperList);
+        const buttons: Readonly<Record<PageAction, HTMLElement>> = {
           'add-title': addTitle,
           check,
+          paper,
           join,
           delete: remove,
         };
@@ -2905,6 +2926,18 @@ export function pageNode(authoring: Authoring, actions: readonly string[] = PAGE
           pageStep(tr, { key: on ? 'surface.pageCheckOn' : 'surface.pageCheckOff', params: { page } });
           editor.view.dispatch(tr);
         });
+        // The same step as `EditorAdapter.setPagePaper` for this page, found by its place.
+        paperList.addEventListener('change', () => {
+          const pos = getPos();
+          if (typeof pos !== 'number') return;
+          const value = paperList.value;
+          const tr = editor.state.tr;
+          if (!paperPageAt(tr, pos, (PAPERS as readonly string[]).includes(value) ? (value as Paper) : null))
+            return;
+          const page = editor.state.doc.resolve(pos).index(0) + 1;
+          pageStep(tr, { key: 'surface.pagePaperSet', params: { page, paper: value || 'document' } });
+          editor.view.dispatch(tr);
+        });
         join.addEventListener('click', () => {
           const pos = getPos();
           if (typeof pos !== 'number' || editor.state.doc.resolve(pos).index(0) === 0) return;
@@ -2928,6 +2961,7 @@ export function pageNode(authoring: Authoring, actions: readonly string[] = PAGE
         const paint = painter(contentDOM, 'astl-page');
         paint(attributes);
         check.setAttribute('aria-pressed', String(Object.hasOwn(attributes, PAGE_CHECK_ATTRIBUTE)));
+        paperList.value = paperOf(attributes);
         dom.append(head, contentDOM);
         input.value = attributes.label ?? '';
         sync();
@@ -2943,6 +2977,7 @@ export function pageNode(authoring: Authoring, actions: readonly string[] = PAGE
           paint(attributes);
           if (input.value !== (attributes.label ?? '')) input.value = attributes.label ?? '';
           check.setAttribute('aria-pressed', String(Object.hasOwn(attributes, PAGE_CHECK_ATTRIBUTE)));
+          paperList.value = paperOf(attributes);
           sync();
         };
         return {
@@ -3109,6 +3144,38 @@ export function setPageCheckIn(tr: Transaction, check: boolean, id?: string): bo
       ? { key: check ? 'surface.pageCheckOn' : 'surface.pageCheckOff', params: { page: changed[0] ?? 1 } }
       : { key: check ? 'surface.pagesCheckOn' : 'surface.pagesCheckOff', params: {} },
   );
+  return true;
+}
+
+/** A page's paper as its head's list shows it: its own, or '' for its document's (also for a value it cannot have). */
+function paperOf(attributes: Attributes): string {
+  const own = attributes[PAPER_ATTRIBUTE] ?? '';
+  return (PAPERS as readonly string[]).includes(own) ? own : '';
+}
+
+/** Sets the paper of the page at `pos` (null: none of its own) in `tr`; false, changing nothing, when it has it already. */
+function paperPageAt(tr: Transaction, pos: number, paper: Paper | null): boolean {
+  const node = tr.doc.nodeAt(pos);
+  if (node?.type.name !== PAGE) return false;
+  const attributes = node.attrs.attributes as Attributes;
+  if ((attributes[PAPER_ATTRIBUTE] ?? null) === paper) return false;
+  const { [PAPER_ATTRIBUTE]: _, ...rest } = attributes;
+  tr.setNodeAttribute(pos, 'attributes', paper === null ? rest : { ...rest, [PAPER_ATTRIBUTE]: paper });
+  return true;
+}
+
+/**
+ * Sets the paper of the page `id` in `tr` (`EditorAdapter.setPagePaper`, and the page head's "Paper" through
+ * `paperPageAt`): one undo step, said on the notice line; false, changing nothing, when it was so already or for an id
+ * that is not a page's.
+ */
+export function setPagePaperIn(tr: Transaction, paper: Paper | null, id: string): boolean {
+  const target = findPage(tr.doc, id);
+  if (target === null || !paperPageAt(tr, target.pos, paper)) return false;
+  pageStep(tr, {
+    key: 'surface.pagePaperSet',
+    params: { page: target.index + 1, paper: paper ?? 'document' },
+  });
   return true;
 }
 

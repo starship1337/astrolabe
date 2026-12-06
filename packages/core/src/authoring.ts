@@ -4,6 +4,7 @@
  * CKEditor, Lexical, a plain textarea) plugs in by implementing EditorAdapter. The kit builds inspectors, insert
  * menus, issue lists and previews on top of this contract.
  */
+import type { Paper } from './content.js';
 import type { MessageCatalog } from './i18n/types.js';
 import type { ComponentManifest } from './manifest.js';
 
@@ -445,7 +446,7 @@ export interface EditorLayoutState {
 }
 
 /** An attribute of a frame's look (`BOX_ATTRIBUTES`). */
-export type EditorFrameAttribute = 'title-place' | 'variant' | 'icon' | 'palette';
+export type EditorFrameAttribute = 'title-place' | 'variant' | 'icon' | 'palette' | 'paper';
 
 /** What `EditorStyles.editFrame` does to the frame at the cursor. */
 export type EditorFrameEdit =
@@ -544,6 +545,12 @@ export interface EditorAdapter {
    * that is not a page's). One undo step. Absent: the editor cannot set it.
    */
   setPageCheck?(check: boolean, page?: string): boolean;
+  /**
+   * Sets the paper of the page `page` (`PAPERS`), or with null takes it away, so the page has its document's. Returns
+   * whether anything changed (false when it was so already, or for an id that is not a page's). One undo step. Absent:
+   * the editor cannot set it (the document's paper is an attribute of `astl-doc`, as its inspector sets it).
+   */
+  setPagePaper?(paper: Paper | null, page: string): boolean;
   /**
    * Toggles a format on the selection and focuses the editor; returns whether the document changed. A mark goes on
    * all of the selected text, or off when all of it has it; `link` with an `href` links the selected text (or changes

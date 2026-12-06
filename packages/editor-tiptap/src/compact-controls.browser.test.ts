@@ -193,7 +193,7 @@ describe('the editor authoring controls', () => {
         for (const head of surface(editor)?.querySelectorAll<HTMLElement>('.astl-page-head') ?? []) {
           const box = head.getBoundingClientRect();
           const lines = new Map<number, HTMLElement[]>();
-          for (const button of head.querySelectorAll<HTMLElement>(':scope > button')) {
+          for (const button of head.querySelectorAll<HTMLElement>(':scope > :is(button, .astl-page-paper)')) {
             if (!button.checkVisibility()) continue;
             const top = Math.round(button.getBoundingClientRect().top);
             lines.set(top, [...(lines.get(top) ?? []), button]);

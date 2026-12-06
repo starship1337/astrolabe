@@ -22,6 +22,8 @@ import {
   INERT_STYLE,
   INSTRUCTION_TAG,
   type MessageParams,
+  PAGE_TAG,
+  PAPER_ATTRIBUTE,
   RULE_TAG,
   SUBTASK_TAG,
   TABLE_CAPTION_TAG,
@@ -41,6 +43,7 @@ import {
   BOX_ICON_PATHS,
   badgeCss,
   boxCss,
+  paperCss,
   TASK_ICON_PATHS,
   TASK_MARK_PATH,
   tableCss,
@@ -326,6 +329,63 @@ export function markTasks(content: ParentNode, t: (key: string, params?: Message
   }
 }
 
+// A page's paper reaches the edges of the card: the page takes the card's padding into its own (the same steps as the
+// card's, player/styles.ts), but in a spread, where each page keeps its half. On squares and dots the paper shows
+// through a frame without paper of its own, an outlined one and a soft one's tint, as in a notebook; a card covers it.
+// On lines a frame covers the rules (they would cross its text off its lines), with the surface or its tint; one with
+// paper is drawn on the surface. Squares start half a square in from the edge, as dots do, so no line runs along a
+// border. On lines the text of the page or frame runs a line apart, so it sits on the rules; a blank line between its
+// blocks, and the margins the snapping writes (markPaper) take whatever comes after a block of another height to the
+// next rule. High contrast and forced colours (which drop gradients) show no paper; print keeps it.
+const paperLayout = css`
+  .root > .canvas astl-page[paper] {
+    --astl-paper-pad-block: var(--astl-space-5);
+    --astl-paper-pad-inline: var(--astl-space-5);
+  }
+  .root[data-narrow] > .canvas astl-page[paper] {
+    --astl-paper-pad-inline: var(--astl-space-3);
+  }
+  .root[data-narrow='2'] > .canvas astl-page[paper] {
+    --astl-paper-pad-inline: var(--astl-space-1);
+  }
+  .root:not([data-spread]) > .canvas astl-page:is([paper='lines'], [paper='squares'], [paper='dots']) {
+    margin: calc(-1 * var(--astl-paper-pad-block)) calc(-1 * var(--astl-paper-pad-inline));
+    padding: var(--astl-paper-pad-block) var(--astl-paper-pad-inline);
+    border-radius: calc(var(--astl-radius-l) - var(--astl-outline-width));
+  }
+  .canvas astl-page[paper='lines'] astl-box:not([variant]),
+  .canvas astl-box[paper]:not([variant]) {
+    background-color: var(--astl-surface);
+  }
+  .canvas astl-page:is([paper='squares'], [paper='dots']) astl-box[variant='soft']:not([paper]) {
+    background-color: color-mix(in srgb, var(--astl-box-soft) 70%, transparent);
+  }
+  .canvas :is(astl-page, astl-box)[paper='lines'] {
+    background-origin: content-box;
+  }
+  .canvas :is(astl-page, astl-box)[paper='squares'] {
+    background-position:
+      0 calc(var(--astl-paper-rule) - var(--astl-paper-line) / 2),
+      calc(var(--astl-paper-line) / 4) 0;
+  }
+  .canvas :is(astl-page, astl-box)[paper='lines'] > *,
+  .canvas astl-page[paper='lines'] > astl-columns > astl-column > * {
+    margin-block: 0;
+  }
+  .canvas :is(astl-page, astl-box)[paper='lines'] > :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, astl-box-title),
+  .canvas :is(astl-page, astl-box)[paper='lines'] > :is(ul, ol) > li,
+  .canvas astl-page[paper='lines'] > astl-columns > astl-column > :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote),
+  .canvas astl-page[paper='lines'] > astl-columns > astl-column > :is(ul, ol) > li {
+    line-height: var(--astl-paper-line);
+  }
+  .canvas astl-page[paper='lines'] > astl-columns > astl-column > * + * {
+    margin-block-start: var(--astl-paper-line);
+  }
+  :host([data-theme='hc']) .canvas [paper] {
+    background-image: none;
+  }
+`;
+
 // Pages hold their floats. `:not([hidden])` because `.canvas astl-page` would otherwise beat `astl-page[hidden]`.
 // An author's `display` must not bring back what the player or a component hides.
 // The card never scrolls sideways whatever is nested in it (the caps stop one element, not ten inside each other): it
@@ -378,6 +438,19 @@ const styledSheet = css`
   ${unsafeCSS(boxCss('.canvas', ":host([data-theme='hc']) .canvas"))}
   ${unsafeCSS(taskCss('.canvas', ":host([data-theme='hc']) .canvas", '(max-inline-size: 30rem)'))}
   ${unsafeCSS(tableCss('.canvas', ":host([data-theme='hc']) .canvas"))}
+  ${unsafeCSS(
+    paperCss(
+      {
+        any: '.canvas :is(astl-page, astl-box)[paper]',
+        lines: ".canvas :is(astl-page, astl-box)[paper='lines']",
+        squares: ".canvas :is(astl-page, astl-box)[paper='squares']",
+        dots: ".canvas :is(astl-page, astl-box)[paper='dots']",
+      },
+      'var(--astl-paper-step)',
+      'grid',
+    ),
+  )}
+  ${paperLayout}
   @container (max-inline-size: 30rem) {
     .canvas [style*='float'] {
       float: none !important;
@@ -394,6 +467,66 @@ const styledSheet = css`
     }
   }
 `.styleSheet;
+
+/**
+ * The pages and frames on lines in mounted content: whatever follows a block starts on a rule, a blank line below it,
+ * whatever that block's height (a frame, a question, a picture). Kept up to date as they change size (a narrower page,
+ * an answer, a hint), through the CSSOM (which a strict CSP allows). Text blocks run on the rules by themselves.
+ */
+export function markPaper(content: ParentNode): void {
+  const lined = [
+    ...content.querySelectorAll<HTMLElement>(`:is(${PAGE_TAG}, ${BOX_TAG})[${PAPER_ATTRIBUTE}='lines']`),
+  ];
+  if (lined.length === 0 || typeof ResizeObserver !== 'function') return;
+  const snap = (box: HTMLElement): void => {
+    if (!box.isConnected) return;
+    const blocks = [...box.children].filter((el): el is HTMLElement => el instanceof HTMLElement);
+    for (const block of blocks) block.style.removeProperty('margin-block-start');
+    // The line in px: what a block a line high measures here.
+    const probe = box.ownerDocument.createElement('span');
+    probe.style.setProperty('display', 'block');
+    probe.style.setProperty('block-size', 'var(--astl-paper-line)');
+    box.append(probe);
+    const line = probe.getBoundingClientRect().height;
+    probe.remove();
+    if (!(line > 0)) return;
+    const own = getComputedStyle(box);
+    const top =
+      box.getBoundingClientRect().top +
+      Number.parseFloat(own.borderBlockStartWidth) +
+      Number.parseFloat(own.paddingBlockStart);
+    // Blocks in the flow only (not a hidden Check, not a heading hidden for screen readers); text beside a float starts
+    // on the rule after the block before the float.
+    let above: HTMLElement | null = null;
+    for (const block of blocks) {
+      const style = getComputedStyle(block);
+      if (block.getClientRects().length === 0 || style.position === 'absolute') continue;
+      if (above !== null) {
+        const bottom = above.getBoundingClientRect().bottom - top;
+        const at = (Math.ceil((bottom - 0.5) / line) + 1) * line;
+        block.style.setProperty('margin-block-start', `${Math.max(0, at - bottom)}px`);
+      }
+      if (style.float === 'none') above = block;
+    }
+  };
+  const due = new Set<HTMLElement>();
+  const observer = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      const box = lined.find((one) => one === target || one === target.parentElement);
+      if (box === undefined || !box.isConnected) observer.unobserve(target);
+      else due.add(box);
+    }
+    // A frame later: the margins written change the box's height, which an update inside the callback would report.
+    requestAnimationFrame(() => {
+      for (const box of due) snap(box);
+      due.clear();
+    });
+  });
+  for (const box of lined) {
+    observer.observe(box);
+    for (const block of box.children) observer.observe(block);
+  }
+}
 
 /**
  * Puts each table in a box of its own (`.astl-table` around `.astl-table-scroll`) that scrolls sideways when the table

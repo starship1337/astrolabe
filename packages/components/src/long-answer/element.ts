@@ -1,5 +1,6 @@
 import type { ComponentManifest, MessageCatalog } from '@astl/core';
 import { type ElementRegistration, SingleSlotElement } from '@astl/player';
+import { paperCss } from '@astl/tokens';
 import { type CSSResultGroup, css, html, LitElement, nothing, type TemplateResult, unsafeCSS } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
@@ -93,53 +94,28 @@ export class LongAnswerElement extends SingleSlotElement {
     `,
     // Paper: the line height is the spacing of the rules, so the text sits on them (each rule a little under the
     // baseline of its line); the box is at least its lines high and grows by whole lines, the rules moving with the
-    // text where it scrolls instead (no field-sizing). Rules in the paper's own colour (grey in hc), printed as drawn.
-    // Squares are half a line wide and high, a grid line on each rule; dots sit on the rules.
+    // text where it scrolls instead (no field-sizing). Rules in the paper's own colour (grey in hc), printed as drawn:
+    // the sheet a page's and a frame's paper share (tokens' paper.ts), with the dots on the rules, where one writes.
+    unsafeCSS(
+      paperCss(
+        {
+          any: 'textarea[data-paper],.example[data-paper]',
+          lines: "textarea[data-paper='lines'],.example[data-paper='lines']",
+          squares: "textarea[data-paper='squares'],.example[data-paper='squares']",
+          dots: "textarea[data-paper='dots'],.example[data-paper='dots']",
+        },
+        '1.75em',
+        'rules',
+      ),
+    ),
     css`
       textarea[data-paper],
       .example[data-paper] {
-        --astl-paper-line: 1.75em;
-        --astl-paper-rule: calc(var(--astl-paper-line) / 2 + 0.45em);
-        --astl-paper-width: max(1px, 0.06em);
         min-block-size: calc(var(--astl-paper-lines, 5) * var(--astl-paper-line) + 2 * var(--astl-outline-width));
         line-height: var(--astl-paper-line);
         field-sizing: content;
         resize: none;
         background-attachment: local;
-        print-color-adjust: exact;
-      }
-      textarea[data-paper='lines'],
-      .example[data-paper='lines'] {
-        background-image: linear-gradient(
-          to bottom,
-          transparent var(--astl-paper-rule),
-          var(--astl-rule) var(--astl-paper-rule),
-          var(--astl-rule) calc(var(--astl-paper-rule) + var(--astl-paper-width)),
-          transparent calc(var(--astl-paper-rule) + var(--astl-paper-width))
-        );
-        background-size: 100% var(--astl-paper-line);
-      }
-      textarea[data-paper='squares'],
-      .example[data-paper='squares'] {
-        background-image:
-          linear-gradient(to bottom, var(--astl-rule) var(--astl-paper-width), transparent var(--astl-paper-width)),
-          linear-gradient(to right, var(--astl-rule) var(--astl-paper-width), transparent var(--astl-paper-width));
-        background-size:
-          100% calc(var(--astl-paper-line) / 2),
-          calc(var(--astl-paper-line) / 2) 100%;
-        background-position:
-          0 calc(var(--astl-paper-rule) - var(--astl-paper-line) / 2),
-          0 0;
-      }
-      textarea[data-paper='dots'],
-      .example[data-paper='dots'] {
-        background-image: radial-gradient(
-          circle,
-          var(--astl-rule) calc(var(--astl-paper-width) * 1.3),
-          transparent calc(var(--astl-paper-width) * 1.3 + 0.5px)
-        );
-        background-size: calc(var(--astl-paper-line) / 3) var(--astl-paper-line);
-        background-position: 0 calc(var(--astl-paper-rule) - var(--astl-paper-line) / 2);
       }
     `,
     // A worked example: the box of the answer with its answer written in, by hand, in the example ink; nothing to type.

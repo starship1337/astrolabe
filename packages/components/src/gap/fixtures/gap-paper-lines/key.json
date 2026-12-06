@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "cffe89a85b44d80909a46b592c057bb06b1dc724793f312d6d1b12243300f69d",
+  "pages": ["kpz3edn6b7e6n6xaa"],
+  "slots": {
+    "kop43zbgw2nf3a4na": {
+      "kind": "text",
+      "group": "kop43zbgw2nf3a4na",
+      "page": "kpz3edn6b7e6n6xaa",
+      "key": {
+        "accept": ["window"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kop43zbgw2nf3a4na",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kop43zbgw2nf3a4na"],
+      "page": "kpz3edn6b7e6n6xaa"
+    }
+  ]
+}

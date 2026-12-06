@@ -246,6 +246,28 @@ describe('the frame in its style form', () => {
     });
   });
 
+  it('"Paper" offers plain (the default, none written), lines, squares and dots, each one undo step', async () => {
+    const { editor } = await mountEditor({ value: doc(`${FRAME('<p>Inside</p>')}<p>After</p>`) });
+    await caretAfter(editor, 'Inside');
+    const { select } = await frameForm(editor);
+    expect([...select('paper').options].map((o) => [o.value, text(o)])).toEqual([
+      ['', 'Plain'],
+      ['lines', 'Lines'],
+      ['squares', 'Squares'],
+      ['dots', 'Dots'],
+    ]);
+    await userEvent.selectOptions(select('paper'), 'lines');
+    await settled(editor);
+    expect(body(editor)).toBe(`${FRAME('<p>Inside</p>', ' paper="lines"')}<p>After</p>`);
+    expect(editor.adapter?.style?.frame?.()?.look).toEqual({ paper: 'lines' });
+    await userEvent.selectOptions(select('paper'), '');
+    await settled(editor);
+    expect(body(editor)).toBe(`${FRAME('<p>Inside</p>')}<p>After</p>`);
+    editor.adapter?.undo?.();
+    expect(body(editor)).toBe(`${FRAME('<p>Inside</p>', ' paper="lines"')}<p>After</p>`);
+    expect(editor.adapter?.style?.editFrame?.({ attribute: 'paper', value: 'grid' })).toBe(false);
+  });
+
   it('"Tag after the title" adds a tag to write in, and takes it away', async () => {
     const { editor } = await mountEditor({ value: doc(FRAME('<p>Inside</p>')) });
     await caretAfter(editor, 'Inside');

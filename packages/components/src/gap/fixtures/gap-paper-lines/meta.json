@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "lang": "en",
+  "dir": "ltr",
+  "viewHash": "cffe89a85b44d80909a46b592c057bb06b1dc724793f312d6d1b12243300f69d",
+  "pages": [
+    {
+      "id": "kpz3edn6b7e6n6xaa",
+      "label": "Notes",
+      "slots": 1,
+      "maxScore": 1
+    }
+  ],
+  "elements": {
+    "astl-gap": 1
+  },
+  "slots": 1,
+  "open": [],
+  "groups": 1,
+  "maxScore": 1,
+  "words": 47,
+  "extra": {}
+}

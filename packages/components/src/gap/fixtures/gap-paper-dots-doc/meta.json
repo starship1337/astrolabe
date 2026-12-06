@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "lang": "en",
+  "dir": "ltr",
+  "viewHash": "ed18ae9f9346b657bb82b264032e1f6b9288310759a15e696c90e3a9e9070623",
+  "pages": [
+    {
+      "id": "kzotznuita6lxhysb",
+      "label": "Dotted",
+      "slots": 1,
+      "maxScore": 1
+    },
+    {
+      "id": "kariqf2evjos554mz",
+      "label": "Plain",
+      "slots": 1,
+      "maxScore": 1
+    }
+  ],
+  "elements": {
+    "astl-gap": 2
+  },
+  "slots": 2,
+  "open": [],
+  "groups": 2,
+  "maxScore": 2,
+  "words": 7,
+  "extra": {}
+}

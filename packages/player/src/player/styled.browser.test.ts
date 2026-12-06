@@ -826,3 +826,106 @@ describe('tables', () => {
     expect(computed(head).borderBlockEndColor).toBe(computed(head).color);
   });
 });
+
+describe('paper', () => {
+  const frames = async (n = 4) => {
+    for (let i = 0; i < n; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
+  };
+  const page = (player: AstlPlayer) => find(player, 'astl-page:not([hidden])');
+  /** The line of a page's paper in px: the line height of its text. */
+  const line = (el: Element) => Number.parseFloat(computed(el).lineHeight);
+
+  it('Given a page with paper, Then it reaches the edges of the card at every width, its pattern drawn by kind', async () => {
+    for (const width of [320, 390, 800]) {
+      const player = await mount(viewOf('gap-paper-squares-polish'), width);
+      const card = canvas(player).getBoundingClientRect();
+      const border = Number.parseFloat(computed(canvas(player)).borderTopWidth);
+      const sheet = page(player).getBoundingClientRect();
+      expect(sheet.left - card.left, `${width}`).toBeCloseTo(border, 0);
+      expect(card.right - sheet.right, `${width}`).toBeCloseTo(border, 0);
+      expect(sheet.top - card.top, `${width}`).toBeCloseTo(border, 0);
+      expect(computed(page(player)).backgroundImage).toMatch(/^linear-gradient.*, linear-gradient/);
+      expectInside(player);
+      player.remove();
+    }
+    const dotted = await mount(viewOf('gap-paper-dots-doc'), 800);
+    expect(computed(page(dotted)).backgroundImage).toMatch(/^radial-gradient/);
+  });
+
+  it("Given the document's paper and a page of its own plain, Then that page has none", async () => {
+    const player = await mount(viewOf('gap-paper-dots-doc'), 800);
+    const [first, second] = canvas(player).querySelectorAll('astl-page');
+    expect(first?.getAttribute('paper')).toBe('dots');
+    expect(second?.hasAttribute('paper')).toBe(false);
+    expect(computed(second as Element).backgroundImage).toBe('none');
+  });
+
+  it('Given lines, Then text sits a line apart and every block after a frame or a list starts on a rule', async () => {
+    for (const width of [390, 800]) {
+      const player = await mount(viewOf('gap-paper-lines'), width);
+      await frames();
+      const sheet = page(player);
+      const top = sheet.getBoundingClientRect().top + Number.parseFloat(computed(sheet).paddingTop);
+      const step = line(find(player, 'p'));
+      expect(step).toBeGreaterThan(30);
+      for (const block of sheet.querySelectorAll<HTMLElement>(':scope > :is(h2, p, ul, astl-box)')) {
+        const offset = (block.getBoundingClientRect().top - top) / step;
+        expect(Math.abs(offset - Math.round(offset)), `${width}: ${block.localName}`).toBeLessThan(0.02);
+      }
+      // The frame keeps its own fill over the page's rules.
+      const frame = find(player, 'astl-box');
+      expect(computed(frame).backgroundImage).toBe('none');
+      expect(computed(frame).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+      expectInside(player);
+      await expectNoSeriousViolations(player);
+      player.remove();
+    }
+  });
+
+  it('Given a frame on lines on a page of squares, Then its text sits on its own rules, and nothing in it overflows', async () => {
+    const player = await mount(viewOf('gap-paper-squares-polish'), 800);
+    await frames();
+    const frame = find(player, 'astl-box');
+    expect(computed(frame).backgroundImage).toMatch(/^linear-gradient/);
+    expect(computed(frame).backgroundColor).toBe(computed(canvas(player)).backgroundColor);
+    const title = frame.querySelector('astl-box-title') as HTMLElement;
+    expect(line(title)).toBeCloseTo(line(frame.querySelector('p') as Element), 1);
+  });
+
+  it('Given frames without paper on squares, Then the paper shows through an outlined one and a soft one, not a card', async () => {
+    const player = await mount(
+      `<astl-doc format="1" lang="en" dir="ltr"><astl-page id="${PAGE}" paper="squares">` +
+        '<astl-box><p>Outlined</p></astl-box><astl-box variant="soft"><p>Soft</p></astl-box>' +
+        '<astl-box variant="card"><p>Card</p></astl-box></astl-page></astl-doc>',
+      800,
+    );
+    const [outlined, soft, card] = canvas(player).querySelectorAll('astl-box');
+    expect(computed(outlined as Element).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(computed(soft as Element).backgroundColor).toMatch(
+      /^color\(srgb .* \/ 0\.7\)$|^rgba\(.*, 0\.7\)$/,
+    );
+    expect(computed(card as Element).backgroundColor).toBe(computed(canvas(player)).backgroundColor);
+    // On lines the frames cover the rules.
+    const lined = await mount(viewOf('gap-paper-lines'), 800);
+    expect(computed(find(lined, 'astl-box')).backgroundColor).not.toMatch(/0\.7\)$|rgba\(0, 0, 0, 0\)/);
+  });
+
+  it('Given high contrast, Then no paper is drawn', async () => {
+    const player = await mount(viewOf('gap-paper-squares-polish'), 800, 'hc');
+    expect(computed(page(player)).backgroundImage).toBe('none');
+    expect(computed(find(player, 'astl-box')).backgroundImage).toBe('none');
+  });
+
+  it('Given larger text, Then the rules grow with it', async () => {
+    const player = await mount(viewOf('gap-paper-lines'), 800);
+    await frames();
+    const before = line(find(player, 'p'));
+    document.documentElement.style.fontSize = '125%';
+    try {
+      await frames();
+      expect(line(find(player, 'p'))).toBeCloseTo(before * 1.25, 0);
+    } finally {
+      document.documentElement.style.removeProperty('font-size');
+    }
+  });
+});

@@ -107,6 +107,7 @@ export type ScaleToken =
   | 'font-display'
   | 'font-mono'
   | 'font-hand'
+  | 'paper-step'
   | 'size-content'
   | 'size-ui'
   | 'size-small'
@@ -162,6 +163,8 @@ export const tokens: Tokens = {
     'font-mono': 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
     // A worked example's answer, as if written by hand: the systems' own handwriting faces, else the cursive family.
     'font-hand': '"Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive',
+    // The spacing of a page's or a frame's paper: the line its text runs on, as a long answer's, so it grows with text.
+    'paper-step': 'calc(1.75 * var(--astl-size-content))',
     'size-content': '1.1875rem',
     'size-ui': '1rem',
     'size-small': '0.875rem',

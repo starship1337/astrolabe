@@ -44,6 +44,8 @@ import {
   type Node,
   PAGE_CHECK_ATTRIBUTE,
   PAGE_TAG,
+  PAPER_ATTRIBUTE,
+  PAPERS,
   planChecks,
   SCORING_ATTRIBUTES,
   STYLE_TAG,
@@ -1368,6 +1370,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       if (start?.name !== DOC_TAG) return null;
       const written = attributeValue(start, STYLE_TEMPLATE_ATTRIBUTE);
       const numbering = attributeValue(start, TASK_NUMBERING_ATTRIBUTE);
+      const paper = attributeValue(start, PAPER_ATTRIBUTE);
       const templates = templateOptions('document');
       // How tasks are numbered, once there is a task to number (or the document says it).
       const tasks = numbering !== null || tokens.some((tag) => tag.type === 'start' && tag.name === TASK_TAG);
@@ -1378,6 +1381,20 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
         const unset = t(EDITOR_NAMESPACE, 'inspector.styleTemplate.default');
         fields.push(styleTemplateField(root, label, unset, templates));
       }
+      // The paper of every page without one of its own; plain, the first, writes none.
+      fields.push({
+        kind: 'attribute',
+        control: 'select',
+        name: PAPER_ATTRIBUTE,
+        label: t(EDITOR_NAMESPACE, 'paper.pages'),
+        help: null,
+        value:
+          paper !== null && paper !== 'plain' && (PAPERS as readonly string[]).includes(paper) ? paper : '',
+        options: PAPERS.map((value, i) => ({
+          value: i === 0 ? '' : value,
+          label: t(EDITOR_NAMESPACE, `paper.${value}`),
+        })),
+      });
       if (tasks) {
         fields.push({
           kind: 'attribute',
@@ -1394,7 +1411,6 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
           })),
         });
       }
-      if (fields.length === 0) return null;
       return { tag: DOC_TAG, id: null, label: t(EDITOR_NAMESPACE, 'inspector.document'), icon: null, fields };
     },
     update: updateElement,

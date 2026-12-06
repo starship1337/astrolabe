@@ -92,7 +92,7 @@ async function tabThrough(page: Page, controls: readonly (readonly [Role, string
     ).toBeFocused();
   }
 }
-type Role = 'button' | 'textbox' | 'spinbutton';
+type Role = 'button' | 'textbox' | 'spinbutton' | 'combobox';
 
 /**
  * The text block with the caret as an author sees it (a chip shows its answer): `|` at the caret, the selection in
@@ -199,11 +199,12 @@ test('Given the TipTap example, When an author breaks the page by keyboard, titl
   );
   await expect(status).toHaveText('Page 2 added');
   await expect(editor(page).locator('.astl-page-number')).toHaveText(['Page 1 of 2', 'Page 2 of 2']);
-  // The page's controls follow the text in the Tab order: the first page's "Check this page" and "Delete page" (it has
-  // no join button), its title and "Remove title", then the new page's "Add title" (the text runs unframed, with no
-  // controls of its own). "Add title" shows the field and puts the cursor in it.
+  // The page's controls follow the text in the Tab order: the first page's "Check this page", its paper and "Delete
+  // page" (it has no join button), its title and "Remove title", then the new page's "Add title" (the text runs
+  // unframed, with no controls of its own). "Add title" shows the field and puts the cursor in it.
   await tabThrough(page, [
     ['button', 'Check this page Page 1 of 2'],
+    ['combobox', 'Paper Page 1 of 2'],
     ['button', 'Delete page Page 1 of 2'],
     ['textbox', 'Title of page 1'],
     ['button', 'Remove title Page 1 of 2'],
@@ -317,6 +318,7 @@ test('Given the TipTap example, When an author works by keyboard alone: bold fro
   // issues follow.
   await tabThrough(page, [
     ['button', 'Check this page Page 1 of 1'],
+    ['combobox', 'Paper Page 1 of 1'],
     ['textbox', 'Title of page 1'],
     ['button', 'Remove title Page 1 of 1'],
     ['button', 'Correct answers: Correct answer'],
@@ -350,7 +352,7 @@ test('Given the TipTap example, When an author works by keyboard alone: bold fro
   await expect(up).toBeFocused();
   await expect(up).toHaveAttribute('aria-disabled', 'true');
   await expect(out).toContainText('<astl-page id="animals" label="Animals"><astl-choice id="choice-1">');
-  for (let i = 0; i < 8 && !(await surface(page).evaluate((s) => s.matches(':focus'))); i++) {
+  for (let i = 0; i < 10 && !(await surface(page).evaluate((s) => s.matches(':focus'))); i++) {
     await page.keyboard.press('Shift+Tab');
   }
   await expect(surface(page)).toBeFocused();

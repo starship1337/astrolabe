@@ -382,11 +382,15 @@ describe.each([
 
   it('joins its page to the one before from the keyboard; the cursor goes to the joined content', async () => {
     const { editor } = await mountEditor({ value: threePages, attributes: { locale } });
-    // From the page's "Add title" button, Tab reaches "Check this page", then its join button.
+    // From the page's "Add title" button, Tab reaches "Check this page", its paper, then its join button.
     const addTitle = addTitleButtons(editor)[1] as HTMLElement;
     addTitle.focus();
     await userEvent.keyboard('{Tab}');
     expect(document.activeElement).toBe(addTitle.closest('.astl-page')?.querySelector('.astl-page-check'));
+    await userEvent.keyboard('{Tab}');
+    expect(document.activeElement).toBe(
+      addTitle.closest('.astl-page')?.querySelector('.astl-page-paper select'),
+    );
     await userEvent.keyboard('{Tab}');
     expect(document.activeElement).toBe(joinButtons(editor)[1]);
     await userEvent.keyboard('{Enter}');
@@ -416,9 +420,9 @@ describe.each([
       expect(box.height).toBeGreaterThanOrEqual(24);
       expect(box.width).toBeGreaterThanOrEqual(24);
     }
-    // From the page's "Check this page", Tab reaches its join button, then its delete button.
+    // From the page's "Check this page", Tab reaches its paper, its join button, then its delete button.
     (checkButtons(editor)[1] as HTMLElement).focus();
-    await userEvent.keyboard('{Tab}{Tab}');
+    await userEvent.keyboard('{Tab}{Tab}{Tab}');
     expect(document.activeElement).toBe(buttons[1]);
     await userEvent.keyboard('{Enter}');
     expect(editor.value).toBe(
@@ -619,26 +623,84 @@ describe('the adapter', () => {
   });
 });
 
+describe("a page's paper", () => {
+  const TWO = doc(
+    '<astl-page id="p1"><p>Jeden.</p></astl-page><astl-page id="p2" paper="dots"><p>Dwa.</p></astl-page>',
+  );
+  const lists = (editor: AstlEditor) => [
+    ...editor.querySelectorAll<HTMLSelectElement>('.astl-page-paper select'),
+  ];
+
+  it("is a list in its head, named by its word and the page's number: its own paper, or its document's", async () => {
+    const { editor } = await mountEditor({ value: TWO, attributes: { locale: 'pl' }, width: 390 });
+    const [first, second] = lists(editor);
+    expect([...(first as HTMLSelectElement).options].map((o) => [o.value, text(o)])).toEqual([
+      ['', 'Jak w całym ćwiczeniu'],
+      ['plain', 'Gładki'],
+      ['lines', 'Linie'],
+      ['squares', 'Kratka'],
+      ['dots', 'Kropki'],
+    ]);
+    expect([first?.value, second?.value]).toEqual(['', 'dots']);
+    const named = screen.getByRole('combobox', { name: 'Papier Strona 2 z 2', exact: true }).query();
+    expect(named).toBe(second);
+    for (const list of lists(editor)) expect(list.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
+    const editing = surface(editor) as HTMLElement;
+    expect(editing.scrollWidth).toBeLessThanOrEqual(editing.clientWidth);
+    await expectNoSeriousViolations(editor);
+  });
+
+  it("writes the paper on its page in one undo step, takes it away for the document's, and says so", async () => {
+    const { editor } = await mountEditor({ value: TWO, attributes: { locale: 'pl' } });
+    const before = editor.value;
+    await userEvent.selectOptions(lists(editor)[0] as HTMLSelectElement, 'squares');
+    await settled(editor);
+    expect(editor.value).toBe(before.replace('<astl-page id="p1">', '<astl-page id="p1" paper="squares">'));
+    expect(await status(editor)).toBe('Papier strony 1: kratka');
+    await userEvent.selectOptions(lists(editor)[1] as HTMLSelectElement, '');
+    await settled(editor);
+    expect(editor.value).toContain('<astl-page id="p2"><p>Dwa.</p></astl-page>');
+    expect(await status(editor)).toBe('Papier strony 2: jak w całym ćwiczeniu');
+    editor.adapter?.undo?.();
+    editor.adapter?.undo?.();
+    expect(editor.value).toBe(before);
+    expect(lists(editor).map((list) => list.value)).toEqual(['', 'dots']);
+  });
+
+  it("is the adapter's setPagePaper too: refusals, one undo step", async () => {
+    const { editor } = await mountEditor({ value: TWO });
+    const adapter = editor.adapter;
+    expect(adapter?.setPagePaper?.('dots', 'p2')).toBe(false);
+    expect(adapter?.setPagePaper?.('lines', 'nope')).toBe(false);
+    expect(adapter?.setPagePaper?.('lines', 'p1')).toBe(true);
+    expect(editor.value).toContain('<astl-page id="p1" paper="lines">');
+    expect(adapter?.setPagePaper?.(null, 'p2')).toBe(true);
+    expect(editor.value).toContain('<astl-page id="p2"><p>');
+    adapter?.undo?.();
+    expect(editor.value).toContain('<astl-page id="p2" paper="dots">');
+  });
+});
+
 describe("a host's page heads", () => {
   const THREE = doc(
     '<astl-page id="p1" label="Zwierzęta"><p>Jeden.</p></astl-page>' +
       '<astl-page id="p2"><p>Dwa.</p></astl-page><astl-page id="p3"><p>Trzy.</p></astl-page>',
   );
-  /** The buttons each page's head draws, as their `data-action`. */
+  /** The controls each page's head draws, as their `data-action`. */
   const actions = (root: ParentNode) =>
     [...root.querySelectorAll('.astl-page-head')].map((head) =>
-      [...head.querySelectorAll<HTMLButtonElement>('button')]
+      [...head.querySelectorAll<HTMLButtonElement | HTMLSelectElement>('button, select')]
         .filter((b) => !b.hidden)
         .map((b) => b.dataset.action),
     );
 
-  it('draw every button by default, each with its data-action, in the order of PAGE_ACTIONS', async () => {
-    expect(PAGE_ACTIONS).toEqual(['add-title', 'check', 'join', 'delete']);
+  it('draw every control by default, each with its data-action, in the order of PAGE_ACTIONS', async () => {
+    expect(PAGE_ACTIONS).toEqual(['add-title', 'check', 'paper', 'join', 'delete']);
     const { editor } = await mountEditor({ value: THREE });
     expect(actions(editor)).toEqual([
-      ['check', 'delete', 'remove-title'],
-      ['add-title', 'check', 'join', 'delete'],
-      ['add-title', 'check', 'join', 'delete'],
+      ['check', 'paper', 'delete', 'remove-title'],
+      ['add-title', 'check', 'paper', 'join', 'delete'],
+      ['add-title', 'check', 'paper', 'join', 'delete'],
     ]);
   });
 
@@ -673,7 +735,7 @@ describe("a host's page heads", () => {
     editor.removeAttribute('page-actions');
     editor.pageActions = null;
     await settled(editor);
-    expect(actions(editor)[1]).toEqual(['add-title', 'check', 'join', 'delete']);
+    expect(actions(editor)[1]).toEqual(['add-title', 'check', 'paper', 'join', 'delete']);
   });
 
   it("leave the adapter's page methods to the host's own controls", async () => {

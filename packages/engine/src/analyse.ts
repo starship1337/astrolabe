@@ -74,6 +74,9 @@ import {
   PAGE_ATTRIBUTES,
   PAGE_CHECK_ATTRIBUTE,
   PAGE_TAG,
+  PAPER_ATTRIBUTE,
+  PAPERS,
+  type Paper,
   planChecks,
   REMOVED_WITH_CONTENT,
   RULE_TAG,
@@ -205,6 +208,8 @@ export interface DocRecord {
   readonly lang: string;
   readonly dir: Direction;
   readonly kind: DocKind;
+  /** The paper of every page without one of its own (`paper` on `astl-doc`); `plain` without it. */
+  readonly paper: Paper;
   readonly explicitPages: boolean;
   readonly pages: readonly PageRecord[];
   /** The `style` of the implicit page of a document without pages, which only the view has: its rule's, or null. */
@@ -493,6 +498,7 @@ class Analyser {
   private explicitPages = false;
   /** How the tasks are numbered (`task-numbering`), and the number of the last one so far. */
   private taskNumbering: (typeof TASK_NUMBERINGS)[number] = 'page';
+  private docPaper: Paper = 'plain';
   private taskNumber = 0;
   /** The tasks with a Check of their own, with their ids (their Check's). */
   private readonly checkedTasks = new Map<ElementNode, string>();
@@ -574,6 +580,10 @@ class Analyser {
         if ((TASK_NUMBERINGS as readonly string[]).includes(value))
           this.taskNumbering = value as (typeof TASK_NUMBERINGS)[number];
         else this.invalid(DOC_TAG, name, value, 'enum', TASK_NUMBERINGS, onRoot);
+      } else if (name === PAPER_ATTRIBUTE) {
+        // The view gives each page its paper: the document's goes to the pages without one.
+        if ((PAPERS as readonly string[]).includes(value)) this.docPaper = value as Paper;
+        else this.invalid(DOC_TAG, name, value, 'enum', PAPERS, onRoot);
       } else {
         attrs[name] = value;
         if (name === STYLE_TEMPLATE_ATTRIBUTE) this.styleTemplate(value, DOC_TAG, 'document', onRoot);
@@ -659,6 +669,7 @@ class Analyser {
       lang,
       dir,
       kind,
+      paper: this.docPaper,
       explicitPages: explicit,
       pages,
       pageStyle: own(implicit, 'style') ?? null,
@@ -1193,6 +1204,7 @@ class Analyser {
       'title-place': BOX_TITLE_PLACES,
       variant: BOX_VARIANTS,
       icon: BOX_ICONS,
+      [PAPER_ATTRIBUTE]: PAPERS,
     };
     for (const [name, values] of [...Object.entries(allowed), ['palette', null] as const]) {
       const value = own(attrs, name);
@@ -1612,6 +1624,10 @@ class Analyser {
         this.add(EngineIssue.ATTRIBUTE_REMOVED, { tag: PAGE_TAG, attribute: name }, where, 'warning');
       } else if (CONTENT_ATTRIBUTES.has(name)) {
         if (this.globalAttribute(name, value, PAGE_TAG, where)) attrs[name] = value;
+      } else if (name === PAPER_ATTRIBUTE) {
+        // Not written, the page has its document's paper; a value it cannot have is as if not written.
+        if ((PAPERS as readonly string[]).includes(value)) attrs[name] = value;
+        else this.invalid(PAGE_TAG, name, value, 'enum', PAPERS, where);
       } else {
         // A boolean: present or not, whatever its value.
         attrs[name] = name === PAGE_CHECK_ATTRIBUTE ? '' : value;

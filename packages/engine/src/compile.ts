@@ -27,6 +27,7 @@ import {
   type NormalisationProfile,
   PAGE_ATTRIBUTES,
   PAGE_TAG,
+  PAPER_ATTRIBUTE,
   type PageMetadata,
   type ScoringGroup,
   type SlotKind,
@@ -174,8 +175,11 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     const attrs: Record<string, string> = { id };
     for (const name of PAGE_ATTRIBUTES) {
       const value = own(page.attrs, name);
-      if (name !== 'id' && value !== undefined) attrs[name] = value;
+      if (name !== 'id' && name !== PAPER_ATTRIBUTE && value !== undefined) attrs[name] = value;
     }
+    // The page's own paper, else its document's; plain is the default, which a view never writes.
+    const paper = own(page.attrs, PAPER_ATTRIBUTE) ?? doc.paper;
+    if (paper !== 'plain') attrs[PAPER_ATTRIBUTE] = paper;
     const children = viewNodes(page.children);
     return element(PAGE_TAG, offer(id, doc.pages[index]?.help ?? null, attrs), children);
   };

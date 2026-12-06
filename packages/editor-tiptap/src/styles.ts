@@ -281,6 +281,35 @@ const baseSurfaceStyles: CSSResult = css`
   .astl-surface .astl-page-check[aria-pressed='true']::before {
     content: '✓ ' / '';
   }
+  /* "Paper": its word, then a compact list as wide as what it shows, as the help head's (the editor's chevron). */
+  .astl-surface .astl-page-paper {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--astl-space-1);
+    color: var(--astl-ink-muted);
+    font-family: var(--astl-font-body);
+    font-size: var(--astl-editor-control-font-size, 0.8125rem);
+    font-weight: 600;
+  }
+  .astl-surface .astl-page-paper select {
+    box-sizing: border-box;
+    field-sizing: content;
+    min-block-size: max(24px, var(--astl-editor-control-size, 1.75rem));
+    padding-block: 0;
+    padding-inline: var(--astl-space-2);
+    border: 1px solid var(--astl-outline);
+    border-radius: var(--astl-radius-s);
+    background: var(--astl-surface);
+    color: var(--astl-ink);
+    font: inherit;
+    font-weight: 400;
+    cursor: pointer;
+  }
+  .astl-surface .astl-page-paper select:focus-visible {
+    outline: var(--astl-editor-focus-width, 2px) solid var(--astl-focus);
+    outline-offset: var(--astl-editor-focus-offset, 1px);
+  }
+  ${unsafeCSS(nativeSelectCss('.astl-surface .astl-page-paper select'))}
   /* Beside the title the button keeps its words whole (it broke "Remove" at 320 px): the title gives way instead. */
   .astl-surface .astl-page-remove-title {
     flex: none;

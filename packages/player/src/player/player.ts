@@ -1013,6 +1013,7 @@ export class AstlPlayer extends LitElement {
     styled?.markBoxes(content);
     styled?.markTasks(content, t);
     styled?.markTables(content, t);
+    styled?.markPaper(content);
     customElements.upgrade(content);
     const doc = content.firstElementChild as HTMLElement;
     if (!doc.dir) doc.dir = directionOf(doc.lang || locale);

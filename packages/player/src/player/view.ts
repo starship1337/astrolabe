@@ -28,6 +28,7 @@ import {
   isSafeUrl,
   PAGE_ATTRIBUTES,
   PAGE_TAG,
+  PAPER_ATTRIBUTE,
   REMOVED_WITH_CONTENT,
   SUBTASK_TAG,
   TABLE_BODY_TAG,
@@ -367,11 +368,11 @@ export function isBook(fragment: DocumentFragment): boolean {
   return fragment.firstElementChild?.getAttribute('kind') === 'book';
 }
 
-/** Whether a read view needs the module of styles and layouts (which draws badges, frames and tasks too). */
+/** Whether a read view needs the module of styles and layouts (which draws badges, frames, tasks and paper too). */
 export function isStyled(fragment: DocumentFragment): boolean {
   return (
     fragment.querySelector(
-      `[${INERT_STYLE}],${COLUMNS_TAG},${BADGE_TAG},${BOX_TAG},${TASK_TAG},${TABLE_TAG}`,
+      `[${INERT_STYLE}],${COLUMNS_TAG},${BADGE_TAG},${BOX_TAG},${TASK_TAG},${TABLE_TAG},${PAGE_TAG}[${PAPER_ATTRIBUTE}]`,
     ) !== null
   );
 }

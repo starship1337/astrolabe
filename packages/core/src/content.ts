@@ -153,8 +153,23 @@ export const BOX_TITLE_PLACES = ['inside', 'border', 'pill', 'tab'] as const;
 /** A border (default), a tint with no border, or a card with a soft shadow (for tinted pages). */
 export const BOX_VARIANTS = ['outline', 'soft', 'card'] as const;
 export const BOX_ICONS = ['info', 'tip', 'warning', 'book', 'pencil', 'checklist', 'star'] as const;
+
+/**
+ * The paper behind a frame, a page, or every page of a document that has none of its own (`paper`): plain (the default),
+ * ruled lines, squares or dots, drawn by the player. A frame without paper covers the paper of its page.
+ */
+export const PAPERS = ['plain', 'lines', 'squares', 'dots'] as const;
+export type Paper = (typeof PAPERS)[number];
+export const PAPER_ATTRIBUTE = 'paper';
+
 /** The look of a frame in a view; besides them it keeps `lang`, `dir` and `style`, as any element of rich text. */
-export const BOX_ATTRIBUTES: readonly string[] = ['title-place', 'variant', 'icon', 'palette'];
+export const BOX_ATTRIBUTES: readonly string[] = [
+  'title-place',
+  'variant',
+  'icon',
+  'palette',
+  PAPER_ATTRIBUTE,
+];
 
 /**
  * A task: a numbered exercise of a page, directly on a page, in the document, in a column or in a frame, never in
@@ -215,7 +230,10 @@ export const TAG_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
 /** The attribute of a rich-text element that holds a URL, checked by the URL policy. */
 export const URL_ATTRIBUTES: Readonly<Record<string, string>> = { a: 'href', img: 'src' };
 
-/** Attributes the document and page elements may carry in a view. */
+/**
+ * Attributes the document element may carry in a source. Its `paper` and `task-numbering` reach the view through its
+ * pages (each page's paper, the tasks' numbers).
+ */
 export const DOC_ATTRIBUTES: readonly string[] = [
   'format',
   'lang',
@@ -224,6 +242,7 @@ export const DOC_ATTRIBUTES: readonly string[] = [
   'style',
   'style-template',
   'task-numbering',
+  PAPER_ATTRIBUTE,
 ];
 
 /**
@@ -240,6 +259,7 @@ export const DEFAULT_DOC_KIND: DocKind = 'exercise';
  * that Check all the same, and a warning (`PAGE_HELP_UNCHECKED`).
  */
 export const PAGE_CHECK_ATTRIBUTE = 'check';
+/** Attributes a page may carry; in a view, `paper` is the page's own or its document's, absent when plain. */
 export const PAGE_ATTRIBUTES: readonly string[] = [
   'id',
   'label',
@@ -247,6 +267,7 @@ export const PAGE_ATTRIBUTES: readonly string[] = [
   'dir',
   'style',
   PAGE_CHECK_ATTRIBUTE,
+  PAPER_ATTRIBUTE,
 ];
 
 /** Most attributes one element may carry in a source (beyond it: SOURCE_TOO_COMPLEX, checked before parsing). */

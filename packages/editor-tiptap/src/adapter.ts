@@ -42,6 +42,7 @@ import {
   nodeName,
   removePageIn,
   setPageCheckIn,
+  setPagePaperIn,
   splitPageIn,
 } from './nodes.js';
 import { inert, sourceOf, toHtml } from './source.js';
@@ -459,6 +460,12 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
     setPageCheck(check, page) {
       const tr = editor.state.tr;
       const changed = setPageCheckIn(tr, check, page);
+      if (changed) editor.view.dispatch(tr);
+      return changed;
+    },
+    setPagePaper(paper, page) {
+      const tr = editor.state.tr;
+      const changed = setPagePaperIn(tr, paper, page);
       if (changed) editor.view.dispatch(tr);
       return changed;
     },

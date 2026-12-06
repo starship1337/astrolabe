@@ -1408,8 +1408,26 @@ describe('variant and style templates', () => {
     expect(set(set(carded, 'variant', null), 'style-template', null)).toBe(CHOICE);
   });
 
+  it("offers the pages' paper, plain (the default) writing none, and edits only the <astl-doc> start tag", () => {
+    const model = pl.inspectDocument(DOC);
+    expect(model?.fields.map((f) => (f.kind === 'attribute' ? f.name : f.kind))).toEqual(['paper']);
+    expect(field(model, 'paper')).toMatchObject({ label: 'Papier stron', value: '' });
+    expect(options(field(model, 'paper'))).toEqual([
+      ['', 'Gładki'],
+      ['lines', 'Linie'],
+      ['squares', 'Kratka'],
+      ['dots', 'Kropki'],
+    ]);
+    const changed = pl.update(DOC, { kind: 'attribute', name: 'paper', value: 'squares' });
+    expect(changed).toBe(DOC.replace('<astl-doc lang="pl">', '<astl-doc lang="pl" paper="squares">'));
+    expect(field(pl.inspectDocument(changed), 'paper')).toMatchObject({ value: 'squares' });
+    expect(pl.update(changed, { kind: 'attribute', name: 'paper', value: null })).toBe(DOC);
+  });
+
   it("offers the document's look when templates exist, and edits only the <astl-doc> start tag", () => {
-    expect(pl.inspectDocument(DOC)).toBeNull();
+    expect(
+      pl.inspectDocument(DOC)?.fields.some((f) => f.kind === 'attribute' && f.name === 'style-template'),
+    ).toBe(false);
     expect(styled.inspectDocument('<p>no document</p>')).toBeNull();
     const model = styled.inspectDocument(DOC);
     expect(model).toMatchObject({ tag: 'astl-doc', id: null, label: 'Ćwiczenie' });

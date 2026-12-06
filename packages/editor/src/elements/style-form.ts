@@ -13,6 +13,7 @@ import {
   type EditorTableCommand,
   type EditorTableEdit,
   MAX_BADGE_PALETTE,
+  PAPERS,
   RULE_TAG,
 } from '@astl/core';
 import {
@@ -740,9 +741,9 @@ export class AstlStyleForm extends AuthoringElement {
   }
 
   /**
-   * The frame's own commands, first in its form and open: where its title goes, its look, its icon and its colour (each
-   * written value, or the default, which writes none), its tag, then the frame removed with its content kept or deleted
-   * with it, which asks first when there is content to lose. Its style sections follow, closed.
+   * The frame's own commands, first in its form and open: where its title goes, its look, its icon, its colour and its
+   * paper (each written value, or the default, which writes none), its tag, then the frame removed with its content kept
+   * or deleted with it, which asks first when there is content to lose. Its style sections follow, closed.
    */
   #frame(): TemplateResult | typeof nothing {
     const styles = this.#styles();
@@ -791,6 +792,11 @@ export class AstlStyleForm extends AuthoringElement {
             label: this.t('style.color.swatch', { n: i + 1 }),
           })),
         ])}
+        ${select(
+          'paper',
+          'paper.label',
+          PAPERS.map((one, i) => ({ value: i === 0 ? '' : one, label: this.t(`paper.${one}`) })),
+        )}
         <div class="field wide" part="field">
           <label class="check" part="label">
             <input

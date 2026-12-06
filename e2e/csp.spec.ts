@@ -135,6 +135,25 @@ test("Given the strict CSP, When a view writes words in the handwriting face, Th
   expect(await styleViolations(page)).toEqual([]);
 });
 
+test('Given the strict CSP, When a page is on lines, Then its paper reaches the card and every block starts on a rule, with no policy violation', async ({
+  page,
+}) => {
+  await strictAttempt(page, 'gap/gap-paper-lines');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const sheet = player(page).locator('astl-page:not([hidden])');
+  await expect(sheet).toHaveCSS('background-image', /^linear-gradient/);
+  const offsets = await sheet.evaluate((el) => {
+    const top = el.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(el).paddingTop);
+    const line = Number.parseFloat(getComputedStyle(el.querySelector('p') as Element).lineHeight);
+    return [...el.querySelectorAll(':scope > :is(h2, p, ul, astl-box)')].map(
+      (block) => ((block.getBoundingClientRect().top - top) / line) % 1,
+    );
+  });
+  for (const offset of offsets) expect(Math.min(offset, 1 - offset)).toBeLessThan(0.02);
+  expect(await styleViolations(page)).toEqual([]);
+});
+
 /** A page with the player only, on the attempt the fixture backend makes of a fixture, served under the policy. */
 async function strictAttempt(page: Page, exercise: string) {
   const backend = await (

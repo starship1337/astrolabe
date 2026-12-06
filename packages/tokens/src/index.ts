@@ -2,6 +2,7 @@ export { badgeCss } from './badge.js';
 export { BOX_ICON_PATHS, boxCss } from './box.js';
 export { builtInStyleTemplates } from './built-in-templates.js';
 export { tokensCss } from './css.js';
+export { type PaperSelectors, paperCss } from './paper.js';
 export { nativeSelectCss } from './select.js';
 export { tableCss } from './table.js';
 export { TASK_ICON_PATHS, TASK_MARK_PATH, taskCss } from './task.js';

@@ -190,8 +190,11 @@ const BUDGETS = {
   // 727.6 KiB raw and 225.6 KiB gzip, over 720 / 223.5. The table's commands load with TipTap, its card's section with
   // the style form. 497 / 152.25 until 2026-12-06: the reader's view of a book in the preview's player (`book-view`,
   // `book-choice`, the switch's place in the header, the event's name) came to 728.3 KiB raw and 226.0 KiB gzip, over
-  // 728 / 225.75.
-  editorFirstLoad: (types) => ({ raw: (497.5 + 11 * types) * KIB, gzip: (152.75 + 3.5 * types) * KIB }),
+  // 728 / 225.75. 497.5 / 152.75 until 2026-12-06: paper (the engine's check of it on the document, a page and a
+  // frame, the document's field in the kit, a page's paper in the authoring API, their lines in en and pl) came to
+  // 729.7 KiB raw and 226.4 KiB gzip, over 728.5 / 226.25. The page heads' list loads with TipTap, the frame's with the
+  // style form.
+  editorFirstLoad: (types) => ({ raw: (499 + 11 * types) * KIB, gzip: (153 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -200,8 +203,10 @@ const BUDGETS = {
   // with the number and the stars, the head with its tags and their icons, the sub-tasks' letters and levels, a phone's
   // layout) and their marks as regions came to 24.7 / 9.0. 25.5 / 9.25 until 2026-12-06: tables, which load it too,
   // their look (tokens' table.ts: tints, lines, corners, the box that scrolls and its fading edges, hc) and the box
-  // that follows the table's width came to 29.0 / 10.2.
-  styled: { raw: 29.75 * KIB, gzip: 10.5 * KIB },
+  // that follows the table's width came to 29.0 / 10.2. 29.75 / 10.5 until 2026-12-06: paper, which loads it too, its
+  // look (tokens' paper.ts: lines, squares and dots, shared with the long answer), a page's paper to the card's edges,
+  // the frames over it, text on lines and the snapping that keeps every block on a rule came to 33.9 / 11.6.
+  styled: { raw: 34.5 * KIB, gzip: 11.75 * KIB },
   // Everything a view with help, or practice that checks each question on its own, downloads after the first load:
   // the help module, its messages in en and pl, its stylesheet. Measured 9.5 / 3.7 on 2026-11-13; 11 / 4.5 until
   // 2026-12-03: a row with its Check for every question, a page's own Check, the overall result composed from the
@@ -239,7 +244,9 @@ const BUDGETS = {
   // 1575 / 453.5 until 2026-12-06: image-drop's fields on the picture wherever they fit (the room each keeps, its
   // badges) came to 1575.3 / 453.7. 1577 / 454 until 2026-12-06: books as wide as two pages of an exercise and the
   // reader's switch (the book module, its strings, the player's attributes and the event) came to 1578.8 / 454.8.
-  standalone: { raw: 1580 * KIB, gzip: 455.5 * KIB },
+  // 1580 / 455.5 until 2026-12-06: paper (the engine, the player's look and snapping, the page heads' list, the kit's
+  // fields, their messages) came to 1585.7 / 456.4.
+  standalone: { raw: 1587 * KIB, gzip: 457 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
