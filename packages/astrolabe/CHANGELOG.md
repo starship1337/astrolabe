@@ -1,5 +1,21 @@
 # @astl/astrolabe
 
+## 0.5.0
+
+### Patch Changes
+
+- Updated dependencies [a749b74]
+- Updated dependencies [fc06f74]
+- Updated dependencies [0f09d0b]
+  - @astl/core@0.5.0
+  - @astl/engine@0.5.0
+  - @astl/player@0.5.0
+  - @astl/tokens@0.5.0
+  - @astl/components@0.5.0
+  - @astl/editor@0.5.0
+  - @astl/editor-tiptap@0.5.0
+  - @astl/server@0.5.0
+
 ## 0.4.4
 
 ### Patch Changes

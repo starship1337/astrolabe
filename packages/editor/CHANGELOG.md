@@ -1,5 +1,23 @@
 # @astl/editor
 
+## 0.5.0
+
+### Minor Changes
+
+- a749b74: Badges: `<astl-badge>` is a number or a short text in a shape (a lesson number in a shield, a level pill, a tag), a format element of rich text like a layout, not a component. It sits in text where an inline component may (paragraphs, headings, list items, captions, help, a callout's text), never in a link or in a component's children (`PLACEMENT_INVALID`); it holds plain text, and more than 24 characters is `BADGE_TOO_LONG`, a warning. Its `id` is required and no view holds it. `shape` is `pill`, `circle`, `square`, `shield` or `tag`; `fill` is `solid`, `soft` or `outline`; `palette` 1 to 8 takes the author palette, else the accent. The player draws it with the module of styles (a view with badges loads it), from `badgeCss` in `@astl/tokens`: sized by the text around it, its text at 4.5:1 on its fill, no fill in high contrast. In the editor, "Badge" (pl "Znaczek") in Elements inserts one, selected, and its card edits its text (the new inspector field and change `text`), shape, fill and colour; `insertBadge(adapter)` does the same for a host's menu.
+- fc06f74: Horizontal rules: `<hr>` joins the rich-text allow-list as a block that holds nothing, wherever a paragraph may be (a page, the document, a column of a layout, a callout or a passage to mark words in, the help for students); in a prompt, an option or a card it is removed (`ELEMENT_REMOVED`). The player draws it as a thin line in the muted ink colour, as wide as its column. Its line is its top border, so the author's border styles are its look, with `width` and `margin`; in the dark theme the line keeps 3:1 on its ground, and in high contrast it takes the text colour. In the editor, "Horizontal line" (pl "Linia pozioma") closes the Layout menu: it puts a rule after the block with the cursor and the cursor on the line after it. On the surface a rule sits in a box a pointer can take; selected, it is the style target `rule` (`EditorStyleTargetKind`), whose form, "Line style", sets the line's colour, style and thickness, its width and the space around it.
+- 0f09d0b: A table of contents for views of several pages: `page-nav="contents"` on `<astl-player>` shows one row per page with its number, its title and what it holds (theory, practice or both, as icons), and on a page with something to answer a ring around the number that fills as it is answered; the current page is marked. At 50rem and over the list sits in a column of its own beside the card and stays in view while the page scrolls; narrower, a "Contents" button with the counter opens it in a drawer from the start edge. `--astl-contents-size` and `--astl-contents-drawer-size` size them, the parts `contents`, `contents-title`, `contents-item`, `contents-button` and `contents-drawer` style them, and the module loads only with players that show it. `<astl-editor>` and `<astl-preview>` pass `page-nav` on to the preview's player. In the page bar (`page-nav="bar"`, the default), a page with nothing to answer no longer shows a full circle from the start and is read by its number only.
+
+### Patch Changes
+
+- Updated dependencies [a749b74]
+- Updated dependencies [fc06f74]
+- Updated dependencies [0f09d0b]
+  - @astl/core@0.5.0
+  - @astl/engine@0.5.0
+  - @astl/player@0.5.0
+  - @astl/tokens@0.5.0
+
 ## 0.4.4
 
 ### Patch Changes
