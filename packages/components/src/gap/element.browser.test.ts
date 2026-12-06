@@ -171,7 +171,8 @@ describe('astl-gap', () => {
     expect(solution.querySelector('.astl-vh')?.textContent).toBe('Poprawna odpowiedź: ssak');
     expect(inputOf(gap).getAttribute('aria-describedby')).toBe('verdict solution');
     const parts = [...root.querySelectorAll('[part]')].map((el) => el.getAttribute('part'));
-    expect(new Set(parts)).toEqual(new Set(gapManifest.cssParts));
+    // The boxes' parts are for variant="boxes" alone.
+    expect(new Set(parts)).toEqual(new Set(gapManifest.cssParts.filter((part) => !part.startsWith('box'))));
   });
 
   it('is read-only when disabled', async () => {
@@ -327,6 +328,274 @@ describe('astl-gap locked answers and solutions', () => {
     gap.feedback = { slots: {}, group: 'empty' };
     await gap.updateComplete;
     expect(solution()).toBe('ssak');
+  });
+});
+
+describe('astl-gap boxes', () => {
+  const boxesOf = (gap: GapElement) => [...(gap.shadowRoot?.querySelectorAll<HTMLElement>('.box') ?? [])];
+  const letters = (gap: GapElement) => boxesOf(gap).map((box) => box.textContent?.trim() ?? '');
+  const caretBox = (gap: GapElement) => {
+    const at = gap.shadowRoot?.querySelector('.at .box') as HTMLElement | null;
+    return at === null ? boxesOf(gap).length : Number(at.dataset.index);
+  };
+  /** A box gap in a paragraph of `width` px, focused by the keyboard. */
+  async function boxed(attributes: string, width = 600, context = polish()): Promise<GapElement> {
+    installTokens();
+    const gap = await mount(
+      `Najbliżej Słońca krąży <astl-gap id="${ID}" v="1" variant="boxes" ${attributes}></astl-gap>.`,
+      context,
+    );
+    const host = gap.parentElement as HTMLElement;
+    host.className = 'astl-test-canvas';
+    host.style.inlineSize = `${width}px`;
+    await gap.updateComplete;
+    return gap;
+  }
+  async function focusIn(gap: GapElement) {
+    inputOf(gap).focus();
+    await gap.updateComplete;
+  }
+  // A resize reaches the boxes a frame after the observer reports it: two frames.
+  const settle = async (gap: GapElement) => {
+    await gap.updateComplete;
+    for (let frame = 0; frame < 2; frame++) await new Promise((resolve) => requestAnimationFrame(resolve));
+    await gap.updateComplete;
+  };
+
+  it('shows one box per character from the view, and one text field named as the gap, the boxes hidden from it', async () => {
+    const gap = await boxed('size="8" boxes="7"');
+    expect(boxesOf(gap)).toHaveLength(7);
+    expect(boxesOf(gap).every((box) => box.getAttribute('aria-hidden') === 'true')).toBe(true);
+    const fields = gap.shadowRoot?.querySelectorAll('input, textarea') ?? [];
+    expect(fields).toHaveLength(1);
+    const input = inputOf(gap);
+    expect(input.getAttribute('aria-label')).toBe('Luka 1');
+    expect(input.getAttribute('aria-describedby')).toBe('boxes');
+    expect(gap.shadowRoot?.getElementById('boxes')?.textContent).toBe('Kratki: 7');
+    expect(input.hasAttribute('maxlength')).toBe(false);
+    expect(getComputedStyle(gap).display).toBe('inline');
+  });
+
+  it('Given seven boxes, When the student types "merkury", Then each box holds one letter and the answer is the word', async () => {
+    const gap = await boxed('size="8" boxes="7"');
+    const seen = changes(gap);
+    await focusIn(gap);
+    await userEvent.keyboard('merkury');
+    await gap.updateComplete;
+    expect(letters(gap)).toEqual(['m', 'e', 'r', 'k', 'u', 'r', 'y']);
+    expect(gap.getAnswers()).toEqual({ [ID]: 'merkury' });
+    expect(seen.at(-1)).toEqual({ answers: { [ID]: 'merkury' } });
+    // The field holds the whole word for screen readers, the caret after the last box.
+    expect(inputOf(gap).value).toBe('merkury');
+    expect(inputOf(gap).hasAttribute('data-end')).toBe(true);
+    await userEvent.keyboard('x');
+    expect(gap.getAnswers()).toEqual({ [ID]: 'merkury' });
+  });
+
+  it('Given "MERKUTY", When the student moves left twice, presses Backspace and types "R", Then the boxes hold "MERKURY"', async () => {
+    const gap = await boxed('size="8" boxes="7"');
+    await focusIn(gap);
+    await userEvent.keyboard('MERKUTY{ArrowLeft}{ArrowLeft}{Backspace}R');
+    await gap.updateComplete;
+    expect(letters(gap).join('')).toBe('MERKURY');
+    expect(gap.getAnswers()).toEqual({ [ID]: 'MERKURY' });
+  });
+
+  it('Backspace clears and moves back, Delete clears in place, the arrows, Home and End move', async () => {
+    const gap = await boxed('size="8" boxes="7"');
+    await focusIn(gap);
+    await userEvent.keyboard('Mer{Backspace}');
+    await gap.updateComplete;
+    expect([letters(gap).join(''), caretBox(gap)]).toEqual(['Me', 2]);
+    await userEvent.keyboard('{Home}');
+    await gap.updateComplete;
+    expect(caretBox(gap)).toBe(0);
+    await userEvent.keyboard('{Delete}');
+    await gap.updateComplete;
+    expect([letters(gap).join(''), caretBox(gap)]).toEqual(['e', 0]);
+    expect(gap.getAnswers()).toEqual({ [ID]: ' e' });
+    await userEvent.keyboard('{End}');
+    await gap.updateComplete;
+    expect(caretBox(gap)).toBe(2);
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowLeft}');
+    await gap.updateComplete;
+    expect(caretBox(gap)).toBe(3);
+  });
+
+  it('Given the caret in the first box, When the student pastes "Mars", Then the first four boxes hold M, a, r, s', async () => {
+    const gap = await boxed('size="8" boxes="7"');
+    await focusIn(gap);
+    const paste = new DataTransfer();
+    paste.setData('text/plain', 'Mars');
+    const event = new InputEvent('beforeinput', {
+      inputType: 'insertFromPaste',
+      dataTransfer: paste,
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+    });
+    inputOf(gap).dispatchEvent(event);
+    await gap.updateComplete;
+    expect(event.defaultPrevented).toBe(true);
+    expect(letters(gap)).toEqual(['M', 'a', 'r', 's', '', '', '']);
+    expect(caretBox(gap)).toBe(4);
+  });
+
+  it('keeps a run per word: the space between words is room between boxes, not a box', async () => {
+    const gap = await boxed('size="12" boxes="6 3"');
+    await focusIn(gap);
+    await userEvent.keyboard('Duży Wóz');
+    await gap.updateComplete;
+    expect(letters(gap)).toEqual(['D', 'u', 'ż', 'y', '', '', 'W', 'ó', 'z']);
+    expect(gap.getAnswers()).toEqual({ [ID]: 'Duży   Wóz' });
+    const [sixth, seventh] = [boxesOf(gap)[5], boxesOf(gap)[6]] as [HTMLElement, HTMLElement];
+    const room = seventh.getBoundingClientRect().left - sixth.getBoundingClientRect().right;
+    const between = boxesOf(gap)[1]?.getBoundingClientRect().left ?? 0;
+    expect(room).toBeGreaterThan(between - (boxesOf(gap)[0]?.getBoundingClientRect().right ?? 0) + 4);
+    // Restored, the answer goes back into the same boxes; one written another way is typed in.
+    gap.setAnswers({ [ID]: 'Wielki Wóz' });
+    await gap.updateComplete;
+    expect(letters(gap).join('|')).toBe('W|i|e|l|k|i|W|ó|z');
+  });
+
+  it('takes digits, a minus sign and the content language decimal comma in number boxes, with a decimal keyboard', async () => {
+    const gap = await boxed('type="number" size="4" boxes="4"');
+    expect(inputOf(gap).getAttribute('inputmode')).toBe('decimal');
+    await focusIn(gap);
+    await userEvent.keyboard('-3.x,5');
+    await gap.updateComplete;
+    expect(gap.getAnswers()).toEqual({ [ID]: '-3,5' });
+  });
+
+  it('puts the caret on the box pressed, the field over it with its focus ring', async () => {
+    const gap = await boxed('size="8" boxes="7"');
+    gap.setAnswers({ [ID]: 'Merkury' });
+    await gap.updateComplete;
+    await userEvent.click(boxesOf(gap)[2] as HTMLElement);
+    await settle(gap);
+    expect(gap.shadowRoot?.activeElement).toBe(inputOf(gap));
+    expect(caretBox(gap)).toBe(2);
+    const field = inputOf(gap).getBoundingClientRect();
+    const box = (boxesOf(gap)[2] as HTMLElement).getBoundingClientRect();
+    expect([Math.round(field.left), Math.round(field.width), Math.round(field.height)]).toEqual([
+      Math.round(box.left),
+      Math.round(box.width),
+      Math.round(box.height),
+    ]);
+    expect(Number.parseFloat(getComputedStyle(inputOf(gap)).outlineWidth)).toBeGreaterThanOrEqual(2);
+    await userEvent.keyboard('X');
+    expect(gap.getAnswers()).toEqual({ [ID]: 'MeXkury' });
+  });
+
+  it('shows what an input method composes in the boxes, and keeps it when the composition ends', async () => {
+    const gap = await boxed('size="8" boxes="7"');
+    await focusIn(gap);
+    const input = inputOf(gap);
+    input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, composed: true }));
+    input.setRangeText('mer', 0, 0, 'end');
+    input.dispatchEvent(
+      new InputEvent('input', { inputType: 'insertCompositionText', isComposing: true, bubbles: true }),
+    );
+    await gap.updateComplete;
+    expect(letters(gap).join('')).toBe('mer');
+    expect(gap.getAnswers()).toEqual({});
+    input.dispatchEvent(
+      new CompositionEvent('compositionend', { data: 'mer', bubbles: true, composed: true }),
+    );
+    await gap.updateComplete;
+    expect(gap.getAnswers()).toEqual({ [ID]: 'mer' });
+    expect(input.value).toBe('mer    ');
+  });
+
+  it('colours every box with the verdict, and shows the solution after them', async () => {
+    const gap = await boxed('size="8" boxes="7"');
+    gap.setAnswers({ [ID]: 'Mars' });
+    gap.feedback = { slots: { [ID]: 'incorrect' }, group: 'incorrect' };
+    gap.solution = { [ID]: 'Merkury' };
+    await gap.updateComplete;
+    expect(boxesOf(gap).every((box) => getComputedStyle(box).borderBlockStartStyle === 'dashed')).toBe(true);
+    expect(inputOf(gap).getAttribute('aria-invalid')).toBe('true');
+    expect(inputOf(gap).getAttribute('aria-describedby')).toBe('boxes verdict solution');
+    expect(gap.shadowRoot?.querySelector('[part="solution"] > span[aria-hidden="true"]')?.textContent).toBe(
+      'Merkury',
+    );
+    const parts = [...(gap.shadowRoot?.querySelectorAll('[part]') ?? [])].map((el) =>
+      el.getAttribute('part'),
+    );
+    expect(new Set(parts)).toEqual(new Set(gapManifest.cssParts));
+    gap.feedback = { slots: { [ID]: 'correct' }, group: 'correct' };
+    await gap.updateComplete;
+    expect(boxesOf(gap).every((box) => getComputedStyle(box).borderBlockStartStyle === 'solid')).toBe(true);
+  });
+
+  it('is read-only when disabled: focusable, the boxes unchanged by typing', async () => {
+    const gap = await boxed('size="8" boxes="7"');
+    gap.setAnswers({ [ID]: 'kot' });
+    gap.disabled = true;
+    await gap.updateComplete;
+    const seen = changes(gap);
+    expect(inputOf(gap).readOnly).toBe(true);
+    await focusIn(gap);
+    await userEvent.keyboard('x{Backspace}');
+    expect(letters(gap).join('')).toBe('kot');
+    expect(seen).toEqual([]);
+  });
+
+  it('fits the line: full boxes while they fit, narrower down to 24 px, then breaking between boxes, never past the page', async () => {
+    const width = (gap: GapElement) => (boxesOf(gap)[0] as HTMLElement).getBoundingClientRect().width;
+    const rows = (gap: GapElement) =>
+      new Set(boxesOf(gap).map((box) => Math.round(box.getBoundingClientRect().top))).size;
+    const kept = (gap: GapElement) => gap.shadowRoot?.querySelector('.boxes')?.hasAttribute('data-keep');
+    let gap = await boxed('size="8" boxes="7"', 600);
+    await settle(gap);
+    const em = Number.parseFloat(getComputedStyle(gap).fontSize);
+    expect([Math.round(width(gap)), rows(gap), kept(gap)]).toEqual([Math.round(1.6 * em), 1, true]);
+    document.body.replaceChildren();
+    gap = await boxed('size="12" boxes="10"', 320);
+    await settle(gap);
+    expect(width(gap)).toBeLessThan(1.6 * em);
+    expect(width(gap)).toBeGreaterThanOrEqual(24);
+    expect(rows(gap)).toBe(1);
+    document.body.replaceChildren();
+    gap = await boxed('size="20" boxes="20"', 320);
+    await settle(gap);
+    expect([kept(gap), Math.round(width(gap))]).toEqual([false, 24]);
+    expect(rows(gap)).toBeGreaterThan(1);
+    const host = gap.parentElement as HTMLElement;
+    expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
+    // Too long for its line, the boxes break between runs first: each word's boxes stay on one line.
+    document.body.replaceChildren();
+    gap = await boxed('size="20" boxes="7 7"', 320);
+    await settle(gap);
+    const tops = boxesOf(gap).map((box) => Math.round(box.getBoundingClientRect().top));
+    expect(new Set(tops.slice(0, 7)).size).toBe(1);
+    expect(new Set(tops.slice(7)).size).toBe(1);
+    expect(tops[7]).toBeGreaterThan(tops[0] ?? 0);
+    // A first run that must break starts a line of its own.
+    document.body.replaceChildren();
+    gap = await boxed('size="20" boxes="20"', 320);
+    await settle(gap);
+    const canvas = (gap.parentElement as HTMLElement).getBoundingClientRect();
+    const first = (boxesOf(gap)[0] as HTMLElement).getBoundingClientRect();
+    expect(first.left - canvas.left).toBeLessThan(20);
+  });
+
+  it('has no serious accessibility violations, editing or checked, in every theme', async () => {
+    for (const theme of ['light', 'dark', 'hc']) {
+      const gap = await boxed('size="12" boxes="6 3"');
+      (gap.parentElement as HTMLElement).classList.add('astl-theme');
+      (gap.parentElement as HTMLElement).dataset.theme = theme;
+      gap.setAnswers({ [ID]: 'Duży Wóz' });
+      gap.feedback = { slots: { [ID]: 'incorrect' }, group: 'incorrect' };
+      gap.solution = { [ID]: 'Wielki Wóz' };
+      await gap.updateComplete;
+      const results = await axe.run(document.body, { resultTypes: ['violations'] });
+      const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      expect(
+        serious.map((v) => `${theme} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+      ).toEqual([]);
+      document.body.replaceChildren();
+    }
   });
 });
 

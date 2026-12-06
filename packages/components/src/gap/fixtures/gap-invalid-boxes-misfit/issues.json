@@ -1,0 +1,12 @@
+[
+  {
+    "code": "GAP_BOXES_MISFIT",
+    "severity": "error",
+    "path": "astl-doc > p[1] > astl-gap#nearest"
+  },
+  {
+    "code": "GAP_BOXES_MISFIT",
+    "severity": "error",
+    "path": "astl-doc > p[2] > astl-gap#dipper > astl-alt[1]"
+  }
+]

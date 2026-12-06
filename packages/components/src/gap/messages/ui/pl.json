@@ -1,5 +1,6 @@
 {
   "ui.label": "Luka {n}",
   "ui.labelPlain": "Luka",
-  "ui.solution": "Poprawna odpowiedź: {answer}"
+  "ui.solution": "Poprawna odpowiedź: {answer}",
+  "ui.boxes": "Kratki: {runs}"
 }

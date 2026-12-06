@@ -1,0 +1,99 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "f43061a202805fa4aadac180e62ddbb126a1cb50db90e419890f11c9adaff369",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kpffc3kudwfbbfzuw": {
+      "kind": "text",
+      "group": "kpffc3kudwfbbfzuw",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["Mercury"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kvsk4f5szlymj3p44": {
+      "kind": "text",
+      "group": "kvsk4f5szlymj3p44",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["Big Dipper", "Big Wagon"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    },
+    "kxntyvelwe44ztr4r": {
+      "kind": "number",
+      "group": "kxntyvelwe44ztr4r",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "values": [1492],
+        "tolerance": 0,
+        "lang": "en"
+      }
+    },
+    "k3ibssogahwg3bgob": {
+      "kind": "text",
+      "group": "k3ibssogahwg3bgob",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["moon"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "en"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kpffc3kudwfbbfzuw",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kpffc3kudwfbbfzuw"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kvsk4f5szlymj3p44",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kvsk4f5szlymj3p44"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kxntyvelwe44ztr4r",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kxntyvelwe44ztr4r"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "k3ibssogahwg3bgob",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["k3ibssogahwg3bgob"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

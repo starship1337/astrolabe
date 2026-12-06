@@ -8,11 +8,15 @@ import {
   type ValidateContext,
 } from '@astl/core';
 import { kit, normalise, parseNumber } from '@astl/engine';
+import { answerOf, typeInto } from './boxes.js';
 import { gapManifest } from './manifest.js';
 import { gapMessages } from './messages.js';
 
 /** Input widths the view may ask for, in characters. */
 const SIZES: readonly number[] = [4, 8, 12, 20, 40];
+
+/** Most boxes of a gap with `variant="boxes"`: the largest `width`. */
+const MAX_BOXES = 40;
 
 function isNumberGap(el: ElementNode): boolean {
   return kit.enumAttr(el, 'type', ['text', 'number'], 'text') === 'number';
@@ -21,6 +25,46 @@ function isNumberGap(el: ElementNode): boolean {
 /** `answer` first (it is the solution), then the alternatives. */
 function accepted(el: ElementNode): string[] {
   return [kit.stringAttr(el, 'answer') ?? '', ...kit.children(el, 'astl-alt').map(kit.text)];
+}
+
+/** An accepted answer's words, each as its characters (code points). */
+function wordsOf(answer: string): string[][] {
+  return answer
+    .trim()
+    .split(/\s+/u)
+    .filter((word) => word !== '')
+    .map((word) => [...word]);
+}
+
+/**
+ * The boxes of a gap with `variant="boxes"`, as the length of each run. `width` gives one run, in which a space is a
+ * box of its own; else each word of the accepted answer with the most characters (`answer` first) is a run, and an
+ * answer of more than MAX_BOXES characters gets one run of MAX_BOXES.
+ */
+function boxRuns(el: ElementNode): number[] {
+  const width = kit.intAttr(el, 'width');
+  if (width !== null) return [width];
+  let runs: number[] = [];
+  let most = -1;
+  for (const answer of accepted(el)) {
+    const lengths = wordsOf(answer).map((word) => word.length);
+    const total = lengths.reduce((sum, n) => sum + n, 0);
+    if (total > most) [runs, most] = [lengths, total];
+  }
+  if (most > MAX_BOXES) return [MAX_BOXES];
+  return runs.length === 0 ? [1] : runs;
+}
+
+/** Spaces collapsed and trimmed, as grading compares them. */
+const collapsed = (text: string) => text.normalize('NFC').trim().replace(/\s+/gu, ' ');
+
+/**
+ * Whether a student typing an accepted answer into the empty boxes gets it back: what the boxes take as typed (a run
+ * per word, a space to the next run; past the last box nothing) holds the whole answer.
+ */
+function fitsBoxes(answer: string, runs: readonly number[]): boolean {
+  const empty = { cells: Array<string>(runs.reduce((sum, n) => sum + n, 0)).fill(''), caret: 0 };
+  return collapsed(answerOf(typeInto(empty, answer, runs).cells, runs)) === collapsed(answer);
 }
 
 /** The comparison profile with this gap's `case` and `marks` applied. */
@@ -75,6 +119,19 @@ function validate(el: ElementNode, ctx: ValidateContext): void {
   if (!number && kit.stringAttr(el, 'tolerance') !== null) {
     ctx.report('GAP_TOLERANCE_TEXT', { id }, { severity: 'warning' });
   }
+
+  if (kit.stringAttr(el, 'variant') === 'boxes') {
+    const runs = boxRuns(el);
+    const boxes = runs.join(' + ');
+    /** An answer that cannot be typed into the boxes; empty and overlong ones are reported above. */
+    const misfit = (value: string) =>
+      value.trim() !== '' && value.length <= MAX_ANSWER_LENGTH && !fitsBoxes(value, runs);
+    if (misfit(answer)) ctx.report('GAP_BOXES_MISFIT', { id, value: answer, boxes });
+    for (const alt of kit.children(el, 'astl-alt')) {
+      const value = kit.text(alt);
+      if (misfit(value)) ctx.report('GAP_BOXES_MISFIT', { id, value, boxes }, { child: alt });
+    }
+  }
 }
 
 function slots(el: ElementNode, ctx: CompileContext): readonly SlotSpec[] {
@@ -98,7 +155,9 @@ function toView(el: ElementNode, ctx: CompileContext): ElementNode {
   const view = kit.publicView(el, gapManifest, ctx);
   const longest = Math.max(...accepted(el).map((a) => [...a.trim()].length));
   const size = kit.intAttr(el, 'width') ?? SIZES.find((s) => s >= longest) ?? 40;
-  return { ...view, attrs: { ...view.attrs, size: String(size) } };
+  const attrs: Record<string, string> = { ...view.attrs, size: String(size) };
+  if (kit.stringAttr(el, 'variant') === 'boxes') attrs.boxes = boxRuns(el).join(' ');
+  return { ...view, attrs };
 }
 
 export const gapDefinition: ComponentDefinition = {

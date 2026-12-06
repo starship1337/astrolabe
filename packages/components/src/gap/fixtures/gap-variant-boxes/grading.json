@@ -1,0 +1,97 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "nearest": "empty",
+        "dipper": "empty",
+        "year": "empty",
+        "secret": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "nearest": "Mercury",
+      "dipper": "Big Dipper",
+      "year": "1492",
+      "secret": "moon"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "nearest": "correct",
+        "dipper": "correct",
+        "year": "correct",
+        "secret": "correct"
+      }
+    }
+  },
+  {
+    "name": "the other name, a box left empty and digits swapped",
+    "answers": {
+      "nearest": "Merc ry",
+      "dipper": "Big Wagon",
+      "year": "1942",
+      "secret": "moon"
+    },
+    "expect": {
+      "score": 2,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "nearest": "incorrect",
+        "dipper": "correct",
+        "year": "incorrect",
+        "secret": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "nearest": "Venus",
+      "dipper": "Orion",
+      "year": "1066",
+      "secret": "sun"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "nearest": "incorrect",
+        "dipper": "incorrect",
+        "year": "incorrect",
+        "secret": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "nearest": ["Mercury"],
+      "dipper": ["Big Dipper"],
+      "year": ["1492"],
+      "secret": ["moon"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "nearest": "empty",
+        "dipper": "empty",
+        "year": "empty",
+        "secret": "empty"
+      }
+    }
+  }
+]

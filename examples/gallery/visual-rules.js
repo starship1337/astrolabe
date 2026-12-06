@@ -240,6 +240,9 @@
 
   /** The box a target draws: the option label around a radio, the chip or card (`astl-ring`) around a button. */
   function boxOf(target) {
+    // A field drawn as boxes (a box gap): its boxes are what the student sees and presses.
+    const drawn = closestFlat(target, (e) => e.matches?.('[part~="boxes"]'));
+    if (drawn) return drawn;
     let steps = 0;
     for (let e = parentOf(target); e && steps < 3; e = parentOf(e), steps++) {
       if (e.classList?.contains('astl-ring')) return e;
@@ -400,14 +403,17 @@
         const block = !INLINE.has(s.display) || s.display === 'inline-block';
         const scroller = ['auto', 'scroll'].includes(s.overflowX);
         const field = el.matches('input:not([type="radio"], [type="checkbox"], [type="range"]), select');
+        // A field whose text is transparent draws none of its own (a box gap's boxes show it): it cuts nothing off.
+        const drawsText = !/^rgba\(.*,\s*0\)$/.test(s.color);
         if (field) {
-          if (el.scrollWidth > el.clientWidth + 1 && s.textOverflow !== 'ellipsis') {
+          if (!drawsText) {
+            // Nothing of its own to cut off.
+          } else if (el.scrollWidth > el.clientWidth + 1 && s.textOverflow !== 'ellipsis') {
             fail('clipped', el, `${el.scrollWidth - el.clientWidth} px of its text cut off`);
           } else if (
             el.scrollWidth > el.clientWidth + 1 &&
             el.matches('[data-verdict]') &&
-            el !== el.getRootNode().activeElement &&
-            !/^rgba\(.*,\s*0\)$/.test(s.color)
+            el !== el.getRootNode().activeElement
           ) {
             // After a check the student reads the answer the verdict marks: an ellipsis there hides part of it.
             fail('clipped', el, `checked answer cut off (${el.scrollWidth - el.clientWidth} px)`);
@@ -517,10 +523,14 @@
       );
       for (const target of targets) {
         const box = boxOf(target);
-        const rect = box.getBoundingClientRect();
         const min = inGrid(target) || inline(target) ? 24 : 44;
-        if (rect.width < min - 0.5 || rect.height < min - 0.5) {
-          fail('target', box, `${Math.round(rect.width)} x ${Math.round(rect.height)} px, needs ${min}`);
+        // Boxes drawn for a field are each pressed on their own (the caret goes there): each is a target.
+        const drawn = box.matches('[part~="boxes"]') ? [...box.querySelectorAll('[part~="box"]')] : [box];
+        const small = drawn
+          .map((el) => el.getBoundingClientRect())
+          .find((rect) => rect.width < min - 0.5 || rect.height < min - 0.5);
+        if (small !== undefined) {
+          fail('target', box, `${Math.round(small.width)} x ${Math.round(small.height)} px, needs ${min}`);
         }
         for (const el of new Set([box, target])) {
           const edges = borders(el);

@@ -1,0 +1,117 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "merkury": "empty",
+        "woz": "empty",
+        "zdzblo": "empty",
+        "mroz": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "merkury": "Merkury",
+      "woz": "Wielki Wóz",
+      "zdzblo": "źdźbło",
+      "mroz": "-3,5"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "merkury": "correct",
+        "woz": "correct",
+        "zdzblo": "correct",
+        "mroz": "correct"
+      }
+    }
+  },
+  {
+    "name": "the other name in shorter words",
+    "answers": {
+      "merkury": "merkury",
+      "woz": "Duży Wóz",
+      "zdzblo": "ŹDŹBŁO",
+      "mroz": "-3,5"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "merkury": "correct",
+        "woz": "correct",
+        "zdzblo": "correct",
+        "mroz": "correct"
+      }
+    }
+  },
+  {
+    "name": "a box left empty and letters without their marks",
+    "answers": {
+      "merkury": "Merk ry",
+      "woz": "Wielki Wóz",
+      "zdzblo": "zdzblo",
+      "mroz": "-3,6"
+    },
+    "expect": {
+      "score": 1,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "merkury": "incorrect",
+        "woz": "correct",
+        "zdzblo": "incorrect",
+        "mroz": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "merkury": "Wenus",
+      "woz": "Orion",
+      "zdzblo": "liść",
+      "mroz": "4"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "merkury": "incorrect",
+        "woz": "incorrect",
+        "zdzblo": "incorrect",
+        "mroz": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "merkury": ["Merkury"],
+      "woz": ["Wielki Wóz"],
+      "zdzblo": ["źdźbło"],
+      "mroz": ["-3,5"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "merkury": "empty",
+        "woz": "empty",
+        "zdzblo": "empty",
+        "mroz": "empty"
+      }
+    }
+  }
+]

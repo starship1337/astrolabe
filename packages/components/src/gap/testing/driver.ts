@@ -1,4 +1,8 @@
-/** The fixture matrix driver of `<astl-gap>` (see testing/driver.ts): one text input, typed into. Test-only. */
+/**
+ * The fixture matrix driver of `<astl-gap>` (see testing/driver.ts): one text input, typed into. With
+ * `variant="boxes"` the boxes take what is typed (a run per word, nothing past the last box), the input holds their
+ * text, and the boxes are the control a verdict or a solution must not cover. Test-only.
+ */
 import { MAX_ANSWER_LENGTH } from '@astl/core';
 import {
   type ComponentDriver,
@@ -9,7 +13,21 @@ import {
   verdictExpected,
   verdictShown,
 } from '../../testing/driver.js';
+import { answerOf, boxCount, parseRuns, typeInto } from '../boxes.js';
 import { gapManifest } from '../manifest.js';
+
+/** The gap's boxes, `variant="boxes"` only: the runs its view writes. */
+interface GapModel {
+  readonly runs: readonly number[] | null;
+}
+
+/** What the boxes hold once `value` is typed into them, empty. */
+const typedInto = (value: string, runs: readonly number[]) =>
+  answerOf(typeInto({ cells: Array<string>(boxCount(runs)).fill(''), caret: 0 }, value, runs).cells, runs);
+
+/** The first box of a box gap, else its input: what keeps its size at rest. */
+const controlOf = (shadow: ShadowRoot) =>
+  shadow.querySelector('.box') ?? shadow.querySelector('[part~="input"]');
 
 interface GapShown {
   readonly value: string;
@@ -25,12 +43,22 @@ const inputOf = (element: Element): HTMLInputElement | null =>
   inputsOf(element).find((input) => !input.disabled) ?? null;
 
 /** Input: the text to type. */
-export const driver: ComponentDriver<object, string> = {
+export const driver: ComponentDriver<GapModel, string> = {
   tag: gapManifest.tag,
-  model: () => ({}),
+  model: (element) => ({
+    runs: element.attrs.variant === 'boxes' ? parseRuns(element.attrs.boxes ?? null) : null,
+  }),
   plan(component, values) {
     const value = values[component.id];
     if (value === undefined) return { input: null, programmatic: {}, rejected: [], sent: {} };
+    const runs = component.runs;
+    if (runs !== null)
+      return {
+        input: value,
+        programmatic: {},
+        rejected: [],
+        sent: { [component.id]: typedInto(value, runs) },
+      };
     const sent = { [component.id]: value };
     // Typing stops at the input's maxlength: an overlong answer can only be set, and the gap shows it all the same.
     return value.length <= MAX_ANSWER_LENGTH
@@ -46,18 +74,26 @@ export const driver: ComponentDriver<object, string> = {
   edit(element, component) {
     const input = inputOf(element);
     if (input === null) throw new Error(`${component.id} has no input`);
-    // Typing is blocked at the input's maxlength: an overlong (set) answer is shortened instead.
-    return { focus: input, steps: [input.value.length >= MAX_ANSWER_LENGTH ? 'Backspace' : { text: 'x' }] };
+    // Typing is blocked at the input's maxlength: an overlong (set) answer is shortened instead. Full boxes take no
+    // more letters, so a box gap that holds any clears its last one.
+    const shorten =
+      component.runs !== null ? input.value.trim() !== '' : input.value.length >= MAX_ANSWER_LENGTH;
+    return { focus: input, steps: [shorten ? 'Backspace' : { text: 'x' }] };
   },
-  read(element): GapShown {
+  read(element, component): GapShown {
     const root = element.shadowRoot as ShadowRoot;
-    // Editable an <input>, locked a <textarea readonly> (it wraps, so a long answer shows in full): part "input".
+    // Editable an <input>, locked a <textarea readonly> (it wraps, so a long answer shows in full): part "input". A box
+    // gap's input holds every box, an empty one a space: its answer leaves out the empty ones at the end.
     const input = root.querySelector('[part~="input"]') as HTMLInputElement | HTMLTextAreaElement;
     const solution = root.querySelector('[part~="solution"]');
     return {
-      value: input.value,
+      value: component.runs === null ? input.value : input.value.trimEnd(),
       locked: input.readOnly,
-      verdict: verdictShown(root.querySelector<HTMLElement>('.astl-verdict'), input),
+      // A box gap shows its verdict on every box: the first one tells it.
+      verdict: verdictShown(
+        root.querySelector<HTMLElement>('.astl-verdict'),
+        root.querySelector<HTMLElement>('.box') ?? input,
+      ),
       ariaInvalid: input.getAttribute('aria-invalid'),
       solution: isVisible(solution)
         ? {
@@ -90,19 +126,22 @@ export const driver: ComponentDriver<object, string> = {
   contentControls: (element) => [element.shadowRoot?.querySelector('[part~="input"]') ?? null],
   overlap: (shadow) => [
     [
-      ['input', shadow.querySelector('[part~="input"]')],
+      ['input', shadow.querySelector('[part~="boxes"]') ?? shadow.querySelector('[part~="input"]')],
       ['verdict icon', shadow.querySelector('.astl-verdict .astl-verdict-icon')],
       ['solution', shadow.querySelector('[part~="solution"]')],
     ],
   ],
-  atRest: (element) => element.shadowRoot?.querySelector('input')?.getBoundingClientRect().width,
+  atRest: (element) => {
+    const shadow = element.shadowRoot;
+    return shadow === null ? undefined : controlOf(shadow)?.getBoundingClientRect().width;
+  },
   /**
    * A gap never gets narrower than at rest, except by the room its verdict icon takes on the same line: answers,
    * verdicts and solutions may widen it or wrap, but must not squeeze the input (an empty gap must stay typeable).
    */
   layout(element, rest) {
     const shadow = element.shadowRoot as ShadowRoot;
-    const input = shadow.querySelector('[part~="input"]');
+    const input = controlOf(shadow);
     if (typeof rest !== 'number' || rest === 0 || !isVisible(input)) return [];
     const icon = shadow.querySelector('.astl-verdict');
     const gap = Number.parseFloat(getComputedStyle(shadow.querySelector('.gap') as Element).columnGap) || 0;

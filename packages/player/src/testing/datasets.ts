@@ -108,6 +108,10 @@ export interface GapSpec {
   readonly size?: number;
   /** A presentation variant (`resizable`); default none. */
   readonly variant?: string;
+  /** `variant="boxes"`: the runs of boxes the engine writes (`6 3`). */
+  readonly boxes?: string;
+  /** The keys the edited state types. Default `x`; a gap whose boxes the answer fills takes `{Backspace}`. */
+  readonly editKeys?: string;
 }
 
 /** A dataset of gaps: each `{{gap}}` in `markup` becomes the next gap of `gaps`. */
@@ -142,12 +146,13 @@ export function gapDataset(
       solutionTexts: (_t, shown) =>
         (shown.feedback?.slots[id] ?? shown.feedback?.group) === 'correct' ? [] : [solution],
       labels: (t, number) => [number > 0 ? t('ui.label', { n: number }) : t('ui.labelPlain')],
-      editKeys: 'x',
+      editKeys: spec.editKeys ?? 'x',
     });
     const type = spec.type === 'number' ? ' type="number"' : '';
     const variant = spec.variant === undefined ? '' : ` variant="${spec.variant}"`;
     const size = spec.size === undefined ? '' : ` size="${spec.size}"`;
-    return `<astl-gap id="${id}" v="1"${type}${variant}${size}></astl-gap>`;
+    const boxes = spec.boxes === undefined ? '' : ` boxes="${spec.boxes}"`;
+    return `<astl-gap id="${id}" v="1"${type}${variant}${size}${boxes}></astl-gap>`;
   });
   if (index !== options.gaps.length)
     throw new Error(`${name}: ${options.gaps.length - index} gaps without a placeholder`);
@@ -331,6 +336,52 @@ export const GAP_DATASETS: readonly Dataset[] = [
   gapDataset('resizable', {
     markup: '<p>Kto rano wstaje, {{gap}}.</p>',
     gaps: [{ answer: 'temu Pan Bóg daje', wrong: 'ten się nie wyśpi', size: 8, variant: 'resizable' }],
+  }),
+  gapDataset('boxes', {
+    markup: '<p>Najbliżej Słońca krąży {{gap}}.</p>',
+    gaps: [
+      { answer: 'Merkury', wrong: 'Mars', size: 8, variant: 'boxes', boxes: '7', editKeys: '{Backspace}' },
+    ],
+  }),
+  gapDataset('boxes in runs', {
+    markup: '<p>Na północnym niebie świeci {{gap}}.</p>',
+    gaps: [
+      {
+        answer: 'Wielki Wóz',
+        wrong: 'Duży Wóz',
+        size: 12,
+        variant: 'boxes',
+        boxes: '6 3',
+        editKeys: '{Backspace}',
+      },
+    ],
+  }),
+  gapDataset('boxes, a number', {
+    markup: '<p>W nocy było {{gap}} °C.</p>',
+    gaps: [
+      {
+        answer: '-3,5',
+        wrong: '2',
+        type: 'number',
+        size: 4,
+        variant: 'boxes',
+        boxes: '4',
+        editKeys: '{Backspace}',
+      },
+    ],
+  }),
+  gapDataset('boxes, too long for a phone', {
+    markup: '<p>Dawna nazwa Stambułu to {{gap}}.</p>',
+    gaps: [
+      {
+        answer: 'Konstantynopol',
+        wrong: 'Bizancjum',
+        size: 20,
+        variant: 'boxes',
+        boxes: '14',
+        editKeys: '{Backspace}',
+      },
+    ],
   }),
 ];
 

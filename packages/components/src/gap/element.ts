@@ -1,9 +1,34 @@
 import type { ComponentManifest, MessageCatalog } from '@astl/core';
 import { type ElementRegistration, SingleSlotElement, verdictIcon } from '@astl/player';
-import { type CSSResultGroup, css, html, LitElement, nothing, type TemplateResult, unsafeCSS } from 'lit';
+import {
+  type CSSResultGroup,
+  css,
+  html,
+  LitElement,
+  nothing,
+  type PropertyValues,
+  type TemplateResult,
+  unsafeCSS,
+} from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { inlineStyles } from '../inline-styles.js';
+import {
+  answerOf,
+  type BoxEdit,
+  backspace,
+  boxCount,
+  cellsOf,
+  clear,
+  deleteForward,
+  endOf,
+  fieldText,
+  indexAt,
+  offsetOf,
+  parseRuns,
+  runStarts,
+  typeInto,
+} from './boxes.js';
 import { gapManifest } from './manifest.js';
 import { gapUiMessages } from './ui-messages.js';
 
@@ -26,6 +51,44 @@ const SIZE_RULES = unsafeCSS(
 
 /** U+2060: keeps the text right after the gap (a full stop, a comma) on the gap's line. */
 const WORD_JOINER = '⁠';
+
+/** Boxes of `variant="boxes"`, in ems: their width at most, the room between two, between two runs, before the text after. */
+const BOX = { width: 1.6, gap: 0.15, run: 0.5, tail: 0.6 } as const;
+
+/** The smallest box, in CSS pixels: the WCAG 2.5.8 target size, or a little more than a letter of larger text. */
+const MIN_BOX_PX = 24;
+
+/** Edits a box gap takes from `beforeinput`; any other (formatting, undo) is refused, as boxes keep no history. */
+const INSERTS = new Set([
+  'insertText',
+  'insertReplacementText',
+  'insertFromPaste',
+  'insertFromDrop',
+  'insertFromYank',
+]);
+
+/** The decimal separator of a language, the one number boxes take. */
+function decimalOf(lang: string): string {
+  try {
+    return (
+      new Intl.NumberFormat(lang || 'en').formatToParts(1.5).find((p) => p.type === 'decimal')?.value ?? '.'
+    );
+  } catch {
+    return '.';
+  }
+}
+
+/** The nearest block around an element, across shadow roots: the box whose width the line of boxes shares. */
+function blockOf(element: Element): Element | null {
+  let node: Element = element;
+  for (;;) {
+    const parent: Element | null = node.parentElement ?? ((node.getRootNode() as ShadowRoot).host || null);
+    if (parent === null) return null;
+    const display = getComputedStyle(parent).display;
+    if (display !== 'inline' && display !== 'contents') return parent;
+    node = parent;
+  }
+}
 
 /**
  * `<astl-gap>`: a text field inside running text. One slot, the element id. Editable it is an `<input>`; read-only
@@ -88,9 +151,429 @@ export class GapElement extends SingleSlotElement {
         border-width: var(--astl-focus-width);
       }
     `,
+    // Boxes: one per character on the text's baseline, as tall as a field, a little more apart between two runs. They
+    // stay together on a line (data-keep, from the width the element measures); too long for one, they break between
+    // runs, and a run too long for a line alone between its boxes (data-break), starting a line if it is the first. The field screen readers use sits, transparent, over the box at the caret
+    // (its static position, kept with that box by .at), so its focus ring marks that box; after the last box it is a
+    // narrow caret. Its selection shows on the boxes instead.
+    css`
+      .field.has-boxes {
+        position: relative;
+      }
+      .boxes,
+      .run[data-break] {
+        white-space: normal;
+      }
+      .boxes[data-keep],
+      .run,
+      .at {
+        white-space: nowrap;
+      }
+      .run:not(:last-child) {
+        margin-inline-end: ${BOX.run}em;
+      }
+      .boxes[data-lead]::before {
+        content: '';
+        display: block;
+      }
+      .box,
+      .boxes-input {
+        box-sizing: border-box;
+        inline-size: var(--astl-gap-box, ${BOX.width}em);
+        block-size: 1.75em;
+        margin-block: 0.125em;
+        border-radius: var(--astl-radius-s);
+      }
+      .box {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-inline: 0 ${BOX.gap}em;
+        border: var(--astl-outline-width) solid var(--astl-outline);
+        background: var(--astl-surface);
+        color: var(--astl-ink);
+        font-weight: 600;
+        line-height: 1;
+        vertical-align: baseline;
+        cursor: text;
+      }
+      .box:empty::before {
+        content: '\\200b';
+      }
+      .box[data-run-end] {
+        margin-inline-end: 0;
+      }
+      .box[data-selected] {
+        background: var(--astl-accent-soft);
+      }
+      .box[data-verdict] {
+        border-color: var(--astl-verdict-color);
+        border-style: var(--astl-verdict-border);
+        background: var(--astl-verdict-soft);
+      }
+      .boxes-input {
+        position: absolute;
+        margin-inline: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: transparent;
+        caret-color: transparent;
+        font: inherit;
+        cursor: text;
+      }
+      .boxes-input[data-end] {
+        inline-size: 0.3em;
+        margin-inline-start: 0.1em;
+      }
+      .boxes-input::selection {
+        background: transparent;
+      }
+      .boxes-input[readonly] {
+        cursor: default;
+      }
+    `,
     SIZE_RULES,
     inlineStyles,
   ];
+
+  /** `variant="boxes"`: the box at the caret, from 0 to the number of boxes (after the last). */
+  #caret = 0;
+  /** A box was pressed: the focus that follows keeps the caret there. */
+  #pressed = false;
+  /** Boxes selected in the field (select all), as box indexes from and to; null when none are. */
+  #selection: readonly [number, number] | null = null;
+  /** An input method's composition under way: the boxes it started from, the field's text and selection then. */
+  #composition: {
+    readonly edit: BoxEdit;
+    readonly text: string;
+    readonly from: number;
+    readonly to: number;
+  } | null = null;
+  /** The boxes as the composition so far would leave them, shown until it ends. */
+  #preview: BoxEdit | null = null;
+  #resize: ResizeObserver | null = null;
+  #block: Element | null = null;
+  /** The last fit's inputs (line, font size, verdict icon, boxes): an unchanged one changes nothing. */
+  #fitted = '';
+  /** Runs too long for a line even of the smallest boxes: they alone break between boxes. */
+  #breaks: ReadonlySet<number> = new Set();
+
+  /** Whether this gap shows boxes. */
+  get #boxed(): boolean {
+    return this.stringAttribute('variant') === 'boxes';
+  }
+
+  /** The runs of boxes: the view's `boxes`, else `size` boxes in one run. */
+  get #runs(): number[] {
+    return parseRuns(this.stringAttribute('boxes')) ?? [this.numberAttribute('size') ?? DEFAULT_CHARS];
+  }
+
+  /** The boxes and caret now: the answer's, or the composition's while one is under way. */
+  get #edit(): BoxEdit {
+    if (this.#preview !== null) return this.#preview;
+    const runs = this.#runs;
+    return { cells: cellsOf(this.value, runs), caret: Math.min(this.#caret, boxCount(runs)) };
+  }
+
+  get #input(): HTMLInputElement | null {
+    return this.renderRoot.querySelector<HTMLInputElement>('.boxes-input');
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#resize?.disconnect();
+    this.#resize = null;
+    this.#block = null;
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    if (!this.#boxed) return;
+    if (this.#resize === null && typeof ResizeObserver === 'function') {
+      this.#block = blockOf(this);
+      // A frame later: a fit changes the block's height, which a fit inside the observer's callback would report again.
+      this.#resize = new ResizeObserver(() => requestAnimationFrame(() => this.#fit()));
+      if (this.#block !== null) this.#resize.observe(this.#block);
+      // The field is a box wide: it follows the text size, which the block's width may not.
+      const input = this.#input;
+      if (input !== null) this.#resize.observe(input);
+    }
+    this.#fit();
+    this.#syncInput();
+  }
+
+  /**
+   * Sizes the boxes to the line: as wide as BOX.width while they fit, narrower down to the smallest box, and past that
+   * they break between boxes. The line is the content width of the nearest block; the text after the gap keeps room.
+   */
+  #fit(): void {
+    const boxes = this.renderRoot.querySelector<HTMLElement>('.boxes');
+    if (boxes === null || this.#block === null) return;
+    const block = getComputedStyle(this.#block);
+    const line =
+      this.#block.clientWidth -
+      Number.parseFloat(block.paddingInlineStart) -
+      Number.parseFloat(block.paddingInlineEnd);
+    const em = Number.parseFloat(getComputedStyle(this).fontSize);
+    const runs = this.#runs;
+    const count = boxCount(runs);
+    const icon = this.renderRoot.querySelector('.field > .astl-verdict')?.getBoundingClientRect().width ?? 0;
+    const room =
+      line - icon - BOX.tail * em - (count - 1) * BOX.gap * em - (runs.length - 1) * (BOX.run - BOX.gap) * em;
+    const key = [line, em, icon, runs.join(' ')].join(',');
+    if (key === this.#fitted && boxes.dataset.fit === key) return;
+    this.#fitted = key;
+    boxes.dataset.fit = key;
+    const width = Math.min(BOX.width * em, room / count);
+    const smallest = Math.max(MIN_BOX_PX, 1.1 * em);
+    const keep = width >= smallest;
+    boxes.toggleAttribute('data-keep', keep);
+    if (width >= BOX.width * em) boxes.style.removeProperty('--astl-gap-box');
+    else boxes.style.setProperty('--astl-gap-box', `${Math.max(width, smallest)}px`);
+    // Too long for a line, the boxes break between runs; a run too long for a line alone breaks between its boxes.
+    const last = runs.length - 1;
+    const breaks = new Set(
+      keep
+        ? []
+        : runs
+            .map((n, k) => [
+              k,
+              n * smallest + (n - 1) * BOX.gap * em + (k === last ? icon + BOX.tail * em : 0),
+            ])
+            .filter(([, needs]) => (needs ?? 0) > line)
+            .map(([k]) => k ?? 0),
+    );
+    // A first run that breaks anyway starts a line of its own, rather than leave a box or two at the end of one.
+    boxes.toggleAttribute('data-lead', breaks.has(0));
+    if ([...breaks].join() !== [...this.#breaks].join()) {
+      this.#breaks = breaks;
+      this.requestUpdate();
+    }
+  }
+
+  /** Puts the boxes' text and caret into the field screen readers use; never during a composition. */
+  #syncInput(): void {
+    const input = this.#input;
+    if (input === null || this.#composition !== null) return;
+    const runs = this.#runs;
+    const edit = this.#edit;
+    const value = fieldText(edit.cells, runs);
+    if (input.value !== value) input.value = value;
+    if (
+      this.renderRoot instanceof ShadowRoot &&
+      this.renderRoot.activeElement === input &&
+      this.#selection === null
+    ) {
+      const at = offsetOf(edit.caret, runs);
+      input.setSelectionRange(at, at);
+    }
+  }
+
+  /** Applies an edit: the caret moves, the answer is reported, the selection goes. */
+  #apply(edit: BoxEdit): void {
+    this.#caret = edit.caret;
+    this.#selection = null;
+    this.updateValue(answerOf(edit.cells, this.#runs));
+    this.requestUpdate();
+  }
+
+  /** The boxes the field's selection covers, when it covers any. */
+  #selected(input: HTMLInputElement): readonly [number, number] | null {
+    const runs = this.#runs;
+    const from = indexAt(input.selectionStart ?? 0, runs);
+    const to = indexAt(input.selectionEnd ?? 0, runs);
+    return to > from ? [from, to] : null;
+  }
+
+  #onBeforeInput = (event: InputEvent): void => {
+    if (event.isComposing || event.inputType === 'insertCompositionText') return;
+    event.preventDefault();
+    if (this.disabled) return;
+    const input = event.target as HTMLInputElement;
+    const runs = this.#runs;
+    const range = this.#selected(input);
+    let edit = this.#edit;
+    if (INSERTS.has(event.inputType)) {
+      if (range !== null) edit = clear(edit, range[0], range[1]);
+      const data = event.data ?? event.dataTransfer?.getData('text/plain') ?? '';
+      edit = typeInto(edit, data, runs, this.#number, decimalOf(this.contentLang));
+    } else if (event.inputType.startsWith('delete')) {
+      if (range !== null) edit = clear(edit, range[0], range[1]);
+      else if (event.inputType.endsWith('Backward')) edit = backspace(edit);
+      else if (event.inputType.endsWith('Forward')) edit = deleteForward(edit);
+    } else return;
+    this.#apply(edit);
+  };
+
+  get #number(): boolean {
+    return this.stringAttribute('type') === 'number';
+  }
+
+  #onKeyDown = (event: KeyboardEvent): void => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
+    const edit = this.#edit;
+    const back = getComputedStyle(this).direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+    const ahead = back === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+    const caret =
+      event.key === back
+        ? edit.caret - 1
+        : event.key === ahead
+          ? edit.caret + 1
+          : event.key === 'Home' || event.key === 'ArrowUp'
+            ? 0
+            : event.key === 'End' || event.key === 'ArrowDown'
+              ? endOf(edit.cells)
+              : null;
+    if (caret === null) return;
+    event.preventDefault();
+    this.#caret = Math.max(0, Math.min(caret, boxCount(this.#runs)));
+    this.#selection = null;
+    this.requestUpdate();
+  };
+
+  /** A box pressed: the caret goes to it before the field takes the focus (which keeps it there). */
+  #onPointerDown = (event: PointerEvent): void => {
+    const box = (event.target as Element).closest<HTMLElement>('.box');
+    if (this.disabled || box === null) return;
+    this.#caret = Number(box.dataset.index);
+    this.#pressed = true;
+    this.#selection = null;
+    this.requestUpdate();
+  };
+
+  #onClick = (): void => {
+    if (!this.disabled) this.#input?.focus();
+  };
+
+  /** Focus from the keyboard: the caret after the last box that holds a character. */
+  #onFocus = (): void => {
+    if (!this.#pressed) this.#caret = endOf(this.#edit.cells);
+    this.#pressed = false;
+    this.#selection = null;
+    this.requestUpdate();
+  };
+
+  /** Select all (or a selection screen readers make): its boxes show it until the next edit. */
+  #onSelect = (event: Event): void => {
+    this.#selection = this.#selected(event.target as HTMLInputElement);
+    this.requestUpdate();
+  };
+
+  #onCompositionStart = (event: CompositionEvent): void => {
+    const input = event.target as HTMLInputElement;
+    const range = this.#selected(input);
+    const edit = range === null ? this.#edit : clear(this.#edit, range[0], range[1]);
+    this.#composition = {
+      edit,
+      text: input.value,
+      from: input.selectionStart ?? 0,
+      to: input.selectionEnd ?? 0,
+    };
+  };
+
+  /** While a composition runs, the boxes show what it has typed so far; the field is left alone until it ends. */
+  #onInput = (event: Event): void => {
+    const composition = this.#composition;
+    if (composition === null) return;
+    const now = (event.target as HTMLInputElement).value;
+    const before = composition.text.slice(0, composition.from);
+    const after = composition.text.slice(composition.to);
+    const typed =
+      now.startsWith(before) && now.endsWith(after) && now.length >= before.length + after.length
+        ? now.slice(before.length, now.length - after.length)
+        : '';
+    this.#preview = typeInto(composition.edit, typed, this.#runs, this.#number, decimalOf(this.contentLang));
+    this.requestUpdate();
+  };
+
+  #onCompositionEnd = (): void => {
+    const edit = this.#preview ?? this.#composition?.edit ?? this.#edit;
+    this.#composition = null;
+    this.#preview = null;
+    this.#apply(edit);
+  };
+
+  /** The boxes, the field screen readers use, the verdict and the solution: `variant="boxes"`. */
+  #renderBoxes(label: string, solution: string | null, describedBy: string): TemplateResult {
+    const verdict = this.verdict ?? undefined;
+    const runs = this.#runs;
+    const edit = this.#edit;
+    const count = boxCount(runs);
+    const starts = runStarts(runs);
+    const ends = new Set([...starts.slice(1).map((start) => start - 1), count - 1]);
+    const [from, to] = this.#selection ?? [0, 0];
+    const ui = this.uiLanguage;
+    const described = ['boxes', describedBy].filter((id) => id !== '').join(' ');
+    const box = (cell: string, i: number) =>
+      html`<span
+        class="box"
+        part="box"
+        aria-hidden="true"
+        data-index=${i}
+        data-verdict=${ifDefined(verdict)}
+        ?data-run-end=${ends.has(i)}
+        ?data-selected=${i >= from && i < to}
+        >${cell}</span
+      >`;
+    const caret = Math.min(edit.caret, count);
+    // The run the caret is in (the last one at the end) holds the field; the others are runs of boxes alone.
+    const here = caret < count ? starts.findLastIndex((start) => start <= caret) : runs.length - 1;
+    const boxesOf = (start: number, end: number) =>
+      edit.cells.slice(start, end).map((cell, k) => box(cell, start + k));
+    const run = (k: number) =>
+      html`<span class="run" ?data-break=${this.#breaks.has(k)}
+        >${boxesOf(starts[k] ?? 0, (starts[k] ?? 0) + (runs[k] ?? 0))}</span
+      >`;
+    const before = runs.slice(0, here).map((_, k) => run(k));
+    const after = runs.slice(here + 1).map((_, k) => run(here + 1 + k));
+    const hereStart = starts[here] ?? 0;
+    const hereEnd = hereStart + (runs[here] ?? 0);
+    const current = caret < count ? box(edit.cells[caret] ?? '', caret) : nothing;
+    return html`<span class="gap" part="gap"
+        ><span class=${verdict === undefined ? 'field has-boxes' : 'field has-boxes verdict'}
+          ><span class="boxes" part="boxes" @pointerdown=${this.#onPointerDown} @click=${this.#onClick}
+            >${before}<span class="run" ?data-break=${this.#breaks.has(here)}
+              >${boxesOf(hereStart, caret)}<span class="at"
+                ><input
+                part="input"
+                class="boxes-input"
+                type="text"
+                inputmode=${this.#number ? 'decimal' : 'text'}
+                lang=${ifDefined(this.contentLang || undefined)}
+                spellcheck="false"
+                autocomplete="off"
+                autocapitalize="off"
+                autocorrect="off"
+                ?readonly=${this.disabled}
+                ?data-end=${caret === count}
+                aria-label=${label}
+                aria-invalid=${verdict === 'incorrect' ? 'true' : nothing}
+                aria-describedby=${described}
+                @beforeinput=${this.#onBeforeInput}
+                @keydown=${this.#onKeyDown}
+                @focus=${this.#onFocus}
+                @select=${this.#onSelect}
+                @compositionstart=${this.#onCompositionStart}
+                @input=${this.#onInput}
+                @compositionend=${this.#onCompositionEnd}
+              />${current}</span
+              >${boxesOf(Math.min(caret + 1, hereEnd), hereEnd)}</span
+            >${after}</span
+          ><span class="astl-vh" id="boxes" lang=${ui.lang} dir=${ui.dir}
+            >${this.t('ui.boxes', { runs: runs.join(' + ') })}</span
+          >${this.renderVerdict(this.verdict, { hiddenWord: true, id: 'verdict' })}</span
+        >${
+          solution === null
+            ? nothing
+            : html`<span class="solution" part="solution" id="solution"
+                >${verdictIcon('correct')}<span class="astl-vh" lang=${ui.lang} dir=${ui.dir}
+                  >${this.t('ui.solution', { answer: solution })}</span
+                ><span aria-hidden="true">${solution}</span></span
+              >`
+        }</span
+      >${WORD_JOINER}`;
+  }
 
   protected override render(): TemplateResult {
     const verdict = this.verdict;
@@ -102,6 +585,7 @@ export class GapElement extends SingleSlotElement {
     const describedBy = [verdict === null ? '' : 'verdict', solution === null ? '' : 'solution']
       .filter((id) => id !== '')
       .join(' ');
+    if (this.#boxed) return this.#renderBoxes(label, solution, describedBy);
     // What both controls carry (no attribute for an empty value).
     const common = { lang: this.contentLang || undefined, describedBy: describedBy || undefined };
     const chars = this.numberAttribute('size') ?? DEFAULT_CHARS;

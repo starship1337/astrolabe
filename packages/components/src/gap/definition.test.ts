@@ -126,6 +126,47 @@ describe('gap validation', () => {
     expect(found(folded, 'pl').map((i) => i.code)).toEqual(['GAP_ALT_DUPLICATE']);
   });
 
+  it('reports an answer that does not fit in the boxes, for the answer and each alternative', () => {
+    const misfit = (value: string, boxes: string, tag = 'astl-gap') => ({
+      code: 'GAP_BOXES_MISFIT',
+      severity: 'error',
+      tag,
+      params: { id: 'g1', value, boxes },
+    });
+    // `width` fewer than the characters, a space counted as a box.
+    expect(found('<astl-gap id="g1" answer="Merkury" variant="boxes" width="6"></astl-gap>')).toEqual([
+      misfit('Merkury', '6'),
+    ]);
+    expect(found('<astl-gap id="g1" answer="Big Dipper" variant="boxes" width="10"></astl-gap>')).toEqual([]);
+    expect(found('<astl-gap id="g1" answer="Big Dipper" variant="boxes" width="9"></astl-gap>')).toEqual([
+      misfit('Big Dipper', '9'),
+    ]);
+    // Runs from the longest answer: a shorter alternative fits, one with its words the other way round does not.
+    expect(
+      found(
+        '<astl-gap id="g1" answer="Wielki Wóz" variant="boxes"><astl-alt>Duży Wóz</astl-alt><astl-alt>Wóz</astl-alt></astl-gap>',
+        'pl',
+      ),
+    ).toEqual([]);
+    expect(
+      found(
+        '<astl-gap id="g1" answer="Wielki Wóz" variant="boxes"><astl-alt>Wóz Wielki</astl-alt></astl-gap>',
+        'pl',
+      ),
+    ).toEqual([misfit('Wóz Wielki', '6 + 3', 'astl-alt')]);
+    // Typed from the first box, a six-letter word fills the three boxes of the first run and goes on in the next.
+    expect(
+      found('<astl-gap id="g1" answer="Big Dipper" variant="boxes"><astl-alt>Plough</astl-alt></astl-gap>'),
+    ).toEqual([misfit('Plough', '3 + 6', 'astl-alt')]);
+    // More characters than the boxes can be.
+    expect(found(`<astl-gap id="g1" answer="${'a'.repeat(41)}" variant="boxes"></astl-gap>`)).toEqual([
+      misfit('a'.repeat(41), '40'),
+    ]);
+    expect(found(`<astl-gap id="g1" answer="${'a'.repeat(40)}" variant="boxes"></astl-gap>`)).toEqual([]);
+    // Other variants have no boxes to fit in.
+    expect(found('<astl-gap id="g1" answer="Merkury" width="6"></astl-gap>')).toEqual([]);
+  });
+
   it('leaves manifest rules to the engine', () => {
     expect(found('<astl-gap id="g1"></astl-gap>').map((i) => i.code)).toEqual(['ATTRIBUTE_REQUIRED']);
     expect(found('<astl-gap id="g1" answer="a" type="date"></astl-gap>').map((i) => i.code)).toEqual([
@@ -191,6 +232,28 @@ describe('gap view', () => {
   ])('sizes the input for %s', async (answer, alts, size) => {
     const { view } = await compile(`<astl-gap id="g1" answer="${answer}">${alts}</astl-gap>`);
     expect(view).toMatch(new RegExp(`<astl-gap id="k[a-z2-7]{16}" v="1" size="${size}"></astl-gap>`));
+  });
+
+  it.each([
+    ['one box per character', 'Merkury', '', '', '7'],
+    ['a run per word, the space between them no box', 'Wielki Wóz', '', '', '6 3'],
+    ['letters counted as characters, not bytes', 'źdźbło', '', '', '6'],
+    ['the longest accepted answer', 'Mars', '<astl-alt>Merkury</astl-alt>', '', '7'],
+    ['the runs of a longer alternative', 'Wóz', '<astl-alt>Wielki Wóz</astl-alt>', '', '6 3'],
+    ['spaces collapsed and trimmed', '  Wielki   Wóz ', '', '', '6 3'],
+    ['width boxes in one run', 'kot', '', ' width="10"', '10'],
+    ['a number with a minus sign and a decimal comma', '-3,5', '', ' type="number"', '4'],
+  ])('writes the boxes of variant="boxes": %s', async (_name, answer, alts, attrs, boxes) => {
+    const { view } = await compile(
+      `<astl-gap id="g1" answer="${answer}" variant="boxes"${attrs}>${alts}</astl-gap>`,
+      'pl',
+    );
+    expect(view).toMatch(new RegExp(` variant="boxes"[^>]* boxes="${boxes}"></astl-gap>`));
+    const { view: plain } = await compile(
+      `<astl-gap id="g1" answer="${answer}"${attrs}>${alts}</astl-gap>`,
+      'pl',
+    );
+    expect(plain).not.toContain('boxes=');
   });
 
   it('uses the width override and keeps only public attributes', async () => {

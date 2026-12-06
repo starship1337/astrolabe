@@ -1,5 +1,6 @@
 {
   "ui.label": "Gap {n}",
   "ui.labelPlain": "Gap",
-  "ui.solution": "Correct answer: {answer}"
+  "ui.solution": "Correct answer: {answer}",
+  "ui.boxes": "Boxes: {runs}"
 }

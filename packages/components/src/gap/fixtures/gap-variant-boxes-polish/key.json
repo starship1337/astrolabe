@@ -1,0 +1,99 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "f657c7bdca651904aa4c2b34bb48148b8c4a10bcda3dc17f675fd6082b034b45",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kw5nifuzznurhsxez": {
+      "kind": "text",
+      "group": "kw5nifuzznurhsxez",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["Merkury"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "ktrlmgn5smet6bx26": {
+      "kind": "text",
+      "group": "ktrlmgn5smet6bx26",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["Wielki Wóz", "Duży Wóz"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kchpr4kwo362rkh5y": {
+      "kind": "text",
+      "group": "kchpr4kwo362rkh5y",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["źdźbło"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "k5legmhlff2u263t5": {
+      "kind": "number",
+      "group": "k5legmhlff2u263t5",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "values": [-3.5],
+        "tolerance": 0,
+        "lang": "pl"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "kw5nifuzznurhsxez",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kw5nifuzznurhsxez"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "ktrlmgn5smet6bx26",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["ktrlmgn5smet6bx26"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kchpr4kwo362rkh5y",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kchpr4kwo362rkh5y"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "k5legmhlff2u263t5",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["k5legmhlff2u263t5"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}
