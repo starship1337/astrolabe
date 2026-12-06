@@ -361,7 +361,8 @@ describe('removing help in the card', () => {
         manifest.tag,
       ).not.toContain('HELP_EMPTY');
     }
-  });
+    // Every graded type in turn: about 6 s here, past the default 15 s on CI's slower browsers (three runs on 2026-12-06).
+  }, 45_000);
 });
 
 describe('a formatted help text in the card', () => {

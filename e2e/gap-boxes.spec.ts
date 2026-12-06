@@ -85,9 +85,15 @@ for (const [width, text] of [
     await tabTo(page, isGap);
     await page.keyboard.type('Merkury');
     expect(await letters(page)).toEqual(['M', 'e', 'r', 'k', 'u', 'r', 'y']);
+    // The player never scrolls sideways (the example page's own links may: they are no part of it).
     await expect
-      .poll(() => page.evaluate(() => document.scrollingElement?.scrollWidth ?? 0))
-      .toBeLessThanOrEqual(width);
+      .poll(() =>
+        player(page).evaluate((el) => {
+          const canvas = el.shadowRoot?.querySelector('.canvas') ?? el;
+          return canvas.scrollWidth - canvas.clientWidth;
+        }),
+      )
+      .toBeLessThanOrEqual(0);
     const boxes = await player(page)
       .locator('astl-gap .box')
       .evaluateAll((all) =>
