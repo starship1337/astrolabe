@@ -645,6 +645,7 @@ describe('layouts from the menu', () => {
           'Frame',
           'Task',
           'Horizontal line',
+          'Table',
         ],
       ],
       [
@@ -659,6 +660,7 @@ describe('layouts from the menu', () => {
           'Ramka',
           'Zadanie',
           'Linia pozioma',
+          'Tabela',
         ],
       ],
     ] as const) {

@@ -46,6 +46,7 @@ import {
 } from './nodes.js';
 import { inert, sourceOf, toHtml } from './source.js';
 import { createStyles } from './style.js';
+import { emptyDataCellAt, isQuestion, TABLE_BLOCK_CELL } from './tables.js';
 
 const MARKS: readonly EditorFormat[] = ['bold', 'italic', 'underline', 'link'];
 const FORMATS: readonly EditorFormat[] = [
@@ -313,7 +314,8 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       const parsed = inertStyles(html);
       const box = inert.createElement('div');
       box.innerHTML = parsed;
-      const first = parser.parseSlice(box).content.firstChild;
+      const slice = parser.parseSlice(box);
+      const first = slice.content.firstChild;
       const inline = first?.isInline ?? true;
       const layout = first?.type.name === LAYOUT;
       const frame = first?.type.name === BOX;
@@ -331,6 +333,21 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       for (let depth = current.$from.depth; (layout || frame || task) && depth > 0; depth--) {
         if (current.$from.node(depth).type.name === (layout ? LAYOUT : frame ? BOX : TASK))
           at = current.$from.after(depth);
+      }
+      // A question goes into the empty data cell with the cursor, in the place of its empty lines: a data cell holds one.
+      const cell = at === null && first != null && isQuestion(first) ? emptyDataCellAt(editor.state) : null;
+      const rich = editor.schema.nodes[TABLE_BLOCK_CELL];
+      if (cell !== null && rich?.validContent(slice.content) === true) {
+        const tr = editor.state.tr.replaceWith(
+          cell.pos,
+          cell.pos + cell.node.nodeSize,
+          rich.create(cell.node.attrs, slice.content),
+        );
+        editor.view.dispatch(tr);
+        const id = scanElements(html)[0]?.id;
+        const placed = id ? placeAt(id) : null;
+        if (placed !== null) editor.view.dispatch(editor.state.tr.setSelection(placed));
+        return;
       }
       const replace = options.replaceSelection === true && at === null && selectedText() !== '';
       if (at === null && replace) {

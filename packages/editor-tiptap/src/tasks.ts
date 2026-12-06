@@ -10,6 +10,7 @@ import type { Node as PMNode } from '@tiptap/pm/model';
 import { type EditorState, NodeSelection, Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { BOX, LAYOUT, SUBTASK, TASK } from './blocks.js';
+import { TABLE } from './tables.js';
 
 const PAGE = 'astlPage';
 const FIGURE = 'astlFigure';
@@ -58,7 +59,7 @@ function numbers(doc: PMNode): Decoration[] {
 
 /**
  * The task whose card the cursor brings: the one with the cursor in its instruction, a tag or its own text, or selected
- * whole, when nothing of its own is between: no component, figure, layout or frame there. Null otherwise.
+ * whole, when nothing of its own is between: no component, figure, layout, frame or table there. Null otherwise.
  */
 export function currentTaskAt(
   state: Pick<EditorState, 'selection'>,
@@ -76,7 +77,8 @@ export function currentTaskAt(
     const node = $from.node(depth);
     if (node.type.name === TASK) return { pos: $from.before(depth), node };
     const name = node.type.name;
-    if (name === FIGURE || name === LAYOUT || name === BOX || isComponent(node)) return null;
+    if (name === FIGURE || name === LAYOUT || name === BOX || name === TABLE || isComponent(node))
+      return null;
   }
   return null;
 }

@@ -447,6 +447,9 @@ const popupStyles: CSSResult = css`
     max-block-size: min(32rem, var(--room-block));
     padding: 0;
   }
+  .insert:has(> astl-insert-menu[picking]) {
+    inline-size: min(44rem, var(--room-inline));
+  }
   .insert .search {
     position: sticky;
     inset-block-start: 0;
@@ -614,6 +617,8 @@ export class AstlToolbar extends AuthoringElement {
   #heard: readonly (Document | ShadowRoot)[] = [];
   /** Watches the toolbar's size, made when it first connects (it is not there outside a browser). */
   #sized: ResizeObserver | null = null;
+  /** Watches the insert menus' popup, which grows beside its list (the table picker): placed again as it does. */
+  #menuSized: ResizeObserver | null = null;
   /** The frame the view switch is measured in, once a frame. */
   #placing = 0;
 
@@ -700,6 +705,8 @@ export class AstlToolbar extends AuthoringElement {
     this.#heard = [];
     window.removeEventListener('resize', this.#replace);
     this.#sized?.disconnect();
+    this.#menuSized?.disconnect();
+    this.#menuSized = null;
     document.fonts.removeEventListener('loadingdone', this.#placeViews);
     cancelAnimationFrame(this.#placing);
     this.#placing = 0;
@@ -782,6 +789,10 @@ export class AstlToolbar extends AuthoringElement {
     const opener = this.renderRoot.querySelector<HTMLElement>(`[data-popup="${openerOf(popup)}"]`);
     if (element === null || opener === null) return;
     if (!element.matches(':popover-open')) element.showPopover();
+    if (isMenu(popup)) {
+      this.#menuSized ??= new ResizeObserver(this.#replace);
+      this.#menuSized.observe(element);
+    }
     // Its descriptions load now (`menuMessages`), not with the editor.
     this.menu?.requestUpdate();
     this.#place(element, opener);

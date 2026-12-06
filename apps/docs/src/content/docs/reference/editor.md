@@ -213,7 +213,8 @@ view.
 - "Elements" opens a popover with every component, "Picture", "Badge", the help for students, "Check button" and
   "Page break";
   "Templates" one with every starter;
-  "Layout" (when the adapter has `style`) one with the [layouts](#styles), "Frame", "Task" and "Horizontal line".
+  "Layout" (when the adapter has `style`) one with the [layouts](#styles), "Frame", "Task", "Horizontal line" and
+  "Table" (a picker beside the list, in its place on a phone).
   Each entry has its icon, its name and a line on what it does; the lines load when a menu first opens
   (`menuMessages`). Both search as you type (any case, accents ignored); Enter in the search inserts the first match,
   the arrow keys move along the entries.
@@ -360,9 +361,10 @@ source stays as it is.
   layout's text and in no frame there, or the layout or one of its columns selected whole, the layout carries it
   instead (with the class `astl-layout-current`): the cases where the style targets list the layout before any other
   element. So does a [frame](#styles) (`astl-box`, with the class `astl-box-current`) with the cursor in its title, its
-  tag or its own text, in no exercise, figure, layout or task there, or selected whole, and a task (`astl-task`, with
-  the class `astl-task-current`) with the cursor in its own text. In other text there is none. At most one element has
-  it.
+  tag or its own text, in no exercise, figure, layout, task or table there, or selected whole, a task (`astl-task`,
+  with the class `astl-task-current`) with the cursor in its own text, and a table (its box, with the class
+  `astl-table-current`) with the cursor in its caption or a cell's own text. In other text there is none. At most one
+  element has it.
 - A frame (`astl-box`), a task (`astl-task`) and a sub-task are no blocks: the blocks they hold are on the page's list,
   in reading order, their heads aside. A move takes a block next to one into it (its last place going up, its first
   going down), and its first or last block out of it; one left without content keeps an empty line.
@@ -788,6 +790,21 @@ keeps the cursor and undoes in one step.
   when the rule ends its page or its column. On the surface a rule sits in a box a pointer can take, though its line is
   one pixel high; a press selects it, and its style form ("Line style": the line's colour, style and thickness, its
   width and the space before and after it) opens in the inspector, as a picture's does.
+- **Tables.** "Table", last in the toolbar's "Layout", shows a picker beside the list: a grid of squares to point at,
+  or to size with the arrow keys, its size read out as it changes ("4 columns × 3 rows"), "Header row" (ticked) and
+  "Header column", then a click or Enter inserts an empty table after the block with the cursor (never into a table:
+  from a cell, after it), the cursor in its first cell. In a toolbar narrower than 30rem (a phone) the picker takes the
+  list's place, with a counter for the columns and one for the rows and "Insert table". Tab goes on to the next cell
+  (from the caption into the first), and past the last one into a new row; Shift+Tab goes back, and from the first
+  cell out of the editor. While the cursor is in a table, its box carries `data-astl-current` and the cell with the
+  cursor has a dashed line in the accent colour inside its edge. Its style form starts with its commands, open, under
+  "Table", at that cell: rows ("Insert above", "Insert below", "Delete row"), columns ("Insert left", "Insert right",
+  "Delete column"; a merged cell across the line grows or shrinks), "Header row" and "Header column", cells ("Merge
+  right", "Merge down": their content joined; "Split" undoes a merge), "Title above the table" (a caption) and
+  "Delete table", which asks first when it holds anything; a command that would change nothing there is disabled. Its
+  style sections follow, closed ("Table" in the toolbar's style menu). A gap or another inline element goes into a cell
+  as into a paragraph; a question (a block element) goes into the empty data cell with the cursor, and from a cell
+  with text after the table.
 
 ### Ready styles
 

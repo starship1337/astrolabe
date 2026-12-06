@@ -10,6 +10,8 @@ import {
   type EditorStyleRule,
   type EditorStyleTarget,
   type EditorStyleTargetKind,
+  type EditorTableCommand,
+  type EditorTableEdit,
   MAX_BADGE_PALETTE,
   RULE_TAG,
 } from '@astl/core';
@@ -134,6 +136,9 @@ const sectionsOf = (
       ];
     case 'frame':
       // Its colour, look and title are its own fields; an author's style can draw another border, a radius, a shadow.
+      return [box, spacing, text];
+    case 'table':
+      // Its rows, columns, cells and headers are its own commands; its style draws its border, corners and ground.
       return [box, spacing, text];
     case 'component':
       // Placed as a picture is: an exercise can float with text beside it.
@@ -295,6 +300,20 @@ export class AstlStyleForm extends AuthoringElement {
         min-block-size: var(--astl-target-min);
         font-weight: 400;
         cursor: pointer;
+      }
+      fieldset[data-table-group] {
+        container-type: inline-size;
+      }
+      [data-table] .short {
+        display: none;
+      }
+      @container (inline-size < 26rem) {
+        [data-table] .long {
+          display: none;
+        }
+        [data-table] .short {
+          display: inline;
+        }
       }
     `,
   ];
@@ -658,6 +677,24 @@ export class AstlStyleForm extends AuthoringElement {
     this.requestUpdate();
   }
 
+  #editTable(edit: EditorTableEdit): void {
+    this.#askDelete = false;
+    const root = this.renderRoot as ShadowRoot;
+    const group = root.activeElement?.closest<HTMLElement>('[data-table-group]')?.dataset.tableGroup;
+    this.#styles()?.editTable?.(edit);
+    this.requestUpdate();
+    // A command that can run no more there (a merge done, the last row it could delete) hands the focus on to its
+    // group's first one that can, or to the section, never to the page.
+    void this.updateComplete.then(() => {
+      const active = root.activeElement as HTMLButtonElement | null;
+      if (group === undefined || (active !== null && !active.disabled)) return;
+      const next =
+        root.querySelector<HTMLElement>(`[data-table-group="${group}"] :is(button, input):not(:disabled)`) ??
+        root.querySelector<HTMLElement>('[data-section="table"] > summary');
+      next?.focus();
+    });
+  }
+
   /** The row that removes a layout or a frame, keeping its content or with it: asks first when there is some to lose. */
   #removeRow(
     kind: 'layout' | 'frame',
@@ -771,6 +808,116 @@ export class AstlStyleForm extends AuthoringElement {
   }
 
   /**
+   * The table's own commands, first in its form and open, at the cell with the cursor: a row above or below it or its
+   * row deleted, likewise a column; its header row and header column; the cell merged with the one after it or below
+   * it, or split; the table's caption; the table deleted, which asks first when it holds anything. A command that
+   * would change nothing there is disabled. Its style sections follow, closed.
+   */
+  #table(): TemplateResult | typeof nothing {
+    const styles = this.#styles();
+    const state = styles?.table?.() ?? null;
+    if (styles?.editTable === undefined || state === null) return nothing;
+    // A row's or a column's command says it whole in a wide form; narrow, under its group's name, the short of it
+    // ("Below" under "Rows"), its name still whole.
+    const command = (edit: EditorTableCommand, key: string, short?: string) =>
+      html`<button
+        type="button"
+        data-table=${edit}
+        aria-label=${short === undefined ? nothing : this.t(key)}
+        ?disabled=${!state.can[edit]}
+        @click=${() => this.#editTable(edit)}
+      >
+        ${
+          short === undefined
+            ? this.t(key)
+            : html`<span class="long">${this.t(key)}</span><span class="short">${this.t(short)}</span>`
+        }
+      </button>`;
+    // Buttons go in a row, wrapping when narrow; checkboxes one under another.
+    const group = (key: string, content: TemplateResult, checks = false) =>
+      html`<fieldset part="field" data-table-group=${key}>
+        <legend part="label">${this.t(`table.${key}`)}</legend>
+        <div class=${checks ? 'field' : 'layout field'}>${content}</div>
+      </fieldset>`;
+    const check = (
+      name: 'headerRow' | 'headerColumn' | 'caption',
+      key: string,
+      checked: boolean,
+      can: boolean,
+    ) =>
+      html`<label class="check" part="label">
+        <input
+          type="checkbox"
+          data-table=${name}
+          .checked=${live(checked)}
+          ?disabled=${!can}
+          @change=${(event: Event) => {
+            const on = (event.target as HTMLInputElement).checked;
+            this.#editTable(
+              name === 'headerRow'
+                ? { headerRow: on }
+                : name === 'headerColumn'
+                  ? { headerColumn: on }
+                  : { caption: on },
+            );
+          }}
+        />
+        <span>${this.t(key)}</span>
+      </label>`;
+    return html`<details open part="section" data-section="table">
+      <summary>${this.t('table.section')}</summary>
+      <div class="fields">
+        <p class="note field wide">${this.t('table.note')}</p>
+        ${group('rows', html`${command('row-before', 'table.rowBefore', 'table.above')} ${command('row-after', 'table.rowAfter', 'table.below')} ${command('row-delete', 'table.rowDelete', 'table.remove')}`)}
+        ${group('columns', html`${command('column-before', 'table.columnBefore', 'table.left')} ${command('column-after', 'table.columnAfter', 'table.right')} ${command('column-delete', 'table.columnDelete', 'table.remove')}`)}
+        ${group(
+          'headers',
+          html`${check('headerRow', 'table.headerRow', state.headerRow, state.can.headerRow)}
+          ${check('headerColumn', 'table.headerColumn', state.headerColumn, state.can.headerColumn)}`,
+          true,
+        )}
+        ${group('cells', html`${command('merge-right', 'table.mergeRight')} ${command('merge-down', 'table.mergeDown')} ${command('split', 'table.split')}`)}
+        ${group('caption', check('caption', 'table.captionOn', state.caption, true), true)}
+        <div class="layout wide field" role="group" aria-label=${this.t('table.section')}>
+          ${
+            this.#askDelete
+              ? html`<span role="alert">${this.t('table.confirm')}</span>
+                  <button type="button" data-table="delete" @click=${() => this.#editTable('delete')}>
+                    ${this.t('layout.confirmDelete')}
+                  </button>
+                  <button
+                    type="button"
+                    data-cancel
+                    @click=${() => {
+                      this.#askDelete = false;
+                      this.requestUpdate();
+                    }}
+                  >
+                    ${this.t('layout.cancel')}
+                  </button>`
+              : html`<button
+                  type="button"
+                  data-table="delete"
+                  @click=${() => {
+                    if (state.empty) this.#editTable('delete');
+                    else {
+                      this.#askDelete = true;
+                      this.requestUpdate();
+                      void this.updateComplete.then(() =>
+                        this.renderRoot.querySelector<HTMLElement>('[data-cancel]')?.focus(),
+                      );
+                    }
+                  }}
+                >
+                  ${this.t('table.delete')}
+                </button>`
+          }
+        </div>
+      </div>
+    </details>`;
+  }
+
+  /**
    * The layout's own commands, first in its form and open: another shape, its columns removed with their content kept,
    * or deleted with it, which asks first when there is content to lose. Its style sections follow, closed.
    */
@@ -829,10 +976,18 @@ export class AstlStyleForm extends AuthoringElement {
               : 'tag';
     const sections = sectionsOf(kind, inFigure);
     const own = this.#draft ?? style;
-    // A layout's or a frame's form starts with its commands; then its style, closed.
-    const layout = element?.kind === 'layout' || element?.kind === 'frame';
+    // A layout's, a frame's or a table's form starts with its commands; then its style, closed.
+    const layout = element?.kind === 'layout' || element?.kind === 'frame' || element?.kind === 'table';
     return html`<div class="form" part="root" lang=${lang} dir=${dir} data-kind=${kind}>
-      ${element?.kind === 'layout' ? this.#layout() : element?.kind === 'frame' ? this.#frame() : nothing}
+      ${
+        element?.kind === 'layout'
+          ? this.#layout()
+          : element?.kind === 'frame'
+            ? this.#frame()
+            : element?.kind === 'table'
+              ? this.#table()
+              : nothing
+      }
       ${sections.map(
         (
           [section, fields],

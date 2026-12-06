@@ -258,8 +258,8 @@ export interface EditorInsertOptions {
 
 /**
  * What takes a style besides the selected text (`EditorStyles`): a picture in text or in a figure, a figure, the text
- * block with the cursor (a paragraph, a heading, a caption, an option), a component, a column, a layout, a frame
- * (`astl-box`) or a selected horizontal rule.
+ * block with the cursor (a paragraph, a heading, a caption, an option, a table's cell), a component, a column, a
+ * layout, a frame (`astl-box`), a selected horizontal rule or a table.
  */
 export type EditorStyleTargetKind =
   | 'picture'
@@ -269,7 +269,8 @@ export type EditorStyleTargetKind =
   | 'column'
   | 'layout'
   | 'frame'
-  | 'rule';
+  | 'rule'
+  | 'table';
 
 /** An element at the cursor that takes a style (`EditorStyleState.targets`). */
 export interface EditorStyleTarget {
@@ -351,9 +352,9 @@ export interface EditorStyles {
    */
   saveRule(kind: EditorStyleTargetKind, label: string): string | null;
   /**
-   * Inserts a layout (source HTML, one `<astl-columns>` or one frame, `<astl-box>`) as `insert` does, the cursor in its
-   * first empty block (a new frame's: its title). A frame never goes into a frame, nor a layout into a frame in a
-   * column: from inside one, it goes after it.
+   * Inserts a layout (source HTML, one `<astl-columns>`, one frame, `<astl-box>`, or one table) as `insert` does, the
+   * cursor in its first empty block (a new frame's: its title; a table's: its first cell). A frame never goes into a
+   * frame, nor a layout into a frame in a column, nor a table into a table: from inside one, it goes after it.
    */
   insertLayout(html: string): boolean;
   /** The layout the cursor is in, or null. Absent: the editor cannot change a layout once inserted. */
@@ -375,6 +376,57 @@ export interface EditorStyles {
    * at the cursor or for what it already has.
    */
   editFrame?(edit: EditorFrameEdit): boolean;
+  /** The table the cursor is in, or null. Absent: the editor cannot change a table once inserted. */
+  table?(): EditorTableState | null;
+  /**
+   * Changes the table the cursor is in, at the cell with the cursor, in one undo step: a row above or below it, a
+   * column before or after it, its row or column deleted (a merged cell across the line grows or shrinks, one that
+   * starts on it moves on); the cell merged with the one after it or below it (their content joined), or split back
+   * into single cells; the table's header row (its first row as `th scope="col"` in a `thead`) or header column (each
+   * body row's first cell as `th scope="row"`) on or off; its caption added, the cursor in it, or taken away with its
+   * text; `delete` removes the table with its content (a host asks first when it holds any). Returns false, changing
+   * nothing, without a table at the cursor or for an edit `EditorTableState.can` says no to.
+   */
+  editTable?(edit: EditorTableEdit): boolean;
+}
+
+/** A command on a table, at the cell with the cursor (`EditorStyles.editTable`). */
+export type EditorTableCommand =
+  | 'row-before'
+  | 'row-after'
+  | 'row-delete'
+  | 'column-before'
+  | 'column-after'
+  | 'column-delete'
+  | 'merge-right'
+  | 'merge-down'
+  | 'split'
+  | 'delete';
+
+/** What `EditorStyles.editTable` does to the table at the cursor. */
+export type EditorTableEdit =
+  | EditorTableCommand
+  | { readonly headerRow: boolean }
+  | { readonly headerColumn: boolean }
+  | { readonly caption: boolean };
+
+/** The table at the cursor (`EditorStyles.table`). */
+export interface EditorTableState {
+  /** Its rows, the header's among them, and its columns, as its cells and their spans make them. */
+  readonly rows: number;
+  readonly columns: number;
+  /** Whether its first row is a header row (a `thead`), each body row starts with a row header, it has a caption. */
+  readonly headerRow: boolean;
+  readonly headerColumn: boolean;
+  readonly caption: boolean;
+  /**
+   * Whether each command would change it now, at the cell with the cursor (a merge needs a neighbour of the same span,
+   * a split a merged cell, a deletion another row or column), and whether its header row and header column can switch
+   * (a cell that holds a question can never be a header).
+   */
+  readonly can: Readonly<Record<EditorTableCommand | 'headerRow' | 'headerColumn', boolean>>;
+  /** Whether its caption and cells hold nothing: it can go without asking. */
+  readonly empty: boolean;
 }
 
 /** The shapes a layout can be changed to: two or three equal columns, or a wide and a narrow one. */

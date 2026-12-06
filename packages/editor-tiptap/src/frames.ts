@@ -37,6 +37,7 @@ import {
   TASK,
   TASK_LABEL,
 } from './blocks.js';
+import { TABLE } from './tables.js';
 
 const FIGURE = 'astlFigure';
 
@@ -202,8 +203,8 @@ export function editFrameIn(tr: Transaction, at: FrameAt, edit: EditorFrameEdit)
 
 /**
  * The frame whose settings the selection brings, as the style targets list it: the frame selected whole, or the one
- * with the cursor in its title, its tag or its own text, when nothing of its own is between: no component, figure or
- * layout there, no inline component next to the cursor. Null otherwise.
+ * with the cursor in its title, its tag or its own text, when nothing of its own is between: no component, figure,
+ * layout, task or table there, no inline component next to the cursor. Null otherwise.
  */
 export function currentFrameAt(
   state: Pick<EditorState, 'selection'>,
@@ -224,6 +225,7 @@ export function currentFrameAt(
       node.type.name === FIGURE ||
       node.type.name === LAYOUT ||
       node.type.name === TASK ||
+      node.type.name === TABLE ||
       isComponent(node)
     )
       return null;

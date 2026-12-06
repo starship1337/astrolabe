@@ -1,8 +1,8 @@
 /**
- * What the first load of the kit reads: the declarations of a style as a map, the host's fonts, the ready styles and
- * the layouts. A layout's source goes through the format's rules like any other.
+ * What the first load of the kit reads: the declarations of a style as a map, the host's fonts, the ready styles, the
+ * layouts and a new table's source. A layout's source goes through the format's rules like any other.
  */
-import type { EditorLayoutShape } from '@astl/core';
+import { type EditorLayoutShape, MAX_TABLE_COLUMNS, MAX_TABLE_ROWS } from '@astl/core';
 
 /** The declarations of a `style` value as a map, read as they are written (they come from the allow-list). */
 export const styleMapOf = (style: string): ReadonlyMap<string, string> =>
@@ -128,4 +128,29 @@ export function layoutHtml(name: LayoutName, picture = ''): string {
       : LAYOUT_COLUMNS[name].map((grow) => column('<p></p>', grow)).join('');
   const shape = name === 'picture-text' ? ' style="align-items: start"' : '';
   return `<astl-columns${shape}>${columns}</astl-columns>`;
+}
+
+/** The shape of a new table (the insert menu's "Table"): its columns, its body rows, and its headers. */
+export interface TableShape {
+  readonly columns: number;
+  /** The rows of its body; a header row comes on top of them. */
+  readonly rows: number;
+  readonly headerRow: boolean;
+  readonly headerColumn: boolean;
+}
+
+/**
+ * The source of a new, empty table: a head of header cells (`scope="col"`) with a header row, then a body whose rows
+ * start with a row header (`scope="row"`) with a header column. Columns and rows within the format's limits.
+ */
+export function tableHtml(shape: TableShape): string {
+  const columns = Math.min(Math.max(1, Math.trunc(shape.columns)), MAX_TABLE_COLUMNS);
+  const rows = Math.min(Math.max(1, Math.trunc(shape.rows)), MAX_TABLE_ROWS - (shape.headerRow ? 1 : 0));
+  const cells = (first: string, rest: string) =>
+    Array.from({ length: columns }, (_, i) => (i === 0 ? first : rest)).join('');
+  const head = shape.headerRow
+    ? `<thead><tr>${cells('<th scope="col"></th>', '<th scope="col"></th>')}</tr></thead>`
+    : '';
+  const row = `<tr>${cells(shape.headerColumn ? '<th scope="row"></th>' : '<td></td>', '<td></td>')}</tr>`;
+  return `<table>${head}<tbody>${row.repeat(rows)}</tbody></table>`;
 }

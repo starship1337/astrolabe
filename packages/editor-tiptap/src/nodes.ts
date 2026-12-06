@@ -137,6 +137,18 @@ import { currentLayoutExtension, deleteLayoutIn, isEmptyLayout, layoutAt } from 
 import { PAGE_ACTIONS, type PageAction, pageActionsOf } from './page-actions.js';
 import { inert } from './source.js';
 import { setPlacedStyle } from './style.js';
+import {
+  QUESTION,
+  TABLE,
+  TABLE_BLOCK_CELL,
+  TABLE_BODY,
+  TABLE_CAPTION,
+  TABLE_CELL,
+  TABLE_HEAD,
+  TABLE_HEADER,
+  TABLE_ROW,
+  tablesExtension,
+} from './tables.js';
 import { SUBTASK_LETTER, TASK_NUMBER, tasksExtension } from './tasks.js';
 
 type Attributes = Record<string, string>;
@@ -612,17 +624,6 @@ function atomNode(
   });
 }
 
-/** A table's parts as nodes. */
-export const TABLE = 'astlTable';
-const TABLE_CAPTION = 'astlTableCaption';
-const TABLE_HEAD = 'astlTableHead';
-const TABLE_BODY = 'astlTableBody';
-const TABLE_ROW = 'astlTableRow';
-const TABLE_HEADER = 'astlTableHeader';
-const TABLE_CELL = 'astlTableCell';
-const TABLE_BLOCK_CELL = 'astlTableBlockCell';
-/** The group of block components: one may stand in a table's data cell. */
-const QUESTION = 'astlQuestion';
 /** The rich blocks a data cell may hold around its question. */
 const CELL_BLOCKS = `(paragraph | heading | bulletList | orderedList | blockquote | ${RULE})`;
 const CELL_BLOCK_TAGS: ReadonlySet<string> = new Set([
@@ -4085,6 +4086,7 @@ export function astrolabeExtensions(
     currentFigureExtension,
     ruleNode,
     ...tableNodes(new Set(manifests.filter((m) => m.display === 'block').map((m) => m.tag))),
+    tablesExtension((node) => types.has(node.type.name)),
     badgeNode,
     ...componentNodes(manifests, label, zonesView(authoring), authoring),
     ...helpNodes(authoring),

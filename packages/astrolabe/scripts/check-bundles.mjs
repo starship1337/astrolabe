@@ -183,8 +183,11 @@ const BUDGETS = {
   // choices among the element's own children) came to 713.6 KiB raw and 221.6 KiB gzip, over 710 / 220.5.
   // 483 / 148.5 until 2026-12-06: tables (the engine's reading of one, TABLE_INVALID and TABLE_TOO_LARGE in en and pl,
   // the cleaning, the surface's nodes for its parts and its box, its look) came to 719.1 KiB raw and 223.2 KiB gzip,
-  // over 714 / 222.
-  editorFirstLoad: (types) => ({ raw: (489 + 11 * types) * KIB, gzip: (150 + 3.5 * types) * KIB }),
+  // over 714 / 222. 489 / 150 until 2026-12-06: tables in the editor (the Layout menu's "Table" with its picker, a grid
+  // of squares and counters for a phone, `tableHtml`, their lines in en and pl, the table's style target) came to
+  // 727.6 KiB raw and 225.6 KiB gzip, over 720 / 223.5. The table's commands load with TipTap, its card's section with
+  // the style form.
+  editorFirstLoad: (types) => ({ raw: (497 + 11 * types) * KIB, gzip: (152.25 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -225,8 +228,9 @@ const BUDGETS = {
   // token `rule` came to 1525.1 / 440.0. 1530 / 442 until 2026-12-06: worked examples (the engine, the player, the
   // three elements' look of one, their fields and messages, the tokens `font-hand` and `example-ink`) came to
   // 1531.7 / 441.8. 1535 / 443 until 2026-12-06: tables (the engine, the player and its box, the surface's nodes,
-  // their look) came to 1542.8 / 445.1.
-  standalone: { raw: 1545 * KIB, gzip: 446 * KIB },
+  // their look) came to 1542.8 / 445.1. 1545 / 446 until 2026-12-06: tables in the editor (the surface's commands on
+  // a table and Tab between its cells, the picker, the card's section, their messages) came to 1571.0 / 452.7.
+  standalone: { raw: 1575 * KIB, gzip: 453.5 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

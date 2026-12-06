@@ -7,7 +7,7 @@ import { createEngine } from '@astl/engine';
 import { tokens } from '@astl/tokens';
 import { describe, expect, it } from 'vitest';
 import { gapDefinition } from '../../components/src/gap/definition.js';
-import { DEFAULT_STYLES } from './style-model.js';
+import { DEFAULT_STYLES, tableHtml } from './style-model.js';
 
 describe('DEFAULT_STYLES', () => {
   it.each(DEFAULT_STYLES.map((preset) => [preset.name, preset] as const))(
@@ -57,5 +57,42 @@ describe('DEFAULT_STYLES', () => {
       .join(' and ');
     const source = `<astl-doc lang="en">${rules}${boxes}<p>On the page: ${words}.</p><p class="note">In a box: ${words}, a <astl-gap id="g1" answer="cat"></astl-gap>.</p></astl-doc>`;
     expect(engine.validate(source).issues).toEqual([]);
+  });
+});
+
+describe('tableHtml', () => {
+  const engine = createEngine({ components: [gapDefinition], secret: 'table-html-test-secret-0001' });
+
+  it('a header row of header cells over the body rows; a header column starts each body row; the engine takes each', () => {
+    const one = (columns: number, cells: string) => `<tr>${cells.repeat(columns)}</tr>`;
+    expect(tableHtml({ columns: 3, rows: 2, headerRow: true, headerColumn: false })).toBe(
+      `<table><thead>${one(3, '<th scope="col"></th>')}</thead><tbody>${one(3, '<td></td>').repeat(2)}</tbody></table>`,
+    );
+    expect(tableHtml({ columns: 2, rows: 1, headerRow: false, headerColumn: true })).toBe(
+      '<table><tbody><tr><th scope="row"></th><td></td></tr></tbody></table>',
+    );
+    for (const [headerRow, headerColumn] of [
+      [true, true],
+      [false, false],
+    ] as const) {
+      const table = tableHtml({ columns: 4, rows: 3, headerRow, headerColumn });
+      const source = `<astl-doc lang="en">${table}<p><astl-gap id="g1" answer="x"></astl-gap></p></astl-doc>`;
+      expect(engine.validate(source).issues).toEqual([]);
+    }
+  });
+
+  it("keeps to the format's limits: 1 to 12 columns, 50 rows with the header row", () => {
+    const counts = (html: string) => ({
+      rows: html.match(/<tr>/g)?.length ?? 0,
+      columns: (html.match(/<t[dh][ >]/g)?.length ?? 0) / (html.match(/<tr>/g)?.length ?? 1),
+    });
+    expect(counts(tableHtml({ columns: 40, rows: 80, headerRow: true, headerColumn: false }))).toEqual({
+      rows: 50,
+      columns: 12,
+    });
+    expect(counts(tableHtml({ columns: 0, rows: 0, headerRow: false, headerColumn: false }))).toEqual({
+      rows: 1,
+      columns: 1,
+    });
   });
 });

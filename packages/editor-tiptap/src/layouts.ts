@@ -19,6 +19,7 @@ import {
 } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { LAYOUT, LAYOUT_COLUMN } from './blocks.js';
+import { TABLE } from './tables.js';
 
 const FIGURE = 'astlFigure';
 
@@ -169,7 +170,7 @@ export function editLayoutIn(tr: Transaction, at: LayoutAt, edit: EditorLayoutEd
 /**
  * The layout whose own settings the selection brings, as the style targets list it (`EditorStyles.state`): first when
  * the layout or one of its columns is selected whole, or past the text blocks and the column with the cursor in its
- * text, when nothing of its own is between: no component or figure there, no inline component next to the cursor.
+ * text, when nothing of its own is between: no component, figure or table there, no inline component next to the cursor.
  * Null otherwise (a block selected in a column lists its column first), and with no layout.
  */
 export function currentLayoutAt(
@@ -187,7 +188,7 @@ export function currentLayoutAt(
   for (let depth = $from.depth; depth > 0; depth--) {
     const node = $from.node(depth);
     if (node.type.name === LAYOUT) return { pos: $from.before(depth), node };
-    if (node.type.name === FIGURE || isComponent(node)) return null;
+    if (node.type.name === FIGURE || node.type.name === TABLE || isComponent(node)) return null;
   }
   return null;
 }

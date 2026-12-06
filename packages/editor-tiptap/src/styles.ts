@@ -289,8 +289,8 @@ const baseSurfaceStyles: CSSResult = css`
   }
 
   /* A component in text (a gap): a chip with an icon, its answer and a badge counting the other answers, a long word
-     broken inside it rather than past the column. Without an answer it says so, dashed and with a warning icon: never
-     by colour alone. */
+     broken inside it rather than past the column; in a table's cell between whole words only, as the fields there
+     (the table scrolls instead). Without an answer it says so, dashed and with a warning icon: never by colour alone. */
   .astl-surface .astl-chip {
     box-sizing: border-box;
     display: inline-flex;
@@ -306,7 +306,7 @@ const baseSurfaceStyles: CSSResult = css`
     font-weight: 600;
     line-height: 1.3;
     vertical-align: baseline;
-    overflow-wrap: anywhere;
+    overflow-wrap: var(--astl-inline-wrap, anywhere);
     cursor: pointer;
   }
   .astl-surface .astl-chip-icon {
@@ -1308,7 +1308,6 @@ const frameStyles: CSSResult = css`
  */
 const taskStyles: CSSResult = css`
   ${unsafeCSS(taskCss('.astl-surface', null, '(max-inline-size: 24rem)'))}
-  ${unsafeCSS(tableCss('.astl-surface', null))}
   .astl-surface astl-task > .astl-task-body > astl-instruction {
     display: block;
     margin-block-end: var(--astl-space-2);
@@ -1335,7 +1334,24 @@ const taskStyles: CSSResult = css`
   }
 `;
 
-const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${listStyles}${zoneStyles}${zonePalette}${layoutStyles}${badgeStyles}${frameStyles}${taskStyles}`;
+/**
+ * Tables as the player draws them (`tableCss`), each in its box that scrolls sideways. The cell with the cursor, which
+ * the table's commands act on, has a dashed line in the accent colour inside its edge, so nothing moves.
+ */
+const tableStyles: CSSResult = css`
+  ${unsafeCSS(tableCss('.astl-surface', null))}
+  .astl-surface .astl-cell-current {
+    outline: var(--astl-outline-width) dashed var(--astl-accent);
+    outline-offset: calc(-2 * var(--astl-outline-width) - 1px);
+  }
+  @media (forced-colors: active) {
+    .astl-surface .astl-cell-current {
+      outline-color: Highlight;
+    }
+  }
+`;
+
+const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${listStyles}${zoneStyles}${zonePalette}${layoutStyles}${badgeStyles}${frameStyles}${taskStyles}${tableStyles}`;
 
 /** Adopts the surface stylesheet into the document or shadow root holding `node`, once. */
 export function adoptSurfaceStyles(node: Node): void {

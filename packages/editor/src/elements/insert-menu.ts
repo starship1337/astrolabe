@@ -1,4 +1,4 @@
-import { type EditorDescriptor, type EditorTemplate, RULE_TAG } from '@astl/core';
+import { type EditorDescriptor, type EditorTemplate, MAX_TABLE_COLUMNS, RULE_TAG } from '@astl/core';
 import {
   type CSSResultGroup,
   css,
@@ -19,7 +19,14 @@ import {
   pictureHtml,
 } from '../authoring.js';
 import { scanElements } from '../scan.js';
-import { FRAME_SOURCE, LAYOUTS, type LayoutName, layoutHtml } from '../style-model.js';
+import {
+  FRAME_SOURCE,
+  LAYOUTS,
+  type LayoutName,
+  layoutHtml,
+  type TableShape,
+  tableHtml,
+} from '../style-model.js';
 import { AuthoringElement } from './base.js';
 import type { HelpKind } from './help-form.js';
 import type { AstlPictureDialog } from './picture-dialog.js';
@@ -72,6 +79,11 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
     'task',
     svg`<path d="M5 3a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5z"/><path d="M10 5.5h7.5"/><path d="M10 10.5h7.5M10 14.5h5" opacity="0.45"/>`,
   ],
+  // A table: a box of rows and columns, its header row apart.
+  [
+    'table',
+    svg`<rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M2.5 7.5h15M2.5 12h15M7.5 3.5v13M12.5 3.5v13"/>`,
+  ],
   // A frame: a box with its title on the top border, lines of text in it.
   [
     'frame',
@@ -86,6 +98,12 @@ const HELP_KINDS: readonly HelpKind[] = ['hint', 'explanation', 'feedback'];
 export type InsertGroup = 'components' | 'exercises' | 'content' | 'layouts';
 
 const GROUPS: readonly InsertGroup[] = ['components', 'exercises', 'content', 'layouts'];
+
+/** The table picker's grid: at least this many columns and rows, one more than the size as it grows, up to the limit. */
+const PICKER_COLUMNS = 8;
+const PICKER_ROWS = 6;
+/** The most body rows the picker gives: more are added in the table (Tab in its last cell, "Insert below"). */
+const PICKER_MAX_ROWS = 10;
 
 /** The event `<astl-insert-menu>` fires after it inserted something; `detail.html` is what it inserted. */
 export const INSERTED = 'astl-inserted';
@@ -144,6 +162,7 @@ export class AstlInsertMenu extends AuthoringElement {
     filter: {},
     groups: { attribute: false },
     dialog: { attribute: false },
+    picking: { type: Boolean, reflect: true },
   };
 
   /**
@@ -158,21 +177,42 @@ export class AstlInsertMenu extends AuthoringElement {
   declare groups: readonly InsertGroup[];
   /** The picture dialog to ask with; null (default): this element's own. */
   declare dialog: AstlPictureDialog | null;
+  /**
+   * Whether the table picker shows, after "Table" was pressed: beside the list, or in its place in a toolbar narrower
+   * than 30rem (a phone). Reflected as the `picking` attribute; a search or the popover the menu is in closing ends it.
+   */
+  declare picking: boolean;
 
   constructor() {
     super();
     this.filter = '';
     this.groups = GROUPS;
     this.dialog = null;
+    this.picking = false;
   }
 
   /** The authoring whose menu messages were asked for. */
   #menus: Authoring | null = null;
+  /** The popover the menu is in, once its closing is listened to. */
+  #popover: Element | null = null;
+  /** The shape of the table the picker inserts. */
+  #table: TableShape = { columns: 3, rows: 2, headerRow: true, headerColumn: false };
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed);
+    if (changed.has('filter') && changed.get('filter') !== undefined) this.picking = false;
+  }
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
     const authoring = this.authoring;
     const popover = this.closest('[popover]');
+    if (popover !== null && popover !== this.#popover) {
+      this.#popover = popover;
+      popover.addEventListener('toggle', (event) => {
+        if ((event as ToggleEvent).newState === 'closed') this.picking = false;
+      });
+    }
     if (authoring === null || authoring === this.#menus || popover?.matches(':popover-open') === false)
       return;
     this.#menus = authoring;
@@ -187,6 +227,8 @@ export class AstlInsertMenu extends AuthoringElement {
     kitStyles,
     // The dialog redeclares the tokens on its :host: it takes this element's (theme, host overrides).
     inheritTokens('astl-picture-dialog'),
+    // The table picker goes beside the list; narrower than 30rem (the toolbar's phone layout, its container) it takes
+    // the list's place, with counters for the grid and a button to insert.
     css`
       .group {
         display: flex;
@@ -231,6 +273,125 @@ export class AstlInsertMenu extends AuthoringElement {
       .icon circle {
         fill: currentColor;
         stroke: none;
+      }
+      .frame {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+      }
+      .frame > .kit {
+        flex: 1 1 18rem;
+      }
+      .picker {
+        box-sizing: border-box;
+        flex: none;
+        inline-size: min-content;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--astl-space-2);
+        min-inline-size: 0;
+        padding: var(--astl-space-3) var(--astl-space-4);
+        border-inline-start: var(--astl-outline-width) solid var(--astl-line);
+        color: var(--astl-ink);
+      }
+      .picker .size {
+        margin: 0;
+        font-weight: 700;
+      }
+      .picker .grid {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+        padding: 0.25rem;
+        border: 0;
+        background: transparent;
+        min-block-size: 0;
+      }
+      .picker .line {
+        display: flex;
+        gap: 0.25rem;
+      }
+      .picker .grid:hover:not(:disabled) {
+        background: transparent;
+      }
+      .picker .cell {
+        box-sizing: border-box;
+        inline-size: 1.5rem;
+        block-size: 1.5rem;
+        border: var(--astl-outline-width) solid var(--astl-outline);
+        border-radius: var(--astl-radius-s);
+        background: var(--astl-surface);
+      }
+      .picker .cell[data-on] {
+        border-color: var(--astl-accent);
+        background: var(--astl-accent-soft);
+      }
+      .picker .cell[data-head] {
+        background: var(--astl-accent);
+      }
+      .picker .check {
+        display: flex;
+        align-items: center;
+        gap: var(--astl-space-2);
+        min-block-size: var(--astl-target-min);
+        cursor: pointer;
+      }
+      .picker .hint {
+        margin: 0;
+        color: var(--astl-ink-muted);
+        font-size: var(--astl-size-small);
+      }
+      .picker .counters,
+      .picker .place {
+        display: none;
+      }
+      .picker .counter {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto 2.5rem auto;
+        align-items: center;
+        gap: var(--astl-space-2);
+        inline-size: 100%;
+      }
+      .picker .counter output {
+        font-weight: 700;
+        text-align: center;
+      }
+      @container (inline-size < 30rem) {
+        :host([picking]) .frame > .kit {
+          display: none;
+        }
+        .picker {
+          flex: 1 1 auto;
+          inline-size: auto;
+          border-inline-start: 0;
+        }
+        .picker .grid,
+        .picker .hint {
+          display: none;
+        }
+        .picker .counters {
+          display: flex;
+          flex-direction: column;
+          gap: var(--astl-space-2);
+          inline-size: 100%;
+        }
+        .picker .place {
+          display: inline-flex;
+        }
+      }
+      @media (forced-colors: active) {
+        .picker .cell[data-on] {
+          forced-color-adjust: none;
+          border-color: Highlight;
+          background: Highlight;
+        }
+        .picker .cell[data-head] {
+          forced-color-adjust: none;
+          background: HighlightText;
+          outline: 2px solid Highlight;
+          outline-offset: -4px;
+        }
       }
     `,
   ];
@@ -370,6 +531,154 @@ export class AstlInsertMenu extends AuthoringElement {
   }
 
   /**
+   * Shows the table picker (`picking`), its grid focused, or its first counter on a phone: a size, a header row (on by
+   * default) and a header column, then Enter, a click on the grid or "Insert table" inserts it (`insertTable`).
+   */
+  async pickTable(): Promise<void> {
+    this.picking = true;
+    await this.updateComplete;
+    const controls = this.renderRoot.querySelectorAll<HTMLButtonElement>(
+      '.picker .grid, .picker .counter button',
+    );
+    [...controls].find((control) => !control.disabled && control.checkVisibility())?.focus();
+  }
+
+  /**
+   * Inserts an empty table at the cursor (`EditorStyles.insertLayout`, `tableHtml`), the cursor in its first cell: the
+   * picker's shape, or `shape`'s values in its place. Returns its HTML, or null without an editor or one that cannot.
+   */
+  insertTable(shape: Partial<TableShape> = {}): string | null {
+    const source = tableHtml({ ...this.#table, ...shape });
+    if (this.adapter?.style?.insertLayout(source) !== true) return null;
+    this.picking = false;
+    this.#inserted(source);
+    return source;
+  }
+
+  /** The picker's shape with a size or a header changed, within its limits. */
+  #setTable(change: Partial<TableShape>): void {
+    const next = { ...this.#table, ...change };
+    this.#table = {
+      ...next,
+      columns: Math.min(Math.max(1, next.columns), MAX_TABLE_COLUMNS),
+      rows: Math.min(Math.max(1, next.rows), PICKER_MAX_ROWS),
+    };
+    this.requestUpdate();
+  }
+
+  /**
+   * The table picker: the size it inserts, read out as it changes; a grid of squares to point at (arrow keys change the
+   * size, Enter inserts) or, on a phone, a counter for the columns and one for the rows and a button; the headers.
+   */
+  #picker(): TemplateResult {
+    const { columns, rows, headerRow, headerColumn } = this.#table;
+    const size = this.t('insert.table.size', { columns, rows });
+    const head = headerRow ? 1 : 0;
+    const wide = Math.min(Math.max(PICKER_COLUMNS, columns + 1), MAX_TABLE_COLUMNS);
+    const tall = Math.min(Math.max(PICKER_ROWS, rows + head + 1), PICKER_MAX_ROWS + head);
+    const point = (event: PointerEvent) => {
+      const cell = (event.target as Element).closest<HTMLElement>('[data-column]');
+      if (cell === null) return;
+      this.#setTable({
+        columns: Number(cell.dataset.column) + 1,
+        rows: Number(cell.dataset.row) + 1 - head,
+      });
+    };
+    const keys: Readonly<Record<string, Partial<TableShape>>> = {
+      ArrowRight: { columns: columns + 1 },
+      ArrowLeft: { columns: columns - 1 },
+      ArrowDown: { rows: rows + 1 },
+      ArrowUp: { rows: rows - 1 },
+    };
+    const counter = (what: 'columns' | 'rows', value: number, max: number) => html`<div
+      class="counter"
+      role="group"
+      aria-labelledby="count-${what}"
+    >
+      <span id="count-${what}">${this.t(`insert.table.${what}`)}</span>
+      <button
+        type="button"
+        data-count=${what}
+        data-step="-1"
+        aria-label=${this.t(`insert.table.${what}Fewer`)}
+        ?disabled=${value <= 1}
+        @click=${() => this.#setTable({ [what]: value - 1 })}
+      >
+        −
+      </button>
+      <output aria-live="polite">${value}</output>
+      <button
+        type="button"
+        data-count=${what}
+        data-step="1"
+        aria-label=${this.t(`insert.table.${what}More`)}
+        ?disabled=${value >= max}
+        @click=${() => this.#setTable({ [what]: value + 1 })}
+      >
+        +
+      </button>
+    </div>`;
+    const check = (name: 'headerRow' | 'headerColumn', checked: boolean) => html`<label class="check">
+      <input
+        type="checkbox"
+        data-header=${name}
+        .checked=${checked}
+        @change=${(event: Event) => this.#setTable({ [name]: (event.target as HTMLInputElement).checked })}
+      />
+      <span>${this.t(`insert.table.${name}`)}</span>
+    </label>`;
+    return html`<section class="picker" part="table-picker" aria-labelledby="table-size">
+      <p class="size" id="table-size" aria-live="polite">${size}</p>
+      <button
+        type="button"
+        class="grid"
+        part="table-grid"
+        aria-label=${this.t('insert.table.grid', { size })}
+        aria-describedby="table-hint"
+        @pointermove=${point}
+        @keydown=${(event: KeyboardEvent) => {
+          const change = keys[event.key];
+          if (change === undefined) return;
+          event.preventDefault();
+          this.#setTable(change);
+        }}
+        @click=${() => {
+          this.insertTable();
+        }}
+      >
+        ${Array.from(
+          { length: tall },
+          (_, row) =>
+            html`<span class="line" aria-hidden="true">${Array.from({ length: wide }, (_, column) => {
+              const on = column < columns && row < rows + head;
+              return html`<span
+                class="cell"
+                data-row=${row}
+                data-column=${column}
+                ?data-on=${on}
+                ?data-head=${on && row < head}
+              ></span>`;
+            })}</span>`,
+        )}
+      </button>
+      <div class="counters">
+        ${counter('columns', columns, MAX_TABLE_COLUMNS)} ${counter('rows', rows, PICKER_MAX_ROWS)}
+      </div>
+      ${check('headerRow', headerRow)} ${check('headerColumn', headerColumn)}
+      <p class="hint" id="table-hint">${this.t('insert.table.hint', { max: MAX_TABLE_COLUMNS })}</p>
+      <button
+        type="button"
+        class="primary place"
+        @click=${() => {
+          this.insertTable();
+        }}
+      >
+        ${this.t('insert.table.insert')}
+      </button>
+    </section>`;
+  }
+
+  /**
    * Adds a hint, the explanation or a feedback text to the graded element at the cursor (the inspector's help form
    * shows it, focused), or else to the page at the cursor. Resolves with the HTML put on the page, '' when the element
    * got it, or null without an editor.
@@ -410,6 +719,7 @@ export class AstlInsertMenu extends AuthoringElement {
     description: string | null,
     data: Readonly<Record<string, string>>,
     press: () => void,
+    expanded?: boolean,
   ): TemplateResult | null {
     const query = searchable(this.filter.trim());
     if (query !== '' && !searchable(`${label} ${description ?? ''}`).includes(query)) return null;
@@ -422,6 +732,7 @@ export class AstlInsertMenu extends AuthoringElement {
         data-template=${data.template ?? nothing}
         data-content=${data.content ?? nothing}
         aria-label=${description === null ? nothing : this.t('label.text', { label, text: description })}
+        aria-expanded=${expanded === undefined ? nothing : String(expanded)}
         ?disabled=${this.adapter === null}
         @click=${press}
       >
@@ -603,19 +914,35 @@ export class AstlInsertMenu extends AuthoringElement {
                 this.insertRule();
               },
             ),
+            this.#button(
+              'block',
+              'table',
+              this.t('insert.table'),
+              this.t('insert.table.description'),
+              { content: 'table' },
+              () => {
+                if (this.picking) this.picking = false;
+                else void this.pickTable();
+              },
+              this.picking,
+            ),
           ]
         : [];
     const none = [components, exercises, content, layouts].every((list) =>
       list.every((item) => item === null),
     );
-    return html`<section class="kit" part="root" lang=${lang} dir=${dir} aria-labelledby="title">
-        <h2 class="title" id="title" part="title">${this.t('insert.title')}</h2>
-        ${this.#group('group-components', this.t('insert.components'), components)}
-        ${this.#group('group-exercises', this.t('insert.exercises'), exercises)}
-        ${this.#group('group-content', this.t('insert.content'), content)}
-        ${this.#group('group-layouts', this.t('insert.layouts'), layouts)}
-        ${none ? html`<p class="note" part="no-match">${this.t('insert.noMatch', { query: this.filter.trim() })}</p>` : nothing}
-      </section>
+    const picker = this.picking && shows('layouts') && this.adapter?.style !== undefined;
+    return html`<div class="frame" lang=${lang} dir=${dir}>
+        <section class="kit" part="root" aria-labelledby="title">
+          <h2 class="title" id="title" part="title">${this.t('insert.title')}</h2>
+          ${this.#group('group-components', this.t('insert.components'), components)}
+          ${this.#group('group-exercises', this.t('insert.exercises'), exercises)}
+          ${this.#group('group-content', this.t('insert.content'), content)}
+          ${this.#group('group-layouts', this.t('insert.layouts'), layouts)}
+          ${none ? html`<p class="note" part="no-match">${this.t('insert.noMatch', { query: this.filter.trim() })}</p>` : nothing}
+        </section>
+        ${picker ? this.#picker() : nothing}
+      </div>
       ${this.dialog === null ? html`<astl-picture-dialog .authoring=${authoring}></astl-picture-dialog>` : nothing}`;
   }
 }

@@ -21,6 +21,7 @@ import {
   FIGURE_TAG,
   INSTRUCTION_TAG,
   RULE_TAG,
+  TABLE_TAG,
   TASK_LABEL_TAG,
 } from '@astl/core';
 import {
@@ -50,6 +51,7 @@ import {
 } from './blocks.js';
 import { editFrameIn, frameAt, frameState } from './frames.js';
 import { editLayoutIn, layoutAt, layoutState } from './layouts.js';
+import { editTableIn, TABLE, tableAt, tableState, tableTagOf } from './tables.js';
 
 type Attributes = Record<string, string>;
 
@@ -218,7 +220,7 @@ export function createStyles(
                   ? INSTRUCTION_TAG
                   : node.type.name === TASK_LABEL
                     ? TASK_LABEL_TAG
-                    : tagOf(node),
+                    : (tableTagOf(node) ?? tagOf(node)),
       pos,
       node,
       holder: figure ? 'caption' : rich ? null : 'attributes',
@@ -263,6 +265,14 @@ export function createStyles(
         out.push({ kind: 'rule', tag: RULE_TAG, pos: selection.from, node: selected, holder: 'attributes' });
       else if (selected.type.name === BOX)
         out.push({ kind: 'frame', tag: BOX_TAG, pos: selection.from, node: selected, holder: 'attributes' });
+      else if (selected.type.name === TABLE)
+        out.push({
+          kind: 'table',
+          tag: TABLE_TAG,
+          pos: selection.from,
+          node: selected,
+          holder: 'attributes',
+        });
     }
     if (selected === null && $from.parent.isTextblock)
       out.push(blockPlace($from.parent, $from.before($from.depth)));
@@ -293,6 +303,8 @@ export function createStyles(
         out.push({ kind: 'layout', tag: COLUMNS_TAG, pos, node, holder: 'attributes' });
       else if (node.type.name === BOX)
         out.push({ kind: 'frame', tag: BOX_TAG, pos, node, holder: 'attributes' });
+      else if (node.type.name === TABLE)
+        out.push({ kind: 'table', tag: TABLE_TAG, pos, node, holder: 'attributes' });
     }
     return out;
   };
@@ -609,9 +621,15 @@ export function createStyles(
       closeHistoryNow();
       insert(html);
       if (editor.state.doc === before) return false;
-      // The cursor into the first empty block of the new layout (the text column, beside a picture), frame (its title)
-      // or task (its instruction).
-      const name = /^\s*<astl-box[\s>]/.test(html) ? BOX : /^\s*<astl-task[\s>]/.test(html) ? TASK : LAYOUT;
+      // The cursor into the first empty block of the new layout (the text column, beside a picture), frame (its title),
+      // task (its instruction) or table (its first cell).
+      const name = /^\s*<astl-box[\s>]/.test(html)
+        ? BOX
+        : /^\s*<astl-task[\s>]/.test(html)
+          ? TASK
+          : /^\s*<table[\s>]/.test(html)
+            ? TABLE
+            : LAYOUT;
       const { $from } = editor.state.selection;
       let at: number | null = null;
       for (let depth = $from.depth; at === null && depth > 0; depth--) {
@@ -669,7 +687,36 @@ export function createStyles(
       if (done && (typeof edit === 'string' || ('tag' in edit && edit.tag))) editor.view.focus();
       return done;
     },
+    table() {
+      if (editor.isDestroyed) return null;
+      const at = tableAt(editor.state);
+      return at === null ? null : tableState(editor.state, at);
+    },
+    editTable(edit) {
+      const at = tableAt(editor.state);
+      if (at === null) return false;
+      const done = step((tr) => editTableIn(tr, at, edit));
+      // The commands keep the focus in the form, for the next; a caption added takes it, to be written in; the table
+      // gone, the text.
+      if (done && (edit === 'delete' || (typeof edit === 'object' && 'caption' in edit && edit.caption)))
+        editor.view.focus();
+      else if (done) forgetPageSelection();
+      return done;
+    },
   };
+
+  /**
+   * Drops the page's selection where it is in the surface while the surface has no focus. A command from a form beside
+   * it re-made the cells that selection was in (a merge, a header), and ProseMirror leaves the page's selection alone
+   * without the focus: at the next change it reads from the page (another script's, an extension's) it would take the
+   * one left behind for the cursor's. Focused again, the surface writes its own.
+   */
+  function forgetPageSelection(): void {
+    if (editor.view.hasFocus()) return;
+    const page = document.getSelection();
+    if (page !== null && page.rangeCount > 0 && editor.view.dom.contains(page.anchorNode))
+      page.removeAllRanges();
+  }
 
   /** Starts a new undo step for a command that goes through `insert`. */
   function closeHistoryNow(): void {

@@ -77,7 +77,7 @@ export type {
 export { EDITOR_NAMESPACE, editorMessages } from './messages.js';
 export type { ScannedElement } from './scan.js';
 export { scanElements } from './scan.js';
-export type { EditorFont, EditorStylePreset, LayoutName } from './style-model.js';
+export type { EditorFont, EditorStylePreset, LayoutName, TableShape } from './style-model.js';
 export {
   DEFAULT_FONTS,
   DEFAULT_STYLES,
@@ -86,6 +86,7 @@ export {
   LAYOUT_SHAPES,
   LAYOUTS,
   layoutHtml,
+  tableHtml,
 } from './style-model.js';
 export type { PicturePosition, Placement } from './style-placing.js';
 export {

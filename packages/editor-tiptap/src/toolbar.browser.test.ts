@@ -348,6 +348,7 @@ describe('"Elements" and "Templates"', () => {
       'frame',
       'task',
       'rule',
+      'table',
     ]);
     await userEvent.keyboard('{Escape}');
     await userEvent.click(item(editor, 'templates'));

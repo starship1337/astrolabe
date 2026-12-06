@@ -3,7 +3,7 @@
  * answers it and tries the exercise in the preview; breaks the page and joins it back by keyboard; works by keyboard
  * alone through the toolbar, its insert menus, a question's correct markers and the inspector's actions; under the strict CSP of the security
  * checklist the editor works with no violation, and TipTap adds no `<style>` element; a TipTap chunk that fails to
- * load is reported in place.
+ * load is reported in place; a table goes in from "Layout", Tab goes through its cells and its card merges them.
  */
 import { expect, type Page, test } from '@playwright/test';
 import { TIPTAP_ORIGIN } from './support/env.js';
@@ -392,6 +392,63 @@ test('Given the strict CSP of the security checklist, When an author edits and p
   // The surface is styled by its adopted sheet: the page title field keeps its 44px target.
   const label = editor(page).locator('.astl-page-label');
   expect((await label.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  expect(await page.locator('style').count()).toBe(0);
+  expect(await page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)).toEqual(
+    [],
+  );
+});
+
+test('Given the strict CSP, When an author inserts a table from "Layout", writes in it with Tab, makes a gap of a word in a cell and merges two cells from the table\'s card, Then the source has the table, the student view grades the gap and nothing breaks the policy', async ({
+  page,
+}) => {
+  await strictPolicy(page);
+  await page.goto(`${TIPTAP_ORIGIN}/`);
+  await expect(surface(page)).toBeVisible();
+  await caretAtEnd(page, 'A mole lives underground');
+  const toolbar = editor(page).getByRole('toolbar', { name: 'Format and insert' });
+  await toolbar.getByRole('button', { name: 'Layout', exact: true }).click();
+  await editor(page)
+    .getByRole('button', { name: /^Table\b/ })
+    .click();
+  // The picker's grid has the focus: the arrow keys size the table, Enter puts it in, the caret in its first cell.
+  const grid = editor(page).getByRole('button', { name: /^Insert a table: / });
+  await expect(grid).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(grid).toHaveAccessibleName('Insert a table: 2 columns × 2 rows');
+  await page.keyboard.press('Enter');
+  for (const [i, word] of ['Animal', 'Home', 'mole', 'burrow'].entries()) {
+    if (i > 0) await page.keyboard.press('Tab');
+    await page.keyboard.type(word);
+  }
+  await expect(page.locator('#source-out')).toContainText(
+    '<table><thead><tr><th scope="col">Animal</th><th scope="col">Home</th></tr></thead><tbody><tr><td>mole</td><td>burrow</td></tr><tr><td></td><td></td></tr></tbody></table>',
+  );
+  // A gap of the word in the cell, from "Elements": it stays in the cell. The word selected from the keyboard: Shift
+  // and Home, on macOS Shift and Cmd+Left (Home scrolls there).
+  await page.keyboard.press(process.platform === 'darwin' ? 'Shift+Meta+ArrowLeft' : 'Shift+Home');
+  await expect.poll(() => selected(page)).toBe('burrow');
+  await editor(page).getByRole('button', { name: 'Elements', exact: true }).click();
+  await editor(page)
+    .getByRole('button', { name: /^Gap\b/ })
+    .click();
+  await expect(page.locator('#source-out')).toContainText(
+    '<td>mole</td><td><astl-gap id="gap-2" answer="burrow"></astl-gap></td>',
+  );
+  // On to the empty row, and its two cells merged from the table's card.
+  await page.keyboard.press('Tab');
+  await toolbar.getByRole('button', { name: /^Text style: / }).click();
+  await editor(page).getByRole('menuitem', { name: 'Table style…' }).click();
+  const card = editor(page).locator('#panel astl-style-form');
+  await card.getByRole('button', { name: 'Merge right', exact: true }).click();
+  await expect(page.locator('#source-out')).toContainText('<tr><td colspan="2"></td></tr></tbody></table>');
+  await editor(page).locator('#panel [data-close]').click();
+  await editor(page).getByRole('button', { name: 'Preview', exact: true }).click();
+  const player = editor(page).locator('astl-preview astl-player');
+  await expect(player.locator('table astl-gap')).toHaveCount(1);
+  await player.locator('astl-gap input').nth(0).fill('grey');
+  await player.locator('table astl-gap input').fill('burrow');
+  await checkEach(player);
+  await expect(player.locator('.result .score')).toHaveText(scoreText({ score: 2, max: 2 }));
   expect(await page.locator('style').count()).toBe(0);
   expect(await page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)).toEqual(
     [],
