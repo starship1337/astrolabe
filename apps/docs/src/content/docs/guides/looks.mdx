@@ -213,6 +213,39 @@ Two kinds of tokens do a job beyond one colour or size:
   between options laid out as words, such as the buttons of `<astl-select variant="buttons">` ("mat / hat"). The
   built-in `notebook` look does, as printed exercises do. The separator is decoration: screen readers skip it.
 
+### The handwriting face
+
+`--astl-font-hand` is the face of what is written by hand: the answers of
+[worked examples](/reference/content-format/#worked-examples), and any text an author sets in it, with
+**Handwriting** ("Pismo odręczne") in the editor's font menus or `font-family: var(--astl-font-hand)` in a style. It
+is the one custom property the [style allow-list](/reference/content-format/#authors-styles) takes in a font list,
+and only first; names after it are what a page without it shows (`var(--astl-font-hand), cursive`).
+
+By default it is the systems' own handwriting faces (Segoe Print, Bradley Hand, Chalkboard SE, Comic Sans MS), else
+`cursive`, so it differs from one device to another. For one face everywhere, bundle it with your page and set the
+token on the elements, as any token:
+
+```css
+@font-face {
+  font-family: "Patrick Hand";
+  src: url("/fonts/patrick-hand.woff2") format("woff2");
+  font-display: swap;
+}
+
+astl-player,
+astl-editor {
+  --astl-font-hand: "Patrick Hand", "Comic Sans MS", cursive;
+}
+```
+
+What to look for in a face:
+
+- **Every letter of the content.** Polish needs Latin Extended (ą, ć, ę, ł, ń, ó, ś, ź, ż); a face without them takes
+  the missing letters from another font, in the middle of a word.
+- **Digits that cannot be misread.** Notes in maths are full of numbers, and in some handwriting faces 1 looks like
+  I or 7 and 5 like S, so "15" reads "IS". Patrick Hand and Shantell Sans (both under the SIL Open Font License) keep
+  every digit clear.
+
 ## Parts
 
 Parts are named elements inside a shadow root that you can style with `::part()`.
