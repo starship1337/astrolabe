@@ -779,6 +779,24 @@ describe('tables', () => {
     },
   );
 
+  it('Given a question in each row on a phone, Then each keeps a width it works at and the table gets a third more room at most', async () => {
+    const player = await mount(viewOf('choice-table'), 360);
+    await frames();
+    const [box] = boxes(player);
+    const scroller = box?.firstElementChild as HTMLElement;
+    const table = scroller.firstElementChild as HTMLElement;
+    const choice = canvas(player).querySelector('astl-choice') as HTMLElement;
+    const em = Number.parseFloat(computed(choice).fontSize);
+    expect(choice.getBoundingClientRect().width).toBeGreaterThanOrEqual(10 * em - 1);
+    expect(box?.hasAttribute('data-wide')).toBe(true);
+    const tightest = Number(box?.dataset.tightest);
+    expect(table.getBoundingClientRect().width).toBeLessThanOrEqual(Math.round((tightest * 4) / 3) + 1);
+    // Every option shows its text whole.
+    for (const text of choice.shadowRoot?.querySelectorAll<HTMLElement>('.text') ?? []) {
+      expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth + 1);
+    }
+  });
+
   it('Given hc, Then the tints go and the lines take the text colour', async () => {
     const player = await mount(viewOf('gap-table'), 800, 'hc');
     await frames();

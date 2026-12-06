@@ -521,7 +521,7 @@ function atomNode(
   const t = (key: string, params?: MessageParams) => authoring?.t(EDITOR_NAMESPACE, key, params) ?? key;
   return Node.create({
     name,
-    ...(place === 'inline' || place === 'block' ? { group: place } : {}),
+    ...(place === 'inline' ? { group: place } : place === 'block' ? { group: `block ${QUESTION}` } : {}),
     inline: place === 'inline',
     atom: true,
     selectable: true,
@@ -620,6 +620,21 @@ const TABLE_BODY = 'astlTableBody';
 const TABLE_ROW = 'astlTableRow';
 const TABLE_HEADER = 'astlTableHeader';
 const TABLE_CELL = 'astlTableCell';
+const TABLE_BLOCK_CELL = 'astlTableBlockCell';
+/** The group of block components: one may stand in a table's data cell. */
+const QUESTION = 'astlQuestion';
+/** The rich blocks a data cell may hold around its question. */
+const CELL_BLOCKS = `(paragraph | heading | bulletList | orderedList | blockquote | ${RULE})`;
+const CELL_BLOCK_TAGS: ReadonlySet<string> = new Set([
+  'p',
+  'h2',
+  'h3',
+  'h4',
+  'ul',
+  'ol',
+  'blockquote',
+  RULE_TAG,
+]);
 
 /** What a rich block (`content: 'flow'`) holds: the blocks of the content format, never a component. */
 const FLOW_NODES: readonly string[] = [
@@ -1282,7 +1297,7 @@ function blockNode(manifest: ComponentManifest, pictures?: PictureView, authorin
   const single = manifest.children.find((c) => c.content === 'inline' && c.max === 1);
   return Node.create({
     name,
-    group: 'block',
+    group: `block ${QUESTION}`,
     // A block holds help for students among its children (an ungraded one too: the engine says it has none).
     content:
       manifest.content === 'flow'
@@ -2119,14 +2134,25 @@ function figureNode(authoring: Authoring, hooks: PictureHooks | undefined): Node
   });
 }
 
-/** One part of a table: its tag, what it holds, its attributes as written (a cell's scope and spans among them). */
-const tablePart = (name: string, tag: string, content: string, more: Partial<NodeConfig> = {}) =>
+/**
+ * One part of a table: its tag, what it holds, its attributes as written (a cell's scope and spans among them). `only`
+ * takes an element of that tag only when it says so (with priority over the part that takes the rest).
+ */
+const tablePart = (
+  name: string,
+  tag: string,
+  content: string,
+  more: Partial<NodeConfig> = {},
+  only?: (el: HTMLElement) => boolean,
+) =>
   Node.create({
     name,
     content,
     ...more,
     addAttributes: () => sourceAttributes,
-    parseHTML: () => [{ tag }],
+    parseHTML: () => [
+      only === undefined ? { tag } : { tag, priority: 60, getAttrs: (el) => (only(el) ? null : false) },
+    ],
     renderHTML: ({ node }) => [tag, { ...node.attrs.attributes }, 0],
   });
 
@@ -2134,7 +2160,7 @@ const tablePart = (name: string, tag: string, content: string, more: Partial<Nod
  * A table's view: the table in a box that scrolls sideways, as the player has it, so a wide one never widens the page;
  * the table shows its own style and classes, and its language.
  */
-const tableView: NodeConfig['addNodeView'] =
+const tableView: NonNullable<NodeConfig['addNodeView']> =
   () =>
   ({ node }) => {
     const dom = document.createElement('div');
@@ -2165,19 +2191,32 @@ const tableView: NodeConfig['addNodeView'] =
  * it, is written where it stands, as in a paragraph; its caption likewise. Its shape (rows, columns, spans) is as the
  * source has it: the HTML view changes it (the browser gives rows written directly in a table a body).
  */
-const tableNodes: readonly Node[] = [
-  tablePart(TABLE, TABLE_TAG, `${TABLE_CAPTION}? ${TABLE_HEAD}? ${TABLE_BODY}+`, {
-    group: 'block',
-    isolating: true,
-    addNodeView: tableView,
-  }),
-  tablePart(TABLE_CAPTION, TABLE_CAPTION_TAG, 'inline*', { isolating: true }),
-  tablePart(TABLE_HEAD, TABLE_HEAD_TAG, `${TABLE_ROW}+`),
-  tablePart(TABLE_BODY, TABLE_BODY_TAG, `${TABLE_ROW}+`),
-  tablePart(TABLE_ROW, TABLE_ROW_TAG, `(${TABLE_HEADER} | ${TABLE_CELL})+`),
-  tablePart(TABLE_HEADER, TABLE_HEADER_CELL_TAG, 'inline*', { isolating: true }),
-  tablePart(TABLE_CELL, TABLE_CELL_TAG, 'inline*', { isolating: true }),
-];
+function tableNodes(blockTags: ReadonlySet<string>): Node[] {
+  // A data cell with a block in it (a question, a paragraph) holds blocks: its loose text then goes in a paragraph.
+  const holdsBlocks = (el: HTMLElement) =>
+    [...el.children].some((child) => blockTags.has(child.localName) || CELL_BLOCK_TAGS.has(child.localName));
+  return [
+    tablePart(TABLE, TABLE_TAG, `${TABLE_CAPTION}? ${TABLE_HEAD}? ${TABLE_BODY}+`, {
+      group: 'block',
+      isolating: true,
+      addNodeView: tableView,
+    }),
+    tablePart(TABLE_CAPTION, TABLE_CAPTION_TAG, 'inline*', { isolating: true }),
+    tablePart(TABLE_HEAD, TABLE_HEAD_TAG, `${TABLE_ROW}+`),
+    tablePart(TABLE_BODY, TABLE_BODY_TAG, `${TABLE_ROW}+`),
+    tablePart(TABLE_ROW, TABLE_ROW_TAG, `(${TABLE_HEADER} | ${TABLE_CELL} | ${TABLE_BLOCK_CELL})+`),
+    tablePart(TABLE_HEADER, TABLE_HEADER_CELL_TAG, 'inline*', { isolating: true }),
+    tablePart(TABLE_CELL, TABLE_CELL_TAG, 'inline*', { isolating: true }),
+    // One question at most, the engine's rule; none where no block type is registered (no node is in the group then).
+    tablePart(
+      TABLE_BLOCK_CELL,
+      TABLE_CELL_TAG,
+      blockTags.size > 0 ? `${CELL_BLOCKS}* ${QUESTION}? ${CELL_BLOCKS}*` : `${CELL_BLOCKS}*`,
+      { isolating: true },
+      holdsBlocks,
+    ),
+  ];
+}
 
 /**
  * A horizontal rule: an atom, selected whole, with its attributes as written. Its view holds the rule in a box with room
@@ -4045,7 +4084,7 @@ export function astrolabeExtensions(
     figureNode(authoring, hooks),
     currentFigureExtension,
     ruleNode,
-    ...tableNodes,
+    ...tableNodes(new Set(manifests.filter((m) => m.display === 'block').map((m) => m.tag))),
     badgeNode,
     ...componentNodes(manifests, label, zonesView(authoring), authoring),
     ...helpNodes(authoring),

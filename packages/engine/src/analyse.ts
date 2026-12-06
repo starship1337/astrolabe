@@ -289,6 +289,8 @@ interface Scope {
   readonly ink: StyleColor | null;
   /** The opaque colour text is seen on here; null as above. */
   readonly ground: StyleColor | null;
+  /** In a table's data cell: the block components it holds so far (at most one). */
+  readonly cell?: { blocks: number };
 }
 
 interface Place {
@@ -416,7 +418,9 @@ function placementAllowed(display: 'inline' | 'block', scope: Scope): boolean {
     scope.parent === COLUMN_TAG ||
     scope.parent === BOX_TAG ||
     scope.parent === TASK_TAG ||
-    scope.parent === SUBTASK_TAG
+    scope.parent === SUBTASK_TAG ||
+    // One in a table's data cell (visitComponent counts them).
+    scope.parent === TABLE_CELL_TAG
   );
 }
 
@@ -1566,8 +1570,12 @@ class Analyser {
       }
       const cell = this.richAttributes(child, at, inner);
       spans.push([tableSpan(cell.colspan, MAX_TABLE_COLUMNS), tableSpan(cell.rowspan, MAX_TABLE_ROWS)]);
-      const text: Scope = { ...inner, ...this.below(cell, inner), parent: child.tag, mode: 'inline' };
-      return [element(child.tag, cell, this.visitNodes(child, text, childPlace.path))];
+      // A header cell holds inline content; a data cell rich blocks too, and one block component.
+      const content: Scope =
+        child.tag === TABLE_CELL_TAG
+          ? { ...inner, ...this.below(cell, inner), parent: child.tag, mode: 'flow', cell: { blocks: 0 } }
+          : { ...inner, ...this.below(cell, inner), parent: child.tag, mode: 'inline' };
+      return [element(child.tag, cell, this.visitNodes(child, content, childPlace.path))];
     });
     if (children.some((n) => n.type === 'text' && !isHtmlWhitespace(n.value)) || !grid.row(spans)) {
       this.add(EngineIssue.TABLE_INVALID, {}, where);
@@ -1640,6 +1648,11 @@ class Analyser {
     this.componentCount++;
     if (manifest.graded && definition.example?.(raw) !== true) this.gradedPages.add(scope.pageIndex);
     if (!placementAllowed(manifest.display, scope)) this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
+    else if (manifest.display === 'block' && scope.parent === TABLE_CELL_TAG && scope.cell !== undefined) {
+      // A second block component in one cell.
+      scope.cell.blocks++;
+      if (scope.cell.blocks > 1) this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
+    }
 
     const el = this.upgrade(raw, definition, where);
     const specs = allAttributes(manifest);

@@ -220,12 +220,12 @@ describe('a table', () => {
     ]);
   });
 
-  it('holds inline content in its cells and caption: inline components and pictures, blocks unwrapped, no block component', async () => {
+  it('holds inline content in its header cells and caption, rich blocks too in its data cells', async () => {
     const source = doc(
       table(
         row(
-          `<td><strong>bold</strong> and ${GAP} <img src="https://example.org/a.png" alt="a"></td>`,
-          '<td><p>a paragraph</p></td>',
+          `<th scope="row"><strong>bold</strong> and <img src="https://example.org/a.png" alt="a"><p>a paragraph</p></th>`,
+          `<td>${GAP} <img src="https://example.org/b.png" alt="b"><p>a paragraph</p><ul><li>an item</li></ul></td>`,
         ),
       ),
     );
@@ -233,16 +233,72 @@ describe('a table', () => {
       {
         code: EngineIssue.ELEMENT_REMOVED,
         severity: 'warning',
-        path: 'astl-doc > table[1] > tbody[1] > tr[1] > td[2] > p[1]',
+        path: 'astl-doc > table[1] > tbody[1] > tr[1] > th[1] > p[1]',
       },
     ]);
-    expect(await view(source)).toContain('<td>a paragraph</td>');
-    expect(codesOf(doc(table(row('<td><x-ask id="q1" answer="a"></x-ask></td>'))))).toEqual([
-      EngineIssue.PLACEMENT_INVALID,
-    ]);
+    const shown = await view(source);
+    expect(shown).toContain('alt="a">a paragraph</th>');
+    expect(shown).toContain('<p>a paragraph</p><ul><li>an item</li></ul></td>');
     expect(
       codesOf(doc(`<table><caption>Fill in: ${GAP}</caption><tbody>${row('<td>a</td>')}</tbody></table>`)),
     ).toEqual([]);
+  });
+
+  it('Given a choice in each row, Then each is a block component in its data cell, with text before it if any', async () => {
+    const source = doc(
+      table(
+        row('<th scope="row">The Sun is a star.</th>', '<td><x-ask id="q1" answer="true"></x-ask></td>'),
+        row(
+          '<th scope="row">Mars is a gas giant.</th>',
+          '<td>Answer: <x-ask id="q2" answer="false"></x-ask></td>',
+        ),
+      ),
+    );
+    expect(codesOf(source)).toEqual([]);
+    const result = await engine.compile(source);
+    if (!result.ok) throw new Error('does not compile');
+    expect(Object.keys(result.key.slots)).toHaveLength(2);
+    expect(result.metadata.maxScore).toBe(2);
+  });
+
+  it('Given two block components in one cell, or one in a header cell or deeper in a cell, Then PLACEMENT_INVALID', () => {
+    expect(
+      issuesOf(
+        doc(table(row('<td><x-ask id="q1" answer="a"></x-ask><x-ask id="q2" answer="b"></x-ask></td>'))),
+      ),
+    ).toEqual([
+      {
+        code: EngineIssue.PLACEMENT_INVALID,
+        severity: 'error',
+        path: 'astl-doc > table[1] > tbody[1] > tr[1] > td[1] > x-ask#q2',
+      },
+    ]);
+    expect(codesOf(doc(table(row('<th><x-ask id="q1" answer="a"></x-ask></th>'))))).toEqual([
+      EngineIssue.PLACEMENT_INVALID,
+    ]);
+    expect(codesOf(doc(table(row('<td><p><x-ask id="q1" answer="a"></x-ask></p></td>'))))).toEqual([
+      EngineIssue.PLACEMENT_INVALID,
+    ]);
+    // One in each of two cells is fine.
+    expect(
+      codesOf(
+        doc(
+          table(
+            row('<td><x-ask id="q1" answer="a"></x-ask></td>', '<td><x-ask id="q2" answer="b"></x-ask></td>'),
+          ),
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it('takes no frame, figure, table or layout in a data cell', () => {
+    for (const block of [
+      '<astl-box><p>a</p></astl-box>',
+      '<figure><img src="https://example.org/a.png" alt="a"></figure>',
+      table(row('<td>inner</td>')),
+    ]) {
+      expect(codesOf(doc(table(row(`<td>${block}</td>`)))), block).toContain(EngineIssue.PLACEMENT_INVALID);
+    }
   });
 
   it('in a prompt or an option, is unwrapped like a block: its text stays, a space between cells', async () => {

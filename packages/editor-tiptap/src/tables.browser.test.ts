@@ -67,4 +67,18 @@ describe('a table on the surface', () => {
     expectNoOverflow(mounted);
     await expectNoSeriousViolations(editor);
   });
+
+  it('keeps a question in a data cell, next to a cell of text; text before it goes in a paragraph, as the engine takes it', async () => {
+    const choice =
+      '<astl-choice id="largest"><astl-option id="jupiter" correct="">Jupiter</astl-option>' +
+      '<astl-option id="mars">Mars</astl-option></astl-choice>';
+    const row = (cell: string) =>
+      `<table><tbody><tr><th scope="row">Largest?</th><td>${cell}</td></tr></tbody></table>`;
+    const { editor } = await mountEditor({ value: doc(row(choice)) });
+    expect(body(editor)).toBe(row(choice));
+    expect(tiptap(editor).state.doc.child(0).child(0).child(0).child(1).type.name).toBe('astlTableBlockCell');
+    document.body.replaceChildren();
+    const withText = await mountEditor({ value: doc(row(`Pick one: ${choice}`)) });
+    expect(body(withText.editor)).toBe(row(`<p>Pick one:</p>${choice}`));
+  });
 });

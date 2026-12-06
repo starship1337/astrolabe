@@ -1,9 +1,9 @@
 /**
  * Tables as a student meets them on the backend example (HTML + backend), keyboard only: the gaps in a table's cells
  * are reached by Tab, row by row, each read with its row and column headers, and Check grades them as it would in a
- * paragraph; on a phone a wide table scrolls in its own box, never the page, with a fading edge where there is more
- * to see, and the box is a stop of its own, so the arrows scroll it. Every fixture is also solved by keyboard in
- * fixtures.spec.ts.
+ * paragraph, as it grades a choice standing in each row; on a phone a wide table scrolls in its own box, never the
+ * page, with a fading edge where there is more to see, and the box is a stop of its own, so the arrows scroll it. Every
+ * fixture is also solved by keyboard in fixtures.spec.ts.
  */
 import { expect, type Page, test } from '@playwright/test';
 import { FIXTURES_ORIGIN } from './support/env.js';
@@ -69,6 +69,26 @@ test('Given a table with a header row, row headers and gaps in two cells, When a
   await page.keyboard.press('Enter');
   await expectVerdict(page, venus ?? '', 'correct');
   await expectVerdict(page, earth ?? '', 'incorrect');
+  await expectNoSeriousViolations(page);
+});
+
+test('Given a table of three rows, each with a question and a choice in its second cell, When a keyboard-only student answers and checks, Then each choice grades as it would on a page', async ({
+  page,
+}) => {
+  await page.goto(exercise('choice/choice-table'));
+  await waitReady(page);
+  const choices = player(page).locator('astl-choice');
+  await expect(choices).toHaveCount(3);
+  const ids = await choices.evaluateAll((els) => els.map((el) => el.id));
+  // Each choice in turn: Tab to its radios, the arrows pick (the second option of the second, the first of the others).
+  for (const [index, id] of ids.entries()) {
+    await tabTo(page, (focus) => focus.host === id);
+    if (index === 1) await page.keyboard.press('ArrowDown');
+    else await page.keyboard.press('Space');
+  }
+  await tabTo(page, (focus) => focus.kind === 'button' && focus.text.includes(LABELS.check));
+  await page.keyboard.press('Enter');
+  for (const id of ids) await expectVerdict(page, id ?? '', 'correct');
   await expectNoSeriousViolations(page);
 });
 

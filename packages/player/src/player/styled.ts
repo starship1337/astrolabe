@@ -398,12 +398,17 @@ const styledSheet = css`
 /**
  * Puts each table in a box of its own (`.astl-table` around `.astl-table-scroll`) that scrolls sideways when the table
  * is wider than its column, so the page never does. A table that cannot fit even with its text wrapped as tight as it
- * goes is laid out as wide as its content wants (`data-wide`), every cell on as few lines as it can, since it scrolls
- * anyway; it goes back to its column's width once the column is as wide as that tightest layout was. While it scrolls,
+ * goes gets more room, since it scrolls anyway (`data-wide`): as wide as its content wants (every cell on as few lines
+ * as it can), up to a third more than that tightest layout, so a table of short cells unwraps while one of sentences
+ * stays readable beside its questions; it goes back to its column's width once the column is as wide as the tightest
+ * layout was. While it scrolls,
  * the box shows a fading edge on each side with more to see (`data-more-start`, `data-more-end`), and is a stop of the
  * keyboard, so the arrows scroll it: a region named by the caption, else "Table". Kept up to date as the box or the
  * table changes size (an answer, a solution, a narrower page) and as it scrolls.
  */
+/** How much wider than its tightest layout a table that scrolls may get. */
+const WIDE_ROOM = 4 / 3;
+
 export function markTables(content: ParentNode, t: (key: string, params?: MessageParams) => string): void {
   const tables = [...content.querySelectorAll(TABLE_TAG)];
   if (tables.length === 0) return;
@@ -413,9 +418,15 @@ export function markTables(content: ParentNode, t: (key: string, params?: Messag
     // Wide while the column is narrower than the tightest layout, measured as the table first overflowed in it.
     const tightest = Number(box.dataset.tightest ?? 0);
     if (!box.hasAttribute('data-wide') && scroller.scrollWidth > scroller.clientWidth + 1) {
-      box.dataset.tightest = String(table.offsetWidth);
+      const tight = table.offsetWidth;
+      box.dataset.tightest = String(tight);
+      // On the box, through the CSSOM (which a strict CSP allows): the table keeps an author's own width.
       box.setAttribute('data-wide', '');
+      box.style.setProperty('--astl-table-wide', 'max-content');
+      const wanted = table.offsetWidth;
+      box.style.setProperty('--astl-table-wide', `${Math.min(wanted, Math.round(tight * WIDE_ROOM))}px`);
     } else if (box.hasAttribute('data-wide') && scroller.clientWidth >= tightest) {
+      box.style.removeProperty('--astl-table-wide');
       box.removeAttribute('data-wide');
       delete box.dataset.tightest;
     }

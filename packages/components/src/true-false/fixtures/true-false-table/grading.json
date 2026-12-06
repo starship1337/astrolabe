@@ -1,0 +1,27 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "sun": "empty", "mars": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "sun/star": "true", "mars/giant": "false", "mars/red": "true" },
+    "expect": { "score": 2, "max": 2, "correct": true, "verdicts": { "sun": "correct", "mars": "correct" } }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "sun/star": "false", "mars/giant": "true", "mars/red": "false" },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "sun": "incorrect", "mars": "incorrect" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "sun/star": ["true"], "mars/giant": ["false"] },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "sun": "empty", "mars": "empty" } }
+  }
+]

@@ -155,9 +155,10 @@ function keepChildren(parent: Element, tags: readonly string[], keep: (child: El
 }
 
 /**
- * A table keeps its caption, its head and bodies of rows and their cells, nothing else: a caption and a cell hold rich
- * inline text (and inline components unless the table is inside one); a header cell keeps its scope, both kinds their
- * spans while they are whole numbers.
+ * A table keeps its caption, its head and bodies of rows and their cells, nothing else: a caption and a header cell
+ * hold rich inline text, a data cell rich content as a page holds it (the engine lets one block component in), with
+ * components unless the table is inside one; a header cell keeps its scope, both kinds their spans while they are whole
+ * numbers.
  */
 function cleanTable(el: Element, cleaning: Cleaning, components: boolean): void {
   keepAttributes(el, CONTENT_ATTRIBUTES);
@@ -170,7 +171,7 @@ function cleanTable(el: Element, cleaning: Cleaning, components: boolean): void 
       const scope = cell.getAttribute('scope');
       if (scope !== null && !(TABLE_SCOPES as readonly string[]).includes(scope))
         cell.removeAttribute('scope');
-      cleanContent(cell, cleaning, true, components);
+      cleanContent(cell, cleaning, cell.localName !== TABLE_CELL_TAG, components);
     });
   const row = (tr: Element) => {
     keepAttributes(tr, CONTENT_ATTRIBUTES);

@@ -10,7 +10,7 @@
  *
  * The player puts each table in a box of its own (`.astl-table` around `.astl-table-scroll`) that scrolls sideways when
  * the table is wider than its column, so the page never does; a table that cannot fit even wrapped as tight as it goes
- * is as wide as its content wants (`data-wide`), its cells on as few lines as they can; a fading edge shows on the side
+ * gets more room (`data-wide`, its width set by the player), its cells on fewer lines; a fading edge shows on the side
  * with more to see (`data-more-start`, `data-more-end`; the player keeps all three up to date). The editor's surface
  * draws a table as it is, without the box. In print the box shows the whole table; one too wide for its column then
  * fits the page, its columns shared out evenly.
@@ -40,6 +40,12 @@ export function tableCss(scope: string, hc: string | null): string {
     `${t} :is(th,td){padding:var(--astl-space-2) var(--astl-space-3);text-align:start;vertical-align:middle;` +
     'border-block-end:1px solid var(--astl-line);border-inline-end:1px solid var(--astl-line)}' +
     `${t} tr>:last-child{border-inline-end:0}` +
+    // A question in a cell (a component's element carries its version, `v`) keeps the width at which it works, as an
+    // inline one keeps its size: a table that gets too wide scrolls instead (inline elements take no width).
+    `${t} td>[v]{min-inline-size:10em}` +
+    // What a cell holds starts at its top and ends at its bottom: a paragraph's or a question's own margins go there.
+    `${t} :is(th,td)>:first-child{margin-block-start:0}` +
+    `${t} :is(th,td)>:last-child{margin-block-end:0}` +
     `${t}>:is(thead,tbody):last-child>tr:last-child>*{border-block-end:0}` +
     `${t}>thead th{background-color:var(--astl-accent-soft);font-weight:700}` +
     `${t}>thead>tr:last-child>*{border-block-end-color:var(--astl-outline)}` +
@@ -49,8 +55,8 @@ export function tableCss(scope: string, hc: string | null): string {
     // Positioned, so what is placed in it (a hidden verdict word) stays in it, never past the page.
     `${scope} .astl-table>.astl-table-scroll{position:relative;overflow-x:auto;overscroll-behavior-x:contain}` +
     `${scope} .astl-table>.astl-table-scroll>table{margin-block:0}` +
-    // Too wide for its column even wrapped as tight as it goes: as wide as its content wants, since it scrolls.
-    `${scope} .astl-table[data-wide]>.astl-table-scroll>table{inline-size:max-content}` +
+    `${scope} .astl-table[data-wide]>.astl-table-scroll>table{inline-size:var(--astl-table-wide,max-content);` +
+    'max-inline-size:none}' +
     `${scope} .astl-table>.astl-table-scroll:focus-visible{outline:var(--astl-focus-width) solid var(--astl-focus);` +
     'outline-offset:2px;border-radius:var(--astl-radius-m)}' +
     `${scope} .astl-table::before,${scope} .astl-table::after{content:'';position:absolute;` +
