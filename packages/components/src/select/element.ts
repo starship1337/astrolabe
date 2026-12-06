@@ -142,16 +142,18 @@ export class SelectElement extends SingleSlotElement {
       .box {
         position: relative;
         display: inline-grid;
-        max-inline-size: calc(100% - var(--astl-select-icon) - var(--astl-select-tail));
+        max-inline-size: calc(var(--astl-inline-line, 100%) - var(--astl-select-icon) - var(--astl-select-tail));
         vertical-align: baseline;
       }
       .box > :not(.listbox) {
         grid-area: 1 / 1;
       }
     `,
-    // Every option on its own line, invisible and without height: only its width counts.
+    // Every option on its own line, invisible and without height: only its width counts. Clipped, it would count for
+    // nothing where the select is sized to its content's least width (a table cell): there `--astl-inline-min` says.
     css`
       .sizer {
+        min-inline-size: var(--astl-inline-min, auto);
         block-size: 0;
         padding-inline: var(--astl-space-2) var(--astl-select-pad-end);
         border-inline: var(--astl-outline-width) solid transparent;
@@ -188,15 +190,16 @@ export class SelectElement extends SingleSlotElement {
     `,
     // The dropdown's list: the field shows the picked option (else "Choose..." in the muted ink) and wraps a long one,
     // its last line on the sentence's baseline, so the text after it (a full stop) follows that line; one line sits
-    // where a native select's text would.
+    // where a native select's text would. It wraps anywhere, hyphenated, in running text; in a table cell, which sets
+    // `--astl-inline-wrap` and `--astl-inline-hyphens`, between whole words, so a narrow table scrolls instead.
     css`
       div.control {
         display: flex;
         align-items: center;
         align-self: last baseline;
         white-space: normal;
-        overflow-wrap: anywhere;
-        hyphens: auto;
+        overflow-wrap: var(--astl-inline-wrap, anywhere);
+        hyphens: var(--astl-inline-hyphens, auto);
         cursor: pointer;
       }
       .placeholder {
@@ -214,8 +217,8 @@ export class SelectElement extends SingleSlotElement {
         border-color: transparent;
         background: transparent;
         white-space: normal;
-        overflow-wrap: anywhere;
-        hyphens: auto;
+        overflow-wrap: var(--astl-inline-wrap, anywhere);
+        hyphens: var(--astl-inline-hyphens, auto);
         pointer-events: none;
       }
       .box:has(> .shown) > input.control:not(:focus) {
@@ -311,7 +314,7 @@ export class SelectElement extends SingleSlotElement {
         flex-wrap: wrap;
         align-items: center;
         gap: var(--astl-space-1);
-        max-inline-size: calc(100% - var(--astl-select-icon) - var(--astl-select-tail));
+        max-inline-size: calc(var(--astl-inline-line, 100%) - var(--astl-select-icon) - var(--astl-select-tail));
         padding: var(--astl-space-1);
         border-color: transparent;
         background: var(--astl-canvas);
@@ -329,8 +332,8 @@ export class SelectElement extends SingleSlotElement {
         border-radius: var(--astl-radius-m);
         background: var(--astl-surface);
         overflow: clip;
-        overflow-wrap: anywhere;
-        hyphens: auto;
+        overflow-wrap: var(--astl-inline-wrap, anywhere);
+        hyphens: var(--astl-inline-hyphens, auto);
         cursor: pointer;
       }
       .chip:has(:enabled):hover {

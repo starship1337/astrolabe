@@ -184,6 +184,24 @@ test('Given the strict CSP, When a view has styled horizontal rules, Then each d
   expect(await styleViolations(page)).toEqual([]);
 });
 
+test("Given the strict CSP, When a view has a styled table, Then it is drawn in its box with the author's corners and tints and no policy violation, and a gap in a cell works", async ({
+  page,
+}) => {
+  await strictAttempt(page, 'gap/gap-table-styled-polish');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const table = player(page).locator('.astl-table > .astl-table-scroll > table');
+  await expect(table).toHaveCount(1);
+  await expect(table).toHaveCSS('border-top-left-radius', '12px');
+  await expect(table).toHaveCSS('border-top-color', 'rgb(181, 101, 29)');
+  await expect(table.locator('thead th').first()).toHaveCSS('background-color', 'rgb(253, 240, 213)');
+  await expect(table.locator('td').nth(1)).toHaveCSS('background-color', 'rgb(230, 242, 251)');
+  const input = table.locator('astl-gap input').first();
+  await input.fill('na pustyni');
+  await expect(input).toHaveValue('na pustyni');
+  expect(await styleViolations(page)).toEqual([]);
+});
+
 test("Given the strict CSP, When a passage to mark words in holds rules, Then its copy draws them with the author's style and no policy violation", async ({
   page,
 }) => {

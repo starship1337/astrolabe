@@ -53,12 +53,12 @@ export class DropElement extends SingleSlotElement {
       }
       .field > .control {
         min-inline-size: max(var(--astl-target-min), 5em);
-        max-inline-size: calc(100% - var(--astl-drop-icon, 0px) - 0.2em);
+        max-inline-size: calc(var(--astl-inline-line, 100%) - var(--astl-drop-icon, 0px) - 0.2em);
         padding-inline: var(--astl-space-2);
         border-radius: var(--astl-radius-m);
         white-space: normal;
-        overflow-wrap: anywhere;
-        hyphens: auto;
+        overflow-wrap: var(--astl-inline-wrap, anywhere);
+        hyphens: var(--astl-inline-hyphens, auto);
         cursor: pointer;
         touch-action: manipulation;
         user-select: none;

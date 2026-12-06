@@ -1,0 +1,42 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "venus": "empty", "earth": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "venus": "0", "earth": "365" },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": { "venus": "correct", "earth": "correct" }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "venus": "1", "earth": "360" },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "venus": "incorrect", "earth": "incorrect" }
+    }
+  },
+  {
+    "name": "one right, one wrong",
+    "answers": { "venus": "0", "earth": "687" },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "venus": "correct", "earth": "incorrect" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "venus": ["0"], "earth": ["365"] },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "venus": "empty", "earth": "empty" } }
+  }
+]

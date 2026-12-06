@@ -63,6 +63,13 @@ import {
   planChecks,
   RULE_TAG,
   SUBTASK_TAG,
+  TABLE_BODY_TAG,
+  TABLE_CAPTION_TAG,
+  TABLE_CELL_TAG,
+  TABLE_HEAD_TAG,
+  TABLE_HEADER_CELL_TAG,
+  TABLE_ROW_TAG,
+  TABLE_TAG,
   TAG_ATTRIBUTES,
   TASK_LABEL_TAG,
   TASK_TAG,
@@ -83,7 +90,7 @@ import {
   widthPercent,
 } from '@astl/editor';
 import { BOX_ICON_PATHS, TASK_ICON_PATHS, TASK_MARK_PATH } from '@astl/tokens';
-import { type Editor, Extension, type Extensions, Mark, Node } from '@tiptap/core';
+import { type Editor, Extension, type Extensions, Mark, Node, type NodeConfig } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import {
   type DOMOutputSpec,
@@ -605,6 +612,15 @@ function atomNode(
   });
 }
 
+/** A table's parts as nodes. */
+export const TABLE = 'astlTable';
+const TABLE_CAPTION = 'astlTableCaption';
+const TABLE_HEAD = 'astlTableHead';
+const TABLE_BODY = 'astlTableBody';
+const TABLE_ROW = 'astlTableRow';
+const TABLE_HEADER = 'astlTableHeader';
+const TABLE_CELL = 'astlTableCell';
+
 /** What a rich block (`content: 'flow'`) holds: the blocks of the content format, never a component. */
 const FLOW_NODES: readonly string[] = [
   'paragraph',
@@ -614,6 +630,7 @@ const FLOW_NODES: readonly string[] = [
   'blockquote',
   RULE,
   'astlFigure',
+  TABLE,
 ];
 const FLOW = `(${FLOW_NODES.join(' | ')})+`;
 
@@ -2101,6 +2118,66 @@ function figureNode(authoring: Authoring, hooks: PictureHooks | undefined): Node
       },
   });
 }
+
+/** One part of a table: its tag, what it holds, its attributes as written (a cell's scope and spans among them). */
+const tablePart = (name: string, tag: string, content: string, more: Partial<NodeConfig> = {}) =>
+  Node.create({
+    name,
+    content,
+    ...more,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [{ tag }],
+    renderHTML: ({ node }) => [tag, { ...node.attrs.attributes }, 0],
+  });
+
+/**
+ * A table's view: the table in a box that scrolls sideways, as the player has it, so a wide one never widens the page;
+ * the table shows its own style and classes, and its language.
+ */
+const tableView: NodeConfig['addNodeView'] =
+  () =>
+  ({ node }) => {
+    const dom = document.createElement('div');
+    dom.className = 'astl-table';
+    const scroller = document.createElement('div');
+    scroller.className = 'astl-table-scroll';
+    // Written as what it is (the editing it inherits): the caret reaches every cell, so the box needs no stop of its own.
+    scroller.setAttribute('contenteditable', 'inherit');
+    const table = document.createElement(TABLE_TAG);
+    scroller.append(table);
+    dom.append(scroller);
+    const paint = painter(table, TABLE_TAG);
+    const render = (attrs: Record<string, unknown>) => {
+      const attributes = attrs.attributes as Attributes;
+      paint(attributes);
+      for (const name of ['lang', 'dir']) {
+        const value = attributes[name];
+        if (value === undefined) table.removeAttribute(name);
+        else table.setAttribute(name, value);
+      }
+    };
+    render(node.attrs);
+    return { dom, contentDOM: table, update: updater(TABLE, render) };
+  };
+
+/**
+ * A table, a block wherever a figure may be: its parts as nodes, so a cell's inline content, inline components among
+ * it, is written where it stands, as in a paragraph; its caption likewise. Its shape (rows, columns, spans) is as the
+ * source has it: the HTML view changes it (the browser gives rows written directly in a table a body).
+ */
+const tableNodes: readonly Node[] = [
+  tablePart(TABLE, TABLE_TAG, `${TABLE_CAPTION}? ${TABLE_HEAD}? ${TABLE_BODY}+`, {
+    group: 'block',
+    isolating: true,
+    addNodeView: tableView,
+  }),
+  tablePart(TABLE_CAPTION, TABLE_CAPTION_TAG, 'inline*', { isolating: true }),
+  tablePart(TABLE_HEAD, TABLE_HEAD_TAG, `${TABLE_ROW}+`),
+  tablePart(TABLE_BODY, TABLE_BODY_TAG, `${TABLE_ROW}+`),
+  tablePart(TABLE_ROW, TABLE_ROW_TAG, `(${TABLE_HEADER} | ${TABLE_CELL})+`),
+  tablePart(TABLE_HEADER, TABLE_HEADER_CELL_TAG, 'inline*', { isolating: true }),
+  tablePart(TABLE_CELL, TABLE_CELL_TAG, 'inline*', { isolating: true }),
+];
 
 /**
  * A horizontal rule: an atom, selected whole, with its attributes as written. Its view holds the rule in a box with room
@@ -3968,6 +4045,7 @@ export function astrolabeExtensions(
     figureNode(authoring, hooks),
     currentFigureExtension,
     ruleNode,
+    ...tableNodes,
     badgeNode,
     ...componentNodes(manifests, label, zonesView(authoring), authoring),
     ...helpNodes(authoring),

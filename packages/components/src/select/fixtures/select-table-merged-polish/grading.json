@@ -1,0 +1,75 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "kangur-srodowisko": "empty",
+        "kangur-kontynent": "empty",
+        "pingwin-srodowisko": "empty",
+        "pingwin-kontynent": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "kangur-srodowisko": "@kangur-srodowisko/step",
+      "kangur-kontynent": "@kangur-kontynent/australia",
+      "pingwin-srodowisko": "@pingwin-srodowisko/lod",
+      "pingwin-kontynent": "@pingwin-kontynent/antarktyda"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "kangur-srodowisko": "correct",
+        "kangur-kontynent": "correct",
+        "pingwin-srodowisko": "correct",
+        "pingwin-kontynent": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "kangur-srodowisko": "@kangur-srodowisko/las",
+      "kangur-kontynent": "@kangur-kontynent/afryka",
+      "pingwin-srodowisko": "@pingwin-srodowisko/step",
+      "pingwin-kontynent": "@pingwin-kontynent/europa"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "kangur-srodowisko": "incorrect",
+        "kangur-kontynent": "incorrect",
+        "pingwin-srodowisko": "incorrect",
+        "pingwin-kontynent": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "kangur-srodowisko": ["@kangur-srodowisko/step"],
+      "pingwin-kontynent": ["@pingwin-kontynent/antarktyda"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "kangur-srodowisko": "empty",
+        "kangur-kontynent": "empty",
+        "pingwin-srodowisko": "empty",
+        "pingwin-kontynent": "empty"
+      }
+    }
+  }
+]

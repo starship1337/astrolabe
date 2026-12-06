@@ -64,6 +64,8 @@ import {
   MAX_COLUMNS,
   MAX_NESTING_DEPTH,
   MAX_SOURCE_LENGTH,
+  MAX_TABLE_COLUMNS,
+  MAX_TABLE_ROWS,
   MAX_TASK_LABELS,
   MAX_TASK_LEVEL,
   MIN_COLUMNS,
@@ -83,6 +85,15 @@ import {
   SUBTASK_LEVELS,
   SUBTASK_TAG,
   SUPPORTED_FORMATS,
+  TABLE_BODY_TAG,
+  TABLE_CAPTION_TAG,
+  TABLE_CELL_TAG,
+  TABLE_HEAD_TAG,
+  TABLE_HEADER_CELL_TAG,
+  TABLE_ROW_TAG,
+  TABLE_SCOPES,
+  TABLE_TAG,
+  TABLE_TAGS,
   TAG_ATTRIBUTES,
   TASK_LABEL_ICONS,
   TASK_LABEL_TAG,
@@ -112,13 +123,16 @@ import { mostAttributes } from './limits.js';
 import { round6 } from './round.js';
 
 /**
- * Where inline components may sit: text-holding blocks, captions and inline formatting, never inside a link (and a
- * rule, a line break or a picture holds nothing).
+ * Where inline components may sit: text-holding blocks, captions, table cells and inline formatting, never inside a
+ * link (and a rule, a line break or a picture holds nothing).
  */
 const TEXT_PARENTS: ReadonlySet<string> = new Set([
   ...[...BLOCK_TAGS].filter((t) => t !== 'ul' && t !== 'ol' && t !== RULE_TAG),
   ...[...INLINE_TAGS].filter((t) => t !== 'a' && t !== 'br' && t !== 'img'),
   CAPTION_TAG,
+  TABLE_CAPTION_TAG,
+  TABLE_HEADER_CELL_TAG,
+  TABLE_CELL_TAG,
 ]);
 
 const DIRECTIONS: ReadonlySet<string> = new Set(['ltr', 'rtl', 'auto']);
@@ -141,6 +155,7 @@ const RULE_TARGETS: ReadonlySet<string> = new Set([
   INSTRUCTION_TAG,
   TASK_LABEL_TAG,
   SUBTASK_TAG,
+  ...TABLE_TAGS,
 ]);
 /** The contrast WCAG asks of normal text (AA); large text may have less, and then the warning is only stricter. */
 const MIN_CONTRAST = 4.5;
@@ -293,6 +308,63 @@ interface Where {
 }
 
 type Visitor = (el: ElementNode, place: Place) => Node[] | null;
+
+/** A cell's `colspan` or `rowspan`: 1 when absent, 0 when it is no whole number from 1 to `max`. */
+function tableSpan(value: string | undefined, max: number): number {
+  if (value === undefined) return 1;
+  const n = parseIntegerValue(value);
+  return n !== null && n >= 1 && n <= max ? n : 0;
+}
+
+/**
+ * The columns a table's rows cover, row by row as HTML lays them out: a cell takes the first column no span from a row
+ * above holds, and as many as its `colspan`; its `rowspan` holds them in the rows below, within its part (a head, a
+ * body, the rows standing directly in the table).
+ */
+class TableGrid {
+  rows = 0;
+  /** The table's columns: the most any row covers. */
+  columns = 0;
+  /** What the first row covered: every other row must cover as much. */
+  #width: number | null = null;
+  /** Per column, how many more rows a span from above holds it. */
+  #held: number[] = [];
+
+  /** A new part: spans never cross into it. */
+  start(): void {
+    this.#held = [];
+  }
+
+  /** The end of a part: whether a span reached past its last row. */
+  end(): boolean {
+    const past = this.#held.some((n) => n > 0);
+    this.#held = [];
+    return past;
+  }
+
+  /** One row of cells (`[colspan, rowspan]`, 0 for an invalid span, counted as 1): whether it fits the table. */
+  row(cells: readonly (readonly [number, number])[]): boolean {
+    this.rows++;
+    const above = this.#held.map((n) => n > 0);
+    const held = this.#held.map((n) => Math.max(0, n - 1));
+    let fits = true;
+    let at = 0;
+    for (const [colspan, rowspan] of cells) {
+      while (above[at]) at++;
+      for (let column = at; column < at + Math.max(1, colspan); column++) {
+        // A cell running into a column a span from above holds.
+        if (above[column]) fits = false;
+        held[column] = Math.max(held[column] ?? 0, Math.max(1, rowspan) - 1);
+      }
+      at += Math.max(1, colspan);
+    }
+    this.#held = Array.from({ length: Math.max(held.length, at) }, (_, i) => held[i] ?? 0);
+    const width = Math.max(at, above.lastIndexOf(true) + 1);
+    this.columns = Math.max(this.columns, width);
+    this.#width ??= width;
+    return fits && width === this.#width;
+  }
+}
 
 function own(attrs: Readonly<Record<string, string>>, name: string): string | undefined {
   return Object.hasOwn(attrs, name) ? attrs[name] : undefined;
@@ -920,6 +992,16 @@ class Analyser {
     }
     // A figure is a block: in a prompt or an option it is unwrapped like the other blocks, below.
     if (tag === FIGURE_TAG && scope.mode === 'flow') return [this.visitFigure(el, scope, place, where)];
+    if (tag === TABLE_TAG) {
+      return scope.mode === 'flow'
+        ? [this.visitTable(el, scope, place, where)]
+        : this.unwrapTable(el, scope, place, where);
+    }
+    // A part of a table out of its table (a cell outside a row): its content stays, to be validated.
+    if (TABLE_TAGS.has(tag)) {
+      this.add(EngineIssue.TABLE_INVALID, {}, where);
+      return this.visitNodes(el, scope, place.path);
+    }
     if (tag.includes('-')) {
       const host = scope.host;
       const spec = host?.manifest.children.find((c) => c.tag === tag);
@@ -1315,6 +1397,13 @@ class Analyser {
         this.invalid(el.tag, name, value, 'integer', [], where);
       } else if ((name === 'width' || name === 'height') && !((parseIntegerValue(value) ?? 0) > 0)) {
         this.invalid(el.tag, name, value, 'integer', [], where);
+      } else if (
+        (name === 'colspan' || name === 'rowspan') &&
+        tableSpan(value, name === 'colspan' ? MAX_TABLE_COLUMNS : MAX_TABLE_ROWS) === 0
+      ) {
+        this.invalid(el.tag, name, value, 'integer', [], where);
+      } else if (name === 'scope' && !(TABLE_SCOPES as readonly string[]).includes(value)) {
+        this.invalid(el.tag, name, value, 'enum', TABLE_SCOPES, where);
       } else {
         attrs[name] = value;
       }
@@ -1334,18 +1423,7 @@ class Analyser {
    * and at most one caption. A caption holds rich inline text, which may hold inline components like any text.
    */
   private visitFigure(el: ElementNode, scope: Scope, place: Place, where: Where): ElementNode {
-    if (
-      scope.parent !== PAGE_TAG &&
-      scope.parent !== DOC_TAG &&
-      scope.parent !== COLUMN_TAG &&
-      scope.parent !== BOX_TAG &&
-      scope.parent !== TASK_TAG &&
-      scope.parent !== SUBTASK_TAG &&
-      scope.parent !== scope.host?.manifest.tag &&
-      !HELP_TAGS.has(scope.parent)
-    ) {
-      this.add(EngineIssue.PLACEMENT_INVALID, { tag: el.tag }, where);
-    }
+    if (!this.blockPlace(scope)) this.add(EngineIssue.PLACEMENT_INVALID, { tag: el.tag }, where);
     const attrs = this.richAttributes(el, where, scope);
     const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: FIGURE_TAG };
     let pictures = 0;
@@ -1364,6 +1442,150 @@ class Analyser {
     if (children.some((n) => n.type === 'text' && !isHtmlWhitespace(n.value))) other = true;
     if (pictures !== 1 || captions > 1 || other) this.add(EngineIssue.FIGURE_INVALID, {}, where);
     return element(FIGURE_TAG, attrs, children);
+  }
+
+  /** Where a figure or a table may stand: directly in a page, the document, a column, a frame, a task, a rich block or help. */
+  private blockPlace(scope: Scope): boolean {
+    return (
+      scope.parent === PAGE_TAG ||
+      scope.parent === DOC_TAG ||
+      scope.parent === COLUMN_TAG ||
+      scope.parent === BOX_TAG ||
+      scope.parent === TASK_TAG ||
+      scope.parent === SUBTASK_TAG ||
+      scope.parent === scope.host?.manifest.tag ||
+      HELP_TAGS.has(scope.parent)
+    );
+  }
+
+  /**
+   * A table, where a figure may stand. Its caption (first, once) holds rich inline text; then a head (once, before the
+   * bodies) and bodies of rows, or rows directly in it (one body until the next part); a row holds header and data
+   * cells, whose content is rich inline text with inline components in it. A part out of its place, text between
+   * rows or cells, rows that cover different columns, a span past the rows of its part or no rows at all are
+   * TABLE_INVALID, reported at the part; more than MAX_TABLE_COLUMNS columns or MAX_TABLE_ROWS rows TABLE_TOO_LARGE.
+   */
+  private visitTable(el: ElementNode, scope: Scope, place: Place, where: Where): ElementNode {
+    if (!this.blockPlace(scope)) this.add(EngineIssue.PLACEMENT_INVALID, { tag: el.tag }, where);
+    const attrs = this.richAttributes(el, where, scope);
+    const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: TABLE_TAG };
+    const grid = new TableGrid();
+    // What came last: the order is caption, head, bodies (and rows of their own).
+    const seen: { last: 'start' | 'caption' | 'head' | 'body' | 'rows' } = { last: 'start' };
+    const children = this.visitNodes(el, inner, place.path, (child, childPlace) => {
+      const at = this.where(inner, childPlace, child.tag);
+      if (child.tag === TABLE_CAPTION_TAG && seen.last === 'start') {
+        seen.last = 'caption';
+        const caption = this.richAttributes(child, at, inner);
+        const text: Scope = {
+          ...inner,
+          ...this.below(caption, inner),
+          parent: TABLE_CAPTION_TAG,
+          mode: 'inline',
+        };
+        return [element(TABLE_CAPTION_TAG, caption, this.visitNodes(child, text, childPlace.path))];
+      }
+      if (child.tag === TABLE_HEAD_TAG && (seen.last === 'start' || seen.last === 'caption')) {
+        seen.last = 'head';
+        return [this.visitTableSection(child, inner, childPlace, at, grid)];
+      }
+      if (child.tag === TABLE_BODY_TAG) {
+        if (seen.last === 'rows') this.endTableSection(grid, where);
+        seen.last = 'body';
+        return [this.visitTableSection(child, inner, childPlace, at, grid)];
+      }
+      if (child.tag === TABLE_ROW_TAG) {
+        if (seen.last !== 'rows') grid.start();
+        seen.last = 'rows';
+        return [this.visitTableRow(child, inner, childPlace, at, grid)];
+      }
+      this.add(EngineIssue.TABLE_INVALID, {}, at);
+      return [];
+    });
+    if (seen.last === 'rows') this.endTableSection(grid, where);
+    if (children.some((n) => n.type === 'text' && !isHtmlWhitespace(n.value)) || grid.rows === 0) {
+      this.add(EngineIssue.TABLE_INVALID, {}, where);
+    }
+    if (grid.columns > MAX_TABLE_COLUMNS || grid.rows > MAX_TABLE_ROWS) {
+      const params = {
+        columns: grid.columns,
+        rows: grid.rows,
+        maxColumns: MAX_TABLE_COLUMNS,
+        maxRows: MAX_TABLE_ROWS,
+      };
+      this.add(EngineIssue.TABLE_TOO_LARGE, params, where);
+    }
+    return element(TABLE_TAG, attrs, children);
+  }
+
+  /** A head or a body: rows only, its spans ending with it. */
+  private visitTableSection(
+    el: ElementNode,
+    scope: Scope,
+    place: Place,
+    where: Where,
+    grid: TableGrid,
+  ): ElementNode {
+    const attrs = this.richAttributes(el, where, scope);
+    const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: el.tag };
+    grid.start();
+    const children = this.visitNodes(el, inner, place.path, (child, childPlace) => {
+      const at = this.where(inner, childPlace, child.tag);
+      if (child.tag === TABLE_ROW_TAG) return [this.visitTableRow(child, inner, childPlace, at, grid)];
+      this.add(EngineIssue.TABLE_INVALID, {}, at);
+      return [];
+    });
+    if (children.some((n) => n.type === 'text' && !isHtmlWhitespace(n.value))) {
+      this.add(EngineIssue.TABLE_INVALID, {}, where);
+    }
+    this.endTableSection(grid, where);
+    return element(el.tag, attrs, children);
+  }
+
+  /** A span that reaches past the last row of its part. */
+  private endTableSection(grid: TableGrid, where: Where): void {
+    if (grid.end()) this.add(EngineIssue.TABLE_INVALID, {}, where);
+  }
+
+  /** A row: cells only, covering the columns of the rows before it. */
+  private visitTableRow(
+    el: ElementNode,
+    scope: Scope,
+    place: Place,
+    where: Where,
+    grid: TableGrid,
+  ): ElementNode {
+    const attrs = this.richAttributes(el, where, scope);
+    const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: TABLE_ROW_TAG };
+    const spans: (readonly [columns: number, rows: number])[] = [];
+    const children = this.visitNodes(el, inner, place.path, (child, childPlace) => {
+      const at = this.where(inner, childPlace, child.tag);
+      if (child.tag !== TABLE_HEADER_CELL_TAG && child.tag !== TABLE_CELL_TAG) {
+        this.add(EngineIssue.TABLE_INVALID, {}, at);
+        return [];
+      }
+      const cell = this.richAttributes(child, at, inner);
+      spans.push([tableSpan(cell.colspan, MAX_TABLE_COLUMNS), tableSpan(cell.rowspan, MAX_TABLE_ROWS)]);
+      const text: Scope = { ...inner, ...this.below(cell, inner), parent: child.tag, mode: 'inline' };
+      return [element(child.tag, cell, this.visitNodes(child, text, childPlace.path))];
+    });
+    if (children.some((n) => n.type === 'text' && !isHtmlWhitespace(n.value)) || !grid.row(spans)) {
+      this.add(EngineIssue.TABLE_INVALID, {}, where);
+    }
+    return element(TABLE_ROW_TAG, attrs, children);
+  }
+
+  /**
+   * A table in a prompt, an option or a card, where blocks are unwrapped: its parts go, the text of its caption and
+   * cells stays, a space between them.
+   */
+  private unwrapTable(el: ElementNode, scope: Scope, place: Place, where: Where): Node[] {
+    this.add(EngineIssue.ELEMENT_REMOVED, { tag: el.tag }, where, 'warning');
+    const unwrap: Visitor = (child, childPlace) =>
+      TABLE_TAGS.has(child.tag)
+        ? [{ type: 'text', value: ' ' }, ...this.visitNodes(child, scope, childPlace.path, unwrap)]
+        : null;
+    return this.visitNodes(el, scope, place.path, unwrap);
   }
 
   private visitPage(el: ElementNode, index: number, place: Place, base: Scope): ElementNode {

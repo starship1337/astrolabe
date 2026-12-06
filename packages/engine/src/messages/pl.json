@@ -42,6 +42,8 @@
   "BADGE_TOO_LONG": "Ten znaczek ma więcej niż {max} znaków: w znaczku zostaw liczbę albo słowo lub dwa, a dłuższy tekst napisz obok.",
   "BOX_NESTED": "Ramki nie można wstawić do innej ramki: postaw ją za ramką albo użyj w niej nagłówka.",
   "TASK_NESTED": "Zadania nie można wstawić do innego zadania: postaw je za zadaniem albo zrób z niego podpunkt (astl-subtask).",
+  "TABLE_INVALID": "Tabela zawiera podpis (<caption>, opcjonalny, na początku), potem wiersze (<tr>) w nagłówku (<thead>) i treści (<tbody>), a każdy wiersz komórki (<th>, <td>) zajmujące te same kolumny co inne wiersze; scalenie (colspan, rowspan) nie wychodzi poza wiersze swojej części.",
+  "TABLE_TOO_LARGE": "Tabela ma najwyżej {maxColumns} kolumn i {maxRows} wierszy; ta ma kolumn: {columns}, wierszy: {rows}.",
   "HELP_UNGRADED": "Element <{tag}> działa tylko w ocenianym zadaniu albo na stronie z takim zadaniem. Przenieś go tam: na razie jest pominięty.",
   "HELP_EMPTY": "Element <{tag}> jest pusty, więc jest pominięty. Wpisz jego treść albo go usuń.",
   "PAGE_HELP_UNCHECKED": "Strona {page}{titled, select, yes { („{title}”)} other {}} ma pomoc dla uczniów, ale nie ma własnego sprawdzania: włącz „Sprawdź tę stronę”. Do tego czasu odtwarzacz sam dodaje to sprawdzanie.",

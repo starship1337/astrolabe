@@ -997,6 +997,7 @@ export class AstlPlayer extends LitElement {
     if (styles !== undefined) styled?.applyStyles(styles, fragment, content);
     styled?.markBoxes(content);
     styled?.markTasks(content, t);
+    styled?.markTables(content, t);
     customElements.upgrade(content);
     const doc = content.firstElementChild as HTMLElement;
     if (!doc.dir) doc.dir = directionOf(doc.lang || locale);
