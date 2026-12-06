@@ -174,7 +174,7 @@ The allow-list of `@astl/core` (generated from `content.ts`):
 ```
 
 `style` works on every element of rich text, a picture, a figure and its caption, a component and its children, a page,
-the document and a layout. Each declaration is checked by property and by value. What is not in the table goes, one
+the document, a layout and a frame. Each declaration is checked by property and by value. What is not in the table goes, one
 declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest of the style stays. Lengths may be
 `px`, `pt`, `em` or `rem` (1em counts as 16px, 1pt as 4/3 px) and the bounds are in px.
 
@@ -237,12 +237,46 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
 </astl-columns>
 ```
 
-- `<astl-columns>` goes directly on a page or in the document and holds 2 to 4 `<astl-column>`, nothing else; a column
-  holds rich blocks, figures and block components (`COLUMNS_INVALID` otherwise, also for a layout in a layout or a
-  column outside one, and `PLACEMENT_INVALID` for a layout inside a component or a rich block).
+- `<astl-columns>` goes directly on a page, in the document or in a [frame](#frames) on a page, and holds 2 to 4
+  `<astl-column>`, nothing else; a column holds rich blocks, figures, block components and frames
+  (`COLUMNS_INVALID` otherwise, also for a layout in a layout, in a frame in a column or a column outside one, and
+  `PLACEMENT_INVALID` for a layout inside a component or a rich block).
 - Columns wrap by themselves: a phone gets one column, in reading order. A layout starts below a floated picture, not
   squeezed beside it. Their settings are styles: `gap` and `align-items` on the layout, `flex-grow` on a column.
 - `<astl-match>` has a child of the same name: in a match, `<astl-column>` is the match's.
+
+### Frames
+
+```html
+<astl-box title-place="border" variant="soft" icon="book" palette="2">
+  <astl-box-title>Work with the text</astl-box-title>
+  <astl-box-tag>worksheet</astl-box-tag>
+  <p>Read the story, then answer.</p>
+  <astl-choice id="q1">...</astl-choice>
+</astl-box>
+```
+
+- `<astl-box>` groups text and components under a title: a "work with the text" box, a review card, a project sheet.
+  It goes directly on a page, in the document or in a column of a layout, and nowhere else (`PLACEMENT_INVALID`: not
+  in a component, a rich block, help or text). A frame in a frame is `BOX_NESTED`, and what it holds is still checked.
+  It may hold a layout, but a frame in a column holds none: two layout levels at most.
+- Its first child may be `<astl-box-title>`, then `<astl-box-tag>`, a second, outlined part of the title
+  ("WORKSHEET"). Both hold text with formatting, a badge or a picture, whose `alt` names the frame when it is the
+  title; not a component. Elsewhere either is `PLACEMENT_INVALID`. Then the frame holds what a page holds: rich blocks,
+  figures, block components, layouts and Check elements.
+- Its questions grade exactly as outside it, a Check element in it checks as on a page, and the Check of a question in
+  it stays in it.
+- `title-place`: `inside` (the default, at the top inside), `border` (on the top border), `pill` (a pill across the top
+  edge), `tab` (a tab above it). `variant`: `outline` (the default), `soft` (a tint, no border), `card` (the surface
+  colour with a soft shadow, for tinted pages). `icon`, before the title: `info`, `tip`, `warning`, `book`, `pencil`,
+  `checklist`, `star`. `palette`: 1 to 8, the author palette, for its border, title and tint; without it, the look's
+  accent. Another value is `ATTRIBUTE_INVALID`.
+- With a title it is a region named by the title's words (not its tag), or by its picture's `alt`; without one, no
+  landmark. Each title place works on a 320 px phone: a long title wraps, growing down into the frame, never over what
+  is above it. Text on a filled title (a pill, a tab) keeps 4.5:1; in `hc` a frame keeps its colours, with a border for
+  a card.
+- `style` and `class` work on it, its title and its tag as on any element: another border, a radius, a shadow. So does
+  a tag's rule (`<astl-style for="astl-box">`). `<astl-callout>` stays as it is, for rich text only.
 
 ### Named styles
 
