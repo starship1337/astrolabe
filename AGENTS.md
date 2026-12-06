@@ -106,12 +106,12 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
   (`components/src/block-styles.ts`) or `inlineStyles` (`components/src/inline-styles.ts`). A box takes `astl-box`
   (its border shows `data-verdict`) and `astl-ring` (it draws the focus ring of its control). Own rules never restate
   shared ones; refine one only with a more specific selector.
-- Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 105.5 KiB raw /
-  36 KiB gzip; a type's own chunks at most 32 / 10 KiB, its first use (shared chunks included) at most 40 / 14 KiB;
-  the module of styles, layouts and badges at most 14 / 6 KiB, the help for students at most 17 / 6 KiB, the books at most
-  2 / 1 KiB, the table of contents at most 12 / 4 KiB; the editor's first load 461.5 + 11 KiB raw and 141.5 +
-  3.5 KiB gzip per built-in type; `astrolabe.standalone.js` (everything in one classic script) at most 1470 /
-  426 KiB.
+- Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 106.5 KiB raw /
+  36.25 KiB gzip; a type's own chunks at most 32 / 10 KiB, its first use (shared chunks included) at most 40 / 14 KiB;
+  the module of styles, layouts, badges and frames at most 19.5 / 7.75 KiB, the help for students at most 17 / 6 KiB,
+  the books at most 2 / 1 KiB, the table of contents at most 12 / 4 KiB; the editor's first load 465 + 11 KiB raw and
+  143 + 3.5 KiB gzip per built-in type; `astrolabe.standalone.js` (everything in one classic script) at most 1495 /
+  432 KiB.
 - A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found
   mid-run, it makes Vite reload the browser and test files fail to import.
 - Issues are codes + params; never English sentences in code.
@@ -121,9 +121,11 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
   children in that text. One `UrlPolicy` for the engine, the player and the editor.
 - Authors' styles: `style` on any element, checked by `cleanStyle` (`@astl/core/declarations`, never in the player's
   first load) in the engine, again in the player's chunk (`player/styled.ts`), and at parse on the surface. Layouts:
-  `astl-columns` with 2-4 `astl-column` on a page. Named styles: `astl-style` first in `astl-doc`, applied by `class`,
-  inlined by the engine: a view holds only `style`. Parse HTML with `style` through `inertStyles` (Chromium reports
-  the attribute under a strict CSP from any parser, inert documents too).
+  `astl-columns` with 2-4 `astl-column` on a page or in a frame. Frames: `astl-box` (title, tag, then a page's
+  content) on a page or in a column, never in a frame (`BOX_NESTED`), two layout levels at most. Named styles:
+  `astl-style` first in `astl-doc`, applied by `class`, inlined by the engine: a view holds only `style`. Parse HTML
+  with `style` through `inertStyles` (Chromium reports the attribute under a strict CSP from any parser, inert
+  documents too).
 - Help for students: `astl-hint` (`cost` 0-1), `astl-explanation`, `astl-feedback` (`when`) directly in a graded
   component or on a page. Key-side data: compile moves them into `AnswerKey.help`, the view keeps counts only
   (`hints`, `explanation`, `feedback`), and `findLeaks`/`leakProbe` prove it. `AttemptPolicy`'s help fields are

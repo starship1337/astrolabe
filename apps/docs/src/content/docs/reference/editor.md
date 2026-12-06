@@ -213,7 +213,7 @@ view.
 - "Elements" opens a popover with every component, "Picture", "Badge", the help for students, "Check button" and
   "Page break";
   "Templates" one with every starter;
-  "Layout" (when the adapter has `style`) one with the [layouts](#styles) and "Horizontal line".
+  "Layout" (when the adapter has `style`) one with the [layouts](#styles), "Frame" and "Horizontal line".
   Each entry has its icon, its name and a line on what it does; the lines load when a menu first opens
   (`menuMessages`). Both search as you type (any case, accents ignored); Enter in the search inserts the first match,
   the arrow keys move along the entries.
@@ -359,7 +359,12 @@ source stays as it is.
   `editor.querySelector('[data-astl-current]')` to draw a line from it to its own panel. With the cursor in a
   layout's text and in no frame there, or the layout or one of its columns selected whole, the layout carries it
   instead (with the class `astl-layout-current`): the cases where the style targets list the layout before any other
-  element. In other text there is none. At most one element has it.
+  element. So does a [frame](#styles) (`astl-box`, with the class `astl-box-current`) with the cursor in its title, its
+  tag or its own text, in no exercise, figure or layout there, or selected whole. In other text there is none. At most
+  one element has it.
+- A frame (`astl-box`) is no block: the blocks it holds are on the page's list, in reading order, its title and tag
+  aside. A move takes a block next to a frame into it (its last place going up, its first going down), and a frame's
+  first or last block out of it; a frame left without content keeps an empty line.
 - A frame whose component has errors or warnings is dashed, in the colour of its worst issue, and says them under its
   tab as the issues list does, without the page ("Question 2 has no correct answer."), the severity word first for a
   screen reader. Nothing in the notes takes the focus. The frames follow a moment after each change.
@@ -746,6 +751,21 @@ keeps the cursor and undoes in one step.
   stays in place, one column after another) and "Delete with content", which asks first when the columns hold
   anything; its style sections follow, closed. A standalone page reaches the form from the toolbar's style menu or the
   inspector ("Layout style"). Backspace at the start of an empty layout's first column removes it. Undo takes each
+  back.
+- **Frames.** "Frame" in the toolbar's "Layout" puts an `astl-box` after the block with the cursor (in the place of an
+  empty line, and never in another frame: from inside one, after it), the cursor in its title, written in place
+  ("Frame title" while it is empty; an empty title is not written), and an empty line under it. On the surface it is
+  drawn as the player draws it, its icon in its title, its tag on a line of its own under it ("Tag" while empty). Enter
+  in the title goes on in the tag or the first line; Backspace at the start of the first line goes back to the end of
+  the title, never joining them, and at the start of an empty frame takes it away; Delete at the end of the title
+  stays there. A block inserted with the cursor in a frame goes in it (first, from its title). While the cursor is in
+  it, a dashed line in the accent colour goes around it and its raised title, outside it, and it carries
+  `data-astl-current`, as a layout does. Its style form starts with its settings, open, under "Frame": "Title position"
+  (inside, on the border, in a pill, on a tab), "Look" (outline, tinted, card), "Icon", "Colour" (a theme colour, or
+  the accent), "Tag after the title" (a tag to write in, or taken away with its text), then "Remove frame" (the frame
+  goes, its content stays in place, its title a heading and its tag a paragraph before it) and "Delete with content",
+  which asks first when it holds anything; its style sections follow, closed ("Frame style" in the toolbar's style
+  menu). A frame in a column holds no layout: one inserted there goes after the layout of the column. Undo takes each
   back.
 - **Badges.** "Badge" in "Elements" puts a pill holding "1" at the cursor, with a fresh id (`badge-<n>`), selected, so
   the inspector shows its card: its text (written as it is typed), its shape, its fill and its colour (a theme colour,
