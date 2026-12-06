@@ -172,8 +172,10 @@ const BUDGETS = {
   // to 695.6 KiB raw and 216.0 KiB gzip, over 692.5 / 215. 465 / 143 until 2026-12-06: tasks (the engine's check of
   // one and TASK_NESTED in en and pl, core's rule for a task's Check, the kit's card for it and the document's
   // numbering, the outline and the scan through one, its item in the Layout menu with its glyph and its lines in en and
-  // pl) came to 706.1 KiB raw and 218.9 KiB gzip, over 696 / 216.5.
-  editorFirstLoad: (types) => ({ raw: (476 + 11 * types) * KIB, gzip: (146 + 3.5 * types) * KIB }),
+  // pl) came to 706.1 KiB raw and 218.9 KiB gzip, over 696 / 216.5. 476 / 146 until 2026-12-06: the boxes of gaps
+  // (the engine's runs and GAP_BOXES_MISFIT in en and pl, the model of typing the definition shares with the element,
+  // the kit's label of the variant in en and pl) came to 709.0 KiB raw and 220.2 KiB gzip, over 707 / 219.5.
+  editorFirstLoad: (types) => ({ raw: (479 + 11 * types) * KIB, gzip: (147 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -206,8 +208,9 @@ const BUDGETS = {
   // and the player's and the editor's part of it) came to 1464.8 / 424.2. 1470 / 426 until 2026-12-06: frames (the
   // engine, the player, the kit, the surface with its nodes and commands, the style form's section and their look)
   // came to 1487.1 / 429.7. 1495 / 432 until 2026-12-06: tasks (the engine, the player, the kit, the surface with its
-  // nodes and their numbers, and their look) came to 1510.6 / 435.7.
-  standalone: { raw: 1515 * KIB, gzip: 437 * KIB },
+  // nodes and their numbers, and their look) came to 1510.6 / 435.7. 1515 / 437 until 2026-12-06: the boxes of gaps
+  // (the engine's runs, the element with its model of typing and its styles, their messages) came to 1522.4 / 439.2.
+  standalone: { raw: 1525 * KIB, gzip: 440 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

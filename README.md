@@ -110,7 +110,7 @@ The [examples](examples/README.md) run each way to use it on your machine, each 
 
 | Tag | Description | Graded | Variants |
 |---|---|---|---|
-| `astl-gap` (inline) | The student types a word or a number. | yes | `inline` (default), `resizable` |
+| `astl-gap` (inline) | The student types a word or a number. | yes | `inline` (default), `resizable`, `boxes` |
 | `astl-choice` | The student picks one answer or several. | yes | `list` (default), `cards` |
 | `astl-select` (inline) | The student picks one answer inside the text. | yes | `dropdown` (default), `search`, `buttons` |
 | `astl-true-false` | The student marks each statement true or false. | yes | none |
