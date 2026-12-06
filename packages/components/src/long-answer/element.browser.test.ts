@@ -267,3 +267,71 @@ describe('paper', () => {
     expect(rules).toEqual({ light: '#c3c9d2', dark: '#4a515c', hc: '#8a8a8a' });
   });
 });
+
+describe('worked example', () => {
+  const px = (value: string) => Number.parseFloat(value);
+  const borders = (el: Element) => {
+    const style = getComputedStyle(el);
+    return px(style.borderBlockStartWidth) + px(style.borderBlockEndWidth);
+  };
+  const roots = (player: AstlPlayer) =>
+    [...(player.shadowRoot?.querySelectorAll('astl-long-answer') ?? [])].map(
+      (el) => el.shadowRoot as ShadowRoot,
+    );
+  const exampleIn = (root: ShadowRoot | undefined) => root?.querySelector('[part~="example"]') as HTMLElement;
+
+  it('Given example on lined paper, Then the box shows it by hand on its lines, says "Przykład: ..." and has nothing to type in', async () => {
+    const { player } = await mount('long-answer/long-answer-example', PRACTICE_POLICY, 'pl');
+    const [first, question] = roots(player);
+    const example = exampleIn(first);
+    expect(first?.querySelector('textarea, [part~="counter"]')).toBeNull();
+    expect(example.textContent).toBe('Widzę Księżyc i dużo gwiazd.');
+    expect(example.getAttribute('aria-hidden')).toBe('true');
+    expect(first?.querySelector('.astl-vh')?.textContent).toBe('Przykład: Widzę Księżyc i dużo gwiazd.');
+    expect(first?.querySelector('[part~="prompt"] slot')).not.toBeNull();
+    const style = getComputedStyle(example);
+    expect(style.fontFamily).toContain('cursive');
+    expect(example.dataset.paper).toBe('lines');
+    // Its lines as high and its rules as far apart as in the box of a question on the same paper.
+    const line = px(style.lineHeight);
+    expect(line).toBeCloseTo(1.75 * px(style.fontSize), 1);
+    expect(example.getBoundingClientRect().height).toBeCloseTo(2 * line + borders(example), 0);
+    expect(px(style.backgroundSize.split(' ')[1] ?? '')).toBeCloseTo(line, 1);
+    expect(style.printColorAdjust).toBe('exact');
+    expect(question?.querySelector('textarea')).not.toBeNull();
+  });
+
+  it('draws squares under an example, and shows an example on a plain box of its rows', async () => {
+    const { player } = await mount('long-answer/long-answer-example', PRACTICE_POLICY, 'pl');
+    const [, , squares, plain] = roots(player);
+    expect(getComputedStyle(exampleIn(squares)).backgroundImage.match(/linear-gradient/g)).toHaveLength(2);
+    const box = exampleIn(plain);
+    expect(box.hasAttribute('data-paper')).toBe(false);
+    expect(box.textContent).toBe('Kometa ma długi warkocz i leci wokół Słońca.');
+    const line = px(getComputedStyle(box).lineHeight);
+    expect(box.getBoundingClientRect().height).toBeCloseTo(2 * line + borders(box), 0);
+  });
+
+  it('Given examples around a question, When the student presses Tab, Then the focus goes to the question alone and only its answer is kept', async () => {
+    const { player, boxes } = await mount('long-answer/long-answer-example', PRACTICE_POLICY, 'pl');
+    await press(['Tab']);
+    const host = player.shadowRoot?.activeElement;
+    expect(host?.shadowRoot?.activeElement).toBe(boxes[1]);
+    await press([{ text: 'Wielki Wóz.' }, 'Tab']);
+    expect(Object.values(player.getAnswers())).toEqual(['Wielki Wóz.']);
+  });
+
+  it('has no serious accessibility violations in every theme', async () => {
+    for (const theme of ['light', 'dark', 'hc']) {
+      const { player } = await mount('long-answer/long-answer-example', PRACTICE_POLICY, 'pl');
+      player.setAttribute('theme', theme);
+      await player.updateComplete;
+      const results = await axe.run(document.body, { resultTypes: ['violations'] });
+      const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      expect(
+        serious.map((v) => `${theme} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+      ).toEqual([]);
+      document.body.replaceChildren();
+    }
+  });
+});

@@ -27,11 +27,23 @@ function label(option: ElementNode): string {
   return kit.text(option).replace(/\s+/gu, ' ').trim();
 }
 
+/** The local id of the option a worked example shows as chosen, or null for a select to answer. */
+function exampleOf(el: ElementNode): string | null {
+  const example = kit.stringAttr(el, 'example');
+  return example === null || example.trim() === '' ? null : example;
+}
+
 function validate(el: ElementNode, ctx: ValidateContext): void {
   const id = kit.stringAttr(el, 'id') ?? '';
   const options = kit.children(el, 'astl-option');
   const correct = options.filter(isCorrect).length;
-  if (correct === 0) ctx.report('SELECT_CORRECT_MISSING', { id });
+  const example = exampleOf(el);
+  if (example !== null) {
+    // Answered already: it shows one of its options, and a correct one beside it is never asked for.
+    if (!options.some((option) => optionId(option) === example))
+      ctx.report('SELECT_EXAMPLE_UNKNOWN', { id, option: example });
+    if (correct > 0) ctx.report('SELECT_EXAMPLE_WITH_CORRECT', { id }, { severity: 'warning' });
+  } else if (correct === 0) ctx.report('SELECT_CORRECT_MISSING', { id });
   else if (correct > 1) ctx.report('SELECT_MANY_CORRECT', { id, count: correct });
 
   // Plain text in a control: two options that compare equal look the same to the student, so this is an error.
@@ -70,5 +82,6 @@ export const selectDefinition: ComponentDefinition = {
   messages: selectMessages,
   validate,
   slots,
+  example: (el) => exampleOf(el) !== null,
   toView,
 };

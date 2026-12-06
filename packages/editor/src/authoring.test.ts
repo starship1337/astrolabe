@@ -355,6 +355,7 @@ describe('inspect', () => {
     expect(model?.fields.map((f) => f.label)).toEqual([
       'Odpowiedź',
       'Akceptuj też',
+      'Przykład',
       'Typ odpowiedzi',
       'Wielkie litery',
       'Znaki diakrytyczne',
@@ -363,10 +364,11 @@ describe('inspect', () => {
       'Punkty',
       'Pole',
     ]);
+    // Not required: a worked example needs none, and the engine reports a missing one (GAP_ANSWER_MISSING) otherwise.
     expect(field(model, 'answer')).toMatchObject({
       control: 'text',
       value: 'ssak',
-      required: true,
+      required: false,
       help: null,
     });
     expect(field(model, 'astl-alt')).toMatchObject({
@@ -452,6 +454,7 @@ describe('inspect', () => {
     const gap = derived.inspect('<astl-gap id="g" answer="x"></astl-gap>');
     expect(gap?.fields.map((f) => ('tag' in f ? f.tag : f.name))).toEqual([
       'answer',
+      'example',
       'type',
       'case',
       'marks',

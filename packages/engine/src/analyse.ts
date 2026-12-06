@@ -639,7 +639,8 @@ class Analyser {
         const record = this.components.get(node);
         return {
           id: record?.sourceId ?? null,
-          graded: isCheckable(definition.manifest),
+          // An example is answered already: nothing for a Check.
+          graded: isCheckable(definition.manifest) && definition.example?.(node) !== true,
           block: definition.manifest.display === 'block',
         };
       },
@@ -1415,7 +1416,7 @@ class Analyser {
     const id = own(raw.attrs, 'id');
     const where: Where = { order: place.order, page: scope.page, element: id ?? null, tag, path: place.path };
     this.componentCount++;
-    if (manifest.graded) this.gradedPages.add(scope.pageIndex);
+    if (manifest.graded && definition.example?.(raw) !== true) this.gradedPages.add(scope.pageIndex);
     if (!placementAllowed(manifest.display, scope)) this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
 
     const el = this.upgrade(raw, definition, where);

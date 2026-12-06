@@ -1,11 +1,16 @@
 /**
  * The fixture matrix driver of `<astl-select>` (see testing/driver.ts): one option picked from a list (dropdown, a
  * select-only combobox), a native select (dropdown with `native`), a combobox with a list (search) or a radio group of
- * buttons (buttons), inside text. Test-only.
+ * buttons (buttons), inside text. A worked example (`example`, an option id) shows that option, by hand, and is no stop.
+ * Test-only.
  */
 import { type ElementNode, textContent } from '@astl/core';
 import {
   type ComponentDriver,
+  type ExampleShown,
+  exampleExpected,
+  exampleOf,
+  exampleShown,
   isVisible,
   type Step,
   text,
@@ -20,6 +25,8 @@ interface SelectModel {
   readonly options: readonly string[];
   /** Option texts in view order, whitespace collapsed. */
   readonly labels: readonly string[];
+  /** A worked example's option id; null for a question. */
+  readonly example: string | null;
 }
 
 interface SelectShown {
@@ -69,6 +76,7 @@ export const driver: ComponentDriver<SelectModel, string> = {
   model: (el) => ({
     options: optionsOf(el).map((o) => o.attrs.id ?? ''),
     labels: optionsOf(el).map((o) => textContent(o).replace(/\s+/g, ' ').trim()),
+    example: exampleOf(el),
   }),
   // A select shows only its option ids: anything else can only be set, and the element rejects it.
   plan(component, values) {
@@ -78,7 +86,7 @@ export const driver: ComponentDriver<SelectModel, string> = {
       ? { input: value, programmatic: {}, rejected: [], sent: { [component.id]: value } }
       : { input: null, programmatic: { [component.id]: value }, rejected: [component.id], sent: {} };
   },
-  emptyUnits: (component, sent) => (sent[component.id] === undefined ? 1 : 0),
+  emptyUnits: (component, sent) => (component.example === null && sent[component.id] === undefined ? 1 : 0),
   stops: (element) => {
     const control = controlOf(element);
     return control === null ? [] : [control];
@@ -111,8 +119,9 @@ export const driver: ComponentDriver<SelectModel, string> = {
           : [{ keys: other }, 'Enter'];
     return { focus: control, steps };
   },
-  read(element): SelectShown {
+  read(element, component): SelectShown | ExampleShown {
     const root = element.shadowRoot as ShadowRoot;
+    if (component.example !== null) return exampleShown(root);
     // Editable the list's combobox (dropdown, the picked option's text or "Choose..."), a native select (dropdown with
     // `native`) or a combobox input (search), locked a <textarea readonly>: part "control". Buttons: the radio group
     // (part "control") of labels around radios, disabled when locked.
@@ -147,10 +156,14 @@ export const driver: ComponentDriver<SelectModel, string> = {
         : null,
     };
   },
-  expected(component, state, t): SelectShown {
+  expected(component, state, t): SelectShown | ExampleShown {
+    const label = (id: string | undefined) => component.labels[component.options.indexOf(id ?? '')] ?? '';
+    if (component.example !== null) {
+      const shown = label(component.example);
+      return exampleExpected(shown, t);
+    }
     const { answers, feedback, solution } = state;
     const verdict = feedback?.slots[component.id] ?? feedback?.group ?? null;
-    const label = (id: string | undefined) => component.labels[component.options.indexOf(id ?? '')] ?? '';
     // As for a gap: the correct option shows next to wrong and empty answers only.
     const answer = verdict === 'correct' ? undefined : solution?.[component.id];
     return {
@@ -166,6 +179,7 @@ export const driver: ComponentDriver<SelectModel, string> = {
   },
   texts(element, component, t, locale) {
     const control = element.shadowRoot?.querySelector('[part~="control"]');
+    if (component.example !== null) return [['no control', control ?? null, null]];
     // A dropdown's "Choose..." (the list's placeholder, a native select's empty option) is UI text inside the content:
     // in the UI locale, and saying so.
     const placeholder = control?.querySelector('.placeholder, option[value=""]');
@@ -182,7 +196,8 @@ export const driver: ComponentDriver<SelectModel, string> = {
         : []),
     ];
   },
-  contentControls: (element) => [element.shadowRoot?.querySelector('[part~="control"]') ?? null],
+  contentControls: (element) =>
+    [element.shadowRoot?.querySelector('[part~="control"]') ?? null].filter(Boolean),
   overlap: (shadow) => [
     [
       ['input', shadow.querySelector('[part~="input"], [part~="control"]')],

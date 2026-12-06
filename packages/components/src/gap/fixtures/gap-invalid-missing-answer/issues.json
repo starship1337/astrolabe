@@ -10,7 +10,7 @@
     "path": "astl-doc > p[2] > astl-gap#g2"
   },
   {
-    "code": "ATTRIBUTE_REQUIRED",
+    "code": "GAP_ANSWER_MISSING",
     "severity": "error",
     "path": "astl-doc > p[3] > astl-gap#g3"
   }

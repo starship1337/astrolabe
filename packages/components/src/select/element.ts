@@ -376,8 +376,32 @@ export class SelectElement extends SingleSlotElement {
         }
       }
     `,
+    // A worked example: the option shown as chosen, written in by hand in the example ink on a line, read-only.
+    css`
+      .example {
+        display: inline-block;
+        margin-inline-end: 0.2em;
+        padding-inline: 0.3em;
+        border-block-end: var(--astl-outline-width) solid var(--astl-outline);
+        color: var(--astl-example-ink);
+        font-family: var(--astl-font-hand);
+        font-size: 1.08em;
+        line-height: 1.4;
+      }
+    `,
     inlineStyles,
   ];
+
+  /** A worked example: the option it names, as chosen, by hand; screen readers read "Example: <option>". */
+  #renderExample(options: readonly Item[]): TemplateResult {
+    const option = options.find((item) => item.id === this.example);
+    const text = option?.label ?? '';
+    const ui = this.uiLanguage;
+    return html`<span class="select" part="select"
+        ><span class="astl-vh" lang=${ui.lang} dir=${ui.dir}>${this.t('example.label', { answer: text })}</span
+        ><span class="example" part="example" aria-hidden="true" lang=${option?.lang ?? nothing}>${text}</span></span
+      >${WORD_JOINER}`;
+  }
 
   /** Search: the text the student is typing; null shows the picked option. */
   declare protected query: string | null;
@@ -433,6 +457,7 @@ export class SelectElement extends SingleSlotElement {
 
   protected override render(): TemplateResult {
     const options = this.options;
+    if (this.example !== null) return this.#renderExample(options);
     const verdict = this.verdict;
     // A correct answer needs no correction: the solution shows for wrong and empty slots only.
     const solutionId = verdict === 'correct' ? null : this.solutionValue;

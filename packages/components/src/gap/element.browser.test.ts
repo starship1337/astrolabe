@@ -171,8 +171,10 @@ describe('astl-gap', () => {
     expect(solution.querySelector('.astl-vh')?.textContent).toBe('Poprawna odpowiedź: ssak');
     expect(inputOf(gap).getAttribute('aria-describedby')).toBe('verdict solution');
     const parts = [...root.querySelectorAll('[part]')].map((el) => el.getAttribute('part'));
-    // The boxes' parts are for variant="boxes" alone.
-    expect(new Set(parts)).toEqual(new Set(gapManifest.cssParts.filter((part) => !part.startsWith('box'))));
+    // The boxes' parts are for variant="boxes" alone, the example's for a worked example.
+    expect(new Set(parts)).toEqual(
+      new Set(gapManifest.cssParts.filter((part) => !part.startsWith('box') && part !== 'example')),
+    );
   });
 
   it('is read-only when disabled', async () => {
@@ -522,7 +524,7 @@ describe('astl-gap boxes', () => {
     const parts = [...(gap.shadowRoot?.querySelectorAll('[part]') ?? [])].map((el) =>
       el.getAttribute('part'),
     );
-    expect(new Set(parts)).toEqual(new Set(gapManifest.cssParts));
+    expect(new Set(parts)).toEqual(new Set(gapManifest.cssParts.filter((part) => part !== 'example')));
     gap.feedback = { slots: { [ID]: 'correct' }, group: 'correct' };
     await gap.updateComplete;
     expect(boxesOf(gap).every((box) => getComputedStyle(box).borderBlockStartStyle === 'solid')).toBe(true);
@@ -589,6 +591,89 @@ describe('astl-gap boxes', () => {
       gap.feedback = { slots: { [ID]: 'incorrect' }, group: 'incorrect' };
       gap.solution = { [ID]: 'Wielki Wóz' };
       await gap.updateComplete;
+      const results = await axe.run(document.body, { resultTypes: ['violations'] });
+      const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      expect(
+        serious.map((v) => `${theme} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+      ).toEqual([]);
+      document.body.replaceChildren();
+    }
+  });
+});
+
+describe('astl-gap worked example', () => {
+  const said = (gap: GapElement) => gap.shadowRoot?.querySelector('.astl-vh')?.textContent;
+  const fieldsOf = (gap: GapElement) => gap.shadowRoot?.querySelectorAll('input, textarea, select') ?? [];
+
+  it('Given example="koty", Then it shows the answer by hand on a line, says "Przykład: koty" and holds no answer', async () => {
+    installTokens();
+    const gap = await mount(`kot – <astl-gap id="${ID}" v="1" example="koty" size="4"></astl-gap>`, polish());
+    expect(fieldsOf(gap)).toHaveLength(0);
+    const example = gap.shadowRoot?.querySelector('[part~="example"]') as HTMLElement;
+    expect(example.textContent).toBe('koty');
+    expect(example.getAttribute('aria-hidden')).toBe('true');
+    expect(said(gap)).toBe('Przykład: koty');
+    expect(getComputedStyle(example).fontFamily).toContain('cursive');
+    expect(getComputedStyle(example).borderBlockEndStyle).toBe('solid');
+    expect(gap.slotIds).toEqual([]);
+    gap.setAnswers({ [ID]: 'psy' });
+    await gap.updateComplete;
+    expect(gap.getAnswers()).toEqual({});
+    expect(gap.units()).toEqual({ answered: 0, total: 0 });
+    expect(example.textContent).toBe('koty');
+  });
+
+  it('Given a button before and after an example, When the student presses Tab, Then the focus skips the example', async () => {
+    const gap = await mount(
+      `<button type="button">przed</button> kot – <astl-gap id="${ID}" v="1" example="koty"></astl-gap> <button type="button">po</button>`,
+      polish(),
+    );
+    const [before, after] = (gap.parentElement as HTMLElement).querySelectorAll('button');
+    before?.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(after);
+  });
+
+  it('Given variant="boxes" example="the Sun", Then each letter sits in its own box, a run per word, with no field', async () => {
+    installTokens();
+    const gap = await mount(
+      `Nasza gwiazda: <astl-gap id="${ID}" v="1" variant="boxes" example="the Sun" boxes="3 3"></astl-gap>.`,
+      polish(),
+    );
+    expect(fieldsOf(gap)).toHaveLength(0);
+    const runs = [...(gap.shadowRoot?.querySelectorAll('.run') ?? [])].map((run) =>
+      [...run.querySelectorAll('.box')].map((box) => box.textContent),
+    );
+    expect(runs).toEqual([
+      ['t', 'h', 'e'],
+      ['S', 'u', 'n'],
+    ]);
+    const boxes = [...(gap.shadowRoot?.querySelectorAll<HTMLElement>('.box') ?? [])];
+    expect(boxes.every((box) => box.hasAttribute('data-example'))).toBe(true);
+    expect(gap.shadowRoot?.querySelector('[part~="boxes"]')?.getAttribute('aria-hidden')).toBe('true');
+    expect(said(gap)).toBe('Przykład: the Sun');
+    expect(getComputedStyle(boxes[0] as HTMLElement).fontFamily).toContain('cursive');
+    const parts = [...(gap.shadowRoot?.querySelectorAll('[part]') ?? [])].flatMap((el) =>
+      (el.getAttribute('part') ?? '').split(/\s+/),
+    );
+    expect(new Set(parts)).toEqual(new Set(['gap', 'boxes', 'example', 'box']));
+    expect(gap.getAnswers()).toEqual({});
+  });
+
+  it('has no serious accessibility violations, on a line or in boxes, in every theme', async () => {
+    for (const theme of ['light', 'dark', 'hc']) {
+      installTokens();
+      const gap = await mount(
+        `kot – <astl-gap id="${ID}" v="1" example="koty"></astl-gap>, planeta: <astl-gap id="kd3fqwertyuiopat" v="1" variant="boxes" example="Saturn" boxes="6"></astl-gap>.`,
+        polish(),
+      );
+      // The theme's own surface behind the text, as in a player.
+      (gap.parentElement as HTMLElement).className = 'astl-test-canvas astl-theme';
+      (gap.parentElement as HTMLElement).dataset.theme = theme;
+      for (const el of (gap.parentElement as HTMLElement).querySelectorAll<GapElement>('astl-gap')) {
+        if (el !== gap) el.attach(polish());
+        await el.updateComplete;
+      }
       const results = await axe.run(document.body, { resultTypes: ['violations'] });
       const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
       expect(

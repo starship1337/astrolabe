@@ -3861,8 +3861,15 @@ function referencesExtension(authoring: Authoring, manifests: readonly Component
   const fields = new Map<string, { readonly name: string; readonly from: string; readonly tag: string }>();
   for (const m of manifests) {
     for (const field of authoring.descriptor(m.tag)?.fields ?? []) {
-      if (field.kind === 'attribute' && field.options !== undefined && !fields.has(nodeName(m.tag)))
-        fields.set(nodeName(m.tag), { name: field.name, ...field.options });
+      // Another element's text only: the choices among a type's own children (`from` absent) are in its chip already.
+      const from = field.kind === 'attribute' ? field.options?.from : undefined;
+      if (
+        field.kind === 'attribute' &&
+        field.options !== undefined &&
+        from !== undefined &&
+        !fields.has(nodeName(m.tag))
+      )
+        fields.set(nodeName(m.tag), { name: field.name, from, tag: field.options.tag });
     }
   }
   const decorate = (doc: PMNode): DecorationSet => {

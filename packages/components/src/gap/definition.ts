@@ -27,6 +27,18 @@ function accepted(el: ElementNode): string[] {
   return [kit.stringAttr(el, 'answer') ?? '', ...kit.children(el, 'astl-alt').map(kit.text)];
 }
 
+/** The text of a worked example, or null for a gap to answer. */
+function exampleOf(el: ElementNode): string | null {
+  const example = kit.stringAttr(el, 'example');
+  return example === null || example.trim() === '' ? null : example;
+}
+
+/** What the gap is sized by: the example it shows, else the answers it accepts. */
+function shown(el: ElementNode): string[] {
+  const example = exampleOf(el);
+  return example === null ? accepted(el) : [example];
+}
+
 /** An accepted answer's words, each as its characters (code points). */
 function wordsOf(answer: string): string[][] {
   return answer
@@ -46,7 +58,7 @@ function boxRuns(el: ElementNode): number[] {
   if (width !== null) return [width];
   let runs: number[] = [];
   let most = -1;
-  for (const answer of accepted(el)) {
+  for (const answer of shown(el)) {
     const lengths = wordsOf(answer).map((word) => word.length);
     const total = lengths.reduce((sum, n) => sum + n, 0);
     if (total > most) [runs, most] = [lengths, total];
@@ -78,6 +90,16 @@ function profileOf(el: ElementNode, base: NormalisationProfile): NormalisationPr
 
 function validate(el: ElementNode, ctx: ValidateContext): void {
   const id = kit.stringAttr(el, 'id') ?? '';
+  const example = exampleOf(el);
+  if (example !== null) {
+    // Answered already: what it would accept is never asked for, so an answer beside it is a mistake.
+    const answered = kit.stringAttr(el, 'answer') !== null || kit.children(el, 'astl-alt').length > 0;
+    if (answered) ctx.report('GAP_EXAMPLE_WITH_ANSWER', { id }, { severity: 'warning' });
+    const runs = boxRuns(el);
+    if (kit.stringAttr(el, 'variant') === 'boxes' && !fitsBoxes(example, runs))
+      ctx.report('GAP_BOXES_MISFIT', { id, value: example, boxes: runs.join(' + ') });
+    return;
+  }
   const number = isNumberGap(el);
   const answer = kit.stringAttr(el, 'answer') ?? '';
   const profile = profileOf(el, ctx.profile);
@@ -153,7 +175,7 @@ function slots(el: ElementNode, ctx: CompileContext): readonly SlotSpec[] {
 
 function toView(el: ElementNode, ctx: CompileContext): ElementNode {
   const view = kit.publicView(el, gapManifest, ctx);
-  const longest = Math.max(...accepted(el).map((a) => [...a.trim()].length));
+  const longest = Math.max(...shown(el).map((a) => [...a.trim()].length));
   const size = kit.intAttr(el, 'width') ?? SIZES.find((s) => s >= longest) ?? 40;
   const attrs: Record<string, string> = { ...view.attrs, size: String(size) };
   if (kit.stringAttr(el, 'variant') === 'boxes') attrs.boxes = boxRuns(el).join(' ');
@@ -165,5 +187,6 @@ export const gapDefinition: ComponentDefinition = {
   messages: gapMessages,
   validate,
   slots,
+  example: (el) => exampleOf(el) !== null,
   toView,
 };

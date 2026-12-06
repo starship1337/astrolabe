@@ -205,8 +205,8 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
   const open: string[] = [];
   for (const rec of doc.components.values()) {
     const manifest = rec.definition.manifest;
-    // Ungraded types without slot kinds (flash cards, media) have nothing to answer.
-    if (manifest.slotKinds.length === 0) continue;
+    // Ungraded types without slot kinds (flash cards, media) have nothing to answer; an example is answered already.
+    if (manifest.slotKinds.length === 0 || rec.definition.example?.(rec.element)) continue;
     const ctx = contextOf(rec);
     const page = pageIds[rec.page] as string;
     const groupId = ctx.opaque();

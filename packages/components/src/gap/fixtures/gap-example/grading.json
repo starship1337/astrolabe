@@ -1,0 +1,96 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "dogs": "empty",
+        "foxes": "empty",
+        "red": "empty",
+        "giant": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct, the examples counting for nothing",
+    "answers": {
+      "dogs": "dogs",
+      "foxes": "foxes",
+      "red": "Mars",
+      "giant": "Big Dipper"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "dogs": "correct",
+        "foxes": "correct",
+        "red": "correct",
+        "giant": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "dogs": "dog",
+      "foxes": "fox",
+      "red": "Venus",
+      "giant": "Orion Belt"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "dogs": "incorrect",
+        "foxes": "incorrect",
+        "red": "incorrect",
+        "giant": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "an answer for an example is not graded",
+    "answers": {
+      "cats": "cats",
+      "ringed": "Saturn",
+      "dogs": "dogs"
+    },
+    "expect": {
+      "score": 1,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "dogs": "correct",
+        "foxes": "empty",
+        "red": "empty",
+        "giant": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "dogs": ["dogs"],
+      "foxes": ["foxes"],
+      "red": ["Mars"],
+      "giant": ["Big Dipper"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "dogs": "empty",
+        "foxes": "empty",
+        "red": "empty",
+        "giant": "empty"
+      }
+    }
+  }
+]

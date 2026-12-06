@@ -22,6 +22,11 @@ export const selectManifest: ComponentManifest = {
      * components' style. Answers, keys and grading stay the same.
      */
     { name: 'native', type: 'boolean', default: false, visibility: 'public' },
+    /**
+     * A worked example: the id of the option shown as chosen, read-only, in handwriting. It has no slot and no score,
+     * so it needs no correct option (with one, SELECT_EXAMPLE_WITH_CORRECT warns and the example wins).
+     */
+    { name: 'example', type: 'id', visibility: 'public' },
   ],
   children: [
     /**
@@ -43,7 +48,14 @@ export const selectManifest: ComponentManifest = {
   scoring: { default: 'all', modes: { all: 'all-correct' } },
   variants: { default: 'dropdown', values: ['dropdown', 'search', 'buttons'] },
   slotKinds: ['choice'],
-  issues: ['SELECT_CORRECT_MISSING', 'SELECT_MANY_CORRECT', 'SELECT_OPTION_EMPTY', 'SELECT_OPTION_DUPLICATE'],
+  issues: [
+    'SELECT_CORRECT_MISSING',
+    'SELECT_MANY_CORRECT',
+    'SELECT_OPTION_EMPTY',
+    'SELECT_OPTION_DUPLICATE',
+    'SELECT_EXAMPLE_UNKNOWN',
+    'SELECT_EXAMPLE_WITH_CORRECT',
+  ],
   messages: 'astl.select',
   a11y: {
     pattern:
@@ -75,5 +87,6 @@ export const selectManifest: ComponentManifest = {
     'separator',
     'verdict',
     'solution',
+    'example',
   ],
 };

@@ -85,6 +85,7 @@ export type ColorToken =
   | 'ink-muted'
   | 'line'
   | 'rule'
+  | 'example-ink'
   | 'outline'
   | 'accent'
   | 'on-accent'
@@ -105,6 +106,7 @@ export type ScaleToken =
   | 'font-body'
   | 'font-display'
   | 'font-mono'
+  | 'font-hand'
   | 'size-content'
   | 'size-ui'
   | 'size-small'
@@ -158,6 +160,8 @@ export const tokens: Tokens = {
     'font-body': systemStack,
     'font-display': systemStack,
     'font-mono': 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+    // A worked example's answer, as if written by hand: the systems' own handwriting faces, else the cursive family.
+    'font-hand': '"Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive',
     'size-content': '1.1875rem',
     'size-ui': '1rem',
     'size-small': '0.875rem',
@@ -198,6 +202,8 @@ export const tokens: Tokens = {
       line: '#d3d7de',
       // The lines of paper (a long answer's ruled, squared or dotted box): decoration, under the text.
       rule: '#c3c9d2',
+      // A worked example's answer: pen-blue text, told apart without colour by its handwriting face too.
+      'example-ink': '#1f4fa8',
       outline: '#6b7380',
       accent: '#1d55c9',
       'on-accent': '#ffffff',
@@ -222,6 +228,7 @@ export const tokens: Tokens = {
       'ink-muted': '#aab1bc',
       line: '#3a3f47',
       rule: '#4a515c',
+      'example-ink': '#9cc0ff',
       outline: '#8a929e',
       accent: '#8bb3ff',
       'on-accent': '#0a1530',
@@ -247,6 +254,7 @@ export const tokens: Tokens = {
       line: '#000000',
       // Grey, not black: a grid of black lines would cross every letter written on it.
       rule: '#8a8a8a',
+      'example-ink': '#000000',
       outline: '#000000',
       accent: '#000000',
       'on-accent': '#ffffff',
@@ -272,6 +280,7 @@ export const tokens: Tokens = {
     'ink-muted': 'CanvasText',
     line: 'GrayText',
     rule: 'GrayText',
+    'example-ink': 'CanvasText',
     outline: 'ButtonText',
     accent: 'Highlight',
     'on-accent': 'HighlightText',
@@ -296,7 +305,7 @@ export const tokens: Tokens = {
  */
 export const TEXT_PAIRS: readonly (readonly [ColorToken, ColorToken])[] = /* @__PURE__ */ (() => [
   ...(['canvas', 'surface', 'surface-raised'] as const).flatMap((bg) =>
-    (['ink', 'ink-muted', 'accent', 'success', 'danger', 'warning', 'selected'] as const).map(
+    (['ink', 'ink-muted', 'accent', 'success', 'danger', 'warning', 'selected', 'example-ink'] as const).map(
       (fg) => [fg, bg] as const,
     ),
   ),

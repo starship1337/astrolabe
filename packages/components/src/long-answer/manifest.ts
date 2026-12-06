@@ -32,6 +32,8 @@ export const longAnswerManifest: ComponentManifest = {
     { name: 'maxlength', type: 'integer', min: 1, max: 2000, visibility: 'public' },
     /** A hint shown in the empty box, such as how to start. */
     { name: 'placeholder', type: 'string', visibility: 'public' },
+    /** A worked example: the text the box shows as written already, read-only, in handwriting; nothing is stored. */
+    { name: 'example', type: 'string', visibility: 'public' },
   ],
   children: [
     /** The question: the label of the box. Required (LONG_ANSWER_PROMPT_MISSING); the spec is the shared prompt's. */
@@ -46,5 +48,5 @@ export const longAnswerManifest: ComponentManifest = {
     pattern: 'multi-line textbox labelled by the prompt and described by its character counter',
     keys: ['Tab'],
   },
-  cssParts: ['long-answer', 'prompt', 'input', 'counter', 'hint'],
+  cssParts: ['long-answer', 'prompt', 'input', 'counter', 'hint', 'example'],
 };

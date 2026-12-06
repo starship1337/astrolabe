@@ -274,20 +274,27 @@ export abstract class SingleSlotElement extends AstlElement {
     this.value = '';
   }
 
+  /** A worked example (`example` in the view): answered already, read-only, with no slot and nothing to count. */
+  protected get example(): string | null {
+    const example = this.getAttribute('example');
+    return example === null || example.trim() === '' ? null : example;
+  }
+
   get slotIds(): readonly SlotId[] {
-    return this.id === '' ? [] : [this.id];
+    return this.id === '' || this.example !== null ? [] : [this.id];
   }
 
   getAnswers(): Answers {
-    return this.id === '' || this.value === '' ? {} : { [this.id]: this.value };
+    return this.id === '' || this.value === '' || this.example !== null ? {} : { [this.id]: this.value };
   }
 
   setAnswers(answers: Answers): void {
     const value = answers[this.id];
-    if (value !== undefined) this.value = value;
+    if (value !== undefined && this.example === null) this.value = value;
   }
 
   units(): Units {
+    if (this.example !== null) return { answered: 0, total: 0 };
     return { answered: this.value.trim() === '' ? 0 : 1, total: 1 };
   }
 
