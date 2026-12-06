@@ -1,7 +1,7 @@
 /**
  * Authors' styles and layouts in the player, across widths and themes: what is drawn, on real pages. The datasets are
- * the fixtures (`gap-styled`, `gap-style-rules`, `choice-in-columns`, `gap-columns-pages`, `callout-in-columns`) and
- * the editor's ready styles (`DEFAULT_STYLES`), which every author can pick.
+ * the fixtures (`gap-styled`, `gap-style-rules`, `choice-in-columns`, `gap-columns-pages`, `callout-in-columns`,
+ * `gap-hand-polish`) and the editor's ready styles (`DEFAULT_STYLES`), which every author can pick.
  */
 import { isSafeUrl, PRACTICE_POLICY } from '@astl/core';
 import { type AstlPlayer, definePlayer } from '@astl/player';
@@ -211,6 +211,27 @@ describe('declarations', () => {
     expect((one as Element).getBoundingClientRect().bottom).toBeGreaterThanOrEqual(
       float.getBoundingClientRect().bottom,
     );
+  });
+});
+
+describe('the handwriting face', () => {
+  const HOST_FACE = '"Astl Test Hand", cursive';
+
+  it('Given the token in a style, Then the words are in the face the host sets for it, in every theme', async () => {
+    for (const theme of ['light', 'dark', 'hc'] as const) {
+      const player = await mount(viewOf('gap-hand-polish'), 800, theme);
+      const title = find(player, 'h2');
+      const item = find(player, 'li');
+      // Without a face of the host's, the token's own: the systems' handwriting faces, else cursive.
+      expect(computed(title).fontFamily, theme).toBe(tokens.scale['font-hand']);
+      // A host bundles a face and sets the token on the player, as any token.
+      player.style.setProperty('--astl-font-hand', HOST_FACE);
+      expect(computed(title).fontFamily, theme).toBe(HOST_FACE);
+      expect(computed(item).fontFamily, theme).toBe(HOST_FACE);
+      // The names after the token are what a page without it would show.
+      expect(computed(find(player, 'p span')).fontFamily, theme).toBe(`${HOST_FACE}, cursive`);
+      player.remove();
+    }
   });
 });
 

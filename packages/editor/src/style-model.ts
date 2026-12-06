@@ -23,19 +23,26 @@ export const styleMapOf = (style: string): ReadonlyMap<string, string> =>
     }),
   );
 
-/** A font a host offers (`defineEditor({ fonts })`): its name in the menus, and its CSS stack. */
+/**
+ * A font a host offers (`defineEditor({ fonts })`): its name in the menus, and its CSS stack. The kit shows its message
+ * `style.font.<name>` in place of the name where its catalogs have one, as for the default list's Handwriting.
+ */
 export interface EditorFont {
   readonly name: string;
   readonly stack: string;
 }
 
-/** The default list: stacks every system has, nothing to download or license. */
+/**
+ * The default list: stacks every system has, nothing to download or license, then the handwriting face, whatever the
+ * host sets `--astl-font-hand` to (by default the systems' own handwriting faces, else cursive).
+ */
 export const DEFAULT_FONTS: readonly EditorFont[] = [
   { name: 'Arial', stack: 'Arial, Helvetica, sans-serif' },
   { name: 'Verdana', stack: 'Verdana, Geneva, sans-serif' },
   { name: 'Georgia', stack: 'Georgia, serif' },
   { name: 'Times New Roman', stack: '"Times New Roman", Times, serif' },
   { name: 'Courier New', stack: '"Courier New", Courier, monospace' },
+  { name: 'Handwriting', stack: 'var(--astl-font-hand)' },
 ];
 
 /**

@@ -2,13 +2,22 @@
  * The toolbar's style controls as an author uses them: font, size, colours, alignment, spacing, the style menu and
  * clear formatting write what they say, one undo step each, and the bar stays one tab stop.
  */
+import { tokens } from '@astl/tokens';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { expectTargets, root, text, waitFor } from '../../editor/src/testing/kit.js';
 import { deepActiveElement } from '../../player/src/testing/dom.js';
 import { expectNoSeriousViolations } from '../../player/src/testing/invariants.js';
 import type { AstlEditor } from './element.js';
-import { caretAfter, focusCommandRun, kit, mountEditor, selectText, settled } from './testing/editor.js';
+import {
+  caretAfter,
+  focusCommandRun,
+  kit,
+  mountEditor,
+  selectText,
+  settled,
+  surface,
+} from './testing/editor.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -158,6 +167,40 @@ describe('text', () => {
     const mark = item(editor, 'color').querySelector<HTMLElement>('.color-mark');
     expect(mark?.getAttribute('style')).toContain('--astl-palette-3');
     expect(mark?.dataset.color).toBe('var(--astl-palette-3)');
+  });
+});
+
+describe('the handwriting face', () => {
+  const HAND = 'var(--astl-font-hand)';
+  const HOST_FACE = '"Astl Test Hand", cursive';
+
+  it("is in the font menu by default, drawn in the face; it writes the token, which the surface and the preview draw in the host's face", async () => {
+    const { editor } = await mountEditor({ value: ONE });
+    selectText(editor, 'two');
+    const popup = await open(editor, 'font');
+    const hand = popup.querySelector<HTMLElement>(`[data-value="${HAND}"]`) as HTMLElement;
+    expect(text(hand)).toBe('Handwriting');
+    expect(getComputedStyle(hand).fontFamily).toBe(tokens.scale['font-hand']);
+    await userEvent.click(hand);
+    await settled(editor);
+    expect(body(editor)).toBe(`<p>One <span style="font-family: ${HAND};">two</span> three</p>`);
+    expect(item(editor, 'font').ariaLabel).toBe('Font: Handwriting');
+    // A host bundles a face and sets the token on the editor, as any token: the surface and the preview take it.
+    editor.style.setProperty('--astl-font-hand', HOST_FACE);
+    const span = surface(editor)?.querySelector('span[style]') as HTMLElement;
+    expect(getComputedStyle(span).fontFamily).toBe(HOST_FACE);
+    const { preview } = kit(editor);
+    await preview.refresh();
+    const drawn = await waitFor(() =>
+      root(preview.player as HTMLElement).querySelector<HTMLElement>('span[style*="font-family"]'),
+    );
+    expect(getComputedStyle(drawn).fontFamily).toBe(HOST_FACE);
+  });
+
+  it('is "Pismo odręczne" in Polish', async () => {
+    const { editor } = await mountEditor({ value: ONE, attributes: { locale: 'pl' } });
+    const popup = await open(editor, 'font');
+    expect(text(popup.querySelector(`[data-value="${HAND}"]`) as HTMLElement)).toBe('Pismo odręczne');
   });
 });
 

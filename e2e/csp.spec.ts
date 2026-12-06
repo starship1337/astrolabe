@@ -118,6 +118,23 @@ test('Given the strict CSP and a backend, When a student checks an answer, Then 
   expect(await violations(page)).toEqual([]);
 });
 
+test("Given the strict CSP, When a view writes words in the handwriting face, Then they are drawn in the token's face, a host's too, with no policy violation", async ({
+  page,
+}) => {
+  await strictAttempt(page, 'gap/gap-hand-polish');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const title = player(page).locator('h2');
+  await expect(title).toHaveCSS('font-family', /^"Segoe Print", .*cursive$/);
+  // A host's face, set on the player through the CSSOM as the policy allows.
+  await page.locator('astl-player').evaluate((el) => {
+    (el as HTMLElement).style.setProperty('--astl-font-hand', '"Astl Test Hand", cursive');
+  });
+  await expect(title).toHaveCSS('font-family', '"Astl Test Hand", cursive');
+  await expect(player(page).locator('li')).toHaveCSS('font-family', '"Astl Test Hand", cursive');
+  expect(await styleViolations(page)).toEqual([]);
+});
+
 /** A page with the player only, on the attempt the fixture backend makes of a fixture, served under the policy. */
 async function strictAttempt(page: Page, exercise: string) {
   const backend = await (

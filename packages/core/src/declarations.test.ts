@@ -15,7 +15,10 @@ import {
 } from './declarations.js';
 import { ALLOWED_SAMPLES, HOSTILE } from './testing/styles.js';
 
-/** What no kept style may ever hold, font names set aside: they are only letters, digits, spaces, `-` and `_`. */
+/**
+ * What no kept style may ever hold, font lists set aside: their names are only letters, digits, spaces, `-` and `_`,
+ * and the first may be the handwriting token (the dataset's cases hold that).
+ */
 const REFUSED_TOKEN =
   /url\(|image-set|expression|calc\(|@|\/\*|\*\/|\\|!|<|>|\{|\}|"[^"]*[;:][^"]*"|--(?!astl-palette-[1-8])/i;
 

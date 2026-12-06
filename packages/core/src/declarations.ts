@@ -189,12 +189,18 @@ const inkColor: Kind = (value) => {
 
 const NAMED_FONT = /^[\p{L}\p{N} _-]{1,64}$/u;
 const PLAIN_FONT = /^[\p{L}_][\p{L}\p{N} _-]{0,63}$/u;
+/** The handwriting face a host sets (`--astl-font-hand`): the one custom property a font list may name. */
+const HAND_FONT = 'var(--astl-font-hand)';
 
-/** A list of at most 8 font names: letters, digits, spaces, `_` and `-`, so never a function or an escape. */
+/**
+ * A list of at most 8 font names: letters, digits, spaces, `_` and `-`, so never a function or an escape. Only the
+ * first may be the handwriting token instead, written exactly so: the names after it are what a page without it shows.
+ */
 const fontFamily: Kind = (value) => {
   const names = splitTop(value, ',');
   if (names.length === 0 || names.length > 8) return null;
-  const kept = names.map((name) => {
+  const kept = names.map((name, at) => {
+    if (name === HAND_FONT) return at === 0 ? name : null;
     const quote = name.charAt(0);
     if (quote !== '"' && quote !== "'") return PLAIN_FONT.test(name) ? name : null;
     const inner = name.slice(1, -1);
@@ -380,8 +386,9 @@ const refusedName = (text: string): string => text.trim().slice(0, 40);
 /**
  * A `style` value through the allow-list: the declarations it may keep, and the names of those it may not. Refused:
  * every property outside the table, and any declaration whose value is not exactly what the table allows (comments,
- * escapes, `!important`, `url()`, custom properties, `var()` other than `--astl-palette-<n>` and its `-soft`, a size
- * out of bounds). Idempotent, also on what browsers write back (`rgb(47, 86, 217)`, quoted font names, `0px`).
+ * escapes, `!important`, `url()`, custom properties, `var()` other than `--astl-palette-<n>` and its `-soft` in a colour
+ * and `--astl-font-hand` first in a font list, a size out of bounds). Idempotent, also on what browsers write back
+ * (`rgb(47, 86, 217)`, quoted font names, `0px`).
  */
 export function cleanStyle(value: string): CleanedStyle {
   if (value.length > MAX_STYLE_LENGTH) return { style: '', declarations: [], removed: ['style'] };

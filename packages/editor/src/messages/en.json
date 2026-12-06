@@ -300,6 +300,7 @@
   "style.preset.quote": "Quote",
   "style.preset.highlight": "Highlight",
   "style.preset.small-print": "Small print",
+  "style.font.Handwriting": "Handwriting",
   "style.color.theme": "Theme colours",
   "style.color.swatch": "Theme colour {n}",
   "style.color.custom": "Custom colour",

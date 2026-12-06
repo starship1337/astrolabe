@@ -117,8 +117,8 @@ export interface AuthoringOptions {
    */
   readonly urlPolicy?: UrlPolicy;
   /**
-   * The fonts the style controls offer, in order. Default `DEFAULT_FONTS`, stacks every system has. A stack the style
-   * allow-list refuses throws.
+   * The fonts the style controls offer, in order. Default `DEFAULT_FONTS`, stacks every system has and the handwriting
+   * face. A stack the style allow-list refuses throws.
    */
   readonly fonts?: readonly EditorFont[];
   /**
@@ -144,11 +144,11 @@ export interface AuthoringOptions {
   readonly pickPicture?: PickPicture;
 }
 
-/** A host's font with its stack in the allow-list's normal form, what a style then holds. */
-function normalFont(font: EditorFont): EditorFont {
+/** A host's font with its stack in the allow-list's normal form, what a style then holds, and its name in the menus. */
+function normalFont(font: EditorFont, label: (name: string) => string): EditorFont {
   const stack = cleanStyle(`font-family: ${font.stack}`).declarations[0]?.[1];
   if (stack === undefined) throw new TypeError(`Font "${font.name}": the style allow-list refuses its stack`);
-  return { name: font.name, stack };
+  return { name: label(font.name), stack };
 }
 
 /**
@@ -650,6 +650,13 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
   let menus: Promise<void> | null = null;
   const t = (namespace: string, key: string, params?: MessageParams): string =>
     i18n.t(locale, namespace, key, params);
+  /** A name the kit labels where its catalogs have the message `<prefix><name>`: a ready style, a font. */
+  const kitLabel =
+    (prefix: string) =>
+    (name: string): string => {
+      const label = t(EDITOR_NAMESPACE, `${prefix}${name}`);
+      return label === `${prefix}${name}` ? name : label;
+    };
   const manifestOf = (tag: string): ComponentManifest | null =>
     byTag.get(tag)?.manifest ?? registered.get(tag) ?? null;
   const salt = sessionSalt();
@@ -1275,12 +1282,8 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     elements: options.elements ?? [],
     styleTemplates,
     urlPolicy: strictUrlPolicy(options.urlPolicy ?? isSafeUrl),
-    fonts: (options.fonts ?? DEFAULT_FONTS).map(normalFont),
-    styles: readyStyles(options.styles ?? DEFAULT_STYLES, (name) => {
-      const key = `style.preset.${name}`;
-      const label = t(EDITOR_NAMESPACE, key);
-      return label === key ? name : label;
-    }),
+    fonts: (options.fonts ?? DEFAULT_FONTS).map((font) => normalFont(font, kitLabel('style.font.'))),
+    styles: readyStyles(options.styles ?? DEFAULT_STYLES, kitLabel('style.preset.')),
     uploadAsset: options.uploadAsset ?? null,
     pickPicture: options.pickPicture ?? null,
     descriptor: (tag) => byTag.get(tag) ?? null,
