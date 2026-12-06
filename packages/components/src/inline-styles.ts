@@ -56,7 +56,7 @@ export const inlineStyles: CSSResultGroup = [
       min-block-size: 0;
       resize: none;
       white-space: pre-wrap;
-      overflow-wrap: anywhere;
+      overflow-wrap: var(--astl-inline-wrap, anywhere);
     }
     @supports not (field-sizing: content) {
       textarea.control {
@@ -99,8 +99,8 @@ export const inlineStyles: CSSResultGroup = [
       margin-inline-start: var(--astl-space-1);
       color: var(--astl-ink);
       font-weight: 600;
-      overflow-wrap: anywhere;
-      hyphens: auto;
+      overflow-wrap: var(--astl-inline-wrap, anywhere);
+      hyphens: var(--astl-inline-hyphens, auto);
     }
     .solution > .astl-verdict-icon {
       margin-inline-end: 0.15em;

@@ -383,6 +383,16 @@ describe('generic issues', () => {
       { tag: 'astl-task', element: 't2', path: 'astl-doc > astl-task#t1 > astl-task#t2' },
     ],
     [
+      EngineIssue.TABLE_INVALID,
+      doc(`<table><tbody><tr><td>a</td><td>b</td></tr><tr><td>${GAP}</td></tr></tbody></table>`),
+      { tag: 'tr', path: 'astl-doc > table[1] > tbody[1] > tr[2]' },
+    ],
+    [
+      EngineIssue.TABLE_TOO_LARGE,
+      doc(`<table><tbody><tr>${'<td>a</td>'.repeat(12)}<td>${GAP}</td></tr></tbody></table>`),
+      { tag: 'table', path: 'astl-doc > table[1]' },
+    ],
+    [
       EngineIssue.BADGE_TOO_LONG,
       doc(`<p><astl-badge id="b1">${'x'.repeat(25)}</astl-badge> ${GAP}</p>`),
       { element: 'b1', tag: 'astl-badge', path: 'astl-doc > p[1] > astl-badge#b1' },
@@ -905,9 +915,8 @@ describe('compile', () => {
   });
 
   it('serves the tree a browser builds when unwrapping leaves nesting the parser rebuilds', async () => {
-    const result = await compiled(
-      doc(`<ul><li>a<table><tr><td><li>b ${GAP}</li></td></tr></table></li></ul>`),
-    );
+    // The parser puts a list item in a section inside another item; the section unwrapped, one item holds the other.
+    const result = await compiled(doc(`<ul><li>a<section><li>b ${GAP}</li></section></li></ul>`));
     expect(result.view).toMatch(
       /<ul><li>a<\/li><li>b <x-blank id="k[a-z2-7]{16}" v="2" size="8"><\/x-blank><\/li><\/ul>/,
     );

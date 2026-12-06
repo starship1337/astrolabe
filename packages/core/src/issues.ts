@@ -106,6 +106,13 @@ export const EngineIssue = {
   BOX_NESTED: 'BOX_NESTED',
   /** A task (`astl-task`) inside another: tasks do not nest. Its content is still validated, in the outer task. */
   TASK_NESTED: 'TASK_NESTED',
+  /**
+   * A table of the wrong shape: a part out of its place (a cell outside a row, a row outside a table), text or another
+   * element between rows and cells, rows that cover different columns, a span past its rows, no rows at all.
+   */
+  TABLE_INVALID: 'TABLE_INVALID',
+  /** A table with more than MAX_TABLE_COLUMNS columns or MAX_TABLE_ROWS rows. */
+  TABLE_TOO_LARGE: 'TABLE_TOO_LARGE',
   /** A Check element (`astl-check`) with no questions to check: it does not show (warning). */
   CHECK_EMPTY: 'CHECK_EMPTY',
   /** A check names an id that is no element of the document: it is left out (warning). */

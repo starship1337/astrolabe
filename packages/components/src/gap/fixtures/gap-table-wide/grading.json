@@ -1,0 +1,32 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "rings": "empty", "kind": "empty" } }
+  },
+  {
+    "name": "all correct",
+    "answers": { "rings": "yes", "kind": "gas giant" },
+    "expect": { "score": 2, "max": 2, "correct": true, "verdicts": { "rings": "correct", "kind": "correct" } }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "rings": "no", "kind": "rocky" },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "rings": "incorrect", "kind": "incorrect" }
+    }
+  },
+  {
+    "name": "the other name",
+    "answers": { "rings": "Yes", "kind": "gaseous" },
+    "expect": { "score": 2, "max": 2, "correct": true, "verdicts": { "rings": "correct", "kind": "correct" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "rings": ["yes"], "kind": ["gas giant"] },
+    "expect": { "score": 0, "max": 2, "correct": false, "verdicts": { "rings": "empty", "kind": "empty" } }
+  }
+]

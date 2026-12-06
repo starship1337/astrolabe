@@ -17,6 +17,7 @@ import {
   isOpaqueId,
   LANGUAGE_TAG_PATTERN,
   type Node,
+  TABLE_TAGS,
   TAG_ATTRIBUTES,
   URL_ATTRIBUTES,
   type UrlPolicy,
@@ -141,7 +142,11 @@ function contentProblem(
       continue;
     }
     const inline = INLINE_TAGS.has(node.tag) || node.tag === BADGE_TAG;
-    const block = BLOCK_TAGS.has(node.tag) || node.tag === FIGURE_TAG || node.tag === CAPTION_TAG;
+    const block =
+      BLOCK_TAGS.has(node.tag) ||
+      node.tag === FIGURE_TAG ||
+      node.tag === CAPTION_TAG ||
+      TABLE_TAGS.has(node.tag);
     if (!inline && !(blocks && block)) return `writes <${node.tag}>`;
     if (node.tag === BADGE_TAG && node.children.some((child) => child.type !== 'text'))
       return `writes an element in <${BADGE_TAG}>`;

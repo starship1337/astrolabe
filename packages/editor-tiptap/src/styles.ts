@@ -2,7 +2,7 @@
  * The built-in surface's stylesheet. Only `surface.ts` imports it, so it loads with TipTap, never in the first load of
  * `<astl-editor>` (whose own shadow styles are in `element.ts`).
  */
-import { badgeCss, boxCss, nativeSelectCss, taskCss } from '@astl/tokens';
+import { badgeCss, boxCss, nativeSelectCss, tableCss, taskCss } from '@astl/tokens';
 import { type CSSResult, css, unsafeCSS } from 'lit';
 
 /** Class of the element the built-in surface mounts TipTap in, a light-DOM child of `<astl-editor>`. */
@@ -1308,6 +1308,7 @@ const frameStyles: CSSResult = css`
  */
 const taskStyles: CSSResult = css`
   ${unsafeCSS(taskCss('.astl-surface', null, '(max-inline-size: 24rem)'))}
+  ${unsafeCSS(tableCss('.astl-surface', null))}
   .astl-surface astl-task > .astl-task-body > astl-instruction {
     display: block;
     margin-block-end: var(--astl-space-2);

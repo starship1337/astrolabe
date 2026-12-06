@@ -54,5 +54,6 @@
   "task.unnumbered": "Zadanie",
   "task.level": "{level, select, 1 {zadanie łatwe} 2 {zadanie trudniejsze} other {zadanie najtrudniejsze}}",
   "subtask.level": "poziom {level}",
-  "example.label": "Przykład: {answer}"
+  "example.label": "Przykład: {answer}",
+  "table.label": "Tabela"
 }

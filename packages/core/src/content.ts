@@ -47,6 +47,36 @@ export const INLINE_TAGS: ReadonlySet<string> = new Set([
 export const FIGURE_TAG = 'figure';
 export const CAPTION_TAG = 'figcaption';
 
+/**
+ * A table: a block wherever a figure may be (a page, the document, a column, a frame, a task, a rich block, help). Its
+ * `caption` (optional, first) holds rich inline text; then rows (`tr`) in a head (`thead`, optional, once, before the
+ * bodies) and bodies (`tbody`), or directly in the table as HTML allows; a row holds cells, `th` (a header: `scope`)
+ * and `td`, both with `colspan` and `rowspan`. Cells hold inline content: text, formatting, pictures and inline
+ * components. Every row covers the same columns, spans included, and no span reaches past the rows of its part
+ * (`TABLE_INVALID`); at most MAX_TABLE_COLUMNS columns and MAX_TABLE_ROWS rows (`TABLE_TOO_LARGE`).
+ */
+export const TABLE_TAG = 'table';
+export const TABLE_CAPTION_TAG = 'caption';
+export const TABLE_HEAD_TAG = 'thead';
+export const TABLE_BODY_TAG = 'tbody';
+export const TABLE_ROW_TAG = 'tr';
+export const TABLE_HEADER_CELL_TAG = 'th';
+export const TABLE_CELL_TAG = 'td';
+/** Every tag of a table, the table's own included. */
+export const TABLE_TAGS: ReadonlySet<string> = new Set([
+  TABLE_TAG,
+  TABLE_CAPTION_TAG,
+  TABLE_HEAD_TAG,
+  TABLE_BODY_TAG,
+  TABLE_ROW_TAG,
+  TABLE_HEADER_CELL_TAG,
+  TABLE_CELL_TAG,
+]);
+export const MAX_TABLE_COLUMNS = 12;
+export const MAX_TABLE_ROWS = 50;
+/** What a header cell heads: `scope`. */
+export const TABLE_SCOPES = ['row', 'col', 'rowgroup', 'colgroup'] as const;
+
 /** Dropped together with their content: active content, embeds, media and form controls. */
 export const REMOVED_WITH_CONTENT: ReadonlySet<string> = new Set([
   'script',
@@ -178,6 +208,8 @@ export const TAG_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
   [TASK_TAG]: TASK_ATTRIBUTES,
   [TASK_LABEL_TAG]: ['icon'],
   [SUBTASK_TAG]: ['level'],
+  [TABLE_HEADER_CELL_TAG]: ['scope', 'colspan', 'rowspan'],
+  [TABLE_CELL_TAG]: ['colspan', 'rowspan'],
 };
 
 /** The attribute of a rich-text element that holds a URL, checked by the URL policy. */

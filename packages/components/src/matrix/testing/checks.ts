@@ -44,8 +44,14 @@ const visible = (el: Element | null | undefined): el is Element => !!el && el.ge
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 const hidden = (el: Element) => el.closest('.astl-vh') !== null;
 /** Inside a box that scrolls sideways (a crossword wider than the page): it may reach past the canvas, its box not. */
+/** Inside a box that scrolls sideways (a wide table's), across shadow roots: what it holds may lie past its edge. */
 const scrolled = (el: Element): boolean => {
-  for (let box = el.parentElement; box !== null; box = box.parentElement) {
+  const up = (box: Element): Element | null =>
+    box.parentElement ??
+    ((box.getRootNode() as ShadowRoot | Document) instanceof ShadowRoot
+      ? (box.getRootNode() as ShadowRoot).host
+      : null);
+  for (let box = up(el); box !== null; box = up(box)) {
     const overflow = getComputedStyle(box).overflowX;
     if (overflow === 'auto' || overflow === 'scroll') return true;
   }

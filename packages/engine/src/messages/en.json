@@ -42,6 +42,8 @@
   "BADGE_TOO_LONG": "This badge holds more than {max} characters: keep a badge to a number or a word or two, and write longer text beside it.",
   "BOX_NESTED": "A frame cannot stand inside another frame: put it after the frame, or use a heading inside it.",
   "TASK_NESTED": "A task cannot stand inside another task: put it after the task, or make it a sub-task (astl-subtask).",
+  "TABLE_INVALID": "A table holds a caption (<caption>, optional, first), then rows (<tr>) in a head (<thead>) and bodies (<tbody>), and each row cells (<th>, <td>) that cover the same columns as the other rows; a span (colspan, rowspan) stays within the rows of its part.",
+  "TABLE_TOO_LARGE": "A table has at most {maxColumns} columns and {maxRows} rows; this one has {columns} columns and {rows} rows.",
   "HELP_UNGRADED": "Element <{tag}> works only inside a graded interaction or on a page with one. Move it there: for now it is left out.",
   "HELP_EMPTY": "Element <{tag}> is empty, so it is left out. Write its text or remove it.",
   "PAGE_HELP_UNCHECKED": "Page {page}{titled, select, yes { (“{title}”)} other {}} has help for students but no Check of its own: turn on “Check this page”. Until then the player adds that Check by itself.",

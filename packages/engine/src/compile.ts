@@ -31,6 +31,7 @@ import {
   type ScoringGroup,
   type SlotKind,
   STYLE_TEMPLATE_ATTRIBUTE,
+  TABLE_TAG,
   TASK_TAG,
   type UrlPolicy,
 } from '@astl/core';
@@ -299,7 +300,7 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
 }
 
 const isBlock = (node: Node): boolean =>
-  isElement(node) && (BLOCK_TAGS.has(node.tag) || node.tag === FIGURE_TAG);
+  isElement(node) && (BLOCK_TAGS.has(node.tag) || node.tag === FIGURE_TAG || node.tag === TABLE_TAG);
 
 /**
  * The HTML of help content as a browser rebuilds it, like the view's (see the end of `compileDocument`). Blocks lose

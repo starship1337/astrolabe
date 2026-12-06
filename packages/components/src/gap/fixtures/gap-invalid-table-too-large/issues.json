@@ -1,0 +1,7 @@
+[
+  {
+    "code": "TABLE_TOO_LARGE",
+    "severity": "error",
+    "path": "astl-doc > table[1]"
+  }
+]

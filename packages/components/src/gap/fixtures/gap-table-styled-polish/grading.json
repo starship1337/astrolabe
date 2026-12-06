@@ -1,0 +1,42 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "pustynia": "empty", "morze": "empty" }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": { "pustynia": "na pustyni", "morze": "nad morzem" },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": { "pustynia": "correct", "morze": "correct" }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": { "pustynia": "w lesie", "morze": "w górach" },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "pustynia": "incorrect", "morze": "incorrect" }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "pustynia": ["na pustyni"], "morze": ["w morzu"] },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": { "pustynia": "empty", "morze": "empty" }
+    }
+  }
+]

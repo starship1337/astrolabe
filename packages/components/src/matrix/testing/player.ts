@@ -88,6 +88,11 @@ export async function settle(mounted: Mounted): Promise<void> {
   for (let frame = 0; frame < 300 && !media.every((m) => m.readyState > 0 || m.error !== null); frame++) {
     await new Promise((resolve) => requestAnimationFrame(resolve));
   }
+  // A table's box learns whether it scrolls (a stop of the keyboard then) from a ResizeObserver after a layout, and
+  // updates a frame later.
+  if (mounted.root.querySelector('.astl-table') !== null) {
+    for (let frame = 0; frame < 3; frame++) await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
 }
 
 /**
@@ -198,8 +203,9 @@ type CanvasItem =
   | { readonly stop: HTMLElement };
 
 /**
- * Components, links with an href and the controls of help rows (hint, check, "Why?") of one page in DOM order
- * (components are not entered: their stops are theirs).
+ * Components, links with an href, the controls of help rows (hint, check, "Why?") and the box of a table while it
+ * scrolls sideways (a stop of its own, before what the table holds) of one page in DOM order (components are not
+ * entered: their stops are theirs).
  */
 function canvasItems(mounted: Mounted, page: number): CanvasItem[] {
   const pageElement = pageElements(mounted)[page];
@@ -215,6 +221,8 @@ function canvasItems(mounted: Mounted, page: number): CanvasItem[] {
         continue;
       }
       if (child.localName === 'a' && child.hasAttribute('href')) items.push({ stop: child as HTMLElement });
+      if (child.classList.contains('astl-table-scroll') && (child as HTMLElement).tabIndex === 0)
+        items.push({ stop: child as HTMLElement });
       if (child.classList.contains('astl-help')) {
         // A row with nothing to show is hidden; on a hidden page its controls are stops once the page shows.
         if (!(child as HTMLElement).hidden)

@@ -124,11 +124,11 @@ export class GapElement extends SingleSlotElement {
       .control {
         min-inline-size: min(
           calc(var(--astl-gap-chars) * 1ch + var(--astl-gap-edges)),
-          calc(100% - var(--astl-gap-icon) - var(--astl-gap-tail))
+          calc(var(--astl-inline-line, 100%) - var(--astl-gap-icon) - var(--astl-gap-tail))
         );
         max-inline-size: min(
           calc(${MAX_CHARS}ch + var(--astl-gap-edges)),
-          calc(100% - var(--astl-gap-icon) - var(--astl-gap-tail))
+          calc(var(--astl-inline-line, 100%) - var(--astl-gap-icon) - var(--astl-gap-tail))
         );
         padding-inline: var(--astl-space-2);
         field-sizing: content;
@@ -137,7 +137,7 @@ export class GapElement extends SingleSlotElement {
     // Resizable: no 40-character cap, the line is the limit.
     css`
       :host([variant='resizable']) .control {
-        max-inline-size: calc(100% - var(--astl-gap-icon) - var(--astl-gap-tail));
+        max-inline-size: calc(var(--astl-inline-line, 100%) - var(--astl-gap-icon) - var(--astl-gap-tail));
       }
     `,
     // The text after the gap (a full stop) follows the answer's last line. Partial (a double border) takes the focus

@@ -328,6 +328,9 @@ const ALLOWED: ReadonlyMap<string, Kind> = new Map<string, Kind>([
   // Nothing an author would write: Chromium expands `border` with it, and a style must survive that.
   ['border-image', words('none', 'initial')],
   ['border-radius', upTo(4, corner)],
+  // A table's: rounded corners take `separate`.
+  ['border-collapse', words('separate', 'collapse')],
+  ['border-spacing', upTo(2, size({ px: [0, 16] }))],
   ...CORNERS.map((at): [string, Kind] => [`border-${at}-radius`, upTo(2, corner)]),
   ['box-shadow', boxShadow],
   // Size and flow.

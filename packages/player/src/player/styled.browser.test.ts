@@ -15,6 +15,7 @@ import { gapElement } from '../../../components/src/gap/element.js';
 import { longAnswerElement } from '../../../components/src/long-answer/element.js';
 import { markWordsElement } from '../../../components/src/mark-words/element.js';
 import { matchElement } from '../../../components/src/match/element.js';
+import { selectElement } from '../../../components/src/select/element.js';
 import { fixtures } from '../../../components/src/testing/fixtures.js';
 import { DEFAULT_STYLES } from '../../../editor/src/style-model.js';
 import { expectNoSeriousViolations } from '../testing/invariants.js';
@@ -33,7 +34,15 @@ const viewOf = (name: string): string => {
 
 beforeAll(() => {
   definePlayer({
-    elements: [gapElement, choiceElement, calloutElement, markWordsElement, matchElement, longAnswerElement],
+    elements: [
+      gapElement,
+      choiceElement,
+      calloutElement,
+      markWordsElement,
+      matchElement,
+      longAnswerElement,
+      selectElement,
+    ],
   });
 });
 
@@ -55,7 +64,7 @@ async function mount(view: string, width: number, theme: Theme | 'auto' = 'light
 
 const canvas = (player: AstlPlayer) => player.shadowRoot?.querySelector('.canvas') as HTMLElement;
 const find = (player: AstlPlayer, selector: string) => canvas(player).querySelector(selector) as HTMLElement;
-const computed = (el: Element) => getComputedStyle(el);
+const computed = (el: Element, pseudo?: string) => getComputedStyle(el, pseudo);
 
 const channels = (color: string): [number, number, number] => {
   const match = /rgba?\((\d+)[, ]+(\d+)[, ]+(\d+)/.exec(color);
@@ -669,5 +678,112 @@ describe('themes', () => {
       await expectNoSeriousViolations(player);
       expectInside(player);
     });
+  });
+});
+
+describe('tables', () => {
+  const frames = async (n = 3) => {
+    for (let i = 0; i < n; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
+  };
+  const boxes = (player: AstlPlayer) => [...canvas(player).querySelectorAll<HTMLElement>('.astl-table')];
+
+  it('Given a table, Then it stands in a box of its own, as wide as its column, its head tinted and its row headers lighter', async () => {
+    const player = await mount(viewOf('gap-table'), 800);
+    await frames();
+    const [box] = boxes(player);
+    const scroller = box?.firstElementChild as HTMLElement;
+    const table = scroller.firstElementChild as HTMLTableElement;
+    expect([scroller.className, table.localName, table.caption?.textContent]).toEqual([
+      'astl-table-scroll',
+      'table',
+      'Rocky planets',
+    ]);
+    expect(table.getBoundingClientRect().width).toBeCloseTo(scroller.clientWidth, 0);
+    expect([
+      box?.hasAttribute('data-more-end'),
+      box?.hasAttribute('data-wide'),
+      scroller.hasAttribute('tabindex'),
+    ]).toEqual([false, false, false]);
+    const head = table.querySelector('thead th') as HTMLElement;
+    const rowHead = table.querySelector('tbody th') as HTMLElement;
+    const cell = table.querySelector('tbody td') as HTMLElement;
+    expect(computed(head).backgroundColor).not.toBe(computed(rowHead).backgroundColor);
+    expect(computed(cell).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect([computed(head).textAlign, computed(head).fontWeight]).toEqual(['start', '700']);
+    // An author's alignment wins.
+    expect(computed(cell).textAlign).toBe('right');
+    expectInside(player);
+  });
+
+  it('Given a table too wide for a phone, Then it scrolls in its box at its content width, fades at the end, and is a named stop of the keyboard', async () => {
+    const player = await mount(viewOf('gap-table-wide'), 360);
+    await frames();
+    const [box] = boxes(player);
+    const scroller = box?.firstElementChild as HTMLElement;
+    expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
+    expect(box?.hasAttribute('data-wide')).toBe(true);
+    // Its content width: no cell of text wraps.
+    const cell = scroller.querySelector('tbody td') as HTMLElement;
+    expect(cell.getClientRects()).toHaveLength(1);
+    expect(scroller.querySelector('tbody td:nth-child(5)')?.getBoundingClientRect().height).toBeLessThan(60);
+    expect([box?.hasAttribute('data-more-start'), box?.hasAttribute('data-more-end')]).toEqual([false, true]);
+    expect([scroller.tabIndex, scroller.getAttribute('role'), scroller.getAttribute('aria-label')]).toEqual([
+      0,
+      'region',
+      'Table',
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(computed(box as HTMLElement, '::after').opacity).toBe('1');
+    // Scrolled to its end: the fade moves to the start.
+    scroller.scrollLeft = scroller.scrollWidth;
+    scroller.dispatchEvent(new Event('scroll'));
+    expect([box?.hasAttribute('data-more-start'), box?.hasAttribute('data-more-end')]).toEqual([true, false]);
+    expectInside(player);
+  });
+
+  it('Given the player widened again, Then the table goes back to its column and stops being a stop', async () => {
+    const player = await mount(viewOf('gap-table'), 300);
+    await frames();
+    const [box] = boxes(player);
+    const scroller = box?.firstElementChild as HTMLElement;
+    expect(box?.hasAttribute('data-wide')).toBe(true);
+    expect(scroller.getAttribute('aria-label')).toBe('Rocky planets');
+    player.style.inlineSize = '900px';
+    await frames(3);
+    expect([
+      box?.hasAttribute('data-wide'),
+      box?.hasAttribute('data-more-end'),
+      scroller.hasAttribute('tabindex'),
+    ]).toEqual([false, false, false]);
+  });
+
+  it('Given gaps and selects in cells of a narrow table, Then they keep their size and scroll with it instead of being squeezed', async () => {
+    const player = await mount(viewOf('gap-table-wide'), 360);
+    await frames();
+    const gap = canvas(player).querySelectorAll('astl-gap')[1] as HTMLElement;
+    const input = gap.shadowRoot?.querySelector('input') as HTMLInputElement;
+    // size="12": twelve characters and its edges.
+    expect(input.getBoundingClientRect().width).toBeGreaterThan(130);
+  });
+
+  it.each(['light', 'dark', 'hc'] as const)(
+    'Given tables in %s, Then axe finds nothing serious and nothing sticks out',
+    async (theme) => {
+      for (const name of ['gap-table', 'gap-table-wide', 'gap-table-styled-polish']) {
+        const player = await mount(viewOf(name), 360, theme);
+        await frames();
+        await expectNoSeriousViolations(player);
+        expectInside(player);
+        document.body.replaceChildren();
+      }
+    },
+  );
+
+  it('Given hc, Then the tints go and the lines take the text colour', async () => {
+    const player = await mount(viewOf('gap-table'), 800, 'hc');
+    await frames();
+    const head = find(player, 'thead th');
+    expect(computed(head).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(computed(head).borderBlockEndColor).toBe(computed(head).color);
   });
 });

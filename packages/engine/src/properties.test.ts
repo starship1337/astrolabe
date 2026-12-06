@@ -111,8 +111,14 @@ const TAGS = [
   'div',
   'section',
   'table',
+  'caption',
+  'thead',
   'tbody',
+  'tfoot',
+  'colgroup',
+  'col',
   'tr',
+  'th',
   'td',
   'font',
   'nobr',
@@ -292,11 +298,14 @@ function violations(root: ElementNode, view: boolean): string[] {
         out.push(`${el.tag}@${name}=${value}`);
     }
   };
+  // The parts of a table, kept only inside one (and only in its order: the analyser's own tests say which).
+  const tableParts = new Set(['caption', 'thead', 'tbody', 'tr', 'th', 'td']);
   const walk = (
     el: ElementNode,
     parent: ComponentManifest | null,
     content: 'flow' | 'inline' | 'text',
     inFigure = false,
+    inTable = false,
   ): void => {
     const def = byTag.get(el.tag);
     const spec = parent?.children.find((c) => c.tag === el.tag);
@@ -326,6 +335,11 @@ function violations(root: ElementNode, view: boolean): string[] {
     } else if (el.tag === 'figure' || (el.tag === 'figcaption' && inFigure)) {
       if (content !== 'flow') out.push(`${el.tag} in ${content}`);
       allowed(el, ['lang', 'dir']);
+    } else if (el.tag === 'table' || (tableParts.has(el.tag) && inTable)) {
+      if (el.tag === 'table' && content !== 'flow') out.push(`${el.tag} in ${content}`);
+      const spans =
+        el.tag === 'th' ? ['scope', 'colspan', 'rowspan'] : el.tag === 'td' ? ['colspan', 'rowspan'] : [];
+      allowed(el, ['lang', 'dir', ...spans]);
     } else {
       out.push(`tag ${el.tag}`);
     }
@@ -336,9 +350,10 @@ function violations(root: ElementNode, view: boolean): string[] {
         if (childSpec === undefined) out.push(`undeclared child ${child.tag}`);
         walk(child, def.manifest, childSpec?.content ?? 'text');
       } else {
-        // A caption holds inline text.
-        const inner = el.tag === 'figcaption' ? 'inline' : content;
-        walk(child, parent, inner, el.tag === 'figure');
+        // A caption and a cell hold inline text; a table's rows and cells stand in its parts.
+        const text = el.tag === 'figcaption' || el.tag === 'caption' || el.tag === 'th' || el.tag === 'td';
+        const structure = el.tag === 'table' || el.tag === 'thead' || el.tag === 'tbody' || el.tag === 'tr';
+        walk(child, parent, text ? 'inline' : content, el.tag === 'figure', structure && content === 'flow');
       }
     }
   };

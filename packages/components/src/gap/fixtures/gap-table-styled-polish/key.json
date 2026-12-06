@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "viewHash": "3cca4ab4e2c7f120f55519debfdcacfd772783e2145ec8f39d80a1d5d60c9816",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "ka4xx5bd6dqbdraaq": {
+      "kind": "text",
+      "group": "ka4xx5bd6dqbdraaq",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["na pustyni"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    },
+    "kcltg63hvi3lxuaew": {
+      "kind": "text",
+      "group": "kcltg63hvi3lxuaew",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "accept": ["w morzu", "nad morzem"],
+        "profile": {
+          "form": "NFC",
+          "space": "collapse",
+          "case": "insensitive",
+          "marks": "strict",
+          "punctuation": "ignore-edge",
+          "quotes": "fold"
+        },
+        "lang": "pl"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "ka4xx5bd6dqbdraaq",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["ka4xx5bd6dqbdraaq"],
+      "page": "kfsmxysojuu42fz3d"
+    },
+    {
+      "id": "kcltg63hvi3lxuaew",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kcltg63hvi3lxuaew"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

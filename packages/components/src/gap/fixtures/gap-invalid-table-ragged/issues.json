@@ -1,0 +1,7 @@
+[
+  {
+    "code": "TABLE_INVALID",
+    "severity": "error",
+    "path": "astl-doc > table[1] > tbody[1] > tr[2]"
+  }
+]

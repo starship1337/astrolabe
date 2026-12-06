@@ -30,6 +30,14 @@ import {
   PAGE_TAG,
   REMOVED_WITH_CONTENT,
   SUBTASK_TAG,
+  TABLE_BODY_TAG,
+  TABLE_CAPTION_TAG,
+  TABLE_CELL_TAG,
+  TABLE_HEAD_TAG,
+  TABLE_HEADER_CELL_TAG,
+  TABLE_ROW_TAG,
+  TABLE_SCOPES,
+  TABLE_TAG,
   TAG_ATTRIBUTES,
   TASK_ATTRIBUTES,
   TASK_LABEL_TAG,
@@ -136,6 +144,46 @@ function cleanFigure(el: Element, cleaning: Cleaning, components: boolean): void
   }
 }
 
+/** Keeps the children of `parent` whose tag is one of `tags`, each as `keep` cleans it; text stays, the rest goes. */
+function keepChildren(parent: Element, tags: readonly string[], keep: (child: Element) => void): void {
+  for (const node of Array.from(parent.childNodes)) {
+    if (node.nodeType === Node.TEXT_NODE) continue;
+    if (node.nodeType === Node.ELEMENT_NODE && tags.includes((node as Element).localName))
+      keep(node as Element);
+    else node.remove();
+  }
+}
+
+/**
+ * A table keeps its caption, its head and bodies of rows and their cells, nothing else: a caption and a cell hold rich
+ * inline text (and inline components unless the table is inside one); a header cell keeps its scope, both kinds their
+ * spans while they are whole numbers.
+ */
+function cleanTable(el: Element, cleaning: Cleaning, components: boolean): void {
+  keepAttributes(el, CONTENT_ATTRIBUTES);
+  const cells = (row: Element) =>
+    keepChildren(row, [TABLE_HEADER_CELL_TAG, TABLE_CELL_TAG], (cell) => {
+      keepAttributes(cell, [...CONTENT_ATTRIBUTES, ...(TAG_ATTRIBUTES[cell.localName] ?? [])]);
+      for (const name of ['colspan', 'rowspan']) {
+        if (!POSITIVE_INTEGER.test(cell.getAttribute(name) ?? '1')) cell.removeAttribute(name);
+      }
+      const scope = cell.getAttribute('scope');
+      if (scope !== null && !(TABLE_SCOPES as readonly string[]).includes(scope))
+        cell.removeAttribute('scope');
+      cleanContent(cell, cleaning, true, components);
+    });
+  const row = (tr: Element) => {
+    keepAttributes(tr, CONTENT_ATTRIBUTES);
+    cells(tr);
+  };
+  keepChildren(el, [TABLE_CAPTION_TAG, TABLE_HEAD_TAG, TABLE_BODY_TAG, TABLE_ROW_TAG], (part) => {
+    if (part.localName === TABLE_ROW_TAG) return row(part);
+    keepAttributes(part, CONTENT_ATTRIBUTES);
+    if (part.localName === TABLE_CAPTION_TAG) cleanContent(part, cleaning, true, components);
+    else keepChildren(part, [TABLE_ROW_TAG], row);
+  });
+}
+
 /**
  * Rich text and components, recursively. `inline` content (an option, a prompt) keeps inline tags only, and with
  * `components` (a caption) inline components too. The content of a rich block (`host`) keeps blocks and the host's
@@ -196,6 +244,8 @@ export function cleanContent(
       el.replaceChildren(el.textContent ?? '');
     } else if (tag === FIGURE_TAG && !inline) {
       cleanFigure(el, cleaning, components);
+    } else if (tag === TABLE_TAG && !inline) {
+      cleanTable(el, cleaning, components);
     } else if (INLINE_TAGS.has(tag) || (BLOCK_TAGS.has(tag) && !inline)) {
       const url = URL_ATTRIBUTES[tag];
       const allowed = [...CONTENT_ATTRIBUTES, ...(TAG_ATTRIBUTES[tag] ?? [])];
@@ -319,7 +369,9 @@ export function isBook(fragment: DocumentFragment): boolean {
 /** Whether a read view needs the module of styles and layouts (which draws badges, frames and tasks too). */
 export function isStyled(fragment: DocumentFragment): boolean {
   return (
-    fragment.querySelector(`[${INERT_STYLE}],${COLUMNS_TAG},${BADGE_TAG},${BOX_TAG},${TASK_TAG}`) !== null
+    fragment.querySelector(
+      `[${INERT_STYLE}],${COLUMNS_TAG},${BADGE_TAG},${BOX_TAG},${TASK_TAG},${TABLE_TAG}`,
+    ) !== null
   );
 }
 

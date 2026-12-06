@@ -24,6 +24,8 @@ import {
   type MessageParams,
   RULE_TAG,
   SUBTASK_TAG,
+  TABLE_CAPTION_TAG,
+  TABLE_TAG,
   TASK_LABEL_TAG,
   TASK_TAG,
 } from '@astl/core';
@@ -41,6 +43,7 @@ import {
   boxCss,
   TASK_ICON_PATHS,
   TASK_MARK_PATH,
+  tableCss,
   taskCss,
   tokens,
 } from '@astl/tokens';
@@ -374,6 +377,7 @@ const styledSheet = css`
   ${unsafeCSS(badgeCss('.canvas astl-badge'))}
   ${unsafeCSS(boxCss('.canvas', ":host([data-theme='hc']) .canvas"))}
   ${unsafeCSS(taskCss('.canvas', ":host([data-theme='hc']) .canvas", '(max-inline-size: 30rem)'))}
+  ${unsafeCSS(tableCss('.canvas', ":host([data-theme='hc']) .canvas"))}
   @container (max-inline-size: 30rem) {
     .canvas [style*='float'] {
       float: none !important;
@@ -390,6 +394,80 @@ const styledSheet = css`
     }
   }
 `.styleSheet;
+
+/**
+ * Puts each table in a box of its own (`.astl-table` around `.astl-table-scroll`) that scrolls sideways when the table
+ * is wider than its column, so the page never does. A table that cannot fit even with its text wrapped as tight as it
+ * goes is laid out as wide as its content wants (`data-wide`), every cell on as few lines as it can, since it scrolls
+ * anyway; it goes back to its column's width once the column is as wide as that tightest layout was. While it scrolls,
+ * the box shows a fading edge on each side with more to see (`data-more-start`, `data-more-end`), and is a stop of the
+ * keyboard, so the arrows scroll it: a region named by the caption, else "Table". Kept up to date as the box or the
+ * table changes size (an answer, a solution, a narrower page) and as it scrolls.
+ */
+export function markTables(content: ParentNode, t: (key: string, params?: MessageParams) => string): void {
+  const tables = [...content.querySelectorAll(TABLE_TAG)];
+  if (tables.length === 0) return;
+  const update = (scroller: HTMLElement): void => {
+    const box = scroller.parentElement as HTMLElement;
+    const table = scroller.firstElementChild as HTMLElement;
+    // Wide while the column is narrower than the tightest layout, measured as the table first overflowed in it.
+    const tightest = Number(box.dataset.tightest ?? 0);
+    if (!box.hasAttribute('data-wide') && scroller.scrollWidth > scroller.clientWidth + 1) {
+      box.dataset.tightest = String(table.offsetWidth);
+      box.setAttribute('data-wide', '');
+    } else if (box.hasAttribute('data-wide') && scroller.clientWidth >= tightest) {
+      box.removeAttribute('data-wide');
+      delete box.dataset.tightest;
+    }
+    const max = scroller.scrollWidth - scroller.clientWidth;
+    // Negative to the left in a right-to-left box.
+    const at = Math.abs(scroller.scrollLeft);
+    const scrolls = max > 1;
+    box.toggleAttribute('data-more-start', scrolls && at > 1);
+    box.toggleAttribute('data-more-end', scrolls && at < max - 1);
+    if (scrolls) {
+      const caption = scroller.querySelector<HTMLElement>(`:scope > table > ${TABLE_CAPTION_TAG}`);
+      // The edges fade beside the rows, under the caption (through the CSSOM, which a strict CSP allows).
+      box.style.setProperty('--astl-table-caption', `${caption?.offsetHeight ?? 0}px`);
+      scroller.tabIndex = 0;
+      scroller.setAttribute('role', 'region');
+      scroller.setAttribute('aria-label', caption?.textContent?.trim() || t('table.label'));
+    } else {
+      scroller.removeAttribute('tabindex');
+      scroller.removeAttribute('role');
+      scroller.removeAttribute('aria-label');
+    }
+  };
+  // A frame later: a table laid out at its content width changes size, which an update inside the observer's callback
+  // would report again.
+  const observer =
+    typeof ResizeObserver === 'function'
+      ? new ResizeObserver((entries) => {
+          for (const { target } of entries) {
+            // A view taken down: nothing more to follow.
+            if (!target.isConnected) observer?.unobserve(target);
+            else {
+              const scroller = (
+                target.localName === TABLE_TAG ? target.parentElement : target
+              ) as HTMLElement;
+              requestAnimationFrame(() => update(scroller));
+            }
+          }
+        })
+      : null;
+  for (const table of tables) {
+    const box = document.createElement('div');
+    box.className = 'astl-table';
+    const scroller = document.createElement('div');
+    scroller.className = 'astl-table-scroll';
+    table.replaceWith(box);
+    box.append(scroller);
+    scroller.append(table);
+    scroller.addEventListener('scroll', () => update(scroller), { passive: true });
+    observer?.observe(scroller);
+    observer?.observe(table);
+  }
+}
 
 /** Adopts the stylesheet of styles and layouts in a player's root, once. */
 export function adoptStyledSheet(root: Node): void {
