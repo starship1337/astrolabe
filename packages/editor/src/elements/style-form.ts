@@ -1,10 +1,16 @@
 import {
+  BOX_ICONS,
+  BOX_TITLE_PLACES,
+  BOX_VARIANTS,
+  type EditorFrameAttribute,
+  type EditorFrameEdit,
   type EditorLayoutEdit,
   type EditorLayoutShape,
   type EditorStyleChanges,
   type EditorStyleRule,
   type EditorStyleTarget,
   type EditorStyleTargetKind,
+  MAX_BADGE_PALETTE,
   RULE_TAG,
 } from '@astl/core';
 import {
@@ -126,6 +132,9 @@ const sectionsOf = (
         spacing,
         text,
       ];
+    case 'frame':
+      // Its colour, look and title are its own fields; an author's style can draw another border, a radius, a shadow.
+      return [box, spacing, text];
     case 'component':
       // Placed as a picture is: an exercise can float with text beside it.
       return [text, box, spacing, place];
@@ -188,7 +197,8 @@ export class AstlStyleForm extends AuthoringElement {
     kitStyles,
     colorStyles,
     // A summary stays a list item, which keeps the marker that says it opens; its padding makes the line a target. The
-    // layout's commands go in a row from the start, wrapping when narrow; its question has a line of its own.
+    // commands of a layout or a frame go in a row from the start, wrapping when narrow; its question has a line of its
+    // own.
     css`
       .form {
         display: flex;
@@ -278,6 +288,14 @@ export class AstlStyleForm extends AuthoringElement {
       .layout [role='alert'] {
         flex-basis: 100%;
       }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: var(--astl-space-2);
+        min-block-size: var(--astl-target-min);
+        font-weight: 400;
+        cursor: pointer;
+      }
     `,
   ];
 
@@ -297,7 +315,7 @@ export class AstlStyleForm extends AuthoringElement {
   #saveLabel = '';
   /** What the form was last showing: moving to another element forgets the last refusals. */
   #shown = '';
-  /** "Delete with content" was pressed on a layout that holds some: the form asks first. */
+  /** "Delete with content" was pressed on a layout or a frame that holds some: the form asks first. */
   #askDelete = false;
 
   constructor() {
@@ -634,6 +652,124 @@ export class AstlStyleForm extends AuthoringElement {
     this.requestUpdate();
   }
 
+  #editFrame(edit: EditorFrameEdit): void {
+    this.#askDelete = false;
+    this.#styles()?.editFrame?.(edit);
+    this.requestUpdate();
+  }
+
+  /** The row that removes a layout or a frame, keeping its content or with it: asks first when there is some to lose. */
+  #removeRow(
+    kind: 'layout' | 'frame',
+    empty: boolean,
+    edit: (edit: 'unwrap' | 'delete') => void,
+  ): TemplateResult {
+    return html`<div class="layout wide field" role="group" aria-label=${this.t(`${kind}.section`)}>
+      ${
+        this.#askDelete
+          ? html`<span role="alert">${this.t(`${kind}.confirm`)}</span>
+              <button type="button" @click=${() => edit('delete')}>${this.t('layout.confirmDelete')}</button>
+              <button
+                type="button"
+                data-cancel
+                @click=${() => {
+                  this.#askDelete = false;
+                  this.requestUpdate();
+                }}
+              >
+                ${this.t('layout.cancel')}
+              </button>`
+          : html`<button type="button" data-edit="unwrap" @click=${() => edit('unwrap')}>
+                ${this.t(`${kind}.unwrap`)}
+              </button>
+              <button
+                type="button"
+                data-edit="delete"
+                @click=${() => {
+                  if (empty) edit('delete');
+                  else {
+                    this.#askDelete = true;
+                    this.requestUpdate();
+                    void this.updateComplete.then(() =>
+                      this.renderRoot.querySelector<HTMLElement>('[data-cancel]')?.focus(),
+                    );
+                  }
+                }}
+              >
+                ${this.t(`${kind}.delete`)}
+              </button>`
+      }
+    </div>`;
+  }
+
+  /**
+   * The frame's own commands, first in its form and open: where its title goes, its look, its icon and its colour (each
+   * written value, or the default, which writes none), its tag, then the frame removed with its content kept or deleted
+   * with it, which asks first when there is content to lose. Its style sections follow, closed.
+   */
+  #frame(): TemplateResult | typeof nothing {
+    const styles = this.#styles();
+    const state = styles?.frame?.() ?? null;
+    if (styles?.editFrame === undefined || state === null) return nothing;
+    const select = (
+      attribute: EditorFrameAttribute,
+      key: string,
+      options: readonly { readonly value: string; readonly label: string }[],
+    ) => {
+      const written = state.look[attribute] ?? '';
+      const value = options.some((option) => option.value === written) ? written : '';
+      return html`<div class="field" part="field">
+        <label for="frame-${attribute}" part="label">${this.t(key)}</label>
+        <select
+          id="frame-${attribute}"
+          data-frame=${attribute}
+          @change=${(event: Event) => {
+            const next = (event.target as HTMLSelectElement).value;
+            this.#editFrame({ attribute, value: next === '' ? null : next });
+          }}
+        >
+          ${options.map(
+            (option) =>
+              html`<option value=${option.value} ?selected=${option.value === value}>${option.label}</option>`,
+          )}
+        </select>
+      </div>`;
+    };
+    // The first value of each list is its default: it writes no attribute.
+    const named = (attribute: string, values: readonly string[]) =>
+      values.map((one, i) => ({ value: i === 0 ? '' : one, label: this.t(`frame.${attribute}.${one}`) }));
+    return html`<details open part="section" data-section="frame">
+      <summary>${this.t('frame.section')}</summary>
+      <div class="fields">
+        ${select('title-place', 'frame.titlePlace', named('titlePlace', BOX_TITLE_PLACES))}
+        ${select('variant', 'frame.variant', named('variant', BOX_VARIANTS))}
+        ${select('icon', 'frame.icon', [
+          { value: '', label: this.t('frame.icon.none') },
+          ...BOX_ICONS.map((icon) => ({ value: icon, label: this.t(`frame.icon.${icon}`) })),
+        ])}
+        ${select('palette', 'frame.palette', [
+          { value: '', label: this.t('frame.palette.accent') },
+          ...Array.from({ length: MAX_BADGE_PALETTE }, (_, i) => ({
+            value: String(i + 1),
+            label: this.t('style.color.swatch', { n: i + 1 }),
+          })),
+        ])}
+        <div class="field wide" part="field">
+          <label class="check" part="label">
+            <input
+              type="checkbox"
+              data-frame="tag"
+              .checked=${live(state.tag)}
+              @change=${(event: Event) => this.#editFrame({ tag: (event.target as HTMLInputElement).checked })}
+            />
+            <span>${this.t('frame.tag')}</span>
+          </label>
+        </div>
+        ${this.#removeRow('frame', state.empty, (edit) => this.#editFrame(edit))}
+      </div>
+    </details>`;
+  }
+
   /**
    * The layout's own commands, first in its form and open: another shape, its columns removed with their content kept,
    * or deleted with it, which asks first when there is content to lose. Its style sections follow, closed.
@@ -642,7 +778,6 @@ export class AstlStyleForm extends AuthoringElement {
     const styles = this.#styles();
     const state = styles?.layout?.() ?? null;
     if (styles?.editLayout === undefined || state === null) return nothing;
-    const ask = this.#askDelete;
     return html`<details open part="section" data-section="layout">
       <summary>${this.t('layout.section')}</summary>
       <div class="fields">
@@ -664,43 +799,7 @@ export class AstlStyleForm extends AuthoringElement {
             )}
           </select>
         </div>
-        <div class="layout wide field" role="group" aria-label=${this.t('layout.section')}>
-          ${
-            ask
-              ? html`<span role="alert">${this.t('layout.confirm')}</span>
-                  <button type="button" @click=${() => this.#editLayout('delete')}>
-                    ${this.t('layout.confirmDelete')}
-                  </button>
-                  <button
-                    type="button"
-                    data-cancel
-                    @click=${() => {
-                      this.#askDelete = false;
-                      this.requestUpdate();
-                    }}
-                  >
-                    ${this.t('layout.cancel')}
-                  </button>`
-              : html`<button type="button" @click=${() => this.#editLayout('unwrap')}>
-                    ${this.t('layout.unwrap')}
-                  </button>
-                  <button
-                    type="button"
-                    @click=${() => {
-                      if (state.empty) this.#editLayout('delete');
-                      else {
-                        this.#askDelete = true;
-                        this.requestUpdate();
-                        void this.updateComplete.then(() =>
-                          this.renderRoot.querySelector<HTMLElement>('[data-cancel]')?.focus(),
-                        );
-                      }
-                    }}
-                  >
-                    ${this.t('layout.delete')}
-                  </button>`
-          }
-        </div>
+        ${this.#removeRow('layout', state.empty, (edit) => this.#editLayout(edit))}
       </div>
     </details>`;
   }
@@ -730,10 +829,10 @@ export class AstlStyleForm extends AuthoringElement {
               : 'tag';
     const sections = sectionsOf(kind, inFigure);
     const own = this.#draft ?? style;
-    // A layout's form starts with its commands; then its style, closed.
-    const layout = element?.kind === 'layout';
+    // A layout's or a frame's form starts with its commands; then its style, closed.
+    const layout = element?.kind === 'layout' || element?.kind === 'frame';
     return html`<div class="form" part="root" lang=${lang} dir=${dir} data-kind=${kind}>
-      ${layout ? this.#layout() : nothing}
+      ${element?.kind === 'layout' ? this.#layout() : element?.kind === 'frame' ? this.#frame() : nothing}
       ${sections.map(
         (
           [section, fields],

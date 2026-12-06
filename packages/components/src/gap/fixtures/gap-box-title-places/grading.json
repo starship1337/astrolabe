@@ -1,0 +1,77 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "largest": "empty",
+        "rings": "empty",
+        "red": "empty",
+        "count": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "largest": "Jupiter",
+      "rings": "Saturn",
+      "red": "Mars",
+      "count": "eight"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "largest": "correct",
+        "rings": "correct",
+        "red": "correct",
+        "count": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "largest": "zzz",
+      "rings": "zzz",
+      "red": "zzz",
+      "count": "zzz"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "largest": "incorrect",
+        "rings": "incorrect",
+        "red": "incorrect",
+        "count": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "largest": ["Jupiter"],
+      "rings": ["Saturn"],
+      "red": ["Mars"],
+      "count": ["eight"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "largest": "empty",
+        "rings": "empty",
+        "red": "empty",
+        "count": "empty"
+      }
+    }
+  }
+]

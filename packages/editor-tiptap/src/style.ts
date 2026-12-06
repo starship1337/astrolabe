@@ -11,7 +11,16 @@ import type {
   EditorStyleTarget,
   EditorStyleTargetKind,
 } from '@astl/core';
-import { CAPTION_TAG, COLUMN_TAG, COLUMNS_TAG, FIGURE_TAG, RULE_TAG } from '@astl/core';
+import {
+  BOX_LABEL_TAG,
+  BOX_TAG,
+  BOX_TITLE_TAG,
+  CAPTION_TAG,
+  COLUMN_TAG,
+  COLUMNS_TAG,
+  FIGURE_TAG,
+  RULE_TAG,
+} from '@astl/core';
 import {
   cleanClass,
   cleanStyle,
@@ -26,7 +35,8 @@ import type { Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import type { Mark as PMMark, Node as PMNode } from '@tiptap/pm/model';
 import { type EditorState, NodeSelection, TextSelection, type Transaction } from '@tiptap/pm/state';
-import { LAYOUT, LAYOUT_COLUMN, RULE } from './blocks.js';
+import { BOX, BOX_LABEL, BOX_TITLE, LAYOUT, LAYOUT_COLUMN, RULE } from './blocks.js';
+import { editFrameIn, frameAt, frameState } from './frames.js';
 import { editLayoutIn, layoutAt, layoutState } from './layouts.js';
 
 type Attributes = Record<string, string>;
@@ -188,7 +198,11 @@ export function createStyles(
           ? 'p'
           : node.type.name === 'heading'
             ? `h${node.attrs.level as number}`
-            : tagOf(node),
+            : node.type.name === BOX_TITLE
+              ? BOX_TITLE_TAG
+              : node.type.name === BOX_LABEL
+                ? BOX_LABEL_TAG
+                : tagOf(node),
       pos,
       node,
       holder: figure ? 'caption' : rich ? null : 'attributes',
@@ -231,6 +245,8 @@ export function createStyles(
         });
       else if (selected.type.name === RULE)
         out.push({ kind: 'rule', tag: RULE_TAG, pos: selection.from, node: selected, holder: 'attributes' });
+      else if (selected.type.name === BOX)
+        out.push({ kind: 'frame', tag: BOX_TAG, pos: selection.from, node: selected, holder: 'attributes' });
     }
     if (selected === null && $from.parent.isTextblock)
       out.push(blockPlace($from.parent, $from.before($from.depth)));
@@ -259,6 +275,8 @@ export function createStyles(
         out.push({ kind: 'column', tag: COLUMN_TAG, pos, node, holder: 'attributes' });
       else if (node.type.name === LAYOUT)
         out.push({ kind: 'layout', tag: COLUMNS_TAG, pos, node, holder: 'attributes' });
+      else if (node.type.name === BOX)
+        out.push({ kind: 'frame', tag: BOX_TAG, pos, node, holder: 'attributes' });
     }
     return out;
   };
@@ -575,15 +593,16 @@ export function createStyles(
       closeHistoryNow();
       insert(html);
       if (editor.state.doc === before) return false;
-      // The cursor into the first empty block of the new layout (the text column, beside a picture).
+      // The cursor into the first empty block of the new layout (the text column, beside a picture) or frame (its title).
+      const name = /^\s*<astl-box[\s>]/.test(html) ? BOX : LAYOUT;
       const { $from } = editor.state.selection;
       let at: number | null = null;
       for (let depth = $from.depth; at === null && depth > 0; depth--) {
-        if ($from.node(depth).type.name === LAYOUT) at = $from.before(depth);
+        if ($from.node(depth).type.name === name) at = $from.before(depth);
       }
       if (at === null) {
         // After a layout at the end of its page, the selection is on what follows it.
-        at = $from.nodeBefore?.type.name === LAYOUT ? $from.pos - $from.nodeBefore.nodeSize : null;
+        at = $from.nodeBefore?.type.name === name ? $from.pos - $from.nodeBefore.nodeSize : null;
       }
       const layout = at === null ? null : editor.state.doc.nodeAt(at);
       if (at === null || layout === null) {
@@ -618,6 +637,19 @@ export function createStyles(
       if (at === null) return false;
       const done = step((tr) => editLayoutIn(tr, at, edit));
       if (done) editor.view.focus();
+      return done;
+    },
+    frame() {
+      if (editor.isDestroyed) return null;
+      const at = frameAt(editor.state);
+      return at === null ? null : frameState(at.node);
+    },
+    editFrame(edit) {
+      const at = frameAt(editor.state);
+      if (at === null) return false;
+      const done = step((tr) => editFrameIn(tr, at, edit));
+      // The look keeps the focus in the form; a tag added takes it, to be written in; the frame gone, the text.
+      if (done && (typeof edit === 'string' || ('tag' in edit && edit.tag))) editor.view.focus();
       return done;
     },
   };

@@ -15,7 +15,7 @@
  * - a font size is clamped: relative sizes compound through nesting;
  * - a width stays within its box: an inline `max-width` would beat any cap in a sheet.
  */
-import { INERT_STYLE, RULE_TAG } from '@astl/core';
+import { BOX_LABEL_TAG, BOX_TAG, BOX_TITLE_TAG, INERT_STYLE, RULE_TAG } from '@astl/core';
 import {
   cleanStyle,
   overStyleColor,
@@ -24,7 +24,7 @@ import {
   type StyleDeclaration,
   styleContrast,
 } from '@astl/core/declarations';
-import { badgeCss, tokens } from '@astl/tokens';
+import { BOX_ICON_PATHS, badgeCss, boxCss, tokens } from '@astl/tokens';
 import { css, unsafeCSS } from 'lit';
 
 /**
@@ -181,6 +181,45 @@ export function applyStyles(taken: TakenStyles, fragment: DocumentFragment, cont
   });
 }
 
+/**
+ * The frames of mounted content: one with a title becomes a region named by its words (a picture there names it by
+ * its alt; the tag is not in the name); without one, or with an empty one, a frame is no landmark. Its icon goes first
+ * in the title, its words in one span (`astl-box-text`), its tag at the end of the title's row. Done on
+ * the copy that gets mounted, after its styles, so nothing in the view changes.
+ */
+export function markBoxes(content: ParentNode): void {
+  let n = 0;
+  for (const box of content.querySelectorAll<HTMLElement>(BOX_TAG)) {
+    const title = box.querySelector<HTMLElement>(`:scope > ${BOX_TITLE_TAG}`);
+    if (title === null) continue;
+    // Its words in one box of the row, so a word in bold or a badge flows with the rest; they alone name the frame.
+    const text = document.createElement('span');
+    text.className = 'astl-box-text';
+    text.append(...title.childNodes);
+    title.append(text);
+    // An empty title names nothing: no landmark then.
+    if ((text.textContent ?? '').trim() !== '' || text.querySelector('img[alt]:not([alt=""])') !== null) {
+      text.id = `astl-box-title-${++n}`;
+      box.setAttribute('role', 'region');
+      box.setAttribute('aria-labelledby', text.id);
+    }
+    const path = BOX_ICON_PATHS[box.getAttribute('icon') ?? ''];
+    if (path !== undefined) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 20 20');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.classList.add('astl-box-icon');
+      const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      shape.setAttribute('d', path);
+      svg.append(shape);
+      title.prepend(svg);
+    }
+    const tag = box.querySelector<HTMLElement>(`:scope > ${BOX_LABEL_TAG}`);
+    if (tag !== null) title.append(tag);
+  }
+}
+
+/** Each palette slot as a frame's colour and tint. */
 // Pages hold their floats. `:not([hidden])` because `.canvas astl-page` would otherwise beat `astl-page[hidden]`.
 // An author's `display` must not bring back what the player or a component hides.
 // The card never scrolls sideways whatever is nested in it (the caps stop one element, not ten inside each other): it
@@ -230,6 +269,7 @@ const styledSheet = css`
     --astl-badge-off-ink: currentcolor;
   }
   ${unsafeCSS(badgeCss('.canvas astl-badge'))}
+  ${unsafeCSS(boxCss('.canvas', ":host([data-theme='hc']) .canvas"))}
   @container (max-inline-size: 30rem) {
     .canvas [style*='float'] {
       float: none !important;

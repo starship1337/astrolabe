@@ -79,6 +79,7 @@ export type { EditorFont, EditorStylePreset, LayoutName } from './style-model.js
 export {
   DEFAULT_FONTS,
   DEFAULT_STYLES,
+  FRAME_SOURCE,
   LAYOUT_COLUMNS,
   LAYOUT_SHAPES,
   LAYOUTS,

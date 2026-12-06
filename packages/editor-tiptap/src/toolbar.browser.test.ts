@@ -345,6 +345,7 @@ describe('"Elements" and "Templates"', () => {
       'layout-wide-narrow',
       'layout-narrow-wide',
       'layout-picture-text',
+      'frame',
       'rule',
     ]);
     await userEvent.keyboard('{Escape}');

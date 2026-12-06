@@ -4,6 +4,7 @@
  * own, imported when the view first opens, so the editor's first load goes without it.
  */
 import {
+  BOX_TAG,
   COLUMN_TAG,
   COLUMNS_TAG,
   DOC_TAG,
@@ -25,6 +26,7 @@ const LAID_OUT: ReadonlySet<string> = new Set([
   PAGE_TAG,
   COLUMNS_TAG,
   COLUMN_TAG,
+  BOX_TAG,
   'ul',
   'ol',
   'blockquote',
@@ -36,9 +38,9 @@ const INDENT = '  ';
 const WHITE_SPACE = /^[\t\n\f\r ]*$/;
 
 /**
- * A source laid out for reading. In the document, a page, a layout, a column, a list and a quote (and at the top)
- * that hold elements and only inter-element white space, each child element goes on a line of its own, indented two
- * spaces per level, and the end tag on its own line: white space there means nothing to Astrolabe, to the editor or
+ * A source laid out for reading. In the document, a page, a layout, a column, a frame, a list and a quote (and at the
+ * top) that hold elements and only inter-element white space, each child element goes on a line of its own, indented
+ * two spaces per level, and the end tag on its own line: white space there means nothing to Astrolabe, to the editor or
  * to a browser. Everything else (paragraphs, headings, list items, figures, rules, components) is written as
  * `serializeHtml` writes it, on one line, so no white space is added where it would count: a component keeps its
  * children as data, text included.

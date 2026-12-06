@@ -1800,6 +1800,25 @@ describe('layouts and named styles', () => {
     expect(points).toBe(3);
   });
 
+  it('Given a frame, Then the outline lists the blocks it holds in reading order, its title and tag aside', () => {
+    const framed =
+      `<astl-doc lang="en"><astl-page id="p1"><p>Top</p><astl-box title-place="border"><astl-box-title>Remember</astl-box-title>` +
+      `<astl-box-tag>note</astl-box-tag><p>A <astl-gap id="g1" answer="x"></astl-gap></p>${question('q1')}</astl-box>` +
+      `<p>End</p></astl-page></astl-doc>`;
+    const { pages, points } = en.outline(framed);
+    expect(pages[0]?.blocks.map((b) => [b.kind, b.id])).toEqual([
+      ['text', null],
+      ['text', null],
+      ['component', 'q1'],
+      ['text', null],
+    ]);
+    expect(points).toBe(2);
+    // Its questions are numbered as the outline counts them.
+    const source = framed.replace('id="a" correct', 'id="a"');
+    const issue = en.validate(source).issues.find((i) => i.at.element === 'q1');
+    expect(issue === undefined ? '' : en.describe(issue, source)).toContain('3');
+  });
+
   it('Given only named styles and a component, Then the outline has no text block', () => {
     const { pages } = en.outline(`<astl-doc lang="en">${RULE}${question('q1')}</astl-doc>`);
     expect(pages[0]?.blocks.map((b) => b.id)).toEqual(['q1']);

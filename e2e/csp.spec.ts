@@ -217,6 +217,31 @@ test('Given the strict CSP, When a view has badges, Then each is drawn in its sh
   expect(await styleViolations(page)).toEqual([]);
 });
 
+test('Given the strict CSP, When a view has frames, Then each title place, look and icon is drawn with no policy violation, each frame a named region, and a gap in one works', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  const { scripts } = await strictAttempt(page, 'gap/gap-box-title-places');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const pill = player(page).locator('astl-box[title-place="pill"] > astl-box-title');
+  await expect(pill).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(player(page).locator('astl-box[variant="soft"]')).not.toHaveCSS(
+    'background-color',
+    'rgba(0, 0, 0, 0)',
+  );
+  await expect(
+    player(page).locator('astl-box[icon="book"] > astl-box-title > svg.astl-box-icon'),
+  ).toHaveCount(1);
+  await expect(page.getByRole('region', { name: 'Remember', exact: true })).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await player(page).locator('astl-gap input').first().fill('Jupiter');
+  await checkEach(player(page));
+  await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 4 }));
+  expect(scripts.filter((script) => script.includes('/chunks/styled-'))).toHaveLength(1);
+  expect(await styleViolations(page)).toEqual([]);
+});
+
 test('Given the strict CSP, When a layout has columns with a block component, Then at 320 px a student gets one column in reading order with no policy violation', async ({
   page,
 }) => {

@@ -4,6 +4,10 @@ import {
   BADGE_ATTRIBUTES,
   BADGE_TAG,
   BLOCK_TAGS,
+  BOX_ATTRIBUTES,
+  BOX_LABEL_TAG,
+  BOX_TAG,
+  BOX_TITLE_TAG,
   CAPTION_TAG,
   CHECK_ATTRIBUTES,
   CHECK_TAG,
@@ -158,6 +162,13 @@ export function cleanContent(
     } else if ((tag === COLUMNS_TAG || tag === COLUMN_TAG) && components && !inline) {
       keepAttributes(el, CONTENT_ATTRIBUTES);
       cleanContent(el, cleaning, false);
+    } else if (tag === BOX_TAG && components && !inline) {
+      keepAttributes(el, [...CONTENT_ATTRIBUTES, ...BOX_ATTRIBUTES]);
+      cleanContent(el, cleaning, false);
+    } else if ((tag === BOX_TITLE_TAG || tag === BOX_LABEL_TAG) && parent.localName === BOX_TAG) {
+      // A frame's head: inline text, a badge or a picture, no component.
+      keepAttributes(el, CONTENT_ATTRIBUTES);
+      cleanContent(el, cleaning, true, false);
     } else if (tag === CHECK_TAG && components && !inline) {
       // A Check element: its attributes only; the help module draws it where practice checks a question at a time.
       keepAttributes(el, [...CHECK_ATTRIBUTES, 'lang', 'dir']);
@@ -256,16 +267,22 @@ export function readView(view: string): DocumentFragment {
   return template.content;
 }
 
+/** The custom elements of the format itself, which are no component and load no element. */
+const FORMAT_ELEMENTS: ReadonlySet<string> = new Set([
+  COLUMNS_TAG,
+  COLUMN_TAG,
+  CHECK_TAG,
+  BADGE_TAG,
+  BOX_TAG,
+  BOX_TITLE_TAG,
+  BOX_LABEL_TAG,
+]);
+
 /** The custom element tags in a read view: the lazy elements to load before it is cleaned. */
 export function viewTags(fragment: DocumentFragment): Set<string> {
   return new Set(
     Array.from(fragment.querySelectorAll('*'), (el) => el.localName).filter(
-      (tag) =>
-        tag.includes('-') &&
-        tag !== COLUMNS_TAG &&
-        tag !== COLUMN_TAG &&
-        tag !== CHECK_TAG &&
-        tag !== BADGE_TAG,
+      (tag) => tag.includes('-') && !FORMAT_ELEMENTS.has(tag),
     ),
   );
 }
@@ -280,9 +297,9 @@ export function isBook(fragment: DocumentFragment): boolean {
   return fragment.firstElementChild?.getAttribute('kind') === 'book';
 }
 
-/** Whether a read view needs the module of styles and layouts (which draws badges too). */
+/** Whether a read view needs the module of styles and layouts (which draws badges and frames too). */
 export function isStyled(fragment: DocumentFragment): boolean {
-  return fragment.querySelector(`[${INERT_STYLE}],${COLUMNS_TAG},${BADGE_TAG}`) !== null;
+  return fragment.querySelector(`[${INERT_STYLE}],${COLUMNS_TAG},${BADGE_TAG},${BOX_TAG}`) !== null;
 }
 
 /**

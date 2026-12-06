@@ -102,6 +102,8 @@ export const EngineIssue = {
   COLUMNS_INVALID: 'COLUMNS_INVALID',
   /** A badge with more text than MAX_BADGE_LENGTH characters: it shows whole, but no longer reads as a badge (warning). */
   BADGE_TOO_LONG: 'BADGE_TOO_LONG',
+  /** A frame (`astl-box`) inside another: frames do not nest. Its content is still validated, in the outer frame. */
+  BOX_NESTED: 'BOX_NESTED',
   /** A Check element (`astl-check`) with no questions to check: it does not show (warning). */
   CHECK_EMPTY: 'CHECK_EMPTY',
   /** A check names an id that is no element of the document: it is left out (warning). */

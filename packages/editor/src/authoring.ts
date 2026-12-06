@@ -7,6 +7,9 @@ import {
   BADGE_FILLS,
   BADGE_SHAPES,
   BADGE_TAG,
+  BOX_LABEL_TAG,
+  BOX_TAG,
+  BOX_TITLE_TAG,
   CHECK_FOR_ATTRIBUTE,
   CHECK_LABEL_ATTRIBUTE,
   CHECK_TAG,
@@ -248,6 +251,10 @@ export function pictureHtml(picture: PictureFields): string {
   const caption = String(picture.caption ?? '').trim();
   return caption === '' ? img : `<figure>${img}<figcaption>${escapeHtml(caption)}</figcaption></figure>`;
 }
+
+/** What a frame holds besides its title and tag: its blocks. */
+const frameContent = (box: ElementNode): readonly Node[] =>
+  box.children.filter((child) => !isElement(child, BOX_TITLE_TAG) && !isElement(child, BOX_LABEL_TAG));
 
 /**
  * Inserts a badge (`astl-badge`) at the cursor, as the insert menu's "Badge" does, for a host's own menu (its label and
@@ -758,6 +765,10 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
           for (const column of node.children) {
             if (isElement(column, COLUMN_TAG)) out.push(...blocks(column.children, checkOf));
           }
+        } else if (node.type === 'element' && node.tag === BOX_TAG) {
+          // Nor is a frame: what it holds is, its title and tag aside.
+          flush();
+          out.push(...blocks(frameContent(node), checkOf));
         } else if (node.type === 'element' && node.tag === CHECK_TAG) {
           flush();
           const id = idOf(node);
@@ -882,6 +893,12 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
               text = false;
               if (isElement(column, COLUMN_TAG)) walk(column.children);
             }
+            text = false;
+            continue;
+          }
+          if (node.type === 'element' && node.tag === BOX_TAG) {
+            text = false;
+            walk(frameContent(node));
             text = false;
             continue;
           }

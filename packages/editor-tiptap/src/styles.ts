@@ -2,7 +2,7 @@
  * The built-in surface's stylesheet. Only `surface.ts` imports it, so it loads with TipTap, never in the first load of
  * `<astl-editor>` (whose own shadow styles are in `element.ts`).
  */
-import { badgeCss, nativeSelectCss } from '@astl/tokens';
+import { badgeCss, boxCss, nativeSelectCss } from '@astl/tokens';
 import { type CSSResult, css, unsafeCSS } from 'lit';
 
 /** Class of the element the built-in surface mounts TipTap in, a light-DOM child of `<astl-editor>`. */
@@ -1265,7 +1265,43 @@ const badgeStyles: CSSResult = css`
   ${unsafeCSS(badgeCss('.astl-surface astl-badge'))}
 `;
 
-const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${listStyles}${zoneStyles}${zonePalette}${layoutStyles}${badgeStyles}`;
+/**
+ * Frames as the player draws them (`boxCss`), but for the tag, which stays a line of its own under the title, where it
+ * is written. The frame with the cursor has a dashed line in the accent colour around it and the title it raises
+ * (`--astl-box-rise`), outside it, so nothing on the page moves; an empty title or tag shows what to write there, in
+ * its own colour, a little lighter.
+ */
+const frameStyles: CSSResult = css`
+  ${unsafeCSS(boxCss('.astl-surface', null))}
+  .astl-surface astl-box {
+    position: relative;
+  }
+  .astl-surface astl-box.astl-box-current::after {
+    content: '';
+    position: absolute;
+    inset: calc(-4px - var(--astl-box-rise, 0px)) -4px -4px;
+    border: var(--astl-outline-width) dashed var(--astl-accent);
+    border-radius: calc(var(--astl-radius-l) + 4px);
+    pointer-events: none;
+  }
+  .astl-surface astl-box .astl-box-empty::before {
+    content: attr(data-placeholder);
+    float: inline-start;
+    block-size: 0;
+    opacity: 0.7;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: normal;
+    pointer-events: none;
+  }
+  @media (forced-colors: active) {
+    .astl-surface astl-box.astl-box-current::after {
+      border-color: Highlight;
+    }
+  }
+`;
+
+const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${listStyles}${zoneStyles}${zonePalette}${layoutStyles}${badgeStyles}${frameStyles}`;
 
 /** Adopts the surface stylesheet into the document or shadow root holding `node`, once. */
 export function adoptSurfaceStyles(node: Node): void {

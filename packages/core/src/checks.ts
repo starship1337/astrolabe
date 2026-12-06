@@ -9,7 +9,7 @@
  * it inserts one. `label` is its button's text (default "Check"). A question belongs to one check at most: a later check
  * that names it again does not take it.
  */
-import { COLUMN_TAG, COLUMNS_TAG } from './content.js';
+import { BOX_LABEL_TAG, BOX_TAG, BOX_TITLE_TAG, COLUMN_TAG, COLUMNS_TAG } from './content.js';
 import type { ComponentManifest } from './manifest.js';
 
 export const CHECK_TAG = 'astl-check';
@@ -106,8 +106,9 @@ const HEADINGS: ReadonlySet<string> = new Set(['h2', 'h3', 'h4']);
 
 /**
  * A page's content (or a document's without pages) as the parts of the check rule, in reading order: a layout's
- * columns in turn, each between edges. What lies between block components, checks, headings and edges is one run of
- * text: its graded inline questions (none inside a component); a heading opens the next one.
+ * columns in turn, each between edges, and a frame's content between edges too (its title holds no question). What
+ * lies between block components, checks, headings and edges is one run of text: its graded inline questions (none
+ * inside a component); a heading opens the next one.
  */
 export function checkParts<T>(content: readonly T[], tree: CheckTree<T>): CheckPart[] {
   const parts: CheckPart[] = [];
@@ -143,6 +144,12 @@ export function checkParts<T>(content: readonly T[], tree: CheckTree<T>): CheckP
           flush();
           parts.push({ kind: 'edge' });
         }
+      } else if (tag === BOX_TAG) {
+        flush();
+        parts.push({ kind: 'edge' });
+        walk(tree.children(node).filter((child) => !isBoxHead(tree.tag(child))));
+        flush();
+        parts.push({ kind: 'edge' });
       } else {
         if (tag !== null && HEADINGS.has(tag)) flush();
         run ??= [];
@@ -155,9 +162,12 @@ export function checkParts<T>(content: readonly T[], tree: CheckTree<T>): CheckP
   return parts;
 }
 
+/** A frame's title or its tag: the head of a frame, which holds no question and no check. */
+const isBoxHead = (tag: string | null): boolean => tag === BOX_TITLE_TAG || tag === BOX_LABEL_TAG;
+
 /**
  * The Check elements of a page's content (or a document's without pages) in the order `checkParts` meets them, so the
- * nth is the one `planChecks` gives the nth targets: directly in the content, and in its layouts' columns.
+ * nth is the one `planChecks` gives the nth targets: directly in the content, in its layouts' columns and in its frames.
  */
 export function checkNodes<T>(content: readonly T[], tree: Pick<CheckTree<T>, 'tag' | 'children'>): T[] {
   const out: T[] = [];
@@ -168,6 +178,13 @@ export function checkNodes<T>(content: readonly T[], tree: Pick<CheckTree<T>, 't
       for (const column of tree.children(node)) {
         if (tree.tag(column) === COLUMN_TAG) out.push(...checkNodes(tree.children(column), tree));
       }
+    } else if (tag === BOX_TAG) {
+      out.push(
+        ...checkNodes(
+          tree.children(node).filter((child) => !isBoxHead(tree.tag(child))),
+          tree,
+        ),
+      );
     }
   }
   return out;

@@ -20,9 +20,12 @@ import { DOMSerializer, Fragment, type Node as PMNode, DOMParser as SchemaParser
 import { NodeSelection, type Selection, TextSelection, type Transaction } from '@tiptap/pm/state';
 import {
   BADGE,
+  BOX,
   CHECK_NODE,
   cursorIn,
+  headCount,
   isBlockOf,
+  isBoxHead,
   LAYOUT,
   LAYOUT_COLUMN,
   moveBlockIn,
@@ -304,6 +307,7 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       const first = parser.parseSlice(box).content.firstChild;
       const inline = first?.isInline ?? true;
       const layout = first?.type.name === LAYOUT;
+      const frame = first?.type.name === BOX;
       // Never replace or nest into the component at the cursor: insert after it. A selected component in text takes
       // inline snippets after it; a block goes after its block, below.
       const selected = current instanceof NodeSelection && isElement(current.node) ? current.node : null;
@@ -312,9 +316,10 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       for (let depth = current.$from.depth; at === null && depth > 0; depth--) {
         if (isComponent(current.$from.node(depth))) at = current.$from.after(depth);
       }
-      // A layout never nests: from inside one, a new one goes after it.
-      for (let depth = current.$from.depth; layout && depth > 0; depth--) {
-        if (current.$from.node(depth).type.name === LAYOUT) at = current.$from.after(depth);
+      // A layout never nests, nor a frame: from inside one, a new one goes after the outermost. So a layout goes after
+      // the frame in a column it would be in, two levels deep already.
+      for (let depth = current.$from.depth; (layout || frame) && depth > 0; depth--) {
+        if (current.$from.node(depth).type.name === (layout ? LAYOUT : BOX)) at = current.$from.after(depth);
       }
       const replace = options.replaceSelection === true && at === null && selectedText() !== '';
       if (at === null && replace) {
@@ -325,17 +330,21 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
           to: current.to - (text.length - text.trimEnd().length),
         };
       } else if (at === null && !inline) {
-        // Blocks go after the element the cursor is in on its page or in its column, or in the place of an empty
-        // paragraph.
+        // Blocks go after the element the cursor is in on its page, in its column or in its frame, or in the place of
+        // an empty paragraph; from a frame's title or tag, first in the frame.
         const { $from } = current;
         let top = doc.firstChild?.type.name === 'astlPage' ? 1 : 0;
         for (let depth = $from.depth; depth > top; depth--) {
-          if ($from.node(depth).type.name === LAYOUT_COLUMN) top = depth;
+          if ([LAYOUT_COLUMN, BOX].includes($from.node(depth).type.name)) top = depth;
         }
         if ($from.depth > top) {
           const node = $from.node(top + 1);
-          at =
-            node.type.name === 'paragraph' && node.content.size === 0
+          const parent = $from.node(top);
+          let start = $from.start(top);
+          for (let i = 0; i < headCount(parent); i++) start += parent.child(i).nodeSize;
+          at = isBoxHead(node)
+            ? start
+            : node.type.name === 'paragraph' && node.content.size === 0
               ? { from: $from.before(top + 1), to: $from.after(top + 1) }
               : $from.after(top + 1);
         } else at = current.to;

@@ -45,11 +45,11 @@ export function trimCss(): Plugin {
  * nor what only books need: their module; nor what only players with a table of contents need: its module and its
  * messages (a lazy module kept in the group would be resolved in place, with a helper that lands in another chunk: the
  * contents' module did so and drew the engine into the player's first load); nor a native select's chevron (tokens'
- * `select.ts`), which only the kit and the elements with a native select take; nor the look of badges (tokens'
- * `badge.ts`), which only the module of styles, a passage's copy and the editor's surface take.
+ * `select.ts`), which only the kit and the elements with a native select take; nor the look of badges and frames
+ * (tokens' `badge.ts` and `box.ts`), which only the module of styles, a passage's copy and the editor's surface take.
  */
 const RUNTIME =
-  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge)\.ts$)|core[\\/]src[\\/](?!declarations\.ts$)|player[\\/]src[\\/](?!interaction[\\/]|player[\\/](?:styled|help|book|contents)\.ts$|messages[\\/](?:help|contents)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
+  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box)\.ts$)|core[\\/]src[\\/](?!declarations\.ts$)|player[\\/]src[\\/](?!interaction[\\/]|player[\\/](?:styled|help|book|contents)\.ts$|messages[\\/](?:help|contents)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
 
 const ELEMENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/;
 const COMPONENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]/;
