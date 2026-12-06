@@ -362,7 +362,7 @@ const rowStyles = css`
     cursor: pointer;
   }
   button.contents-item:hover {
-    background: color-mix(in srgb, var(--astl-accent-soft) 60%, transparent);
+    background: color-mix(in srgb, var(--astl-accent-soft) 40%, transparent);
   }
   .contents-number {
     display: grid;
