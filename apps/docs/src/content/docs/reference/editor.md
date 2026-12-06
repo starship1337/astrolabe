@@ -209,7 +209,8 @@ from the style menu to clear formatting, are one row that scrolls sideways, with
 lie; under it the inserts, the types' commands, the view switch and undo and redo wrap, so none of them is ever out of
 view.
 
-- "Elements" opens a popover with every component, "Picture", the help for students, "Check button" and "Page break";
+- "Elements" opens a popover with every component, "Picture", "Badge", the help for students, "Check button" and
+  "Page break";
   "Templates" one with every starter;
   "Layout" (when the adapter has `style`) one with the [layouts](#styles) and "Horizontal line".
   Each entry has its icon, its name and a line on what it does; the lines load when a menu first opens
@@ -745,6 +746,10 @@ keeps the cursor and undoes in one step.
   anything; its style sections follow, closed. A standalone page reaches the form from the toolbar's style menu or the
   inspector ("Layout style"). Backspace at the start of an empty layout's first column removes it. Undo takes each
   back.
+- **Badges.** "Badge" in "Elements" puts a pill holding "1" at the cursor, with a fresh id (`badge-<n>`), selected, so
+  the inspector shows its card: its text (written as it is typed), its shape, its fill and its colour (a theme colour,
+  or the accent). On the surface a badge is drawn as the player draws it; selected, it keeps its shape and takes the
+  selection's colours, so no ring covers the words beside it. `insertBadge(adapter)` does the same for a host's menu.
 - **Horizontal lines.** "Horizontal line", last in the toolbar's "Layout", puts an `<hr>` after the block with the
   cursor (in the place of an empty line), one undo step, and the cursor at the start of the line after it, a new one
   when the rule ends its page or its column. On the surface a rule sits in a box a pointer can take, though its line is

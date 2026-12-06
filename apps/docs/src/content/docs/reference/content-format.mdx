@@ -140,6 +140,30 @@ The allow-list of `@astl/core` (generated from `content.ts`):
 - In the dark theme its line keeps at least 3:1 on its ground, the minimum for graphics that carry meaning; in `hc` it
   takes the text colour ([Authors' styles](#authors-styles)).
 
+### Badges
+
+```html
+<h2><astl-badge id="lesson" shape="shield" palette="1">7</astl-badge> The planets</h2>
+<p>Level <astl-badge id="level-a" palette="2">A</astl-badge>: the largest planet is
+  <astl-gap id="largest" answer="Jupiter"></astl-gap>.</p>
+<figcaption><astl-badge id="new" shape="tag" fill="soft">new</astl-badge> The inner planets.</figcaption>
+```
+
+- `<astl-badge>` is a number or a short text in a shape: a lesson number in a shield, a level pill, a tag. It sits in
+  text where an inline component may (a paragraph, a heading, a list item, a quote, a caption, help, the text of a rich
+  block such as a callout), never in a link or in a component's children (a prompt, an option): there it is
+  `PLACEMENT_INVALID` and its text stays as text.
+- It holds plain text: formatting in it goes (`ELEMENT_REMOVED`), its text stays. More than 24 characters is
+  `BADGE_TOO_LONG` (a warning): it shows whole, wrapping inside when it is wider than its line.
+- `id` is required, as on any element an editor selects (`ID_MISSING`, `ID_DUPLICATE`); no view holds it.
+- `shape`: `pill` (the default), `circle`, `square` (both as tall as they are wide, whatever the text size), `shield`,
+  `tag` (pointed at the start). `fill`: `solid` (the default), `soft` (a tint), `outline`. `palette`: 1 to 8, the
+  author palette; without it, the look's accent. Another value is `ATTRIBUTE_INVALID`.
+- Its size follows the text around it (a heading's badge is larger), never under the small text size. Its text keeps
+  4.5:1 on its fill in the light and the dark theme; in `hc` it has no fill, and its line and text take the text
+  colour. Screen readers read it as part of the line.
+- `style` and `class` work on it as on any element, and so does a tag's rule (`<astl-style for="astl-badge">`).
+
 ### Authors' styles
 
 ```html

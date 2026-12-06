@@ -74,8 +74,10 @@ const BUDGETS = {
   // questions, `player.check` of a check's id, the player's view keeping the check, the controller's check of several
   // elements) came to 101.9 / 34.6. 102 / 34.75 until 2026-12-03: a narrow player's padding (two steps from its own
   // width, which it measures with a ResizeObserver) came to 102.8 / 35.0. 103 / 35 until 2026-12-04: where a question's
-  // hint goes (`hint-position`, the player's part of it) came to 103.0 / 35.0, 0.01 over each.
-  firstLoad: { raw: 103.5 * KIB, gzip: 35.25 * KIB },
+  // hint goes (`hint-position`, the player's part of it) came to 103.0 / 35.0, 0.01 over each. 103.5 / 35.25 until
+  // 2026-12-06: what every view needs to know of badges (keeping one in the cleaning, finding one to load the module of
+  // styles, leaving it out of the elements) and the format's own constants for them came to 103.8 / 35.3.
+  firstLoad: { raw: 104 * KIB, gzip: 35.5 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog.
   element: { raw: 32 * KIB, gzip: 10 * KIB },
@@ -151,10 +153,14 @@ const BUDGETS = {
   // 454 / 139.25 until 2026-12-05: the horizontal rule (its item in the Layout menu with its glyph and lines in en and
   // pl, its style target in the inspector, the rich-text allow-list's new block) came to 685.6 KiB raw and 212.9 KiB
   // gzip, over 685 / 212.75.
-  editorFirstLoad: (types) => ({ raw: (455 + 11 * types) * KIB, gzip: (139.5 + 3.5 * types) * KIB }),
+  // 455 / 139.5 until 2026-12-06: badges (the engine's check of one and its warning in en and pl, the kit's card for
+  // it with a field and a change for its text, its item in Elements with its glyph, their lines in en and pl) came to
+  // 690.2 KiB raw and 214.3 KiB gzip, over 686 / 213.
+  editorFirstLoad: (types) => ({ raw: (460 + 11 * types) * KIB, gzip: (141 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
-  // Measured 10.1 / 4.5 on 2026-11-06.
-  styled: { raw: 12 * KIB, gzip: 5 * KIB },
+  // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
+  // shape and fill (tokens' badge.ts) came to 13.4 / 5.6.
+  styled: { raw: 14 * KIB, gzip: 6 * KIB },
   // Everything a view with help, or practice that checks each question on its own, downloads after the first load:
   // the help module, its messages in en and pl, its stylesheet. Measured 9.5 / 3.7 on 2026-11-13; 11 / 4.5 until
   // 2026-12-03: a row with its Check for every question, a page's own Check, the overall result composed from the
@@ -170,8 +176,9 @@ const BUDGETS = {
   // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /
   // 398.0 KiB on 2026-12-02; it grows with each component, like the editor's first load. 1440 raw until 2026-12-05: a
   // host's suggested alt text in the picture dialog and the picture fields came to 1440.1 KiB raw, 0.1 over (417.7 KiB
-  // gzip, within).
-  standalone: { raw: 1445 * KIB, gzip: 420 * KIB },
+  // gzip, within). 1445 / 420 until 2026-12-06: badges (the engine, the player, the kit, the surface and their look)
+  // came to 1452.1 / 421.1.
+  standalone: { raw: 1460 * KIB, gzip: 425 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
