@@ -1,7 +1,8 @@
 /**
- * examples/book: a document of kind "book". At 1280 px the player shows two pages side by side and "Next" turns to the
- * next two; at 390 px it shows one page at a time and nothing scrolls sideways. Axe finds nothing serious at either;
- * plus the screenshots.
+ * examples/book: a document of kind "book". At 1600 px the player shows two pages side by side and "Next" turns to the
+ * next two; at 1280 px each page of a spread would be under 37.5rem, so it shows one page as an exercise does, and at
+ * 390 px one page with nothing sideways. At 1920 px the pages are as wide as an exercise's and the reader switches to
+ * one page by keyboard. Axe finds nothing serious at any of them (the switch included); plus the screenshots.
  */
 import { expect, type Page, test } from '@playwright/test';
 import { STATIC_ORIGIN } from './support/env.js';
@@ -11,10 +12,10 @@ const PATH = '/examples/book/index.html';
 /** The pages the player shows (in its shadow root; the source in its light DOM is never drawn). */
 const shown = (tab: Page) => player(tab).locator('.root astl-page:not([hidden])');
 
-test('Given the book at 1280 px, Then pages 1 and 2 show side by side, "Next" turns to 3 and 4 and then to 5 alone, "Back" turns back', async ({
+test('Given the book at 1600 px, Then pages 1 and 2 show side by side, "Next" turns to 3 and 4 and then to 5 alone, "Back" turns back', async ({
   page: tab,
 }) => {
-  await tab.setViewportSize({ width: 1280, height: 800 });
+  await tab.setViewportSize({ width: 1600, height: 800 });
   await tab.goto(STATIC_ORIGIN + PATH);
   await waitReady(tab);
   await expect(shown(tab).locator('h2')).toHaveText(['Evaporation', 'Condensation']);
@@ -51,4 +52,41 @@ test('Given the book at 390 px, Then one page shows at a time, nothing scrolls s
   await expectNoSeriousViolations(tab);
   await player(tab).getByRole('button', { name: LABELS.next }).click();
   await expect(shown(tab).locator('h2')).toHaveText(['Condensation']);
+});
+
+test('Given the book at 1280 px, Then a page of a spread would be under 37.5rem: one page shows, as wide as an exercise, with no switch', async ({
+  page: tab,
+}) => {
+  await tab.setViewportSize({ width: 1280, height: 800 });
+  await tab.goto(STATIC_ORIGIN + PATH);
+  await waitReady(tab);
+  await expect(shown(tab).locator('h2')).toHaveText(['Evaporation']);
+  await expect(player(tab).locator('.counter')).toHaveText('Page 1 of 5');
+  expect((await player(tab).locator('.canvas').boundingBox())?.width).toBe(760);
+  await expect(player(tab).getByRole('group', { name: 'Book view' })).toHaveCount(0);
+});
+
+test('Given the book at 1920 px, Then each page is as wide as an exercise\'s; When the reader picks "One page" by keyboard, Then one page shows, the switch keeps the focus, and axe finds nothing serious', async ({
+  page: tab,
+}) => {
+  await tab.setViewportSize({ width: 1920, height: 900 });
+  await tab.goto(STATIC_ORIGIN + PATH);
+  await waitReady(tab);
+  await expect(shown(tab).locator('h2')).toHaveText(['Evaporation', 'Condensation']);
+  for (const width of await shown(tab).evaluateAll((pages) =>
+    pages.map((p) => p.getBoundingClientRect().width),
+  )) {
+    expect(Math.abs(width - 708)).toBeLessThanOrEqual(1);
+  }
+  const views = player(tab).getByRole('group', { name: 'Book view' });
+  const one = views.getByRole('button', { name: 'One page' });
+  await expect(views.getByRole('button', { name: 'Two pages' })).toHaveAttribute('aria-pressed', 'true');
+  await expectNoSeriousViolations(tab);
+  await one.focus();
+  await tab.keyboard.press('Enter');
+  await expect(shown(tab).locator('h2')).toHaveText(['Evaporation']);
+  await expect(one).toHaveAttribute('aria-pressed', 'true');
+  await expect(one).toBeFocused();
+  await expect(player(tab).locator('.counter')).toHaveText('Page 1 of 5');
+  await expectNoSeriousViolations(tab);
 });

@@ -214,6 +214,7 @@ export {
 } from './manifest.js';
 export type {
   AttemptState,
+  BookViewDetail,
   ChangeDetail,
   ElementContext,
   ElementFeedback,

@@ -449,7 +449,7 @@ const sideStyles = css`
     align-items: start;
   }
   .root[data-contents='side'][data-spread] {
-    grid-template-columns: var(--astl-contents-size, 20rem) minmax(0, 1240px);
+    grid-template-columns: var(--astl-contents-size, 20rem) minmax(0, calc(1520px - var(--astl-outline-width)));
   }
   .root[data-contents='side'] > * {
     grid-column: 2;

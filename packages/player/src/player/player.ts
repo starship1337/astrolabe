@@ -65,6 +65,7 @@ import { type AttemptChange, AttemptController } from '../attempt/controller.js'
 import { httpChecker } from '../checker/http.js';
 import { elementTranslator, PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 import { loadElements, runtime } from '../runtime.js';
+import type { Book } from './book.js';
 import type { Contents, PageNav } from './contents.js';
 import type { Help, HintPosition } from './help.js';
 import { playerStyles } from './styles.js';
@@ -174,6 +175,8 @@ export class AstlPlayer extends LitElement {
     styleTemplate: { attribute: STYLE_TEMPLATE_ATTRIBUTE, reflect: true },
     hintPosition: { attribute: 'hint-position', reflect: true },
     pageNav: { attribute: 'page-nav', reflect: true },
+    bookView: { attribute: 'book-view', reflect: true },
+    bookChoice: { attribute: 'book-choice', reflect: true },
     persist: { type: Boolean },
   };
 
@@ -213,6 +216,16 @@ export class AstlPlayer extends LitElement {
   declare pageNav: PageNav;
   /** Keep snapshots in localStorage (per view hash) and restore them on load. */
   declare persist: boolean;
+  /**
+   * How a book shows (`book-view`): `auto` (the default) shows two pages side by side while each has room and lets the
+   * reader switch to one page and back; `spread` and `single` fix the view, and the reader gets no switch.
+   */
+  declare bookView: string;
+  /**
+   * The reader's view of a book (`book-choice`): `spread` or `single`, set by the player when the reader picks one
+   * (with `astl-book-view`), and by a host that kept it, for the next visit. Null by default: two pages.
+   */
+  declare bookChoice: string | null;
 
   #state: AttemptState = 'loading';
   #generation = 0;
@@ -235,10 +248,8 @@ export class AstlPlayer extends LitElement {
   #pages: HTMLElement[] = [];
   /** The mounted view's `astl-doc`. */
   #doc: HTMLElement | null = null;
-  /** A book's module (`kind="book"`, more than one page), loaded with it (player/book.ts); null for anything else. */
-  #book: typeof import('./book.js') | null = null;
-  /** Whether the book shows two pages side by side now: its module says the player is wide enough. */
-  #spread = false;
+  /** A book (`kind="book"`, more than one page), mounted from its module (player/book.ts); null for anything else. */
+  #book: Book | null = null;
   /** The table of contents (player/contents.ts), mounted with a view of several pages; null for anything else. */
   #contents: Contents | null = null;
   /** The book measures its room again once the contents have moved (beside the card, or into a drawer). */
@@ -288,6 +299,8 @@ export class AstlPlayer extends LitElement {
     this.hintPosition = 'row';
     this.pageNav = 'bar';
     this.persist = false;
+    this.bookView = 'auto';
+    this.bookChoice = null;
   }
 
   /** `loading`, `ready`, `active`, `checking`, `submitting`, `submitted`, `review` or `error`. */
@@ -473,6 +486,7 @@ export class AstlPlayer extends LitElement {
     if (changed.has('theme')) this.dataset.theme = this.#theme();
     if (changed.has('hintPosition')) this.#help?.refresh();
     if (changed.has('pageNav') && this.#controller !== null) void this.#syncContents();
+    if (changed.has('bookView') || changed.has('bookChoice')) this.#book?.refresh();
     // After the render that moved the contents, so the book measures the room they take; outside this update.
     if (this.#sideMoved) {
       this.#sideMoved = false;
@@ -546,7 +560,8 @@ export class AstlPlayer extends LitElement {
   #renderHeader(c: AttemptController, t: Translate): TemplateResult | typeof nothing {
     const pages = c.pageCount > 1 && !this.#contentsShown();
     const left = c.readOnly ? null : c.timeLeft();
-    if (!pages && left === null) return nothing;
+    const views = this.#book?.views() ?? nothing;
+    if (!pages && left === null && views === nothing) return nothing;
     return html`<div class="header" part="header">
       ${
         pages
@@ -566,6 +581,7 @@ export class AstlPlayer extends LitElement {
               <span role="timer" aria-labelledby="timer-label">${clock(left)}</span>
             </p>`
       }
+      ${views}
     </div>`;
   }
 
@@ -913,7 +929,6 @@ export class AstlPlayer extends LitElement {
     this.#pages = [];
     this.#doc = null;
     this.#book = null;
-    this.#spread = false;
     this.#resize?.disconnect();
     this.#resize = null;
     this.#contents?.destroy();
@@ -1121,8 +1136,12 @@ export class AstlPlayer extends LitElement {
     const book = pages.length > 1 ? await booking : null;
     if (generation !== this.#generation) return;
     if (book) {
-      this.#book = book;
-      book.adoptBookSheet(this.renderRoot);
+      this.#book = book.mountBook({
+        player: this,
+        room: () => this.#contents?.room() ?? 0,
+        locale: () => this.#mountedLocale ?? this.#uiLocale(),
+        changed: () => this.#setSpread(),
+      });
       this.#watchSpread();
     }
     const contents = pages.length > 1 ? await contenting : null;
@@ -1345,10 +1364,13 @@ export class AstlPlayer extends LitElement {
     this.requestUpdate();
   }
 
-  /** The book's module says whether the player is wide enough for a spread: switching keeps the page, without focus. */
-  #setSpread(spread: boolean): void {
-    if (spread === this.#spread) return;
-    this.#spread = spread;
+  /** Whether the book shows two pages side by side now. */
+  get #spread(): boolean {
+    return this.#book?.spread ?? false;
+  }
+
+  /** The book switched between two pages and one: switching keeps the page, without focus. */
+  #setSpread(): void {
     this.#showPage(this.#controller?.page ?? 0, false);
     this.requestUpdate();
   }
@@ -1358,11 +1380,7 @@ export class AstlPlayer extends LitElement {
     const book = this.#book;
     if (book === null) return;
     this.#resize?.disconnect();
-    this.#resize = book.watchSpread(
-      this,
-      (spread) => this.#setSpread(spread),
-      () => this.#contents?.room() ?? 0,
-    );
+    this.#resize = book.watch();
   }
 
   /** The table of contents' module; null when its chunk fails, and the pages show in the bar. */

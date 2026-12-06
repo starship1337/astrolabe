@@ -44,10 +44,12 @@ The player loads the first of these that it finds:
 | `src` | A URL: a view to fetch when no view is given. |
 | `integrity` | A lowercase hex SHA-256: the `viewHash` the fetched `src` must match; a mismatch (or an empty value) shows `integrity_mismatch`. |
 | `endpoint` | A URL: the grading endpoint of this attempt (protocol 1). Creates an `httpChecker` when no `checker` is set. |
-| `persist` | Boolean: keep snapshots in `localStorage` (key `astl:snapshot:<viewHash>`) and restore them on load. Off by default. |
+| `persist` | Boolean: keep snapshots in `localStorage` (key `astl:snapshot:<viewHash>`) and restore them on load, and a book reader's pick of two pages or one (key `astl:book-view`). Off by default. |
 | `style-template` | A registered template name: the default look where neither the view's `<astl-doc>` nor a component names one (property `styleTemplate`): [Looks](/guides/looks/#pick-a-look). |
 | `hint-position` | `row` or `top`: where a question's hint goes (property `hintPosition`). `row`, the default: in its [help row](#help-for-students), after its Check. `top`: at the top of the question, a round "?" at the end of its line with the next hint's cost before it, the hints given under them, in a group of its own named "Hints for this question" ("Hints for field 2"; the row keeps "Help with this question"). A page's hint, and the hint of a question that floats or is placed, stays in its row. Another value is `row`. A change applies at once. |
 | `page-nav` | `bar` or `contents`: how a view of several pages shows them (property `pageNav`). `bar`, the default: a counter and a numbered button per page above the card. `contents`: a [table of contents](#table-of-contents), beside the card on a wide player and in a drawer on a narrow one. Another value is `bar`. A change applies at once. |
+| `book-view` | `auto`, `spread` or `single`: how a [book](#books) shows (property `bookView`). `auto`, the default: two pages side by side while each has room, and the reader picks two pages or one. `spread`: two pages while each has room, and no choice. `single`: one page at a time at any width, and no choice. Another value is `auto`. A change applies at once. |
+| `book-choice` | `spread` or `single`: the reader's view of a book under `book-view="auto"` (property `bookChoice`). The player sets it when the reader picks one, with `astl-book-view`; a host that kept the pick sets it for the next visit. Default: none, two pages. |
 
 ## Properties
 
@@ -57,7 +59,7 @@ The player loads the first of these that it finds:
 | `policy` | `AttemptPolicy`: which buttons and rules apply. Default `PRACTICE_POLICY`. Changing it reloads the view and keeps the answers. |
 | `checker` | `Checker \| null`: grades checks and submits. Default `null`: an HTTP checker for `endpoint`, if set. |
 | `snapshot` | `Snapshot \| null`: restored on load when its `viewHash` matches the view (or is `null`). Default `null`. |
-| `locale`, `theme`, `src`, `integrity`, `endpoint`, `persist` | The attributes above. |
+| `locale`, `theme`, `src`, `integrity`, `endpoint`, `persist`, `bookView`, `bookChoice` | The attributes above. |
 | `state` (read only) | `AttemptState`: `loading`, `ready`, `active`, `checking`, `submitting`, `submitted`, `review` or `error`. |
 | `viewHash` (read only) | `string \| null`: SHA-256 of the mounted view; `null` before mounting or without WebCrypto. |
 | `page` (read only) | `number`: the 0-based index of the current page. |
@@ -89,6 +91,7 @@ All events bubble and are composed (they cross shadow roots). Names are in `Play
 | `astl-result` | `CheckResponse \| SubmitResponse` | a check or a hand-in finished |
 | `astl-snapshot` | `Snapshot` | there is progress worth saving (debounced, 300 ms) |
 | `astl-error` | `ErrorDetail`: `{ code: string; message: string }` | loading, checking or handing in failed; `message` is in the UI locale |
+| `astl-book-view` | `BookViewDetail`: `{ view: 'spread' \| 'single' }` | the reader of a book picked two pages or one |
 
 ```ts
 import { PlayerEvent, type Snapshot } from '@astl/core';
@@ -200,13 +203,24 @@ headings. A view of one page without a label has no generated heading; the canva
 
 ## Books
 
-A view whose `<astl-doc>` has `kind="book"` and more than one page plays as a book. While the player is at least
-56rem wide (in the page's root font size), it shows two pages side by side, a spread (1-2, 3-4, ...; an odd last
-page alone), with a line between them, and its canvas grows to 1240px. "Next" and "Back" move a spread, both
-pages are current in the progress, the counter says "Pages 1-2 of 5", and the focus goes to the heading of the page
-it turned to (the spread's first for "Next" and "Back"). The new spread slides in (240 ms), not under `prefers-reduced-motion: reduce` or `forced-colors: active`.
-Narrower, or with one page, it plays one page at a time, as an exercise; a resize switches between the two and
-keeps the page. Policies, checks, scores, snapshots and events are the same for every kind.
+A view whose `<astl-doc>` has `kind="book"` and more than one page plays as a book. When each page of a spread gets
+at least 37.5rem (in the page's root font size), after the player's padding, the card's padding and border, the spine
+and a [table of contents](#table-of-contents) beside the card, it shows two pages side by side, a spread (1-2, 3-4,
+...; an odd last page alone), with a line between them, and its canvas grows to two pages of an exercise: each page
+at most as wide as an exercise's, so the card stops at 1518px. At 100% text that takes a player of 1334px, or 1678px
+with the table of contents beside the card. "Next" and "Back" move a spread, both pages are current in the progress,
+the counter says "Pages 1-2 of 5", and the focus goes to the heading of the page it turned to (the spread's first for
+"Next" and "Back"). The new spread slides in (240 ms), not under `prefers-reduced-motion: reduce` or
+`forced-colors: active`. Narrower, or with one page, it plays one page at a time, as an exercise; a resize switches
+between the two and keeps the page.
+
+While a spread fits and `book-view` is `auto`, the end of the header above the card holds the reader's switch, a
+group named "Book view" with two toggle buttons, "Two pages" and "One page", the current one pressed
+(`aria-pressed`). A pick keeps the page and the focus, sets `book-choice` and sends `astl-book-view`; with `persist`
+the player also keeps it in `localStorage` (key `astl:book-view`, one for every book) and starts the next book with
+it. A host that keeps the pick itself listens to the event and sets `book-choice` on the next visit. `book-view`
+`spread` or `single` fixes the view for the reader. Policies, checks, scores, snapshots and the other events are the
+same for every kind and view.
 
 ## Table of contents
 
@@ -255,8 +269,8 @@ of a check for several questions and `check-summary` on what it says after a che
 controls), `check-button`, `hint-offer` (the next hint's button with its cost), `hint-button`, `hint-cost`, `hints` (the
 hints given), `help-feedback`, `help-why` and `help-problem`; `help-top`, a question's hint at its top with
 `hint-position="top"`; with `page-nav="contents"`, `contents` (the list beside the card), `contents-title`,
-`contents-item` (each row), `contents-button` (the button that opens the drawer) and `contents-drawer` (the drawer).
-See [Looks](/guides/looks/#parts).
+`contents-item` (each row), `contents-button` (the button that opens the drawer) and `contents-drawer` (the drawer);
+in a book, `book-views` (the reader's switch between two pages and one). See [Looks](/guides/looks/#parts).
 
 ## Element contract
 

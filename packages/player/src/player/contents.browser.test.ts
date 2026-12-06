@@ -309,17 +309,21 @@ describe('<astl-player page-nav="contents">', () => {
   });
 
   it('marks both pages of a spread current and keeps the room for a spread beside the contents', async () => {
-    await page.viewport(1600, 900);
+    await page.viewport(1920, 900);
     const player = await mount({ view: BOOK });
     await expect.poll(() => shown(player)).toEqual([1, 2]);
     await expect.poll(() => $(player, '.root')?.dataset.contents).toBe('side');
     expect(rows(player).map((r) => r.getAttribute('aria-current'))).toEqual(['step', 'step', null, null]);
     expect($(player, 'nav.contents .contents-counter')?.textContent).toBe('Strony 1-2 z 4');
-    // Too narrow for both the contents and a spread: one page at a time, the contents still beside it.
-    await page.viewport(1100, 900);
+    // The reader's switch in the header, above the card, with the contents beside it.
+    expect($(player, '.header .views')).not.toBeNull();
+    // Too narrow for both the contents and a spread (each page under 37.5rem): one page at a time, the contents still
+    // beside it, and no switch.
+    await page.viewport(1600, 900);
     await expect.poll(() => shown(player)).toEqual([1]);
     expect($(player, '.root')?.dataset.contents).toBe('side');
     expect(rows(player).map((r) => r.getAttribute('aria-current'))).toEqual(['step', null, null, null]);
+    expect($(player, '.views')).toBeNull();
   });
 
   it('switches between the bar and the contents at once; a view of one page shows neither', async () => {

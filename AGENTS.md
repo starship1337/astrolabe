@@ -106,12 +106,12 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
   (`components/src/block-styles.ts`) or `inlineStyles` (`components/src/inline-styles.ts`). A box takes `astl-box`
   (its border shows `data-verdict`) and `astl-ring` (it draws the focus ring of its control). Own rules never restate
   shared ones; refine one only with a more specific selector.
-- Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 108.5 KiB raw /
-  37 KiB gzip; a type's own chunks at most 32 / 10 KiB, its first use (shared chunks included) at most 40 / 14 KiB;
+- Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 111 KiB raw /
+  37.75 KiB gzip; a type's own chunks at most 32 / 10 KiB, its first use (shared chunks included) at most 40 / 14 KiB;
   the module of styles, layouts, badges, frames, tasks and tables at most 29.75 / 10.5 KiB, the help for students at
-  most 17.5 / 6.25 KiB, the books at most 2 / 1 KiB, the table of contents at most 12 / 4 KiB; the editor's first load
-  497 + 11 KiB raw and 152.25 + 3.5 KiB gzip per built-in type; `astrolabe.standalone.js` (everything in one classic
-  script) at most 1577 / 454 KiB.
+  most 17.5 / 6.25 KiB, the books at most 4.5 / 2.25 KiB, the table of contents at most 12 / 4 KiB; the editor's first
+  load 497.5 + 11 KiB raw and 152.75 + 3.5 KiB gzip per built-in type; `astrolabe.standalone.js` (everything in one
+  classic script) at most 1580 / 455.5 KiB.
 - A new `lit/directives/*` or `@tiptap/*` import goes into `optimizeDeps.include` in `vitest.config.ts`: found
   mid-run, it makes Vite reload the browser and test files fail to import.
 - Issues are codes + params; never English sentences in code.

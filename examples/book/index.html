@@ -19,10 +19,13 @@
         font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
         line-height: 1.5;
       }
-      /* A book shows two pages side by side once the player is 56rem wide: the page gives it room for that. */
+      /*
+       * A book shows two pages side by side once each page of the spread gets 37.5rem: the page lets it grow to two
+       * pages of an exercise, 1518px of card and the player's padding.
+       */
       main {
         box-sizing: border-box;
-        max-inline-size: 1240px;
+        max-inline-size: 1550px;
         margin-inline: auto;
         padding-block: 32px 48px;
       }
@@ -44,7 +47,7 @@
     <main>
       <header>
         <h1>The water cycle</h1>
-        <p>A short book: two pages at a time on a wide screen, one on a phone.</p>
+        <p>A short book: two pages at a time on a wide screen, one on a laptop or a phone.</p>
       </header>
       <astl-player locale="en">
         <astl-doc lang="en" kind="book">

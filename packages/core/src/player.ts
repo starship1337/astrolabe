@@ -89,7 +89,14 @@ export const PlayerEvent = {
   snapshot: 'astl-snapshot',
   /** Loading or grading failed. Detail: ErrorDetail. */
   error: 'astl-error',
+  /** From `<astl-player>` when the reader of a book picks two pages side by side or one. Detail: BookViewDetail. */
+  bookView: 'astl-book-view',
 } as const;
+
+/** Detail of `astl-book-view`: the view the reader picked, two pages side by side or one at a time. */
+export interface BookViewDetail {
+  readonly view: 'spread' | 'single';
+}
 
 /** Detail of `astl-ready`. */
 export interface ReadyDetail {

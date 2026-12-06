@@ -8,7 +8,7 @@
  */
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { selectChevron } from '../packages/tokens/src/testing/select.js';
-import { DOCS_ORIGIN, FIXTURES_ORIGIN } from './support/env.js';
+import { DOCS_ORIGIN, FIXTURES_ORIGIN, STATIC_ORIGIN } from './support/env.js';
 import { LABELS, player, waitReady } from './support/player.js';
 import { decodePng, distance, type Rgb } from './support/png.js';
 
@@ -78,6 +78,29 @@ test('Given forced colours, Then the player\'s primary button ("Hand in") and cu
   await expect(primary).not.toHaveAttribute('aria-disabled', 'true');
   await expectReadable(primary, '"Hand in"');
   await expectReadable(player(page).locator('.segment[aria-current="step"]'), 'current page segment');
+});
+
+test("Given forced colours and a book at 1920 px, Then the spine shows between its two pages and the reader's pressed view shows its label", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await forced(page);
+  await page.goto(`${STATIC_ORIGIN}/examples/book/index.html`);
+  await waitReady(page);
+  await expect(player(page).locator('.root astl-page:not([hidden])')).toHaveCount(2);
+  // The middle of the gap between the pages: most of its height in a colour far from the page's.
+  // The player's own copy (in its canvas), not the source in its light DOM.
+  const image = decodePng(
+    await player(page).locator('.canvas astl-doc').screenshot({ animations: 'disabled' }),
+  );
+  const middle = Math.floor(image.width / 2);
+  const ground = image.at(2, 2);
+  let marked = 0;
+  for (let y = 0; y < image.height; y++) {
+    if ([-1, 0, 1].some((dx) => distance(image.at(middle + dx, y), ground) > 120)) marked++;
+  }
+  expect(marked / image.height).toBeGreaterThan(0.9);
+  await expectReadable(player(page).locator('.view[aria-pressed="true"]'), '"Two pages"');
 });
 
 test("Given forced colours, When a view has an author's colours, Then the system's colours show, and the author's size and layout stay", async ({

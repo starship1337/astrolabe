@@ -89,8 +89,10 @@ const BUDGETS = {
   // Check) came to 108.0 / 36.7. 108.5 / 37 until 2026-12-06: worked examples (an element's `example`, no slot and
   // nothing to count for one, the player numbering the questions without them) came to 108.8 / 37.0, a few bytes over.
   // 109.5 / 37.25 until 2026-12-06: tables (keeping one, its caption, head, bodies, rows and cells in the cleaning, the
-  // view's tables asking for the module of styles, their name in en and pl) came to 110.1 / 37.4.
-  firstLoad: { raw: 110.5 * KIB, gzip: 37.75 * KIB },
+  // view's tables asking for the module of styles, their name in en and pl) came to 110.1 / 37.4. 110.5 / 37.75 until
+  // 2026-12-06: the reader's view of a book (`book-view`, `book-choice`, the switch's place in the header, the event's
+  // name) came to 110.6 / 37.6. The rest of it comes with books (`book` below).
+  firstLoad: { raw: 111 * KIB, gzip: 37.75 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog.
   element: { raw: 32 * KIB, gzip: 10 * KIB },
@@ -186,8 +188,10 @@ const BUDGETS = {
   // over 714 / 222. 489 / 150 until 2026-12-06: tables in the editor (the Layout menu's "Table" with its picker, a grid
   // of squares and counters for a phone, `tableHtml`, their lines in en and pl, the table's style target) came to
   // 727.6 KiB raw and 225.6 KiB gzip, over 720 / 223.5. The table's commands load with TipTap, its card's section with
-  // the style form.
-  editorFirstLoad: (types) => ({ raw: (497 + 11 * types) * KIB, gzip: (152.25 + 3.5 * types) * KIB }),
+  // the style form. 497 / 152.25 until 2026-12-06: the reader's view of a book in the preview's player (`book-view`,
+  // `book-choice`, the switch's place in the header, the event's name) came to 728.3 KiB raw and 226.0 KiB gzip, over
+  // 728 / 225.75.
+  editorFirstLoad: (types) => ({ raw: (497.5 + 11 * types) * KIB, gzip: (152.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -209,8 +213,10 @@ const BUDGETS = {
   // kept round with larger text came to 16.8 / 6.0. 17 / 6 until 2026-12-06: the row of a task's own Check and its
   // name ("Check the task") in en and pl came to 17.0 / 6.0, a few bytes over.
   help: { raw: 17.5 * KIB, gzip: 6.25 * KIB },
-  // Everything a book downloads after the first load: its module with the stylesheet of spreads.
-  book: { raw: 2 * KIB, gzip: 1 * KIB },
+  // Everything a book downloads after the first load: its module with the stylesheet of spreads. 2 / 1 until
+  // 2026-12-06: spreads only where each page has room, measured from the player's own styles, the reader's switch
+  // between two pages and one with its strings in en and pl, keeping the pick and its event came to 4.1 / 2.0.
+  book: { raw: 4.5 * KIB, gzip: 2.25 * KIB },
   // Everything a player with a table of contents downloads after the first load: its module, its messages in en and pl,
   // its stylesheets. Measured 11.5 / 3.7 on 2026-12-06.
   contents: { raw: 12 * KIB, gzip: 4 * KIB },
@@ -231,8 +237,9 @@ const BUDGETS = {
   // their look) came to 1542.8 / 445.1. 1545 / 446 until 2026-12-06: tables in the editor (the surface's commands on
   // a table and Tab between its cells, the picker, the card's section, their messages) came to 1571.0 / 452.7.
   // 1575 / 453.5 until 2026-12-06: image-drop's fields on the picture wherever they fit (the room each keeps, its
-  // badges) came to 1575.3 / 453.7.
-  standalone: { raw: 1577 * KIB, gzip: 454 * KIB },
+  // badges) came to 1575.3 / 453.7. 1577 / 454 until 2026-12-06: books as wide as two pages of an exercise and the
+  // reader's switch (the book module, its strings, the player's attributes and the event) came to 1578.8 / 454.8.
+  standalone: { raw: 1580 * KIB, gzip: 455.5 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

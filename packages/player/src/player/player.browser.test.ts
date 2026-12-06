@@ -1,6 +1,7 @@
 import {
   type Answers,
   type AttemptPolicy,
+  type BookViewDetail,
   type Checker,
   CheckerError,
   type CheckRequest,
@@ -853,8 +854,8 @@ const shownPages = (player: AstlPlayer) =>
   $$(player, 'astl-page').flatMap((p, i) => (p.hidden ? [] : [i + 1]));
 
 describe('<astl-player> book', () => {
-  it('shows two pages side by side from 56rem, turns a spread at a time, and focuses the new spread', async () => {
-    await page.viewport(1280, 900);
+  it('shows two pages side by side once each has room, turns a spread at a time, and focuses the new spread', async () => {
+    await page.viewport(1600, 900);
     const player = await mount({ view: book() });
     const pages = record<PageDetail>(player, 'astl-page');
     await expect.poll(() => shownPages(player)).toEqual([1, 2]);
@@ -862,10 +863,11 @@ describe('<astl-player> book', () => {
     const [one, two] = $$(player, 'astl-page').map((p) => p.getBoundingClientRect());
     expect(one?.top).toBe(two?.top);
     expect(one && two && two.left > one.right).toBe(true);
-    // The spine: a line before the second page.
-    expect(getComputedStyle($$(player, 'astl-page')[1] as HTMLElement).borderInlineStartWidth).not.toBe(
-      '0px',
-    );
+    // The spine: a line in the middle of the gap, so both pages are as wide.
+    expect(
+      getComputedStyle($(player, 'astl-doc') as HTMLElement, '::before').borderInlineStartWidth,
+    ).not.toBe('0px');
+    expect(Math.abs((one?.width ?? 0) - (two?.width ?? 0))).toBeLessThanOrEqual(1);
     expect(($(player, '.canvas') as HTMLElement).getBoundingClientRect().width).toBeGreaterThan(760);
     expect($(player, '.counter')?.textContent).toBe('Strony 1-2 z 5');
     expect($$(player, 'nav ol button').map((s) => s.getAttribute('aria-current'))).toEqual([
@@ -904,7 +906,7 @@ describe('<astl-player> book', () => {
   });
 
   it('turns without motion when reduced motion or forced colours are asked for', async () => {
-    await page.viewport(1280, 900);
+    await page.viewport(1600, 900);
     const media = window.matchMedia.bind(window);
     vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
       query.includes('prefers-reduced-motion')
@@ -929,7 +931,7 @@ describe('<astl-player> book', () => {
     expect(shownPages(player)).toEqual([4]);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
 
-    await page.viewport(1280, 900);
+    await page.viewport(1600, 900);
     await expect.poll(() => shownPages(player)).toEqual([3, 4]);
     await player.updateComplete;
     expect([player.page, $(player, '.counter')?.textContent]).toEqual([3, 'Strony 3-4 z 5']);
@@ -938,7 +940,7 @@ describe('<astl-player> book', () => {
   });
 
   it('goes forward a spread at a time and never back under linear navigation', async () => {
-    await page.viewport(1280, 900);
+    await page.viewport(1600, 900);
     const player = await mount({ view: book(), policy: { ...TEST_POLICY, navigation: 'linear' } });
     await expect.poll(() => shownPages(player)).toEqual([1, 2]);
     expect(player.next()).toBe(true);
@@ -949,19 +951,114 @@ describe('<astl-player> book', () => {
   });
 
   it('puts the first page on the right in a right-to-left book', async () => {
-    await page.viewport(1280, 900);
+    await page.viewport(1600, 900);
     const player = await mount({ view: book('lang="ar" dir="rtl"') });
     await expect.poll(() => shownPages(player)).toEqual([1, 2]);
     const [one, two] = $$(player, 'astl-page').map((p) => p.getBoundingClientRect());
     expect(one && two && one.left > two.right).toBe(true);
   });
 
-  for (const width of [320, 768, 1280]) {
+  it('plays one page as an exercise where a page of a spread would be under 37.5rem, and pages as wide as an exercise where they fit', async () => {
+    await page.viewport(1280, 900);
+    const player = await mount({ view: book() });
+    expect(shownPages(player)).toEqual([1]);
+    expect(($(player, '.canvas') as HTMLElement).getBoundingClientRect().width).toBe(760);
+    expect($(player, '.views')).toBeNull();
+    await page.viewport(1920, 900);
+    await expect.poll(() => shownPages(player)).toEqual([1, 2]);
+    // An exercise's page: its card of 760px less the card's padding and border on both sides.
+    const card = getComputedStyle($(player, '.canvas') as HTMLElement);
+    const exercise =
+      760 - 2 * (Number.parseFloat(card.paddingInlineStart) + Number.parseFloat(card.borderInlineStartWidth));
+    for (const shown of $$(player, 'astl-page').slice(0, 2)) {
+      expect(Math.abs(shown.getBoundingClientRect().width - exercise)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('offers the reader two pages or one while a spread fits, keeps the page and the focus, and tells the host', async () => {
+    await page.viewport(1600, 900);
+    const player = await mount({ view: book() });
+    const picks = record<BookViewDetail>(player, 'astl-book-view');
+    await expect.poll(() => shownPages(player)).toEqual([1, 2]);
+    await player.updateComplete;
+    const group = page.getByRole('group', { name: 'Widok książki' });
+    const two = group.getByRole('button', { name: 'Dwie strony' });
+    const one = group.getByRole('button', { name: 'Jedna strona' });
+    expect([two.element().getAttribute('aria-pressed'), one.element().getAttribute('aria-pressed')]).toEqual([
+      'true',
+      'false',
+    ]);
+    expect(player.goTo(3)).toBe(true);
+    await player.updateComplete;
+    expect(shownPages(player)).toEqual([3, 4]);
+    // By pointer: one page, the same page, the button keeps the focus.
+    await one.click();
+    await player.updateComplete;
+    expect([player.page, shownPages(player)]).toEqual([3, [4]]);
+    expect(one.element().getAttribute('aria-pressed')).toBe('true');
+    expect(deepActive()).toBe(one.element());
+    expect(picks).toEqual([{ view: 'single' }]);
+    expect(player.getAttribute('book-choice')).toBe('single');
+    expect($(player, '.counter')?.textContent).toBe('Strona 4 z 5');
+    // By keyboard: back to two pages.
+    await tabTo(two.element());
+    await userEvent.keyboard('{Enter}');
+    await player.updateComplete;
+    expect([player.page, shownPages(player)]).toEqual([3, [3, 4]]);
+    expect(deepActive()).toBe(two.element());
+    expect(picks).toEqual([{ view: 'single' }, { view: 'spread' }]);
+    // Too narrow for a spread: one page and no switch, back with the room.
+    await page.viewport(1280, 900);
+    await expect.poll(() => $(player, '.views')).toBeNull();
+    expect(shownPages(player)).toEqual([4]);
+  });
+
+  it('fixes the view with book-view: single at any width, spread where it fits, and no switch for either', async () => {
+    await page.viewport(1600, 900);
+    const single = await mount({ view: book(), attributes: { 'book-view': 'single' } });
+    expect(shownPages(single)).toEqual([1]);
+    expect($(single, '.views')).toBeNull();
+    const spread = await mount({ view: book(), attributes: { 'book-view': 'spread' } });
+    await expect.poll(() => shownPages(spread)).toEqual([1, 2]);
+    expect($(spread, '.views')).toBeNull();
+    // A change applies at once.
+    spread.bookView = 'single';
+    await spread.updateComplete;
+    expect(shownPages(spread)).toEqual([1]);
+    spread.bookView = 'auto';
+    await spread.updateComplete;
+    expect(shownPages(spread)).toEqual([1, 2]);
+    expect($(spread, '.views')).not.toBeNull();
+  });
+
+  it("starts with the reader's view the host kept, and keeps the reader's pick with persist", async () => {
+    await page.viewport(1600, 900);
+    const kept = await mount({ view: book(), attributes: { 'book-choice': 'single' } });
+    await expect.poll(() => $(kept, '.views')).not.toBeNull();
+    expect(shownPages(kept)).toEqual([1]);
+    expect(button(kept, 'Jedna strona')?.getAttribute('aria-pressed')).toBe('true');
+    document.body.replaceChildren();
+    localStorage.removeItem('astl:book-view');
+    try {
+      const first = await mount({ view: book(), attributes: { persist: '' } });
+      await expect.poll(() => shownPages(first)).toEqual([1, 2]);
+      button(first, 'Jedna strona')?.click();
+      await first.updateComplete;
+      expect(localStorage.getItem('astl:book-view')).toBe('single');
+      const next = await mount({ view: book(), attributes: { persist: '' } });
+      await expect.poll(() => $(next, '.views')).not.toBeNull();
+      expect(shownPages(next)).toEqual([1]);
+    } finally {
+      localStorage.removeItem('astl:book-view');
+    }
+  });
+
+  for (const width of [320, 1280, 1600]) {
     for (const theme of ['light', 'dark', 'hc'] as const) {
       it(`has no serious or critical axe violations at ${width} px in the ${theme} theme`, async () => {
         await page.viewport(width, 900);
         const player = await mount({ view: book(), attributes: { theme } });
-        await expect.poll(() => shownPages(player)).toEqual(width >= 900 ? [1, 2] : [1]);
+        await expect.poll(() => shownPages(player)).toEqual(width >= 1600 ? [1, 2] : [1]);
         const results = await axe.run(player, { resultTypes: ['violations'] });
         const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
         expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual(
