@@ -1,5 +1,36 @@
 # @astl/editor-tiptap
 
+## 0.8.0
+
+### Minor Changes
+
+- 33d162e: Questions in table cells: a data cell (`td`) may hold one block component, a choice, true or false or a long answer
+  standing in the cell, with text before it, and rich blocks (paragraphs, lists) beside inline content. A second one in
+  a cell, or one in a header cell or deeper in a cell, is `PLACEMENT_INVALID`; a header cell keeps inline content only.
+  The player gives a question in a cell the width it works at (10em at least), its row as tall as it is, and a table
+  that cannot fit even wrapped tight now gets at most a third more room than that tightest layout (a table of short
+  cells still unwraps whole), so sentences stay readable beside their questions. The TipTap surface keeps a question in
+  its cell (loose text before it goes in a paragraph), one at most.
+- 10b5c29: Tables in the editor. "Table" in the toolbar's "Layout" shows a picker beside the list: a grid of squares to point at
+  or size with the arrow keys, "Header row" (on by default) and "Header column", then a click or Enter inserts the table
+  (`tableHtml`), the cursor in its first cell; on a phone the picker has counters and "Insert table" in the list's
+  place. Tab goes from cell to cell and past the last one into a new row, Shift+Tab goes back. `EditorStyles.table()` and
+  `editTable(edit)` read and change the table at the cursor: rows and columns added and deleted (a merged cell across the
+  line grows or shrinks), cells merged right or down and split, the header row and header column, the caption, the table
+  deleted; the style form's "Table" section (a new style target, `table`) has them as buttons at the cell with the cursor,
+  which the surface marks with a dashed line, the table carrying `data-astl-current`. A question goes into the empty data
+  cell with the cursor.
+
+### Patch Changes
+
+- Updated dependencies [33d162e]
+- Updated dependencies [10b5c29]
+  - @astl/engine@0.8.0
+  - @astl/player@0.8.0
+  - @astl/tokens@0.8.0
+  - @astl/core@0.8.0
+  - @astl/editor@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes
