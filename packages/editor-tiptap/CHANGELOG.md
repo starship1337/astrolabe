@@ -1,5 +1,16 @@
 # @astl/editor-tiptap
 
+## 0.10.0
+
+### Patch Changes
+
+- Updated dependencies [a308fb8]
+  - @astl/core@0.10.0
+  - @astl/player@0.10.0
+  - @astl/editor@0.10.0
+  - @astl/engine@0.10.0
+  - @astl/tokens@0.10.0
+
 ## 0.9.0
 
 ### Patch Changes
