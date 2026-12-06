@@ -15,7 +15,18 @@
  * - a font size is clamped: relative sizes compound through nesting;
  * - a width stays within its box: an inline `max-width` would beat any cap in a sheet.
  */
-import { BOX_LABEL_TAG, BOX_TAG, BOX_TITLE_TAG, INERT_STYLE, RULE_TAG } from '@astl/core';
+import {
+  BOX_LABEL_TAG,
+  BOX_TAG,
+  BOX_TITLE_TAG,
+  INERT_STYLE,
+  INSTRUCTION_TAG,
+  type MessageParams,
+  RULE_TAG,
+  SUBTASK_TAG,
+  TASK_LABEL_TAG,
+  TASK_TAG,
+} from '@astl/core';
 import {
   cleanStyle,
   overStyleColor,
@@ -24,7 +35,15 @@ import {
   type StyleDeclaration,
   styleContrast,
 } from '@astl/core/declarations';
-import { BOX_ICON_PATHS, badgeCss, boxCss, tokens } from '@astl/tokens';
+import {
+  BOX_ICON_PATHS,
+  badgeCss,
+  boxCss,
+  TASK_ICON_PATHS,
+  TASK_MARK_PATH,
+  taskCss,
+  tokens,
+} from '@astl/tokens';
 import { css, unsafeCSS } from 'lit';
 
 /**
@@ -219,7 +238,91 @@ export function markBoxes(content: ParentNode): void {
   }
 }
 
-/** Each palette slot as a frame's colour and tint. */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** A 20 by 20 icon of one path, hidden from screen readers. */
+function icon(path: string): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 20 20');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.appendChild(document.createElementNS(SVG_NS, 'path')).setAttribute('d', path);
+  return svg;
+}
+
+const part = (tag: 'span' | 'div', name: string, text?: string): HTMLElement => {
+  const el = document.createElement(tag);
+  el.className = name;
+  if (text !== undefined) el.textContent = text;
+  return el;
+};
+
+/**
+ * The tasks of mounted content: each a region named by its number ("Task 3", `task.name`; `task.unnumbered` without
+ * one), its instruction its description. Its number and its difficulty marks go in a gutter at its start, hidden from
+ * screen readers, which hear the number in the name and the difficulty in words (`task.level`); its instruction and
+ * its tags (each with its icon) share a row; each sub-task gets its letter, a), b), c), and its level in a pill
+ * (`subtask.level` for screen readers), before its content. Done on the copy that gets mounted, after its styles, so
+ * nothing in the view changes.
+ */
+export function markTasks(content: ParentNode, t: (key: string, params?: MessageParams) => string): void {
+  let n = 0;
+  for (const task of content.querySelectorAll<HTMLElement>(TASK_TAG)) {
+    const number = task.getAttribute('number');
+    const level = Number.parseInt(task.getAttribute('level') ?? '0', 10) || 0;
+    task.setAttribute('role', 'region');
+    task.setAttribute('aria-label', number === null ? t('task.unnumbered') : t('task.name', { n: number }));
+    const instruction = task.querySelector<HTMLElement>(`:scope > ${INSTRUCTION_TAG}`);
+    if (instruction !== null) {
+      instruction.id = `astl-task-instruction-${++n}`;
+      task.setAttribute('aria-describedby', instruction.id);
+    }
+    const tags = Array.from(task.querySelectorAll<HTMLElement>(`:scope > ${TASK_LABEL_TAG}`));
+    for (const tag of tags) {
+      const path = TASK_ICON_PATHS[tag.getAttribute('icon') ?? ''];
+      if (path !== undefined) tag.prepend(icon(path));
+    }
+    const lead = instruction ?? tags[0];
+    if (lead !== undefined) {
+      const head = part('div', 'astl-task-head');
+      lead.before(head);
+      if (instruction !== null) head.append(instruction);
+      if (tags.length > 0) {
+        const row = part('div', 'astl-task-tags');
+        row.append(...tags);
+        head.append(row);
+      }
+    }
+    if (number !== null || level > 0) {
+      const gutter = part('span', 'astl-task-gutter');
+      if (number !== null) {
+        const badge = part('span', 'astl-task-number', number);
+        badge.setAttribute('aria-hidden', 'true');
+        gutter.append(badge);
+      }
+      if (level > 0) {
+        const marks = part('span', 'astl-task-marks');
+        marks.setAttribute('aria-hidden', 'true');
+        for (let i = 0; i < level; i++) marks.append(icon(TASK_MARK_PATH));
+        gutter.append(marks, part('span', 'astl-vh', t('task.level', { level: String(level) })));
+      }
+      task.prepend(gutter);
+    }
+    let letter = 0;
+    for (const subtask of task.querySelectorAll<HTMLElement>(`:scope > ${SUBTASK_TAG}`)) {
+      const marker = part('span', 'astl-subtask-marker', `${String.fromCharCode(97 + (letter++ % 26))})`);
+      const value = subtask.getAttribute('level');
+      if (value !== null) {
+        const pill = part('span', 'astl-subtask-level', value);
+        pill.setAttribute('aria-hidden', 'true');
+        marker.append(pill, part('span', 'astl-vh', t('subtask.level', { level: value })));
+      }
+      const body = part('div', 'astl-subtask-body');
+      body.append(...subtask.childNodes);
+      subtask.append(marker, body);
+    }
+  }
+}
+
 // Pages hold their floats. `:not([hidden])` because `.canvas astl-page` would otherwise beat `astl-page[hidden]`.
 // An author's `display` must not bring back what the player or a component hides.
 // The card never scrolls sideways whatever is nested in it (the caps stop one element, not ten inside each other): it
@@ -270,6 +373,7 @@ const styledSheet = css`
   }
   ${unsafeCSS(badgeCss('.canvas astl-badge'))}
   ${unsafeCSS(boxCss('.canvas', ":host([data-theme='hc']) .canvas"))}
+  ${unsafeCSS(taskCss('.canvas', ":host([data-theme='hc']) .canvas", '(max-inline-size: 30rem)'))}
   @container (max-inline-size: 30rem) {
     .canvas [style*='float'] {
       float: none !important;

@@ -12,6 +12,7 @@
   "help.check": "this question",
   "help.checkField": "field {n}",
   "help.checkPage": "Check this page",
+  "help.checkTask": "Check the task",
   "help.checkMany": "{count, plural, one {# question} other {# questions}}",
   "help.checkSummary": "{correct} of {total} correct",
   "help.why": "Why?",

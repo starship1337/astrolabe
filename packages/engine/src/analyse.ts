@@ -51,6 +51,7 @@ import {
   HELP_TAGS,
   HINT_TAG,
   INLINE_TAGS,
+  INSTRUCTION_TAG,
   type Issue,
   type IssueParams,
   isCheckable,
@@ -63,6 +64,8 @@ import {
   MAX_COLUMNS,
   MAX_NESTING_DEPTH,
   MAX_SOURCE_LENGTH,
+  MAX_TASK_LABELS,
+  MAX_TASK_LEVEL,
   MIN_COLUMNS,
   type Node,
   type NormalisationProfile,
@@ -77,8 +80,15 @@ import {
   STYLE_TEMPLATE_ATTRIBUTE,
   type StyleScope,
   type StyleTemplate,
+  SUBTASK_LEVELS,
+  SUBTASK_TAG,
   SUPPORTED_FORMATS,
   TAG_ATTRIBUTES,
+  TASK_LABEL_ICONS,
+  TASK_LABEL_TAG,
+  TASK_NUMBERING_ATTRIBUTE,
+  TASK_NUMBERINGS,
+  TASK_TAG,
   URL_ATTRIBUTES,
   type UrlPolicy,
 } from '@astl/core';
@@ -127,6 +137,10 @@ const RULE_TARGETS: ReadonlySet<string> = new Set([
   BOX_TAG,
   BOX_TITLE_TAG,
   BOX_LABEL_TAG,
+  TASK_TAG,
+  INSTRUCTION_TAG,
+  TASK_LABEL_TAG,
+  SUBTASK_TAG,
 ]);
 /** The contrast WCAG asks of normal text (AA); large text may have less, and then the warning is only stricter. */
 const MIN_CONTRAST = 4.5;
@@ -242,8 +256,12 @@ interface Scope {
   readonly mode: 'flow' | 'inline' | 'text';
   /** The component whose child content this is. */
   readonly host: Host | null;
-  /** In a frame: where the frame stands (`top`: a page or the document, `column`: a layout's column); null outside one. */
+  /** In a frame: where the frame stands (`column`: in a layout's column, however deep; `top`: elsewhere); null outside. */
   readonly box: 'top' | 'column' | null;
+  /** In a layout's column, however deep: no layout in it (two layout levels at most). */
+  readonly column: boolean;
+  /** In a task: no task in it. */
+  readonly task: boolean;
   /** Inside help: its tag and the id of the interaction it belongs to (null for a page's). */
   readonly help: { readonly tag: string; readonly element: string | null } | null;
   readonly page: string | null;
@@ -295,7 +313,12 @@ function isBlank(nodes: readonly Node[]): boolean {
     n.type === 'text'
       ? n.value.trim() === ''
       : n.tag === 'br' ||
-        ((n.tag === 'p' || n.tag === COLUMNS_TAG || n.tag === COLUMN_TAG || n.tag === BOX_TAG) &&
+        ((n.tag === 'p' ||
+          n.tag === COLUMNS_TAG ||
+          n.tag === COLUMN_TAG ||
+          n.tag === BOX_TAG ||
+          n.tag === TASK_TAG ||
+          n.tag === SUBTASK_TAG) &&
           isBlank(n.children)),
   );
 }
@@ -319,7 +342,9 @@ function placementAllowed(display: 'inline' | 'block', scope: Scope): boolean {
     scope.parent === PAGE_TAG ||
     scope.parent === DOC_TAG ||
     scope.parent === COLUMN_TAG ||
-    scope.parent === BOX_TAG
+    scope.parent === BOX_TAG ||
+    scope.parent === TASK_TAG ||
+    scope.parent === SUBTASK_TAG
   );
 }
 
@@ -390,6 +415,11 @@ class Analyser {
   /** The help placed directly on each page, by page index. */
   private readonly pageHelp = new Map<number, HelpParts>();
   private explicitPages = false;
+  /** How the tasks are numbered (`task-numbering`), and the number of the last one so far. */
+  private taskNumbering: (typeof TASK_NUMBERINGS)[number] = 'page';
+  private taskNumber = 0;
+  /** The tasks with a Check of their own, with their ids (their Check's). */
+  private readonly checkedTasks = new Map<ElementNode, string>();
   /** While help content is read (`visitHelp`): it takes no style (see `inline`). */
   private inHelp = false;
   /** The components that declare each child tag, as listed in CHILD_OUTSIDE. */
@@ -463,6 +493,11 @@ class Analyser {
       } else if (name === 'kind') {
         if ((DOC_KINDS as readonly string[]).includes(value)) attrs.kind = value;
         else this.invalid(DOC_TAG, name, value, 'enum', DOC_KINDS, onRoot);
+      } else if (name === TASK_NUMBERING_ATTRIBUTE) {
+        // The engine numbers the tasks into the view: the player needs no more of it.
+        if ((TASK_NUMBERINGS as readonly string[]).includes(value))
+          this.taskNumbering = value as (typeof TASK_NUMBERINGS)[number];
+        else this.invalid(DOC_TAG, name, value, 'enum', TASK_NUMBERINGS, onRoot);
       } else {
         attrs[name] = value;
         if (name === STYLE_TEMPLATE_ATTRIBUTE) this.styleTemplate(value, DOC_TAG, 'document', onRoot);
@@ -487,6 +522,8 @@ class Analyser {
       mode: 'flow',
       host: null,
       box: null,
+      column: false,
+      task: false,
       help: null,
       page: null,
       pageIndex: 0,
@@ -570,7 +607,7 @@ class Analyser {
     const met = new Map(this.checkNodes.map((c) => [c.node, c]));
     const named = new Map<ElementNode, string[] | null>();
     for (const { node, page, where } of this.checkNodes) {
-      const id = own(node.attrs, 'id') ?? '';
+      const id = this.checkedTasks.get(node) ?? own(node.attrs, 'id') ?? '';
       if (own(node.attrs, CHECK_FOR_ATTRIBUTE) === undefined) {
         named.set(node, null);
         continue;
@@ -607,6 +644,7 @@ class Analyser {
         };
       },
       checkFor: (node) => (node.type === 'element' ? (named.get(node) ?? null) : null),
+      taskCheck: (node) => node.type === 'element' && this.checkedTasks.has(node),
     };
     const pages = this.explicitPages ? [...pageNodes.keys()].map((page) => page.children) : [loose];
     pages.forEach((content, index) => {
@@ -616,7 +654,7 @@ class Analyser {
       nodes.forEach((node, k) => {
         const check = met.get(node);
         if (check === undefined) return;
-        const id = own(node.attrs, 'id') ?? '';
+        const id = this.checkedTasks.get(node) ?? own(node.attrs, 'id') ?? '';
         for (const target of plan.twice[k] ?? []) {
           this.add(EngineIssue.CHECK_TARGET_TWICE, { check: id, id: target }, check.where, 'warning');
         }
@@ -871,6 +909,7 @@ class Analyser {
     }
     if (tag === BADGE_TAG) return this.visitBadge(el, scope, place, where);
     if (tag === BOX_TAG) return this.visitBox(el, scope, place, where);
+    if (tag === TASK_TAG) return this.visitTask(el, scope, place, where);
     if (BLOCK_TAGS.has(tag) || INLINE_TAGS.has(tag)) {
       if (scope.mode === 'text' || (scope.mode === 'inline' && BLOCK_TAGS.has(tag))) {
         this.add(EngineIssue.ELEMENT_REMOVED, { tag }, where, 'warning');
@@ -902,8 +941,15 @@ class Analyser {
         return [];
       }
       if (tag === COLUMNS_TAG) return [this.visitColumns(el, scope, place, where)];
-      // A frame's title or tag out of its place (after the content, twice, outside a frame): its text stays.
-      if (tag === BOX_TITLE_TAG || tag === BOX_LABEL_TAG) {
+      // A frame's title or tag, a task's instruction, tag or sub-task out of its place (after the content, twice,
+      // outside its frame or task): its content stays.
+      if (
+        tag === BOX_TITLE_TAG ||
+        tag === BOX_LABEL_TAG ||
+        tag === INSTRUCTION_TAG ||
+        tag === TASK_LABEL_TAG ||
+        tag === SUBTASK_TAG
+      ) {
         this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
         return this.visitNodes(el, scope, place.path);
       }
@@ -935,6 +981,8 @@ class Analyser {
       (scope.parent === PAGE_TAG ||
         scope.parent === COLUMN_TAG ||
         scope.parent === BOX_TAG ||
+        scope.parent === TASK_TAG ||
+        scope.parent === SUBTASK_TAG ||
         (scope.parent === DOC_TAG && !this.explicitPages));
     if (!onPage) {
       this.add(EngineIssue.PLACEMENT_INVALID, { tag: CHECK_TAG }, where);
@@ -969,7 +1017,11 @@ class Analyser {
     const id = own(el.attrs, 'id');
     const at: Where = { ...where, element: id ?? null };
     const inText =
-      (TEXT_PARENTS.has(scope.parent) || scope.parent === BOX_TITLE_TAG || scope.parent === BOX_LABEL_TAG) &&
+      (TEXT_PARENTS.has(scope.parent) ||
+        scope.parent === BOX_TITLE_TAG ||
+        scope.parent === BOX_LABEL_TAG ||
+        scope.parent === INSTRUCTION_TAG ||
+        scope.parent === TASK_LABEL_TAG) &&
       !scope.inLink &&
       scope.mode !== 'text';
     if (!inText || (scope.host !== null && scope.mode !== 'flow')) {
@@ -1042,6 +1094,8 @@ class Analyser {
       scope.mode === 'flow' &&
       (scope.parent === PAGE_TAG ||
         scope.parent === COLUMN_TAG ||
+        scope.parent === TASK_TAG ||
+        scope.parent === SUBTASK_TAG ||
         (scope.parent === DOC_TAG && !this.explicitPages));
     if (!placed) {
       this.add(EngineIssue.PLACEMENT_INVALID, { tag: BOX_TAG }, where);
@@ -1069,7 +1123,7 @@ class Analyser {
       ...scope,
       ...this.below(attrs, scope),
       parent: BOX_TAG,
-      box: scope.parent === COLUMN_TAG ? 'column' : 'top',
+      box: scope.column ? 'column' : 'top',
     };
     // The title, then the tag, may only lead: before the first content (text or any other element).
     const content = el.children.findIndex((n) =>
@@ -1091,6 +1145,114 @@ class Analyser {
   }
 
   /**
+   * A task: directly on a page, in the document without pages, in a column or in a frame, outside components and help;
+   * in another task it is `TASK_NESTED`, elsewhere `PLACEMENT_INVALID`, and its content is validated where it stands.
+   * Its id is required: its Check is addressed by it. Its instruction, then its tags (up to MAX_TASK_LABELS), may only
+   * lead it; out of place, each is `PLACEMENT_INVALID` and its text stays. Then a page's content, its sub-tasks among
+   * it. The view has its number: its own `number`, after which the next ones count on, else the next of its page or of
+   * the document (`task-numbering`), none with `none`. A task with `check` has a Check of its own for all its graded
+   * questions, which the view holds as a Check element at its end.
+   */
+  private visitTask(el: ElementNode, scope: Scope, place: Place, where: Where): Node[] {
+    const id = own(el.attrs, 'id');
+    const at: Where = { ...where, element: id ?? null };
+    if (scope.task) {
+      // One error for the task: its head's content and its sub-tasks stay, as the outer task's.
+      this.add(EngineIssue.TASK_NESTED, { tag: TASK_TAG }, at);
+      return this.visitNodes(el, scope, place.path, (child, childPlace) =>
+        child.tag === SUBTASK_TAG
+          ? [this.visitSubtask(child, scope, childPlace)]
+          : child.tag === INSTRUCTION_TAG || child.tag === TASK_LABEL_TAG
+            ? this.visitNodes(child, scope, childPlace.path)
+            : null,
+      );
+    }
+    const placed =
+      scope.host === null &&
+      scope.help === null &&
+      scope.mode === 'flow' &&
+      (scope.parent === PAGE_TAG ||
+        scope.parent === COLUMN_TAG ||
+        scope.parent === BOX_TAG ||
+        (scope.parent === DOC_TAG && !this.explicitPages));
+    if (!placed) {
+      this.add(EngineIssue.PLACEMENT_INVALID, { tag: TASK_TAG }, at);
+      return this.visitNodes(el, scope, place.path);
+    }
+    if (id === undefined) this.add(EngineIssue.ID_MISSING, { tag: TASK_TAG }, at);
+    else this.sourceId(id, TASK_TAG, at);
+    const attrs = this.richAttributes(
+      element(TASK_TAG, Object.fromEntries(Object.entries(el.attrs).filter(([name]) => name !== 'id')), []),
+      at,
+      scope,
+    );
+    const bounded = (name: string, max: number): number | null => {
+      const value = own(attrs, name);
+      if (value === undefined) return null;
+      const n = parseIntegerValue(value);
+      if (n !== null && n >= 1 && n <= max) return n;
+      this.invalid(TASK_TAG, name, value, 'integer', [], at);
+      delete attrs[name];
+      return null;
+    };
+    bounded('level', MAX_TASK_LEVEL);
+    bounded('palette', MAX_BADGE_PALETTE);
+    const written = bounded('number', Number.MAX_SAFE_INTEGER);
+    // A boolean: present or not, whatever its value. The view holds the Check itself, at the end of the task.
+    const check = Object.hasOwn(attrs, 'check');
+    delete attrs.check;
+    if (written !== null) this.taskNumber = written;
+    else if (this.taskNumbering !== 'none') this.taskNumber += 1;
+    if (written !== null || this.taskNumbering !== 'none') attrs.number = String(this.taskNumber);
+    const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: TASK_TAG, task: true };
+    // The instruction, then the tags, may only lead: before the first content (text or any other element).
+    const content = el.children.findIndex((n) =>
+      n.type === 'text' ? !isHtmlWhitespace(n.value) : n.tag !== INSTRUCTION_TAG && n.tag !== TASK_LABEL_TAG,
+    );
+    let led = false;
+    let labels = 0;
+    const children = this.visitNodes(el, inner, place.path, (child, childPlace) => {
+      if (child.tag === SUBTASK_TAG) return [this.visitSubtask(child, inner, childPlace)];
+      const head = child.tag === INSTRUCTION_TAG || child.tag === TASK_LABEL_TAG;
+      const leads = content === -1 || el.children.indexOf(child) < content;
+      const order = child.tag === INSTRUCTION_TAG ? !led : labels < MAX_TASK_LABELS;
+      if (!head || !leads || !order) return this.visitElement(child, inner, childPlace);
+      led = true;
+      const where = this.where(inner, childPlace, child.tag);
+      const headAttrs = this.richAttributes(child, where, inner);
+      if (child.tag === TASK_LABEL_TAG) {
+        labels++;
+        const icon = own(headAttrs, 'icon');
+        if (icon !== undefined && !(TASK_LABEL_ICONS as readonly string[]).includes(icon)) {
+          this.invalid(TASK_LABEL_TAG, 'icon', icon, 'enum', TASK_LABEL_ICONS, where);
+          delete headAttrs.icon;
+        }
+      }
+      const text: Scope = { ...inner, ...this.below(headAttrs, inner), parent: child.tag, mode: 'inline' };
+      return [element(child.tag, headAttrs, this.visitNodes(child, text, childPlace.path))];
+    });
+    const node = element(TASK_TAG, attrs, children);
+    if (check) {
+      this.checkNodes.push({ node, page: scope.pageIndex, where: at });
+      this.checkedTasks.set(node, id ?? '');
+    }
+    return [node];
+  }
+
+  /** A sub-task: a lettered part of a task, a page's content in it; its `level`, A to D, shows beside its letter. */
+  private visitSubtask(el: ElementNode, scope: Scope, place: Place): ElementNode {
+    const where = this.where(scope, place, SUBTASK_TAG);
+    const attrs = this.richAttributes(el, where, scope);
+    const level = own(attrs, 'level');
+    if (level !== undefined && !(SUBTASK_LEVELS as readonly string[]).includes(level)) {
+      this.invalid(SUBTASK_TAG, 'level', level, 'enum', SUBTASK_LEVELS, where);
+      delete attrs.level;
+    }
+    const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: SUBTASK_TAG };
+    return element(SUBTASK_TAG, attrs, this.visitNodes(el, inner, place.path));
+  }
+
+  /**
    * A layout: 2 to 4 columns, directly on a page or in the document, outside components. Whatever its shape, its
    * content is still validated, each piece as what it is.
    */
@@ -1106,16 +1268,19 @@ class Analyser {
       }
       columns++;
       const column = this.richAttributes(child, this.where(inner, childPlace, COLUMN_TAG), inner);
-      const content: Scope = { ...inner, ...this.below(column, inner), parent: COLUMN_TAG };
+      const content: Scope = { ...inner, ...this.below(column, inner), parent: COLUMN_TAG, column: true };
       return [element(COLUMN_TAG, column, this.visitNodes(child, content, childPlace.path))];
     });
     if (children.some((n) => n.type === 'text' && !isHtmlWhitespace(n.value))) stray = true;
-    // In a frame on a page too, never in one in a column: two layout levels at most.
+    // In a frame or a task too, never in a column, however deep: two layout levels at most.
     const placed =
       scope.host === null &&
+      !scope.column &&
       (scope.parent === PAGE_TAG ||
         scope.parent === DOC_TAG ||
-        (scope.parent === BOX_TAG && scope.box === 'top'));
+        scope.parent === BOX_TAG ||
+        scope.parent === TASK_TAG ||
+        scope.parent === SUBTASK_TAG);
     if (!placed || stray || columns < MIN_COLUMNS || columns > MAX_COLUMNS) {
       this.add(EngineIssue.COLUMNS_INVALID, { tag: COLUMNS_TAG }, where);
     }
@@ -1173,6 +1338,8 @@ class Analyser {
       scope.parent !== DOC_TAG &&
       scope.parent !== COLUMN_TAG &&
       scope.parent !== BOX_TAG &&
+      scope.parent !== TASK_TAG &&
+      scope.parent !== SUBTASK_TAG &&
       scope.parent !== scope.host?.manifest.tag &&
       !HELP_TAGS.has(scope.parent)
     ) {
@@ -1230,6 +1397,7 @@ class Analyser {
       pageIndex: index,
       pageName: namePage(index + 1, own(el.attrs, 'label')),
     };
+    if (this.taskNumbering === 'page') this.taskNumber = 0;
     const children = this.visitNodes(el, scope, place.path);
     if (isBlank(children)) this.add(EngineIssue.PAGE_EMPTY, scope.pageName, where, 'warning');
     return element(PAGE_TAG, attrs, children);
@@ -1436,7 +1604,7 @@ class Analyser {
         this.add(EngineIssue.COMPONENT_NESTED, { tag: child.tag, parent: tag }, where);
       } else if (child.tag === COLUMNS_TAG || child.tag === COLUMN_TAG) {
         this.add(EngineIssue.COLUMNS_INVALID, { tag: child.tag }, where);
-      } else if (child.tag === STYLE_TAG || child.tag === BOX_TAG) {
+      } else if (child.tag === STYLE_TAG || child.tag === BOX_TAG || child.tag === TASK_TAG) {
         this.add(EngineIssue.PLACEMENT_INVALID, { tag: child.tag }, where);
       } else if (child.tag.includes('-') && child.tag !== DOC_TAG && child.tag !== PAGE_TAG) {
         // A child another type declares is known, just not accepted here.

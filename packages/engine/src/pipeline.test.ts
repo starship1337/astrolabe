@@ -378,6 +378,11 @@ describe('generic issues', () => {
       { tag: 'astl-box', path: 'astl-doc > astl-box[1] > astl-box[1]' },
     ],
     [
+      EngineIssue.TASK_NESTED,
+      doc(`<astl-task id="t1"><astl-task id="t2"><p>${GAP}</p></astl-task></astl-task>`),
+      { tag: 'astl-task', element: 't2', path: 'astl-doc > astl-task#t1 > astl-task#t2' },
+    ],
+    [
       EngineIssue.BADGE_TOO_LONG,
       doc(`<p><astl-badge id="b1">${'x'.repeat(25)}</astl-badge> ${GAP}</p>`),
       { element: 'b1', tag: 'astl-badge', path: 'astl-doc > p[1] > astl-badge#b1' },

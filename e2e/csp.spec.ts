@@ -242,6 +242,28 @@ test('Given the strict CSP, When a view has frames, Then each title place, look 
   expect(await styleViolations(page)).toEqual([]);
 });
 
+test('Given the strict CSP, When a view has tasks, Then each is a named region with its number, stars, tags and lettered parts, its own Check checks its questions, with no policy violation', async ({
+  page,
+}) => {
+  const { scripts } = await strictAttempt(page, 'gap/gap-task-parts');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  const second = page.getByRole('region', { name: 'Task 2', exact: true });
+  await expect(second).toHaveCount(1);
+  await expect(second.locator('.astl-task-number')).toHaveText('2');
+  await expect(second.locator('.astl-task-number')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(second.locator('.astl-task-marks > svg')).toHaveCount(2);
+  await expect(second.locator('astl-tag > svg')).toHaveCount(2);
+  await expect(second.locator('.astl-subtask-marker')).toHaveText(['a)Alevel A', 'b)Blevel B', 'c)Clevel C']);
+  const inputs = second.locator('astl-gap input');
+  await inputs.nth(0).fill('year');
+  await inputs.nth(1).fill('satellite');
+  await second.getByRole('button', { name: /Check the task/ }).click();
+  await expect(second.locator('.help-summary')).toHaveText('2 of 3 correct');
+  expect(scripts.filter((script) => script.includes('/chunks/styled-'))).toHaveLength(1);
+  expect(await styleViolations(page)).toEqual([]);
+});
+
 test('Given the strict CSP, When a layout has columns with a block component, Then at 320 px a student gets one column in reading order with no policy violation', async ({
   page,
 }) => {

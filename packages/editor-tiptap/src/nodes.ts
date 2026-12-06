@@ -50,16 +50,22 @@ import {
   HELP_TAGS,
   HINT_TAG,
   INERT_STYLE,
+  INSTRUCTION_TAG,
   inertStyles,
   isCheckable,
   isSourceId,
   MAX_COLUMNS,
+  MAX_TASK_LABELS,
+  MAX_TASK_LEVEL,
   type MessageParams,
   MIN_COLUMNS,
   PAGE_CHECK_ATTRIBUTE,
   planChecks,
   RULE_TAG,
+  SUBTASK_TAG,
   TAG_ATTRIBUTES,
+  TASK_LABEL_TAG,
+  TASK_TAG,
 } from '@astl/core';
 import { cleanClass, cleanStyle, isStyleName } from '@astl/core/declarations';
 import {
@@ -76,7 +82,7 @@ import {
   widthChanges,
   widthPercent,
 } from '@astl/editor';
-import { BOX_ICON_PATHS } from '@astl/tokens';
+import { BOX_ICON_PATHS, TASK_ICON_PATHS, TASK_MARK_PATH } from '@astl/tokens';
 import { type Editor, Extension, type Extensions, Mark, Node } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import {
@@ -108,18 +114,23 @@ import {
   CHECK_NODE,
   headCount,
   historyKey,
-  isBoxHead,
+  INSTRUCTION,
+  isHead,
   LAYOUT,
   LAYOUT_COLUMN,
   placeLabel,
   RULE,
+  SUBTASK,
   type SurfaceChange,
+  TASK,
+  TASK_LABEL,
 } from './blocks.js';
 import { BOX_EMPTY, BOX_ICON, deleteFrameIn, framesExtension, isEmptyFrame, specIn } from './frames.js';
 import { currentLayoutExtension, deleteLayoutIn, isEmptyLayout, layoutAt } from './layouts.js';
 import { PAGE_ACTIONS, type PageAction, pageActionsOf } from './page-actions.js';
 import { inert } from './source.js';
 import { setPlacedStyle } from './style.js';
+import { SUBTASK_LETTER, TASK_NUMBER, tasksExtension } from './tasks.js';
 
 type Attributes = Record<string, string>;
 
@@ -1072,8 +1083,13 @@ function checksExtension(authoring: Authoring, manifests: readonly ComponentMani
     node.forEach((child, offset) => {
       const pos = start + offset;
       if (child.type.name === CHECK_NODE) out.push(pos);
-      else if (child.type.name === BOX) out.push(...checkPositions(child, pos + 1));
-      else if (child.type.name === LAYOUT) {
+      else if (child.type.name === BOX || child.type.name === SUBTASK)
+        out.push(...checkPositions(child, pos + 1));
+      else if (child.type.name === TASK) {
+        // Its own Check comes after what it holds, as `checkNodes` meets it.
+        out.push(...checkPositions(child, pos + 1));
+        if (Object.hasOwn(child.attrs.attributes as Attributes, 'check')) out.push(pos);
+      } else if (child.type.name === LAYOUT) {
         child.forEach((column, at) => {
           if (column.type.name === LAYOUT_COLUMN) out.push(...checkPositions(column, pos + 1 + at + 1));
         });
@@ -1147,9 +1163,15 @@ function checksExtension(authoring: Authoring, manifests: readonly ComponentMani
           if (name === BOX) return BOX_TAG;
           if (name === BOX_TITLE) return BOX_TITLE_TAG;
           if (name === BOX_LABEL) return BOX_LABEL_TAG;
+          if (name === TASK) return TASK_TAG;
+          if (name === INSTRUCTION) return INSTRUCTION_TAG;
+          if (name === TASK_LABEL) return TASK_LABEL_TAG;
+          if (name === SUBTASK) return SUBTASK_TAG;
           return name === 'heading' ? `h${node.attrs.level as number}` : name;
         },
         children: childrenOf,
+        taskCheck: (node) =>
+          node.type.name === TASK && Object.hasOwn(node.attrs.attributes as Attributes, 'check'),
         component: (node) => {
           const manifest = types.get(node.type.name);
           if (manifest === undefined) return null;
@@ -1185,7 +1207,8 @@ function checksExtension(authoring: Authoring, manifests: readonly ComponentMani
         if (run.length < 2 || last === undefined) continue;
         const $last = doc.resolve(last.pos);
         let depth = $last.depth;
-        while (depth > 0 && ![PAGE, LAYOUT_COLUMN, BOX].includes($last.node(depth).type.name)) depth--;
+        while (depth > 0 && ![PAGE, LAYOUT_COLUMN, BOX, TASK, SUBTASK].includes($last.node(depth).type.name))
+          depth--;
         const at = $last.after(depth + 1);
         decorations.push(
           // Before the tab and the notes of a block framed right there (sides -2 and -1): it ends the run above.
@@ -2160,7 +2183,7 @@ const badgeNode: Node = Node.create({
 const PAGE = 'astlPage';
 
 /** What a page or a document without pages holds: blocks, layouts, frames, help for students and Check elements. */
-const PAGE_CONTENT = `(block | ${LAYOUT} | ${BOX} | ${HELP} | ${CHECK})+`;
+const PAGE_CONTENT = `(block | ${LAYOUT} | ${BOX} | ${TASK} | ${HELP} | ${CHECK})+`;
 
 /**
  * A layout: `<astl-columns>` with its `<astl-column>`s, under their real tags (nothing in them asks for a node view).
@@ -2196,7 +2219,7 @@ const layoutNodes: readonly Node[] = [
   }),
   Node.create({
     name: LAYOUT_COLUMN,
-    content: `(block | ${BOX} | ${CHECK})+`,
+    content: `(block | ${BOX} | ${TASK} | ${CHECK})+`,
     isolating: true,
     selectable: false,
     addAttributes: () => sourceAttributes,
@@ -2241,14 +2264,14 @@ const frameStart = (box: PMNode, pos: number): number => {
 const boxNodes: readonly Node[] = [
   Node.create({
     name: BOX,
-    content: `${BOX_TITLE} ${BOX_LABEL}? (block | ${LAYOUT} | ${CHECK})+`,
+    content: `${BOX_TITLE} ${BOX_LABEL}? (block | ${LAYOUT} | ${TASK} | ${CHECK})+`,
     isolating: true,
     addAttributes: () => sourceAttributes,
     addKeyboardShortcuts() {
       return {
         Enter: ({ editor }) => {
           const { $from } = editor.state.selection;
-          if (!isBoxHead($from.parent) || $from.depth < 2) return false;
+          if (!isHead($from.parent) || $from.depth < 2) return false;
           const tr = editor.state.tr.deleteSelection();
           const $at = tr.doc.resolve(tr.mapping.map($from.pos));
           const box = $at.node($at.depth - 1);
@@ -2270,7 +2293,7 @@ const boxNodes: readonly Node[] = [
           const { $from } = selection;
           if (!selection.empty || $from.parentOffset > 0 || $from.depth < 2) return false;
           const box = $from.node($from.depth - 1);
-          if (box.type.name !== BOX) return false;
+          if (box.type.name !== BOX && box.type.name !== TASK) return false;
           const pos = $from.before($from.depth - 1);
           const index = $from.index($from.depth - 1);
           const tr = closeHistory(editor.state.tr);
@@ -2280,10 +2303,11 @@ const boxNodes: readonly Node[] = [
             editor.view.dispatch(tr.scrollIntoView());
             return true;
           }
-          if (!isBoxHead(box.child(index - 1))) return false;
+          if (!isHead(box.child(index - 1))) return false;
           const here = $from.parent;
           const blocks = box.childCount - headCount(box);
-          const emptyTag = here.type.name === BOX_LABEL && here.content.size === 0;
+          // A tag of a frame or a task, after its title or instruction.
+          const emptyTag = isHead(here) && here.content.size === 0;
           const emptyLine = here.type.name === 'paragraph' && here.content.size === 0 && blocks > 1;
           if (emptyTag || emptyLine) tr.delete($from.before(), $from.after());
           // The end of the title or tag before: what precedes it in the frame did not move.
@@ -2294,9 +2318,7 @@ const boxNodes: readonly Node[] = [
         Delete: ({ editor }) => {
           const { selection } = editor.state;
           const { $from } = selection;
-          return (
-            selection.empty && isBoxHead($from.parent) && $from.parentOffset === $from.parent.content.size
-          );
+          return selection.empty && isHead($from.parent) && $from.parentOffset === $from.parent.content.size;
         },
       };
     },
@@ -2374,6 +2396,199 @@ const boxNodes: readonly Node[] = [
       { tag: BOX_LABEL_TAG, skip: true, priority: 59 },
     ],
     renderHTML: ({ node }) => [BOX_LABEL_TAG, { ...node.attrs.attributes }, 0],
+  }),
+];
+
+/** Sets or takes away each of `names` on `dom`, as `attributes` has it. */
+function mirror(dom: Element, attributes: Attributes, names: readonly string[]): void {
+  for (const name of names) {
+    const value = attributes[name];
+    if (value === undefined) dom.removeAttribute(name);
+    else dom.setAttribute(name, value);
+  }
+}
+
+/**
+ * A task: `<astl-task>` with its instruction (`<astl-instruction>`, always there in the editor: empty, it is not
+ * written), up to MAX_TASK_LABELS tags (`<astl-tag>`), then blocks, layouts, frames, Check elements and its sub-tasks
+ * (`<astl-subtask>`), under their real tags. Its view draws the gutter the player draws, the number counted as the
+ * engine counts it and the difficulty's stars, beside what it holds; a sub-task's view draws its letter and its level
+ * before its content. The keys are a frame's: Enter in its instruction goes on in its tags or its first block,
+ * Backspace never joins its first block to its instruction, and takes an empty task away. A task in a task, out of
+ * place, leaves its content where it is.
+ */
+const taskNodes: readonly Node[] = [
+  Node.create({
+    name: TASK,
+    content: `${INSTRUCTION} ${TASK_LABEL}{0,${MAX_TASK_LABELS}} (block | ${LAYOUT} | ${BOX} | ${CHECK} | ${SUBTASK})+`,
+    isolating: true,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [
+      // A task in a task is out of place: its content stays where it is.
+      { tag: TASK_TAG, context: `${TASK}/|${SUBTASK}/`, skip: true, priority: 60 },
+      { tag: TASK_TAG },
+    ],
+    renderHTML: ({ node }) => [TASK_TAG, { ...node.attrs.attributes }, 0],
+    addNodeView:
+      () =>
+      ({ node, decorations }) => {
+        const dom = document.createElement(TASK_TAG);
+        const paint = painter(dom, TASK_TAG);
+        const gutter = dom.appendChild(document.createElement('span'));
+        gutter.className = 'astl-task-gutter';
+        gutter.contentEditable = 'false';
+        const body = dom.appendChild(document.createElement('div'));
+        body.className = 'astl-task-body';
+        let shown = '';
+        const render = (attrs: Record<string, unknown>, decorated: readonly Decoration[]) => {
+          const attributes = attrs.attributes as Attributes;
+          paint(attributes);
+          mirror(dom, attributes, ['lang', 'dir', 'level', 'palette']);
+          const number = specIn(
+            decorated as unknown as readonly { spec: Record<string, unknown> }[],
+            TASK_NUMBER,
+          );
+          if (number === null) dom.removeAttribute('number');
+          else dom.setAttribute('number', number);
+          const level = Number.parseInt(attributes.level ?? '', 10);
+          const marks = Number.isInteger(level) && level >= 1 && level <= MAX_TASK_LEVEL ? level : 0;
+          if (`${number} ${marks}` === shown) return;
+          shown = `${number} ${marks}`;
+          gutter.replaceChildren();
+          if (number !== null) {
+            const badge = gutter.appendChild(document.createElement('span'));
+            badge.className = 'astl-task-number';
+            badge.textContent = number;
+          }
+          if (marks > 0) {
+            const row = gutter.appendChild(document.createElement('span'));
+            row.className = 'astl-task-marks';
+            for (let i = 0; i < marks; i++) {
+              const svg = row.appendChild(document.createElementNS(SVG_NS, 'svg'));
+              svg.setAttribute('viewBox', '0 0 20 20');
+              svg.setAttribute('aria-hidden', 'true');
+              svg.appendChild(document.createElementNS(SVG_NS, 'path')).setAttribute('d', TASK_MARK_PATH);
+            }
+          }
+          gutter.hidden = number === null && marks === 0;
+        };
+        render(node.attrs, decorations);
+        return {
+          dom,
+          contentDOM: body,
+          update: (next, decorated) => {
+            if (next.type.name !== TASK) return false;
+            render(next.attrs, decorated);
+            return true;
+          },
+          // The gutter is the view's own: its changes are no edits.
+          ignoreMutation: (mutation) => !body.contains(mutation.target) && mutation.type !== 'selection',
+        };
+      },
+  }),
+  Node.create({
+    name: INSTRUCTION,
+    content: 'inline*',
+    defining: true,
+    selectable: false,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [
+      { tag: INSTRUCTION_TAG, context: `${TASK}/`, priority: 60 },
+      // Out of place, its content stays where it is.
+      { tag: INSTRUCTION_TAG, skip: true, priority: 59 },
+    ],
+    // An empty instruction is not written (`sourceOf`).
+    renderHTML: ({ node }) => [INSTRUCTION_TAG, { ...node.attrs.attributes }, 0],
+  }),
+  Node.create({
+    name: TASK_LABEL,
+    content: 'inline*',
+    defining: true,
+    selectable: false,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [
+      { tag: TASK_LABEL_TAG, context: `${TASK}/`, priority: 60 },
+      { tag: TASK_LABEL_TAG, skip: true, priority: 59 },
+    ],
+    renderHTML: ({ node }) => [TASK_LABEL_TAG, { ...node.attrs.attributes }, 0],
+    // Its icon before its text, as the player draws it.
+    addNodeView:
+      () =>
+      ({ node }) => {
+        const dom = document.createElement(TASK_LABEL_TAG);
+        const paint = painter(dom, TASK_LABEL_TAG);
+        const text = dom.appendChild(document.createElement('span'));
+        let shown: string | undefined;
+        const render = (attrs: Record<string, unknown>) => {
+          const attributes = attrs.attributes as Attributes;
+          paint(attributes);
+          mirror(dom, attributes, ['lang', 'dir', 'icon']);
+          if (attributes.icon === shown) return;
+          shown = attributes.icon;
+          dom.querySelector(':scope > svg')?.remove();
+          const path = shown === undefined ? undefined : TASK_ICON_PATHS[shown];
+          if (path === undefined) return;
+          const svg = document.createElementNS(SVG_NS, 'svg');
+          svg.setAttribute('viewBox', '0 0 20 20');
+          svg.setAttribute('aria-hidden', 'true');
+          svg.appendChild(document.createElementNS(SVG_NS, 'path')).setAttribute('d', path);
+          dom.prepend(svg);
+        };
+        render(node.attrs);
+        return {
+          dom,
+          contentDOM: text,
+          update: updater(TASK_LABEL, render),
+          ignoreMutation: (mutation) => !text.contains(mutation.target) && mutation.type !== 'selection',
+        };
+      },
+  }),
+  Node.create({
+    name: SUBTASK,
+    content: `(block | ${LAYOUT} | ${BOX} | ${CHECK})+`,
+    isolating: true,
+    addAttributes: () => sourceAttributes,
+    parseHTML: () => [
+      { tag: SUBTASK_TAG, context: `${TASK}/`, priority: 60 },
+      { tag: SUBTASK_TAG, skip: true, priority: 59 },
+    ],
+    renderHTML: ({ node }) => [SUBTASK_TAG, { ...node.attrs.attributes }, 0],
+    addNodeView:
+      () =>
+      ({ node, decorations }) => {
+        const dom = document.createElement(SUBTASK_TAG);
+        const paint = painter(dom, SUBTASK_TAG);
+        const marker = dom.appendChild(document.createElement('span'));
+        marker.className = 'astl-subtask-marker';
+        marker.contentEditable = 'false';
+        const body = dom.appendChild(document.createElement('div'));
+        body.className = 'astl-subtask-body';
+        const render = (attrs: Record<string, unknown>, decorated: readonly Decoration[]) => {
+          const attributes = attrs.attributes as Attributes;
+          paint(attributes);
+          mirror(dom, attributes, ['lang', 'dir', 'level']);
+          const letter =
+            specIn(decorated as unknown as readonly { spec: Record<string, unknown> }[], SUBTASK_LETTER) ??
+            'a';
+          marker.replaceChildren(`${letter})`);
+          if (attributes.level !== undefined) {
+            const pill = marker.appendChild(document.createElement('span'));
+            pill.className = 'astl-subtask-level';
+            pill.textContent = attributes.level;
+          }
+        };
+        render(node.attrs, decorations);
+        return {
+          dom,
+          contentDOM: body,
+          update: (next, decorated) => {
+            if (next.type.name !== SUBTASK) return false;
+            render(next.attrs, decorated);
+            return true;
+          },
+          ignoreMutation: (mutation) => !body.contains(mutation.target) && mutation.type !== 'selection',
+        };
+      },
   }),
 ];
 
@@ -2830,7 +3045,7 @@ function joinPage(tr: Transaction, pos: number, place: boolean): void {
  * very start of the page.
  */
 const inLayout = ($pos: Selection['$from']): boolean =>
-  $pos.depth > 1 && [LAYOUT, BOX].includes($pos.node(2).type.name);
+  $pos.depth > 1 && [LAYOUT, BOX, TASK].includes($pos.node(2).type.name);
 
 /** With the cursor at the very start of a page but the first, that page's position (where it joins the page before). */
 function pageStartAt(selection: Selection): number | null {
@@ -3200,7 +3415,9 @@ function wrapWords(
   }
   let block: number | null = null;
   if (!inside) {
-    const range = $from.blockRange($to, (node) => ['doc', PAGE, LAYOUT_COLUMN, BOX].includes(node.type.name));
+    const range = $from.blockRange($to, (node) =>
+      ['doc', PAGE, LAYOUT_COLUMN, BOX, TASK, SUBTASK].includes(node.type.name),
+    );
     if (range === null) return false;
     for (let i = range.startIndex; i < range.endIndex; i++) {
       if (!FLOW_NODES.includes(range.parent.child(i).type.name)) return false;
@@ -3736,6 +3953,8 @@ export function astrolabeExtensions(
     currentLayoutExtension((node) => types.has(node.type.name)),
     ...boxNodes,
     framesExtension(authoring, (node) => types.has(node.type.name)),
+    ...taskNodes,
+    tasksExtension((node) => types.has(node.type.name)),
     rulesExtension,
     pagesExtension,
     pictureNode(authoring, hooks),

@@ -22,13 +22,18 @@ import {
   HELP_ATTRIBUTES,
   INERT_STYLE,
   INLINE_TAGS,
+  INSTRUCTION_TAG,
   inertStyles,
   isOpaqueId,
   isSafeUrl,
   PAGE_ATTRIBUTES,
   PAGE_TAG,
   REMOVED_WITH_CONTENT,
+  SUBTASK_TAG,
   TAG_ATTRIBUTES,
+  TASK_ATTRIBUTES,
+  TASK_LABEL_TAG,
+  TASK_TAG,
   URL_ATTRIBUTES,
   type UrlPolicy,
 } from '@astl/core';
@@ -169,6 +174,16 @@ export function cleanContent(
       // A frame's head: inline text, a badge or a picture, no component.
       keepAttributes(el, CONTENT_ATTRIBUTES);
       cleanContent(el, cleaning, true, false);
+    } else if (tag === TASK_TAG && components && !inline) {
+      keepAttributes(el, [...CONTENT_ATTRIBUTES, ...TASK_ATTRIBUTES.filter((name) => name !== 'check')]);
+      cleanContent(el, cleaning, false);
+    } else if ((tag === INSTRUCTION_TAG || tag === TASK_LABEL_TAG) && parent.localName === TASK_TAG) {
+      // A task's head: inline text, a badge or a picture, no component; a tag may have an icon.
+      keepAttributes(el, [...CONTENT_ATTRIBUTES, ...(TAG_ATTRIBUTES[tag] ?? [])]);
+      cleanContent(el, cleaning, true, false);
+    } else if (tag === SUBTASK_TAG && parent.localName === TASK_TAG) {
+      keepAttributes(el, [...CONTENT_ATTRIBUTES, ...(TAG_ATTRIBUTES[tag] ?? [])]);
+      cleanContent(el, cleaning, false);
     } else if (tag === CHECK_TAG && components && !inline) {
       // A Check element: its attributes only; the help module draws it where practice checks a question at a time.
       keepAttributes(el, [...CHECK_ATTRIBUTES, 'lang', 'dir']);
@@ -276,6 +291,10 @@ const FORMAT_ELEMENTS: ReadonlySet<string> = new Set([
   BOX_TAG,
   BOX_TITLE_TAG,
   BOX_LABEL_TAG,
+  TASK_TAG,
+  INSTRUCTION_TAG,
+  TASK_LABEL_TAG,
+  SUBTASK_TAG,
 ]);
 
 /** The custom element tags in a read view: the lazy elements to load before it is cleaned. */
@@ -297,9 +316,11 @@ export function isBook(fragment: DocumentFragment): boolean {
   return fragment.firstElementChild?.getAttribute('kind') === 'book';
 }
 
-/** Whether a read view needs the module of styles and layouts (which draws badges and frames too). */
+/** Whether a read view needs the module of styles and layouts (which draws badges, frames and tasks too). */
 export function isStyled(fragment: DocumentFragment): boolean {
-  return fragment.querySelector(`[${INERT_STYLE}],${COLUMNS_TAG},${BADGE_TAG},${BOX_TAG}`) !== null;
+  return (
+    fragment.querySelector(`[${INERT_STYLE}],${COLUMNS_TAG},${BADGE_TAG},${BOX_TAG},${TASK_TAG}`) !== null
+  );
 }
 
 /**

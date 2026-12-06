@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "lang": "en",
+  "dir": "ltr",
+  "viewHash": "5518969e85db62888f71505d895d35452d392755018291996f5a1aae2965e2b1",
+  "pages": [
+    {
+      "id": "k2tgq3l3si77ydz7b",
+      "label": "Planets",
+      "slots": 6,
+      "maxScore": 6
+    }
+  ],
+  "elements": {
+    "astl-gap": 6
+  },
+  "slots": 6,
+  "open": [],
+  "groups": 6,
+  "maxScore": 6,
+  "words": 65,
+  "extra": {}
+}

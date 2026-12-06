@@ -257,3 +257,28 @@ describe.each(fixtures)('$id through the textarea adapter', (fixture) => {
     }
   });
 });
+
+describe('createTextareaAdapter and tasks', () => {
+  const TASK =
+    '<astl-doc lang="pl"><astl-task id="t1"><astl-instruction>Uzupełnij.</astl-instruction>' +
+    '<p>Kot ma <astl-gap id="g1" answer="cztery"></astl-gap> łapy.</p></astl-task></astl-doc>';
+
+  it('Given a caret in a gap in a task, Then the gap is the selection; in the task text, the task', () => {
+    textarea.value = TASK;
+    textarea.setSelectionRange(TASK.indexOf('answer'), TASK.indexOf('answer'));
+    expect(adapter.getSelection()).toEqual({ id: 'g1', tag: 'astl-gap' });
+    textarea.setSelectionRange(TASK.indexOf('Kot'), TASK.indexOf('Kot'));
+    expect(adapter.getSelection()).toEqual({ id: 't1', tag: 'astl-task' });
+    expect(adapter.getElement('t1')).toBe(
+      TASK.slice(TASK.indexOf('<astl-task'), TASK.indexOf('</astl-doc>')),
+    );
+  });
+
+  it('Given a caret in a task, When a snippet goes in, Then it stays at the caret, in the task', () => {
+    textarea.value = TASK;
+    const at = TASK.indexOf('</astl-task>');
+    textarea.setSelectionRange(at, at);
+    adapter.insert('<p>Nowy akapit.</p>');
+    expect(textarea.value).toContain('łapy.</p><p>Nowy akapit.</p></astl-task>');
+  });
+});

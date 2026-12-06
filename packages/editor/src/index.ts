@@ -18,8 +18,10 @@ export {
   createAuthoring,
   insertBadge,
   insertCheck,
+  insertTask,
   pictureHtml,
   pictureSize,
+  taskHtml,
   UploadRefused,
 } from './authoring.js';
 export { defineAuthoringElements } from './define.js';

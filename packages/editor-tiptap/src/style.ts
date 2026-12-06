@@ -19,7 +19,9 @@ import {
   COLUMN_TAG,
   COLUMNS_TAG,
   FIGURE_TAG,
+  INSTRUCTION_TAG,
   RULE_TAG,
+  TASK_LABEL_TAG,
 } from '@astl/core';
 import {
   cleanClass,
@@ -35,7 +37,17 @@ import type { Editor } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import type { Mark as PMMark, Node as PMNode } from '@tiptap/pm/model';
 import { type EditorState, NodeSelection, TextSelection, type Transaction } from '@tiptap/pm/state';
-import { BOX, BOX_LABEL, BOX_TITLE, LAYOUT, LAYOUT_COLUMN, RULE } from './blocks.js';
+import {
+  BOX,
+  BOX_LABEL,
+  BOX_TITLE,
+  INSTRUCTION,
+  LAYOUT,
+  LAYOUT_COLUMN,
+  RULE,
+  TASK,
+  TASK_LABEL,
+} from './blocks.js';
 import { editFrameIn, frameAt, frameState } from './frames.js';
 import { editLayoutIn, layoutAt, layoutState } from './layouts.js';
 
@@ -202,7 +214,11 @@ export function createStyles(
               ? BOX_TITLE_TAG
               : node.type.name === BOX_LABEL
                 ? BOX_LABEL_TAG
-                : tagOf(node),
+                : node.type.name === INSTRUCTION
+                  ? INSTRUCTION_TAG
+                  : node.type.name === TASK_LABEL
+                    ? TASK_LABEL_TAG
+                    : tagOf(node),
       pos,
       node,
       holder: figure ? 'caption' : rich ? null : 'attributes',
@@ -593,8 +609,9 @@ export function createStyles(
       closeHistoryNow();
       insert(html);
       if (editor.state.doc === before) return false;
-      // The cursor into the first empty block of the new layout (the text column, beside a picture) or frame (its title).
-      const name = /^\s*<astl-box[\s>]/.test(html) ? BOX : LAYOUT;
+      // The cursor into the first empty block of the new layout (the text column, beside a picture), frame (its title)
+      // or task (its instruction).
+      const name = /^\s*<astl-box[\s>]/.test(html) ? BOX : /^\s*<astl-task[\s>]/.test(html) ? TASK : LAYOUT;
       const { $from } = editor.state.selection;
       let at: number | null = null;
       for (let depth = $from.depth; at === null && depth > 0; depth--) {

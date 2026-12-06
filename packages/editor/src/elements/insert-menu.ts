@@ -10,7 +10,14 @@ import {
   svg,
   type TemplateResult,
 } from 'lit';
-import { type Authoring, insertBadge, insertCheck, type PictureFields, pictureHtml } from '../authoring.js';
+import {
+  type Authoring,
+  insertBadge,
+  insertCheck,
+  insertTask,
+  type PictureFields,
+  pictureHtml,
+} from '../authoring.js';
 import { scanElements } from '../scan.js';
 import { FRAME_SOURCE, LAYOUTS, type LayoutName, layoutHtml } from '../style-model.js';
 import { AuthoringElement } from './base.js';
@@ -60,6 +67,11 @@ export const TYPE_GLYPHS: ReadonlyMap<string, SVGTemplateResult> = new Map([
   ['rule', svg`<path d="M2.5 10h15"/><path d="M4.5 5.5h11M4.5 14.5h7" opacity="0.45"/>`],
   // A badge: a pill holding a one.
   ['badge', svg`<rect x="2.5" y="5.5" width="15" height="9" rx="4.5"/><path d="M9 8.5l1.5-1v5"/>`],
+  // A task: its number in a ring (a path, as the menus fill a <circle>), its instruction, lines of text under it.
+  [
+    'task',
+    svg`<path d="M5 3a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5z"/><path d="M10 5.5h7.5"/><path d="M10 10.5h7.5M10 14.5h5" opacity="0.45"/>`,
+  ],
   // A frame: a box with its title on the top border, lines of text in it.
   [
     'frame',
@@ -326,6 +338,17 @@ export class AstlInsertMenu extends AuthoringElement {
     return FRAME_SOURCE;
   }
 
+  /**
+   * Inserts a task at the cursor (`insertTask`), with a fresh id, the cursor in its instruction. Returns its HTML, or null
+   * without an editor or one that cannot.
+   */
+  insertTask(): string | null {
+    if (this.adapter === null) return null;
+    const source = insertTask(this.adapter);
+    if (source !== null) this.#inserted(source);
+    return source;
+  }
+
   /** Inserts a badge at the cursor (`insertBadge`), selected for its card. Returns its HTML, or null without an editor. */
   insertBadge(): string | null {
     if (this.adapter === null) return null;
@@ -558,6 +581,16 @@ export class AstlInsertMenu extends AuthoringElement {
               { content: 'frame' },
               () => {
                 this.insertFrame();
+              },
+            ),
+            this.#button(
+              'block',
+              'task',
+              this.t('insert.task'),
+              this.t('insert.task.description'),
+              { content: 'task' },
+              () => {
+                this.insertTask();
               },
             ),
             this.#button(

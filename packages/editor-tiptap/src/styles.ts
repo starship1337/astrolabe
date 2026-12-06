@@ -2,7 +2,7 @@
  * The built-in surface's stylesheet. Only `surface.ts` imports it, so it loads with TipTap, never in the first load of
  * `<astl-editor>` (whose own shadow styles are in `element.ts`).
  */
-import { badgeCss, boxCss, nativeSelectCss } from '@astl/tokens';
+import { badgeCss, boxCss, nativeSelectCss, taskCss } from '@astl/tokens';
 import { type CSSResult, css, unsafeCSS } from 'lit';
 
 /** Class of the element the built-in surface mounts TipTap in, a light-DOM child of `<astl-editor>`. */
@@ -1284,7 +1284,7 @@ const frameStyles: CSSResult = css`
     border-radius: calc(var(--astl-radius-l) + 4px);
     pointer-events: none;
   }
-  .astl-surface astl-box .astl-box-empty::before {
+  .astl-surface :is(astl-box, astl-task) .astl-box-empty::before {
     content: attr(data-placeholder);
     float: inline-start;
     block-size: 0;
@@ -1301,7 +1301,40 @@ const frameStyles: CSSResult = css`
   }
 `;
 
-const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${listStyles}${zoneStyles}${zonePalette}${layoutStyles}${badgeStyles}${frameStyles}`;
+/**
+ * Tasks as the player draws them (`taskCss`): the number and the stars in the gutter (the task's view draws them), the
+ * sub-tasks' letters and levels; the instruction on a line of its own, the tags after it as chips, where they are
+ * written. The task with the cursor has a dashed line in the accent colour around it, as a frame has.
+ */
+const taskStyles: CSSResult = css`
+  ${unsafeCSS(taskCss('.astl-surface', null, '(max-inline-size: 24rem)'))}
+  .astl-surface astl-task > .astl-task-body > astl-instruction {
+    display: block;
+    margin-block-end: var(--astl-space-2);
+  }
+  .astl-surface astl-task > .astl-task-body > astl-tag {
+    margin-block-end: var(--astl-space-2);
+    margin-inline-end: var(--astl-space-1);
+  }
+  .astl-surface astl-task > .astl-task-body > :last-child {
+    margin-block-end: 0;
+  }
+  .astl-surface astl-task.astl-task-current::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: var(--astl-outline-width) dashed var(--astl-accent);
+    border-radius: var(--astl-radius-l);
+    pointer-events: none;
+  }
+  @media (forced-colors: active) {
+    .astl-surface astl-task.astl-task-current::after {
+      border-color: Highlight;
+    }
+  }
+`;
+
+const surfaceStyles: CSSResult = css`${baseSurfaceStyles}${listStyles}${zoneStyles}${zonePalette}${layoutStyles}${badgeStyles}${frameStyles}${taskStyles}`;
 
 /** Adopts the surface stylesheet into the document or shadow root holding `node`, once. */
 export function adoptSurfaceStyles(node: Node): void {

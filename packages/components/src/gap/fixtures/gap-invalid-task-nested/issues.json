@@ -1,0 +1,7 @@
+[
+  {
+    "code": "TASK_NESTED",
+    "severity": "error",
+    "path": "astl-doc > astl-task#outer > astl-task#inner"
+  }
+]

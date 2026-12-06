@@ -9,7 +9,17 @@
  * it inserts one. `label` is its button's text (default "Check"). A question belongs to one check at most: a later check
  * that names it again does not take it.
  */
-import { BOX_LABEL_TAG, BOX_TAG, BOX_TITLE_TAG, COLUMN_TAG, COLUMNS_TAG } from './content.js';
+import {
+  BOX_LABEL_TAG,
+  BOX_TAG,
+  BOX_TITLE_TAG,
+  COLUMN_TAG,
+  COLUMNS_TAG,
+  INSTRUCTION_TAG,
+  SUBTASK_TAG,
+  TASK_LABEL_TAG,
+  TASK_TAG,
+} from './content.js';
 import type { ComponentManifest } from './manifest.js';
 
 export const CHECK_TAG = 'astl-check';
@@ -99,6 +109,11 @@ export interface CheckTree<T> {
   ): { readonly id: string | null; readonly graded: boolean; readonly block: boolean } | null;
   /** A check's `for`: the ids it names, or null without the attribute. */
   checkFor(node: T): readonly string[] | null;
+  /**
+   * Whether a task has a Check of its own (`check` in a source). Absent: never, as in a view, where the engine has
+   * written that Check as a Check element at the end of the task.
+   */
+  taskCheck?(node: T): boolean;
 }
 
 /** Headings: each starts a new run of text for the check rule. */
@@ -106,9 +121,10 @@ const HEADINGS: ReadonlySet<string> = new Set(['h2', 'h3', 'h4']);
 
 /**
  * A page's content (or a document's without pages) as the parts of the check rule, in reading order: a layout's
- * columns in turn, each between edges, and a frame's content between edges too (its title holds no question). What
- * lies between block components, checks, headings and edges is one run of text: its graded inline questions (none
- * inside a component); a heading opens the next one.
+ * columns in turn, each between edges, and a frame's content between edges too (its title holds no question); so is a
+ * task's, each of its sub-tasks between edges, then its own Check when it has one (`taskCheck`), which names every
+ * graded question in the task. What lies between block components, checks, headings and edges is one run of text: its
+ * graded inline questions (none inside a component); a heading opens the next one.
  */
 export function checkParts<T>(content: readonly T[], tree: CheckTree<T>): CheckPart[] {
   const parts: CheckPart[] = [];
@@ -125,6 +141,8 @@ export function checkParts<T>(content: readonly T[], tree: CheckTree<T>): CheckP
     }
     for (const child of tree.children(node)) inline(child, into);
   };
+  // Every graded question in a node, block ones too, in reading order.
+  const graded = inline;
   const walk = (nodes: readonly T[]): void => {
     for (const node of nodes) {
       const tag = tree.tag(node);
@@ -150,6 +168,27 @@ export function checkParts<T>(content: readonly T[], tree: CheckTree<T>): CheckP
         walk(tree.children(node).filter((child) => !isBoxHead(tree.tag(child))));
         flush();
         parts.push({ kind: 'edge' });
+      } else if (tag === TASK_TAG) {
+        flush();
+        parts.push({ kind: 'edge' });
+        const content = tree.children(node).filter((child) => !isTaskHead(tree.tag(child)));
+        for (const child of content) {
+          if (tree.tag(child) !== SUBTASK_TAG) walk([child]);
+          else {
+            flush();
+            parts.push({ kind: 'edge' });
+            walk(tree.children(child));
+            flush();
+            parts.push({ kind: 'edge' });
+          }
+        }
+        flush();
+        if (tree.taskCheck?.(node) === true) {
+          const questions: string[] = [];
+          for (const child of content) graded(child, questions);
+          parts.push({ kind: 'check', for: questions });
+        }
+        parts.push({ kind: 'edge' });
       } else {
         if (tag !== null && HEADINGS.has(tag)) flush();
         run ??= [];
@@ -165,11 +204,18 @@ export function checkParts<T>(content: readonly T[], tree: CheckTree<T>): CheckP
 /** A frame's title or its tag: the head of a frame, which holds no question and no check. */
 const isBoxHead = (tag: string | null): boolean => tag === BOX_TITLE_TAG || tag === BOX_LABEL_TAG;
 
+/** A task's instruction or one of its tags: the head of a task, which holds no question and no check. */
+const isTaskHead = (tag: string | null): boolean => tag === INSTRUCTION_TAG || tag === TASK_LABEL_TAG;
+
 /**
  * The Check elements of a page's content (or a document's without pages) in the order `checkParts` meets them, so the
- * nth is the one `planChecks` gives the nth targets: directly in the content, in its layouts' columns and in its frames.
+ * nth is the one `planChecks` gives the nth targets: directly in the content, in its layouts' columns, in its frames
+ * and in its tasks and their sub-tasks, and a task with a Check of its own (`taskCheck`) after what it holds.
  */
-export function checkNodes<T>(content: readonly T[], tree: Pick<CheckTree<T>, 'tag' | 'children'>): T[] {
+export function checkNodes<T>(
+  content: readonly T[],
+  tree: Pick<CheckTree<T>, 'tag' | 'children' | 'taskCheck'>,
+): T[] {
   const out: T[] = [];
   for (const node of content) {
     const tag = tree.tag(node);
@@ -185,6 +231,12 @@ export function checkNodes<T>(content: readonly T[], tree: Pick<CheckTree<T>, 't
           tree,
         ),
       );
+    } else if (tag === TASK_TAG) {
+      for (const child of tree.children(node)) {
+        if (isTaskHead(tree.tag(child))) continue;
+        out.push(...checkNodes(tree.tag(child) === SUBTASK_TAG ? tree.children(child) : [child], tree));
+      }
+      if (tree.taskCheck?.(node) === true) out.push(node);
     }
   }
   return out;

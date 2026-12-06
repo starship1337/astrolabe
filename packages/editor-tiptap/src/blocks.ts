@@ -55,14 +55,27 @@ export const BOX = 'astlBox';
 export const BOX_TITLE = 'astlBoxTitle';
 export const BOX_LABEL = 'astlBoxTag';
 
-/** Whether a node is a frame's title or tag, which lead it and are no block. */
-export const isBoxHead = (node: PMNode): boolean =>
-  node.type.name === BOX_TITLE || node.type.name === BOX_LABEL;
+/** The nodes of a task (`<astl-task>`), its instruction, its tags (`<astl-tag>`) and its sub-tasks. */
+export const TASK = 'astlTask';
+export const INSTRUCTION = 'astlInstruction';
+export const TASK_LABEL = 'astlTaskTag';
+export const SUBTASK = 'astlSubtask';
 
-/** How many children lead `node` before its blocks: a frame's title and tag; none elsewhere. */
+/** Whether a node is the head of a frame (its title, its tag) or of a task (its instruction, a tag): no block. */
+export const isHead = (node: PMNode): boolean =>
+  node.type.name === BOX_TITLE ||
+  node.type.name === BOX_LABEL ||
+  node.type.name === INSTRUCTION ||
+  node.type.name === TASK_LABEL;
+
+/** Whether a node holds blocks the page lists in reading order, being no block itself: a frame, a task, a sub-task. */
+export const isContainer = (node: PMNode): boolean =>
+  node.type.name === BOX || node.type.name === TASK || node.type.name === SUBTASK;
+
+/** How many children lead `node` before its blocks: a frame's title and tag, a task's instruction and tags. */
 export function headCount(node: PMNode): number {
   let n = 0;
-  while (n < node.childCount && isBoxHead(node.child(n))) n++;
+  while (n < node.childCount && isHead(node.child(n))) n++;
   return n;
 }
 
@@ -125,18 +138,18 @@ export interface SurfaceChange {
 export const BLOCK_CHANGE = 'astlBlockChange';
 
 /**
- * The blocks directly in `node`, its title and tag aside in a frame. A layout is one here: it is what the blocks around
- * it move past; so is a frame, which they move into.
+ * The blocks directly in `node`, its head aside in a frame or a task. A layout is one here: it is what the blocks
+ * around it move past; so is a frame, a task or a sub-task, which they move into.
  */
 function levelIn(node: PMNode, start: number, isBlock: IsBlock): BlockRange[] {
   const out: BlockRange[] = [];
   const place = { parent: node, parentStart: start };
   let run: BlockRange | null = null;
   node.forEach((child, offset, index) => {
-    if (isBoxHead(child)) return;
+    if (isHead(child)) return;
     const from = start + offset;
     const to = from + child.nodeSize;
-    const layout = child.type.name === LAYOUT || child.type.name === BOX;
+    const layout = child.type.name === LAYOUT || isContainer(child);
     if (layout || isBlock(child)) {
       if (run !== null) out.push(run);
       run = null;
@@ -152,11 +165,14 @@ function levelIn(node: PMNode, start: number, isBlock: IsBlock): BlockRange[] {
   return out;
 }
 
-/** The blocks of a page in reading order: a layout is not one, the blocks in its columns are; nor a frame, its own are. */
+/**
+ * The blocks of a page in reading order: a layout is not one, the blocks in its columns are; nor a frame, a task or a
+ * sub-task: its own are.
+ */
 function blocksIn(node: PMNode, start: number, isBlock: IsBlock): BlockRange[] {
   return levelIn(node, start, isBlock).flatMap((block) => {
     const layout = node.child(block.start);
-    if (layout.type.name === BOX) return blocksIn(layout, block.from + 1, isBlock);
+    if (isContainer(layout)) return blocksIn(layout, block.from + 1, isBlock);
     if (layout.type.name !== LAYOUT) return [block];
     const inColumns: BlockRange[] = [];
     layout.forEach((column, offset) => {
@@ -222,7 +238,10 @@ function contentOf(block: BlockRange): Fragment {
   return Fragment.from(nodes);
 }
 
-/** Takes a block out of its parent in `tr`; the only block of a frame leaves an empty paragraph, which it needs. */
+/**
+ * Takes a block out of its parent in `tr`; the only block of a frame, a task or a sub-task leaves an empty paragraph,
+ * which it needs.
+ */
 function takeOut(tr: Transaction, block: BlockRange, only: boolean): void {
   const paragraph = tr.doc.type.schema.nodes.paragraph;
   if (only && paragraph !== undefined) tr.replaceWith(block.from, block.to, paragraph.create());
@@ -230,8 +249,8 @@ function takeOut(tr: Transaction, block: BlockRange, only: boolean): void {
 }
 
 /**
- * Puts `content` into the frame at `pos` in `tr`: first after its title and tag (`first`), else last; in the place of
- * the empty paragraph a frame holds when it holds nothing else. Returns where it went.
+ * Puts `content` into the frame, task or sub-task at `pos` in `tr`: first after its head (`first`), else last; in the
+ * place of the empty paragraph it holds when it holds nothing else. Returns where it went.
  */
 function putInFrame(tr: Transaction, pos: number, content: Fragment, first: boolean): number {
   const box = tr.doc.nodeAt(pos);
@@ -253,8 +272,8 @@ function putInFrame(tr: Transaction, pos: number, content: Fragment, first: bool
 /**
  * Moves a block one place up or down in `tr` (`EditorAdapter.moveBlock`), the cursor with it: its index on the page
  * after the move, or null, changing nothing, at the start or end of its page or column (a block never leaves its
- * column) or for a place without a block. It moves past a layout, into a frame next to it (its last block going up,
- * its first going down) and, from a frame's first or last place, out of it (before or after it).
+ * column) or for a place without a block. It moves past a layout, into a frame, a task or a sub-task next to it (its
+ * last block going up, its first going down) and, from its first or last place, out of it (before or after it).
  */
 export function moveBlockIn(
   tr: Transaction,
@@ -269,15 +288,15 @@ export function moveBlockIn(
   const content = contentOf(block);
   let at: number;
   if (other === undefined) {
-    // At the edge of a frame: out of it, before or after it.
-    if (block.parent.type.name !== BOX) return null;
+    // At the edge of a frame, a task or a sub-task: out of it, before or after it.
+    if (!isContainer(block.parent)) return null;
     const pos = block.parentStart - 1;
     const end = pos + block.parent.nodeSize;
     takeOut(tr, block, level.length === 1);
     at = direction === 'up' ? pos : tr.mapping.map(end);
     tr.insert(at, content);
-  } else if (other.component === null && block.parent.child(other.start).type.name === BOX) {
-    // Into the frame next to it. Going down, the block was before it: the frame moves up by the block's size.
+  } else if (other.component === null && isContainer(block.parent.child(other.start))) {
+    // Into the one next to it. Going down, the block was before it: that one moves up by the block's size.
     tr.delete(block.from, block.to);
     at = putInFrame(
       tr,
@@ -305,9 +324,9 @@ export function moveBlockIn(
 }
 
 /**
- * Deletes a block in `tr` (`EditorAdapter.removeBlock`); the only block of a page, a column or a frame leaves an empty
- * paragraph. The cursor goes to the block that took its place, else the one before. False, changing nothing, for a
- * place without a block.
+ * Deletes a block in `tr` (`EditorAdapter.removeBlock`); the only block of a page, a column, a frame, a task or a
+ * sub-task leaves an empty paragraph. The cursor goes to the block that took its place, else the one before. False,
+ * changing nothing, for a place without a block.
  */
 export function removeBlockIn(tr: Transaction, place: EditorBlockPlace, isBlock: IsBlock): boolean {
   const block = containerOf(tr.doc, place.page, isBlock)?.blocks[place.index];

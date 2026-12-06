@@ -3,7 +3,7 @@
  * a flag or set a value on a child. Everything the change does not touch stays byte-identical (formatting, quotes,
  * other children).
  */
-import { isElement, textContent } from '@astl/core';
+import { INSTRUCTION_TAG, isElement, TASK_LABEL_TAG, TASK_TAG, textContent } from '@astl/core';
 import { parseHtml } from '@astl/engine';
 import {
   applyEdits,
@@ -139,11 +139,23 @@ function textListEdits(source: string, root: ElementRange, tag: string, values: 
   if (values.length > children.length) {
     const sep = separator(source, root, children);
     const added = values.slice(children.length).map((v) => `<${tag}>${escapeText(v)}</${tag}>`);
-    const last = children[children.length - 1];
+    const last = children[children.length - 1] ?? leadOf(root, tag);
     if (last === undefined) edits.push(appendEdit(source, root, added.join(sep)));
-    else edits.push({ start: last.end, end: last.end, text: added.map((a) => sep + a).join('') });
+    else if (last === null) {
+      // First in the element: a task's first tags lead it.
+      edits.push({ start: root.startTag.end, end: root.startTag.end, text: added.join(sep) });
+    } else edits.push({ start: last.end, end: last.end, text: added.map((a) => sep + a).join('') });
   }
   return edits;
+}
+
+/**
+ * Where the first children with `tag` go in `root` when it has none: a task's tags right after its instruction (null:
+ * first, without one); elsewhere undefined, at the end.
+ */
+function leadOf(root: ElementRange, tag: string): ElementRange | null | undefined {
+  if (root.name !== TASK_TAG || tag !== TASK_LABEL_TAG) return undefined;
+  return root.children.find((child) => child.name === INSTRUCTION_TAG) ?? null;
 }
 
 /** Applies one inspector change to the source HTML of one element (the first element in `html`). */

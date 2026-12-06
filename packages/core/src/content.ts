@@ -127,6 +127,28 @@ export const BOX_ICONS = ['info', 'tip', 'warning', 'book', 'pencil', 'checklist
 export const BOX_ATTRIBUTES: readonly string[] = ['title-place', 'variant', 'icon', 'palette'];
 
 /**
+ * A task: a numbered exercise of a page, directly on a page, in the document, in a column or in a frame, never in
+ * another task (`TASK_NESTED`). `astl-instruction` (optional, first) holds inline text (formatting, a badge, a picture;
+ * no component); up to MAX_TASK_LABELS `astl-tag`s after it, each a short label with an optional `icon`; then content
+ * as a page holds it, `astl-subtask`s among it (each a lettered part, a page's content in it, `level` A to D). Its `id`
+ * is required: its Check (`check`, one for all its graded questions) is addressed by it. Its number comes from the
+ * document's `task-numbering` (`page`, the default, `doc` or `none`), or its own `number`; the view always says the
+ * number it shows. `level` 1 to MAX_TASK_LEVEL is a difficulty mark; `palette` 1 to 8 colours the number.
+ */
+export const TASK_TAG = 'astl-task';
+export const INSTRUCTION_TAG = 'astl-instruction';
+export const TASK_LABEL_TAG = 'astl-tag';
+export const SUBTASK_TAG = 'astl-subtask';
+export const TASK_ATTRIBUTES: readonly string[] = ['number', 'level', 'check', 'palette'];
+export const TASK_LABEL_ICONS = ['pair', 'group', 'notebook'] as const;
+export const SUBTASK_LEVELS = ['A', 'B', 'C', 'D'] as const;
+export const MAX_TASK_LEVEL = 3;
+export const MAX_TASK_LABELS = 3;
+/** How the tasks of a document are numbered (`task-numbering` on `astl-doc`): on each page anew, through it, or not. */
+export const TASK_NUMBERINGS = ['page', 'doc', 'none'] as const;
+export const TASK_NUMBERING_ATTRIBUTE = 'task-numbering';
+
+/**
  * A badge: a number or a short text in a shape (a lesson number in a shield, a level pill, a tag). Inline, in text as
  * an inline component sits there, outside the children of components and never in a link or another badge; a rich
  * block's content (a callout's) may hold one. It holds plain text, at most MAX_BADGE_LENGTH characters
@@ -153,13 +175,24 @@ export const TAG_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
   img: ['src', 'alt', 'width', 'height'],
   [BADGE_TAG]: BADGE_ATTRIBUTES,
   [BOX_TAG]: BOX_ATTRIBUTES,
+  [TASK_TAG]: TASK_ATTRIBUTES,
+  [TASK_LABEL_TAG]: ['icon'],
+  [SUBTASK_TAG]: ['level'],
 };
 
 /** The attribute of a rich-text element that holds a URL, checked by the URL policy. */
 export const URL_ATTRIBUTES: Readonly<Record<string, string>> = { a: 'href', img: 'src' };
 
 /** Attributes the document and page elements may carry in a view. */
-export const DOC_ATTRIBUTES: readonly string[] = ['format', 'lang', 'dir', 'kind', 'style', 'style-template'];
+export const DOC_ATTRIBUTES: readonly string[] = [
+  'format',
+  'lang',
+  'dir',
+  'kind',
+  'style',
+  'style-template',
+  'task-numbering',
+];
 
 /**
  * What a document is, its `kind`: how it shows, never how it grades. An `exercise` (the default when absent) shows one

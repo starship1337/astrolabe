@@ -25,6 +25,7 @@ import {
   type EngineOptions,
   HELP_ATTRIBUTES,
   HELP_TAGS,
+  INSTRUCTION_TAG,
   isSafeUrl,
   isStyleTemplate,
   type NormalisationProfile,
@@ -34,7 +35,10 @@ import {
   STYLE_TAG,
   STYLE_TEMPLATE_NAME,
   type StyleTemplate,
+  SUBTASK_TAG,
   strictUrlPolicy,
+  TASK_LABEL_TAG,
+  TASK_TAG,
 } from '@astl/core';
 import { parseStyleColor } from '@astl/core/declarations';
 import { analyse } from './analyse.js';
@@ -58,6 +62,10 @@ const FORMAT_TAGS: ReadonlySet<string> = new Set([
   BOX_TAG,
   BOX_TITLE_TAG,
   BOX_LABEL_TAG,
+  TASK_TAG,
+  INSTRUCTION_TAG,
+  TASK_LABEL_TAG,
+  SUBTASK_TAG,
 ]);
 
 function checkManifest(manifest: ComponentManifest, slotKinds: ReadonlyMap<string, SlotKind>): void {

@@ -1177,9 +1177,9 @@ describe('outline', () => {
     const outline = en.outline(CHECKS);
     const [page] = outline.pages;
     expect(page?.checks).toEqual([
-      { id: 'c1', label: null, targets: ['g1', 'g2', 'g3'] },
+      { id: 'c1', label: null, targets: ['g1', 'g2', 'g3'], task: false },
       // What `for` names that is no question of the page is left out, as the engine leaves it out.
-      { id: 'c2', label: 'Check the choice', targets: ['q1'] },
+      { id: 'c2', label: 'Check the choice', targets: ['q1'], task: false },
     ]);
     expect(page?.blocks.map((b) => [b.kind, b.id, b.label, b.points])).toEqual([
       ['text', null, 'Gap', 3],
@@ -1873,5 +1873,83 @@ describe('layouts and named styles', () => {
     });
     expect(flagged).toContain('class="note" style="color: #123456"');
     expect(flagged).toMatch(/<astl-option id="b"[^>]* correct/);
+  });
+});
+
+describe('tasks', () => {
+  const GAP = (id: string) => `<astl-gap id="${id}" answer="x"></astl-gap>`;
+  const TASK =
+    '<astl-task id="t1" level="2" check><astl-instruction><strong>Fill</strong> in.</astl-instruction>' +
+    '<astl-tag icon="pair">in pairs</astl-tag><astl-tag>notebook</astl-tag>' +
+    `<p>A ${GAP('g1')}</p><astl-subtask level="A"><p>B ${GAP('g2')}</p></astl-subtask></astl-task>`;
+  const SOURCE = `<astl-doc lang="en"><astl-page id="p1"><p>Top ${GAP('g0')}</p>${TASK}<p>End</p></astl-page></astl-doc>`;
+  const element = (source: string, id: string) => {
+    const at = scanElements(source).find((e) => e.id === id);
+    return at === undefined ? '' : source.slice(at.start, at.end);
+  };
+
+  it('Given a task, Then the outline lists the blocks it and its sub-tasks hold in reading order, its head aside', () => {
+    const { pages } = en.outline(SOURCE);
+    expect(pages[0]?.blocks.map((b) => [b.kind, b.components.map((c) => c.id)])).toEqual([
+      ['text', ['g0']],
+      ['text', ['g1']],
+      ['text', ['g2']],
+      ['text', []],
+    ]);
+    // Its own Check takes its questions, under its own name.
+    expect(pages[0]?.checks).toEqual([{ id: 't1', label: null, targets: ['g1', 'g2'], task: true }]);
+    expect(en.inspect(element(SOURCE, 'g2'), SOURCE)?.checkedBy).toEqual({
+      id: 't1',
+      name: "The task's Check",
+    });
+  });
+
+  it('Given a task, Then its card has its number, difficulty, Check, colour and tags, each as written', () => {
+    const model = en.inspect(element(SOURCE, 't1'), SOURCE);
+    expect(model).toMatchObject({ tag: 'astl-task', id: 't1', label: 'Task', icon: 'task' });
+    expect(field(model, 'number')).toMatchObject({ control: 'number', value: '', min: 1, step: '1' });
+    expect(field(model, 'level')).toMatchObject({ control: 'select', value: '2' });
+    expect(field(model, 'check')).toMatchObject({ control: 'checkbox', checked: true });
+    expect(field(model, 'palette')).toMatchObject({ control: 'select', value: '' });
+    const tags = model?.fields.filter((f) => f.kind !== 'attribute' && 'tag' in f && f.tag === 'astl-tag');
+    expect(tags?.map((f) => f.kind)).toEqual(['text-list', 'child-choice']);
+    expect(tags?.[0]).toMatchObject({ values: ['in pairs', 'notebook'], max: 3 });
+    expect(tags?.[1]?.kind === 'child-choice' ? tags[1].children.map((c) => [c.label, c.value]) : []).toEqual(
+      [
+        ['in pairs', 'pair'],
+        ['notebook', ''],
+      ],
+    );
+  });
+
+  it("Given a card's tags, When the first is added, Then it goes right after the instruction, or first without one", () => {
+    const task = '<astl-task id="t1"><astl-instruction>Do.</astl-instruction><p>A</p></astl-task>';
+    expect(en.update(task, { kind: 'text-list', tag: 'astl-tag', values: ['pairs'] })).toBe(
+      '<astl-task id="t1"><astl-instruction>Do.</astl-instruction><astl-tag>pairs</astl-tag><p>A</p></astl-task>',
+    );
+    expect(
+      en.update('<astl-task id="t1"><p>A</p></astl-task>', {
+        kind: 'text-list',
+        tag: 'astl-tag',
+        values: ['x'],
+      }),
+    ).toBe('<astl-task id="t1"><astl-tag>x</astl-tag><p>A</p></astl-task>');
+  });
+
+  it("Given tasks, Then the document's card says how they are numbered; without any, it does not", () => {
+    const numbering = (source: string) =>
+      en.inspectDocument(source)?.fields.find((f) => f.kind === 'attribute' && f.name === 'task-numbering');
+    expect(numbering(SOURCE)).toMatchObject({ control: 'select', value: '' });
+    expect(
+      numbering(SOURCE.replace('<astl-doc lang="en">', '<astl-doc lang="en" task-numbering="doc">')),
+    ).toMatchObject({ value: 'doc' });
+    expect(numbering(`<astl-doc lang="en"><p>${GAP('g1')}</p></astl-doc>`)).toBeUndefined();
+    expect(pl.inspectDocument(SOURCE)?.fields.at(-1)).toMatchObject({ label: 'Numeracja zadań' });
+  });
+
+  it('Given a task without an id, Then it gets one, and a gap in it its own', () => {
+    const out = en.assignIds(SOURCE.replace(' id="t1"', '').replace(' id="g2"', ''));
+    expect(out).toMatch(/<astl-task id="task-\d+"/);
+    expect(en.validate(out).issues.filter((i) => i.code.includes('ID'))).toEqual([]);
   });
 });

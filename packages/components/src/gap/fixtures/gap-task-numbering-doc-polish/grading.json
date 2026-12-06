@@ -1,0 +1,77 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "merkury": "empty",
+        "mars": "empty",
+        "ziemia": "empty",
+        "miesiac": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "merkury": "Merkury",
+      "mars": "Mars",
+      "ziemia": "Ziemi",
+      "miesiac": "miesiącu"
+    },
+    "expect": {
+      "score": 4,
+      "max": 4,
+      "correct": true,
+      "verdicts": {
+        "merkury": "correct",
+        "mars": "correct",
+        "ziemia": "correct",
+        "miesiac": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "merkury": "Wenus",
+      "mars": "Jowisz",
+      "ziemia": "Marsa",
+      "miesiac": "roku"
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "merkury": "incorrect",
+        "mars": "incorrect",
+        "ziemia": "incorrect",
+        "miesiac": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "merkury": ["Merkury"],
+      "mars": ["Mars"],
+      "ziemia": ["Ziemi"],
+      "miesiac": ["miesiącu"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 4,
+      "correct": false,
+      "verdicts": {
+        "merkury": "empty",
+        "mars": "empty",
+        "ziemia": "empty",
+        "miesiac": "empty"
+      }
+    }
+  }
+]

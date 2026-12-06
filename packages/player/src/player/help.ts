@@ -51,6 +51,7 @@ import {
   type PlayerElementApi,
   planChecks,
   type SubmitResponse,
+  TASK_TAG,
   type Translate,
   type UrlPolicy,
 } from '@astl/core';
@@ -243,12 +244,12 @@ interface CheckRow {
   readonly summaryId: string;
 }
 
-/** Where an element's row goes: after the block of the page (or column, or frame) that holds it. */
+/** Where an element's row goes: after the block of the page (or column, frame, task or sub-task) that holds it. */
 function anchorOf(element: Element): Element {
   let anchor = element;
   while (
     anchor.parentElement !== null &&
-    !/^astl-(page|column|doc|box)$/.test(anchor.parentElement.localName)
+    !/^astl-(page|column|doc|box|task|subtask)$/.test(anchor.parentElement.localName)
   ) {
     anchor = anchor.parentElement;
   }
@@ -452,11 +453,15 @@ export function mountHelp(host: HelpHost): Help {
     const box = document.createElement('div');
     element.dataset.shown = '';
     element.append(box);
+    // A Check without a label at the end of a task (a task's own) says it checks the task, in the UI's language.
+    const label = element.getAttribute(CHECK_LABEL_ATTRIBUTE);
+    const task =
+      label === null && element.parentElement?.localName === TASK_TAG && element.nextElementSibling === null;
     checkRow(
       box,
       targets,
-      element.getAttribute(CHECK_LABEL_ATTRIBUTE),
-      element.closest('[lang]')?.getAttribute('lang') ?? null,
+      task ? t('help.checkTask') : label,
+      task ? null : (element.closest('[lang]')?.getAttribute('lang') ?? null),
     );
   }
   const elementOf = new Map(host.mounted.map(({ element }) => [element.id, element]));

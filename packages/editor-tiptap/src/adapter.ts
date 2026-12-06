@@ -12,6 +12,7 @@ import {
   type EditorSelection,
   inertStyles,
   STYLE_TAG,
+  TASK_TAG,
 } from '@astl/core';
 import { scanElements } from '@astl/editor';
 import type { ChainedCommands, Editor } from '@tiptap/core';
@@ -25,12 +26,14 @@ import {
   cursorIn,
   headCount,
   isBlockOf,
-  isBoxHead,
+  isHead,
   LAYOUT,
   LAYOUT_COLUMN,
   moveBlockIn,
   RULE,
   removeBlockIn,
+  SUBTASK,
+  TASK,
 } from './blocks.js';
 import {
   addPageIn,
@@ -131,11 +134,12 @@ function patch(tr: Transaction, pos: number, from: PMNode, to: PMNode): void {
  * its schema, as given to `astrolabeExtensions`.
  */
 export function createTiptapAdapter(editor: Editor, manifests: readonly ComponentManifest[]): EditorAdapter {
-  // The elements the kit selects, reads and replaces by id: the components, the Check elements and the badges.
+  // The elements the kit selects, reads and replaces by id: the components, the Check elements, the badges, the tasks.
   const tags = new Map([
     ...manifests.map((m) => [nodeName(m.tag), m.tag] as const),
     [CHECK_NODE, CHECK_TAG],
     [BADGE, BADGE_TAG],
+    [TASK, TASK_TAG],
   ]);
   const types = new Map(manifests.map((m) => [nodeName(m.tag), m]));
   const childTags = new Map(
@@ -178,7 +182,12 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       if (isComponent($from.node(depth))) return toSelection($from.node(depth));
     }
     const near = [$from.nodeAfter, $from.nodeBefore].find((node) => node !== null && isComponent(node));
-    return near ? toSelection(near) : null;
+    if (near) return toSelection(near);
+    // In a task's own text: the task, for its card.
+    for (let depth = $from.depth; depth > 0; depth--) {
+      if ($from.node(depth).type.name === TASK) return toSelection($from.node(depth));
+    }
+    return null;
   };
 
   /** Where `select` puts the cursor: on an atom, or at the start of a block or a page. */
@@ -308,6 +317,7 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       const inline = first?.isInline ?? true;
       const layout = first?.type.name === LAYOUT;
       const frame = first?.type.name === BOX;
+      const task = first?.type.name === TASK;
       // Never replace or nest into the component at the cursor: insert after it. A selected component in text takes
       // inline snippets after it; a block goes after its block, below.
       const selected = current instanceof NodeSelection && isElement(current.node) ? current.node : null;
@@ -316,10 +326,11 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
       for (let depth = current.$from.depth; at === null && depth > 0; depth--) {
         if (isComponent(current.$from.node(depth))) at = current.$from.after(depth);
       }
-      // A layout never nests, nor a frame: from inside one, a new one goes after the outermost. So a layout goes after
-      // the frame in a column it would be in, two levels deep already.
-      for (let depth = current.$from.depth; (layout || frame) && depth > 0; depth--) {
-        if (current.$from.node(depth).type.name === (layout ? LAYOUT : BOX)) at = current.$from.after(depth);
+      // A layout never nests, nor a frame, nor a task: from inside one, a new one goes after the outermost. So a layout
+      // goes after the frame in a column it would be in, two levels deep already.
+      for (let depth = current.$from.depth; (layout || frame || task) && depth > 0; depth--) {
+        if (current.$from.node(depth).type.name === (layout ? LAYOUT : frame ? BOX : TASK))
+          at = current.$from.after(depth);
       }
       const replace = options.replaceSelection === true && at === null && selectedText() !== '';
       if (at === null && replace) {
@@ -330,19 +341,19 @@ export function createTiptapAdapter(editor: Editor, manifests: readonly Componen
           to: current.to - (text.length - text.trimEnd().length),
         };
       } else if (at === null && !inline) {
-        // Blocks go after the element the cursor is in on its page, in its column or in its frame, or in the place of
-        // an empty paragraph; from a frame's title or tag, first in the frame.
+        // Blocks go after the element the cursor is in on its page, in its column, its frame, its task or its sub-task,
+        // or in the place of an empty paragraph; from a frame's or a task's head, first in it.
         const { $from } = current;
         let top = doc.firstChild?.type.name === 'astlPage' ? 1 : 0;
         for (let depth = $from.depth; depth > top; depth--) {
-          if ([LAYOUT_COLUMN, BOX].includes($from.node(depth).type.name)) top = depth;
+          if ([LAYOUT_COLUMN, BOX, TASK, SUBTASK].includes($from.node(depth).type.name)) top = depth;
         }
         if ($from.depth > top) {
           const node = $from.node(top + 1);
           const parent = $from.node(top);
           let start = $from.start(top);
           for (let i = 0; i < headCount(parent); i++) start += parent.child(i).nodeSize;
-          at = isBoxHead(node)
+          at = isHead(node)
             ? start
             : node.type.name === 'paragraph' && node.content.size === 0
               ? { from: $from.before(top + 1), to: $from.after(top + 1) }

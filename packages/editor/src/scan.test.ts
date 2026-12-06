@@ -235,3 +235,16 @@ describe('helpers', () => {
     ).toBe('aXcdYYef');
   });
 });
+
+describe('scanElements and tasks', () => {
+  it('Given a task, Then it is found with its id, and so are the components it and its sub-tasks hold', () => {
+    const source =
+      `<astl-doc lang="en"><astl-task id="t1"><astl-instruction>Do</astl-instruction><astl-tag>pairs</astl-tag>` +
+      `<p>${GAP}</p><astl-subtask><p><astl-gap id="g2" answer="b"></astl-gap></p></astl-subtask></astl-task></astl-doc>`;
+    expect(found(source).map((e) => [e.tag, e.id])).toEqual([
+      ['astl-task', 't1'],
+      ['astl-gap', 'g1'],
+      ['astl-gap', 'g2'],
+    ]);
+  });
+});

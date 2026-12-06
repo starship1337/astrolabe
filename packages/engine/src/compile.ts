@@ -31,6 +31,7 @@ import {
   type ScoringGroup,
   type SlotKind,
   STYLE_TEMPLATE_ATTRIBUTE,
+  TASK_TAG,
   type UrlPolicy,
 } from '@astl/core';
 import type { ComponentRecord, DocRecord, HelpRecord } from './analyse.js';
@@ -158,6 +159,9 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
   const viewNode = (node: Node): Node => {
     if (node.type === 'text') return node;
     const rec = doc.components.get(node);
+    // A task's own Check is a Check element at its end, as one written there would be.
+    if (rec === undefined && node.tag === TASK_TAG)
+      return element(node.tag, node.attrs, [...viewNodes(node.children), ...viewCheck(node)]);
     if (rec === undefined) return element(node.tag, node.attrs, viewNodes(node.children));
     const ctx = contextOf(rec);
     const view = rec.definition.toView(rec.element, ctx);

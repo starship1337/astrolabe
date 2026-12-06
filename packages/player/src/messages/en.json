@@ -49,5 +49,9 @@
   "error.view_invalid": "The exercise file is damaged.",
   "error.integrity_mismatch": "The exercise file did not pass verification, so it was not opened.",
   "error.source_needs_compiler": "This exercise needs the full Astrolabe script to run.",
-  "error.source_invalid": "This exercise is not written correctly, so it cannot be shown."
+  "error.source_invalid": "This exercise is not written correctly, so it cannot be shown.",
+  "task.name": "Task {n}",
+  "task.unnumbered": "Task",
+  "task.level": "{level, select, 1 {easy task} 2 {harder task} other {hardest task}}",
+  "subtask.level": "level {level}"
 }

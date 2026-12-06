@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "lang": "pl",
+  "dir": "ltr",
+  "viewHash": "dcd5669cd441771f205b4e874a09dd4f39e654c7758083ff219877033655c638",
+  "pages": [
+    {
+      "id": "kbdoeangkyx7cnsv7",
+      "label": "Planety",
+      "slots": 2,
+      "maxScore": 2
+    },
+    {
+      "id": "kbwebtn4qfosxgq2d",
+      "label": "Księżyc",
+      "slots": 2,
+      "maxScore": 2
+    }
+  ],
+  "elements": {
+    "astl-gap": 4
+  },
+  "slots": 4,
+  "open": [],
+  "groups": 4,
+  "maxScore": 4,
+  "words": 24,
+  "extra": {}
+}

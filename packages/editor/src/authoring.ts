@@ -29,6 +29,7 @@ import {
   ENGINE_NAMESPACE,
   type Engine,
   element,
+  INSTRUCTION_TAG,
   type Issue,
   isCheckable,
   isElement,
@@ -36,6 +37,8 @@ import {
   isSourceId,
   MAX_BADGE_LENGTH,
   MAX_BADGE_PALETTE,
+  MAX_TASK_LABELS,
+  MAX_TASK_LEVEL,
   type MessageCatalog,
   type MessageParams,
   type Node,
@@ -47,7 +50,13 @@ import {
   STYLE_TEMPLATE_ATTRIBUTE,
   type StyleScope,
   type StyleTemplate,
+  SUBTASK_TAG,
   strictUrlPolicy,
+  TASK_LABEL_ICONS,
+  TASK_LABEL_TAG,
+  TASK_NUMBERING_ATTRIBUTE,
+  TASK_NUMBERINGS,
+  TASK_TAG,
   textContent,
   type UrlPolicy,
   type ValidationReport,
@@ -58,6 +67,7 @@ import type { ElementEntry } from '@astl/player';
 import { type InspectorChange, updateElement } from './edit.js';
 import {
   type CheckTargetModel,
+  type InspectorFieldModel,
   type InspectorModel,
   type InspectorOption,
   inspectorModel,
@@ -252,9 +262,34 @@ export function pictureHtml(picture: PictureFields): string {
   return caption === '' ? img : `<figure>${img}<figcaption>${escapeHtml(caption)}</figcaption></figure>`;
 }
 
-/** What a frame holds besides its title and tag: its blocks. */
-const frameContent = (box: ElementNode): readonly Node[] =>
-  box.children.filter((child) => !isElement(child, BOX_TITLE_TAG) && !isElement(child, BOX_LABEL_TAG));
+/** The heads of frames and tasks: a frame's title and tag, a task's instruction and tags. They hold no block. */
+const HEADS: ReadonlySet<string> = new Set([BOX_TITLE_TAG, BOX_LABEL_TAG, INSTRUCTION_TAG, TASK_LABEL_TAG]);
+
+/** What holds blocks the outline lists in reading order, being no block itself: a frame, a task, a sub-task. */
+const CONTAINERS: ReadonlySet<string> = new Set([BOX_TAG, TASK_TAG, SUBTASK_TAG]);
+
+/** What a frame, a task or a sub-task holds besides its head: its blocks. */
+const containerContent = (node: ElementNode): readonly Node[] =>
+  node.children.filter((child) => child.type !== 'element' || !HEADS.has(child.tag));
+
+/** The source of a new task with this id (the insert menu's "Task"): an empty instruction, an empty line. */
+export const taskHtml = (id: string): string =>
+  `<${TASK_TAG} id="${escapeHtml(id)}"><${INSTRUCTION_TAG}></${INSTRUCTION_TAG}><p></p></${TASK_TAG}>`;
+
+/**
+ * Inserts a task (`astl-task`) at the cursor, as the insert menu's "Task" does, for a host's own menu (its label and
+ * line: the kit's messages `insert.task` and `insert.task.description`): with a fresh id (`task-<n>`), an empty
+ * instruction and an empty line under it, as `EditorStyles.insertLayout` puts a layout, the cursor in its instruction.
+ * Returns its source HTML, or null with an editor that cannot (no `style`).
+ */
+export function insertTask(adapter: EditorAdapter): string | null {
+  if (adapter.style === undefined) return null;
+  const used = usedIds(adapter.getSource());
+  let n = 1;
+  while (used.has(`task-${n}`)) n++;
+  const html = taskHtml(`task-${n}`);
+  return adapter.style.insertLayout(html) ? html : null;
+}
 
 /**
  * Inserts a badge (`astl-badge`) at the cursor, as the insert menu's "Badge" does, for a host's own menu (its label and
@@ -355,6 +390,8 @@ export interface OutlineCheck {
    * the graded inline questions of the run of text right above it; none that a Check element before it has.
    */
   readonly targets: readonly string[];
+  /** Whether it is a task's own Check (`check` on an `astl-task`, whose id it has): every graded question in the task. */
+  readonly task: boolean;
 }
 
 export interface OutlinePage {
@@ -692,6 +729,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
         node.type === 'element' && Object.hasOwn(node.attrs, CHECK_FOR_ATTRIBUTE)
           ? checkFor(node.attrs[CHECK_FOR_ATTRIBUTE]).filter((id) => questions.has(id))
           : null,
+      taskCheck: (node) => isElement(node, TASK_TAG) && Object.hasOwn(node.attrs, 'check'),
     };
     const { targets, uncovered } = planChecks(checkParts(content, tree));
     const checks = checkNodes(content, tree).map((node, k) => {
@@ -700,6 +738,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
         id: node.type === 'element' ? ownId(node) : null,
         label: Object.hasOwn(attrs, CHECK_LABEL_ATTRIBUTE) ? (attrs[CHECK_LABEL_ATTRIBUTE] ?? null) : null,
         targets: targets[k] ?? [],
+        task: isElement(node, TASK_TAG),
       };
     });
     return { checks, automatic: uncovered.filter((run) => run.length > 1) };
@@ -765,10 +804,10 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
           for (const column of node.children) {
             if (isElement(column, COLUMN_TAG)) out.push(...blocks(column.children, checkOf));
           }
-        } else if (node.type === 'element' && node.tag === BOX_TAG) {
-          // Nor is a frame: what it holds is, its title and tag aside.
+        } else if (node.type === 'element' && CONTAINERS.has(node.tag)) {
+          // Nor is a frame, a task or a sub-task: what it holds is, its head aside.
           flush();
-          out.push(...blocks(frameContent(node), checkOf));
+          out.push(...blocks(containerContent(node), checkOf));
         } else if (node.type === 'element' && node.tag === CHECK_TAG) {
           flush();
           const id = idOf(node);
@@ -896,9 +935,9 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
             text = false;
             continue;
           }
-          if (node.type === 'element' && node.tag === BOX_TAG) {
+          if (node.type === 'element' && CONTAINERS.has(node.tag)) {
             text = false;
-            walk(frameContent(node));
+            walk(containerContent(node));
             text = false;
             continue;
           }
@@ -939,9 +978,9 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     const edits: Edit[] = [];
     for (const { tag, id, range } of scanRanges(source)) {
       if (id !== null && id.trim() !== '') continue;
-      if (tag !== PAGE_TAG && tag !== CHECK_TAG && !registered.has(tag)) continue;
+      if (tag !== PAGE_TAG && tag !== CHECK_TAG && tag !== TASK_TAG && !registered.has(tag)) continue;
       const prefix =
-        tag === PAGE_TAG || tag === CHECK_TAG
+        tag === PAGE_TAG || tag === CHECK_TAG || tag === TASK_TAG
           ? tag.replace(/^astl-/, '')
           : (byTag.get(tag)?.idPrefix ?? tag.replace(/^astl-/, ''));
       const fresh = freshId(isSourceId(`${prefix}-1`) ? prefix : 'item', used);
@@ -999,6 +1038,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
   /** How a Check element of a page is named: its label in quotes, else by its number among the page's ("Check button 2"). */
   const checkName = (checks: readonly OutlineCheck[], id: string): string => {
     const index = checks.findIndex((check) => check.id === id);
+    if (checks[index]?.task === true) return t(EDITOR_NAMESPACE, 'check.task');
     const label = checks[index]?.label?.trim() ?? '';
     return label === ''
       ? t(EDITOR_NAMESPACE, 'check.name', { n: index + 1 })
@@ -1120,6 +1160,105 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     };
   };
 
+  /**
+   * A task's card: its own number (empty: the next one), its difficulty, its own Check, its colour, its tags (a list of
+   * texts, at most MAX_TASK_LABELS) and each tag's icon. Its instruction is written on the page.
+   */
+  const inspectTask = (el: ElementNode): InspectorModel => {
+    const text = (key: string, params?: MessageParams) => t(EDITOR_NAMESPACE, key, params);
+    const written = (name: string) => (Object.hasOwn(el.attrs, name) ? (el.attrs[name] ?? '') : '');
+    const select = (name: string, options: readonly InspectorOption[]): SelectFieldModel => {
+      const value = written(name);
+      return {
+        kind: 'attribute',
+        control: 'select',
+        name,
+        label: text(`task.${name}`),
+        help: null,
+        value: options.some((option) => option.value === value) ? value : '',
+        options,
+      };
+    };
+    const tags = el.children.filter((child): child is ElementNode => isElement(child, TASK_LABEL_TAG));
+    const icons = [
+      { value: '', label: text('task.icon.none') },
+      ...TASK_LABEL_ICONS.map((icon) => ({ value: icon, label: text(`task.icon.${icon}`) })),
+    ];
+    return {
+      tag: TASK_TAG,
+      id: ownId(el),
+      label: text('block.task'),
+      icon: 'task',
+      fields: [
+        {
+          kind: 'attribute',
+          control: 'number',
+          name: 'number',
+          label: text('task.number'),
+          help: text('task.numberHelp'),
+          value: written('number'),
+          min: 1,
+          max: null,
+          step: '1',
+          required: false,
+        },
+        select('level', [
+          { value: '', label: text('task.level.none') },
+          ...Array.from({ length: MAX_TASK_LEVEL }, (_, i) => ({
+            value: String(i + 1),
+            label: text(`task.level.${i + 1}`),
+          })),
+        ]),
+        {
+          kind: 'attribute',
+          control: 'checkbox',
+          name: 'check',
+          label: text('task.check'),
+          help: text('task.checkHelp'),
+          checked: Object.hasOwn(el.attrs, 'check'),
+        },
+        select('palette', [
+          { value: '', label: text('badge.palette.accent') },
+          ...Array.from({ length: MAX_BADGE_PALETTE }, (_, i) => ({
+            value: String(i + 1),
+            label: text('style.color.swatch', { n: i + 1 }),
+          })),
+        ]),
+        {
+          kind: 'text-list',
+          tag: TASK_LABEL_TAG,
+          label: text('task.tags'),
+          help: text('task.tagsHelp', { max: MAX_TASK_LABELS }),
+          values: tags.map((tag) => textContent(tag)),
+          max: MAX_TASK_LABELS,
+          multiline: false,
+        },
+        ...(tags.length === 0
+          ? []
+          : [
+              {
+                kind: 'child-choice' as const,
+                tag: TASK_LABEL_TAG,
+                attribute: 'icon',
+                control: 'select' as const,
+                label: text('task.tagIcons'),
+                help: null,
+                children: tags.map((tag, index) => {
+                  const value = Object.hasOwn(tag.attrs, 'icon') ? (tag.attrs.icon ?? '') : '';
+                  return {
+                    index,
+                    id: null,
+                    label: textContent(tag).trim() || text('task.tagEmpty'),
+                    value: icons.some((icon) => icon.value === value) ? value : '',
+                    options: icons,
+                  };
+                }),
+              },
+            ]),
+      ],
+    };
+  };
+
   /** The Check element that checks the question `id` in `source`, with its name, or null. */
   const checkedBy = (source: string, id: string): { readonly id: string; readonly name: string } | null => {
     for (const page of outline(source).pages) {
@@ -1197,6 +1336,7 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
       if (el === null) return null;
       if (el.tag === CHECK_TAG) return inspectCheck(el, source);
       if (el.tag === BADGE_TAG) return inspectBadge(el);
+      if (el.tag === TASK_TAG) return inspectTask(el);
       const manifest = manifestOf(el.tag);
       if (manifest === null) return null;
       const templates = templateOptions('component', el.tag);
@@ -1220,21 +1360,39 @@ export function createAuthoring(options: AuthoringOptions): Authoring {
     },
     inspectDocument(source) {
       // The scanner, as `update` uses it: the document is the first start tag (and no full parse per keystroke).
-      const start = tokenize(source).find((tag) => tag.type === 'start');
+      const tokens = tokenize(source);
+      const start = tokens.find((tag) => tag.type === 'start');
       if (start?.name !== DOC_TAG) return null;
       const written = attributeValue(start, STYLE_TEMPLATE_ATTRIBUTE);
+      const numbering = attributeValue(start, TASK_NUMBERING_ATTRIBUTE);
       const templates = templateOptions('document');
-      if (templates.length === 0 && written === null) return null;
-      const root = element(DOC_TAG, written === null ? {} : { [STYLE_TEMPLATE_ATTRIBUTE]: written });
-      const label = t(EDITOR_NAMESPACE, 'inspector.documentStyle');
-      const unset = t(EDITOR_NAMESPACE, 'inspector.styleTemplate.default');
-      return {
-        tag: DOC_TAG,
-        id: null,
-        label: t(EDITOR_NAMESPACE, 'inspector.document'),
-        icon: null,
-        fields: [styleTemplateField(root, label, unset, templates)],
-      };
+      // How tasks are numbered, once there is a task to number (or the document says it).
+      const tasks = numbering !== null || tokens.some((tag) => tag.type === 'start' && tag.name === TASK_TAG);
+      const fields: InspectorFieldModel[] = [];
+      if (templates.length > 0 || written !== null) {
+        const root = element(DOC_TAG, written === null ? {} : { [STYLE_TEMPLATE_ATTRIBUTE]: written });
+        const label = t(EDITOR_NAMESPACE, 'inspector.documentStyle');
+        const unset = t(EDITOR_NAMESPACE, 'inspector.styleTemplate.default');
+        fields.push(styleTemplateField(root, label, unset, templates));
+      }
+      if (tasks) {
+        fields.push({
+          kind: 'attribute',
+          control: 'select',
+          name: TASK_NUMBERING_ATTRIBUTE,
+          label: t(EDITOR_NAMESPACE, 'task.numbering'),
+          help: null,
+          value:
+            numbering !== null && (TASK_NUMBERINGS as readonly string[]).includes(numbering) ? numbering : '',
+          // The first is the default: it writes none.
+          options: TASK_NUMBERINGS.map((value, i) => ({
+            value: i === 0 ? '' : value,
+            label: t(EDITOR_NAMESPACE, `task.numbering.${value}`),
+          })),
+        });
+      }
+      if (fields.length === 0) return null;
+      return { tag: DOC_TAG, id: null, label: t(EDITOR_NAMESPACE, 'inspector.document'), icon: null, fields };
     },
     update: updateElement,
     validate: (source) => engine.validate(source),

@@ -2,7 +2,7 @@
  * The reference EditorAdapter: the source edited as text in a `<textarea>`. Elements are found with `scanElements`,
  * edits are string splices, so the author's formatting outside the edited element is never touched.
  */
-import { DOC_TAG, type EditorAdapter, type EditorSelection, PAGE_TAG } from '@astl/core';
+import { DOC_TAG, type EditorAdapter, type EditorSelection, PAGE_TAG, TASK_TAG } from '@astl/core';
 import {
   addPageSource,
   mergePageSource,
@@ -31,7 +31,10 @@ function same(a: EditorSelection | null, b: EditorSelection | null): boolean {
   return a?.id === b?.id && a?.tag === b?.tag;
 }
 
+/** What a caret can be on, for the inspector: a component, a Check element, a badge, a task. */
 const isComponent = (el: ScannedElement) => el.tag !== PAGE_TAG;
+/** What a snippet goes after, never into: what holds no blocks (a task holds them, as a page does). */
+const isClosed = (el: ScannedElement) => el.tag !== PAGE_TAG && el.tag !== TASK_TAG;
 
 /**
  * Where an insertion may go without breaking the source: never inside a tag or comment, never inside a component
@@ -41,7 +44,7 @@ function insertionRange(source: string, start: number, end: number): [number, nu
   const elements = scanElements(source);
   // A caret right before an element is not in it; a selection that touches an element is.
   const hit = elements.filter(
-    (el) => isComponent(el) && (start === end ? el.start < start : el.start < end) && start < el.end,
+    (el) => isClosed(el) && (start === end ? el.start < start : el.start < end) && start < el.end,
   );
   const last = hit[hit.length - 1];
   if (last !== undefined) return [last.end, last.end];
@@ -83,7 +86,8 @@ export function createTextareaAdapter(textarea: HTMLTextAreaElement): TextareaAd
 
   const current = (): EditorSelection | null => {
     const caret = textarea.selectionStart;
-    const el = elements().find((e) => isComponent(e) && e.start <= caret && caret < e.end);
+    // The innermost: a component in a task, else the task.
+    const el = elements().findLast((e) => isComponent(e) && e.start <= caret && caret < e.end);
     return el?.id ? { id: el.id, tag: el.tag } : null;
   };
   let last = current();

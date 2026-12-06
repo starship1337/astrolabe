@@ -1,0 +1,115 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 6,
+      "correct": false,
+      "verdicts": {
+        "nearest": "empty",
+        "farthest": "empty",
+        "year": "empty",
+        "satellite": "empty",
+        "rings": "empty",
+        "planet-count": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "nearest": "Mercury",
+      "farthest": "Neptune",
+      "year": "year",
+      "satellite": "satellite",
+      "rings": "Saturn",
+      "planet-count": "eight"
+    },
+    "expect": {
+      "score": 6,
+      "max": 6,
+      "correct": true,
+      "verdicts": {
+        "nearest": "correct",
+        "farthest": "correct",
+        "year": "correct",
+        "satellite": "correct",
+        "rings": "correct",
+        "planet-count": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "nearest": "zzz",
+      "farthest": "zzz",
+      "year": "zzz",
+      "satellite": "zzz",
+      "rings": "zzz",
+      "planet-count": "zzz"
+    },
+    "expect": {
+      "score": 0,
+      "max": 6,
+      "correct": false,
+      "verdicts": {
+        "nearest": "incorrect",
+        "farthest": "incorrect",
+        "year": "incorrect",
+        "satellite": "incorrect",
+        "rings": "incorrect",
+        "planet-count": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one task right",
+    "answers": {
+      "nearest": "Mars",
+      "farthest": "Pluto",
+      "year": "year",
+      "satellite": "satellite",
+      "rings": "Saturn",
+      "planet-count": "nine"
+    },
+    "expect": {
+      "score": 3,
+      "max": 6,
+      "correct": false,
+      "verdicts": {
+        "nearest": "incorrect",
+        "farthest": "incorrect",
+        "year": "correct",
+        "satellite": "correct",
+        "rings": "correct",
+        "planet-count": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "nearest": ["Mercury"],
+      "farthest": ["Neptune"],
+      "year": ["year"],
+      "satellite": ["satellite"],
+      "rings": ["Saturn"],
+      "planet-count": ["eight"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 6,
+      "correct": false,
+      "verdicts": {
+        "nearest": "empty",
+        "farthest": "empty",
+        "year": "empty",
+        "satellite": "empty",
+        "rings": "empty",
+        "planet-count": "empty"
+      }
+    }
+  }
+]

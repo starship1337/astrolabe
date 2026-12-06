@@ -26,7 +26,17 @@ import {
   type Transaction,
 } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { BOX, BOX_LABEL, BOX_TITLE, headCount, LAYOUT } from './blocks.js';
+import {
+  BOX,
+  BOX_LABEL,
+  BOX_TITLE,
+  headCount,
+  INSTRUCTION,
+  isHead,
+  LAYOUT,
+  TASK,
+  TASK_LABEL,
+} from './blocks.js';
 
 const FIGURE = 'astlFigure';
 
@@ -77,7 +87,7 @@ const headOf = (box: PMNode, name: string): PMNode | null => {
 export function isEmptyFrame(box: PMNode): boolean {
   let empty = true;
   box.forEach((child) => {
-    if (child.type.name === BOX_TITLE || child.type.name === BOX_LABEL) {
+    if (isHead(child)) {
       if (child.content.size > 0) empty = false;
     } else if (child.type.name !== 'paragraph' || child.content.size > 0) empty = false;
   });
@@ -210,18 +220,24 @@ export function currentFrameAt(
   for (let depth = $from.depth; depth > 0; depth--) {
     const node = $from.node(depth);
     if (node.type.name === BOX) return { pos: $from.before(depth), node };
-    if (node.type.name === FIGURE || node.type.name === LAYOUT || isComponent(node)) return null;
+    if (
+      node.type.name === FIGURE ||
+      node.type.name === LAYOUT ||
+      node.type.name === TASK ||
+      isComponent(node)
+    )
+      return null;
   }
   return null;
 }
 
 /**
  * The frame with the cursor (`currentFrameAt`), marked on the surface: the class `astl-box-current` (a dashed line in
- * the accent colour around it and its raised title, outside it, so nothing on the page moves) and `data-astl-current`, how a host finds it in the light
- * DOM, as it finds the layout or the component with the cursor. And the placeholders of an empty title and an empty
- * tag (`astl-box-empty` with `data-placeholder`: `surface.frameTitle` through the title's view, `surface.frameTag`),
- * and each title's icon for its view (`BOX_ICON`): a decoration changes with the frame's own attributes, which leave
- * its title's view as it is.
+ * the accent colour around it and its raised title, outside it, so nothing on the page moves) and `data-astl-current`,
+ * how a host finds it in the light DOM, as it finds the layout or the component with the cursor. And the placeholders
+ * of an empty title, tag or instruction (`astl-box-empty` with `data-placeholder`: `surface.frameTitle` through the
+ * title's view, `surface.frameTag`, `surface.taskInstruction`, `surface.taskTag`), and each title's icon for its view
+ * (`BOX_ICON`): a decoration changes with the frame's own attributes, which leave its title's view as it is.
  */
 export function framesExtension(authoring: Authoring, isComponent: (node: PMNode) => boolean): Extension {
   const t = (key: string) => authoring.t(EDITOR_NAMESPACE, key);
@@ -242,6 +258,18 @@ export function framesExtension(authoring: Authoring, isComponent: (node: PMNode
         const icon = (parent?.attrs.attributes as Attributes | undefined)?.icon;
         if (node.type.name === BOX_TITLE && icon !== undefined)
           out.push(Decoration.node(pos, pos + node.nodeSize, {}, { [BOX_ICON]: icon }));
+        return false;
+      }
+      if (node.type.name === INSTRUCTION || node.type.name === TASK_LABEL) {
+        if (node.content.size === 0)
+          out.push(
+            Decoration.node(pos, pos + node.nodeSize, {
+              class: 'astl-box-empty',
+              'data-placeholder': t(
+                node.type.name === INSTRUCTION ? 'surface.taskInstruction' : 'surface.taskTag',
+              ),
+            }),
+          );
         return false;
       }
       return !node.isTextblock && !node.isAtom;

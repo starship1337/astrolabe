@@ -49,5 +49,9 @@
   "error.view_invalid": "Plik zadania jest uszkodzony.",
   "error.integrity_mismatch": "Plik zadania nie przeszedł weryfikacji, więc nie został otwarty.",
   "error.source_needs_compiler": "To zadanie wymaga pełnej wersji skryptu Astrolabe.",
-  "error.source_invalid": "To zadanie nie jest poprawnie zapisane, więc nie da się go wyświetlić."
+  "error.source_invalid": "To zadanie nie jest poprawnie zapisane, więc nie da się go wyświetlić.",
+  "task.name": "Zadanie {n}",
+  "task.unnumbered": "Zadanie",
+  "task.level": "{level, select, 1 {zadanie łatwe} 2 {zadanie trudniejsze} other {zadanie najtrudniejsze}}",
+  "subtask.level": "poziom {level}"
 }

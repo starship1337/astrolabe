@@ -28,6 +28,7 @@ import {
   type GroupVerdict,
   helpPolicy,
   type I18n,
+  INSTRUCTION_TAG,
   isSnapshot,
   type JsonValue,
   negotiateLocale,
@@ -42,7 +43,10 @@ import {
   type Snapshot,
   STYLE_TEMPLATE_ATTRIBUTE,
   type StateDetail,
+  SUBTASK_TAG,
   type SubmitResponse,
+  TASK_LABEL_TAG,
+  TASK_TAG,
   type Translate,
 } from '@astl/core';
 import type { ThemeSetting } from '@astl/tokens';
@@ -987,6 +991,7 @@ export class AstlPlayer extends LitElement {
     const content = document.importNode(fragment, true);
     if (styles !== undefined) styled?.applyStyles(styles, fragment, content);
     styled?.markBoxes(content);
+    styled?.markTasks(content, t);
     customElements.upgrade(content);
     const doc = content.firstElementChild as HTMLElement;
     if (!doc.dir) doc.dir = directionOf(doc.lang || locale);
@@ -1147,14 +1152,24 @@ export class AstlPlayer extends LitElement {
         tag === COLUMNS_TAG ||
         tag === COLUMN_TAG ||
         tag === BOX_TAG ||
+        tag === TASK_TAG ||
+        tag === SUBTASK_TAG ||
         !tag.includes('-')
       ) {
         this.#collect(child, found, notice);
         continue;
       }
-      // A Check element is no component: the help module draws it. A badge holds text and a frame's head inline text,
-      // drawn by the module of styles.
-      if (tag === CHECK_TAG || tag === BADGE_TAG || tag === BOX_TITLE_TAG || tag === BOX_LABEL_TAG) continue;
+      // A Check element is no component: the help module draws it. A badge holds text, a frame's head and a task's
+      // inline text, drawn by the module of styles.
+      if (
+        tag === CHECK_TAG ||
+        tag === BADGE_TAG ||
+        tag === BOX_TITLE_TAG ||
+        tag === BOX_LABEL_TAG ||
+        tag === INSTRUCTION_TAG ||
+        tag === TASK_LABEL_TAG
+      )
+        continue;
       const registration = runtime.elements.get(tag);
       const version = Number.parseInt(child.getAttribute('v') ?? '1', 10);
       if (

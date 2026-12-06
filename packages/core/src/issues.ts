@@ -104,6 +104,8 @@ export const EngineIssue = {
   BADGE_TOO_LONG: 'BADGE_TOO_LONG',
   /** A frame (`astl-box`) inside another: frames do not nest. Its content is still validated, in the outer frame. */
   BOX_NESTED: 'BOX_NESTED',
+  /** A task (`astl-task`) inside another: tasks do not nest. Its content is still validated, in the outer task. */
+  TASK_NESTED: 'TASK_NESTED',
   /** A Check element (`astl-check`) with no questions to check: it does not show (warning). */
   CHECK_EMPTY: 'CHECK_EMPTY',
   /** A check names an id that is no element of the document: it is left out (warning). */
