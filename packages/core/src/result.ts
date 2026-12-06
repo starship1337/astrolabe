@@ -33,8 +33,9 @@ export interface GradeResult extends Score {
   /** True when every included group is correct; false when no group is included (empty key or unknown page). */
   readonly correct: boolean;
   /**
-   * Per-slot verdicts the student may see: answered slots only, selected flags only, and nothing for slots of
-   * multi-slot `all-correct` groups (those show only the group verdict).
+   * Per-slot verdicts the student may see: answered slots only, selected flags only, and nothing for slots of a
+   * multi-slot `all-correct` group that is wrong or grades one part of its component (those show only the group
+   * verdict).
    */
   readonly slots: Readonly<Record<SlotId, SlotVerdict>>;
   readonly groups: readonly GroupResult[];

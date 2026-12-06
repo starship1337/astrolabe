@@ -4,7 +4,8 @@
  * sit in several groups.
  *
  * Rules (n = slots in the group, c = correct slots, P = points):
- * - `all-correct`: max P; score P when c = n, else 0. Feedback shows only the group verdict, never which slot is wrong.
+ * - `all-correct`: max P; score P when c = n, else 0. Feedback never shows which slot is wrong: a wrong group shows only
+ *   its verdict, a right one marks every answered slot right too, unless it grades one part of its component.
  * - `per-slot`: max P x n; score P x c.
  * - `proportional`: max P; score P x c / n (exact, not rounded).
  *

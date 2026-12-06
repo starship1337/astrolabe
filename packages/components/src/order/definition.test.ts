@@ -188,9 +188,9 @@ describe('order slots and view', () => {
           );
           const graded = engine.grade(result.key, answers);
           expect(graded.score).toBeCloseTo(expected, 9);
-          // Per-position verdicts are exactly what is scored; all-or-nothing shows the group verdict only.
+          // Per-position verdicts are exactly what is scored; all-or-nothing marks the items only once all are in place.
           const shownVerdicts = Object.values(graded.slots).filter((v) => v === 'correct').length;
-          expect(shownVerdicts).toBe(result === per ? inPlace : 0);
+          expect(shownVerdicts).toBe(result === per || inPlace === 5 ? inPlace : 0);
         }
       }),
       { seed: SEED, numRuns: 80 },

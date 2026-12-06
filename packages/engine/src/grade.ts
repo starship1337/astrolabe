@@ -154,8 +154,12 @@ function gradeGroup(group: ScoringGroup, key: AnswerKey, answers: object, kinds:
   }
 
   const visible: Record<string, SlotVerdict> = {};
-  // Multi-slot all-correct groups show only the group verdict, never which slot is wrong.
-  if (verdict !== 'empty' && !(group.rule === 'all-correct' && n > 1)) {
+  // Multi-slot all-correct groups never show which slot is wrong: a wrong one shows only the group verdict. A right
+  // one marks every answered slot right, as the other rules do, since nothing is left to find out; a part of a
+  // component graded in parts (a crossword's word) keeps its verdict to the part.
+  const whole = group.id === elementOf(key, group);
+  const hidden = group.rule === 'all-correct' && n > 1 && (verdict !== 'correct' || !whole);
+  if (verdict !== 'empty' && !hidden) {
     for (const o of outcomes) if (o.answered) visible[o.id] = o.correct ? 'correct' : 'incorrect';
   }
   return { result: { id: group.id, verdict, score, max }, visible };

@@ -389,7 +389,7 @@ function childRows(item) {
 
 const RULES = {
   'all-correct':
-    'all-correct: full points only when every slot is correct; feedback shows the group verdict only',
+    'all-correct: full points only when every slot is correct; feedback never shows which slot is wrong',
   'per-slot': 'per-slot: points for each correct slot',
   proportional: 'proportional: points times the share of correct slots',
 };

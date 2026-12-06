@@ -194,11 +194,17 @@ describe('true-false slots and view', () => {
     expect(engine.solution(key)).toEqual({ [s1]: 'true', [s2]: 'false' });
   });
 
-  it('shows only the block verdict under all-or-nothing scoring with several statements', async () => {
+  it('shows only the block verdict under all-or-nothing scoring with several statements, until all are right', async () => {
     const { key, statementIds } = await compile('', TWO);
     const [s1, s2] = statementIds as [string, string];
     const result = engine.grade(key, { [s1]: 'true', [s2]: 'true' });
     expect([result.groups[0]?.verdict, result.slots]).toEqual(['incorrect', {}]);
+    // All right: nothing left to find out, so every statement is marked right, as per-statement scoring marks it.
+    const right = engine.grade(key, { [s1]: 'true', [s2]: 'false' });
+    expect([right.groups[0]?.verdict, right.slots]).toEqual([
+      'correct',
+      { [s1]: 'correct', [s2]: 'correct' },
+    ]);
     const one = await compile('', statement('s1', 'false', 'One.'));
     const only = one.statementIds[0] as string;
     expect(engine.grade(one.key, { [only]: 'true' }).slots).toEqual({ [only]: 'incorrect' });

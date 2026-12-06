@@ -54,7 +54,7 @@ attribute; each component maps its modes to one of three rules:
 
 | Rule | Score with n slots, c correct, P points |
 |---|---|
-| `all-correct` | P when every slot is correct, else 0. Feedback shows only the group verdict, never which slot is wrong. |
+| `all-correct` | P when every slot is correct, else 0. Feedback never shows which slot is wrong. |
 | `per-slot` | P for each correct slot. |
 | `proportional` | P x c / n, exact. |
 
@@ -63,9 +63,10 @@ student may see them. Results never contain key data, and solutions travel only 
 
 What the student sees follows the rule:
 
-- **`all-correct`** shows the group verdict only, after a check and with the solution alike: a mark on each item would
-  tell which ones are wrong, and the task is to get all of them right. The solution shows the right answers without
-  marking the student's.
+- **`all-correct`** shows the group verdict only while the answer is not right, after a check and with the solution
+  alike: a mark on each item would tell which ones are wrong, and the task is to get all of them right. The solution
+  shows the right answers without marking the student's. A right answer marks every item right, as the other rules
+  do: there is nothing left to find out (a crossword's words keep their verdicts at their clues).
 - **`per-slot` and `proportional`** mark each item (a row, a statement, a card, a zone, a word): right, wrong, or, left
   unanswered, "no answer" in the dotted empty style, the same in every type, next to the marked ones.
 

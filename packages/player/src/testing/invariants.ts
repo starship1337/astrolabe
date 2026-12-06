@@ -67,7 +67,7 @@ export function expectElementInvariants(
     expect([...element.slotIds], `${at} slotIds`).toEqual([...elementCase.slotIds]);
   else expect([...element.slotIds].sort(), `${at} slotIds`).toEqual([...elementCase.slotIds].sort());
 
-  // Verdicts: icon + word for every verdict pushed; multi-slot all-correct groups show the group verdict only.
+  // Verdicts: icon + word for every verdict pushed; a wrong multi-slot all-correct group shows the group verdict only.
   const shown = [...root.querySelectorAll<HTMLElement>('.astl-verdict')].filter(
     (n) => n.getClientRects().length > 0,
   );

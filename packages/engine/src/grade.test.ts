@@ -46,14 +46,14 @@ function sample(rule: ScoringGroup['rule'], choiceRule: ScoringGroup['rule'] = '
 const group = (result: ReturnType<typeof engine.grade>, id: string) => result.groups.find((g) => g.id === id);
 
 describe('scoring rules', () => {
-  it('all-correct: points only when every slot is right, and no slot verdicts for multi-slot groups', () => {
+  it('all-correct: points only when every slot is right; a multi-slot group marks its slots only when it is right', () => {
     const key = sample('all-correct');
     const partial = engine.grade(key, { g1: 'cat', g2: 'dog', g3: 'pig' });
     expect(group(partial, 'G')).toEqual({ id: 'G', verdict: 'incorrect', score: 0, max: 1 });
     expect(partial.slots).toEqual({});
     const full = engine.grade(key, { g1: 'Cat', g2: 'dog.', g3: ' cow ' });
     expect(group(full, 'G')).toEqual({ id: 'G', verdict: 'correct', score: 1, max: 1 });
-    expect(full.slots).toEqual({});
+    expect(full.slots).toEqual({ g1: 'correct', g2: 'correct', g3: 'correct' });
   });
 
   it('all-correct with one slot shows the slot verdict', () => {
@@ -103,6 +103,8 @@ describe('selection slots', () => {
     expect(group(result, 'F')?.verdict).toBe('empty');
     const right = engine.grade(sample('all-correct'), { fa: 'true', fc: 'true' });
     expect(group(right, 'F')).toEqual({ id: 'F', verdict: 'correct', score: 2, max: 2 });
+    // Right as a whole: the selected flags are marked right, the unselected one gets no verdict.
+    expect(right.slots).toEqual({ fa: 'correct', fc: 'correct' });
   });
 });
 

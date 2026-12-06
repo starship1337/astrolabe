@@ -80,3 +80,44 @@ test('Given a test with three statements, When the student marks one and hands i
   ]);
   await expectNoSeriousViolations(page);
 });
+
+test('Given practice and a block scored all or nothing, When the student gets every statement right and checks, Then every statement is marked right, and When one turns wrong, Then only the block says so', async ({
+  page,
+}) => {
+  await page.goto(exercise('practice'));
+  await waitReady(page);
+  const block = player(page).locator('astl-true-false');
+  const statements = block.locator('[part~="statement"]');
+  const check = async () => {
+    for (let step = 0; step < 20; step++) {
+      await page.keyboard.press('Tab');
+      const focus = await focused(page);
+      if (focus.kind === 'button' && focus.text.startsWith(LABELS.check)) break;
+    }
+    await page.keyboard.press('Enter');
+  };
+  // The key: true, false, true.
+  await tabToRadio(page);
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Space');
+  await check();
+  await expect(block.locator('.group-verdict')).toHaveAttribute('data-verdict', 'correct');
+  await expect(statements).toHaveCount(3);
+  for (const statement of await statements.all()) {
+    await expect(statement).toHaveAttribute('data-verdict', 'correct');
+    await expect(statement.locator('.astl-verdict')).toHaveText(ui('verdict.correct'));
+  }
+  await expectNoSeriousViolations(page);
+
+  // The last statement turned false and checked again: all or nothing never tells which statement is wrong.
+  await page.keyboard.press('Shift+Tab');
+  expect(await focused(page)).toMatchObject({ kind: 'radio', value: 'true', checked: true });
+  await page.keyboard.press('ArrowRight');
+  await check();
+  await expect(block.locator('.group-verdict')).toHaveAttribute('data-verdict', 'incorrect');
+  await expect(block.locator('.group-verdict')).toHaveText(ui('verdict.incorrect'));
+  await expect(block.locator('[part~="statement"][data-verdict]')).toHaveCount(0);
+});

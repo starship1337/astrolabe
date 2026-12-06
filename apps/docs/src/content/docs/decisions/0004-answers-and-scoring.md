@@ -19,3 +19,7 @@ The grading contract is small enough to port (about 200 lines) and is pinned by 
   per part with the component's rule and points, where a slot may sit in several groups; keys keep their format, so
   any engine grades them. The built-in `letter` kind (one letter, in capitals of the content language) joins the
   slot kinds.
+- Amended 2026-12-06: a multi-slot `all-correct` group that is correct marks its answered slots `correct` (selected
+  flags only), so a right answer looks the same under every rule; a wrong one still reports only the group verdict,
+  and so does one part of a component graded in parts (a crossword's word keeps its verdict at its clue). Nothing
+  can be probed from slots that are all right.

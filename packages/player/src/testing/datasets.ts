@@ -192,13 +192,15 @@ export function choiceDataset(
     if (spec.multiple) {
       const flags = (ids: readonly string[]) => Object.fromEntries(ids.map((o) => [o, FLAG_SELECTED]));
       const proportional = spec.rule === 'proportional';
-      // All-correct groups with several slots show only the group verdict; proportional ones show selected flags.
+      // Proportional groups show selected flags; all-correct groups with several slots show only the group verdict
+      // until they are right, then every selected flag is right.
       const verdictCase = (ids: readonly string[], group: ElementFeedback['group']): VerdictCase => ({
         answers: flags(ids),
         feedback: {
-          slots: proportional
-            ? Object.fromEntries(ids.map((o) => [o, isCorrect(o) ? 'correct' : 'incorrect'] as const))
-            : {},
+          slots:
+            proportional || group === 'correct'
+              ? Object.fromEntries(ids.map((o) => [o, isCorrect(o) ? 'correct' : 'incorrect'] as const))
+              : {},
           group,
         },
       });
