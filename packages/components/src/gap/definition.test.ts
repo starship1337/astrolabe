@@ -168,7 +168,8 @@ describe('gap validation', () => {
   });
 
   it('leaves manifest rules to the engine', () => {
-    expect(found('<astl-gap id="g1"></astl-gap>').map((i) => i.code)).toEqual(['ATTRIBUTE_REQUIRED']);
+    // An answer is needed but in an example: the gap says so itself.
+    expect(found('<astl-gap id="g1"></astl-gap>').map((i) => i.code)).toEqual(['GAP_ANSWER_MISSING']);
     expect(found('<astl-gap id="g1" answer="a" type="date"></astl-gap>').map((i) => i.code)).toEqual([
       'ATTRIBUTE_INVALID',
     ]);
@@ -261,6 +262,39 @@ describe('gap view', () => {
       '<astl-gap id="g1" type="number" answer="12345678" width="3" tolerance="1" points="2" lang="pl"></astl-gap>',
     );
     expect(view).toMatch(/<astl-gap id="k[a-z2-7]{16}" v="1" type="number" lang="pl" size="3"><\/astl-gap>/);
+  });
+});
+
+describe('gap examples', () => {
+  it('needs no answer, warns beside one, and fits its boxes', () => {
+    expect(found('<astl-gap id="g1" example="koty"></astl-gap>', 'pl')).toEqual([]);
+    expect(found('<astl-gap id="g1" example="koty" answer="koty"></astl-gap>', 'pl')).toEqual([
+      { code: 'GAP_EXAMPLE_WITH_ANSWER', severity: 'warning', tag: 'astl-gap', params: { id: 'g1' } },
+    ]);
+    expect(found('<astl-gap id="g1" example="Saturn" variant="boxes" width="4"></astl-gap>')).toEqual([
+      {
+        code: 'GAP_BOXES_MISFIT',
+        severity: 'error',
+        tag: 'astl-gap',
+        params: { id: 'g1', value: 'Saturn', boxes: '4' },
+      },
+    ]);
+    // An empty example is none: the gap needs its answer.
+    expect(found('<astl-gap id="g1" example=" "></astl-gap>').map((i) => i.code)).toEqual([
+      'GAP_ANSWER_MISSING',
+    ]);
+  });
+
+  it('has no slot and no score, and its view shows the example sized by it', async () => {
+    const result = await engine.compile(
+      doc('<astl-gap id="g0" example="koty"></astl-gap> <astl-gap id="g1" answer="psy"></astl-gap>', 'pl'),
+    );
+    if (!result.ok) throw new Error(JSON.stringify(result.issues));
+    expect(Object.keys(result.key.slots)).toHaveLength(1);
+    expect(result.metadata.maxScore).toBe(1);
+    expect(result.view).toMatch(/<astl-gap id="k[a-z2-7]{16}" v="1" example="koty" size="4"><\/astl-gap>/);
+    const { view } = await compile('<astl-gap id="g1" example="Saturn" variant="boxes"></astl-gap>');
+    expect(view).toContain('example="Saturn" variant="boxes" size="8" boxes="6"');
   });
 });
 

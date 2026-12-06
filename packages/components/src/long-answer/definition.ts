@@ -32,5 +32,6 @@ export const longAnswerDefinition: ComponentDefinition = {
   messages: longAnswerMessages,
   validate,
   slots: (_el, ctx) => [{ id: ctx.opaque(), kind: OPEN_SLOT_KIND, key: {} }],
+  example: (el) => (kit.stringAttr(el, 'example') ?? '').trim() !== '',
   toView: (el, ctx) => kit.publicView(el, longAnswerManifest, ctx),
 };

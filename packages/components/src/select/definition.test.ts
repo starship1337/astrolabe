@@ -189,6 +189,33 @@ describe('select slots and view', () => {
   });
 });
 
+describe('select examples', () => {
+  const PLAIN = option('a', 'mammal') + option('b', 'fish') + option('c', 'bird');
+
+  it('needs no correct option, names one of its own, and warns beside a correct one', () => {
+    expect(found(' example="a"', PLAIN)).toEqual([]);
+    expect(found(' example="z"', PLAIN)).toEqual([
+      {
+        code: 'SELECT_EXAMPLE_UNKNOWN',
+        severity: 'error',
+        tag: 'astl-select',
+        params: { id: 's1', option: 'z' },
+      },
+    ]);
+    expect(found(' example="a"', OPTIONS)).toEqual([
+      { code: 'SELECT_EXAMPLE_WITH_CORRECT', severity: 'warning', tag: 'astl-select', params: { id: 's1' } },
+    ]);
+  });
+
+  it('has no slot and no score, and its view names the option it shows by the id the view gives it', async () => {
+    const result = await compile(select(' example="b"', PLAIN));
+    expect(Object.keys(result.key.slots)).toEqual([]);
+    expect(result.metadata.maxScore).toBe(0);
+    const fish = result.options.find((o) => o.text === 'fish');
+    expect(result.view).toContain(`example="${fish?.id}"`);
+  });
+});
+
 describe('one child tag, two parents: <astl-option> in <astl-choice> and <astl-select>', () => {
   const source = `<astl-doc lang="en">
   <astl-choice id="q1">
@@ -257,11 +284,31 @@ describe('select editor descriptor', () => {
     expect(engine.validate(`<astl-doc lang="pl"><p>Wydra to ${html}.</p></astl-doc>`).issues).toEqual([]);
     expect(kit.inspect(html)?.fields.map((f) => ['tag' in f ? f.tag : f.name, f.label])).toEqual([
       ['astl-option', 'Poprawna odpowiedź'],
+      ['example', 'Przykład'],
       ['shuffle', 'Mieszaj kolejność odpowiedzi'],
       ['points', 'Punkty'],
       ['variant', 'Wariant'],
       ['native', 'Lista systemowa'],
     ]);
+  });
+
+  it('Given a select, Then "Przykład" offers its own options by their text, "not set" first; and writes the one picked', () => {
+    const kit = createAuthoring({ engine, descriptors: builtInEditors, locale: 'pl' });
+    const html =
+      '<astl-select id="s1"><astl-option id="gwiazda">gwiazdą</astl-option>' +
+      '<astl-option id="planeta">planetą</astl-option></astl-select>';
+    const example = kit.inspect(html)?.fields.find((f) => f.kind === 'attribute' && f.name === 'example');
+    expect(example).toMatchObject({ control: 'select', value: '' });
+    expect(example && 'options' in example ? example.options.map((o) => [o.value, o.label]) : null).toEqual([
+      ['', '(nie ustawiono)'],
+      ['gwiazda', 'gwiazdą'],
+      ['planeta', 'planetą'],
+    ]);
+    const picked = kit.update(html, { kind: 'attribute', name: 'example', value: 'gwiazda' });
+    expect(picked).toContain('<astl-select id="s1" example="gwiazda">');
+    expect(engine.validate(`<astl-doc lang="pl"><p>Słońce jest ${picked}.</p></astl-doc>`).issues).toEqual(
+      [],
+    );
   });
 
   it('offers "Lista systemowa" / "System list" for the dropdown only: the variant written, else the default', () => {

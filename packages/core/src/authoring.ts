@@ -119,11 +119,12 @@ export type InspectorField =
        */
       readonly accept?: string;
       /**
-       * Choices from another element of the document, in a select: the ids of the `tag` children of the element whose
-       * id is in this element's attribute `from`, listed by their text (e.g. the words of the bank a drop takes its
-       * words from). Without the document or that element, the attribute's own control.
+       * Choices in a select: the ids of the `tag` children of the element whose id is in this element's attribute
+       * `from`, listed by their text (e.g. the words of the bank a drop takes its words from); without `from`, of this
+       * element's own `tag` children (the option a select shows as its example). Without the document or that
+       * element, the attribute's own control.
        */
-      readonly options?: { readonly from: string; readonly tag: string };
+      readonly options?: { readonly from?: string; readonly tag: string };
       /**
        * Shown only while the element shows one of these variants (its valid `variant`, else the manifest's default),
        * for an attribute that only one presentation reads (a dropdown's `native`). Absent: shown in every variant.

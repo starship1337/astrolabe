@@ -1,0 +1,33 @@
+[
+  {
+    "name": "zapisane, dla nauczyciela",
+    "answers": {
+      "gwiazdy": "Widzę Wielki Wóz i Gwiazdę Polarną."
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "gwiazdy": ["Widzę"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 0,
+      "correct": false
+    }
+  }
+]

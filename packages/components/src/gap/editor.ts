@@ -25,6 +25,7 @@ export const gapEditor: EditorDescriptor = {
   fields: [
     { kind: 'attribute', name: 'answer', label: 'editor.answer' },
     { kind: 'text-list', tag: 'astl-alt', label: 'editor.alternatives', help: 'editor.alternativesHelp' },
+    { kind: 'attribute', name: 'example', label: 'editor.example', help: 'editor.exampleHelp' },
     { kind: 'attribute', name: 'type', label: 'editor.type' },
     { kind: 'attribute', name: 'case', label: 'editor.case' },
     { kind: 'attribute', name: 'marks', label: 'editor.marks', help: 'editor.marksHelp' },

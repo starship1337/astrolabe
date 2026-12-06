@@ -1,0 +1,7 @@
+[
+  {
+    "code": "SELECT_EXAMPLE_UNKNOWN",
+    "severity": "error",
+    "path": "astl-doc > p[1] > astl-select#sun"
+  }
+]

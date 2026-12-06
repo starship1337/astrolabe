@@ -1,10 +1,18 @@
 /**
  * The fixture matrix driver of `<astl-long-answer>` (see testing/driver.ts): one text area, typed into. Its answer is
- * optional (never counted as empty) and gets no verdict and no solution; the counter and the hint follow it.
- * Test-only.
+ * optional (never counted as empty) and gets no verdict and no solution; the counter and the hint follow it. A worked
+ * example (`example`) shows its answer in the box, by hand, and is no stop. Test-only.
  */
 import { MAX_OPEN_ANSWER_LENGTH } from '@astl/core';
-import { type ComponentDriver, shownChildren, text } from '../../testing/driver.js';
+import {
+  type ComponentDriver,
+  type ExampleShown,
+  exampleExpected,
+  exampleOf,
+  exampleShown,
+  shownChildren,
+  text,
+} from '../../testing/driver.js';
 import { longAnswerManifest } from '../manifest.js';
 
 interface Model {
@@ -13,6 +21,8 @@ interface Model {
   /** The box's maxlength: the author's maximum, else the open slot's. */
   readonly max: number;
   readonly placeholder: string;
+  /** A worked example's answer; null for a question. */
+  readonly example: string | null;
 }
 
 interface Shown {
@@ -36,6 +46,7 @@ export const driver: ComponentDriver<Model, string> = {
     min: number(element.attrs.minlength, 0),
     max: number(element.attrs.maxlength, MAX_OPEN_ANSWER_LENGTH),
     placeholder: element.attrs.placeholder ?? '',
+    example: exampleOf(element),
   }),
   plan(component, values) {
     const value = values[component.id];
@@ -48,14 +59,15 @@ export const driver: ComponentDriver<Model, string> = {
       : { input: null, programmatic: sent, rejected: [], sent };
   },
   emptyUnits: () => 0,
-  stops: (element) => [boxOf(element)],
+  stops: (element, component) => (component.example === null ? [boxOf(element)] : []),
   answer: (_element, _component, input) => ['Tab', ...(input === null ? [] : [{ text: input }])],
   edit(element, component) {
     const box = boxOf(element);
     return { focus: box, steps: [box.value.length >= component.max ? 'Backspace' : { text: 'x' }] };
   },
-  read(element): Shown {
+  read(element, component): Shown | ExampleShown {
     const root = element.shadowRoot as ShadowRoot;
+    if (component.example !== null) return exampleShown(root);
     const hint = root.querySelector('[part~="hint"]');
     return {
       value: boxOf(element).value,
@@ -64,7 +76,8 @@ export const driver: ComponentDriver<Model, string> = {
       hint: hint === null ? null : text(hint),
     };
   },
-  expected(component, state, t): Shown {
+  expected(component, state, t): Shown | ExampleShown {
+    if (component.example !== null) return exampleExpected(component.example, t);
     const value = state.answers[component.id] ?? '';
     const { max } = component;
     const more = component.min - value.length;
@@ -77,6 +90,14 @@ export const driver: ComponentDriver<Model, string> = {
   },
   texts(element, component, t) {
     const box = boxOf(element);
+    if (component.example !== null) {
+      const example = element.shadowRoot?.querySelector<HTMLElement>('[part~="example"]');
+      return [
+        ...shownChildren(element, 'astl-prompt'),
+        ['no box', box ?? null, null],
+        ['example rows', example?.dataset.rows, String(component.rows)],
+      ];
+    }
     const label = box.labels?.[0];
     return [
       [
@@ -96,7 +117,7 @@ export const driver: ComponentDriver<Model, string> = {
       ],
     ];
   },
-  contentControls: (element) => [boxOf(element)],
+  contentControls: (element) => [boxOf(element)].filter(Boolean),
   overlap: (shadow) => [
     [
       ['prompt', shadow.querySelector('[part~="prompt"]')],

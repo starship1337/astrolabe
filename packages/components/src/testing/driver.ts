@@ -139,6 +139,24 @@ export interface ComponentDriver<M extends object = object, I = unknown> {
   layout?(element: PlayerElement, atRest: unknown): readonly Check[];
 }
 
+/** A worked example's answer in the view (`example`), as the player reads it; null for a question. */
+export function exampleOf(element: ElementNode): string | null {
+  const example = element.attrs.example;
+  return example === undefined || example.trim() === '' ? null : example;
+}
+
+/** What a worked example shows: its answer, by hand, and the sentence screen readers read instead. */
+export interface ExampleShown {
+  readonly example: string;
+  readonly said: string;
+}
+
+/** What `exampleShown` should read for `example`, shown as `shown` (an option's text for an option id). */
+export const exampleExpected = (example: string, t: Translate, shown = example): ExampleShown => ({
+  example: shown.replace(/\s+/g, ' ').trim(),
+  said: t('example.label', { answer: example }).replace(/\s+/g, ' ').trim(),
+});
+
 // Reading helpers for drivers: verdict word, icon and border style, visibility, text.
 
 /** The border style of each verdict: verdicts are never told by colour alone. */
@@ -153,6 +171,11 @@ export const isVisible = (el: Element | null | undefined): el is Element =>
   !!el && el.getClientRects().length > 0;
 export const text = (el: Element | null | undefined): string =>
   (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+/** What an element's worked example shows: the text of its `example` part (or `shown`), and its hidden sentence. */
+export const exampleShown = (root: ShadowRoot, shown?: string): ExampleShown => ({
+  example: (shown ?? text(root.querySelector('[part~="example"]'))).replace(/\s+/g, ' ').trim(),
+  said: text(root.querySelector('.astl-vh')),
+});
 export const byId = <T extends { readonly id: string }>(a: T, b: T): number =>
   a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 /** The inputs of an element's shadow root. */

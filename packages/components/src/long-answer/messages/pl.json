@@ -16,6 +16,8 @@
   "editor.maxlength": "Najwięcej znaków",
   "editor.maxlengthHelp": "Pole nie przyjmie więcej. Bez liczby: 2000.",
   "editor.placeholder": "Podpowiedź w pustym polu",
+  "editor.example": "Przykład",
+  "editor.exampleHelp": "Pokazany jako już wpisany w pole, pismem odręcznym, jako przykład dla uczniów; nie ma tu nic do odpowiedzi.",
   "editor.template.write": "Napisz odpowiedź",
   "template.prompt": "Wpisz pytanie",
   "template.write.title": "Moja ulubiona książka",

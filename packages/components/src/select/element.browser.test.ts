@@ -1228,6 +1228,50 @@ describe('astl-select locked (review, handed in)', () => {
   });
 });
 
+describe('astl-select worked example', () => {
+  it('Given example naming an option, Then every variant shows it by hand, says "Example: fish" and holds no answer', async () => {
+    for (const variant of ['', ' native', ' variant="search"', ' variant="buttons"']) {
+      const { select, changes } = await mount(['mammal', 'fish', 'bird'], {
+        attributes: `${variant} example="${idOf('fish')}"`,
+      });
+      expect(
+        root(select).querySelector('select, input, textarea, [role="combobox"], [role="listbox"]'),
+      ).toBeNull();
+      const example = root(select).querySelector('[part~="example"]') as HTMLElement;
+      expect(example.textContent).toBe('fish');
+      expect(example.getAttribute('aria-hidden')).toBe('true');
+      expect(root(select).querySelector('.astl-vh')?.textContent).toBe('Example: fish');
+      expect(getComputedStyle(example).fontFamily).toContain('cursive');
+      expect(select.slotIds).toEqual([]);
+      select.setAnswers({ [ID]: idOf('bird') });
+      await select.updateComplete;
+      expect(select.getAnswers()).toEqual({});
+      expect(select.units()).toEqual({ answered: 0, total: 0 });
+      expect(example.textContent).toBe('fish');
+      expect(changes).toEqual([]);
+      document.body.replaceChildren();
+    }
+  });
+
+  it('Given a button before and after an example, When the student presses Tab, Then the focus skips the example', async () => {
+    await mount(['mammal', 'fish'], { attributes: ` example="${idOf('fish')}"` });
+    const after = document.createElement('button');
+    after.textContent = 'after';
+    document.body.append(after);
+    (document.body.querySelector('button') as HTMLButtonElement).focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(after);
+  });
+
+  it('has no serious accessibility violations in every theme', async () => {
+    for (const theme of ['light', 'dark', 'hc'] as const) {
+      await mount(['mammal', 'fish'], { attributes: ` example="${idOf('fish')}"`, theme, locale: 'pl' });
+      await expectNoSeriousViolations(document.body);
+      document.body.replaceChildren();
+    }
+  });
+});
+
 describe('astl-select, shuffle', () => {
   const texts = (select: SelectElement) => optionsOf(select).map((o) => o.textContent);
 
@@ -1309,6 +1353,8 @@ describe('astl-select parts and registration', () => {
     await search.updateComplete;
     collect(search);
     collect((await mount(['mammal', 'fish'], { attributes: ' variant="buttons"' })).select);
+    // A worked example: the option it shows.
+    collect((await mount(['mammal', 'fish'], { attributes: ` example="${idOf('fish')}"` })).select);
     expect(parts).toEqual(new Set(selectManifest.cssParts));
   });
 

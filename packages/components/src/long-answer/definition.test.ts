@@ -134,6 +134,15 @@ describe('long answer slots', () => {
   });
 });
 
+describe('long answer examples', () => {
+  it('store nothing: no open slot, the example written in the view', async () => {
+    const result = await compile(answer(' example="I would grow beans."'));
+    expect(Object.keys(result.key.slots)).toEqual([]);
+    expect(result.metadata.open).toEqual([]);
+    expect(result.view).toContain('example="I would grow beans."');
+  });
+});
+
 describe('long answer view', () => {
   it('keeps every attribute and the prompt as written, with an opaque id and nothing that leaks', async () => {
     const body = answer(

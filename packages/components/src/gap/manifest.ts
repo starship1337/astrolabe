@@ -7,8 +7,16 @@ export const gapManifest: ComponentManifest = {
   display: 'inline',
   graded: true,
   attributes: [
-    /** The expected answer, shown as the solution. Numbers use `.` or the content language's decimal comma. */
-    { name: 'answer', type: 'string', visibility: 'private', required: true },
+    /**
+     * The expected answer, shown as the solution. Numbers use `.` or the content language's decimal comma. Required
+     * but in an example (GAP_ANSWER_MISSING).
+     */
+    { name: 'answer', type: 'string', visibility: 'private' },
+    /**
+     * A worked example: the text the gap shows as answered already, read-only, in handwriting. It has no slot and no
+     * score, so it needs no `answer` (with one, GAP_EXAMPLE_WITH_ANSWER warns and the example wins).
+     */
+    { name: 'example', type: 'string', visibility: 'public' },
     /** `number`: a number in the content language's notation, compared within `tolerance`. */
     { name: 'type', type: 'enum', values: ['text', 'number'], default: 'text', visibility: 'public' },
     /** `sensitive`: capital letters must match. */
@@ -52,9 +60,10 @@ export const gapManifest: ComponentManifest = {
     'GAP_ALT_DUPLICATE',
     'GAP_TOLERANCE_TEXT',
     'GAP_BOXES_MISFIT',
+    'GAP_EXAMPLE_WITH_ANSWER',
   ],
   messages: 'astl.gap',
   a11y: { pattern: 'textbox', keys: ['Tab'] },
   /** `boxes` and each `box`: `variant="boxes"` only. */
-  cssParts: ['gap', 'input', 'verdict', 'solution', 'boxes', 'box'],
+  cssParts: ['gap', 'input', 'verdict', 'solution', 'boxes', 'box', 'example'],
 };

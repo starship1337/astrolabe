@@ -87,6 +87,11 @@ export interface ComponentDefinition {
   /** Slots with their private keys, in reading order. Called only for valid elements. */
   slots(element: ElementNode, context: CompileContext): readonly SlotSpec[];
   /**
+   * Whether the element shows a worked example (its `example` attribute): it is answered already, read-only, so it
+   * has no slots and no scoring group, counts towards no score and needs no Check. Absent: never an example.
+   */
+  example?(element: ElementNode): boolean;
+  /**
    * The scoring groups of an element graded in parts (a crossword's words): each scores by the rule of the
    * element's scoring mode and gets its points, and together they hold every slot. Null or absent: one group, with
    * the element's id, of all its slots. Called for valid graded elements only, after `slots`.

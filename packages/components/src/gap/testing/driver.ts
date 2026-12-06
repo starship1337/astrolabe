@@ -1,11 +1,16 @@
 /**
  * The fixture matrix driver of `<astl-gap>` (see testing/driver.ts): one text input, typed into. With
  * `variant="boxes"` the boxes take what is typed (a run per word, nothing past the last box), the input holds their
- * text, and the boxes are the control a verdict or a solution must not cover. Test-only.
+ * text, and the boxes are the control a verdict or a solution must not cover. A worked example (`example`) shows its
+ * answer, by hand, and is no stop. Test-only.
  */
 import { MAX_ANSWER_LENGTH } from '@astl/core';
 import {
   type ComponentDriver,
+  type ExampleShown,
+  exampleExpected,
+  exampleOf,
+  exampleShown,
   inputsOf,
   isVisible,
   text,
@@ -16,9 +21,11 @@ import {
 import { answerOf, boxCount, parseRuns, typeInto } from '../boxes.js';
 import { gapManifest } from '../manifest.js';
 
-/** The gap's boxes, `variant="boxes"` only: the runs its view writes. */
 interface GapModel {
+  /** The gap's boxes, `variant="boxes"` only: the runs its view writes. */
   readonly runs: readonly number[] | null;
+  /** A worked example's answer; null for a question. */
+  readonly example: string | null;
 }
 
 /** What the boxes hold once `value` is typed into them, empty. */
@@ -47,6 +54,7 @@ export const driver: ComponentDriver<GapModel, string> = {
   tag: gapManifest.tag,
   model: (element) => ({
     runs: element.attrs.variant === 'boxes' ? parseRuns(element.attrs.boxes ?? null) : null,
+    example: exampleOf(element),
   }),
   plan(component, values) {
     const value = values[component.id];
@@ -65,7 +73,8 @@ export const driver: ComponentDriver<GapModel, string> = {
       ? { input: value, programmatic: {}, rejected: [], sent }
       : { input: null, programmatic: sent, rejected: [], sent };
   },
-  emptyUnits: (component, sent) => ((sent[component.id] ?? '').trim() === '' ? 1 : 0),
+  emptyUnits: (component, sent) =>
+    component.example === null && (sent[component.id] ?? '').trim() === '' ? 1 : 0,
   stops: (element) => {
     const input = inputOf(element);
     return input === null ? [] : [input];
@@ -80,8 +89,16 @@ export const driver: ComponentDriver<GapModel, string> = {
       component.runs !== null ? input.value.trim() !== '' : input.value.length >= MAX_ANSWER_LENGTH;
     return { focus: input, steps: [shorten ? 'Backspace' : { text: 'x' }] };
   },
-  read(element, component): GapShown {
+  read(element, component): GapShown | ExampleShown {
     const root = element.shadowRoot as ShadowRoot;
+    // In boxes, a letter in each box, a run per word.
+    if (component.example !== null)
+      return exampleShown(
+        root,
+        component.runs === null
+          ? undefined
+          : [...root.querySelectorAll('.run')].map((run) => text(run).replace(/\s/g, '')).join(' '),
+      );
     // Editable an <input>, locked a <textarea readonly> (it wraps, so a long answer shows in full): part "input". A box
     // gap's input holds every box, an empty one a space: its answer leaves out the empty ones at the end.
     const input = root.querySelector('[part~="input"]') as HTMLInputElement | HTMLTextAreaElement;
@@ -103,7 +120,8 @@ export const driver: ComponentDriver<GapModel, string> = {
         : null,
     };
   },
-  expected(component, state, t): GapShown {
+  expected(component, state, t): GapShown | ExampleShown {
+    if (component.example !== null) return exampleExpected(component.example, t);
     const { answers, feedback, solution } = state;
     const verdict = feedback?.slots[component.id] ?? feedback?.group ?? null;
     // A solution corrects wrong and empty answers only: none next to a correct one.
@@ -116,14 +134,18 @@ export const driver: ComponentDriver<GapModel, string> = {
       solution: answer === undefined ? null : { text: answer, label: t('ui.solution', { answer }) },
     };
   },
-  texts: (element, component, t) => [
-    [
-      'label',
-      element.shadowRoot?.querySelector('input')?.getAttribute('aria-label'),
-      t('ui.label', { n: component.number }),
-    ],
-  ],
-  contentControls: (element) => [element.shadowRoot?.querySelector('[part~="input"]') ?? null],
+  texts: (element, component, t) =>
+    component.example === null
+      ? [
+          [
+            'label',
+            element.shadowRoot?.querySelector('input')?.getAttribute('aria-label'),
+            t('ui.label', { n: component.number }),
+          ],
+        ]
+      : [['no input', element.shadowRoot?.querySelector('input') ?? null, null]],
+  contentControls: (element) =>
+    [element.shadowRoot?.querySelector('[part~="input"]') ?? null].filter(Boolean),
   overlap: (shadow) => [
     [
       ['input', shadow.querySelector('[part~="boxes"]') ?? shadow.querySelector('[part~="input"]')],
@@ -133,7 +155,9 @@ export const driver: ComponentDriver<GapModel, string> = {
   ],
   atRest: (element) => {
     const shadow = element.shadowRoot;
-    return shadow === null ? undefined : controlOf(shadow)?.getBoundingClientRect().width;
+    // A worked example has no control: nothing to keep typeable.
+    if (shadow === null || (element.getAttribute('example') ?? '').trim() !== '') return undefined;
+    return controlOf(shadow)?.getBoundingClientRect().width;
   },
   /**
    * A gap never gets narrower than at rest, except by the room its verdict icon takes on the same line: answers,

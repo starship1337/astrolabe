@@ -123,6 +123,11 @@ const PROGRESS_ICONS: Readonly<Record<PageState, TemplateResult | typeof nothing
   none: nothing,
 };
 
+/** A worked example (`example` in the view): answered already, so no question. */
+function isExample(element: Element): boolean {
+  return (element.getAttribute('example') ?? '').trim() !== '';
+}
+
 function pick(values: Readonly<Record<string, string>>, ids: readonly string[]): Record<string, string> {
   const out: Record<string, string> = {};
   for (const id of ids) {
@@ -1040,7 +1045,8 @@ export class AstlPlayer extends LitElement {
         locale,
         t: elementTranslator(i18n, locale, manifest.messages),
         announce: (message) => this.#announce(message),
-        number: manifest.display === 'inline' ? ++inline : 0,
+        // An example is answered already: no question, no number.
+        number: manifest.display === 'inline' && !isExample(element) ? ++inline : 0,
         seed: this.policy.seed,
       });
       const page = pages.findIndex((p) => p.contains(element));

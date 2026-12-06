@@ -1,0 +1,79 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "ziemia": "empty",
+        "fobos": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct, the example counting for nothing",
+    "answers": {
+      "ziemia": "@ziemia/planeta",
+      "fobos": "@fobos/ksiezyc"
+    },
+    "expect": {
+      "score": 2,
+      "max": 2,
+      "correct": true,
+      "verdicts": {
+        "ziemia": "correct",
+        "fobos": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "ziemia": "@ziemia/gwiazda",
+      "fobos": "@fobos/planeta"
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "ziemia": "incorrect",
+        "fobos": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "an answer for the example is not graded",
+    "answers": {
+      "slonce": "@slonce/gwiazda",
+      "ziemia": "@ziemia/planeta"
+    },
+    "expect": {
+      "score": 1,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "ziemia": "correct",
+        "fobos": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "ziemia": ["@ziemia/planeta"],
+      "fobos": ["@fobos/ksiezyc"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 2,
+      "correct": false,
+      "verdicts": {
+        "ziemia": "empty",
+        "fobos": "empty"
+      }
+    }
+  }
+]

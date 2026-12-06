@@ -233,6 +233,28 @@ export class GapElement extends SingleSlotElement {
         cursor: default;
       }
     `,
+    // A worked example: the answer written in by hand, in the example ink, on a line (or in its boxes); the text right
+    // after it follows as after a field.
+    css`
+      .example {
+        display: inline-block;
+        min-inline-size: 4ch;
+        margin-inline-end: 0.2em;
+        padding-inline: 0.3em;
+        border-block-end: var(--astl-outline-width) solid var(--astl-outline);
+        color: var(--astl-example-ink);
+        font-family: var(--astl-font-hand);
+        font-size: 1.08em;
+        line-height: 1.4;
+        text-align: center;
+      }
+      .box[data-example] {
+        color: var(--astl-example-ink);
+        font-family: var(--astl-font-hand);
+        font-weight: 400;
+        cursor: default;
+      }
+    `,
     SIZE_RULES,
     inlineStyles,
   ];
@@ -494,6 +516,40 @@ export class GapElement extends SingleSlotElement {
     this.#apply(edit);
   };
 
+  /**
+   * A worked example: its answer written in, by hand, read-only and never a stop of the keyboard; screen readers read
+   * "Example: <answer>". In boxes, one letter in each box, as the student will write them.
+   */
+  #renderExample(example: string): TemplateResult {
+    const ui = this.uiLanguage;
+    const said = html`<span class="astl-vh" lang=${ui.lang} dir=${ui.dir}
+      >${this.t('example.label', { answer: example })}</span
+    >`;
+    if (!this.#boxed) {
+      return html`<span class="gap" part="gap"
+          >${said}<span class="example" part="example" aria-hidden="true">${example}</span></span
+        >${WORD_JOINER}`;
+    }
+    const runs = this.#runs;
+    const cells = cellsOf(example, runs);
+    const starts = runStarts(runs);
+    const run = (k: number) => {
+      const from = starts[k] ?? 0;
+      const n = runs[k] ?? 0;
+      return html`<span class="run" ?data-break=${this.#breaks.has(k)}
+        >${cells
+          .slice(from, from + n)
+          .map(
+            (cell, i) =>
+              html`<span class="box" part="box" data-example ?data-run-end=${i === n - 1}>${cell}</span>`,
+          )}</span
+      >`;
+    };
+    return html`<span class="gap" part="gap"
+        >${said}<span class="boxes" part="boxes example" aria-hidden="true">${runs.map((_, k) => run(k))}</span></span
+      >${WORD_JOINER}`;
+  }
+
   /** The boxes, the field screen readers use, the verdict and the solution: `variant="boxes"`. */
   #renderBoxes(label: string, solution: string | null, describedBy: string): TemplateResult {
     const verdict = this.verdict ?? undefined;
@@ -585,6 +641,7 @@ export class GapElement extends SingleSlotElement {
     const describedBy = [verdict === null ? '' : 'verdict', solution === null ? '' : 'solution']
       .filter((id) => id !== '')
       .join(' ');
+    if (this.example !== null) return this.#renderExample(this.example);
     if (this.#boxed) return this.#renderBoxes(label, solution, describedBy);
     // What both controls carry (no attribute for an empty value).
     const common = { lang: this.contentLang || undefined, describedBy: describedBy || undefined };

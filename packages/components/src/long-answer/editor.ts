@@ -29,5 +29,6 @@ export const longAnswerEditor: EditorDescriptor = {
     { kind: 'attribute', name: 'minlength', label: 'editor.minlength', help: 'editor.minlengthHelp' },
     { kind: 'attribute', name: 'maxlength', label: 'editor.maxlength', help: 'editor.maxlengthHelp' },
     { kind: 'attribute', name: 'placeholder', label: 'editor.placeholder' },
+    { kind: 'attribute', name: 'example', label: 'editor.example', help: 'editor.exampleHelp' },
   ],
 };

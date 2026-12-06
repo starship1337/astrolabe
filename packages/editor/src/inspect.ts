@@ -402,8 +402,13 @@ function attributeModel(
   const base = { kind: 'attribute' as const, name, label, help: help === '' ? null : help };
   const written = own(el, name);
   const required = spec.required === true;
-  // What another element of the document holds (the words of a drop's bank), when the document has it.
-  const from = field.options === undefined ? null : find(own(el, field.options.from) ?? '');
+  // What another element of the document holds (the words of a drop's bank), when the document has it; or the element.
+  const from =
+    field.options === undefined
+      ? null
+      : field.options.from === undefined
+        ? el
+        : find(own(el, field.options.from) ?? '');
   if (from !== null && field.options !== undefined) {
     const value = written ?? '';
     return {

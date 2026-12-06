@@ -112,12 +112,17 @@ describe.each([...builtInEditors, ...testEditors, pictureZonesEditor])(
         if (field.kind !== 'attribute') continue;
         const spec = specs.find((s) => s.name === field.name);
         expect(spec, field.name).toBeDefined();
-        // Choices from another element: an attribute of this one names it.
-        if (field.options !== undefined) {
+        // Choices from another element: an attribute of this one names it; from its own children: a child tag of it.
+        if (field.options?.from !== undefined) {
           expect(
             specs.map((s) => s.name),
             field.name,
           ).toContain(field.options.from);
+        } else if (field.options !== undefined) {
+          expect(
+            descriptor.manifest.children.map((c) => c.tag),
+            field.name,
+          ).toContain(field.options.tag);
         }
         const values =
           field.name === 'scoring'

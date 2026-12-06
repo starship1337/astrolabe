@@ -50,6 +50,13 @@ export const selectEditor: EditorDescriptor = {
       label: 'editor.correctOption',
       help: 'editor.correctOptionHelp',
     },
+    {
+      kind: 'attribute',
+      name: 'example',
+      label: 'editor.example',
+      help: 'editor.exampleHelp',
+      options: { tag: 'astl-option' },
+    },
     { kind: 'attribute', name: 'shuffle', label: 'editor.shuffle' },
     { kind: 'attribute', name: 'points', label: 'editor.points' },
     { kind: 'attribute', name: 'variant', label: 'editor.variant' },

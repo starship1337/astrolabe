@@ -16,6 +16,8 @@
   "editor.maxlength": "Most characters",
   "editor.maxlengthHelp": "The box takes no more. Without a number: 2000.",
   "editor.placeholder": "Hint in the empty box",
+  "editor.example": "Worked example",
+  "editor.exampleHelp": "Shown already written in the box, by hand, as an example for the students; nothing to answer.",
   "editor.template.write": "Write your answer",
   "template.prompt": "Type the question",
   "template.write.title": "My favourite book",

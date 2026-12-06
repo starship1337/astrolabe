@@ -133,7 +133,9 @@ function componentsOf(compilation: Compilation): { pages: PageModel[]; component
     const found = elementsIn(page.children, (el) => displays.has(el.tag)).map((el): ComponentModel => {
       const driver = driverOf(el.tag);
       const id = el.attrs.id ?? '';
-      const number = displays.get(el.tag) === 'inline' ? ++inline : 0;
+      // A worked example is no question: the player numbers the others only.
+      const example = (el.attrs.example ?? '').trim() !== '';
+      const number = displays.get(el.tag) === 'inline' && !example ? ++inline : 0;
       const slots = groups.get(id) ?? [];
       // Graded in parts: the groups of its slots that do not carry its own id.
       const parts = compilation.key.groups.filter((g) => g.id !== id && slots.includes(g.slots[0] ?? ''));
