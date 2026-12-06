@@ -1,5 +1,13 @@
 # @astl/server
 
+## 0.5.1
+
+### Patch Changes
+
+- Updated dependencies [bfcc51b]
+  - @astl/core@0.5.1
+  - @astl/engine@0.5.1
+
 ## 0.5.0
 
 ### Patch Changes

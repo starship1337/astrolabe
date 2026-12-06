@@ -1,5 +1,16 @@
 # @astl/components
 
+## 0.5.1
+
+### Patch Changes
+
+- 206c693: In `<astl-true-false>` each statement's number sits in a ring a space away from its text, so a statement that starts with a number ("7 · 1 = 1") no longer reads as one number with it. In a block of ten statements or more every ring is as wide as two digits, so the texts still start on one line.
+- Updated dependencies [bfcc51b]
+  - @astl/core@0.5.1
+  - @astl/engine@0.5.1
+  - @astl/player@0.5.1
+  - @astl/tokens@0.5.1
+
 ## 0.5.0
 
 ### Minor Changes

@@ -1,5 +1,15 @@
 # @astl/editor
 
+## 0.5.1
+
+### Patch Changes
+
+- Updated dependencies [bfcc51b]
+  - @astl/core@0.5.1
+  - @astl/engine@0.5.1
+  - @astl/player@0.5.1
+  - @astl/tokens@0.5.1
+
 ## 0.5.0
 
 ### Minor Changes
