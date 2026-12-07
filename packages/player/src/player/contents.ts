@@ -7,9 +7,10 @@
  * (theory, practice, both); on a page with something to answer, a ring around the number fills as it is answered (how
  * much, never whether right). The current page is marked (`aria-current`; both pages of a spread). Rows go to their page,
  * except under linear navigation, where they only show. A player at least `SIDE_MIN_REM` wide shows the list in a
- * column of its own beside the card, in view while the page scrolls; a narrower one shows a button with the counter at
- * its top, which opens the list in a drawer from the start edge, a modal dialog: picking a page closes it and moves the
- * focus to the page's heading, Escape or a click beside it closes it and gives the focus back to the button.
+ * column of its own beside the card, in view while the page scrolls; a narrower one, or one showing two pages side by
+ * side that fit only without the list beside them (the player folds it), shows a button with the counter at its top,
+ * which opens the list in a drawer from the start edge, a modal dialog: picking a page closes it and moves the focus to
+ * the page's heading, Escape or a click beside it closes it and gives the focus back to the button.
  *
  * Hosts set the column's width (`--astl-contents-size`) and the drawer's (`--astl-contents-drawer-size`; 100% covers
  * the screen), and style the parts `contents`, `contents-title`, `contents-item`, `contents-button` and
@@ -77,10 +78,15 @@ export interface ContentsState {
 }
 
 export interface Contents {
-  /** Beside the card (a player at least `SIDE_MIN_REM` wide), else behind a button in a drawer. */
+  /** Beside the card (a player at least `SIDE_MIN_REM` wide, not folded), else behind a button in a drawer. */
   readonly side: boolean;
-  /** The width the list takes beside the card, its gap included, in px; 0 in a drawer. */
+  /**
+   * The width the list takes beside the card, its gap included, in px: what it would take while folded; 0 on a player
+   * too narrow for it.
+   */
   room(): number;
+  /** Folds the list into its drawer even on a wide player (two pages side by side need the room), or unfolds it. */
+  fold(on: boolean): void;
   /** The list beside the card, or the button and its drawer. */
   render(state: ContentsState): TemplateResult;
   /** Stops following the player's width. */
@@ -221,13 +227,21 @@ export function mountContents(host: ContentsHost): Contents {
       ${close}
     </div>`;
 
-  // Beside the card once the player is wide enough (in the root font size), now and on every resize.
+  // Beside the card once the player is wide enough (in the root font size), now and on every resize, unless two pages
+  // side by side need the room: then in the drawer.
+  let wide = false;
+  let folded = false;
   let side = false;
+  const place = () => {
+    const next = wide && !folded;
+    if (next === side) return;
+    side = next;
+    host.moved();
+  };
   const measure = (width: number) => {
     const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    if (width >= SIDE_MIN_REM * rem === side) return;
-    side = !side;
-    host.moved();
+    wide = width >= SIDE_MIN_REM * rem;
+    place();
   };
   const observer = new ResizeObserver(([entry]) => {
     if (entry !== undefined) measure(entry.contentRect.width);
@@ -241,11 +255,32 @@ export function mountContents(host: ContentsHost): Contents {
     },
     room() {
       // The grid's first track and its gap, in the units the player's own width comes in (a rectangle on screen would
-      // carry a zoom of the page, as larger text sets it).
+      // carry a zoom of the page, as larger text sets it). Folded, what they would take: a probe as wide as both, in
+      // the player's root so it reads the host's size, placed out of the flow and invisible, and taken out again.
+      if (!wide) return 0;
       const grid = side ? root.querySelector('.root[data-contents="side"]') : null;
-      if (grid === null) return 0;
-      const style = getComputedStyle(grid);
-      return (Number.parseFloat(style.gridTemplateColumns) || 0) + (Number.parseFloat(style.columnGap) || 0);
+      if (grid !== null) {
+        const style = getComputedStyle(grid);
+        return (
+          (Number.parseFloat(style.gridTemplateColumns) || 0) + (Number.parseFloat(style.columnGap) || 0)
+        );
+      }
+      const parent = root.querySelector('.root');
+      if (parent === null) return 0;
+      const probe = document.createElement('div');
+      probe.style.setProperty('position', 'absolute');
+      probe.style.setProperty('visibility', 'hidden');
+      probe.style.setProperty('block-size', '0');
+      probe.style.setProperty('inline-size', 'calc(var(--astl-contents-size, 20rem) + var(--astl-space-5))');
+      parent.append(probe);
+      const width = Number.parseFloat(getComputedStyle(probe).inlineSize) || 0;
+      probe.remove();
+      return width;
+    },
+    fold(on) {
+      if (on === folded) return;
+      folded = on;
+      place();
     },
     destroy() {
       observer.disconnect();

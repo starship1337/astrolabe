@@ -2,7 +2,9 @@
  * examples/book: a document of kind "book". At 1600 px the player shows two pages side by side and "Next" turns to the
  * next two; at 1280 px each page of a spread would be under 37.5rem, so it shows one page as an exercise does, and at
  * 390 px one page with nothing sideways. At 1920 px the pages are as wide as an exercise's and the reader switches to
- * one page by keyboard. Axe finds nothing serious at any of them (the switch included); plus the screenshots.
+ * one page by keyboard. An exercise of several pages (examples/static-html, widened, with its table of contents)
+ * starts on one page and offers two; two fold the contents into their drawer while they need the room. Axe finds
+ * nothing serious at any of them (the switch included); plus the screenshots.
  */
 import { expect, type Page, test } from '@playwright/test';
 import { STATIC_ORIGIN } from './support/env.js';
@@ -63,7 +65,7 @@ test('Given the book at 1280 px, Then a page of a spread would be under 37.5rem:
   await expect(shown(tab).locator('h2')).toHaveText(['Evaporation']);
   await expect(player(tab).locator('.counter')).toHaveText('Page 1 of 5');
   expect((await player(tab).locator('.canvas').boundingBox())?.width).toBe(760);
-  await expect(player(tab).getByRole('group', { name: 'Book view' })).toHaveCount(0);
+  await expect(player(tab).getByRole('group', { name: 'Page layout' })).toHaveCount(0);
 });
 
 test('Given the book at 1920 px, Then each page is as wide as an exercise\'s; When the reader picks "One page" by keyboard, Then one page shows, the switch keeps the focus, and axe finds nothing serious', async ({
@@ -78,7 +80,7 @@ test('Given the book at 1920 px, Then each page is as wide as an exercise\'s; Wh
   )) {
     expect(Math.abs(width - 708)).toBeLessThanOrEqual(1);
   }
-  const views = player(tab).getByRole('group', { name: 'Book view' });
+  const views = player(tab).getByRole('group', { name: 'Page layout' });
   const one = views.getByRole('button', { name: 'One page' });
   await expect(views.getByRole('button', { name: 'Two pages' })).toHaveAttribute('aria-pressed', 'true');
   await expectNoSeriousViolations(tab);
@@ -89,4 +91,34 @@ test('Given the book at 1920 px, Then each page is as wide as an exercise\'s; Wh
   await expect(one).toBeFocused();
   await expect(player(tab).locator('.counter')).toHaveText('Page 1 of 5');
   await expectNoSeriousViolations(tab);
+});
+
+test('Given an exercise of two pages with its table of contents at 1500 px, Then it starts on one page with the switch; When the reader picks "Two pages", Then both pages show and the contents go into their drawer, and "One page" brings them back beside the card', async ({
+  page: tab,
+}) => {
+  await tab.setViewportSize({ width: 1500, height: 900 });
+  await tab.goto(`${STATIC_ORIGIN}/examples/static-html/index.html`);
+  await waitReady(tab);
+  // The page's column is 760 px: the host widens it and shows the table of contents.
+  await tab.addStyleTag({ content: 'main { max-inline-size: none; }' });
+  await player(tab).evaluate((p) => p.setAttribute('page-nav', 'contents'));
+  const views = player(tab).getByRole('group', { name: 'Page layout' });
+  const two = views.getByRole('button', { name: 'Two pages' });
+  const one = views.getByRole('button', { name: 'One page' });
+  await expect(one).toHaveAttribute('aria-pressed', 'true');
+  await expect(shown(tab).locator('h2')).toHaveText(['Animals']);
+  await expect(player(tab).locator('nav.contents')).toBeVisible();
+
+  await two.click();
+  await expect(shown(tab).locator('h2')).toHaveText(['Animals', 'Numbers']);
+  await expect(player(tab).locator('.contents-button')).toHaveAccessibleName('Contents Pages 1-2 of 2');
+  await expect(player(tab).locator('nav.contents')).toHaveCount(0);
+  expect(
+    await tab.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+  ).toBe(0);
+  await expectNoSeriousViolations(tab);
+
+  await one.click();
+  await expect(shown(tab).locator('h2')).toHaveText(['Animals']);
+  await expect(player(tab).locator('nav.contents')).toBeVisible();
 });

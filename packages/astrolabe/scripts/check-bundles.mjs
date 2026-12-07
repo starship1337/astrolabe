@@ -241,8 +241,9 @@ const BUDGETS = {
   // between two pages and one with its strings in en and pl, keeping the pick and its event came to 4.1 / 2.0.
   book: { raw: 4.5 * KIB, gzip: 2.25 * KIB },
   // Everything a player with a table of contents downloads after the first load: its module, its messages in en and pl,
-  // its stylesheets. Measured 11.5 / 3.7 on 2026-12-06.
-  contents: { raw: 12 * KIB, gzip: 4 * KIB },
+  // its stylesheets. Measured 11.5 / 3.7 on 2026-12-06. 12 / 4 until 2026-12-07: folding the list into its drawer for
+  // two pages side by side that need its room, and measuring the room it would take, came to 12.1 / 3.9.
+  contents: { raw: 12.5 * KIB, gzip: 4 * KIB },
   // Everything a view with hand-drawn marks downloads after the first load: their module, which draws them, with their
   // stylesheet (tokens' ink.ts). Measured 5.4 / 2.5 on 2026-12-07.
   ink: { raw: 6 * KIB, gzip: 2.75 * KIB },

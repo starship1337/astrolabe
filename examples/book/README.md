@@ -5,11 +5,12 @@
 A document of kind `book` (`<astl-doc lang="en" kind="book">`), five pages in HTML with answers. When each page of a
 spread gets at least 37.5rem (from about 1334 px of player at 100% text), it shows two pages side by side (1-2, 3-4, 5),
 each as wide as an exercise's at most, and "Next" turns to the next two; narrower, one page at a time, as an exercise.
-While two pages fit, the reader can switch to one page and back. Checking and scoring are as in any exercise.
+While two pages fit, the reader can switch to one page and back; an exercise of several pages offers the same switch,
+starting with one page. Checking and scoring are as in any exercise.
 
 For longer reading with questions along the way, such as a chapter or a lesson, laid out like an open book on a wide
-screen. `kind` changes how a document shows, never how it grades, so the same book runs in practice or in test mode.
-On the docs site: [Books](https://astrolabe.starship.education/reference/player/#books) in the player reference.
+screen. `kind` sets how a document starts, never how it grades, so the same book runs in practice or in test mode.
+On the docs site: [Two pages or one](https://astrolabe.starship.education/reference/player/#two-pages-or-one) in the player reference.
 
 ## Open it
 

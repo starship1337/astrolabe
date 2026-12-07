@@ -1062,7 +1062,7 @@ describe('<astl-player> book', () => {
     const picks = record<BookViewDetail>(player, 'astl-book-view');
     await expect.poll(() => shownPages(player)).toEqual([1, 2]);
     await player.updateComplete;
-    const group = page.getByRole('group', { name: 'Widok książki' });
+    const group = page.getByRole('group', { name: 'Układ stron' });
     const two = group.getByRole('button', { name: 'Dwie strony' });
     const one = group.getByRole('button', { name: 'Jedna strona' });
     expect([two.element().getAttribute('aria-pressed'), one.element().getAttribute('aria-pressed')]).toEqual([
@@ -1132,6 +1132,30 @@ describe('<astl-player> book', () => {
     } finally {
       localStorage.removeItem('astl:book-view');
     }
+  });
+
+  it("offers an exercise of several pages two pages from one, and the reader's pick wins over the kind", async () => {
+    await page.viewport(1600, 900);
+    const exercise = book().replace(' kind="book"', '');
+    const player = await mount({ view: exercise });
+    const picks = record<BookViewDetail>(player, 'astl-book-view');
+    await expect.poll(() => $(player, '.views')).not.toBeNull();
+    expect(shownPages(player)).toEqual([1]);
+    expect(button(player, 'Jedna strona')?.getAttribute('aria-pressed')).toBe('true');
+    button(player, 'Dwie strony')?.click();
+    await player.updateComplete;
+    expect(shownPages(player)).toEqual([1, 2]);
+    expect([picks, player.getAttribute('book-choice')]).toEqual([[{ view: 'spread' }], 'spread']);
+    // A pick the host kept: an exercise starts with two pages, a book with one.
+    const two = await mount({ view: exercise, attributes: { 'book-choice': 'spread' } });
+    await expect.poll(() => shownPages(two)).toEqual([1, 2]);
+    const one = await mount({ view: book(), attributes: { 'book-choice': 'single' } });
+    await expect.poll(() => $(one, '.views')).not.toBeNull();
+    expect(shownPages(one)).toEqual([1]);
+    // Too narrow for two: one page and no switch.
+    await page.viewport(1280, 900);
+    await expect.poll(() => $(player, '.views')).toBeNull();
+    expect(shownPages(player)).toEqual([1]);
   });
 
   for (const width of [320, 1280, 1600]) {

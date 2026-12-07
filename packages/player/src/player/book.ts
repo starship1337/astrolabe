@@ -1,9 +1,11 @@
 /**
- * A book (`kind="book"`) in the player, in a module of its own: a view that is no book never loads it. It says when a
- * spread fits (two pages side by side, each at least `PAGE_MIN_REM` wide), draws the spread as wide as two pages of an
- * exercise, offers the reader the choice of two pages or one while a spread fits (`book-view="auto"`), keeps that
- * choice where the host says, and slides the pages of a new spread in. Without it (or when its chunk fails) a book
- * plays one page at a time, as an exercise.
+ * Two pages side by side or one, for any view of several pages, in a module of its own: a view of one page never loads
+ * it. It says when a spread fits (two pages side by side, each at least `PAGE_MIN_REM` wide), draws the spread as wide
+ * as two pages of an exercise, offers the reader the choice of two pages or one while a spread fits
+ * (`book-view="auto"`), keeps that choice where the host says, and slides the pages of a new spread in. A view starts
+ * as its kind says (a book with two pages, an exercise with one) until the reader picks. While the reader wants two
+ * pages that fit only without the table of contents beside the card, the contents fold into their drawer. Without it
+ * (or when its chunk fails) every view plays one page at a time.
  */
 import {
   type BookViewDetail,
@@ -18,15 +20,15 @@ import pl from '../messages/book/pl.json' with { type: 'json' };
 import { PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 import { runtime } from '../runtime.js';
 
-/** Narrowest page of a spread (rem): narrower, a book plays one page at a time, as an exercise does. */
+/** Narrowest page of a spread (rem): narrower, a view plays one page at a time. */
 const PAGE_MIN_REM = 37.5;
 /** A spread's turn: its pages come in from the side of travel. */
 const TURN_MS = 240;
 const TURN_DISTANCE_REM = 1.5;
-/** Where a player with `persist` keeps the reader's view, for every book. */
+/** Where a player with `persist` keeps the reader's view, for every view of several pages. */
 const STORAGE_KEY = 'astl:book-view';
 
-/** How a book shows: two pages side by side, or one at a time. */
+/** How a view of several pages shows: two pages side by side, or one at a time. */
 export type BookView = 'spread' | 'single';
 
 /** The book strings of the player namespace: in this module, so a player without a book never loads them. */
@@ -121,21 +123,28 @@ interface BookPlayer extends HTMLElement {
   readonly persist: boolean;
 }
 
-/** What the player gives the book when it mounts a view of kind `book`. */
+/** What the player gives the book when it mounts a view of several pages. */
 export interface BookHost {
   /** The player: its width decides whether a spread fits, its shadow root takes the stylesheet. */
   readonly player: BookPlayer;
-  /** The width something beside the card takes (a table of contents), its gap included, in px. */
+  /** The view a reader starts in before they pick one: two pages for a book (`kind="book"`), else one. */
+  readonly start: BookView;
+  /**
+   * The width the table of contents takes beside the card, its gap included, in px: also while it is folded into its
+   * drawer for a spread; 0 without one, or on a player too narrow for it.
+   */
   room(): number;
   /** The UI locale. */
   locale(): string;
-  /** The book switched between two pages and one: the player shows its page again and draws its chrome. */
+  /** The book switched between two pages and one, or folded the contents: the player shows its page again and draws its chrome. */
   changed(): void;
 }
 
 export interface Book {
   /** Whether two pages show side by side now. */
   readonly spread: boolean;
+  /** Whether the table of contents goes into its drawer: two pages show that fit only without it beside the card. */
+  readonly fold: boolean;
   /** The reader's switch while a spread fits and `book-view` is `auto`; else nothing. */
   views(): TemplateResult | typeof nothing;
   /** `book-view` or `book-choice` changed. */
@@ -167,23 +176,31 @@ const store = (view: BookView): void => {
 };
 
 /**
- * The book of a player: whether a spread fits (two pages of at least `PAGE_MIN_REM` in the root font size side by side
- * in the card, after its chrome and whatever stands beside it), the view `book-view` allows, and the reader's view
- * while it is `auto`: the host's `book-choice`, else the one kept with `persist`, else two pages. A pick sets
- * `book-choice`, keeps it with `persist` and sends `astl-book-view`. The card's chrome comes from the player's own
- * styles: its padding and border on both sides, and the spine, as wide as a padding on each side of a line.
+ * The two pages of a player: whether a spread fits (two pages of at least `PAGE_MIN_REM` in the root font size side by
+ * side in the card, after its chrome), whether it fits with the table of contents beside the card too, the view
+ * `book-view` allows, and the reader's view while it is `auto`: the host's `book-choice`, else the one kept with
+ * `persist`, else the view's start. A pick sets `book-choice`, keeps it with `persist` and sends `astl-book-view`. A
+ * spread that fits only without the contents beside the card folds them into their drawer. The card's chrome comes
+ * from the player's own styles: its padding and border on both sides, and the spine, as wide as a padding on each side
+ * of a line.
  */
 export function mountBook(host: BookHost): Book {
   const { player } = host;
   adoptBookSheet(player.shadowRoot as ShadowRoot);
+  /** A spread fits with nothing beside the card. */
   let fits = false;
-  let choice: BookView = viewOf(player.bookChoice) ?? (player.persist ? stored() : null) ?? 'spread';
+  /** And with the table of contents beside it. */
+  let beside = false;
+  let choice: BookView = viewOf(player.bookChoice) ?? (player.persist ? stored() : null) ?? host.start;
   let spread = false;
+  let fold = false;
   const view = (): 'auto' | BookView => viewOf(player.bookView) ?? 'auto';
   const apply = () => {
     const now = fits && view() !== 'single' && (view() === 'spread' || choice === 'spread');
-    if (now === spread) return false;
+    const folded = now && !beside;
+    if (now === spread && folded === fold) return false;
     spread = now;
+    fold = folded;
     return true;
   };
   const measure = (width: number) => {
@@ -198,15 +215,22 @@ export function mountBook(host: BookHost): Book {
     const border = card ? px(card.borderInlineStartWidth) : 0;
     const chrome = 2 * (padding + border) + (2 * padding + border);
     const around = outer ? px(outer.paddingInlineStart) + px(outer.paddingInlineEnd) : 0;
-    const next = width - host.room() - around - chrome >= 2 * PAGE_MIN_REM * rem;
-    if (next === fits) return;
-    fits = next;
-    apply();
-    host.changed();
+    const free = width - around - chrome;
+    const nextFits = free >= 2 * PAGE_MIN_REM * rem;
+    const nextBeside = free - host.room() >= 2 * PAGE_MIN_REM * rem;
+    if (nextFits === fits && nextBeside === beside) return;
+    // The switch shows or goes with `fits`: the chrome is drawn again even when the view stays.
+    const switched = nextFits !== fits;
+    fits = nextFits;
+    beside = nextBeside;
+    if (apply() || switched) host.changed();
   };
   return {
     get spread() {
       return spread;
+    },
+    get fold() {
+      return fold;
     },
     views() {
       if (!fits || view() !== 'auto') return nothing;

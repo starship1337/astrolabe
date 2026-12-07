@@ -44,9 +44,9 @@ The same file works in both usage modes: paste it into a page with `astrolabe.js
   [named styles](#named-styles).
 - Do not mix pages and loose content at the top level (`DOC_MIXED_PAGES`).
 - `lang` is required (`DOC_LANG_MISSING`). Text in another language goes in `<span lang="en">`.
-- `kind` is how the document shows, never how it grades: `exercise` (the default) one page at a time; `book` two
-  pages side by side (1-2, 3-4, ...) once the player is at least 56rem wide, one page at a time narrower
-  ([Books](/reference/player/#books)). Another value is `ATTRIBUTE_INVALID`.
+- `kind` is the view a reader starts in, never how the document grades: `exercise` (the default) one page at a time;
+  `book` two pages side by side (1-2, 3-4, ...) where each page has room. In either, the reader can switch between two
+  pages and one ([Two pages or one](/reference/player/#two-pages-or-one)). Another value is `ATTRIBUTE_INVALID`.
 - Limits: at most 1,000,000 characters (UTF-16 code units, `SOURCE_TOO_LARGE`), at most 256 attributes on one
   element (`SOURCE_TOO_COMPLEX`) and at most 100 levels of nested elements, counting `<astl-doc>` as level 1
   (`SOURCE_TOO_DEEP`). They stop validation before anything else is checked, and they are enforced before or while

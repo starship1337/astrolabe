@@ -93,8 +93,9 @@ the player only shows the buttons the policy allows.
 `<astl-page id label>` splits a document into pages. Pages are first class: each has a heading and a progress
 segment in the player, can be checked on its own (`engine.grade(key, answers, { page })`), comes back after a reload
 (snapshots store the page) and has its own counts in the metadata. A document without pages is one implicit page.
-Its `kind` says how the pages show: an `exercise` (the default) one at a time, a `book` two side by side on a wide
-player ([Books](/reference/player/#books)). The kind never changes how anything is graded.
+Its `kind` says how the pages show at first: an `exercise` (the default) one at a time, a `book` two side by side on a
+wide player; the reader can switch between the two in either ([Two pages or one](/reference/player/#two-pages-or-one)).
+The kind never changes how anything is graded.
 
 ## UI locale and content language
 

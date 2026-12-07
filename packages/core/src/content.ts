@@ -265,9 +265,10 @@ export const DOC_ATTRIBUTES: readonly string[] = [
 ];
 
 /**
- * What a document is, its `kind`: how it shows, never how it grades. An `exercise` (the default when absent) shows one
- * page at a time; a `book` shows two pages side by side (1-2, 3-4, ...) where the player is wide enough, turning them
- * a spread at a time. Practice and test are not kinds: they are policies over any kind (policy.ts).
+ * What a document is, its `kind`: the view a reader starts in, never how it grades. An `exercise` (the default when
+ * absent) starts with one page at a time; a `book` with two pages side by side (1-2, 3-4, ...) where the player is wide
+ * enough, turning them a spread at a time. In either the reader can switch between the two. Practice and test are not
+ * kinds: they are policies over any kind (policy.ts).
  */
 export const DOC_KINDS = ['exercise', 'book'] as const;
 export type DocKind = (typeof DOC_KINDS)[number];

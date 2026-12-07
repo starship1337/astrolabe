@@ -219,13 +219,15 @@ export class AstlPlayer extends LitElement {
   /** Keep snapshots in localStorage (per view hash) and restore them on load. */
   declare persist: boolean;
   /**
-   * How a book shows (`book-view`): `auto` (the default) shows two pages side by side while each has room and lets the
-   * reader switch to one page and back; `spread` and `single` fix the view, and the reader gets no switch.
+   * How a view of several pages shows (`book-view`): `auto` (the default) lets the reader switch between two pages side
+   * by side and one while two have room, starting as the view's kind says (a book with two, an exercise with one);
+   * `spread` and `single` fix the view, and the reader gets no switch.
    */
   declare bookView: string;
   /**
-   * The reader's view of a book (`book-choice`): `spread` or `single`, set by the player when the reader picks one
-   * (with `astl-book-view`), and by a host that kept it, for the next visit. Null by default: two pages.
+   * The reader's view of a view of several pages (`book-choice`): `spread` or `single`, set by the player when the
+   * reader picks one (with `astl-book-view`), and by a host that kept it, for the next visit. Null by default: the
+   * view's kind decides (two pages for a book, one for an exercise).
    */
   declare bookChoice: string | null;
 
@@ -250,7 +252,7 @@ export class AstlPlayer extends LitElement {
   #pages: HTMLElement[] = [];
   /** The mounted view's `astl-doc`. */
   #doc: HTMLElement | null = null;
-  /** A book (`kind="book"`, more than one page), mounted from its module (player/book.ts); null for anything else. */
+  /** Two pages or one for a view of several pages, mounted from its module (player/book.ts); null for one page. */
   #book: Book | null = null;
   /** The table of contents (player/contents.ts), mounted with a view of several pages; null for anything else. */
   #contents: Contents | null = null;
@@ -1013,13 +1015,16 @@ export class AstlPlayer extends LitElement {
             return null;
           })
         : null;
-    // And for a book: without its module it plays one page at a time, as an exercise.
-    const booking = isBook(fragment)
-      ? import('./book.js').catch((error) => {
-          console.error(error);
-          return null;
-        })
-      : null;
+    // And for two pages side by side, in any view of several pages: without its module it plays one page at a time. A
+    // book starts with two, anything else with one, until the reader picks.
+    const booking =
+      fragment.querySelectorAll('astl-page').length > 1
+        ? import('./book.js').catch((error) => {
+            console.error(error);
+            return null;
+          })
+        : null;
+    const start = isBook(fragment) ? 'spread' : 'single';
     try {
       await loadElements(viewTags(fragment));
     } catch (error) {
@@ -1177,6 +1182,7 @@ export class AstlPlayer extends LitElement {
     if (book) {
       this.#book = book.mountBook({
         player: this,
+        start,
         room: () => this.#contents?.room() ?? 0,
         locale: () => this.#mountedLocale ?? this.#uiLocale(),
         changed: () => this.#setSpread(),
@@ -1423,8 +1429,12 @@ export class AstlPlayer extends LitElement {
     return this.#book?.spread ?? false;
   }
 
-  /** The book switched between two pages and one: switching keeps the page, without focus. */
+  /**
+   * The book switched between two pages and one, or folds the contents for two: switching keeps the page, without
+   * focus, and the contents go where the book needs them.
+   */
   #setSpread(): void {
+    this.#contents?.fold(this.#book?.fold ?? false);
     this.#showPage(this.#controller?.page ?? 0, false);
     this.requestUpdate();
   }
@@ -1464,6 +1474,7 @@ export class AstlPlayer extends LitElement {
       player: this,
       moved: () => this.#moved(),
     });
+    this.#contents.fold(this.#book?.fold ?? false);
   }
 
   /** The contents moved (beside the card, into a drawer, away): the chrome again, then the book's room. */

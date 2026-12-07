@@ -48,8 +48,8 @@ The player loads the first of these that it finds:
 | `style-template` | A registered template name: the default look where neither the view's `<astl-doc>` nor a component names one (property `styleTemplate`): [Looks](/guides/looks/#pick-a-look). |
 | `hint-position` | `row` or `top`: where a question's hint goes (property `hintPosition`). `row`, the default: in its [help row](#help-for-students), after its Check. `top`: at the top of the question, a round "?" at the end of its line with the next hint's cost before it, the hints given under them, in a group of its own named "Hints for this question" ("Hints for field 2"; the row keeps "Help with this question"). A page's hint, and the hint of a question that floats or is placed, stays in its row. Another value is `row`. A change applies at once. |
 | `page-nav` | `bar` or `contents`: how a view of several pages shows them (property `pageNav`). `bar`, the default: a counter and a numbered button per page above the card. `contents`: a [table of contents](#table-of-contents), beside the card on a wide player and in a drawer on a narrow one. Another value is `bar`. A change applies at once. |
-| `book-view` | `auto`, `spread` or `single`: how a [book](#books) shows (property `bookView`). `auto`, the default: two pages side by side while each has room, and the reader picks two pages or one. `spread`: two pages while each has room, and no choice. `single`: one page at a time at any width, and no choice. Another value is `auto`. A change applies at once. |
-| `book-choice` | `spread` or `single`: the reader's view of a book under `book-view="auto"` (property `bookChoice`). The player sets it when the reader picks one, with `astl-book-view`; a host that kept the pick sets it for the next visit. Default: none, two pages. |
+| `book-view` | `auto`, `spread` or `single`: how a view of several pages shows ([two pages or one](#two-pages-or-one), property `bookView`). `auto`, the default: the reader picks two pages side by side or one while two have room, starting as the view's `kind` says. `spread`: two pages while each has room, and no choice. `single`: one page at a time at any width, and no choice. Another value is `auto`. A change applies at once. |
+| `book-choice` | `spread` or `single`: the reader's view of a view of several pages under `book-view="auto"` (property `bookChoice`), which wins over its `kind`. The player sets it when the reader picks one, with `astl-book-view`; a host that kept the pick sets it for the next visit. Default: none, the `kind` decides (two pages for a book, one for an exercise). |
 
 ## Properties
 
@@ -201,25 +201,29 @@ heading, "Page 2" in the UI language, which is visually hidden: it is still an `
 focus goes to it when the page changes, but nothing is drawn, so a lesson of untitled pages is not a stack of "Page n"
 headings. A view of one page without a label has no generated heading; the canvas takes the focus.
 
-## Books
+## Two pages or one
 
-A view whose `<astl-doc>` has `kind="book"` and more than one page plays as a book. When each page of a spread gets
-at least 37.5rem (in the page's root font size), after the player's padding, the card's padding and border, the spine
-and a [table of contents](#table-of-contents) beside the card, it shows two pages side by side, a spread (1-2, 3-4,
-...; an odd last page alone), with a line between them, and its canvas grows to two pages of an exercise: each page
-at most as wide as an exercise's, so the card stops at 1518px. At 100% text that takes a player of 1334px, or 1678px
-with the table of contents beside the card. "Next" and "Back" move a spread, both pages are current in the progress,
-the counter says "Pages 1-2 of 5", and the focus goes to the heading of the page it turned to (the spread's first for
-"Next" and "Back"). The new spread slides in (240 ms), not under `prefers-reduced-motion: reduce` or
-`forced-colors: active`. Narrower, or with one page, it plays one page at a time, as an exercise; a resize switches
-between the two and keeps the page.
+Any view of more than one page can show two pages side by side, a spread (1-2, 3-4, ...; an odd last page alone),
+with a line between them. Its `<astl-doc kind>` only sets the view a reader starts in: a book (`kind="book"`) starts
+with two pages, an exercise (the default) with one. A spread shows when each of its pages gets at least 37.5rem (in
+the page's root font size), after the player's padding, the card's padding and border and the spine: its canvas grows
+to two pages of an exercise, each page at most as wide as an exercise's, so the card stops at 1518px. At 100% text
+that takes a player of 1334px. With a [table of contents](#table-of-contents) beside the card, a spread that fits only
+without it folds the contents into their drawer (the button with the counter above the card), and they come back
+beside the card when the reader picks one page or the player has room for both (1678px with the default contents).
+"Next" and "Back" move a spread, both pages are current in the progress, the counter says "Pages 1-2 of 5", and the
+focus goes to the heading of the page it turned to (the spread's first for "Next" and "Back"). The new spread slides in
+(240 ms), not under `prefers-reduced-motion: reduce` or `forced-colors: active`. Narrower, or with one page, it plays
+one page at a time; a resize switches between the two and keeps the page.
 
 While a spread fits and `book-view` is `auto`, the end of the header above the card holds the reader's switch, a
-group named "Book view" with two toggle buttons, "Two pages" and "One page", the current one pressed
+group named "Page layout" with two toggle buttons, "Two pages" and "One page", the current one pressed
 (`aria-pressed`). A pick keeps the page and the focus, sets `book-choice` and sends `astl-book-view`; with `persist`
-the player also keeps it in `localStorage` (key `astl:book-view`, one for every book) and starts the next book with
-it. A host that keeps the pick itself listens to the event and sets `book-choice` on the next visit. `book-view`
-`spread` or `single` fixes the view for the reader. Policies, checks, scores, snapshots and the other events are the
+the player also keeps it in `localStorage` (key `astl:book-view`, one for every view of several pages) and starts the
+next one with it. The reader's pick wins over the kind: a book starts with one page for a reader who picked one, an
+exercise with two for a reader who picked two. A host that keeps the pick itself listens to the event and sets
+`book-choice` on the next visit. `book-view` `spread` or `single` fixes the view for the reader, and the player offers
+no switch: `single` keeps a host's views on one page. Policies, checks, scores, snapshots and the other events are the
 same for every kind and view.
 
 ## Table of contents

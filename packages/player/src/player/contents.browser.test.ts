@@ -99,6 +99,9 @@ const said = (element: HTMLElement | undefined) => {
 /** A row's name: a button's label, else what it says (a row that only shows). */
 const named = (row: HTMLElement | undefined) => row?.getAttribute('aria-label') ?? said(row);
 const shown = (player: AstlPlayer) => $$(player, 'astl-page').flatMap((p, i) => (p.hidden ? [] : [i + 1]));
+/** One of the reader's views in the header's switch, by its text. */
+const view = (player: AstlPlayer, name: string) =>
+  $$<HTMLButtonElement>(player, '.views button').find((b) => b.textContent?.trim() === name);
 
 function deepActive(): Element | null {
   let element = document.activeElement;
@@ -317,13 +320,43 @@ describe('<astl-player page-nav="contents">', () => {
     expect($(player, 'nav.contents .contents-counter')?.textContent).toBe('Strony 1-2 z 4');
     // The reader's switch in the header, above the card, with the contents beside it.
     expect($(player, '.header .views')).not.toBeNull();
-    // Too narrow for both the contents and a spread (each page under 37.5rem): one page at a time, the contents still
-    // beside it, and no switch.
+    // Room for a spread only without the contents beside it: they fold into their drawer, the switch stays.
     await page.viewport(1600, 900);
-    await expect.poll(() => shown(player)).toEqual([1]);
-    expect($(player, '.root')?.dataset.contents).toBe('side');
+    await expect.poll(() => $(player, '.root')?.dataset.contents).toBe('drawer');
+    expect(shown(player)).toEqual([1, 2]);
+    expect($(player, '.contents-button .contents-counter')?.textContent).toBe('Strony 1-2 z 4');
+    expect($(player, '.header .views')).not.toBeNull();
+    // One page: the contents come back beside the card; two again: into the drawer.
+    view(player, 'Jedna strona')?.click();
+    await expect.poll(() => $(player, '.root')?.dataset.contents).toBe('side');
+    expect(shown(player)).toEqual([1]);
     expect(rows(player).map((r) => r.getAttribute('aria-current'))).toEqual(['step', null, null, null]);
+    view(player, 'Dwie strony')?.click();
+    await expect.poll(() => $(player, '.root')?.dataset.contents).toBe('drawer');
+    expect(shown(player)).toEqual([1, 2]);
+    // Too narrow for a spread even without the contents (each page under 37.5rem): one page at a time, the contents
+    // beside it, and no switch.
+    await page.viewport(1280, 900);
+    await expect.poll(() => shown(player)).toEqual([1]);
+    await expect.poll(() => $(player, '.root')?.dataset.contents).toBe('side');
     expect($(player, '.views')).toBeNull();
+    // Wide enough for both: the spread beside the contents.
+    await page.viewport(1920, 900);
+    await expect.poll(() => shown(player)).toEqual([1, 2]);
+    await expect.poll(() => $(player, '.root')?.dataset.contents).toBe('side');
+  });
+
+  it('offers an exercise of several pages two pages, from one page, folding the contents where they need the room', async () => {
+    await page.viewport(1600, 900);
+    const player = await mount();
+    await expect.poll(() => $(player, '.header .views')).not.toBeNull();
+    expect(shown(player)).toEqual([1]);
+    expect($(player, '.root')?.dataset.contents).toBe('side');
+    expect(view(player, 'Jedna strona')?.getAttribute('aria-pressed')).toBe('true');
+    view(player, 'Dwie strony')?.click();
+    await expect.poll(() => shown(player)).toEqual([1, 2]);
+    await expect.poll(() => $(player, '.root')?.dataset.contents).toBe('drawer');
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
   });
 
   it('switches between the bar and the contents at once; a view of one page shows neither', async () => {
