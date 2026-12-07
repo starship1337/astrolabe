@@ -3,8 +3,9 @@
  * badge.ts: it goes only where frames are drawn (the player's module of styles, the editor's surface).
  *
  * Its colour is the accent unless `palette` 1 to 8 names a slot of the author palette; `variant`: a border (`outline`,
- * the default), a tint (`soft`), a card with a soft shadow (`card`), a sticky note (`note`: the note colour, or the
- * palette slot's tint, a soft shadow and a strip of tape across its top edge; the player tilts it) or a sketch
+ * the default), a tint (`soft`), a card with a soft shadow (`card`), a sticky note (`note`: the note colour with its
+ * title in ink, or the palette slot's tint and colour, a soft shadow and a strip of tape across its top edge; the
+ * player tilts it) or a sketch
  * (`sketch`: four strokes in its colour, each a little askew and past the corners, as if drawn by hand: its own
  * pseudo-elements, under its content, so nothing is drawn with a script or a picture). Its title (`astl-box-title`) is a row in its
  * colour: an icon, its words in one span (`astl-box-text`), then the tag (`astl-box-tag`, an outlined label) at the
@@ -69,7 +70,7 @@ export function boxCss(scope: string, hc: string | null): string {
     `${b}[variant='card']{border-color:transparent;background:var(--astl-surface);box-shadow:` +
     '0 1px 2px color-mix(in srgb,var(--astl-ink) 10%,transparent),' +
     '0 4px 14px color-mix(in srgb,var(--astl-ink) 12%,transparent)}' +
-    `${b}[variant='note']:not([palette]){--astl-box-soft:var(--astl-note)}` +
+    `${b}[variant='note']:not([palette]){--astl-box-color:var(--astl-ink);--astl-box-soft:var(--astl-note)}` +
     `${b}[variant='note']{position:relative;margin-block-start:var(--astl-space-5);border-color:transparent;` +
     'border-radius:var(--astl-radius-s);background:var(--astl-box-soft);box-shadow:' +
     '0 1px 2px color-mix(in srgb,var(--astl-ink) 12%,transparent),' +

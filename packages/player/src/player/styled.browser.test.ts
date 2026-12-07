@@ -993,6 +993,18 @@ describe('note and sketch frames', () => {
     expect(computed(plain).borderTopColor).toBe('rgba(0, 0, 0, 0)');
     expect(question.querySelector('astl-gap')).not.toBeNull();
     expect(tilt(question)).toBe(0);
+    // A note's title: the palette slot's colour, else ink, so no accent has to read on the yellow.
+    expect(computed(question.querySelector('astl-box-title') as Element).color).toBe(
+      `rgb(${hexChannels(tokens.themes.light['palette-5']).join(', ')})`,
+    );
+    const titled = await mount(
+      doc('<astl-box variant="note"><astl-box-title>Hint</astl-box-title><p>Count in tens.</p></astl-box>'),
+      800,
+    );
+    expect(computed(find(titled, 'astl-box-title')).color).toBe(
+      `rgb(${hexChannels(tokens.themes.light.ink).join(', ')})`,
+    );
+    titled.remove();
     await expectNoSeriousViolations(player);
     const dark = await mount(viewOf('gap-box-note-sketch'), 800, 'dark');
     expect(computed(boxes(dark)[1] as Element).backgroundColor).toBe(
