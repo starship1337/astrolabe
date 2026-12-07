@@ -1,5 +1,17 @@
 # @astl/editor
 
+## 0.12.1
+
+### Patch Changes
+
+- Updated dependencies [fb23e86]
+- Updated dependencies [2a49f59]
+- Updated dependencies [4d843be]
+  - @astl/player@0.12.1
+  - @astl/tokens@0.12.1
+  - @astl/core@0.12.1
+  - @astl/engine@0.12.1
+
 ## 0.12.0
 
 ### Minor Changes

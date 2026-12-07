@@ -1,5 +1,27 @@
 # @astl/player
 
+## 0.12.1
+
+### Patch Changes
+
+- fb23e86: After Next, Back, a page picked in the table of contents or Start again, the new page starts at the top of the screen
+  when its heading was out of view: the player moves the focus to the heading without the browser's own scroll (which
+  centred it, so the page started mid-screen under the host page's content) and brings its own top into view, under the
+  page's `scroll-padding-top`. Nothing moves when the heading is already in view.
+- 2a49f59: A table's caption shows above the part that scrolls sideways, so on a phone it no longer scrolls away with the
+  columns, and the table's rounded corner no longer cuts its first letter: the player shows a copy of it there for the
+  eyes, and the caption stays the table's name for screen readers, visually hidden. The fading edge that says a table
+  goes on is darker and a little wider, so it shows on white rows as well as on the tinted head.
+- 4d843be: A check, a hint or a hand-in that takes longer than about half a second shows that it waits: a ring turns in place of
+  the button's name, and the button keeps its size, so nothing around it moves (under reduced motion an ellipsis stands
+  there instead; the ring keeps to the text's colour, so forced colours show it). The button says "Checking…", "Getting
+  the hint…" or "Handing in…" to screen readers (Polish "Sprawdzam…", "Wczytuję podpowiedź…", "Oddaję…"). A quick answer
+  never shows it. While a test is handed in, its "Hand in" stays, unavailable, where it used to vanish until the result
+  came.
+- Updated dependencies [2a49f59]
+  - @astl/tokens@0.12.1
+  - @astl/core@0.12.1
+
 ## 0.12.0
 
 ### Minor Changes
