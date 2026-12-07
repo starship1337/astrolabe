@@ -466,13 +466,16 @@ describe('<astl-player> practice', () => {
 
     const player = await mount({ checker: slow });
     const check = button(player, 'Sprawdź') as HTMLButtonElement;
+    const size = () => [check.getBoundingClientRect().width, check.getBoundingClientRect().height];
     check.click();
     await player.updateComplete;
     expect(check.hasAttribute('data-busy')).toBe(false);
+    const before = size();
     await pause(600);
     await player.updateComplete;
     expect(check.hasAttribute('data-busy')).toBe(true);
     expect(check.textContent).toContain('Sprawdzam…');
+    expect(size()).toEqual(before);
     release();
     await vi.waitFor(() => expect(check.hasAttribute('data-busy')).toBe(false));
     expect(check.textContent?.trim()).toBe('Sprawdź');

@@ -1030,12 +1030,6 @@ const helpSheet = css`
     margin: 0;
     color: var(--astl-ink);
   }
-  .help-hint-compact[data-busy]::before {
-    margin-inline-end: 0;
-  }
-  .help-hint-compact[data-busy] > [aria-hidden='true'] {
-    display: none;
-  }
 `.styleSheet;
 
 /** Adopts the rows' stylesheet in a player's root, once. */

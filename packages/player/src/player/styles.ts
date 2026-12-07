@@ -392,20 +392,26 @@ export const playerStyles: CSSResultGroup = [
     }
   `,
   // A check, a hint or a hand-in that takes a while (data-busy, after a moment, so a quick answer never flashes): a ring
-  // before the button's name, in the text's colour so forced colours keep it; it turns, but stands still under reduced
-  // motion.
+  // turns in place of the button's name, in the text's colour so forced colours keep it. The name keeps its room (only
+  // its glyphs go clear: forced colours leave the fill alone), so the button and its row never move, and it stays the
+  // button's name for screen readers. Under reduced motion an ellipsis stands there instead.
   css`
+    .button[data-busy] {
+      position: relative;
+      text-decoration: none;
+      -webkit-text-fill-color: transparent;
+    }
     .button[data-busy]::before {
       content: '';
-      display: inline-block;
+      position: absolute;
+      inset: 0;
       box-sizing: border-box;
       inline-size: 1em;
       block-size: 1em;
-      margin-inline-end: var(--astl-space-2);
+      margin: auto;
       border: 2px solid currentColor;
       border-inline-end-color: transparent;
       border-radius: 50%;
-      vertical-align: -0.125em;
       animation: astl-busy 0.9s linear infinite;
     }
     @keyframes astl-busy {
@@ -415,7 +421,15 @@ export const playerStyles: CSSResultGroup = [
     }
     @media (prefers-reduced-motion: reduce) {
       .button[data-busy]::before {
+        content: '…';
+        display: grid;
+        place-content: center;
+        inline-size: auto;
+        block-size: auto;
+        border: 0;
+        border-radius: 0;
         animation: none;
+        -webkit-text-fill-color: currentColor;
       }
     }
   `,

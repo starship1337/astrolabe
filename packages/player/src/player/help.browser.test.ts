@@ -7,7 +7,7 @@
 import { type AttemptPolicy, type Checker, PRACTICE_POLICY, TEST_POLICY } from '@astl/core';
 import { type AstlPlayer, definePlayer } from '@astl/player';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { cdp, page } from 'vitest/browser';
 import { choiceElement } from '../../../components/src/choice/element.js';
 import { gapElement } from '../../../components/src/gap/element.js';
 import {
@@ -308,20 +308,28 @@ describe('a slow answer', () => {
   };
   const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  it('a check that takes longer than a moment turns a ring on its "Sprawdź" and says "Sprawdzam…" to screen readers until the verdict comes; a quick one never shows it', async () => {
+  it('a check that takes longer than a moment turns a ring in place of its "Sprawdź", at the same size, and says "Sprawdzam…" to screen readers until the verdict comes; a quick one never shows it', async () => {
     const slow = held();
     const { player } = await mount(SEPARATE, PRACTICE_POLICY, 'pl', slow.wrap);
     const [capital, prague] = rows(player);
     player.setAnswers({ [await resolveRef('capital')]: 'Kraków', [await resolveRef('prague')]: 'Praga' });
     await player.updateComplete;
+    const size = (el: Element) => {
+      const box = el.getBoundingClientRect();
+      return [box.width, box.height];
+    };
     check(capital).click();
     await settle(player);
     expect(check(capital).hasAttribute('data-busy')).toBe(false);
+    const before = size(check(capital));
     await wait(600);
     expect(check(capital).hasAttribute('data-busy')).toBe(true);
     expect(norm(check(capital))).toContain('Sprawdzam…');
     expect(check(capital).getAttribute('aria-disabled')).toBe('true');
-    expect(getComputedStyle(check(capital), '::before').borderRadius).toBe('50%');
+    const ring = getComputedStyle(check(capital), '::before');
+    expect([ring.borderRadius, ring.position]).toEqual(['50%', 'absolute']);
+    expect(getComputedStyle(check(capital)).webkitTextFillColor).toBe('rgba(0, 0, 0, 0)');
+    expect(size(check(capital))).toEqual(before);
     await expectNoSeriousViolations(player);
     slow.release();
     await vi.waitFor(() => expect(capital?.querySelector('.help-feedback')).not.toBeNull());
@@ -343,7 +351,7 @@ describe('a slow answer', () => {
     expect(flagged).toEqual([]);
   });
 
-  it('a hint that takes longer than a moment turns a ring on its button and says "Wczytuję podpowiedź…" until it shows', async () => {
+  it('a hint that takes longer than a moment turns a ring on its button and says "Wczytuję podpowiedź…" until it shows; under reduced motion an ellipsis stands still there', async () => {
     const slow = held();
     const { player } = await mount(SEPARATE, PRACTICE_POLICY, 'pl', slow.wrap);
     const [capital] = rows(player);
@@ -351,6 +359,16 @@ describe('a slow answer', () => {
     await wait(600);
     expect(hint(capital).hasAttribute('data-busy')).toBe(true);
     expect(norm(hint(capital))).toContain('Wczytuję podpowiedź…');
+    expect(getComputedStyle(hint(capital), '::before').animationName).toBe('astl-busy');
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+    });
+    try {
+      const still = getComputedStyle(hint(capital), '::before');
+      expect([still.content, still.animationName, still.borderStyle]).toEqual(['"…"', 'none', 'none']);
+    } finally {
+      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    }
     slow.release();
     await vi.waitFor(() => expect(capital?.querySelector('.help-hints li')).not.toBeNull());
     await settle(player);
