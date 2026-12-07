@@ -92,8 +92,10 @@ const BUDGETS = {
   // view's tables asking for the module of styles, their name in en and pl) came to 110.1 / 37.4. 110.5 / 37.75 until
   // 2026-12-06: the reader's view of a book (`book-view`, `book-choice`, the switch's place in the header, the event's
   // name) came to 110.6 / 37.6. The rest of it comes with books (`book` below). 111 / 37.75 until 2026-12-07: the
-  // token `note` in every theme and the frame's two new looks in the format came to 110.9 / 37.8.
-  firstLoad: { raw: 111.5 * KIB, gzip: 38 * KIB },
+  // token `note` in every theme and the frame's two new looks in the format came to 110.9 / 37.8. 111.5 / 38 until
+  // 2026-12-07: a slow check's and hand-in's waiting look (the ring in place of the button's name, its words in en and
+  // pl, the timer around the checker's call) and a turned page's top brought into view came to 112.5 / 38.2.
+  firstLoad: { raw: 113 * KIB, gzip: 38.5 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog.
   element: { raw: 32 * KIB, gzip: 10 * KIB },
@@ -194,8 +196,9 @@ const BUDGETS = {
   // 728 / 225.75. 497.5 / 152.75 until 2026-12-06: paper (the engine's check of it on the document, a page and a
   // frame, the document's field in the kit, a page's paper in the authoring API, their lines in en and pl) came to
   // 729.7 KiB raw and 226.4 KiB gzip, over 728.5 / 226.25. The page heads' list loads with TipTap, the frame's with the
-  // style form.
-  editorFirstLoad: (types) => ({ raw: (499 + 11 * types) * KIB, gzip: (153 + 3.5 * types) * KIB }),
+  // style form. 499 / 153 until 2026-12-07: the preview player's waiting look (the ring, its words in en and pl, the
+  // timer) and a turned page's top brought into view came to 731.3 KiB raw and 226.9 KiB gzip, over 730 / 226.5.
+  editorFirstLoad: (types) => ({ raw: (501 + 11 * types) * KIB, gzip: (153.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -219,8 +222,9 @@ const BUDGETS = {
   // at its top (`hint-position="top"`: its box before the question, the round "?", their styles) came to 16.3 / 5.9.
   // 16.5 / 6 until 2026-12-04: that box's own name, apart from the row's (two messages in en and pl), and its "?"
   // kept round with larger text came to 16.8 / 6.0. 17 / 6 until 2026-12-06: the row of a task's own Check and its
-  // name ("Check the task") in en and pl came to 17.0 / 6.0, a few bytes over.
-  help: { raw: 17.5 * KIB, gzip: 6.25 * KIB },
+  // name ("Check the task") in en and pl came to 17.0 / 6.0, a few bytes over. 17.5 / 6.25 until 2026-12-07: a slow
+  // check's or hint's waiting state in the rows (the timer, the hidden words in en and pl) came to 17.6 / 6.2.
+  help: { raw: 18 * KIB, gzip: 6.5 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads. 2 / 1 until
   // 2026-12-06: spreads only where each page has room, measured from the player's own styles, the reader's switch
   // between two pages and one with its strings in en and pl, keeping the pick and its event came to 4.1 / 2.0.
@@ -249,8 +253,10 @@ const BUDGETS = {
   // reader's switch (the book module, its strings, the player's attributes and the event) came to 1578.8 / 454.8.
   // 1580 / 455.5 until 2026-12-06: paper (the engine, the player's look and snapping, the page heads' list, the kit's
   // fields, their messages) came to 1585.7 / 456.4. 1587 / 457 until 2026-12-07: a frame's sticky note and sketch (the
-  // token, the look, the tilt, the form's labels) came to 1589.0 / 457.1.
-  standalone: { raw: 1592 * KIB, gzip: 458 * KIB },
+  // token, the look, the tilt, the form's labels) came to 1589.0 / 457.1. 1592 / 458 until 2026-12-07: the waiting
+  // look, a turned page's top, a table's caption above its scrolling part, letter boxes shared between lines and
+  // memory's short faces came to 1592.5 / 458.0.
+  standalone: { raw: 1595 * KIB, gzip: 459 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
