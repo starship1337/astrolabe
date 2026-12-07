@@ -116,6 +116,29 @@ test('Given the notebook page at 320 px, Then the worked example and the note st
   await expectNoSeriousViolations(tab);
 });
 
+test('Given the face arrives late on a 390 px phone, When the words of a circle move to the next line with it, Then the circle is drawn on each of their lines', async ({
+  page: tab,
+}) => {
+  // The face's files held back: the marks are drawn in a fallback face first, and the paragraph keeps its size when
+  // the face comes, so only the faces' loading tells the player that the words moved.
+  await tab.route('**/*.woff2', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  await tab.setViewportSize({ width: 390, height: 900 });
+  await tab.goto(`${STATIC_ORIGIN}${PATH}pl.html`);
+  await waitReady(tab);
+  const circle = page(tab).locator('astl-ink:not([shape])');
+  await expect(circle.locator('svg.astl-ink path').first()).toBeAttached();
+  await tab.waitForFunction(
+    () => document.fonts.check('22px "Patrick Hand"') && document.fonts.status === 'loaded',
+  );
+  const lines = () =>
+    circle.evaluate((el) => [...el.getClientRects()].filter((r) => r.width > 1 && r.height > 1).length);
+  expect(await lines()).toBe(2);
+  await expect(circle.locator('svg.astl-ink path')).toHaveCount(2);
+});
+
 for (const theme of ['dark', 'hc'] as const) {
   test(`Given the notebook page at 768 px in ${theme}, Then nothing scrolls sideways and axe finds nothing serious`, async ({
     page: tab,
