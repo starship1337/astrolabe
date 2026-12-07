@@ -1,5 +1,8 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  ACCENT_SOFT_TINT,
+  accentSoftCss,
   builtInStyleTemplates,
   checkStyleTemplate,
   contrastRatio,
@@ -93,6 +96,32 @@ describe('templateColors', () => {
     ]);
     expect(Object.keys(light)).toEqual(Object.keys(tokens.themes.light));
     expect(templateColors('dark', [a]).accent).toBe('#111111');
+  });
+
+  it("gives a template that sets its accent alone a tint of it as its soft accent, the player's color-mix()", () => {
+    const forest: StyleTemplateShape = { ...base, light: { accent: '#1b7337' }, dark: { accent: '#76cf92' } };
+    // 8% of the accent over #ffffff, 10% over #1a1d21, channel by channel.
+    expect(templateColors('light', [forest])['accent-soft']).toBe('#edf4ef');
+    expect(templateColors('dark', [forest])['accent-soft']).toBe('#232f2c');
+    expect(ACCENT_SOFT_TINT).toEqual({ light: 8, dark: 10 });
+    expect(accentSoftCss('dark')).toBe('color-mix(in srgb, var(--astl-accent) 10%, var(--astl-surface))');
+    // An accent in `tokens` counts for both themes; the surface is the template's own when it sets one.
+    const both: StyleTemplateShape = {
+      ...base,
+      tokens: { accent: '#1b7337' },
+      light: { surface: '#000000' },
+    };
+    expect(templateColors('light', [both])['accent-soft']).toBe('#020904');
+    // A soft accent set anywhere in the template stays; a template without an accent leaves the one before it.
+    const own: StyleTemplateShape = {
+      ...base,
+      tokens: { 'accent-soft': '#eeeeee' },
+      light: { accent: '#1b7337' },
+    };
+    expect(templateColors('light', [own])['accent-soft']).toBe('#eeeeee');
+    const ink: StyleTemplateShape = { ...base, light: { ink: '#000000' } };
+    expect(templateColors('light', [forest, ink])['accent-soft']).toBe('#edf4ef');
+    expect(templateColors('light', [ink])['accent-soft']).toBe(tokens.themes.light['accent-soft']);
   });
 });
 
@@ -252,6 +281,36 @@ describe('checkStyleTemplate', () => {
         ).toBeGreaterThanOrEqual(PICK_FILL_DISTANCE);
       }
     }
+  });
+
+  it("fails no accent for its soft accent's tint that passed with the theme's own soft accent", () => {
+    const hex = fc
+      .tuple(fc.nat(255), fc.nat(255), fc.nat(255))
+      .map((rgb) => `#${rgb.map((c) => c.toString(16).padStart(2, '0')).join('')}`);
+    for (const theme of ['light', 'dark'] as const) {
+      const soft = tokens.themes[theme]['accent-soft'];
+      let passing = 0;
+      fc.assert(
+        fc.property(hex, (accent) => {
+          if (checkStyleTemplate({ ...base, [theme]: { accent, 'accent-soft': soft } }).length > 0) return;
+          passing += 1;
+          expect(checkStyleTemplate({ ...base, [theme]: { accent } }), `${theme} ${accent}`).toEqual([]);
+        }),
+        { numRuns: 4000 },
+      );
+      // Enough accents passed to mean something.
+      expect(passing, theme).toBeGreaterThan(100);
+    }
+    // At the limit: a red that reads 4.53:1 on the light theme's soft accent reads 4.58:1 on its own tint.
+    const soft = tokens.themes.light['accent-soft'];
+    expect(checkStyleTemplate({ ...base, light: { accent: '#da0000', 'accent-soft': soft } })).toEqual([]);
+    expect(checkStyleTemplate({ ...base, light: { accent: '#da0000' } })).toEqual([]);
+    expect(
+      contrastRatio(
+        '#da0000',
+        templateColors('light', [{ ...base, light: { accent: '#da0000' } }])['accent-soft'],
+      ),
+    ).toBeCloseTo(4.58, 2);
   });
 
   it('checks a component template against the backgrounds of the scope around it, which show through', () => {

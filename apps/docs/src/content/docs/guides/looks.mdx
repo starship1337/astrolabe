@@ -404,7 +404,12 @@ Rules the player enforces:
 
 Colours: a look may set a few colour tokens, as above, or the whole scheme, as the built-ins do. The colours it leaves
 out come from the scheme around it, and a component look's text also sits on the backgrounds of the scope around it,
-where the component paints none; [the check](#check-a-look-in-ci) covers both.
+where the component paints none; [the check](#check-a-look-in-ci) covers both. One exception: a look that sets
+`accent` without `accent-soft` gets a tint of its accent as its soft accent (8% of it over the surface in light, 10% in
+dark, `color-mix()` in sRGB), so soft fills such as a soft frame, badges and the chips of a gap take its colour, not
+the theme's blue. Any accent that read on the theme's own soft accent reads on that tint too. The pick colour
+(`selected`, `selected-soft`) never follows the accent: a picked answer must not look checked, so a look that wants
+its own sets both, and the check keeps them apart from the verdict colours.
 
 **Register it in all three places**, with the built-in looks, since an option replaces its default (`[storybook]`
 alone would leave only storybook and the default look):

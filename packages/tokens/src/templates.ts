@@ -145,14 +145,47 @@ export function contrastRatio(a: string, b: string): number {
 }
 
 /**
+ * The soft accent of a template that sets `accent` but not `accent-soft`: so much (percent) of its accent over the
+ * surface, mixed in sRGB as the player's `color-mix()` does, so soft fills (a soft frame, badges, a gap's chips, the
+ * current row of the contents) follow the template's own colour, not the theme's blue. The most that keeps every
+ * accent which read on the theme's own soft accent readable on its tint, checked on all 16.7 million colours: 8% over
+ * the light surface (at 9% a red at the limit reads 4.47:1), 11% over the dark one, taken as 10%. So no template that
+ * passed `checkStyleTemplate` fails it for its tint.
+ */
+export const ACCENT_SOFT_TINT: Readonly<Record<TemplateTheme, number>> = { light: 8, dark: 10 };
+
+/** That soft accent in CSS, from the accent and the surface in effect where it is declared. */
+export function accentSoftCss(theme: TemplateTheme): string {
+  return `color-mix(in srgb, var(--astl-accent) ${ACCENT_SOFT_TINT[theme]}%, var(--astl-surface))`;
+}
+
+/** `share` (0 to 1) of `a` over `b` in sRGB as `#rrggbb`, or null if either is not `#rgb` or `#rrggbb`. */
+function mix(a: string, b: string, share: number): string | null {
+  const x = channels(a);
+  const y = channels(b);
+  if (x === null || y === null) return null;
+  const hex = (i: 0 | 1 | 2) =>
+    Math.round(x[i] * share + y[i] * (1 - share))
+      .toString(16)
+      .padStart(2, '0');
+  return `#${hex(0)}${hex(1)}${hex(2)}`;
+}
+
+/**
  * The colours of the light or dark theme with templates applied in order, e.g. `[documentTemplate,
- * componentTemplate]`: each template's `tokens`, then its `light` or `dark` values. Non-colour tokens are ignored.
+ * componentTemplate]`: each template's `tokens`, then its `light` or `dark` values. Non-colour tokens are ignored. A
+ * template that sets its accent without a soft accent gets the tint of it the player draws (`ACCENT_SOFT_TINT`).
  */
 export function templateColors(theme: TemplateTheme, templates: readonly StyleTemplateShape[]): ColorScheme {
   const colors: Record<string, string> = { ...tokens.themes[theme] };
   for (const template of templates) {
-    for (const [name, value] of Object.entries({ ...template.tokens, ...template[theme] })) {
+    const values = { ...template.tokens, ...template[theme] };
+    for (const [name, value] of Object.entries(values)) {
       if (COLOR_NAMES.has(name)) colors[name] = value;
+    }
+    if (Object.hasOwn(values, 'accent') && !Object.hasOwn(values, 'accent-soft')) {
+      const soft = mix(colors.accent ?? '', colors.surface ?? '', ACCENT_SOFT_TINT[theme] / 100);
+      if (soft !== null) colors['accent-soft'] = soft;
     }
   }
   return colors as ColorScheme;

@@ -5,7 +5,7 @@
  */
 import { PRACTICE_POLICY, type StyleTemplate } from '@astl/core';
 import { type AstlPlayer, definePlayer } from '@astl/player';
-import { tokens } from '@astl/tokens';
+import { templateColors, tokens } from '@astl/tokens';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cdp } from 'vitest/browser';
 import { choiceElement } from '../../../components/src/choice/element.js';
@@ -55,6 +55,8 @@ const unsafe = template('unsafe', {
   tokens: { 'radius-s': '7px', 'radius-m': '1px; color: red', 'radius-l': 'calc(1px' },
   parts: { 'astl-choice': { option: { 'border-style': 'dashed', 'padding-inline-start': '9px' } } },
 });
+// A soft accent of its own, which no tint replaces.
+const tide = template('tide', { light: { accent: '#0b5d73', 'accent-soft': '#e0f0f4' } });
 // Registered after `unsafe`: it still applies, so no value of `unsafe` swallowed the rules after it.
 const dawn = template('dawn', {
   scopes: ['document'],
@@ -68,7 +70,7 @@ const players: AstlPlayer[] = [];
 beforeAll(() => {
   definePlayer({
     elements: [gapElement, choiceElement],
-    styleTemplates: [sea, forest, pageOnly, gapOnly, unsafe, dawn],
+    styleTemplates: [sea, forest, pageOnly, gapOnly, unsafe, dawn, tide],
   });
 });
 
@@ -227,6 +229,40 @@ describe('style templates in the player', () => {
     expect(token(root(player), 'duration-fast')).toBe('400ms');
     await emulate('prefers-reduced-motion', 'reduce');
     expect(token(root(player), 'duration-fast')).toBe('0ms');
+  });
+
+  it('give a template that sets its accent alone a tint of it as its soft accent, the one templateColors measures', async () => {
+    /** The soft accent where `el` is, as 0-255 channels (a mix in sRGB computes to `color(srgb r g b)`). */
+    const soft = (el: Element): number[] => {
+      const probe = document.createElement('span');
+      probe.style.setProperty('background-color', 'var(--astl-accent-soft)');
+      el.append(probe);
+      const css = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      const srgb = /^color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)/.exec(css);
+      if (srgb !== null) return srgb.slice(1, 4).map((v) => Math.round(Number(v) * 255));
+      const rgb = /^rgba?\((\d+), (\d+), (\d+)/.exec(css);
+      if (rgb === null) throw new Error(css);
+      return rgb.slice(1, 4).map(Number);
+    };
+    const hex = (color: string) => [1, 3, 5].map((i) => Number.parseInt(color.slice(i, i + 2), 16));
+    const near = (got: number[], want: string) => {
+      for (const [i, c] of got.entries())
+        expect(Math.abs(c - (hex(want)[i] ?? -9)), `${got} for ${want}`).toBeLessThanOrEqual(1);
+    };
+
+    const player = await mount(view(' style-template="sea"', ' style-template="forest"'));
+    near(soft(root(player)), templateColors('light', [sea])['accent-soft']);
+    // The component's own accent, over the surface it sits on (inside its shadow root: a light-DOM child of the
+    // element is not drawn).
+    near(soft(option(player, 'one')), templateColors('light', [sea, forest])['accent-soft']);
+    player.theme = 'dark';
+    await player.updateComplete;
+    near(soft(root(player)), templateColors('dark', [sea])['accent-soft']);
+    expect(templateColors('dark', [sea])['accent-soft']).not.toBe(tokens.themes.dark['accent-soft']);
+    // A soft accent of its own stays; no template, the theme's.
+    near(soft(root(await mount(view(' style-template="tide"')))), '#e0f0f4');
+    near(soft(root(await mount(view()))), tokens.themes.light['accent-soft']);
   });
 
   it('never apply in the high contrast theme or under forced colours', async () => {

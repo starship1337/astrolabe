@@ -16,6 +16,8 @@ export type {
   TemplateTheme,
 } from './templates.js';
 export {
+  ACCENT_SOFT_TINT,
+  accentSoftCss,
   checkStyleTemplate,
   contrastRatio,
   isSafeStyleValue,

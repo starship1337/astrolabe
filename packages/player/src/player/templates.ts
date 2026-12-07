@@ -12,9 +12,11 @@
  *   `prefers-reduced-motion: reduce` durations stay zero whatever a template says.
  * - Values are checked again here (`isSafeStyleValue`, `PART_PROPERTIES`): templates are trusted, but one bad value
  *   must not break the sheet every player shares.
+ * - A template that sets its accent without a soft accent gets a tint of it (`accentSoftCss`), so its soft fills follow
+ *   its colour; `templateColors` and `checkStyleTemplate` measure the same tint.
  */
 import type { Declarations, StyleTemplate, TokenOverrides } from '@astl/core';
-import { isSafeStyleValue, PART_PROPERTIES } from '@astl/tokens';
+import { accentSoftCss, isSafeStyleValue, PART_PROPERTIES } from '@astl/tokens';
 import { runtime } from '../runtime.js';
 
 /** The attribute on `.root` that mirrors the mounted view's `<astl-doc style-template>`. */
@@ -40,6 +42,14 @@ function partLines(declarations: Declarations): string {
     .join('');
 }
 
+/** The soft accent of a template that sets its accent alone in `theme` (in `tokens` or in the theme's values). */
+function softAccentLine(template: StyleTemplate, theme: 'light' | 'dark'): string {
+  const values = { ...template.tokens, ...template[theme] };
+  return Object.hasOwn(values, 'accent') && !Object.hasOwn(values, 'accent-soft')
+    ? `  --astl-accent-soft: ${accentSoftCss(theme)};\n`
+    : '';
+}
+
 const rule = (selectors: readonly string[], body: string): string =>
   body === '' ? '' : `${selectors.join(',\n')} {\n${body}}\n`;
 
@@ -56,8 +66,8 @@ function templateRules(
   const at = (condition: string) => `:host(${host}${condition}) ${target}`;
   const scheme = (query: string, body: string) =>
     body === '' ? '' : `@media ${query} {\n${rule([at('[data-theme="auto"]')], body)}}\n`;
-  const light = tokenLines(template.light);
-  const dark = tokenLines(template.dark);
+  const light = tokenLines(template.light) + softAccentLine(template, 'light');
+  const dark = tokenLines(template.dark) + softAccentLine(template, 'dark');
   // `auto` takes the light values only when the system is not dark: a value set for light alone must never reach a
   // dark scheme.
   const out = [
