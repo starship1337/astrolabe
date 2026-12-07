@@ -1,5 +1,14 @@
 # @astl/devkit
 
+## 0.11.1
+
+### Patch Changes
+
+- @astl/components@0.11.1
+  - @astl/core@0.11.1
+  - @astl/engine@0.11.1
+  - @astl/tokens@0.11.1
+
 ## 0.11.0
 
 ### Patch Changes
