@@ -17,6 +17,9 @@ import { memoryManifest } from './manifest.js';
 import { memoryUiMessages } from './ui-messages.js';
 
 type Side = 'a' | 'b';
+/** The longest face, in characters, of a game that takes narrower columns (data-short). */
+const SHORT_FACE = 14;
+
 /** A set A card and the set B card paired with it. */
 type Pair = readonly [string, string];
 /** The face-up card of each set that is not paired yet. */
@@ -67,9 +70,11 @@ export class MemoryElement extends AstlElement {
     // Every card the same size (equal rows and columns), so a face-down card never hints at its face or its partner;
     // rows a little apart: the number and the verdict of a card sit on its top edge. Columns at least 8rem, and at
     // least a fifth of the width less the gaps (four columns in the player's column), so long faces keep a few words a
-    // line. With the solution every card is face up: rows take the height of their own cards, so a solution line
-    // grows its row only. A card is face down (the back: its set letter on the accent fill), turned (the selected
-    // look; in hc also a bar and bold text) or paired (its pair's palette colour and number).
+    // line; a game of short faces only (data-short: a number, a word) takes columns from 5.5rem, so twelve cards fit a
+    // phone's screen in three columns. With the solution every card is face up: rows take the height of their own
+    // cards, so a solution line grows its row only. A card is face down (the back: its set letter on the accent fill),
+    // turned (the selected look; in hc also a bar and bold text) or paired: its pair's number and an edge in its pair's
+    // palette colour on the surface, never a tint a verdict could be taken for (the verdicts tint only after a check).
     css`
       .cards {
         display: grid;
@@ -79,6 +84,9 @@ export class MemoryElement extends AstlElement {
         padding-block-start: var(--astl-space-3);
         overflow-wrap: anywhere;
         hyphens: auto;
+      }
+      .cards[data-short] {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, max(5.5rem, 22%)), 1fr));
       }
       .cards[data-solution] {
         grid-auto-rows: auto;
@@ -110,7 +118,7 @@ export class MemoryElement extends AstlElement {
       }
       .card[data-palette] {
         border-color: var(--astl-memory-ink);
-        background: var(--astl-memory-soft);
+        background: var(--astl-surface);
       }
       .card > button {
         flex: 1 1 auto;
@@ -302,7 +310,7 @@ export class MemoryElement extends AstlElement {
         <slot data-tag="astl-prompt"></slot>
         <span class="hint" lang=${ui.lang}><bdi>${this.t('ui.hint')}</bdi></span>
       </legend>
-      <div class="cards" part="cards" ?data-solution=${this.solution !== null}>
+      <div class="cards" part="cards" ?data-short=${this.#short()} ?data-solution=${this.solution !== null}>
         ${this.cards.map((card, i) => this.#renderCard(card, i))}
       </div>
       ${
@@ -397,6 +405,13 @@ export class MemoryElement extends AstlElement {
 
   #label(id: string): string {
     return labelOf(this.cards.find((card) => card.id === id));
+  }
+
+  /** Every face is short (a number, a word or two, no picture): the game takes narrower columns. */
+  #short(): boolean {
+    return this.cards.every(
+      (card) => card.querySelector('img') === null && (card.textContent ?? '').trim().length <= SHORT_FACE,
+    );
   }
 
   /** `ui.announce.pair` or `unpair`: the pair's number and faces, and how many pairs there are now. */

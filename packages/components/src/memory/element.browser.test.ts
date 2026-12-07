@@ -113,7 +113,7 @@ async function tap(el: Element): Promise<void> {
 }
 
 describe('turning and pairing', () => {
-  it('[keyboard student] turns A1 and B3 with Enter and confirms: both stay face up in the first pair colour, numbered 1; pressing A1 again undoes the pair', async () => {
+  it('[keyboard student] turns A1 and B3 with Enter and confirms: both stay face up with an edge in the first pair colour on the surface (no tint a verdict could be taken for), numbered 1; pressing A1 again undoes the pair', async () => {
     const m = await mount(byName('memory-animal-sounds'));
     const a1 = m.element.cards.filter((c) => c.localName === 'astl-card-a')[0] as HTMLElement;
     const b3 = m.element.cards.filter((c) => c.localName === 'astl-card-b')[2] as HTMLElement;
@@ -130,6 +130,7 @@ describe('turning and pairing', () => {
       expect(button(m, el).getAttribute('aria-pressed')).toBe('true');
       expect(box(m, el).dataset.palette).toBe('1');
       expect(getComputedStyle(box(m, el)).borderTopColor).toBe(colour(m, '--astl-palette-1'));
+      expect(getComputedStyle(box(m, el)).backgroundColor).toBe(colour(m, '--astl-surface'));
       expect(box(m, el).querySelector('.number')?.textContent).toBe('1');
     }
     expect(actions(m)).toEqual([]);
@@ -254,7 +255,7 @@ describe('names, keys and motion', () => {
 
   it('moves one tab stop with the arrow keys: in reading order (wrapping), and along the columns as laid out', async () => {
     for (const [width, columns] of [
-      [390, 2],
+      [320, 3],
       [768, 4],
     ] as const) {
       const m = await mount(byName('memory-fifteen-pairs'), { width });
@@ -277,6 +278,18 @@ describe('names, keys and motion', () => {
       expect(buttons.filter((b) => b.tabIndex === 0)).toEqual([buttons[0]]);
       document.body.replaceChildren();
     }
+  });
+
+  it('lays a game of short faces out in three columns on a phone (twelve cards in four rows), and keeps long faces in columns of at least 8rem', async () => {
+    const columns = (m: Awaited<ReturnType<typeof mount>>) =>
+      getComputedStyle(m.root.querySelector('.cards') as Element).gridTemplateColumns.split(' ').length;
+    const short = await mount(byName('memory-fifteen-pairs'), { width: 320 });
+    expect(short.root.querySelector('.cards')?.hasAttribute('data-short')).toBe(true);
+    expect(columns(short)).toBe(3);
+    document.body.replaceChildren();
+    const long = await mount(byName('memory-long-texts'), { locale: 'pl', width: 390 });
+    expect(long.root.querySelector('.cards')?.hasAttribute('data-short')).toBe(false);
+    expect(columns(long)).toBe(2);
   });
 
   it('gives every card of a game the same box, whatever the length of its face, face down and turned', async () => {
