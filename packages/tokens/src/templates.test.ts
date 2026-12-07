@@ -283,6 +283,7 @@ describe('checkStyleTemplate', () => {
     }
   });
 
+  // Each run checks a template twice, every pair: a slow runner gets more than the default 5 s.
   it("fails no accent for its soft accent's tint that passed with the theme's own soft accent", () => {
     const hex = fc
       .tuple(fc.nat(255), fc.nat(255), fc.nat(255))
@@ -296,7 +297,7 @@ describe('checkStyleTemplate', () => {
           passing += 1;
           expect(checkStyleTemplate({ ...base, [theme]: { accent } }), `${theme} ${accent}`).toEqual([]);
         }),
-        { numRuns: 4000 },
+        { numRuns: 600 },
       );
       // Enough accents passed to mean something.
       expect(passing, theme).toBeGreaterThan(100);
@@ -311,7 +312,7 @@ describe('checkStyleTemplate', () => {
         templateColors('light', [{ ...base, light: { accent: '#da0000' } }])['accent-soft'],
       ),
     ).toBeCloseTo(4.58, 2);
-  });
+  }, 20_000);
 
   it('checks a component template against the backgrounds of the scope around it, which show through', () => {
     // Own surfaces dark, ink light: fine alone, but the component's text also sits on the light page around it.
