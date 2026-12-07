@@ -116,10 +116,14 @@ function adoptBookSheet(root: Node): void {
   }
 }
 
-/** The player's properties a book reads: `book-view`, `book-choice` (set here when the reader picks) and `persist`. */
+/**
+ * The player's properties a book reads: `book-view`, `book-choice` (set here when the reader picks), `book-switch` and
+ * `persist`.
+ */
 interface BookPlayer extends HTMLElement {
   readonly bookView: string;
   bookChoice: string | null;
+  readonly bookSwitch: string;
   readonly persist: boolean;
 }
 
@@ -145,7 +149,9 @@ export interface Book {
   readonly spread: boolean;
   /** Whether the table of contents goes into its drawer: two pages show that fit only without it beside the card. */
   readonly fold: boolean;
-  /** The reader's switch while a spread fits and `book-view` is `auto`; else nothing. */
+  /** Whether the reader may pick two pages or one now: two fit and `book-view` is `auto` (the state `spread-fits`). */
+  readonly choosable: boolean;
+  /** The reader's switch while a spread fits, `book-view` is `auto` and `book-switch` is not `none`; else nothing. */
   views(): TemplateResult | typeof nothing;
   /** `book-view` or `book-choice` changed. */
   refresh(): void;
@@ -232,8 +238,11 @@ export function mountBook(host: BookHost): Book {
     get fold() {
       return fold;
     },
+    get choosable() {
+      return fits && view() === 'auto';
+    },
     views() {
-      if (!fits || view() !== 'auto') return nothing;
+      if (!fits || view() !== 'auto' || player.bookSwitch === 'none') return nothing;
       return renderViews(host.locale(), choice, (picked) => {
         if (picked === choice) return;
         choice = picked;

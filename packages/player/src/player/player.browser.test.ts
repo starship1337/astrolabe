@@ -1162,6 +1162,71 @@ describe('<astl-player> book', () => {
     expect(player.matches(':state(spread)')).toBe(false);
   });
 
+  it('leaves the switch to the host with book-switch="none": no switch, the state spread-fits while two fit, and the book-choice the host sets picks', async () => {
+    await page.viewport(1600, 900);
+    const player = await mount({ view: book(), attributes: { 'book-switch': 'none' } });
+    await expect.poll(() => shownPages(player)).toEqual([1, 2]);
+    expect($(player, '.views')).toBeNull();
+    expect([player.matches(':state(spread-fits)'), player.matches(':state(spread)')]).toEqual([true, true]);
+    player.bookChoice = 'single';
+    await player.updateComplete;
+    expect(shownPages(player)).toEqual([1]);
+    expect([player.matches(':state(spread-fits)'), player.matches(':state(spread)')]).toEqual([true, false]);
+    player.bookChoice = 'spread';
+    await player.updateComplete;
+    expect(shownPages(player)).toEqual([1, 2]);
+    // Too narrow for two: neither state.
+    await page.viewport(1280, 900);
+    await expect.poll(() => player.matches(':state(spread-fits)')).toBe(false);
+    expect([shownPages(player), player.matches(':state(spread)')]).toEqual([[1], false]);
+    // Back to the player's own switch: it shows again where two fit.
+    player.bookSwitch = 'header';
+    await page.viewport(1600, 900);
+    await expect.poll(() => $(player, '.views')).not.toBeNull();
+    // A fixed view offers no choice, so no state either.
+    player.bookView = 'single';
+    await player.updateComplete;
+    expect(player.matches(':state(spread-fits)')).toBe(false);
+  });
+
+  it('turns the pages with the arrow keys while the focus is in the player, never from a field, mirrored right to left, and from nothing focused only with page-keys="page"', async () => {
+    await page.viewport(1280, 900);
+    const player = await mount({ view: book() });
+    // Nothing focused: the default keeps to the player's own focus.
+    await userEvent.keyboard('{ArrowRight}');
+    expect(player.page).toBe(0);
+    ($(player, '.canvas') as HTMLElement).focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(player.page).toBe(1);
+    // The new page's heading takes the focus, so the next key goes on from there.
+    expect(deepActive()?.textContent).toBe('Strona 2');
+    await userEvent.keyboard('{ArrowRight}');
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(player.page).toBe(1);
+    // In a field the keys move the caret: the page stays.
+    const field = $$(player, 'astl-page')[1]?.querySelector('astl-gap')?.shadowRoot?.querySelector('input');
+    field?.focus();
+    await userEvent.keyboard('ab{ArrowLeft}{ArrowRight}');
+    expect(player.page).toBe(1);
+    // With a modifier, or with page-keys="none", nothing turns.
+    ($(player, '.canvas') as HTMLElement).focus();
+    await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}');
+    expect(player.page).toBe(1);
+    player.pageKeys = 'none';
+    await userEvent.keyboard('{ArrowRight}');
+    expect(player.page).toBe(1);
+    // With page-keys="page" a key with nothing focused reaches the player too.
+    player.pageKeys = 'page';
+    (deepActive() as HTMLElement | null)?.blur();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(player.page).toBe(2);
+    // Right to left, the left arrow goes forward.
+    const rtl = await mount({ view: book('lang="ar" dir="rtl"') });
+    ($(rtl, '.canvas') as HTMLElement).focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(rtl.page).toBe(1);
+  });
+
   for (const width of [320, 1280, 1600]) {
     for (const theme of ['light', 'dark', 'hc'] as const) {
       it(`has no serious or critical axe violations at ${width} px in the ${theme} theme`, async () => {

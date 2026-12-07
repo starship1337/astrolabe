@@ -102,8 +102,9 @@ const BUDGETS = {
   // their module) came to 113.0 / 38.4, a few bytes over. The rest of them comes with their views (`ink` below).
   // 113.5 / 38.5 until 2026-12-07: two pages or one in every view of several pages (the book module's import for any
   // of them, its start by kind, the contents' fold) and the player's custom state `spread` came to 113.2 / 38.5, a few
-  // bytes over.
-  firstLoad: { raw: 113.5 * KIB, gzip: 38.75 * KIB },
+  // bytes over. 113.5 / 38.75 until 2026-12-07: the arrow keys turning the pages (`page-keys`, the roles that keep them)
+  // and a host's own switch (`book-switch`, the state `spread-fits`) came to 114.6 / 39.0.
+  firstLoad: { raw: 115 * KIB, gzip: 39.25 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog.
   element: { raw: 32 * KIB, gzip: 10 * KIB },
@@ -209,8 +210,9 @@ const BUDGETS = {
   // 501 / 153.75 until 2026-12-07: hand-drawn marks (the engine's reading of them, the cleaning, the preview player's
   // import of their module, the toolbar's "Hand-drawn mark" and its menu, their lines in en and pl) came to 734.4 KiB
   // raw and 227.8 KiB gzip, over 732 / 227.25. Their drawing loads with the views that have marks, the surface's mark
-  // and its command with TipTap.
-  editorFirstLoad: (types) => ({ raw: (504 + 11 * types) * KIB, gzip: (154.5 + 3.5 * types) * KIB }),
+  // and its command with TipTap. 504 / 154.5 until 2026-12-07: the preview player's arrow keys and its host's switch
+  // (`page-keys`, `book-switch`, the state `spread-fits`) came to 736.1 KiB raw and 228.4 KiB gzip, over 735 / 228.
+  editorFirstLoad: (types) => ({ raw: (505.5 + 11 * types) * KIB, gzip: (155 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -275,8 +277,9 @@ const BUDGETS = {
   // look, a turned page's top, a table's caption above its scrolling part, letter boxes shared between lines and
   // memory's short faces came to 1592.5 / 458.0. 1595 / 459 until 2026-12-07: hand-drawn marks (the engine, the
   // player's drawing, their look in the player and on the surface, the surface's mark and command, the toolbar's menu
-  // with the shapes' drawings and the swatches, and its lines) came to 1607.8 / 462.6.
-  standalone: { raw: 1610 * KIB, gzip: 464 * KIB },
+  // with the shapes' drawings and the swatches, and its lines) came to 1607.8 / 462.6. 1610 / 464 until 2026-12-07: the
+  // arrow keys turning the pages and a host's own switch came to 1610.3 / 463.4.
+  standalone: { raw: 1612 * KIB, gzip: 464 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

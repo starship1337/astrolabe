@@ -157,6 +157,45 @@ function narrowStep(width: number): 0 | 1 | 2 | null {
   return width <= 12 * rem ? 2 : width <= 18 * rem ? 1 : 0;
 }
 
+/** Roles whose own keyboard use includes ← and → (WAI-ARIA's patterns): a page never turns from inside them. */
+const ARROW_ROLES = new Set([
+  'combobox',
+  'grid',
+  'gridcell',
+  'listbox',
+  'menu',
+  'menubar',
+  'menuitem',
+  'menuitemcheckbox',
+  'menuitemradio',
+  'option',
+  'radio',
+  'radiogroup',
+  'scrollbar',
+  'separator',
+  'slider',
+  'spinbutton',
+  'tab',
+  'tablist',
+  'textbox',
+  'tree',
+  'treegrid',
+  'treeitem',
+]);
+
+/**
+ * Whether an element uses ← and → itself: a field (any input but a button's, a text area, a select), editable text,
+ * an element with one of ARROW_ROLES, or a focused box that scrolls sideways.
+ */
+function usesArrowKeys(element: Element): boolean {
+  if (element instanceof HTMLInputElement)
+    return !['button', 'submit', 'reset', 'image'].includes(element.type);
+  if (element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) return true;
+  if (element instanceof HTMLElement && element.isContentEditable) return true;
+  if (ARROW_ROLES.has(element.getAttribute('role') ?? '')) return true;
+  return element.matches(':focus') && element.scrollWidth > element.clientWidth;
+}
+
 function clock(ms: number): string {
   const seconds = Math.ceil(ms / 1000);
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -179,6 +218,8 @@ export class AstlPlayer extends LitElement {
     pageNav: { attribute: 'page-nav', reflect: true },
     bookView: { attribute: 'book-view', reflect: true },
     bookChoice: { attribute: 'book-choice', reflect: true },
+    bookSwitch: { attribute: 'book-switch', reflect: true },
+    pageKeys: { attribute: 'page-keys', reflect: true },
     persist: { type: Boolean },
   };
 
@@ -230,6 +271,19 @@ export class AstlPlayer extends LitElement {
    * view's kind decides (two pages for a book, one for an exercise).
    */
   declare bookChoice: string | null;
+  /**
+   * Where the reader's switch between two pages and one shows (`book-switch`): `header`, above the card (the default),
+   * or `none`, nowhere, for a host that shows its own: it shows it while the player has the state `spread-fits`, and
+   * sets `book-choice` when the reader picks. A change applies at once.
+   */
+  declare bookSwitch: string;
+  /**
+   * What the arrow keys do (`page-keys`): `focus` (the default) turns the pages with ← and → (mirrored right to left)
+   * while the focus is in the player, except in a control that uses those keys itself (a field, a list of options, a
+   * slider, a grid, a box that scrolls sideways); `page` also while nothing on the page has the focus, for a host with
+   * one player; `none` leaves the keys alone.
+   */
+  declare pageKeys: string;
 
   #state: AttemptState = 'loading';
   #generation = 0;
@@ -309,6 +363,8 @@ export class AstlPlayer extends LitElement {
     this.persist = false;
     this.bookView = 'auto';
     this.bookChoice = null;
+    this.bookSwitch = 'header';
+    this.pageKeys = 'focus';
   }
 
   /** `loading`, `ready`, `active`, `checking`, `submitting`, `submitted`, `review` or `error`. */
@@ -427,6 +483,28 @@ export class AstlPlayer extends LitElement {
     return this.#controller?.goTo(index) ?? false;
   }
 
+  /**
+   * ← and → turn the pages (`page-keys`): from a keydown anywhere on the page, so that a press with nothing focused
+   * reaches the player too, but only while the focus is in this player (or, with `page`, on nothing), outside any
+   * control that uses the arrow keys itself, and with no modifier. Right to left, ← goes forward.
+   */
+  #onKeydown = (event: KeyboardEvent): void => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    if (this.pageKeys === 'none' || event.defaultPrevented) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (this.#controller === null || this.#pages.length < 2) return;
+    const path = event.composedPath();
+    if (path.includes(this)) {
+      if (path.some((node) => node instanceof Element && usesArrowKeys(node))) return;
+    } else {
+      const target = path[0];
+      if (this.pageKeys !== 'page' || (target !== document.body && target !== document.documentElement))
+        return;
+    }
+    const forward = (event.key === 'ArrowRight') !== (this.#doc?.dir === 'rtl');
+    if (forward ? this.next() : this.previous()) event.preventDefault();
+  };
+
   /** The next page, or in a spread the next spread. */
   next(): boolean {
     return this.#controller?.goTo(this.#step(1)) ?? false;
@@ -477,6 +555,7 @@ export class AstlPlayer extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    document.addEventListener('keydown', this.#onKeydown);
     this.#syncClock();
     this.#resize?.observe(this);
     this.#watchWidth();
@@ -494,6 +573,7 @@ export class AstlPlayer extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    document.removeEventListener('keydown', this.#onKeydown);
     this.#flushSnapshot();
     this.#syncClock();
     this.#resize?.disconnect();
@@ -511,13 +591,11 @@ export class AstlPlayer extends LitElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
-    // A host lays its own parts out around the view (a title as wide as two pages): the state follows every render.
-    if (this.#spread) this.#internals.states.add('spread');
-    else this.#internals.states.delete('spread');
     if (changed.has('theme')) this.dataset.theme = this.#theme();
     if (changed.has('hintPosition')) this.#help?.refresh();
     if (changed.has('pageNav') && this.#controller !== null) void this.#syncContents();
     if (changed.has('bookView') || changed.has('bookChoice')) this.#book?.refresh();
+    this.#syncStates();
     // After the render that moved the contents, so the book measures the room they take; outside this update.
     if (this.#sideMoved) {
       this.#sideMoved = false;
@@ -1441,7 +1519,20 @@ export class AstlPlayer extends LitElement {
   #setSpread(): void {
     this.#contents?.fold(this.#book?.fold ?? false);
     this.#showPage(this.#controller?.page ?? 0, false);
+    this.#syncStates();
     this.requestUpdate();
+  }
+
+  /**
+   * A host lays its own parts out around the view (a title as wide as two pages) and may show the reader's switch itself
+   * (`book-switch="none"`): `spread` while two pages show, `spread-fits` while the reader may pick two or one. They
+   * follow every render and every change of the book's view.
+   */
+  #syncStates(): void {
+    if (this.#spread) this.#internals.states.add('spread');
+    else this.#internals.states.delete('spread');
+    if (this.#book?.choosable) this.#internals.states.add('spread-fits');
+    else this.#internals.states.delete('spread-fits');
   }
 
   /** Watches the book's room for a spread: the player's width, less the contents beside the card. */

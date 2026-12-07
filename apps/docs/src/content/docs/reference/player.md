@@ -49,7 +49,9 @@ The player loads the first of these that it finds:
 | `hint-position` | `row` or `top`: where a question's hint goes (property `hintPosition`). `row`, the default: in its [help row](#help-for-students), after its Check. `top`: at the top of the question, a round "?" at the end of its line with the next hint's cost before it, the hints given under them, in a group of its own named "Hints for this question" ("Hints for field 2"; the row keeps "Help with this question"). A page's hint, and the hint of a question that floats or is placed, stays in its row. Another value is `row`. A change applies at once. |
 | `page-nav` | `bar` or `contents`: how a view of several pages shows them (property `pageNav`). `bar`, the default: a counter and a numbered button per page above the card. `contents`: a [table of contents](#table-of-contents), beside the card on a wide player and in a drawer on a narrow one. Another value is `bar`. A change applies at once. |
 | `book-view` | `auto`, `spread` or `single`: how a view of several pages shows ([two pages or one](#two-pages-or-one), property `bookView`). `auto`, the default: the reader picks two pages side by side or one while two have room, starting as the view's `kind` says. `spread`: two pages while each has room, and no choice. `single`: one page at a time at any width, and no choice. Another value is `auto`. A change applies at once. |
-| `book-choice` | `spread` or `single`: the reader's view of a view of several pages under `book-view="auto"` (property `bookChoice`), which wins over its `kind`. The player sets it when the reader picks one, with `astl-book-view`; a host that kept the pick sets it for the next visit. Default: none, the `kind` decides (two pages for a book, one for an exercise). |
+| `book-choice` | `spread` or `single`: the reader's view of a view of several pages under `book-view="auto"` (property `bookChoice`), which wins over its `kind`. The player sets it when the reader picks one, with `astl-book-view`; a host that kept the pick sets it for the next visit, and a host with its own switch sets it on every pick. Default: none, the `kind` decides (two pages for a book, one for an exercise). |
+| `book-switch` | `header` or `none`: where the reader's switch between two pages and one shows (property `bookSwitch`). `header`, the default: above the card, while two pages fit. `none`: nowhere, for a host that shows its own ([two pages or one](#two-pages-or-one)). Another value is `header`. A change applies at once. |
+| `page-keys` | `focus`, `page` or `none`: what the arrow keys do (property `pageKeys`). `focus`, the default: ← and → turn the pages (a spread at a time; mirrored right to left) while the focus is in the player, except in a control that uses them itself (a field, a list of options, a slider, a grid, a box that scrolls sideways) or with a modifier key. `page`: also while nothing on the page has the focus, for a host with one player. `none`: the keys do nothing. |
 
 ## Properties
 
@@ -225,8 +227,15 @@ exercise with two for a reader who picked two. A host that keeps the pick itself
 `book-choice` on the next visit. `book-view` `spread` or `single` fixes the view for the reader, and the player offers
 no switch: `single` keeps a host's views on one page. While two pages show, the player has the custom state `spread`
 (`astl-player:state(spread)` in a host's CSS), so a host can lay its own parts out around the view, such as a title
-as wide as the spread or as wide as one page. Policies, checks, scores, snapshots and the other events are the same
-for every kind and view.
+as wide as the spread or as wide as one page. A host that wants the switch in its own toolbar sets `book-switch="none"`:
+the player draws none, has the custom state `spread-fits` while the reader may pick (two pages fit and `book-view` is
+`auto`), and follows `book-choice`, which the host's switch sets; with `book-switch="none"` the header above the card is
+gone when nothing else is in it, so the card starts level with the table of contents. Policies, checks, scores,
+snapshots and the other events are the same for every kind and view.
+
+The arrow keys turn the pages too (`page-keys`): → is "Next" and ← is "Back" (the other way round right to left), a
+spread at a time, with the same rules (no way back under linear navigation) and the same focus on the new page's
+heading.
 
 ## Table of contents
 
