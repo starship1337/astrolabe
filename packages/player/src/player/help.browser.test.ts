@@ -4,7 +4,7 @@
  * its own and the overall result composed from those checks, nothing of it in a test until a revealing hand-in, rows
  * beside floated interactions, axe on every state.
  */
-import { type AttemptPolicy, PRACTICE_POLICY, TEST_POLICY } from '@astl/core';
+import { type AttemptPolicy, type Checker, PRACTICE_POLICY, TEST_POLICY } from '@astl/core';
 import { type AstlPlayer, definePlayer } from '@astl/player';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -35,6 +35,7 @@ async function mount(
   source: { fixture: string } | { html: string },
   policy: AttemptPolicy = PRACTICE_POLICY,
   locale = 'pl',
+  wrap: (checker: Checker) => Checker = (checker) => checker,
 ): Promise<{ player: AstlPlayer; view: string }> {
   const compiled =
     'fixture' in source
@@ -47,7 +48,7 @@ async function mount(
   await player.load({
     view: compiled.view,
     policy,
-    checker: localChecker(engine, compiled.key, policy),
+    checker: wrap(localChecker(engine, compiled.key, policy)),
     snapshot: null,
   });
   await player.updateComplete;
@@ -284,6 +285,76 @@ describe('a check of one interaction', () => {
       { ...PRACTICE_POLICY, checkScope: 'exercise' },
     );
     expect(buttons(rows(player)[0] as Element)).toEqual(['Podpowiedź 1 z 2']);
+  });
+});
+
+describe('a slow answer', () => {
+  /** A checker that holds each check and hint until the test lets it go. */
+  const held = () => {
+    const waiting: (() => void)[] = [];
+    const hold = <T>(work: () => Promise<T>): Promise<T> =>
+      new Promise<void>((resolve) => waiting.push(resolve)).then(work);
+    const wrap = (checker: Checker): Checker => ({
+      check: (request) => hold(() => checker.check(request)),
+      submit: (request) => checker.submit(request),
+      hint: (request) => hold(() => (checker.hint as NonNullable<Checker['hint']>)(request)),
+    });
+    return {
+      wrap,
+      release: () => {
+        for (const go of waiting.splice(0)) go();
+      },
+    };
+  };
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  it('a check that takes longer than a moment turns a ring on its "Sprawdź" and says "Sprawdzam…" to screen readers until the verdict comes; a quick one never shows it', async () => {
+    const slow = held();
+    const { player } = await mount(SEPARATE, PRACTICE_POLICY, 'pl', slow.wrap);
+    const [capital, prague] = rows(player);
+    player.setAnswers({ [await resolveRef('capital')]: 'Kraków', [await resolveRef('prague')]: 'Praga' });
+    await player.updateComplete;
+    check(capital).click();
+    await settle(player);
+    expect(check(capital).hasAttribute('data-busy')).toBe(false);
+    await wait(600);
+    expect(check(capital).hasAttribute('data-busy')).toBe(true);
+    expect(norm(check(capital))).toContain('Sprawdzam…');
+    expect(check(capital).getAttribute('aria-disabled')).toBe('true');
+    expect(getComputedStyle(check(capital), '::before').borderRadius).toBe('50%');
+    await expectNoSeriousViolations(player);
+    slow.release();
+    await vi.waitFor(() => expect(capital?.querySelector('.help-feedback')).not.toBeNull());
+    await settle(player);
+    expect(check(capital).hasAttribute('data-busy')).toBe(false);
+    expect(norm(check(capital))).not.toContain('Sprawdzam…');
+
+    const flagged: boolean[] = [];
+    new MutationObserver(() => flagged.push(check(prague).hasAttribute('data-busy'))).observe(root(player), {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-busy'],
+    });
+    check(prague).click();
+    await wait(50);
+    slow.release();
+    await vi.waitFor(() => expect(prague?.querySelector('.help-why')).not.toBeNull());
+    await wait(600);
+    expect(flagged).toEqual([]);
+  });
+
+  it('a hint that takes longer than a moment turns a ring on its button and says "Wczytuję podpowiedź…" until it shows', async () => {
+    const slow = held();
+    const { player } = await mount(SEPARATE, PRACTICE_POLICY, 'pl', slow.wrap);
+    const [capital] = rows(player);
+    hint(capital).click();
+    await wait(600);
+    expect(hint(capital).hasAttribute('data-busy')).toBe(true);
+    expect(norm(hint(capital))).toContain('Wczytuję podpowiedź…');
+    slow.release();
+    await vi.waitFor(() => expect(capital?.querySelector('.help-hints li')).not.toBeNull());
+    await settle(player);
+    expect(hint(capital).hasAttribute('data-busy')).toBe(false);
   });
 });
 

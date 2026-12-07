@@ -15,6 +15,7 @@
   "help.checkTask": "Check the task",
   "help.checkMany": "{count, plural, one {# question} other {# questions}}",
   "help.checkSummary": "{correct} of {total} correct",
+  "help.hintWaiting": "Getting the hint…",
   "help.why": "Why?",
   "error.hints_not_allowed": "Hints are not available in this exercise.",
   "error.hints_exhausted": "There are no more hints."

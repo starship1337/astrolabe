@@ -452,6 +452,52 @@ describe('<astl-player> practice', () => {
     }
   });
 
+  it('a whole check or a hand-in that takes longer than a moment turns a ring on its button and says so to screen readers, until it is done; a quick one never shows it', async () => {
+    const waiting: (() => void)[] = [];
+    const inner = fakeChecker();
+    const slow: Checker = {
+      check: (request) => new Promise<void>((go) => waiting.push(go)).then(() => inner.check(request)),
+      submit: (request) => new Promise<void>((go) => waiting.push(go)).then(() => inner.submit(request)),
+    };
+    const release = () => {
+      for (const go of waiting.splice(0)) go();
+    };
+    const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    const player = await mount({ checker: slow });
+    const check = button(player, 'Sprawdź') as HTMLButtonElement;
+    check.click();
+    await player.updateComplete;
+    expect(check.hasAttribute('data-busy')).toBe(false);
+    await pause(600);
+    await player.updateComplete;
+    expect(check.hasAttribute('data-busy')).toBe(true);
+    expect(check.textContent).toContain('Sprawdzam…');
+    release();
+    await vi.waitFor(() => expect(check.hasAttribute('data-busy')).toBe(false));
+    expect(check.textContent?.trim()).toBe('Sprawdź');
+
+    const quick = player.check();
+    await pause(50);
+    release();
+    await quick;
+    await pause(500);
+    await player.updateComplete;
+    expect(check.hasAttribute('data-busy')).toBe(false);
+
+    document.body.replaceChildren();
+    const test = await mount({ policy: TEST_POLICY, checker: slow });
+    const handIn = test.submit();
+    await pause(600);
+    await test.updateComplete;
+    const submit = $(test, '.actions .primary') as HTMLButtonElement;
+    expect(submit.hasAttribute('data-busy')).toBe(true);
+    expect(submit.textContent).toContain('Oddaję…');
+    release();
+    await handIn;
+    expect(test.state).toBe('submitted');
+  });
+
   it('shows checker errors politely and stays active', async () => {
     const problem = new CheckerError({
       type: 'urn:astrolabe:problem:unauthorized',

@@ -63,6 +63,7 @@ import pl from '../messages/help/pl.json' with { type: 'json' };
 import { PLAYER_NAMESPACE, playerMessages } from '../messages.js';
 import { runtime } from '../runtime.js';
 import { cleanContent } from './view.js';
+import { SLOW_MS } from './waiting.js';
 
 /** The help strings of the player namespace: in this module, so a view without help never loads them. */
 export const helpMessages: readonly MessageCatalog[] = [
@@ -225,6 +226,9 @@ interface Row {
   used: number;
   total: number;
   pending: boolean;
+  /** Its check, or its hint request, has taken longer than SLOW_MS: that button shows it waits. */
+  checkBusy: boolean;
+  hintBusy: boolean;
   /** Problem code of the last hint request. */
   problem: string | null;
   verdict: GroupVerdict | null;
@@ -242,6 +246,8 @@ interface CheckRow {
   /** The language of an author's label (the content's), else null (UI text). */
   readonly lang: string | null;
   readonly summaryId: string;
+  /** Its check has taken longer than SLOW_MS: its button shows it waits. */
+  busy: boolean;
 }
 
 /** Where an element's row goes: after the block of the page (or column, frame, task or sub-task) that holds it. */
@@ -326,6 +332,8 @@ export function mountHelp(host: HelpHost): Help {
       used: 0,
       total: offer.hints.length,
       pending: false,
+      checkBusy: false,
+      hintBusy: false,
       problem: null,
       verdict: null,
       feedback: null,
@@ -447,6 +455,7 @@ export function mountHelp(host: HelpHost): Help {
       label: own === '' ? t('action.check') : own,
       lang: own === '' ? null : lang,
       summaryId: `astl-check-summary-${checkRows.length}`,
+      busy: false,
     });
   };
   for (const { element, targets } of explicit) {
@@ -509,6 +518,32 @@ export function mountHelp(host: HelpHost): Help {
     for (const check of checkRows) render(checkView(check), check.box);
   };
 
+  /**
+   * Runs a check, and once it has taken longer than SLOW_MS says so through `busy` (its button shows a turning ring
+   * and, to assistive tech, that it is checking) until it is done, whatever its outcome.
+   */
+  const waiting = async (busy: (on: boolean) => void, work: () => Promise<unknown>): Promise<void> => {
+    let shown = false;
+    const slow = setTimeout(() => {
+      shown = true;
+      busy(true);
+      update();
+    }, SLOW_MS);
+    try {
+      await work();
+    } finally {
+      clearTimeout(slow);
+      if (shown) {
+        busy(false);
+        update();
+      }
+    }
+  };
+
+  /** What a waiting button says to assistive tech, after its name. */
+  const working = (busy: boolean, key: string): TemplateResult | typeof nothing =>
+    busy ? html`<span class="astl-vh">${t(key)}</span>` : nothing;
+
   /** How a check's questions came out ("2 of 3 correct"), once each has a result; null while one has none. */
   const summaryOf = (check: CheckRow): string | null => {
     const results = check.targets.map((id) => {
@@ -533,13 +568,20 @@ export function mountHelp(host: HelpHost): Help {
         part="check-button"
         aria-describedby=${summary === null ? nothing : check.summaryId}
         aria-disabled=${controller.canCheck() ? nothing : 'true'}
+        ?data-busy=${check.busy}
         @click=${() => {
-          if (controller.canCheck()) void host.checkMany(check.targets);
+          if (!controller.canCheck()) return;
+          void waiting(
+            (on) => {
+              check.busy = on;
+            },
+            () => host.checkMany(check.targets),
+          );
         }}
       >
         <span lang=${check.lang ?? nothing}>${check.label}</span><span class="astl-vh">
           ${t('help.checkMany', { count: check.targets.length })}</span
-        >
+        >${working(check.busy, 'action.checking')}
       </button>
       ${summary === null ? nothing : html`<span class="help-summary" part="check-summary" id=${check.summaryId}>${summary}</span>`}
     </div>`;
@@ -551,6 +593,10 @@ export function mountHelp(host: HelpHost): Help {
     entry.pending = true;
     entry.problem = null;
     update();
+    const slow = setTimeout(() => {
+      entry.hintBusy = true;
+      update();
+    }, SLOW_MS);
     try {
       if (checker?.hint === undefined) throw checker === null ? 'no_checker' : 'hints_not_allowed';
       const hint = await checker.hint({ element: entry.id });
@@ -571,7 +617,9 @@ export function mountHelp(host: HelpHost): Help {
       entry.problem = code;
       host.announce(problemText(code));
     } finally {
+      clearTimeout(slow);
       entry.pending = false;
+      entry.hintBusy = false;
       const active = host.root instanceof ShadowRoot ? host.root.activeElement : document.activeElement;
       // The hint is in its row, or at the top of its question.
       const holder = entry.top !== null && host.hintPosition() === 'top' ? entry.top : entry.box;
@@ -634,9 +682,10 @@ export function mountHelp(host: HelpHost): Help {
               title=${top ? label : nothing}
               aria-describedby=${cost > 0 ? costId : nothing}
               aria-disabled=${entry.pending ? 'true' : nothing}
+              ?data-busy=${entry.hintBusy}
               @click=${() => void ask(entry)}
             >
-              ${top ? html`<span aria-hidden="true">?</span><span class="astl-vh">${label}</span>` : label}</button
+              ${top ? html`<span aria-hidden="true">?</span><span class="astl-vh">${label}</span>` : label}${working(entry.hintBusy, 'help.hintWaiting')}</button
             >${top ? nothing : costView}</span
           >`;
     const hintsView =
@@ -677,8 +726,15 @@ export function mountHelp(host: HelpHost): Help {
                     class="button"
                     part="check-button"
                     aria-disabled=${controller.canCheck() ? nothing : 'true'}
+                    ?data-busy=${entry.checkBusy}
                     @click=${() => {
-                      if (controller.canCheck()) void host.check(entry.id);
+                      if (!controller.canCheck()) return;
+                      void waiting(
+                        (on) => {
+                          entry.checkBusy = on;
+                        },
+                        () => host.check(entry.id),
+                      );
                     }}
                   >
                     ${
@@ -687,7 +743,7 @@ export function mountHelp(host: HelpHost): Help {
                         : entry.named
                           ? `${t('action.check')} ${entry.check}`
                           : html`${t('action.check')}<span class="astl-vh"> ${entry.check}</span>`
-                    }
+                    }${working(entry.checkBusy, 'action.checking')}
                   </button>`
                 : nothing
             }${top ? nothing : offerView}
@@ -839,7 +895,8 @@ export function mountHelp(host: HelpHost): Help {
 // "Check" comes first, then the hint: its cost stays by its button (closer than "Check" is) and wraps under it. At the
 // top of a question the hint is a round "?" at the end of the line, its cost before it, the hints given under them.
 // The "?" is as wide as a button of one line is tall, so it stays round with larger text; when its cost wraps, the
-// cost's lines and the "?" keep to the end.
+// cost's lines and the "?" keep to the end. A hint that takes a while turns its ring (the player's `data-busy`) in
+// place of the "?".
 const helpSheet = css`
   .canvas .astl-help {
     display: flex;
@@ -972,6 +1029,12 @@ const helpSheet = css`
   .help-problem {
     margin: 0;
     color: var(--astl-ink);
+  }
+  .help-hint-compact[data-busy]::before {
+    margin-inline-end: 0;
+  }
+  .help-hint-compact[data-busy] > [aria-hidden='true'] {
+    display: none;
   }
 `.styleSheet;
 

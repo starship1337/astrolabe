@@ -391,6 +391,34 @@ export const playerStyles: CSSResultGroup = [
       outline-offset: var(--astl-focus-offset);
     }
   `,
+  // A check, a hint or a hand-in that takes a while (data-busy, after a moment, so a quick answer never flashes): a ring
+  // before the button's name, in the text's colour so forced colours keep it; it turns, but stands still under reduced
+  // motion.
+  css`
+    .button[data-busy]::before {
+      content: '';
+      display: inline-block;
+      box-sizing: border-box;
+      inline-size: 1em;
+      block-size: 1em;
+      margin-inline-end: var(--astl-space-2);
+      border: 2px solid currentColor;
+      border-inline-end-color: transparent;
+      border-radius: 50%;
+      vertical-align: -0.125em;
+      animation: astl-busy 0.9s linear infinite;
+    }
+    @keyframes astl-busy {
+      to {
+        transform: rotate(1turn);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .button[data-busy]::before {
+        animation: none;
+      }
+    }
+  `,
   // Forced colours draw a Canvas backplate behind text, which hides a HighlightText label on a Highlight fill. The
   // filled controls use only system colours there (the forced tokens), so they keep their own.
   css`

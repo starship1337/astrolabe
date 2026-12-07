@@ -81,6 +81,7 @@ import {
   sha256Hex,
   viewTags,
 } from './view.js';
+import { SLOW_MS } from './waiting.js';
 
 type PlayerElement = HTMLElement & PlayerElementApi;
 
@@ -264,6 +265,8 @@ export class AstlPlayer extends LitElement {
   #widthFrame = 0;
   /** Page headings, null where a page has none (a single page without a label). */
   #headings: (HTMLElement | null)[] = [];
+  /** The foot's button that shows it waits (a check or a hand-in that took longer than SLOW_MS), or null. */
+  #busy: 'check' | 'submit' | null = null;
   #sourceChecker: Checker | null = null;
   #endpointChecker: { readonly endpoint: string; readonly checker: Checker } | null = null;
   #loadError: string | null = null;
@@ -337,11 +340,31 @@ export class AstlPlayer extends LitElement {
     if (controller === null) return null;
     const check = id === undefined ? null : this.#checkElement(id);
     if (check !== null) return this.#checkMany(checkFor(check.getAttribute(CHECK_FOR_ATTRIBUTE)));
-    return this.#run(() =>
-      id === undefined || controller.pages.some((p) => p.id === id)
-        ? controller.check(id)
-        : controller.checkElement(id),
-    );
+    const run = () =>
+      this.#run(() =>
+        id === undefined || controller.pages.some((p) => p.id === id)
+          ? controller.check(id)
+          : controller.checkElement(id),
+      );
+    // The whole check is the foot's "Check": that button shows it waits.
+    return id === undefined ? this.#waiting('check', run) : run();
+  }
+
+  /** Runs `work`; once it has taken longer than SLOW_MS the foot's button for `kind` shows that it waits, until done. */
+  async #waiting<T>(kind: 'check' | 'submit', work: () => Promise<T>): Promise<T> {
+    const slow = setTimeout(() => {
+      this.#busy = kind;
+      this.requestUpdate();
+    }, SLOW_MS);
+    try {
+      return await work();
+    } finally {
+      clearTimeout(slow);
+      if (this.#busy === kind) {
+        this.#busy = null;
+        this.requestUpdate();
+      }
+    }
   }
 
   /** A Check element of the mounted view by its view id, or null. */
@@ -385,7 +408,7 @@ export class AstlPlayer extends LitElement {
       return null;
     }
     try {
-      const response = await controller.submit();
+      const response = await this.#waiting('submit', () => controller.submit());
       await this.updateComplete;
       this.#query('.result')?.focus();
       return response;
@@ -726,7 +749,8 @@ export class AstlPlayer extends LitElement {
   }
 
   #renderActions(c: AttemptController, t: Translate): TemplateResult | typeof nothing {
-    if (c.readOnly) return nothing;
+    // While a test is handed in, its "Hand in" stays (unavailable) so a slow hand-in can show that it waits.
+    if (c.readOnly && !(this.#state === 'submitting' && c.policy.mode === 'test')) return nothing;
     if (this.#confirming) {
       return html`<div
         class="confirm"
@@ -772,11 +796,12 @@ export class AstlPlayer extends LitElement {
                 type="button"
                 class="button primary"
                 aria-disabled=${c.canCheck() ? nothing : 'true'}
+                ?data-busy=${this.#busy === 'check'}
                 @click=${() => {
                   if (c.canCheck()) void this.check();
                 }}
               >
-                ${t('action.check')}
+                ${t('action.check')}${this.#busy === 'check' ? html`<span class="astl-vh">${t('action.checking')}</span>` : nothing}
               </button>`
         }
       </div>`;
@@ -787,9 +812,10 @@ export class AstlPlayer extends LitElement {
           type="button"
           class="button primary"
           aria-disabled=${c.canSubmit() ? nothing : 'true'}
+          ?data-busy=${this.#busy === 'submit'}
           @click=${() => this.#onSubmit()}
         >
-          ${t('action.submit')}
+          ${t('action.submit')}${this.#busy === 'submit' ? html`<span class="astl-vh">${t('action.submitting')}</span>` : nothing}
         </button>
       </div>`;
     }
