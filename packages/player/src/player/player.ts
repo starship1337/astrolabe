@@ -1321,7 +1321,21 @@ export class AstlPlayer extends LitElement {
     if (from !== undefined && this.#spread && this.#shown(from)[0] !== first) {
       this.#book?.turn(this.#pages.slice(first, last + 1), from < index ? 1 : -1, this.#doc?.dir === 'rtl');
     }
-    if (focus) (this.#headings[index] ?? this.#query('.canvas'))?.focus();
+    if (focus) this.#focusPage(this.#headings[index] ?? this.#query('.canvas'));
+  }
+
+  /**
+   * Focuses a new page's heading (or the canvas) without the browser's own scroll: after a turn from the card's foot
+   * the heading is out of view, and Chromium centres what it scrolls in for focus, so the page started mid-screen under
+   * whatever the host shows above the player. Then, when the heading is not in view, the player's top goes to the top
+   * of the screen (the host's `scroll-padding-top` and the player's `scroll-margin-top` apply).
+   */
+  #focusPage(target: HTMLElement | null): void {
+    if (target === null) return;
+    target.focus({ preventScroll: true });
+    const box = target.getBoundingClientRect();
+    if (box.top >= 0 && box.bottom <= innerHeight) return;
+    this.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
 
   /** First and last page shown with page `index`: its spread in a spread (the last one may hold one page), else it. */

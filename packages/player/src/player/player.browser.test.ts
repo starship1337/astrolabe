@@ -420,6 +420,38 @@ describe('<astl-player> practice', () => {
     expect(deepActive()?.textContent).toBe('Strona 2');
   });
 
+  it('brings a page turned from out of view to the top of the screen (under the host scroll padding), never to its middle, and moves nothing when the new heading is in view', async () => {
+    const long = Array.from({ length: 40 }, (_, n) => `<p>Akapit ${n + 1} o lisach, kretach i wydrach.</p>`);
+    const view = VIEW.replace('<p>Lis to ', `${long.join('')}<p>Lis to `);
+    const above = document.createElement('div');
+    above.style.blockSize = '600px';
+    const below = document.createElement('div');
+    below.style.blockSize = '1500px';
+    document.documentElement.style.scrollPaddingTop = '48px';
+    try {
+      const player = await mount({ view });
+      document.body.prepend(above);
+      document.body.append(below);
+      const next = button(player, 'Dalej') as HTMLButtonElement;
+      next.scrollIntoView({ block: 'end', behavior: 'instant' });
+      const heading = $(player, '.astl-page-heading') as HTMLElement;
+      expect(heading.getBoundingClientRect().bottom).toBeLessThan(0);
+
+      next.click();
+      await player.updateComplete;
+      expect(deepActive()?.textContent).toBe('Strona 2');
+      expect(Math.round(player.getBoundingClientRect().top)).toBe(48);
+
+      const at = scrollY;
+      (button(player, 'Wstecz') as HTMLButtonElement).click();
+      await player.updateComplete;
+      expect(deepActive()?.textContent).toBe('Rozgrzewka');
+      expect(scrollY).toBe(at);
+    } finally {
+      document.documentElement.style.removeProperty('scroll-padding-top');
+    }
+  });
+
   it('shows checker errors politely and stays active', async () => {
     const problem = new CheckerError({
       type: 'urn:astrolabe:problem:unauthorized',
