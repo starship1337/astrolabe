@@ -1,0 +1,142 @@
+/**
+ * examples/notebook: one page in the look of a school notebook. At 1280 px it shows squared paper, every text in the
+ * bundled handwriting face, frames drawn by hand, a sticky note with its tape and marks drawn around words, and its gap
+ * grades. At 320 px the worked example and the note stack, the note keeps its tape and nothing scrolls sideways. Dark
+ * and high contrast at 768 px, and the Polish twin, which grades with "Sprawdź". Axe finds nothing serious in any.
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, type Page, test } from '@playwright/test';
+import { STATIC_ORIGIN } from './support/env.js';
+import { compileExercise, IN_BROWSER_SECRET } from './support/exercise.js';
+import { repoRoot } from './support/fixtures.mjs';
+import {
+  expectNoSeriousViolations,
+  expectVerdict,
+  LABELS,
+  labels,
+  player,
+  screenshots,
+  waitReady,
+} from './support/player.js';
+
+const PATH = '/examples/notebook/';
+/** The `<astl-doc>` of a page of the example. */
+const sourceOf = (file: string) =>
+  /<astl-doc[\s\S]*?<\/astl-doc>/.exec(
+    readFileSync(join(repoRoot, 'examples/notebook', file), 'utf8'),
+  )?.[0] ?? '';
+// astrolabe.js compiles with its public secret and the page path as salt: the same ids as in the browser.
+const english = await compileExercise(sourceOf('index.html'), IN_BROWSER_SECRET, PATH);
+const polish = await compileExercise(sourceOf('pl.html'), IN_BROWSER_SECRET, `${PATH}pl.html`);
+/** The player's copy of the page (in its shadow root; the source in its light DOM is never drawn). */
+const page = (tab: Page) => player(tab).locator('.canvas astl-page');
+
+/** Opens the example at `width` in `theme` (the page follows the system; `hc` is the page's own attribute). */
+async function open(tab: Page, width: number, theme: 'light' | 'dark' | 'hc' = 'light', path = PATH) {
+  await tab.setViewportSize({ width, height: 900 });
+  await tab.emulateMedia({ colorScheme: theme === 'dark' ? 'dark' : 'light' });
+  await tab.goto(STATIC_ORIGIN + path);
+  if (theme === 'hc') await tab.evaluate(() => document.documentElement.setAttribute('data-theme', 'hc'));
+  await waitReady(tab);
+  await tab.evaluate(() => document.fonts.ready);
+}
+
+/** Nothing wider than the window: the page scrolls only down. */
+async function expectNoSidewaysScroll(tab: Page, width: number) {
+  expect(await tab.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+}
+
+test('the English page and its Polish twin hold the same exercise: the same elements and looks, in another language', () => {
+  // Text, ids and labels aside, every tag and attribute is the same, in the same order.
+  const shape = (source: string) =>
+    source
+      .replace(/>[^<]*</g, '><')
+      .replace(/\s(id|label|lang)="[^"]*"/g, '')
+      .replace(/\s+/g, ' ');
+  expect(shape(polish.source)).toBe(shape(english.source));
+});
+
+test('the gallery fixture gap-notebook-page is the exercise of the English page, so the visual check sees the example', () => {
+  const fixture = readFileSync(
+    join(repoRoot, 'packages/components/src/gap/fixtures/gap-notebook-page/source.html'),
+    'utf8',
+  );
+  const normal = (text: string) => text.replace(/\s+/g, ' ').trim();
+  expect(normal(fixture)).toBe(normal(english.source));
+});
+
+test('Given the notebook page at 1280 px, Then it shows squared paper, handwriting, frames and marks, And its gap grades', async ({
+  page: tab,
+}) => {
+  await open(tab, 1280);
+  await expect(page(tab)).toHaveAttribute('paper', 'squares');
+  // The bundled face, loaded, is the text's first face.
+  expect(await tab.evaluate(() => document.fonts.check('22px "Patrick Hand"'))).toBe(true);
+  await expect(page(tab).locator('p').first()).toHaveCSS('font-family', /^"Patrick Hand"/);
+  await expect(page(tab).locator('h2')).toHaveCSS('font-family', /^"Patrick Hand"/);
+  await expect(page(tab).locator('astl-box[variant="sketch"]')).toHaveCount(3);
+  await expect(page(tab).locator('astl-box[variant="note"]')).toHaveCount(1);
+  await expect(page(tab).locator('astl-box[paper="lines"]')).toHaveCount(1);
+  await expect(page(tab).locator('astl-badge')).toHaveText(['1', '2', '3']);
+  // The wavy lines and the circle are pencil strokes; the highlight is marked text.
+  for (const shape of ['wavy', 'circle']) {
+    for (const mark of await page(tab).locator(`astl-ink[shape="${shape}"]`).all())
+      await expect(mark.locator('svg path').first()).toBeAttached();
+  }
+  await expect(page(tab).locator('astl-ink[shape="highlight"]')).toHaveAttribute('role', 'mark');
+  await expectNoSeriousViolations(tab);
+
+  await player(tab).getByRole('textbox').fill('57');
+  await player(tab)
+    .getByRole('button', { name: new RegExp(`^${LABELS.check}`) })
+    .click();
+  await expectVerdict(tab, await english.resolve('your-turn'), 'correct');
+  await screenshots(tab, 'notebook');
+});
+
+test('Given the notebook page at 320 px, Then the worked example and the note stack, the note keeps its tape and nothing scrolls sideways', async ({
+  page: tab,
+}) => {
+  await open(tab, 320);
+  const worked = await page(tab).locator('astl-columns astl-box[variant="sketch"]').boundingBox();
+  const note = await page(tab).locator('astl-box[variant="note"]').boundingBox();
+  expect(note?.y ?? 0).toBeGreaterThanOrEqual((worked?.y ?? 0) + (worked?.height ?? 0));
+  // Its tape is the note's ::before: a strip with a colour.
+  const tape = await page(tab)
+    .locator('astl-box[variant="note"]')
+    .evaluate((el) => {
+      const style = getComputedStyle(el, '::before');
+      return { content: style.content, background: style.backgroundColor, height: parseFloat(style.height) };
+    });
+  expect(tape.content).not.toBe('none');
+  expect(tape.background).not.toBe('rgba(0, 0, 0, 0)');
+  expect(tape.height).toBeGreaterThan(0);
+  await expectNoSidewaysScroll(tab, 320);
+  await expectNoSeriousViolations(tab);
+});
+
+for (const theme of ['dark', 'hc'] as const) {
+  test(`Given the notebook page at 768 px in ${theme}, Then nothing scrolls sideways and axe finds nothing serious`, async ({
+    page: tab,
+  }) => {
+    await open(tab, 768, theme);
+    await expect(page(tab).locator('astl-box')).toHaveCount(5);
+    await expectNoSidewaysScroll(tab, 768);
+    await expectNoSeriousViolations(tab);
+  });
+}
+
+test('Given the Polish twin at 1280 px, Then the same page shows in Polish and its gap grades with "Sprawdź"', async ({
+  page: tab,
+}) => {
+  await open(tab, 1280, 'light', `${PATH}pl.html`);
+  await expect(page(tab).locator('h2')).toHaveText('Sprytne dodawanie');
+  await expect(page(tab).locator('astl-box')).toHaveCount(5);
+  await player(tab).getByRole('textbox').fill('57');
+  await player(tab)
+    .getByRole('button', { name: new RegExp(`^${labels('pl').check}`) })
+    .click();
+  await expectVerdict(tab, await polish.resolve('kolej'), 'correct', 'pl');
+  await expectNoSeriousViolations(tab);
+});

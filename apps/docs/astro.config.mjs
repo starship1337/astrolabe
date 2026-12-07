@@ -136,7 +136,7 @@ export default defineConfig({
         },
         {
           label: 'Examples',
-          items: ['examples/player', 'examples/authoring-kit', 'examples/tiptap'],
+          items: ['examples/player', 'examples/notebook', 'examples/authoring-kit', 'examples/tiptap'],
         },
         'playground',
         { label: 'Decisions', items: [{ autogenerate: { directory: 'decisions' } }] },

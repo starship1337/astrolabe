@@ -151,6 +151,30 @@ const SHOTS = [
     crop: 'main',
   },
   {
+    example: 'notebook',
+    state: 'checked',
+    server: 'static',
+    path: '/examples/notebook/',
+    viewport: DESKTOP,
+    ready: playerReady,
+    async act(page) {
+      const player = page.locator('astl-player');
+      await player.getByRole('textbox').fill('57');
+      await player.getByRole('button', { name: /^Check/ }).click();
+      await player.locator('span.astl-verdict[data-verdict="correct"]').waitFor();
+    },
+    crop: 'main',
+  },
+  {
+    example: 'notebook',
+    state: 'phone',
+    server: 'static',
+    path: '/examples/notebook/pl.html',
+    viewport: PHONE,
+    ready: playerReady,
+    crop: 'main',
+  },
+  {
     example: 'static-html',
     state: 'checked',
     server: 'static',

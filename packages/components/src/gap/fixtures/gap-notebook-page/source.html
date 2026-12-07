@@ -1,0 +1,47 @@
+<astl-doc lang="en" paper="squares">
+  <astl-style for="astl-doc" style="font-family: var(--astl-font-hand), cursive"></astl-style>
+  <astl-style for="h2" style="font-family: var(--astl-font-hand), cursive"></astl-style>
+  <astl-style for="astl-box-title" style="font-family: var(--astl-font-hand), cursive"></astl-style>
+  <astl-style for="astl-badge" style="font-size: 100%"></astl-style>
+  <astl-style name="title" label="Title" style="color: var(--astl-palette-1); font-size: 40px"></astl-style>
+  <astl-style name="pen" label="Red pen" style="color: var(--astl-palette-2)"></astl-style>
+  <astl-style name="tick" label="Tick" style="color: var(--astl-palette-5); font-weight: 700"></astl-style>
+  <astl-style name="tint" label="Blue tint" style="background-color: var(--astl-palette-1-soft)"></astl-style>
+  <h2 class="title">Clever <astl-ink id="title" shape="highlight">adding</astl-ink></h2>
+  <p>
+    <astl-badge id="step-1" shape="circle" fill="outline" palette="1">1</astl-badge> The numbers we add are the
+    <astl-ink id="addends" shape="wavy" palette="2">addends</astl-ink>, and the result is the
+    <astl-ink id="sum" shape="wavy" palette="2">sum</astl-ink>.
+  </p>
+  <astl-box variant="sketch" palette="1" class="tint">
+    <p>27 + 15 = 42 <span class="pen">→</span> 27 and 15 are the addends, 42 is the sum.</p>
+  </astl-box>
+  <p>
+    <astl-badge id="step-2" shape="circle" fill="outline" palette="1">2</astl-badge> Look for pairs that make
+    <astl-ink id="ten" palette="2">a full ten</astl-ink>.
+  </p>
+  <astl-columns style="gap: 32px; align-items: center">
+    <astl-column style="flex-grow: 3">
+      <astl-box variant="sketch" palette="1" class="tint">
+        <p>27 + 15 + 13</p>
+        <p><span class="pen">↓</span> (27 + 13) + 15 = 40 + 15 = 55</p>
+      </astl-box>
+    </astl-column>
+    <astl-column style="flex-grow: 2">
+      <astl-box variant="note">
+        <p>Full tens are much easier to add!</p>
+      </astl-box>
+    </astl-column>
+  </astl-columns>
+  <p><astl-badge id="step-3" shape="circle" fill="outline" palette="1">3</astl-badge> Your turn:</p>
+  <astl-box variant="sketch" palette="1" class="tint">
+    <p>6 + 47 + 4 = <astl-gap id="your-turn" answer="57"></astl-gap></p>
+  </astl-box>
+  <astl-box variant="soft" paper="lines" palette="4" style="border: 2px solid var(--astl-palette-4); border-radius: 16px">
+    <astl-box-title class="pen" style="font-size: 32px">Remember</astl-box-title>
+    <ul style="list-style: none; padding-inline-start: 8px">
+      <li><span class="tick">✓</span> You can swap the addends: the sum stays the same.</li>
+      <li><span class="tick">✓</span> First join the numbers into full tens.</li>
+    </ul>
+  </astl-box>
+</astl-doc>

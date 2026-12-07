@@ -1,0 +1,44 @@
+---
+title: A notebook page
+description: One explanation page in the look of a school notebook - squared paper, handwriting, frames drawn by hand, a sticky note, marks around words and a gap that grades.
+sidebar:
+  label: Notebook page
+---
+
+import { Code } from '@astrojs/starlight/components';
+import NotebookExample from '../../../components/NotebookExample.astro';
+import { notebookExercise } from '../../../lib/examples.ts';
+
+One page that explains and then asks, the way a teacher writes it in a notebook: the exercise of `examples/notebook`,
+compiled in this page and graded here. Type the sum in the gap and press "Check"; make the window narrow and the
+worked example and the sticky note stack.
+
+<NotebookExample />
+
+## The source
+
+This is the `<astl-doc>` of `examples/notebook/index.html` (run it with `pnpm dev:static`, its Polish twin is
+`pl.html`). Everything in it is the [content format](/reference/content-format/): no script, no CSS of its own.
+
+<Code code={notebookExercise} lang="html" title="examples/notebook/index.html" />
+
+## What it uses
+
+- **Squared paper** on the document, ruled lines in the "Remember" frame: [Paper](/reference/content-format/#paper).
+- **Handwriting** for every text, the headings and the frame titles: `font-family: var(--astl-font-hand)` in
+  [named styles](/reference/content-format/#named-styles) (`for="astl-doc"`, `for="h2"`, `for="astl-box-title"`),
+  and the group palette's colours as `var(--astl-palette-1)`: [Authors' styles](/reference/content-format/#authors-styles).
+- **Step numbers** in circles: `<astl-badge shape="circle" fill="outline">`, as large as the text around them:
+  [Badges](/reference/content-format/#badges).
+- **Marks around words:** a highlight in the title, wavy underlines, a circle:
+  [Hand-drawn marks](/reference/content-format/#hand-drawn-marks).
+- **Frames:** sketches with a tint, a sticky note beside a worked example in a [layout](/reference/content-format/#layouts),
+  a tinted frame with a border of its own on lines: [Frames](/reference/content-format/#frames). Its border is solid:
+  dashed, dotted and double borders tell the verdicts apart.
+- **A gap** in a frame, with its own "Check".
+
+The page around the player bundles one handwriting face, so the page looks the same on every device and its digits
+cannot be misread: Patrick Hand (SIL Open Font License 1.1), in `examples/notebook/fonts/` with its licence, set as
+`--astl-font-hand`. A handwriting face reads smaller than print, so the page also sets the content a size up
+(`--astl-size-content: 1.375rem`), and the paper grows with it. Both are tokens:
+[The handwriting face](/guides/looks/#the-handwriting-face).

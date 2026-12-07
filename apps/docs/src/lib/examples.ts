@@ -2,6 +2,7 @@
  * Exercise sources the docs show and play, taken from the repository's examples so the pages never drift from them.
  */
 import nodeServerExercise from '../../../../examples/node-server/exercise.html?raw';
+import notebookPage from '../../../../examples/notebook/index.html?raw';
 import staticPage from '../../../../examples/static-html/index.html?raw';
 
 /** The `<astl-doc>` of an HTML page, without the page's indentation. */
@@ -20,6 +21,9 @@ export const staticExercise: string = docOf(staticPage);
 
 /** `examples/node-server/exercise.html`: the same exercise, compiled on the server. */
 export const backendExercise: string = docOf(nodeServerExercise);
+
+/** `examples/notebook`: one explanation page in the look of a school notebook, with a gap to check. */
+export const notebookExercise: string = docOf(notebookPage);
 
 /** The smallest useful exercise: one gap, one closed question (also in the README). */
 export const firstExercise = `<astl-doc lang="en">
