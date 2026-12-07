@@ -223,8 +223,10 @@ the player also keeps it in `localStorage` (key `astl:book-view`, one for every 
 next one with it. The reader's pick wins over the kind: a book starts with one page for a reader who picked one, an
 exercise with two for a reader who picked two. A host that keeps the pick itself listens to the event and sets
 `book-choice` on the next visit. `book-view` `spread` or `single` fixes the view for the reader, and the player offers
-no switch: `single` keeps a host's views on one page. Policies, checks, scores, snapshots and the other events are the
-same for every kind and view.
+no switch: `single` keeps a host's views on one page. While two pages show, the player has the custom state `spread`
+(`astl-player:state(spread)` in a host's CSS), so a host can lay its own parts out around the view, such as a title
+as wide as the spread or as wide as one page. Policies, checks, scores, snapshots and the other events are the same
+for every kind and view.
 
 ## Table of contents
 

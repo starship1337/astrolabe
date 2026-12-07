@@ -254,6 +254,8 @@ export class AstlPlayer extends LitElement {
   #doc: HTMLElement | null = null;
   /** Two pages or one for a view of several pages, mounted from its module (player/book.ts); null for one page. */
   #book: Book | null = null;
+  /** The player's custom states, for a host's CSS: `spread` while two pages show side by side (`:state(spread)`). */
+  readonly #internals = this.attachInternals();
   /** The table of contents (player/contents.ts), mounted with a view of several pages; null for anything else. */
   #contents: Contents | null = null;
   /** The book measures its room again once the contents have moved (beside the card, or into a drawer). */
@@ -509,6 +511,9 @@ export class AstlPlayer extends LitElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    // A host lays its own parts out around the view (a title as wide as two pages): the state follows every render.
+    if (this.#spread) this.#internals.states.add('spread');
+    else this.#internals.states.delete('spread');
     if (changed.has('theme')) this.dataset.theme = this.#theme();
     if (changed.has('hintPosition')) this.#help?.refresh();
     if (changed.has('pageNav') && this.#controller !== null) void this.#syncContents();

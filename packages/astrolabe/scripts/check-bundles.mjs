@@ -100,7 +100,10 @@ const BUDGETS = {
   // pl, the timer around the checker's call) and a turned page's top brought into view came to 112.5 / 38.2. 113 /
   // 38.5 until 2026-12-07: hand-drawn marks (keeping one in the cleaning, its shapes in the format, the import of
   // their module) came to 113.0 / 38.4, a few bytes over. The rest of them comes with their views (`ink` below).
-  firstLoad: { raw: 113.5 * KIB, gzip: 38.5 * KIB },
+  // 113.5 / 38.5 until 2026-12-07: two pages or one in every view of several pages (the book module's import for any
+  // of them, its start by kind, the contents' fold) and the player's custom state `spread` came to 113.2 / 38.5, a few
+  // bytes over.
+  firstLoad: { raw: 113.5 * KIB, gzip: 38.75 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog.
   element: { raw: 32 * KIB, gzip: 10 * KIB },

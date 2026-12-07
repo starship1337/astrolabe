@@ -1142,10 +1142,13 @@ describe('<astl-player> book', () => {
     await expect.poll(() => $(player, '.views')).not.toBeNull();
     expect(shownPages(player)).toEqual([1]);
     expect(button(player, 'Jedna strona')?.getAttribute('aria-pressed')).toBe('true');
+    expect(player.matches(':state(spread)')).toBe(false);
     button(player, 'Dwie strony')?.click();
     await player.updateComplete;
     expect(shownPages(player)).toEqual([1, 2]);
     expect([picks, player.getAttribute('book-choice')]).toEqual([[{ view: 'spread' }], 'spread']);
+    // A host's CSS sees two pages: `:state(spread)`.
+    expect(player.matches(':state(spread)')).toBe(true);
     // A pick the host kept: an exercise starts with two pages, a book with one.
     const two = await mount({ view: exercise, attributes: { 'book-choice': 'spread' } });
     await expect.poll(() => shownPages(two)).toEqual([1, 2]);
@@ -1156,6 +1159,7 @@ describe('<astl-player> book', () => {
     await page.viewport(1280, 900);
     await expect.poll(() => $(player, '.views')).toBeNull();
     expect(shownPages(player)).toEqual([1]);
+    expect(player.matches(':state(spread)')).toBe(false);
   });
 
   for (const width of [320, 1280, 1600]) {
