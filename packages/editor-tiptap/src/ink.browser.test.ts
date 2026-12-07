@@ -107,6 +107,7 @@ describe('the "Hand-drawn mark" menu', () => {
     const popup = await openInk(editor);
     expect(choice(popup, 0, 'circle').textContent?.trim()).toBe('Kółko');
     expect(choice(popup, 0, 'highlight').textContent?.trim()).toBe('Zakreślacz');
+    expect(choice(popup, 0, 'wavy').textContent?.trim()).toBe('Falka');
     await expectNoSeriousViolations(popup);
   });
 
@@ -161,7 +162,7 @@ describe('marks in a source', () => {
     '<p><astl-ink id="i1">circle</astl-ink> <astl-ink id="i2" shape="underline" palette="4">underline</astl-ink> ' +
       '<astl-ink id="i3" shape="double">double</astl-ink> <astl-ink id="i4" shape="box">box</astl-ink> ' +
       '<astl-ink id="i5" shape="strike"><strong>strike</strong></astl-ink> ' +
-      '<astl-ink id="i6" shape="highlight">highlight</astl-ink></p>',
+      '<astl-ink id="i6" shape="highlight">highlight</astl-ink> <astl-ink id="i7" shape="wavy">wavy</astl-ink></p>',
   );
 
   it('round-trip, and the surface shows each with its stand-in', async () => {
@@ -170,7 +171,7 @@ describe('marks in a source', () => {
     const marks = new Map(
       [...(surface(editor)?.querySelectorAll<HTMLElement>('astl-ink') ?? [])].map((el) => [el.id, el]),
     );
-    expect([...marks.keys()]).toEqual(['i1', 'i2', 'i3', 'i4', 'i5', 'i6']);
+    expect([...marks.keys()]).toEqual(['i1', 'i2', 'i3', 'i4', 'i5', 'i6', 'i7']);
     const style = (id: string) => getComputedStyle(marks.get(id) as HTMLElement);
     expect(style('i1').boxShadow).not.toBe('none');
     expect(style('i2').textDecorationLine).toBe('underline');
@@ -178,6 +179,7 @@ describe('marks in a source', () => {
     expect(style('i4').boxShadow).not.toBe('none');
     expect(style('i5').textDecorationLine).toBe('line-through');
     expect(style('i6').backgroundImage).toContain('linear-gradient');
+    expect(style('i7').textDecorationStyle).toBe('wavy');
     // The colour of a palette slot, not the accent.
     expect(style('i2').textDecorationColor).not.toBe(style('i3').textDecorationColor);
   });

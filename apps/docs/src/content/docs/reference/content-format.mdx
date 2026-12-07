@@ -174,18 +174,18 @@ The allow-list of `@astl/core` (generated from `content.ts`):
 ```
 
 - `<astl-ink>` marks words as a pen does on paper: a circle around them (the default), a line under them
-  (`underline`), two lines (`double`), a box (`box`), a line through them (`strike`) or a highlighter's stroke behind
-  them (`highlight`). It sits where a badge may, never in a link or in another mark: there it is `PLACEMENT_INVALID`.
+  (`underline`), two lines (`double`), a wavy line (`wavy`), a box (`box`), a line through them (`strike`) or a
+  highlighter's stroke behind them (`highlight`). It sits where a badge may, never in a link or in another mark: there it is `PLACEMENT_INVALID`.
 - It holds text and formatting. A link, a picture, a badge, a component or another mark in it is `PLACEMENT_INVALID`.
 - `id` is required, as on any element an editor selects (`ID_MISSING`, `ID_DUPLICATE`). It also gives each mark its
   own wobble, the same every time it is shown: the view holds a number made from it with the host secret, as an opaque
   id is (`seed`), never the id. A `seed` in the source goes.
-- `shape`: one of the six above. `palette`: 1 to 8, the author palette; without it, the look's accent, and for a
+- `shape`: one of the seven above. `palette`: 1 to 8, the author palette; without it, the look's accent, and for a
   highlight the note colour (with `palette`, that colour's tint). Another value is `ATTRIBUTE_INVALID`.
 - The player draws the circle, the lines and the box as pencil strokes over the words, one per line when the words
   wrap, and again when they reflow. They take no room: the text does not move. A highlight is a stroke behind the lower
   half of each line, so the text keeps its colours. The editor shows a plain stand-in for each: a ring, a line under or
-  through, a frame.
+  through, a wavy line, a frame.
 - Screen readers read the words as they are; a highlight is marked text (`role="mark"`) and a strike a deletion
   (`role="deletion"`). In `hc` the strokes take the text colour and a highlight is a thick underline.
 - `style` and `class` work on it as on any element, and so does a tag's rule (`<astl-style for="astl-ink">`).

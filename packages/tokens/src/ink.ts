@@ -33,10 +33,12 @@ export function inkCss(scope: string, hc: string | null, plain: boolean): string
     ? `${m}:not([shape]),${m}:is([shape='circle'],[shape='box']){-webkit-box-decoration-break:clone;` +
       `box-decoration-break:clone;border-radius:1em;box-shadow:0 0 0 ${LINE} var(--astl-ink-color)}` +
       `${m}[shape='box']{border-radius:.15em}` +
-      `${m}:is([shape='underline'],[shape='double'],[shape='strike']){text-decoration-color:var(--astl-ink-color);` +
+      `${m}:is([shape='underline'],[shape='double'],[shape='wavy'],[shape='strike']){` +
+      'text-decoration-color:var(--astl-ink-color);' +
       'text-decoration-thickness:max(2px,.09em);text-decoration-skip-ink:none}' +
       `${m}[shape='underline']{text-decoration-line:underline;text-underline-offset:.2em}` +
       `${m}[shape='double']{text-decoration-line:underline;text-decoration-style:double;text-underline-offset:.15em}` +
+      `${m}[shape='wavy']{text-decoration-line:underline;text-decoration-style:wavy;text-underline-offset:.2em}` +
       `${m}[shape='strike']{text-decoration-line:line-through}`
     : '';
   const contrast =

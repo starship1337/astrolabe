@@ -214,8 +214,8 @@ export const MAX_BADGE_PALETTE = 8;
 export const MAX_BADGE_LENGTH = 24;
 
 /**
- * A hand-drawn mark around words: a circle around them (the default), an underline, two underlines, a box, a stroke
- * through them or a highlighter's stroke behind them. Inline, where a badge may stand (in text, outside the children of
+ * A hand-drawn mark around words: a circle around them (the default), an underline, two underlines, a wavy underline, a
+ * box, a stroke through them or a highlighter's stroke behind them. Inline, where a badge may stand (in text, outside the children of
  * components, in a rich block's content), never in a link, a badge or another mark (`PLACEMENT_INVALID`); it holds text
  * and formatting, never a component, a link, a badge or a mark. Its `id` (required) is for editors and seeds the
  * mark's wobble: a view holds a number made from it with the host secret, as an opaque id is (`seed`), never the id.
@@ -223,7 +223,7 @@ export const MAX_BADGE_LENGTH = 24;
  * note colour).
  */
 export const INK_TAG = 'astl-ink';
-export const INK_SHAPES = ['circle', 'underline', 'double', 'box', 'strike', 'highlight'] as const;
+export const INK_SHAPES = ['circle', 'underline', 'double', 'wavy', 'box', 'strike', 'highlight'] as const;
 export type InkShape = (typeof INK_SHAPES)[number];
 /** The look of a mark in a view, and the number that seeds its wobble; a source writes `shape` and `palette`. */
 export const INK_ATTRIBUTES: readonly string[] = ['shape', 'palette', 'seed'];

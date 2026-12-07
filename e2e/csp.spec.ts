@@ -279,7 +279,7 @@ test('Given the strict CSP, When a view has hand-drawn marks, Then the player dr
   const { scripts } = await strictAttempt(page, 'gap/gap-ink-shapes');
   await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
   await waitReady(page);
-  for (const shape of ['underline', 'double', 'circle', 'box', 'strike'])
+  for (const shape of ['underline', 'double', 'wavy', 'circle', 'box', 'strike'])
     await expect(
       player(page).locator(`astl-ink[shape="${shape}"] > svg.astl-ink path`).first(),
     ).toBeAttached();

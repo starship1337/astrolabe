@@ -241,6 +241,7 @@ const INK_ICONS: Readonly<Record<InkShape, SVGTemplateResult>> = {
   circle: svg`<ellipse cx="20" cy="12" rx="17" ry="8.5" transform="rotate(-4 20 12)"/>`,
   underline: svg`<path d="M3 18.5q9-2 17-.8t17-.4"/>`,
   double: svg`<path d="M3 15.5q9-1.6 17-.6t17-.3M4 20.5q9-1.6 16-.6t16-.3"/>`,
+  wavy: svg`<path d="M3 18q2.5-3.5 5 0t5 0 5 0 5 0 5 0 5 0 5 0"/>`,
   box: svg`<path d="M2 4.5l35 .8M36.5 3l.4 18.4M38 20.3l-35-.4M4 21.8L3.4 3"/>`,
   strike: svg`<path d="M3 13.5q9-1.2 17-1.8t17-.9"/>`,
   highlight: svg`<path class="ink-tint" d="M3 11.5q17-1.5 34 0v8q-17 1.2-34 0z"/>`,

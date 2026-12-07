@@ -100,7 +100,7 @@ describe('a hand-drawn mark', () => {
   });
 
   it('Given every shape, Then each is valid; another value is an error and the attribute goes', async () => {
-    const shapes = ['circle', 'underline', 'double', 'box', 'strike', 'highlight'];
+    const shapes = ['circle', 'underline', 'double', 'wavy', 'box', 'strike', 'highlight'];
     const all = shapes.map((shape, i) => `<astl-ink id="i${i}" shape="${shape}">word ${i}</astl-ink>`);
     expect(codes(doc(`<p>${all.join(' ')}</p>`))).toEqual([]);
     const wrong = doc('<p><astl-ink id="i1" shape="zigzag">word</astl-ink></p>');

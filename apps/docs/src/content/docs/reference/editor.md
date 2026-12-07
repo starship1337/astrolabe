@@ -733,7 +733,8 @@ keeps the cursor and undoes in one step.
   apply to what is typed next. Colours offer the theme's palette first (`var(--astl-palette-N)`, in its soft form for a
   highlight or a background), then a custom colour: the native picker and a hex field.
 - **Hand-drawn marks.** "Hand-drawn mark" puts a mark ([`<astl-ink>`](/reference/content-format/#hand-drawn-marks))
-  on the selected words: a shape (circle, underline, double underline, box, strike through, highlighter) and a colour
+  on the selected words: a shape (circle, underline, double underline, wavy underline, box, strike through,
+  highlighter) and a colour
   (the accent or one of the palette's). Each stretch of the selection, a block or the text between two links, gets a
   mark of its own with an id of its own (`ink-N`); linked text is left out, and a link does not go over a mark. With
   the cursor in a mark the menu shows its look and changes it, the id kept, and "No mark" takes it off, as clear

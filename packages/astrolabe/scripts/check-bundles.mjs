@@ -97,8 +97,10 @@ const BUDGETS = {
   // name) came to 110.6 / 37.6. The rest of it comes with books (`book` below). 111 / 37.75 until 2026-12-07: the
   // token `note` in every theme and the frame's two new looks in the format came to 110.9 / 37.8. 111.5 / 38 until
   // 2026-12-07: a slow check's and hand-in's waiting look (the ring in place of the button's name, its words in en and
-  // pl, the timer around the checker's call) and a turned page's top brought into view came to 112.5 / 38.2.
-  firstLoad: { raw: 113 * KIB, gzip: 38.5 * KIB },
+  // pl, the timer around the checker's call) and a turned page's top brought into view came to 112.5 / 38.2. 113 /
+  // 38.5 until 2026-12-07: hand-drawn marks (keeping one in the cleaning, its shapes in the format, the import of
+  // their module) came to 113.0 / 38.4, a few bytes over. The rest of them comes with their views (`ink` below).
+  firstLoad: { raw: 113.5 * KIB, gzip: 38.5 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog.
   element: { raw: 32 * KIB, gzip: 10 * KIB },

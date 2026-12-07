@@ -64,13 +64,21 @@ describe('hand-drawn marks', () => {
   it('Given each shape, Then the player draws it in the mark, hidden from assistive technology, in its colour', async () => {
     const player = await mount(1024);
     const counts = Object.fromEntries(
-      ['addends', 'total', 'a full ten', '55', '27 + 15 = 41'].map((text) => [
+      ['addends', 'total', 'units digits', 'a full ten', '55', '27 + 15 = 41'].map((text) => [
         text,
         paths(ink(player, text)).length,
       ]),
     );
-    // One stroke for an underline, a circle and a strike, two for a double underline, four for a box, on one line each.
-    expect(counts).toEqual({ addends: 1, total: 2, 'a full ten': 1, '55': 4, '27 + 15 = 41': 1 });
+    // One stroke for an underline, a wavy one, a circle and a strike, two for a double underline, four for a box, on one
+    // line each.
+    expect(counts).toEqual({
+      addends: 1,
+      total: 2,
+      'units digits': 1,
+      'a full ten': 1,
+      '55': 4,
+      '27 + 15 = 41': 1,
+    });
     for (const mark of inks(player).filter((m) => m.getAttribute('shape') !== 'highlight')) {
       const svg = mark.querySelector('svg.astl-ink') as SVGSVGElement;
       expect(svg.getAttribute('aria-hidden')).toBe('true');

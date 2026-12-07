@@ -18,7 +18,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const watched = new WeakMap<Element, HTMLElement[]>();
 let observer: ResizeObserver | null = null;
 
-type Shape = 'circle' | 'underline' | 'double' | 'box' | 'strike';
+type Shape = 'circle' | 'underline' | 'double' | 'wavy' | 'box' | 'strike';
 type Point = readonly [number, number];
 interface Line {
   readonly x: number;
@@ -188,6 +188,20 @@ const SHAPES: Readonly<Record<Shape, Draw>> = {
       ),
     );
     return { paths, width: 0.085 * em };
+  },
+  // A wavy line under the words, its waves a little uneven, as a pen's: a smooth path through points by turns above
+  // and below the line, a quarter em apart.
+  wavy(next, { x, y, w, h }, em) {
+    const base = y + h - 0.1 * em;
+    const from = x - 0.06 * em;
+    const to = x + w + 0.08 * em;
+    const steps = Math.max(2, Math.round((to - from) / (0.25 * em)));
+    const points: Point[] = [];
+    for (let i = 0; i <= steps; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      points.push([from + ((to - from) * i) / steps, base + side * 0.1 * em * (0.8 + next() * 0.4)]);
+    }
+    return { paths: [smooth(points)], width: 0.09 * em };
   },
   // Four strokes, each past its corner, as the sketch frame's.
   box(next, { x, y, w, h }, em) {
