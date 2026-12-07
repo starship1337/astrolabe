@@ -254,12 +254,13 @@ themselves on first use. Each asks for a form or the rules with the event `astl-
 
 | Member | Meaning |
 |---|---|
-| `state()` | at the cursor: `textEnabled` (the text takes styles), `hasSelection`, `text` (the declarations of the selected text, those it has throughout), `mixed` (the properties with more than one value), `textClass`, and `targets`, what the cursor is in from the inside out, each `{ kind, tag, style, className }` |
+| `state()` | at the cursor: `textEnabled` (the text takes styles), `hasSelection`, `text` (the declarations of the selected text, those it has throughout), `mixed` (the properties with more than one value), `textClass`, `targets`, what the cursor is in from the inside out, each `{ kind, tag, style, className }`, and `ink` (optional), the hand-drawn mark on all of the selected text or at the cursor, `{ shape, palette }` (`palette`: a slot of the author palette, `null` for the accent), or `null` |
 | `setText(changes)` | declarations on the selected text, one span per run, its other declarations kept; a value of `null` removes one. With only a cursor, on what is typed next |
 | `setTarget(kind, changes)` | declarations on a target: `picture`, `figure` (its picture then fills it), `block` (every text block of the selection, a table's cell among them), `component`, `column`, `layout`, `frame` (an `astl-box`), `rule` (a selected horizontal rule), `table` |
 | `replaceTarget(kind, style)` | a target's whole style |
 | `setClass('text' \| kind, name \| null, rule?)` | sets the named style, replacing any, or takes it away. With `rule` (a ready style, `{ name, label, style }` of the same name), a document without a rule of that name gets it in the same undo step; one of the document's own stays as it is. `false`, changing nothing, for a `rule` of another name or with `for`, a new rule past the limit, or a class that changes nothing (no target, or already there) |
 | `clear()` | takes the marks and text styles of the selection, and the styles of the blocks it covers whole |
+| `setInk(look)` (optional) | a [hand-drawn mark](/reference/content-format/#hand-drawn-marks) `{ shape, palette }` on the selected text, one mark with a fresh id per stretch of text, linked text left out; with only a cursor, on the mark it is in, its id kept. `null` takes the marks off. Absent: no "Hand-drawn mark" button |
 | `rules()` | the document's rules, `{ name?, label?, for?, style }`, in order |
 | `setRule(rule)` | adds or changes a rule, found by its `name` or its `for`; a `for` rule with no style goes |
 | `removeRule({ name } \| { for })` | removes a rule; a named one's class leaves every element |

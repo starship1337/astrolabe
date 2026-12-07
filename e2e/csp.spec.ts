@@ -113,8 +113,9 @@ test('Given the strict CSP and a backend, When a student checks an answer, Then 
   await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 4 }));
   expect(scripts.every((script) => script.startsWith(`${FIXTURES_ORIGIN}/`))).toBe(true);
   expect(scripts.some((script) => script.startsWith(`${FIXTURES_ORIGIN}/chunks/gap-`))).toBe(true);
-  // A view with no style and no layout never asks for them.
+  // A view with no style and no layout never asks for them, nor one without hand-drawn marks for theirs.
   expect(scripts.some((script) => script.includes('/chunks/styled-'))).toBe(false);
+  expect(scripts.some((script) => script.includes('/chunks/ink-'))).toBe(false);
   expect(await violations(page)).toEqual([]);
 });
 
@@ -268,6 +269,39 @@ test('Given the strict CSP, When a view has badges, Then each is drawn in its sh
   await checkEach(player(page));
   await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 2 }));
   expect(scripts.filter((script) => script.includes('/chunks/styled-'))).toHaveLength(1);
+  expect(await styleViolations(page)).toEqual([]);
+});
+
+test('Given the strict CSP, When a view has hand-drawn marks, Then the player draws each, a long one line by line on a phone, with no policy violation, and asks for their module only then', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  const { scripts } = await strictAttempt(page, 'gap/gap-ink-shapes');
+  await page.goto(`${FIXTURES_ORIGIN}/strict-csp.html`);
+  await waitReady(page);
+  for (const shape of ['underline', 'double', 'circle', 'box', 'strike'])
+    await expect(
+      player(page).locator(`astl-ink[shape="${shape}"] > svg.astl-ink path`).first(),
+    ).toBeAttached();
+  const long = player(page).locator('astl-ink:not([shape])');
+  await expect(long.locator('svg.astl-ink path')).toHaveCount(
+    await long.evaluate((el) => el.getClientRects().length),
+  );
+  expect(await long.evaluate((el) => el.getClientRects().length)).toBeGreaterThan(1);
+  await expect(player(page).locator('astl-ink svg.astl-ink').first()).toHaveAttribute('aria-hidden', 'true');
+  await expect(player(page).locator('astl-ink[shape="highlight"]')).toHaveCSS(
+    'background-image',
+    /linear-gradient/,
+  );
+  await expect(player(page).locator('astl-ink[shape="strike"]')).toHaveAttribute('role', 'deletion');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await player(page).locator('astl-gap input').first().fill('forty');
+  await checkEach(player(page));
+  await expect(player(page).locator('.result .score')).toHaveText(scoreText({ score: 1, max: 1 }));
+  // Their module and their look (tokens' ink.ts, a chunk of its own as the editor's surface takes it too).
+  expect(scripts.some((script) => script.includes('/chunks/ink-'))).toBe(true);
+  // Marks bring their own look: a view with nothing else styled never asks for the module of styles.
+  expect(scripts.some((script) => script.includes('/chunks/styled-'))).toBe(false);
   expect(await styleViolations(page)).toEqual([]);
 });
 

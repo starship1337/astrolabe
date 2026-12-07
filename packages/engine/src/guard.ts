@@ -13,6 +13,7 @@ import {
   type ComponentManifest,
   type ElementNode,
   FIGURE_TAG,
+  INK_TAG,
   INLINE_TAGS,
   isOpaqueId,
   LANGUAGE_TAG_PATTERN,
@@ -141,7 +142,7 @@ function contentProblem(
       flow.child(node);
       continue;
     }
-    const inline = INLINE_TAGS.has(node.tag) || node.tag === BADGE_TAG;
+    const inline = INLINE_TAGS.has(node.tag) || node.tag === BADGE_TAG || node.tag === INK_TAG;
     const block =
       BLOCK_TAGS.has(node.tag) ||
       node.tag === FIGURE_TAG ||
@@ -150,6 +151,8 @@ function contentProblem(
     if (!inline && !(blocks && block)) return `writes <${node.tag}>`;
     if (node.tag === BADGE_TAG && node.children.some((child) => child.type !== 'text'))
       return `writes an element in <${BADGE_TAG}>`;
+    if (node.tag === INK_TAG && outOfMark(node.children))
+      return `writes a link, picture, badge or mark in <${INK_TAG}>`;
     const extra = Object.hasOwn(TAG_ATTRIBUTES, node.tag) ? (TAG_ATTRIBUTES[node.tag] ?? []) : [];
     for (const [name, value] of Object.entries(node.attrs)) {
       if (/^on/i.test(name)) return `writes the event handler ${name} on <${node.tag}>`;
@@ -169,6 +172,19 @@ function contentProblem(
     if (nested !== null) return nested;
   }
   return null;
+}
+
+/** Whether a mark's content holds what a mark may not: a link, a picture, a badge or another mark, however deep. */
+function outOfMark(nodes: readonly Node[]): boolean {
+  return nodes.some(
+    (node) =>
+      node.type === 'element' &&
+      (node.tag === 'a' ||
+        node.tag === 'img' ||
+        node.tag === BADGE_TAG ||
+        node.tag === INK_TAG ||
+        outOfMark(node.children)),
+  );
 }
 
 export interface LeakFinding {

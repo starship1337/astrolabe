@@ -90,6 +90,7 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     for (const local of localsOf(rec)) paths.push(elementPath(rec.sourceId, local));
   }
   for (const check of doc.checks.values()) paths.push(elementPath(check.sourceId));
+  for (const id of doc.inks.values()) paths.push(elementPath(id));
   const digestList = await Promise.all(paths.map((p) => setup.hmac(idMessage(setup.salt, p))));
   const digests = new Map<string, Uint8Array>();
   const ids = new Map<string, string>();
@@ -104,6 +105,24 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     ids.set(path, id);
   });
   const idOf = (path: string): string => ids.get(path) as string;
+  // A mark's wobble: a number from its digest, as keyed as an opaque id, so no view holds anything made of its id alone.
+  const seeds = new Map(
+    [...doc.inks].map(([mark, id]) => [
+      mark,
+      String(seedWords(digests.get(elementPath(id)) as Uint8Array)[0]),
+    ]),
+  );
+  const seededAttrs = (node: ElementNode): Readonly<Record<string, string>> => {
+    const seed = seeds.get(node);
+    return seed === undefined ? node.attrs : { ...node.attrs, seed };
+  };
+  /** An element with the seeds of the marks in it (a rich block's), for its definition's view. */
+  const seeded = (node: ElementNode): ElementNode =>
+    element(
+      node.tag,
+      seededAttrs(node),
+      node.children.map((child) => (child.type === 'element' ? seeded(child) : child)),
+    );
 
   const pageIds = doc.pages.map((p) => idOf(pagePath(p.sourceId)));
   const bySource = new Map([...doc.components.values()].map((rec) => [rec.sourceId, rec]));
@@ -164,10 +183,11 @@ export async function compileDocument(doc: DocRecord, setup: CompileSetup): Prom
     // A task's own Check is a Check element at its end, as one written there would be.
     if (rec === undefined && node.tag === TASK_TAG)
       return element(node.tag, node.attrs, [...viewNodes(node.children), ...viewCheck(node)]);
-    if (rec === undefined) return element(node.tag, node.attrs, viewNodes(node.children));
+    if (rec === undefined) return element(node.tag, seededAttrs(node), viewNodes(node.children));
     const ctx = contextOf(rec);
-    const view = rec.definition.toView(rec.element, ctx);
-    guardView(view, rec.element, rec.definition.manifest, { id: ctx.opaque(), urlPolicy: setup.urlPolicy });
+    const source = seeds.size === 0 ? rec.element : seeded(rec.element);
+    const view = rec.definition.toView(source, ctx);
+    guardView(view, source, rec.definition.manifest, { id: ctx.opaque(), urlPolicy: setup.urlPolicy });
     return rec.help === null ? view : { ...view, attrs: offer(ctx.opaque(), rec.help, { ...view.attrs }) };
   };
   const viewPage = (page: ElementNode, index: number): ElementNode => {

@@ -45,6 +45,7 @@ export type ToolbarItem =
   | 'link'
   | 'color'
   | 'highlight'
+  | 'ink'
   | 'align'
   | 'spacing'
   | 'bulleted'
@@ -70,7 +71,7 @@ export const DEFAULT_TOOLBAR_LAYOUT: ToolbarLayout = [
   ['style'],
   ['font', 'size'],
   ['bold', 'italic', 'underline', 'link'],
-  ['color', 'highlight'],
+  ['color', 'highlight', 'ink'],
   ['align', 'spacing'],
   ['bulleted', 'numbered', 'clear'],
   ['featured', 'elements', 'templates', 'layouts'],
@@ -127,6 +128,7 @@ const ICONS = {
   chevron: svg`<path d="M6 8l4 4 4-4"/>`,
   color: svg`<path d="M5.5 13L10 3l4.5 10M7 10h6" stroke-width="1.8"/>`,
   highlight: svg`<path d="M12.5 3.5l4 4-7.5 7.5H5v-4zM3.5 16.5h6" stroke-width="1.6"/>`,
+  ink: svg`<path d="M16.5 8.5c.6 3.2-2.9 6-7.2 6.2S2.6 12.8 3 9.6 7 3.8 11.3 3.9c2.7.1 4.5 1.3 5.2 3.1l.7 1.9" stroke-width="1.5"/><path d="M6.5 10h7" stroke-width="1.6"/>`,
   'align-start': svg`<path d="M3.5 5h13M3.5 9h8M3.5 13h13M3.5 17h8"/>`,
   'align-center': svg`<path d="M3.5 5h13M6 9h8M3.5 13h13M6 17h8"/>`,
   'align-end': svg`<path d="M3.5 5h13M8.5 9h8M3.5 13h13M8.5 17h8"/>`,
@@ -151,7 +153,15 @@ const INSERT_MENUS: ReadonlySet<string> = new Set(Object.keys(MENU_GROUPS));
 const MARKS: readonly Toggle[] = ['bold', 'italic', 'underline'];
 const LISTS: readonly Toggle[] = ['bulleted', 'numbered'];
 
-const STYLE_POPUPS: ReadonlySet<string> = new Set(['font', 'size', 'color', 'highlight', 'align', 'spacing']);
+const STYLE_POPUPS: ReadonlySet<string> = new Set([
+  'font',
+  'size',
+  'color',
+  'highlight',
+  'ink',
+  'align',
+  'spacing',
+]);
 
 /** `panel`: the style form or the rules, the default of a request nobody else took (`astl-style-open`). */
 type Popup = 'style' | 'link' | 'panel' | InsertMenu | StylePopup;
@@ -979,6 +989,16 @@ export class AstlToolbar extends AuthoringElement {
         ...popupItem('highlight', this.t('toolbar.highlight'), textEnabled, ICONS.highlight, 'highlight'),
         bar: text['background-color'] ?? null,
       },
+      // A mark goes on selected text, or changes the one the cursor is in.
+      popupItem(
+        'ink',
+        this.t('toolbar.ink'),
+        this.adapter?.style?.setInk !== undefined &&
+          textEnabled &&
+          (styles.hasSelection || (styles.ink ?? null) !== null),
+        ICONS.ink,
+        'ink',
+      ),
       popupItem('align', this.t('toolbar.align'), hasBlock, ICONS[alignIcon], alignIcon),
       popupItem('spacing', this.t('toolbar.spacing'), hasBlock, ICONS.spacing, 'spacing'),
       {
@@ -1291,7 +1311,11 @@ export class AstlToolbar extends AuthoringElement {
       aria-haspopup=${
         item.popup === undefined
           ? nothing
-          : item.popup === 'style' || item.menu === true || item.popup === 'align' || item.popup === 'spacing'
+          : item.popup === 'style' ||
+              item.menu === true ||
+              item.popup === 'align' ||
+              item.popup === 'spacing' ||
+              item.popup === 'ink'
             ? 'menu'
             : 'dialog'
       }

@@ -26,10 +26,13 @@
 //   stale.
 // - The player's table of contents (player/contents.ts) is in its first load only behind a dynamic import: it comes
 //   with the players that show it. astrolabe-player.js must reach it, or the marker is stale.
+// - The player's hand-drawn marks (their look and their drawing: player/ink.ts) are in its first load only behind a
+//   dynamic import: they come with the views that have marks. astrolabe-player.js must reach them, or the marker is
+//   stale.
 // - astrolabe.standalone.js (vite.standalone.config.ts) is one classic script for pages that load nothing else: it
 //   parses as a script (no import or export) and names no chunk, no dynamic import and no source map.
 // - Budgets: the first loads of astrolabe-player.js and astrolabe-editor.js (without TipTap), what each element adds to
-//   the player's, what styles and layouts, the help, books and the table of contents add to it, and
+//   the player's, what styles and layouts, the help, books, the table of contents and hand-drawn marks add to it, and
 //   astrolabe.standalone.js.
 // Prints raw and gzip sizes. Exits 1 on a problem.
 import { readFileSync } from 'node:fs';
@@ -198,7 +201,11 @@ const BUDGETS = {
   // 729.7 KiB raw and 226.4 KiB gzip, over 728.5 / 226.25. The page heads' list loads with TipTap, the frame's with the
   // style form. 499 / 153 until 2026-12-07: the preview player's waiting look (the ring, its words in en and pl, the
   // timer) and a turned page's top brought into view came to 731.3 KiB raw and 226.9 KiB gzip, over 730 / 226.5.
-  editorFirstLoad: (types) => ({ raw: (501 + 11 * types) * KIB, gzip: (153.75 + 3.5 * types) * KIB }),
+  // 501 / 153.75 until 2026-12-07: hand-drawn marks (the engine's reading of them, the cleaning, the preview player's
+  // import of their module, the toolbar's "Hand-drawn mark" and its menu, their lines in en and pl) came to 734.4 KiB
+  // raw and 227.8 KiB gzip, over 732 / 227.25. Their drawing loads with the views that have marks, the surface's mark
+  // and its command with TipTap.
+  editorFirstLoad: (types) => ({ raw: (504 + 11 * types) * KIB, gzip: (154.5 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -234,6 +241,9 @@ const BUDGETS = {
   // Everything a player with a table of contents downloads after the first load: its module, its messages in en and pl,
   // its stylesheets. Measured 11.5 / 3.7 on 2026-12-06.
   contents: { raw: 12 * KIB, gzip: 4 * KIB },
+  // Everything a view with hand-drawn marks downloads after the first load: their module, which draws them, with their
+  // stylesheet (tokens' ink.ts). Measured 5.4 / 2.5 on 2026-12-07.
+  ink: { raw: 6 * KIB, gzip: 2.75 * KIB },
   // astrolabe.standalone.js: astrolabe.js and astrolabe-editor.js with every chunk, TipTap included. Measured 1369.0 /
   // 398.0 KiB on 2026-12-02; it grows with each component, like the editor's first load. 1440 raw until 2026-12-05: a
   // host's suggested alt text in the picture dialog and the picture fields came to 1440.1 KiB raw, 0.1 over (417.7 KiB
@@ -257,8 +267,10 @@ const BUDGETS = {
   // fields, their messages) came to 1585.7 / 456.4. 1587 / 457 until 2026-12-07: a frame's sticky note and sketch (the
   // token, the look, the tilt, the form's labels) came to 1589.0 / 457.1. 1592 / 458 until 2026-12-07: the waiting
   // look, a turned page's top, a table's caption above its scrolling part, letter boxes shared between lines and
-  // memory's short faces came to 1592.5 / 458.0.
-  standalone: { raw: 1595 * KIB, gzip: 459 * KIB },
+  // memory's short faces came to 1592.5 / 458.0. 1595 / 459 until 2026-12-07: hand-drawn marks (the engine, the
+  // player's drawing, their look in the player and on the surface, the surface's mark and command, the toolbar's menu
+  // and its lines) came to 1604.5 / 461.7.
+  standalone: { raw: 1608 * KIB, gzip: 463 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
@@ -270,6 +282,7 @@ const STYLE_SOURCES = [['the style allow-list', /\/core\/src\/declarations\.ts$/
 const HELP_SOURCES = [['the help for students', /\/player\/src\/player\/help\.ts$/]];
 const BOOK_SOURCES = [['the books', /\/player\/src\/player\/book\.ts$/]];
 const CONTENTS_SOURCES = [['the table of contents', /\/player\/src\/player\/contents\.ts$/]];
+const INK_SOURCES = [['the hand-drawn marks', /\/player\/src\/player\/ink\.ts$/]];
 const STYLE_FORM_SOURCES = [
   ['the style form', /\/editor\/src\/elements\/style-form\.ts$/],
   ['the style rules', /\/editor\/src\/elements\/style-rules\.ts$/],
@@ -389,6 +402,12 @@ if (markers(closure(player, false), CONTENTS_SOURCES).length > 0) {
 if (markers(closure(player, true), CONTENTS_SOURCES).length !== CONTENTS_SOURCES.length) {
   problems.push('astrolabe-player.js does not reach the table of contents: update the check');
 }
+if (markers(closure(player, false), INK_SOURCES).length > 0) {
+  problems.push('astrolabe-player.js loads the hand-drawn marks up front, not behind a dynamic import');
+}
+if (markers(closure(player, true), INK_SOURCES).length !== INK_SOURCES.length) {
+  problems.push('astrolabe-player.js does not reach the hand-drawn marks: update the check');
+}
 for (const chunk of Object.values(manifest)) {
   for (const imported of [...(chunk.imports ?? []), ...(chunk.dynamicImports ?? [])]) {
     if (manifest[imported]?.isEntry)
@@ -487,6 +506,13 @@ for (const key of contents) {
   const adding = adds(key, player);
   line('  + table of contents', adding.text);
   over('the table of contents', adding, BUDGETS.contents);
+}
+const inks = [...closure(player, true)].filter((key) => manifest[key].src?.endsWith('/player/ink.ts'));
+if (inks.length === 0) problems.push('astrolabe-player.js has no chunk of hand-drawn marks');
+for (const key of inks) {
+  const adding = adds(key, player);
+  line('  + hand-drawn marks', adding.text);
+  over('hand-drawn marks', adding, BUDGETS.ink);
 }
 // The editor's own surface: the dynamic imports of astrolabe-editor.js that bring TipTap.
 const surfaces = [...closure(editor, true)].filter(

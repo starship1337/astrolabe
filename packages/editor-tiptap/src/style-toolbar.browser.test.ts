@@ -394,6 +394,7 @@ describe('the keyboard', () => {
       'link',
       'color',
       'highlight',
+      'ink',
       'align',
       'spacing',
     ];

@@ -88,6 +88,9 @@ export const RULE = 'astlRule';
 /** The node of a badge (`<astl-badge>`), an atom in text. */
 export const BADGE = 'astlBadge';
 
+/** The mark of a hand-drawn mark (`<astl-ink>`) over text. */
+export const INK = 'astlInk';
+
 /** The frames validate this long after the last change, as the issues list does, so typing is not interrupted. */
 const CHECK_DELAY_MS = 300;
 

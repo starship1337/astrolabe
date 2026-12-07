@@ -81,6 +81,7 @@ describe('the bar', () => {
       'link',
       'color',
       'highlight',
+      'ink',
       'align',
       'spacing',
       'bulleted',
@@ -108,6 +109,7 @@ describe('the bar', () => {
       'Link',
       'Text colour',
       'Highlight',
+      'Hand-drawn mark',
       'Alignment',
       'Spacing',
       'Bulleted list',
@@ -571,8 +573,9 @@ describe('a narrow editor', () => {
             (button) => button.dataset.popup,
           ),
         );
-        // The style, the font, the size, the link, the two colours, the alignment, the spacing and the three menus.
-        expect(openers.size, at).toBe(11);
+        // The style, the font, the size, the link, the two colours, the hand-drawn mark, the alignment, the spacing and
+        // the three menus.
+        expect(openers.size, at).toBe(12);
         for (const id of openers) {
           await userEvent.click(toolbar.querySelector(`.bar [data-popup="${id}"]`) as HTMLElement);
           await waitFor(() => opened() !== null);

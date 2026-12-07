@@ -50,6 +50,8 @@ import {
   type GroundColors,
   HELP_TAGS,
   HINT_TAG,
+  INK_SHAPES,
+  INK_TAG,
   INLINE_TAGS,
   INSTRUCTION_TAG,
   type Issue,
@@ -151,6 +153,7 @@ const RULE_TARGETS: ReadonlySet<string> = new Set([
   FIGURE_TAG,
   CAPTION_TAG,
   BADGE_TAG,
+  INK_TAG,
   BOX_TAG,
   BOX_TITLE_TAG,
   BOX_LABEL_TAG,
@@ -220,6 +223,8 @@ export interface DocRecord {
   readonly components: ReadonlyMap<ElementNode, ComponentRecord>;
   /** Check elements with an id by sanitised node identity, in document order. */
   readonly checks: ReadonlyMap<ElementNode, CheckRecord>;
+  /** Hand-drawn marks with an id by sanitised node identity, to that id: the compile seeds their wobble from it. */
+  readonly inks: ReadonlyMap<ElementNode, string>;
 }
 
 export interface Analysis {
@@ -272,6 +277,8 @@ interface Scope {
   /** Tag of the nearest kept ancestor (unwrapped elements do not count). */
   readonly parent: string;
   readonly inLink: boolean;
+  /** In a hand-drawn mark: no link, picture, badge, component or other mark in it. */
+  readonly inMark: boolean;
   /** `flow`: rich text; `inline` / `text`: content of a component child with that content model. */
   readonly mode: 'flow' | 'inline' | 'text';
   /** The component whose child content this is. */
@@ -415,8 +422,28 @@ function isSupportedFormat(value: string): boolean {
   return /^\d+$/.test(value) && SUPPORTED_FORMATS.includes(Number(value));
 }
 
+/**
+ * Where a badge or a hand-drawn mark may stand: in text (a block's, a caption's, a cell's, a frame's title or tag, a
+ * task's instruction or tag), never in a link or a mark, nor in a component's child (its inline or text content).
+ */
+function inlineInText(scope: Scope): boolean {
+  const text =
+    TEXT_PARENTS.has(scope.parent) ||
+    scope.parent === BOX_TITLE_TAG ||
+    scope.parent === BOX_LABEL_TAG ||
+    scope.parent === INSTRUCTION_TAG ||
+    scope.parent === TASK_LABEL_TAG;
+  return (
+    text &&
+    !scope.inLink &&
+    !scope.inMark &&
+    scope.mode !== 'text' &&
+    !(scope.host !== null && scope.mode !== 'flow')
+  );
+}
+
 function placementAllowed(display: 'inline' | 'block', scope: Scope): boolean {
-  if (display === 'inline') return !scope.inLink && TEXT_PARENTS.has(scope.parent);
+  if (display === 'inline') return !scope.inLink && !scope.inMark && TEXT_PARENTS.has(scope.parent);
   return (
     scope.parent === PAGE_TAG ||
     scope.parent === DOC_TAG ||
@@ -474,6 +501,7 @@ class Analyser {
   private readonly found: { readonly order: number; readonly issue: Issue }[] = [];
   private readonly ids = new Set<string>();
   private readonly components = new Map<ElementNode, ComponentRecord>();
+  private readonly inks = new Map<ElementNode, string>();
   /** Components by source id (the first of duplicates), for `ValidateContext.find`. */
   private readonly bySource = new Map<string, ComponentRecord>();
   /** Definition checks, run once the whole document is read so `find` sees components that come later. */
@@ -605,6 +633,7 @@ class Analyser {
     const base: Scope = {
       parent: DOC_TAG,
       inLink: false,
+      inMark: false,
       mode: 'flow',
       host: null,
       box: null,
@@ -676,6 +705,7 @@ class Analyser {
       pageNodes,
       components: this.components,
       checks,
+      inks: this.inks,
     });
   }
 
@@ -996,6 +1026,12 @@ class Analyser {
       return [];
     }
     if (tag === BADGE_TAG) return this.visitBadge(el, scope, place, where);
+    if (tag === INK_TAG) return this.visitInk(el, scope, place, where);
+    // A mark holds text and formatting: a link or a picture in it goes, the link's text staying.
+    if (scope.inMark && (tag === 'a' || tag === 'img')) {
+      this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
+      return this.visitNodes(el, scope, place.path);
+    }
     if (tag === BOX_TAG) return this.visitBox(el, scope, place, where);
     if (tag === TASK_TAG) return this.visitTask(el, scope, place, where);
     if (BLOCK_TAGS.has(tag) || INLINE_TAGS.has(tag)) {
@@ -1027,7 +1063,7 @@ class Analyser {
       }
       // The inline children of a rich block sit in its text, where an inline component may (not inside another).
       if (host && spec && host.manifest.content === 'flow' && scope.mode === 'flow') {
-        if (scope.inLink || !TEXT_PARENTS.has(scope.parent))
+        if (scope.inLink || scope.inMark || !TEXT_PARENTS.has(scope.parent))
           this.add(EngineIssue.PLACEMENT_INVALID, { tag }, where);
         const node = this.visitDeclaredChild(el, spec, scope, place, where, host.localIds);
         host.places.set(node, where);
@@ -1114,15 +1150,7 @@ class Analyser {
   private visitBadge(el: ElementNode, scope: Scope, place: Place, where: Where): Node[] {
     const id = own(el.attrs, 'id');
     const at: Where = { ...where, element: id ?? null };
-    const inText =
-      (TEXT_PARENTS.has(scope.parent) ||
-        scope.parent === BOX_TITLE_TAG ||
-        scope.parent === BOX_LABEL_TAG ||
-        scope.parent === INSTRUCTION_TAG ||
-        scope.parent === TASK_LABEL_TAG) &&
-      !scope.inLink &&
-      scope.mode !== 'text';
-    if (!inText || (scope.host !== null && scope.mode !== 'flow')) {
+    if (!inlineInText(scope)) {
       this.add(EngineIssue.PLACEMENT_INVALID, { tag: BADGE_TAG }, at);
       return this.visitNodes(el, scope, place.path);
     }
@@ -1163,6 +1191,40 @@ class Analyser {
     const children: Node[] = [];
     appendText(children, text);
     return [element(BADGE_TAG, attrs, children)];
+  }
+
+  /**
+   * A hand-drawn mark: where a badge may stand, and never in another mark; elsewhere it is an error and its content
+   * stays where it is. Its id is checked as any element's and seeds its wobble: the view holds `seed`, a number made
+   * from it, never the id. Its look is checked against its values. It holds text and formatting: a link or a picture
+   * in it goes, the link's text staying, and a component, a badge or a mark in it is out of place.
+   */
+  private visitInk(el: ElementNode, scope: Scope, place: Place, where: Where): Node[] {
+    const id = own(el.attrs, 'id');
+    const at: Where = { ...where, element: id ?? null };
+    if (!inlineInText(scope)) {
+      this.add(EngineIssue.PLACEMENT_INVALID, { tag: INK_TAG }, at);
+      return this.visitNodes(el, scope, place.path);
+    }
+    if (id === undefined) this.add(EngineIssue.ID_MISSING, { tag: INK_TAG }, at);
+    else this.sourceId(id, INK_TAG, at);
+    const written = Object.entries(el.attrs).filter(([name]) => name !== 'id' && name !== 'seed');
+    const attrs = this.richAttributes(element(INK_TAG, Object.fromEntries(written), []), at, scope);
+    const shape = own(attrs, 'shape');
+    if (shape !== undefined && !(INK_SHAPES as readonly string[]).includes(shape)) {
+      this.invalid(INK_TAG, 'shape', shape, 'enum', INK_SHAPES, at);
+      delete attrs.shape;
+    }
+    const palette = own(attrs, 'palette');
+    const slot = palette === undefined ? null : parseIntegerValue(palette);
+    if (palette !== undefined && !(slot !== null && slot >= 1 && slot <= MAX_BADGE_PALETTE)) {
+      this.invalid(INK_TAG, 'palette', palette, 'integer', [], at);
+      delete attrs.palette;
+    }
+    const inner: Scope = { ...scope, ...this.below(attrs, scope), parent: INK_TAG, inMark: true };
+    const mark = element(INK_TAG, attrs, this.visitNodes(el, inner, place.path));
+    if (id !== undefined) this.inks.set(mark, id);
+    return [mark];
   }
 
   private visitRichText(el: ElementNode, scope: Scope, place: Place, where: Where): ElementNode {
@@ -1967,6 +2029,7 @@ class Analyser {
       ...scope,
       parent: tag,
       inLink: false,
+      inMark: false,
       mode: host?.manifest.display === 'inline' ? 'inline' : 'flow',
       host: null,
       help: { tag, element: host?.id ?? null },

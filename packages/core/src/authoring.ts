@@ -4,7 +4,7 @@
  * CKEditor, Lexical, a plain textarea) plugs in by implementing EditorAdapter. The kit builds inspectors, insert
  * menus, issue lists and previews on top of this contract.
  */
-import type { Paper } from './content.js';
+import type { InkShape, Paper } from './content.js';
 import type { MessageCatalog } from './i18n/types.js';
 import type { ComponentManifest } from './manifest.js';
 
@@ -298,6 +298,17 @@ export interface EditorStyleState {
   readonly textClass: string | null;
   /** What the cursor is in, from the inside out. */
   readonly targets: readonly EditorStyleTarget[];
+  /**
+   * The hand-drawn mark on all of the selected text, or at the cursor (`<astl-ink>`): null for none, or not the same
+   * throughout. Absent where the editor has no marks.
+   */
+  readonly ink?: EditorInkLook | null;
+}
+
+/** A hand-drawn mark's look: its shape, and its palette slot (1 to 8; null: the accent). */
+export interface EditorInkLook {
+  readonly shape: InkShape;
+  readonly palette: number | null;
 }
 
 /** Declarations to set; null removes one. Only what the style allow-list keeps is ever written. */
@@ -317,6 +328,12 @@ export interface EditorStyleRule {
  */
 export interface EditorStyles {
   state(): EditorStyleState;
+  /**
+   * The hand-drawn mark (`<astl-ink>`) on the selected text, each stretch of text with a fresh id (none on linked text
+   * or across a component); with only a cursor in a mark, that mark's look. `null` takes the marks off. Returns whether
+   * anything changed.
+   */
+  setInk?(look: EditorInkLook | null): boolean;
   /**
    * Sets declarations on the selected text; with only a cursor, on what is typed next. Text ends up in one span, whose
    * language and classes stay; a span left with nothing goes. Returns whether anything changed.

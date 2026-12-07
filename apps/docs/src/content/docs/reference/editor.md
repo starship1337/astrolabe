@@ -202,7 +202,7 @@ the strict policy of the [security checklist](/guides/security/).
 
 The toolbar (`<astl-toolbar>`) spans the editor, above the status line, the text and the side column. By default, in
 order: the style menu (paragraph, heading, subheading, your own styles); font and size; bold, italic, underline, link;
-text colour and highlight; alignment and spacing; the bulleted and numbered lists and clear formatting; the `featured`
+text colour, highlight and the hand-drawn mark; alignment and spacing; the bulleted and numbered lists and clear formatting; the `featured`
 inserts as buttons, "Elements" and "Templates"; the types' commands on the selection ("Mark word"); the view switch; undo
 and redo. A host lays it out with [`toolbarLayout`](#its-layout). Its groups wrap into rows when they do not fit in one
 (at 624 px, with 44 px targets, they take three to five), so every button is in view. Under 30rem (a phone) the formats,
@@ -223,7 +223,8 @@ view.
   button where it fits only there.
 
 - It is one tab stop: the arrow keys, Home and End move along it (the view switch included), Tab goes on to the text.
-  Up or Down on a button with a popup (the style menu, font, size, the colours, alignment, spacing) opens it.
+  Up or Down on a button with a popup (the style menu, font, size, the colours, the hand-drawn mark, alignment,
+  spacing) opens it.
 - A press never moves the cursor: a pointer press leaves the focus in the text, and a key press gives it back there,
   the selection kept.
 - Each format button shows the state at the cursor: pressed (`aria-pressed`), or unavailable (`aria-disabled`, dashed,
@@ -257,6 +258,7 @@ history.
 | `font`, `size` | font and size (with an adapter that has `style`) |
 | `bold`, `italic`, `underline`, `link` | the marks and the link |
 | `color`, `highlight` | text colour and highlight (`style`) |
+| `ink` | the hand-drawn mark (`style` with `setInk`) |
 | `align`, `spacing` | alignment and spacing (`style`) |
 | `bulleted`, `numbered` | the lists |
 | `clear` | clear formatting (`style`) |
@@ -270,8 +272,8 @@ history.
 
 ```ts
 [
-  ['style'], ['font', 'size'], ['bold', 'italic', 'underline', 'link'], ['color', 'highlight'], ['align', 'spacing'],
-  ['bulleted', 'numbered', 'clear'], ['featured', 'elements', 'templates', 'layouts'], ['wraps'], ['views'], ['undo', 'redo'],
+  ['style'], ['font', 'size'], ['bold', 'italic', 'underline', 'link'], ['color', 'highlight', 'ink'],
+  ['align', 'spacing'], ['bulleted', 'numbered', 'clear'], ['featured', 'elements', 'templates', 'layouts'], ['wraps'], ['views'], ['undo', 'redo'],
 ]
 ```
 
@@ -730,6 +732,12 @@ keeps the cursor and undoes in one step.
 - **Text.** Font, size, text colour and highlight go on the selected words, one span per run. With only a cursor they
   apply to what is typed next. Colours offer the theme's palette first (`var(--astl-palette-N)`, in its soft form for a
   highlight or a background), then a custom colour: the native picker and a hex field.
+- **Hand-drawn marks.** "Hand-drawn mark" puts a mark ([`<astl-ink>`](/reference/content-format/#hand-drawn-marks))
+  on the selected words: a shape (circle, underline, double underline, box, strike through, highlighter) and a colour
+  (the accent or one of the palette's). Each stretch of the selection, a block or the text between two links, gets a
+  mark of its own with an id of its own (`ink-N`); linked text is left out, and a link does not go over a mark. With
+  the cursor in a mark the menu shows its look and changes it, the id kept, and "No mark" takes it off, as clear
+  formatting does on a selection. A mark split in two, by Enter or a paste, gets a second id.
 - **Blocks.** Alignment and spacing go on the block at the cursor and on every block of a selection. Clear formatting
   takes the marks and text styles of the selection, and the style of each block it covers whole.
 - **The style menu.** "Paragraph", "Heading", "Subheading", then "My styles", the document's named styles, then

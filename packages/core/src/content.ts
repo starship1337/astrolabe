@@ -214,6 +214,21 @@ export const MAX_BADGE_PALETTE = 8;
 export const MAX_BADGE_LENGTH = 24;
 
 /**
+ * A hand-drawn mark around words: a circle around them (the default), an underline, two underlines, a box, a stroke
+ * through them or a highlighter's stroke behind them. Inline, where a badge may stand (in text, outside the children of
+ * components, in a rich block's content), never in a link, a badge or another mark (`PLACEMENT_INVALID`); it holds text
+ * and formatting, never a component, a link, a badge or a mark. Its `id` (required) is for editors and seeds the
+ * mark's wobble: a view holds a number made from it with the host secret, as an opaque id is (`seed`), never the id.
+ * Its look: `shape` and `palette`, 1 to 8 (the author palette; without it the look's accent, and for a highlight the
+ * note colour).
+ */
+export const INK_TAG = 'astl-ink';
+export const INK_SHAPES = ['circle', 'underline', 'double', 'box', 'strike', 'highlight'] as const;
+export type InkShape = (typeof INK_SHAPES)[number];
+/** The look of a mark in a view, and the number that seeds its wobble; a source writes `shape` and `palette`. */
+export const INK_ATTRIBUTES: readonly string[] = ['shape', 'palette', 'seed'];
+
+/**
  * Extra attributes allowed on specific rich-text elements. A picture: `src` and `alt` (required; `alt=""` marks
  * decoration), `width` and `height` (positive integers, so the layout does not jump while it loads). A badge: its look.
  */
@@ -222,6 +237,7 @@ export const TAG_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
   ol: ['start'],
   img: ['src', 'alt', 'width', 'height'],
   [BADGE_TAG]: BADGE_ATTRIBUTES,
+  [INK_TAG]: INK_ATTRIBUTES,
   [BOX_TAG]: BOX_ATTRIBUTES,
   [TASK_TAG]: TASK_ATTRIBUTES,
   [TASK_LABEL_TAG]: ['icon'],

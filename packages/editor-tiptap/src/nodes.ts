@@ -50,6 +50,7 @@ import {
   HELP_TAGS,
   HINT_TAG,
   INERT_STYLE,
+  INK_TAG,
   INSTRUCTION_TAG,
   inertStyles,
   isCheckable,
@@ -124,6 +125,7 @@ import {
   CHECK_NODE,
   headCount,
   historyKey,
+  INK,
   INSTRUCTION,
   isHead,
   LAYOUT,
@@ -3884,6 +3886,55 @@ const formatMarks = ['sub', 'sup', 'mark', 'span'].map((tag) =>
   }),
 );
 
+/**
+ * A hand-drawn mark (`<astl-ink>`): a mark over text, written as its tag with its attributes (its id, its shape and
+ * colour), outside formatting. Text typed right after it is not in it. It and a link exclude each other, as in the
+ * format: the command leaves linked text out, and a link does not go over it. The surface draws it with the shared
+ * styles' stand-ins (`inkCss`), on the custom element itself. After any change each run of it has an id of its own:
+ * one without an id gets one, and a copy of another (pasted, or split by Enter) gets a fresh one.
+ */
+const inkMark = Mark.create({
+  name: INK,
+  priority: 200,
+  inclusive: false,
+  excludes: `${INK} link`,
+  addAttributes: () => sourceAttributes,
+  parseHTML: () => [{ tag: INK_TAG }],
+  renderHTML: ({ mark }) => [INK_TAG, { ...mark.attrs.attributes }, 0],
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: new PluginKey('astlInkIds'),
+        appendTransaction: (transactions, _, state) =>
+          transactions.some((tr) => tr.docChanged) ? tidyInks(state) : null,
+      }),
+    ];
+  },
+});
+
+/** Every hand-drawn mark's run in the document with an id of its own; null when each has one already. */
+function tidyInks(state: EditorState): Transaction | null {
+  const type = state.schema.marks[INK];
+  if (type === undefined) return null;
+  const runs = runsIn(state.doc, -1, new Set([INK]));
+  if (runs.length === 0) return null;
+  const taken = new Set([...idsIn(state.doc), ...runs.map((run) => markId(run.mark))]);
+  const seen = new Set<string>();
+  const tr = state.tr;
+  for (const run of runs) {
+    const id = markId(run.mark);
+    if (id !== '' && !seen.has(id)) {
+      seen.add(id);
+      continue;
+    }
+    const fresh = freshId('ink', taken);
+    seen.add(fresh);
+    const attributes = { ...(run.mark.attrs.attributes as Attributes), id: fresh };
+    tr.removeMark(run.from, run.to, run.mark).addMark(run.from, run.to, type.create({ attributes }));
+  }
+  return tr.docChanged ? tr : null;
+}
+
 /** The same on the formatting StarterKit adds. A link has a `class` of its own in StarterKit, which goes first. */
 const contentAttributes = Extension.create({
   name: 'astlContentAttributes',
@@ -4161,6 +4212,7 @@ export function astrolabeExtensions(
       link: { openOnClick: false, HTMLAttributes: { target: null, rel: null, class: null } },
     }),
     ...formatMarks,
+    inkMark,
     contentAttributes,
     docNode,
     pageNode(authoring, options.pageActions),

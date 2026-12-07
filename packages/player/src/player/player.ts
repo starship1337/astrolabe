@@ -28,6 +28,7 @@ import {
   type GroupVerdict,
   helpPolicy,
   type I18n,
+  INK_TAG,
   INSTRUCTION_TAG,
   isSnapshot,
   type JsonValue,
@@ -1004,6 +1005,14 @@ export class AstlPlayer extends LitElement {
       this.pageNav === 'contents' && fragment.querySelectorAll('astl-page').length > 1
         ? this.#importContents()
         : null;
+    // And for hand-drawn marks, their look and their drawing: without their module their words show unmarked.
+    const inking =
+      fragment.querySelector(INK_TAG) !== null
+        ? import('./ink.js').catch((error) => {
+            console.error(error);
+            return null;
+          })
+        : null;
     // And for a book: without its module it plays one page at a time, as an exercise.
     const booking = isBook(fragment)
       ? import('./book.js').catch((error) => {
@@ -1020,10 +1029,12 @@ export class AstlPlayer extends LitElement {
       throw new LoadError('load_failed');
     }
     const styled = await styling;
+    const ink = await inking;
     if (generation !== this.#generation) return;
     refreshStyleTemplateSheet();
     const styles = styled?.takeStyles(fragment);
     styled?.adoptStyledSheet(this.renderRoot);
+    ink?.adoptInkSheet(this.renderRoot);
     cleanView(
       fragment,
       new Map([...runtime.elements].map(([tag, registration]) => [tag, registration.manifest])),
@@ -1040,6 +1051,7 @@ export class AstlPlayer extends LitElement {
     styled?.markTasks(content, t);
     styled?.markTables(content, t);
     styled?.markPaper(content);
+    ink?.markInk(content);
     customElements.upgrade(content);
     const doc = content.firstElementChild as HTMLElement;
     if (!doc.dir) doc.dir = directionOf(doc.lang || locale);
@@ -1213,10 +1225,11 @@ export class AstlPlayer extends LitElement {
         continue;
       }
       // A Check element is no component: the help module draws it. A badge holds text, a frame's head and a task's
-      // inline text, drawn by the module of styles.
+      // inline text, drawn by the module of styles; a mark holds text and formatting, drawn by its own module.
       if (
         tag === CHECK_TAG ||
         tag === BADGE_TAG ||
+        tag === INK_TAG ||
         tag === BOX_TITLE_TAG ||
         tag === BOX_LABEL_TAG ||
         tag === INSTRUCTION_TAG ||

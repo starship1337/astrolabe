@@ -285,7 +285,8 @@ test('Given the TipTap example, When an author works by keyboard alone: bold fro
   await expect.poll(() => selected(page)).toBe('mole');
   await page.keyboard.press('Shift+Tab');
   await expect(bold).toBeFocused();
-  for (let i = 0; i < 11; i++) await page.keyboard.press('ArrowRight');
+  // From bold to "Elements": the marks, link, colours, hand-drawn mark, alignment, spacing, lists and clear.
+  for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
   const elements = toolbar.getByRole('button', { name: 'Elements', exact: true });
   await expect(elements).toBeFocused();
   await page.keyboard.press('Enter');

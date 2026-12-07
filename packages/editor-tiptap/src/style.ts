@@ -4,6 +4,7 @@
  * through the allow-list, so nothing refused ever reaches the document.
  */
 import type {
+  EditorInkLook,
   EditorStyleChanges,
   EditorStyleRule,
   EditorStyleState,
@@ -20,6 +21,7 @@ import {
   COLUMNS_TAG,
   FIGURE_TAG,
   INSTRUCTION_TAG,
+  type InkShape,
   RULE_TAG,
   TABLE_TAG,
   TASK_LABEL_TAG,
@@ -42,6 +44,7 @@ import {
   BOX,
   BOX_LABEL,
   BOX_TITLE,
+  INK,
   INSTRUCTION,
   LAYOUT,
   LAYOUT_COLUMN,
@@ -60,7 +63,7 @@ const SPAN = 'textSpan';
 const FIGURE = 'astlFigure';
 const PICTURE = 'astlPicture';
 
-/** The marks "clear formatting" takes off; links and a language stay, as do the words of a component. */
+/** The marks "clear formatting" takes off, hand-drawn ones too; links and a language stay, as do a component's words. */
 const CLEARED_MARKS: ReadonlySet<string> = new Set([
   'bold',
   'italic',
@@ -70,6 +73,7 @@ const CLEARED_MARKS: ReadonlySet<string> = new Set([
   'sub',
   'sup',
   'mark',
+  INK,
 ]);
 
 /** A node's attributes that hold `style` and `class`: a record (`attributes`, or a figure's), or `null`: the node's own. */
@@ -182,6 +186,108 @@ const noEmptyClass = (attrs: unknown): unknown =>
             .filter(([key, inner]) => key !== 'class' || inner !== null)
             .map(([key, inner]) => [key, noEmptyClass(inner)]),
         );
+
+/** The look of the hand-drawn mark in `marks`, or null. */
+function inkLookOf(marks: readonly PMMark[]): EditorInkLook | null {
+  const mark = marks.find((one) => one.type.name === INK);
+  if (mark === undefined) return null;
+  const attributes = mark.attrs.attributes as Record<string, string>;
+  const slot = attributes.palette === undefined ? Number.NaN : Number(attributes.palette);
+  return { shape: (attributes.shape ?? 'circle') as InkShape, palette: Number.isInteger(slot) ? slot : null };
+}
+
+/** The hand-drawn mark on all of the selected text, or at the cursor; null for none, or not the same throughout. */
+function inkState(state: EditorState): EditorInkLook | null {
+  const { selection } = state;
+  if (selection instanceof NodeSelection) return null;
+  if (selection.empty) return inkLookOf(selection.$from.marks());
+  const looks: (EditorInkLook | null)[] = [];
+  state.doc.nodesBetween(selection.from, selection.to, (node) => {
+    if (node.isText) looks.push(inkLookOf(node.marks));
+    return true;
+  });
+  const [first] = looks;
+  if (first === undefined || first === null) return null;
+  return looks.every((one) => one !== null && one.shape === first.shape && one.palette === first.palette)
+    ? first
+    : null;
+}
+
+/** A mark's source attributes: its id, its shape unless the default circle, its palette slot unless the accent. */
+function inkAttributes(look: EditorInkLook, id: string): Record<string, string> {
+  return {
+    id,
+    ...(look.shape === 'circle' ? {} : { shape: look.shape }),
+    ...(look.palette === null ? {} : { palette: String(look.palette) }),
+  };
+}
+
+/** The run of the hand-drawn mark the cursor at `pos` is in: the text around it that carries the same mark. */
+function inkRunAt(doc: PMNode, pos: number): { from: number; to: number; id: string } | null {
+  const $pos = doc.resolve(pos);
+  const mark = $pos.marks().find((one) => one.type.name === INK);
+  if (mark === undefined) return null;
+  const start = $pos.start();
+  const pieces: { from: number; to: number; carries: boolean }[] = [];
+  $pos.parent.forEach((child, offset) => {
+    const from = start + offset;
+    pieces.push({ from, to: from + child.nodeSize, carries: child.isText && mark.isInSet(child.marks) });
+  });
+  // The piece before the cursor at a boundary, as the cursor's marks are its; else the one after it.
+  let at = pieces.findIndex((one) => one.carries && one.from < pos && pos <= one.to);
+  if (at < 0) at = pieces.findIndex((one) => one.carries && one.from <= pos && pos < one.to);
+  if (at < 0) return null;
+  let first = at;
+  let last = at;
+  while (first > 0 && pieces[first - 1]?.carries && pieces[first - 1]?.to === pieces[first]?.from) first--;
+  while (last < pieces.length - 1 && pieces[last + 1]?.carries && pieces[last + 1]?.from === pieces[last]?.to)
+    last++;
+  const from = pieces[first]?.from ?? pos;
+  const to = pieces[last]?.to ?? pos;
+  return { from, to, id: (mark.attrs.attributes as Record<string, string>).id ?? '' };
+}
+
+/**
+ * The stretches of text between `from` and `to` a mark may cover: text, not linked, unbroken by a component, a
+ * picture or the end of a block.
+ */
+function inkStretches(doc: PMNode, from: number, to: number): { from: number; to: number }[] {
+  const stretches: { from: number; to: number }[] = [];
+  doc.nodesBetween(from, to, (node, pos) => {
+    if (!node.isInline) return true;
+    if (!node.isText || node.marks.some((mark) => mark.type.name === 'link')) return false;
+    const start = Math.max(pos, from);
+    const end = Math.min(pos + node.nodeSize, to);
+    const last = stretches.at(-1);
+    if (last !== undefined && last.to === start) last.to = end;
+    else if (end > start) stretches.push({ from: start, to: end });
+    return false;
+  });
+  return stretches;
+}
+
+/** Every id in the document: its nodes' and its marks'. */
+function idsOf(doc: PMNode): Set<string> {
+  const ids = new Set<string>();
+  doc.descendants((node) => {
+    const id = (node.attrs.attributes as Record<string, string> | undefined)?.id;
+    if (id !== undefined) ids.add(id);
+    for (const mark of node.marks) {
+      const own = (mark.attrs.attributes as Record<string, string> | undefined)?.id;
+      if (own !== undefined) ids.add(own);
+    }
+    return true;
+  });
+  return ids;
+}
+
+/** `ink-<n>` with the smallest n not in `taken`, which takes it. */
+function freshInkId(taken: Set<string>): string {
+  let n = 1;
+  while (taken.has(`ink-${n}`)) n++;
+  taken.add(`ink-${n}`);
+  return `ink-${n}`;
+}
 
 export function createStyles(
   editor: Editor,
@@ -506,7 +612,32 @@ export function createStyles(
       if (editor.isDestroyed)
         return { textEnabled: false, hasSelection: false, text: {}, mixed: [], textClass: null, targets: [] };
       const state = editor.state;
-      return { ...textState(state), targets: places(state).map(toTarget) };
+      return { ...textState(state), targets: places(state).map(toTarget), ink: inkState(state) };
+    },
+    setInk(look) {
+      const type = editor.schema.marks[INK];
+      if (type === undefined) return false;
+      return step((tr) => {
+        if (tr.selection instanceof NodeSelection) return false;
+        const { from, to, empty } = tr.selection;
+        if (empty) {
+          // With only a cursor, the mark it is in.
+          const run = inkRunAt(tr.doc, from);
+          if (run === null) return false;
+          tr.removeMark(run.from, run.to, type);
+          if (look !== null)
+            tr.addMark(run.from, run.to, type.create({ attributes: inkAttributes(look, run.id) }));
+          return tr.docChanged;
+        }
+        tr.removeMark(from, to, type);
+        if (look === null) return tr.docChanged;
+        const taken = idsOf(tr.doc);
+        for (const stretch of inkStretches(tr.doc, from, to)) {
+          const attributes = inkAttributes(look, freshInkId(taken));
+          tr.addMark(stretch.from, stretch.to, type.create({ attributes }));
+        }
+        return tr.docChanged;
+      });
     },
     setText(changes) {
       return step((tr) =>

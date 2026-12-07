@@ -3,15 +3,31 @@
  * rules. Outside the editor's first load: the toolbar loads this module when one of them first opens, and draws them
  * in its own root, as its other popups.
  */
-import type { EditorAdapter, EditorStyleChanges, EditorStyleState } from '@astl/core';
-import { type CSSResult, css, html, nothing, type TemplateResult } from 'lit';
+import type {
+  EditorAdapter,
+  EditorInkLook,
+  EditorStyleChanges,
+  EditorStyleState,
+  InkShape,
+} from '@astl/core';
+import { INK_SHAPES, MAX_BADGE_PALETTE } from '@astl/core';
+import {
+  type CSSResult,
+  css,
+  html,
+  nothing,
+  type SVGTemplateResult,
+  svg,
+  type TemplateResult,
+  unsafeCSS,
+} from 'lit';
 import type { Authoring } from '../authoring.js';
 import { type EditorFont, styleMapOf } from '../style-model.js';
 import { colorControl, colorStyles } from './color-control.js';
 import type { StyleOpen } from './style-load.js';
 
 /** The popups of the style controls: menus of values, and the colours. */
-export type StylePopup = 'font' | 'size' | 'color' | 'highlight' | 'align' | 'spacing';
+export type StylePopup = 'font' | 'size' | 'color' | 'highlight' | 'ink' | 'align' | 'spacing';
 
 /** The font sizes of the menu, in px. */
 const FONT_SIZES: readonly number[] = [10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72];
@@ -56,6 +72,53 @@ export const stylePopupStyles: CSSResult = css`
     margin-block-end: var(--astl-space-2);
     font-weight: 600;
   }
+  .ink-menu .ink-shape {
+    flex: none;
+    inline-size: 2.5rem;
+    block-size: 1.5rem;
+    margin-inline-end: var(--astl-space-2);
+    overflow: visible;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ink-menu .ink-shape .ink-tint {
+    fill: var(--astl-note);
+    stroke: none;
+  }
+  .ink-menu .swatches {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: var(--astl-space-1) var(--astl-space-2) 0;
+  }
+  .ink-menu button.swatch {
+    justify-content: center;
+    padding: 0;
+    border-color: var(--astl-outline);
+  }
+  .ink-menu button.swatch[aria-checked='true'] {
+    border-color: var(--astl-outline);
+    outline: var(--astl-focus-width) solid var(--astl-ink);
+    outline-offset: calc(-1 * var(--astl-focus-width));
+  }
+  .ink-menu button.swatch[aria-checked='true']::after {
+    content: '';
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: 50%;
+    border: var(--astl-outline-width) solid var(--astl-ink);
+    background: var(--astl-surface);
+  }
+  ${unsafeCSS(
+    [
+      `.ink-menu button.swatch[data-n='accent'] { background: var(--astl-accent); }`,
+      ...Array.from(
+        { length: MAX_BADGE_PALETTE },
+        (_, i) => `.ink-menu button.swatch[data-n='${i + 1}'] { background: var(--astl-palette-${i + 1}); }`,
+      ),
+    ].join('\n'),
+  )}
 `;
 
 /** What a popup needs from its toolbar. */
@@ -173,11 +236,96 @@ function panel(context: StylePopupContext, target: StyleOpen['target']): Templat
   </div>`;
 }
 
+/** The drawing of each shape in the menu of hand-drawn marks, in a 40 by 24 box. */
+const INK_ICONS: Readonly<Record<InkShape, SVGTemplateResult>> = {
+  circle: svg`<ellipse cx="20" cy="12" rx="17" ry="8.5" transform="rotate(-4 20 12)"/>`,
+  underline: svg`<path d="M3 18.5q9-2 17-.8t17-.4"/>`,
+  double: svg`<path d="M3 15.5q9-1.6 17-.6t17-.3M4 20.5q9-1.6 16-.6t16-.3"/>`,
+  box: svg`<path d="M2 4.5l35 .8M36.5 3l.4 18.4M38 20.3l-35-.4M4 21.8L3.4 3"/>`,
+  strike: svg`<path d="M3 13.5q9-1.2 17-1.8t17-.9"/>`,
+  highlight: svg`<path class="ink-tint" d="M3 11.5q17-1.5 34 0v8q-17 1.2-34 0z"/>`,
+};
+
+/**
+ * The hand-drawn mark (`<astl-ink>`): its shape, each with its drawing, or none to take it off; its colour, the
+ * accent or a colour of the theme, as swatches. Each choice goes on the selected text, or changes the mark the cursor
+ * is in, then closes the menu. The swatches are a grid: the side arrows walk them, as up and down walk the menu.
+ */
+function inkMenu(context: StylePopupContext): TemplateResult {
+  const { t, styles } = context;
+  const now = styles.ink ?? null;
+  const set = (look: EditorInkLook | null) => {
+    context.adapter?.style?.setInk?.(look);
+    context.close(true);
+  };
+  const palette = now === null ? null : (now.palette ?? 0);
+  const shape = (value: InkShape | null, label: string) => html`<button
+    type="button"
+    role="menuitemradio"
+    tabindex="-1"
+    data-value=${value ?? ''}
+    aria-checked=${String(value === (now?.shape ?? null))}
+    @click=${() => set(value === null ? null : { shape: value, palette: now?.palette ?? null })}
+  >
+    ${
+      value === null
+        ? nothing
+        : html`<svg class="ink-shape" viewBox="0 0 40 24" aria-hidden="true" focusable="false">${INK_ICONS[value]}</svg>`
+    }${label}
+  </button>`;
+  const swatch = (slot: number) => {
+    const label = slot === 0 ? t('toolbar.ink.accent') : t('style.color.swatch', { n: slot });
+    return html`<button
+      type="button"
+      role="menuitemradio"
+      tabindex="-1"
+      class="swatch"
+      data-value=${slot === 0 ? '' : String(slot)}
+      data-n=${slot === 0 ? 'accent' : String(slot)}
+      aria-label=${label}
+      title=${label}
+      aria-checked=${String(slot === palette)}
+      @click=${() => set({ shape: now?.shape ?? 'circle', palette: slot === 0 ? null : slot })}
+    ></button>`;
+  };
+  const keydown = (event: KeyboardEvent) => {
+    const at = event.target as HTMLElement;
+    if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && at.classList.contains('swatch')) {
+      const swatches = [
+        ...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('button.swatch'),
+      ];
+      const step = event.key === 'ArrowRight' ? 1 : -1;
+      event.preventDefault();
+      swatches[(swatches.indexOf(at) + step + swatches.length) % swatches.length]?.focus();
+    } else context.menuKeydown(event);
+  };
+  return html`<div
+    id="ink"
+    class="menu ink-menu"
+    popover="manual"
+    role="menu"
+    aria-label=${t('toolbar.ink')}
+    part="style-menu"
+    @keydown=${keydown}
+  >
+    <div class="menu-section" role="group" aria-label=${t('toolbar.ink.shape')}>
+      <div class="menu-group" aria-hidden="true">${t('toolbar.ink.shape')}</div>
+      ${INK_SHAPES.map((value) => shape(value, t(`toolbar.ink.${value}`)))}
+      ${shape(null, t('toolbar.ink.none'))}
+    </div>
+    <div class="menu-section" role="group" aria-label=${t('toolbar.ink.color')}>
+      <div class="menu-group" aria-hidden="true">${t('toolbar.ink.color')}</div>
+      <div class="swatches">${Array.from({ length: MAX_BADGE_PALETTE + 1 }, (_, slot) => swatch(slot))}</div>
+    </div>
+  </div>`;
+}
+
 /** The popup that is open. */
 export function stylePopup(context: StylePopupContext): TemplateResult {
   const { popup, styles, t, fonts, setText, setBlock } = context;
   if (typeof popup === 'object') return panel(context, popup.panel);
   if (popup === 'color' || popup === 'highlight') return colors(context, popup);
+  if (popup === 'ink') return inkMenu(context);
   const { text } = styles;
   const none = { value: null, label: t('toolbar.default') };
   const block = styleMapOf(styles.targets.find((target) => target.kind === 'block')?.style ?? '');

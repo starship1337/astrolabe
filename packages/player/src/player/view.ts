@@ -21,6 +21,8 @@ import {
   FIGURE_TAG,
   HELP_ATTRIBUTES,
   INERT_STYLE,
+  INK_ATTRIBUTES,
+  INK_TAG,
   INLINE_TAGS,
   INSTRUCTION_TAG,
   inertStyles,
@@ -244,6 +246,12 @@ export function cleanContent(
       // A badge: its look and its text, nothing else in it.
       keepAttributes(el, [...CONTENT_ATTRIBUTES, ...BADGE_ATTRIBUTES]);
       el.replaceChildren(el.textContent ?? '');
+    } else if (tag === INK_TAG) {
+      // A hand-drawn mark: its look, its seed and its text with formatting; no link, picture, badge or mark in it.
+      keepAttributes(el, [...CONTENT_ATTRIBUTES, ...INK_ATTRIBUTES]);
+      cleanContent(el, cleaning, true, false);
+      for (const out of el.querySelectorAll(`a, img, ${BADGE_TAG}, ${INK_TAG}`))
+        out.replaceWith(...out.childNodes);
     } else if (tag === FIGURE_TAG && !inline) {
       cleanFigure(el, cleaning, components);
     } else if (tag === TABLE_TAG && !inline) {
@@ -340,6 +348,7 @@ const FORMAT_ELEMENTS: ReadonlySet<string> = new Set([
   COLUMN_TAG,
   CHECK_TAG,
   BADGE_TAG,
+  INK_TAG,
   BOX_TAG,
   BOX_TITLE_TAG,
   BOX_LABEL_TAG,

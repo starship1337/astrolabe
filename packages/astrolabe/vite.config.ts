@@ -48,10 +48,11 @@ export function trimCss(): Plugin {
  * `select.ts`), which only the kit and the elements with a native select take; nor the look of badges, frames,
  * tasks and tables (tokens' `badge.ts`, `box.ts`, `task.ts` and `table.ts`), which only the module of styles, a
  * passage's copy and the editor's surface take; nor paper (tokens' `paper.ts`), which only the module of styles and
- * the long answer draw.
+ * the long answer draw; nor hand-drawn marks: their look (tokens' `ink.ts`), which only their module and the
+ * editor's surface take, and the player's module that draws them (`player/ink.ts`), with the views that have marks.
  */
 const RUNTIME =
-  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|task|table|paper)\.ts$)|core[\\/]src[\\/](?!declarations\.ts$)|player[\\/]src[\\/](?!interaction[\\/]|player[\\/](?:styled|help|book|contents)\.ts$|messages[\\/](?:help|contents)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
+  /[\\/]packages[\\/](?:tokens[\\/]src[\\/](?!(?:select|badge|box|task|table|paper|ink)\.ts$)|core[\\/]src[\\/](?!declarations\.ts$)|player[\\/]src[\\/](?!interaction[\\/]|player[\\/](?:styled|help|book|contents|ink)\.ts$|messages[\\/](?:help|contents)[\\/])|astrolabe[\\/]src[\\/]player\.ts$|components[\\/]src[\\/]elements\.ts$)/;
 
 const ELEMENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]element\.ts$/;
 const COMPONENT = /[\\/]components[\\/]src[\\/]([a-z][a-z0-9-]*)[\\/]/;
