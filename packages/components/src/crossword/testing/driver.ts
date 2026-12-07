@@ -303,23 +303,20 @@ export const driver: ComponentDriver<CrosswordModel, Readonly<Record<string, str
       [`clue ${i + 1} verdict icon`, li.querySelector(':scope > .astl-verdict .astl-verdict-icon')] as const,
       [`clue ${i + 1} solution`, li.querySelector('[part~="solution"]')] as const,
     ]),
-    ...[...shadow.querySelectorAll('.cell:has(.number):has(> .astl-verdict)')].map((cell, i) => [
-      [`square ${i + 1} number`, cell.querySelector('.number')] as const,
-      [
-        `square ${i + 1} verdict icon`,
-        cell.querySelector(':scope > .astl-verdict .astl-verdict-icon'),
-      ] as const,
-    ]),
   ],
-  // The grid shows (as wide as it is, or as the board allows), square squares, numbers and verdict icons inside.
+  // The grid shows (as wide as it is, or as the board allows); squares are square, or taller than wide where the
+  // columns narrowed under 32 px and the rows did not, with a text entry 24 px wide; numbers and verdict icons inside.
   layout(element) {
     const root = rootOf(element);
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
     const field = root.querySelector('.field') as HTMLElement;
     const grid = root.querySelector('.grid') as HTMLElement;
     const board = root.querySelector('.board') as HTMLElement;
     const shown = Math.min(grid.getBoundingClientRect().width, board.clientWidth);
     const checks: Check[] = [['grid shown', field.clientWidth >= shown - 1, true]];
     for (const cell of rootOf(element).querySelectorAll<HTMLElement>('.cell')) {
+      // A crossword on a page the player hides has no boxes to measure.
+      if (!isVisible(cell)) continue;
       const box = cell.getBoundingClientRect();
       const inside = (el: Element | null) => {
         if (el === null || !isVisible(el)) return true;
@@ -332,8 +329,21 @@ export const driver: ComponentDriver<CrosswordModel, Readonly<Record<string, str
         );
       };
       const at = (cell.querySelector('input') as HTMLInputElement).dataset.cell;
-      checks.push([`square ${at} is square`, Math.abs(box.width - box.height) <= 1, true]);
+      const square = Math.abs(box.width - box.height) <= 1;
+      checks.push([
+        `square ${at} square, or narrowed`,
+        square || (box.width < box.height && box.width < 2 * rem + 1),
+        true,
+      ]);
+      checks.push([`square ${at} at least 32 px tall`, box.height >= 2 * rem - 0.5, true]);
+      const entry = (cell.querySelector('input') as HTMLInputElement).getBoundingClientRect();
+      checks.push([`square ${at} entry 24 px wide`, entry.width >= 23.99, true]);
       checks.push([`square ${at} number inside`, inside(cell.querySelector('.number')), true]);
+      // A verdict stands in its number's place, so the two never meet.
+      const number = cell.querySelector('.number');
+      const verdict = cell.querySelector(':scope > .astl-verdict');
+      const hidden = number === null || getComputedStyle(number).visibility === 'hidden';
+      checks.push([`square ${at} number gives way`, verdict === null || hidden, true]);
       checks.push([
         `square ${at} verdict inside`,
         inside(cell.querySelector(':scope > .astl-verdict svg')),

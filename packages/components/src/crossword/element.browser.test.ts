@@ -358,7 +358,7 @@ describe('names, units and a locked grid', () => {
 });
 
 describe('a wide grid', () => {
-  it('Given 30 columns in a 800 px player, Then the squares shrink to 32 px, no smaller, before the field scrolls; each number sits above its letter, both at least 14 px', async () => {
+  it('Given 30 columns in a 800 px player, Then the columns narrow to 26 px, no less, and rows stay 32 px, before the field scrolls; each number sits above its letter, both at least 14 px, and each square takes 24 px of a press', async () => {
     const m = await mount(byName('crossword-largest'), { width: 800 });
     expectNoOverflow(m.container);
     const field = m.root.querySelector('.field') as HTMLElement;
@@ -366,23 +366,40 @@ describe('a wide grid', () => {
     const first = input(m, 0);
     const grid = m.root.querySelector('.grid') as HTMLElement;
     const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-    expect(getComputedStyle(grid).gridTemplateColumns.split(' ')[0]).toBe(`${2 * rem}px`);
+    expect(getComputedStyle(grid).gridTemplateColumns.split(' ')[0]).toBe(`${1.625 * rem}px`);
+    expect(getComputedStyle(grid).gridTemplateRows.split(' ')[0]).toBe(`${2 * rem}px`);
     expect(Number.parseFloat(getComputedStyle(first).fontSize)).toBeGreaterThanOrEqual(14);
     for (const number of m.root.querySelectorAll<HTMLElement>('.number')) {
       const box = (number.parentElement as HTMLElement).querySelector('input') as HTMLInputElement;
       const letterTop = box.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(box).paddingTop);
       expect(number.getBoundingClientRect().bottom).toBeLessThanOrEqual(letterTop + 0.5);
+      // A two-digit number fits its square's top line.
+      expect(number.getBoundingClientRect().right).toBeLessThanOrEqual(box.getBoundingClientRect().right);
       expect(Number.parseFloat(getComputedStyle(number).fontSize)).toBeGreaterThanOrEqual(14);
+      expect(box.getBoundingClientRect().width).toBeGreaterThanOrEqual(24);
+      expect(box.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
     }
+    expect([...m.root.querySelectorAll('.number')].some((n) => (n.textContent ?? '').length > 1)).toBe(true);
   });
 
-  it('scrolls inside its own box on a phone, squares no smaller than 32 px, and shows the square with the focus', async () => {
+  it('Given 15 columns with room for 28 px each, Then the grid fits without scrolling, its squares taller than wide', async () => {
+    // 15 columns of 28 px and the grid's edges: 32 px squares would scroll by 60 px.
+    const m = await mount(byName('crossword-long-texts'), { width: 460 });
+    expectNoOverflow(m.container);
+    const field = m.root.querySelector('.field') as HTMLElement;
+    expect(field.scrollWidth).toBeLessThanOrEqual(field.clientWidth);
+    const cell = square(m, 0).getBoundingClientRect();
+    expect(cell.width).toBeLessThan(32);
+    expect(cell.height).toBeGreaterThanOrEqual(32);
+  });
+
+  it('scrolls inside its own box on a phone, columns no narrower than 26 px, and shows the square with the focus', async () => {
     const m = await mount(byName('crossword-largest'), { width: 320 });
     expectNoOverflow(m.container);
     const field = m.root.querySelector('.field') as HTMLElement;
     expect(field.scrollWidth).toBeGreaterThan(field.clientWidth);
     const last = input(m, 29 * 30 + 29);
-    expect((last.parentElement as HTMLElement).getBoundingClientRect().width).toBeGreaterThanOrEqual(32);
+    expect((last.parentElement as HTMLElement).getBoundingClientRect().width).toBeGreaterThanOrEqual(26);
     last.focus();
     await settled(m.element);
     const box = field.getBoundingClientRect();
@@ -499,6 +516,15 @@ describe('in a player', () => {
     await settlePlayer(mounted);
     const verdicts = () => [0, 1, 2].map((sq) => input(m, sq).parentElement?.dataset.verdict);
     expect(verdicts()).toEqual(['correct', 'correct', 'incorrect']);
+    // A square's verdict stands in its number's place, so the two never meet in a narrow square.
+    const first = square(m, 0);
+    const icon = first.querySelector(':scope > .astl-verdict') as HTMLElement;
+    const number = first.querySelector(':scope > .number') as HTMLElement;
+    expect(getComputedStyle(number).visibility).toBe('hidden');
+    expect(icon.getBoundingClientRect().left - first.getBoundingClientRect().left).toBeCloseTo(
+      number.getBoundingClientRect().left - first.getBoundingClientRect().left,
+      0,
+    );
     expect(clue(m, 1, 'across').dataset.verdict).toBe('incorrect');
     expect(clue(m, 3, 'across').dataset.verdict).toBe('empty');
     expect(m.root.querySelector('.group-verdict')?.textContent?.trim()).toBe('Częściowo dobrze');

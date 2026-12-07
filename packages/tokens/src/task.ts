@@ -7,7 +7,9 @@
  * task holds line up beside it. The instruction and its tags (`astl-tag`, soft pills with an icon) share a row, the
  * tags at its end, wrapping under it when there is no room. A sub-task (`astl-subtask`) has its letter and its level
  * (a pill) before its content. In a narrow container (a phone) the gutter goes: the number floats at the start of the
- * instruction, which wraps around it, and the rest of the task takes the whole width. The player draws the parts
+ * instruction, which wraps around it, and the rest of the task takes the whole width. A sub-task's letter and level do
+ * the same at the start of its first paragraph; anything else (a question, a table, a picture) starts under them, so
+ * its content gets the task's whole width too. The player draws the parts
  * (`.astl-task-gutter`, `.astl-task-number`, `.astl-task-marks`, `.astl-task-head`, `.astl-task-tags`,
  * `.astl-subtask-marker`, `.astl-subtask-level`, `.astl-subtask-body`); the editor's surface draws the same.
  *
@@ -56,7 +58,12 @@ export function taskCss(scope: string, hc: string | null, narrow: string | null)
         // A number no taller than a line of text, so the instruction's next line runs under it.
         `${t}>.astl-task-gutter .astl-task-number{min-inline-size:1.5em;block-size:1.5em;margin-block:.15em -.15em}` +
         `${t}>.astl-task-head{display:block}${t}>.astl-task-head>.astl-task-tags{margin-block-start:var(--astl-space-1)}` +
-        `${t}>.astl-task-head~*{clear:inline-start}}`;
+        `${t}>.astl-task-head~*{clear:inline-start}` +
+        // A sub-task's marker floats as the number does: a paragraph's text runs beside it and under it, and any other
+        // block starts under it at the task's full width (beside a float a question's box would stay narrow).
+        `${t} astl-subtask{display:flow-root}` +
+        `${t} .astl-subtask-marker{float:inline-start;margin-inline-end:var(--astl-space-2)}` +
+        `${t} .astl-subtask-body>:not(p){clear:inline-start}}`;
   return (
     `${t}{--astl-task-color:var(--astl-accent);--astl-task-soft:var(--astl-accent-soft);` +
     '--astl-task-gutter:2.6em;position:relative;display:flow-root;clear:both;margin-block:0 var(--astl-space-5)}' +

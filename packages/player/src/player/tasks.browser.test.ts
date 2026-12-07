@@ -2,9 +2,11 @@
  * Tasks (`<astl-task>`) in the player, drawn by the module of styles (`taskCss` from the tokens): a region named by its
  * number ("Task 2", in the UI language), its instruction its description, its difficulty in words; its number and marks
  * in a gutter beside the instruction, its tags with their icons in the instruction's row, its sub-tasks lettered with
- * their levels; on a phone the number beside the instruction, which wraps under it; no overflow at 320, 768 and
- * 1280 px in every theme; its own Check, "Check the task", which checks its questions and no other; axe. The datasets
- * are the fixtures `gap-task-parts`, `gap-task-numbering-doc-polish` and `choice-task-in-box`.
+ * their levels; on a phone the number beside the instruction, which wraps under it, and each sub-task's letter and
+ * level beside its first line of text or above its question, so its content gets the task's width; no overflow at
+ * 320, 768 and 1280 px in every theme; its own Check, "Check the task", which checks its questions and no other; axe.
+ * The datasets are the fixtures `gap-task-parts`, `gap-task-numbering-doc-polish` and `choice-task-in-box`, and a task
+ * of sub-tasks that hold questions (`SUBTASKS`).
  */
 import { isSafeUrl, PRACTICE_POLICY, TASK_LABEL_ICONS } from '@astl/core';
 import { type AstlPlayer, definePlayer } from '@astl/player';
@@ -13,13 +15,16 @@ import { TASK_ICON_PATHS } from '@astl/tokens';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { choiceElement } from '../../../components/src/choice/element.js';
+import { crosswordElement } from '../../../components/src/crossword/element.js';
 import { gapElement } from '../../../components/src/gap/element.js';
 import {
+  CONFORMANCE_SALT,
   compileFixture,
   conformanceEngine,
   fixtures,
   getFixture,
 } from '../../../components/src/testing/fixtures.js';
+import { trueFalseElement } from '../../../components/src/true-false/element.js';
 import { localChecker } from '../../../engine/src/checker.js';
 import { expectNoSeriousViolations } from '../testing/invariants.js';
 
@@ -31,8 +36,38 @@ const viewOf = (name: string): string => {
 };
 
 beforeAll(() => {
-  definePlayer({ elements: [gapElement, choiceElement] });
+  definePlayer({ elements: [gapElement, choiceElement, trueFalseElement, crosswordElement] });
 });
+
+/** Sub-tasks that hold questions, which a phone gave about 200 px of a 258 px task. */
+const SUBTASKS = `<astl-doc lang="pl"><astl-page id="p1">
+<astl-task id="sources" level="2" check>
+  <astl-instruction><strong>Rozwiąż</strong> zadania od najłatwiejszego do najtrudniejszego.</astl-instruction>
+  <astl-subtask level="B">
+    <astl-true-false id="archive">
+      <astl-statement id="s1" answer="true">W archiwum przechowuje się stare dokumenty.</astl-statement>
+    </astl-true-false>
+  </astl-subtask>
+  <astl-subtask level="C">
+    <astl-choice id="science">
+      <astl-prompt>Które zdanie mówi o historii jako nauce?</astl-prompt>
+      <astl-option id="a" correct>Historyk bada dawne dokumenty.</astl-option>
+      <astl-option id="b">Babcia opowiada o swoim dzieciństwie.</astl-option>
+    </astl-choice>
+  </astl-subtask>
+</astl-task>
+</astl-page></astl-doc>`;
+
+/** An 8-column crossword in a task, which scrolled sideways in a phone's 258 px. */
+const CROSSWORD_TASK = `<astl-doc lang="pl"><astl-page id="p1">
+<astl-task id="myths">
+  <astl-instruction><strong>Rozwiąż</strong> krzyżówkę.</astl-instruction>
+  <astl-crossword id="myth" rows="10" columns="8">
+    <astl-crossword-word id="w1" answer="LABIRYNT" row="0" column="0" direction="across">Plątanina korytarzy na Krecie.</astl-crossword-word>
+    <astl-crossword-word id="w2" answer="IKAR" row="0" column="3" direction="down">Syn, który poleciał za wysoko.</astl-crossword-word>
+  </astl-crossword>
+</astl-task>
+</astl-page></astl-doc>`;
 
 afterEach(() => {
   definePlayer({ elements: [], urlPolicy: isSafeUrl });
@@ -129,6 +164,68 @@ describe('a task in the player', () => {
     const rects = [...range.getClientRects()];
     const left = Math.min(...rects.filter((r) => r.top > box.bottom).map((r) => r.left));
     expect(left).toBeLessThan(box.right);
+  });
+
+  // A 390 px screen with 24 px around the player, as in the report: the task is 258 px wide inside.
+  it("on a phone puts a sub-task's question under its letter and level, as wide as the task", async () => {
+    const compiled = await engine.compile(SUBTASKS, { salt: CONFORMANCE_SALT });
+    if (!compiled.ok) throw new Error(JSON.stringify(compiled.issues));
+    const player = await mount(compiled.view, 342, 'light', 'pl');
+    const task = tasks(player)[0] as HTMLElement;
+    const width = (task.querySelector(':scope > .astl-task-head') as HTMLElement).getBoundingClientRect()
+      .width;
+    const subtasks = [...task.querySelectorAll<HTMLElement>('astl-subtask')];
+    expect(subtasks).toHaveLength(2);
+    for (const subtask of subtasks) {
+      const marker = (subtask.querySelector('.astl-subtask-marker') as HTMLElement).getBoundingClientRect();
+      const question = (
+        subtask.querySelector('.astl-subtask-body > *') as HTMLElement
+      ).getBoundingClientRect();
+      expect(question.width, subtask.textContent ?? '').toBeGreaterThan(width - 1);
+      expect(question.top).toBeGreaterThanOrEqual(marker.bottom - 1);
+    }
+  });
+
+  it("on a phone runs a sub-task's text beside its letter and level, then under them", async () => {
+    const player = await mount(viewOf('gap-task-parts'), 342);
+    const task = tasks(player)[1] as HTMLElement;
+    const width = (task.querySelector(':scope > .astl-task-head') as HTMLElement).getBoundingClientRect()
+      .width;
+    const subtask = task.querySelectorAll('astl-subtask')[2] as HTMLElement;
+    const marker = (subtask.querySelector('.astl-subtask-marker') as HTMLElement).getBoundingClientRect();
+    const paragraph = subtask.querySelector('.astl-subtask-body > p') as HTMLElement;
+    expect(paragraph.getBoundingClientRect().width).toBeGreaterThan(width - 1);
+    const range = document.createRange();
+    range.selectNodeContents(paragraph);
+    const lines = [...range.getClientRects()];
+    // The first line beside the marker, a later one from the sub-task's start.
+    expect(lines[0]?.left ?? 0).toBeGreaterThanOrEqual(marker.right);
+    expect(Math.min(...lines.filter((r) => r.top >= marker.bottom).map((r) => r.left))).toBeLessThan(
+      marker.right,
+    );
+  });
+
+  it('on a phone fits an 8-column crossword in a task, with no sideways scroll', async () => {
+    const compiled = await engine.compile(CROSSWORD_TASK, { salt: CONFORMANCE_SALT });
+    if (!compiled.ok) throw new Error(JSON.stringify(compiled.issues));
+    const player = await mount(compiled.view, 342, 'light', 'pl');
+    const crossword = canvas(player).querySelector('astl-crossword') as HTMLElement & {
+      updateComplete: Promise<boolean>;
+    };
+    await crossword.updateComplete;
+    const field = crossword.shadowRoot?.querySelector('.field') as HTMLElement;
+    expect(field.clientWidth).toBeLessThan(270);
+    expect(field.scrollWidth).toBeLessThanOrEqual(field.clientWidth);
+  });
+
+  it("on a wide page keeps a sub-task's content beside its letter and level", async () => {
+    const player = await mount(viewOf('gap-task-parts'), 1024);
+    for (const subtask of tasks(player)[1]?.querySelectorAll('astl-subtask') ?? []) {
+      const marker = (subtask.querySelector('.astl-subtask-marker') as HTMLElement).getBoundingClientRect();
+      const body = (subtask.querySelector('.astl-subtask-body') as HTMLElement).getBoundingClientRect();
+      expect(body.left).toBeGreaterThanOrEqual(marker.right);
+      expect(body.top).toBeLessThan(marker.bottom);
+    }
   });
 
   for (const theme of ['light', 'dark', 'hc'] as const) {

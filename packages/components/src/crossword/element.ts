@@ -76,14 +76,17 @@ export class CrosswordElement extends AstlElement {
 
   static override styles: CSSResultGroup = [
     // Squares of 32 to 44 px share the room of the field (a container); a grid wider than that scrolls in it, with a
-    // cue (below). The floor is not the WCAG 2.5.8 minimum (24 px: squares touch, so its spacing exception cannot apply
-    // and each square must reach it itself) but what a square must hold: its number at the smallest text size (14 px,
-    // as all text young students read) above its letter, at least 14 px too, in a text entry at least 24 px tall. At
-    // 32 px both fit, the letter on its own line under the number's, so they never meet; the letter grows with the
-    // square and keeps that line. A 20-column grid now fits a 760 px player; a 30-column one scrolls there. The field
-    // clips, so the grid's padding (the edge) is as wide as a focus ring reaches past a square, plus a border: squares
-    // share borders, so the last column and row hang a border past their tracks. A square scrolled into view keeps
-    // the same room by its input's scroll margin (the input sits a border inside its square, which draws the ring).
+    // cue (below). A row is never under 32 px: a square holds its number at the smallest text size (14 px, as all text
+    // young students read) above its letter, at least 14 px too, each on its own line so they never meet; the letter
+    // grows with the row and keeps that line. A column gives way first, down to 26 px, so a square is taller than wide
+    // only where the room is short (a phone): its text entry, a border inside it, is still 24 px wide, the WCAG 2.5.8
+    // minimum (squares touch, so its spacing exception cannot apply and each square must reach it itself), and its top
+    // line holds a two-digit number. A phone's 258 px column holds 9 columns (7 at 32 px); a 20-column grid fits a
+    // 560 px player. The field clips, so the grid's padding (the edge) is as wide as a focus ring reaches past a
+    // square, plus a border: squares share borders, so the last column and row hang a border past their tracks. A
+    // square scrolled into view keeps the same room by its input's scroll margin (the input sits a border inside its
+    // square, which draws the ring). A square's verdict (scoring `letter`) stands in its number's place until the next
+    // edit: a two-digit number and the icon do not both fit the top line of a narrow square.
     css`
       .board {
         --astl-cw-edge: calc(var(--astl-focus-width) + var(--astl-focus-offset) + var(--astl-outline-width));
@@ -99,10 +102,11 @@ export class CrosswordElement extends AstlElement {
         container-type: inline-size;
       }
       .grid {
-        --astl-cw-cell: clamp(2rem, (100cqi - 2 * var(--astl-cw-edge)) / var(--astl-cw-columns), 2.75rem);
+        --astl-cw-cell: clamp(1.625rem, (100cqi - 2 * var(--astl-cw-edge)) / var(--astl-cw-columns), 2.75rem);
+        --astl-cw-row: max(var(--astl-cw-cell), 2rem);
         display: grid;
         grid-template-columns: repeat(var(--astl-cw-columns), var(--astl-cw-cell));
-        grid-auto-rows: var(--astl-cw-cell);
+        grid-auto-rows: var(--astl-cw-row);
         inline-size: max-content;
         padding: var(--astl-cw-edge);
       }
@@ -134,7 +138,7 @@ export class CrosswordElement extends AstlElement {
         background: none;
         color: var(--astl-ink);
         font: inherit;
-        font-size: min(var(--astl-cw-cell) * 0.5, var(--astl-cw-cell) - var(--astl-size-small) - 4px);
+        font-size: min(var(--astl-cw-row) * 0.5, var(--astl-cw-row) - var(--astl-size-small) - 4px);
         font-weight: 600;
         line-height: 1;
         text-align: center;
@@ -148,19 +152,20 @@ export class CrosswordElement extends AstlElement {
       .number,
       .cell > .astl-verdict {
         position: absolute;
+        inset-block-start: 1px;
+        inset-inline-start: 2px;
         line-height: 1;
         pointer-events: none;
       }
       .number {
-        inset-block-start: 1px;
-        inset-inline-start: 2px;
         color: var(--astl-ink-muted);
         font-size: var(--astl-size-small);
       }
       .cell > .astl-verdict {
-        inset-block-start: 1px;
-        inset-inline-end: 1px;
         font-size: min(0.875rem, var(--astl-cw-cell) * 0.4);
+      }
+      .cell[data-verdict] > .number {
+        visibility: hidden;
       }
     `,
     // A grid wider than its field scrolls sideways, and shows it: a shadow at each edge that has more to scroll to
