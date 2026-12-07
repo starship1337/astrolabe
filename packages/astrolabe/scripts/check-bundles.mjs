@@ -271,8 +271,8 @@ const BUDGETS = {
   // look, a turned page's top, a table's caption above its scrolling part, letter boxes shared between lines and
   // memory's short faces came to 1592.5 / 458.0. 1595 / 459 until 2026-12-07: hand-drawn marks (the engine, the
   // player's drawing, their look in the player and on the surface, the surface's mark and command, the toolbar's menu
-  // and its lines) came to 1604.5 / 461.7.
-  standalone: { raw: 1608 * KIB, gzip: 463 * KIB },
+  // with the shapes' drawings and the swatches, and its lines) came to 1607.8 / 462.6.
+  standalone: { raw: 1610 * KIB, gzip: 464 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [
