@@ -1,8 +1,9 @@
 /**
  * Hand-drawn marks (`<astl-ink>`), drawn by the player: each in an SVG of its own, put in the mark, one shape per line of
  * its text (its client rects), with a small wobble from its `seed`, so a mark looks drawn by hand and is the same on
- * every render. A mark is drawn again whenever its block changes size: the text reflowed (a narrower player, larger
- * text, a face that loaded). A highlight is no drawing: the marks' stylesheet, here too (tokens' `inkCss`), puts its
+ * every render. A mark is drawn again whenever its block changes size (a narrower player, larger text) and whenever the
+ * page's faces finish loading: a face that arrives late moves words to other lines without its block changing size. A
+ * highlight is no drawing: the marks' stylesheet, here too (tokens' `inkCss`), puts its
  * stroke behind the text, and lays out the SVG and colours its paths.
  *
  * The SVG is built in the DOM and placed by the styles, so a strict Content Security Policy allows it. It is hidden from
@@ -17,6 +18,21 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 /** How a mark's block is watched: one observer for all of them, which draws each mark of a block that changed size. */
 const watched = new WeakMap<Element, HTMLElement[]>();
 let observer: ResizeObserver | null = null;
+/** Every mark on show, drawn again when the page's faces finish loading; a mark taken off the page leaves the set. */
+const shown = new Set<HTMLElement>();
+let fontsWatched = false;
+
+/** Once: when the page's faces finish loading, each mark on show is drawn again on the lines its text now takes. */
+function watchFonts(): void {
+  if (fontsWatched) return;
+  fontsWatched = true;
+  document.fonts?.addEventListener('loadingdone', () => {
+    for (const mark of shown) {
+      if (mark.isConnected) drawInk(mark);
+      else shown.delete(mark);
+    }
+  });
+}
 
 type Shape = 'circle' | 'underline' | 'double' | 'wavy' | 'box' | 'strike';
 type Point = readonly [number, number];
@@ -40,11 +56,14 @@ export function adoptInkSheet(root: Node): void {
 
 /** The marks of fresh content: their roles, and a watch on their blocks that draws them once they are laid out. */
 export function markInk(content: ParentNode): void {
+  for (const mark of shown) if (!mark.isConnected) shown.delete(mark);
   for (const mark of content.querySelectorAll<HTMLElement>(INK_TAG)) {
     const shape = mark.getAttribute('shape');
     if (shape === 'highlight') mark.setAttribute('role', 'mark');
     if (shape === 'strike') mark.setAttribute('role', 'deletion');
     if (shape === 'highlight') continue;
+    shown.add(mark);
+    watchFonts();
     const block = blockOf(mark);
     const marks = watched.get(block);
     if (marks === undefined) {
