@@ -2364,6 +2364,28 @@ function boxIcon(name: string | undefined): SVGSVGElement | null {
   return svg;
 }
 
+/**
+ * The element whose children a frame or a task is parsed from: itself, with an empty `head` (its title or instruction)
+ * put first when it does not start with one. The source leaves an empty head out, and a frame's title is optional in
+ * the format, but the node needs it first; ProseMirror's parser fills nothing in before content that does not fit, so
+ * the content would go after the frame and the frame would keep an empty line. The element is the parser's own copy
+ * (the source's, a snippet's or the clipboard's): an element of the surface comes with its head drawn.
+ */
+function withHead(head: string): (dom: globalThis.Node) => HTMLElement {
+  return (dom) => {
+    const element = dom as HTMLElement;
+    const first = [...element.childNodes].find(
+      (node) =>
+        node.nodeType === globalThis.Node.ELEMENT_NODE ||
+        (node.nodeType === globalThis.Node.TEXT_NODE && /[^ \t\n\f\r]/.test(node.textContent ?? '')),
+    );
+    if ((first as Element | undefined)?.localName !== head) {
+      element.insertBefore(element.ownerDocument.createElement(head), first ?? null);
+    }
+    return element;
+  };
+}
+
 /** Where a frame's blocks start: after its title and tag. */
 const frameStart = (box: PMNode, pos: number): number => {
   let start = pos + 1;
@@ -2445,7 +2467,8 @@ const boxNodes: readonly Node[] = [
     parseHTML: () => [
       // A frame in a frame is out of place: its content stays where it is.
       { tag: BOX_TAG, context: `${BOX}/`, skip: true, priority: 60 },
-      { tag: BOX_TAG },
+      // Its title first, an empty one where the source has none.
+      { tag: BOX_TAG, contentElement: withHead(BOX_TITLE_TAG) },
     ],
     renderHTML: ({ node }) => [BOX_TAG, { ...node.attrs.attributes }, 0],
   }),
@@ -2546,7 +2569,8 @@ const taskNodes: readonly Node[] = [
     parseHTML: () => [
       // A task in a task is out of place: its content stays where it is.
       { tag: TASK_TAG, context: `${TASK}/|${SUBTASK}/`, skip: true, priority: 60 },
-      { tag: TASK_TAG },
+      // Its instruction first, an empty one where the source has none.
+      { tag: TASK_TAG, contentElement: withHead(INSTRUCTION_TAG) },
     ],
     renderHTML: ({ node }) => [TASK_TAG, { ...node.attrs.attributes }, 0],
     addNodeView:

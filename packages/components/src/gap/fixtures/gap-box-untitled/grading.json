@@ -1,0 +1,85 @@
+[
+  {
+    "name": "empty",
+    "answers": {},
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "sky": "empty",
+        "grass": "empty",
+        "snow": "empty"
+      }
+    }
+  },
+  {
+    "name": "all correct",
+    "answers": {
+      "sky": "blue",
+      "grass": "green",
+      "snow": "white"
+    },
+    "expect": {
+      "score": 3,
+      "max": 3,
+      "correct": true,
+      "verdicts": {
+        "sky": "correct",
+        "grass": "correct",
+        "snow": "correct"
+      }
+    }
+  },
+  {
+    "name": "all wrong",
+    "answers": {
+      "sky": "zzz",
+      "grass": "zzz",
+      "snow": "zzz"
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "sky": "incorrect",
+        "grass": "incorrect",
+        "snow": "incorrect"
+      }
+    }
+  },
+  {
+    "name": "one right",
+    "answers": {
+      "sky": "blue",
+      "grass": "zzz"
+    },
+    "expect": {
+      "score": 1,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "sky": "correct",
+        "grass": "incorrect",
+        "snow": "empty"
+      }
+    }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": {
+      "sky": ["blue"]
+    },
+    "expect": {
+      "score": 0,
+      "max": 3,
+      "correct": false,
+      "verdicts": {
+        "sky": "empty",
+        "grass": "empty",
+        "snow": "empty"
+      }
+    }
+  }
+]

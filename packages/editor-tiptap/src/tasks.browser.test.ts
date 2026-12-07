@@ -104,6 +104,30 @@ describe('a task on the surface', () => {
     await expectNoSeriousViolations(editor);
   });
 
+  it('without an instruction keeps its content, with tags or not, when loaded and when its instruction is left empty', async () => {
+    const value = doc(
+      `<astl-task id="t1"><p>Read the text.</p></astl-task>` +
+        `<astl-task id="t2"><astl-tag icon="pair">in pairs</astl-tag><p>${GAP('g1')}</p></astl-task><p>Before</p><p>After</p>`,
+    );
+    const { editor } = await mountEditor({ value });
+    // Each task has its instruction to write in, empty and so not written: the source is as it was.
+    expect(editor.value).toBe(value);
+    expect(tasks(editor).map((task) => task.querySelector('astl-instruction') !== null)).toEqual([
+      true,
+      true,
+    ]);
+    // A task put in with its instruction left empty loads again as it was written.
+    await caretAfter(editor, 'Before');
+    await insertTask(editor);
+    await userEvent.keyboard('{Enter}The sky is blue.');
+    await settled(editor);
+    const written = editor.value;
+    expect(written).toContain('<astl-task id="task-1"><p>The sky is blue.</p></astl-task>');
+    editor.value = written;
+    await settled(editor);
+    expect(editor.value).toBe(written);
+  });
+
   it('numbers through the document, from its own number on, or not at all, as the document says', async () => {
     const pages = (attributes: string) =>
       doc(

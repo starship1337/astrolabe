@@ -85,6 +85,22 @@ describe('"Frame" from the Layout menu', () => {
     expect(editor.value).toBe(before);
   });
 
+  it('with its title left empty, keeps what is written in it when that value is loaded again', async () => {
+    const { editor } = await mountEditor({ value: doc('<p>Before</p><p>After</p>') });
+    await caretAfter(editor, 'Before');
+    await insertFrame(editor);
+    await userEvent.keyboard('{Enter}Mars has a volcano.');
+    await settled(editor);
+    const written = doc('<p>Before</p><astl-box><p>Mars has a volcano.</p></astl-box><p>After</p>');
+    expect(editor.value).toBe(written);
+    // As a host that saved it and opens it again: the text stays in the frame, under its empty title.
+    editor.value = written;
+    await settled(editor);
+    expect(editor.value).toBe(written);
+    expect(frameOf(editor).querySelector('astl-box-title')).not.toBeNull();
+    expect(text(frameOf(editor).querySelector('p'))).toBe('Mars has a volcano.');
+  });
+
   it('goes after the frame the cursor is in, never into it', async () => {
     const { editor } = await mountEditor({ value: doc(`${FRAME('<p>Inside</p>')}<p>After</p>`) });
     await caretAfter(editor, 'Inside');
@@ -143,6 +159,35 @@ describe('a frame on the surface', () => {
     expect(pill.top).toBeLessThan(top);
     expect(pill.bottom).toBeGreaterThan(top);
     await expectNoSeriousViolations(editor);
+  });
+
+  it('without a title keeps its content, with a tag or not and in a column, loaded, inserted or pasted', async () => {
+    const value = doc(
+      '<astl-box variant="soft"><p>The sun is a star.</p></astl-box>' +
+        '<astl-box><astl-box-tag>test</astl-box-tag><p>Mars has a volcano.</p></astl-box>' +
+        '<astl-columns><astl-column><astl-box><p>Left</p></astl-box></astl-column>' +
+        '<astl-column><p>Right</p></astl-column></astl-columns><p>After</p>',
+    );
+    const { editor } = await mountEditor({ value });
+    // Each frame has its title to write in, empty and so not written: the source is as it was.
+    expect(editor.value).toBe(value);
+    expect(surface(editor)?.querySelectorAll('astl-box > astl-box-title')).toHaveLength(3);
+    // Whitespace before its first child, as a source written by hand has it, changes nothing.
+    editor.value = doc('<astl-box>\n  <p>Spaced.</p>\n</astl-box>');
+    await settled(editor);
+    expect(body(editor)).toBe('<astl-box><p>Spaced.</p></astl-box>');
+    // A snippet with such a frame, and a paste of one.
+    editor.value = doc('<p>Before</p>');
+    await settled(editor);
+    await caretAfter(editor, 'Before');
+    editor.adapter?.insert('<astl-box><p>Inserted.</p></astl-box>');
+    await settled(editor);
+    expect(body(editor)).toContain('<astl-box><p>Inserted.</p></astl-box>');
+    const pasted = await mountEditor({ value: doc('<p>start</p>') });
+    await caretAfter(pasted.editor, 'start');
+    tiptap(pasted.editor).view.pasteHTML('<p>head</p><astl-box><p>Pasted.</p></astl-box><p>tail</p>');
+    await settled(pasted.editor);
+    expect(body(pasted.editor)).toContain('<astl-box><p>Pasted.</p></astl-box>');
   });
 
   it('marks the frame with the cursor, outside it, so nothing moves; not while a component in it has the cursor', async () => {
