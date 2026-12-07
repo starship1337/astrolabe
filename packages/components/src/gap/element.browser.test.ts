@@ -582,6 +582,39 @@ describe('astl-gap boxes', () => {
     expect(first.left - canvas.left).toBeLessThan(20);
   });
 
+  it('shares the boxes of a run that must break evenly between its lines, never one alone on a line; at the end of its boxes the caret keeps the comma after the gap in view', async () => {
+    const rowsOf = (gap: GapElement) => {
+      const counts = new Map<number, number>();
+      for (const box of boxesOf(gap)) {
+        const top = Math.round(box.getBoundingClientRect().top);
+        counts.set(top, (counts.get(top) ?? 0) + 1);
+      }
+      return [...counts.values()];
+    };
+    for (const width of [280, 300]) {
+      const gap = await boxed('size="11" boxes="11"', width);
+      // A resize the boxes follow, as on a phone turned or a window narrowed.
+      const host = gap.parentElement as HTMLElement;
+      host.style.inlineSize = `${width + 40}px`;
+      await settle(gap);
+      host.style.inlineSize = `${width}px`;
+      await settle(gap);
+      const rows = rowsOf(gap);
+      expect(rows.length, `${width}`).toBeGreaterThan(1);
+      expect(Math.max(...rows) - Math.min(...rows), `${width} ${rows.join('+')}`).toBeLessThanOrEqual(1);
+      document.body.replaceChildren();
+    }
+
+    const gap = await boxed('size="4" boxes="4"', 600);
+    gap.setAnswers({ [ID]: 'kota' });
+    await focusIn(gap);
+    await userEvent.keyboard('{End}');
+    await settle(gap);
+    const input = inputOf(gap).getBoundingClientRect();
+    const field = gap.shadowRoot?.querySelector('.field') as HTMLElement;
+    expect(input.right).toBeLessThanOrEqual(field.getBoundingClientRect().right + 0.5);
+  });
+
   it('has no serious accessibility violations, editing or checked, in every theme', async () => {
     for (const theme of ['light', 'dark', 'hc']) {
       const gap = await boxed('size="12" boxes="6 3"');

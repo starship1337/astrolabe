@@ -153,9 +153,12 @@ export class GapElement extends SingleSlotElement {
     `,
     // Boxes: one per character on the text's baseline, as tall as a field, a little more apart between two runs. They
     // stay together on a line (data-keep, from the width the element measures); too long for one, they break between
-    // runs, and a run too long for a line alone between its boxes (data-break), starting a line if it is the first. The field screen readers use sits, transparent, over the box at the caret
-    // (its static position, kept with that box by .at), so its focus ring marks that box; after the last box it is a
-    // narrow caret. Its selection shows on the boxes instead.
+    // runs, and a run too long for a line alone between its boxes (data-break), starting a line if it is the first. A
+    // run that breaks is a block in the line that shares its boxes evenly between its lines (--astl-gap-run, the most
+    // a line takes, set by the element), so it never leaves a box alone on a line, which read as a word of its own.
+    // The field screen readers use sits, transparent, over the box at the caret (its static position, kept with that
+    // box by .at), so its focus ring marks that box; after the last box it is a narrow caret, and the text after the gap
+    // makes room for it while it has the focus, so its ring never covers a comma.
     css`
       .field.has-boxes {
         position: relative;
@@ -163,6 +166,13 @@ export class GapElement extends SingleSlotElement {
       .boxes,
       .run[data-break] {
         white-space: normal;
+      }
+      .run[data-break] {
+        display: inline-block;
+        max-inline-size: var(--astl-gap-run, none);
+      }
+      .field.has-boxes:has(.boxes-input[data-end]:focus) {
+        padding-inline-end: 0.4em;
       }
       .boxes[data-keep],
       .run,
@@ -280,6 +290,8 @@ export class GapElement extends SingleSlotElement {
   #fitted = '';
   /** Runs too long for a line even of the smallest boxes: they alone break between boxes. */
   #breaks: ReadonlySet<number> = new Set();
+  /** How wide a line of each run that breaks (`#breaks`) may be, in pixels, so its lines share its boxes evenly. */
+  #perLine: ReadonlyMap<number, number> = new Map();
 
   /** Whether this gap shows boxes. */
   get #boxed(): boolean {
@@ -322,7 +334,17 @@ export class GapElement extends SingleSlotElement {
       if (input !== null) this.#resize.observe(input);
     }
     this.#fit();
+    this.#shareRuns();
     this.#syncInput();
+  }
+
+  /** Gives each run that breaks the width of its share of boxes per line (through the CSSOM, which a strict CSP allows). */
+  #shareRuns(): void {
+    for (const run of this.renderRoot.querySelectorAll<HTMLElement>('.run')) {
+      const most = this.#perLine.get(Number(run.dataset.run));
+      if (most === undefined) run.style.removeProperty('--astl-gap-run');
+      else run.style.setProperty('--astl-gap-run', `${most}px`);
+    }
   }
 
   /**
@@ -366,6 +388,18 @@ export class GapElement extends SingleSlotElement {
             .filter(([, needs]) => (needs ?? 0) > line)
             .map(([k]) => k ?? 0),
     );
+    // A run that breaks shares its boxes evenly between the fewest lines that hold them (six and five, never ten and
+    // one): its boxes are the smallest then, and a line takes `per` of them with their gaps, and a pixel to spare.
+    const step = smallest + BOX.gap * em;
+    const fits = Math.max(1, Math.floor((line + BOX.gap * em) / step));
+    this.#perLine = new Map(
+      [...breaks].map((k) => {
+        const n = runs[k] ?? 0;
+        const per = Math.ceil(n / Math.ceil(n / fits));
+        return [k, Math.ceil(per * step) + 1];
+      }),
+    );
+    this.#shareRuns();
     // A first run that breaks anyway starts a line of its own, rather than leave a box or two at the end of one.
     boxes.toggleAttribute('data-lead', breaks.has(0));
     if ([...breaks].join() !== [...this.#breaks].join()) {
@@ -536,7 +570,7 @@ export class GapElement extends SingleSlotElement {
     const run = (k: number) => {
       const from = starts[k] ?? 0;
       const n = runs[k] ?? 0;
-      return html`<span class="run" ?data-break=${this.#breaks.has(k)}
+      return html`<span class="run" data-run=${k} ?data-break=${this.#breaks.has(k)}
         >${cells
           .slice(from, from + n)
           .map(
@@ -578,7 +612,7 @@ export class GapElement extends SingleSlotElement {
     const boxesOf = (start: number, end: number) =>
       edit.cells.slice(start, end).map((cell, k) => box(cell, start + k));
     const run = (k: number) =>
-      html`<span class="run" ?data-break=${this.#breaks.has(k)}
+      html`<span class="run" data-run=${k} ?data-break=${this.#breaks.has(k)}
         >${boxesOf(starts[k] ?? 0, (starts[k] ?? 0) + (runs[k] ?? 0))}</span
       >`;
     const before = runs.slice(0, here).map((_, k) => run(k));
@@ -589,7 +623,7 @@ export class GapElement extends SingleSlotElement {
     return html`<span class="gap" part="gap"
         ><span class=${verdict === undefined ? 'field has-boxes' : 'field has-boxes verdict'}
           ><span class="boxes" part="boxes" @pointerdown=${this.#onPointerDown} @click=${this.#onClick}
-            >${before}<span class="run" ?data-break=${this.#breaks.has(here)}
+            >${before}<span class="run" data-run=${here} ?data-break=${this.#breaks.has(here)}
               >${boxesOf(hereStart, caret)}<span class="at"
                 ><input
                 part="input"
