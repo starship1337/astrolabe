@@ -332,8 +332,8 @@ export function markTasks(content: ParentNode, t: (key: string, params?: Message
 // A page's paper reaches the edges of the card: the page takes the card's padding into its own (the same steps as the
 // card's, player/styles.ts), but in a spread, where each page keeps its half. On squares and dots the paper shows
 // through a frame without paper of its own, an outlined one and a soft one's tint, as in a notebook; a card covers it.
-// On lines a frame covers the rules (they would cross its text off its lines), with the surface or its tint; one with
-// paper is drawn on the surface. Squares start half a square in from the edge, as dots do, so no line runs along a
+// On lines a frame covers the rules (they would cross its text off its lines), with the surface or its tint, a sketch
+// too; one with paper is drawn on the surface. Squares start half a square in from the edge, as dots do, so no line runs along a
 // border. On lines the text of the page or frame runs a line apart, so it sits on the rules; a blank line between its
 // blocks, and the margins the snapping writes (markPaper) take whatever comes after a block of another height to the
 // next rule. High contrast and forced colours (which drop gradients) show no paper; print keeps it.
@@ -353,8 +353,8 @@ const paperLayout = css`
     padding: var(--astl-paper-pad-block) var(--astl-paper-pad-inline);
     border-radius: calc(var(--astl-radius-l) - var(--astl-outline-width));
   }
-  .canvas astl-page[paper='lines'] astl-box:not([variant]),
-  .canvas astl-box[paper]:not([variant]) {
+  .canvas astl-page[paper='lines'] astl-box:is(:not([variant]), [variant='outline'], [variant='sketch']),
+  .canvas astl-box[paper]:is(:not([variant]), [variant='outline'], [variant='sketch']) {
     background-color: var(--astl-surface);
   }
   .canvas astl-page:is([paper='squares'], [paper='dots']) astl-box[variant='soft']:not([paper]) {
@@ -394,6 +394,29 @@ const paperLayout = css`
 // the foot must not clip (a list of options opens below its field).
 // On a narrow player only what an author set gives way, so a coloured word gets no padding; `auto` margins centre.
 // Badges are drawn here too (`badgeCss`): in high contrast without a fill, a line and text in the text colour.
+// A sticky note stands a little askew on the page, the next one among its siblings the other way, its corners in
+// margins of its own, so it never covers a neighbour or runs off a phone. It stands straight with a component in it
+// (every component of a view carries its format version, `v`), so its fields and focus rings stay straight, and in
+// high contrast and in print.
+const noteLayout = css`
+  .canvas astl-box[variant='note'] {
+    margin-inline: var(--astl-space-2);
+    rotate: -1.5deg;
+  }
+  .canvas astl-box[variant='note']:nth-of-type(even) {
+    rotate: 1.2deg;
+  }
+  .canvas astl-box[variant='note']:has([v]),
+  :host([data-theme='hc']) .canvas astl-box[variant='note'] {
+    rotate: none;
+  }
+  @media print {
+    .canvas astl-box[variant='note'] {
+      rotate: none;
+    }
+  }
+`;
+
 const styledSheet = css`
   .canvas {
     container-type: inline-size;
@@ -451,6 +474,7 @@ const styledSheet = css`
     ),
   )}
   ${paperLayout}
+  ${noteLayout}
   @container (max-inline-size: 30rem) {
     .canvas [style*='float'] {
       float: none !important;

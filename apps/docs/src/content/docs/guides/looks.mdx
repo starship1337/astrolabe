@@ -254,6 +254,12 @@ long answer keeps it. Its lines are `--astl-paper-step` apart on pages and frame
 (`--astl-size-content`), the long answer's spacing, so the text of a page on lines sits on them however large it is.
 Set either on the elements, as any token.
 
+### Sticky notes
+
+A frame with `variant="note"` is a sticky note in `--astl-note`: pale yellow in the light theme, a dark yellow in the
+dark one, white in high contrast. Its text and its title in the accent keep 4.5:1 on it, and a look that sets the
+whole scheme sets it too (the check asks for it). A note with a `palette` slot takes that slot's tint instead.
+
 ## Parts
 
 Parts are named elements inside a shadow root that you can style with `::part()`.

@@ -91,8 +91,9 @@ const BUDGETS = {
   // 109.5 / 37.25 until 2026-12-06: tables (keeping one, its caption, head, bodies, rows and cells in the cleaning, the
   // view's tables asking for the module of styles, their name in en and pl) came to 110.1 / 37.4. 110.5 / 37.75 until
   // 2026-12-06: the reader's view of a book (`book-view`, `book-choice`, the switch's place in the header, the event's
-  // name) came to 110.6 / 37.6. The rest of it comes with books (`book` below).
-  firstLoad: { raw: 111 * KIB, gzip: 37.75 * KIB },
+  // name) came to 110.6 / 37.6. The rest of it comes with books (`book` below). 111 / 37.75 until 2026-12-07: the
+  // token `note` in every theme and the frame's two new looks in the format came to 110.9 / 37.8.
+  firstLoad: { raw: 111.5 * KIB, gzip: 38 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
   // day (2026-10-30), while every element chunk carried its type's whole catalog.
   element: { raw: 32 * KIB, gzip: 10 * KIB },
@@ -206,7 +207,9 @@ const BUDGETS = {
   // that follows the table's width came to 29.0 / 10.2. 29.75 / 10.5 until 2026-12-06: paper, which loads it too, its
   // look (tokens' paper.ts: lines, squares and dots, shared with the long answer), a page's paper to the card's edges,
   // the frames over it, text on lines and the snapping that keeps every block on a rule came to 33.9 / 11.6.
-  styled: { raw: 34.5 * KIB, gzip: 11.75 * KIB },
+  // 34.5 / 11.75 until 2026-12-07: a frame's sticky note and sketch (tokens' box.ts: the note's tape and shadow, the
+  // sketch's four strokes, hc and forced colours) and the note's tilt came to 36.6 / 12.2.
+  styled: { raw: 37 * KIB, gzip: 12.5 * KIB },
   // Everything a view with help, or practice that checks each question on its own, downloads after the first load:
   // the help module, its messages in en and pl, its stylesheet. Measured 9.5 / 3.7 on 2026-11-13; 11 / 4.5 until
   // 2026-12-03: a row with its Check for every question, a page's own Check, the overall result composed from the
@@ -245,8 +248,9 @@ const BUDGETS = {
   // badges) came to 1575.3 / 453.7. 1577 / 454 until 2026-12-06: books as wide as two pages of an exercise and the
   // reader's switch (the book module, its strings, the player's attributes and the event) came to 1578.8 / 454.8.
   // 1580 / 455.5 until 2026-12-06: paper (the engine, the player's look and snapping, the page heads' list, the kit's
-  // fields, their messages) came to 1585.7 / 456.4.
-  standalone: { raw: 1587 * KIB, gzip: 457 * KIB },
+  // fields, their messages) came to 1585.7 / 456.4. 1587 / 457 until 2026-12-07: a frame's sticky note and sketch (the
+  // token, the look, the tilt, the form's labels) came to 1589.0 / 457.1.
+  standalone: { raw: 1592 * KIB, gzip: 458 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

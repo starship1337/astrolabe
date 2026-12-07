@@ -94,6 +94,7 @@ const playful: StyleTemplateShape = {
     'warning-soft': '#fff0db',
     selected: '#1f5bc6',
     'selected-soft': '#e8effc',
+    note: '#fdf0a3',
     ...palette('light'),
   },
   dark: {
@@ -119,6 +120,7 @@ const playful: StyleTemplateShape = {
     'warning-soft': '#3a290d',
     selected: '#8fb8ff',
     'selected-soft': '#16284a',
+    note: '#3b3419',
     ...palette('dark'),
   },
   parts: {
@@ -176,6 +178,7 @@ const notebook: StyleTemplateShape = {
     'warning-soft': '#fbeed6',
     selected: '#6c3796',
     'selected-soft': '#f2e9f8',
+    note: '#fdf0a3',
     ...palette('light'),
   },
   dark: {
@@ -201,6 +204,7 @@ const notebook: StyleTemplateShape = {
     'warning-soft': '#382a10',
     selected: '#d4abf2',
     'selected-soft': '#2d2340',
+    note: '#3b3419',
     ...palette('dark'),
   },
   parts: Object.fromEntries(

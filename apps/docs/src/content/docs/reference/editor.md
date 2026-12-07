@@ -770,9 +770,10 @@ keeps the cursor and undoes in one step.
   in the title goes on in the tag or the first line; Backspace at the start of the first line goes back to the end of
   the title, never joining them, and at the start of an empty frame takes it away; Delete at the end of the title
   stays there. A block inserted with the cursor in a frame goes in it (first, from its title). While the cursor is in
-  it, a dashed line in the accent colour goes around it and its raised title, outside it, and it carries
-  `data-astl-current`, as a layout does. Its style form starts with its settings, open, under "Frame": "Title position"
-  (inside, on the border, in a pill, on a tab), "Look" (outline, tinted, card), "Icon", "Colour" (a theme colour, or
+  it, a dashed line in the accent colour goes around it and its raised title, outside it (a sketch's side strokes give
+  way to it), and it carries `data-astl-current`, as a layout does. The surface draws a frame's look as the player
+  does, but a sticky note stands straight there. Its style form starts with its settings, open, under "Frame": "Title
+  position" (inside, on the border, in a pill, on a tab), "Look" (outline, tinted, card, sticky note, sketch), "Icon", "Colour" (a theme colour, or
   the accent), "Paper" (plain, lines, squares, dots: [its paper](/reference/content-format/#paper)), "Tag after the
   title" (a tag to write in, or taken away with its text), then "Remove frame" (the frame
   goes, its content stays in place, its title a heading and its tag a paragraph before it) and "Delete with content",

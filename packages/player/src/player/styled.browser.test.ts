@@ -1,7 +1,8 @@
 /**
  * Authors' styles and layouts in the player, across widths and themes: what is drawn, on real pages. The datasets are
  * the fixtures (`gap-styled`, `gap-style-rules`, `choice-in-columns`, `gap-columns-pages`, `callout-in-columns`,
- * `gap-hand-polish`) and the editor's ready styles (`DEFAULT_STYLES`), which every author can pick.
+ * `gap-hand-polish`, `gap-box-note-sketch`) and the editor's ready styles (`DEFAULT_STYLES`), which every author can
+ * pick.
  */
 import { isSafeUrl, PRACTICE_POLICY } from '@astl/core';
 import { type AstlPlayer, definePlayer } from '@astl/player';
@@ -927,5 +928,136 @@ describe('paper', () => {
     } finally {
       document.documentElement.style.removeProperty('font-size');
     }
+  });
+});
+
+describe('note and sketch frames', () => {
+  const boxes = (player: AstlPlayer) => [
+    ...canvas(player).querySelectorAll<HTMLElement>('astl-page:not([hidden]) astl-box'),
+  ];
+  /** A frame's tilt in degrees, from its computed `rotate`. */
+  const tilt = (el: Element) => {
+    const rotate = computed(el).rotate;
+    return rotate === 'none' ? 0 : Number.parseFloat(rotate);
+  };
+
+  it('Given a sketch and a note side by side, Then the note leans by at most 2 degrees, has tape on top and covers neither the sketch nor the page edge, at every width', async () => {
+    for (const width of [320, 768, 1280]) {
+      const player = await mount(viewOf('gap-box-note-sketch'), width);
+      const [sketch, note] = boxes(player) as [HTMLElement, HTMLElement];
+      expect(note.getAttribute('variant')).toBe('note');
+      expect(Math.abs(tilt(note)), `${width}`).toBeGreaterThan(0);
+      expect(Math.abs(tilt(note)), `${width}`).toBeLessThanOrEqual(2);
+      const tape = computed(note, '::before');
+      expect(tape.content).toBe('""');
+      expect(Number.parseFloat(tape.top)).toBeLessThan(0);
+      // Its box as drawn, corners and all: clear of the sketch, inside the page.
+      const [a, b] = [sketch.getBoundingClientRect(), note.getBoundingClientRect()];
+      const overlap = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      expect(overlap, `${width}`).toBe(false);
+      const page = find(player, 'astl-page:not([hidden])').getBoundingClientRect();
+      expect(b.left, `${width}`).toBeGreaterThanOrEqual(page.left);
+      expect(b.right, `${width}`).toBeLessThanOrEqual(page.right);
+      expectInside(player);
+      player.remove();
+    }
+  });
+
+  it('Given notes, Then each is its paper, the note colour or its palette tint, under a soft shadow; one holding a question stands straight', async () => {
+    const player = await mount(viewOf('gap-box-note-sketch'), 800);
+    const [, plain, question] = boxes(player) as [HTMLElement, HTMLElement, HTMLElement];
+    expect(computed(plain).backgroundColor).toBe(`rgb(${hexChannels(tokens.themes.light.note).join(', ')})`);
+    expect(computed(question).backgroundColor).toBe(
+      `rgb(${hexChannels(tokens.themes.light['palette-5-soft']).join(', ')})`,
+    );
+    expect(computed(plain).boxShadow).not.toBe('none');
+    expect(computed(plain).borderTopColor).toBe('rgba(0, 0, 0, 0)');
+    expect(question.querySelector('astl-gap')).not.toBeNull();
+    expect(tilt(question)).toBe(0);
+    await expectNoSeriousViolations(player);
+    const dark = await mount(viewOf('gap-box-note-sketch'), 800, 'dark');
+    expect(computed(boxes(dark)[1] as Element).backgroundColor).toBe(
+      `rgb(${hexChannels(tokens.themes.dark.note).join(', ')})`,
+    );
+  });
+
+  it('Given a sketch, Then four strokes in its colour run past its corners, a little askew, under its content, the same on every render', async () => {
+    const draw = async () => {
+      const player = await mount(viewOf('gap-box-note-sketch'), 800);
+      const [sketch, , , remember] = boxes(player) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+      const drawn = [sketch, remember].map((box) => {
+        const [across, down] = [computed(box, '::before'), computed(box, '::after')];
+        return {
+          border: computed(box).borderTopColor,
+          across: [across.borderTopWidth, across.borderTopColor, across.rotate, across.zIndex, across.left],
+          down: [down.borderLeftWidth, down.borderLeftColor, down.rotate, down.zIndex, down.top],
+        };
+      });
+      player.remove();
+      return drawn;
+    };
+    const first = await draw();
+    const [sketch, remember] = first as [(typeof first)[0], (typeof first)[0]];
+    expect(sketch.border).toBe('rgba(0, 0, 0, 0)');
+    const accent = `rgb(${hexChannels(tokens.themes.light.accent).join(', ')})`;
+    const clay = `rgb(${hexChannels(tokens.themes.light['palette-2']).join(', ')})`;
+    // A little heavier than a frame's line (2.5px; Chromium rounds a border down to whole device pixels).
+    for (const stroke of [sketch.across, sketch.down]) {
+      expect(Number.parseFloat(stroke[0] as string)).toBeGreaterThanOrEqual(2);
+      expect(stroke[1]).toBe(accent);
+    }
+    expect(remember.across[1]).toBe(clay);
+    for (const stroke of [sketch.across, sketch.down]) {
+      expect(stroke[2]).not.toBe('none');
+      expect(stroke[3]).toBe('-1');
+      // Past the corner: the stroke starts outside the frame.
+      expect(Number.parseFloat(stroke[4] as string)).toBeLessThan(0);
+    }
+    expect(await draw()).toEqual(first);
+  });
+
+  it('Given high contrast, Then the note stands straight with a border and no tape or shadow, and the sketch has a plain border', async () => {
+    const player = await mount(viewOf('gap-box-note-sketch'), 800, 'hc');
+    const [sketch, note] = boxes(player) as [HTMLElement, HTMLElement];
+    expect(tilt(note)).toBe(0);
+    expect(computed(note).boxShadow).toBe('none');
+    expect(computed(note).borderTopColor).not.toBe('rgba(0, 0, 0, 0)');
+    expect(computed(note, '::before').display).toBe('none');
+    expect(computed(sketch).borderTopStyle).toBe('solid');
+    expect(computed(sketch).borderTopColor).not.toBe('rgba(0, 0, 0, 0)');
+    expect(computed(sketch, '::before').display).toBe('none');
+    expect(computed(sketch, '::after').display).toBe('none');
+  });
+
+  it('Given print, Then a note stands straight', async () => {
+    const player = await mount(viewOf('gap-box-note-sketch'), 800);
+    const rules = (player.shadowRoot?.adoptedStyleSheets ?? []).flatMap((sheet) => [...sheet.cssRules]);
+    const print = rules.filter(
+      (rule): rule is CSSMediaRule => rule instanceof CSSMediaRule && rule.conditionText === 'print',
+    );
+    const straight = print
+      .flatMap((rule) => [...rule.cssRules])
+      .find(
+        (rule) =>
+          (rule as CSSStyleRule).selectorText?.includes("astl-box[variant='note']") ||
+          (rule as CSSStyleRule).selectorText?.includes('astl-box[variant="note"]'),
+      ) as CSSStyleRule | undefined;
+    expect(straight?.style.rotate).toBe('none');
+  });
+
+  it('Given a sketch on lines, Then it covers the rules; on squares it lets them show through', async () => {
+    const player = await mount(viewOf('gap-box-note-sketch'), 800);
+    // The second page's (its styles apply while it waits to be shown).
+    const lined = canvas(player).querySelector<HTMLElement>(
+      'astl-page[paper="lines"] astl-box[variant="sketch"]',
+    );
+    expect(lined).not.toBeNull();
+    expect(computed(lined as Element).backgroundColor).toBe(computed(canvas(player)).backgroundColor);
+    const squares = await mount(
+      `<astl-doc format="1" lang="en" dir="ltr"><astl-page id="${PAGE}" paper="squares">` +
+        '<astl-box variant="sketch"><p>Sketch</p></astl-box></astl-page></astl-doc>',
+      800,
+    );
+    expect(computed(find(squares, 'astl-box')).backgroundColor).toBe('rgba(0, 0, 0, 0)');
   });
 });

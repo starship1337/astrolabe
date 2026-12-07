@@ -3,7 +3,10 @@
  * badge.ts: it goes only where frames are drawn (the player's module of styles, the editor's surface).
  *
  * Its colour is the accent unless `palette` 1 to 8 names a slot of the author palette; `variant`: a border (`outline`,
- * the default), a tint (`soft`) or a card with a soft shadow (`card`). Its title (`astl-box-title`) is a row in its
+ * the default), a tint (`soft`), a card with a soft shadow (`card`), a sticky note (`note`: the note colour, or the
+ * palette slot's tint, a soft shadow and a strip of tape across its top edge; the player tilts it) or a sketch
+ * (`sketch`: four strokes in its colour, each a little askew and past the corners, as if drawn by hand: its own
+ * pseudo-elements, under its content, so nothing is drawn with a script or a picture). Its title (`astl-box-title`) is a row in its
  * colour: an icon, its words in one span (`astl-box-text`), then the tag (`astl-box-tag`, an outlined label) at the
  * end; the player puts the icon, the span and the tag in the title, the editor's surface draws the tag under it.
  * `title-place`: inside at the top (the default), on the top border (`border`), in a pill across it (`pill`) or in a
@@ -14,8 +17,9 @@
  * colour, so it reads there.
  *
  * In high contrast (`hc`, the selector of the content there) a frame keeps its own colours (the palette's hc colours),
- * with a border where a card had a shadow and around a soft tab (hc soft fills are white). In forced colours its lines
- * are the text colour and a filled title has a border, as its fill goes.
+ * with a border where a card had a shadow and around a soft tab (hc soft fills are white); a note has a border and no
+ * tape, a sketch a plain border. In forced colours its lines are the text colour and a filled title has a border, as
+ * its fill goes; a note and a sketch draw nothing more.
  */
 import { PALETTE } from './tokens.js';
 
@@ -51,6 +55,8 @@ export function boxCss(scope: string, hc: string | null): string {
     hc === null
       ? ''
       : `${hc} astl-box[variant]{border-color:var(--astl-box-color);box-shadow:none}` +
+        `${hc} astl-box[variant='note']::before,${hc} astl-box[variant='sketch']::before,` +
+        `${hc} astl-box[variant='sketch']::after{display:none}` +
         `${hc} astl-box[title-place='tab'][variant='soft']>astl-box-title{` +
         'border:var(--astl-box-line) solid var(--astl-box-color);border-block-end:0}';
   return (
@@ -63,6 +69,27 @@ export function boxCss(scope: string, hc: string | null): string {
     `${b}[variant='card']{border-color:transparent;background:var(--astl-surface);box-shadow:` +
     '0 1px 2px color-mix(in srgb,var(--astl-ink) 10%,transparent),' +
     '0 4px 14px color-mix(in srgb,var(--astl-ink) 12%,transparent)}' +
+    `${b}[variant='note']:not([palette]){--astl-box-soft:var(--astl-note)}` +
+    `${b}[variant='note']{position:relative;margin-block-start:var(--astl-space-5);border-color:transparent;` +
+    'border-radius:var(--astl-radius-s);background:var(--astl-box-soft);box-shadow:' +
+    '0 1px 2px color-mix(in srgb,var(--astl-ink) 12%,transparent),' +
+    '0 10px 18px -8px color-mix(in srgb,var(--astl-ink) 30%,transparent)}' +
+    `${b}[variant='note']::before{content:'';position:absolute;inset-block-start:-.75em;inset-inline-start:50%;` +
+    'inline-size:min(6em,45%);block-size:1.5em;translate:-50% 0;rotate:-2.5deg;pointer-events:none;' +
+    'background:color-mix(in srgb,var(--astl-outline) 35%,transparent);' +
+    'box-shadow:0 1px 1px color-mix(in srgb,var(--astl-ink) 10%,transparent)}' +
+    `${b}[variant='sketch']{--astl-box-stroke:calc(var(--astl-box-line)*1.25);position:relative;isolation:isolate;` +
+    'border-color:transparent}' +
+    `${b}[variant='sketch']::before,${b}[variant='sketch']::after{content:'';position:absolute;z-index:-1;` +
+    'border:0 solid var(--astl-box-color);pointer-events:none}' +
+    `${b}[variant='sketch']::before{inset:calc(-1*var(--astl-box-line)) -.4em;border-block-width:var(--astl-box-stroke);` +
+    'border-radius:1.6em .4em 2.2em .3em/.25em .6em .2em .7em;rotate:-.45deg}' +
+    `${b}[variant='sketch']::after{inset:-.4em calc(-1*var(--astl-box-line));border-inline-width:var(--astl-box-stroke);` +
+    'border-radius:.4em 1.2em .3em 1.8em/1.4em .3em 1.1em .25em;rotate:.55deg}' +
+    `${b}[variant='sketch']:nth-of-type(even)::before{rotate:.35deg;` +
+    'border-radius:.4em 1.8em .3em 1.4em/.6em .2em .7em .25em}' +
+    `${b}[variant='sketch']:nth-of-type(even)::after{rotate:-.5deg;` +
+    'border-radius:1.4em .3em 1.6em .4em/.25em 1.2em .3em 1.5em}' +
     `${b}>:last-child{margin-block-end:0}` +
     `${b}>astl-box-title{display:flex;flex-wrap:wrap;align-items:center;gap:var(--astl-space-1) var(--astl-space-2);` +
     'margin-block:0 var(--astl-space-3);color:var(--astl-box-color);font-family:var(--astl-font-display);' +
@@ -99,6 +126,8 @@ export function boxCss(scope: string, hc: string | null): string {
     `${filled}>astl-box-title astl-badge:not([palette],[fill='outline']){--astl-badge-ink:var(--astl-box-color)}` +
     contrast +
     `@media (forced-colors:active){${b}{border-color:CanvasText}` +
+    `${b}:is([variant='note'],[variant='sketch']){border-color:CanvasText}` +
+    `${b}[variant='note']::before,${b}[variant='sketch']::before,${b}[variant='sketch']::after{display:none}` +
     `${b}:is([title-place='pill'],[title-place='tab'])>astl-box-title{border:var(--astl-box-line) solid CanvasText}}`
   );
 }

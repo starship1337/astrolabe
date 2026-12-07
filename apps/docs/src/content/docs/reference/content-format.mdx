@@ -304,13 +304,20 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
   it stays in it.
 - `title-place`: `inside` (the default, at the top inside), `border` (on the top border), `pill` (a pill across the top
   edge), `tab` (a tab above it). `variant`: `outline` (the default), `soft` (a tint, no border), `card` (the surface
-  colour with a soft shadow, for tinted pages). `icon`, before the title: `info`, `tip`, `warning`, `book`, `pencil`,
+  colour with a soft shadow, for tinted pages), `note` (a sticky note: the note colour `--astl-note`, or the palette
+  slot's tint, a soft shadow and a strip of tape across its top edge, leaning up to 1.5 degrees, by turns), `sketch` (a
+  border drawn as if by hand: four strokes in its colour, each a little askew and past the corners). `icon`, before the title: `info`, `tip`, `warning`, `book`, `pencil`,
   `checklist`, `star`. `palette`: 1 to 8, the author palette, for its border, title and tint; without it, the look's
   accent. Another value is `ATTRIBUTE_INVALID`.
 - With a title it is a region named by the title's words (not its tag), or by its picture's `alt`; without one, no
   landmark. Each title place works on a 320 px phone: a long title wraps, growing down into the frame, never over what
   is above it. Text on a filled title (a pill, a tab) keeps 4.5:1; in `hc` a frame keeps its colours, with a border for
   a card.
+- A note leans in the player only: never with a component in it (its fields and focus rings stay straight), in `hc`,
+  in print or in the editor, and its corners stay in its margins, so it covers no neighbour and never runs off a
+  phone. A sketch is drawn the same on every render, by the frame's own styles (nothing from a script, no picture, so
+  a strict Content Security Policy allows it), and grows with the frame. In `hc` a note has a border and no tape or
+  shadow, a sketch a plain border.
 - `style` and `class` work on it, its title and its tag as on any element: another border, a radius, a shadow. So does
   a tag's rule (`<astl-style for="astl-box">`). `<astl-callout>` stays as it is, for rich text only.
 - `paper`: its own [paper](#paper); without it, the paper of its page shows through it or is covered, as Paper says.
@@ -340,8 +347,9 @@ declaration at a time (warning `STYLE_REMOVED`, naming the property); the rest o
 - On `lines` the text of the page or frame sits on the rules: a line apart, with a blank line between its blocks, and a
   heading, a question, a frame or a picture taking what it needs to the next rule, so the text under it is on the rules
   again.
-- On squares and dots the paper of a page shows through a frame without paper of its own: an outlined frame, and a
-  soft one's tint; a card covers it. On lines a frame covers the rules, so they never cross its text off its lines. An
+- On squares and dots the paper of a page shows through a frame without paper of its own: an outlined frame or a
+  sketch, and a soft one's tint; a card and a note cover it. On lines a frame covers the rules, so they never cross
+  its text off its lines. An
   author's own `background-color` on a frame, transparent or translucent, is kept.
 - High contrast and forced colours show plain paper; print keeps it.
 

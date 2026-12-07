@@ -1296,9 +1296,9 @@ const badgeStyles: CSSResult = css`
 
 /**
  * Frames as the player draws them (`boxCss`), but for the tag, which stays a line of its own under the title, where it
- * is written. The frame with the cursor has a dashed line in the accent colour around it and the title it raises
- * (`--astl-box-rise`), outside it, so nothing on the page moves; an empty title or tag shows what to write there, in
- * its own colour, a little lighter.
+ * is written, and a sticky note, which stands straight. The frame with the cursor has a dashed line in the accent colour
+ * around it and the title it raises (`--astl-box-rise`), outside it, so nothing on the page moves (a sketch's side
+ * strokes give way to it); an empty title or tag shows what to write there, in its own colour, a little lighter.
  */
 const frameStyles: CSSResult = css`
   ${unsafeCSS(boxCss('.astl-surface', null))}
@@ -1308,9 +1308,11 @@ const frameStyles: CSSResult = css`
   .astl-surface astl-box.astl-box-current::after {
     content: '';
     position: absolute;
+    z-index: auto;
     inset: calc(-4px - var(--astl-box-rise, 0px)) -4px -4px;
     border: var(--astl-outline-width) dashed var(--astl-accent);
     border-radius: calc(var(--astl-radius-l) + 4px);
+    rotate: none;
     pointer-events: none;
   }
   .astl-surface :is(astl-box, astl-task) .astl-box-empty::before {

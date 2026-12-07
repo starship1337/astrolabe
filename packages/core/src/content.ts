@@ -150,8 +150,11 @@ export const BOX_TITLE_TAG = 'astl-box-title';
 export const BOX_LABEL_TAG = 'astl-box-tag';
 /** Where the title stands: at the top inside (default), on the top border, in a pill across it, in a tab above it. */
 export const BOX_TITLE_PLACES = ['inside', 'border', 'pill', 'tab'] as const;
-/** A border (default), a tint with no border, or a card with a soft shadow (for tinted pages). */
-export const BOX_VARIANTS = ['outline', 'soft', 'card'] as const;
+/**
+ * A border (default), a tint with no border, a card with a soft shadow (for tinted pages), a sticky note (a yellow or
+ * the palette's tint, tape on top, tilted a little on the page) or a sketch (a border drawn as if by hand).
+ */
+export const BOX_VARIANTS = ['outline', 'soft', 'card', 'note', 'sketch'] as const;
 export const BOX_ICONS = ['info', 'tip', 'warning', 'book', 'pencil', 'checklist', 'star'] as const;
 
 /**

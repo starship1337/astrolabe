@@ -78,6 +78,8 @@
   "frame.variant.outline": "Outline",
   "frame.variant.soft": "Tinted",
   "frame.variant.card": "Card",
+  "frame.variant.note": "Sticky note",
+  "frame.variant.sketch": "Sketch",
   "frame.icon": "Icon",
   "frame.icon.none": "No icon",
   "frame.icon.info": "Information",

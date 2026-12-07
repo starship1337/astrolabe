@@ -100,6 +100,7 @@ export type ColorToken =
   | 'warning-soft'
   | 'selected'
   | 'selected-soft'
+  | 'note'
   | PaletteToken;
 
 export type ScaleToken =
@@ -221,6 +222,8 @@ export const tokens: Tokens = {
       'warning-soft': '#fcf1df',
       selected: '#5233b8',
       'selected-soft': '#efebfb',
+      // A sticky note's paper (a frame `variant="note"` without a palette colour): pale yellow.
+      note: '#fdf0a3',
       ...palette('light'),
     },
     dark: {
@@ -246,6 +249,7 @@ export const tokens: Tokens = {
       'warning-soft': '#3a2a0d',
       selected: '#b9a6ff',
       'selected-soft': '#2a2448',
+      note: '#3b3419',
       ...palette('dark'),
     },
     hc: {
@@ -272,6 +276,7 @@ export const tokens: Tokens = {
       'warning-soft': '#ffffff',
       selected: '#000000',
       'selected-soft': '#ffffff',
+      note: '#ffffff',
       ...palette('hc'),
     },
   },
@@ -298,6 +303,7 @@ export const tokens: Tokens = {
     'warning-soft': 'Canvas',
     selected: 'Highlight',
     'selected-soft': 'Canvas',
+    note: 'Canvas',
     ...palette('forced'),
   },
 };
@@ -322,6 +328,8 @@ export const TEXT_PAIRS: readonly (readonly [ColorToken, ColorToken])[] = /* @__
   ['danger', 'danger-soft'],
   ['warning', 'warning-soft'],
   ['selected', 'selected-soft'],
+  // A sticky note: its text, and its title in the accent.
+  ...(['ink', 'ink-muted', 'accent'] as const).map((fg) => [fg, 'note'] as const),
   // The group palette: each colour on the page and surfaces; ink, ink-muted and the colour itself on its soft fill.
   ...PALETTE.flatMap((color) => [
     ...(['canvas', 'surface', 'surface-raised'] as const).map((bg) => [color, bg] as const),

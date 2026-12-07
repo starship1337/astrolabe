@@ -291,6 +291,38 @@ describe('the frame in its style form', () => {
     });
   });
 
+  it('"Look" offers the sticky note and the sketch after the card; the surface draws them as the player does, standing straight', async () => {
+    const { editor } = await mountEditor({ value: doc(`${FRAME('<p>Inside</p>')}<p>After</p>`) });
+    await caretAfter(editor, 'Inside');
+    const { select } = await frameForm(editor);
+    expect([...select('variant').options].map((o) => [o.value, text(o)])).toEqual([
+      ['', 'Outline'],
+      ['soft', 'Tinted'],
+      ['card', 'Card'],
+      ['note', 'Sticky note'],
+      ['sketch', 'Sketch'],
+    ]);
+    await userEvent.selectOptions(select('variant'), 'note');
+    await settled(editor);
+    expect(body(editor)).toContain('<astl-box variant="note">');
+    const note = getComputedStyle(frameOf(editor));
+    expect(note.backgroundColor).toBe('rgb(253, 240, 163)');
+    expect(getComputedStyle(frameOf(editor), '::before').content).toBe('""');
+    // In the editor it stands straight: text is written in it.
+    expect(note.rotate).toBe('none');
+    await userEvent.selectOptions(select('variant'), 'sketch');
+    await settled(editor);
+    expect(body(editor)).toContain('<astl-box variant="sketch">');
+    const stroke = getComputedStyle(frameOf(editor), '::before');
+    expect(stroke.borderTopStyle).toBe('solid');
+    expect(stroke.rotate).not.toBe('none');
+    // With the cursor in it, its side strokes give way to the dashed line around the frame, which stays straight.
+    await caretAfter(editor, 'Inside');
+    await waitFor(() => frameOf(editor).classList.contains('astl-box-current'));
+    const mark = getComputedStyle(frameOf(editor), '::after');
+    expect([mark.borderTopStyle, mark.rotate]).toEqual(['dashed', 'none']);
+  });
+
   it('"Paper" offers plain (the default, none written), lines, squares and dots, each one undo step', async () => {
     const { editor } = await mountEditor({ value: doc(`${FRAME('<p>Inside</p>')}<p>After</p>`) });
     await caretAfter(editor, 'Inside');
