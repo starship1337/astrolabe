@@ -713,7 +713,7 @@ describe('tables', () => {
     const player = await mount(viewOf('gap-table'), 800);
     await frames();
     const [box] = boxes(player);
-    const scroller = box?.firstElementChild as HTMLElement;
+    const scroller = box?.querySelector(':scope > .astl-table-scroll') as HTMLElement;
     const table = scroller.firstElementChild as HTMLTableElement;
     expect([scroller.className, table.localName, table.caption?.textContent]).toEqual([
       'astl-table-scroll',
@@ -721,6 +721,17 @@ describe('tables', () => {
       'Rocky planets',
     ]);
     expect(table.getBoundingClientRect().width).toBeCloseTo(scroller.clientWidth, 0);
+    // The caption shows above the part that scrolls, a copy for the eyes; the table keeps it as its name.
+    const shown = box?.querySelector(':scope > .astl-table-caption') as HTMLElement;
+    expect([
+      shown.textContent,
+      shown.getAttribute('aria-hidden'),
+      table.caption?.classList.contains('astl-vh'),
+    ]).toEqual(['Rocky planets', 'true', true]);
+    expect(shown.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      scroller.getBoundingClientRect().top + 0.5,
+    );
+    expect(computed(shown).fontWeight).toBe('600');
     expect([
       box?.hasAttribute('data-more-end'),
       box?.hasAttribute('data-wide'),
@@ -741,7 +752,7 @@ describe('tables', () => {
     const player = await mount(viewOf('gap-table-wide'), 360);
     await frames();
     const [box] = boxes(player);
-    const scroller = box?.firstElementChild as HTMLElement;
+    const scroller = box?.querySelector(':scope > .astl-table-scroll') as HTMLElement;
     expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
     expect(box?.hasAttribute('data-wide')).toBe(true);
     // Its content width: no cell of text wraps.
@@ -767,9 +778,17 @@ describe('tables', () => {
     const player = await mount(viewOf('gap-table'), 300);
     await frames();
     const [box] = boxes(player);
-    const scroller = box?.firstElementChild as HTMLElement;
+    const scroller = box?.querySelector(':scope > .astl-table-scroll') as HTMLElement;
     expect(box?.hasAttribute('data-wide')).toBe(true);
     expect(scroller.getAttribute('aria-label')).toBe('Rocky planets');
+    // Scrolled, the caption stays where it is, whole, and the fades start under it.
+    const shown = box?.querySelector(':scope > .astl-table-caption') as HTMLElement;
+    const left = shown.getBoundingClientRect().left;
+    scroller.scrollLeft = scroller.scrollWidth;
+    scroller.dispatchEvent(new Event('scroll'));
+    expect(shown.getBoundingClientRect().left).toBe(left);
+    expect(left).toBeGreaterThanOrEqual((box as HTMLElement).getBoundingClientRect().left);
+    expect(computed(box as HTMLElement, '::before').top).toBe(`${shown.offsetHeight}px`);
     player.style.inlineSize = '900px';
     await frames(3);
     expect([
@@ -805,7 +824,7 @@ describe('tables', () => {
     const player = await mount(viewOf('choice-table'), 360);
     await frames();
     const [box] = boxes(player);
-    const scroller = box?.firstElementChild as HTMLElement;
+    const scroller = box?.querySelector(':scope > .astl-table-scroll') as HTMLElement;
     const table = scroller.firstElementChild as HTMLElement;
     const choice = canvas(player).querySelector('astl-choice') as HTMLElement;
     const em = Number.parseFloat(computed(choice).fontSize);

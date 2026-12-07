@@ -11,7 +11,9 @@
  * The player puts each table in a box of its own (`.astl-table` around `.astl-table-scroll`) that scrolls sideways when
  * the table is wider than its column, so the page never does; a table that cannot fit even wrapped as tight as it goes
  * gets more room (`data-wide`, its width set by the player), its cells on fewer lines; a fading edge shows on the side
- * with more to see (`data-more-start`, `data-more-end`; the player keeps all three up to date). The editor's surface
+ * with more to see (`data-more-start`, `data-more-end`; the player keeps all three up to date), over the whole height
+ * of its rows, dark enough to show on white rows too. The caption shows above the part that scrolls (the player's
+ * `.astl-table-caption`, the caption itself visually hidden), so it stays in place and uncut. The editor's surface
  * draws a table as it is, without the box. In print the box shows the whole table; one too wide for its column then
  * fits the page, its columns shared out evenly.
  *
@@ -22,7 +24,7 @@
 /** The rules of the tables in the content matched by `scope`; `hc` is that content in high contrast, or null. */
 export function tableCss(scope: string, hc: string | null): string {
   const t = `${scope} table`;
-  const fade = 'color-mix(in srgb, var(--astl-ink) 18%, transparent)';
+  const fade = 'color-mix(in srgb, var(--astl-ink) 28%, transparent)';
   const contrast =
     hc === null
       ? ''
@@ -32,7 +34,8 @@ export function tableCss(scope: string, hc: string | null): string {
     `${t}{--astl-table-radius:var(--astl-radius-m);border-collapse:separate;border-spacing:0;inline-size:100%;` +
     'margin-block:0 var(--astl-space-4);border:1px solid var(--astl-outline);border-radius:var(--astl-table-radius);' +
     'overflow:hidden;font-variant-numeric:tabular-nums}' +
-    `${t}>caption{caption-side:top;padding-block:0 var(--astl-space-2);text-align:start;font-weight:600}` +
+    `${t}>caption,${scope} .astl-table>.astl-table-caption{caption-side:top;padding-block:0 var(--astl-space-2);` +
+    'text-align:start;font-weight:600}' +
     // Fields in a cell (a gap, a select, a drop, a solution) keep their size, at most the screen's rather than the
     // line's, and wrap between whole words: a table too wide for its column scrolls instead of squeezing them.
     `${t} :is(caption,th,td){--astl-inline-line:100vw;--astl-inline-min:min-content;--astl-inline-wrap:normal;` +
@@ -61,7 +64,7 @@ export function tableCss(scope: string, hc: string | null): string {
     'outline-offset:2px;border-radius:var(--astl-radius-m)}' +
     `${scope} .astl-table::before,${scope} .astl-table::after{content:'';position:absolute;` +
     'inset-block:var(--astl-table-caption,0px) 0;' +
-    'inline-size:1.75rem;pointer-events:none;opacity:0;transition:opacity 0.15s}' +
+    'inline-size:2rem;pointer-events:none;opacity:0;transition:opacity 0.15s}' +
     `${scope} .astl-table::before{inset-inline-start:0;background:linear-gradient(to left,transparent,${fade});` +
     'border-start-start-radius:var(--astl-radius-m);border-end-start-radius:var(--astl-radius-m)}' +
     `${scope} .astl-table::after{inset-inline-end:0;background:linear-gradient(to right,transparent,${fade});` +

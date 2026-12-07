@@ -561,7 +561,9 @@ export function markPaper(content: ParentNode): void {
  * layout was. While it scrolls,
  * the box shows a fading edge on each side with more to see (`data-more-start`, `data-more-end`), and is a stop of the
  * keyboard, so the arrows scroll it: a region named by the caption, else "Table". Kept up to date as the box or the
- * table changes size (an answer, a solution, a narrower page) and as it scrolls.
+ * table changes size (an answer, a solution, a narrower page) and as it scrolls. The caption shows above the part that
+ * scrolls (`.astl-table-caption`, a copy for the eyes), so it neither scrolls away with the columns nor is cut by the
+ * table's rounded corner; the caption itself stays the table's name, visually hidden.
  */
 /** How much wider than its tightest layout a table that scrolls may get. */
 const WIDE_ROOM = 4 / 3;
@@ -595,8 +597,9 @@ export function markTables(content: ParentNode, t: (key: string, params?: Messag
     box.toggleAttribute('data-more-end', scrolls && at < max - 1);
     if (scrolls) {
       const caption = scroller.querySelector<HTMLElement>(`:scope > table > ${TABLE_CAPTION_TAG}`);
+      const shown = box.querySelector<HTMLElement>(':scope > .astl-table-caption');
       // The edges fade beside the rows, under the caption (through the CSSOM, which a strict CSP allows).
-      box.style.setProperty('--astl-table-caption', `${caption?.offsetHeight ?? 0}px`);
+      box.style.setProperty('--astl-table-caption', `${shown?.offsetHeight ?? 0}px`);
       scroller.tabIndex = 0;
       scroller.setAttribute('role', 'region');
       scroller.setAttribute('aria-label', caption?.textContent?.trim() || t('table.label'));
@@ -631,6 +634,18 @@ export function markTables(content: ParentNode, t: (key: string, params?: Messag
     table.replaceWith(box);
     box.append(scroller);
     scroller.append(table);
+    const caption = table.querySelector<HTMLElement>(`:scope > ${TABLE_CAPTION_TAG}`);
+    if (caption !== null) {
+      const shown = document.createElement('div');
+      shown.className = 'astl-table-caption';
+      shown.setAttribute('aria-hidden', 'true');
+      // An author's own styles of the caption come along (through the CSSOM, which a strict CSP allows).
+      shown.style.cssText = caption.style.cssText;
+      for (const node of caption.childNodes) shown.append(node.cloneNode(true));
+      for (const named of shown.querySelectorAll('[id]')) named.removeAttribute('id');
+      box.prepend(shown);
+      caption.classList.add('astl-vh');
+    }
     scroller.addEventListener('scroll', () => update(scroller), { passive: true });
     observer?.observe(scroller);
     observer?.observe(table);
