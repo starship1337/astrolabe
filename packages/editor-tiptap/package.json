@@ -1,6 +1,6 @@
 {
   "name": "@astl/editor-tiptap",
-  "version": "0.14.0",
+  "version": "0.14.1",
   "description": "<astl-editor>: the authoring kit around a TipTap surface, loaded only when no other editor is plugged in through an adapter.",
   "keywords": [
     "astrolabe",
