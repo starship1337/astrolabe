@@ -211,8 +211,10 @@ const BUDGETS = {
   // look (tokens' paper.ts: lines, squares and dots, shared with the long answer), a page's paper to the card's edges,
   // the frames over it, text on lines and the snapping that keeps every block on a rule came to 33.9 / 11.6.
   // 34.5 / 11.75 until 2026-12-07: a frame's sticky note and sketch (tokens' box.ts: the note's tape and shadow, the
-  // sketch's four strokes, hc and forced colours) and the note's tilt came to 36.6 / 12.2.
-  styled: { raw: 37 * KIB, gzip: 12.5 * KIB },
+  // sketch's four strokes, hc and forced colours) and the note's tilt came to 36.6 / 12.2. 37 / 12.5 until
+  // 2026-12-07: a table's caption over the part that scrolls (0.12.1) and a note's title in ink came to 37.0 / 12.3,
+  // a few bytes over.
+  styled: { raw: 37.5 * KIB, gzip: 12.5 * KIB },
   // Everything a view with help, or practice that checks each question on its own, downloads after the first load:
   // the help module, its messages in en and pl, its stylesheet. Measured 9.5 / 3.7 on 2026-11-13; 11 / 4.5 until
   // 2026-12-03: a row with its Check for every question, a page's own Check, the overall result composed from the

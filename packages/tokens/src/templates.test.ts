@@ -217,6 +217,16 @@ describe('checkStyleTemplate', () => {
     ).toBe(true);
   });
 
+  it("asks nothing of a look's accent for a sticky note: its title is in ink, so an accent that reads on the page passes", () => {
+    // Each reads on the surface of its theme (4.6:1, 5.3:1) and not on the note's paper (4.0:1, 3.9:1).
+    const problems = checkStyleTemplate({
+      ...base,
+      light: { accent: '#757575', 'accent-soft': '#ffffff' },
+      dark: { accent: '#9b7fe8' },
+    });
+    expect(problems.filter((p) => p.at.includes('note'))).toEqual([]);
+  });
+
   it('keeps picks apart from the verdict colours: the teal picks playful had next to its green fail', () => {
     const playful = builtInStyleTemplates.find((t) => t.name === 'playful') as StyleTemplateShape;
     const before: StyleTemplateShape = {

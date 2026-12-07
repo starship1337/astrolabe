@@ -328,8 +328,8 @@ export const TEXT_PAIRS: readonly (readonly [ColorToken, ColorToken])[] = /* @__
   ['danger', 'danger-soft'],
   ['warning', 'warning-soft'],
   ['selected', 'selected-soft'],
-  // A sticky note: its text, and its title in the accent.
-  ...(['ink', 'ink-muted', 'accent'] as const).map((fg) => [fg, 'note'] as const),
+  // A sticky note: its text, and its title, which is in ink too, so a look's accent never has to read on the note.
+  ...(['ink', 'ink-muted'] as const).map((fg) => [fg, 'note'] as const),
   // The group palette: each colour on the page and surfaces; ink, ink-muted and the colour itself on its soft fill.
   ...PALETTE.flatMap((color) => [
     ...(['canvas', 'surface', 'surface-raised'] as const).map((bg) => [color, bg] as const),

@@ -108,7 +108,7 @@ editor's first load goes without the menu lines (`check-bundles.mjs` fails on th
   shared ones; refine one only with a more specific selector.
 - Bundle budgets (`packages/astrolabe/scripts/check-bundles.mjs`): the player's first load at most 113 KiB raw /
   38.5 KiB gzip; a type's own chunks at most 32 / 10 KiB, its first use (shared chunks included) at most 40 / 14 KiB;
-  the module of styles, layouts, badges, frames, tasks, tables and paper at most 37 / 12.5 KiB, the help for
+  the module of styles, layouts, badges, frames, tasks, tables and paper at most 37.5 / 12.5 KiB, the help for
   students at most 18 / 6.5 KiB, the books at most 4.5 / 2.25 KiB, the table of contents at most 12 / 4 KiB; the
   editor's first load 501 + 11 KiB raw and 153.75 + 3.5 KiB gzip per built-in type; `astrolabe.standalone.js`
   (everything in one classic script) at most 1595 / 459 KiB.
