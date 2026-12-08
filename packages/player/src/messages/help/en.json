@@ -17,6 +17,7 @@
   "help.checkSummary": "{correct} of {total} correct",
   "help.hintWaiting": "Getting the hint…",
   "help.why": "Why?",
+  "help.whyField": "Why? (field {n})",
   "error.hints_not_allowed": "Hints are not available in this exercise.",
   "error.hints_exhausted": "There are no more hints."
 }

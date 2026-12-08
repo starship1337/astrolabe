@@ -203,6 +203,11 @@ given:
   prompt, or the line that says what to do), which keeps room for it while it shows (the question's `prompt` part,
   which every built-in has); a question of your own without that part gets its "?" at the end of a line above it. The
   hints given, and the next hint's cost, show in a box right above the question, the "?" staying on its first line.
+- **A field's explanation** goes with the field too: once a check brings it, a small round "i" after the field's word
+  (after its verdict, and after its "?"), named "Why? (field 2)" for screen readers, opens it under the field's line,
+  framed as a hint given is, and closes it again; nothing takes room before that, and the field's row has no "Why?" of
+  its own. `--astl-why-icon: bubble` draws a speech bubble in place of the "i"; it takes the "?"'s size. A block
+  question keeps its "Why?" in its row, as with `hint-position="row"`, where every explanation stays in its row.
 
 The "?" is named "Hint 1 of 2" for screen readers and in its tooltip; the box is a group named "Hints for this
 question" ("Hints for field 2"; the row keeps "Help with this question"); in the DOM, and so in the reading and tab
@@ -323,7 +328,8 @@ narrow because its content is narrow takes the smaller spacing too. A resize app
 of a check for several questions and `check-summary` on what it says after a check; in a row, `help-actions` (its
 controls), `check-button`, `hint-offer` (the next hint's button with its cost), `hint-button`, `hint-icon` (the "?" or
 the bulb in it, with the question), `hint-cost`, `hints` (the hints given), `hint` (each of them), `hint-label` (its
-"Hint 1"), `help-feedback`, `help-why` and `help-problem`; `help-top`, a question's box of hints with it
+"Hint 1"), `help-feedback`, `help-why` and `help-problem`; with the question, a field's `why-offer`, `why-button`
+and `why-icon` (its "i") and `why` with `why-label` (its explanation opened under its line); `help-top`, a question's box of hints with it
 (`hint-position="top"`); with `page-nav="contents"`, `contents` (the list beside the card), `contents-title`,
 `contents-item` (each row), `contents-button` (the button that opens the drawer) and `contents-drawer` (the drawer);
 in a book, `book-views` (the reader's switch between two pages and one). See [Looks](/guides/looks/#parts).

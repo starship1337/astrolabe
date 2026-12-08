@@ -11,7 +11,9 @@
  *   right after a field in a line of text or at the end of a block's first line, and the hints given under that line or
  *   above the block. Nothing takes room for a hint before one is given;
  * - the feedback text of the last verdict, in a box of the verdict's colour and edge;
- * - "Dlaczego?", a disclosure with the explanation.
+ * - "Dlaczego?", a disclosure with the explanation; with `hintPosition` `top` a field in a line of text has it with the
+ *   question instead: a small round "i" after the field's word (after its "?"), which opens it in a box under that
+ *   line, as a hint given shows.
  * Every control and text of a row has a part of its own (`check-button`, `hint-offer`, `hint-button`, `hint-icon`,
  * `hint-cost`, `hints`, `hint`, `hint-label`, `help-feedback`, `help-why`, `help-problem`), in a flex row
  * (`help-actions`) inside a flex column (`help`), so a host orders, aligns, spaces or hides them in its own CSS; the DOM
@@ -237,6 +239,10 @@ interface Row {
   verdict: GroupVerdict | null;
   feedback: HTMLElement | null;
   explanation: HTMLElement | null;
+  /** A field's number among the fields in lines of text, for its "Dlaczego?" with it; 0 for anything else. */
+  readonly field: number;
+  /** Its explanation with the field (`hintPosition` `top`) is open under the field's line. */
+  whyOpen: boolean;
 }
 
 /**
@@ -254,6 +260,8 @@ interface Top {
   readonly into: boolean;
   box: HTMLElement | null;
   mark: HTMLElement | null;
+  /** A field's "Dlaczego?" with it: an "i" right after its "?", once a check brings its explanation. */
+  why: HTMLElement | null;
   corner: boolean;
 }
 
@@ -304,7 +312,7 @@ function topOf(element: Element, inline: boolean, anchor: Element): Top | null {
     if (line === null && (AFTER_LINE.has(el.localName) || INTO_LINE.has(el.localName))) line = el;
   }
   const into = line !== null && INTO_LINE.has(line.localName);
-  return { element, inline, line: line ?? anchor, into, box: null, mark: null, corner: false };
+  return { element, inline, line: line ?? anchor, into, box: null, mark: null, why: null, corner: false };
 }
 
 /**
@@ -356,7 +364,10 @@ export function mountHelp(host: HelpHost): Help {
   const row = (
     owner: Element,
     offer: ElementHelp,
-    extra: Pick<Row, 'top' | 'label' | 'topLabel' | 'check' | 'named' | 'ownVerdict' | 'groups' | 'slots'>,
+    extra: Pick<
+      Row,
+      'top' | 'label' | 'topLabel' | 'check' | 'named' | 'ownVerdict' | 'groups' | 'slots' | 'field'
+    >,
   ) => {
     const box = document.createElement('div');
     box.className = 'astl-help';
@@ -381,6 +392,7 @@ export function mountHelp(host: HelpHost): Help {
       verdict: null,
       feedback: null,
       explanation: null,
+      whyOpen: false,
     };
     rows.push(entry);
     return entry;
@@ -442,7 +454,10 @@ export function mountHelp(host: HelpHost): Help {
     const n = field;
     const anchor = anchorOf(element);
     const entry = row(element, offer, {
-      top: offer.hints.length > 0 && !placed(anchor) ? topOf(element, inline, anchor) : null,
+      top:
+        (offer.hints.length > 0 || (inline && offer.explanation)) && !placed(anchor)
+          ? topOf(element, inline, anchor)
+          : null,
       label: inline ? t('help.labelField', { n }) : t('help.label'),
       topLabel: inline ? t('help.topLabelField', { n }) : t('help.topLabel'),
       check:
@@ -455,6 +470,7 @@ export function mountHelp(host: HelpHost): Help {
       ownVerdict: !inline,
       groups: [element.id, ...(element.groupIds ?? [])],
       slots: new Set(element.slotIds),
+      field: inline ? n : 0,
     });
     (after.get(anchor) ?? anchor).after(entry.box);
     after.set(anchor, entry.box);
@@ -475,6 +491,7 @@ export function mountHelp(host: HelpHost): Help {
       ownVerdict: false,
       groups: [],
       slots: new Set(controller.pages[index]?.slotIds ?? []),
+      field: 0,
     });
     entry.box.dataset.page = '';
     page.append(entry.box);
@@ -559,13 +576,15 @@ export function mountHelp(host: HelpHost): Help {
 
   /** The icon of the "?" with a question: a host's CSS picks it (`--astl-hint-icon`), read once a drawing. */
   let icon: 'question' | 'bulb' = 'question';
+  /** The icon of a field's "Dlaczego?" with it: an "i", or a speech bubble (`--astl-why-icon: bubble`). */
+  let whyIcon: 'info' | 'bubble' = 'info';
   const update = (): void => {
-    icon =
-      host.hintPosition() === 'top' &&
-      host.root instanceof ShadowRoot &&
-      getComputedStyle(host.root.host).getPropertyValue('--astl-hint-icon').trim() === 'bulb'
-        ? 'bulb'
-        : 'question';
+    const style =
+      host.hintPosition() === 'top' && host.root instanceof ShadowRoot
+        ? getComputedStyle(host.root.host)
+        : null;
+    icon = style?.getPropertyValue('--astl-hint-icon').trim() === 'bulb' ? 'bulb' : 'question';
+    whyIcon = style?.getPropertyValue('--astl-why-icon').trim() === 'bubble' ? 'bubble' : 'info';
     for (const entry of rows) render(view(entry), entry.box);
     for (const check of checkRows) render(checkView(check), check.box);
   };
@@ -721,12 +740,30 @@ export function mountHelp(host: HelpHost): Help {
     mark.lang = locale;
     top.mark = mark;
     ((top.element as { wordEnd?: HTMLElement | null }).wordEnd ?? top.element).after(mark);
+    const why = document.createElement('span');
+    why.className = 'help-why-mark';
+    why.setAttribute('part', 'why-offer');
+    why.lang = locale;
+    why.hidden = true;
+    top.why = why;
+    mark.after(why);
     const last = under.get(top.line);
     if (last !== undefined) last.after(box);
     else if (top.into) top.line.append(box);
     else top.line.after(box);
     under.set(top.line, box);
   };
+
+  /** A field's "Dlaczego?" icon: an "i" as information signs draw it, or a speech bubble where the host's CSS asks. */
+  const whyGlyph = (): TemplateResult =>
+    whyIcon === 'bubble'
+      ? html`<svg class="help-icon" part="why-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path
+            d="M3.5 4.5h13v8.5h-7l-4 3.5v-3.5h-2z"
+          ></path></svg>`
+      : html`<svg class="help-icon" part="why-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"
+          ><circle cx="10" cy="4.75" r="1.5" fill="currentColor" stroke="none"></circle><path
+            d="M8 8.5h2.25v8M7.5 16.5h5.5"
+          ></path></svg>`;
 
   /** The "?"'s icon: a question mark, or a light bulb (the frames' `tip` icon) where the host's CSS asks for one. */
   const glyph = (): TemplateResult =>
@@ -782,6 +819,9 @@ export function mountHelp(host: HelpHost): Help {
       entry.problem === null
         ? nothing
         : html`<p class="help-problem" part="help-problem" role="alert">${problemText(entry.problem)}</p>`;
+    // A field's explanation with the question: an "i" after its "?" opens it under its line, as a hint given shows.
+    const why = top?.inline === true && entry.explanation !== null;
+    const whyId = `astl-help-why-${rows.indexOf(entry)}`;
     if (entry.top?.box) {
       const { box, mark } = entry.top;
       const given = entry.hints.length > 0 || entry.problem !== null;
@@ -789,9 +829,23 @@ export function mountHelp(host: HelpHost): Help {
         box.hidden = true;
         render(nothing, box);
       } else if (top.inline) {
-        // A field: its "?" right after it, its cost after that; the hints given and a problem under its line.
-        box.hidden = !given;
-        render(given ? html`${hintsView}${problemView}` : nothing, box);
+        // A field: its "?" right after it, its cost after that; the hints given, a problem and its explanation once
+        // opened under its line.
+        const opened = why && entry.whyOpen;
+        box.hidden = !given && !opened;
+        render(
+          given || why
+            ? html`${hintsView}${problemView}${
+                why
+                  ? html`<div class="help-why-text" part="why" id=${whyId} lang=${entry.lang} ?hidden=${!opened}>
+                      <span class="help-label" part="why-label" lang=${locale}>${t('help.why')}</span
+                      >${entry.explanation}
+                    </div>`
+                  : nothing
+              }`
+            : nothing,
+          box,
+        );
       } else {
         // A block: the hints given and a problem above it, then what the next one costs, its "?" at the end of the
         // block's first line.
@@ -821,6 +875,29 @@ export function mountHelp(host: HelpHost): Help {
         if (mark.hidden || !inCell) field.style.removeProperty('--astl-inline-min');
         else field.style.setProperty('--astl-inline-min', 'max-content');
       }
+      const { why: whyMark } = entry.top;
+      if (whyMark !== null) {
+        whyMark.hidden = !why;
+        render(
+          why
+            ? html`<button
+                type="button"
+                class="button help-hint-compact"
+                part="why-button"
+                title=${t('help.why')}
+                aria-expanded=${entry.whyOpen ? 'true' : 'false'}
+                aria-controls=${whyId}
+                @click=${() => {
+                  entry.whyOpen = !entry.whyOpen;
+                  update();
+                }}
+              >
+                ${whyGlyph()}<span class="astl-vh">${t('help.whyField', { n: entry.field })}</span>
+              </button>`
+            : nothing,
+          whyMark,
+        );
+      }
     }
     // In the row, the button with its cost after it.
     const offerView =
@@ -830,7 +907,7 @@ export function mountHelp(host: HelpHost): Help {
     const shows =
       check ||
       entry.feedback !== null ||
-      entry.explanation !== null ||
+      (entry.explanation !== null && !why) ||
       (top === null && (next !== null || entry.hints.length > 0));
     entry.box.hidden = !shows && (top !== null || entry.problem === null);
     if (entry.box.hidden) return nothing;
@@ -877,7 +954,7 @@ export function mountHelp(host: HelpHost): Help {
           </div>`
     }
     ${
-      entry.explanation === null
+      entry.explanation === null || why
         ? nothing
         : html`<details class="help-why" part="help-why">
             <summary>${t('help.why')}</summary>
@@ -1126,6 +1203,22 @@ const helpSheet = css`
   .canvas .astl-word-end + .astl-help-mark {
     margin-inline-start: var(--astl-space-1);
   }
+  .canvas .help-why-mark {
+    margin-inline-start: var(--astl-space-1);
+    line-height: 1;
+  }
+  .canvas .help-why-mark[hidden] {
+    display: none;
+  }
+  .help-why-mark > .button {
+    vertical-align: middle;
+  }
+  .canvas .astl-help-mark:has(+ .help-why-mark:not([hidden])) {
+    text-wrap-mode: nowrap;
+  }
+  .help-why-text[hidden] {
+    display: none;
+  }
   .astl-help-mark > * {
     vertical-align: middle;
   }
@@ -1176,6 +1269,7 @@ const helpSheet = css`
     list-style: none;
   }
   .help-hints li,
+  .help-why-text,
   .help-feedback,
   .help-why {
     box-sizing: border-box;
