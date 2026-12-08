@@ -267,12 +267,12 @@ Parts are named elements inside a shadow root that you can style with `::part()`
 
 | Element | Parts |
 |---|---|
-| `<astl-player>` | `player` (the root), `header` (page counter, progress, timer), `canvas` (the exercise), `result` (score and counts), `footer` (navigation and actions), `problem-details` (the errors of an invalid source), `help` (a row of help or of a check), `check` (with `help`: the row of a check for several questions), `check-summary` (what that row says after a check), and in a row: `help-actions` (its controls), `check-button`, `hint-offer` (the next hint's button and its cost), `hint-button`, `hint-cost`, `hints` (the hints given), `help-feedback`, `help-why`, `help-problem`; `help-top` (a question's hint at its top, `hint-position="top"`); with `page-nav="contents"`, `contents` (the list beside the card), `contents-title`, `contents-item` (each row), `contents-button` (the button that opens the drawer) and `contents-drawer` |
+| `<astl-player>` | `player` (the root), `header` (page counter, progress, timer), `canvas` (the exercise), `result` (score and counts), `footer` (navigation and actions), `problem-details` (the errors of an invalid source), `help` (a row of help or of a check), `check` (with `help`: the row of a check for several questions), `check-summary` (what that row says after a check), and in a row: `help-actions` (its controls), `check-button`, `hint-offer` (the next hint's button and its cost), `hint-button`, `hint-icon` (the "?" or the bulb in it, with the question), `hint-cost`, `hints` (the hints given), `hint` (each of them), `hint-label` (its "Hint 1"), `help-feedback`, `help-why`, `help-problem`; `help-top` (a question's box of hints with it, `hint-position="top"`); with `page-nav="contents"`, `contents` (the list beside the card), `contents-title`, `contents-item` (each row), `contents-button` (the button that opens the drawer) and `contents-drawer` |
 | `<astl-editor>` | `work`, `start`, `end`, `surface`, `toolbar` (and its `toolbar-*` parts), `status-line`, `side`, `inspector` (and its `inspector-*` parts), `issues`, `preview` (and its player's help parts as `preview-*`: `preview-help`, `preview-help-actions`, `preview-hint-cost`, ... `preview-help-top`) ([the editor's reference](/reference/editor/)) |
 | `<astl-insert-menu>` | `root`, `title`, `button`, `icon` |
 | `<astl-inspector>` | `root`, `title`, `header` (also `head`), `id`, `actions`, `issue`, `field`, `label`, `check-targets` (with `field`: a Check element's questions), `checked-by` (a question's line naming its Check element) |
 | `<astl-issues>` | `root`, `title` |
-| `<astl-preview>` | `root`, `title`, `button`, `player` (the `<astl-player>` inside), and that player's help parts under their own names: `help`, `check`, `check-summary`, `help-actions`, `check-button`, `hint-offer`, `hint-button`, `hint-cost`, `hints`, `help-feedback`, `help-why`, `help-problem`, `help-top` |
+| `<astl-preview>` | `root`, `title`, `button`, `player` (the `<astl-player>` inside), and that player's help parts under their own names: `help`, `check`, `check-summary`, `help-actions`, `check-button`, `hint-offer`, `hint-button`, `hint-icon`, `hint-cost`, `hints`, `hint`, `hint-label`, `help-feedback`, `help-why`, `help-problem`, `help-top` |
 
 ```css
 astl-player::part(result) {
@@ -311,10 +311,38 @@ astl-player::part(hint-cost) {
 ```
 
 `order` moves what is seen, not the reading or tab order, so keep to orders that still read well. To have each
-question's hint at its top instead, a "?" at the end of its first line, set `hint-position="top"` on the player
-(property `hintPosition`); the "?" and its cost are `hint-offer`, `hint-cost` and `hint-button` there too, in `help-top`.
+question's hint with the question instead, set `hint-position="top"` on the player (property `hintPosition`): a small
+round "?" right after a field in a line of text, or at the end of a block question's first line, and the hints given
+under the field's line or above the block, taking no room before one is given ([the player's
+reference](/reference/player/#hints-with-the-question)). The "?" and its cost are `hint-offer`, `hint-cost`,
+`hint-button` and `hint-icon` there too, the box of hints `help-top`; set the "?"'s size with `--astl-hint-size` (at
+least 24 px) and its icon with `--astl-hint-icon` (`question` or `bulb`), and each hint's look with `hint` and
+`hint-label`, without a release of Astrolabe:
+
+```css
+/* A larger light bulb in the accent, each hint given a pale note with a bar at its start. */
+astl-player {
+  --astl-hint-size: 2rem;
+  --astl-hint-icon: bulb;
+}
+astl-player::part(hint-button) {
+  border-color: var(--astl-accent);
+  color: var(--astl-accent);
+}
+astl-player::part(hint) {
+  border: 0;
+  border-inline-start: 0.25rem solid var(--astl-accent);
+  border-radius: 0;
+  background: var(--astl-accent-soft);
+}
+astl-player::part(hint-label) {
+  display: none;
+}
+```
+
 The editor's preview follows `hint-position` set on `<astl-editor>`, and takes the same rules as `preview-*` parts:
-`astl-editor::part(preview-hint-offer)` (`astl-preview::part(hint-offer)` on a preview of your own).
+`astl-editor::part(preview-hint-offer)` (`astl-preview::part(hint-offer)` on a preview of your own); the two properties
+reach it from `astl-editor` as they inherit.
 
 A player with `page-nav="contents"` shows a [table of contents](/reference/player/#table-of-contents); size its column
 and its drawer on the player, and restyle its rows with their parts:

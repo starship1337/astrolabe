@@ -639,7 +639,7 @@ test('Given the TipTap example on a phone with larger text (200% by font size or
   }
 });
 
-test('Given the TipTap example with hint-position="top" on the editor, When the author previews a question with a hint, Then the round "?" sits on a line of its own above the question, in the DOM and the tab order before the question and its Check, in a group of its own; When the host sets row, Then the hint is back in the row after Check', async ({
+test('Given the TipTap example with hint-position="top" on the editor, When the author previews a question with a hint, Then the round "?" sits at the end of the question\'s first line, which keeps room for it, its box above the question taking none, in the DOM and the tab order before the question and its Check, in a group of its own; When the host sets row, Then the hint is back in the row after Check and the question stays where it was', async ({
   page,
 }) => {
   const SOURCE =
@@ -665,19 +665,36 @@ test('Given the TipTap example with hint-position="top" on the editor, When the 
   const check = row.getByRole('button', { name: 'Check this question', exact: true });
   await expect(hint).toBeVisible();
   await expect(check).toBeVisible();
-  // A round "?" of at least 44 px at the end of a line of its own, the question under it.
+  // A round "?" of at least 24 px at the end of the question's first line, the prompt's words before it; its box,
+  // right above the question, takes no room.
   const box = async (locator: typeof hint) => {
     const found = await locator.boundingBox();
     if (found === null) throw new Error('not laid out');
     return found;
   };
-  const [button, area, group] = [await box(hint), await box(question), await box(top)];
-  expect(button.width).toBeGreaterThanOrEqual(44);
-  expect(button.height).toBeGreaterThanOrEqual(44);
+  const prompt = question.locator('astl-prompt');
+  // The box has no height, which Playwright's boundingBox() reads as not visible.
+  const group = await top.evaluate((element) => {
+    const { y, height } = element.getBoundingClientRect();
+    return { y, height };
+  });
+  const [button, area, words] = [await box(hint), await box(question), await box(prompt)];
+  // Where the question stands in its player, whatever the page's scroll.
+  const offset = () =>
+    player.evaluate((element) => {
+      const question = (element.shadowRoot as ShadowRoot).querySelector('astl-choice') as Element;
+      return question.getBoundingClientRect().top - element.getBoundingClientRect().top;
+    });
+  const standing = await offset();
+  expect(button.width).toBeGreaterThanOrEqual(24);
+  expect(Math.abs(button.width - button.height)).toBeLessThanOrEqual(1);
   expect(await hint.textContent()).toContain('?');
-  expect(button.y + button.height).toBeLessThanOrEqual(area.y + 1);
+  expect(button.y + button.height / 2).toBeGreaterThan(words.y);
+  expect(button.y + button.height / 2).toBeLessThan(words.y + words.height);
+  expect(words.x + words.width).toBeLessThanOrEqual(button.x);
   expect(Math.abs(button.x + button.width - (area.x + area.width))).toBeLessThan(2);
-  expect(group.y + group.height).toBeLessThanOrEqual(area.y + 1);
+  expect(group.height).toBe(0);
+  expect(group.y).toBeLessThanOrEqual(area.y + 1);
   // In the DOM as on screen: the hint, the question, then its Check.
   expect(
     await player.evaluate((element) => {
@@ -701,11 +718,11 @@ test('Given the TipTap example with hint-position="top" on the editor, When the 
   const inRow = row.getByRole('button', { name: 'Hint 1 of 1', exact: true });
   await expect(inRow).toBeVisible();
   await expect(top).toHaveCount(0);
-  // After its question's Check, under the question, which moved up into the hint's place.
+  // After its question's Check, under the question, which stays where it was: the hint took no room above it.
   const [moved, checked, below] = [await box(inRow), await box(check), await box(question)];
   expect(moved.x).toBeGreaterThan(checked.x + checked.width - 1);
   expect(moved.y).toBeGreaterThanOrEqual(below.y + below.height - 1);
-  expect(below.y).toBeLessThan(area.y);
+  expect(Math.abs((await offset()) - standing)).toBeLessThan(1);
 });
 
 test('Given the TipTap example under the strict CSP, When a host lays out the toolbar, puts a button at each of its ends and leaves the page heads only "Check this page", Then the bar shows the host\'s order with its buttons in the band, each a tab stop, the toolbar\'s size follows a wrap, an Escape that closes a menu stays with the toolbar, and nothing breaks the policy', async ({

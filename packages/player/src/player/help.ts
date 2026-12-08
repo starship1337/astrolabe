@@ -7,12 +7,16 @@
  * - "Sprawdź" for that interaction alone, counted like any check ("Sprawdź pole 1" for a field in a line of text whose
  *   paragraph holds other fields, their rows under each other after it; the end of the name is hidden otherwise);
  * - "Podpowiedź 1 z 2", one hint at a time from the checker, what the next one costs said beside it before it is used,
- *   and the hints given; with `hintPosition` `top` these go at the top of the question instead, a "?" at its end;
+ *   and the hints given; with `hintPosition` `top` these go with the question instead (`Top`): a small "?" in its line,
+ *   right after a field in a line of text or at the end of a block's first line, and the hints given under that line or
+ *   above the block. Nothing takes room for a hint before one is given;
  * - the feedback text of the last verdict, in a box of the verdict's colour and edge;
  * - "Dlaczego?", a disclosure with the explanation.
- * Every control and text of a row has a part of its own (`check-button`, `hint-offer`, `hint-button`, `hint-cost`,
- * `hints`, `help-feedback`, `help-why`, `help-problem`), in a flex row (`help-actions`) inside a flex column (`help`), so
- * a host orders, aligns, spaces or hides them in its own CSS; the DOM goes in the order shown.
+ * Every control and text of a row has a part of its own (`check-button`, `hint-offer`, `hint-button`, `hint-icon`,
+ * `hint-cost`, `hints`, `hint`, `hint-label`, `help-feedback`, `help-why`, `help-problem`), in a flex row
+ * (`help-actions`) inside a flex column (`help`), so a host orders, aligns, spaces or hides them in its own CSS; the DOM
+ * goes in the order shown. The "?" is as large as `--astl-hint-size` says (24 px at least) and draws the icon
+ * `--astl-hint-icon` names (`question`, the default, or `bulb`), read when the rows are drawn.
  * A Check element (`astl-check`) checks its questions at once, as one check, from a row where it is, and they have no
  * Check of their own; so does an automatic one, after the last of the questions of a run of text (paragraphs, lists,
  * headings ending it) that no Check element has, when there are two or more ("Sprawdź", then "2 z 3 poprawnie").
@@ -103,9 +107,10 @@ export interface HelpHost {
 }
 
 /**
- * Where a question's hint goes: `row`, in its row with its Check (the default); `top`, at the top of the question, a
- * "?" at its end with the cost beside it and the hints given under it. A page's hint, and the hint of a question that
- * floats or is placed, stays in its row.
+ * Where a question's hint goes: `row`, in its row with its Check (the default); `top`, with the question: a "?" right
+ * after a field in a line of text, the hints given under its line; a "?" at the end of a block's first line, what the
+ * next one costs and the hints given above the block. A page's hint, and the hint of a question that floats or is
+ * placed, stays in its row.
  */
 export type HintPosition = 'row' | 'top';
 
@@ -184,12 +189,10 @@ interface Row {
   readonly offer: ElementHelp;
   readonly box: HTMLElement;
   /**
-   * The block its hint goes before at the top of its question (`hintPosition` `top`); null where it has no hints, for a
-   * page, and where that block floats or is placed.
+   * Where its hint goes with `hintPosition` `top`; null where it stays in its row: no hints, a page, a question that
+   * floats or is placed.
    */
-  anchor: Element | null;
-  /** Its hint's box there, made the first time it is needed. */
-  top: HTMLElement | null;
+  readonly top: Top | null;
   readonly label: string;
   /**
    * The name of its hint's box at the top of its question ("Podpowiedzi do tego pytania"), not the row's: a screen
@@ -236,6 +239,24 @@ interface Row {
   explanation: HTMLElement | null;
 }
 
+/**
+ * A question's hint with the question (`hintPosition` `top`). A field in a line of text: its "?" right after it (`mark`),
+ * the hints given in a box under its line (after a paragraph or a heading, at the end of a list item or a cell). A block:
+ * one box right before it, the hints given in it, its "?" out of the flow at the end of the block's first line, whose
+ * `prompt` part keeps room for it (`corner`; a block without one has its "?" at the end of the box, above it). The boxes
+ * are made the first time they are needed.
+ */
+interface Top {
+  readonly element: Element;
+  readonly inline: boolean;
+  /** A field's line: its box goes into it (`into`) or after it. */
+  readonly line: Element;
+  readonly into: boolean;
+  box: HTMLElement | null;
+  mark: HTMLElement | null;
+  corner: boolean;
+}
+
 /** A Check element's row, or an automatic one's: one Check for its questions, then how they came out. */
 interface CheckRow {
   /** Its questions, view element ids, in the order it names them. */
@@ -250,16 +271,38 @@ interface CheckRow {
   busy: boolean;
 }
 
+/**
+ * What holds blocks: a page, a column, a frame, a task, a sub-task, and the body the player puts a sub-task's content in
+ * beside its letter (`markTasks`), where its rows go too, not beside it.
+ */
+const holds = (el: Element): boolean =>
+  /^astl-(page|column|doc|box|task|subtask)$/.test(el.localName) ||
+  el.classList.contains('astl-subtask-body');
+
 /** Where an element's row goes: after the block of the page (or column, frame, task or sub-task) that holds it. */
 function anchorOf(element: Element): Element {
   let anchor = element;
-  while (
-    anchor.parentElement !== null &&
-    !/^astl-(page|column|doc|box|task|subtask)$/.test(anchor.parentElement.localName)
-  ) {
-    anchor = anchor.parentElement;
-  }
+  while (anchor.parentElement !== null && !holds(anchor.parentElement)) anchor = anchor.parentElement;
   return anchor;
+}
+
+/** Blocks of text a field's hints go after (phrasing only), and those they go into, at their end. */
+const AFTER_LINE = new Set(['p', 'h2', 'h3', 'h4']);
+const INTO_LINE = new Set(['li', 'td', 'th', 'caption', 'figcaption', 'blockquote']);
+
+/**
+ * Where a question's hint goes with `hintPosition` `top`: for a field, the innermost block of text it is in (in none,
+ * the block its row follows); null for a field in another element's content, which lays it out itself: its hint stays
+ * in its row.
+ */
+function topOf(element: Element, inline: boolean, anchor: Element): Top | null {
+  let line: Element | null = null;
+  for (let el = element.parentElement; inline && el !== null && !holds(el); el = el.parentElement) {
+    if (el.localName.includes('-')) return null;
+    if (line === null && (AFTER_LINE.has(el.localName) || INTO_LINE.has(el.localName))) line = el;
+  }
+  const into = line !== null && INTO_LINE.has(line.localName);
+  return { element, inline, line: line ?? anchor, into, box: null, mark: null, corner: false };
 }
 
 /**
@@ -306,12 +349,12 @@ export function mountHelp(host: HelpHost): Help {
 
   const rows: Row[] = [];
   const after = new Map<Element, Element>();
-  /** The last top box before a block, so the next goes after it (the fields of a line, in order). */
-  const before = new Map<Element, Element>();
+  /** The last box of hints a field's line took, so the next goes after it (the fields of a line, in order). */
+  const under = new Map<Element, Element>();
   const row = (
     owner: Element,
     offer: ElementHelp,
-    extra: Pick<Row, 'label' | 'topLabel' | 'check' | 'named' | 'ownVerdict' | 'groups' | 'slots'>,
+    extra: Pick<Row, 'top' | 'label' | 'topLabel' | 'check' | 'named' | 'ownVerdict' | 'groups' | 'slots'>,
   ) => {
     const box = document.createElement('div');
     box.className = 'astl-help';
@@ -323,8 +366,6 @@ export function mountHelp(host: HelpHost): Help {
       id: owner.id,
       offer,
       box,
-      anchor: null,
-      top: null,
       ...extra,
       lang: owner.closest('[lang]')?.getAttribute('lang') ?? '',
       dir: owner.closest('[dir]')?.getAttribute('dir') ?? '',
@@ -399,6 +440,7 @@ export function mountHelp(host: HelpHost): Help {
     const n = field;
     const anchor = anchorOf(element);
     const entry = row(element, offer, {
+      top: offer.hints.length > 0 && !placed(anchor) ? topOf(element, inline, anchor) : null,
       label: inline ? t('help.labelField', { n }) : t('help.label'),
       topLabel: inline ? t('help.topLabelField', { n }) : t('help.topLabel'),
       check:
@@ -415,7 +457,6 @@ export function mountHelp(host: HelpHost): Help {
     (after.get(anchor) ?? anchor).after(entry.box);
     after.set(anchor, entry.box);
     place(entry.box, anchor);
-    if (offer.hints.length > 0 && !placed(anchor)) entry.anchor = anchor;
   }
   host.pages.forEach((page, index) => {
     if (page.localName !== 'astl-page') return;
@@ -424,6 +465,7 @@ export function mountHelp(host: HelpHost): Help {
     const checked = each && (offer !== null || page.hasAttribute(PAGE_CHECK_ATTRIBUTE));
     if (offer === null && !checked) return;
     const entry = row(page, offer ?? NO_HELP, {
+      top: null,
       label: t('help.labelPage'),
       topLabel: null,
       check: checked ? '' : null,
@@ -513,7 +555,15 @@ export function mountHelp(host: HelpHost): Help {
     }
   };
 
+  /** The icon of the "?" with a question: a host's CSS picks it (`--astl-hint-icon`), read once a drawing. */
+  let icon: 'question' | 'bulb' = 'question';
   const update = (): void => {
+    icon =
+      host.hintPosition() === 'top' &&
+      host.root instanceof ShadowRoot &&
+      getComputedStyle(host.root.host).getPropertyValue('--astl-hint-icon').trim() === 'bulb'
+        ? 'bulb'
+        : 'question';
     for (const entry of rows) render(view(entry), entry.box);
     for (const check of checkRows) render(checkView(check), check.box);
   };
@@ -621,13 +671,13 @@ export function mountHelp(host: HelpHost): Help {
       entry.pending = false;
       entry.hintBusy = false;
       const active = host.root instanceof ShadowRoot ? host.root.activeElement : document.activeElement;
-      // The hint is in its row, or at the top of its question.
-      const holder = entry.top !== null && host.hintPosition() === 'top' ? entry.top : entry.box;
-      const focused = holder.contains(active);
+      // The hint is in its row, or with its question: its "?" beside a field or in its box, the hints in the box.
+      const top = withQuestion(entry);
+      const focused = (top === null ? [entry.box] : [top.box, top.mark]).some((el) => el?.contains(active));
       update();
       // The last hint takes its button away: the focus goes to that hint, not to the page.
       if (focused && entry.used >= entry.total) {
-        holder.querySelector<HTMLElement>('.help-hints li:last-child')?.focus();
+        (top?.box ?? entry.box).querySelector<HTMLElement>('.help-hints li:last-child')?.focus();
       }
     }
   };
@@ -637,20 +687,50 @@ export function mountHelp(host: HelpHost): Help {
     return message === `error.${code}` ? t('error.internal_error') : message;
   };
 
-  /** A question's box for its hint at its top: before its block, after the boxes of the fields before it there. */
-  const topBox = (entry: Row, anchor: Element): HTMLElement => {
-    const top = document.createElement('div');
-    top.className = 'astl-help-top';
-    top.setAttribute('part', 'help-top');
-    top.setAttribute('role', 'group');
-    top.setAttribute('aria-label', entry.topLabel ?? entry.label);
-    top.lang = locale;
-    const last = before.get(anchor);
-    if (last === undefined) anchor.before(top);
-    else last.after(top);
-    before.set(anchor, top);
-    return top;
+  /** Where a question's hint goes now: with the question (`hintPosition` `top`), or null for its row. */
+  const withQuestion = (entry: Row): Top | null =>
+    entry.top !== null && host.hintPosition() === 'top' ? entry.top : null;
+
+  /**
+   * Makes the boxes of a question's hint with it, the first time they are needed: a block's box right before it, its
+   * "?" at the end of its first line where that line is a part of its own (`prompt`, as every built-in's is); a field's
+   * "?" right after it and its box under its line, after the boxes of the fields before it there.
+   */
+  const build = (entry: Row, top: Top): void => {
+    const box = document.createElement('div');
+    box.className = 'astl-help-top';
+    box.setAttribute('part', 'help-top');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', entry.topLabel ?? entry.label);
+    box.lang = locale;
+    top.box = box;
+    if (!top.inline) {
+      top.corner = top.element.shadowRoot?.querySelector('[part~="prompt"]') != null;
+      box.toggleAttribute('data-corner', top.corner);
+      top.element.before(box);
+      return;
+    }
+    box.dataset.line = '';
+    const mark = document.createElement('span');
+    mark.className = 'help-hint astl-help-mark';
+    mark.setAttribute('part', 'hint-offer');
+    mark.lang = locale;
+    top.mark = mark;
+    top.element.after(mark);
+    const last = under.get(top.line);
+    if (last !== undefined) last.after(box);
+    else if (top.into) top.line.append(box);
+    else top.line.after(box);
+    under.set(top.line, box);
   };
+
+  /** The "?"'s icon: a question mark, or a light bulb (the frames' `tip` icon) where the host's CSS asks for one. */
+  const glyph = (): TemplateResult =>
+    icon === 'bulb'
+      ? html`<svg class="help-icon" part="hint-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path
+            d="M7.5 15.5h5M8.5 18h3M10 2.5a5 5 0 0 0-3 9c.6.5 1 1.2 1 2v.5h4v-.5c0-.8.4-1.5 1-2a5 5 0 0 0-3-9z"
+          ></path></svg>`
+      : html`<span class="help-icon" part="hint-icon" aria-hidden="true">?</span>`;
 
   const view = (entry: Row): TemplateResult | typeof nothing => {
     const open = !controller.readOnly;
@@ -660,9 +740,9 @@ export function mountHelp(host: HelpHost): Help {
     const points = next === null ? undefined : entry.offer.hintPoints?.[next];
     const costId = `astl-help-cost-${rows.indexOf(entry)}`;
     const check = entry.check !== null && open;
-    // The hint at the top of the question: its next hint, the hints given and a failed request's problem go there.
-    const top = entry.anchor !== null && host.hintPosition() === 'top';
-    if (top && entry.top === null) entry.top = topBox(entry, entry.anchor as Element);
+    // With the question: its next hint, the hints given and a failed request's problem go there.
+    const top = withQuestion(entry);
+    if (top !== null && top.box === null) build(entry, top);
     const costView =
       cost > 0
         ? html`<span class="help-cost" part="hint-cost" id=${costId}
@@ -670,32 +750,27 @@ export function mountHelp(host: HelpHost): Help {
           >`
         : nothing;
     const label = next === null ? '' : t('help.hint', { n: next + 1, total: entry.total });
-    // At the top, a "?" at the end, its cost before it; in the row, the button with its cost after it.
-    const offerView =
-      next === null
-        ? nothing
-        : html`<span class="help-hint" part="hint-offer"
-            >${top ? costView : nothing}<button
-              type="button"
-              class=${top ? 'button help-hint-compact' : 'button'}
-              part="hint-button"
-              title=${top ? label : nothing}
-              aria-describedby=${cost > 0 ? costId : nothing}
-              aria-disabled=${entry.pending ? 'true' : nothing}
-              ?data-busy=${entry.hintBusy}
-              @click=${() => void ask(entry)}
-            >
-              ${top ? html`<span aria-hidden="true">?</span><span class="astl-vh">${label}</span>` : label}${working(entry.hintBusy, 'help.hintWaiting')}</button
-            >${top ? nothing : costView}</span
-          >`;
+    const button = (compact: boolean) =>
+      html`<button
+        type="button"
+        class=${compact ? 'button help-hint-compact' : 'button'}
+        part="hint-button"
+        title=${compact ? label : nothing}
+        aria-describedby=${cost > 0 ? costId : nothing}
+        aria-disabled=${entry.pending ? 'true' : nothing}
+        ?data-busy=${entry.hintBusy}
+        @click=${() => void ask(entry)}
+      >
+        ${compact ? html`${glyph()}<span class="astl-vh">${label}</span>` : label}${working(entry.hintBusy, 'help.hintWaiting')}
+      </button>`;
     const hintsView =
       entry.hints.length === 0
         ? nothing
         : html`<ol class="help-hints" part="hints">
             ${entry.hints.map(
               (hint) =>
-                html`<li tabindex="-1">
-                  <span class="help-label">${t('help.hintItem', { n: hint.n })}</span>${hint.content}
+                html`<li tabindex="-1" part="hint">
+                  <span class="help-label" part="hint-label">${t('help.hintItem', { n: hint.n })}</span>${hint.content}
                 </li>`,
             )}
           </ol>`;
@@ -703,20 +778,51 @@ export function mountHelp(host: HelpHost): Help {
       entry.problem === null
         ? nothing
         : html`<p class="help-problem" part="help-problem" role="alert">${problemText(entry.problem)}</p>`;
-    if (entry.top !== null) {
-      const shown = top && (next !== null || entry.hints.length > 0 || entry.problem !== null);
-      entry.top.hidden = !shown;
-      render(shown ? html`${offerView}${hintsView}${problemView}` : nothing, entry.top);
+    if (entry.top?.box) {
+      const { box, mark } = entry.top;
+      const given = entry.hints.length > 0 || entry.problem !== null;
+      if (top === null) {
+        box.hidden = true;
+        render(nothing, box);
+      } else if (top.inline) {
+        // A field: its "?" right after it, its cost after that; the hints given and a problem under its line.
+        box.hidden = !given;
+        render(given ? html`${hintsView}${problemView}` : nothing, box);
+      } else {
+        // A block: the hints given and a problem above it, then what the next one costs, its "?" at the end of the
+        // block's first line.
+        box.hidden = !given && next === null;
+        box.toggleAttribute('data-offer', next !== null);
+        render(
+          html`${hintsView}${problemView}${
+            next === null
+              ? nothing
+              : html`<span class="help-hint" part="hint-offer"
+                  >${costView}<span class="help-corner">${button(true)}</span></span
+                >`
+          }`,
+          box,
+        );
+      }
+      if (mark !== null) {
+        mark.hidden = top === null || next === null;
+        render(mark.hidden ? nothing : html`${button(true)}${costView}`, mark);
+      }
     }
+    // In the row, the button with its cost after it.
+    const offerView =
+      next === null
+        ? nothing
+        : html`<span class="help-hint" part="hint-offer">${button(false)}${costView}</span>`;
     const shows =
       check ||
       entry.feedback !== null ||
       entry.explanation !== null ||
-      (!top && (next !== null || entry.hints.length > 0));
-    entry.box.hidden = !shows && (top || entry.problem === null);
+      (top === null && (next !== null || entry.hints.length > 0));
+    entry.box.hidden = !shows && (top !== null || entry.problem === null);
     if (entry.box.hidden) return nothing;
     return html`${
-      !check && (top || next === null)
+      !check && (top !== null || next === null)
         ? nothing
         : html`<div class="help-actions" part="help-actions">
             ${
@@ -746,10 +852,10 @@ export function mountHelp(host: HelpHost): Help {
                     }${working(entry.checkBusy, 'action.checking')}
                   </button>`
                 : nothing
-            }${top ? nothing : offerView}
+            }${top !== null ? nothing : offerView}
           </div>`
     }
-    ${top ? nothing : hintsView}
+    ${top !== null ? nothing : hintsView}
     ${
       entry.feedback === null || entry.verdict === null
         ? nothing
@@ -765,7 +871,7 @@ export function mountHelp(host: HelpHost): Help {
             ${entry.explanation}
           </details>`
     }
-    ${top ? nothing : problemView}`;
+    ${top !== null ? nothing : problemView}`;
   };
 
   /**
@@ -878,7 +984,8 @@ export function mountHelp(host: HelpHost): Help {
       unsubscribe();
       for (const entry of rows) {
         entry.box.remove();
-        entry.top?.remove();
+        entry.top?.box?.remove();
+        entry.top?.mark?.remove();
       }
       for (const check of checkRows) {
         check.box.parentElement?.removeAttribute('data-shown');
@@ -892,12 +999,19 @@ export function mountHelp(host: HelpHost): Help {
 // Rows sit in the content's flow, in the UI's type size. A page's row opens with a line across the page, under its
 // floats. The feedback box has the verdict's colour and edge (solid, double, dashed, dotted), never colour alone;
 // under a block, which says its verdict in words right above, it keeps the icon beside the text, the word hidden.
-// "Check" comes first, then the hint: its cost stays by its button (closer than "Check" is) and wraps under it. At the
-// top of a question the hint is a round "?" at the end of the line, its cost before it, the hints given under them.
-// The "?" is as wide as a button of one line is tall, so it stays round with larger text; when its cost wraps, the
-// cost's lines and the "?" keep to the end. A hint that takes a while turns its ring (the player's `data-busy`) in
-// place of the "?".
+// "Check" comes first, then the hint: its cost stays by its button (closer than "Check" is) and wraps under it.
+// With the question the hint is a round "?" in a line of text: `--astl-hint-size` (default 1.75rem, at least 24 px, the
+// WCAG 2.5.8 size a target in a line of text may have), its icon a third of it smaller. After a field it sits in the
+// field's line, its middle on the text's, and the hints given go in a box under that line. A block's box takes no
+// room until it holds something (the hints given, a problem, what the next one costs, above the block); its "?" stands
+// out of the flow at the end of the block's first line, as tall as a line of the content (the box keeps the content's
+// type; only its texts take the UI's), and the block's `prompt` part keeps that much room at its end while it shows. A
+// block without that part has its "?" at the end of the box, above it. A hint that takes a while turns its ring (the
+// player's `data-busy`) in place of the "?", its icon hidden.
 const helpSheet = css`
+  .canvas {
+    --astl-help-hint: max(24px, var(--astl-hint-size, 1.75rem));
+  }
   .canvas .astl-help {
     display: flex;
     flex-direction: column;
@@ -940,29 +1054,78 @@ const helpSheet = css`
   .canvas .astl-help-top {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
     gap: var(--astl-space-2);
     margin-block: 0 var(--astl-space-2);
-    font-size: var(--astl-size-ui);
-    line-height: 1.4;
   }
-  .canvas .astl-help-top[hidden] {
+  .canvas .astl-help-top[data-line] {
+    margin-block: var(--astl-space-2) var(--astl-space-3);
+  }
+  .canvas .astl-help-top[data-corner] {
+    position: relative;
+    margin-block: 0;
+  }
+  .canvas .astl-help-top[data-corner]:has(.help-hints, .help-problem, .help-cost) {
+    padding-block-end: var(--astl-space-3);
+  }
+  .canvas :is(.astl-help-top, .astl-help-mark)[hidden] {
     display: none;
   }
   .astl-help-top > :is(.help-hints, .help-problem) {
-    align-self: stretch;
+    font-size: var(--astl-size-ui);
+    line-height: 1.4;
   }
-  .help-hint-compact {
-    justify-content: center;
-    inline-size: max(var(--astl-target-min), calc(1lh + 2 * var(--astl-space-2) + 2 * var(--astl-outline-width)));
-    block-size: max(var(--astl-target-min), calc(1lh + 2 * var(--astl-space-2) + 2 * var(--astl-outline-width)));
-    padding-inline: 0;
-    border-radius: 50%;
-    font-weight: 700;
-  }
-  .astl-help-top .help-hint {
+  .astl-help-top > .help-hint {
+    align-self: flex-end;
     justify-content: flex-end;
     text-align: end;
+  }
+  .astl-help-top .help-corner {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-end: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    block-size: 1lh;
+  }
+  .astl-help-top:not([data-corner]) .help-corner {
+    display: contents;
+  }
+  .canvas .astl-help-top[data-corner][data-offer] + *::part(prompt) {
+    padding-inline-end: calc(var(--astl-help-hint) + var(--astl-space-2));
+  }
+  .canvas .astl-help-mark {
+    margin-inline-start: var(--astl-space-1);
+    vertical-align: middle;
+    line-height: 1;
+  }
+  .help-hint-compact {
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--astl-help-hint);
+    block-size: var(--astl-help-hint);
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding: 0;
+    border-radius: 50%;
+    font-size: calc(var(--astl-help-hint) * 0.6);
+    font-weight: 700;
+    line-height: 1;
+  }
+  .help-icon {
+    display: block;
+  }
+  svg.help-icon {
+    inline-size: 70%;
+    block-size: 70%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .help-hint-compact[data-busy] > .help-icon {
+    visibility: hidden;
   }
   .help-hints {
     display: grid;

@@ -1,26 +1,31 @@
 /**
  * How a help row is laid out, and how a host changes it without a release: "Sprawdź" first, then the hint with its
  * cost, the verdict and the summary last, the DOM in the order shown; a part on every control and text, so a host's
- * own stylesheet orders, spaces or hides them; and `hint-position="top"`, the hint at the top of its question, a "?"
- * at its end, the DOM and the focus going in the order seen.
+ * own stylesheet orders, spaces or hides them; and `hint-position="top"`, the hint with its question: a "?" in its line
+ * (at the end of a block's first line, right after a field), no room taken before a hint shows, the hints given above
+ * the block or under the field's line, the DOM and the focus going in the order seen; the "?"'s size and icon from the
+ * host's CSS. Sub-tasks keep their rows and boxes in their body.
  */
-import { type AttemptPolicy, PRACTICE_POLICY } from '@astl/core';
+import { type AttemptPolicy, type CompileResult, PRACTICE_POLICY } from '@astl/core';
 import { type AstlPlayer, definePlayer } from '@astl/player';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { choiceElement } from '../../../components/src/choice/element.js';
 import { gapElement } from '../../../components/src/gap/element.js';
+import { selectElement } from '../../../components/src/select/element.js';
 import {
+  CONFORMANCE_SALT,
   compileFixture,
   conformanceEngine,
   getFixture,
   resolveRef,
 } from '../../../components/src/testing/fixtures.js';
+import { trueFalseElement } from '../../../components/src/true-false/element.js';
 import { localChecker } from '../../../engine/src/checker.js';
 import { expectNoSeriousViolations } from '../testing/invariants.js';
 
 beforeAll(() => {
-  definePlayer({ elements: [gapElement, choiceElement] });
+  definePlayer({ elements: [gapElement, choiceElement, selectElement, trueFalseElement] });
 });
 
 afterEach(() => {
@@ -37,7 +42,25 @@ async function mount(
   locale = 'pl',
   policy: AttemptPolicy = PRACTICE_POLICY,
 ): Promise<AstlPlayer> {
-  const compiled = await compileFixture(getFixture(fixture));
+  return mountCompiled(await compileFixture(getFixture(fixture)), attributes, locale, policy);
+}
+
+/** A source of this file in a player. */
+async function play(source: string, attributes: Readonly<Record<string, string>> = {}): Promise<AstlPlayer> {
+  return mountCompiled(
+    await engine.compile(source, { salt: CONFORMANCE_SALT }),
+    attributes,
+    'pl',
+    PRACTICE_POLICY,
+  );
+}
+
+async function mountCompiled(
+  compiled: CompileResult,
+  attributes: Readonly<Record<string, string>>,
+  locale: string,
+  policy: AttemptPolicy,
+): Promise<AstlPlayer> {
   if (!compiled.ok) throw new Error('does not compile');
   const player = document.createElement('astl-player');
   player.setAttribute('locale', locale);
@@ -59,7 +82,7 @@ const rows = (player: AstlPlayer) => [...root(player).querySelectorAll<HTMLEleme
 /** The parts in a row or a top box, in DOM order. */
 const parts = (box: Element) =>
   [...box.querySelectorAll('[part]')].map((el) => el.getAttribute('part')).filter((p) => p !== null);
-const byPart = (box: Element | null | undefined, name: string) =>
+const byPart = (box: ParentNode | null | undefined, name: string) =>
   box?.querySelector<HTMLElement>(`[part~="${name}"]`) ?? null;
 const settle = async (player: AstlPlayer) => {
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -80,7 +103,7 @@ describe('a help row', () => {
     byPart(row, 'hint-button')?.click();
     await vi.waitFor(() => expect(byPart(row, 'hints')).not.toBeNull());
     await settle(player);
-    // The second hint has a cost, beside its button.
+    // The second hint has a cost, beside its button; the hint given and its label have parts of their own.
     expect(parts(row)).toEqual([
       'help-actions',
       'check-button',
@@ -88,6 +111,8 @@ describe('a help row', () => {
       'hint-button',
       'hint-cost',
       'hints',
+      'hint',
+      'hint-label',
     ]);
     // The row is a flex column (its blocks), its controls a flex row: a host's order, gap and alignment apply.
     expect(getComputedStyle(row).display).toBe('flex');
@@ -138,41 +163,120 @@ describe('a help row', () => {
   });
 });
 
-describe('hint-position="top"', () => {
-  it('puts the hint at the top of its question, a "?" at its end, before it in the DOM; the row keeps Sprawdź', async () => {
+/** A worksheet: fields with hints in a list of a task, then a block question in a task of its own. */
+const WORKSHEET = `<astl-doc lang="pl"><astl-page id="p1" label="Metryczka">
+<astl-task id="facts" check>
+  <astl-instruction><strong>Uzupełnij</strong> metryczkę.</astl-instruction>
+  <ul>
+    <li><strong>Gatunek:</strong> <astl-select id="genre"><astl-option id="tale">baśń</astl-option><astl-option id="novel" correct>powieść</astl-option><astl-hint>To długi utwór prozą.</astl-hint><astl-hint>Jak „Akademia pana Kleksa”.</astl-hint></astl-select></li>
+    <li><strong>Czas akcji:</strong> <astl-select id="time"><astl-option id="day">jeden dzień</astl-option><astl-option id="months" correct>kilka miesięcy</astl-option><astl-hint>Ogród zdążył rozkwitnąć.</astl-hint></astl-select></li>
+  </ul>
+</astl-task>
+<astl-task id="sentences">
+  <astl-instruction><strong>Oceń</strong> zdania.</astl-instruction>
+  <astl-true-false id="statements">
+    <astl-statement id="s1" answer="true">Mary mieszkała w Indiach.</astl-statement>
+    <astl-hint><p>Wróć do metryczki.</p></astl-hint>
+  </astl-true-false>
+</astl-task>
+</astl-page></astl-doc>`;
+
+/** Sub-tasks with a field and a block question, each with hints, checked by their task. */
+const SUBTASKS = `<astl-doc lang="pl"><astl-page id="p1">
+<astl-task id="review" check>
+  <astl-instruction><strong>Rozwiąż</strong> zadania.</astl-instruction>
+  <astl-subtask level="A">
+    <p>Ogród był zamknięty przez <astl-select id="years"><astl-option id="one">rok</astl-option><astl-option id="ten" correct>dziesięć lat</astl-option><astl-hint>Przypomnij sobie opowieść Marty.</astl-hint></astl-select>.</p>
+  </astl-subtask>
+  <astl-subtask level="B">
+    <astl-choice id="healed">
+      <astl-prompt>Co pomogło Colinowi wyzdrowieć?</astl-prompt>
+      <astl-option id="pills">lekarstwa</astl-option>
+      <astl-option id="garden" correct>ogród i przyjaciele</astl-option>
+      <astl-hint><p>Gdzie Colin spędzał wiosnę?</p></astl-hint>
+    </astl-choice>
+  </astl-subtask>
+</astl-task>
+</astl-page></astl-doc>`;
+
+/** The boxes of the lines a node's text takes, in order. */
+const lines = (node: Node | null): DOMRect[] => {
+  const range = document.createRange();
+  if (node !== null) range.selectNodeContents(node);
+  return [...range.getClientRects()].filter((rect) => rect.width > 0);
+};
+const middle = (rect: DOMRect) => (rect.top + rect.bottom) / 2;
+const sheet = (text: string) => {
+  const style = document.createElement('style');
+  style.dataset.test = '';
+  style.textContent = text;
+  document.head.append(style);
+};
+
+describe('hint-position="top", a block question', () => {
+  it('puts its "?" at the end of its first line, which keeps room for it, and takes no room above it; the row keeps Sprawdź', async () => {
     await page.viewport(1280, 800);
     const player = await mount('choice/choice-help', { 'hint-position': 'top' });
     expect(player.hintPosition).toBe('top');
     const question = root(player).querySelector('astl-choice') as HTMLElement;
-    const top = root(player).querySelector<HTMLElement>('.astl-help-top');
+    const top = root(player).querySelector<HTMLElement>('.astl-help-top') as HTMLElement;
     const [row] = rows(player);
-    if (top === null || row === undefined) throw new Error('no top box or row');
+    if (row === undefined) throw new Error('no row');
     expect(top.getAttribute('part')).toBe('help-top');
-    // Two groups on one question, each with a name of its own: the hints at its top, the help in its row.
+    // Two groups on one question, each with a name of its own: the hints with it, the help in its row.
     expect(page.getByRole('group', { name: 'Podpowiedzi do tego pytania', exact: true }).element()).toBe(top);
     expect(page.getByRole('group', { name: 'Pomoc do tego pytania', exact: true }).element()).toBe(row);
-    // Before the question, and so before its options and its row's Check, as seen.
+    // Right before the question, and so before its options and its row's Check in the DOM; no room taken.
     expect(top.nextElementSibling).toBe(question);
-    expect(follows(top, question) && follows(question, row)).toBe(true);
+    expect(follows(question, row)).toBe(true);
+    expect(top.getBoundingClientRect().height).toBe(0);
     expect(norm(row.querySelector('button'))).toBe('Sprawdź to pytanie');
     expect(byPart(row, 'hint-button')).toBeNull();
     const button = byPart(top, 'hint-button') as HTMLButtonElement;
     // A round "?", named for screen readers and in its tooltip.
-    expect(norm(button.querySelector('[aria-hidden="true"]'))).toBe('?');
+    expect(norm(byPart(button, 'hint-icon'))).toBe('?');
+    expect(byPart(button, 'hint-icon')?.getAttribute('aria-hidden')).toBe('true');
     expect(norm(button.querySelector('.astl-vh'))).toBe('Podpowiedź 1 z 2');
     expect(button.title).toBe('Podpowiedź 1 z 2');
     const box = button.getBoundingClientRect();
-    const area = question.getBoundingClientRect();
-    expect(box.width).toBeGreaterThanOrEqual(44);
-    expect(box.height).toBeGreaterThanOrEqual(44);
-    // At the end of the question's top line.
-    expect(Math.abs(box.right - area.right)).toBeLessThan(2);
-    expect(box.bottom).toBeLessThanOrEqual(area.top + 1);
+    expect(box.width).toBe(28);
+    expect(box.height).toBe(28);
+    // At the end of the question's first line, its middle in it, the prompt's words before it.
+    const words = lines(question.querySelector('astl-prompt'));
+    const first = words[0] as DOMRect;
+    expect(Math.abs(box.right - question.getBoundingClientRect().right)).toBeLessThan(2);
+    expect(middle(box)).toBeGreaterThan(first.top);
+    expect(middle(box)).toBeLessThan(first.bottom);
+    expect(Math.max(...words.map((word) => word.right))).toBeLessThanOrEqual(box.left);
     await expectNoSeriousViolations(player);
   });
 
-  it('a given hint shows under the "?", the next one\'s cost before it; the last one takes the focus', async () => {
+  it('wraps a long first line before its "?" in a narrow player, and the "?" grows round with larger text', async () => {
+    document.documentElement.style.fontSize = '200%';
+    try {
+      const player = await mount('choice/choice-help', { 'hint-position': 'top' });
+      player.style.inlineSize = '320px';
+      const question = root(player).querySelector('astl-choice') as HTMLElement;
+      // A frame later the narrow player's card reaches its sides (`Narrow players`).
+      await vi.waitFor(() => expect(question.getBoundingClientRect().width).toBeGreaterThan(280));
+      const box = (byPart(root(player), 'hint-button') as HTMLElement).getBoundingClientRect();
+      // 1.75rem of a 32 px root.
+      expect(box.width).toBe(56);
+      expect(box.height).toBe(56);
+      const words = lines(question.querySelector('astl-prompt'));
+      expect(words.length).toBeGreaterThan(1);
+      expect(Math.max(...words.map((word) => word.right))).toBeLessThanOrEqual(box.left);
+      expect(middle(box)).toBeGreaterThan((words[0] as DOMRect).top);
+      expect(middle(box)).toBeLessThan((words[0] as DOMRect).bottom);
+    } finally {
+      document.documentElement.style.fontSize = '';
+    }
+  });
+
+  it('shows a given hint above it, what the next one costs under that, the "?" still on its first line; the last one takes the focus and the room goes', async () => {
+    await page.viewport(1280, 800);
     const player = await mount('choice/choice-help', { 'hint-position': 'top' });
+    const question = root(player).querySelector('astl-choice') as HTMLElement;
     const top = root(player).querySelector<HTMLElement>('.astl-help-top') as HTMLElement;
     (byPart(top, 'hint-button') as HTMLButtonElement).click();
     await vi.waitFor(() => expect(top.querySelectorAll('.help-hints li')).toHaveLength(1));
@@ -181,56 +285,143 @@ describe('hint-position="top"', () => {
     const cost = byPart(top, 'hint-cost') as HTMLElement;
     expect(norm(cost)).toBe('Kosztuje 0,25 punktu');
     expect(button.getAttribute('aria-describedby')).toBe(cost.id);
-    expect(parts(top)).toEqual(['hint-offer', 'hint-cost', 'hint-button', 'hints']);
-    expect(cost.getBoundingClientRect().right).toBeLessThanOrEqual(button.getBoundingClientRect().left);
-    expect(top.querySelector('.help-hints')?.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-      button.getBoundingClientRect().bottom - 1,
-    );
+    // The hint, then the offer: the DOM goes as seen, top to bottom.
+    expect(parts(top)).toEqual([
+      'hints',
+      'hint',
+      'hint-label',
+      'hint-offer',
+      'hint-cost',
+      'hint-button',
+      'hint-icon',
+    ]);
+    const area = question.getBoundingClientRect();
+    const given = (byPart(top, 'hints') as HTMLElement).getBoundingClientRect();
+    expect(given.bottom).toBeLessThanOrEqual(cost.getBoundingClientRect().top + 1);
+    expect(cost.getBoundingClientRect().bottom).toBeLessThanOrEqual(area.top);
+    const first = lines(question.querySelector('astl-prompt'))[0] as DOMRect;
+    expect(middle(button.getBoundingClientRect())).toBeGreaterThan(first.top);
+    expect(middle(button.getBoundingClientRect())).toBeLessThan(first.bottom);
     button.focus();
     button.click();
     await vi.waitFor(() => expect(top.querySelectorAll('.help-hints li')).toHaveLength(2));
     await settle(player);
     expect(byPart(top, 'hint-button')).toBeNull();
     expect(root(player).activeElement).toBe(top.querySelector('.help-hints li:last-child'));
+    const prompt = question.shadowRoot?.querySelector('[part~="prompt"]') as HTMLElement;
+    expect(getComputedStyle(prompt).paddingInlineEnd).toBe('0px');
     await expectNoSeriousViolations(player);
   });
 
-  it('stays round with larger text, and keeps to the end when its cost wraps in a narrow column', async () => {
-    document.documentElement.style.fontSize = '200%';
-    try {
-      const player = await mount('choice/choice-help', { 'hint-position': 'top' });
-      player.style.inlineSize = '320px';
-      const top = root(player).querySelector<HTMLElement>('.astl-help-top') as HTMLElement;
-      const first = (byPart(top, 'hint-button') as HTMLButtonElement).getBoundingClientRect();
-      // As wide as the text made it tall (it was 44 px wide and 81 tall).
-      expect(first.height).toBeGreaterThan(60);
-      expect(Math.abs(first.width - first.height)).toBeLessThanOrEqual(1);
-      (byPart(top, 'hint-button') as HTMLButtonElement).click();
-      await vi.waitFor(() => expect(top.querySelectorAll('.help-hints li')).toHaveLength(1));
-      await settle(player);
-      const button = (byPart(top, 'hint-button') as HTMLButtonElement).getBoundingClientRect();
-      const cost = byPart(top, 'hint-cost') as HTMLElement;
-      // The cost on lines of its own, the "?" under it at the end of the line, as wide as it is tall.
-      expect(cost.getBoundingClientRect().bottom).toBeLessThanOrEqual(button.top + 1);
-      expect(Math.abs(button.right - top.getBoundingClientRect().right)).toBeLessThan(2);
-      expect(Math.abs(button.width - button.height)).toBeLessThanOrEqual(1);
-      expect(getComputedStyle(cost).textAlign).toBe('end');
-    } finally {
-      document.documentElement.style.fontSize = '';
-    }
+  it('takes its size from --astl-hint-size, at least 24 px, and a bulb for its icon from --astl-hint-icon', async () => {
+    sheet('astl-player { --astl-hint-size: 40px; --astl-hint-icon: bulb; }');
+    const player = await mount('choice/choice-help', { 'hint-position': 'top' });
+    const button = byPart(root(player), 'hint-button') as HTMLButtonElement;
+    expect(button.getBoundingClientRect().width).toBe(40);
+    const icon = byPart(button, 'hint-icon') as Element;
+    expect(icon.localName).toBe('svg');
+    expect(icon.getAttribute('aria-hidden')).toBe('true');
+    expect(norm(button.querySelector('.astl-vh'))).toBe('Podpowiedź 1 z 2');
+    player.style.setProperty('--astl-hint-size', '12px');
+    expect(button.getBoundingClientRect().width).toBe(24);
+    expect(button.getBoundingClientRect().height).toBe(24);
   });
 
-  it('a field in a line of text: its "?" before the paragraph; a page\'s hint stays in its row', async () => {
+  it('puts its "?" at the end of a line of its own above it when its first line is no part of its own', async () => {
+    await page.viewport(1280, 800);
+    const player = await mount('choice/choice-help');
+    const question = root(player).querySelector('astl-choice') as HTMLElement;
+    question.shadowRoot?.querySelector('[part~="prompt"]')?.removeAttribute('part');
+    player.hintPosition = 'top';
+    await settle(player);
+    const top = root(player).querySelector<HTMLElement>('.astl-help-top') as HTMLElement;
+    expect(top.hasAttribute('data-corner')).toBe(false);
+    const box = (byPart(top, 'hint-button') as HTMLElement).getBoundingClientRect();
+    expect(box.bottom).toBeLessThanOrEqual(question.getBoundingClientRect().top);
+    expect(Math.abs(box.right - top.getBoundingClientRect().right)).toBeLessThan(2);
+  });
+});
+
+describe('hint-position="top", fields in a line of text', () => {
+  it('puts each "?" right after its field, in its line, and takes no room for hints until one shows, under its line', async () => {
+    await page.viewport(1280, 800);
+    const player = await play(WORKSHEET, { 'hint-position': 'top' });
+    const selects = [...root(player).querySelectorAll<HTMLElement>('astl-select')];
+    const marks = selects.map((select) => select.nextElementSibling as HTMLElement);
+    for (const [i, mark] of marks.entries()) {
+      const field = (selects[i] as HTMLElement).getBoundingClientRect();
+      const button = byPart(mark, 'hint-button') as HTMLElement;
+      expect(mark.getAttribute('part')).toBe('hint-offer');
+      expect(button.getBoundingClientRect().left).toBeGreaterThanOrEqual(field.right);
+      expect(middle(button.getBoundingClientRect())).toBeGreaterThan(field.top);
+      expect(middle(button.getBoundingClientRect())).toBeLessThan(field.bottom);
+    }
+    // The DOM, and so the tab order, as seen: a field, its "?", the next field.
+    expect(
+      follows(selects[0] as Node, marks[0] as Node) && follows(marks[0] as Node, selects[1] as Node),
+    ).toBe(true);
+    // No box takes room before a hint shows.
+    for (const box of root(player).querySelectorAll<HTMLElement>('.astl-help-top'))
+      expect(box.getBoundingClientRect().height).toBe(0);
+    const item = selects[0]?.closest('li') as HTMLElement;
+    const before = item.getBoundingClientRect().height;
+    (byPart(marks[0], 'hint-button') as HTMLElement).click();
+    await vi.waitFor(() => expect(item.querySelectorAll('.help-hints li')).toHaveLength(1));
+    await settle(player);
+    const box = item.querySelector<HTMLElement>(':scope > .astl-help-top') as HTMLElement;
+    expect(page.getByRole('group', { name: 'Podpowiedzi do pola 1', exact: true }).element()).toBe(box);
+    expect(box.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      (selects[0] as HTMLElement).getBoundingClientRect().bottom,
+    );
+    expect(item.getBoundingClientRect().height).toBeGreaterThan(before);
+    // The second field keeps its "?" in its line, its box hidden.
+    expect(byPart(marks[1], 'hint-button')).not.toBeNull();
+    const second = (selects[1] as HTMLElement).closest('li') as HTMLElement;
+    expect((second.querySelector('.astl-help-top') as HTMLElement).hidden).toBe(true);
+    await expectNoSeriousViolations(player);
+  });
+
+  it('a field in a paragraph: its cost after its "?", its hints after the paragraph; a page\'s hint stays in its row', async () => {
     const player = await mount('gap/gap-help-polish', { 'hint-position': 'top' }, 'en');
-    const top = root(player).querySelector<HTMLElement>('.astl-help-top');
-    if (top === null) throw new Error('no top box');
-    expect(page.getByRole('group', { name: 'Hints for field 1', exact: true }).element()).toBe(top);
-    expect(top.nextElementSibling?.localName).toBe('p');
+    const gap = root(player).querySelector('astl-gap') as HTMLElement;
+    const mark = gap.nextElementSibling as HTMLElement;
+    const paragraph = gap.closest('p') as HTMLElement;
+    const box = paragraph.nextElementSibling as HTMLElement;
+    expect(box.getAttribute('aria-label')).toBe('Hints for field 1');
+    expect(box.hidden).toBe(true);
+    (byPart(mark, 'hint-button') as HTMLElement).click();
+    await vi.waitFor(() => expect(box.querySelectorAll('.help-hints li')).toHaveLength(1));
+    await settle(player);
+    expect(box.hidden).toBe(false);
+    expect(parts(mark)).toEqual(['hint-button', 'hint-icon', 'hint-cost']);
+    expect(norm(byPart(mark, 'hint-cost'))).toBe('Costs 0.5 points');
     const pageRow = rows(player).find((row) => row.hasAttribute('data-page'));
     expect(byPart(pageRow, 'hint-button')).not.toBeNull();
   });
+});
 
-  it('switches at once when the host changes it, the hints given moving with it', async () => {
+describe('hint-position="top", in sub-tasks', () => {
+  it("keeps a sub-task's rows and boxes in its body, under its question, not beside it", async () => {
+    await page.viewport(1280, 800);
+    const player = await play(SUBTASKS);
+    // In the row, each question's hint: its row a block of the body, as wide as it.
+    for (const body of root(player).querySelectorAll<HTMLElement>('.astl-subtask-body')) {
+      const row = body.querySelector<HTMLElement>(':scope > .astl-help') as HTMLElement;
+      expect(byPart(row, 'hint-button')).not.toBeNull();
+      expect(row.getBoundingClientRect().width).toBe(body.getBoundingClientRect().width);
+    }
+    player.hintPosition = 'top';
+    await settle(player);
+    const choice = root(player).querySelector('astl-choice') as HTMLElement;
+    expect(choice.previousElementSibling?.classList.contains('astl-help-top')).toBe(true);
+    expect(choice.parentElement?.classList.contains('astl-subtask-body')).toBe(true);
+    const select = root(player).querySelector('astl-select') as HTMLElement;
+    expect(byPart(select.nextElementSibling, 'hint-button')).not.toBeNull();
+  });
+});
+
+describe('hint-position, switched by the host', () => {
+  it('switches at once, the hints given moving with it', async () => {
     const player = await mount('choice/choice-help');
     const [row] = rows(player);
     byPart(row, 'hint-button')?.click();

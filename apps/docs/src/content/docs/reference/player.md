@@ -46,7 +46,7 @@ The player loads the first of these that it finds:
 | `endpoint` | A URL: the grading endpoint of this attempt (protocol 1). Creates an `httpChecker` when no `checker` is set. |
 | `persist` | Boolean: keep snapshots in `localStorage` (key `astl:snapshot:<viewHash>`) and restore them on load, and a book reader's pick of two pages or one (key `astl:book-view`). Off by default. |
 | `style-template` | A registered template name: the default look where neither the view's `<astl-doc>` nor a component names one (property `styleTemplate`): [Looks](/guides/looks/#pick-a-look). |
-| `hint-position` | `row` or `top`: where a question's hint goes (property `hintPosition`). `row`, the default: in its [help row](#help-for-students), after its Check. `top`: at the top of the question, a round "?" at the end of its line with the next hint's cost before it, the hints given under them, in a group of its own named "Hints for this question" ("Hints for field 2"; the row keeps "Help with this question"). A page's hint, and the hint of a question that floats or is placed, stays in its row. Another value is `row`. A change applies at once. |
+| `hint-position` | `row` or `top`: where a question's hint goes (property `hintPosition`). `row`, the default: in its [help row](#help-for-students), after its Check. `top`: with the question, a small round "?" in its line that takes no room of its own (see [Hints with the question](#hints-with-the-question)). A page's hint, and the hint of a question that floats or is placed, stays in its row. Another value is `row`. A change applies at once. |
 | `page-nav` | `bar` or `contents`: how a view of several pages shows them (property `pageNav`). `bar`, the default: a counter and a numbered button per page above the card. `contents`: a [table of contents](#table-of-contents), beside the card on a wide player and in a drawer on a narrow one. Another value is `bar`. A change applies at once. |
 | `book-view` | `auto`, `spread` or `single`: how a view of several pages shows ([two pages or one](#two-pages-or-one), property `bookView`). `auto`, the default: the reader picks two pages side by side or one while two have room, starting as the view's `kind` says. `spread`: two pages while each has room, and no choice. `single`: one page at a time at any width, and no choice. Another value is `auto`. A change applies at once. |
 | `book-choice` | `spread` or `single`: the reader's view of a view of several pages under `book-view="auto"` (property `bookChoice`), which wins over its `kind`. The player sets it when the reader picks one, with `astl-book-view`; a host that kept the pick sets it for the next visit, and a host with its own switch sets it on every pick. Default: none, the `kind` decides (two pages for a book, one for an exercise). |
@@ -186,7 +186,26 @@ A row goes in that order, a Check element's row and a page's too: "Check" first,
 feedback and "Why?" (a Check element's summary after its button); the DOM, and so the reading and tab order, is the
 order shown. Every control and text has a part of its own, the controls in a flex row inside the row's flex column, so a
 host orders, aligns, spaces or hides them in its own stylesheet ([Looks](/guides/looks/#help-rows)); `hint-position`
-moves a question's hint to the top of the question.
+moves a question's hint to the question itself.
+
+### Hints with the question
+
+With `hint-position="top"` a question's hint goes with the question, and nothing takes room for it before a hint is
+given:
+- **A field in a line of text** (a gap, a select): a small round "?" right after the field, in its line; the next
+  hint's cost, when it has one, after the "?". A hint given shows in a box under the field's line: after its
+  paragraph or heading, at the end of its list item or table cell, after the boxes of the fields before it there.
+- **A block question** (a choice, true or false, matching, ...): the "?" at the end of the question's first line (its
+  prompt, or the line that says what to do), which keeps room for it while it shows (the question's `prompt` part,
+  which every built-in has); a question of your own without that part gets its "?" at the end of a line above it. The
+  hints given, and the next hint's cost, show in a box right above the question, the "?" staying on its first line.
+
+The "?" is named "Hint 1 of 2" for screen readers and in its tooltip; the box is a group named "Hints for this
+question" ("Hints for field 2"; the row keeps "Help with this question"); in the DOM, and so in the reading and tab
+order, a field's "?" comes right after the field and a block's box right before the block. When the last hint is given
+the focus goes to it. The "?" is 1.75rem round, `--astl-hint-size` on the player (or any element around it) sets
+another size, never under 24 px (WCAG 2.5.8, for a target in a line of text); `--astl-hint-icon: bulb` draws a light
+bulb in place of the question mark (read when the rows are drawn). The parts below reach the rest ([Looks](/guides/looks/#help-rows)).
 
 What the checker sends is cleaned like view content, in the element's language. Changing an answer clears its
 feedback; "Start over" clears feedback and explanations (hints already given stay, as the checker counts them). Hints
@@ -281,9 +300,10 @@ narrow because its content is narrow takes the smaller spacing too. A resize app
 
 `player`, `header`, `canvas`, `result`, `footer`, `problem-details`, `help` on each row of help, `help check` on the row
 of a check for several questions and `check-summary` on what it says after a check; in a row, `help-actions` (its
-controls), `check-button`, `hint-offer` (the next hint's button with its cost), `hint-button`, `hint-cost`, `hints` (the
-hints given), `help-feedback`, `help-why` and `help-problem`; `help-top`, a question's hint at its top with
-`hint-position="top"`; with `page-nav="contents"`, `contents` (the list beside the card), `contents-title`,
+controls), `check-button`, `hint-offer` (the next hint's button with its cost), `hint-button`, `hint-icon` (the "?" or
+the bulb in it, with the question), `hint-cost`, `hints` (the hints given), `hint` (each of them), `hint-label` (its
+"Hint 1"), `help-feedback`, `help-why` and `help-problem`; `help-top`, a question's box of hints with it
+(`hint-position="top"`); with `page-nav="contents"`, `contents` (the list beside the card), `contents-title`,
 `contents-item` (each row), `contents-button` (the button that opens the drawer) and `contents-drawer` (the drawer);
 in a book, `book-views` (the reader's switch between two pages and one). See [Looks](/guides/looks/#parts).
 

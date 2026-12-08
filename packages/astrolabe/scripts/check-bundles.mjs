@@ -245,8 +245,11 @@ const BUDGETS = {
   // 16.5 / 6 until 2026-12-04: that box's own name, apart from the row's (two messages in en and pl), and its "?"
   // kept round with larger text came to 16.8 / 6.0. 17 / 6 until 2026-12-06: the row of a task's own Check and its
   // name ("Check the task") in en and pl came to 17.0 / 6.0, a few bytes over. 17.5 / 6.25 until 2026-12-07: a slow
-  // check's or hint's waiting state in the rows (the timer, the hidden words in en and pl) came to 17.6 / 6.2.
-  help: { raw: 18 * KIB, gzip: 6.5 * KIB },
+  // check's or hint's waiting state in the rows (the timer, the hidden words in en and pl) came to 17.6 / 6.2. 18 / 6.5
+  // until 2026-12-08: a question's hint with it (`hint-position="top"`: a field's "?" in its line and its box under the
+  // line, a block's "?" at the end of its first line with the room it keeps, the icon and the size a host picks, the
+  // parts of a hint given) came to 20.3 / 7.1.
+  help: { raw: 20.5 * KIB, gzip: 7.25 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads. 2 / 1 until
   // 2026-12-06: spreads only where each page has room, measured from the player's own styles, the reader's switch
   // between two pages and one with its strings in en and pl, keeping the pick and its event came to 4.1 / 2.0.
@@ -288,8 +291,9 @@ const BUDGETS = {
   // crossword in rows and its keyword (the engine, the element's lines, marked squares and keyword row, the kit's
   // fields and starter, their messages) came to 1628.0 / 468.1. 1630 / 469 until 2026-12-08: the timeline (the
   // engine, the element with its axis, labels, floors and names, the kit's fields, table column and starters, their
-  // messages) came to 1658.8 / 476.8.
-  standalone: { raw: 1660 * KIB, gzip: 478 * KIB },
+  // messages) came to 1658.8 / 476.8. 1660 / 478 until 2026-12-08: a question's hint with it (see `help`) came to
+  // 1661.6 / 477.6.
+  standalone: { raw: 1662.5 * KIB, gzip: 478.25 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

@@ -128,7 +128,7 @@ inside it: [the inspector](#the-inspector), and its help for students as `inspec
 `inspector-help-summary`, `inspector-help-body`, `inspector-help-add`, `inspector-help-move` and
 `inspector-help-remove`: [Help for students](#help-for-students), and `inspector-check-targets` and
 `inspector-checked-by`: [Check buttons](#check-buttons)), `issues` and `preview` (with its player's help parts
-`preview-help`, `preview-check`, `preview-check-summary`, `preview-help-actions`, `preview-check-button`, `preview-hint-offer`, `preview-hint-button`, `preview-hint-cost`, `preview-hints`, `preview-help-feedback`, `preview-help-why`, `preview-help-problem` and `preview-help-top`: [Help rows](/guides/looks/#help-rows)). The insert menus have no part of their own:
+`preview-help`, `preview-check`, `preview-check-summary`, `preview-help-actions`, `preview-check-button`, `preview-hint-offer`, `preview-hint-button`, `preview-hint-icon`, `preview-hint-cost`, `preview-hints`, `preview-hint`, `preview-hint-label`, `preview-help-feedback`, `preview-help-why`, `preview-help-problem` and `preview-help-top`: [Help rows](/guides/looks/#help-rows)). The insert menus have no part of their own:
 they are "Elements" and "Templates" in the toolbar (`insert-menu`). Tokens set on `<astl-editor>` reach the kit elements, the preview player and the surface; see
 [Looks](/guides/looks/#override-tokens-with-css). The surface has hooks of its own: [Theming the
 surface](#theming-the-surface).
