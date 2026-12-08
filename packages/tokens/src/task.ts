@@ -32,8 +32,9 @@ export const TASK_MARK_PATH = 'M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.7l-5.1 2.
 
 /**
  * The rules of the tasks in the content matched by `scope` (`.canvas`, `.astl-surface`), one selector; `hc` is the
- * selector of that content in high contrast, or null where there is none; `narrow` is the container query of a narrow
- * player (`(max-inline-size: 30rem)`), or null for none.
+ * selector of that content in high contrast, or null where there is none; `narrow` is where the content is narrow:
+ * a container query of its container (`(max-inline-size: 24rem)`), the selector of the content while narrow
+ * (`.canvas[data-tight]`, which its host measures), or null for none.
  */
 export function taskCss(scope: string, hc: string | null, narrow: string | null): string {
   const t = `${scope} astl-task`;
@@ -49,21 +50,25 @@ export function taskCss(scope: string, hc: string | null, narrow: string | null)
       : `${hc} astl-task .astl-task-number{background:none;color:var(--astl-ink);` +
         'box-shadow:inset 0 0 0 var(--astl-outline-width) currentcolor}' +
         `${hc} astl-task astl-tag{background:none;box-shadow:inset 0 0 0 1px currentcolor}`;
+  const phoneRules = (n: string) =>
+    `${n}:is([number],[level]){padding-inline-start:0}` +
+    `${n}>.astl-task-gutter{position:static;float:inline-start;flex-direction:row;inline-size:auto;` +
+    'margin-inline-end:var(--astl-space-2)}' +
+    // A number no taller than a line of text, so the instruction's next line runs under it.
+    `${n}>.astl-task-gutter .astl-task-number{min-inline-size:1.5em;block-size:1.5em;margin-block:.15em -.15em}` +
+    `${n}>.astl-task-head{display:block}${n}>.astl-task-head>.astl-task-tags{margin-block-start:var(--astl-space-1)}` +
+    `${n}>.astl-task-head~*{clear:inline-start}` +
+    // A sub-task's marker floats as the number does: a paragraph's text runs beside it and under it, and any other
+    // block starts under it at the task's full width (beside a float a question's box would stay narrow).
+    `${n} astl-subtask{display:flow-root}` +
+    `${n} .astl-subtask-marker{float:inline-start;margin-inline-end:var(--astl-space-2)}` +
+    `${n} .astl-subtask-body>:not(p){clear:inline-start}`;
   const phone =
     narrow === null
       ? ''
-      : `@container ${narrow}{${t}:is([number],[level]){padding-inline-start:0}` +
-        `${t}>.astl-task-gutter{position:static;float:inline-start;flex-direction:row;inline-size:auto;` +
-        'margin-inline-end:var(--astl-space-2)}' +
-        // A number no taller than a line of text, so the instruction's next line runs under it.
-        `${t}>.astl-task-gutter .astl-task-number{min-inline-size:1.5em;block-size:1.5em;margin-block:.15em -.15em}` +
-        `${t}>.astl-task-head{display:block}${t}>.astl-task-head>.astl-task-tags{margin-block-start:var(--astl-space-1)}` +
-        `${t}>.astl-task-head~*{clear:inline-start}` +
-        // A sub-task's marker floats as the number does: a paragraph's text runs beside it and under it, and any other
-        // block starts under it at the task's full width (beside a float a question's box would stay narrow).
-        `${t} astl-subtask{display:flow-root}` +
-        `${t} .astl-subtask-marker{float:inline-start;margin-inline-end:var(--astl-space-2)}` +
-        `${t} .astl-subtask-body>:not(p){clear:inline-start}}`;
+      : narrow.startsWith('(')
+        ? `@container ${narrow}{${phoneRules(t)}}`
+        : phoneRules(`${narrow} astl-task`);
   return (
     `${t}{--astl-task-color:var(--astl-accent);--astl-task-soft:var(--astl-accent-soft);` +
     '--astl-task-gutter:2.6em;position:relative;display:flow-root;clear:both;margin-block:0 var(--astl-space-5)}' +

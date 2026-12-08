@@ -419,7 +419,6 @@ const noteLayout = css`
 
 const styledSheet = css`
   .canvas {
-    container-type: inline-size;
     overflow-x: clip;
   }
   .canvas astl-doc,
@@ -459,7 +458,7 @@ const styledSheet = css`
   }
   ${unsafeCSS(badgeCss('.canvas astl-badge'))}
   ${unsafeCSS(boxCss('.canvas', ":host([data-theme='hc']) .canvas"))}
-  ${unsafeCSS(taskCss('.canvas', ":host([data-theme='hc']) .canvas", '(max-inline-size: 30rem)'))}
+  ${unsafeCSS(taskCss('.canvas', ":host([data-theme='hc']) .canvas", '.canvas[data-tight]'))}
   ${unsafeCSS(tableCss('.canvas', ":host([data-theme='hc']) .canvas"))}
   ${unsafeCSS(
     paperCss(
@@ -475,20 +474,18 @@ const styledSheet = css`
   )}
   ${paperLayout}
   ${noteLayout}
-  @container (max-inline-size: 30rem) {
-    .canvas [style*='float'] {
-      float: none !important;
-      inline-size: auto !important;
-    }
-    .canvas [style*='margin']:not([style*='auto']) {
-      margin-inline: 0 !important;
-    }
-    .canvas [style*='padding'] {
-      padding-inline: min(var(--astl-space-3), 5%) !important;
-    }
-    .canvas img[style*='float'] {
-      display: block;
-    }
+  .canvas[data-tight] [style*='float'] {
+    float: none !important;
+    inline-size: auto !important;
+  }
+  .canvas[data-tight] [style*='margin']:not([style*='auto']) {
+    margin-inline: 0 !important;
+  }
+  .canvas[data-tight] [style*='padding'] {
+    padding-inline: min(var(--astl-space-3), 5%) !important;
+  }
+  .canvas[data-tight] img[style*='float'] {
+    display: block;
   }
 `.styleSheet;
 

@@ -591,6 +591,7 @@ export class AstlPlayer extends LitElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    this.#fitCanvas();
     if (changed.has('theme')) this.dataset.theme = this.#theme();
     if (changed.has('hintPosition')) this.#help?.refresh();
     if (changed.has('pageNav') && this.#controller !== null) void this.#syncContents();
@@ -1495,10 +1496,34 @@ export class AstlPlayer extends LitElement {
       const shown = this.#widthSeen === 0;
       this.#widthSeen = width;
       cancelAnimationFrame(this.#widthFrame);
-      if (shown) this.#setNarrow(narrowStep(width));
-      else this.#widthFrame = requestAnimationFrame(() => this.#setNarrow(narrowStep(width)));
+      const apply = () => {
+        this.#setNarrow(narrowStep(width));
+        this.#fitCanvas();
+      };
+      if (shown) apply();
+      else this.#widthFrame = requestAnimationFrame(apply);
     });
     this.#width.observe(mark);
+  }
+
+  /**
+   * Narrow content, the canvas's room (padding aside) at 30rem or less: `data-tight` on the canvas, which the styles
+   * and layouts follow (floats, margins, paddings and tasks: styled.ts). Measured, not queried: as a size container the
+   * canvas took no width from its content, so a player in a float, an inline-block, a flex row or a grid column sized
+   * by its content was 12 px wide once its view had styles or layouts. Measured after each render and with the
+   * player's width (`#watchWidth`).
+   */
+  #fitCanvas(): void {
+    const canvas = this.#query('.canvas');
+    if (canvas === null || canvas.hidden) return;
+    const style = getComputedStyle(canvas);
+    const room =
+      canvas.clientWidth -
+      Number.parseFloat(style.paddingInlineStart) -
+      Number.parseFloat(style.paddingInlineEnd);
+    if (!(room > 0)) return;
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    canvas.toggleAttribute('data-tight', room <= 30 * rem);
   }
 
   #setNarrow(step: 0 | 1 | 2 | null): void {

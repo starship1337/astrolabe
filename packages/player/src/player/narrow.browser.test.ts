@@ -27,6 +27,12 @@ const SOURCE = `<astl-doc lang="en"><astl-page id="p1">
 <astl-choice id="q1"><astl-prompt>Which sentence is right?</astl-prompt><astl-option id="a" correct>He goes to school every day.</astl-option><astl-option id="b">He go to school every day.</astl-option></astl-choice>
 </astl-page></astl-doc>`;
 
+/** The same question beside a column of text: a view with layouts, which loads the module of styles and layouts. */
+const LAID_OUT = `<astl-doc lang="en"><astl-page id="p1"><astl-columns>
+<astl-column><p style="color: #1f6f43">Read the sentences first.</p></astl-column>
+<astl-column><astl-choice id="q1"><astl-prompt>Which sentence is right?</astl-prompt><astl-option id="a" correct>He goes to school every day.</astl-option><astl-option id="b">He go to school every day.</astl-option></astl-choice></astl-column>
+</astl-columns></astl-page></astl-doc>`;
+
 /** The player in a box of `width` (any CSS length), as a host page would give it. */
 async function mount(width: string): Promise<AstlPlayer> {
   const compiled = await engine.compile(SOURCE, { salt: CONFORMANCE_SALT });
@@ -78,40 +84,71 @@ const padding = (player: AstlPlayer, selector: string) => {
   return [style.paddingBlockStart, style.paddingInlineStart];
 };
 
+/** In each layout hosts embed a player in, at 800 and 300 px: never none, never past its box, no observer loop. */
+async function expectWidthInLayouts(source: string): Promise<void> {
+  const compiled = await engine.compile(source, { salt: CONFORMANCE_SALT });
+  if (!compiled.ok) throw new Error(JSON.stringify(compiled.issues));
+  const loops: string[] = [];
+  const onError = (event: ErrorEvent) => {
+    if (event.message.includes('ResizeObserver')) loops.push(event.message);
+  };
+  window.addEventListener('error', onError);
+  try {
+    for (const width of [800, 300]) {
+      for (const [name, layout] of Object.entries(LAYOUTS)) {
+        const frame = document.createElement('div');
+        frame.style.inlineSize = `${width}px`;
+        const player = document.createElement('astl-player') as AstlPlayer;
+        frame.append(layout(player));
+        document.body.append(frame);
+        const checker = localChecker(engine, compiled.key, PRACTICE_POLICY);
+        await player.load({ view: compiled.view, policy: PRACTICE_POLICY, checker, snapshot: null });
+        await player.updateComplete;
+        await frames();
+        const box = player.getBoundingClientRect();
+        // A size container would take no width from its content here: none at all in four of these layouts.
+        expect(box.width, `${width} px, ${name}`).toBeGreaterThanOrEqual(150);
+        expect(box.right, `${width} px, ${name}`).toBeLessThanOrEqual(
+          frame.getBoundingClientRect().right + 0.5,
+        );
+        frame.remove();
+      }
+    }
+  } finally {
+    window.removeEventListener('error', onError);
+  }
+  expect(loops).toEqual([]);
+}
+
 describe('a narrow player', () => {
   it('takes the width it had in the layouts hosts embed it in: never none, never past its box, no observer loop', async () => {
-    const compiled = await engine.compile(SOURCE, { salt: CONFORMANCE_SALT });
+    await expectWidthInLayouts(SOURCE);
+  });
+
+  it('a view with layouts too: its canvas is measured, not a size container (which took the player to 12 px)', async () => {
+    await expectWidthInLayouts(LAID_OUT);
+  });
+
+  it('marks its canvas tight at 30rem of room or less, as its tasks, floats and margins follow', async () => {
+    const compiled = await engine.compile(LAID_OUT, { salt: CONFORMANCE_SALT });
     if (!compiled.ok) throw new Error(JSON.stringify(compiled.issues));
-    const loops: string[] = [];
-    const onError = (event: ErrorEvent) => {
-      if (event.message.includes('ResizeObserver')) loops.push(event.message);
-    };
-    window.addEventListener('error', onError);
-    try {
-      for (const width of [800, 300]) {
-        for (const [name, layout] of Object.entries(LAYOUTS)) {
-          const frame = document.createElement('div');
-          frame.style.inlineSize = `${width}px`;
-          const player = document.createElement('astl-player') as AstlPlayer;
-          frame.append(layout(player));
-          document.body.append(frame);
-          const checker = localChecker(engine, compiled.key, PRACTICE_POLICY);
-          await player.load({ view: compiled.view, policy: PRACTICE_POLICY, checker, snapshot: null });
-          await player.updateComplete;
-          await frames();
-          const box = player.getBoundingClientRect();
-          // A size container would take no width from its content here: none at all in four of these layouts.
-          expect(box.width, `${width} px, ${name}`).toBeGreaterThanOrEqual(150);
-          expect(box.right, `${width} px, ${name}`).toBeLessThanOrEqual(
-            frame.getBoundingClientRect().right + 0.5,
-          );
-          frame.remove();
-        }
-      }
-    } finally {
-      window.removeEventListener('error', onError);
-    }
-    expect(loops).toEqual([]);
+    const frame = document.createElement('div');
+    frame.style.inlineSize = '1000px';
+    const player = document.createElement('astl-player') as AstlPlayer;
+    frame.append(player);
+    document.body.append(frame);
+    const checker = localChecker(engine, compiled.key, PRACTICE_POLICY);
+    await player.load({ view: compiled.view, policy: PRACTICE_POLICY, checker, snapshot: null });
+    await player.updateComplete;
+    await frames();
+    const canvas = player.shadowRoot?.querySelector('.canvas') as HTMLElement;
+    expect(canvas.hasAttribute('data-tight')).toBe(false);
+    frame.style.inlineSize = '400px';
+    await frames();
+    expect(canvas.hasAttribute('data-tight')).toBe(true);
+    frame.style.inlineSize = '900px';
+    await frames();
+    expect(canvas.hasAttribute('data-tight')).toBe(false);
   });
 
   it('keeps its padding from 18rem up: a 390 px phone in the editor (20.25rem) or on a page (22.4rem), and 1280', async () => {
