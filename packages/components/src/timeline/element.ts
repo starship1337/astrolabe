@@ -379,7 +379,8 @@ export class TimelineElement extends AstlElement {
       }
     `,
     // Above the axis, the cards to place: one row that wraps, each card a button with its letter and its text (where it
-    // stands, once placed, and dimmed), the card picked framed in the selected colour.
+    // stands, once placed, and dimmed), the card picked framed in the selected colour. A long press drags a card: on a
+    // picture in it, it opens no callout (iOS), as on the other types' chips.
     css`
       .tray {
         display: flex;
@@ -404,6 +405,7 @@ export class TimelineElement extends AstlElement {
         text-align: start;
         cursor: grab;
         touch-action: manipulation;
+        -webkit-touch-callout: none;
       }
       .card[data-placed]:not([data-verdict]) > button > .text {
         color: var(--astl-ink-muted);
