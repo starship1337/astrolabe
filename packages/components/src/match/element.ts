@@ -95,9 +95,10 @@ export class MatchElement extends AstlElement {
         gap: var(--astl-space-2);
       }
     `,
-    // Names wrap between words; a word wraps only where it has no room of its own: hyphenated in the content's language
-    // (a long word, no part under three letters), else broken where it must be (an address). Breaking anywhere split
-    // ordinary words without a hyphen wherever a side was short of room.
+    // Names wrap between words; a word wraps only where it has no room of its own: hyphenated in the content's language,
+    // else broken where it must be (an address). Breaking anywhere split ordinary words without a hyphen wherever a
+    // side was short of room. The browser's own limits for hyphenation: stricter ones (no part under three letters)
+    // left short words with no allowed break, broken without a hyphen on a narrow phone.
     css`
       .label,
       .column,
@@ -105,7 +106,6 @@ export class MatchElement extends AstlElement {
         min-inline-size: 0;
         overflow-wrap: break-word;
         hyphens: auto;
-        hyphenate-limit-chars: 6 3 3;
       }
     `,
     // Selected: an option takes the fill and the bar of optionStyles, a picked tile the same here; in hc also bold text
