@@ -27,7 +27,9 @@ export const inlineStyles: CSSResultGroup = [
   `,
   // The field and its verdict icon never part. The control looks like a text field, on the text's baseline, a little
   // taller than the text (at least 24 px: the WCAG 2.5.8 inline exception) and a little apart from the lines above and
-  // below, so fields on two lines never touch. An answer too long for its field ends in an ellipsis. A read-only
+  // below, so fields on two lines never touch. Its frame comes from the field look (`--astl-field-*`, which a player's
+  // `field-look="line"` sets to a line under the field, as in a notebook): its top and sides, its line under it, its
+  // corners and its fill; a verdict keeps that shape in its own colour and edge, the line under it thicker. An answer too long for its field ends in an ellipsis. A read-only
   // textarea wraps its answer (the field's nowrap would otherwise reach it) and is as tall as its lines (no input
   // minimum). Without field-sizing (Safari before 26.2, Firefox before 152) it keeps its rows and scrolls, so no
   // answer is cut off. A hair of room after the field (inside the tail the fields keep for punctuation), so a comma or
@@ -44,8 +46,10 @@ export const inlineStyles: CSSResultGroup = [
       margin-inline: 0;
       padding-block: 0;
       border: var(--astl-outline-width) solid var(--astl-outline);
-      border-radius: var(--astl-radius-s);
-      background: var(--astl-surface);
+      border-block-width: var(--astl-field-edge, var(--astl-outline-width)) var(--astl-field-line, var(--astl-outline-width));
+      border-inline-width: var(--astl-field-edge, var(--astl-outline-width));
+      border-radius: var(--astl-field-radius, var(--astl-radius-s));
+      background: var(--astl-field-fill, var(--astl-surface));
       color: var(--astl-ink);
       font: inherit;
       line-height: 1.4;
@@ -83,7 +87,11 @@ export const inlineStyles: CSSResultGroup = [
     .control[data-verdict] {
       border-color: var(--astl-verdict-color);
       border-style: var(--astl-verdict-border);
+      border-block-end-width: var(--astl-field-verdict-line, var(--astl-field-line, var(--astl-outline-width)));
       background: var(--astl-verdict-soft);
+    }
+    .control[data-verdict='empty'] {
+      background: var(--astl-field-fill, var(--astl-verdict-soft));
     }
   `,
   // The verdict icon's spacing is padding, so its box is exactly the room the field leaves for it. The solution is the

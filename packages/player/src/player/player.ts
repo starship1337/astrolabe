@@ -94,6 +94,12 @@ interface Mounted {
 }
 
 /** What `load()` accepts; omitted fields keep the player's current properties. */
+/**
+ * How the fields in running text look: `box`, a frame round each (the default), or `line`, a line under each, as in a
+ * notebook (`field-look` on the player, which sets the `--astl-field-*` properties the built-in fields read).
+ */
+export type FieldLook = 'box' | 'line';
+
 export interface LoadInput {
   readonly view: string;
   readonly policy?: AttemptPolicy;
@@ -215,6 +221,7 @@ export class AstlPlayer extends LitElement {
     theme: {},
     styleTemplate: { attribute: STYLE_TEMPLATE_ATTRIBUTE, reflect: true },
     hintPosition: { attribute: 'hint-position', reflect: true },
+    fieldLook: { attribute: 'field-look', reflect: true },
     pageNav: { attribute: 'page-nav', reflect: true },
     bookView: { attribute: 'book-view', reflect: true },
     bookChoice: { attribute: 'book-choice', reflect: true },
@@ -251,6 +258,12 @@ export class AstlPlayer extends LitElement {
    * "?" at the top of the question with its cost beside it and the hints given under it. A change applies at once.
    */
   declare hintPosition: HintPosition;
+  /**
+   * How the fields in running text look (`field-look`): `box`, a frame round each (the default), or `line`, a line
+   * under each, as in a notebook, a verdict thickening it in its colour and edge. It sets the `--astl-field-*`
+   * properties the built-in fields read, which a host may set itself. A change applies at once.
+   */
+  declare fieldLook: FieldLook;
   /**
    * How a view of several pages shows them (`page-nav`): `bar`, a counter and a numbered button per page (the default),
    * or `contents`, a table of contents beside the card on a wide player and in a drawer on a narrow one. A change
@@ -359,6 +372,7 @@ export class AstlPlayer extends LitElement {
     this.theme = 'auto';
     this.styleTemplate = null;
     this.hintPosition = 'row';
+    this.fieldLook = 'box';
     this.pageNav = 'bar';
     this.persist = false;
     this.bookView = 'auto';

@@ -231,8 +231,10 @@ const BUDGETS = {
   // over 761. 519.5 / 159.5 until 2026-12-08: the timeline's markers, letters to read and cards to place (the
   // engine's fractions in typed numbers, the definition's three new ways of answering and eleven issues, the kit's
   // tables of the children present and three starters, their lines in en and pl) came to 775.9 KiB raw and 240.6 KiB
-  // gzip, over 761.5 / 236.5.
-  editorFirstLoad: (types) => ({ raw: (534.5 + 11 * types) * KIB, gzip: (163.75 + 3.5 * types) * KIB }),
+  // gzip, over 761.5 / 236.5. 534.5 / 163.75 until 2026-12-08: the fields' look (`field-look` passed on by the editor
+  // and the preview, the `--astl-field-*` properties in the fields' shared styles) came to 776.8 KiB raw and 240.8 KiB
+  // gzip, over 776.5 / 240.75.
+  editorFirstLoad: (types) => ({ raw: (535 + 11 * types) * KIB, gzip: (164 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -326,8 +328,10 @@ const BUDGETS = {
   // running text kept with the text glued to them (the words module, the fields drawing their verdict at the end of
   // their word, the "?" after it) came to 1699.1 / 488.1. 1699.5 / 488.5 until 2026-12-08: the "?" of two fields of
   // one word kept side by side, a word wider than its line with them measured, came to 1700.5 / 488.4. 1701 / 488.75
-  // until 2026-12-08: a field's explanation with it (see `help`) came to 1702.5 / 489.1.
-  standalone: { raw: 1703 * KIB, gzip: 489.5 * KIB },
+  // until 2026-12-08: a field's explanation with it (see `help`) came to 1702.5 / 489.1. 1703 / 489.5 until 2026-12-08:
+  // punctuation after a field's word and the fields' look (`field-look`, the `--astl-field-*` properties) came to
+  // 1703.9 / 489.5.
+  standalone: { raw: 1704.5 * KIB, gzip: 489.75 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

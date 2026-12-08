@@ -1,5 +1,5 @@
 import { type AttemptPolicy, type Issue, isSafeUrl, PlayerEvent, PRACTICE_POLICY } from '@astl/core';
-import { type AstlPlayer, definePlayer, type HintPosition, type PageNav } from '@astl/player';
+import { type AstlPlayer, definePlayer, type FieldLook, type HintPosition, type PageNav } from '@astl/player';
 import {
   type CSSResultGroup,
   css,
@@ -36,6 +36,7 @@ export class AstlPreview extends AuthoringElement {
     ...AuthoringElement.properties,
     policy: { attribute: false },
     hintPosition: { attribute: 'hint-position', reflect: true },
+    fieldLook: { attribute: 'field-look', reflect: true },
     pageNav: { attribute: 'page-nav', reflect: true },
   };
 
@@ -74,6 +75,11 @@ export class AstlPreview extends AuthoringElement {
    */
   declare hintPosition: HintPosition;
   /**
+   * How the player's fields in running text look (`field-look`), as on `<astl-player>`: `box` (the default) or `line`,
+   * a line under each. Set it as the host's students' player has it. A change applies at once.
+   */
+  declare fieldLook: FieldLook;
+  /**
    * How the player shows a view of several pages (`page-nav`), as on `<astl-player>`: `bar` (the default) or
    * `contents`, a table of contents. Set it as the host's students' player has it. A change applies at once.
    */
@@ -91,6 +97,7 @@ export class AstlPreview extends AuthoringElement {
     super();
     this.policy = PRACTICE_POLICY;
     this.hintPosition = 'row';
+    this.fieldLook = 'box';
     this.pageNav = 'bar';
   }
 
@@ -211,7 +218,7 @@ export class AstlPreview extends AuthoringElement {
         state === 'idle'
           ? nothing
           : html`<astl-player part="player" exportparts=${HELP_PARTS} locale=${authoring.locale} theme=${theme}
-              .hintPosition=${this.hintPosition} .pageNav=${this.pageNav} ?hidden=${state !== 'ready'}></astl-player>`
+              .hintPosition=${this.hintPosition} .fieldLook=${this.fieldLook} .pageNav=${this.pageNav} ?hidden=${state !== 'ready'}></astl-player>`
       }
     </section>`;
   }

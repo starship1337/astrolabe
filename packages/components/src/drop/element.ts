@@ -57,7 +57,7 @@ export class DropElement extends InlineFieldElement {
         min-inline-size: max(var(--astl-target-min), 5em);
         max-inline-size: calc(var(--astl-inline-line, 100%) - var(--astl-drop-icon, 0px) - 1ch);
         padding-inline: var(--astl-space-2);
-        border-radius: var(--astl-radius-m);
+        border-radius: var(--astl-field-radius, var(--astl-radius-m));
         white-space: normal;
         overflow-wrap: var(--astl-inline-wrap, anywhere);
         hyphens: var(--astl-inline-hyphens, auto);

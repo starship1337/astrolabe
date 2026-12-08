@@ -346,7 +346,22 @@ astl-player::part(help-note-label) {
 }
 ```
 
-The editor's preview follows `hint-position` set on `<astl-editor>`, and takes the same rules as `preview-*` parts:
+Fields in running text (a gap, its letter boxes, a select, a drop) are framed by default; `field-look="line"` on the
+player draws a line under each instead, as in a notebook, and keeps a verdict readable without colour in the line's
+edge ([the player's reference](/reference/player/#attributes)). The properties it sets reach every field, so set them
+yourself for a look of your own, on the player or around it:
+
+```css
+/* A frame on the sides only from the line look, and a pale fill. */
+astl-player {
+  --astl-field-edge: 0px;
+  --astl-field-line: 2px;
+  --astl-field-radius: 0;
+  --astl-field-fill: var(--astl-accent-soft);
+}
+```
+
+The editor's preview follows `hint-position` and `field-look` set on `<astl-editor>`, and takes the same rules as `preview-*` parts:
 `astl-editor::part(preview-hint-offer)` (`astl-preview::part(hint-offer)` on a preview of your own); the two properties
 reach it from `astl-editor` as they inherit.
 
