@@ -164,19 +164,19 @@ describe('a help row', () => {
 });
 
 /** A worksheet: fields with hints in a list of a task, then a block question in a task of its own. */
-const WORKSHEET = `<astl-doc lang="pl"><astl-page id="p1" label="Metryczka">
+const WORKSHEET = `<astl-doc lang="pl"><astl-page id="p1" label="Karta zwierzęcia">
 <astl-task id="facts" check>
-  <astl-instruction><strong>Uzupełnij</strong> metryczkę.</astl-instruction>
+  <astl-instruction><strong>Uzupełnij</strong> kartę zwierzęcia.</astl-instruction>
   <ul>
-    <li><strong>Gatunek:</strong> <astl-select id="genre"><astl-option id="tale">baśń</astl-option><astl-option id="novel" correct>powieść</astl-option><astl-hint>To długi utwór prozą.</astl-hint><astl-hint>Jak „Akademia pana Kleksa”.</astl-hint></astl-select></li>
-    <li><strong>Czas akcji:</strong> <astl-select id="time"><astl-option id="day">jeden dzień</astl-option><astl-option id="months" correct>kilka miesięcy</astl-option><astl-hint>Ogród zdążył rozkwitnąć.</astl-hint></astl-select></li>
+    <li><strong>Gromada:</strong> <astl-select id="group"><astl-option id="fish">ryby</astl-option><astl-option id="mammals" correct>ssaki</astl-option><astl-hint>Karmi młode mlekiem.</astl-hint><astl-hint>Tak jak pies i kot.</astl-hint></astl-select></li>
+    <li><strong>Pożywienie:</strong> <astl-select id="food"><astl-option id="plants">trawa</astl-option><astl-option id="insects" correct>owady i dżdżownice</astl-option><astl-hint>Szuka go nocą w ziemi.</astl-hint></astl-select></li>
   </ul>
 </astl-task>
 <astl-task id="sentences">
   <astl-instruction><strong>Oceń</strong> zdania.</astl-instruction>
   <astl-true-false id="statements">
-    <astl-statement id="s1" answer="true">Mary mieszkała w Indiach.</astl-statement>
-    <astl-hint><p>Wróć do metryczki.</p></astl-hint>
+    <astl-statement id="s1" answer="true">Jeż zapada w sen zimowy.</astl-statement>
+    <astl-hint><p>Wróć do karty zwierzęcia.</p></astl-hint>
   </astl-true-false>
 </astl-task>
 </astl-page></astl-doc>`;
@@ -186,14 +186,14 @@ const SUBTASKS = `<astl-doc lang="pl"><astl-page id="p1">
 <astl-task id="review" check>
   <astl-instruction><strong>Rozwiąż</strong> zadania.</astl-instruction>
   <astl-subtask level="A">
-    <p>Ogród był zamknięty przez <astl-select id="years"><astl-option id="one">rok</astl-option><astl-option id="ten" correct>dziesięć lat</astl-option><astl-hint>Przypomnij sobie opowieść Marty.</astl-hint></astl-select>.</p>
+    <p>Jeż przesypia zimę w <astl-select id="nest"><astl-option id="hollow">dziupli</astl-option><astl-option id="leaves" correct>kopcu liści</astl-option><astl-hint>Szuka ciepłego miejsca na ziemi.</astl-hint></astl-select>.</p>
   </astl-subtask>
   <astl-subtask level="B">
-    <astl-choice id="healed">
-      <astl-prompt>Co pomogło Colinowi wyzdrowieć?</astl-prompt>
-      <astl-option id="pills">lekarstwa</astl-option>
-      <astl-option id="garden" correct>ogród i przyjaciele</astl-option>
-      <astl-hint><p>Gdzie Colin spędzał wiosnę?</p></astl-hint>
+    <astl-choice id="diet">
+      <astl-prompt>Co jada jeż?</astl-prompt>
+      <astl-option id="grass">trawę</astl-option>
+      <astl-option id="bugs" correct>owady i dżdżownice</astl-option>
+      <astl-hint><p>Szuka jedzenia nocą w ziemi.</p></astl-hint>
     </astl-choice>
   </astl-subtask>
 </astl-task>
