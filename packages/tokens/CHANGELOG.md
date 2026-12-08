@@ -1,5 +1,21 @@
 # @astl/tokens
 
+## 0.16.0
+
+### Minor Changes
+
+- dfc39d5: A style template that sets `accent` but not `accent-soft` gets a tint of its accent as its soft accent: 8% of it over
+  the surface in light, 10% in dark (`color-mix()` in sRGB), so soft frames, badges, a gap's chips and the current row of
+  the contents follow a look's own colour instead of the default blue. `templateColors` and `checkStyleTemplate` measure
+  the same tint (`ACCENT_SOFT_TINT`, `accentSoftCss`), and no accent that passed the check with the default soft accent
+  fails it with its tint (checked on every colour). The pick colour (`selected`) stays the theme's own.
+
+### Patch Changes
+
+- 20d8e6c: On a phone (a task under 30rem wide) a sub-task's letter and level stand at the start of its first paragraph, whose
+  text runs beside them and then under them, and a question, a table or a picture in a sub-task starts under them: its
+  content gets the task's whole width, where a question had about 200 of a task's 258 px.
+
 ## 0.15.0
 
 No changes in this release.

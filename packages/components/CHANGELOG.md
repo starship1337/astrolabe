@@ -1,5 +1,34 @@
 # @astl/components
 
+## 0.16.0
+
+### Minor Changes
+
+- 21a6797: A crossword can lay its words out in rows (`layout="rows"`): one word a row, each with the number of its letter that
+  belongs to a keyword (`key`), the rows shifted so those letters stand in one marked column and a number before each
+  row. Where that grid does not fit (a phone), every row starts at the left and the key squares stay marked. A crossword
+  in rows or in a grid can show its keyword in a row under it: `keyword="auto"` fills it from the key squares as they are
+  typed, `keyword="type"` gives it boxes of its own for the student (letter slots, graded as one more word or letter by
+  letter), and `keyword-answer` checks that the key letters spell it. Seven new issues: CROSSWORD_SIZE_MISSING and
+  CROSSWORD_PLACE_MISSING (a grid's missing size or place, which was ATTRIBUTE_REQUIRED), CROSSWORD_KEY_MISSING,
+  CROSSWORD_KEY_OUTSIDE, CROSSWORD_ROWS_WIDE, CROSSWORD_KEYWORD_KEYS and CROSSWORD_KEYWORD_MISMATCH. The editor's card
+  gets "Layout", "Keyword letter", "Keyword" and "Keyword to check", and the insert menu a starter "Crossword with a
+  keyword". A new word added in the card gets its answer only: the issues ask for its place or its keyword letter.
+
+### Patch Changes
+
+- 20d8e6c: A crossword's columns narrow to 26 px (from 32) before its grid scrolls, while its rows stay at least 32 px, so a
+  number and a letter of 14 px still stand one above the other: on a phone an 8-column grid fits a task's 258 px, where
+  it scrolled by 12 px, and 9 columns fit. A square stays 24 px wide for a press. A square's verdict (scoring `letter`)
+  now stands in its number's place until the next edit, as a two-digit number and the icon do not both fit a narrow
+  square's top line.
+- Updated dependencies [dfc39d5]
+- Updated dependencies [20d8e6c]
+  - @astl/tokens@0.16.0
+  - @astl/player@0.16.0
+  - @astl/core@0.16.0
+  - @astl/engine@0.16.0
+
 ## 0.15.0
 
 ### Patch Changes
