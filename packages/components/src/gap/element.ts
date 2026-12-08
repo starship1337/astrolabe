@@ -349,23 +349,33 @@ export class GapElement extends SingleSlotElement {
 
   /**
    * Sizes the boxes to the line: as wide as BOX.width while they fit, narrower down to the smallest box, and past that
-   * they break between boxes. The line is the content width of the nearest block; the text after the gap keeps room.
+   * they break between boxes. The line is the content width of the nearest block; the text after the gap keeps room,
+   * and so does the gap's own end margin on its last line (the room a player keeps after a field for its "?", with a
+   * pixel to spare: the boxes took it, and nine boxes on a phone's line sent the "?" alone onto the next one).
    */
   #fit(): void {
     const boxes = this.renderRoot.querySelector<HTMLElement>('.boxes');
     if (boxes === null || this.#block === null) return;
     const block = getComputedStyle(this.#block);
+    const own = getComputedStyle(this);
     const line =
       this.#block.clientWidth -
       Number.parseFloat(block.paddingInlineStart) -
       Number.parseFloat(block.paddingInlineEnd);
-    const em = Number.parseFloat(getComputedStyle(this).fontSize);
+    const margin = Number.parseFloat(own.marginInlineEnd) || 0;
+    const end = margin > 0 ? margin + 1 : 0;
+    const em = Number.parseFloat(own.fontSize);
     const runs = this.#runs;
     const count = boxCount(runs);
     const icon = this.renderRoot.querySelector('.field > .astl-verdict')?.getBoundingClientRect().width ?? 0;
     const room =
-      line - icon - BOX.tail * em - (count - 1) * BOX.gap * em - (runs.length - 1) * (BOX.run - BOX.gap) * em;
-    const key = [line, em, icon, runs.join(' ')].join(',');
+      line -
+      icon -
+      BOX.tail * em -
+      end -
+      (count - 1) * BOX.gap * em -
+      (runs.length - 1) * (BOX.run - BOX.gap) * em;
+    const key = [line, end, em, icon, runs.join(' ')].join(',');
     if (key === this.#fitted && boxes.dataset.fit === key) return;
     this.#fitted = key;
     boxes.dataset.fit = key;
@@ -383,19 +393,24 @@ export class GapElement extends SingleSlotElement {
         : runs
             .map((n, k) => [
               k,
-              n * smallest + (n - 1) * BOX.gap * em + (k === last ? icon + BOX.tail * em : 0),
+              n * smallest + (n - 1) * BOX.gap * em + (k === last ? icon + BOX.tail * em + end : 0),
             ])
             .filter(([, needs]) => (needs ?? 0) > line)
             .map(([k]) => k ?? 0),
     );
     // A run that breaks shares its boxes evenly between the fewest lines that hold them (six and five, never ten and
-    // one): its boxes are the smallest then, and a line takes `per` of them with their gaps, and a pixel to spare.
+    // one): its boxes are the smallest then, and a line takes `per` of them with their gaps, and a pixel to spare. The
+    // last run's lines leave its last line the "?"'s room, where there is one.
     const step = smallest + BOX.gap * em;
-    const fits = Math.max(1, Math.floor((line + BOX.gap * em) / step));
+    const fits = (k: number) =>
+      Math.max(
+        1,
+        Math.floor((line - (k === last && end > 0 ? icon + BOX.tail * em + end : 0) + BOX.gap * em) / step),
+      );
     this.#perLine = new Map(
       [...breaks].map((k) => {
         const n = runs[k] ?? 0;
-        const per = Math.ceil(n / Math.ceil(n / fits));
+        const per = Math.ceil(n / Math.ceil(n / fits(k)));
         return [k, Math.ceil(per * step) + 1];
       }),
     );
