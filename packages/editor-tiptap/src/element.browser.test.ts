@@ -607,7 +607,20 @@ describe('the help layout of the preview', () => {
     'help-why',
     'help-problem',
     'help-top',
+    'help-offer',
+    'help-button',
+    'help-icon',
+    'help-note',
+    'help-note-label',
+    'why-offer',
+    'why-button',
+    'why-icon',
+    'why',
+    'why-label',
   ];
+
+  /** The parts only a field's hint and explanation with it show (`hint-position="top"`), after a check. */
+  const FIELD_PARTS = ['help-offer', 'why-offer', 'why-button', 'why-icon', 'why', 'why-label'];
 
   const player = (editor: AstlEditor) => kit(editor).preview.player as AstlPlayer;
   /** The hint buttons of the questions' help, wherever it is. */
@@ -729,9 +742,47 @@ describe('the help layout of the preview', () => {
         seen.add(name);
       }
     }
-    // All but a failed hint request's problem, which needs the checker to refuse.
-    expect([...seen].sort()).toEqual(HELP_PARTS.filter((name) => name !== 'help-problem').sort());
+    // All but a failed hint request's problem, which needs the checker to refuse, and a field's buttons with it (next).
+    expect([...seen].sort()).toEqual(
+      HELP_PARTS.filter((name) => name !== 'help-problem' && !FIELD_PARTS.includes(name)).sort(),
+    );
     expect(getComputedStyle(shadow.querySelector('[part~="hint-cost"]') as HTMLElement).display).toBe('none');
+  });
+
+  it("forwards a field's buttons with it and its explanation's note as preview-* too", async () => {
+    const style = document.createElement('style');
+    style.dataset.test = '';
+    style.textContent = FIELD_PARTS.map(
+      (name) => `astl-editor::part(preview-${name}) { --astl-test-${name}: on; }`,
+    ).join('\n');
+    document.head.append(style);
+    const { editor } = await mountEditor({
+      value:
+        '<astl-doc lang="en"><astl-page id="p1"><p>An otter eats <astl-gap id="g1" answer="fish">' +
+        '<astl-hint>It lives in water.</astl-hint><astl-explanation>Otters eat fish.</astl-explanation>' +
+        '</astl-gap>.</p></astl-page></astl-doc>',
+    });
+    await editor.preview();
+    editor.hintPosition = 'top';
+    await update(editor);
+    const shadow = root(player(editor));
+    const gap = shadow.querySelector('astl-gap') as HTMLElement;
+    const input = root(gap).querySelector('input') as HTMLInputElement;
+    input.value = 'meat';
+    input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    (shadow.querySelector('[part~="check-button"]') as HTMLElement).click();
+    await vi.waitFor(() => expect(shadow.querySelector('[part~="why-button"]')).not.toBeNull());
+    (shadow.querySelector('[part~="why-button"]') as HTMLElement).click();
+    await vi.waitFor(() => expect(shadow.querySelector<HTMLElement>('[part~="why"]')?.hidden).toBe(false));
+    const seen = new Set<string>();
+    for (const element of shadow.querySelectorAll<HTMLElement>('[part]')) {
+      for (const name of (element.getAttribute('part') ?? '').split(/\s+/)) {
+        if (!FIELD_PARTS.includes(name)) continue;
+        expect(getComputedStyle(element).getPropertyValue(`--astl-test-${name}`), name).toBe('on');
+        seen.add(name);
+      }
+    }
+    expect([...seen].sort()).toEqual([...FIELD_PARTS].sort());
   });
 
   it('passes page-nav on to the preview and its player: bar by default, contents from the attribute', async () => {

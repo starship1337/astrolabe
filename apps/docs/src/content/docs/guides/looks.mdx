@@ -267,12 +267,12 @@ Parts are named elements inside a shadow root that you can style with `::part()`
 
 | Element | Parts |
 |---|---|
-| `<astl-player>` | `player` (the root), `header` (page counter, progress, timer), `canvas` (the exercise), `result` (score and counts), `footer` (navigation and actions), `problem-details` (the errors of an invalid source), `help` (a row of help or of a check), `check` (with `help`: the row of a check for several questions), `check-summary` (what that row says after a check), and in a row: `help-actions` (its controls), `check-button`, `hint-offer` (the next hint's button and its cost), `hint-button`, `hint-icon` (the "?" or the bulb in it, with the question), `hint-cost`, `hints` (the hints given), `hint` (each of them), `hint-label` (its "Hint 1"), `help-feedback`, `help-why`, `help-problem`; `help-top` (a question's box of hints with it, `hint-position="top"`); with `page-nav="contents"`, `contents` (the list beside the card), `contents-title`, `contents-item` (each row), `contents-button` (the button that opens the drawer) and `contents-drawer` |
+| `<astl-player>` | `player` (the root), `header` (page counter, progress, timer), `canvas` (the exercise), `result` (score and counts), `footer` (navigation and actions), `problem-details` (the errors of an invalid source), `help` (a row of help or of a check), `check` (with `help`: the row of a check for several questions), `check-summary` (what that row says after a check), and in a row: `help-actions` (its controls), `check-button`, `hint-offer` (the next hint's button and its cost), `hint-button`, `hint-icon` (the "?" or the bulb in it, with the question), `hint-cost`, `hints` (the hints given), `hint` (each of them), `hint-label` (its "Hint 1"), `help-feedback`, `help-why`, `help-problem`; `help-top` (a question's box of hints with it, `hint-position="top"`); a field's explanation with it: `why-offer`, `why-button`, `why-icon` (its "i"), `why` and `why-label` (the explanation shown); shared by a hint and an explanation: `help-button`, `help-icon`, `help-offer`, `help-note` and `help-note-label`; with `page-nav="contents"`, `contents` (the list beside the card), `contents-title`, `contents-item` (each row), `contents-button` (the button that opens the drawer) and `contents-drawer` |
 | `<astl-editor>` | `work`, `start`, `end`, `surface`, `toolbar` (and its `toolbar-*` parts), `status-line`, `side`, `inspector` (and its `inspector-*` parts), `issues`, `preview` (and its player's help parts as `preview-*`: `preview-help`, `preview-help-actions`, `preview-hint-cost`, ... `preview-help-top`) ([the editor's reference](/reference/editor/)) |
 | `<astl-insert-menu>` | `root`, `title`, `button`, `icon` |
 | `<astl-inspector>` | `root`, `title`, `header` (also `head`), `id`, `actions`, `issue`, `field`, `label`, `check-targets` (with `field`: a Check element's questions), `checked-by` (a question's line naming its Check element) |
 | `<astl-issues>` | `root`, `title` |
-| `<astl-preview>` | `root`, `title`, `button`, `player` (the `<astl-player>` inside), and that player's help parts under their own names: `help`, `check`, `check-summary`, `help-actions`, `check-button`, `hint-offer`, `hint-button`, `hint-icon`, `hint-cost`, `hints`, `hint`, `hint-label`, `help-feedback`, `help-why`, `help-problem`, `help-top` |
+| `<astl-preview>` | `root`, `title`, `button`, `player` (the `<astl-player>` inside), and that player's help parts under their own names: `help`, `check`, `check-summary`, `help-actions`, `check-button`, `hint-offer`, `hint-button`, `hint-icon`, `hint-cost`, `hints`, `hint`, `hint-label`, `help-feedback`, `help-why`, `help-problem`, `help-top`, `help-offer`, `help-button`, `help-icon`, `help-note`, `help-note-label`, `why-offer`, `why-button`, `why-icon`, `why`, `why-label` |
 
 ```css
 astl-player::part(result) {
@@ -317,25 +317,31 @@ under the field's line or above the block, taking no room before one is given ([
 reference](/reference/player/#hints-with-the-question)). The "?" and its cost are `hint-offer`, `hint-cost`,
 `hint-button` and `hint-icon` there too, the box of hints `help-top`; set the "?"'s size with `--astl-hint-size` (at
 least 24 px) and its icon with `--astl-hint-icon` (`question` or `bulb`), and each hint's look with `hint` and
-`hint-label`, without a release of Astrolabe:
+`hint-label`, without a release of Astrolabe. A field's explanation goes with the field there too, after a check: an
+"i" right after its "?" that opens it under the field's line. A hint and an explanation are one thing to see: the "i"
+is the same button as the "?" (`--astl-hint-size` sizes both; `--astl-why-icon: bubble` draws a speech bubble in place
+of the "i"), the explanation the same note as a hint given. Style both at once on their shared parts, `help-button`,
+`help-icon`, `help-note` and `help-note-label`, and one of them on its own parts (`hint-button`, `hint`, `why-button`,
+`why`, ...):
 
 ```css
-/* A larger light bulb in the accent, each hint given a pale note with a bar at its start. */
+/* A larger "?" and "i" in the accent, the "?" a light bulb; each hint given and each explanation shown a pale note
+   with a bar at its start, without its label. */
 astl-player {
   --astl-hint-size: 2rem;
   --astl-hint-icon: bulb;
 }
-astl-player::part(hint-button) {
+astl-player::part(help-button) {
   border-color: var(--astl-accent);
   color: var(--astl-accent);
 }
-astl-player::part(hint) {
+astl-player::part(help-note) {
   border: 0;
   border-inline-start: 0.25rem solid var(--astl-accent);
   border-radius: 0;
   background: var(--astl-accent-soft);
 }
-astl-player::part(hint-label) {
+astl-player::part(help-note-label) {
   display: none;
 }
 ```

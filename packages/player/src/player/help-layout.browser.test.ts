@@ -96,7 +96,7 @@ describe('a help row', () => {
     const player = await mount('choice/choice-help');
     const [row] = rows(player);
     if (row === undefined) throw new Error('no row');
-    expect(parts(row)).toEqual(['help-actions', 'check-button', 'hint-offer', 'hint-button']);
+    expect(parts(row)).toEqual(['help-actions', 'check-button', 'hint-offer', 'hint-button help-button']);
     // One group on the question, named as before; no box at its top.
     expect(page.getByRole('group', { name: 'Pomoc do tego pytania', exact: true }).element()).toBe(row);
     expect(root(player).querySelector('.astl-help-top')).toBeNull();
@@ -108,11 +108,11 @@ describe('a help row', () => {
       'help-actions',
       'check-button',
       'hint-offer',
-      'hint-button',
+      'hint-button help-button',
       'hint-cost',
       'hints',
-      'hint',
-      'hint-label',
+      'hint help-note',
+      'hint-label help-note-label',
     ]);
     // The row is a flex column (its blocks), its controls a flex row: a host's order, gap and alignment apply.
     expect(getComputedStyle(row).display).toBe('flex');
@@ -154,7 +154,13 @@ describe('a help row', () => {
     const page = rows(player).find((row) => row.hasAttribute('data-page'));
     if (shared === undefined || page === undefined) throw new Error('no rows');
     expect(parts(shared)).toEqual(['help-actions', 'check-button']);
-    expect(parts(page)).toEqual(['help-actions', 'check-button', 'hint-offer', 'hint-button', 'hint-cost']);
+    expect(parts(page)).toEqual([
+      'help-actions',
+      'check-button',
+      'hint-offer',
+      'hint-button help-button',
+      'hint-cost',
+    ]);
     player.setAnswers({ [await resolveRef('capital')]: 'Warszawa' });
     await settle(player);
     byPart(shared, 'check-button')?.click();
@@ -288,12 +294,12 @@ describe('hint-position="top", a block question', () => {
     // The hint, then the offer: the DOM goes as seen, top to bottom.
     expect(parts(top)).toEqual([
       'hints',
-      'hint',
-      'hint-label',
+      'hint help-note',
+      'hint-label help-note-label',
       'hint-offer',
       'hint-cost',
-      'hint-button',
-      'hint-icon',
+      'hint-button help-button',
+      'hint-icon help-icon',
     ]);
     const area = question.getBoundingClientRect();
     const given = (byPart(top, 'hints') as HTMLElement).getBoundingClientRect();
@@ -371,7 +377,8 @@ describe('hint-position="top", fields in a line of text', () => {
     for (const [i, mark] of marks.entries()) {
       const field = (selects[i] as HTMLElement).getBoundingClientRect();
       const button = byPart(mark, 'hint-button') as HTMLElement;
-      expect(mark.getAttribute('part')).toBe('hint-offer');
+      expect(mark.classList.contains('astl-help-mark')).toBe(true);
+      expect(byPart(mark, 'hint-offer')?.parentElement).toBe(mark);
       expect(button.getBoundingClientRect().left).toBeGreaterThanOrEqual(field.right);
       expect(middle(button.getBoundingClientRect())).toBeGreaterThan(field.top);
       expect(middle(button.getBoundingClientRect())).toBeLessThan(field.bottom);
@@ -432,7 +439,13 @@ describe('hint-position="top", fields in a line of text', () => {
     await vi.waitFor(() => expect(box.querySelectorAll('.help-hints li')).toHaveLength(1));
     await settle(player);
     expect(box.hidden).toBe(false);
-    expect(parts(mark)).toEqual(['hint-button', 'hint-icon', 'hint-cost']);
+    expect(parts(mark)).toEqual([
+      'hint-offer help-offer',
+      'hint-button help-button',
+      'hint-icon help-icon',
+      'hint-cost',
+      'why-offer help-offer',
+    ]);
     expect(norm(byPart(mark, 'hint-cost'))).toBe('Costs 0.5 points');
     const pageRow = rows(player).find((row) => row.hasAttribute('data-page'));
     expect(byPart(pageRow, 'hint-button')).not.toBeNull();
