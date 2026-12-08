@@ -701,7 +701,9 @@
       // Solution lines, verdict boxes and empty slots: collected for the whole page.
       // Lines only: a mark on a picture (a hotspot's point) is no line.
       for (const el of visible.filter((e) => e.matches('[part~="solution"]:not(.point)') && inCanvas(e))) {
-        const host = hostOf(el);
+        // A field in a word draws its solution at the end of its word (a span of the player's): inline, as in the field.
+        const end = closestFlat(el, (e) => e.classList?.contains('astl-word-end') === true);
+        const host = end ?? hostOf(el);
         const kind = host && cs(host).display === 'inline' ? 'inline' : 'block';
         const icon = [...el.querySelectorAll('svg')].find(shown);
         const texts = [];

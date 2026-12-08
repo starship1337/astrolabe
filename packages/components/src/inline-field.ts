@@ -4,6 +4,7 @@
 import { SingleSlotElement } from '@astl/player';
 import {
   adoptStyles,
+  css,
   html,
   type LitElement,
   nothing,
@@ -65,8 +66,18 @@ export abstract class InlineFieldElement extends SingleSlotElement {
     let root = end.shadowRoot;
     if (root === null) {
       root = end.attachShadow({ mode: 'open' });
-      adoptStyles(root, (this.constructor as typeof LitElement).elementStyles);
+      adoptStyles(root, [...(this.constructor as typeof LitElement).elementStyles, endStyles]);
     }
     render(this.#atEnd, root);
   }
 }
+
+/**
+ * At the end of a word nothing follows the drawing that its hair after a field keeps room for (a full stop stays
+ * before it): without it, a word as wide as its line with its verdict never sticks out of it by that hair.
+ */
+const endStyles = css`
+  .field {
+    margin-inline-end: 0;
+  }
+`;
