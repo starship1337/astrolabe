@@ -193,8 +193,11 @@ moves a question's hint to the question itself.
 With `hint-position="top"` a question's hint goes with the question, and nothing takes room for it before a hint is
 given:
 - **A field in a line of text** (a gap, a select): a small round "?" right after the field, in its line; the next
-  hint's cost, when it has one, after the "?". A hint given shows in a box under the field's line: after its
-  paragraph or heading, at the end of its list item or table cell, after the boxes of the fields before it there.
+  hint's cost, when it has one, after the "?". The field keeps the "?"'s room at its end and is never wider than its
+  line less that room (`--astl-inline-line`, which inline components read: a field of your own should too), so the "?"
+  never goes on to the next line alone; in a table's cell the field keeps its size and the table scrolls. A hint given
+  shows in a box under the field's line: after its paragraph or heading, at the end of its list item or table cell,
+  after the boxes of the fields before it there.
 - **A block question** (a choice, true or false, matching, ...): the "?" at the end of the question's first line (its
   prompt, or the line that says what to do), which keeps room for it while it shows (the question's `prompt` part,
   which every built-in has); a question of your own without that part gets its "?" at the end of a line above it. The

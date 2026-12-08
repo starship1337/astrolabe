@@ -381,6 +381,25 @@ describe('hint-position="top", fields in a line of text', () => {
     await expectNoSeriousViolations(player);
   });
 
+  it('keeps each "?" in its field\'s line at any width: the field keeps its room, so the "?" never goes on alone', async () => {
+    const player = await play(WORKSHEET, { 'hint-position': 'top' });
+    const selects = [...root(player).querySelectorAll<HTMLElement>('astl-select')];
+    for (let width = 400; width >= 240; width -= 8) {
+      player.style.inlineSize = `${width}px`;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      for (const select of selects) {
+        const field = select.getBoundingClientRect();
+        const button = (
+          byPart(select.nextElementSibling, 'hint-button') as HTMLElement
+        ).getBoundingClientRect();
+        const line = (select.closest('li') as HTMLElement).getBoundingClientRect();
+        expect(middle(button), `${width} px`).toBeGreaterThan(field.top);
+        expect(middle(button), `${width} px`).toBeLessThan(field.bottom);
+        expect(button.right, `${width} px`).toBeLessThanOrEqual(line.right + 0.5);
+      }
+    }
+  });
+
   it('a field in a paragraph: its cost after its "?", its hints after the paragraph; a page\'s hint stays in its row', async () => {
     const player = await mount('gap/gap-help-polish', { 'hint-position': 'top' }, 'en');
     const gap = root(player).querySelector('astl-gap') as HTMLElement;

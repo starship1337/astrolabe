@@ -289,6 +289,8 @@ function anchorOf(element: Element): Element {
 /** Blocks of text a field's hints go after (phrasing only), and those they go into, at their end. */
 const AFTER_LINE = new Set(['p', 'h2', 'h3', 'h4']);
 const INTO_LINE = new Set(['li', 'td', 'th', 'caption', 'figcaption', 'blockquote']);
+/** A table's text, whose fields keep their size (the table scrolls). */
+const CELLS = new Set(['td', 'th', 'caption']);
 
 /**
  * Where a question's hint goes with `hintPosition` `top`: for a field, the innermost block of text it is in (in none,
@@ -807,6 +809,12 @@ export function mountHelp(host: HelpHost): Help {
       if (mark !== null) {
         mark.hidden = top === null || next === null;
         render(mark.hidden ? nothing : html`${button(true)}${costView}`, mark);
+        // A field never takes the "?"'s room in its line (`--astl-inline-line`, which inline components read), but in
+        // a table's cell, whose fields keep their size and make the table scroll instead.
+        const field = entry.top.element as HTMLElement;
+        if (mark.hidden || CELLS.has(entry.top.line.localName))
+          field.style.removeProperty('--astl-inline-line');
+        else field.style.setProperty('--astl-inline-line', 'calc(100% - var(--astl-help-room))');
       }
     }
     // In the row, the button with its cost after it.
@@ -1002,7 +1010,8 @@ export function mountHelp(host: HelpHost): Help {
 // "Check" comes first, then the hint: its cost stays by its button (closer than "Check" is) and wraps under it.
 // With the question the hint is a round "?" in a line of text: `--astl-hint-size` (default 1.75rem, at least 24 px, the
 // WCAG 2.5.8 size a target in a line of text may have), its icon a third of it smaller. After a field it sits in the
-// field's line, its middle on the text's, and the hints given go in a box under that line. A block's box takes no
+// field's line, its middle on the text's, and the hints given go in a box under that line. The field keeps the "?"'s
+// room at its end (a margin the "?" stands in, so it takes no room of its own and never goes to the next line alone). A block's box takes no
 // room until it holds something (the hints given, a problem, what the next one costs, above the block); its "?" stands
 // out of the flow at the end of the block's first line, as tall as a line of the content (the box keeps the content's
 // type; only its texts take the UI's), and the block's `prompt` part keeps that much room at its end while it shows. A
@@ -1011,6 +1020,7 @@ export function mountHelp(host: HelpHost): Help {
 const helpSheet = css`
   .canvas {
     --astl-help-hint: max(24px, var(--astl-hint-size, 1.75rem));
+    --astl-help-room: calc(var(--astl-help-hint) + var(--astl-space-1));
   }
   .canvas .astl-help {
     display: flex;
@@ -1094,8 +1104,11 @@ const helpSheet = css`
   .canvas .astl-help-top[data-corner][data-offer] + *::part(prompt) {
     padding-inline-end: calc(var(--astl-help-hint) + var(--astl-space-2));
   }
+  .canvas :has(+ .astl-help-mark:not([hidden])) {
+    margin-inline-end: var(--astl-help-room);
+  }
   .canvas .astl-help-mark {
-    margin-inline-start: var(--astl-space-1);
+    margin-inline-start: calc(-1 * var(--astl-help-hint));
     vertical-align: middle;
     line-height: 1;
   }
