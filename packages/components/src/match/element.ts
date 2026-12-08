@@ -46,8 +46,9 @@ function holderOf(box: HTMLElement): HTMLElement {
 }
 
 /**
- * The fewest letters of a word a name's box shows that is wider than `room` px, as laid out (a word broken over two
- * lines counts whole); 0 when every word fits.
+ * The fewest letters of a word a name's box shows that does not fit in `room` px with a pixel to spare, as laid out (a
+ * word broken over two lines counts whole); 0 when every word fits. A word a fraction too wide broke anywhere: its
+ * name did not hyphenate.
  */
 function shortestTooWide(box: Element, room: number): number {
   let fewest = 0;
@@ -66,7 +67,7 @@ function shortestTooWide(box: Element, room: number): number {
           range.setEnd(text, word.index + word[0].length);
           let width = 0;
           for (const rect of range.getClientRects()) width += rect.width;
-          if (width <= room + 0.5) continue;
+          if (width <= room - 1) continue;
           const letters = word[0].replace(/[^\p{L}\p{N}]/gu, '').length;
           if (letters > 0 && (fewest === 0 || letters < fewest)) fewest = letters;
         }
@@ -455,6 +456,11 @@ export class MatchElement extends AstlElement {
   /** The names follow their own sizes (`#hyphenate`), a frame later; and that frame. */
   #names: ResizeObserver | null = null;
   #namesFrame = 0;
+  /**
+   * A face loaded (a late web font) changes the words' widths, not always their names' boxes, which the observer
+   * follows: the names are measured again then too.
+   */
+  readonly #fontsLoaded = (): void => this.#hyphenateSoon();
   /** The board's layout follows the host's width (`WidthWatch`): narrow at 30rem or less. */
   readonly #width = new WidthWatch((width) => {
     this.narrow = rems(width) <= NARROW;
@@ -533,12 +539,15 @@ export class MatchElement extends AstlElement {
     this.#board = null;
     if (this.hasUpdated && this.#lines) this.#watch();
     if (this.hasUpdated) this.#watchNames();
+    document.fonts?.addEventListener('loadingdone', this.#fontsLoaded);
+    void document.fonts?.ready.then(this.#fontsLoaded);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.#observer?.disconnect();
     this.#names?.disconnect();
+    document.fonts?.removeEventListener('loadingdone', this.#fontsLoaded);
     cancelAnimationFrame(this.#namesFrame);
     this.#width.stop();
   }
@@ -771,6 +780,8 @@ export class MatchElement extends AstlElement {
   }
 
   #hyphenateSoon(): void {
+    // A source copy inside a player never renders: nothing to measure there (a face loading still calls).
+    if (!this.hasUpdated) return;
     cancelAnimationFrame(this.#namesFrame);
     this.#namesFrame = requestAnimationFrame(() => this.#hyphenate());
   }
@@ -783,12 +794,16 @@ export class MatchElement extends AstlElement {
    */
   #hyphenate(): void {
     for (const box of (this.renderRoot as ShadowRoot).querySelectorAll<HTMLElement>(NAMES)) {
+      // In fractions of a pixel, in the units the words' boxes come in: a whole clientWidth rounded 113.9 px up to 114.
       const holder = holderOf(box);
       const style = getComputedStyle(holder);
+      const px = (value: string) => Number.parseFloat(value) || 0;
       const room =
-        holder.clientWidth -
-        (Number.parseFloat(style.paddingInlineStart) || 0) -
-        (Number.parseFloat(style.paddingInlineEnd) || 0);
+        holder.getBoundingClientRect().width -
+        px(style.borderInlineStartWidth) -
+        px(style.borderInlineEndWidth) -
+        px(style.paddingInlineStart) -
+        px(style.paddingInlineEnd);
       if (room <= 0) continue;
       const letters = shortestTooWide(box, room);
       box.toggleAttribute('data-hyphens', letters > 0);

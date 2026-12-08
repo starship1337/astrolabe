@@ -386,6 +386,56 @@ describe('lines: a narrow board', () => {
     expectNoOverflow(m.container);
   });
 
+  it('[student, phone] never breaks a word without a hyphen: a word a fraction too wide for its side hyphenates its name', async () => {
+    // A word a fraction of a pixel wider than its side (114.3 px in a side of 113.9, read as 114 and given half a pixel)
+    // counted as fitting, so its name did not hyphenate and the word broke anywhere ("najpiękniejs|zych" at 348 px).
+    const m = await mount(byName('match-lines-long-words'), { width: 420 });
+    /** Words that take two lines in a name that does not hyphenate: broken without a hyphen. */
+    const broken: string[] = [];
+    const range = document.createRange();
+    for (let width = 420; width >= 300; width -= 1) {
+      m.container.style.inlineSize = `${width}px`;
+      await resized(m);
+      for (const box of names(m)) {
+        if (getComputedStyle(box).hyphens !== 'manual') continue;
+        for (const slot of box.querySelectorAll('slot')) {
+          for (const node of slot.assignedNodes({ flatten: true })) {
+            const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+            const texts: Text[] = node instanceof Text ? [node] : [];
+            while (walker.nextNode()) texts.push(walker.currentNode as Text);
+            for (const text of texts) {
+              for (const word of text.data.matchAll(/\S+/g)) {
+                range.setStart(text, word.index);
+                range.setEnd(text, word.index + word[0].length);
+                const tops = [...range.getClientRects()]
+                  .filter((r) => r.width > 0)
+                  .map((r) => Math.round(r.top));
+                if (new Set(tops).size > 1) broken.push(`${width} px: ${word[0]}`);
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(broken).toEqual([]);
+  });
+
+  it('measures its names again once a face has loaded, which may change their words and not their boxes', async () => {
+    // A late web font widens a word without resizing the box its observer follows: a choice made in the fallback face
+    // stayed, and the word broke without a hyphen.
+    const m = await mount(byName('match-lines-long-words'), { width: 768 });
+    await resized(m);
+    const [box] = names(m);
+    if (box === undefined) throw new Error('no name');
+    // A choice from another face: nothing about the box changes, so no observer measures it again.
+    box.toggleAttribute('data-hyphens', true);
+    await resized(m);
+    expect(box.hasAttribute('data-hyphens')).toBe(true);
+    document.fonts.dispatchEvent(new Event('loadingdone'));
+    await resized(m);
+    expect(box.hasAttribute('data-hyphens')).toBe(false);
+  });
+
   it('joins the right dots in the narrow layout and after a resize to the wide one and back', async () => {
     const m = await mount(byName('match-lines-long-words'), { width: 330 });
     m.element.setAnswers(
