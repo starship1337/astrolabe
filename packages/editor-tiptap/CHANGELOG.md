@@ -1,5 +1,36 @@
 # @astl/editor-tiptap
 
+## 0.19.5
+
+### Patch Changes
+
+- f4f1342: `field-look="line"` on `<astl-player>` (property `fieldLook`; `box`, a frame round each field, stays the default)
+  draws the fields in running text as a line under each, as in a notebook: a gap, its letter boxes, a select and a drop,
+  with no frame and no fill. After a check the line takes the verdict's colour and edge, thicker (solid, dashed, dotted),
+  so it reads without colour; the focus ring is as ever. It sets the properties the built-in fields now read, which a
+  host may set itself: `--astl-field-edge`, `--astl-field-line`, `--astl-field-verdict-line`, `--astl-field-radius` and
+  `--astl-field-fill`. `<astl-preview>` and `<astl-editor>` pass `field-look` on to their player.
+- 1035ab7: With `hint-position="top"`, a field's explanation goes with the field, as its hints do: once a check brings it, a
+  small round "i" after the field's word (after its verdict, right after its "?"), named "Why? (field 2)" for screen
+  readers, opens it under the field's line. Nothing takes room before that, and the rows under a run of fields no longer
+  stack a "Why?" per field; the field keeps a room for its "i" as for its "?", so a field as wide as its line keeps both
+  in it. A hint and an explanation are one thing to see, drawn by the same code and told apart only by their icon, their
+  label and when they show: the "i" is the same button as the "?" and the explanation the same note as a hint given, so
+  whatever a host sets for one it sets for the other (`hint-position`, `--astl-hint-size`, and the new shared parts
+  `help-button`, `help-icon`, `help-offer`, `help-note`, `help-note-label`), each keeping its own parts too (the hint's
+  as before; the explanation's `why-offer`, `why-button`, `why-icon`, `why`, `why-label`) and its own icon
+  (`--astl-hint-icon`, `--astl-why-icon: bubble` for a speech bubble in place of the "i"). The editor's preview and
+  `<astl-preview>` forward the new parts (`preview-help-note`, ...). Block questions keep their "Why?" in their row, a
+  `help-note` too, and with `hint-position="row"` every explanation stays in its row, as before.
+- Updated dependencies [f4f1342]
+- Updated dependencies [f89b084]
+- Updated dependencies [1035ab7]
+  - @astl/player@0.19.5
+  - @astl/editor@0.19.5
+  - @astl/core@0.19.5
+  - @astl/engine@0.19.5
+  - @astl/tokens@0.19.5
+
 ## 0.19.4
 
 ### Patch Changes

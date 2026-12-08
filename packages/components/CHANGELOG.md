@@ -1,5 +1,28 @@
 # @astl/components
 
+## 0.19.5
+
+### Patch Changes
+
+- f4f1342: `field-look="line"` on `<astl-player>` (property `fieldLook`; `box`, a frame round each field, stays the default)
+  draws the fields in running text as a line under each, as in a notebook: a gap, its letter boxes, a select and a drop,
+  with no frame and no fill. After a check the line takes the verdict's colour and edge, thicker (solid, dashed, dotted),
+  so it reads without colour; the focus ring is as ever. It sets the properties the built-in fields now read, which a
+  host may set itself: `--astl-field-edge`, `--astl-field-line`, `--astl-field-verdict-line`, `--astl-field-radius` and
+  `--astl-field-fill`. `<astl-preview>` and `<astl-editor>` pass `field-look` on to their player.
+- f89b084: Punctuation that closes a word with a field in it stays right after the word's letters or the field, and the field's
+  verdict and "?" come after it, as a footnote's mark does: "wielbłą[d]. ✓ ?" and "(o[ł]ówek), ✓", where the verdict
+  and "?" stood before the full stop or the bracket. Opening punctuation stays before the word, and the word with its
+  punctuation still never breaks. A worked example (`example` on a gap or a select) ends its line a hair after its last
+  letter, and the text right after it follows at once: a full stop after it no longer stands a space away.
+- Updated dependencies [f4f1342]
+- Updated dependencies [f89b084]
+- Updated dependencies [1035ab7]
+  - @astl/player@0.19.5
+  - @astl/core@0.19.5
+  - @astl/engine@0.19.5
+  - @astl/tokens@0.19.5
+
 ## 0.19.4
 
 ### Patch Changes
