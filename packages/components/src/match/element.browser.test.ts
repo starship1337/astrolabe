@@ -332,6 +332,16 @@ describe('lines: a narrow board', () => {
     expectNoOverflow(m.container);
   });
 
+  it('[author] keeps the width its names need in a float, a box that sizes to its content', async () => {
+    const m = await mount(byName('match-lines-long-words'), { width: 1000 });
+    m.element.style.setProperty('float', 'inline-start');
+    await settled(m);
+    // A size container would have no width there: 0 px, every name a letter a line.
+    expect(m.element.getBoundingClientRect().width).toBeGreaterThan(300);
+    for (const name of NAMES) expect(linesOf(m, name), name).toBe(1);
+    expectNoOverflow(m.container);
+  });
+
   it("keeps its sides when a check shows the right partners: a row's solution line wraps at the row's width", async () => {
     const m = await mount(byName('match-polish'), { width: 330 });
     const [rows, columns] = sides(m).map((side) => side.width) as [number, number];
