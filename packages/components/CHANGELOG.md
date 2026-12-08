@@ -1,5 +1,21 @@
 # @astl/components
 
+## 0.18.0
+
+### Patch Changes
+
+- 9238b67: A match with lines on a narrow screen (under 30rem, a phone) gives each side the room its names need, as much as the
+  other while both need more: short names keep their line and long descriptions take the rest, the lines keeping 2rem
+  between the dots. Both sides got half the board, so on a phone descriptions ran to four lines beside a side of short
+  names. Names wrap between words and hyphenate a word in the content's language where it has no room of its own; they
+  broke anywhere, ordinary words included, with no hyphen. A row's correct partner, shown after a check, wraps at
+  the row's width instead of widening its side.
+- Updated dependencies [d590307]
+  - @astl/player@0.18.0
+  - @astl/core@0.18.0
+  - @astl/engine@0.18.0
+  - @astl/tokens@0.18.0
+
 ## 0.17.0
 
 ### Minor Changes
