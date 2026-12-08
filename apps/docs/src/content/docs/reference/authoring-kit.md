@@ -150,10 +150,11 @@ change), `child-choice` (radios of the enum values, or with `options: '<tag>'` a
 children), `check-targets` (a Check element's only: `{ kind: 'check-targets', name: 'for', targets: [{ id, label,
 checked, other }] }`, a checkbox per graded question of its page, written as `for` through an `attribute` change),
 `text` (a badge's only: `{ kind: 'text', name: 'text', label, help, value }`, its text, written whole through a `text` change; its
-shape, fill and colour are `select` fields) and `child-table` (`{ kind: 'child-table', tag, columns: [{ attribute, label, options? }], label, help?, item? }`: a row per
+shape, fill and colour are `select` fields) and `child-table` (`{ kind: 'child-table', tag, columns: [{ attribute, label, options? }], label, help?, item?, present? }`: a row per
 child, named by its text (a child that says nothing by the message `item`, with `n` and the child's attributes, e.g.
 "Field at {at}"), with a text, number or select control per column (with `options`, a child tag, a select of the ids
-of those children by their text: a timeline field's event), Remove per row and Add, through `child-attributes`,
+of those children by their text: a timeline field's event; with `present`, shown only while the element has such a
+child, or one with that attribute: a timeline's markers), Remove per row and Add, through `child-attributes`,
 `child-remove` and `child-add` changes; a crossword's words). An `attribute` field with
 `options: { from, tag }` is a select of the ids of the `tag` children of the element whose id is in the attribute
 `from`, by their text (a drop's answer among the words of its bank `bank`); without the document or that element it

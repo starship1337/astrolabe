@@ -8,7 +8,7 @@ import {
   OPEN_SLOT_KIND,
   type SlotKind,
 } from '@astl/core';
-import { formatNumber, normalise, parseNumber } from './text.js';
+import { formatNumber, normalise, parseFraction, parseNumber } from './text.js';
 
 /** A NormalisationProfile as JSON data (an object type, so it fits JsonObject). */
 export type ProfileData = { readonly [K in keyof NormalisationProfile]: NormalisationProfile[K] };
@@ -26,6 +26,11 @@ export type NumberKey = {
   /** Accepted distance from a value. */
   readonly tolerance: number;
   readonly lang: string;
+  /**
+   * `true`: fractions as typed count too (`3/4`, `-1/2`, `1 1/2`: parseFraction), besides the language's decimals.
+   * Absent in keys written before it: decimals only.
+   */
+  readonly fractions?: true;
 };
 
 export type ChoiceKey = {
@@ -102,8 +107,13 @@ export const numberSlot: SlotKind<NumberKey> = {
   kind: 'number',
   selection: false,
   isKey(key: JsonObject): key is NumberKey {
+    const fractions = Object.hasOwn(key, 'fractions');
     return (
-      hasExactly(key, ['values', 'tolerance', 'lang']) &&
+      hasExactly(
+        key,
+        fractions ? ['values', 'tolerance', 'lang', 'fractions'] : ['values', 'tolerance', 'lang'],
+      ) &&
+      (!fractions || key.fractions === true) &&
       isNonEmptyArray(key.values) &&
       key.values.every((v) => typeof v === 'number' && Number.isFinite(v)) &&
       typeof key.tolerance === 'number' &&
@@ -113,7 +123,7 @@ export const numberSlot: SlotKind<NumberKey> = {
     );
   },
   isCorrect(key: NumberKey, answer: string): boolean {
-    const value = parseNumber(answer, key.lang);
+    const value = (key.fractions === true ? parseFraction(answer) : null) ?? parseNumber(answer, key.lang);
     // The epsilon absorbs binary rounding, e.g. 0.1 + 0.2 against 0.3.
     return value !== null && key.values.some((v) => Math.abs(value - v) <= key.tolerance + 1e-9);
   },

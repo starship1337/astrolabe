@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "lang": "en",
+  "viewHash": "9767d9e32e7c0eefd28389e7504a5b046fbec7abf0e24fae186afba81ad32a10",
+  "pages": ["kfsmxysojuu42fz3d"],
+  "slots": {
+    "kgliswdtokx4326wm": {
+      "kind": "number",
+      "group": "ktofq3h6la5pwb6ot",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "values": [1969],
+        "tolerance": 1,
+        "lang": "en"
+      }
+    },
+    "kkgclbr74vyxfo3nv": {
+      "kind": "number",
+      "group": "ktofq3h6la5pwb6ot",
+      "page": "kfsmxysojuu42fz3d",
+      "key": {
+        "values": [1957],
+        "tolerance": 1,
+        "lang": "en"
+      }
+    }
+  },
+  "groups": [
+    {
+      "id": "ktofq3h6la5pwb6ot",
+      "rule": "all-correct",
+      "points": 1,
+      "slots": ["kgliswdtokx4326wm", "kkgclbr74vyxfo3nv"],
+      "page": "kfsmxysojuu42fz3d"
+    }
+  ]
+}

@@ -148,3 +148,36 @@ it('[author] adds a field, which the issues ask to place on the axis, and names 
       'Field at 1038',
   );
 });
+
+it.each([
+  [
+    'timeline-marks',
+    'astl-timeline-mark',
+    'Znaczniki',
+    '<astl-timeline-mark id="m1" answer="3/4">trzy czwarte',
+  ],
+  ['timeline-points', 'astl-timeline-point', 'Litery do odczytania', '<astl-timeline-point id="p2" at="9">'],
+  [
+    'timeline-place',
+    'astl-timeline-event',
+    'Wydarzenia i ich miejsca',
+    '<astl-timeline-event id="e1" at="1969">',
+  ],
+] as const)(
+  '[author] the %s starter is valid as it comes, and the card shows the table of its way of answering only',
+  async (template, tag, label, written) => {
+    const authoring = authoringFor('pl');
+    const kit = await insert('pl', template);
+    const source = kit.textarea.value;
+    expect(source).toContain(written);
+    expect(authoring.validate(source).issues).toEqual([]);
+    await caretAt(kit, `<${tag} id=`);
+    await waitFor(() => table(kit, tag));
+    expect(text(table(kit, tag).querySelector(':scope > legend'))).toBe(label);
+    const others = ['astl-timeline-slot', 'astl-timeline-mark', 'astl-timeline-point'].filter(
+      (t) => t !== tag,
+    );
+    for (const other of others) expect(table(kit, other), other).toBeNull();
+    if (tag !== 'astl-timeline-event') expect(table(kit, 'astl-timeline-event')).toBeNull();
+  },
+);

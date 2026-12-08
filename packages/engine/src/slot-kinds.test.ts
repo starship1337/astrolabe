@@ -56,6 +56,19 @@ describe('number slot', () => {
     expect(numberSlot.isCorrect(key, 'pół', ctx)).toBe(false);
   });
 
+  it('takes fractions only where the key says so, as a student types them', () => {
+    const quarters = { values: [0.75, 1.5], tolerance: 0, lang: 'pl', fractions: true } as const;
+    expect(numberSlot.isKey(quarters)).toBe(true);
+    expect(numberSlot.isKey({ ...quarters, fractions: false } as unknown as JsonObject)).toBe(false);
+    for (const answer of ['3/4', ' 3 / 4 ', '0,75', '1 1/2', '3/2', '1,5'])
+      expect(numberSlot.isCorrect(quarters, answer, ctx), answer).toBe(true);
+    for (const answer of ['3/5', '1/0', '1 1/2/3', '¾'])
+      expect(numberSlot.isCorrect(quarters, answer, ctx), answer).toBe(false);
+    expect(numberSlot.isCorrect({ ...quarters, values: [-0.5] }, '\u22121/2', ctx)).toBe(true);
+    // A key written without the flag grades as before: a fraction is no number.
+    expect(numberSlot.isCorrect({ values: [0.75], tolerance: 0, lang: 'pl' }, '3/4', ctx)).toBe(false);
+  });
+
   it('shows the first value in the content language', () => {
     expect(numberSlot.solution(key)).toBe('0,5');
     expect(numberSlot.solution({ ...key, lang: 'en' })).toBe('0.5');

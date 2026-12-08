@@ -1,0 +1,27 @@
+[
+  {
+    "name": "no marker moved",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "space": "empty" } }
+  },
+  {
+    "name": "both a year off, within the tolerance",
+    "answers": { "space/moon": "1970", "space/sputnik": "1956" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "space": "correct" } }
+  },
+  {
+    "name": "both far off",
+    "answers": { "space/moon": "1990", "space/sputnik": "1950" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "space": "incorrect" } }
+  },
+  {
+    "name": "one right is nothing when all must be right",
+    "answers": { "space/moon": "1969", "space/sputnik": "1960" },
+    "expect": { "score": 0, "max": 1, "correct": false }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "space/moon": ["1969"] },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "space": "empty" } }
+  }
+]

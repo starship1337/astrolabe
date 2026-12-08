@@ -493,7 +493,7 @@ page lists the kinds its type produces; hosts may register more (`slotKinds` of 
 | Kind | Answer | Graded |
 |---|---|---|
 | `text` | typed text, compared with the normalisation profile (below): a gap's word, a word search's span | yes |
-| `number` | a number in the content language's notation, within a tolerance: a number gap, an item's position | yes |
+| `number` | a number in the content language's notation, within a tolerance (fractions such as `3/4` too where the key allows them): a number gap, an item's position, a value on a timeline | yes |
 | `choice` | one picked value: an option's opaque id, or a fixed public value such as `true` or `false` | yes |
 | `flag` | `"true"` when an option is selected (one slot per option) | yes |
 | `open` | text for the teacher, at most 2000 characters | no |

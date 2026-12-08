@@ -226,6 +226,21 @@ function count(value: string, ch: string): number {
   return n;
 }
 
+/**
+ * A fraction as a student types it: `3/4`, `-1/2`, or a whole number, spaces and a fraction (`1 1/2`, `-2 3/4`); U+2212
+ * is a minus sign and spaces may stand around the slash. Returns its value, or null for anything else (a zero
+ * denominator included). Decimals are parseNumber's.
+ */
+export function parseFraction(text: string): number | null {
+  const s = text.trim().replace(MINUS_SIGN, '-');
+  const match = /^([+-]?)(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/u.exec(s);
+  if (match === null) return null;
+  const [, sign = '', whole = '0', top = '0', bottom = '0'] = match;
+  if (Number(bottom) === 0) return null;
+  const value = Number(whole) + Number(top) / Number(bottom);
+  return sign === '-' ? -value : value;
+}
+
 /** Formats a number for display in the content language: no grouping, decimal comma where the language uses one. */
 export function formatNumber(value: number, lang: string): string {
   let s = String(value);

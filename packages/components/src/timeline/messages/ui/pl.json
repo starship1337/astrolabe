@@ -7,5 +7,20 @@
   "ui.field": "Pole przy {place}",
   "ui.before": "{year} p.n.e.",
   "ui.after": "{year} n.e.",
-  "ui.solution": "Poprawna odpowiedź:"
+  "ui.solution": "Poprawna odpowiedź:",
+  "ui.hint.marks": "Przesuń każdy znacznik na jego wartość: przeciągnij go, stuknij go i miejsce na osi albo użyj strzałek.",
+  "ui.hint.points": "Wpisz wartość przy każdej literze. Ułamki możesz pisać jako 3/4.",
+  "ui.hint.place": "Ułóż karty na osi: przeciągnij kartę, stuknij kartę i miejsce na osi albo naciśnij spację, strzałki i Enter.",
+  "ui.marks": "Co zaznaczyć",
+  "ui.marker": "Znacznik {letter}",
+  "ui.unset": "nie ustawiono",
+  "ui.tray": "Karty do ułożenia",
+  "ui.values": "Wartości przy literach",
+  "ui.value": "Wartość przy literze {letter}",
+  "ui.off": "nie na osi",
+  "ui.announce.pick": "Podniesiono: {name}. Strzałki wybierają miejsce, Enter kładzie, Escape odkłada, Delete zdejmuje z osi.",
+  "ui.announce.target": "{place}",
+  "ui.announce.put": "Położono: {name}, {place}.",
+  "ui.announce.off": "Zdjęto z osi: {name}.",
+  "ui.announce.cancel": "Zostaje, gdzie było: {name}."
 }

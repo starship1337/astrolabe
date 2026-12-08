@@ -3,7 +3,15 @@
  * descriptions and the preview's local grading.
  */
 
-import { type ElementNode, type Engine, isElement, type Node, PAGE_TAG, textContent } from '@astl/core';
+import {
+  type ElementNode,
+  type Engine,
+  type InspectorField,
+  isElement,
+  type Node,
+  PAGE_TAG,
+  textContent,
+} from '@astl/core';
 import { parseHtml } from '@astl/engine';
 import { describe, expect, it } from 'vitest';
 import { builtInEditors } from '../../components/src/editors.js';
@@ -178,10 +186,17 @@ describe.each(fixtures)('$id', (fixture) => {
         f.kind === 'attribute' ? f.name : f.tag;
       const written = el.attrs.variant ?? '';
       const variant = manifest.variants?.values.includes(written) ? written : manifest.variants?.default;
+      // A table for one of a type's ways of answering (`present`) shows only while the element has such children.
+      const shown = (f: InspectorField): boolean => {
+        if (f.kind !== 'child-table' || f.present === undefined) return true;
+        const present = f.present;
+        return childrenWith(el, f.tag).some((c) => present === true || Object.hasOwn(c.attrs, present));
+      };
       const listed = (descriptor?.fields ?? [])
         .filter(
           (f) => f.kind !== 'attribute' || f.variants === undefined || f.variants.includes(variant ?? ''),
         )
+        .filter(shown)
         .map(key);
       expect(model?.fields.map(key)).toEqual([
         ...listed,

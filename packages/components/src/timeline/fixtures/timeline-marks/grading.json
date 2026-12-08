@@ -1,0 +1,32 @@
+[
+  {
+    "name": "no marker moved",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "cwiartki": "empty" } }
+  },
+  {
+    "name": "both markers at their numbers",
+    "answers": { "cwiartki/trzy-czwarte": "0.75", "cwiartki/poltora": "1.5" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "cwiartki": "correct" } }
+  },
+  {
+    "name": "both markers a quarter off",
+    "answers": { "cwiartki/trzy-czwarte": "0.5", "cwiartki/poltora": "1.75" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "cwiartki": "incorrect" } }
+  },
+  {
+    "name": "three quarters right, one and a half at 1",
+    "answers": { "cwiartki/trzy-czwarte": "0.75", "cwiartki/poltora": "1" },
+    "expect": { "score": 0.5, "max": 1, "correct": false, "verdicts": { "cwiartki": "partial" } }
+  },
+  {
+    "name": "a value between two places counts as wrong",
+    "answers": { "cwiartki/trzy-czwarte": "0.7" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "cwiartki": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "cwiartki/trzy-czwarte": 0.75, "cwiartki/poltora": null },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "cwiartki": "empty" } }
+  }
+]

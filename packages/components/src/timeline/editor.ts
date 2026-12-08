@@ -31,6 +31,37 @@ const numbers =
   field(3, '1 1/2', 2) +
   '</astl-timeline>';
 
+/** Markers to set on a number line from 0 to 2 in quarters: three quarters and one and a half. */
+const marks =
+  '<astl-timeline id="{{id}}" min="0" max="2" step="1/4" labels="4" unit>' +
+  '<astl-timeline-mark id="m1" answer="3/4">{{t:template.timelineMarks.mark1}}</astl-timeline-mark>' +
+  '<astl-timeline-mark id="m2" answer="1 1/2">{{t:template.timelineMarks.mark2}}</astl-timeline-mark>' +
+  '</astl-timeline>';
+
+/** Letters to read on an axis from 0 to 20 labelled at 0 and 5 only: 3, 9 and 16. */
+const points =
+  '<astl-timeline id="{{id}}" min="0" max="20" step="1" labels-at="0 5">' +
+  ['3', '9', '16']
+    .map((at, i) => `<astl-timeline-point id="p${i + 1}" at="${at}"></astl-timeline-point>`)
+    .join('') +
+  '</astl-timeline>';
+
+/** Cards to place on years 1950 to 2000, ticked every ten years and placed by the year: the space race. */
+const place =
+  '<astl-timeline id="{{id}}" kind="year" min="1950" max="2000" step="10" snap="1">' +
+  [
+    ['1969', 1],
+    ['1957', 2],
+    ['1990', 3],
+    ['1961', 4],
+  ]
+    .map(
+      ([at, n]) =>
+        `<astl-timeline-event id="e${n}" at="${at}">{{t:template.timelinePlace.event${n}}}</astl-timeline-event>`,
+    )
+    .join('') +
+  '</astl-timeline>';
+
 /** A named starter: a level-3 heading and the instruction, then the axis. */
 const starter = (set: string, axis: string): string =>
   `<h3>{{t:template.${set}.heading}}</h3><p>{{t:template.${set}.prompt}}</p>${axis}`;
@@ -56,6 +87,24 @@ export const timelineEditor: EditorDescriptor = {
       description: 'template.numberLine.description',
       template: starter('numberLine', numbers),
     },
+    {
+      id: 'timeline-marks',
+      label: 'template.timelineMarks',
+      description: 'template.timelineMarks.description',
+      template: starter('timelineMarks', marks),
+    },
+    {
+      id: 'timeline-points',
+      label: 'template.timelinePoints',
+      description: 'template.timelinePoints.description',
+      template: starter('timelinePoints', points),
+    },
+    {
+      id: 'timeline-place',
+      label: 'template.timelinePlace',
+      description: 'template.timelinePlace.description',
+      template: starter('timelinePlace', place),
+    },
   ],
   fields: [
     { kind: 'attribute', name: 'kind', label: 'editor.kind' },
@@ -63,17 +112,46 @@ export const timelineEditor: EditorDescriptor = {
     { kind: 'attribute', name: 'max', label: 'editor.max' },
     { kind: 'attribute', name: 'step', label: 'editor.step' },
     { kind: 'attribute', name: 'labels', label: 'editor.labels', help: 'editor.labelsHelp' },
+    { kind: 'attribute', name: 'labels-at', label: 'editor.labelsAt', help: 'editor.labelsAtHelp' },
     { kind: 'attribute', name: 'unit', label: 'editor.unit' },
+    { kind: 'attribute', name: 'snap', label: 'editor.snap', help: 'editor.snapHelp' },
+    { kind: 'attribute', name: 'tolerance', label: 'editor.tolerance', help: 'editor.toleranceHelp' },
     {
       kind: 'child-table',
       tag: 'astl-timeline-slot',
       label: 'editor.slots',
       help: 'editor.slotsHelp',
       item: 'editor.slot',
+      present: true,
       columns: [
         { attribute: 'at', label: 'editor.at' },
         { attribute: 'answer', label: 'editor.answer', options: 'astl-timeline-event' },
       ],
+    },
+    {
+      kind: 'child-table',
+      tag: 'astl-timeline-mark',
+      label: 'editor.marks',
+      help: 'editor.marksHelp',
+      present: true,
+      columns: [{ attribute: 'answer', label: 'editor.markAnswer' }],
+    },
+    {
+      kind: 'child-table',
+      tag: 'astl-timeline-point',
+      label: 'editor.letters',
+      help: 'editor.lettersHelp',
+      item: 'editor.letter',
+      present: true,
+      columns: [{ attribute: 'at', label: 'editor.at' }],
+    },
+    {
+      kind: 'child-table',
+      tag: 'astl-timeline-event',
+      label: 'editor.places',
+      help: 'editor.placesHelp',
+      present: 'at',
+      columns: [{ attribute: 'at', label: 'editor.placeAt' }],
     },
     {
       kind: 'child-table',

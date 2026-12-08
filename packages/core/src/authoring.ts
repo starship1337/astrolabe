@@ -94,7 +94,8 @@ export interface EditorTemplate {
  *   control for each of `columns` (by the attribute's type: text, number or a select of its enum values; with
  *   `options`, a select of the ids of the element's children with that tag, listed by their text) and a button that
  *   removes it; a button adds a row, a child with a fresh local id and a first value for each required attribute
- *   (e.g. a crossword's words, a timeline's fields and the event of each).
+ *   (e.g. a crossword's words, a timeline's fields and the event of each); with `present`, only while there is such a
+ *   child.
  * - `picture-regions`: zones on the element's picture, one child of `tag` each, drawn with a pointer or typed in
  *   number fields. A zone has `id` (local), `shape` (`rect`, `circle` or `polygon`), `x` and `y` (rect: its top-left
  *   corner; circle: its centre), `width` and `height` (rect), `r` (circle, a share of the width), `points`
@@ -188,6 +189,12 @@ export type InspectorField =
        * from 1) and the child's attributes as parameters, e.g. "Field at {at}". Absent: the kit's "Item n (empty)".
        */
       readonly item?: string;
+      /**
+       * Shown only while the element has a child of `tag` (`true`) or one with this attribute (an attribute's name):
+       * a table for one of a type's ways of answering (a timeline's markers, or its events once they have places).
+       * Absent: always shown.
+       */
+      readonly present?: true | string;
     }
   | {
       readonly kind: 'picture-regions' | 'picture-points';

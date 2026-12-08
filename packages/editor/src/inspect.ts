@@ -609,6 +609,13 @@ function childTable(
 ): ChildTableFieldModel | null {
   const spec = manifest.children.find((c) => c.tag === field.tag);
   if (spec === undefined) return null;
+  // Shown only while the element has such a child (with the attribute named): one of a type's ways of answering.
+  const present = field.present;
+  if (
+    present !== undefined &&
+    !childrenOf(el, field.tag).some((c) => present === true || own(c, present) !== null)
+  )
+    return null;
   const columns = field.columns.flatMap((column): ChildTableColumnModel[] => {
     const attr = spec.attributes.find((a) => a.name === column.attribute);
     if (attr === undefined) return [];

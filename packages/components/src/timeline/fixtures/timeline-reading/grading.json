@@ -1,0 +1,32 @@
+[
+  {
+    "name": "nothing typed",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "odczyt": "empty" } }
+  },
+  {
+    "name": "every value right",
+    "answers": { "odczyt/trzy": "3", "odczyt/dziewiec": "9", "odczyt/szesnascie": "16" },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "odczyt": "correct" } }
+  },
+  {
+    "name": "every value one tick off",
+    "answers": { "odczyt/trzy": "4", "odczyt/dziewiec": "8", "odczyt/szesnascie": "15" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "odczyt": "incorrect" } }
+  },
+  {
+    "name": "16 read as 15, the rest right",
+    "answers": { "odczyt/trzy": "3", "odczyt/dziewiec": "9", "odczyt/szesnascie": "15" },
+    "expect": { "score": 0.666667, "max": 1, "correct": false, "verdicts": { "odczyt": "partial" } }
+  },
+  {
+    "name": "a word is no number",
+    "answers": { "odczyt/trzy": "trzy" },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "odczyt": "incorrect" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "odczyt/trzy": 3 },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "odczyt": "empty" } }
+  }
+]

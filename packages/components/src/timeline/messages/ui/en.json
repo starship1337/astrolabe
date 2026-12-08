@@ -7,5 +7,20 @@
   "ui.field": "Field at {place}",
   "ui.before": "{year} BC",
   "ui.after": "AD {year}",
-  "ui.solution": "Correct answer:"
+  "ui.solution": "Correct answer:",
+  "ui.hint.marks": "Move each marker to its value: drag it, tap it and then a place on the axis, or use the arrow keys.",
+  "ui.hint.points": "Type the value at each letter. You can write fractions as 3/4.",
+  "ui.hint.place": "Place the cards on the axis: drag a card, tap a card and then a place on the axis, or press Space, the arrow keys and Enter.",
+  "ui.marks": "What to mark",
+  "ui.marker": "Marker {letter}",
+  "ui.unset": "not set",
+  "ui.tray": "Cards to place",
+  "ui.values": "Values at the letters",
+  "ui.value": "Value at letter {letter}",
+  "ui.off": "not on the axis",
+  "ui.announce.pick": "Picked: {name}. The arrow keys choose a place, Enter puts it there, Escape puts it back, Delete takes it off the axis.",
+  "ui.announce.target": "{place}",
+  "ui.announce.put": "Put: {name}, {place}.",
+  "ui.announce.off": "Taken off the axis: {name}.",
+  "ui.announce.cancel": "Stays where it was: {name}."
 }

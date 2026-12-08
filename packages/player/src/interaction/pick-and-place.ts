@@ -39,6 +39,11 @@ export interface PickAndPlaceOptions<D> {
   /** Past the last destination comes the first, and back. */
   readonly wrap?: boolean;
   /**
+   * Page Up and Page Down move this many destinations forward and back (a timeline's step of snap places); without
+   * it they stay with the page.
+   */
+  readonly page?: number;
+  /**
    * `follow` (default): a dragged item stays where it is until it is put, `over` names the destination under the
    * pointer and the `box` around the pressed element moves with the pointer; a pick from before the drag stays until
    * the drag ends. Putting an item where it is changes nothing: it goes back.
@@ -206,7 +211,11 @@ export class PickAndPlace<D> implements ReactiveController {
     return false;
   }
 
-  /** Arrow keys (and Home, End) on the picked `item` choose its target; returns true when the key was used. */
+  /**
+   * Arrow keys (and Home, End, and Page Up and Page Down with `page`) on the picked `item` choose its target; from an
+   * item that stands at none of its destinations (a card not yet on a timeline), any move goes to the first. Returns
+   * true when the key was used.
+   */
   keydown(event: KeyboardEvent, item: string): boolean {
     if (this.#host.disabled) return false;
     // A held key repeats clicks: it would pick and put items one after another.
@@ -218,16 +227,22 @@ export class PickAndPlace<D> implements ReactiveController {
     const options = this.#options;
     const list = options.destinations(item);
     const n = list.length;
-    const at = Math.max(0, list.indexOf(this.#target ?? options.current(item)));
-    const delta = arrowDelta(event, options.axis ?? 'both', this.#host);
+    const known = list.indexOf(this.#target ?? options.current(item));
+    const at = Math.max(0, known);
+    const paged = options.page !== undefined && (event.key === 'PageUp' || event.key === 'PageDown');
+    const delta = paged
+      ? (event.key === 'PageUp' ? 1 : -1) * (options.page ?? 1)
+      : arrowDelta(event, options.axis ?? 'both', this.#host);
     let next: number;
-    if (delta !== 0) next = options.wrap ? (at + delta + n) % n : Math.min(Math.max(at + delta, 0), n - 1);
+    if (delta !== 0 && known < 0) next = 0;
+    else if (delta !== 0)
+      next = options.wrap ? (((at + delta) % n) + n) % n : Math.min(Math.max(at + delta, 0), n - 1);
     else if (event.key === 'Home') next = 0;
     else if (event.key === 'End') next = n - 1;
     else return false;
     event.preventDefault();
     const to = list[next];
-    if (next !== at && to !== undefined) {
+    if ((next !== at || known < 0) && to !== undefined) {
       const from = this.#said ?? to;
       this.#target = to;
       this.#said = to;

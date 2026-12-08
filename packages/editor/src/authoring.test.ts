@@ -924,6 +924,13 @@ describe('child tables', () => {
       ['at', 'text'],
       ['answer', 'select'],
     ]);
+    // A table with `present` shows only while there is such a child: none for markers, letters or events' places here.
+    const tags = (html: string) =>
+      (tl.inspect(html)?.fields ?? []).flatMap((f) => (f.kind === 'child-table' ? [f.tag] : []));
+    expect(tags(TL)).toEqual(['astl-timeline-slot', 'astl-timeline-span']);
+    const placing =
+      '<astl-timeline id="t" min="0" max="10" step="1"><astl-timeline-event id="a" at="3">Start</astl-timeline-event></astl-timeline>';
+    expect(tags(placing)).toEqual(['astl-timeline-event', 'astl-timeline-span']);
     // The events by their text (an empty one numbered), whatever a row holds: the inspector adds a value none names.
     expect(table.columns[1]?.options).toEqual([
       { value: 'a', label: 'Start' },

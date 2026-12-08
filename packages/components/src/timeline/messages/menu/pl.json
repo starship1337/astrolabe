@@ -1,5 +1,8 @@
 {
   "editor.description": "Oś lat albo liczb z polami nad nią, w których uczeń wybiera litery wydarzeń albo liczb.",
   "template.timeline.description": "Lata 950-1050 z epoką i czterema wydarzeniami, dwa pola między kreskami",
-  "template.numberLine.description": "Oś od 0 do 2 w ćwiartkach z wyróżnioną jednostką i trzema ułamkami"
+  "template.numberLine.description": "Oś od 0 do 2 w ćwiartkach z wyróżnioną jednostką i trzema ułamkami",
+  "template.timelineMarks.description": "Oś od 0 do 2 w ćwiartkach i dwa znaczniki do przesunięcia na liczby",
+  "template.timelinePoints.description": "Oś od 0 do 20 podpisana tylko przy 0 i 5 i trzy litery do odczytania",
+  "template.timelinePlace.description": "Lata 1950-2000 i cztery karty wydarzeń do ułożenia co rok"
 }

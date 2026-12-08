@@ -107,11 +107,15 @@ const BUDGETS = {
   // 2026-12-08: the canvas measuring its room (`data-tight`, no longer a size container) came to 115.4 / 39.2.
   firstLoad: { raw: 115.5 * KIB, gzip: 39.25 * KIB },
   // A type's own chunks (chunks/<type>-*: its element, its manifest with the student's ui.* messages). 36 / 11 for a
-  // day (2026-10-30), while every element chunk carried its type's whole catalog.
-  element: { raw: 32 * KIB, gzip: 10 * KIB },
+  // day (2026-10-30), while every element chunk carried its type's whole catalog. 32 / 10 until 2026-12-08: the
+  // timeline's four ways of answering in one element (fields, markers, letters to read and cards to place, with their
+  // keys, drags and taps, and its messages in en and pl) came to 35.2 / 11.1, after its styles shared their rules; the
+  // next largest, the crossword, is 27.1 / 8.3.
+  element: { raw: 35.5 * KIB, gzip: 11.25 * KIB },
   // Everything the first use of a type downloads after the first load, shared chunks included (PickAndPlace, the
-  // picture view, Lit directives, block styles), each counted in full, as a page with only this type gets them.
-  elementFirstUse: { raw: 40 * KIB, gzip: 14 * KIB },
+  // picture view, Lit directives, block styles), each counted in full, as a page with only this type gets them. 40 / 14
+  // until 2026-12-08: the timeline's (see `element`) came to 42.6 / 14.2.
+  elementFirstUse: { raw: 43 * KIB, gzip: 14.5 * KIB },
   // The editor loads every built-in type's definition, manifest, catalogs and descriptor (live issues, the preview),
   // about 8 KiB raw / 2.5 KiB gzip each, so its budget grows per type. The fixed part is the measured rest rounded up
   // to the next 10 KiB raw and 2 KiB gzip: 320 / 102 until pictures, open answers, named starters, the picture
@@ -219,8 +223,11 @@ const BUDGETS = {
   // and exact axis, thirteen issues, its fields and two starters, the kit's table column of other children's ids and
   // the name of a row that says nothing, their lines in en and pl) came to 760.8 KiB raw and 236.2 KiB gzip, over
   // 757 / 235. 519 / 159.5 until 2026-12-08: the preview player's canvas measuring its room came to 761.3 KiB raw,
-  // over 761.
-  editorFirstLoad: (types) => ({ raw: (519.5 + 11 * types) * KIB, gzip: (159.5 + 3.5 * types) * KIB }),
+  // over 761. 519.5 / 159.5 until 2026-12-08: the timeline's markers, letters to read and cards to place (the
+  // engine's fractions in typed numbers, the definition's three new ways of answering and eleven issues, the kit's
+  // tables of the children present and three starters, their lines in en and pl) came to 775.9 KiB raw and 240.6 KiB
+  // gzip, over 761.5 / 236.5.
+  editorFirstLoad: (types) => ({ raw: (534.5 + 11 * types) * KIB, gzip: (163.75 + 3.5 * types) * KIB }),
   // Everything a view with styles or layouts downloads after the first load: the allow-list and the stylesheet.
   // Measured 10.1 / 4.5 on 2026-11-06. 12 / 5 until 2026-12-06: badges, which load it too, and their look in every
   // shape and fill (tokens' badge.ts) came to 13.4 / 5.6. 14 / 6 until 2026-12-06: frames, which load it too, their
@@ -299,7 +306,10 @@ const BUDGETS = {
   // target square, came to 1662.7 / 477.8. 1663 / 478.25 until 2026-12-08: that measure on a mark, a resize applied a
   // frame later (no ResizeObserver loop), came to 1663.2 / 478.0. 1663.5 / 478.25 until 2026-12-08: true or false, a
   // picture with labels and the player's canvas measuring their width (no size containers) came to 1664.6 / 478.4.
-  standalone: { raw: 1665 * KIB, gzip: 478.5 * KIB },
+  // 1665 / 478.5 until 2026-12-08: the timeline's markers, letters to read and cards to place (the engine's fractions,
+  // the definition, the element's three new ways of answering, the kit's tables and starters, their messages) came to
+  // 1692.9 / 485.7.
+  standalone: { raw: 1693.5 * KIB, gzip: 486 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

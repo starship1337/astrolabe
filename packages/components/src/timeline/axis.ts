@@ -100,3 +100,50 @@ export const tickValue = (axis: Axis, k: number): Fraction =>
 /** Where `value` stands on the axis, from 0 (its first tick) to 1 (its last). */
 export const share = (axis: Axis, value: Fraction): number =>
   toNumber(subtract(value, axis.min)) / toNumber(subtract(axis.max, axis.min));
+
+/** At most this many places a marker or a card can stand on: arrow keys walk them one by one. */
+export const MAX_SNAPS = 1001;
+
+/** The places markers and cards stand on: from `min` every `snap`, and how many there are. */
+export interface Snap {
+  readonly by: Fraction;
+  readonly count: number;
+}
+
+/**
+ * The snap of an axis, as written (null or empty: the step), or `'snap'` when it is no snap of this axis: a positive
+ * value the step is a whole number of, at most MAX_SNAPS places.
+ */
+export function snapOf(axis: Axis, text: string | null): Snap | 'snap' {
+  const by = text === null || text.trim() === '' ? axis.step : parseValue(text);
+  if (by === null || by.n <= 0) return 'snap';
+  const perStep = stepsTo({ n: 0, d: 1 }, by, axis.step);
+  if (perStep === null || perStep < 1) return 'snap';
+  const count = perStep * (axis.ticks - 1) + 1;
+  return count > MAX_SNAPS ? 'snap' : { by, count };
+}
+
+/** The value of snap place `k`, from 0. */
+export const snapValue = (axis: Axis, snap: Snap, k: number): Fraction =>
+  add(axis.min, fraction(snap.by.n * k, snap.by.d) as Fraction);
+
+/** The snap place `value` stands on, from 0, or null when it stands between two or off the axis. */
+export function snapIndex(axis: Axis, snap: Snap, value: Fraction): number | null {
+  const k = stepsTo(axis.min, snap.by, value);
+  return k !== null && k >= 0 && k < snap.count ? k : null;
+}
+
+/**
+ * A value as an answer carries it: a plain decimal (`0.75`, `1969`, `-753`), read back the same in any language
+ * (graded with the key's language `en`). A third's decimal is the float's shortest exact form.
+ */
+export const answerOf = (value: Fraction): string => String(toNumber(value));
+
+/** The snap place an answer stands on, or null: an answer is a decimal on one of the axis' snap places. */
+export function snapOfAnswer(axis: Axis, snap: Snap, answer: string): number | null {
+  const value = Number(answer.trim());
+  if (answer.trim() === '' || !Number.isFinite(value)) return null;
+  const k = Math.round((value - toNumber(axis.min)) / toNumber(snap.by));
+  if (k < 0 || k >= snap.count) return null;
+  return Math.abs(toNumber(snapValue(axis, snap, k)) - value) < 1e-9 ? k : null;
+}

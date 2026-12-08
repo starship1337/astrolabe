@@ -1,0 +1,52 @@
+[
+  {
+    "name": "no card placed",
+    "answers": {},
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "kosmos": "empty" } }
+  },
+  {
+    "name": "every card at its year",
+    "answers": {
+      "kosmos/ksiezyc": "1969",
+      "kosmos/sputnik": "1957",
+      "kosmos/hubble": "1990",
+      "kosmos/gagarin": "1961"
+    },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "kosmos": "correct" } }
+  },
+  {
+    "name": "every card within two years",
+    "answers": {
+      "kosmos/ksiezyc": "1971",
+      "kosmos/sputnik": "1955",
+      "kosmos/hubble": "1988",
+      "kosmos/gagarin": "1963"
+    },
+    "expect": { "score": 1, "max": 1, "correct": true, "verdicts": { "kosmos": "correct" } }
+  },
+  {
+    "name": "every card a decade off",
+    "answers": {
+      "kosmos/ksiezyc": "1979",
+      "kosmos/sputnik": "1967",
+      "kosmos/hubble": "1980",
+      "kosmos/gagarin": "1951"
+    },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "kosmos": "incorrect" } }
+  },
+  {
+    "name": "Gagarin and the satellite swapped, the rest right",
+    "answers": {
+      "kosmos/ksiezyc": "1969",
+      "kosmos/sputnik": "1961",
+      "kosmos/hubble": "1990",
+      "kosmos/gagarin": "1957"
+    },
+    "expect": { "score": 0.5, "max": 1, "correct": false, "verdicts": { "kosmos": "partial" } }
+  },
+  {
+    "name": "malformed answers count as unanswered",
+    "answers": { "kosmos/ksiezyc": 1969, "kosmos/sputnik": true },
+    "expect": { "score": 0, "max": 1, "correct": false, "verdicts": { "kosmos": "empty" } }
+  }
+]

@@ -322,6 +322,31 @@ describe('PickAndPlace: keyboard', () => {
     expect([host.pick.target, host.announced]).toEqual(['y', ['pick a - -', 'target a y -']]);
   });
 
+  it('with page, Page Up and Page Down move that many destinations, stopping at the ends', async () => {
+    const host = await mount<ZonesHost>(zones({ page: 2 }));
+    button(host, 'a').focus();
+    await userEvent.keyboard(' ');
+    const targets: string[] = [];
+    for (const name of ['{PageUp}', '{PageUp}', '{PageDown}', '{ArrowUp}']) {
+      await userEvent.keyboard(name);
+      await settle(host);
+      targets.push(host.pick.target ?? 'none');
+    }
+    expect(targets).toEqual(['y', 'y', '', '']);
+  });
+
+  it('from no destination (an item that stands at none of them), any move goes to the first', async () => {
+    for (const key of ['{ArrowDown}', '{ArrowUp}', '{PageDown}']) {
+      document.body.replaceChildren();
+      const host = await mount<ZonesHost>(zones({ destinations: () => ['x', 'y'], page: 1 }));
+      button(host, 'a').focus();
+      await userEvent.keyboard(' ');
+      await userEvent.keyboard(key);
+      await settle(host);
+      expect(host.pick.target, key).toBe('x');
+    }
+  });
+
   it('follows the writing direction: ArrowLeft goes on in right-to-left text', async () => {
     const host = await mount<ZonesHost>(zones(), 'rtl');
     button(host, 'a').focus();
