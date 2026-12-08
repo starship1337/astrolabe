@@ -42,7 +42,10 @@ export const matchManifest: ComponentManifest = {
     },
   ],
   scoring: { default: 'per-row', modes: { 'per-row': 'proportional', all: 'all-correct' } },
-  /** `grid`: a table of radios (cards on a phone). `lines`: join each row to its partner with a line. */
+  /**
+   * `grid`: a table of radios (cards on a phone). `lines`: join each row to its partner with a line (on a phone each
+   * side as wide as its names need).
+   */
   variants: { default: 'grid', values: ['grid', 'lines'] },
   slotKinds: ['choice'],
   issues: [

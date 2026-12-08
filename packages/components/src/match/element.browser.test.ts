@@ -279,6 +279,75 @@ describe('lines: joining and removing', () => {
   });
 });
 
+describe('lines: a narrow board', () => {
+  const NAMES = ['Pszczelarz', 'Weterynarz', 'Przewodnik', 'Kominiarz'];
+  const WORKS = [
+    'opiekuje się pszczołami i zbiera z uli słodki miód',
+    'leczy zwierzęta domowe i gospodarskie',
+    'oprowadza wycieczki po najpiękniejszych zabytkach',
+    'czyści przewody kominowe w kamienicach',
+  ];
+  const sides = (m: Mounted) =>
+    [...m.root.querySelectorAll<HTMLElement>('.side')].map((side) => side.getBoundingClientRect());
+  /** How many lines the name of the item `label` takes. */
+  const linesOf = (m: Mounted, label: string) => {
+    const range = document.createRange();
+    range.selectNodeContents([...m.element.children].find((c) => c.textContent?.trim() === label) as Node);
+    return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+  };
+
+  it('[student, phone] on a 390 px screen: short names keep their line, long ones take the rest, 2rem for the lines', async () => {
+    // A question 306 px wide, as a 390 px screen gives one in a task: the test canvas pads it by 12 px.
+    const m = await mount(byName('match-lines-long-words'), { width: 330 });
+    const [rows, columns] = sides(m) as [DOMRect, DOMRect];
+    for (const name of NAMES) expect(linesOf(m, name), name).toBe(1);
+    expect(columns.width).toBeGreaterThan(rows.width + 20);
+    expect(Math.round(columns.left - rows.right)).toBeGreaterThanOrEqual(32);
+    expectNoOverflow(m.container);
+    // Words go to the next line whole or hyphenated in the content's language, never broken anywhere.
+    const text = getComputedStyle(tile(m, WORKS[2] as string).querySelector('.text') as Element);
+    expect([text.hyphens, text.overflowWrap]).toEqual(['auto', 'break-word']);
+    // Wide, the sides share the board evenly, as before.
+    m.container.style.inlineSize = '768px';
+    await settled(m);
+    const [wideRows, wideColumns] = sides(m) as [DOMRect, DOMRect];
+    expect(Math.abs(wideRows.width - wideColumns.width)).toBeLessThanOrEqual(1);
+  });
+
+  it('joins the right dots in the narrow layout and after a resize to the wide one and back', async () => {
+    const m = await mount(byName('match-lines-long-words'), { width: 330 });
+    m.element.setAnswers(
+      Object.fromEntries(NAMES.map((name, i) => [idOf(m, name), idOf(m, WORKS[i] as string)])),
+    );
+    await settled(m);
+    const all = () => NAMES.every((name, i) => joinsDots(m, name, WORKS[i] as string));
+    expect(all()).toBe(true);
+    m.container.style.inlineSize = '768px';
+    await settled(m);
+    expect(all()).toBe(true);
+    m.container.style.inlineSize = '236px';
+    await settled(m);
+    expect(all()).toBe(true);
+    expectNoOverflow(m.container);
+  });
+
+  it("keeps its sides when a check shows the right partners: a row's solution line wraps at the row's width", async () => {
+    const m = await mount(byName('match-polish'), { width: 330 });
+    const [rows, columns] = sides(m).map((side) => side.width) as [number, number];
+    m.element.solution = {
+      [idOf(m, 'Warszawa')]: idOf(m, 'Polska'),
+      [idOf(m, 'Berlin')]: idOf(m, 'Niemcy'),
+      [idOf(m, 'Paryż')]: idOf(m, 'Francja'),
+    };
+    await settled(m);
+    expect(m.root.querySelectorAll('.tile > .astl-solution')).toHaveLength(3);
+    // The line ("Poprawna odpowiedź: Niemcy") wraps under the name; only its own padding counts towards the side.
+    const [after, otherSide] = sides(m).map((side) => side.width) as [number, number];
+    expect(after).toBeLessThanOrEqual(rows + 25);
+    expect(otherSide).toBe(columns);
+  });
+});
+
 describe('lines: the select fallback', () => {
   it('[screen-reader student] joins without drawing: lines appear, and grading matches the grid of the same source', async () => {
     const model = byName('match-polish');

@@ -40,7 +40,7 @@ const slotOf = (index: number): number => (index % 8) + 1;
  *   first), or choose the partner with the arrow keys and press Enter; or drag from one to the other (a touch after
  *   a long press). Tapping a line, pressing a picked row again, or Delete and Backspace on a row remove its line.
  *   Lines are for the eye only: the buttons say what they are joined to, and a disclosure offers one native select
- *   per row.
+ *   per row. Narrower than 30rem, each side takes the room its names need and the other the rest.
  */
 export class MatchElement extends AstlElement {
   static override manifest: ComponentManifest = matchManifest;
@@ -88,17 +88,24 @@ export class MatchElement extends AstlElement {
       .tile {
         border-color: var(--astl-outline);
       }
-      .label,
-      .column,
-      .text {
-        min-inline-size: 0;
-        overflow-wrap: anywhere;
-      }
       .options {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: var(--astl-space-2);
+      }
+    `,
+    // Names wrap between words; a word wraps only where it has no room of its own: hyphenated in the content's language
+    // (a long word, no part under three letters), else broken where it must be (an address). Breaking anywhere split
+    // ordinary words without a hyphen wherever a side was short of room.
+    css`
+      .label,
+      .column,
+      .text {
+        min-inline-size: 0;
+        overflow-wrap: break-word;
+        hyphens: auto;
+        hyphenate-limit-chars: 6 3 3;
       }
     `,
     // Selected: an option takes the fill and the bar of optionStyles, a picked tile the same here; in hc also bold text
@@ -219,12 +226,25 @@ export class MatchElement extends AstlElement {
     `,
     // Lines: rows on the inline-start side, columns on the inline-end side, the lines between them. The SVG lies
     // under the tiles, so a press near a dot reaches the tile; only the wide, invisible stroke of a line takes taps.
+    // The sides share the board evenly; on a narrow one (under 30rem, the room the block gets: a phone) each side takes
+    // the room its names need, while both need more each as much as the other, so short names keep their line and long
+    // ones take the rest, and the lines keep 2rem between the dots. The host is the container, as in true-false: an
+    // inner one lost the board's layout boxes in Chromium once a hand-in locked it.
     css`
+      :host([variant='lines']) {
+        container-type: inline-size;
+      }
       .board {
         position: relative;
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(var(--astl-space-7), 0.4fr) minmax(0, 1fr);
         align-items: center;
+      }
+      @container (max-inline-size: 30rem) {
+        .board {
+          grid-template-columns: minmax(0, max-content) var(--astl-space-6) minmax(0, max-content);
+          justify-content: space-between;
+        }
       }
       .side {
         display: flex;
@@ -260,7 +280,7 @@ export class MatchElement extends AstlElement {
     `,
     // A tile: its button, the verdict icon (at the end, on a line of its own when the text needs the room) and a dot
     // on the edge facing the other side: a ring in the row's palette colour, filled once joined (also under forced
-    // colours). The solution line wraps under them.
+    // colours). The solution line wraps under them, at their width: it never widens its side after a check.
     css`
       .tile {
         --astl-match-ink: var(--astl-outline);
@@ -299,6 +319,7 @@ export class MatchElement extends AstlElement {
         flex-basis: 100%;
         padding-inline: var(--astl-space-3);
         padding-block-end: var(--astl-space-2);
+        contain: inline-size;
       }
       .dot {
         position: absolute;
@@ -320,7 +341,8 @@ export class MatchElement extends AstlElement {
       }
     `,
     // The disclosure with one native select per row: another way to answer, so it stays quiet under the board, in the
-    // muted ink, never the accent.
+    // muted ink, never the accent. A select is no wider than its row: a long partner shows cut in it on a phone, and
+    // whole in its list.
     css`
       .fallback {
         margin-block-start: var(--astl-space-4);
@@ -334,6 +356,7 @@ export class MatchElement extends AstlElement {
       }
       .pick {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--astl-space-1);
         margin-block-start: var(--astl-space-3);
       }
