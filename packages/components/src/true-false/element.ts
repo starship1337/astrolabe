@@ -14,6 +14,7 @@ import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { blockStyles } from '../block-styles.js';
 import { optionStyles } from '../option-styles.js';
+import { rems, WidthWatch } from '../width-watch.js';
 import { trueFalseManifest } from './manifest.js';
 import { trueFalseUiMessages } from './ui-messages.js';
 
@@ -40,15 +41,14 @@ export class TrueFalseElement extends AstlElement {
 
   static override properties: PropertyDeclarations = {
     picked: { state: true },
+    wide: { state: true },
   };
 
   // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
   static override styles: CSSResultGroup = [
-    // The rows follow the width the block gets, not the viewport (players sit in any layout).
+    // The rows follow the width the block gets (`data-wide` from 36rem, measured: see `wide`), not the viewport
+    // (players sit in any layout).
     css`
-      :host {
-        container-type: inline-size;
-      }
       .statements {
         display: flex;
         flex-direction: column;
@@ -58,7 +58,7 @@ export class TrueFalseElement extends AstlElement {
     // Narrow: the statement, its pair across the full width under it, then its verdict and solution. The two buttons
     // share the row in equal halves while both names fit whole, else one per row (a column of a layout can be narrower
     // than the pair): a name never hyphenates and breaks inside a word only when that word is wider than the row. Wide
-    // (see the container query): the pair beside the statement, the same width in every row, at most half of it (long
+    // (`data-wide`): the pair beside the statement, the same width in every row, at most half of it (long
     // button names wrap between words). A row without a verdict or a solution has no third line, so pristine rows stay
     // compact.
     css`
@@ -94,14 +94,12 @@ export class TrueFalseElement extends AstlElement {
         hyphens: manual;
         overflow-wrap: break-word;
       }
-      @container (min-inline-size: 36rem) {
-        .statement {
-          grid-template-columns: minmax(0, 1fr) fit-content(50%);
-        }
-        .pair {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-        }
+      .statements[data-wide] .statement {
+        grid-template-columns: minmax(0, 1fr) fit-content(50%);
+      }
+      .statements[data-wide] .pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
       }
     `,
     // The statement's number: a column of its own, so a long statement wraps under its text, not under the number. A
@@ -189,10 +187,33 @@ export class TrueFalseElement extends AstlElement {
 
   /** Answers by statement id. */
   declare protected picked: ReadonlyMap<string, Value>;
+  /**
+   * The block is 36rem wide or more. Measured, not queried: as a size container the element took no width in a float
+   * or in any other box sized by its content (0 px).
+   */
+  declare protected wide: boolean;
+  readonly #width = new WidthWatch((width) => {
+    this.wide = rems(width) >= 36;
+  });
 
   constructor() {
     super();
     this.picked = new Map();
+    this.wide = false;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (this.hasUpdated) this.#width.watch(this.renderRoot.querySelector('.astl-width-mark'));
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#width.stop();
+  }
+
+  protected override updated(): void {
+    this.#width.watch(this.renderRoot.querySelector('.astl-width-mark'));
   }
 
   /** `<astl-statement>` children in view order. */
@@ -249,12 +270,12 @@ export class TrueFalseElement extends AstlElement {
       names === null
         ? this.t('ui.hint', { count })
         : this.t('ui.hintNamed', { count, yes: names.true, no: names.false });
-    return html`<fieldset part="true-false">
+    return html`<div class="astl-width-mark"></div><fieldset part="true-false">
       <legend part="prompt">
         <slot data-tag="astl-prompt"></slot>
         <span class="hint" lang=${ui.lang}><bdi>${hint}</bdi></span>
       </legend>
-      <div class="statements" data-digits=${String(count).length}>
+      <div class="statements" data-digits=${String(count).length} ?data-wide=${this.wide}>
         ${repeat(
           statements,
           (statement) => statement.id,

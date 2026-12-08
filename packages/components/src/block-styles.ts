@@ -18,6 +18,12 @@ export const blockStyles: CSSResultGroup = [
   // button in its card), and `astl-box` shows the box's `data-verdict` in its border (colour and style) and its fill
   // (the verdict's soft colour: the same rule in every type, the fields in running text included). The verdict's fill
   // replaces a pick's or a group's.
+  // The mark an element measures its own width on (`WidthWatch`, width-watch.ts): a line of no height across it.
+  css`
+    .astl-width-mark {
+      block-size: 0;
+    }
+  `,
   css`
     :host([hidden]) {
       display: none;

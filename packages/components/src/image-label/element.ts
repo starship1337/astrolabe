@@ -14,6 +14,7 @@ import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { blockStyles } from '../block-styles.js';
 import { aspectOf, percent, pictureStyles, renderPicture, styles } from '../picture-view.js';
+import { rems, WidthWatch } from '../width-watch.js';
 import { imageLabelManifest } from './manifest.js';
 import { imageLabelUiMessages } from './ui-messages.js';
 
@@ -38,25 +39,22 @@ export class ImageLabelElement extends AstlElement {
     values: { state: true },
     active: { state: true },
     loaded: { state: true },
+    wide: { state: true },
   };
 
   // Notes on the rules are JS comments between css parts: inside a css literal they would ship to every student.
   static override styles: CSSResultGroup = [
-    // The picture and the fields side by side where the element has the room, one under the other otherwise.
+    // The picture and the fields side by side where the element has the room (`data-wide` from 34rem, measured: see
+    // `wide`), one under the other otherwise.
     css`
-      fieldset {
-        container-type: inline-size;
-      }
       .layout {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: var(--astl-space-3);
         align-items: start;
       }
-      @container (inline-size >= 34rem) {
-        .layout {
-          grid-template-columns: minmax(0, 3fr) minmax(12rem, 2fr);
-        }
+      fieldset[data-wide] .layout {
+        grid-template-columns: minmax(0, 3fr) minmax(12rem, 2fr);
       }
       .group-verdict {
         margin-block: var(--astl-space-3) 0;
@@ -92,12 +90,10 @@ export class ImageLabelElement extends AstlElement {
         z-index: 1;
         forced-color-adjust: none;
       }
-      @container (inline-size < 34rem) {
-        .pin {
-          --size: 1.5rem;
-          border-width: var(--astl-outline-width);
-          font-size: var(--astl-size-small);
-        }
+      fieldset:not([data-wide]) .pin {
+        --size: 1.5rem;
+        border-width: var(--astl-outline-width);
+        font-size: var(--astl-size-small);
       }
       @media (prefers-reduced-motion: reduce) {
         .pin {
@@ -186,11 +182,35 @@ export class ImageLabelElement extends AstlElement {
   /** The loaded picture's width over its height; null until it loads. */
   declare protected loaded: number | null;
 
+  /**
+   * The fieldset's room is 34rem or more. Measured, not queried: as a size container the fieldset took no width in a
+   * float or in any other box sized by its content (0 px).
+   */
+  declare protected wide: boolean;
+  readonly #width = new WidthWatch((width) => {
+    this.wide = rems(width) >= 34;
+  });
+
   constructor() {
     super();
     this.values = new Map();
     this.active = null;
     this.loaded = null;
+    this.wide = false;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (this.hasUpdated) this.#width.watch(this.renderRoot.querySelector('.astl-width-mark'));
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#width.stop();
+  }
+
+  protected override updated(): void {
+    this.#width.watch(this.renderRoot.querySelector('.astl-width-mark'));
   }
 
   /** `<astl-image-label-pin>` children, in view order. */
@@ -222,11 +242,12 @@ export class ImageLabelElement extends AstlElement {
   protected override render(): TemplateResult {
     const ui = this.uiLanguage;
     const pins = this.pins;
-    return html`<fieldset part="image-label">
+    return html`<fieldset part="image-label" ?data-wide=${this.wide}>
       <legend part="prompt">
         <slot data-tag="astl-prompt"></slot>
         <span class="hint" lang=${ui.lang}><bdi>${this.t('ui.hint')}</bdi></span>
       </legend>
+      <div class="astl-width-mark"></div>
       <div class="layout">
         ${renderPicture(
           this,

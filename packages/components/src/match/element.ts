@@ -16,6 +16,7 @@ import {
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { blockStyles } from '../block-styles.js';
 import { optionStyles } from '../option-styles.js';
+import { rems, WidthWatch } from '../width-watch.js';
 import { matchManifest } from './manifest.js';
 import { matchUiMessages } from './ui-messages.js';
 
@@ -243,9 +244,6 @@ export class MatchElement extends AstlElement {
         grid-template-columns: minmax(0, max-content) var(--astl-space-6) minmax(0, max-content);
         justify-content: space-between;
       }
-      .mark {
-        block-size: 0;
-      }
       .side {
         display: flex;
         flex-direction: column;
@@ -400,12 +398,13 @@ export class MatchElement extends AstlElement {
   #aim: string | null = null;
   /** A press turned into a drag: the click after its release is not a tap. */
   #dragged = false;
+  /** The lines follow the board's size. */
   #observer: ResizeObserver | null = null;
-  /** What the observer follows: the mark (the host's width) and the board (where the lines go). */
-  #observed: readonly [Element, Element] | null = null;
-  /** The mark's last width, 0 while hidden; and the frame a resize applies in. */
-  #widthSeen = 0;
-  #widthFrame = 0;
+  #board: Element | null = null;
+  /** The board's layout follows the host's width (`WidthWatch`): narrow at 30rem or less. */
+  readonly #width = new WidthWatch((width) => {
+    this.narrow = rems(width) <= NARROW;
+  });
 
   /**
    * Joining with the keyboard, taps or a drag: an item (a row or a column) is picked; its destinations are "no
@@ -477,21 +476,21 @@ export class MatchElement extends AstlElement {
   override connectedCallback(): void {
     super.connectedCallback();
     // Measured again where it is now.
-    this.#observed = null;
+    this.#board = null;
     if (this.hasUpdated && this.#lines) this.#watch();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.#observer?.disconnect();
-    cancelAnimationFrame(this.#widthFrame);
+    this.#width.stop();
   }
 
   protected override render(): TemplateResult {
     const ui = this.uiLanguage;
     const lines = this.#lines;
     const group = this.groupVerdict;
-    return html`${lines ? html`<div class="mark"></div>` : nothing}<fieldset part="match">
+    return html`${lines ? html`<div class="astl-width-mark"></div>` : nothing}<fieldset part="match">
       <legend part="prompt">
         <slot class="prompt-slot"></slot>
         <span class="hint" lang=${ui.lang}><bdi>${this.t(lines ? 'ui.hint.lines' : 'ui.hint.grid')}</bdi></span>
@@ -699,47 +698,18 @@ export class MatchElement extends AstlElement {
     this.#draw();
   }
 
-  /**
-   * The board's layout follows the host's width, read on the mark (a line of no height across the host, which the
-   * board's layout never resizes in the flow), and the lines follow the board: on resize and once fonts are loaded.
-   * Measured at once when the board is laid out, before it is painted. A resize applies a frame later, outside the
-   * observer's delivery: in a box sized by its content the board's layout changes the host's width, which would loop
-   * (a ResizeObserver loop error). Only a board just shown (from a hidden page) applies at once, so a phone never sees
-   * the wide board for a frame; in the flow that changes nothing the observer follows, and in a box sized by its
-   * content (a float) it may report that loop, once, as the player's own width may.
-   */
+  /** The board's layout follows the host's width (on its mark), and the lines its size and the fonts once loaded. */
   #watch(): void {
     const root = this.renderRoot as ShadowRoot;
-    const mark = root.querySelector('.mark');
+    this.#width.watch(root.querySelector('.astl-width-mark'));
     const board = root.querySelector('.board');
-    if (mark === null || board === null || typeof ResizeObserver !== 'function') return;
-    if (this.#observed?.[0] === mark && this.#observed[1] === board) return;
-    this.#observer ??= new ResizeObserver((entries) => {
-      const seen = entries.find((entry) => entry.target === this.#observed?.[0]);
-      if (seen !== undefined) {
-        const width = seen.contentRect.width;
-        const shown = this.#widthSeen === 0;
-        this.#widthSeen = width;
-        cancelAnimationFrame(this.#widthFrame);
-        if (shown) this.#measured(width);
-        else this.#widthFrame = requestAnimationFrame(() => this.#measured(width));
-      }
-      this.#draw();
-    });
-    this.#observer.disconnect();
-    this.#observed = [mark, board];
-    this.#widthSeen = mark.clientWidth;
-    this.#measured(this.#widthSeen);
-    this.#observer.observe(mark);
+    if (board === this.#board) return;
+    this.#board = board;
+    this.#observer?.disconnect();
+    if (board === null || typeof ResizeObserver !== 'function') return;
+    this.#observer ??= new ResizeObserver(() => this.#draw());
     this.#observer.observe(board);
     void document.fonts.ready.then(() => this.#draw());
-  }
-
-  /** Narrow at 30rem or less, in the page's root font size; a hidden board (0 wide) keeps what it had. */
-  #measured(width: number): void {
-    if (width === 0) return;
-    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    this.narrow = width <= NARROW * rem;
   }
 
   // Joining
