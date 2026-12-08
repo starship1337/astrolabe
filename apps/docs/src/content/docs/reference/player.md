@@ -241,7 +241,9 @@ A field in running text is kept with what is glued to it: the letters and punctu
 its "?". A line never breaks between a field and its letters, before its "?" or before a full stop after it; a word
 wider than its whole line still breaks between its letters, as a long word does, never right next to a field, so the
 player never scrolls sideways. Where letters follow a field, its verdict and correct answer show at the end of the
-word ("bia[ł]e ✓"), never inside it, its "?" after them; screen readers still get them on the field. Two fields of
+word ("bia[ł]e ✓"), never inside it, its "?" after them; punctuation that closes the word stays right after its
+letters or the field, and the verdict and "?" come after it, as a footnote's mark does ("wielbłą[d]. ✓ ?",
+"(o[ł]ówek), ✓"), while opening punctuation stays before; screen readers still get them on the field. Two fields of
 one word ("k[o]t[e]k") have their "?" side by side after it; they part only where the word is wider than its whole
 line with them, the later "?" then going on to the next line. Only the
 mounted copy changes (spans the player adds around each such word): the view, the answers and an editor's source stay
