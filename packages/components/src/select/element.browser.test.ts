@@ -579,6 +579,29 @@ describe("astl-select, dropdown: a list in the components' style (the APG select
     }
   });
 
+  it('Given short options (a letter or two), Then it is as wide as the longest and keeps that width once one is picked; it shows "…" for "Choose…", the word kept for screen readers; a host keeps the word with --astl-select-choose: full', async () => {
+    const { select } = await mount(['rz', 'sz'], { locale: 'pl' });
+    const field = combobox(select);
+    const placeholder = field.querySelector('[part~="placeholder"]') as HTMLElement;
+    expect([...placeholder.querySelectorAll('[aria-hidden="true"]')].map((el) => el.textContent)).toEqual([
+      '…',
+    ]);
+    expect(placeholder.querySelector('.astl-vh')?.textContent).toBe('Wybierz…');
+    const size = Number.parseFloat(getComputedStyle(field).fontSize);
+    const empty = field.getBoundingClientRect().width;
+    // As wide as "sz" and the chevron with their padding, far narrower than "Wybierz…" would make it.
+    expect(empty / size).toBeLessThan(3.5);
+    select.setAnswers({ [ID]: idOf('sz') });
+    await select.updateComplete;
+    expect(field.getBoundingClientRect().width).toBe(empty);
+    select.style.setProperty('--astl-select-choose', 'full');
+    select.setAnswers({ [ID]: '' });
+    select.requestUpdate();
+    await select.updateComplete;
+    expect(shownValue(select)).toBe('Wybierz…');
+    expect(field.getBoundingClientRect().width / size).toBeGreaterThan(4);
+  });
+
   it('Given a long option picked, Then the control wraps it in full, never wider than the line, and the full stop after the select follows its last line', async () => {
     const { select } = await mount(LONG);
     select.setAnswers({ [ID]: idOf(LONG[0] ?? '') });
@@ -1333,6 +1356,8 @@ describe('astl-select parts and registration', () => {
       for (const el of root(select).querySelectorAll('[part]'))
         for (const name of (el.getAttribute('part') ?? '').split(/\s+/)) parts.add(name);
     };
+    // The list, nothing picked yet: its "Choose...".
+    collect((await mount(['mammal', 'fish'])).select);
     // The list, open: an option in focus, another picked.
     const list = (await mount(['mammal', 'fish'])).select;
     list.setAnswers({ [ID]: idOf('fish') });

@@ -20,6 +20,10 @@ import { selectUiMessages } from './ui-messages.js';
 
 /** U+2060: keeps the text right after the select (a full stop, a comma) on its line. */
 const WORD_JOINER = String.fromCodePoint(0x2060);
+/** What a list of short options shows for "Choose...": a sign as narrow as they are (the word stays for screen readers). */
+const SHORT_CHOOSE = '\u2026';
+/** Options this short or shorter (a letter or two, yes or no) make a short list. */
+const SHORT_OPTION = 3;
 /** Type-ahead: a key within this many milliseconds of the last one adds to the typed text (as in Chromium). */
 const TYPE_AHEAD_MS = 1000;
 /** PageUp and PageDown move the visual focus this many options (as in the APG example). */
@@ -501,17 +505,29 @@ export class SelectElement extends InlineFieldElement {
       >${WORD_JOINER}`;
   }
 
-  /** The dropdown (a list, or with `native` a native select), the search list or the locked field, in one grid cell with the sizer. */
+  /**
+   * The dropdown (a list, or with `native` a native select), the search list or the locked field, in one grid cell with
+   * the sizer. A list whose options are all short (a letter or two, yes or no) is as wide as its longest option: it
+   * shows a short sign for "Choose..." (`short`), unless the host asks for the whole word (`--astl-select-choose: full`,
+   * as wide as it was).
+   */
   #box(options: readonly Item[], common: Common, variant: string): TemplateResult {
     const choose = this.t('ui.choose');
+    const native = this.booleanAttribute('native');
+    const short =
+      variant === 'dropdown' &&
+      !native &&
+      options.length > 0 &&
+      options.every((option) => [...option.label].length <= SHORT_OPTION) &&
+      getComputedStyle(this).getPropertyValue('--astl-select-choose').trim() !== 'full';
     const control = this.disabled
       ? this.#locked(options, common)
       : variant === 'search'
         ? this.#search(options, common)
-        : this.booleanAttribute('native')
+        : native
           ? this.#dropdown(options, common, choose)
-          : this.#list(options, common, choose);
-    const sizes = [choose, ...options.map((option) => option.label)];
+          : this.#list(options, common, choose, short);
+    const sizes = [short ? SHORT_CHOOSE : choose, ...options.map((option) => option.label)];
     return html`<span class=${this.disabled ? 'box locked' : 'box'}
       >${control}<span class="sizer" aria-hidden="true"
         >${sizes.map((text, i) => html`${i > 0 ? html`<br />` : nothing}<span>${text}</span>`)}</span
@@ -588,7 +604,7 @@ export class SelectElement extends InlineFieldElement {
    * The dropdown's list: the WAI-ARIA APG select-only combobox. The focus stays on this field; the option with visual
    * focus is its active descendant, and aria-selected marks the picked one.
    */
-  #list(options: readonly Item[], common: Common, choose: string): TemplateResult {
+  #list(options: readonly Item[], common: Common, choose: string, short: boolean): TemplateResult {
     const picked = options.find((option) => option.id === this.value);
     const ui = this.uiLanguage;
     return html`<div
@@ -609,7 +625,9 @@ export class SelectElement extends InlineFieldElement {
         @blur=${() => this.#collapse()}
       >${
         picked === undefined
-          ? html`<span class="placeholder" lang=${ui.lang} dir=${ui.dir}>${choose}</span>`
+          ? html`<span class="placeholder" part="placeholder" lang=${ui.lang} dir=${ui.dir}
+              >${short ? html`<span aria-hidden="true">${SHORT_CHOOSE}</span><span class="astl-vh">${choose}</span>` : choose}</span
+            >`
           : html`<span lang=${ifDefined(picked.lang)} dir=${ifDefined(picked.dir)}>${picked.label}</span>`
       }</div
       >${icon('indicator', CHEVRON)}${this.#listbox(options, options, common, 'picked')}`;

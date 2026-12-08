@@ -7,7 +7,9 @@ import type { ComponentManifest } from '@astl/core';
  * case and diacritics; `native` shows the browser's own select instead), `search` (a combobox that keeps the options
  * containing what the student types, ignoring case and diacritics in the content language, so "zolw" finds "żółw";
  * typing an option in full picks it) and `buttons` (every option a button in the text, "Click the right word"); all
- * grade the same.
+ * grade the same. A dropdown's list is as wide as its longest option and its "Choose...", but with short options only
+ * (three letters at most: a letter or two, yes or no) it shows a short sign for "Choose..." (part `placeholder`), so it
+ * is as wide as they are; the word stays for screen readers, and a host's CSS keeps it with `--astl-select-choose: full`.
  */
 export const selectManifest: ComponentManifest = {
   tag: 'astl-select',
@@ -85,6 +87,7 @@ export const selectManifest: ComponentManifest = {
     'option-active',
     'option-picked',
     'separator',
+    'placeholder',
     'verdict',
     'solution',
     'example',
