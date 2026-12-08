@@ -203,16 +203,25 @@ given:
 - **A block question** (a choice, true or false, matching, ...): the "?" at the end of the question's first line (its
   prompt, or the line that says what to do), which keeps room for it while it shows (the question's `prompt` part,
   which every built-in has); a question of your own without that part gets its "?" at the end of a line above it. The
-  hints given, and the next hint's cost, show in a box right above the question, the "?" staying on its first line.
-- **A field's explanation** goes with the field too, as its hints do: once a check brings it, a small round "i" after
-  the field's word (after its verdict, and right after its "?"), named "Why? (field 2)" for screen readers, opens it
-  under the field's line and closes it again; nothing takes room before that, and the field's row has no "Why?" of its
-  own. The field keeps a room for its "i" as for its "?", so a field as wide as its line keeps both in it. A block
-  question keeps its "Why?" in its row, as with `hint-position="row"`, where every explanation stays in its row.
+  hints given show in a box right above the question, the "?" staying on its first line; the first hint's cost, when
+  it has one, shows above the question at its end, over the "?".
+- **An explanation** goes with its question too, as its hints do: once a check brings it, a small round "i", named
+  "Explanation (field 2)" ("Explanation for this question") for screen readers, opens it and closes it again; nothing
+  takes room before that, and the question's row has no "Why?" of its own. A field's "i" stands after the field's word
+  (after its verdict, and right after its "?") and opens the explanation under the field's line; the field keeps a
+  room for its "i" as for its "?", so a field as wide as its line keeps both in it. A block question's "i" stands
+  right after its "?" at the end of its first line (alone there when it has no hints), which keeps a room for each, and
+  opens the explanation above the question, where its hints show.
+- **A page's help**, and that of a question that floats or is placed, stays in its row, round there too: the hint's
+  button after the Check, the same round button as the "?" ("Hint 1 of 2", the hints given under the row's controls),
+  and after a check an "i" after it ("Explanation for this page") that opens the explanation under them. With
+  `hint-position="row"` every hint is a text button and every explanation a "Why?" in its row.
 
 The "?" asks for the first hint and opens it; after that it opens and closes the hints given, asking for nothing: the
-next hint, with its cost, comes from a button under them in the open box ("Hint 2 of 2"), so each hint is asked for,
-and its cost counted, once. The "i" opens and closes its explanation alike; both say so to screen readers
+next hint comes from a round button at the end of the last hint's note, the "?"'s look and icon, its cost before it
+("Hint 2 of 2" its name and tooltip), so each hint is asked for, and its cost counted, once; it goes on into each new
+note, and the focus with it goes to the hint given. The "i" opens and closes its explanation alike; both say so to
+screen readers
 (`aria-expanded`, and `aria-controls` once there is something to open). An open note has a "×" in its corner (the
 hints' first note, the explanation), named "Close the hint" or "Close the explanation" for screen readers, 24 px and
 taking presses on a square of `--astl-target-min` (44 px) around it; Escape closes the note too while the focus is in
@@ -220,16 +229,26 @@ it or on its "?" or "i". Either gives the focus back to that "?" or "i", and a c
 
 A hint and an explanation are one thing to see, told apart only by their icon, their label and when they show (a hint
 when asked for, an explanation after a check): the "i" is the same button as the "?", the explanation shown the same
-note as a hint given, framed alike, its label ("Why?") where a hint's is ("Hint 1"). Whatever a host sets for one it
+note as a hint given, framed alike, its label ("Explanation") where a hint's is ("Hint 1"). Whatever a host sets for one it
 sets for the other: `hint-position` places both, `--astl-hint-size` sizes both, and the shared parts style both
 (`help-button`, `help-icon`, `help-note`, `help-note-label`, below); each keeps its own parts beside them, and its own
 icon: `--astl-hint-icon: bulb` draws a light bulb in place of the question mark, `--astl-why-icon: bubble` a speech
 bubble in place of the "i".
 
-The "?" is named "Hint 1 of 2" for screen readers and in its tooltip; the box is a group named "Hints for this
-question" ("Hints for field 2"; the row keeps "Help with this question"); in the DOM, and so in the reading and tab
-order, a field's "?" comes right after the field and a block's box right before the block. When the last hint takes
-its button away (the row's, or the next hint's in the box) the focus goes to that hint; the "?" keeps it. The "?" is 1.75rem round, `--astl-hint-size` on the player (or any element around it) sets
+The "?" is named "Hint 1 of 2" for screen readers; the box is a group named "Hints for this question" ("Hints for
+field 2"; the row keeps "Help with this question"); in the DOM, and so in the reading and tab order, a field's "?"
+comes right after the field and a block's box right before the block. When a hint given takes its button away (the
+row's at the last hint, the next hint's in a note) the focus goes to that hint; the "?" keeps it.
+
+Each round button says what it is in a tooltip (part `help-tip`) while a mouse is over it or the keyboard's focus is on
+it, never on a touch: "Hint 1 of 2", "Hints" once one is given, "Hint 2 of 2", "Explanation", "Close the hint". It is
+one element per player in the top layer (a popover), so no box clips it, a table's or a narrow card's included,
+anchored to its button with CSS anchor positioning: above it, below where the window has no room above, inside the
+window at its edge. It stays while the pointer goes on to it and goes with Escape, coming back once the pointer has
+left that button (WCAG 1.4.13); screen readers never get it, as they have the button's name. The buttons carry their
+words in `data-tip` and no `title`.
+
+The "?" is 1.75rem round, `--astl-hint-size` on the player (or any element around it) sets
 another size, never under 24 px (WCAG 2.5.8, for a target in a line of text); `--astl-hint-icon: bulb` draws a light
 bulb in place of the question mark (read when the rows are drawn; so is `--astl-why-icon`). A block's "?", in no line of text, takes presses on
 a square of `--astl-target-min` (44 px) around it, whatever its size; a field's takes them on itself, so it never
@@ -349,12 +368,13 @@ narrow because its content is narrow takes the smaller spacing too. A resize app
 of a check for several questions and `check-summary` on what it says after a check; in a row, `help-actions` (its
 controls), `check-button`, `hint-offer` (the next hint's button with its cost), `hint-button`, `hint-icon` (the "?" or
 the bulb in it, with the question), `hint-cost`, `hints` (the hints given), `hint` (each of them), `hint-label` (its
-"Hint 1"), `help-feedback`, `help-why` and `help-problem`; with the question, a field's `why-offer`, `why-button`
-and `why-icon` (its "i") and `why` with `why-label` (its explanation opened under its line); `help-top`, a question's
-box of hints with it (`hint-position="top"`); `hint-close` and `why-close`, the "×" of an open note with the question;
-shared by a hint and an explanation, beside their own: `help-button` (the "?", the "i" and a row's hint button),
-`help-icon` (their icons), `help-offer` (a field's "?" with its cost, and its "i"), `help-note` (a hint given, an
-explanation shown, the row's "Why?"), `help-note-label` (their labels) and `help-close` (the "×"); with `page-nav="contents"`, `contents` (the list beside the card), `contents-title`,
+"Hint 1"), `help-feedback`, `help-why` and `help-problem`; with the question, `why-offer`, `why-button` and
+`why-icon` (a question's "i") and `why` with `why-label` (its explanation opened); `help-top`, a question's box of
+hints with it (`hint-position="top"`); `hint-close` and `why-close`, the "×" of an open note with the question;
+`help-tip`, the tooltip of a round button; shared by a hint and an explanation, beside their own: `help-button` (the
+"?", the "i" and a row's hint button), `help-icon` (their icons), `help-offer` (a question's "?" with its cost, and its
+"i"), `help-note` (a hint given, an explanation shown, the row's "Why?"), `help-note-label` (their labels) and
+`help-close` (the "×"); with `page-nav="contents"`, `contents` (the list beside the card), `contents-title`,
 `contents-item` (each row), `contents-button` (the button that opens the drawer) and `contents-drawer` (the drawer);
 in a book, `book-views` (the reader's switch between two pages and one). See [Looks](/guides/looks/#parts).
 

@@ -272,8 +272,12 @@ const BUDGETS = {
   // explanation with it, the same button and note as a hint's (its "i" after the "?", the icons drawn from one table,
   // a room kept for each button, the shared parts) came to 24.1 / 8.3. 24.5 / 8.5 until 2026-12-08: the "?" and the
   // "i" opening and closing their notes (the next hint from a button in the open box), a "×" in an open note with its
-  // names in en and pl, Escape closing it came to 26.6 / 9.0.
-  help: { raw: 27 * KIB, gzip: 9.25 * KIB },
+  // names in en and pl, Escape closing it came to 26.6 / 9.0. 27 / 9.25 until 2026-12-09: every help control with the
+  // question round (a block's "i" in its corner beside its "?" with the room kept for both, the next hint's round
+  // button in the last hint's note, the focus going to each hint given) and a tooltip naming each round button (one
+  // popover per player anchored to its button, its pointer, focus and Escape handling, its look, the new names in en and
+  // pl), a page's row round too, came to 30.0 / 9.9.
+  help: { raw: 30.5 * KIB, gzip: 10 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads. 2 / 1 until
   // 2026-12-06: spreads only where each page has room, measured from the player's own styles, the reader's switch
   // between two pages and one with its strings in en and pl, keeping the pick and its event came to 4.1 / 2.0.
@@ -333,8 +337,9 @@ const BUDGETS = {
   // until 2026-12-08: a field's explanation as its hints (see `help`), punctuation after a field's word (letter boxes
   // measuring the "?" after it) and the fields' look (`field-look`, the `--astl-field-*` properties) came to
   // 1704.7 / 489.8. 1705 / 490 until 2026-12-08: the "?" and the "i" opening and closing their notes, with a "×"
-  // (see `help`), came to 1707.4 / 490.5.
-  standalone: { raw: 1707.5 * KIB, gzip: 490.75 * KIB },
+  // (see `help`), came to 1707.4 / 490.5. 1707.5 / 490.75 until 2026-12-09: every help control with the question round
+  // and the round buttons' tooltip (see `help`) came to 1710.8 / 491.5.
+  standalone: { raw: 1711.5 * KIB, gzip: 491.75 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

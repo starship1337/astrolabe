@@ -10,22 +10,26 @@
  *   and the hints given; with `hintPosition` `top` these go with the question instead (`Top`): a small "?" in its line,
  *   right after a field in a line of text or at the end of a block's first line, and the hints given under that line or
  *   above the block. Nothing takes room for a hint before one is given. There the "?" asks for the first hint, then
- *   opens and closes the hints given; the next one comes from a button in their open box, each asked for once;
+ *   opens and closes the hints given; the next one comes from a round button at the end of the last hint's note, each
+ *   asked for once;
  * - the feedback text of the last verdict, in a box of the verdict's colour and edge;
- * - "Dlaczego?", a disclosure with the explanation; with `hintPosition` `top` a field in a line of text has it with the
- *   question instead, as its hints: a small round "i" after the field's word (after its "?"), which opens it in a box
- *   under that line. A hint and an explanation are one thing to see, drawn by the same code: a round button with the
- *   question (`trigger`) and the note it shows (`note`), told apart by their icon, their label and when they show (a
- *   hint when asked for, an explanation after a check). An open note with the question has a "×" (`closer`), and
- *   Escape in it or on its button closes it too, the focus going back to its "?" or "i".
+ * - "Dlaczego?", a disclosure with the explanation; with `hintPosition` `top` a question has it with the question
+ *   instead, as its hints: a small round "i" right after its "?", after a field's word or in a block's corner, which
+ *   opens it where its hints show (under the field's line, above the block). A hint and an explanation are one thing to
+ *   see, drawn by the same code: a round button with the question (`trigger`) and the note it shows (`note`), told
+ *   apart by their icon, their label and when they show (a hint when asked for, an explanation after a check). An open
+ *   note with the question has a "×" (`closer`), and Escape in it or on its button closes it too, the focus going back
+ *   to its "?" or "i". Each round button says what it is in a tooltip on a mouse's hover and the keyboard's focus
+ *   (`help-tip`, one per player, in the top layer). A page's help, and a floated or placed question's, stays in its row,
+ *   round there too with `top`: the hint's button after the Check, the "i" after it opening its note under them.
  * Every control and text of a row has a part of its own (`check-button`, `hint-offer`, `hint-button`, `hint-icon`,
  * `hint-cost`, `hints`, `hint`, `hint-label`, `help-feedback`, `help-why`, `help-problem`), in a flex row
  * (`help-actions`) inside a flex column (`help`), so a host orders, aligns, spaces or hides them in its own CSS; the DOM
  * goes in the order shown. A hint's and an explanation's share a part too, so one rule styles both: `help-button` (the
  * "?", the "i" and the row's hint button), `help-icon`, `help-offer` (a field's "?" with its cost, and its "i"),
  * `help-note` (a hint given, an explanation shown), `help-note-label` and `help-close` (the "×" of an open note with
- * the question, `hint-close` or `why-close` too); an explanation with its field has its own beside them (`why-offer`,
- * `why-button`, `why-icon`, `why`, `why-label`). The "?" and the "i" are as large as
+ * the question, `hint-close` or `why-close` too); an explanation with its question has its own beside them
+ * (`why-offer`, `why-button`, `why-icon`, `why`, `why-label`). The "?" and the "i" are as large as
  * `--astl-hint-size` says (24 px at least); the "?" draws the icon `--astl-hint-icon` names (`question`, the default,
  * or `bulb`), the "i" the one `--astl-why-icon` names (`info`, the default, or `bubble`), read when the rows are
  * drawn.
@@ -258,11 +262,12 @@ interface Row {
 }
 
 /**
- * A question's hint with the question (`hintPosition` `top`). A field in a line of text: its "?" right after it (`mark`),
- * the hints given in a box under its line (after a paragraph or a heading, at the end of a list item or a cell). A block:
- * one box right before it, the hints given in it, its "?" out of the flow at the end of the block's first line, whose
- * `prompt` part keeps room for it (`corner`; a block without one has its "?" at the end of the box, above it). The boxes
- * are made the first time they are needed.
+ * A question's hint and explanation with the question (`hintPosition` `top`). A field in a line of text: its "?" and its
+ * "i" right after it (`mark`), the hints given and the explanation in a box under its line (after a paragraph or a
+ * heading, at the end of a list item or a cell). A block: one box right before it, the hints given and the explanation
+ * in it, its "?" and its "i" out of the flow at the end of the block's first line, whose `prompt` part keeps room for
+ * them (`corner`; a block without one has them at the end of the box, above it). The boxes are made the first time they
+ * are needed.
  */
 interface Top {
   readonly element: Element;
@@ -426,6 +431,7 @@ export function mountHelp(host: HelpHost): Help {
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', extra.label);
     box.lang = locale;
+    box.addEventListener('keydown', (event) => onEscape(entry, event, true));
     const entry: Row = {
       id: owner.id,
       offer,
@@ -507,7 +513,7 @@ export function mountHelp(host: HelpHost): Help {
     const anchor = anchorOf(element);
     const entry = row(element, offer, {
       top:
-        (offer.hints.length > 0 || (inline && offer.explanation)) && !placed(anchor)
+        (offer.hints.length > 0 || offer.explanation) && !placed(anchor)
           ? topOf(element, inline, anchor)
           : null,
       label: inline ? t('help.labelField', { n }) : t('help.label'),
@@ -652,6 +658,101 @@ export function mountHelp(host: HelpHost): Help {
     for (const word of wide) word.setAttribute('data-wrap', '');
   };
 
+  /**
+   * The tooltip of the round buttons with the question (a "?", an "i", the next hint's, a "×"): what each is, in the
+   * words of its `data-tip`, while a mouse or a pen is over it or the keyboard's focus is on it, never on a touch, which
+   * presses at once. One per player, in the top layer (a manual popover), so no box clips it, a table's or a narrow
+   * card's included; anchored to its button (`anchor-name`), above it, below where the window has no room above. It
+   * stays while the pointer goes on to it and goes with Escape (WCAG 1.4.13), and comes back only once the pointer and
+   * the focus have left that button. Screen readers have the button's own name: they never get the tooltip.
+   */
+  const tipRoot = host.root instanceof ShadowRoot ? host.root : null;
+  const tip = document.createElement('span');
+  tip.className = 'astl-help-tip';
+  tip.setAttribute('part', 'help-tip');
+  tip.setAttribute('aria-hidden', 'true');
+  tip.popover = 'manual';
+  tip.lang = locale;
+  tipRoot?.append(tip);
+  /** The button the tooltip names, the one Escape sent it away from, and the timer of its going. */
+  let tipFor: HTMLElement | null = null;
+  let tipOff: HTMLElement | null = null;
+  let tipGoing = 0;
+  const onTipKey = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape') return;
+    tipOff = tipFor;
+    hideTip();
+  };
+  const hideTip = (): void => {
+    clearTimeout(tipGoing);
+    if (tip.matches(':popover-open')) tip.hidePopover();
+    tipFor?.style.removeProperty('anchor-name');
+    tipFor = null;
+    document.removeEventListener('keydown', onTipKey, true);
+  };
+  const showTip = (button: HTMLElement): void => {
+    clearTimeout(tipGoing);
+    if (button === tipOff || !button.isConnected) return;
+    if (tipFor !== button) {
+      tipFor?.style.removeProperty('anchor-name');
+      button.style.setProperty('anchor-name', '--astl-help-tip');
+      tipFor = button;
+    }
+    tip.textContent = button.dataset.tip ?? '';
+    if (!tip.isConnected) tipRoot?.append(tip);
+    if (tip.isConnected && !tip.matches(':popover-open')) {
+      tip.showPopover();
+      document.addEventListener('keydown', onTipKey, true);
+    }
+  };
+  const tipOf = (target: EventTarget | null): HTMLElement | null =>
+    target instanceof Element ? target.closest<HTMLElement>('[data-tip]') : null;
+  const listening = new AbortController();
+  const options = { signal: listening.signal };
+  tipRoot?.addEventListener(
+    'pointerover',
+    (event) => {
+      const { pointerType } = event as PointerEvent;
+      if (pointerType !== 'mouse' && pointerType !== 'pen') return;
+      const button = tipOf(event.target);
+      if (button !== null) showTip(button);
+      else if (event.target === tip) clearTimeout(tipGoing);
+    },
+    options,
+  );
+  tipRoot?.addEventListener(
+    'pointerout',
+    (event) => {
+      const from = event.target === tip ? tipFor : tipOf(event.target);
+      const to = (event as PointerEvent).relatedTarget;
+      if (from === null || (to instanceof Node && (from.contains(to) || tip.contains(to)))) return;
+      if (from === tipOff) tipOff = null;
+      if (from !== tipFor) return;
+      // A moment later: the pointer may be on its way to the tooltip.
+      clearTimeout(tipGoing);
+      tipGoing = window.setTimeout(hideTip, 150);
+    },
+    options,
+  );
+  tipRoot?.addEventListener(
+    'focusin',
+    (event) => {
+      const button = tipOf(event.target);
+      if (button?.matches(':focus-visible')) showTip(button);
+    },
+    options,
+  );
+  tipRoot?.addEventListener(
+    'focusout',
+    (event) => {
+      const button = tipOf(event.target);
+      if (button === null) return;
+      if (button === tipOff) tipOff = null;
+      if (button === tipFor) hideTip();
+    },
+    options,
+  );
+
   /** The icon of the "?" with a question: a host's CSS picks it (`--astl-hint-icon`), read once a drawing. */
   let icon: 'question' | 'bulb' = 'question';
   /** The icon of a field's "Dlaczego?" with it: an "i", or a speech bubble (`--astl-why-icon: bubble`). */
@@ -666,6 +767,9 @@ export function mountHelp(host: HelpHost): Help {
     for (const entry of rows) render(view(entry), entry.box);
     for (const check of checkRows) render(checkView(check), check.box);
     if (marked.size > 0) fitWords();
+    // A button keeps its tooltip through a drawing, in its new words ("?" asked: "Podpowiedzi"); one gone takes it.
+    if (tipFor?.isConnected) tip.textContent = tipFor.dataset.tip ?? '';
+    else if (tipFor !== null) hideTip();
   };
 
   /**
@@ -776,9 +880,10 @@ export function mountHelp(host: HelpHost): Help {
       const top = withQuestion(entry);
       const focused = (top === null ? [entry.box] : [top.box, top.mark]).some((el) => el?.contains(active));
       update();
-      // The last hint takes its button away (the row's, or the next hint's in the box; never the "?", which stays to
-      // open and close them): the focus goes to that hint, not to the page.
-      if (focused && entry.used >= entry.total && !active?.isConnected) {
+      // A hint given takes the button that asked for it away (the row's at the last hint; with the question the next
+      // hint's, which goes into the new hint's note; never the "?", which stays to open and close them): the focus
+      // goes to the hint given, not to the page.
+      if (focused && !active?.isConnected) {
         (top?.box ?? entry.box).querySelector<HTMLElement>('.help-hints li:last-child')?.focus();
       }
     }
@@ -794,11 +899,11 @@ export function mountHelp(host: HelpHost): Help {
     entry.top !== null && host.hintPosition() === 'top' ? entry.top : null;
 
   /**
-   * Makes the boxes of a question's hint with it, the first time they are needed: a block's box right before it, its
-   * "?" at the end of its first line where that line is a part of its own (`prompt`, as every built-in's is); a field's
-   * "?" right after it, or where letters follow it in its word after the word's end that the field draws its verdict
-   * in (`wordEnd`), so in the word that never breaks around it (`words.ts`); its box under its line, after the boxes of
-   * the fields before it there.
+   * Makes the boxes of a question's hint and explanation with it, the first time they are needed: a block's box right
+   * before it, its "?" and "i" at the end of its first line where that line is a part of its own (`prompt`, as every
+   * built-in's is); a field's "?" and "i" right after it, or where letters follow it in its word after the word's end
+   * that the field draws its verdict in (`wordEnd`), so in the word that never breaks around it (`words.ts`); its box
+   * under its line, after the boxes of the fields before it there.
    */
   const build = (entry: Row, top: Top): void => {
     const box = document.createElement('div');
@@ -855,8 +960,8 @@ export function mountHelp(host: HelpHost): Help {
 
   /**
    * A button that gives help with a question, the same for a hint and an explanation: `help-button` and its kind's part
-   * (`hint-button`, `why-button`); round with the question (`compact`: its icon, its name for screen readers and in its
-   * tooltip), its name as text in a row.
+   * (`hint-button`, `why-button`); round with the question (`compact`: its icon, its name for screen readers, and what
+   * it is in its tooltip, `tip`, its name unless said), its name as text in a row.
    */
   const trigger = (
     kind: HelpKind,
@@ -868,6 +973,7 @@ export function mountHelp(host: HelpHost): Help {
       readonly busy?: boolean;
       readonly expanded?: boolean;
       readonly controls?: string;
+      readonly tip?: string;
     },
     press: () => void,
   ): TemplateResult =>
@@ -875,7 +981,7 @@ export function mountHelp(host: HelpHost): Help {
       type="button"
       class=${compact ? 'button help-hint-compact' : 'button'}
       part="${kind}-button help-button"
-      title=${compact ? name : nothing}
+      data-tip=${compact ? (state.tip ?? name) : nothing}
       aria-describedby=${state.describedBy ?? nothing}
       aria-disabled=${state.disabled === true ? 'true' : nothing}
       aria-expanded=${state.expanded === undefined ? nothing : String(state.expanded)}
@@ -893,11 +999,18 @@ export function mountHelp(host: HelpHost): Help {
   const note = (kind: HelpKind, label: string, content: HTMLElement | null): TemplateResult =>
     html`<span class="help-label" part="${kind}-label help-note-label">${label}</span>${content}`;
 
-  /** The button with the question that opens and closes a kind's note: the "?" (its box's corner one for a block). */
+  /**
+   * The button with the question that opens and closes a kind's note: a field's "?" or "i" after it, a block's in the
+   * corner of its box (never the next hint's, in a note of that box).
+   */
   const triggerOf = (entry: Row, kind: HelpKind): HTMLElement | null | undefined =>
-    (kind === 'why' ? entry.top?.why : (entry.top?.offer ?? entry.top?.box))?.querySelector<HTMLElement>(
-      `[part~="${kind}-button"]`,
-    );
+    (
+      (withQuestion(entry) === null
+        ? entry.box.querySelector('.help-actions')
+        : kind === 'why'
+          ? entry.top?.why
+          : entry.top?.offer) ?? entry.top?.box?.querySelector('.help-corner')
+    )?.querySelector<HTMLElement>(`[part~="${kind}-button"]`);
 
   /** Closes a kind's note with the question and gives the focus back to the button that opens it. */
   const close = (entry: Row, kind: HelpKind): void => {
@@ -907,12 +1020,12 @@ export function mountHelp(host: HelpHost): Help {
     triggerOf(entry, kind)?.focus();
   };
 
-  /** Escape in a note with the question, or on its button, closes it. */
-  const onEscape = (entry: Row, event: KeyboardEvent): void => {
+  /** Escape in a note with the question, or on its button, closes it; in a row, an explanation's (its hints stay). */
+  const onEscape = (entry: Row, event: KeyboardEvent, row = false): void => {
     if (event.key !== 'Escape') return;
     const target = event.composedPath()[0];
     const why = target instanceof Element && target.closest('[part~="why"], [part~="why-offer"]') !== null;
-    if (why ? !entry.whyOpen : !entry.hintsOpen) return;
+    if (why ? !entry.whyOpen : row || !entry.hintsOpen) return;
     event.preventDefault();
     event.stopPropagation();
     close(entry, why ? 'why' : 'hint');
@@ -924,7 +1037,7 @@ export function mountHelp(host: HelpHost): Help {
       type="button"
       class="help-close"
       part="${kind}-close help-close"
-      title=${t(kind === 'why' ? 'help.closeWhy' : 'help.closeHint')}
+      data-tip=${t(kind === 'why' ? 'help.closeWhy' : 'help.closeHint')}
       @click=${() => close(entry, kind)}
     >
       <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"></path></svg
@@ -960,14 +1073,14 @@ export function mountHelp(host: HelpHost): Help {
     const given = entry.hints.length > 0;
     const hintsId = `astl-help-hints-${rows.indexOf(entry)}`;
     // With the question the "?" opens the hints and closes them again; it asks for the first one, and the next ones
-    // come from a button in the open box, each costing once.
+    // come from a button in the last hint's note, each costing once.
     const toggle = () =>
       given
         ? trigger(
             'hint',
             true,
             entry.topLabel ?? label,
-            { expanded: entry.hintsOpen, controls: hintsId },
+            { expanded: entry.hintsOpen, controls: hintsId, tip: t('help.hints') },
             () => {
               entry.hintsOpen = !entry.hintsOpen;
               update();
@@ -987,7 +1100,13 @@ export function mountHelp(host: HelpHost): Help {
             () => void ask(entry),
           );
     const offered = help.hints && practice && open && (next !== null || given);
-    const shut = withQuestion(entry) !== null && !entry.hintsOpen;
+    const shut = top !== null && !entry.hintsOpen;
+    // With the question the next hint's button is round too, the "?"'s icon, in the last hint's note at its end (under
+    // its "×"), what it costs before it: it goes on into each new note.
+    const nextView =
+      top !== null && given && next !== null && !shut
+        ? html`<span class="help-hint help-next" part="hint-offer">${costView}${button(true)}</span>`
+        : nothing;
     const hintsView = !given
       ? nothing
       : html`<ol class="help-hints" part="hints" id=${hintsId} ?hidden=${shut}>
@@ -995,57 +1114,79 @@ export function mountHelp(host: HelpHost): Help {
               (hint, i) =>
                 html`<li tabindex="-1" class="help-note" part="hint help-note">
                   ${note('hint', t('help.hintItem', { n: hint.n }), hint.content)}${
-                    i === 0 && withQuestion(entry) !== null ? closer(entry, 'hint') : nothing
-                  }
+                    i === 0 && top !== null ? closer(entry, 'hint') : nothing
+                  }${i === entry.hints.length - 1 ? nextView : nothing}
                 </li>`,
             )}
           </ol>`;
-    const nextView =
-      given && next !== null && !shut
-        ? html`<span class="help-hint help-next" part="hint-offer">${button(false)}${costView}</span>`
-        : nothing;
     const problemView =
       entry.problem === null
         ? nothing
         : html`<p class="help-problem" part="help-problem" role="alert">${problemText(entry.problem)}</p>`;
-    // A field's explanation with the question: an "i" after its "?" opens it under its line, as a hint given shows.
-    const why = top?.inline === true && entry.explanation !== null;
+    // An explanation with the question, the same as a hint: an "i" after a field's "?" opens it under its line, an "i"
+    // after a block's "?", in its corner, above the block, as its hints given show.
+    const why = top !== null && entry.explanation !== null;
     const whyId = `astl-help-why-${rows.indexOf(entry)}`;
+    const whyNote = (shown: boolean) =>
+      shown
+        ? html`<div class="help-note" part="why help-note" id=${whyId} ?hidden=${!entry.whyOpen}>
+          ${note('why', t('help.explanation'), entry.explanation)}${closer(entry, 'why')}
+        </div>`
+        : nothing;
+    const whyButton = () =>
+      trigger(
+        'why',
+        true,
+        entry.groups.length === 0
+          ? t('help.whyPage')
+          : entry.field > 0
+            ? t('help.whyField', { n: entry.field })
+            : t('help.whyQuestion'),
+        { expanded: entry.whyOpen, controls: whyId, tip: t('help.explanation') },
+        () => {
+          entry.whyOpen = !entry.whyOpen;
+          update();
+        },
+      );
     if (entry.top?.box) {
       const { box, mark } = entry.top;
-      const shown = (given && entry.hintsOpen) || entry.problem !== null;
+      const shown = (given && entry.hintsOpen) || entry.problem !== null || (why && entry.whyOpen);
       if (top === null) {
         box.hidden = true;
         render(nothing, box);
+        if (!entry.top.inline) (entry.top.element as HTMLElement).style.removeProperty('--astl-help-marks');
       } else if (top.inline) {
-        // A field: its "?" right after it, its cost after that; the hints given, a problem and its explanation once
-        // opened under its line.
-        const opened = why && entry.whyOpen;
-        box.hidden = !shown && !opened;
+        // A field: its "?" right after it, its cost after that, then its "i"; the hints given, a problem and its
+        // explanation once opened under its line.
+        box.hidden = !shown;
         render(
-          given || entry.problem !== null || why
-            ? html`${hintsView}${nextView}${problemView}${
-                why
-                  ? html`<div class="help-note" part="why help-note" id=${whyId} ?hidden=${!opened}>
-                      ${note('why', t('help.why'), entry.explanation)}${closer(entry, 'why')}
-                    </div>`
-                  : nothing
-              }`
-            : nothing,
+          given || entry.problem !== null || why ? html`${hintsView}${problemView}${whyNote(why)}` : nothing,
           box,
         );
       } else {
-        // A block: the hints given and a problem above it, then what the next one costs, its "?" at the end of the
-        // block's first line.
-        box.hidden = !shown && !offered;
-        box.toggleAttribute('data-offer', offered);
+        // A block: the hints given, a problem and its explanation above it, then what the first hint costs; its "?"
+        // and its "i" at the end of the block's first line, whose prompt keeps a room for each (`--astl-help-marks`).
+        const buttons = Number(offered) + Number(why);
+        box.hidden = !shown && buttons === 0;
+        box.toggleAttribute('data-offer', buttons > 0);
+        const element = top.element as HTMLElement;
+        if (buttons > 0) element.style.setProperty('--astl-help-marks', String(buttons));
+        else element.style.removeProperty('--astl-help-marks');
         render(
-          html`${hintsView}${nextView}${problemView}${
-            !offered
+          html`${hintsView}${problemView}${whyNote(why)}${
+            offered && !given && cost > 0 ? html`<span class="help-hint">${costView}</span>` : nothing
+          }${
+            buttons === 0
               ? nothing
-              : html`<span class="help-hint" part="hint-offer"
-                  >${given ? nothing : costView}<span class="help-corner">${toggle()}</span></span
-                >`
+              : html`<span class="help-corner">${
+                  offered
+                    ? html`<span class="astl-help-offer" part="hint-offer help-offer">${toggle()}</span>`
+                    : nothing
+                }${
+                  why
+                    ? html`<span class="astl-help-offer" part="why-offer help-offer">${whyButton()}</span>`
+                    : nothing
+                }</span>`
           }`,
           box,
         );
@@ -1055,21 +1196,7 @@ export function mountHelp(host: HelpHost): Help {
         offer.hidden = top === null || !offered;
         render(offer.hidden ? nothing : html`${toggle()}${given ? nothing : costView}`, offer);
         whyOffer.hidden = !why;
-        render(
-          why
-            ? trigger(
-                'why',
-                true,
-                t('help.whyField', { n: entry.field }),
-                { expanded: entry.whyOpen, controls: whyId },
-                () => {
-                  entry.whyOpen = !entry.whyOpen;
-                  update();
-                },
-              )
-            : nothing,
-          whyOffer,
-        );
+        render(why ? whyButton() : nothing, whyOffer);
         mark.hidden = offer.hidden && whyOffer.hidden;
         // A field never takes its buttons' room in its line (`--astl-inline-line`, which inline components read), one
         // room each (`--astl-help-marks`), but in a table's cell, whose fields keep their size and make the table
@@ -1100,19 +1227,24 @@ export function mountHelp(host: HelpHost): Help {
       }
     }
     // In the row, the button with its cost after it.
+    // In the row, the button with its cost after it, then the explanation: a page's, and a floated or placed
+    // question's, stay in its row, round there too where hints go with the question (`round`), the bulb after its
+    // Check and the "i" after that, which opens its note under them.
+    const round = host.hintPosition() === 'top';
     const offerView =
       next === null
         ? nothing
-        : html`<span class="help-hint" part="hint-offer">${button(false)}${costView}</span>`;
+        : html`<span class="help-hint" part="hint-offer">${button(round)}${costView}</span>`;
+    const rowWhy = entry.explanation !== null && !why;
     const shows =
       check ||
       entry.feedback !== null ||
-      (entry.explanation !== null && !why) ||
+      rowWhy ||
       (top === null && (next !== null || entry.hints.length > 0));
     entry.box.hidden = !shows && (top !== null || entry.problem === null);
     if (entry.box.hidden) return nothing;
     return html`${
-      !check && (top !== null || next === null)
+      !check && (top !== null || next === null) && !(rowWhy && round)
         ? nothing
         : html`<div class="help-actions" part="help-actions">
             ${
@@ -1142,7 +1274,11 @@ export function mountHelp(host: HelpHost): Help {
                     }${working(entry.checkBusy, 'action.checking')}
                   </button>`
                 : nothing
-            }${top !== null ? nothing : offerView}
+            }${top !== null ? nothing : offerView}${
+              rowWhy && round
+                ? html`<span class="astl-help-offer" part="why-offer help-offer">${whyButton()}</span>`
+                : nothing
+            }
           </div>`
     }
     ${top !== null ? nothing : hintsView}
@@ -1154,9 +1290,11 @@ export function mountHelp(host: HelpHost): Help {
           </div>`
     }
     ${
-      entry.explanation === null || why
+      !rowWhy
         ? nothing
-        : html`<details class="help-why help-note" part="help-why help-note">
+        : round
+          ? whyNote(true)
+          : html`<details class="help-why help-note" part="help-why help-note">
             <summary>${t('help.why')}</summary>
             ${entry.explanation}
           </details>`
@@ -1273,6 +1411,9 @@ export function mountHelp(host: HelpHost): Help {
     destroy() {
       unsubscribe();
       resized?.disconnect();
+      hideTip();
+      listening.abort();
+      tip.remove();
       for (const word of marked) word.removeAttribute('data-wrap');
       for (const entry of rows) {
         entry.box.remove();
@@ -1303,14 +1444,18 @@ export function mountHelp(host: HelpHost): Help {
 // explanation, after a check) stands right after its "?", in the same span (`astl-help-mark`), alike, and opens its
 // note in that box. The field keeps a room for each of its buttons shown (`--astl-help-marks`) and is never wider than
 // its line less those rooms (`--astl-inline-line`). A hint given and an explanation shown are framed alike
-// (`help-note`). A block's box takes no
-// room until it holds something (the hints given, a problem, what the next one costs, above the block); its "?" stands
-// out of the flow at the end of the block's first line, as tall as a line of the content (the box keeps the content's
-// type; only its texts take the UI's), and the block's `prompt` part keeps that much room at its end while it shows. A
-// block without that part has its "?" at the end of the box, above it. A block's "?" stands in no line of text, so it
-// takes presses on a square of `--astl-target-min` around it (centred on it, whatever its border), as every such target
-// does; a field's takes them on itself, so it never takes a press meant for a field on the line above or below. A hint that takes a while turns its ring (the
-// player's `data-busy`) in place of the "?", its icon hidden.
+// (`help-note`); the next hint's round button stands at the end of the last hint's note, under its "×", what it costs
+// before it. A block's box takes no room until it holds something (the hints given, a problem, the explanation, what
+// the first hint costs, above the block); its "?" and its "i" stand out of the flow at the end of the block's first line
+// (`help-corner`), as tall as a line of the content (the box keeps the content's type; only its texts take the UI's),
+// and the block's `prompt` part keeps a room for each at its end while they show (`--astl-help-marks`, set on the
+// block). A block without that part has them at the end of the box, above it. A block's "?" stands in no line of text,
+// so it takes presses on a square of `--astl-target-min` around it (centred on it, whatever its border), as every such
+// target does, a row's round buttons too; a field's takes them on itself, so it never takes a press meant for a field
+// on the line above or below.
+// A hint that takes a while turns its ring (the player's `data-busy`) in place of the "?", its icon hidden. The tooltip
+// of the round buttons is a popover in the top layer, above its button by anchor positioning (`position-area`), below
+// it where the window has no room above, ink on the surface's colour; a line round it shows under forced colours.
 const helpSheet = css`
   .canvas {
     --astl-help-hint: max(24px, var(--astl-hint-size, 1.75rem));
@@ -1369,22 +1514,23 @@ const helpSheet = css`
     position: relative;
     margin-block: 0;
   }
-  .canvas .astl-help-top[data-corner]:has(.help-hints:not([hidden]), .help-problem, .help-cost) {
+  .canvas
+    .astl-help-top[data-corner]:has(
+      > .help-hints:not([hidden]),
+      > .help-problem,
+      > .help-note:not([hidden]),
+      > .help-hint
+    ) {
     padding-block-end: var(--astl-space-3);
   }
-  .astl-help-top > :is(.help-hints, .help-problem, .help-note, .help-next) {
+  .astl-help-top > :is(.help-hints, .help-problem, .help-note) {
     font-size: var(--astl-size-ui);
     line-height: 1.4;
   }
-  .astl-help-top > .help-hint {
+  .astl-help-top > :is(.help-hint, .help-corner) {
     align-self: flex-end;
     justify-content: flex-end;
     text-align: end;
-  }
-  .astl-help-top[data-line] > .help-hint {
-    align-self: flex-start;
-    justify-content: flex-start;
-    text-align: start;
   }
   .astl-help-top .help-corner {
     position: absolute;
@@ -1393,13 +1539,25 @@ const helpSheet = css`
     z-index: 1;
     display: flex;
     align-items: center;
+    gap: var(--astl-space-1);
     block-size: 1lh;
   }
   .astl-help-top:not([data-corner]) .help-corner {
-    display: contents;
+    position: static;
+    block-size: auto;
   }
   .canvas .astl-help-top[data-corner][data-offer] + *::part(prompt) {
-    padding-inline-end: calc(var(--astl-help-hint) + var(--astl-space-2));
+    padding-inline-end: calc(
+      var(--astl-help-marks, 1) * var(--astl-help-room) + var(--astl-space-2) - var(--astl-space-1)
+    );
+  }
+  .help-note > .help-next {
+    display: flex;
+    justify-content: flex-end;
+    margin-block-start: var(--astl-space-2);
+  }
+  .help-note:has(> .help-close) > .help-next {
+    margin-inline-end: calc(var(--astl-space-1) - var(--astl-help-close) - var(--astl-space-2));
   }
   .canvas :not(.astl-word-end):has(+ .astl-help-mark:not([hidden])) {
     margin-inline-end: calc(var(--astl-help-marks, 1) * var(--astl-help-room));
@@ -1437,10 +1595,10 @@ const helpSheet = css`
     font-weight: 700;
     line-height: 1;
   }
-  .astl-help-top .help-hint-compact {
+  :is(.astl-help-top, .help-actions) .help-hint-compact {
     position: relative;
   }
-  .astl-help-top .help-hint-compact::after {
+  :is(.astl-help-top, .help-actions) .help-hint-compact::after {
     content: '';
     position: absolute;
     inset: calc(50% - var(--astl-target-min) / 2);
@@ -1516,6 +1674,22 @@ const helpSheet = css`
     stroke: currentColor;
     stroke-width: 2;
     stroke-linecap: round;
+  }
+  .astl-help-tip {
+    position-anchor: --astl-help-tip;
+    position-area: block-start;
+    position-try-fallbacks: flip-block;
+    inset: auto;
+    max-inline-size: 16rem;
+    margin-block: 0 var(--astl-space-1);
+    margin-inline: 0;
+    padding-block: var(--astl-space-1);
+    padding-inline: var(--astl-space-2);
+    border: var(--astl-outline-width) solid transparent;
+    border-radius: var(--astl-radius-s);
+    background: var(--astl-ink);
+    color: var(--astl-surface);
+    font: 600 var(--astl-size-small) / 1.4 var(--astl-font-body);
   }
   .help-label {
     display: block;

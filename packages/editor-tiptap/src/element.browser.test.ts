@@ -620,9 +620,10 @@ describe('the help layout of the preview', () => {
     'hint-close',
     'why-close',
     'help-close',
+    'help-tip',
   ];
 
-  /** The parts only a field's hint and explanation with it show (`hint-position="top"`), after a check. */
+  /** The parts only a hint and an explanation with the question show (`hint-position="top"`), after a check. */
   const FIELD_PARTS = ['help-offer', 'why-offer', 'why-button', 'why-icon', 'why', 'why-label', 'why-close'];
 
   const player = (editor: AstlEditor) => kit(editor).preview.player as AstlPlayer;
@@ -735,20 +736,23 @@ describe('the help layout of the preview', () => {
     const shared = shadow.querySelector<HTMLElement>('[part~="check"] [part~="check-button"]') as HTMLElement;
     shared.click();
     await vi.waitFor(() => expect(shadow.querySelector('[part~="check-summary"]')).not.toBeNull());
+    const seen = new Set<string>();
+    const look = () => {
+      for (const element of shadow.querySelectorAll<HTMLElement>('[part]')) {
+        for (const name of (element.getAttribute('part') ?? '').split(/\s+/)) {
+          if (!HELP_PARTS.includes(name)) continue;
+          expect(getComputedStyle(element).getPropertyValue(`--astl-test-${name}`), name).toBe('on');
+          seen.add(name);
+        }
+      }
+    };
+    // The row's "Why?" there, then the question's "i" in its corner with the question.
+    look();
     editor.hintPosition = 'top';
     await update(editor);
-    const seen = new Set<string>();
-    for (const element of shadow.querySelectorAll<HTMLElement>('[part]')) {
-      for (const name of (element.getAttribute('part') ?? '').split(/\s+/)) {
-        if (!HELP_PARTS.includes(name)) continue;
-        expect(getComputedStyle(element).getPropertyValue(`--astl-test-${name}`), name).toBe('on');
-        seen.add(name);
-      }
-    }
-    // All but a failed hint request's problem, which needs the checker to refuse, and a field's buttons with it (next).
-    expect([...seen].sort()).toEqual(
-      HELP_PARTS.filter((name) => name !== 'help-problem' && !FIELD_PARTS.includes(name)).sort(),
-    );
+    look();
+    // All but a failed hint request's problem, which needs the checker to refuse.
+    expect([...seen].sort()).toEqual(HELP_PARTS.filter((name) => name !== 'help-problem').sort());
     expect(getComputedStyle(shadow.querySelector('[part~="hint-cost"]') as HTMLElement).display).toBe('none');
   });
 

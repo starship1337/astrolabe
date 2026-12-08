@@ -24,7 +24,7 @@ const registered = new WeakSet<Authoring>();
  * the preview's too (`astl-preview::part(hint-cost)`).
  */
 const HELP_PARTS =
-  'help, check, check-summary, help-actions, check-button, hint-offer, hint-button, hint-icon, hint-cost, hints, hint, hint-label, help-feedback, help-why, help-problem, help-top, help-offer, help-button, help-icon, help-note, help-note-label, why-offer, why-button, why-icon, why, why-label, hint-close, why-close, help-close';
+  'help, check, check-summary, help-actions, check-button, hint-offer, hint-button, hint-icon, hint-cost, hints, hint, hint-label, help-feedback, help-why, help-problem, help-top, help-offer, help-button, help-icon, help-note, help-note-label, why-offer, why-button, why-icon, why, why-label, hint-close, why-close, help-close, help-tip';
 
 /**
  * `<astl-preview>`: a button that compiles the current source with a throw-away salt and plays it in `<astl-player>`

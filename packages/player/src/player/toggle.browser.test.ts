@@ -1,8 +1,10 @@
 /**
  * A hint and an explanation with the question open and close (`hint-position="top"`): the "?" asks for the first hint
- * and then opens and closes the hints given, the next one coming from a button in the open box, each asked for once;
- * the "i" opens and closes the explanation; an open note has a "×" (named for screen readers, a 44 px target) and
- * Escape closes it, the focus going back to its "?" or "i"; a closed note takes no room.
+ * and then opens and closes the hints given, the next one coming from a round button at the end of the last hint's
+ * note (the "?"'s look and icon, "Podpowiedź 2 z 2" in its name and tooltip, its cost beside it), each asked for once,
+ * the focus going to the hint given; the "i" opens and closes the explanation; an open note has a "×" (named for
+ * screen readers and in its tooltip, a 44 px target) and Escape closes it, the focus going back to its "?" or "i"; a
+ * closed note takes no room.
  */
 import { type Checker, PRACTICE_POLICY } from '@astl/core';
 import { type AstlPlayer, definePlayer } from '@astl/player';
@@ -27,8 +29,11 @@ const SOURCE = `<astl-doc lang="pl"><astl-page id="p1">
 <ul><li>o<astl-select id="s1"><astl-option id="el">l</astl-option><astl-option id="ly" correct>ł</astl-option><astl-hint>Posłuchaj: ołówek.</astl-hint><astl-hint cost="0.25">Ołów to metal.</astl-hint><astl-explanation>Piszemy ł: ołówek, jak ołów.</astl-explanation></astl-select>ówek</li></ul>
 </astl-page></astl-doc>`;
 
-async function play(): Promise<{ player: AstlPlayer; asked: () => number }> {
-  const compiled = await engine.compile(SOURCE, { salt: CONFORMANCE_SALT });
+/** The same field with three hints. */
+const THREE = SOURCE.replace('<astl-explanation>', '<astl-hint>Ołów, ołówek.</astl-hint><astl-explanation>');
+
+async function play(source = SOURCE): Promise<{ player: AstlPlayer; asked: () => number }> {
+  const compiled = await engine.compile(source, { salt: CONFORMANCE_SALT });
   if (!compiled.ok) throw new Error(JSON.stringify(compiled.issues));
   await page.viewport(390, 900);
   const local = localChecker(engine, compiled.key, PRACTICE_POLICY);
@@ -77,22 +82,59 @@ describe('a hint and an explanation with the question', () => {
     await settle();
     expect(hints(player)?.hidden).toBe(false);
     expect(asked()).toBe(1);
-    // The next hint, with its cost, from the open box: asked once.
-    const next = item(player).querySelector<HTMLElement>(
-      '.astl-help-top [part~="hint-button"]',
-    ) as HTMLElement;
-    expect(next.textContent?.trim()).toContain('Podpowiedź 2 z 2');
-    // In the text size of the hints, as in a row, not in the larger one of the text around.
-    expect(getComputedStyle(next).fontSize).toBe(getComputedStyle(hints(player) as HTMLElement).fontSize);
-    expect(item(player).querySelector('.astl-help-top [part~="hint-cost"]')?.textContent).toContain('25');
+    // The next hint, with its cost, from a round button at the end of the hint's note, the "?"'s look: asked once.
+    const note = hints(player)?.querySelector<HTMLElement>('li:last-child') as HTMLElement;
+    const next = note.querySelector<HTMLElement>('[part~="hint-button"]') as HTMLElement;
+    expect(next.parentElement?.getAttribute('part')).toBe('hint-offer');
+    expect(next.className).toBe(question(player).className);
+    expect(next.getBoundingClientRect().width).toBe(question(player).getBoundingClientRect().width);
+    expect(next.querySelector('.astl-vh')?.textContent).toBe('Podpowiedź 2 z 2');
+    expect(next.dataset.tip).toBe('Podpowiedź 2 z 2');
+    expect(next.hasAttribute('title')).toBe(false);
+    // Under the hint's text, right under its "×".
+    const text = note.querySelector('.help-content') as HTMLElement;
+    const close = note.querySelector('[part~="hint-close"]') as HTMLElement;
+    expect(next.getBoundingClientRect().top).toBeGreaterThanOrEqual(text.getBoundingClientRect().bottom);
+    expect(Math.abs(next.getBoundingClientRect().right - close.getBoundingClientRect().right)).toBeLessThan(
+      1,
+    );
+    expect(note.querySelector('[part~="hint-cost"]')?.textContent).toContain('25');
+    expect(next.getAttribute('aria-describedby')).toBe(note.querySelector('[part~="hint-cost"]')?.id);
     await userEvent.click(next);
     await expect.poll(() => hints(player)?.querySelectorAll('li').length).toBe(2);
     expect(asked()).toBe(2);
+    // The last hint takes the button away: the focus goes to that hint.
+    expect(hints(player)?.querySelector('[part~="hint-offer"]')).toBeNull();
+    expect(root(player).activeElement).toBe(hints(player)?.querySelector('li:last-child'));
     await userEvent.click(question(player));
     await userEvent.click(question(player));
     await settle();
     expect(hints(player)?.querySelectorAll('li').length).toBe(2);
     expect(asked()).toBe(2);
+  });
+
+  it("moves the next hint's button on into each new note, the focus to the hint given, until the last", async () => {
+    const { player, asked } = await play(THREE);
+    await userEvent.click(question(player));
+    await expect.poll(() => hints(player)?.querySelectorAll('li').length).toBe(1);
+    const nextIn = (n: number) =>
+      hints(player)?.querySelector<HTMLElement>(`:scope > li:nth-child(${n}) [part~="hint-button"]`) ?? null;
+    expect(nextIn(1)?.dataset.tip).toBe('Podpowiedź 2 z 3');
+    (nextIn(1) as HTMLElement).focus();
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => hints(player)?.querySelectorAll('li').length).toBe(2);
+    // Out of the first note, into the second; the focus on that hint, the button one Tab on.
+    expect(nextIn(1)).toBeNull();
+    expect(nextIn(2)?.dataset.tip).toBe('Podpowiedź 3 z 3');
+    const second = hints(player)?.querySelector(':scope > li:nth-child(2)');
+    expect(root(player).activeElement).toBe(second);
+    await userEvent.keyboard('{Tab}');
+    expect(root(player).activeElement).toBe(nextIn(2));
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => hints(player)?.querySelectorAll('li').length).toBe(3);
+    expect(asked()).toBe(3);
+    expect(hints(player)?.querySelector('[part~="hint-offer"]')).toBeNull();
+    expect(root(player).activeElement).toBe(hints(player)?.querySelector(':scope > li:nth-child(3)'));
   });
 
   it('closes an open note with its "×", named for screen readers, on a 44 px target, and with Escape, the focus back on its "?"', async () => {
@@ -102,6 +144,8 @@ describe('a hint and an explanation with the question', () => {
     const close = item(player).querySelector<HTMLElement>('[part~="hint-close"]') as HTMLElement;
     expect(close.getAttribute('part')).toBe('hint-close help-close');
     expect(close.querySelector('.astl-vh')?.textContent).toBe('Zamknij podpowiedź');
+    expect(close.dataset.tip).toBe('Zamknij podpowiedź');
+    expect(close.hasAttribute('title')).toBe(false);
     // Its target: 44 px across, whatever it draws.
     const box = close.getBoundingClientRect();
     const at = root(player).elementFromPoint(box.x + box.width / 2 + 18, box.y + box.height / 2);

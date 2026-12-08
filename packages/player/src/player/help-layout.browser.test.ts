@@ -242,11 +242,12 @@ describe('hint-position="top", a block question', () => {
     expect(norm(row.querySelector('button'))).toBe('Sprawdź to pytanie');
     expect(byPart(row, 'hint-button')).toBeNull();
     const button = byPart(top, 'hint-button') as HTMLButtonElement;
-    // A round "?", named for screen readers and in its tooltip.
+    // A round "?", named for screen readers and in its tooltip (`data-tip`, not the browser's own `title`).
     expect(norm(byPart(button, 'hint-icon'))).toBe('?');
     expect(byPart(button, 'hint-icon')?.getAttribute('aria-hidden')).toBe('true');
     expect(norm(button.querySelector('.astl-vh'))).toBe('Podpowiedź 1 z 2');
-    expect(button.title).toBe('Podpowiedź 1 z 2');
+    expect(button.dataset.tip).toBe('Podpowiedź 1 z 2');
+    expect(button.hasAttribute('title')).toBe(false);
     const box = button.getBoundingClientRect();
     expect(box.width).toBe(28);
     expect(box.height).toBe(28);
@@ -282,7 +283,7 @@ describe('hint-position="top", a block question', () => {
     }
   });
 
-  it('shows a given hint above it with a "×", the next one and what it costs under that, the "?" on its first line opening and closing them; the last one takes the focus', async () => {
+  it('shows a given hint above it with a "×", what the next one costs and its round button at the note\'s end, the "?" on its first line opening and closing them; the last one takes the focus', async () => {
     await page.viewport(1280, 800);
     const player = await mount('choice/choice-help', { 'hint-position': 'top' });
     const question = root(player).querySelector('astl-choice') as HTMLElement;
@@ -292,23 +293,25 @@ describe('hint-position="top", a block question', () => {
     toggle().click();
     await vi.waitFor(() => expect(top.querySelectorAll('.help-hints li')).toHaveLength(1));
     await settle(player);
-    const next = top.querySelector<HTMLButtonElement>(
-      ':scope > .help-hint [part~="hint-button"]',
-    ) as HTMLButtonElement;
+    const note = top.querySelector<HTMLElement>('.help-hints li') as HTMLElement;
+    const next = note.querySelector<HTMLButtonElement>('[part~="hint-button"]') as HTMLButtonElement;
     const cost = byPart(top, 'hint-cost') as HTMLElement;
+    expect(note.contains(cost)).toBe(true);
     expect(norm(cost)).toBe('Kosztuje 0,25 punktu');
     expect(next.getAttribute('aria-describedby')).toBe(cost.id);
-    expect(norm(next)).toBe('Podpowiedź 2 z 2');
-    // The hint with its "×", the next one with its cost, then the "?": the DOM goes as seen, top to bottom.
+    expect(norm(next.querySelector('.astl-vh'))).toBe('Podpowiedź 2 z 2');
+    expect(next.className).toBe(toggle().className);
+    // The hint with its "×", what the next one costs and its button, then the "?": the DOM goes as seen.
     expect(parts(top)).toEqual([
       'hints',
       'hint help-note',
       'hint-label help-note-label',
       'hint-close help-close',
       'hint-offer',
-      'hint-button help-button',
       'hint-cost',
-      'hint-offer',
+      'hint-button help-button',
+      'hint-icon help-icon',
+      'hint-offer help-offer',
       'hint-button help-button',
       'hint-icon help-icon',
     ]);
@@ -316,8 +319,12 @@ describe('hint-position="top", a block question', () => {
     expect(toggle().getAttribute('aria-controls')).toBe((byPart(top, 'hints') as HTMLElement).id);
     const area = question.getBoundingClientRect();
     const given = (byPart(top, 'hints') as HTMLElement).getBoundingClientRect();
-    expect(given.bottom).toBeLessThanOrEqual(cost.getBoundingClientRect().top + 1);
-    expect(cost.getBoundingClientRect().bottom).toBeLessThanOrEqual(area.top);
+    expect(given.bottom).toBeLessThanOrEqual(area.top);
+    // In the note, under its text, at its end.
+    const text = note.querySelector('.help-content') as HTMLElement;
+    expect(next.getBoundingClientRect().top).toBeGreaterThanOrEqual(text.getBoundingClientRect().bottom);
+    expect(next.getBoundingClientRect().bottom).toBeLessThanOrEqual(note.getBoundingClientRect().bottom);
+    expect(cost.getBoundingClientRect().right).toBeLessThanOrEqual(next.getBoundingClientRect().left);
     const first = lines(question.querySelector('astl-prompt'))[0] as DOMRect;
     expect(middle(toggle().getBoundingClientRect())).toBeGreaterThan(first.top);
     expect(middle(toggle().getBoundingClientRect())).toBeLessThan(first.bottom);
@@ -326,7 +333,7 @@ describe('hint-position="top", a block question', () => {
     await vi.waitFor(() => expect(top.querySelectorAll('.help-hints li')).toHaveLength(2));
     await settle(player);
     // The last hint takes the next one's button away: the focus goes to that hint; the "?" stays.
-    expect(top.querySelector(':scope > .help-hint [part~="hint-button"]:not(.help-hint-compact)')).toBeNull();
+    expect(top.querySelector('.help-hints [part~="hint-button"]')).toBeNull();
     expect(root(player).activeElement).toBe(top.querySelector('.help-hints li:last-child'));
     // The "?" closes them, and the box keeps no room but the "?"'s on the first line.
     toggle().click();
@@ -334,6 +341,47 @@ describe('hint-position="top", a block question', () => {
     expect((byPart(top, 'hints') as HTMLElement).hidden).toBe(true);
     expect(toggle().getAttribute('aria-expanded')).toBe('false');
     expect(top.getBoundingClientRect().height).toBe(0);
+    await expectNoSeriousViolations(player);
+  });
+
+  it('stands its "i" right after its "?" in its corner once checked, the first line keeping a room for both, and what the first hint costs above the question', async () => {
+    await page.viewport(390, 800);
+    const player = await play(
+      `<astl-doc lang="pl"><astl-page id="p1"><astl-choice id="c1"><astl-prompt>Który wyraz uzasadnia pisownię wyrazu dróżka przez ż, a nie przez rz?</astl-prompt><astl-option id="a" correct>droga</astl-option><astl-option id="b">drzewo</astl-option><astl-hint cost="0.5"><p>Wymień ż na inną głoskę.</p></astl-hint><astl-explanation><p>Ż wymienia się na g: dróżka, droga.</p></astl-explanation></astl-choice></astl-page></astl-doc>`,
+      { 'hint-position': 'top' },
+    );
+    const question = root(player).querySelector('astl-choice') as HTMLElement;
+    const top = question.previousElementSibling as HTMLElement;
+    const hint = top.querySelector<HTMLElement>('.help-corner [part~="hint-button"]') as HTMLElement;
+    // Before the first hint, what it costs goes above the question at its end, over the "?", out of the corner.
+    const cost = byPart(top, 'hint-cost') as HTMLElement;
+    expect(cost.closest('.help-corner')).toBeNull();
+    expect(cost.getBoundingClientRect().bottom).toBeLessThanOrEqual(question.getBoundingClientRect().top);
+    expect(Math.abs(cost.getBoundingClientRect().right - hint.getBoundingClientRect().right)).toBeLessThan(2);
+    await player.check();
+    await settle(player);
+    const why = top.querySelector<HTMLElement>('.help-corner [part~="why-button"]') as HTMLElement;
+    const [h, w] = [hint, why].map((button) => button.getBoundingClientRect()) as [DOMRect, DOMRect];
+    // The "i" right after the "?", their middles on the first line, the prompt's words before both.
+    expect(w.left).toBeGreaterThanOrEqual(h.right);
+    expect(w.left - h.right).toBeLessThan(8);
+    expect(Math.abs(middle(h) - middle(w))).toBeLessThan(1);
+    expect(Math.abs(w.right - question.getBoundingClientRect().right)).toBeLessThan(2);
+    const words = lines(question.querySelector('astl-prompt'));
+    expect(words.length).toBeGreaterThan(1);
+    expect(Math.max(...words.map((word) => word.right))).toBeLessThanOrEqual(h.left);
+    expect(middle(h)).toBeGreaterThan((words[0] as DOMRect).top);
+    expect(middle(h)).toBeLessThan((words[0] as DOMRect).bottom);
+    // The DOM, and so the tab order, as seen: the "?", then the "i", then the question.
+    expect(parts(top.querySelector('.help-corner') as Element)).toEqual([
+      'hint-offer help-offer',
+      'hint-button help-button',
+      'hint-icon help-icon',
+      'why-offer help-offer',
+      'why-button help-button',
+      'why-icon help-icon',
+    ]);
+    expect(follows(why, question)).toBe(true);
     await expectNoSeriousViolations(player);
   });
 

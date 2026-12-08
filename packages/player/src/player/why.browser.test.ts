@@ -1,12 +1,14 @@
 /**
- * A field's explanation with the question (`hint-position="top"`), the same thing to see as its hints: after a check that
- * brings it, a small round "i" after the field's word, right after its "?" in the same span, the same button as the "?"
- * (`help-button`, its size, `--astl-hint-size`) with its own icon (`--astl-why-icon`), named for screen readers by the
- * field; it opens the explanation under the field's line in the same note as a hint given (`help-note`, its frame and
- * label), and nothing takes room before that; the row under the block keeps no "Dlaczego?" of its own. A host's rule on
- * the shared parts styles both, on their own parts one. The field keeps a room for each of its buttons, so a field as
- * wide as its line keeps them in it. With `hint-position="row"` explanations stay in the rows, as before, and a block
- * question keeps its "Dlaczego?" in its row either way.
+ * An explanation with the question (`hint-position="top"`), the same thing to see as its hints: after a check that
+ * brings it, a small round "i", the same button as the "?" (`help-button`, its size, `--astl-hint-size`) with its own
+ * icon (`--astl-why-icon`) and its tooltip ("Wyjaśnienie"), named for screen readers by its field or its question. A
+ * field's "i" stands after the field's word, right after its "?" in the same span, and opens the explanation under the
+ * field's line; a block question's stands in its corner, after its "?" (alone there without hints), at the end of its
+ * first line, which keeps a room for each, and opens it above the question, where its hints show. Either opens it in
+ * the same note as a hint given (`help-note`, its frame and label) and nothing takes room before that; the rows keep no
+ * "Dlaczego?" of their own. A host's rule on the shared parts styles both, on their own parts one. The field keeps a
+ * room for each of its buttons, so a field as wide as its line keeps them in it. With `hint-position="row"`
+ * explanations stay in the rows, as before.
  */
 import { type CheckResponse, PRACTICE_POLICY } from '@astl/core';
 import { type AstlPlayer, definePlayer } from '@astl/player';
@@ -110,7 +112,9 @@ describe('a field’s explanation with the question', () => {
     const player = await play('top');
     expect(root(player).querySelectorAll('[part~="why-button"]')).toHaveLength(0);
     await answerAndCheck(player);
-    const buttons = [...root(player).querySelectorAll<HTMLElement>('[part~="why-button"]')];
+    // Two fields' and the block question's.
+    expect(root(player).querySelectorAll('[part~="why-button"]')).toHaveLength(3);
+    const buttons = [...root(player).querySelectorAll<HTMLElement>('.astl-help-mark [part~="why-button"]')];
     expect(buttons).toHaveLength(2);
     for (const [i, select] of selects(player).entries()) {
       const button = buttons[i] as HTMLElement;
@@ -133,12 +137,15 @@ describe('a field’s explanation with the question', () => {
         expect(Math.abs(middle(box) - middle(hint.getBoundingClientRect()))).toBeLessThan(box.height / 2);
       }
       expect(button.getAttribute('aria-expanded')).toBe('false');
+      // What it is in its tooltip, its field's number only in its name.
+      expect(button.dataset.tip).toBe('Wyjaśnienie');
+      expect(button.hasAttribute('title')).toBe(false);
     }
-    await expect.element(page.getByRole('button', { name: 'Dlaczego? (pole 2)', exact: true })).toBeVisible();
-    // The fields' rows hold no "Dlaczego?"; the block question's keeps its own.
-    const disclosures = [...root(player).querySelectorAll('.astl-help .help-why')];
-    expect(disclosures).toHaveLength(1);
-    expect(disclosures[0]?.closest('.astl-help')?.previousElementSibling?.localName).toBe('astl-choice');
+    await expect
+      .element(page.getByRole('button', { name: 'Wyjaśnienie (pole 2)', exact: true }))
+      .toBeVisible();
+    // No row holds a "Dlaczego?": neither the fields' nor the block question's.
+    expect(root(player).querySelectorAll('.astl-help .help-why')).toHaveLength(0);
     await expectNoSeriousViolations(player);
   });
 
@@ -158,7 +165,7 @@ describe('a field’s explanation with the question', () => {
     expect(text.hidden).toBe(false);
     expect(text.getAttribute('part')).toBe('why help-note');
     expect(text.querySelector('[part~="why-label"]')?.getAttribute('part')).toBe('why-label help-note-label');
-    expect(text.querySelector('[part~="why-label"]')?.textContent).toBe('Dlaczego?');
+    expect(text.querySelector('[part~="why-label"]')?.textContent).toBe('Wyjaśnienie');
     expect(text.querySelector('.help-content')?.textContent?.trim()).toBe('Piszemy ł: ołówek, jak ołów.');
     expect(text.closest('li')).toBe(item);
     expect(text.getBoundingClientRect().top).toBeGreaterThanOrEqual(first.getBoundingClientRect().bottom);
@@ -297,5 +304,195 @@ describe('a field’s explanation with the question', () => {
     await answerAndCheck(player);
     expect(root(player).querySelectorAll('[part~="why-button"]')).toHaveLength(0);
     expect(root(player).querySelectorAll('.astl-help .help-why')).toHaveLength(3);
+  });
+});
+
+describe('a block question’s explanation with the question', () => {
+  /** The text of a node as boxes, one a line. */
+  const lines = (node: Node | null): DOMRect[] => {
+    const range = document.createRange();
+    if (node !== null) range.selectNodeContents(node);
+    return [...range.getClientRects()].filter((rect) => rect.width > 0);
+  };
+
+  it('shows an "i" in its corner once checked, at the end of its first line, which keeps a room for it, and takes no room above it', async () => {
+    const player = await play('top', 1280);
+    const choice = root(player).querySelector('astl-choice') as HTMLElement;
+    const top = choice.previousElementSibling as HTMLElement;
+    expect(top.classList.contains('astl-help-top')).toBe(true);
+    expect(top.querySelector('[part~="why-button"]')).toBeNull();
+    await answerAndCheck(player);
+    const button = top.querySelector<HTMLElement>('.help-corner [part~="why-button"]') as HTMLElement;
+    expect(button.parentElement?.getAttribute('part')).toBe('why-offer help-offer');
+    // Alone there: the question has no hints.
+    expect(top.querySelector('[part~="hint-button"]')).toBeNull();
+    // Named by its question for screen readers, what it is in its tooltip: the same round button as a field's.
+    expect(button.querySelector('.astl-vh')?.textContent).toBe('Wyjaśnienie do tego pytania');
+    expect(button.dataset.tip).toBe('Wyjaśnienie');
+    expect(button.className).toBe(
+      (root(player).querySelector('.astl-help-mark [part~="why-button"]') as HTMLElement).className,
+    );
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    // At the end of the question's first line, its middle in it, the prompt's words before it; no room above.
+    const box = button.getBoundingClientRect();
+    const words = lines(choice.querySelector('astl-prompt'));
+    const first = words[0] as DOMRect;
+    expect(Math.abs(box.right - choice.getBoundingClientRect().right)).toBeLessThan(2);
+    expect(Math.abs(middle(box) - middle(first))).toBeLessThan(first.height / 2);
+    expect(Math.max(...words.map((word) => word.right))).toBeLessThanOrEqual(box.left);
+    expect(top.getBoundingClientRect().height).toBe(0);
+    // Its row keeps its Check and feedback, no "Dlaczego?".
+    expect(choice.nextElementSibling?.querySelector('.help-why')).toBeNull();
+    await expectNoSeriousViolations(player);
+  });
+
+  it('opens the explanation above the question in the same note as a hint given, its "×" and Escape closing it, the focus back on the "i"', async () => {
+    const player = await play('top', 1280);
+    await answerAndCheck(player);
+    const choice = root(player).querySelector('astl-choice') as HTMLElement;
+    const top = choice.previousElementSibling as HTMLElement;
+    const button = top.querySelector<HTMLElement>('[part~="why-button"]') as HTMLElement;
+    const before = choice.getBoundingClientRect().top;
+    await userEvent.click(button);
+    await settle();
+    const note = top.querySelector<HTMLElement>(`#${button.getAttribute('aria-controls')}`) as HTMLElement;
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(note.hidden).toBe(false);
+    expect(note.getAttribute('part')).toBe('why help-note');
+    expect(note.querySelector('[part~="why-label"]')?.textContent).toBe('Wyjaśnienie');
+    expect(note.querySelector('.help-content')?.textContent?.trim()).toBe('K, o i t: trzy litery.');
+    expect(note.getBoundingClientRect().bottom).toBeLessThanOrEqual(choice.getBoundingClientRect().top);
+    expect(choice.getBoundingClientRect().top).toBeGreaterThan(before);
+    // Framed as a field's explanation is.
+    const field = root(player).querySelector<HTMLElement>(
+      '.astl-help-mark [part~="why-button"]',
+    ) as HTMLElement;
+    await userEvent.click(field);
+    await settle();
+    const other = root(player).querySelector<HTMLElement>(
+      `#${field.getAttribute('aria-controls')}`,
+    ) as HTMLElement;
+    for (const name of [
+      'border-top-style',
+      'border-top-width',
+      'background-color',
+      'padding-top',
+      'font-size',
+    ])
+      expect(getComputedStyle(note).getPropertyValue(name), name).toBe(
+        getComputedStyle(other).getPropertyValue(name),
+      );
+    await userEvent.click(note.querySelector('[part~="why-close"]') as HTMLElement);
+    await settle();
+    expect(note.hidden).toBe(true);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(root(player).activeElement).toBe(button);
+    // Closed, the box above the question takes no room again.
+    expect(top.getBoundingClientRect().height).toBe(0);
+    await userEvent.click(button);
+    await settle();
+    await userEvent.keyboard('{Escape}');
+    await settle();
+    expect(note.hidden).toBe(true);
+    expect(root(player).activeElement).toBe(button);
+  });
+
+  it('wraps a narrow first line before the "i", which keeps its line, at every width from 400 to 240 px', async () => {
+    const player = await play('top', 400);
+    await answerAndCheck(player);
+    const choice = root(player).querySelector('astl-choice') as HTMLElement;
+    const button = (choice.previousElementSibling as HTMLElement).querySelector(
+      '[part~="why-button"]',
+    ) as HTMLElement;
+    for (let width = 400; width >= 240; width -= 8) {
+      player.style.inlineSize = `${width}px`;
+      await settle();
+      await settle();
+      const at = `a player ${width} px wide`;
+      const box = button.getBoundingClientRect();
+      const words = lines(choice.querySelector('astl-prompt'));
+      expect(Math.max(...words.map((word) => word.right)), at).toBeLessThanOrEqual(box.left);
+      expect(Math.abs(middle(box) - middle(words[0] as DOMRect)), at).toBeLessThan(
+        (words[0] as DOMRect).height / 2,
+      );
+      expect(box.right, at).toBeLessThanOrEqual(choice.getBoundingClientRect().right + 0.5);
+    }
+  });
+});
+
+describe('a page’s help in its row with hint-position="top"', () => {
+  /** A page with its own Check, two hints and an explanation, and a field without help. */
+  const PAGE = `<astl-doc lang="pl"><astl-page id="p1" check>
+<p>Kot ma <astl-gap id="g1" answer="cztery"></astl-gap> łapy.</p>
+<astl-hint>Policz łapy psa.</astl-hint><astl-hint cost="0.5">Tyle co stół nóg.</astl-hint>
+<astl-explanation><p>Kot chodzi na czterech łapach.</p></astl-explanation>
+</astl-page></astl-doc>`;
+  const pageRow = (player: AstlPlayer) =>
+    root(player).querySelector<HTMLElement>('.astl-help[data-page]') as HTMLElement;
+
+  it('gives the page a round bulb after its Check, with what it is in its tooltip, its hints under them', async () => {
+    const player = await play('top', 1280, PAGE);
+    const row = pageRow(player);
+    const actions = row.querySelector('[part~="help-actions"]') as HTMLElement;
+    const check = actions.querySelector('[part~="check-button"]') as HTMLElement;
+    const hint = actions.querySelector<HTMLElement>('[part~="hint-button"]') as HTMLElement;
+    expect(check.textContent?.trim()).toBe('Sprawdź tę stronę');
+    expect(hint.classList.contains('help-hint-compact')).toBe(true);
+    expect(hint.querySelector('.astl-vh')?.textContent).toBe('Podpowiedź 1 z 2');
+    expect(hint.dataset.tip).toBe('Podpowiedź 1 z 2');
+    expect(hint.getBoundingClientRect().left).toBeGreaterThan(check.getBoundingClientRect().right);
+    await userEvent.click(hint);
+    await expect.poll(() => row.querySelectorAll('[part~="hint"]').length).toBe(1);
+    // The same round button gives the next one, its cost beside it; the hints given stay open under the row's controls.
+    expect(hint.isConnected).toBe(true);
+    expect(hint.dataset.tip).toBe('Podpowiedź 2 z 2');
+    expect(row.querySelector('[part~="hint-cost"]')?.textContent).toContain('0,5');
+    expect((row.querySelector('[part~="hints"]') as HTMLElement).hidden).toBe(false);
+    expect(row.querySelector('[part~="hint-close"]')).toBeNull();
+    await expectNoSeriousViolations(player);
+  });
+
+  it('opens the page’s explanation from a round "i" after its check, its "×" and Escape closing it, no "Dlaczego?"', async () => {
+    const player = await play('top', 1280, PAGE);
+    await player.check();
+    await settle();
+    const row = pageRow(player);
+    expect(row.querySelector('.help-why')).toBeNull();
+    const button = row.querySelector<HTMLElement>(
+      '[part~="help-actions"] [part~="why-button"]',
+    ) as HTMLElement;
+    expect(button.parentElement?.getAttribute('part')).toBe('why-offer help-offer');
+    expect(button.querySelector('.astl-vh')?.textContent).toBe('Wyjaśnienie do tej strony');
+    expect(button.dataset.tip).toBe('Wyjaśnienie');
+    const note = row.querySelector<HTMLElement>(`#${button.getAttribute('aria-controls')}`) as HTMLElement;
+    expect(note.hidden).toBe(true);
+    await userEvent.click(button);
+    await settle();
+    expect(note.hidden).toBe(false);
+    expect(note.querySelector('[part~="why-label"]')?.textContent).toBe('Wyjaśnienie');
+    expect(note.querySelector('.help-content')?.textContent?.trim()).toBe('Kot chodzi na czterech łapach.');
+    await userEvent.click(note.querySelector('[part~="why-close"]') as HTMLElement);
+    await settle();
+    expect(note.hidden).toBe(true);
+    expect(root(player).activeElement).toBe(button);
+    await userEvent.click(button);
+    await settle();
+    await userEvent.keyboard('{Escape}');
+    await settle();
+    expect(note.hidden).toBe(true);
+    expect(root(player).activeElement).toBe(button);
+    await expectNoSeriousViolations(player);
+  });
+
+  it('keeps its text button and its "Dlaczego?" with hint-position="row"', async () => {
+    const player = await play('row', 1280, PAGE);
+    await player.check();
+    await settle();
+    const row = pageRow(player);
+    const hint = row.querySelector<HTMLElement>('[part~="hint-button"]') as HTMLElement;
+    expect(hint.classList.contains('help-hint-compact')).toBe(false);
+    expect(hint.textContent?.trim()).toBe('Podpowiedź 1 z 2');
+    expect(row.querySelector('.help-why summary')?.textContent).toBe('Dlaczego?');
+    expect(row.querySelector('[part~="why-button"]')).toBeNull();
   });
 });
