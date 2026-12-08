@@ -125,9 +125,16 @@ export const playerStyles: CSSResultGroup = [
       font-weight: 400;
     }
   `,
-  // The card's edge keeps it visible where surface and canvas are the same colour (hc).
+  // The card's edge keeps it visible where surface and canvas are the same colour (hc). One column that may be 0 at
+  // its narrowest and as wide as the content at its widest (minmax(0, 1fr)): the content never sets the player's
+  // minimum, so in a host's grid or flex row the player takes the width it is given (a wide table scrolls, a long
+  // address breaks, a wide picture shrinks, inside it), and in a float or an inline-block the width its content
+  // wants, up to its box. Once a size container (its content counted for nothing, and the player had no width in such
+  // a box), the canvas measures its room (`data-tight`).
   css`
     .canvas {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
       border: var(--astl-outline-width) solid var(--astl-line);
       padding: var(--astl-space-5);
       border-radius: var(--astl-radius-l);
