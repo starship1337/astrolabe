@@ -1,6 +1,6 @@
 {
   "name": "@astl/editor",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "description": "Editor-agnostic authoring kit: templates, ids, inspector, issues, insert menu and preview over an EditorAdapter. Bring any WYSIWYG editor.",
   "keywords": [
     "astrolabe",

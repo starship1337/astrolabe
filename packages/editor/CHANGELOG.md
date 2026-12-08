@@ -1,5 +1,15 @@
 # @astl/editor
 
+## 0.18.1
+
+### Patch Changes
+
+- Updated dependencies [7fec17b]
+  - @astl/player@0.18.1
+  - @astl/tokens@0.18.1
+  - @astl/core@0.18.1
+  - @astl/engine@0.18.1
+
 ## 0.18.0
 
 ### Patch Changes
