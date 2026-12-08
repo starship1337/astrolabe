@@ -294,8 +294,9 @@ const BUDGETS = {
   // engine, the element with its axis, labels, floors and names, the kit's fields, table column and starters, their
   // messages) came to 1658.8 / 476.8. 1660 / 478 until 2026-12-08: a question's hint with it (see `help`) came to
   // 1661.6 / 477.6. 1662.5 / 478.25 until 2026-12-08: a match's lines measuring their narrow board, with the hint's
-  // target square, came to 1662.7 / 477.8.
-  standalone: { raw: 1663 * KIB, gzip: 478.25 * KIB },
+  // target square, came to 1662.7 / 477.8. 1663 / 478.25 until 2026-12-08: that measure on a mark, a resize applied a
+  // frame later (no ResizeObserver loop), came to 1663.2 / 478.0.
+  standalone: { raw: 1663.5 * KIB, gzip: 478.25 * KIB },
 };
 /** The WYSIWYG engine of `<astl-editor>`'s own surface. */
 const WYSIWYG_SOURCES = [

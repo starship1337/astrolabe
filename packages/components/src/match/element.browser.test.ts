@@ -86,6 +86,11 @@ const settled = async (m: Pick<Mounted, 'element'>) => {
   await m.element.updateComplete;
   await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 };
+/** After a change of width: the lines' board applies a resize a frame later. */
+const resized = async (m: Pick<Mounted, 'element'>) => {
+  await settled(m);
+  await settled(m);
+};
 /** The id of the row or column whose text is `label`. */
 const idOf = (m: Mounted, label: string) =>
   [...m.element.children].find((child) => child.textContent?.trim() === label)?.id ?? '';
@@ -255,13 +260,13 @@ describe('lines: joining and removing', () => {
     await settled(m);
     expect(tile(m, 'Polska').dataset.palette).toBe('1');
     m.container.style.inlineSize = '420px';
-    await settled(m);
+    await resized(m);
     expect(joinsDots(m, first, 'Polska')).toBe(true);
     // Moved elsewhere in the page, it still follows resizes.
     m.element.remove();
     m.container.append(m.element);
     m.container.style.inlineSize = '600px';
-    await settled(m);
+    await resized(m);
     expect(joinsDots(m, first, 'Polska')).toBe(true);
   });
 
@@ -310,7 +315,7 @@ describe('lines: a narrow board', () => {
     expect([text.hyphens, text.overflowWrap]).toEqual(['auto', 'break-word']);
     // Wide, the sides share the board evenly, as before.
     m.container.style.inlineSize = '768px';
-    await settled(m);
+    await resized(m);
     const [wideRows, wideColumns] = sides(m) as [DOMRect, DOMRect];
     expect(Math.abs(wideRows.width - wideColumns.width)).toBeLessThanOrEqual(1);
   });
@@ -324,10 +329,10 @@ describe('lines: a narrow board', () => {
     const all = () => NAMES.every((name, i) => joinsDots(m, name, WORKS[i] as string));
     expect(all()).toBe(true);
     m.container.style.inlineSize = '768px';
-    await settled(m);
+    await resized(m);
     expect(all()).toBe(true);
     m.container.style.inlineSize = '236px';
-    await settled(m);
+    await resized(m);
     expect(all()).toBe(true);
     expectNoOverflow(m.container);
   });
@@ -340,6 +345,38 @@ describe('lines: a narrow board', () => {
     expect(m.element.getBoundingClientRect().width).toBeGreaterThan(300);
     for (const name of NAMES) expect(linesOf(m, name), name).toBe(1);
     expectNoOverflow(m.container);
+  });
+
+  it('lays its board out in a float and through resizes with no ResizeObserver loop', async () => {
+    const loops: string[] = [];
+    const onError = (event: ErrorEvent) => {
+      if (event.message.includes('ResizeObserver')) loops.push(event.message);
+    };
+    window.addEventListener('error', onError);
+    try {
+      const m = await mount(byName('match-lines-long-words'), { width: 400 });
+      const board = () => m.root.querySelector('.board') as HTMLElement;
+      expect(board().hasAttribute('data-narrow')).toBe(true);
+      for (const [width, narrow] of [
+        [768, false],
+        [330, true],
+        [1000, false],
+        [236, true],
+      ] as const) {
+        m.container.style.inlineSize = `${width}px`;
+        await resized(m);
+        expect(board().hasAttribute('data-narrow'), `${width} px`).toBe(narrow);
+      }
+      // In a box sized by its content the board's layout changes the host's width: still no loop.
+      m.element.style.setProperty('float', 'inline-start');
+      for (const width of [1000, 400, 1000]) {
+        m.container.style.inlineSize = `${width}px`;
+        await resized(m);
+      }
+    } finally {
+      window.removeEventListener('error', onError);
+    }
+    expect(loops).toEqual([]);
   });
 
   it("keeps its sides when a check shows the right partners: a row's solution line wraps at the row's width", async () => {
