@@ -1,5 +1,9 @@
 # @astl/core
 
+## 0.19.6
+
+No changes in this release.
+
 ## 0.19.5
 
 No changes in this release.

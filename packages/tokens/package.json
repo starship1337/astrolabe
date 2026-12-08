@@ -1,6 +1,6 @@
 {
   "name": "@astl/tokens",
-  "version": "0.19.5",
+  "version": "0.19.6",
   "description": "Neutral design tokens (--astl-*) and themes for the Astrolabe player and editor.",
   "keywords": [
     "astrolabe",
