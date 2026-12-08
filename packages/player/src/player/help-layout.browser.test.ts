@@ -327,6 +327,26 @@ describe('hint-position="top", a block question', () => {
     expect(button.getBoundingClientRect().height).toBe(24);
   });
 
+  it('takes a press on a 44 px square around its "?"; a field\'s "?" in its line takes it on itself', async () => {
+    await page.viewport(1280, 800);
+    const player = await play(WORKSHEET, { 'hint-position': 'top' });
+    /** What a press `d` px right and down of the "?"'s middle reaches. */
+    const pressed = (button: HTMLElement, d: number) => {
+      const box = button.getBoundingClientRect();
+      return root(player).elementFromPoint(box.x + box.width / 2 + d, box.y + box.height / 2 + d);
+    };
+    const block = byPart(
+      root(player).querySelector('.astl-help-top[data-corner]'),
+      'hint-button',
+    ) as HTMLElement;
+    expect(block.getBoundingClientRect().width).toBe(28);
+    expect(pressed(block, 21)).toBe(block);
+    expect(pressed(block, 23)).not.toBe(block);
+    const field = byPart(root(player).querySelector('.astl-help-mark'), 'hint-button') as HTMLElement;
+    expect(pressed(field, 9)).toBe(field);
+    expect(pressed(field, 15)).not.toBe(field);
+  });
+
   it('puts its "?" at the end of a line of its own above it when its first line is no part of its own', async () => {
     await page.viewport(1280, 800);
     const player = await mount('choice/choice-help');

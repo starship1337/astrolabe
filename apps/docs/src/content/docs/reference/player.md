@@ -208,7 +208,9 @@ question" ("Hints for field 2"; the row keeps "Help with this question"); in the
 order, a field's "?" comes right after the field and a block's box right before the block. When the last hint is given
 the focus goes to it. The "?" is 1.75rem round, `--astl-hint-size` on the player (or any element around it) sets
 another size, never under 24 px (WCAG 2.5.8, for a target in a line of text); `--astl-hint-icon: bulb` draws a light
-bulb in place of the question mark (read when the rows are drawn). The parts below reach the rest ([Looks](/guides/looks/#help-rows)).
+bulb in place of the question mark (read when the rows are drawn). A block's "?", in no line of text, takes presses on
+a square of `--astl-target-min` (44 px) around it, whatever its size; a field's takes them on itself, so it never
+takes a press meant for a field on the line above or below. The parts below reach the rest ([Looks](/guides/looks/#help-rows)).
 
 What the checker sends is cleaned like view content, in the element's language. Changing an answer clears its
 feedback; "Start over" clears feedback and explanations (hints already given stay, as the checker counts them). Hints

@@ -248,8 +248,9 @@ const BUDGETS = {
   // check's or hint's waiting state in the rows (the timer, the hidden words in en and pl) came to 17.6 / 6.2. 18 / 6.5
   // until 2026-12-08: a question's hint with it (`hint-position="top"`: a field's "?" in its line and its box under the
   // line, a block's "?" at the end of its first line with the room it keeps, the icon and the size a host picks, the
-  // parts of a hint given, the room a field keeps for its "?") came to 20.7 / 7.2.
-  help: { raw: 21 * KIB, gzip: 7.25 * KIB },
+  // parts of a hint given, the room a field keeps for its "?") came to 20.7 / 7.2. 21 / 7.25 until 2026-12-08: a block's
+  // "?" taking presses on a 44 px square around it came to 20.9 / 7.3, a few bytes over.
+  help: { raw: 21 * KIB, gzip: 7.5 * KIB },
   // Everything a book downloads after the first load: its module with the stylesheet of spreads. 2 / 1 until
   // 2026-12-06: spreads only where each page has room, measured from the player's own styles, the reader's switch
   // between two pages and one with its strings in en and pl, keeping the pick and its event came to 4.1 / 2.0.

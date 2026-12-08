@@ -1015,7 +1015,9 @@ export function mountHelp(host: HelpHost): Help {
 // room until it holds something (the hints given, a problem, what the next one costs, above the block); its "?" stands
 // out of the flow at the end of the block's first line, as tall as a line of the content (the box keeps the content's
 // type; only its texts take the UI's), and the block's `prompt` part keeps that much room at its end while it shows. A
-// block without that part has its "?" at the end of the box, above it. A hint that takes a while turns its ring (the
+// block without that part has its "?" at the end of the box, above it. A block's "?" stands in no line of text, so it
+// takes presses on a square of `--astl-target-min` around it (centred on it, whatever its border), as every such target
+// does; a field's takes them on itself, so it never takes a press meant for a field on the line above or below. A hint that takes a while turns its ring (the
 // player's `data-busy`) in place of the "?", its icon hidden.
 const helpSheet = css`
   .canvas {
@@ -1124,6 +1126,14 @@ const helpSheet = css`
     font-size: calc(var(--astl-help-hint) * 0.6);
     font-weight: 700;
     line-height: 1;
+  }
+  .astl-help-top .help-hint-compact {
+    position: relative;
+  }
+  .astl-help-top .help-hint-compact::after {
+    content: '';
+    position: absolute;
+    inset: calc(50% - var(--astl-target-min) / 2);
   }
   .help-icon {
     display: block;
